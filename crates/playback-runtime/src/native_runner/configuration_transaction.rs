@@ -4,7 +4,6 @@ use super::{NativeRunner, Value};
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct ConfigurationAggregate {
-    payload: Value,
     audio_config: Value,
 }
 
@@ -18,7 +17,6 @@ pub(super) enum ConfigurationRuntimePlan {
 impl ConfigurationAggregate {
     pub(super) fn from_runner(runner: &NativeRunner) -> Self {
         Self {
-            payload: runner.config_payload(),
             audio_config: audio_config_payload(runner),
         }
     }
@@ -28,7 +26,7 @@ impl ConfigurationAggregate {
         next: &Self,
         current_audio_revision: u64,
     ) -> ConfigurationRuntimePlan {
-        if self == next || self.audio_config == next.audio_config {
+        if self.audio_config == next.audio_config {
             ConfigurationRuntimePlan::NoRuntimeChange
         } else {
             ConfigurationRuntimePlan::FullRevisionedConfiguration {
