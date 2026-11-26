@@ -263,7 +263,7 @@ cpu=0 policy=SCHED_FIFO priority=1 reset_on_fork=1`, or a `runtime thread RT
 placement not qualified` line, and keeps running at normal priority). In the
 board trial every trigger window stayed under 0.6 ms with no late events, the
 thread used about 4% of CPU 0, and SSH and journald stayed responsive. FIFO 1
-is the lowest realtime priority, below the Raspberry's `ksoftirqd` threads (2,
+is the lowest realtime priority, below both boards' `ksoftirqd` threads (2,
 so deferred interrupt work on CPU 0 preempts a runtime burst such as a preset
 load), the MIDI threads (50), the mirror callback (60) and the IRQ threads
 (50). Reset-on-fork starts every thread or process it spawns from then on at
@@ -318,7 +318,9 @@ that core's `ksoftirqd`. An overnight recording soak traced an underrun to
 callback missed two periods. The performance-governor unit gives the
 `ksoftirqd` threads `SCHED_FIFO` priority 2, still well below the callback's
 70, so deferred interrupt work runs ahead of ordinary threads such as
-writeback and of the FIFO 1 runtime thread.
+writeback and of the FIFO 1 runtime thread. The Orange's `octessera.service`
+sets the same priority before each start, beside its `init.scope` fence,
+because the Orange image has no governor unit.
 
 Recording exposed a second, memory-side stall on both boards. Writing a long
 take fills the page cache, the kernel compacts memory, and by default it may
