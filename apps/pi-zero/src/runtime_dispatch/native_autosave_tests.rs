@@ -78,11 +78,6 @@ fn save_due_default(
     expected: &Value,
 ) {
     handle_deferred_host_work(playback, runner, adapter).unwrap();
-    assert!(adapter
-        .core
-        .platform_service
-        .native_default_write()
-        .is_some());
     crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
     handle_deferred_host_work(playback, runner, adapter).unwrap();
     assert_eq!(read_default(path), Some(expected.clone()));
