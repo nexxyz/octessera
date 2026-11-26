@@ -332,13 +332,14 @@ impl NativeLayerEngine {
         self.global_sound = global_sound;
     }
 
-    /// The tiles the scan line touches on its next step; none when the layer does not scan.
-    pub fn next_scan_line(&self) -> impl Iterator<Item = usize> {
+    /// The tiles under the scan bar at the step that sounded last, before the first step those it
+    /// plays first; none when the layer does not scan.
+    pub fn shown_scan_line(&self) -> impl Iterator<Item = usize> {
         let tiles = if self.interpretation_profile.scans() {
             scan_line(
                 GRID_WIDTH,
                 GRID_HEIGHT,
-                self.tick,
+                self.tick.saturating_sub(1),
                 &self.interpretation_profile.state.tick,
             )
         } else {

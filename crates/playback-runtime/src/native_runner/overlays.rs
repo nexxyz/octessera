@@ -187,7 +187,7 @@ impl NativeRunner {
     }
 
     pub(super) fn apply_scan_progress_overlay(&self, leds: &mut [LedColor]) {
-        for tile in self.active_engine().next_scan_line() {
+        for tile in self.active_engine().shown_scan_line() {
             self.add_scan_overlay_led(leds, tile % GRID_WIDTH, tile / GRID_WIDTH);
         }
     }

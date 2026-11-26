@@ -996,7 +996,7 @@ The grid is composed in this order; each step paints over the previous one.
 
 1. Behavior tile colors.
 2. Scan progress: on the active layer in scan mode `scanning`, the current scan line or lane
-   segment gets a dim white lift.
+   segment that sounded last (before Play, the one that sounds first) gets a dim white lift.
 3. The active Play page overlay (see [play.md](menu-tree/play.md)). `Map to Grid` switches to the
    `fx` page, so FX assignment uses the FX page overlay; the Faders Tile Map `Map to Grid` switches
    to the `faders` page and dims its free action-column tiles gray. Each page dims behavior tiles to a quarter

@@ -145,7 +145,12 @@ fn a_build_edit_after_a_scan_dir_flip_keeps_the_line_where_it_was() {
     runner
         .edit_menu_key("layers.0.link.scanDirection", 1)
         .unwrap();
-    let line = || runner.layers[0].engine.next_scan_line().collect::<Vec<_>>();
+    let line = || {
+        runner.layers[0]
+            .engine
+            .shown_scan_line()
+            .collect::<Vec<_>>()
+    };
     let flipped = line();
     runner.layer_behavior_rebuilds = 0;
     assert!(runner
@@ -158,7 +163,10 @@ fn a_build_edit_after_a_scan_dir_flip_keeps_the_line_where_it_was() {
     );
     assert_eq!(runner.layer_behavior_rebuilds, 1);
     assert_eq!(
-        runner.layers[0].engine.next_scan_line().collect::<Vec<_>>(),
+        runner.layers[0]
+            .engine
+            .shown_scan_line()
+            .collect::<Vec<_>>(),
         flipped
     );
 }
