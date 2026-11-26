@@ -1,0 +1,133 @@
+"""Tests for host_usb_midi.py's host-lateness handling with synthetic runs; no MIDI port is opened.
+
+usage: python -m unittest tools/board-dev/test_host_usb_midi.py
+"""
+import ctypes
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).parent))
+import host_usb_midi as host  # noqa: E402
+
+
+def swing_run(stalled_onsets):
+    """40 Drum notes alternating 275 / 325 ms apart from one bar after Start, each 100 ms long. A stalled
+    note's stamps come 20 ms late, which would fail the swing check if they were trusted."""
+    onsets, t = [], 2.4
+    for i in range(40):
+        onsets.append(t)
+        t += 0.275 if i % 2 == 0 else 0.325
+    received, stalls = [], []
+    for i, on in enumerate(onsets):
+        late = 0.02 if i in stalled_onsets else 0.0
+        received += [(on + late, [0x90, 36, 100]), (on + 0.1, [0x80, 36, 0])]
+        if late:
+            stalls.append(on + late)
+    return {"start": 0.0, "stop": onsets[-1] + 1.0, "ticks": [], "changes": [], "received": received,
+            "host_late": [], "host_stalls": stalls}
+
+
+def hold_run(on, stalls=()):
+    return {"start": 0.0, "stop": 6.0, "received": [(on, [0x90, 36, 100]), (on + 0.15, [0x80, 36, 0])],
+            "host_stalls": list(stalls)}
+
+
+class IntervalSkipping(unittest.TestCase):
+    def test_a_clean_run_skips_nothing(self):
+        problems, metrics = host.analyze(swing_run(set()), "swing")
+        self.assertEqual(metrics["intervals_skipped_for_host"], 0)
+        self.assertNotIn("void", metrics)
+        self.assertFalse([p for p in problems if "swung" in p])
+
+    def test_a_stalled_stamp_skips_its_two_intervals_and_is_not_blamed_on_the_board(self):
+        problems, metrics = host.analyze(swing_run({10}), "swing")
+        self.assertEqual(metrics["intervals_skipped_for_host"], 2)
+        self.assertNotIn("void", metrics)
+        self.assertFalse([p for p in problems if "swung" in p])
+
+    def test_a_stamp_the_host_stalled_would_fail_the_board_unskipped(self):
+        run = swing_run({10})
+        run["host_stalls"] = []
+        problems, _ = host.analyze(run, "swing")
+        self.assertTrue([p for p in problems if "swung" in p])
+
+    def test_too_many_skipped_intervals_void_the_run(self):
+        problems, metrics = host.analyze(swing_run({5, 10, 15, 20, 25, 30}), "swing")
+        self.assertEqual(problems, [])
+        self.assertIn("12 of 39 intervals skipped", metrics["void"])
+
+
+class HoldTrig(unittest.TestCase):
+    def test_a_clean_hold_note_is_judged(self):
+        problems, metrics = host.analyze(hold_run(1.0), "hold_trig")
+        self.assertEqual(problems, [])
+        self.assertNotIn("void", metrics)
+
+    def test_a_hold_note_stamped_after_a_stall_voids_the_run(self):
+        problems, metrics = host.analyze(hold_run(1.02, stalls=[1.02]), "hold_trig")
+        self.assertEqual(problems, [])
+        self.assertIn("too busy", metrics["void"])
+
+    def test_a_hold_note_of_the_wrong_length_still_fails_when_the_host_kept_up(self):
+        run = hold_run(1.0)
+        run["received"][1] = (1.3, [0x80, 36, 0])
+        problems, metrics = host.analyze(run, "hold_trig")
+        self.assertTrue(problems)
+        self.assertNotIn("void", metrics)
+
+
+class FakeClock:
+    t = 0.0
+
+    def __call__(self):
+        self.t += 0.0001
+        return self.t
+
+
+class FakeIn:
+    """Stalls the host for 10 ms inside poll 100, then has two messages waiting, then an empty poll, and
+    one more message long after."""
+
+    def __init__(self, clock):
+        self.clock, self.calls = clock, 0
+
+    def ignore_types(self, **_):
+        pass
+
+    def get_ports(self):
+        return ["Octessera test"]
+
+    def open_port(self, _):
+        pass
+
+    def close_port(self):
+        pass
+
+    def get_message(self):
+        self.calls += 1
+        if self.calls == 100:
+            self.clock.t += 0.01
+        return {101: ([0x90, 36, 100], 0.0), 102: ([0x80, 36, 0], 0.0), 200: ([0x90, 37, 100], 0.0)}.get(self.calls)
+
+
+class FakeOut(FakeIn):
+    def send_message(self, _):
+        pass
+
+
+class StallDetection(unittest.TestCase):
+    def test_stamps_taken_while_the_stalled_queue_drains_are_unreliable(self):
+        clock = FakeClock()
+        fake = mock.Mock(MidiIn=lambda: FakeIn(clock), MidiOut=lambda: FakeOut(clock))
+        with mock.patch.object(host, "rtmidi", fake), mock.patch.object(host.time, "perf_counter", clock), \
+                mock.patch.object(ctypes, "windll", create=True):
+            run = host.drive("Octessera", [(None, 0.05)], clock=False)
+        stamps = [t for t, _ in run["received"]]
+        self.assertEqual(len(stamps), 3)
+        self.assertEqual(run["host_stalls"], stamps[:2])
+
+
+if __name__ == "__main__":
+    unittest.main()

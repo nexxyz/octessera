@@ -513,7 +513,14 @@ on the Orange, `Octessera Line In` on the Raspberry).
   offbeat on clock pulse 11 (275 / 325 ms). The journal must show no underruns
   and no late timed events, like the timing smoke. Windows timestamps are good
   to about 1 ms; intervals next to a clock pulse the host itself sent more
-  than 1 ms late are skipped and counted.
+  than 1 ms late are skipped and counted. So are the intervals and note
+  lengths whose stamps were taken after the host's own loop went more than
+  1 ms between two polls (a PC stall delays the stamp, not the board). When
+  more than 10% of the intervals are skipped, the run reports `VOID`: the host
+  was too busy to judge the board, which counts as neither a pass nor a fail.
+  Rerun it on a quiet host. `usb_hold_trig` applies the same rule to its one
+  note. `python -m unittest tools/board-dev/test_host_usb_midi.py` checks the
+  skipping and the void path on synthetic data.
 - `usb_midi_cc` is `usb_midi` with CC1 on any channel mapped to Vel Scale.
   `host_usb_midi.py` sends Start and 100 BPM clock for 36 s with CC1 at 16, 48
   and 96 for 12 s each. From one step after each CC, the mirrored Drum must

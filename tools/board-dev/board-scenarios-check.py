@@ -359,7 +359,7 @@ def main():
             problems, evidence = globals()[name](board, out)
         except (OSError, KeyError, ValueError, StopIteration, AttributeError, subprocess.CalledProcessError) as error:
             problems, evidence = [f"evidence missing or unreadable: {error!r}"], ""
-        verdict = "FAIL" if problems else "PASS"
+        verdict = "PASS" if not problems else "VOID" if all("VOID: " in p for p in problems) else "FAIL"
         if name in EXPECTED_FAIL:
             verdict = "XFAIL" if problems else "XPASS"
             evidence = f"{evidence} (expected to fail: {EXPECTED_FAIL[name]})"

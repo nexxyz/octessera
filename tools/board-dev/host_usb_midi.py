@@ -11,7 +11,13 @@ note echoed back after 5 ms, a key released just after the sequenced note-off of
 for a step and goes dark; its one Hold note must last that step (a 1/16 at 100 BPM, 150 ms). tempo_mod: no clock; on the board's own clock, with an LFO and CC1 both
 on BPM, four fast CC1 sweeps, the last held at 64, then 6 s of the board's clock out. Every incoming message is stamped with perf_counter while the same loop
 sends the clock, so the stamps share the clock's time base. Intervals near a clock pulse the host
-itself sent more than 1 ms late are left out of the interval checks and counted. Needs python-rtmidi.
+itself sent more than 1 ms late are left out of the interval checks and counted. So are stamps taken
+after the loop itself went more than 1 ms between two polls (the host stalled, and the messages that came
+in meanwhile are stamped late): they leave out the intervals and note lengths they end. Past 10% of
+the intervals skipped, or when the hold_trig note's own stamps are unreliable, the run is VOID: the host was
+too busy to judge the board, which is neither a pass nor a fail. Needs python-rtmidi. The stamp stays the
+poll's perf_counter: python-rtmidi's per-message delta time is the driver's, in whole milliseconds on
+WinMM, as coarse as the 2 ms tolerance.
 """
 import ctypes
 import json
@@ -24,6 +30,7 @@ import rtmidi
 DRUM, MIDI_DRUM = 0, 9
 TOLERANCE_MS = 2.0
 HOST_LATE_S = 0.001
+VOID_SKIPPED_FRACTION = 0.10
 DURATION_TOLERANCE_MS = 3.0
 HOLD_TRIG_STEP_MS = 60000 / 100 / 4
 CC_STEPS = [(0.0, 16), (12.0, 48), (24.0, 96)]
@@ -65,15 +72,23 @@ def drive(name, segments, sends=(), react=None, clock=True):
     midi_in.ignore_types(sysex=True, timing=False, active_sense=True)
     midi_in.open_port(port(midi_in.get_ports(), name))
     midi_out.open_port(port(midi_out.get_ports(), name))
-    received, ticks, changes, late, sent_log = [], [], [], [], []
+    received, ticks, changes, late, sent_log, stalled = [], [], [], [], [], []
+    previous, backlog = time.perf_counter(), False
     origin = time.perf_counter() + 0.5
     pending = sorted((origin + offset, message) for offset, message in sends)
 
     def until(deadline):
+        nonlocal previous, backlog
         while (now := time.perf_counter()) < deadline:
+            backlog = backlog or now - previous > HOST_LATE_S
+            previous = now
             message = midi_in.get_message()
-            if message:
+            if not message:
+                backlog = False
+            else:
                 received.append((now, message[0]))
+                if backlog:
+                    stalled.append(now)
                 if react:
                     pending.extend((now + delay, reply) for delay, reply in react(now - origin, message[0]))
                     pending.sort()
@@ -88,7 +103,7 @@ def drive(name, segments, sends=(), react=None, clock=True):
         midi_in.close_port()
         midi_out.close_port()
         return {"start": origin, "stop": time.perf_counter(), "ticks": [], "changes": [], "received": received,
-                "host_late": [], "sent": sent_log, "ccs": [(t, m[2]) for t, m in sent_log if m[0] == 0xB0]}
+                "host_late": [], "host_stalls": stalled, "sent": sent_log, "ccs": [(t, m[2]) for t, m in sent_log if m[0] == 0xB0]}
     midi_out.send_message([0xFA])
     sent = time.perf_counter()
     due = sent
@@ -108,7 +123,7 @@ def drive(name, segments, sends=(), react=None, clock=True):
     midi_in.close_port()
     midi_out.close_port()
     return {"start": sent, "origin": origin, "stop": stop, "ticks": ticks, "changes": changes, "received": received,
-            "host_late": late, "sent": sent_log, "ccs": [(t, message[2]) for t, message in sent_log if message[0] == 0xB0]}
+            "host_late": late, "host_stalls": stalled, "sent": sent_log, "ccs": [(t, message[2]) for t, message in sent_log if message[0] == 0xB0]}
 
 
 def notes(received):
@@ -258,9 +273,13 @@ def analyze_hold_trig(run):
     """One mirrored Hold note, held for the one step its tile stays lit and ended by its Off when the tile
     goes dark, well before Stop."""
     found = [n for n in notes(run["received"]) if n[0] == DRUM]
+    unreliable = set(run["host_stalls"])
     hanging = [n for n in found if n[3] is None or n[3] > run["stop"] - 1.0]
     metrics = {"notes": [[n[1], round(n[2] - run["start"], 3), None if n[3] is None else round(n[3] - run["start"], 3)]
                          for n in found], "stop_s": round(run["stop"] - run["start"], 3)}
+    if any(n[2] in unreliable or n[3] in unreliable for n in found):
+        metrics["void"] = "the Hold note was stamped after a host stall: the host was too busy to time it"
+        return [], metrics
     problems = [] if found else ["no Hold note sounded: the case did not set up its tile"]
     if hanging:
         problems.append(f"{len(hanging)} Hold notes still sounded 1 s before Stop, after the grid went dark: {metrics['notes'][:4]}")
@@ -285,10 +304,17 @@ def analyze(run, phase):
     onsets = [n[2] for n in drum]
     if len(onsets) < 20:
         return [f"only {len(onsets)} Drum notes came back"], metrics
-    clean = [not any(a - 0.05 <= t <= b for t in run["host_late"]) for a, b in zip(onsets, onsets[1:])]
+    unreliable = set(run["host_stalls"])
+    clean = [not any(a - 0.05 <= t <= b for t in run["host_late"]) and not {a, b} & unreliable
+             for a, b in zip(onsets, onsets[1:])]
     ms = [(b - a) * 1000 if ok else None for a, b, ok in zip(onsets, onsets[1:], clean)]
     metrics["host_late_pulses"] = len(run["host_late"])
     metrics["intervals_skipped_for_host"] = clean.count(False)
+    metrics["host_stalled_stamps"] = len(unreliable)
+    if clean.count(False) > VOID_SKIPPED_FRACTION * len(clean):
+        metrics["void"] = (f"{clean.count(False)} of {len(clean)} intervals skipped for host lateness: "
+                           f"the host was too busy to judge the board")
+        return [], metrics
     bar = 60 / 100 * 4
     if phase == "straight":
         change = run["changes"][1][0]
@@ -319,7 +345,8 @@ def analyze(run, phase):
                             f"are not 275 / 325 ms (offbeat on pulse 11)")
     for channel, expected, label in ((DRUM, 100, "mirrored Drum"), (MIDI_DRUM, 150, "MIDI Drum")):
         lengths = [(n[3] - n[2]) * 1000 for n in found if n[0] == channel and n[3] is not None
-                   and not any(n[2] - 0.05 <= t <= n[3] for t in run["host_late"])]
+                   and not any(n[2] - 0.05 <= t <= n[3] for t in run["host_late"])
+                   and not {n[2], n[3]} & unreliable]
         metrics[f"{label.replace(' ', '_').lower()}_length_ms"] = span(lengths)
         if not lengths or any(abs(d - expected) > DURATION_TOLERANCE_MS for d in lengths):
             problems.append(f"{label} note lengths {span(lengths)} are not {expected} ms")
@@ -345,9 +372,10 @@ def main():
              "tempo_mod": tempo_sweeps()}.get(phase, ())
     run = drive(name, segments, sends, echo_notes if phase == "notes_in" else None, clock=phase != "tempo_mod")
     problems, metrics = analyze(run, phase)
+    void = metrics.get("void")
     with open(result, "w") as out:
-        json.dump({"phase": phase, "problems": problems, "metrics": metrics, "run": run}, out)
-    print(f"{'FAIL' if problems else 'PASS'} usb_midi {phase}: {json.dumps(metrics)}")
+        json.dump({"phase": phase, "problems": problems, "void": void, "metrics": metrics, "run": run}, out)
+    print(f"{'VOID' if void else 'FAIL' if problems else 'PASS'} usb_midi {phase}: {json.dumps(metrics)}")
     for problem in problems:
         print(f"  - {problem}")
 

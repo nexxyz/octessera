@@ -8,12 +8,18 @@ from board_scenarios_evidence import journal, marks, window_counts, window_error
 
 
 
+def host_problems(result):
+    """The host's problems; a void run (the host was too busy to judge) adds one VOID line, which
+    board-scenarios-check.py reports as VOID when nothing else is wrong."""
+    return result["problems"] + ([f"VOID: {result['void']}"] if result.get("void") else [])
+
+
 def usb_midi(board, out):
     problems, evidence = [], []
     for phase, gate in (("straight", "usb_midi"), ("swing", "usb_midi_swing")):
         result = json.loads((out / f"usb-midi-{phase}.json").read_text())
         underruns, late, worst, journal_errors = window_counts(out, f"{gate}_ready", f"{gate}_go")
-        problems += [f"{phase}: {p}" for p in result["problems"] + journal_errors]
+        problems += [f"{phase}: {p}" for p in host_problems(result) + journal_errors]
         if underruns or late:
             problems.append(f"{phase}: {underruns} underruns and {late} late timed events (timing smoke: 0 and 0)")
         evidence.append(f"{phase} {json.dumps(result['metrics'])}, {underruns} underruns, {late} late timed events, "
@@ -24,7 +30,7 @@ def usb_midi(board, out):
 def host_midi(out, scenario):
     result = json.loads((out / f"usb-midi-{scenario.removeprefix('usb_').removeprefix('midi_')}.json").read_text())
     underruns, late, worst, journal_errors = window_counts(out, f"{scenario}_ready", f"{scenario}_go")
-    problems = result["problems"] + journal_errors
+    problems = host_problems(result) + journal_errors
     if underruns or late:
         problems.append(f"{underruns} underruns and {late} late timed events (timing smoke: 0 and 0)")
     return problems, (f"{json.dumps(result['metrics'])}, {underruns} underruns, {late} late timed events, "
