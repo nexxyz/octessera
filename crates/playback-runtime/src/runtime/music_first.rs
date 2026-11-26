@@ -70,6 +70,10 @@ impl CoreRunner for MusicFirstRunner<'_> {
         self.0.lfo_sub_pulse_due()
     }
 
+    fn drain_before_config_load(&mut self, message: &HostMessage) -> Vec<RunnerMessage> {
+        self.0.drain_before_config_load(message)
+    }
+
     fn send_system_store_result(
         &mut self,
         message: HostMessage,

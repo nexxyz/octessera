@@ -123,3 +123,46 @@ pub(crate) fn clear_all_releases_a_note_whose_note_off_was_delayed() {
         |runner| confirm_key(runner, "system.clearAll"),
     );
 }
+
+fn preset_load(payload: Value) -> HostMessage {
+    HostMessage::RuntimeResult {
+        result: crate::RuntimeStoreResult::LoadPresetResult {
+            name: "Seq".into(),
+            payload: Some(payload),
+        },
+    }
+}
+
+#[test]
+fn a_good_preset_load_releases_held_notes_before_the_candidate_is_built() {
+    for midi in [false, true] {
+        let mut runner = delayed_release_runner(midi);
+        let pressed = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+        let note = note_events(&pressed, midi, true)[0];
+        let revision = runner.config_revision;
+
+        let released = runner.drain_before_config_load(&preset_load(patch_document(json!({
+            "runtimeConfig": { "activeBehavior": "sequencer" }
+        }))));
+
+        assert_eq!(
+            note_events(&released, midi, false),
+            vec![note],
+            "midi {midi}"
+        );
+        assert_eq!(runner.held_keys.held_count(), 0, "midi {midi}");
+        assert_eq!(runner.active_behavior().id(), "keys", "midi {midi}");
+        assert_eq!(runner.config_revision, revision, "midi {midi}");
+    }
+}
+
+#[test]
+fn a_refused_preset_load_releases_nothing() {
+    let mut runner = delayed_release_runner(false);
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+
+    let released = runner.drain_before_config_load(&preset_load(json!({ "kind": "nonsense" })));
+
+    assert!(released.is_empty());
+    assert_eq!(runner.held_keys.held_count(), 1);
+}

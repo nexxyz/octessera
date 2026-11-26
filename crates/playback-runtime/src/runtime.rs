@@ -111,6 +111,12 @@ pub trait CoreRunner {
         message: HostMessage,
     ) -> Result<(Vec<RunnerMessage>, Option<RuntimeStoreResult>), String>;
 
+    /// Ends the notes a patch load is about to replace, once its payload is known good, and
+    /// returns their releases for the host to play before the load's stall.
+    fn drain_before_config_load(&mut self, _message: &HostMessage) -> Vec<RunnerMessage> {
+        Vec::new()
+    }
+
     fn send_store_result_handoff(
         &mut self,
         message: HostMessage,

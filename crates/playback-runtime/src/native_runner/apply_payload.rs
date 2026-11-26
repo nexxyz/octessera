@@ -18,6 +18,40 @@ impl NativeRunner {
             .push_platform_effect(crate::protocol::RuntimePlatformEffect::MidiPanic);
     }
 
+    /// For a preset or default patch load whose payload prepares cleanly: ends every held and
+    /// queued note now and returns the note-offs, so the host can send them before the
+    /// candidate runner's build stalls the runtime. A payload that would be refused drains nothing.
+    pub fn drain_before_config_load(
+        &mut self,
+        message: &crate::HostMessage,
+    ) -> Vec<crate::RunnerMessage> {
+        let crate::HostMessage::RuntimeResult { result } = message else {
+            return Vec::new();
+        };
+        let mut result = result;
+        while let crate::RuntimeStoreResult::Identified { result: inner, .. } = result {
+            result = inner;
+        }
+        let prepares = match result {
+            crate::RuntimeStoreResult::LoadPresetResult {
+                payload: Some(payload),
+                ..
+            } => prepare_patch_payload(payload.clone(), &self.config_payload()).is_ok(),
+            crate::RuntimeStoreResult::LoadDefaultResult {
+                payload: Some(payload),
+            } => {
+                super::prepare_local_patch_payload(payload.clone(), &self.config_payload()).is_ok()
+            }
+            _ => false,
+        };
+        let mut messages = Vec::new();
+        if prepares {
+            self.drain_all_layer_notes();
+            self.append_pending_transpose_note_offs(&mut messages);
+        }
+        messages
+    }
+
     pub fn apply_config_payload(&mut self, payload: Value) -> Result<(), String> {
         let current = self.config_payload();
         let before = self.configuration_aggregate();

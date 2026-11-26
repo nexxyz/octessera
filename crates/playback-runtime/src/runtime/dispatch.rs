@@ -103,6 +103,12 @@ impl PlaybackRuntime {
                 },
                 None => next,
             };
+            let drained = runner.drain_before_config_load(&next);
+            if !drained.is_empty() {
+                let ingest = self.ingest_core_messages(drained, runner, host)?;
+                output.messages.extend(ingest.messages);
+                queue.extend(ingest.follow_ups);
+            }
             let store_result_handoff = is_store_result_handoff(&next);
             if !store_result_handoff {
                 self.observe_host_message(&next, None);
