@@ -1060,6 +1060,12 @@ The SSH `--hardware-test` command (Raspberry only) is separate and has no menu e
     moves bottom to top through section 1, then section 2. Total steps: `gridHeight * sections`.
   - `reverse` runs the same step sequence backwards; flipping Scan Dir turns the line round where
     it is.
+- A sectioned scanner just walks through every section in turn, triggering events as the tile
+  mapping defines them. Each step compares the tiles under the bar with the tiles the bar held one
+  step before, position by position along it, so a section's first column or row follows the
+  previous section's last like any plain step: a Hold on a section's last column ends at the next
+  step when that bar position is dark there. Mono lanes are those bar positions, so a lane's note
+  carries on into the next section.
 - Stop and emergency reset return the scan index to origin.
 - `Restart Section` on Pitch Steps makes pitch stepping local to each section on the axis the
   sections split: Y Restart applies to `columns` sections (Y counts from the bottom row of each
@@ -1521,10 +1527,10 @@ Note Mode) is the same for both. No switch gates either source; only the rows de
 Behaviors still mark tiles with `TileTriggerType` (`scanned` only colors the LEDs). Direct: Link
 fires `stable` at each behavior step for every tile lit before and after the step that fired no
 On or Off event; the play behaviors (`none`, `keys`, `looper`, `sequencer`) and the games
-(`pong`, `blockout`) shape their own events and fire no `stable` triggers. Scan: each tile the
-line reaches is compared with the tile the line touched one step before in the same lane (the row
-a column scan runs along, the column a row scan runs along), across the lap wrap and per section
-with Sections > 1; dark to dark fires nothing, and Hold fires for every behavior. A scanning
+(`pong`, `blockout`) shape their own events and fire no `stable` triggers. Scan: each tile under
+the scan bar is compared with the tile under the bar one step before at the same position along
+it (a lane: the row of a column scan's section, the column of a row scan's), across the lap wrap
+and across a section hand-over alike; dark to dark fires nothing, and Hold fires for every behavior. A scanning
 layer's grid changes play nothing on their own; on a Sequencer page turn a lit tile after a lit one plays as an On, and the old page's Offs still play.
 `Note Preview` (default on) plays a tile press or release at once, as its On or Off, scanning or
 not. On a scanning layer the line holds the notes, so a press's previewed note ends when the

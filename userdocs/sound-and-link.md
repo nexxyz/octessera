@@ -82,12 +82,15 @@ Under **Scanning**, set **Scan Mode** to `scanning` and the layer gets a
 line that sweeps rows or columns (**Scan Axis**, **Scan Dir**) at the
 **Scan Unit** rate, from `1/32T` up to `1/1`. With `columns` the line is a
 column moving left to right, with `rows` a row moving bottom to top; each row
-(or column) it runs along is a lane. **Sections** (1, 2, 4 or 8) splits the
-sweep into shorter sections, so one grid becomes several short loops.
+(or column) it runs along is a lane. **Sections** (1, 2, 4 or 8) cuts the
+grid into strips and the scanner just walks through every section in turn,
+triggering events as the tile mapping says: with `columns` and 2 sections it
+sweeps the bottom half left to right, then the top half, so an 8x8 grid with
+two sections plays like a grid 16 steps long and 4 tiles tall.
 
 A scan plays the same **Events** rows as the grid does, it just reads them
-differently. Each tile the line reaches is compared with the tile it touched
-one step before in the same row (or column):
+differently. Each tile the line reaches is compared with the tile at the same
+spot along the line one step before:
 
 | Before | Now | Fires |
 |---|---|---|
@@ -97,7 +100,9 @@ one step before in the same row (or column):
 | dark | dark | nothing |
 
 The lane is a loop, so a row lit at its last and first column carries on
-across the wrap; with Sections, each section's lane loops on its own. On a
+across the wrap. With Sections the hand-over to the next section is just
+another step, so a note held at the end of one section ends right there if
+the next section starts dark at that spot. On a
 Sequencer page turn the new page's first lit column plays its On even after a
 lit column, and the old page's notes still get their Off. Say one row is lit
 at columns 1 to 3 and 6: that's On at 1, Hold at 2 and 3, Off at 4, On at 6

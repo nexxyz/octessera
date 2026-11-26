@@ -144,14 +144,16 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   Dir and Note Preview stay as edited until the next pick; a patch load, the Factory Patch
   included, keeps the saved values. The pick drains the layer like any change below.
 - A scanning layer plays the same On, Hold and Off rows, from its scan line instead of its grid's
-  changes. Each tile the line reaches is compared with the tile it touched one step before in the
-  same lane, the row a column scan runs along or the column a row scan runs along: dark to lit
-  fires On, lit to lit Hold, lit to dark Off, dark to dark nothing. The lane loops across the lap
-  wrap, and with Sections > 1 each section's lane loops on its own. With only On mapped a run of
-  lit tiles sounds once; mapping Hold to `note on` as well sounds every lit step. On a Sequencer
-  page turn the new page's lit tiles after lit ones
-  fire On instead of Hold, so its first lit column is a downbeat, and the old page's Offs still
-  fire.
+  changes. Each tile under the scan bar is compared with the tile under the bar one step before
+  at the same position along it, its lane (a row of a column scan's section, a column of a row
+  scan's): dark to lit fires On, lit to lit Hold, lit to dark Off, dark to dark nothing. The lane
+  loops across the lap wrap. A sectioned scanner just walks through every section in turn,
+  triggering events as the tile mapping defines them, so a section's first column or row follows
+  the previous section's last like a plain step, and a mono lane's note carries on into the next
+  section at the same bar position. With only On mapped a run of lit tiles sounds once; mapping
+  Hold to `note on` as well sounds every lit step. On a Sequencer page turn the new page's lit
+  tiles after lit ones fire On instead of Hold, so its first lit column is a downbeat, and the old
+  page's Offs still fire.
 - `Lanes` (`layers.N.link.scanLanes`, saved with the patch, default `poly`). In `poly` every
   scanned tile plays its own mapped pitch: an Off releases the key of the tile it fires on, so
   with Pitch Steps along the lane notes stack and may keep sounding, as intended. In `mono` each

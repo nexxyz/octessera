@@ -1,10 +1,12 @@
-//! A scan in `mono` lanes plays one note per lane (a row on a column scan, a column on a row
-//! scan) and instrument: a note-on from the lane first ends the lane's last note, and a note-off
+//! A scan in `mono` lanes plays one note per lane (a position along the scan bar: a row of the
+//! section on a column scan, a column on a row scan) and instrument: a note-on from the lane first ends the lane's last note, and a note-off
 //! ends that last note rather than the pitch of the tile it fires on. The lane remembers the
 //! pitch and the tile that started its last note, so the release names that note's own pitch and
 //! sample pad; it is the lane's only memory, and every drain forgets it.
 
-use super::{NativeRunner, ScanAxis, ScanLanes, ScanMode, GRID_HEIGHT, GRID_WIDTH};
+use super::{
+    scan_line_strategy, NativeLinkLayer, NativeRunner, ScanLanes, ScanMode, GRID_HEIGHT, GRID_WIDTH,
+};
 use platform_core::{MusicalEvent, TileTriggerIntent, INSTRUMENT_COUNT};
 
 const LANES: usize = if GRID_WIDTH > GRID_HEIGHT {
@@ -46,12 +48,16 @@ impl MonoLanes {
     }
 }
 
-/// The lane a scanned tile plays in: its row on a column scan, its column on a row scan.
-pub(super) fn scan_lane(axis: ScanAxis, intent: &TileTriggerIntent) -> usize {
-    match axis {
-        ScanAxis::Columns => intent.y,
-        ScanAxis::Rows => intent.x,
-    }
+/// The lane a scanned tile plays in: its position along the scan bar, so a section's lanes carry
+/// on into the next section's.
+pub(super) fn scan_lane(link: &NativeLinkLayer, intent: &TileTriggerIntent) -> usize {
+    let strategy = scan_line_strategy(
+        link.scan_axis,
+        link.scan_direction,
+        link.scan_sections,
+        false,
+    );
+    platform_core::scan_bar_position(GRID_WIDTH, GRID_HEIGHT, intent.x, intent.y, &strategy)
 }
 
 impl NativeRunner {
@@ -68,12 +74,11 @@ impl NativeRunner {
         if link.scan_mode != ScanMode::Scanning || link.scan_lanes != ScanLanes::Mono {
             return None;
         }
-        let axis = link.scan_axis;
         let mut out_events = Vec::with_capacity(events.len() + 4);
         let mut out_intents = Vec::with_capacity(events.len() + 4);
         for (event, intent) in events.iter().zip(intents) {
             let lane_slot = intent.as_ref().and_then(|intent| {
-                let lane = scan_lane(axis, intent);
+                let lane = scan_lane(link, intent);
                 let slot = match *event {
                     MusicalEvent::NoteOn { channel, .. }
                     | MusicalEvent::NoteOff { channel, .. } => usize::from(channel),

@@ -3,8 +3,8 @@ use crate::behavior_random::{LayerRandom, RandomSeed};
 use crate::behaviors::{NativeBehavior, NativeBehaviorState};
 use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
 use crate::interpretation::{
-    interpret_grid_with_marker_authority, GridSnapshot, InterpretationProfile, TileTriggerIntent,
-    TriggerMarkerAuthority,
+    interpret_grid_with_marker_authority, interpret_scan_step, GridSnapshot, InterpretationProfile,
+    TileTriggerIntent, TriggerMarkerAuthority,
 };
 use crate::interpretation_scan::scan_line;
 use crate::mapping::{
@@ -53,8 +53,8 @@ pub struct NativeLayerEngine {
     tick: usize,
     random: LayerRandom,
     step_phase: StepPhase,
-    /// What the scan line saw on each tile the last time it touched it.
-    scan_seen: GridSnapshot,
+    /// The tiles under the scan bar at its last step, one per bar position.
+    scan_bar: [bool; SCAN_BAR_LEN],
     /// The grid before the first press since the last step that played nothing at once, so the
     /// next step plays what the presses changed.
     unplayed_before: Option<GridSnapshot>,
@@ -98,7 +98,7 @@ impl NativeLayerEngine {
             tick: 0,
             random: LayerRandom::for_seed(config.random_seed),
             step_phase: StepPhase::Stopped,
-            scan_seen: unscanned_grid(),
+            scan_bar: [false; SCAN_BAR_LEN],
             unplayed_before: None,
             previewed: Vec::new(),
         })
@@ -255,34 +255,33 @@ impl NativeLayerEngine {
             || (scanning || self.behavior.reports_stable_tiles())
                 && self.mapping_config.stable.action != TriggerAction::None;
         let next = to_snapshot(&after);
-        let direct_before;
-        let previous = if scanning {
-            &self.scan_seen
+        let intents = if scanning {
+            let profile = &self.interpretation_profile;
+            let intents = interpret_scan_step(&self.scan_bar, &next, self.tick, profile, stable);
+            self.remember_scan_bar(&next);
+            intents
         } else {
-            direct_before = to_snapshot(&before);
-            &direct_before
-        };
-        let mut intents = interpret_grid_with_marker_authority(
-            previous,
-            &next,
-            self.tick,
-            &self.interpretation_profile,
-            TriggerMarkerAuthority::FreshTick,
-            stable,
-        );
-        if let Some(unplayed) = self.unplayed_before.take().filter(|_| !scanning) {
-            intents = unplayed_presses::fold_unplayed_presses(
-                &unplayed,
-                previous,
+            let previous = to_snapshot(&before);
+            let intents = interpret_grid_with_marker_authority(
+                &previous,
                 &next,
+                self.tick,
                 &self.interpretation_profile,
+                TriggerMarkerAuthority::FreshTick,
                 stable,
-                intents,
             );
-        }
-        if scanning {
-            self.remember_scanned_line(&next);
-        }
+            match self.unplayed_before.take() {
+                Some(unplayed) => unplayed_presses::fold_unplayed_presses(
+                    &unplayed,
+                    &previous,
+                    &next,
+                    &self.interpretation_profile,
+                    stable,
+                    intents,
+                ),
+                None => intents,
+            }
+        };
         let intents = intents
             .into_iter()
             .map(|mut intent| {
@@ -319,23 +318,13 @@ impl NativeLayerEngine {
         self.interpretation_profile = interpretation_profile;
     }
 
-    /// Remembers what the line saw on each lane it touched, for the whole lane (a row on a
-    /// column scan, a column on a row scan), so the next step in that lane compares with the
-    /// tile the line last touched there, whichever way the line now runs.
-    fn remember_scanned_line(&mut self, next: &GridSnapshot) {
+    /// Stores the tiles under the bar at this step, position by position, for the next step to
+    /// compare with, whichever section or way the bar moves next.
+    fn remember_scan_bar(&mut self, next: &GridSnapshot) {
         let strategy = &self.interpretation_profile.state.tick;
-        let width = next.width;
-        let rows = matches!(strategy, crate::TickStrategy::ScanColumnActive { .. });
-        for (tile, _) in scan_line(width, next.height, self.tick, strategy) {
-            let Some(&lit) = next.tiles.get(tile) else {
-                continue;
-            };
-            let (x, y) = (tile % width, tile / width);
-            for (index, seen) in self.scan_seen.tiles.iter_mut().enumerate() {
-                if (rows && index / width == y) || (!rows && index % width == x) {
-                    *seen = lit;
-                }
-            }
+        let line = scan_line(next.width, next.height, self.tick, strategy);
+        for (seen, tile) in self.scan_bar.iter_mut().zip(line) {
+            *seen = next.tiles.get(tile).copied().unwrap_or(false);
         }
     }
 
@@ -355,7 +344,7 @@ impl NativeLayerEngine {
         } else {
             Vec::new()
         };
-        tiles.into_iter().map(|(tile, _)| tile)
+        tiles.into_iter()
     }
 
     /// Keeps the scan line where `before`, the scan it ran until now, left it when it starts
@@ -374,14 +363,14 @@ impl NativeLayerEngine {
         self.unplayed_before.is_some()
     }
 
-    /// Forgets what the scan line saw, so its next step compares with dark tiles.
+    /// Forgets what the scan bar saw, so its next step compares with dark tiles.
     pub fn forget_scanned_line(&mut self) {
-        self.scan_seen = unscanned_grid();
+        self.scan_bar = [false; SCAN_BAR_LEN];
     }
 
     pub fn reset_transport_phase(&mut self) {
         self.tick = 0;
-        self.scan_seen = unscanned_grid();
+        self.scan_bar = [false; SCAN_BAR_LEN];
         self.unplayed_before = None;
         let state = &mut self.state;
         self.random.scope(|| state.reset_transport_phase());
@@ -470,14 +459,12 @@ impl NativeLayerEngine {
     }
 }
 
-fn unscanned_grid() -> GridSnapshot {
-    GridSnapshot {
-        width: GRID_WIDTH,
-        height: GRID_HEIGHT,
-        tiles: vec![false; GRID_WIDTH * GRID_HEIGHT],
-        trigger_types: None,
-    }
-}
+/// The longest scan bar: a whole column or row.
+const SCAN_BAR_LEN: usize = if GRID_WIDTH > GRID_HEIGHT {
+    GRID_WIDTH
+} else {
+    GRID_HEIGHT
+};
 
 fn to_snapshot(model: &BehaviorRenderModel) -> GridSnapshot {
     GridSnapshot {

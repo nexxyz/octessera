@@ -159,18 +159,20 @@ fn a_reverse_scan_starts_on_the_last_row_and_compares_with_the_row_above() {
     );
 }
 
+/// Two sections of a row scan: the bar at tick 0 is the left half of row 0, and it compares with
+/// the bar one step before, the right half of row 1 at the end of the last section's pass.
 #[test]
-fn a_sectioned_scan_plays_only_its_lane_and_wraps_inside_it() {
+fn a_sectioned_scan_plays_only_its_bar_and_follows_the_last_sections_bar() {
     assert_eq!(
         scan(
-            &[0, 0, 0, 0, 1, 0, 1, 1],
+            &[0, 0, 0, 0, 0, 0, 1, 1],
             &[1, 1, 1, 1, 0, 0, 0, 0],
             0,
             &profile(rows(Some(2), false))
         ),
         vec![
             (0, 0, TileTriggerKind::Stable),
-            (1, 0, TileTriggerKind::Activate),
+            (1, 0, TileTriggerKind::Stable),
         ]
     );
     let columns = TickStrategy::ScanColumnActive {

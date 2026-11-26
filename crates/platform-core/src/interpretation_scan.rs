@@ -1,13 +1,14 @@
 use crate::interpretation::{AxisStrategy, InterpretationProfile, TickStrategy};
 
-/// The tiles the scan line touches at `tick`, each paired with the tile it touched one step
-/// before on the same row (column scan) or column (row scan) of its lane; the lap wraps round.
+/// The tiles under the scan bar at `tick`, in bar order: a column scan's bar is one column of
+/// its section, a row scan's one row. Sections play one after another, so the bar walks the
+/// first section, then the next, and the lap wraps round.
 pub(crate) fn scan_line(
     width: usize,
     height: usize,
     tick: usize,
     strategy: &TickStrategy,
-) -> Vec<(usize, usize)> {
+) -> Vec<usize> {
     if width == 0 || height == 0 {
         return Vec::new();
     }
@@ -20,12 +21,9 @@ pub(crate) fn scan_line(
             let section_height = (height / sections).max(1);
             let step = scan_index(tick, width * sections, *reverse);
             let x = step % width;
-            let previous_x = previous_index(x, width, *reverse);
             let first_y = (step / width) * section_height;
             let last_y = (first_y + section_height).min(height);
-            (first_y..last_y)
-                .map(|y| (y * width + x, y * width + previous_x))
-                .collect()
+            (first_y..last_y).map(|y| y * width + x).collect()
         }
         TickStrategy::ScanRowActive {
             sections, reverse, ..
@@ -34,13 +32,50 @@ pub(crate) fn scan_line(
             let section_width = (width / sections).max(1);
             let step = scan_index(tick, height * sections, *reverse);
             let y = step % height;
-            let previous_y = previous_index(y, height, *reverse);
             let first_x = (step / height) * section_width;
             let last_x = (first_x + section_width).min(width);
-            (first_x..last_x)
-                .map(|x| (y * width + x, previous_y * width + x))
-                .collect()
+            (first_x..last_x).map(|x| y * width + x).collect()
         }
+    }
+}
+
+/// The tiles under the scan bar one step before `tick`, the lap wrapping round.
+pub(crate) fn previous_scan_line(
+    width: usize,
+    height: usize,
+    tick: usize,
+    strategy: &TickStrategy,
+) -> Vec<usize> {
+    let span = lap_steps(width, height, strategy).max(1);
+    scan_line(width, height, tick % span + span - 1, strategy)
+}
+
+/// Where tile `x`, `y` sits along the scan bar that covers it: its row in a column scan's
+/// section, its column in a row scan's.
+pub fn scan_bar_position(
+    width: usize,
+    height: usize,
+    x: usize,
+    y: usize,
+    strategy: &TickStrategy,
+) -> usize {
+    match strategy {
+        TickStrategy::WholeGridTransitions => 0,
+        TickStrategy::ScanColumnActive { sections, .. } => {
+            y % (height / section_count(*sections, height)).max(1)
+        }
+        TickStrategy::ScanRowActive { sections, .. } => {
+            x % (width / section_count(*sections, width)).max(1)
+        }
+    }
+}
+
+/// How many steps one lap of the scan bar takes, over every section.
+fn lap_steps(width: usize, height: usize, strategy: &TickStrategy) -> usize {
+    match strategy {
+        TickStrategy::WholeGridTransitions => 0,
+        TickStrategy::ScanColumnActive { sections, .. } => width * section_count(*sections, height),
+        TickStrategy::ScanRowActive { sections, .. } => height * section_count(*sections, width),
     }
 }
 
@@ -52,29 +87,18 @@ pub(crate) fn turned_round_tick(
     tick: usize,
     strategy: &TickStrategy,
 ) -> usize {
-    let (span, reverse) = match strategy {
+    let reverse = match strategy {
         TickStrategy::WholeGridTransitions => return tick,
-        TickStrategy::ScanColumnActive {
-            sections, reverse, ..
-        } => (width * section_count(*sections, height), *reverse),
-        TickStrategy::ScanRowActive {
-            sections, reverse, ..
-        } => (height * section_count(*sections, width), *reverse),
+        TickStrategy::ScanColumnActive { reverse, .. }
+        | TickStrategy::ScanRowActive { reverse, .. } => *reverse,
     };
+    let span = lap_steps(width, height, strategy);
     let Some(last) = tick.checked_sub(1).filter(|_| span > 0) else {
         return tick;
     };
     let position = scan_index(last, span, reverse);
     let turned = scan_index(position, span, !reverse);
     last - last % span + turned + 1
-}
-
-fn previous_index(index: usize, span: usize, reverse: bool) -> usize {
-    if reverse {
-        (index + 1) % span
-    } else {
-        (index + span - 1) % span
-    }
 }
 
 fn scan_index(tick: usize, span: usize, reverse: bool) -> usize {

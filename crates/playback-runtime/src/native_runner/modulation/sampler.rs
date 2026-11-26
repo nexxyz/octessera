@@ -130,9 +130,7 @@ pub(in crate::native_runner) fn apply_sampler_assignments_for_instruments_routed
         let route = instrument_route(instruments, channel);
         // A scan's Off comes from the lane's next tile, so a scan's keys name their lane.
         let origin = Some(match sense {
-            Some(sense) if sense.scan_mode == ScanMode::Scanning => {
-                scan_lane(sense.scan_axis, intent) as u8
-            }
+            Some(sense) if sense.scan_mode == ScanMode::Scanning => scan_lane(sense, intent) as u8,
             _ => tile_index(intent.x, intent.y),
         });
         if let Some(sense) = sense {

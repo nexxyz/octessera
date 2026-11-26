@@ -132,12 +132,16 @@ fn a_row_lit_at_its_last_and_first_column_holds_across_the_lap_wrap() {
     );
 }
 
-/// Two lanes: row 2 sits in the bottom lane, which wraps from its column 7 back to its column 0
-/// one full lane later, so the hold lasts through the top lane's pass.
+/// Two sections: row 2 sits in the bottom one, and the bar walks the bottom section, then the
+/// top one. Leaving the bottom section's last column is a plain step, so the Hold on column 7
+/// ends at step 8, where the top section's first column has row 6 dark at that bar position (one
+/// pitch down the column here, as a poly Off ends the pitch of the dark tile it reaches).
 #[test]
-fn a_sectioned_scan_wraps_each_lane_on_its_own() {
+fn a_sectioned_scan_walks_its_sections_one_after_another() {
     let mut runner = scan_runner("hold", &[0, 7]);
+    runner.layers[0].link.y_pitch_steps = 0;
     runner.layers[0].link.scan_sections = 2;
+    runner.refresh_active_mapping_config();
     runner.refresh_active_interpretation_profile();
     set_actions(&mut runner, 0, ON_OFF);
     let played = sounding(&steps(&mut runner, 18));
@@ -148,9 +152,27 @@ fn a_sectioned_scan_wraps_each_lane_on_its_own() {
             (0, format!("+{note}")),
             (1, format!("-{note}")),
             (7, format!("+{note}")),
+            (8, format!("-{note}")),
+            (16, format!("+{note}")),
             (17, format!("-{note}")),
         ]
     );
+}
+
+/// A lit row 6 in the top section takes over the bottom section's lit row 2 at the hand-over:
+/// one bar position, so the held note runs on through it as a Hold, as on a plain grid.
+#[test]
+fn a_hold_runs_on_across_a_section_hand_over_at_one_bar_position() {
+    let mut runner = scan_runner("hold", &[7]);
+    grid_tap(&mut runner, 0, 6);
+    runner.layers[0].link.y_pitch_steps = 0;
+    runner.layers[0].link.scan_sections = 2;
+    runner.refresh_active_mapping_config();
+    runner.refresh_active_interpretation_profile();
+    set_actions(&mut runner, 0, ON_OFF);
+    let played = sounding(&steps(&mut runner, 10));
+    let note = played[0].1.trim_start_matches('+').to_string();
+    assert_eq!(played, [(7, format!("+{note}")), (9, format!("-{note}"))]);
 }
 
 /// Note Preview only decides what a press plays; the line's own steps play whatever it says.

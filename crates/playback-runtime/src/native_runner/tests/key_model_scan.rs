@@ -84,6 +84,30 @@ fn two_mono_lanes_play_a_chord_one_note_each() {
     assert_eq!(runner.held_keys.held_count(), 2);
 }
 
+/// With two sections a mono lane is a position along the bar: row 2 of the bottom section and
+/// row 6 of the top one share it, so the top section's first note replaces the bottom section's
+/// last at the hand-over, and its Off ends it.
+#[test]
+fn a_mono_lane_carries_on_across_a_section_hand_over() {
+    let mut runner = scan_runner("hold", &[7]);
+    runner.layers[0].link.scan_lanes = ScanLanes::Mono;
+    runner.layers[0].link.scan_sections = 2;
+    runner.refresh_active_interpretation_profile();
+    set_actions(&mut runner, 0, ON_HOLD_OFF);
+    grid_tap(&mut runner, 0, 6);
+    let played = (0..10).map(|_| step(&mut runner)).collect::<Vec<_>>();
+    let [last] = &played[7][..] else {
+        panic!("{played:?}")
+    };
+    let [ended, first] = &played[8][..] else {
+        panic!("{played:?}")
+    };
+    assert_eq!(*ended, last.replace('+', "-"), "{played:?}");
+    assert_ne!(first, last);
+    assert_eq!(played[9], [first.replace('+', "-")], "{played:?}");
+    assert_eq!(runner.held_keys.held_count(), 0);
+}
+
 #[test]
 /// A flip turns the line round where it is: after rows 0 and 1 it plays row 0 again, and
 /// keeps every note it holds.

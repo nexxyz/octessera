@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::behavior::TileTriggerType;
-use crate::interpretation_scan::{compute_degree, scan_line};
+use crate::interpretation_scan::{compute_degree, previous_scan_line, scan_line};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GridSnapshot {
@@ -158,17 +158,42 @@ pub(crate) fn interpret_grid_with_marker_authority(
     marker_authority: TriggerMarkerAuthority,
     stable: bool,
 ) -> Vec<TileTriggerIntent> {
-    let intents = if profile.scans() {
-        scan_candidates(previous, next, tick, profile, stable)
-    } else {
-        let mut intents = select_event_candidates(previous, next, marker_authority);
-        if stable {
-            let stable_tiles = select_stable_candidates(previous, next, &intents);
-            intents.extend(stable_tiles);
-        }
-        intents
-    };
+    if profile.scans() {
+        let bar = previous_scan_line(next.width, next.height, tick, &profile.state.tick)
+            .into_iter()
+            .map(|tile| previous.tiles.get(tile).copied().unwrap_or(false))
+            .collect::<Vec<_>>();
+        return interpret_scan_step(&bar, next, tick, profile, stable);
+    }
+    let mut intents = select_event_candidates(previous, next, marker_authority);
+    if stable {
+        let stable_tiles = select_stable_candidates(previous, next, &intents);
+        intents.extend(stable_tiles);
+    }
+    with_degrees(intents, next, profile)
+}
 
+/// What a scan step at `tick` plays: each tile under the bar against `bar`, the tile states the
+/// bar held one step before, position by position.
+pub(crate) fn interpret_scan_step(
+    bar: &[bool],
+    next: &GridSnapshot,
+    tick: usize,
+    profile: &InterpretationProfile,
+    stable: bool,
+) -> Vec<TileTriggerIntent> {
+    with_degrees(
+        scan_candidates(bar, next, tick, profile, stable),
+        next,
+        profile,
+    )
+}
+
+fn with_degrees(
+    intents: Vec<(usize, usize, TileTriggerKind)>,
+    next: &GridSnapshot,
+    profile: &InterpretationProfile,
+) -> Vec<TileTriggerIntent> {
     intents
         .into_iter()
         .map(|(x, y, kind)| TileTriggerIntent {
@@ -251,11 +276,11 @@ fn select_event_candidates(
     boolean_transition_candidates(previous, next)
 }
 
-/// A scan plays the tiles its line touches like a direct step whose grid before was, tile by tile,
-/// what `seen` holds for the tile the line touched one step before in its lane, so dark to lit is
-/// On, lit to lit Hold and lit to dark Off. `seen` is what the line saw on each tile last time.
+/// A scan plays the tiles under its bar like a direct step whose grid before was, position by
+/// position along the bar, what `bar` held one step before, so dark to lit is On, lit to lit Hold
+/// and lit to dark Off.
 fn scan_candidates(
-    seen: &GridSnapshot,
+    bar: &[bool],
     next: &GridSnapshot,
     tick: usize,
     profile: &InterpretationProfile,
@@ -268,9 +293,10 @@ fn scan_candidates(
         trigger_types: None,
     };
     let (mut before, mut after) = (blank(), blank());
-    for (tile, previous_tile) in scan_line(next.width, next.height, tick, &profile.state.tick) {
+    let line = scan_line(next.width, next.height, tick, &profile.state.tick);
+    for (position, tile) in line.into_iter().enumerate() {
         if let Some(lit) = next.tiles.get(tile) {
-            before.tiles[tile] = seen.tiles.get(previous_tile).copied().unwrap_or(false);
+            before.tiles[tile] = bar.get(position).copied().unwrap_or(false);
             after.tiles[tile] = *lit;
         }
     }
