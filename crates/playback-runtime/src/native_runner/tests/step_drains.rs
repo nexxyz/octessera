@@ -2,6 +2,7 @@
 //! X/Y binding ends the layer's notes there, before the engine steps, so a scan's lit run sounds
 //! again at once and the notes of the step or press that moved the setting end with the rest.
 
+use super::super::held_keys::{KeyEvent, KeyPress, Sound};
 use super::key_model::{keys_layers, tile};
 use super::scan_events::{scan_runner, set_actions, step};
 use super::*;
@@ -42,6 +43,48 @@ fn a_root_change_mid_run_restrikes_the_run_on_the_next_step() {
         ]
     );
     assert_eq!(runner.held_keys.held_count(), 0);
+}
+
+/// A Hold scan lit at columns 1-4 on instrument 1: changing the instrument's type after step 2
+/// drains the layer like any change of where it plays, so step 3 strikes the run again on the
+/// new instrument and its queued presses of the old sound go.
+#[test]
+fn an_instrument_type_change_mid_run_restrikes_the_run_and_drops_queued_presses() {
+    let mut runner = scan_runner("hold", &[1, 2, 3, 4]);
+    set_actions(&mut runner, 0, ON_OFF);
+    let played: Vec<Vec<String>> = (0..3).map(|_| step(&mut runner)).collect();
+    assert_eq!(played[1].len(), 1, "{played:?}");
+    super::super::link_routing::queue_delayed(
+        &mut runner.delayed_link_events[0],
+        2,
+        RoutedMusicalEvents {
+            keys: vec![KeyEvent::Press(KeyPress {
+                slot: 0,
+                pitch: 70,
+                sound: Sound::Audio {
+                    channel: 0,
+                    note: 70,
+                    velocity: 100,
+                },
+                length_ms: None,
+                holds: true,
+                cuts: true,
+                origin: Some(2),
+            })],
+            ..RoutedMusicalEvents::default()
+        },
+        0,
+    );
+    runner.menu.rebuild(runner.menu_config());
+    runner.edit_menu_key("instruments.0.type", 3).unwrap();
+    assert_eq!(runner.instruments[0].kind, InstrumentType::Fm);
+    runner.messages_without_snapshot().unwrap();
+    assert!(runner.delayed_link_events[0].is_empty());
+    let restruck = step(&mut runner);
+    assert!(
+        restruck.iter().any(|word| word.starts_with('+')),
+        "{played:?} then {restruck:?}"
+    );
 }
 
 /// Binds layer 0's X to Link `field`, choosing among `options` across the grid's width.

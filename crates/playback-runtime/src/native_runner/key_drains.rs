@@ -99,13 +99,20 @@ impl NativeRunner {
         self.transpose.pending_note_offs.extend(released);
     }
 
-    /// Releases every key `slot` holds, from any source, as an instrument change ends its voices.
+    /// Releases every key `slot` holds, from any source, as an instrument change ends its voices,
+    /// and drains each layer that plays it, so no queued press sounds the old instrument and a
+    /// scan strikes its lit tiles again on the new one.
     pub(super) fn release_instrument_keys(&mut self, slot: usize) {
         let mut released = RoutedMusicalEvents::default();
         let slots = u32::try_from(slot)
             .ok()
             .and_then(|slot| 1_u16.checked_shl(slot))
             .unwrap_or(0);
+        for layer in 0..self.layers.len() {
+            if self.layer_target_slots(layer) & slots != 0 {
+                self.drain_layer_notes(layer, slots);
+            }
+        }
         self.held_keys.release_slots(slots, &mut released);
         self.forget_keyboard_notes(slots);
         self.transpose.pending_note_offs.extend(released);
