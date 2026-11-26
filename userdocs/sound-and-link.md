@@ -100,8 +100,9 @@ spot along the line one step before:
 | dark | dark | nothing |
 
 The comparison carries on across the wrap: the first step of a lap is
-compared with the last step of the one before. On a Sequencer page turn the new page's first lit column plays its On even after a
-lit column, and the old page's notes still get their Off. Say one row is lit
+compared with the last step of the one before. On a Sequencer page turn the
+new page's first lit column plays its On even after a lit column, and the old
+page's notes still get their Off. Say one row is lit
 at columns 1 to 3 and 6: that's On at 1, Hold at 2 and 3, Off at 4, On at 6
 and Off at 7, lap after lap.
 

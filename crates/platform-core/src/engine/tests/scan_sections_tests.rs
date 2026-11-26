@@ -1,6 +1,6 @@
 //! At every scan step the engine plays what comparing the tiles under the bar with the bar one
-//! step before, position by position, gives, whichever section the bar is in. The expected events here come from that rule alone, walked independently of the
-//! engine's scan code.
+//! step before, position by position, gives, whichever section the bar is in. The expected
+//! events here come from that rule alone, walked independently of the engine's scan code.
 
 use super::*;
 use crate::grid::{GRID_HEIGHT, GRID_WIDTH};

@@ -1538,7 +1538,8 @@ finger lets go, whatever the tile shows; with it off a press only changes the gr
 layer's next step plays each pressed tile's change since before the press, so a tile that ends
 where it started plays no On or Off. Keys and the Looper play their presses at once either way
 while they play directly. A step's or press's modulation lands after its notes, on every layer
-alike. Picking a behavior sets Scan Mode and Note Preview from its play style; see [Link > Events and scanning](menu-tree/link.md#events-and-scanning).
+alike. Picking a behavior sets Scan Mode and Note Preview from its play style; see
+[Link > Events and scanning](menu-tree/link.md#events-and-scanning).
 
 Keys (instruments in either Note Mode):
 
