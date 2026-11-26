@@ -1,12 +1,7 @@
-use super::play_pages::{ActivePlayMode, PlayMode};
 use crate::protocol::{RunnerMessage, RuntimePlatformEffect};
 use std::time::Instant;
 
-use super::grid_assign::GridAssign;
-use super::play_pages::PlayBank;
-use super::{
-    display_layer_index_from_y, DeviceInput, NativeRunner, RuntimeTransportState, SyncSource,
-};
+use super::{DeviceInput, NativeRunner, RuntimeTransportState, SyncSource};
 
 impl NativeRunner {
     pub(super) fn refresh_modifier_state(&mut self) {
@@ -116,6 +111,13 @@ impl NativeRunner {
                 return self.messages_with_forced_snapshot();
             }
             self.pending.suppress_snapshot_response = false;
+        }
+        // A release goes where its press went, so a modal opened over a held tile leaves it to end
+        // its note.
+        if let DeviceInput::GridRelease { x, y } = input {
+            if self.display.ui.grid_held & grid_bit(x, y) != 0 {
+                return self.handle_grid_release_input(x, y);
+            }
         }
         // A runtime-latched error is drawn over every runner screen, so it takes the input first.
         if force_error_presentation {
@@ -247,9 +249,6 @@ impl NativeRunner {
         &mut self,
         input: DeviceInput,
     ) -> Result<Vec<RunnerMessage>, String> {
-        if let DeviceInput::GridRelease { x, y } = input {
-            return self.handle_grid_release_input(x, y);
-        }
         if self.restart_settings.is_saving() {
             return self.messages_with_snapshot();
         }
@@ -276,117 +275,6 @@ impl NativeRunner {
             _ => {}
         }
         self.messages_with_snapshot()
-    }
-
-    fn handle_grid_press_input(
-        &mut self,
-        x: usize,
-        y: usize,
-    ) -> Result<Vec<RunnerMessage>, String> {
-        if self.handle_grid_assign_press(x, y) {
-            return self.messages_with_snapshot();
-        }
-        if self.active_play_mode == ActivePlayMode::Page(PlayMode::Transpose)
-            && x == 0
-            && self.display.ui.shift_held
-        {
-            self.toggle_all_play_transpose_layers();
-        } else if self.display.ui.combined_modifier_held && x == 0 {
-            self.toggle_layer_trigger_gate(display_layer_index_from_y(y));
-        } else if self.display.ui.combined_modifier_held && x == super::GRID_WIDTH - 1 {
-            self.select_play_page_from_fn_grid(PlayBank::Musical, y);
-        } else if self.display.ui.fn_held && x == 0 && !self.display.ui.shift_held {
-            self.select_active_layer(display_layer_index_from_y(y))?;
-            self.active_play_mode = ActivePlayMode::None;
-            self.display.ui.layer_select_tile = Some((x, y));
-        } else if self.display.ui.fn_held
-            && x == super::GRID_WIDTH - 1
-            && !self.display.ui.shift_held
-        {
-            self.select_play_page_from_fn_grid(PlayBank::Technical, y);
-        } else if self.display.ui.shift_held
-            && !self.display.ui.fn_held
-            && self.active_play_mode == ActivePlayMode::None
-        {
-            if !self.handle_param_mod_grid_press(x, y) {
-                self.mark_grid_input_dirty();
-                let result = self.active_engine_input_result(DeviceInput::GridPress { x, y })?;
-                return self.messages_with_input_result(result);
-            }
-        } else if self.active_play_mode != ActivePlayMode::None
-            && (self.display.ui.fn_held || self.display.ui.combined_modifier_held)
-        {
-            // The navigation overlay hides the page, so a stray tile must not edit it.
-        } else if self.fader_action_tile(x) {
-            return self.handle_fader_tile_press(x, y);
-        } else if let ActivePlayMode::Page(mode) = self.active_play_mode {
-            let effects = self.handle_play_grid_press(mode, x, y);
-            if !effects.is_empty() {
-                return self.messages_with_effects(effects);
-            }
-        } else {
-            self.mark_grid_input_dirty();
-            let result = self.active_engine_input_result(DeviceInput::GridPress { x, y })?;
-            return self.messages_with_input_result(result);
-        }
-        self.messages_with_snapshot()
-    }
-
-    fn handle_grid_release_input(
-        &mut self,
-        x: usize,
-        y: usize,
-    ) -> Result<Vec<RunnerMessage>, String> {
-        let layer_select = self.display.ui.layer_select_tile == Some((x, y));
-        let assigning = matches!(
-            self.grid_assign,
-            Some(GridAssign::Drum { .. } | GridAssign::MidiDrum { .. })
-        );
-        let (fx_effects, xy_held) = if layer_select || assigning {
-            (None, false)
-        } else {
-            (
-                self.play_fx_release_effects(x, y),
-                self.xy.touch.active && self.play_live.xy_held_tile == Some((x, y)),
-            )
-        };
-        let on_play_page =
-            self.active_play_mode != ActivePlayMode::None || fx_effects.is_some() || xy_held;
-        let engine_takes_it = !(layer_select || assigning || on_play_page);
-        self.end_previews_of_tile(x, y, engine_takes_it.then_some(self.active_layer_index))?;
-        if layer_select {
-            self.display.ui.layer_select_tile = None;
-            if self.pending.presentation_deferred
-                && self.transport.transport == RuntimeTransportState::Playing
-            {
-                return self.messages_without_presentation();
-            }
-            return self.messages_with_snapshot();
-        }
-        if assigning {
-            return self.messages_with_snapshot();
-        }
-        if on_play_page {
-            self.release_fader_tile(x, y);
-            if xy_held {
-                self.handle_play_xy_release();
-            }
-            if let Some(effects) = fx_effects.filter(|effects| !effects.is_empty()) {
-                return self.messages_with_effects(effects);
-            }
-            return self.messages_with_snapshot();
-        }
-        self.mark_grid_input_dirty();
-        let result = self.active_engine_input_result(DeviceInput::GridRelease { x, y })?;
-        self.messages_with_input_result(result)
-    }
-
-    fn mark_grid_input_dirty(&mut self) {
-        if self.active_behavior().id() == "looper" {
-            self.mark_fast_autosave_dirty();
-        } else {
-            self.mark_config_dirty();
-        }
     }
 
     fn handle_button_s_input(
@@ -488,3 +376,5 @@ impl NativeRunner {
     }
 }
 mod buttons;
+mod grid;
+use grid::grid_bit;

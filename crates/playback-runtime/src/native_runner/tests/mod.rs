@@ -182,6 +182,7 @@ mod midi_input_music_first;
 mod midi_note_in;
 mod midi_note_in_guards;
 mod midi_port_save;
+mod modal_releases;
 mod modulation;
 mod modulation_behavior_targets;
 mod modulation_bindings;
