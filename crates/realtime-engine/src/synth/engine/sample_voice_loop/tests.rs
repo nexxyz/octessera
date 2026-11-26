@@ -360,3 +360,31 @@ fn a_transposed_single_cycle_hard_seam_loop_reads_one_smooth_wave() {
         assert!(worst < 2.0e-3, "step {step}: off the cycle by {worst}");
     }
 }
+
+#[test]
+fn a_three_frame_hard_seam_loop_stays_on_its_own_frames_under_hermite() {
+    let mut samples = vec![9.0; 20];
+    samples[5..8].copy_from_slice(&[1.0, 2.0, 3.0]);
+    let buffer = buffer(samples);
+    let view = SampleBufferView::from_buffer(&buffer);
+    let playback = crate::synth::SamplePlaybackConfig {
+        loop_mode: crate::synth::SampleLoopMode::Forward,
+        start_pct: 25.0,
+        loop_start_pct: 25.0,
+        loop_end_pct: 40.0,
+        loop_fade_ms: 0.0,
+    };
+    let (super::SampleVoiceLoop::HardSeam(mut cursor), mut pos) =
+        super::SampleVoiceLoop::start(&playback, &buffer)
+    else {
+        panic!("expected a hard-seam loop");
+    };
+    let whole: Vec<f32> = (0..6)
+        .map(|_| cursor.read::<Hermite>(&view, &mut pos, 1.0).unwrap())
+        .collect();
+    assert_eq!(whole, [1.0, 2.0, 3.0, 1.0, 2.0, 3.0]);
+    let worst = (0..60)
+        .map(|_| cursor.read::<Hermite>(&view, &mut pos, 0.37).unwrap())
+        .fold(0.0_f32, |worst, read| worst.max(read.abs()));
+    assert!(worst < 4.0, "read {worst} from a loop of 1, 2, 3");
+}

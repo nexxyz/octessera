@@ -184,9 +184,9 @@ impl SampleCursor for OnceThrough {
     }
 }
 
-/// Loops forward: over the last `fade` frames before Loop End it blends, at equal gain, into the
-/// first `fade` frames after Loop Start, then jumps on past them, so the seam never dips or
-/// steps and each pass lasts the loop less the fade.
+/// Loops forward: over the last `fade` frames before Loop End it blends linearly into the
+/// first `fade` frames after Loop Start, then jumps on past them, so the seam never steps (noise
+/// can dip about 3 dB mid-fade) and each pass lasts the loop less the fade.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct ForwardLoop {
     end: f64,
