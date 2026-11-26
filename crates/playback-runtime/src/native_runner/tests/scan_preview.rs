@@ -242,6 +242,47 @@ fn scan_step(runner: &mut NativeRunner) {
         .unwrap();
 }
 
+/// A stopped Hold Sequencer scan with Note Preview on, (3, 2) held down.
+fn held_preview() -> (NativeRunner, String) {
+    let mut runner = scan_runner("hold", &[]);
+    runner.transport.transport = RuntimeTransportState::Stopped;
+    set_actions(&mut runner, 0, ON_OFF);
+    runner.layers[0].link.note_preview = true;
+    runner.refresh_active_interpretation_profile();
+    let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 3, "y": 2 }));
+    let on = words(&press, false);
+    assert_eq!(on.len(), 1, "{on:?}");
+    (runner, on[0].replace('+', "-"))
+}
+
+/// Picking another layer while the finger is down: letting go still ends the previewed note of
+/// the layer that took the press.
+#[test]
+fn a_finger_up_after_a_layer_switch_ends_the_preview() {
+    let (mut runner, off) = held_preview();
+    runner.select_active_layer(1).unwrap();
+    let release = device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 3, "y": 2 }),
+    );
+    assert_eq!(words(&release, false), [off]);
+    assert_eq!(runner.held_keys.held_count(), 0);
+}
+
+/// Opening a Play page while the finger is down: the page takes the release, and the previewed
+/// note still ends.
+#[test]
+fn a_finger_up_on_an_opened_play_page_ends_the_preview() {
+    let (mut runner, off) = held_preview();
+    runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
+    let release = device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 3, "y": 2 }),
+    );
+    assert_eq!(words(&release, false), [off]);
+    assert_eq!(runner.held_keys.held_count(), 0);
+}
+
 /// Turning Note Preview off while a finger is down drains the previewed note, and the finger-up
 /// then ends nothing more.
 #[test]

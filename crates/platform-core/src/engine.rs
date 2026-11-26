@@ -217,17 +217,31 @@ impl NativeLayerEngine {
                 }
             }
             DeviceInput::GridRelease { x, y } => {
-                self.previewed.retain(|(tile, off, intent)| {
-                    if *tile != (x, y) {
-                        return true;
-                    }
-                    mapped.events.push(off.clone());
-                    mapped.event_intents.push(intent.clone());
-                    false
-                });
+                for (off, intent) in self.take_previews_of(x, y) {
+                    mapped.events.push(off);
+                    mapped.event_intents.push(intent);
+                }
             }
             _ => {}
         }
+    }
+
+    /// Takes the finger-up Offs of a Note Preview press of tile `x`, `y`, each with its intent, for
+    /// a finger-up that reaches this layer some other way, as after a layer switch.
+    pub fn take_previews_of(
+        &mut self,
+        x: usize,
+        y: usize,
+    ) -> Vec<(MusicalEvent, TileTriggerIntent)> {
+        let mut taken = Vec::new();
+        self.previewed.retain(|(tile, off, intent)| {
+            if *tile != (x, y) {
+                return true;
+            }
+            taken.push((off.clone(), intent.clone()));
+            false
+        });
+        taken
     }
 
     /// Forgets the finger-up Offs, each with the intent of its pressed tile, that `struck` says
