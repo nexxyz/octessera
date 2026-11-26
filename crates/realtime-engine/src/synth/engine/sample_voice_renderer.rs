@@ -16,6 +16,9 @@ pub(super) fn render_sample_voice_frame(voice: &mut SampleVoice, sample_rate: u3
         SampleVoiceLoop::Forward(cursor) => {
             render_sample_voice_frame_once(voice, cursor, sample_rate)
         }
+        SampleVoiceLoop::HardSeam(cursor) => {
+            render_sample_voice_frame_once(voice, cursor, sample_rate)
+        }
         SampleVoiceLoop::PingPong(cursor) => {
             render_sample_voice_frame_once(voice, cursor, sample_rate)
         }
@@ -158,6 +161,9 @@ fn render_source_block_as<I: SampleInterpolation>(
             render_source_block_with::<I>(voice, cursor, frames, sample_rate, samples)
         }
         SampleVoiceLoop::Forward(cursor) => {
+            render_source_block_with::<I>(voice, cursor, frames, sample_rate, samples)
+        }
+        SampleVoiceLoop::HardSeam(cursor) => {
             render_source_block_with::<I>(voice, cursor, frames, sample_rate, samples)
         }
         SampleVoiceLoop::PingPong(cursor) => {

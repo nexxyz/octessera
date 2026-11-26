@@ -1,4 +1,4 @@
-use super::{Hermite, OnceThrough, SampleCursor, SampleInterpolation, WholeFrames};
+use super::{HardSeamLoop, Hermite, OnceThrough, SampleCursor, SampleInterpolation, WholeFrames};
 use crate::synth::engine::sample_voice::SampleBufferView;
 use crate::synth::SampleBuffer;
 use std::hint::black_box;
@@ -21,6 +21,10 @@ impl SampleInterpolation for Linear {
         let frac = (pos - frame as f64) as f32;
         let next_frame = (frame + 1).min(source.frames() - 1);
         source.mono_frame(frame) * (1.0 - frac) + source.mono_frame(next_frame) * frac
+    }
+
+    fn at_in_loop(source: &SampleBufferView, pos: f64, _start: usize, _end: usize) -> f32 {
+        Self::at(source, pos)
     }
 }
 
@@ -143,13 +147,45 @@ fn forward_loop(
     }
 }
 
+fn hard_seam_loop(start_pct: f32, end_pct: f32, buffer: &SampleBuffer) -> (HardSeamLoop, f64) {
+    let playback = crate::synth::SamplePlaybackConfig {
+        loop_mode: crate::synth::SampleLoopMode::Forward,
+        start_pct: 0.0,
+        loop_start_pct: start_pct,
+        loop_end_pct: end_pct,
+        loop_fade_ms: 0.0,
+    };
+    match super::SampleVoiceLoop::start(&playback, buffer) {
+        (super::SampleVoiceLoop::HardSeam(cursor), start) => (cursor, start),
+        other => panic!("expected a hard-seam loop, got {other:?}"),
+    }
+}
+
 /// The frames a whole-frame forward loop over `buffer` reads its marker frame (the only 1.0) on.
 fn marker_reads(buffer: &SampleBuffer, end_pct: f32, fade_ms: f32, reads: usize) -> Vec<usize> {
+    fn marks(
+        mut cursor: impl SampleCursor,
+        mut pos: f64,
+        view: &SampleBufferView,
+        reads: usize,
+    ) -> Vec<usize> {
+        (0..reads)
+            .filter(|_| cursor.read::<WholeFrames>(view, &mut pos, 1.0).unwrap() == 1.0)
+            .collect()
+    }
     let view = SampleBufferView::from_buffer(buffer);
-    let (mut cursor, mut pos) = forward_loop(0.0, end_pct, fade_ms, buffer);
-    (0..reads)
-        .filter(|_| cursor.read::<WholeFrames>(&view, &mut pos, 1.0).unwrap() == 1.0)
-        .collect()
+    let playback = crate::synth::SamplePlaybackConfig {
+        loop_mode: crate::synth::SampleLoopMode::Forward,
+        start_pct: 0.0,
+        loop_start_pct: 0.0,
+        loop_end_pct: end_pct,
+        loop_fade_ms: fade_ms,
+    };
+    match super::SampleVoiceLoop::start(&playback, buffer) {
+        (super::SampleVoiceLoop::Forward(cursor), pos) => marks(cursor, pos, &view, reads),
+        (super::SampleVoiceLoop::HardSeam(cursor), pos) => marks(cursor, pos, &view, reads),
+        (other, _) => panic!("expected a forward loop, got {other:?}"),
+    }
 }
 
 fn marked(frames: usize, marker: usize) -> SampleBuffer {
@@ -163,7 +199,7 @@ fn a_forward_loop_without_a_fade_repeats_exactly_the_loop_with_a_hard_seam() {
     let wave = |frame: usize| ((frame % 100) as f32 * std::f32::consts::TAU / 100.0).sin();
     let buffer = buffer((0..40_000).map(wave).collect());
     let view = SampleBufferView::from_buffer(&buffer);
-    let (mut cursor, mut pos) = forward_loop(10.0, 60.0, 0.0, &buffer);
+    let (mut cursor, mut pos) = hard_seam_loop(10.0, 60.0, &buffer);
     for frame in 0..80_000 {
         let read = cursor.read::<WholeFrames>(&view, &mut pos, 1.0).unwrap();
         assert_eq!(read.to_bits(), wave(frame).to_bits(), "frame {frame}");
@@ -185,13 +221,27 @@ fn each_forward_pass_lasts_the_loop_less_its_fade() {
     }
 }
 
+fn fade_frames_of(buffer: &SampleBuffer, fade_ms: f32) -> f64 {
+    let playback = crate::synth::SamplePlaybackConfig {
+        loop_mode: crate::synth::SampleLoopMode::Forward,
+        start_pct: 0.0,
+        loop_start_pct: 0.0,
+        loop_end_pct: 100.0,
+        loop_fade_ms: fade_ms,
+    };
+    match super::SampleVoiceLoop::start(&playback, buffer).0 {
+        super::SampleVoiceLoop::Forward(cursor) => {
+            let frames = buffer.samples.len() as f64;
+            assert_eq!(cursor.jump, frames - (cursor.end - cursor.fade_start));
+            cursor.end - cursor.fade_start
+        }
+        super::SampleVoiceLoop::HardSeam(_) => 0.0,
+        other => panic!("expected a forward loop, got {other:?}"),
+    }
+}
+
 fn fade_frames(frames: usize, fade_ms: f32) -> f64 {
-    let (cursor, _) = forward_loop(0.0, 100.0, fade_ms, &buffer(vec![0.0; frames]));
-    assert_eq!(
-        cursor.jump,
-        frames as f64 - (cursor.end - cursor.fade_start)
-    );
-    cursor.end - cursor.fade_start
+    fade_frames_of(&buffer(vec![0.0; frames]), fade_ms)
 }
 
 #[test]
@@ -212,9 +262,8 @@ fn a_forward_loop_under_20_ms_plays_without_a_fade() {
         ..buffer(vec![0.0; frames])
     };
     for (frames, fade) in [(959, 0.0), (960, 480.0)] {
-        let (cursor, _) = forward_loop(0.0, 100.0, 10.0, &at_48k(frames));
         assert_eq!(
-            cursor.end - cursor.fade_start,
+            fade_frames_of(&at_48k(frames), 10.0),
             fade,
             "{frames} frames at 48 kHz"
         );
@@ -257,7 +306,7 @@ fn a_faded_forward_seam_never_dips_bumps_or_steps() {
 fn a_forward_loop_of_a_few_frames_plays_every_frame_at_full_level() {
     let flat = buffer(vec![1.0; 300]);
     let view = SampleBufferView::from_buffer(&flat);
-    let (mut cursor, mut pos) = forward_loop(0.0, 1.0, 10.0, &flat);
+    let (mut cursor, mut pos) = hard_seam_loop(0.0, 1.0, &flat);
     assert!((0..30).all(|_| cursor.read::<WholeFrames>(&view, &mut pos, 1.0) == Some(1.0)));
 }
 
@@ -284,4 +333,30 @@ fn a_held_tone_keeps_its_level_through_the_fade() {
     });
     assert!(high < 1.0 + 1.0e-3, "bumps to {high}");
     assert!(low > 1.0 - 1.0e-3, "dips to {low}");
+}
+
+#[test]
+fn a_transposed_single_cycle_hard_seam_loop_reads_one_smooth_wave() {
+    let cycle = |frame: usize| (frame as f32 * std::f32::consts::TAU / 64.0).sin();
+    let samples = (0..256)
+        .map(|frame| match frame {
+            64..=127 => cycle(frame - 64),
+            _ => 0.9,
+        })
+        .collect::<Vec<_>>();
+    let buffer = buffer(samples);
+    let view = SampleBufferView::from_buffer(&buffer);
+    let (cursor, _) = hard_seam_loop(25.0, 50.0, &buffer);
+    for step in [1.37, 0.61, 2.9] {
+        let (mut cursor, mut pos) = (cursor, 64.0);
+        let worst = (0..2_000)
+            .map(|_| {
+                let at = pos;
+                let read = cursor.read::<Hermite>(&view, &mut pos, step).unwrap();
+                let expected = ((at - 64.0) as f32 * std::f32::consts::TAU / 64.0).sin();
+                (read - expected).abs()
+            })
+            .fold(0.0_f32, f32::max);
+        assert!(worst < 2.0e-3, "step {step}: off the cycle by {worst}");
+    }
 }
