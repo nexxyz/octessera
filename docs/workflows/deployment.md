@@ -95,7 +95,8 @@ process to stay up.
 After activation the deploy pipes `tools/board-dev/board-check.sh` over SSH;
 nothing is installed. It prints one `PASS`/`FAIL` line each for platform,
 board identity, service, readiness marker, store paths, setup status, OLED
-handoff, audio route, and USB gadget state, and the deploy fails with
+handoff, audio route, USB gadget state, and the CPU fence (`dbus.service`,
+`user.slice` and `init.scope` must report `EffectiveCPUs` 0), and the deploy fails with
 "Board check failed; run -Restore" if any check fails.
 `tools/pi/board-timing-smoke.sh` runs the same check before it starts
 measuring.

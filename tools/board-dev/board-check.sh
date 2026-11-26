@@ -97,4 +97,13 @@ elif ! compgen -G '/sys/class/udc/*' >/dev/null; then reason='no USB device cont
 elif [[ "$(systemctl is-active "$usb_unit" 2>/dev/null)" != active ]]; then reason="$usb_unit is not active"; fi
 check usb "$reason"
 
+# The daemon fence drop-ins only matter if systemd applied them: system daemons, logins and
+# systemd itself must run on CPU 0, off the audio core and the DSP workers.
+reason=ok
+for unit in dbus.service user.slice init.scope; do
+  cpus=$(systemctl show "$unit" --property=EffectiveCPUs --value 2>/dev/null)
+  [[ $cpus == 0 ]] || { reason="$unit runs on CPUs '${cpus:-unknown}', not 0"; break; }
+done
+check cpu-fence "$reason"
+
 exit "$failed"
