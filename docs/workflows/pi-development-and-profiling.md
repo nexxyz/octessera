@@ -179,6 +179,23 @@ each `sudo` wakes D-Bus and systemd, and over a long soak a 20-second sampler
 roughly tripled the Raspberry's underrun count and turned a clean Orange into
 one that clicked every few minutes. Judge long runs only with sampling off.
 
+### Experiment: CPU-0 kernel workers at realtime priority
+
+Not applied by any image. USB MIDI crosses a CPU-0 kernel worker in both
+directions (rawmidi to sequencer in, the gadget's transmit work out), and those
+workers run at normal priority behind the FIFO 1 runtime thread and the fenced
+daemons. To test whether that widens the `usb_midi` spread, raise them for one
+run, right before the scenario, on one board at a time:
+
+```sh
+for p in $(pgrep '^kworker/0:'); do sudo chrt -f -p 40 "$p"; done
+```
+
+It reaches only the workers alive at that moment; the kernel starts and retires
+them on demand, so check `ps -eo pid,cls,rtprio,comm | grep kworker/0:` right
+after the run and compare its spread with a run without the change. A reboot
+puts them back at normal priority.
+
 ### Underrun causes found so far
 
 Each of these took a soak, a trace, and some head-scratching to find. They are
