@@ -190,6 +190,50 @@ fn a_keyboard_note_forwarded_on_its_own_channel_ignores_its_echo() {
     }
 }
 
+/// On a Drum with Note Off at cut, a keyboard key's key-up ends only its own pad: a Link tile of
+/// the same note on another pad sounds on.
+#[test]
+fn a_drum_key_up_ends_only_its_own_pad() {
+    let mut runner = keyboard_runner("keys");
+    runner.instruments[0].kind = InstrumentType::Drum;
+    runner.instruments[0].note_off_cuts = true;
+    runner.instruments[0].drum_config["assignments"] = json!([{ "x": 4, "y": 2, "voice": 1 }]);
+    let note = drum_config::drum_voice_midi_note(&runner.instruments[0].drum_config, 0);
+    let mut tile = runner
+        .route_events_with_link_timing(
+            0,
+            super::super::algorithm::LinkRoutingInput {
+                events: vec![MusicalEvent::NoteOn {
+                    channel: 0,
+                    note,
+                    velocity: 100,
+                    duration_ms: None,
+                }],
+                event_intents: &[Some(platform_core::TileTriggerIntent {
+                    x: 4,
+                    y: 2,
+                    degree: 0,
+                    kind: platform_core::TileTriggerKind::Activate,
+                })],
+                transpose_offset: 0,
+            },
+        )
+        .unwrap();
+    runner.sound_keys(&mut tile);
+    assert_eq!(tile.tiles.len(), 1, "{tile:?}");
+    send_note(&mut runner, [0x90, note, 100]);
+    let released = send_note(&mut runner, [0x80, note, 0])
+        .iter()
+        .filter_map(|message| match message {
+            RunnerMessage::TileHits { hits } => Some(hits.clone()),
+            _ => None,
+        })
+        .flatten()
+        .map(|hit| hit.voice)
+        .collect::<Vec<_>>();
+    assert_eq!(released, [0]);
+}
+
 /// Punching out with a keyboard key down records its release, as for a grid key, so the loop
 /// never plays the recorded press on and on.
 #[test]

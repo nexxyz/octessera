@@ -21,6 +21,8 @@ const SAMPLER_FIRST_NOTE: u8 = 36;
 pub(super) struct HeldKeyboardNote {
     slot: u8,
     note: u8,
+    /// The sample pad a Drum key plays, so its key-up ends only that pad.
+    pad: Option<u8>,
     /// The tile each layer's Looper recorded the press on.
     recorded_tiles: [Option<u8>; LAYER_COUNT],
 }
@@ -37,11 +39,11 @@ impl NativeRunner {
         let was_down = self.let_up_keyboard_note(note.channel, note.note);
         if note.velocity > 0 && plays {
             self.play_keyboard_note(note, &mut routed);
-        } else if was_down {
+        } else if let Some(pad) = was_down {
             routed.keys.push(KeyEvent::Release {
                 slot: note.channel,
                 pitch: note.note,
-                pad: None,
+                pad,
                 origin: None,
             });
         }
@@ -135,6 +137,7 @@ impl NativeRunner {
         self.keyboard_notes.push(HeldKeyboardNote {
             slot,
             note: note.note,
+            pad: sound.pad(),
             recorded_tiles,
         });
         routed.keys.push(KeyEvent::Press(KeyPress {
@@ -148,19 +151,16 @@ impl NativeRunner {
         }));
     }
 
-    /// Lets up the keyboard key `slot` and `note` if it is down: each Looper that recorded its
-    /// press records the release.
-    fn let_up_keyboard_note(&mut self, slot: u8, note: u8) -> bool {
-        let Some(index) = self
+    /// Lets up the keyboard key `slot` and `note` if it is down, returning the pad it played:
+    /// each Looper that recorded its press records the release.
+    fn let_up_keyboard_note(&mut self, slot: u8, note: u8) -> Option<Option<u8>> {
+        let index = self
             .keyboard_notes
             .iter()
-            .position(|held| held.slot == slot && held.note == note)
-        else {
-            return false;
-        };
+            .position(|held| held.slot == slot && held.note == note)?;
         let held = self.keyboard_notes.swap_remove(index);
         self.record_keyboard_release(&held.recorded_tiles);
-        true
+        Some(held.pad)
     }
 
     /// Releases every keyboard key still down, as Notes In turning off does.
@@ -170,7 +170,7 @@ impl NativeRunner {
             released.keys.push(KeyEvent::Release {
                 slot: held.slot,
                 pitch: held.note,
-                pad: None,
+                pad: held.pad,
                 origin: None,
             });
             self.record_keyboard_release(&held.recorded_tiles);
