@@ -17,7 +17,10 @@ impl NativeRunner {
             }
         }
         if self.menu_work_pending() {
-            eprintln!("exit left deferred menu work unapplied");
+            eprintln!(
+                "exit left deferred menu work unapplied: {}",
+                self.pending_menu_work_label()
+            );
         }
         Ok(messages)
     }
@@ -27,6 +30,18 @@ impl NativeRunner {
     /// must leave nothing behind repeats `make_deferred_work_due_now` until this is false.
     pub fn deferred_work_pending(&self) -> bool {
         self.menu_work_pending() || self.pending.pending_autosave_payload_due_at.is_some()
+    }
+
+    /// Names the waiting menu work for a log line.
+    pub fn pending_menu_work_label(&self) -> String {
+        let mut names = Vec::new();
+        if self.pending.factory_load_due_at.is_some() {
+            names.push("Factory load".to_string());
+        }
+        if let Some(pending) = &self.pending.pending_menu_apply {
+            names.push(pending.key.clone());
+        }
+        names.join(", ")
     }
 
     /// Whether a deferred menu apply or the Factory build is still waiting.

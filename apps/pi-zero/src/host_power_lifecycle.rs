@@ -93,7 +93,10 @@ fn settle_deferred_work_for_exit(
         }
     }
     if runner.menu_work_pending() {
-        eprintln!("pi exit left deferred menu work unapplied");
+        eprintln!(
+            "pi exit left deferred menu work unapplied: {}",
+            runner.pending_menu_work_label()
+        );
     }
     runner.make_deferred_work_due_now();
     Ok(())

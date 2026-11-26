@@ -104,6 +104,11 @@ impl PiHostAdapter {
         self.power_request.take()
     }
 
+    #[cfg(test)]
+    pub(crate) fn test_set_power_request(&mut self, request: PowerRequest) {
+        self.power_request = Some(request);
+    }
+
     pub(crate) fn shutdown_pending(&self) -> bool {
         self.power_request.is_some()
     }
