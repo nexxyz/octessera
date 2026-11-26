@@ -12,6 +12,38 @@ const ON_OFF: [TriggerAction; 3] = [
     TriggerAction::NoteOff,
 ];
 
+/// A Hold scan lit at columns 1-4: a Root change after step 2 ends the run's note at step 3 and
+/// strikes the new pitch on that same step, so the run keeps sounding to its Off at step 5.
+#[test]
+fn a_root_change_mid_run_restrikes_the_run_on_the_next_step() {
+    let mut runner = scan_runner("hold", &[1, 2, 3, 4]);
+    set_actions(&mut runner, 0, ON_OFF);
+    let mut played: Vec<Vec<String>> = (0..3).map(|_| step(&mut runner)).collect();
+    runner.layers[0].link.root = "G#".into();
+    runner.refresh_active_mapping_config();
+    played.extend((0..4).map(|_| step(&mut runner)));
+    let old = played[1][0].trim_start_matches('+').to_string();
+    let new = played[3]
+        .iter()
+        .find(|word| word.starts_with('+'))
+        .map(|word| word.trim_start_matches('+').to_string());
+    let new = new.unwrap_or_else(|| panic!("step 3 strikes the new pitch: {played:?}"));
+    assert_ne!(old, new);
+    assert_eq!(
+        played,
+        [
+            vec![],
+            vec![format!("+{old}")],
+            vec![],
+            vec![format!("-{old}"), format!("+{new}")],
+            vec![],
+            vec![format!("-{new}")],
+            vec![],
+        ]
+    );
+    assert_eq!(runner.held_keys.held_count(), 0);
+}
+
 /// Binds layer 0's X to Link `field`, choosing among `options` across the grid's width.
 fn link_on_x(runner: &mut NativeRunner, field: &str, options: &[&str]) {
     runner.layers[0].param_mods.x[0] = Some(NativeParamBinding {
