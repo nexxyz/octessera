@@ -215,6 +215,47 @@ fn the_delay_queue_stays_bounded() {
     assert!(runner.delayed_link_events[0].len() <= 1024);
 }
 
+/// Off Delay 3 and On Delay 1 with the layer's queue full: a re-press that the full queue cannot
+/// take keeps the old note's queued release, so the old note still ends.
+#[test]
+fn a_re_press_the_full_queue_drops_keeps_the_old_notes_queued_release() {
+    use super::super::held_keys::KeyEvent;
+    let mut runner = keys_layers(true);
+    let on = tile(&mut runner, 0, "grid_press", 0, 2);
+    let pitch: u8 = on[0].trim_start_matches('+').parse().unwrap();
+    runner.layers[0].link.deactivate_timing.delay_steps = 3;
+    tile(&mut runner, 0, "grid_release", 0, 2);
+    let releases_the_note = |runner: &NativeRunner| {
+        runner.delayed_link_events[0].iter().any(|entry| {
+            entry.events.keys.iter().any(|event| {
+                matches!(event, KeyEvent::Release { slot: 0, pitch: released, .. } if *released == pitch)
+            })
+        })
+    };
+    assert!(releases_the_note(&runner));
+    let queue = &mut runner.delayed_link_events[0];
+    while queue.len() < 1024 {
+        let filler = KeyEvent::Release {
+            slot: 1,
+            pitch: 0,
+            pad: None,
+            origin: None,
+        };
+        super::super::link_routing::queue_delayed(
+            queue,
+            9,
+            RoutedMusicalEvents {
+                keys: vec![filler],
+                ..RoutedMusicalEvents::default()
+            },
+            0,
+        );
+    }
+    runner.layers[0].link.activate_timing.delay_steps = 1;
+    tile(&mut runner, 0, "grid_press", 0, 2);
+    assert!(releases_the_note(&runner));
+}
+
 /// On Delay 1 on a Hold synth: a Root change while the press waits drains the layer before the
 /// press is due, so the old pitch never sounds and nothing sticks.
 #[test]

@@ -1601,7 +1601,8 @@ Keys (instruments in either Note Mode):
   route releases its keys, from any source, and drains every layer whose note-on rows play it,
   so no queued press sounds the old instrument and a scan strikes its lit tiles again on the
   new one; muting a MIDI slot in Play Mix releases its MIDI keys. A layer's Delay
-  and Arp queue holds at most 1024 pending steps; past that it takes only releases.
+  and Arp queue holds at most 1024 pending steps; past that it takes only releases, and a
+  delayed press it turns away leaves the old note's queued release in place.
 - Within one layer step every release of a key plays before any press of it, whatever layer,
   source or Delay produced them, and the layers sound in layer order, whichever layer is
   selected. After scheduling, presses of one key, or of one sound, that land on one step merge

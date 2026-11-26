@@ -161,6 +161,10 @@ impl NativeRunner {
         let Some(queue) = self.delayed_link_events.get_mut(layer_index) else {
             return;
         };
+        // A full queue drops a delayed press, so the old note keeps the release that ends it.
+        if press_due_steps > 0 && queue.len() >= DELAYED_ENTRIES_PER_LAYER {
+            return;
+        }
         queue.retain_mut(|entry| {
             if entry.remaining_steps <= u16::from(press_due_steps) {
                 return true;
