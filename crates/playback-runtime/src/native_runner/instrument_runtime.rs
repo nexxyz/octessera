@@ -1,7 +1,5 @@
 use super::*;
 
-/// A layer row's trigger; its note-on carries no length of its own, as the instrument it plays
-/// sets that.
 pub(super) fn trigger_target(slot: usize, action: TriggerAction, velocity: u8) -> TriggerTarget {
     let action = if slot >= INSTRUMENT_COUNT {
         TriggerAction::None
@@ -12,7 +10,6 @@ pub(super) fn trigger_target(slot: usize, action: TriggerAction, velocity: u8) -
         action,
         channel: slot.min(15) as u8,
         velocity,
-        duration_ms: 0,
     }
 }
 

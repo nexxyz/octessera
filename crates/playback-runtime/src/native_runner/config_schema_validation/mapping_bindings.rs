@@ -196,7 +196,6 @@ pub(super) fn validate_mapping_config(value: &Value) -> Result<(), String> {
         enum_field(target, "action", &path, &["none", "note_on", "note_off"])?;
         unsigned_field(target, "channel", &path, 0, 15)?;
         unsigned_field(target, "velocity", &path, 1, 127)?;
-        unsigned_field(target, "durationMs", &path, 1, 8000)?;
     }
     Ok(())
 }

@@ -4,7 +4,6 @@
     "activate": {
       "action": "note_on",
       "channel": 0,
-      "durationMs": 150,
       "velocity": 96
     },
     "baseMidiNote": 24,
@@ -12,7 +11,6 @@
     "deactivate": {
       "action": "note_off",
       "channel": 0,
-      "durationMs": 90,
       "velocity": 68
     },
     "maxMidiNote": 84,
@@ -28,7 +26,6 @@
     "stable": {
       "action": "none",
       "channel": 0,
-      "durationMs": 130,
       "velocity": 88
     },
     "startingMidiNote": 24

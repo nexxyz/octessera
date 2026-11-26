@@ -35,8 +35,6 @@ pub struct TriggerTarget {
     pub action: TriggerAction,
     pub channel: u8,
     pub velocity: u8,
-    #[serde(rename = "durationMs")]
-    pub duration_ms: u32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -101,19 +99,16 @@ pub fn default_mapping_config() -> MappingConfig {
             action: TriggerAction::NoteOn,
             channel: 0,
             velocity: 96,
-            duration_ms: 150,
         },
         deactivate: TriggerTarget {
             action: TriggerAction::NoteOff,
             channel: 0,
             velocity: 68,
-            duration_ms: 90,
         },
         stable: TriggerTarget {
             action: TriggerAction::None,
             channel: 0,
             velocity: 88,
-            duration_ms: 130,
         },
     }
 }
@@ -151,7 +146,7 @@ pub fn map_intents_to_musical_events(
                     channel: target.channel,
                     note: note as u8,
                     velocity: target.velocity,
-                    duration_ms: Some(target.duration_ms),
+                    duration_ms: None,
                 });
                 matched.push(intent.clone());
                 event_intents.push(intent.clone());
@@ -234,7 +229,6 @@ fn sanitize_target(target: &TriggerTarget) -> TriggerTarget {
         action: target.action,
         channel: target.channel.min(15),
         velocity: target.velocity.clamp(1, 127),
-        duration_ms: target.duration_ms.clamp(1, 8000),
     }
 }
 

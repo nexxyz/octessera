@@ -36,7 +36,7 @@ fn maps_note_on_and_note_off() {
                 channel: 0,
                 note: 24,
                 velocity: 96,
-                duration_ms: Some(150)
+                duration_ms: None
             },
             MusicalEvent::NoteOff {
                 channel: 0,
@@ -169,7 +169,7 @@ fn wraps_notes_into_range() {
             channel: 0,
             note: 63,
             velocity: 96,
-            duration_ms: Some(150)
+            duration_ms: None
         }]
     );
 }
@@ -231,7 +231,6 @@ fn supports_none_note_off_and_hold_targets() {
         action: TriggerAction::NoteOn,
         channel: 3,
         velocity: 55,
-        duration_ms: 70,
     };
     config.activate.action = TriggerAction::None;
     let result = map_intents_to_musical_events(
@@ -264,7 +263,7 @@ fn supports_none_note_off_and_hold_targets() {
             channel: 3,
             note: 27,
             velocity: 55,
-            duration_ms: Some(70)
+            duration_ms: None
         }
     );
     assert!(matches!(
@@ -283,7 +282,6 @@ fn mapping_config_sanitizes_out_of_range_values_and_empty_scale() {
     config.column_step_degrees = -2;
     config.activate.channel = 99;
     config.activate.velocity = 250;
-    config.activate.duration_ms = 0;
 
     let result = map_intents_to_musical_events(
         &[TileTriggerIntent {
@@ -301,7 +299,7 @@ fn mapping_config_sanitizes_out_of_range_values_and_empty_scale() {
             channel: 15,
             note: 24,
             velocity: 127,
-            duration_ms: Some(1)
+            duration_ms: None
         }]
     );
 }
@@ -340,7 +338,7 @@ fn range_mode_clamp_and_wrap_differ_for_high_degree() {
             channel: 0,
             note: 64,
             velocity: 96,
-            duration_ms: Some(150)
+            duration_ms: None
         }
     );
 }
