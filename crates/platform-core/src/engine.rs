@@ -203,6 +203,8 @@ impl NativeLayerEngine {
     /// note-offs to what the release plays.
     fn end_scan_preview_on_finger_up(&mut self, input: &DeviceInput, mapped: &mut MappingResult) {
         match *input {
+            // Keys and the Looper darken a tile on its release, which plays its own Off.
+            DeviceInput::GridPress { .. } if self.behavior.plays_its_presses() => {}
             DeviceInput::GridPress { x, y } => {
                 for (event, intent) in mapped.events.iter().zip(&mapped.event_intents) {
                     if let MusicalEvent::NoteOn { channel, note, .. } = *event {
@@ -226,6 +228,24 @@ impl NativeLayerEngine {
                 });
             }
             _ => {}
+        }
+    }
+
+    /// Whether no Note Preview press waits for its finger-up.
+    pub fn previews_nothing(&self) -> bool {
+        self.previewed.is_empty()
+    }
+
+    /// A key the line strikes is the line's note now, so a finger-up no longer ends it.
+    fn forget_previews_the_line_strikes(&mut self, events: &[MusicalEvent]) {
+        if self.previewed.is_empty() {
+            return;
+        }
+        for event in events {
+            if let MusicalEvent::NoteOn { channel, note, .. } = *event {
+                let struck = MusicalEvent::NoteOff { channel, note };
+                self.previewed.retain(|(_, off, _)| *off != struck);
+            }
         }
     }
 
@@ -294,6 +314,7 @@ impl NativeLayerEngine {
             .collect::<Vec<_>>();
         self.tick = self.tick.saturating_add(1);
         let mapped = map_intents_to_musical_events(&intents, &self.mapping_config);
+        self.forget_previews_the_line_strikes(&mapped.events);
         let emitted_events = context.emitted_events;
         let (events, event_intents) = self.finalize_events(&emitted_events, Some(&mapped))?;
 
@@ -315,6 +336,9 @@ impl NativeLayerEngine {
     }
 
     pub fn set_interpretation_profile(&mut self, interpretation_profile: InterpretationProfile) {
+        if !interpretation_profile.scans() || !interpretation_profile.event.enabled {
+            self.previewed.clear();
+        }
         self.interpretation_profile = interpretation_profile;
     }
 
@@ -367,11 +391,13 @@ impl NativeLayerEngine {
     /// Forgets what the scan bar saw, so its next step compares with dark tiles.
     pub fn forget_scanned_line(&mut self) {
         self.scan_bar = [false; SCAN_BAR_LEN];
+        self.previewed.clear();
     }
 
     pub fn reset_transport_phase(&mut self) {
         self.tick = 0;
         self.scan_bar = [false; SCAN_BAR_LEN];
+        self.previewed.clear();
         self.unplayed_before = None;
         let state = &mut self.state;
         self.random.scope(|| state.reset_transport_phase());
