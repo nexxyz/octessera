@@ -238,7 +238,9 @@ fn hold_store_worker(adapter: &PiHostAdapter) -> mpsc::Sender<()> {
 }
 
 /// Runs the exit save with a 1 s barrier and opens the gate once `queued` jobs wait behind it.
-/// A job behind the first barrier is only queued once that barrier has timed out.
+/// A job behind the first barrier is only queued once that barrier has timed out. The niced
+/// worker can take longer than the second barrier's 1 s to write the save on a loaded machine,
+/// so this waits for it to finish what the exit queued.
 fn save_for_exit_releasing_after(
     playback: &mut PlaybackRuntime,
     runner: &mut NativeRunner,
@@ -262,4 +264,7 @@ fn save_for_exit_releasing_after(
         barrier_timeout,
     );
     releaser.join().unwrap();
+    adapter
+        .wait_for_queued_store_jobs(Duration::from_secs(60))
+        .unwrap();
 }
