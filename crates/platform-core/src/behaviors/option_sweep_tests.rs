@@ -16,7 +16,8 @@ mod expected;
 const TICKS: usize = 300;
 const PRESS_TICK: usize = 12;
 /// Layer 0's Build streams for five odd Seeds, as the runtime derives them, and one unseeded
-/// stream, whose seed the runtime draws from OS randomness.
+/// stream, whose seed the runtime draws from OS randomness: it differs from a seeded one where a
+/// behavior asks whether its layer is seeded (pattern hashes, Twinkle's transport reset).
 fn seeds() -> [RandomSeed; 6] {
     let stream = |seed| stream_seed(seed, RANDOM_DOMAIN_BUILD, 0);
     [

@@ -317,3 +317,12 @@ fn slow_propagation_still_shatters_and_low_stress_still_shows_haze() {
         }
     });
 }
+
+#[test]
+fn a_restored_hazy_tile_without_stress_ticks_safely() {
+    let mut c = ctx();
+    let restored =
+        cracks_deserialize(serde_json::json!({ "tiles": vec![STRESS; TILE_COUNT] })).unwrap();
+    let ticked = cracks_on_tick(restored, &mut c);
+    assert!(ticked.tiles.iter().filter(|tile| **tile == TIP).count() <= 1);
+}

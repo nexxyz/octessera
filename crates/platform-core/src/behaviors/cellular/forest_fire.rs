@@ -205,10 +205,12 @@ pub fn forest_fire_on_tick(
     if cells.iter().filter(|cell| **cell == EMPTY).count() < FULL_FOREST_GAPS
         && !cells.contains(&BURNING)
     {
-        let trees = (0..TILE_COUNT)
+        let trees = cells.iter().filter(|cell| **cell == TREE).count();
+        let pick = rng.gen_range(0..trees);
+        let index = (0..TILE_COUNT)
             .filter(|index| cells[*index] == TREE)
-            .collect::<Vec<_>>();
-        let index = trees[rng.gen_range(0..trees.len())];
+            .nth(pick)
+            .unwrap();
         cells[index] = BURNING;
         trigger_types[index] = trigger_for(state.cells[index], BURNING);
     }
