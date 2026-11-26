@@ -281,7 +281,9 @@ condvar, whose polling receive gives up when the lock is held. The MIDI connect
 commands stay on `mpsc`, which is safe because the runtime is their only sender.
 The Orange's callback-scheduling check waits on a condvar for the same reason.
 When the loop returns, the runtime thread drops back to `SCHED_OTHER` (keeping
-its nice value), so the shutdown and teardown work after it cannot spin. It
+its nice value), so the teardown work after it cannot spin. The exit save on a
+stop signal runs before that, inside the loop at FIFO 1; its store barriers
+wait on `runtime_handoff` queues, so they sleep instead of spinning. It
 keeps reset-on-fork, because clearing that needs `CAP_SYS_NICE`, which the
 Orange service does not have.
 
