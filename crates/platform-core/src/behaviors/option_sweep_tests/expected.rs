@@ -3,8 +3,7 @@
 //! so a fix shows up as a stale entry to delete.
 
 const OFF: &str = "0 is off: the world was told to rest";
-const EXTREME: &str =
-    "a physical extreme: with no fade or damping the grid fills, and Ink stands still once full";
+const EXTREME: &str = "a physical extreme: with no fade or damping the grid fills";
 const CAP: &str = "a cap: only reached after many presses or minutes of spawning";
 const OFFSET: &str = "an offset within the spawn interval: values a whole interval apart match";
 const NO_FADE: &str = "0 is off: nothing fades, so the lit tiles stand still";
@@ -16,8 +15,11 @@ const COLD: &str = "0 and 1 are frozen: with next to no heat the field pulls eve
 const LONE_ANT: &str = "with no ants spawning, the one pressed ant's fixed rules fall into a cycle";
 const EVERY_STEP: &str = "a physical extreme: a drop or seed on every step outpaces fading";
 const NO_ZOOM: &str = "0 is off: with no zoom the view circles the same spot";
+const NO_SPREAD: &str = "0 is off: fire never spreads, so only single trees burn in a full forest";
+const SMOULDER: &str =
+    "fire that barely spreads burns single trees, so the forest stays full with a flicker";
 const RESEED: &str = "0 is off: the seed colonies never grow, bleach after 32 steps and are replanted on the same bottom tiles, so only that replant accent repeats";
-const PUMPED: &str = "a physical extreme: an impulse every step pumps the membrane faster than Damping drains it, so every tile keeps swinging";
+const PUMPED: &str = "a physical extreme: a Wave impulse or Ink drop every step pumps the field faster than Damping or Fade drains it";
 const SLOWEST: &str =
     "the slowest setting: growth, seeding, wind or fading comes less than once in ten steps";
 const ROW_ACCENT: &str =
@@ -95,7 +97,6 @@ pub(super) const EXPECTED: &[(&str, &[&str])] = &[
             "ink: fadePct=0 untouched saturates",
             "physarum: evaporationPct=0 untouched saturates",
             "physarum: evaporationPct=0 pressed saturates",
-            "ink: fadePct=0 pressed freezes",
             "ink: fadePct=0 pressed saturates",
             "wave: dampingPct=0 untouched saturates",
             "wave: dampingPct=0 pressed saturates",
@@ -269,6 +270,22 @@ pub(super) const EXPECTED: &[(&str, &[&str])] = &[
         &[
             "wave: autoImpulseInterval=1 untouched saturates",
             "wave: autoImpulseInterval=1 pressed saturates",
+            "ink: autoDropInterval=1 untouched saturates",
+            "ink: autoDropInterval=1 pressed saturates",
+        ],
+    ),
+    (
+        NO_SPREAD,
+        &[
+            "forest_fire: spreadChancePct=0 untouched saturates",
+            "forest_fire: spreadChancePct=0 pressed saturates",
+        ],
+    ),
+    (
+        SMOULDER,
+        &[
+            "forest_fire: spreadChancePct=1 untouched saturates",
+            "forest_fire: spreadChancePct=1 pressed saturates",
         ],
     ),
 ];

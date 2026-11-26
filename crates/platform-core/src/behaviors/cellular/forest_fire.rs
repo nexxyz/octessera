@@ -14,7 +14,7 @@ const TREE: u8 = 1;
 const BURNING: u8 = 2;
 /// A forest with fewer empty tiles than this and no fire catches fire on its own, so it never
 /// fills and rests.
-const FULL_FOREST_GAPS: usize = 8;
+const FULL_FOREST_GAPS: usize = 4;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ForestFireState {

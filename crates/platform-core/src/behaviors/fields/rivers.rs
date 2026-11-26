@@ -12,9 +12,9 @@ use serde_json::Value;
 
 const VISIBLE: u8 = 48;
 const RAINDROP: u8 = 16;
-/// Below this Rain, rain falls as cloudbursts of `CLOUDBURST` raindrops' water that much less
-/// often, the same water in all, so a light rain still runs as a visible trickle instead of drying
-/// before it gathers.
+/// Below this Rain, rain falls as cloudbursts of `CLOUDBURST / Rain` raindrops' water (rounded up)
+/// that much less often, the same water in all, so a light rain still runs as a visible trickle
+/// instead of drying before it gathers, and the bursts shrink to single raindrops by Rain 8.
 const SHOWER_BELOW: u8 = 10;
 const CLOUDBURST: u8 = 8;
 const ACTIVATE: u8 = 72;
@@ -304,8 +304,9 @@ fn raindrop(rain_pct: u8, tick: u64, i: usize) -> Option<u8> {
     if rain_pct >= SHOWER_BELOW {
         return (tile_roll_pct(tick, i, 7) < u32::from(rain_pct)).then_some(RAINDROP);
     }
-    let odds = 100 * u64::from(CLOUDBURST);
-    (tile_hash(tick, i) % odds < u64::from(rain_pct)).then_some(CLOUDBURST * RAINDROP)
+    let burst = CLOUDBURST.div_ceil(rain_pct.max(1));
+    let odds = 100 * u64::from(burst);
+    (tile_hash(tick, i) % odds < u64::from(rain_pct)).then_some(burst * RAINDROP)
 }
 fn triggers(p: &[u8], n: &[u8], forced: &[usize]) -> Vec<TileTriggerType> {
     let mut t = (0..TILE_COUNT)
