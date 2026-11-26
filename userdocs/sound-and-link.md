@@ -44,7 +44,8 @@ stays quiet on them. No switch silences a layer's own events; the rows decide,
 so set a Trig to `none` to quiet one.
 
 **Note Preview** is about your fingers: on, a tile you press or let go plays
-its On or Off right away, even while the layer scans; off, a press just
+its On or Off right away, even while the layer scans (there the line owns the
+notes, so a pressed tile sounds only while your finger stays on it); off, a press just
 changes the grid, and the layer's next step plays each pressed tile's change
 since before your press, so a tile that ends where it started plays no On or Off. Keys and
 the Looper always play your presses straight away, unless the layer scans. Picking a

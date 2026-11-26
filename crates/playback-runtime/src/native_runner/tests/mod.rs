@@ -237,6 +237,7 @@ mod save_failure_retries;
 mod saved_json_round_trip;
 mod scan_events;
 mod scan_note_offs;
+mod scan_preview;
 mod scan_replacement;
 mod selected_menu_row;
 mod send_to_midi;

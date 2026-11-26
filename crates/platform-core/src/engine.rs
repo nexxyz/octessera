@@ -58,6 +58,9 @@ pub struct NativeLayerEngine {
     /// The grid before the first press since the last step that played nothing at once, so the
     /// next step plays what the presses changed.
     unplayed_before: Option<GridSnapshot>,
+    /// The note-offs that end what a Note Preview press on a scan played, with the tile pressed:
+    /// the line holds a scan's notes, so a previewed note ends when the finger lets go.
+    previewed: Vec<((usize, usize), MusicalEvent, TileTriggerIntent)>,
 }
 
 impl NativeLayerEngine {
@@ -97,6 +100,7 @@ impl NativeLayerEngine {
             step_phase: StepPhase::Stopped,
             scan_seen: unscanned_grid(),
             unplayed_before: None,
+            previewed: Vec::new(),
         })
     }
 
@@ -137,6 +141,11 @@ impl NativeLayerEngine {
             }
             _ => TriggerMarkerAuthority::LegacyCompatible,
         };
+        let grid_input = matches!(
+            input,
+            DeviceInput::GridPress { .. } | DeviceInput::GridRelease { .. }
+        )
+        .then(|| input.clone());
         let mut context = BehaviorContext::new(bpm);
         context.step_phase = self.step_phase;
         let behavior = self.behavior;
@@ -153,7 +162,7 @@ impl NativeLayerEngine {
         if !plays_now && !scanning && self.unplayed_before.is_none() {
             self.unplayed_before = Some(to_snapshot(&before));
         }
-        let mapped = if plays_now {
+        let mut mapped = if plays_now {
             let mut profile = self.interpretation_profile.clone();
             profile.state.enabled = false;
             let intents = interpret_grid_with_marker_authority(
@@ -175,6 +184,9 @@ impl NativeLayerEngine {
         } else {
             None
         };
+        if let (Some(mapped), Some(input), true) = (mapped.as_mut(), &grid_input, scanning) {
+            self.end_scan_preview_on_finger_up(input, mapped);
+        }
         let emitted_events = context.emitted_events;
         let (events, event_intents) = self.finalize_events(&emitted_events, mapped.as_ref())?;
         let mapped_intents = mapped.map(|mapped| mapped.intents).unwrap_or_default();
@@ -185,6 +197,36 @@ impl NativeLayerEngine {
             event_intents,
             model: after,
         })
+    }
+
+    /// Remembers a previewed press's notes on a scan, and on that tile's finger-up adds their
+    /// note-offs to what the release plays.
+    fn end_scan_preview_on_finger_up(&mut self, input: &DeviceInput, mapped: &mut MappingResult) {
+        match *input {
+            DeviceInput::GridPress { x, y } => {
+                for (event, intent) in mapped.events.iter().zip(&mapped.event_intents) {
+                    if let MusicalEvent::NoteOn { channel, note, .. } = *event {
+                        let intent = TileTriggerIntent {
+                            kind: crate::TileTriggerKind::Deactivate,
+                            ..intent.clone()
+                        };
+                        let off = MusicalEvent::NoteOff { channel, note };
+                        self.previewed.push(((x, y), off, intent));
+                    }
+                }
+            }
+            DeviceInput::GridRelease { x, y } => {
+                self.previewed.retain(|(tile, off, intent)| {
+                    if *tile != (x, y) {
+                        return true;
+                    }
+                    mapped.events.push(off.clone());
+                    mapped.event_intents.push(intent.clone());
+                    false
+                });
+            }
+            _ => {}
+        }
     }
 
     pub fn tick(&mut self, bpm: f32) -> Result<NativeTickResult, String> {
