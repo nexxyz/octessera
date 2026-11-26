@@ -1050,6 +1050,7 @@ The SSH `--hardware-test` command (Raspberry only) is separate and has no menu e
 
 ### Sectioned scanning
 
+- Sections reshape the grid: 8x8 with two sections scans as one 16x4 grid, the line running through the sections in sequence. A Hold note on a section's last column behaves as on a plain grid.
 - `Sections=1` scans one full column per step for `columns` and one full row per step for `rows`.
 - `Sections=2`, `4`, or `8` split the grid into that many sections across the scan direction and
   scan each section in turn:

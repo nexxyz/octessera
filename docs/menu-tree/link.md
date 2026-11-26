@@ -125,7 +125,8 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
 
 - The layer's own steps, direct or scanned, always play through the On, Hold and Off rows; no
   switch gates them, only the rows decide. A Hold event fires at each behavior step for a tile
-  that stays lit; play and game behaviors send none. How note-ons press and note-offs release an
+  that stays lit; play and game behaviors send none while the grid plays, but a scanning layer
+  fires Hold for every behavior. How note-ons press and note-offs release an
   instrument's keys is defined under
   [Trigger types](../menu-and-controls-spec.md#trigger-types).
 - `Note Preview` (`layers.N.link.notePreview`, saved with the patch, default on): on, a tile you
@@ -133,19 +134,21 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   only changes the grid, and on a direct layer its next step plays what the press changed, so a
   press that turns a sounding tile off still ends its note. Keys and the Looper are played by
   hand: their presses play at once whatever Note Preview says, unless the layer scans.
-- Picking a behavior, from the menu or a binding, sets Scan Mode and Note Preview from the
-  behavior's play style: a grid sequencer (Sequencer, Euclid, Polyrhythm, Breaks, Clave, Groove,
+- Picking a behavior, from the menu or a binding, sets Scan Mode, Scan Axis, Scan Dir and Note
+  Preview from the behavior's play style: a grid sequencer (Sequencer, Euclid, Polyrhythm, Breaks, Clave, Groove,
   Contour, Cadence) scans with Scan Axis `columns`, the line moving left to right, Note Preview
   on; Keys, Looper and None, and the games Pong and Blockout, play directly with Note Preview off;
   every other behavior plays directly with Note Preview on. Scan Dir starts forward. A layer saved
-  without Note Preview loads with what its behavior's pick would set. Scan Mode, Scan Dir and
-  Note Preview stay as edited until the next pick; a patch load, the Factory Patch included,
+  without Note Preview loads with what its behavior's pick would set. Scan Mode, Scan Axis, Scan
+  Dir and Note Preview stay as edited until the next pick; a patch load, the Factory Patch included,
   keeps the saved values. The pick drains the layer like any change below.
 - A scanning layer plays the same On, Hold and Off rows, from its scan line instead of its grid's
   changes. Each tile the line reaches is compared with the tile it touched one step before in the
   same lane, the row a column scan runs along or the column a row scan runs along: dark to lit
   fires On, lit to lit Hold, lit to dark Off, dark to dark nothing. The lane loops across the lap
-  wrap, and with Sections > 1 each section's lane loops on its own. Hold fires on a scan for
+  wrap, and with Sections > 1 each section's lane loops on its own (Sections reshape the grid: 8x8 with 2
+  sections scans as one 16x4 grid, and a Hold note on a section's last column rings as on a plain
+  grid). Hold fires on a scan for
   every behavior. With only On mapped a run of lit tiles sounds once; mapping Hold to `note on`
   as well sounds every lit step. On a Sequencer page turn the new page's lit tiles after lit ones
   fire On instead of Hold, so its first lit column is a downbeat, and the old page's Offs still
