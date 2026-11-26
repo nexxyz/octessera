@@ -81,3 +81,38 @@ fn seeded_twinkle_replays_after_a_transport_reset() {
     replay.reset_transport_phase();
     assert_eq!(run(&mut replay, 24), first);
 }
+
+#[test]
+fn unseeded_streams_give_hash_only_worlds_a_fresh_start() {
+    let unseeded = |behavior, stream| {
+        let mut engine = NativeLayerEngine::new(NativeLayerEngineConfig {
+            behavior,
+            random_seed: Some(RandomSeed::Unseeded(stream)),
+            ..base_config()
+        })
+        .unwrap();
+        run(&mut engine, 64)
+    };
+    for behavior in [
+        NativeBehavior::Cracks,
+        NativeBehavior::Coral,
+        NativeBehavior::CrystalGrowth,
+        NativeBehavior::MazeGrowth,
+        NativeBehavior::Physarum,
+        NativeBehavior::Gravity,
+        NativeBehavior::SandRipples,
+        NativeBehavior::Rivers,
+        NativeBehavior::LavaLamp,
+    ] {
+        assert_ne!(
+            unseeded(behavior, 10),
+            unseeded(behavior, 20),
+            "{behavior:?}"
+        );
+        assert_eq!(
+            unseeded(behavior, 10),
+            unseeded(behavior, 10),
+            "{behavior:?}"
+        );
+    }
+}

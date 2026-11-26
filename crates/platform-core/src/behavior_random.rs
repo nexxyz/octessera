@@ -5,6 +5,7 @@ use std::cell::{Cell, RefCell};
 thread_local! {
     static ACTIVE_RNG: RefCell<Option<ChaCha12Rng>> = const { RefCell::new(None) };
     static ACTIVE_SALT: Cell<u64> = const { Cell::new(0) };
+    static ACTIVE_SEEDED: Cell<bool> = const { Cell::new(false) };
 }
 
 pub const RANDOM_DOMAIN_BUILD: u64 = 1;
@@ -23,8 +24,8 @@ pub fn stream_seed(global_seed: u16, domain: u64, layer_index: usize) -> u64 {
     value ^ (value >> 31)
 }
 
-/// A layer's own random stream: `Seeded` follows Seed, hash-style choices included, while
-/// `Unseeded` only gives the layer's draws a stream of their own.
+/// A layer's own random stream, hash-style choices included: `Seeded` follows Seed, while an
+/// `Unseeded` stream is fresh on every start, so its hash-only worlds differ each time too.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RandomSeed {
     Seeded(u64),
@@ -33,47 +34,42 @@ pub enum RandomSeed {
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct LayerRandom {
-    seed: Option<u64>,
+    seed: Option<RandomSeed>,
     salt: u64,
     rng: Option<ChaCha12Rng>,
 }
 
 impl LayerRandom {
+    #[cfg(test)]
     pub fn new(seed: Option<u64>) -> Self {
-        Self::with_salt(seed, seed.map_or(0, |seed| seed | 1))
+        Self::for_seed(seed.map(RandomSeed::Seeded))
     }
 
     pub fn for_seed(seed: Option<RandomSeed>) -> Self {
-        match seed {
-            Some(RandomSeed::Unseeded(stream)) => Self::with_salt(Some(stream), 0),
-            Some(RandomSeed::Seeded(seed)) => Self::new(Some(seed)),
-            None => Self::new(None),
-        }
-    }
-
-    fn with_salt(seed: Option<u64>, salt: u64) -> Self {
+        let stream = seed.map(|seed| match seed {
+            RandomSeed::Seeded(stream) | RandomSeed::Unseeded(stream) => stream,
+        });
         Self {
             seed,
-            salt,
-            rng: seed.map(ChaCha12Rng::seed_from_u64),
+            salt: stream.map_or(0, |stream| stream | 1),
+            rng: stream.map(ChaCha12Rng::seed_from_u64),
         }
     }
 
     pub fn random_seed(&self) -> Option<RandomSeed> {
-        self.seed.map(|seed| match self.salt {
-            0 => RandomSeed::Unseeded(seed),
-            _ => RandomSeed::Seeded(seed),
-        })
+        self.seed
     }
 
     pub fn restart(&mut self) {
-        self.rng = self.seed.map(ChaCha12Rng::seed_from_u64);
+        *self = Self::for_seed(self.seed);
     }
 
     pub fn scope<R>(&mut self, apply: impl FnOnce() -> R) -> R {
         let rng = self.rng.take();
+        let seeded = matches!(self.seed, Some(RandomSeed::Seeded(_)));
         let _guard = ScopeGuard {
             previous_salt: ACTIVE_SALT.replace(self.salt),
+            previous_seeded: ACTIVE_SEEDED.replace(seeded),
             owner: self,
             previous_rng: ACTIVE_RNG.with(|active| active.replace(rng)),
         };
@@ -84,6 +80,7 @@ impl LayerRandom {
 struct ScopeGuard<'a> {
     owner: &'a mut LayerRandom,
     previous_salt: u64,
+    previous_seeded: bool,
     previous_rng: Option<ChaCha12Rng>,
 }
 
@@ -92,6 +89,7 @@ impl Drop for ScopeGuard<'_> {
         let previous_rng = self.previous_rng.take();
         self.owner.rng = ACTIVE_RNG.with(|active| active.replace(previous_rng));
         ACTIVE_SALT.set(self.previous_salt);
+        ACTIVE_SEEDED.set(self.previous_seeded);
     }
 }
 
@@ -103,6 +101,11 @@ pub fn rng() -> BehaviorRng {
 
 pub fn salt() -> u64 {
     ACTIVE_SALT.get()
+}
+
+/// Whether the active stream follows Seed, so a behavior may replay it from the start.
+pub fn seeded() -> bool {
+    ACTIVE_SEEDED.get()
 }
 
 /// A repeatable `0..100` roll for tile `index` on `tick`, varied by `salt` per use and by the

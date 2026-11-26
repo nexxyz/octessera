@@ -14,7 +14,7 @@ impl NativeBehaviorState {
             NativeBehaviorState::ForestFire(_) => {}
             NativeBehaviorState::PredatorPrey(_) => {}
             NativeBehaviorState::Twinkle(state) => {
-                if crate::behavior_random::salt() != 0 {
+                if crate::behavior_random::seeded() {
                     state.rng_counter = 0;
                 }
             }

@@ -24,11 +24,29 @@ fn stream_seed_separates_layers_domains_and_global_seeds() {
 }
 
 #[test]
-fn salt_is_zero_unless_a_seeded_scope_is_active() {
+fn salt_is_zero_outside_a_layer_stream() {
     assert_eq!(salt(), 0);
     LayerRandom::new(None).scope(|| assert_eq!(salt(), 0));
     LayerRandom::new(Some(8)).scope(|| assert_ne!(salt(), 0));
+    LayerRandom::for_seed(Some(RandomSeed::Unseeded(8))).scope(|| assert_ne!(salt(), 0));
     assert_eq!(salt(), 0);
+}
+
+#[test]
+fn unseeded_streams_vary_hash_choices_and_keep_the_seeded_salt() {
+    let hashes = |seed| {
+        LayerRandom::for_seed(Some(seed))
+            .scope(|| (0..64).map(|i| tile_hash(0, i)).collect::<Vec<_>>())
+    };
+    assert_ne!(
+        hashes(RandomSeed::Unseeded(10)),
+        hashes(RandomSeed::Unseeded(20))
+    );
+    assert_eq!(LayerRandom::new(Some(8)).salt, 9);
+    let unseeded = LayerRandom::for_seed(Some(RandomSeed::Unseeded(8)));
+    assert_eq!(unseeded.random_seed(), Some(RandomSeed::Unseeded(8)));
+    unseeded.clone().scope(|| assert!(!seeded()));
+    LayerRandom::new(Some(8)).scope(|| assert!(seeded()));
 }
 
 #[test]

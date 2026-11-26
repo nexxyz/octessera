@@ -241,7 +241,9 @@ Aux mappings modal:
   from streams of its own, so neither another layer nor which layer is selected changes what a
   layer rolls. An unseeded layer's streams start from fresh OS randomness when the runtime starts,
   on every transport reset and patch load, when its Seeded switch turns off, and whenever its world
-  is built again (Reset, a behavior change, or a setting that restarts the world).
+  is built again (Reset, a behavior change, or a setting that restarts the world). Hash-style
+  choices follow that stream too, so a world drawn only from per-tile hashes (Cracks, Coral, Maze
+  Growth and the like) also starts differently each time.
 - `Build > Seed` (`randomSeed`, `1..9999`, default `1`) is one shared per-patch seed.
 - `Build > Lx > Seeded` (`layers.N.build.seeded`, default off) makes that layer's behavior
   randomness, including hash-style choices and the Rhythm/Musical/weave pattern seed, follow a
