@@ -129,3 +129,46 @@ pub(crate) fn a_queued_arp_note_on_a_hold_instrument_outlives_its_tiles_release(
         .unwrap();
     assert_eq!(queued(&runner), 1, "the queued Arp note stays");
 }
+
+/// A held Arp on a Drum keeps two tiles of one note on different pads apart: both stay down, and
+/// letting one go leaves the other.
+#[test]
+pub(crate) fn a_held_arp_keeps_one_note_on_two_drum_pads_apart() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.instruments[0].kind = InstrumentType::Drum;
+    runner.instruments[0].drum_config["assignments"] = json!([
+        { "x": 0, "y": 0, "voice": 0 },
+        { "x": 1, "y": 0, "voice": 1 },
+    ]);
+    runner.layers[0].link.arp.mode = ArpMode::Up;
+    runner.layers[0].link.arp.source = ArpSource::Held;
+    runner.transport.transport = RuntimeTransportState::Playing;
+    let pads = |runner: &NativeRunner| {
+        runner.link_arp.keys[0]
+            .iter()
+            .map(|key| key.sound.pad())
+            .collect::<Vec<_>>()
+    };
+    play_link_events(&mut runner, &[(0, 60)]);
+    play_link_events(&mut runner, &[(1, 60)]);
+    assert_eq!(pads(&runner), [Some(0), Some(1)]);
+    runner
+        .route_events_with_link_timing(
+            0,
+            super::super::algorithm::LinkRoutingInput {
+                events: vec![MusicalEvent::NoteOff {
+                    channel: 0,
+                    note: 60,
+                }],
+                event_intents: &[Some(platform_core::TileTriggerIntent {
+                    x: 0,
+                    y: 0,
+                    degree: 0,
+                    kind: platform_core::TileTriggerKind::Deactivate,
+                })],
+                transpose_offset: 0,
+            },
+        )
+        .unwrap();
+    assert_eq!(pads(&runner), [Some(1)]);
+}

@@ -114,20 +114,25 @@ impl NativeRunner {
     }
 
     /// Keeps the keys a held Arp has down: a press adds its key as the newest, a release takes it
-    /// off.
+    /// off. On a Drum or Sampler a key is its pitch on one sample pad.
     fn press_arp_keys(&mut self, layer_index: usize, events: Vec<KeyEvent>) {
         let Some(down) = self.link_arp.keys.get_mut(layer_index) else {
             return;
         };
         for event in events {
-            let (slot, pitch) = match &event {
-                KeyEvent::Press(press) => (press.slot, press.pitch),
-                KeyEvent::Release { slot, pitch, .. } => (*slot, *pitch),
+            let (slot, pitch, pad) = match &event {
+                KeyEvent::Press(press) => (press.slot, press.pitch, press.sound.pad()),
+                KeyEvent::Release {
+                    slot, pitch, pad, ..
+                } => (*slot, *pitch, *pad),
                 KeyEvent::ReleaseAll { .. } | KeyEvent::Control { .. } | KeyEvent::NextTick => {
                     continue
                 }
             };
-            down.retain(|key| (key.slot, key.pitch) != (slot, pitch));
+            down.retain(|key| {
+                (key.slot, key.pitch) != (slot, pitch)
+                    || pad.is_some_and(|pad| key.sound.pad() != Some(pad))
+            });
             if let KeyEvent::Press(press) = event {
                 down.push(press);
             }

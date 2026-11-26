@@ -293,7 +293,9 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   is not `none`, the layer's note-ons and note-offs press and release keys on the Arp's own list
   instead of the instruments. The list holds only the keys this layer has down; the Arp never sees
   its own notes, other layers, Keys, Notes In or the Looper. A key stays down until its note-off,
-  on a `oneshot` instrument too, so with Off set to `none` it stays on the list.
+  on a `oneshot` instrument too, so with Off set to `none` it stays on the list. On a Drum or
+  Sampler a key is its pitch on one sample pad, so two tiles of one note on different pads are
+  two keys.
 - Sources: `simultaneous` arpeggiates the keys pressed together, `held` every key down.
   Unsupported sources normalize to `simultaneous`. A batch is every note-on of one kind and
   instrument in one step, even with note-offs between them; the step's releases route before its
