@@ -1380,7 +1380,8 @@ The SSH `--hardware-test` command (Raspberry only) is separate and has no menu e
   that instrument (an edit, a patch load) turns its card slots `N/A-` until the card returns. The
   desktop has no SD2.
 - A card the pre-mount check repaired opens the `SD card repaired` popup once per repair, at boot
-  or while running (a remount after a transfer that left it dirty). It uses the help popup: Main
+  or while running (a remount after a transfer that left it dirty), and not again after an app
+  restart. It uses the help popup: Main
   press or Back closes it, and Main turn scrolls it. Under the startup splash it waits for the
   splash to end, and the boot still shows its `Help: Sh+Fn+Main` toast. The `Samples missing` popup
   outranks it: a repair reported while that popup is open, or a repair popup that newly missing

@@ -1,6 +1,6 @@
 //! Notices a card being mounted in the OLED board's SD slot (SD2), so the runtime loads the
 //! patch's card samples that are not loaded yet, and a card the SD helper's pre-mount check
-//! repaired, so the runtime says so once.
+//! repaired, so the runtime says so once per repair, even across app restarts.
 
 use playback_runtime::{HostMessage, RuntimeStoreResult};
 use std::path::{Path, PathBuf};
@@ -10,23 +10,31 @@ const POLL_INTERVAL: Duration = Duration::from_secs(1);
 const MOUNTINFO_PATH: &str = "/proc/self/mountinfo";
 /// Written by the SD helper once a repaired card has mounted: device, disk sequence and timestamp.
 const REPAIR_MARKER_PATH: &str = "/run/octessera-sd-card.repaired";
+/// The last repair marker shown, kept beside the samples folder so a restart does not repeat it.
+const REPAIR_SHOWN_FILE: &str = ".sd-card-repair-shown";
 
 pub(crate) struct SdCardWatch {
     mount_point: PathBuf,
     mounted: Option<String>,
     repair_marker: PathBuf,
     repair_shown: Option<String>,
+    repair_shown_path: PathBuf,
     next_poll: Instant,
 }
 
 impl SdCardWatch {
     pub(crate) fn new(samples_dir: &Path) -> Self {
         let mount_point = samples_dir.join(crate::sample_browser::SD_CARD_SAMPLE_DIR);
+        let repair_shown_path = samples_dir
+            .parent()
+            .unwrap_or(samples_dir)
+            .join(REPAIR_SHOWN_FILE);
         Self {
             mounted: current_card(&mount_point),
             mount_point,
             repair_marker: REPAIR_MARKER_PATH.into(),
-            repair_shown: None,
+            repair_shown: marker_text(std::fs::read_to_string(&repair_shown_path).ok()),
+            repair_shown_path,
             next_poll: Instant::now() + POLL_INTERVAL,
         }
     }
@@ -56,17 +64,24 @@ impl SdCardWatch {
     }
 
     fn observe_repair(&mut self, marker: Option<String>) -> Option<HostMessage> {
-        let repair = marker
-            .map(|marker| marker.trim().to_string())
-            .filter(|marker| !marker.is_empty())?;
+        let repair = marker_text(marker)?;
         if self.repair_shown.as_ref() == Some(&repair) {
             return None;
+        }
+        if let Err(error) = std::fs::write(&self.repair_shown_path, &repair) {
+            eprintln!("SD card repair notice may repeat after a restart: {error}");
         }
         self.repair_shown = Some(repair);
         Some(HostMessage::RuntimeResult {
             result: RuntimeStoreResult::SdCardRepaired,
         })
     }
+}
+
+fn marker_text(marker: Option<String>) -> Option<String> {
+    let marker = marker?;
+    let marker = marker.trim();
+    (!marker.is_empty()).then(|| marker.to_string())
 }
 
 fn current_card(mount_point: &Path) -> Option<String> {
@@ -113,6 +128,7 @@ mod tests {
             mounted: None,
             repair_marker: "/nonexistent/octessera-test-repair-marker".into(),
             repair_shown: None,
+            repair_shown_path: crate::test_temp_dir::unique_temp_path("octessera-sd-repair-shown"),
             next_poll: Instant::now(),
         }
     }
@@ -196,6 +212,19 @@ mod tests {
         );
         assert_eq!(repairs(&mut watch, &[Some("/dev/mmcblk2p1 7\n")]), 0);
         assert_eq!(repairs(&mut watch, &[Some("/dev/mmcblk2p1 9\n")]), 1);
+    }
+
+    #[test]
+    fn a_repair_already_shown_stays_quiet_after_a_restart() {
+        let root = crate::test_temp_dir::unique_temp_path("octessera-sd-repair-restart");
+        let samples = root.join("samples");
+        std::fs::create_dir_all(&samples).unwrap();
+        let first = Some("/dev/mmcblk2p1 7 1\n");
+        assert_eq!(repairs(&mut SdCardWatch::new(&samples), &[first]), 1);
+        assert_eq!(repairs(&mut SdCardWatch::new(&samples), &[first]), 0);
+        let next = Some("/dev/mmcblk2p1 7 2\n");
+        assert_eq!(repairs(&mut SdCardWatch::new(&samples), &[next]), 1);
+        let _ = std::fs::remove_dir_all(root);
     }
 
     #[test]

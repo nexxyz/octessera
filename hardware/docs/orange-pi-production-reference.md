@@ -100,8 +100,10 @@ flag (exFAT VolumeFlags, FAT boot-sector state) and, if it is set, runs
 ignores the stop), logging the result. Only a check that leaves the flag clear
 counts as a repair, since exit code 1 also covers read errors. A repair writes
 `/run/octessera-sd-card.repaired` (device, disk sequence and a timestamp); the
-app opens the `SD card repaired` popup once per new value while the app runs
-(after the startup splash if it arrives during it). The marker is written only
+app opens the `SD card repaired` popup once per new value (after the startup
+splash if it arrives during it) and keeps the last value it showed in
+`.sd-card-repair-shown` beside its samples folder, so an app restart does not
+show the same repair again. The marker is written only
 once the repaired card has mounted; a repaired card that then fails to mount
 gets the needs-repair marker instead. Pulling the card clears both. A
 failed or timed-out check leaves SD2 unmounted and writes
