@@ -100,8 +100,9 @@ impl NativeRunner {
     }
 
     /// Releases every key `slot` holds, from any source, as an instrument change ends its voices,
-    /// and drains each layer that plays it, so no queued press sounds the old instrument and a
-    /// scan strikes its lit tiles again on the new one.
+    /// and drains each layer that plays it, with every instrument that layer plays, so no queued
+    /// press sounds the old instrument, no other instrument keeps a forgotten lane note, and a
+    /// scan strikes its lit tiles again.
     pub(super) fn release_instrument_keys(&mut self, slot: usize) {
         let mut released = RoutedMusicalEvents::default();
         let slots = u32::try_from(slot)
@@ -110,7 +111,7 @@ impl NativeRunner {
             .unwrap_or(0);
         for layer in 0..self.layers.len() {
             if self.layer_target_slots(layer) & slots != 0 {
-                self.drain_layer_notes(layer, slots);
+                self.drain_layer_owned_notes(layer);
             }
         }
         self.held_keys.release_slots(slots, &mut released);

@@ -87,6 +87,62 @@ fn an_instrument_type_change_mid_run_restrikes_the_run_and_drops_queued_presses(
     );
 }
 
+/// Makes I2 a Hold Synth that layer 0's Hold row plays, so the layer plays I1 and I2.
+fn hold_row_on_instrument_two(runner: &mut NativeRunner) {
+    runner.instruments[1].note_behavior = NoteBehavior::Hold;
+    runner.layers[0].link.stable_slot = 1;
+    runner.sync_engine_runtime_config();
+    runner.refresh_active_mapping_config();
+}
+
+fn change_instrument_two_type(runner: &mut NativeRunner) {
+    runner.menu.rebuild(runner.menu_config());
+    runner.edit_menu_key("instruments.1.type", 3).unwrap();
+    runner.messages_without_snapshot().unwrap();
+}
+
+/// A mono row scan down column 3 that plays I1 and I2: changing I2's type mid-run drains the
+/// whole layer, so I1's lane note ends with its forgotten lane instead of hanging.
+#[test]
+fn an_instrument_change_on_a_mono_layer_ends_its_other_instruments_lane_notes() {
+    let mut runner = super::key_model_scan::melody(&[0, 1, 2, 3], ScanLanes::Mono);
+    hold_row_on_instrument_two(&mut runner);
+    for _ in 0..2 {
+        step(&mut runner);
+    }
+    change_instrument_two_type(&mut runner);
+    for _ in 0..3 {
+        step(&mut runner);
+    }
+    assert_eq!(runner.held_keys.held(0), Vec::<u8>::new());
+}
+
+/// An Arp layer that plays I1 and I2: changing I2's type mid-run leaves no key held once the
+/// run is over.
+#[test]
+fn an_instrument_change_on_an_arp_layer_leaves_no_key_held() {
+    let mut runner = scan_runner("hold", &[1, 2, 3, 4]);
+    set_actions(
+        &mut runner,
+        0,
+        [
+            TriggerAction::NoteOn,
+            TriggerAction::NoteOn,
+            TriggerAction::NoteOff,
+        ],
+    );
+    hold_row_on_instrument_two(&mut runner);
+    runner.layers[0].link.arp.mode = ArpMode::Up;
+    for _ in 0..3 {
+        step(&mut runner);
+    }
+    change_instrument_two_type(&mut runner);
+    for _ in 0..12 {
+        step(&mut runner);
+    }
+    assert_eq!(runner.held_keys.held_count(), 0);
+}
+
 /// Binds layer 0's X to Link `field`, choosing among `options` across the grid's width.
 fn link_on_x(runner: &mut NativeRunner, field: &str, options: &[&str]) {
     runner.layers[0].param_mods.x[0] = Some(NativeParamBinding {

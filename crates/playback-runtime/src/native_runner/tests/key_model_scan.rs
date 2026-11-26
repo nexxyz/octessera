@@ -13,7 +13,7 @@ const ON_HOLD_OFF: [TriggerAction; 3] = [
 
 /// A Hold Synth row-scanning column 3 lit at `rows`, every row one scale step higher, in
 /// `lanes`.
-fn melody(rows: &[usize], lanes: ScanLanes) -> NativeRunner {
+pub(super) fn melody(rows: &[usize], lanes: ScanLanes) -> NativeRunner {
     let mut runner = scan_runner("hold", &[]);
     runner.layers[0].link.scan_axis = ScanAxis::Rows;
     runner.layers[0].link.scan_lanes = lanes;
