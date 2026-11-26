@@ -15,6 +15,11 @@ const STRESS: u8 = 1;
 const CRACK: u8 = 2;
 const TIP: u8 = 3;
 const STRESS_VISIBLE: u8 = 64;
+/// How often stress eases on a tile, in percent per tick; under a Stress below 20 it eases less,
+/// so new stress outweighs relief and haze builds at every Stress above 0, if slowly.
+const RELIEF_PCT: u8 = 8;
+/// A hazy tile breaks with a chance of its stress above the haze level in this many.
+const BREAK_ODDS: u64 = 2048;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CracksState {
@@ -152,6 +157,10 @@ pub fn cracks_on_tick(mut state: CracksState, _: &mut BehaviorContext) -> Cracks
             forced.extend(impact(&mut state, i % GRID_WIDTH, i / GRID_WIDTH));
         }
     }
+    let relief_pct = match state.stress_pct {
+        0 => RELIEF_PCT,
+        stress_pct => (stress_pct * 2 / 5).min(RELIEF_PCT),
+    };
     for i in 0..TILE_COUNT {
         if state.tiles[i] <= STRESS
             && hash(state.tick_counter, i) % 100 < u64::from(state.stress_pct)
@@ -163,12 +172,20 @@ pub fn cracks_on_tick(mut state: CracksState, _: &mut BehaviorContext) -> Cracks
         }
         if state.tiles[i] <= STRESS
             && state.stress[i] > 0
-            && hash(state.tick_counter + 7, i) % 100 < 8
+            && hash(state.tick_counter + 7, i) % 100 < u64::from(relief_pct)
         {
             state.stress[i] = state.stress[i].saturating_sub(16);
             if state.stress[i] < STRESS_VISIBLE && state.tiles[i] == STRESS {
                 state.tiles[i] = CLEAR;
             }
+        }
+        if state.tiles[i] == STRESS
+            && hash(state.tick_counter + 13, i) % BREAK_ODDS
+                < u64::from(state.stress[i] - STRESS_VISIBLE)
+        {
+            state.tiles[i] = TIP;
+            state.stress[i] = 0;
+            forced.push(i);
         }
     }
     let cracks = crack_count(&state);

@@ -101,7 +101,10 @@ pub fn cyclic_on_tick(mut state: CyclicState, _context: &mut BehaviorContext) ->
     }
     state.cells = next;
     state.ages = ages;
-    if state.ages.iter().all(|age| *age >= STALL_TICKS) {
+    if !state.cells.contains(&FRONT)
+        || !can_move(&state)
+        || state.ages.iter().all(|age| *age >= STALL_TICKS)
+    {
         seed_cycle(&mut state);
     }
     state.trigger_types = triggers(&previous, &state.cells);
@@ -141,7 +144,7 @@ fn state_from_config(config: Value) -> (CyclicState, bool) {
         ages: normalize_ages(array_field(&config, "ages").unwrap_or_default()),
         trigger_types: normalize_triggers(None),
         states,
-        threshold: number(field(&config, "threshold"), 1, 1, 8),
+        threshold: number(field(&config, "threshold"), 2, 1, 8),
         range: number(field(&config, "range"), 1, 1, 2),
     };
     normalize(&mut state);
@@ -180,6 +183,16 @@ fn normalize_cells(cells: Vec<Value>, states: u8) -> Vec<u8> {
     cells.resize(TILE_COUNT, 0);
     cells.truncate(TILE_COUNT);
     cells
+}
+
+/// Whether any cell has a neighbor in its next state: a world where none has can never move again,
+/// and one with no front left can never light up again, since only a front makes a new one.
+fn can_move(state: &CyclicState) -> bool {
+    (0..TILE_COUNT).any(|index| {
+        let target = (state.cells[index] + 1) % state.states;
+        let (x, y) = (index % GRID_WIDTH, index / GRID_WIDTH);
+        count_neighbors(&state.cells, x, y, target, state.range) > 0
+    })
 }
 
 fn normalize_ages(ages: Vec<Value>) -> Vec<u8> {

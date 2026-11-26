@@ -12,6 +12,9 @@ use serde_json::Value;
 const EMPTY: u8 = 0;
 const TREE: u8 = 1;
 const BURNING: u8 = 2;
+/// A forest with fewer empty tiles than this and no fire catches fire on its own, so it never
+/// fills and rests.
+const FULL_FOREST_GAPS: usize = 4;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ForestFireState {
@@ -198,6 +201,16 @@ pub fn forest_fire_on_tick(
             cells[index] = next;
             trigger_types[index] = trigger_for(previous, next);
         }
+    }
+    if cells.iter().filter(|cell| **cell == EMPTY).count() < FULL_FOREST_GAPS
+        && !cells.contains(&BURNING)
+    {
+        let trees = (0..TILE_COUNT)
+            .filter(|index| cells[*index] == TREE)
+            .collect::<Vec<_>>();
+        let index = trees[rng.gen_range(0..trees.len())];
+        cells[index] = BURNING;
+        trigger_types[index] = trigger_for(state.cells[index], BURNING);
     }
 
     let mut next = ForestFireState {

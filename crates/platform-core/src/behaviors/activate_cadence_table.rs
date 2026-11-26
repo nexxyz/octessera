@@ -38,13 +38,13 @@ pub(crate) const CADENCE: &[Row] = &[
     ),
     row(
         "cyclic",
-        Within(4),
-        "every state keeps eating its successor",
+        Within(32),
+        "fronts keep eating their successors, and a world that can no longer move scatters again",
     ),
     row(
         "forest_fire",
         Within(300),
-        "a fire burns out and the forest regrows until lightning or a reseed",
+        "a fire burns out and the forest regrows until lightning, a reseed or a full forest",
     ),
     row(
         "predator_prey",

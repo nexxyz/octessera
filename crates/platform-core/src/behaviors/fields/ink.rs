@@ -6,6 +6,7 @@ use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use rand::Rng;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -123,8 +124,8 @@ pub fn ink_on_tick(mut state: InkState, _context: &mut BehaviorContext) -> InkSt
         && state.tick_counter % u64::from(state.auto_drop_interval)
             == u64::from(state.spawn_step % state.auto_drop_interval)
     {
-        let (x, y) = scheduled_drop_point(state.tick_counter / u64::from(state.auto_drop_interval));
-        drop_splash_at(&mut state, x, y)
+        let index = crate::behavior_random::rng().gen_range(0..TILE_COUNT);
+        drop_splash_at(&mut state, index % GRID_WIDTH, index / GRID_WIDTH)
     } else {
         vec![]
     };
@@ -239,11 +240,6 @@ fn drop_splash_at(state: &mut InkState, x: usize, y: usize) -> Vec<usize> {
         }
     }
     affected
-}
-
-fn scheduled_drop_point(step: u64) -> (usize, usize) {
-    let points = [(2, 2), (5, 4), (3, 6), (6, 1)];
-    points[step as usize % points.len()]
 }
 
 fn neighbor_average(values: &[u8], x: usize, y: usize) -> i16 {

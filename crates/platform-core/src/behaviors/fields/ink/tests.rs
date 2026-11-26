@@ -134,3 +134,21 @@ fn drop_ink_splash_forces_activate() {
         1
     );
 }
+
+#[test]
+fn scheduled_drops_land_on_random_tiles() {
+    crate::behavior_random::LayerRandom::new(Some(7)).scope(|| {
+        let mut context = ctx();
+        let config =
+            serde_json::json!({ "diffusionPct": 0, "fadePct": 100, "autoDropInterval": 1 });
+        let mut state = ink_init(config).unwrap();
+        let mut dropped = [false; TILE_COUNT];
+        for _ in 0..64 {
+            state = ink_on_tick(state, &mut context);
+            for (tile, trigger) in state.trigger_types.iter().enumerate() {
+                dropped[tile] |= *trigger == TileTriggerType::Activate;
+            }
+        }
+        assert!(dropped.iter().filter(|tile| **tile).count() > 32);
+    });
+}

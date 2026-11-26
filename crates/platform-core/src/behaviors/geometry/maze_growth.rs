@@ -15,6 +15,9 @@ const WALL: u8 = 0;
 const PATH: u8 = 1;
 const FRONTIER: u8 = 2;
 const WALKER: u8 = 3;
+/// The chance a walker digs on into a wall on a step where no frontier carved, so a maze that
+/// stopped growing keeps changing.
+const STALLED_DIG_PCT: u32 = 20;
 /// Where Restart Maze puts its walkers, first to last, around the starting corridor.
 const WALKER_STARTS: [(usize, usize); 8] = [
     (3, 3),
@@ -123,6 +126,7 @@ pub fn maze_growth_on_tick(mut state: MazeGrowthState, _: &mut BehaviorContext) 
         }
     }
     let crowded = prev.iter().filter(|tile| **tile != WALL).count() >= TILE_COUNT * 3 / 4;
+    let mut carved = false;
     for (i, tile) in prev.iter().enumerate().take(TILE_COUNT) {
         if *tile != FRONTIER || crowded {
             continue;
@@ -132,6 +136,7 @@ pub fn maze_growth_on_tick(mut state: MazeGrowthState, _: &mut BehaviorContext) 
                 && tile_roll_pct(state.tick_counter, i, 7) < u32::from(state.carve_pct)
             {
                 reserved[dest] = true;
+                carved = true;
                 state.tiles[i] = PATH;
                 state.tiles[dest] = FRONTIER;
                 state.visited[dest] = 1;
@@ -150,10 +155,18 @@ pub fn maze_growth_on_tick(mut state: MazeGrowthState, _: &mut BehaviorContext) 
         if origin >= TILE_COUNT {
             continue;
         }
-        let dest = visible_neighbor(&state.tiles, origin, state.tick_counter + wi as u64, |d| {
-            !walker_reserved[d] && state.tiles[d] != FRONTIER
-        })
-        .unwrap_or(origin);
+        let tick = state.tick_counter + wi as u64;
+        let digs = !carved && !crowded && tile_roll_pct(tick, origin, 53) < STALLED_DIG_PCT;
+        let dug = digs
+            .then(|| neigh(origin, hash(tick, origin)).find(|n| state.tiles[*n] == WALL))
+            .flatten();
+        let dest = dug
+            .or_else(|| {
+                visible_neighbor(&state.tiles, origin, tick, |d| {
+                    !walker_reserved[d] && state.tiles[d] != FRONTIER
+                })
+            })
+            .unwrap_or(origin);
         state.tiles[origin] = if state.tiles[origin] == WALKER {
             PATH
         } else {
@@ -171,7 +184,6 @@ pub fn maze_growth_on_tick(mut state: MazeGrowthState, _: &mut BehaviorContext) 
         if state.tiles[i] != WALKER
             && (state.tiles[i] == PATH || state.tiles[i] == FRONTIER)
             && state.ages[i] > state.collapse_age
-            && tile_roll_pct(state.tick_counter, i, 31) < u32::from(state.carve_pct)
         {
             state.tiles[i] = WALL;
             state.visited[i] = 0;
@@ -382,7 +394,9 @@ fn renew_exhausted_maze(s: &mut MazeGrowthState, forced: &mut Vec<usize>) {
     let wall_beside = (start..start + TILE_COUNT)
         .map(|origin| origin % TILE_COUNT)
         .filter(|origin| s.tiles[*origin] != WALL)
-        .find_map(|origin| neigh(origin, s.tick_counter).find(|i| s.tiles[*i] == WALL));
+        .find_map(|origin| {
+            neigh(origin, hash(s.tick_counter, origin)).find(|i| s.tiles[*i] == WALL)
+        });
     if let Some(index) = wall_beside {
         s.tiles[index] = FRONTIER;
         s.visited[index] = 1;
@@ -401,14 +415,14 @@ fn neigh(i: usize, rot: u64) -> impl Iterator<Item = usize> {
     let dirs = [(0, 1), (1, 0), (0, -1), (-1, 0)];
     (0..4)
         .filter_map(move |n| {
-            let (dx, dy) = dirs[(n + rot as usize) % 4];
+            let (dx, dy) = dirs[(n + (rot % 4) as usize) % 4];
             Some((x.checked_add_signed(dx)?, y.checked_add_signed(dy)?))
         })
         .filter(|(x, y)| *x < GRID_WIDTH && *y < GRID_HEIGHT)
         .map(|(x, y)| grid_index(x, y))
 }
 fn wall_neighbor(tiles: &[u8], visited: &[u8], i: usize, tick: u64) -> Option<usize> {
-    neigh(i, tick + i as u64).find(|n| tiles[*n] == WALL && visited[*n] == 0)
+    neigh(i, hash(tick, i)).find(|n| tiles[*n] == WALL && visited[*n] == 0)
 }
 fn visible_neighbor(
     tiles: &[u8],
@@ -416,7 +430,7 @@ fn visible_neighbor(
     tick: u64,
     available: impl Fn(usize) -> bool,
 ) -> Option<usize> {
-    neigh(i, tick + i as u64).find(|n| tiles[*n] != WALL && available(*n))
+    neigh(i, hash(tick, i)).find(|n| tiles[*n] != WALL && available(*n))
 }
 fn triggers(p: &[u8], n: &[u8], forced: &[usize]) -> Vec<TileTriggerType> {
     let mut t = (0..TILE_COUNT)

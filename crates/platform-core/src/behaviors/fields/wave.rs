@@ -5,6 +5,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use rand::Rng;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -130,8 +131,7 @@ pub fn wave_on_tick(mut state: WaveState, _context: &mut BehaviorContext) -> Wav
         && state.tick_counter % u64::from(state.auto_impulse_interval)
             == u64::from(state.spawn_step % state.auto_impulse_interval)
     {
-        let index =
-            scheduled_impulse_index(state.tick_counter / u64::from(state.auto_impulse_interval));
+        let index = crate::behavior_random::rng().gen_range(0..TILE_COUNT);
         impulse(&mut state, index);
         cardinal_with_center(index)
     } else {
@@ -257,12 +257,6 @@ fn impulse(state: &mut WaveState, index: usize) {
     let strength = THRESHOLD + (state.impulse_strength - 1) * (CLAMP - THRESHOLD) / 126;
     state.displacement[index] = (state.displacement[index] + strength).clamp(-CLAMP, CLAMP);
     state.velocity[index] = strength / 2;
-}
-
-fn scheduled_impulse_index(step: u64) -> usize {
-    let points = [(2, 2), (5, 5), (2, 6), (6, 1)];
-    let (x, y) = points[step as usize % points.len()];
-    grid_index(x, y)
 }
 
 fn neighbor_average(values: &[i16], x: usize, y: usize) -> i16 {

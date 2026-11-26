@@ -74,9 +74,7 @@ pub fn dla_init(config: Value) -> Result<DlaState, String> {
     })
 }
 
-fn seed_starter_cluster(cells: &mut [bool], ages: &mut [u16]) {
-    let cx = GRID_WIDTH / 2;
-    let cy = GRID_HEIGHT / 2;
+fn seed_cluster(cells: &mut [bool], ages: &mut [u16], (cx, cy): (usize, usize)) {
     set_cluster_cell(cells, ages, cx, cy);
     if cx + 1 < GRID_WIDTH {
         set_cluster_cell(cells, ages, cx + 1, cy);
@@ -135,14 +133,7 @@ pub fn dla_on_input(
         DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
             if action_type == "seedCluster" =>
         {
-            let (cx, cy) = random_point_for_dla();
-            set_cluster_cell(&mut cells, &mut ages, cx, cy);
-            if cx + 1 < GRID_WIDTH {
-                set_cluster_cell(&mut cells, &mut ages, cx + 1, cy);
-            }
-            if cy + 1 < GRID_HEIGHT {
-                set_cluster_cell(&mut cells, &mut ages, cx, cy + 1);
-            }
+            seed_cluster(&mut cells, &mut ages, random_point_for_dla());
         }
         DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
             let index = grid_index(x, y);
@@ -177,7 +168,7 @@ pub fn dla_on_tick(state: DlaState, _context: &mut BehaviorContext) -> DlaState 
         if cell_life == 0 && touches_rim(&cells) {
             cells.fill(false);
             ages.fill(0);
-            seed_starter_cluster(&mut cells, &mut ages);
+            seed_cluster(&mut cells, &mut ages, (GRID_WIDTH / 2, GRID_HEIGHT / 2));
         } else if cells.iter().filter(|cell| **cell).count() < MAX_CLUSTER {
             if let Some((x, y)) = release_walkers(&cells, None) {
                 set_cluster_cell(&mut cells, &mut ages, x, y);
@@ -192,13 +183,13 @@ pub fn dla_on_tick(state: DlaState, _context: &mut BehaviorContext) -> DlaState 
     if cell_life > 0 {
         let mut rng = crate::behavior_random::rng();
         for (cell, age) in cells.iter_mut().zip(ages.iter_mut()) {
-            if *cell && rng.gen_range(0..cell_life) == 0 {
+            if *cell && rng.gen_range(0..cell_life) == 0 && *age > 0 {
                 *cell = false;
                 *age = 0;
             }
         }
         if !cells.iter().any(|cell| *cell) {
-            seed_starter_cluster(&mut cells, &mut ages);
+            seed_cluster(&mut cells, &mut ages, random_point_for_dla());
         }
     }
     let trigger_types = trigger_types_from_tiles(&previous_cells, &cells);

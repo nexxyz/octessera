@@ -292,3 +292,28 @@ fn default_pane_keeps_activating_across_salts() {
         });
     }
 }
+
+#[test]
+fn slow_propagation_still_shatters_and_low_stress_still_shows_haze() {
+    crate::behavior_random::LayerRandom::new(Some(7)).scope(|| {
+        let mut c = ctx();
+        let mut s = cracks_init(serde_json::json!({ "propagationPct": 0 })).unwrap();
+        let mut shatters = 0;
+        for _ in 0..600 {
+            let pending = s.pending_shatter;
+            s = cracks_on_tick(s, &mut c);
+            shatters += usize::from(!pending && s.pending_shatter);
+        }
+        assert!(shatters >= 2, "{shatters}");
+        for stress in [1, 5, 15] {
+            let config = serde_json::json!({ "stressPct": stress, "propagationPct": 0 });
+            let mut s = cracks_init(config).unwrap();
+            let mut haze = 0;
+            for _ in 0..600 {
+                s = cracks_on_tick(s, &mut c);
+                haze = haze.max(s.tiles.iter().filter(|tile| **tile == STRESS).count());
+            }
+            assert!(haze > 0, "stress {stress}");
+        }
+    });
+}

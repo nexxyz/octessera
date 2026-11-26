@@ -54,8 +54,8 @@ fn default_seed_stays_non_static_and_non_full_over_detector_window() {
             } else {
                 static_frames = 0;
             }
-            assert!(static_frames <= 2);
-            assert!(state.cells.contains(&0));
+            assert!(static_frames < usize::from(STALL_TICKS));
+            assert!(cyclic_render_model(&state).tiles.contains(&false));
         }
     });
 }
@@ -121,6 +121,7 @@ fn threshold_advancement_and_non_wrapping_edges() {
     state.cells[grid_index(0, 0)] = 1;
     state.cells[grid_index(0, 1)] = 2;
     state.cells[grid_index(1, 0)] = 2;
+    state.cells[grid_index(GRID_WIDTH - 1, GRID_HEIGHT - 1)] = 1;
     let state = cyclic_on_tick(state, &mut context);
     assert_eq!(state.cells[grid_index(0, 0)], 2);
     assert_eq!(
@@ -243,7 +244,7 @@ fn fewer_successors_than_the_threshold_move_a_cell_on_only_sometimes() {
 fn at_threshold_one_the_spirals_turn_with_period_states_and_keep_moving() {
     crate::behavior_random::LayerRandom::new(Some(1)).scope(|| {
         let mut context = context();
-        let mut state = cyclic_init(serde_json::json!({})).unwrap();
+        let mut state = cyclic_init(serde_json::json!({ "threshold": 1 })).unwrap();
         let period = usize::from(state.states);
         let mut history = Vec::new();
         for _ in 0..300 {

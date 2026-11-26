@@ -86,7 +86,7 @@ fn default_auto_impulses_keep_wave_alive_with_bounded_pulses() {
     }
     assert!(state.displacement.iter().any(|value| value.abs() >= 12));
     assert!(pulse_counts.len() >= 4);
-    assert!(pulse_counts.iter().all(|count| *count <= 5));
+    assert!(pulse_counts.iter().all(|count| *count <= TILE_COUNT / 8));
 }
 
 #[test]

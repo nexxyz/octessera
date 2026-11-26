@@ -30,20 +30,31 @@ fn spread_burnout_growth_input_action_and_render_contract() {
         .unwrap(),
         &mut context,
     );
-    assert!(grown.cells.iter().all(|cell| *cell == TREE));
-    assert!(grown
-        .trigger_types
+    let fire = grown
+        .cells
         .iter()
-        .all(|trigger| *trigger == TileTriggerType::Stable));
+        .position(|cell| *cell == BURNING)
+        .unwrap();
+    for (index, cell) in grown.cells.iter().enumerate() {
+        let (expected, trigger) = match index == fire {
+            true => (BURNING, TileTriggerType::Activate),
+            false => (TREE, TileTriggerType::Stable),
+        };
+        assert_eq!((*cell, grown.trigger_types[index]), (expected, trigger));
+    }
+    let forest =
+        forest_fire_deserialize(serde_json::json!({ "cells": vec![TREE; TILE_COUNT] })).unwrap();
+    assert_eq!(
+        forest_fire_on_input(
+            forest.clone(),
+            DeviceInput::GridPress { x: 2, y: 3 },
+            &mut context
+        )
+        .cells[grid_index(2, 3)],
+        BURNING
+    );
     assert!(forest_fire_on_input(
-        grown.clone(),
-        DeviceInput::GridPress { x: 2, y: 3 },
-        &mut context
-    )
-    .cells
-    .contains(&BURNING));
-    assert!(forest_fire_on_input(
-        grown,
+        forest,
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "igniteRandom".into()
         }),
@@ -56,6 +67,23 @@ fn spread_burnout_growth_input_action_and_render_contract() {
     assert_eq!(model.name, "forest fire");
     assert!(model.status_line.starts_with("T:"));
     assert_eq!(model.trigger_types.unwrap().len(), TILE_COUNT);
+}
+
+#[test]
+fn a_forest_with_no_lightning_still_catches_fire_once_it_fills() {
+    crate::behavior_random::LayerRandom::new(Some(3)).scope(|| {
+        let mut context = BehaviorContext::new(120.0);
+        let mut state =
+            forest_fire_init(serde_json::json!({ "lightningChancePerThousand": 0 })).unwrap();
+        let mut fires = 0;
+        for tick in 0..600 {
+            state = forest_fire_on_tick(state, &mut context);
+            let gaps = state.cells.iter().filter(|cell| **cell == EMPTY).count();
+            assert!(gaps >= FULL_FOREST_GAPS || state.cells.contains(&BURNING));
+            fires += usize::from(tick >= 300 && state.cells.contains(&BURNING));
+        }
+        assert!(fires > 30, "{fires}");
+    });
 }
 
 #[test]

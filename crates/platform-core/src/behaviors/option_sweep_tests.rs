@@ -1,24 +1,46 @@
-//! Every Build option at its minimum, default and maximum and halfway between: the tile frames of
-//! a few hundred ticks on each of five random streams, untouched and after one press, must change
-//! from value to value on at least one stream and, on each, must neither stay empty, nearly fill
-//! the grid for half the time, nor freeze or settle into a loop of eight ticks or fewer.
+//! Every Build option at its minimum, one step above it, its default and maximum and halfway
+//! between: the tile frames of a few hundred ticks on each of five seeded streams and one unseeded
+//! one, untouched and after one press, must change from value to value on at least one stream and,
+//! on each, must neither stay empty, nearly fill the grid for half the time, barely move, nor
+//! freeze or settle into a loop of 32 ticks or fewer.
 use super::{behavior_catalog, get_native_behavior, NativeBehavior};
 use crate::behavior::{
     BehaviorConfigItem, BehaviorConfigItemType, BehaviorContext, DeviceInput, TileTriggerType,
 };
-use crate::behavior_random::LayerRandom;
+use crate::behavior_random::{stream_seed, LayerRandom, RandomSeed, RANDOM_DOMAIN_BUILD};
 use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
 use serde_json::{json, Map, Value};
 
+mod expected;
+
 const TICKS: usize = 300;
 const PRESS_TICK: usize = 12;
-const SEEDS: [u64; 5] = [7, 1, 2, 3, 4];
+/// Layer 0's Build streams for five odd Seeds, as the runtime derives them, and one unseeded
+/// stream, whose seed the runtime draws from OS randomness.
+fn seeds() -> [RandomSeed; 6] {
+    let stream = |seed| stream_seed(seed, RANDOM_DOMAIN_BUILD, 0);
+    [
+        RandomSeed::Seeded(stream(7)),
+        RandomSeed::Seeded(stream(1)),
+        RandomSeed::Seeded(stream(3)),
+        RandomSeed::Seeded(stream(5)),
+        RandomSeed::Seeded(stream(9)),
+        RandomSeed::Unseeded(stream_seed(0, RANDOM_DOMAIN_BUILD ^ (1 << 8), 0)),
+    ]
+}
 /// The tile every pressed run taps, then corners and edges a game or full world may be using.
 const PRESS_TILES: [(usize, usize); 5] = [(3, 4), (0, 0), (7, 0), (0, 7), (7, 7)];
 const TILES: usize = GRID_WIDTH * GRID_HEIGHT;
 const SATURATED: usize = TILES - 5;
 const FROZEN_BELOW: usize = 4;
-const LONGEST_LOOP: usize = 8;
+const LONGEST_LOOP: usize = 32;
+/// Rhythm and musical patterns repeat by design: only loops this short count against them, and
+/// they need not keep moving.
+const LONGEST_PATTERN_LOOP: usize = 8;
+const PATTERN_CATEGORIES: &[&str] = &["rhythm", "musical"];
+/// The tail must change a tile in one frame of ten and toggle at least this many tiles.
+const ACTIVE_SHARE: usize = 10;
+const FEWEST_TOGGLED: usize = 6;
 const FAIR_SHARE: usize = 10;
 const PLAY_FAMILY: &[&str] = &["none", "keys", "looper", "sequencer"];
 
@@ -46,9 +68,9 @@ fn run(
     behavior: NativeBehavior,
     config: Value,
     press: Option<(usize, usize)>,
-    seed: u64,
+    seed: RandomSeed,
 ) -> Frames {
-    let mut random = LayerRandom::new(Some(seed));
+    let mut random = LayerRandom::for_seed(Some(seed));
     random.scope(|| {
         let mut context = BehaviorContext::new(120.0);
         let mut state = behavior.init(config).unwrap();
@@ -86,9 +108,26 @@ fn distinct_frames(frames: &[Frame]) -> usize {
     distinct.len()
 }
 
-/// The frames repeat with a period of at most `LONGEST_LOOP` ticks.
-fn loops(frames: &[Frame]) -> bool {
-    (1..=LONGEST_LOOP).any(|period| frames[period..].iter().zip(frames).all(|(a, b)| a == b))
+/// The shortest period, of at most `longest` ticks, the frames repeat with.
+fn loop_period(frames: &[Frame], longest: usize) -> Option<usize> {
+    (1..=longest).find(|period| frames[*period..].iter().zip(frames).all(|(a, b)| a == b))
+}
+
+/// Fewer than one frame in `ACTIVE_SHARE` changes a tile, or fewer than `FEWEST_TOGGLED` tiles
+/// ever change.
+fn barely_moves(frames: &[Frame]) -> bool {
+    let changing = frames
+        .windows(2)
+        .filter(|pair| pair[0].tiles != pair[1].tiles)
+        .count();
+    let toggled = (0..TILES)
+        .filter(|tile| {
+            frames
+                .iter()
+                .any(|frame| frame.tiles[*tile] != frames[0].tiles[*tile])
+        })
+        .count();
+    changing * ACTIVE_SHARE < frames.len() - 1 || toggled < FEWEST_TOGGLED
 }
 
 /// More than half of the frames nearly fill the grid.
@@ -133,6 +172,17 @@ fn sweep_values(item: &BehaviorConfigItem, default: Option<&Value>) -> Vec<Value
     values
 }
 
+/// One step above a number option's minimum, where an Off at the minimum turns on: checked for a
+/// live world, but not compared with its neighbors, which a single step need not audibly change.
+fn above_min(item: &BehaviorConfigItem) -> Option<Value> {
+    let BehaviorConfigItemType::Number = item.item_type else {
+        return None;
+    };
+    let (min, max) = (item.min? as i64, item.max? as i64);
+    let step = item.step.unwrap_or(1).max(1) as i64;
+    (min + step <= max).then(|| json!(min + step))
+}
+
 fn config_with(defaults: &Map<String, Value>, key: &str, value: &Value) -> Value {
     let mut config = defaults.clone();
     config.insert(key.into(), value.clone());
@@ -153,9 +203,9 @@ fn sweep_findings(id: &str) -> Vec<String> {
     if id == "cyclic" {
         findings.extend(sweep_options(
             id,
-            &[("threshold", 3)],
+            &[("threshold", 1)],
             &["states", "range"],
-            "at threshold=3 ",
+            "at threshold=1 ",
         ));
     }
     findings
@@ -173,6 +223,14 @@ fn sweep_options(id: &str, overrides: &[(&str, i64)], only: &[&str], tag: &str) 
         defaults.insert((*key).into(), json!(value));
     }
     let play = PLAY_FAMILY.contains(&id);
+    let pattern = behavior_catalog()
+        .iter()
+        .any(|entry| entry.id == id && PATTERN_CATEGORIES.contains(&entry.category_id));
+    let longest_loop = if pattern {
+        LONGEST_PATTERN_LOOP
+    } else {
+        LONGEST_LOOP
+    };
     let mut findings = Vec::new();
     let mut find = |text: String| {
         let text = format!("{id}: {tag}{text}");
@@ -181,8 +239,8 @@ fn sweep_options(id: &str, overrides: &[(&str, i64)], only: &[&str], tag: &str) 
         }
     };
     let base = Value::Object(defaults.clone());
-    let untouched = run(behavior, base.clone(), None, SEEDS[0]);
-    let pressed = |tile| run(behavior, base.clone(), Some(tile), SEEDS[0]);
+    let untouched = run(behavior, base.clone(), None, seeds()[0]);
+    let pressed = |tile| run(behavior, base.clone(), Some(tile), seeds()[0]);
     if !play
         && only.is_empty()
         && PRESS_TILES
@@ -197,11 +255,12 @@ fn sweep_options(id: &str, overrides: &[(&str, i64)], only: &[&str], tag: &str) 
     {
         let key = item.key.as_str();
         let values = sweep_values(item, defaults.get(key));
+        let probe = above_min(item).filter(|value| !values.contains(value));
         let mut traces = Vec::new();
-        for value in &values {
+        for value in values.iter().chain(&probe) {
             let config = config_with(&defaults, key, value);
             let mut runs = Vec::new();
-            for seed in SEEDS {
+            for seed in seeds() {
                 let untouched = run(behavior, config.clone(), None, seed);
                 let pressed = run(behavior, config.clone(), Some(PRESS_TILES[0]), seed);
                 for (label, frames) in [("untouched", &untouched), ("pressed", &pressed)] {
@@ -215,13 +274,21 @@ fn sweep_options(id: &str, overrides: &[(&str, i64)], only: &[&str], tag: &str) 
                         find(format!("{key}={value} {label} saturates"));
                     } else if !play && tail.iter().all(|frame| lit(frame) == 0) {
                         find(format!("{key}={value} {label} dies out"));
-                    } else if !play && (distinct_frames(tail) < FROZEN_BELOW || loops(tail)) {
+                    } else if let Some(period) =
+                        loop_period(tail, longest_loop).filter(|period| !play && *period > 1)
+                    {
+                        find(format!("{key}={value} {label} loops every {period} ticks"));
+                    } else if !play && distinct_frames(tail) < FROZEN_BELOW {
                         find(format!("{key}={value} {label} freezes"));
+                    } else if !play && !pattern && barely_moves(tail) {
+                        find(format!("{key}={value} {label} barely moves"));
                     }
                 }
                 runs.push((untouched, pressed));
             }
-            traces.push((value, runs));
+            if values.contains(value) {
+                traces.push((value, runs));
+            }
         }
         for pair in traces.windows(2) {
             let [(previous, previous_runs), (value, runs)] = pair else {
@@ -243,192 +310,27 @@ fn sweep_options(id: &str, overrides: &[(&str, i64)], only: &[&str], tag: &str) 
     findings
 }
 
-const OFF: &str = "0 is off: the world was told to rest";
-const EXTREME: &str = "a physical extreme: with no fade or damping the grid fills";
-const CAP: &str = "a cap: only reached after many presses or minutes of spawning";
-const OFFSET: &str = "an offset within the spawn interval: values a whole interval apart match";
-const NO_FADE: &str = "0 is off: nothing fades, so the lit tiles stand still";
-const CALM: &str = "0 is off: with no wind or no erosion the dunes rest";
-const FOREVER: &str = "0 is forever: crystals never dissolve, so they fill the grid";
-const SPIRAL: &str = "at Threshold 1 the spirals turn with period States";
-const FLOOD: &str = "a physical extreme: rain or grass on every tile every step fills the grid";
-const COLD: &str = "0 is frozen: with no heat the field pulls every spin one way";
-const INSTANT: &str =
-    "1 collapses a corridor the step after it is carved, so only the walkers' few tiles stay open";
-const ROW_ACCENT: &str =
-    "changes only the trigger a cleared row sends; few rows clear in 300 ticks";
-const SPAWN_COUNT: &str = "only with Spawn Count above 0";
-const UNDRAWN: &str = "sequencer pages only differ once they are drawn on";
-const LIFE_AT_REST: &str =
-    "with no spawning, Life settles into still lifes and blinkers or dies out, and rests until pressed";
-
-/// Every finding the sweep makes on purpose, word for word, with its reason. A new finding fails,
-/// even for an option listed here, and so does an entry that is no longer found, so a fix shows
-/// up as a stale entry to delete.
-const EXPECTED: &[(&str, &str)] = &[
-    ("brain: seedInterval=0 untouched stays empty", OFF),
-    ("brain: seedInterval=0 pressed dies out", OFF),
-    ("brain: randomSeedCells=0 untouched stays empty", OFF),
-    ("brain: randomSeedCells=0 pressed dies out", OFF),
-    ("life: randomCellsPerTick=0 pressed dies out", LIFE_AT_REST),
-    ("life: randomTickInterval=1 pressed dies out", LIFE_AT_REST),
-    ("life: randomTickInterval=20 pressed dies out", LIFE_AT_REST),
-    ("life: gliderSpawnInterval=0 pressed dies out", LIFE_AT_REST),
-    ("life: spawnStep=0 pressed dies out", LIFE_AT_REST),
-    ("life: spawnStep=63 pressed dies out", LIFE_AT_REST),
-    ("twinkle: birthChancePct=0 untouched dies out", OFF),
-    ("twinkle: birthChancePct=0 pressed dies out", OFF),
-    ("ink: fadePct=0 untouched saturates", EXTREME),
-    ("physarum: evaporationPct=0 untouched saturates", EXTREME),
-    ("physarum: evaporationPct=0 pressed saturates", EXTREME),
-    ("ink: fadePct=0 pressed saturates", EXTREME),
-    ("ink: autoDropInterval=0 untouched dies out", OFF),
-    ("ink: autoDropInterval=0 pressed dies out", OFF),
-    ("rivers: rainPct=0 untouched dies out", OFF),
-    ("cyclic: states=3 untouched freezes", SPIRAL),
-    ("cyclic: states=3 pressed freezes", SPIRAL),
-    ("cyclic: states=4 untouched freezes", SPIRAL),
-    ("cyclic: states=4 pressed freezes", SPIRAL),
-    ("cyclic: states=6 untouched freezes", SPIRAL),
-    ("cyclic: states=6 pressed freezes", SPIRAL),
-    ("cyclic: states=8 untouched freezes", SPIRAL),
-    ("cyclic: states=8 pressed freezes", SPIRAL),
-    ("cyclic: threshold=1 untouched freezes", SPIRAL),
-    ("cyclic: threshold=1 pressed freezes", SPIRAL),
-    ("cyclic: range=1 untouched freezes", SPIRAL),
-    ("cyclic: range=1 pressed freezes", SPIRAL),
-    ("rivers: rainPct=100 untouched saturates", FLOOD),
-    ("rivers: rainPct=100 pressed saturates", FLOOD),
-    (
-        "predator_prey: grassGrowChancePct=100 untouched saturates",
-        FLOOD,
-    ),
-    (
-        "predator_prey: grassGrowChancePct=100 pressed saturates",
-        FLOOD,
-    ),
-    ("ising: temperaturePct=0 untouched saturates", COLD),
-    ("ising: temperaturePct=0 pressed saturates", COLD),
-    ("maze_growth: collapseAge=1 untouched freezes", INSTANT),
-    ("maze_growth: collapseAge=1 pressed freezes", INSTANT),
-    ("rivers: rainPct=0 pressed dies out", OFF),
-    ("wave: dampingPct=0 untouched saturates", EXTREME),
-    ("wave: dampingPct=0 pressed saturates", EXTREME),
-    ("wave: autoImpulseInterval=0 untouched dies out", OFF),
-    ("wave: autoImpulseInterval=0 pressed dies out", OFF),
-    ("shapes: autoPulseInterval=0 untouched dies out", OFF),
-    ("shapes: autoPulseInterval=0 pressed dies out", OFF),
-    ("bubbles: spawnInterval=0 untouched stays empty", OFF),
-    ("bubbles: spawnInterval=0 pressed dies out", OFF),
-    ("gravity: spawnRatePct=0 untouched stays empty", OFF),
-    ("gravity: spawnRatePct=0 pressed dies out", OFF),
-    ("forest_fire: growChancePct=0 untouched freezes", OFF),
-    ("forest_fire: spreadChancePct=0 untouched saturates", OFF),
-    (
-        "forest_fire: lightningChancePerThousand=0 untouched saturates",
-        OFF,
-    ),
-    (
-        "forest_fire: lightningChancePerThousand=0 pressed saturates",
-        OFF,
-    ),
-    ("life: randomCellsPerTick=0 untouched freezes", LIFE_AT_REST),
-    ("life: randomTickInterval=1 untouched freezes", LIFE_AT_REST),
-    (
-        "life: randomTickInterval=10 untouched freezes",
-        LIFE_AT_REST,
-    ),
-    ("life: randomTickInterval=10 pressed dies out", LIFE_AT_REST),
-    (
-        "life: randomTickInterval=20 untouched freezes",
-        LIFE_AT_REST,
-    ),
-    (
-        "life: gliderSpawnInterval=0 untouched freezes",
-        LIFE_AT_REST,
-    ),
-    ("life: spawnStep=0 untouched freezes", LIFE_AT_REST),
-    ("life: spawnStep=31 untouched freezes", LIFE_AT_REST),
-    ("life: spawnStep=31 pressed dies out", LIFE_AT_REST),
-    ("life: spawnStep=63 untouched freezes", LIFE_AT_REST),
-    ("twinkle: fadeChancePct=0 untouched freezes", NO_FADE),
-    ("twinkle: fadeChancePct=0 pressed freezes", NO_FADE),
-    ("maze_growth: carvePct=0 untouched freezes", OFF),
-    ("maze_growth: carvePct=0 pressed freezes", OFF),
-    ("coral: growthPct=0 untouched freezes", OFF),
-    ("coral: growthPct=0 pressed freezes", OFF),
-    ("crystal_growth: cellLife=0 untouched saturates", FOREVER),
-    ("crystal_growth: cellLife=0 pressed saturates", FOREVER),
-    ("vines: growthPct=0 untouched freezes", OFF),
-    ("vines: growthPct=0 pressed freezes", OFF),
-    ("sand_ripples: windStrengthPct=0 untouched freezes", CALM),
-    ("sand_ripples: windStrengthPct=0 pressed freezes", CALM),
-    ("sand_ripples: erosionPct=0 untouched freezes", CALM),
-    ("sand_ripples: erosionPct=0 pressed freezes", CALM),
-    (
-        "blockout: rowSpawn=\"stable\" and \"new\" play the same",
-        ROW_ACCENT,
-    ),
-    ("sequencer: pagesX=1 and 2 play the same", UNDRAWN),
-    ("sequencer: pagesX=2 and 3 play the same", UNDRAWN),
-    ("sequencer: pagesX=3 and 4 play the same", UNDRAWN),
-    ("sequencer: pagesY=1 and 2 play the same", UNDRAWN),
-    ("sequencer: pagesY=2 and 3 play the same", UNDRAWN),
-    ("sequencer: pagesY=3 and 4 play the same", UNDRAWN),
-    ("sequencer: pageX=1 and 2 play the same", UNDRAWN),
-    ("sequencer: pageX=2 and 3 play the same", UNDRAWN),
-    ("sequencer: pageX=3 and 4 play the same", UNDRAWN),
-    ("sequencer: pageY=1 and 2 play the same", UNDRAWN),
-    ("sequencer: pageY=2 and 3 play the same", UNDRAWN),
-    ("sequencer: pageY=3 and 4 play the same", UNDRAWN),
-    ("sequencer: advanceSteps=0 and 16 play the same", UNDRAWN),
-    ("sequencer: advanceSteps=16 and 32 play the same", UNDRAWN),
-    ("sequencer: advanceSteps=32 and 48 play the same", UNDRAWN),
-    ("sequencer: advanceSteps=48 and 64 play the same", UNDRAWN),
-    ("ant: maxAnts=25 and 50 play the same", CAP),
-    ("ant: maxAnts=50 and 75 play the same", CAP),
-    ("ant: maxAnts=75 and 100 play the same", CAP),
-    ("brain: spawnStep=31 and 63 play the same", OFFSET),
-    ("forest_fire: spreadChancePct=0 pressed saturates", OFF),
-    (
-        "life: randomTickInterval=1 and 10 play the same",
-        SPAWN_COUNT,
-    ),
-    (
-        "life: randomTickInterval=10 and 20 play the same",
-        SPAWN_COUNT,
-    ),
-    ("life: spawnStep=0 and 31 play the same", OFFSET),
-    ("life: spawnStep=31 and 63 play the same", OFFSET),
-    ("reaction_diffusion: seedInterval=0 untouched dies out", OFF),
-    ("reaction_diffusion: seedInterval=0 pressed dies out", OFF),
-    ("crystal_growth: seedStep=31 and 63 play the same", OFFSET),
-    ("dla: spawnStep=31 and 63 play the same", OFFSET),
-    ("bounce: maxBalls=30 and 60 play the same", CAP),
-    ("bounce: maxBalls=60 and 80 play the same", CAP),
-    ("bounce: maxBalls=80 and 100 play the same", CAP),
-    ("bubbles: maxBubbles=12 and 24 play the same", CAP),
-    ("bubbles: maxBubbles=24 and 44 play the same", CAP),
-    ("bubbles: maxBubbles=44 and 64 play the same", CAP),
-];
-
 #[test]
 fn every_build_option_changes_the_world_and_keeps_it_alive() {
+    let expected = expected::EXPECTED
+        .iter()
+        .flat_map(|(_, texts)| texts.iter().copied())
+        .collect::<Vec<_>>();
     let mut unexpected = Vec::new();
-    let mut seen = vec![false; EXPECTED.len()];
+    let mut seen = vec![false; expected.len()];
     for entry in behavior_catalog() {
         for finding in sweep_findings(entry.id) {
-            match EXPECTED.iter().position(|(text, _)| *text == finding) {
+            match expected.iter().position(|text| *text == finding) {
                 Some(index) => seen[index] = true,
                 None => unexpected.push(finding),
             }
         }
     }
-    let stale = EXPECTED
+    let stale = expected
         .iter()
         .zip(seen)
         .filter(|(_, seen)| !seen)
-        .map(|((text, _), _)| *text)
+        .map(|(text, _)| *text)
         .collect::<Vec<_>>();
     assert!(
         unexpected.is_empty(),
