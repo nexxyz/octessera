@@ -85,10 +85,10 @@ fn two_mono_lanes_play_a_chord_one_note_each() {
 }
 
 /// With two sections a mono lane is a position along the bar: row 2 of the bottom section and
-/// row 6 of the top one share it, so the top section's first note replaces the bottom section's
-/// last at the hand-over, and its Off ends it.
+/// row 6 of the top one share it, so the step that compares (0, 6) with (7, 2) one step before
+/// replaces that lane's note, and the next Off ends it.
 #[test]
-fn a_mono_lane_carries_on_across_a_section_hand_over() {
+fn a_mono_lane_is_one_position_along_the_bar_in_every_section() {
     let mut runner = scan_runner("hold", &[7]);
     runner.layers[0].link.scan_lanes = ScanLanes::Mono;
     runner.layers[0].link.scan_sections = 2;

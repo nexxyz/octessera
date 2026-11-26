@@ -159,10 +159,10 @@ fn a_sectioned_scan_walks_its_sections_one_after_another() {
     );
 }
 
-/// A lit row 6 in the top section takes over the bottom section's lit row 2 at the hand-over:
-/// one bar position, so the held note runs on through it as a Hold, as on a plain grid.
+/// Row 6 of the top section and row 2 of the bottom one are one position along the bar: lit
+/// (0, 6) compared with lit (7, 2) one step before is a Hold, so the note runs on.
 #[test]
-fn a_hold_runs_on_across_a_section_hand_over_at_one_bar_position() {
+fn a_lit_position_after_a_lit_one_holds_in_any_section() {
     let mut runner = scan_runner("hold", &[7]);
     grid_tap(&mut runner, 0, 6);
     runner.layers[0].link.y_pitch_steps = 0;

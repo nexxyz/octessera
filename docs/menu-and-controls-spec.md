@@ -221,8 +221,8 @@ Aux mappings modal:
   since the previous Stop.
 - While transport runs, clearing or replacing a behavior reinitializes or restores its own state but
   keeps the transport-owned interpretation cursor, fractional accumulator, and page/section phase.
-- Sequencer alone has static-grid semantics: page 1 step 1 sits on the transport
-  origin, empty leading tiles are timed rests, and later pages continue without restarting.
+- Sequencer alone has static-grid semantics: page 1 step 1 sits on the transport origin, empty
+  leading tiles are timed rests, and later pages continue without restarting.
 - The downbeat is PPQN 0. Play from stop (button, or an accepted MIDI Start/Continue-from-stop) on
   the internal clock plays the origin step of the Looper and of every scanning grid sequencer (the
   Sequencer, Euclid, Polyrhythm, Breaks, Clave, Groove, Contour, Cadence) at once. With external sync, the first
@@ -1529,14 +1529,16 @@ On or Off event; the play behaviors (`none`, `keys`, `looper`, `sequencer`) and 
 (`pong`, `blockout`) shape their own events and fire no `stable` triggers. Scan: each tile under
 the scan bar is compared with the tile under the bar one step before at the same position along
 it (a lane: the row of a column scan's section, the column of a row scan's), across the lap wrap
-too; dark to dark fires nothing, and Hold fires for every behavior. A scanning
-layer's grid changes play nothing on their own; on a Sequencer page turn a lit tile after a lit one plays as an On, and the old page's Offs still play.
+too; dark to dark fires nothing, and Hold fires for every behavior. A scanning layer's grid
+changes play nothing on their own; on a Sequencer page turn a lit tile after a lit one plays as
+an On, and the old page's Offs still play.
 `Note Preview` (default on) plays a tile press or release at once, as its On or Off, scanning or
 not. On a scanning layer the line holds the notes, so a press's previewed note ends when the
-finger lets go, whatever the tile shows; with it off a press only changes the grid, and a direct layer's next step plays each pressed
-tile's change since before the press, so a tile that ends where it started plays no On or Off. Keys and the Looper play their presses at once either way while they play directly. A
-step's or press's modulation lands after its notes, on every layer alike. Picking a behavior sets Scan Mode and Note Preview
-from its play style; see [Link > Events and scanning](menu-tree/link.md#events-and-scanning).
+finger lets go, whatever the tile shows; with it off a press only changes the grid, and a direct
+layer's next step plays each pressed tile's change since before the press, so a tile that ends
+where it started plays no On or Off. Keys and the Looper play their presses at once either way
+while they play directly. A step's or press's modulation lands after its notes, on every layer
+alike. Picking a behavior sets Scan Mode and Note Preview from its play style; see [Link > Events and scanning](menu-tree/link.md#events-and-scanning).
 
 Keys (instruments in either Note Mode):
 
@@ -1590,9 +1592,10 @@ Keys (instruments in either Note Mode):
   Inst or Trig, Note Preview, Scan Mode on or off, Scan Axis, Sections, Lanes, the Arp turning on
   or off, the trigger gate closing, from the menu or a binding) release every key on the
   instruments the layer's note-on rows played before the change, stop its Arp, drop its queued
-  presses and forget its mono lanes and scan line. A drain from an edit lands at once; a drain that
-  an X/Y binding makes from a step or press, on its own layer or another, lands at the drained
-  layer's next step or event, so the notes of the step or press that moved the setting end too. A behavior pick also sets Scan Dir forward. Stop, Pause, Panic, a patch load (the patch
+  presses and forget its mono lanes and scan line. A drain from an edit lands at once; a drain
+  that an X/Y binding makes from a step or press, on its own layer or another, lands at the
+  drained layer's next step or event, so the notes of the step or press that moved the setting
+  end too. A behavior pick also sets Scan Dir forward. Stop, Pause, Panic, a patch load (the patch
   that already plays included) release every key and drop every queued note. A note-off still
   waiting for its row's Delay lands with the drain, and a drain ends every sound, whatever the
   instrument's Note Off says. Changing an instrument's type, resetting it or changing its MIDI

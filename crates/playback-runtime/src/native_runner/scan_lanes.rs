@@ -49,8 +49,8 @@ impl MonoLanes {
     }
 }
 
-/// The lane a scanned tile plays in: its position along the scan bar, so a section's lanes carry
-/// on into the next section's.
+/// The lane a scanned tile plays in: its position along the scan bar, whichever section the bar
+/// is in.
 pub(super) fn scan_lane(link: &NativeLinkLayer, intent: &TileTriggerIntent) -> usize {
     let strategy = scan_line_strategy(
         link.scan_axis,

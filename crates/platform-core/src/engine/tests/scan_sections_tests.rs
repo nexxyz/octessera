@@ -1,6 +1,5 @@
-//! A section hand-over is a plain scan step: at every step, boundary or not, the engine plays
-//! what comparing the tiles under the bar with the bar one step before, position by position,
-//! gives. The expected events here come from that rule alone, walked independently of the
+//! At every scan step the engine plays what comparing the tiles under the bar with the bar one
+//! step before, position by position, gives, whichever section the bar is in. The expected events here come from that rule alone, walked independently of the
 //! engine's scan code.
 
 use super::*;
@@ -13,11 +12,12 @@ fn lit(x: usize, y: usize) -> bool {
 /// The tiles under the bar at `tick`, in bar order, from the walk the docs describe: one
 /// column (or row) of a section per step, every section in turn, the lap wrapping round.
 fn bar(tick: usize, rows: bool, sections: usize, reverse: bool) -> Vec<(usize, usize)> {
-    let span = GRID_WIDTH * sections;
+    let (walk, split) = axes(rows);
+    let span = walk * sections;
     let index = tick % span;
     let index = if reverse { span - 1 - index } else { index };
-    let (along, section) = (index % GRID_WIDTH, index / GRID_WIDTH);
-    let size = GRID_HEIGHT / sections;
+    let (along, section) = (index % walk, index / walk);
+    let size = split / sections;
     (section * size..section * size + size)
         .map(|across| {
             if rows {
@@ -83,11 +83,21 @@ fn scanning_engine(tick: TickStrategy) -> NativeLayerEngine {
 
 type Intent = (usize, usize, TileTriggerKind, i32);
 
+/// How far a bar walks along its section, and the size of the axis the sections split: a row
+/// scan walks the height and splits the width, a column scan the other way round.
+fn axes(rows: bool) -> (usize, usize) {
+    if rows {
+        (GRID_HEIGHT, GRID_WIDTH)
+    } else {
+        (GRID_WIDTH, GRID_HEIGHT)
+    }
+}
+
 /// What the position-by-position rule plays at `tick`, with each tile's degree from the
 /// mapping: X and Y one step each, the split axis counting from its section's edge when
 /// Restart Section is on.
 fn expected(tick: usize, rows: bool, sections: usize, reverse: bool, restart: bool) -> Vec<Intent> {
-    let size = GRID_HEIGHT / sections;
+    let size = axes(rows).1 / sections;
     let now = bar(tick, rows, sections, reverse);
     let before: Vec<bool> = match tick.checked_sub(1) {
         Some(previous) => bar(previous, rows, sections, reverse)
@@ -126,7 +136,8 @@ fn every_scan_step_section_boundaries_and_lap_wrap_included_follows_the_position
             for sections in [1, 2, 4, 8] {
                 for restart in [false, true] {
                     let mut engine = scanning_engine(strategy(rows, sections, reverse, restart));
-                    let span = GRID_WIDTH * sections;
+                    let walk = axes(rows).0;
+                    let span = walk * sections;
                     for tick in 0..=2 * span {
                         let played = engine
                             .tick(120.0)
@@ -144,7 +155,7 @@ fn every_scan_step_section_boundaries_and_lap_wrap_included_follows_the_position
                             expected(tick, rows, sections, reverse, restart),
                             "{case}"
                         );
-                        if tick > 0 && tick % GRID_WIDTH == 0 {
+                        if tick > 0 && tick % walk == 0 {
                             boundary_kinds.extend(played.iter().map(|intent| intent.2));
                         }
                     }
