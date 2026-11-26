@@ -286,7 +286,7 @@ wander in by accident.
   through gear that sends it back can bounce around for a moment, but after
   eight identical quick round trips Octessera stops passing it on. A drum
   machine repeating one note at a musical pace is never cut. Gear whose thru
-  takes 40 ms or more to send it back looks just like a musical repeat, so a
+  takes 20 ms or more to send it back looks just like a musical repeat, so a
   quick tap through it can keep going; keep thru off on such slow devices. Letting go
   of a key only lets up keys you pressed, so an echoed note off never cuts a
   note Octessera is playing.

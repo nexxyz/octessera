@@ -15,10 +15,10 @@ const PLAYED_WINDOW: Duration = Duration::from_millis(250);
 /// copy is not sent.
 const LOOP_REPEATS: u8 = 8;
 
-/// A loop repeats at the thru's round trip, a few ms to a few tens of ms; a clocked source or a
-/// player repeats a key no faster than about 32nds at 240 BPM (62 ms). Only identical repeats
+/// A loop repeats at the thru's round trip, a few ms to about 20 ms; a clocked source or a
+/// player repeats a key no faster than about 32nds at 240 BPM (31 ms). Only identical repeats
 /// closer together than this count toward the loop, so a steady drum machine is never cut.
-const LOOP_MAX_INTERVAL: Duration = Duration::from_millis(40);
+const LOOP_MAX_INTERVAL: Duration = Duration::from_millis(20);
 
 /// How far apart two intervals may be and still count as one steady interval.
 const LOOP_INTERVAL_SLACK: Duration = Duration::from_millis(2);

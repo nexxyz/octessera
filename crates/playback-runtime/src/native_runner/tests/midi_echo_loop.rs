@@ -294,10 +294,17 @@ fn an_echoing_device_never_doubles_a_repeated_pitch_on_an_internal_slot() {
 }
 
 /// A drum machine's steady hits through a forwarding slot all go out, at any musical rate:
-/// 16ths at 120 BPM (125 ms) and 32nds (62 ms), at one fixed velocity.
+/// 16ths at 120 BPM (125 ms), 32nds at 120 BPM (62 ms) and 32nds at 240 BPM (31 ms), at one fixed velocity.
 #[test]
 fn a_steady_fixed_velocity_source_repeating_a_key_plays_every_hit() {
-    for (midi, interval) in [(true, 125), (true, 62), (false, 125), (false, 62)] {
+    for (midi, interval) in [
+        (true, 125),
+        (true, 62),
+        (true, 31),
+        (false, 125),
+        (false, 62),
+        (false, 31),
+    ] {
         let mut rig = EchoRig::new(midi);
         rig.layer.playing = false;
         let press = |rig: &mut EchoRig, ms: u64, bytes: [u8; 3]| {
@@ -359,7 +366,7 @@ fn a_key_held_through_a_slow_thru_plays_once_and_its_echoes_stay_harmless() {
 /// sent.
 #[test]
 fn a_tap_shorter_than_a_fast_thru_round_trip_stops_looping() {
-    for echo_ms in [5, 15, 30] {
+    for echo_ms in [5, 10, 15] {
         let mut rig = EchoRig::new(true);
         rig.layer.playing = false;
         rig.echo_ms = echo_ms;

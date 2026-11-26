@@ -8,7 +8,7 @@ Send MIDI all inst.
    Stop and 3 s more of echo: one C4 per step (32), none after Stop, and no echoed note-off cutting a
    note short: before Stop every C4 note-off pairs with a C4 note-on, and each lasts NOTE_MIN_MS or more.
 2. (midi) Echo off, transport stopped: 10 key 60 presses 60 ms apart must all be forwarded (steady
-   repeats under 40 ms are what the loop cap stops).
+   repeats under 20 ms are what the loop cap stops).
 3. (midi) A key 60 press 150 ms after a sequenced C4 must not be forwarded (the 250 ms own-note rule).
 4. (midi) Key 60 held for 1 s through a 300 ms echo: exactly one forwarded note-on and one note-off.
 """

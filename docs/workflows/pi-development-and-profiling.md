@@ -568,7 +568,7 @@ on the Orange, `Octessera Line In` on the Raspberry).
   with a C4 note-on, and each note so paired must last at least 100 ms (its
   One-Shot Len is 150 ms). With the MIDI Inst. it then plays, echo off and stopped, 10
   key 60 presses 60 ms apart, which must all be forwarded (the loop cap only
-  stops steady repeats under 40 ms), and one key 60 press 150 ms after a
+  stops steady repeats under 20 ms), and one key 60 press 150 ms after a
   sequenced C4, which must not be (the 250 ms own-note rule), and key 60 held
   for 1 s through a 300 ms echo, which must be forwarded as exactly one
   note-on and one note-off.
