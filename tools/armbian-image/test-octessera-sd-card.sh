@@ -202,6 +202,7 @@ printf '%s %s\n' "$checker" "\$*" >> "$work/fsck.log"
 sleep "\${FAKE_FSCK_SLEEP:-0}"
 echo "Automatically removing dirty bit."
 [ "\${FAKE_FSCK_KEEP_DIRTY:-0}" = 1 ] || printf '0\n' > "$work/sector"
+[ "\${FAKE_FSCK_UNREADABLE:-0}" = 0 ] || : > "$work/sector"
 exit "\${FAKE_FSCK_STATUS:-1}"
 EOF
   chmod +x "$fsck_bin/$checker"
@@ -300,6 +301,18 @@ fi
 grep -qF 'still marked dirty' "$work/still-dirty.log"
 test ! -e "$mount_marker"
 unset FAKE_FSCK_KEEP_DIRTY
+
+fresh_mount vfat 1
+rm -f "$SD_REPAIR_STATE"
+export FAKE_FSCK_UNREADABLE=1
+if remount_card /dev/sdb1 2>"$work/unreadable.log"; then
+  echo 'SD helper counted a check that left the dirty flag unreadable as a repair.' >&2
+  exit 1
+fi
+grep -qF 'dirty flag is unreadable' "$work/unreadable.log"
+test ! -e "$mount_marker"
+test -e "$SD_REPAIR_STATE"
+unset FAKE_FSCK_UNREADABLE
 
 fresh_mount exfat 2
 export FAKE_FSCK_SLEEP=5

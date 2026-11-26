@@ -158,15 +158,18 @@ card_marked_dirty() {
     *) return 1 ;;
   esac
   if [ -z "$flag" ]; then
-    log "could not read the dirty flag of $1; mounting it without a check"
-    return 1
+    log "could not read the dirty flag of $1"
+    return 2
   fi
   [ $((flag & mask)) -ne 0 ]
 }
 
 repair_dirty_card() {
   dev="$1"
-  card_marked_dirty "$dev" || return 0
+  card_marked_dirty "$dev" || {
+    [ $? != 2 ] || log "mounting $dev without a check"
+    return 0
+  }
   case "$(blkid -o value -s TYPE "$dev" 2>/dev/null || true)" in
     exfat) checker="fsck.exfat -p" ;;
     *) checker="fsck.vfat -a" ;;
@@ -179,10 +182,13 @@ repair_dirty_card() {
   done
   case "$status" in
     0|1)
-      # Exit code 1 also covers read errors, so only a card whose flag is now
-      # clear counts as repaired.
-      if card_marked_dirty "$dev"; then
+      # Exit code 1 also covers read errors, so only a card whose flag now
+      # reads clear counts as repaired.
+      if card_marked_dirty "$dev"; then flag_state=0; else flag_state=$?; fi
+      if [ "$flag_state" = 0 ]; then
         log "$dev check exited $status but the card is still marked dirty; not mounting SD2"
+      elif [ "$flag_state" = 2 ] && [ "$status" = 1 ]; then
+        log "$dev check exited 1 and its dirty flag is unreadable; not mounting SD2"
       elif [ "$status" = 0 ]; then
         log "$dev checked; nothing to repair"
         return 0

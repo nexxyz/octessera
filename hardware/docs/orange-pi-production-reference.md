@@ -98,7 +98,8 @@ shared SD helper reads the volume's dirty
 flag (exFAT VolumeFlags, FAT boot-sector state) and, if it is set, runs
 `fsck.exfat -p` or `fsck.vfat -a` with a 60 s timeout (killed 5 s later if it
 ignores the stop), logging the result. Only a check that leaves the flag clear
-counts as a repair, since exit code 1 also covers read errors. A repair writes
+counts as a repair, since exit code 1 also covers read errors; exit 1 with a
+flag that can no longer be read is a failed check. A repair writes
 `/run/octessera-sd-card.repaired` (device, disk sequence and a timestamp); the
 app opens the `SD card repaired` popup once per new value (after the startup
 splash if it arrives during it) and keeps the last value it showed in
