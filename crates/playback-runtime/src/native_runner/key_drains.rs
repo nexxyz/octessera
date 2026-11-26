@@ -79,6 +79,7 @@ impl NativeRunner {
             ..RoutedMusicalEvents::default()
         };
         drained.keys.push(KeyEvent::ReleaseAll { slots });
+        self.forget_keyboard_notes(slots);
         drained
     }
 
@@ -92,7 +93,7 @@ impl NativeRunner {
             layer.mono_lanes.forget();
             layer.engine.forget_scanned_line();
         }
-        self.forget_keyboard_notes();
+        self.forget_keyboard_notes(u16::MAX);
         let mut released = RoutedMusicalEvents::default();
         self.held_keys.release_all(&mut released);
         self.transpose.pending_note_offs.extend(released);
@@ -106,6 +107,7 @@ impl NativeRunner {
             .and_then(|slot| 1_u16.checked_shl(slot))
             .unwrap_or(0);
         self.held_keys.release_slots(slots, &mut released);
+        self.forget_keyboard_notes(slots);
         self.transpose.pending_note_offs.extend(released);
     }
 

@@ -234,6 +234,27 @@ fn a_drum_key_up_ends_only_its_own_pad() {
     assert_eq!(released, [0]);
 }
 
+/// A layer drain that released a held keyboard key lets it up, so the key-up later leaves alone
+/// the layer's own note on that key.
+#[test]
+fn a_key_up_after_a_layer_drain_leaves_the_layers_note_on_that_key() {
+    let note = tile_notes()[0];
+    let mut runner = keyboard_runner("keys");
+    send_note(&mut runner, [0x90, note, 100]);
+    runner.drain_layer_owned_notes(0);
+    runner.messages_without_snapshot().unwrap();
+    let pressed = runner
+        .send(HostMessage::DeviceInput {
+            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
+            request_snapshot: None,
+        })
+        .unwrap();
+    assert_eq!(audio(&pressed).len(), 1, "{pressed:?}");
+    let released = send_note(&mut runner, [0x80, note, 0]);
+    assert!(audio(&released).is_empty(), "{released:?}");
+    assert_eq!(runner.held_keys.held(0), [note]);
+}
+
 /// Punching out with a keyboard key down records its release, as for a grid key, so the loop
 /// never plays the recorded press on and on.
 #[test]

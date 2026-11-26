@@ -198,9 +198,14 @@ impl NativeRunner {
         }
     }
 
-    /// Lets every keyboard key up without a release of its own, after a drain released every key.
-    pub(super) fn forget_keyboard_notes(&mut self) {
-        for held in std::mem::take(&mut self.keyboard_notes) {
+    /// Lets every keyboard key on a slot in the `slots` bit mask up without a release of its
+    /// own, after a drain released their keys, so a later key-up ends nothing.
+    pub(super) fn forget_keyboard_notes(&mut self, slots: u16) {
+        let (forgotten, kept) = std::mem::take(&mut self.keyboard_notes)
+            .into_iter()
+            .partition(|held| slots & 1_u16.checked_shl(u32::from(held.slot)).unwrap_or(0) != 0);
+        self.keyboard_notes = kept;
+        for held in forgotten {
             self.record_keyboard_release(&held.recorded_tiles);
         }
     }
