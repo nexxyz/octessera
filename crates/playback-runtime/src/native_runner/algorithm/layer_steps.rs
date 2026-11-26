@@ -96,8 +96,8 @@ impl NativeRunner {
     }
 
     /// A key the line strikes is the line's note now, so a Note Preview finger-up of the same key,
-    /// its pitch on the same sample pad, or in mono lanes of the same lane, no longer ends it. The step's note-ons count as struck
-    /// before Delay and the Arp time them, as a release does.
+    /// its pitch on the same sample pad, or in mono lanes of the same lane, no longer ends it. The
+    /// step's note-ons count as struck before Delay and the Arp time them, as a release does.
     fn forget_previews_struck_by(
         &mut self,
         index: usize,
