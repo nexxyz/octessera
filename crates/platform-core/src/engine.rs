@@ -397,6 +397,10 @@ impl NativeLayerEngine {
         self.random.restart();
     }
 
+    pub fn interpretation_tick(&self) -> usize {
+        self.tick
+    }
+
     pub fn set_interpretation_tick(&mut self, tick: usize) {
         self.tick = tick;
     }

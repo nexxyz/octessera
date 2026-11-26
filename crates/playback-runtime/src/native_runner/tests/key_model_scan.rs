@@ -107,6 +107,38 @@ fn a_scan_dir_flip_turns_the_line_round_and_keeps_every_note() {
     }
 }
 
+/// A Build edit after a Scan Dir flip rebuilds the Sequencer's engine with the line where the
+/// flip left it, not at its mirror position.
+#[test]
+fn a_build_edit_after_a_scan_dir_flip_keeps_the_line_where_it_was() {
+    let mut runner = melody(&[0], ScanLanes::Poly);
+    runner.layers[0].link.scan_axis = ScanAxis::Columns;
+    runner.refresh_active_interpretation_profile();
+    for _ in 0..3 {
+        step(&mut runner);
+    }
+    runner.menu.rebuild(runner.menu_config());
+    runner
+        .edit_menu_key("layers.0.link.scanDirection", 1)
+        .unwrap();
+    let line = || runner.layers[0].engine.next_scan_line().collect::<Vec<_>>();
+    let flipped = line();
+    runner.layer_behavior_rebuilds = 0;
+    assert!(runner
+        .menu
+        .focus_item_key("layers.0.build.behaviorConfig.advanceSteps"));
+    runner.menu.state.editing = true;
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
+    assert_eq!(runner.layer_behavior_rebuilds, 1);
+    assert_eq!(
+        runner.layers[0].engine.next_scan_line().collect::<Vec<_>>(),
+        flipped
+    );
+}
+
 #[test]
 fn a_new_scan_axis_releases_everything_and_the_line_starts_fresh() {
     let mut runner = melody(&[0, 1, 2, 3, 4, 5, 6, 7], ScanLanes::Poly);

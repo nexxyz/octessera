@@ -95,6 +95,14 @@ impl NativeRunner {
         let after = LinkRouting::of(&layer.link);
         if before.scan_direction != after.scan_direction && before.scan_mode == ScanMode::Scanning {
             layer.engine.turn_scan_line_round(&before.scan_strategy());
+            // The layer's step count turns with it, so an engine rebuilt from it keeps the line.
+            let tick = layer.engine.interpretation_tick() as u64;
+            if let Some(layer_tick) = self.transport.layer_ticks.get_mut(index) {
+                *layer_tick = tick;
+            }
+            if index == self.active_layer_index {
+                self.transport.tick = tick;
+            }
         }
         if before.retargets(&after) {
             self.drain_layer_notes(index, before.target_slots());
