@@ -419,9 +419,10 @@ storage_stop_unlocked() {
     log "storage stopped; storage gadget disconnect failed"
     exit 1
   fi
+  remount_status=0
   remount_storage_if_needed || {
-    log "storage stopped; remount of $SD_MOUNT failed"
-    exit 1
+    log "storage stopped; remount of $SD_MOUNT failed, SD2 stays unmounted"
+    remount_status=1
   }
   rm -f "$STORAGE_STATE" "$STORAGE_STATE.tmp"
   role=$(read_device_role) || { log "storage stopped; persisted device config is invalid"; exit 1; }
@@ -437,6 +438,7 @@ storage_stop_unlocked() {
     }
     log "storage stopped; USB data role is host"
   fi
+  [ "$remount_status" = 0 ] || exit 1
 }
 
 with_lifecycle_lock() {

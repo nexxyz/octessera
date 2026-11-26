@@ -289,8 +289,9 @@ storage_stop_unlocked() {
   if [ "$storage_available" = 1 ]; then
     normal_teardown || status=1
   fi
+  remount_status=0
   if [ "$status" = 0 ] && [ "$state_available" = 1 ] && [ "$WAS_MOUNTED" = 1 ]; then
-    remount_card_after_transfer "$DEV" || status=1
+    remount_card_after_transfer "$DEV" || remount_status=1
   fi
   if [ "$status" = 0 ]; then
     rm -f -- "$STORAGE_STATE" "$STORAGE_STATE.tmp" || status=1
@@ -298,9 +299,13 @@ storage_stop_unlocked() {
   if [ "$status" = 0 ]; then
     normal_setup || status=1
   fi
-  if [ "$status" = 0 ]; then
+  if [ "$status" = 0 ] && [ "$remount_status" = 0 ]; then
     printf 'HOST_STATE=not attached\n'
     return 0
+  fi
+  if [ "$status" = 0 ]; then
+    storage_log "storage-stop: the card did not mount after the transfer; SD2 stays unmounted"
+    return 1
   fi
   storage_log "storage-stop failed; storage state or gadget cleanup remains incomplete"
   return 1

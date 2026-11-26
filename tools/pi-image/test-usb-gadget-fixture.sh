@@ -225,6 +225,7 @@ chmod +x "$FAKE_BIN/lsblk"
 cat > "$FAKE_BIN/mount" <<'EOF'
 #!/bin/sh
 printf '%s\n' "$*" >> "$FAKE_MOUNT_LOG"
+[ "${FAKE_MOUNT_FAILURE:-0}" = 1 ] && exit 32
 for target do :; done
 [ "$target" = "${FAKE_SD_MOUNT:-}" ] && : > "$FAKE_MOUNT_MARKER"
 exit 0

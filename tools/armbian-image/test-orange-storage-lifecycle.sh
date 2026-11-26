@@ -142,6 +142,7 @@ cat > "$bin/mountpoint" <<'EOF'
 EOF
 cat > "$bin/mount" <<'EOF'
 #!/bin/sh
+[ "${MOUNT_FAIL:-0}" = 1 ] && exit 32
 touch "$TEST_WORK/mounted"
 EOF
 cat > "$bin/umount" <<'EOF'
@@ -270,6 +271,15 @@ touch "$fixture/mounted"
 sed -i 's|^DEV=.*|DEV=/dev/octessera-test-pulled-card|' "$fixture/storage.state"
 "$fixture/storage" storage-stop > "$work/stdout" 2> "$work/stderr"
 grep -qF 'removed during the transfer' "$work/stderr"
+test ! -e "$fixture/mounted"
+test ! -e "$fixture/storage.state"
+test -e "$fixture/normal-active"
+
+reset_fixture
+touch "$fixture/mounted"
+"$fixture/storage" storage-start > "$work/stdout"
+MOUNT_FAIL=1 expect_failure storage-stop
+grep -qF 'did not mount after the transfer' "$work/stderr"
 test ! -e "$fixture/mounted"
 test ! -e "$fixture/storage.state"
 test -e "$fixture/normal-active"
