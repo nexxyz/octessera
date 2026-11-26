@@ -1,0 +1,133 @@
+use super::{trigger_probability_allows, LayerTicks, LinkRoutingInput, NativeRunner, ScanMode};
+use crate::native_runner::link_routing::drop_due_presses_released_by;
+use crate::native_runner::RoutedMusicalEvents;
+use platform_core::{NativeBehaviorState, TileTriggerIntent};
+
+pub(in crate::native_runner) type ModulationUpdates = Vec<(usize, Vec<TileTriggerIntent>)>;
+
+impl NativeRunner {
+    /// Steps every due layer into `layer_ticks`, the selected layer first, and returns each
+    /// step's intents for runtime modulation.
+    pub(super) fn advance_layers(
+        &mut self,
+        layer_ticks: &mut [LayerTicks],
+    ) -> Result<ModulationUpdates, String> {
+        let mut modulation_updates = Vec::new();
+        let active = self.active_layer_index;
+        let others = (0..layer_ticks.len()).filter(|index| *index != active);
+        for index in std::iter::once(active).chain(others) {
+            if let Some(ticks) = layer_ticks.get_mut(index) {
+                self.advance_layer(index, ticks, &mut modulation_updates)?;
+            }
+        }
+        Ok(modulation_updates)
+    }
+
+    fn advance_layer(
+        &mut self,
+        index: usize,
+        ticks: &mut LayerTicks,
+        modulation_updates: &mut ModulationUpdates,
+    ) -> Result<(), String> {
+        let step_pulses = self.step_pulses_for_layer(index);
+        if self.transport.layer_pulse_accumulators[index] < step_pulses {
+            return Ok(());
+        }
+        // The selected layer's engine follows every edit at once; another one takes its Link and
+        // sound at its own steps.
+        let idle = index != self.active_layer_index && self.inactive_layer_is_idle(index);
+        if !idle && index != self.active_layer_index {
+            let profile = self.interpretation_profile_for_layer(index);
+            let mapping = self.mapping_config_for_layer(index);
+            let engine = &mut self.layers[index].engine;
+            engine.set_global_sound(self.global_sound.clone());
+            engine.set_interpretation_profile(profile);
+            engine.set_mapping_config(mapping);
+        }
+        let transpose_offset = self.play_transpose_offset_for_layer(index);
+        while self.transport.layer_pulse_accumulators[index] >= step_pulses {
+            self.transport.layer_pulse_accumulators[index] -= step_pulses;
+            let offset = self.swing_offset_nanos(self.transport.layer_pulse_accumulators[index]);
+            let (events, intents) = if idle {
+                (self.idle_layer_step(index), Vec::new())
+            } else {
+                self.layer_step(index, transpose_offset)?
+            };
+            ticks.push((offset, events));
+            modulation_updates.push((index, intents));
+        }
+        Ok(())
+    }
+
+    /// One step of layer `index`: a drain waiting for it lands first, so the step plays what is
+    /// lit after it, then the engine steps, then the layer's queued notes due now and the step's
+    /// own notes follow. Returns them with the step's intents for runtime modulation.
+    pub(in crate::native_runner) fn layer_step(
+        &mut self,
+        index: usize,
+        transpose_offset: i8,
+    ) -> Result<(RoutedMusicalEvents, Vec<TileTriggerIntent>), String> {
+        let mut events = self.take_layer_drain(index);
+        let mut rng = self.probability_rng(index);
+        let bpm = self.clock_bpm() as f32;
+        let layer = &mut self.layers[index];
+        let (link, probability_map) = (&layer.link, &layer.trigger_probability_map);
+        let tick = layer.engine.tick_filtered(bpm, |intent| {
+            trigger_probability_allows(Some(link), Some(probability_map), &mut rng, intent)
+        })?;
+        self.store_probability_rng(index, rng);
+        self.count_layer_step(index);
+        let mut due = self.take_due_link_events(index);
+        let step = self.route_events_with_link_timing(
+            index,
+            LinkRoutingInput {
+                events: tick.events,
+                event_intents: &tick.event_intents,
+                transpose_offset,
+            },
+        )?;
+        drop_due_presses_released_by(&mut due, &step);
+        events.extend(due);
+        events.extend(step);
+        Ok((events, tick.mapped_intents))
+    }
+
+    /// A `none` layer that does not scan renders an empty grid that never changes, so its ticks
+    /// yield no intents, draw no probability and route nothing.
+    fn inactive_layer_is_idle(&self, index: usize) -> bool {
+        self.layers.get(index).is_some_and(|layer| {
+            matches!(layer.engine.state(), NativeBehaviorState::None(_))
+                && layer.link.scan_mode != ScanMode::Scanning
+        })
+    }
+
+    fn idle_layer_step(&mut self, index: usize) -> RoutedMusicalEvents {
+        let mut events = self.take_layer_drain(index);
+        self.layers[index].engine.advance_interpretation_tick();
+        self.count_layer_step(index);
+        events.extend(self.take_due_link_events(index));
+        events
+    }
+
+    fn count_layer_step(&mut self, index: usize) {
+        if let Some(layer_tick) = self.transport.layer_ticks.get_mut(index) {
+            *layer_tick = layer_tick.saturating_add(1);
+            if index == self.active_layer_index {
+                self.transport.tick = *layer_tick;
+            }
+        }
+    }
+
+    /// Lands each step's modulation in order. A drain it reaches waits for its layer's next
+    /// step: the step's own notes sound after their modulation, so a drain now would miss them.
+    pub(in crate::native_runner) fn apply_step_modulation(
+        &mut self,
+        modulation_updates: ModulationUpdates,
+    ) {
+        self.transport.step_modulation = true;
+        for (index, mapped_intents) in modulation_updates {
+            self.apply_runtime_modulation(&mapped_intents, index);
+        }
+        self.transport.step_modulation = false;
+    }
+}

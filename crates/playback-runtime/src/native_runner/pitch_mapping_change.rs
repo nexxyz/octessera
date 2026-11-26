@@ -1,6 +1,6 @@
 //! A Link change that moves which pitch a tile plays (Root, Set, 1st Note, Low/High Note, Pitch
 //! Steps, Range, a section restart, or a modulation of one) releases every key the instruments of
-//! the layer's note-on rows hold, at the layer's next step. A change that leaves every pitch where
+//! the layer's note-on rows hold, at the layer's next step or press, before the engine steps. A change that leaves every pitch where
 //! it was, such as an LFO tick that lands on the same Root, releases nothing. The comparison reads
 //! exactly what the layer engine maps pitches from: its mapping's pitch fields and the degree
 //! layout of its interpretation profile.
@@ -76,18 +76,6 @@ impl NativeRunner {
         moved
             .then(|| self.layer_target_slots(layer_index))
             .filter(|slots| *slots != 0)
-    }
-
-    /// What draining the layer plays when its pitch mapping moved since it last played; nothing
-    /// otherwise.
-    pub(super) fn drain_moved_pitch_mapping(
-        &mut self,
-        layer_index: usize,
-    ) -> super::RoutedMusicalEvents {
-        match self.changed_pitch_mapping_targets(layer_index) {
-            Some(slots) => self.layer_drain(layer_index, slots),
-            None => super::RoutedMusicalEvents::default(),
-        }
     }
 
     /// The instrument slots the layer's On, Hold and Off rows play notes on, as a bit mask.

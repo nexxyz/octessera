@@ -1,7 +1,8 @@
-//! Drains end held keys outside a source's own note-offs: a layer's gate closing, behavior change
-//! or scan change releases every key its target instruments hold, from any source, and stops its
-//! Arp; Stop and a patch load release every key. Releases still waiting for a row's Delay land
-//! with the drain.
+//! Drains end held keys outside a source's own note-offs: a layer's gate closing, behavior change,
+//! scan change or pitch move releases every key its target instruments hold, from any source, and
+//! stops its Arp; Stop and a patch load release every key. Releases still waiting for a row's
+//! Delay land with the drain. A layer's drain lands before its next step: at once from an edit,
+//! and at that step, before the engine steps, from a pitch move or a step's own modulation.
 
 use super::held_keys::KeyEvent;
 use super::modulation::RoutedMusicalEvents;
@@ -31,18 +32,44 @@ impl NativeRunner {
     }
 
     /// Drains the layer and releases every key the `slots` bit mask holds, before the layer's
-    /// next notes.
+    /// next notes. From a step's modulation it waits for the layer's next step, since the step's
+    /// own presses sound after their modulation and would outlive a drain now.
     pub(super) fn drain_layer_notes(&mut self, layer_index: usize, slots: u16) {
+        if self.transport.step_modulation {
+            if let Some(layer) = self.layers.get_mut(layer_index) {
+                layer.pending_drain = Some(layer.pending_drain.unwrap_or(0) | slots);
+            }
+            return;
+        }
         let mut drained = self.layer_drain(layer_index, slots);
         self.sound_keys(&mut drained);
         self.transpose.pending_note_offs.extend(drained);
     }
 
+    /// What draining the layer plays at its next step or press: the drain a step's modulation
+    /// left for it, and its instruments' keys if its pitch mapping moved since it last played.
+    pub(super) fn take_layer_drain(&mut self, layer_index: usize) -> RoutedMusicalEvents {
+        let pending = self
+            .layers
+            .get(layer_index)
+            .is_some_and(|layer| layer.pending_drain.is_some());
+        match self.changed_pitch_mapping_targets(layer_index) {
+            Some(slots) => self.layer_drain(layer_index, slots),
+            None if pending => self.layer_drain(layer_index, 0),
+            None => RoutedMusicalEvents::default(),
+        }
+    }
+
     /// What draining `layer_index` plays: its Arp lets go and its queued presses go, their
     /// releases land, its mono lanes and its scan line forget what they saw, and every key the
-    /// `slots` bit mask holds is released.
-    pub(super) fn layer_drain(&mut self, layer_index: usize, slots: u16) -> RoutedMusicalEvents {
+    /// `slots` bit mask holds is released, with those of a drain still waiting for its step.
+    pub(super) fn layer_drain(
+        &mut self,
+        layer_index: usize,
+        mut slots: u16,
+    ) -> RoutedMusicalEvents {
         if let Some(layer) = self.layers.get_mut(layer_index) {
+            slots |= layer.pending_drain.take().unwrap_or(0);
             layer.mono_lanes.forget();
             layer.engine.forget_scanned_line();
         }
@@ -61,6 +88,7 @@ impl NativeRunner {
         }
         self.clear_all_link_arp_state();
         for layer in &mut self.layers {
+            layer.pending_drain = None;
             layer.mono_lanes.forget();
             layer.engine.forget_scanned_line();
         }

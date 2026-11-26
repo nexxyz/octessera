@@ -2,7 +2,6 @@ use super::play_pages::{ActivePlayMode, PlayMode};
 use crate::protocol::{RunnerMessage, RuntimePlatformEffect};
 use std::time::Instant;
 
-use super::algorithm::LinkRoutingInput;
 use super::grid_assign::GridAssign;
 use super::play_pages::PlayBank;
 use super::{
@@ -467,24 +466,10 @@ impl NativeRunner {
             self.show_toast("Pause first");
             return self.messages_with_snapshot();
         }
-        let tick = self.active_engine_tick_result()?;
-        self.transport.tick = self.transport.tick.saturating_add(1);
-        if let Some(layer_tick) = self.transport.layer_ticks.get_mut(self.active_layer_index) {
-            *layer_tick = self.transport.tick;
-        }
-        let mut events = self.take_due_link_events(self.active_layer_index);
-        let transpose_offset = self.play_transpose_offset_for_layer(self.active_layer_index);
-        let step_events = self.route_events_with_link_timing(
-            self.active_layer_index,
-            LinkRoutingInput {
-                events: tick.events,
-                event_intents: &tick.event_intents,
-                transpose_offset,
-            },
-        )?;
-        super::link_routing::drop_due_presses_released_by(&mut events, &step_events);
-        events.extend(step_events);
-        self.apply_runtime_modulation(&tick.mapped_intents, self.active_layer_index);
+        let index = self.active_layer_index;
+        let transpose_offset = self.play_transpose_offset_for_layer(index);
+        let (events, intents) = self.layer_step(index, transpose_offset)?;
+        self.apply_step_modulation(vec![(index, intents)]);
         let mut messages = self.messages_with_routed_events(events)?;
         messages.extend(self.messages_with_snapshot()?);
         Ok(messages)

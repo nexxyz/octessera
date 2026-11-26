@@ -22,6 +22,9 @@ pub(super) struct NativeLayer {
     pub(super) pitch_mapping: Option<super::pitch_mapping_change::PitchMapping>,
     /// The last note each lane of a mono scan played.
     pub(super) mono_lanes: super::scan_lanes::MonoLanes,
+    /// The instruments, as a bit mask, a drain reached from a step's modulation releases at the
+    /// layer's next step.
+    pub(super) pending_drain: Option<u16>,
 }
 
 impl NativeLayer {
@@ -45,6 +48,7 @@ impl NativeLayer {
             trigger_gate_restore_mode: None,
             pitch_mapping: None,
             mono_lanes: Default::default(),
+            pending_drain: None,
         }
     }
 }

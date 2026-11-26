@@ -11,7 +11,7 @@ use swing::Swing;
 
 pub(super) use super::link_routing::LinkRoutingInput;
 
-mod inactive_layer_steps;
+mod layer_steps;
 pub(super) mod swing;
 
 impl NativeRunner {
@@ -70,21 +70,6 @@ impl NativeRunner {
         Ok(result)
     }
 
-    pub(super) fn active_engine_tick_result(
-        &mut self,
-    ) -> Result<platform_core::NativeTickResult, String> {
-        let layer_index = self.active_layer_index;
-        let mut rng = self.probability_rng(layer_index);
-        let bpm = self.clock_bpm() as f32;
-        let layer = &mut self.layers[layer_index];
-        let (link, probability_map) = (&layer.link, &layer.trigger_probability_map);
-        let result = layer.engine.tick_filtered(bpm, |intent| {
-            trigger_probability_allows(Some(link), Some(probability_map), &mut rng, intent)
-        })?;
-        self.store_probability_rng(layer_index, rng);
-        Ok(result)
-    }
-
     pub(super) fn advance_algorithm(&mut self, pulses: u32) -> Result<RoutedMusicalEvents, String> {
         if pulses == 0 || self.transport.transport != RuntimeTransportState::Playing {
             return Ok(RoutedMusicalEvents::default());
@@ -104,18 +89,11 @@ impl NativeRunner {
         let mut layer_ticks = std::mem::take(&mut self.transport.layer_tick_buffers);
         layer_ticks.resize_with(self.layers.len(), Vec::new);
         layer_ticks.iter_mut().for_each(Vec::clear);
-        let mut active_updates = Vec::new();
-        if let Some(active) = layer_ticks.get_mut(self.active_layer_index) {
-            self.advance_active_layer(active, &mut active_updates)?;
-        }
-        let mut modulation_updates = self.advance_inactive_layers(&mut layer_ticks)?;
+        let mut modulation_updates = self.advance_layers(&mut layer_ticks)?;
         // Every layer's step modulation lands after all the layers stepped, in layer order, so
         // the selected layer modulates exactly as the others do.
-        modulation_updates.extend(active_updates);
         modulation_updates.sort_by_key(|(index, _)| *index);
-        for (index, mapped_intents) in modulation_updates {
-            self.apply_runtime_modulation(&mapped_intents, index);
-        }
+        self.apply_step_modulation(modulation_updates);
         let mut events = RoutedMusicalEvents::default();
         let steps = layer_ticks.iter().map(Vec::len).max().unwrap_or(0);
         for step in 0..steps {
@@ -293,43 +271,6 @@ impl NativeRunner {
             .swung_ppqn_pulse
             .saturating_sub(u64::from(accumulator));
         swing.offset_nanos(warped, self.transport.current_ppqn_pulse, self.clock_bpm())
-    }
-
-    fn advance_active_layer(
-        &mut self,
-        ticks: &mut LayerTicks,
-        modulation_updates: &mut Vec<(usize, Vec<platform_core::TileTriggerIntent>)>,
-    ) -> Result<(), String> {
-        let active_step_pulses = self.step_pulses_for_layer(self.active_layer_index);
-        while self.transport.layer_pulse_accumulators[self.active_layer_index] >= active_step_pulses
-        {
-            self.transport.layer_pulse_accumulators[self.active_layer_index] -= active_step_pulses;
-            let offset = self.swing_offset_nanos(
-                self.transport.layer_pulse_accumulators[self.active_layer_index],
-            );
-            let tick = self.active_engine_tick_result()?;
-            self.transport.tick = self.transport.tick.saturating_add(1);
-            if let Some(layer_tick) = self.transport.layer_ticks.get_mut(self.active_layer_index) {
-                *layer_tick = self.transport.tick;
-            }
-            let mut due_events = self.take_due_link_events(self.active_layer_index);
-            let transpose_offset = self.play_transpose_offset_for_layer(self.active_layer_index);
-            let tick_events = self.route_events_with_link_timing(
-                self.active_layer_index,
-                LinkRoutingInput {
-                    events: tick.events,
-                    event_intents: &tick.event_intents,
-                    transpose_offset,
-                },
-            )?;
-            // As on the other layers, the step's modulation lands after the notes, so a pitch
-            // move drains at the next step before anything queued falls due.
-            modulation_updates.push((self.active_layer_index, tick.mapped_intents));
-            super::link_routing::drop_due_presses_released_by(&mut due_events, &tick_events);
-            due_events.extend(tick_events);
-            ticks.push((offset, due_events));
-        }
-        Ok(())
     }
 }
 

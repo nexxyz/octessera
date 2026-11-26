@@ -210,6 +210,8 @@ pub(super) struct NativeTransportState {
     pub(super) tempo_lfo: super::modulation::tempo::TempoLfo,
     /// External MIDI channels, one bit each, that sounded a note since the last Stop.
     pub(super) midi_channels_sounded: u16,
+    /// While a step's modulation lands: a drain it reaches waits for its layer's next step.
+    pub(super) step_modulation: bool,
 }
 
 impl NativeTransportState {
@@ -242,6 +244,7 @@ impl NativeTransportState {
             lfo_sub_pulse: 0,
             tempo_lfo: Default::default(),
             midi_channels_sounded: 0,
+            step_modulation: false,
         }
     }
 }

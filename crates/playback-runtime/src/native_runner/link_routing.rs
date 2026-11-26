@@ -12,10 +12,9 @@ pub(super) struct LinkRoutingInput<'a> {
 }
 
 impl NativeRunner {
-    /// The layer's events due at this step. A pitch-mapping move drains the layer first, so a
-    /// press queued at the old pitch never outlives the release.
+    /// The layer's queued events due at this step.
     pub(super) fn take_due_link_events(&mut self, layer_index: usize) -> RoutedMusicalEvents {
-        let mut due = self.drain_moved_pitch_mapping(layer_index);
+        let mut due = RoutedMusicalEvents::default();
         let Some(queue) = self.delayed_link_events.get_mut(layer_index) else {
             return due;
         };
@@ -184,7 +183,7 @@ impl NativeRunner {
     ) -> Result<RoutedMusicalEvents, String> {
         self.link_route_calls = self.link_route_calls.wrapping_add(1);
         let mut routed = RoutedMusicalEvents::default();
-        routed.extend(self.drain_moved_pitch_mapping(layer_index));
+        routed.extend(self.take_layer_drain(layer_index));
         let mono_intents;
         let input = match self.mono_lane_events(layer_index, &input.events, input.event_intents) {
             Some((events, event_intents)) => {

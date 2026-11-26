@@ -225,16 +225,16 @@ fn follow_transpose_lets_a_layer_that_only_feeds_drums_or_samples_transpose() {
     runner.transpose.selected[0] = true;
     runner.transpose.enabled[0] = true;
     runner.transpose.offsets[0] = 5;
-    assert_eq!(runner.play_transpose_offsets_for_routing()[0], 0);
+    assert_eq!(runner.play_transpose_offset_for_layer(0), 0);
 
     runner.instruments[0].drum_config["followTranspose"] = json!(true);
-    assert_eq!(runner.play_transpose_offsets_for_routing()[0], 5);
+    assert_eq!(runner.play_transpose_offset_for_layer(0), 5);
 
     runner.instruments[0].drum_config["followTranspose"] = json!(false);
     runner.instruments[0].kind = InstrumentType::Sampler;
-    assert_eq!(runner.play_transpose_offsets_for_routing()[0], 0);
+    assert_eq!(runner.play_transpose_offset_for_layer(0), 0);
     runner.instruments[0].sample_follow_transpose = true;
-    assert_eq!(runner.play_transpose_offsets_for_routing()[0], 5);
+    assert_eq!(runner.play_transpose_offset_for_layer(0), 5);
 }
 
 #[test]

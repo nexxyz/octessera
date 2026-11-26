@@ -327,7 +327,7 @@ pub(crate) fn play_transpose_layer_selection_controls_routing() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Transpose);
     runner.transpose.offsets[0] = 7;
-    assert_eq!(runner.play_transpose_offsets_for_routing()[0], 7);
+    assert_eq!(runner.play_transpose_offset_for_layer(0), 7);
 
     runner
         .send(HostMessage::DeviceInput {
@@ -337,7 +337,7 @@ pub(crate) fn play_transpose_layer_selection_controls_routing() {
         .unwrap();
 
     assert!(!runner.transpose.selected[0]);
-    assert_eq!(runner.play_transpose_offsets_for_routing()[0], 0);
+    assert_eq!(runner.play_transpose_offset_for_layer(0), 0);
 }
 
 #[test]

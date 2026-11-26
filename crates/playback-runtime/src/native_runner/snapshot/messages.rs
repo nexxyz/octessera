@@ -338,9 +338,9 @@ impl NativeRunner {
                 transpose_offset,
             },
         )?;
-        // As at a step, the press's modulation lands after its notes, so a pitch move drains at
-        // the layer's next step before anything it queued falls due.
-        self.apply_runtime_modulation(&result.mapped_intents, layer_index);
+        // As at a step, the press's modulation lands after its notes, so a drain it reaches waits
+        // for the layer's next step or press and ends the press's notes too.
+        self.apply_step_modulation(vec![(layer_index, result.mapped_intents)]);
         self.sound_keys(&mut events);
         self.append_music_first_audio_commands(&mut messages);
         // A drain the press caused (a gate or setting change) ends its notes before the press.

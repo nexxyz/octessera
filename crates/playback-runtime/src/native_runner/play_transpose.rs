@@ -92,12 +92,6 @@ impl NativeRunner {
         });
     }
 
-    pub(super) fn play_transpose_offsets_for_routing(&self) -> Vec<i8> {
-        (0..self.transpose.offsets.len())
-            .map(|layer| self.play_transpose_offset_for_layer(layer))
-            .collect()
-    }
-
     /// The semitones Play Transpose shifts a layer's notes by; 0 when it does not apply.
     pub(super) fn play_transpose_offset_for_layer(&self, layer: usize) -> i8 {
         match self.transpose.offsets.get(layer) {

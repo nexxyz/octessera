@@ -166,7 +166,8 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   turned on or off (Mode leaving or entering `none`) and the trigger gate closing. A drain
   releases every key on those instruments, drops the layer's queued presses (their releases still
   land), lets go of the Arp's keys, and clears the mono lanes and the line's memory, so the next
-  step compares with dark tiles. Scan Dir turns the line round where it is and keeps every note;
+  step compares with dark tiles. A drain from an X/Y binding the layer's own step or press moves
+  waits for the layer's next step or event, so that step's notes end too. Scan Dir turns the line round where it is and keeps every note;
   Scan Unit only changes the tempo. An Arp Mode or Source change also lets go of the keys the Arp
   holds; its other rows keep them.
 - `Steps` on Pitch Steps counts notes of the set (scale degrees), not semitones; negative steps go
@@ -209,7 +210,8 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   before clamp/wrap. `wrap` wraps within that concrete note list, so wrapped notes stay in the set.
   Play Transpose applies downstream, to the sound only: the key is the note as mapped.
 - A mapping change that moves the layer's pitches releases the keys held on the instruments its
-  note-on rows play, at its next step or event; see
+  note-on rows play, at its next step or event, before the layer steps, so a scan's lit run sounds
+  again at the new pitch on that step; see
   [Trigger types](../menu-and-controls-spec.md#trigger-types).
 
 ## X/Y axes

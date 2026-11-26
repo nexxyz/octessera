@@ -1576,14 +1576,17 @@ Keys (instruments in either Note Mode):
 - A change to how a layer maps tiles to pitches (Root, Set, 1st Note, Low/High Note, Pitch Steps,
   Range, a Restart flag, or Sections and Scan Mode while a Restart flag counts pitch per section,
   or a modulation of one) that moves its pitches releases every key held on the instruments
-  its note-on rows play, whoever pressed it, at the layer's next step or event. A change that moves
+  its note-on rows play, whoever pressed it, at the layer's next step or event, before the layer
+  steps, so a scan's lit run sounds again at the new pitch on that same step. A change that moves
   nothing, such as a modulation landing on the same Root or a Root change on the chromatic set,
   releases nothing.
 - Drains: a behavior change and any change to where a layer's presses and releases go (a row's
   Inst or Trig, Note Preview, Scan Mode on or off, Scan Axis, Sections, Lanes, the Arp turning on
   or off, the trigger gate closing, from the menu or a binding) release every key on the
   instruments the layer's note-on rows played before the change, stop its Arp, drop its queued
-  presses and forget its mono lanes and scan line. A behavior pick also sets Scan Dir forward. Stop, Pause, Panic, a patch load (the patch
+  presses and forget its mono lanes and scan line. A drain from an edit lands at once; one that a
+  layer's own X/Y binding makes from a step or a press lands at that layer's next step or event,
+  so the notes of the step or press that moved the setting end with the rest. A behavior pick also sets Scan Dir forward. Stop, Pause, Panic, a patch load (the patch
   that already plays included) release every key and drop every queued note. A note-off still
   waiting for its row's Delay lands with the drain, and a drain ends every sound, whatever the
   instrument's Note Off says. Changing an instrument's type, resetting it or changing its MIDI
