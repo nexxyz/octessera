@@ -297,7 +297,7 @@ fn a_finger_up_in_drum_assign_ends_the_preview() {
             &mut runner,
             json!({ "type": "grid_release", "x": 3, "y": 2 }),
         );
-        assert_eq!(words(&release, false), [off.clone()]);
+        assert_eq!(words(&release, false), std::slice::from_ref(&off));
         assert_eq!(runner.held_keys.held_count(), 0);
     }
 }
