@@ -65,6 +65,68 @@ fn a_finger_up_leaves_the_lines_own_note_of_the_same_key() {
     assert_eq!(runner.held_keys.held_count(), 0);
 }
 
+/// The same with On Delay 1: the line's strike of the run waits a step in the queue, and a
+/// finger-up after the line reached the run still leaves its note alone.
+#[test]
+fn a_finger_up_leaves_the_lines_delayed_note_of_the_same_key() {
+    let mut runner = scan_runner("hold", &[5, 6]);
+    set_actions(&mut runner, 0, ON_OFF);
+    runner.layers[0].link.note_preview = true;
+    runner.layers[0].link.activate_timing.delay_steps = 1;
+    runner.refresh_active_interpretation_profile();
+    for _ in 0..4 {
+        step(&mut runner);
+    }
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 2 }));
+    for _ in 0..3 {
+        step(&mut runner);
+    }
+    let release = device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 2 }),
+    );
+    assert!(words(&release, false).is_empty(), "{release:?}");
+    assert_eq!(runner.held_keys.held_count(), 1);
+}
+
+/// A Hold Sampler under an Up Arp, with (5, 1) lit below the run on another sample: the Arp
+/// strikes (5, 1) first and the run's tile, the previewed key on the same sample, one step later
+/// from its queue; a finger-up after that leaves the line's tile sounding.
+#[test]
+fn a_finger_up_leaves_the_lines_arp_note_of_the_same_key() {
+    let mut runner = stamped_pad_scan(InstrumentType::Sampler);
+    let assignment = |x, y, sample_slot| NativeSampleAssignment {
+        x,
+        y,
+        sample_slot,
+        level: None,
+        tune_semis: 0,
+        tune_cents: 0,
+    };
+    runner.instruments[0].sample_assignments = vec![
+        assignment(2, 2, 2),
+        assignment(5, 2, 2),
+        assignment(6, 2, 2),
+        assignment(5, 1, 1),
+    ];
+    grid_tap(&mut runner, 5, 1);
+    runner.layers[0].link.arp.mode = ArpMode::Up;
+    runner.sync_engine_runtime_config();
+    for _ in 0..4 {
+        scan_step(&mut runner);
+    }
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 2 }));
+    for _ in 0..3 {
+        scan_step(&mut runner);
+    }
+    let held = runner.held_keys.held_count();
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 2 }),
+    );
+    assert_eq!(runner.held_keys.held_count(), held);
+}
+
 fn stamped_pad_scan(kind: InstrumentType) -> NativeRunner {
     let mut runner = scan_runner("hold", &[5, 6, 7]);
     set_actions(&mut runner, 0, ON_OFF);

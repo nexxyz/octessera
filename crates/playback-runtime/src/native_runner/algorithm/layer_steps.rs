@@ -1,5 +1,4 @@
 use super::{trigger_probability_allows, LayerTicks, LinkRoutingInput, NativeRunner, ScanMode};
-use crate::native_runner::held_keys::KeyEvent;
 use crate::native_runner::link_routing::drop_due_presses_released_by;
 use crate::native_runner::modulation::sampler::release_pad;
 use crate::native_runner::RoutedMusicalEvents;
@@ -80,6 +79,7 @@ impl NativeRunner {
         self.store_probability_rng(index, rng);
         self.count_layer_step(index);
         let mut due = self.take_due_link_events(index);
+        self.forget_previews_struck_by(index, &tick.events, &tick.event_intents);
         let step = self.route_events_with_link_timing(
             index,
             LinkRoutingInput {
@@ -89,19 +89,23 @@ impl NativeRunner {
             },
         )?;
         drop_due_presses_released_by(&mut due, &step);
-        self.forget_previews_struck_by(index, &step);
         events.extend(due);
         events.extend(step);
         Ok((events, tick.mapped_intents))
     }
 
     /// A key the line strikes is the line's note now, so a Note Preview finger-up of the same key,
-    /// its pitch on the same sample pad, no longer ends it.
-    fn forget_previews_struck_by(&mut self, index: usize, step: &RoutedMusicalEvents) {
-        if !step
-            .keys
+    /// its pitch on the same sample pad, no longer ends it. The step's note-ons count as struck
+    /// before Delay and the Arp time them, as a release does.
+    fn forget_previews_struck_by(
+        &mut self,
+        index: usize,
+        events: &[MusicalEvent],
+        intents: &[Option<TileTriggerIntent>],
+    ) {
+        if !events
             .iter()
-            .any(|event| matches!(event, KeyEvent::Press(_)))
+            .any(|event| matches!(event, MusicalEvent::NoteOn { .. }))
         {
             return;
         }
@@ -109,15 +113,31 @@ impl NativeRunner {
             return;
         };
         let instruments = &self.instruments;
-        layer.engine.forget_previews(|off, intent| {
+        let pad = |channel: u8, note: u8, intent: &TileTriggerIntent| {
+            release_pad(instruments, intent, channel, note)
+        };
+        layer.engine.forget_previews(|off, previewed| {
             let MusicalEvent::NoteOff { channel, note } = *off else {
                 return false;
             };
-            let pad = release_pad(instruments, intent, channel, note);
-            step.keys.iter().any(|event| {
-                matches!(event, KeyEvent::Press(press)
-                    if press.slot == channel && press.pitch == note && Some(press.sound.pad()) == pad)
-            })
+            let previewed_pad = pad(channel, note, previewed);
+            events
+                .iter()
+                .zip(intents)
+                .any(|(event, intent)| match (event, intent) {
+                    (
+                        MusicalEvent::NoteOn {
+                            channel: slot,
+                            note: pitch,
+                            ..
+                        },
+                        Some(intent),
+                    ) => {
+                        (*slot, *pitch) == (channel, note)
+                            && pad(channel, note, intent) == previewed_pad
+                    }
+                    _ => false,
+                })
         });
     }
 
