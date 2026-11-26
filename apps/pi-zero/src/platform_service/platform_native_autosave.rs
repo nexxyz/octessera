@@ -27,6 +27,9 @@ pub(crate) fn flush_due_native_persistence(
     }
     let generation = service.store_write_generation();
     let blocked = service.store_writes_blocked();
+    if skip_coalescing && !blocked && service.native_default_write().is_some() {
+        return submit_exit_default_behind(service, playback, runner, generation);
+    }
     let intent = if blocked {
         None
     } else {
@@ -119,6 +122,36 @@ fn submit_native_autosave(
                 .collect()
         }
     }
+}
+
+/// At exit an older default write may still be stuck in the queue; the latest edit is written
+/// behind it so it lands last. Its completion is never awaited, so it is not registered.
+fn submit_exit_default_behind(
+    service: &PiPlatformService,
+    playback: &mut PlaybackRuntime,
+    runner: &mut NativeRunner,
+    generation: u64,
+) -> Vec<HostMessage> {
+    let Some(revision) = runner.exit_default_autosave_revision() else {
+        return Vec::new();
+    };
+    let snapshot = runner.capture_config_snapshot();
+    assert_eq!(snapshot.revision(), revision);
+    let request = playback.next_native_store_request(RuntimeOperation::StoreSaveDefault, revision);
+    service
+        .jobs
+        .try_send(PlatformWorkItem::NativeAutosave {
+            write: NativeAutosaveWrite {
+                default: Some(request.clone()),
+                backup: None,
+                snapshot: Box::new(snapshot),
+                generation,
+            },
+        })
+        .map_err(|_| failure(&request, "pi platform service queue is unavailable".into()))
+        .err()
+        .into_iter()
+        .collect()
 }
 
 pub(crate) fn take_manual_save(

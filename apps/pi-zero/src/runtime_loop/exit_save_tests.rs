@@ -163,6 +163,59 @@ fn the_exit_save_is_still_written_when_the_first_store_barrier_times_out() {
         mut runner,
         mut adapter,
     } = edited_store("octessera-exit-save-busy");
+    let release_tx = hold_store_worker(&adapter);
+
+    save_for_exit_releasing_after(&mut playback, &mut runner, &mut adapter, release_tx, 2);
+
+    let saved: Value = serde_json::from_slice(&std::fs::read(&default_path).unwrap()).unwrap();
+    assert_eq!(saved, edited);
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[test]
+fn the_exit_save_writes_the_last_edit_behind_a_stuck_default_write() {
+    let EditedStore {
+        root,
+        default_path,
+        mut playback,
+        mut runner,
+        mut adapter,
+        ..
+    } = edited_store("octessera-exit-save-behind-default");
+    let release_tx = hold_store_worker(&adapter);
+    runner.make_deferred_work_due_now();
+    assert!(adapter
+        .flush_native_persistence_at(&mut playback, &mut runner, Instant::now(), true)
+        .is_empty());
+    assert!(adapter
+        .core
+        .platform_service
+        .native_default_write()
+        .is_some());
+    dispatch_runtime_message(
+        &mut playback,
+        &mut runner,
+        &mut adapter,
+        HostMessage::DeviceInput {
+            input: json!({"type":"encoder_turn","id":"aux1","delta":-1}),
+            request_snapshot: Some(false),
+        },
+    )
+    .unwrap();
+    let last_edit = runner
+        .capture_config_snapshot()
+        .into_local_patch_payload()
+        .unwrap();
+
+    save_for_exit_releasing_after(&mut playback, &mut runner, &mut adapter, release_tx, 3);
+
+    let saved: Value = serde_json::from_slice(&std::fs::read(&default_path).unwrap()).unwrap();
+    assert_eq!(saved, last_edit);
+    let _ = std::fs::remove_dir_all(root);
+}
+
+/// Parks the store worker in a gate job until the returned sender releases it.
+fn hold_store_worker(adapter: &PiHostAdapter) -> mpsc::Sender<()> {
     let (entered_tx, entered_rx) = mpsc::sync_channel(1);
     let (release_tx, release_rx) = mpsc::channel();
     adapter
@@ -181,26 +234,32 @@ fn the_exit_save_is_still_written_when_the_first_store_barrier_times_out() {
         ))
         .unwrap();
     entered_rx.recv_timeout(Duration::from_secs(1)).unwrap();
+    release_tx
+}
+
+/// Runs the exit save with a 1 s barrier and opens the gate once `queued` jobs wait behind it.
+/// A job behind the first barrier is only queued once that barrier has timed out.
+fn save_for_exit_releasing_after(
+    playback: &mut PlaybackRuntime,
+    runner: &mut NativeRunner,
+    adapter: &mut PiHostAdapter,
+    release_tx: mpsc::Sender<()>,
+    queued: usize,
+) {
     let barrier_timeout = Duration::from_secs(1);
     let queued_jobs = adapter.core.platform_service.queued_jobs_probe();
-    // A job behind the first barrier is only queued once that barrier has timed out.
     let releaser = std::thread::spawn(move || {
         let give_up = Instant::now() + 10 * barrier_timeout;
-        while queued_jobs() < 2 && Instant::now() < give_up {
+        while queued_jobs() < queued && Instant::now() < give_up {
             std::thread::sleep(Duration::from_millis(5));
         }
         release_tx.send(()).unwrap();
     });
-
     crate::host_power_lifecycle::save_pending_persistence_for_exit_within(
-        &mut playback,
-        &mut runner,
-        &mut adapter,
+        playback,
+        runner,
+        adapter,
         barrier_timeout,
     );
-
     releaser.join().unwrap();
-    let saved: Value = serde_json::from_slice(&std::fs::read(&default_path).unwrap()).unwrap();
-    assert_eq!(saved, edited);
-    let _ = std::fs::remove_dir_all(root);
 }

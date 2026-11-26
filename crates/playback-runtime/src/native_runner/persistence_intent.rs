@@ -60,6 +60,18 @@ impl NativeRunner {
         })
     }
 
+    /// The revision Auto Save still owes the default patch at exit, even while an older default
+    /// write is still in flight; `None` once that revision is already being written.
+    pub fn exit_default_autosave_revision(&self) -> Option<u64> {
+        let revision = self
+            .dirty_revision
+            .filter(|_| self.owes_default_autosave())?;
+        let writable = self.pending.pending_save_revision != Some(revision)
+            && !self.restore_blocks_config_writes()
+            && !self.restart_settings.is_editing();
+        writable.then_some(revision)
+    }
+
     pub fn mark_native_backup_issued_at(&mut self, issued_at: Instant) {
         self.patch_store.last_backup_save_at = Some(issued_at);
     }
