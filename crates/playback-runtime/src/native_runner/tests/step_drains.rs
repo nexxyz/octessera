@@ -159,13 +159,16 @@ fn link_on_x(runner: &mut NativeRunner, field: &str, options: &[&str]) {
     });
 }
 
-/// A Hold scan lit only at column 6, whose X turns Lanes mono or the Arp on: the step that
-/// lights it starts its note under the old Link and the Link change ends it at the next step.
+/// A Hold scan lit only at column 6, whose X turns Lanes mono, the Arp on, Scan Axis to rows or
+/// Scan Mode off: the step that lights it starts its note under the old Link and the Link change
+/// ends it at the next step.
 #[test]
 fn a_link_change_from_the_layers_own_x_binding_ends_that_steps_notes() {
     for (field, options) in [
         ("scanLanes", &["poly", "mono"][..]),
         ("arp.mode", &["none", "up"][..]),
+        ("scanAxis", &["columns", "rows"][..]),
+        ("scanMode", &["scanning", "none"][..]),
     ] {
         let mut runner = scan_runner("hold", &[6]);
         set_actions(&mut runner, 0, ON_OFF);
