@@ -123,6 +123,7 @@ pub fn ink_on_tick(mut state: InkState, _context: &mut BehaviorContext) -> InkSt
     let forced = if state.auto_drop_interval > 0
         && state.tick_counter % u64::from(state.auto_drop_interval)
             == u64::from(state.spawn_step % state.auto_drop_interval)
+        && state.ink.iter().filter(|value| **value < VISIBLE).count() * 8 >= TILE_COUNT
     {
         let index = crate::behavior_random::rng().gen_range(0..TILE_COUNT);
         drop_splash_at(&mut state, index % GRID_WIDTH, index / GRID_WIDTH)

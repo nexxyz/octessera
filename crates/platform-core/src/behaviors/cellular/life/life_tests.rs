@@ -218,13 +218,44 @@ fn glider_interval_is_disabled_by_default_and_spawn_step_delays_it() {
     assert!(first.cells.iter().all(|cell| !cell));
 
     let second = on_tick(first, &mut context);
-    for (x, y) in [(1, 0), (2, 1), (0, 2), (1, 2), (2, 2)] {
-        assert!(second.cells[grid_index(x, y)]);
-        assert_eq!(
-            second.trigger_types[grid_index(x, y)],
-            TileTriggerType::Activate
-        );
+    assert_eq!(second.cells.iter().filter(|cell| **cell).count(), 5);
+    let corner = [(false, false), (true, false), (false, true), (true, true)]
+        .into_iter()
+        .find(|(flip_x, flip_y)| {
+            let mut glider = vec![false; TILE_COUNT];
+            seed_glider(&mut glider, *flip_x, *flip_y);
+            glider == second.cells
+        });
+    assert!(corner.is_some());
+    for (index, alive) in second.cells.iter().enumerate() {
+        if *alive {
+            assert_eq!(second.trigger_types[index], TileTriggerType::Activate);
+        }
     }
+}
+
+#[test]
+fn automatic_gliders_fly_in_from_every_corner() {
+    crate::behavior_random::LayerRandom::new(Some(3)).scope(|| {
+        let mut context = BehaviorContext::new(120.0);
+        let mut corners = Vec::new();
+        for _ in 0..32 {
+            let empty = init(serde_json::json!({ "cells": [], "gliderSpawnInterval": 1 })).unwrap();
+            let next = on_tick(empty, &mut context);
+            let corner = [(false, false), (true, false), (false, true), (true, true)]
+                .into_iter()
+                .find(|(flip_x, flip_y)| {
+                    let mut glider = vec![false; TILE_COUNT];
+                    seed_glider(&mut glider, *flip_x, *flip_y);
+                    glider == next.cells
+                })
+                .unwrap();
+            if !corners.contains(&corner) {
+                corners.push(corner);
+            }
+        }
+        assert_eq!(corners.len(), 4);
+    });
 }
 
 #[test]

@@ -3,7 +3,8 @@
 //! so a fix shows up as a stale entry to delete.
 
 const OFF: &str = "0 is off: the world was told to rest";
-const EXTREME: &str = "a physical extreme: with no fade or damping the grid fills";
+const EXTREME: &str =
+    "a physical extreme: with no fade or damping the grid fills, and Ink stands still once full";
 const CAP: &str = "a cap: only reached after many presses or minutes of spawning";
 const OFFSET: &str = "an offset within the spawn interval: values a whole interval apart match";
 const NO_FADE: &str = "0 is off: nothing fades, so the lit tiles stand still";
@@ -13,12 +14,10 @@ const SPIRAL: &str = "at Threshold 1 the spirals turn with period States";
 const FLOOD: &str = "a physical extreme: rain or grass on every tile every step fills the grid";
 const COLD: &str = "0 and 1 are frozen: with next to no heat the field pulls every spin one way";
 const LONE_ANT: &str = "with no ants spawning, the one pressed ant's fixed rules fall into a cycle";
-const SMOULDER: &str =
-    "fire that barely spreads burns single trees, and the forest stays nearly full";
 const EVERY_STEP: &str = "a physical extreme: a drop or seed on every step outpaces fading";
-const DRY: &str = "at 1 % rain the water dries before it gathers into a visible stream";
 const NO_ZOOM: &str = "0 is off: with no zoom the view circles the same spot";
-const GLIDER_PILE: &str = "a glider every step lands on the last one and stamps a still block";
+const RESEED: &str = "0 is off: the seed colonies never grow, bleach after 32 steps and are replanted on the same bottom tiles, so only that replant accent repeats";
+const PUMPED: &str = "a physical extreme: an impulse every step pumps the membrane faster than Damping drains it, so every tile keeps swinging";
 const SLOWEST: &str =
     "the slowest setting: growth, seeding, wind or fading comes less than once in ten steps";
 const ROW_ACCENT: &str =
@@ -51,18 +50,14 @@ pub(super) const EXPECTED: &[(&str, &[&str])] = &[
             "gravity: spawnRatePct=0 untouched stays empty",
             "gravity: spawnRatePct=0 pressed dies out",
             "forest_fire: growChancePct=0 untouched freezes",
-            "forest_fire: spreadChancePct=0 untouched saturates",
             "vines: growthPct=0 untouched freezes",
             "vines: growthPct=0 pressed freezes",
-            "forest_fire: spreadChancePct=0 pressed saturates",
             "reaction_diffusion: seedInterval=0 pressed dies out",
             "forest_fire: growChancePct=0 untouched barely moves",
             "forest_fire: growChancePct=0 pressed barely moves",
             "forest_fire: growChancePct=0 pressed freezes",
             "reaction_diffusion: seedInterval=0 untouched barely moves",
             "reaction_diffusion: seedInterval=0 pressed barely moves",
-            "coral: growthPct=0 untouched loops every 32 ticks",
-            "coral: growthPct=0 pressed loops every 32 ticks",
             "crystal_growth: growthChancePct=0 untouched barely moves",
             "crystal_growth: growthChancePct=0 pressed barely moves",
             "crystal_growth: seedInterval=0 untouched barely moves",
@@ -100,6 +95,7 @@ pub(super) const EXPECTED: &[(&str, &[&str])] = &[
             "ink: fadePct=0 untouched saturates",
             "physarum: evaporationPct=0 untouched saturates",
             "physarum: evaporationPct=0 pressed saturates",
+            "ink: fadePct=0 pressed freezes",
             "ink: fadePct=0 pressed saturates",
             "wave: dampingPct=0 untouched saturates",
             "wave: dampingPct=0 pressed saturates",
@@ -224,28 +220,8 @@ pub(super) const EXPECTED: &[(&str, &[&str])] = &[
         ],
     ),
     (
-        SMOULDER,
-        &[
-            "forest_fire: spreadChancePct=1 untouched saturates",
-            "forest_fire: spreadChancePct=1 pressed saturates",
-        ],
-    ),
-    (
-        GLIDER_PILE,
-        &[
-            "life: gliderSpawnInterval=1 untouched freezes",
-            "life: gliderSpawnInterval=1 pressed freezes",
-        ],
-    ),
-    (
         SLOWEST,
         &[
-            "twinkle: birthChancePct=1 untouched dies out",
-            "twinkle: birthChancePct=1 pressed dies out",
-            "twinkle: birthChancePct=1 untouched barely moves",
-            "twinkle: birthChancePct=1 pressed barely moves",
-            "twinkle: birthChancePct=1 untouched freezes",
-            "twinkle: birthChancePct=1 pressed freezes",
             "twinkle: fadeChancePct=1 untouched freezes",
             "twinkle: fadeChancePct=1 pressed freezes",
             "twinkle: fadeChancePct=1 untouched barely moves",
@@ -270,19 +246,8 @@ pub(super) const EXPECTED: &[(&str, &[&str])] = &[
     (
         EVERY_STEP,
         &[
-            "ink: autoDropInterval=1 untouched saturates",
-            "ink: autoDropInterval=1 pressed saturates",
-            "wave: autoImpulseInterval=1 untouched saturates",
-            "wave: autoImpulseInterval=1 pressed saturates",
             "crystal_growth: seedInterval=1 untouched saturates",
             "crystal_growth: seedInterval=1 pressed saturates",
-        ],
-    ),
-    (
-        DRY,
-        &[
-            "rivers: rainPct=1 untouched dies out",
-            "rivers: rainPct=1 pressed dies out",
         ],
     ),
     (
@@ -290,6 +255,20 @@ pub(super) const EXPECTED: &[(&str, &[&str])] = &[
         &[
             "fractal_explorer: zoomRatePct=0 untouched loops every 24 ticks",
             "fractal_explorer: zoomRatePct=0 pressed loops every 22 ticks",
+        ],
+    ),
+    (
+        RESEED,
+        &[
+            "coral: growthPct=0 untouched loops every 32 ticks",
+            "coral: growthPct=0 pressed loops every 32 ticks",
+        ],
+    ),
+    (
+        PUMPED,
+        &[
+            "wave: autoImpulseInterval=1 untouched saturates",
+            "wave: autoImpulseInterval=1 pressed saturates",
         ],
     ),
 ];

@@ -2,7 +2,7 @@ use crate::behavior::{
     BehaviorActionInput, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput,
     TileTriggerType,
 };
-use crate::behavior_random::tile_roll_pct;
+use crate::behavior_random::{tile_hash, tile_roll_pct};
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
@@ -11,6 +11,12 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 const VISIBLE: u8 = 48;
+const RAINDROP: u8 = 16;
+/// Below this Rain, rain falls as cloudbursts of `CLOUDBURST` raindrops' water that much less
+/// often, the same water in all, so a light rain still runs as a visible trickle instead of drying
+/// before it gathers.
+const SHOWER_BELOW: u8 = 10;
+const CLOUDBURST: u8 = 8;
 const ACTIVATE: u8 = 72;
 /// A fresh world starts damp, just under visible, so its first streams gather right away.
 const DAMP: u8 = 40;
@@ -122,9 +128,9 @@ pub fn rivers_on_tick(mut state: RiversState, _: &mut BehaviorContext) -> Rivers
     let mut changed = [false; TILE_COUNT];
     let mut forced = Vec::new();
     for (i, water) in nw.iter_mut().enumerate().take(TILE_COUNT) {
-        if tile_roll_pct(state.tick_counter, i, 7) < u32::from(state.rain_pct) {
+        if let Some(drop) = raindrop(state.rain_pct, state.tick_counter, i) {
             let old = *water;
-            *water = water.saturating_add(16);
+            *water = water.saturating_add(drop);
             if *water > old && *water >= VISIBLE {
                 forced.push(i)
             }
@@ -292,6 +298,14 @@ fn lowest(h: &[u8], w: &[u8], i: usize) -> Option<usize> {
     neigh(i)
         .filter(|n| u16::from(h[*n]) + u16::from(w[*n]) < here)
         .min_by_key(|n| u16::from(h[*n]) + u16::from(w[*n]))
+}
+/// The water rain adds to tile `i` on `tick`, if any.
+fn raindrop(rain_pct: u8, tick: u64, i: usize) -> Option<u8> {
+    if rain_pct >= SHOWER_BELOW {
+        return (tile_roll_pct(tick, i, 7) < u32::from(rain_pct)).then_some(RAINDROP);
+    }
+    let odds = 100 * u64::from(CLOUDBURST);
+    (tile_hash(tick, i) % odds < u64::from(rain_pct)).then_some(CLOUDBURST * RAINDROP)
 }
 fn triggers(p: &[u8], n: &[u8], forced: &[usize]) -> Vec<TileTriggerType> {
     let mut t = (0..TILE_COUNT)

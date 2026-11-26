@@ -14,6 +14,9 @@ const DEFAULT_FADE_CHANCE_PCT: u8 = 35;
 const DEFAULT_STAR_LIFE: u8 = 8;
 const DEFAULT_CLUSTER_BIAS_PCT: u8 = 40;
 const DEFAULT_SEED: u16 = 1;
+/// The least chance a star is born into an empty sky while Birth Chance is above 0, so a rare
+/// birth chance thins the sky without leaving it dark.
+const EMPTY_SKY_BIRTH_PCT: u8 = 20;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TwinkleState {
@@ -122,7 +125,10 @@ pub fn twinkle_on_tick(mut state: TwinkleState, _context: &mut BehaviorContext) 
     }
 
     let live_count = state.tiles.iter().filter(|tile| **tile).count();
-    let birth_chance_pct = state.birth_chance_pct;
+    let birth_chance_pct = match (live_count, state.birth_chance_pct) {
+        (0, 1..) => state.birth_chance_pct.max(EMPTY_SKY_BIRTH_PCT),
+        _ => state.birth_chance_pct,
+    };
     if live_count < usize::from(state.density) && chance(&mut state, birth_chance_pct) {
         if let Some(index) = choose_birth(&mut state, &previous, &previously_empty) {
             state.tiles[index] = true;

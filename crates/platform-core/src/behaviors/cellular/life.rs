@@ -4,6 +4,7 @@ use crate::behavior::{
 };
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::seq::SliceRandom;
+use rand::Rng;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -44,13 +45,12 @@ pub fn init(config: Value) -> Result<LifeState, String> {
     Ok(from_value(&config))
 }
 
-fn seed_glider(cells: &mut [bool], origin_x: usize, origin_y: usize) {
+/// Stamps a glider into a corner, mirrored by `flip_x` and `flip_y` so it flies out of that corner.
+fn seed_glider(cells: &mut [bool], flip_x: bool, flip_y: bool) {
     for (dx, dy) in [(1, 0), (2, 1), (0, 2), (1, 2), (2, 2)] {
-        let x = origin_x + dx;
-        let y = origin_y + dy;
-        if x < GRID_WIDTH && y < GRID_HEIGHT {
-            cells[grid_index(x, y)] = true;
-        }
+        let x = if flip_x { GRID_WIDTH - 1 - dx } else { dx };
+        let y = if flip_y { GRID_HEIGHT - 1 - dy } else { dy };
+        cells[grid_index(x, y)] = true;
     }
 }
 
@@ -74,7 +74,7 @@ pub fn on_input(state: LifeState, input: DeviceInput, _context: &mut BehaviorCon
             if action_type == "spawnGlider" =>
         {
             let mut next = state.clone();
-            spawn_glider(&mut next.cells, &mut next.trigger_types, 0, 0);
+            spawn_glider(&mut next.cells, &mut next.trigger_types, (false, false));
             next.trigger_types = trigger_types_from_tiles(&state.cells, &next.cells);
             next
         }
@@ -132,7 +132,9 @@ pub fn on_tick(state: LifeState, _context: &mut BehaviorContext) -> LifeState {
         && state.tick_counter % state.glider_spawn_interval
             == state.spawn_step % state.glider_spawn_interval
     {
-        spawn_glider(&mut next_cells, &mut trigger_types, 0, 0);
+        let mut rng = crate::behavior_random::rng();
+        let corner = (rng.gen(), rng.gen());
+        spawn_glider(&mut next_cells, &mut trigger_types, corner);
     }
 
     LifeState {
@@ -226,11 +228,10 @@ pub fn config_menu(_state: &LifeState) -> Vec<BehaviorConfigItem> {
 fn spawn_glider(
     cells: &mut [bool],
     trigger_types: &mut [TileTriggerType],
-    origin_x: usize,
-    origin_y: usize,
+    (flip_x, flip_y): (bool, bool),
 ) {
     let previous = cells.to_vec();
-    seed_glider(cells, origin_x, origin_y);
+    seed_glider(cells, flip_x, flip_y);
     for index in 0..TILE_COUNT {
         if !previous[index] && cells[index] {
             trigger_types[index] = TileTriggerType::Activate;
