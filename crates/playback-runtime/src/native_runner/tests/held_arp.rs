@@ -87,3 +87,45 @@ pub(crate) fn a_held_arp_replays_its_held_notes_through_the_current_transpose() 
     let with_a = play_link_events(&mut runner, &[(3, 69)]);
     assert_eq!(with_a, vec![62, 66, 69, 71]);
 }
+
+/// A stepped Arp on a Hold instrument plays each note of its run for the Arp's own Length: a tile
+/// letting go before its note comes leaves the queued note in the run.
+#[test]
+pub(crate) fn a_queued_arp_note_on_a_hold_instrument_outlives_its_tiles_release() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.instruments[0].note_behavior = NoteBehavior::Hold;
+    runner.sync_engine_runtime_config();
+    runner.layers[0].link.arp.mode = ArpMode::Up;
+    runner.transport.transport = RuntimeTransportState::Playing;
+    let queued = |runner: &NativeRunner| {
+        runner.delayed_link_events[0]
+            .iter()
+            .flat_map(|entry| &entry.events.keys)
+            .filter(|event| {
+                matches!(event, crate::native_runner::held_keys::KeyEvent::Press(press) if press.pitch == 64)
+            })
+            .count()
+    };
+
+    assert_eq!(play_link_events(&mut runner, &[(0, 60), (1, 64)]), vec![60]);
+    assert_eq!(queued(&runner), 1);
+    runner
+        .route_events_with_link_timing(
+            0,
+            super::super::algorithm::LinkRoutingInput {
+                events: vec![MusicalEvent::NoteOff {
+                    channel: 0,
+                    note: 64,
+                }],
+                event_intents: &[Some(platform_core::TileTriggerIntent {
+                    x: 1,
+                    y: 0,
+                    degree: 0,
+                    kind: platform_core::TileTriggerKind::Deactivate,
+                })],
+                transpose_offset: 0,
+            },
+        )
+        .unwrap();
+    assert_eq!(queued(&runner), 1, "the queued Arp note stays");
+}

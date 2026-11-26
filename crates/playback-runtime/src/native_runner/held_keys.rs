@@ -2,7 +2,8 @@
 //! key, the pitch it played before Play Transpose, and its note-off releases it, from any source;
 //! each held key keeps the voice it sounds, so its release ends exactly that voice. A press of a
 //! held key strikes it again, and a key nothing releases keeps sounding. A One-Shot key sounds
-//! once and stays in the table only so that a note-off or a drain can still end its sound.
+//! once and stays in the table only so that a note-off or a drain can still end its sound; an
+//! ignored note-off leaves it there, until a drain, a new strike or a full table forgets it.
 
 use super::modulation::sampler::tile_release;
 use super::modulation::RoutedMusicalEvents;
@@ -264,13 +265,13 @@ impl HeldKeys {
             }
         }
         if self.keys[slot].iter().all(Option::is_some) {
-            // A full table lets go of its oldest key to hold the new one; a One-Shot key is only
-            // forgotten, as its sound plays on.
+            // A full table makes room with its oldest key that is not held down, which it only
+            // forgets as its sound plays on; with every key down it lets go of the oldest one.
             let oldest = (0..KEYS_PER_INSTRUMENT)
                 .min_by_key(|index| {
                     self.keys[slot][*index]
                         .as_ref()
-                        .map_or(0, |key| key.pressed)
+                        .map_or((false, 0), |key| (key.holds, key.pressed))
                 })
                 .and_then(|index| self.keys[slot][index].take());
             if let Some(oldest) = oldest.filter(|oldest| oldest.holds) {
@@ -296,9 +297,12 @@ impl HeldKeys {
         if slot >= self.keys.len() {
             return;
         }
+        // A One-Shot key whose note-offs are ignored stays, so a drain can still end its sound.
         for index in 0..KEYS_PER_INSTRUMENT {
             if let Some(key) = self.keys[slot][index].take_if(|key| {
-                key.pitch == pitch && pad.is_none_or(|pad| key.sound.pad() == Some(pad))
+                key.pitch == pitch
+                    && pad.is_none_or(|pad| key.sound.pad() == Some(pad))
+                    && (key.holds || key.cuts)
             }) {
                 self.end_voice(&key.sound, key.cuts, out);
             }

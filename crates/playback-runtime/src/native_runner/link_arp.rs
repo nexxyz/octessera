@@ -268,6 +268,7 @@ fn finite_arp_note(mut press: KeyPress, arp: &NativeLinkArp) -> KeyPress {
     press.length_ms = Some(
         (u32::from(arp.note_length_ms) * u32::from(arp.gate_pct) / 100).max(MIN_NOTE_DURATION_MS),
     );
+    press.holds = false;
     press
 }
 

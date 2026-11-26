@@ -392,8 +392,10 @@ change; only the distance per detent does.
   platform: channel 1..8 plays I1..I8 at once, at the note's velocity, through the same live event
   path as a Keys press (never step-quantized); channels 9..16 are ignored. Internal slots sound
   through the audio engine (a Drum slot plays the voice whose Sound has that GM note, a Sampler
-  slot 1..8 for notes 36..43, other notes nothing) and sound while the key is held, One-Shot slots
-  too, until its note-off or the instrument's own decay; an enabled MIDI Inst. or MIDI Drum slot forwards the note to its
+  slot 1..8 for notes 36..43, other notes nothing). A `hold` slot sounds while the key is held; a
+  `oneshot` slot plays the note as a One-Shot Link note does (its Gate, or the whole sample), and
+  the key-up ends it early only with `Note Off` at `cut`. An enabled MIDI Inst. (by the same
+  rules) or MIDI Drum slot (held until the key-up) forwards the note to its
   own MIDI channel. An incoming note-on is taken as an echo and dropped (no sound, no forward, no recording) when Octessera itself played a note-on on that channel and key to MIDI out (a layer's MIDI part, a Keys press, a Send MIDI copy) less than 250 ms before, at any velocity, counting from when it goes on the wire or is due to; the trade-off is that a player really pressing that channel and key within that window is not heard. A key-up releases only a key Notes In pressed, so the echo of Octessera's own note-off ends nothing. A key forwarded from MIDI In only drops an identical note-on (channel, note, velocity) arriving while that key is still down, as a real repeat needs a key-up first; only a tap released before a slower thru sends it back can loop, and once the same forwarded note-on repeats eight times at one steady interval under 20 ms (an echo's round trip, faster than any musical repeat, 32nds at 240 BPM being 31 ms apart) with no other key coming in, its copy is no longer sent; slower steady repeats, such as a drum machine's 16ths, always go out. A tap through a thru whose round trip takes 20 ms or more can still loop a short tap, as accepted: it can't be told from a musical repeat, so keep such a device's thru off. Note-offs are never dropped, and an incoming note-off forgets the forwarded note-ons for its key, so a player repeating a key, even at a fixed velocity, plays every hit; it leaves Octessera's own notes remembered, as a device echoes a retrigger's note-off right before its note-on. Stop, Pause, Panic, a patch load, MIDI Active off and Notes In off send a
   note-off for every held keyboard note, forwarded ones included. Each overdubbing Looper whose
   Link Activate plays that slot records the note as a press and release of the lowest-index tile
@@ -1547,8 +1549,10 @@ Keys (instruments in either Note Mode):
 - Each instrument keeps one table of its held keys with what each sounds as (internal voice, MIDI
   channel and note, or Sampler and Drum tile). A key on a `oneshot` instrument, an Arp note and a
   MIDI Drum hit are never held down: the table only remembers what they sound, so a note-off (with
-  `Note Off` at `cut`) or a drain can still end that sound whenever it comes. A full table that
-  forgets one lets its sound play on.
+  `Note Off` at `cut`) or a drain can still end that sound whenever it comes. A note-off it ignores
+  leaves the key there, so a later drain still ends a long sample whose tile already let go. A
+  full table makes room by forgetting its oldest such key, whose sound plays on, before it lets
+  go of a key held down.
 - A note-on for a held key strikes it again: a `hold` instrument ends the note and sounds it anew
   (on MIDI out a note-off, then the note-on), a `oneshot` instrument sounds it once more over the
   ringing one.
@@ -1603,9 +1607,11 @@ Keys (instruments in either Note Mode):
   holds each note for its `Gate`, as if its key were held that long: the amp envelope runs attack,
   decay and sustain, then its release at the end of the Gate (MIDI out sends the note-off then).
   `Gate Mode` `ms` (default) uses `Gate`, 10..2000 ms, default 150; `note` uses `Gate Note`,
-  `1/32T`..`1/1`, default `1/16`, taken from the tempo (external clock included) when the note
-  starts. The three rows show only in Note Mode `oneshot`, with only the row their mode uses. A
-  MIDI Drum keeps its own Duration and an Arp its own Length.
+  `1/32T`..`1/1`, default `1/16`, taken from the tempo (external clock included) when the note is
+  routed: a row's Delay and Retrig copies keep that length. The three rows show only in Note Mode
+  `oneshot`, with only the row their mode uses. A MIDI Drum keeps its own Duration and an Arp its
+  own Length. A Notes In key plays a One-Shot slot the same way, its key-up a note-off that ends
+  the note early only with `Note Off` at `cut`.
 - The runtime still passes a note-off to the engine and MIDI out only while its note sounds on
   that lane (held, or inside its Gate), so a note-off after a One-Shot note ended on its own sends
   nothing either. A re-strike

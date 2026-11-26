@@ -137,7 +137,7 @@ mod tests {
         );
     }
 
-    /// A 0.8.14 patch carries a layer One-Shot Len and no instrument Gate.
+    /// A patch saved before the Gate: each layer carries a One-Shot Len, no instrument a Gate.
     fn patch_with_one_shot_len(runtime: &mut Value) {
         for layer in runtime["layers"].as_array_mut().unwrap() {
             layer["link"]["oneShotLengthMs"] = json!(150);

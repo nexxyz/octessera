@@ -57,8 +57,9 @@ impl NativeRunner {
         Ok(messages)
     }
 
-    /// Presses the key on its slot, untransposed, held until its key-up; a Drum or Sampler key's
-    /// key-up follows the slot's Note Off.
+    /// Presses the key on its slot, untransposed: held until its key-up on a Hold slot or a MIDI
+    /// Drum, otherwise played like a One-Shot Link note (its Gate, or the whole sample), its
+    /// key-up following the slot's Note Off.
     fn play_keyboard_note(&mut self, note: MidiNote, routed: &mut RoutedMusicalEvents) {
         let slot = note.channel;
         let Some(instrument) = self.instruments.get(usize::from(slot)) else {
@@ -116,9 +117,10 @@ impl NativeRunner {
             }
             InstrumentType::None => return,
         };
-        let holds = !matches!(kind, InstrumentType::Drum | InstrumentType::Sampler)
-            || holds_keys(instrument);
+        // A MIDI Drum forwards the key as played; every other slot plays it as a Link note.
+        let holds = kind == InstrumentType::MidiDrum || holds_keys(instrument);
         let cuts = holds || note_off_cuts(instrument);
+        let length_ms = instrument.gate_length_ms(self.clock_bpm());
         let recorded_tiles = self.record_keyboard_press(slot, note.note, stamped_tile);
         let Some(sound) = sound else {
             return;
@@ -139,7 +141,7 @@ impl NativeRunner {
             slot,
             pitch: note.note,
             sound,
-            length_ms: None,
+            length_ms,
             holds,
             cuts,
             origin: None,

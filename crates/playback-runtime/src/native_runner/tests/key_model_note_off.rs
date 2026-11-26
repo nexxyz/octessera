@@ -131,6 +131,18 @@ fn the_note_off_setting_saves_with_the_patch() {
     assert!(restored.instruments[0].note_off_cuts);
 }
 
+/// A long One-Shot pad (say a 5 s sample) whose tile already let go with Note Off at ignore plays
+/// on, and a drain still ends it: here the trigger gate closing.
+#[test]
+fn a_drain_ends_a_one_shot_sample_its_ignored_release_left_playing() {
+    let mut runner = tile_runner("sampler");
+    let (_, release) = tap(&mut runner);
+    assert_eq!(releases(&release), 0, "the ignored release lets it play");
+    runner.toggle_layer_trigger_gate(0);
+    let drained = runner.messages_without_snapshot().unwrap();
+    assert_eq!(releases(&drained), 1, "{drained:?}");
+}
+
 /// A One-Shot sample plays in full, so with Note Off cut a release cuts it however late it comes,
 /// playing or stopped.
 #[test]

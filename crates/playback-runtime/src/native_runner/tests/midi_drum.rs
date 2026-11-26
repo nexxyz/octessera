@@ -311,13 +311,17 @@ fn mute_disabled_output_and_a_closed_trigger_gate_block_midi_drum_notes() {
 
     rig.press_with(&["button_shift", "button_fn"], 0, 0);
     rig.press(2, 3);
-    assert!(rig.take_notes().is_empty(), "trigger gate closed");
+    assert_eq!(
+        rig.take_notes(),
+        vec![vec![0x89, SNARE, 0]],
+        "closing the gate drains the earlier hit, still sounding, and blocks the new one"
+    );
     rig.press_with(&["button_shift", "button_fn"], 0, 0);
     rig.press(2, 3);
     assert_eq!(
         rig.take_notes(),
-        vec![vec![0x89, SNARE, 0], vec![0x99, SNARE, 90]],
-        "closing the gate drained the earlier hit, and the open gate plays"
+        vec![vec![0x99, SNARE, 90]],
+        "the open gate plays"
     );
 
     let mode = std::mem::replace(

@@ -23,6 +23,7 @@ pub(super) fn keyboard_runner(behavior: &str) -> NativeRunner {
     runner.test_set_midi_enabled(true);
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
     runner.instruments[MIDI_SLOT].kind = InstrumentType::Midi;
+    runner.instruments[MIDI_SLOT].note_behavior = NoteBehavior::Hold;
     runner.instruments[MIDI_SLOT].midi_enabled = true;
     runner.instruments[MIDI_SLOT].midi_channel = MIDI_OUT_CHANNEL + 1;
     runner.menu.rebuild(runner.menu_config());
@@ -115,11 +116,14 @@ fn channel_one_plays_slot_one_live_with_its_velocity_and_channel_nine_is_ignored
     let messages = send_note(&mut runner, [0x91, 64, 20]);
     assert_eq!(
         audio(&messages),
-        vec![note_on(1, 64, 20, None)],
-        "a one-shot slot plays while the key is held"
+        vec![note_on(1, 64, 20, Some(150))],
+        "a one-shot slot plays its Gate"
     );
     let messages = send_note(&mut runner, [0x81, 64, 0]);
-    assert_eq!(audio(&messages), vec![note_off(1, 64)]);
+    assert!(
+        audio(&messages).is_empty(),
+        "with Note Off at ignore the key-up cuts nothing"
+    );
 
     for status in [0x98, 0x9F] {
         let messages = send_note(&mut runner, [status, 60, 100]);

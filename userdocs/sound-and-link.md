@@ -267,8 +267,10 @@ wander in by accident.
 - Notes sound the moment you hit the key, as quick as a Keys tile, and they're
   never nudged onto a step. How hard you play comes through, and the slot's
   velocity sensitivity does the rest.
-- A note plays for as long as you hold the key, whatever the slot's Note Mode.
-  Let go and it ends, or it fades out on its own first if the sound decays.
+- On a `hold` slot a note plays for as long as you hold the key. Let go and
+  it ends, or it fades out on its own first if the sound decays. A `oneshot`
+  slot plays your key like any other one-shot note: its Gate, or the whole
+  sample. Letting go only stops it early when **Note Off** is `cut`.
 - A Drum slot plays the voice whose Sound has that General MIDI note (kick 36,
   snare 38, closed hat 42 and so on), and a Sampler plays its slots 1 to 8 on
   notes 36 to 43 (other keys stay quiet on a Sampler). Same numbers as Send

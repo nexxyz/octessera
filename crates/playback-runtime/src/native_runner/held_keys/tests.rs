@@ -144,3 +144,41 @@ fn a_full_table_forgets_its_oldest_one_shot_key_and_lets_its_sound_play_on() {
     assert!(play(&mut keys, vec![release(0)], &ONE_SHOT).is_empty());
     assert_eq!(play(&mut keys, vec![release(1)], &ONE_SHOT), ["-1"]);
 }
+
+/// A key held down outlives newer One-Shot keys when the table is full: the oldest key not held
+/// down makes room.
+#[test]
+fn a_full_table_forgets_a_one_shot_key_before_a_key_held_down() {
+    let mut keys = HeldKeys::default();
+    let mut presses = vec![press(0, 0, None)];
+    presses.extend((1..KEYS_PER_INSTRUMENT as u8).map(|pitch| press(pitch, pitch, Some(150))));
+    play(&mut keys, presses, &ONE_SHOT);
+    assert_eq!(
+        play(&mut keys, vec![press(100, 100, Some(150))], &ONE_SHOT),
+        ["+100"]
+    );
+    assert_eq!(keys.held(SYNTH), [0]);
+    assert!(play(&mut keys, vec![release(1)], &ONE_SHOT).is_empty());
+    assert_eq!(play(&mut keys, vec![release(0)], &ONE_SHOT), ["-0"]);
+}
+
+/// With Note Off at ignore a release leaves the One-Shot key's sound alone and the key in the
+/// table, so a drain still ends the sound.
+#[test]
+fn an_ignored_release_keeps_the_one_shot_sound_for_a_drain() {
+    let mut keys = HeldKeys::default();
+    let KeyEvent::Press(mut ignoring) = press(60, 60, None) else {
+        unreachable!()
+    };
+    (ignoring.holds, ignoring.cuts) = (false, false);
+    play(&mut keys, vec![KeyEvent::Press(ignoring)], &ONE_SHOT);
+    assert!(play(&mut keys, vec![release(60)], &ONE_SHOT).is_empty());
+    assert_eq!(
+        play(
+            &mut keys,
+            vec![KeyEvent::ReleaseAll { slots: 1 }],
+            &ONE_SHOT
+        ),
+        ["-60"]
+    );
+}

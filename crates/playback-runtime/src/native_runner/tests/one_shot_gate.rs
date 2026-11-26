@@ -151,6 +151,41 @@ fn the_gate_saves_with_the_patch() {
     assert_eq!(restored.instruments[0].gate, runner.instruments[0].gate);
 }
 
+/// A Notes In key on a One-Shot Synth or MIDI Inst. plays the Gate like any One-Shot note; its
+/// key-up cuts the note only with Note Off at cut, and lets the key up either way.
+#[test]
+fn a_notes_in_key_on_a_one_shot_pitched_slot_plays_its_gate() {
+    use super::midi_note_in::{
+        audio, keyboard_runner, midi, note_off, note_on, send_note, MIDI_OUT_CHANNEL, MIDI_SLOT,
+    };
+    let mut runner = keyboard_runner("keys");
+    runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
+    let midi_slot = &mut runner.instruments[MIDI_SLOT];
+    midi_slot.note_behavior = NoteBehavior::Oneshot;
+    midi_slot.gate.ms = 300;
+
+    let synth = send_note(&mut runner, [0x90, 60, 100]);
+    assert_eq!(audio(&synth), vec![note_on(0, 60, 100, Some(150))]);
+    assert!(audio(&send_note(&mut runner, [0x80, 60, 0])).is_empty());
+    assert!(runner.keyboard_notes.is_empty(), "the key is up");
+
+    let forwarded = send_note(&mut runner, [0x92, 62, 90]);
+    assert_eq!(
+        midi(&forwarded),
+        vec![note_on(MIDI_OUT_CHANNEL, 62, 90, Some(300))]
+    );
+    assert!(midi(&send_note(&mut runner, [0x82, 62, 0])).is_empty());
+
+    runner.instruments[MIDI_SLOT].note_off_cuts = true;
+    send_note(&mut runner, [0x92, 62, 90]);
+    assert_eq!(
+        midi(&send_note(&mut runner, [0x82, 62, 0])),
+        vec![note_off(MIDI_OUT_CHANNEL, 62)],
+        "with Note Off at cut the key-up ends the note early"
+    );
+    assert!(runner.keyboard_notes.is_empty());
+}
+
 #[test]
 pub(crate) fn a_held_arp_on_a_one_shot_instrument_plays_the_keys_down() {
     let mut runner = held_arp_runner();
