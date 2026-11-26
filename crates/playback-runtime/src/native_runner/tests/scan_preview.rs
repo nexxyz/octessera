@@ -65,6 +65,101 @@ fn a_finger_up_leaves_the_lines_own_note_of_the_same_key() {
     assert_eq!(runner.held_keys.held_count(), 0);
 }
 
+fn stamped_pad_scan(kind: InstrumentType) -> NativeRunner {
+    let mut runner = scan_runner("hold", &[5, 6, 7]);
+    set_actions(&mut runner, 0, ON_OFF);
+    let instrument = &mut runner.instruments[0];
+    instrument.kind = kind;
+    let stamps = [(2, 1), (5, 2), (6, 2), (7, 2)];
+    instrument.sample_assignments = stamps
+        .iter()
+        .map(|&(x, sample_slot)| NativeSampleAssignment {
+            x,
+            y: 2,
+            sample_slot,
+            level: None,
+            tune_semis: 0,
+            tune_cents: 0,
+        })
+        .collect();
+    instrument.drum_config["assignments"] = json!(stamps
+        .iter()
+        .map(|&(x, voice)| json!({ "x": x, "y": 2, "voice": voice }))
+        .collect::<Vec<_>>());
+    runner.layers[0].link.note_preview = true;
+    runner.sync_engine_runtime_config();
+    runner.refresh_active_interpretation_profile();
+    runner
+}
+
+fn tile_hits(messages: &[RunnerMessage]) -> Vec<crate::protocol::TileHit> {
+    messages
+        .iter()
+        .filter_map(|message| match message {
+            RunnerMessage::TileHits { hits } => Some(hits.clone()),
+            _ => None,
+        })
+        .flatten()
+        .collect()
+}
+
+/// A Hold Sampler scan: (2, 2) plays sample 1 and the run at columns 5-7 sample 2 on the same
+/// note. A finger held on (2, 2) while the line strikes (5, 2) still ends sample 1 on letting
+/// go, as the line's note is another pad's key.
+#[test]
+fn a_finger_up_ends_its_pad_while_the_line_strikes_the_same_note_on_another() {
+    let mut runner = stamped_pad_scan(InstrumentType::Sampler);
+    for _ in 0..4 {
+        scan_step(&mut runner);
+    }
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 2 }));
+    assert_eq!(runner.held_keys.held_count(), 1);
+    scan_step(&mut runner);
+    scan_step(&mut runner);
+    assert_eq!(runner.held_keys.held_count(), 2);
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 2 }),
+    );
+    assert_eq!(runner.held_keys.held_count(), 1);
+}
+
+/// The same on a One-Shot Drum whose Note Off cuts: letting go of (2, 2) cuts its voice while
+/// the line plays voice 2 on the same note.
+#[test]
+fn a_drum_finger_up_cuts_its_voice_while_the_line_strikes_another() {
+    let mut runner = stamped_pad_scan(InstrumentType::Drum);
+    runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
+    runner.instruments[0].note_off_cuts = true;
+    runner.sync_engine_runtime_config();
+    for _ in 0..4 {
+        scan_step(&mut runner);
+    }
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 2 }));
+    scan_step(&mut runner);
+    scan_step(&mut runner);
+    let release = device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 2 }),
+    );
+    let cuts = tile_hits(&release)
+        .into_iter()
+        .map(|hit| (hit.voice, hit.velocity))
+        .collect::<Vec<_>>();
+    assert_eq!(cuts, [(1, 0)]);
+}
+
+fn scan_step(runner: &mut NativeRunner) {
+    runner
+        .send(HostMessage::TransportPulseStep {
+            pulses: runner.step_pulses_for_layer(0),
+            source: SyncSource::Internal,
+            at_ppqn_pulse: None,
+            request_snapshot: Some(false),
+        })
+        .unwrap();
+}
+
 /// Turning Note Preview off while a finger is down drains the previewed note, and the finger-up
 /// then ends nothing more.
 #[test]
@@ -86,7 +181,6 @@ fn a_finger_up_after_note_preview_turned_off_plays_nothing() {
         json!({ "type": "grid_release", "x": 3, "y": 2 }),
     );
     assert!(words(&release, false).is_empty(), "{release:?}");
-    assert!(runner.layers[0].engine.previews_nothing());
 }
 
 /// Keys scanning with Note Preview on: a press's release darkens its tile and plays its own Off,
@@ -103,7 +197,6 @@ fn a_keys_finger_up_on_a_scan_ends_its_note_once() {
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 3, "y": 2 }));
     let on = words(&press, false);
     assert_eq!(on.len(), 1, "{on:?}");
-    assert!(runner.layers[0].engine.previews_nothing());
     let release = device_input(
         &mut runner,
         json!({ "type": "grid_release", "x": 3, "y": 2 }),

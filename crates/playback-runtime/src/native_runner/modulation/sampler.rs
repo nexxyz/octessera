@@ -253,7 +253,7 @@ fn press_for_intent(
 
 /// The sample pad a note-off from `intent`'s tile releases on a Drum or Sampler slot: the one
 /// stamped on that tile, or none at all on an unstamped tile; Some(None) on other slots.
-fn release_pad(
+pub(in crate::native_runner) fn release_pad(
     instruments: &[super::super::NativeInstrumentSlot],
     intent: &TileTriggerIntent,
     channel: u8,

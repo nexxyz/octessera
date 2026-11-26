@@ -230,22 +230,11 @@ impl NativeLayerEngine {
         }
     }
 
-    /// Whether no Note Preview press waits for its finger-up.
-    pub fn previews_nothing(&self) -> bool {
-        self.previewed.is_empty()
-    }
-
-    /// A key the line strikes is the line's note now, so a finger-up no longer ends it.
-    fn forget_previews_the_line_strikes(&mut self, events: &[MusicalEvent]) {
-        if self.previewed.is_empty() {
-            return;
-        }
-        for event in events {
-            if let MusicalEvent::NoteOn { channel, note, .. } = *event {
-                let struck = MusicalEvent::NoteOff { channel, note };
-                self.previewed.retain(|(_, off, _)| *off != struck);
-            }
-        }
+    /// Forgets the finger-up Offs, each with the intent of its pressed tile, that `struck` says
+    /// end a key the line has since struck: that note is the line's now.
+    pub fn forget_previews(&mut self, struck: impl Fn(&MusicalEvent, &TileTriggerIntent) -> bool) {
+        self.previewed
+            .retain(|(_, off, intent)| !struck(off, intent));
     }
 
     pub fn tick(&mut self, bpm: f32) -> Result<NativeTickResult, String> {
@@ -312,7 +301,6 @@ impl NativeLayerEngine {
             .collect::<Vec<_>>();
         self.tick = self.tick.saturating_add(1);
         let mapped = map_intents_to_musical_events(&intents, &self.mapping_config);
-        self.forget_previews_the_line_strikes(&mapped.events);
         let emitted_events = context.emitted_events;
         let (events, event_intents) = self.finalize_events(&emitted_events, Some(&mapped))?;
 

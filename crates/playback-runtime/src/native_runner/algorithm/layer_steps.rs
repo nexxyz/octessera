@@ -1,7 +1,9 @@
 use super::{trigger_probability_allows, LayerTicks, LinkRoutingInput, NativeRunner, ScanMode};
+use crate::native_runner::held_keys::KeyEvent;
 use crate::native_runner::link_routing::drop_due_presses_released_by;
+use crate::native_runner::modulation::sampler::release_pad;
 use crate::native_runner::RoutedMusicalEvents;
-use platform_core::{NativeBehaviorState, TileTriggerIntent};
+use platform_core::{MusicalEvent, NativeBehaviorState, TileTriggerIntent};
 
 pub(in crate::native_runner) type ModulationUpdates = Vec<(usize, Vec<TileTriggerIntent>)>;
 
@@ -87,9 +89,36 @@ impl NativeRunner {
             },
         )?;
         drop_due_presses_released_by(&mut due, &step);
+        self.forget_previews_struck_by(index, &step);
         events.extend(due);
         events.extend(step);
         Ok((events, tick.mapped_intents))
+    }
+
+    /// A key the line strikes is the line's note now, so a Note Preview finger-up of the same key,
+    /// its pitch on the same sample pad, no longer ends it.
+    fn forget_previews_struck_by(&mut self, index: usize, step: &RoutedMusicalEvents) {
+        if !step
+            .keys
+            .iter()
+            .any(|event| matches!(event, KeyEvent::Press(_)))
+        {
+            return;
+        }
+        let Some(layer) = self.layers.get_mut(index) else {
+            return;
+        };
+        let instruments = &self.instruments;
+        layer.engine.forget_previews(|off, intent| {
+            let MusicalEvent::NoteOff { channel, note } = *off else {
+                return false;
+            };
+            let pad = release_pad(instruments, intent, channel, note);
+            step.keys.iter().any(|event| {
+                matches!(event, KeyEvent::Press(press)
+                    if press.slot == channel && press.pitch == note && Some(press.sound.pad()) == pad)
+            })
+        });
     }
 
     /// A `none` layer that does not scan renders an empty grid that never changes, so its ticks
