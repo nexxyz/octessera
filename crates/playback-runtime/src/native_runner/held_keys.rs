@@ -304,8 +304,25 @@ impl HeldKeys {
                     && pad.is_none_or(|pad| key.sound.pad() == Some(pad))
                     && (key.holds || key.cuts)
             }) {
-                self.end_voice(&key.sound, key.cuts, out);
+                self.end_key(&key, key.cuts, out);
             }
+        }
+    }
+
+    /// Ends what `key` sounds, as `end_voice` does, except that a key only remembered leaves a
+    /// voice another key still holds down alone, such as a Hold slot's note on a MIDI channel
+    /// that a One-Shot MIDI Inst. shares.
+    fn end_key(&mut self, key: &HeldKey, cuts: bool, out: &mut RoutedMusicalEvents) {
+        let voice = key.sound.voice();
+        let held_elsewhere = || {
+            self.keys
+                .iter()
+                .flatten()
+                .flatten()
+                .any(|other| other.holds && other.sound.voice() == voice)
+        };
+        if key.holds || !held_elsewhere() {
+            self.end_voice(&key.sound, cuts, out);
         }
     }
 
@@ -340,7 +357,7 @@ impl HeldKeys {
         for slot in (0..self.keys.len()).filter(|slot| slots & (1 << slot) != 0) {
             for index in 0..KEYS_PER_INSTRUMENT {
                 if let Some(key) = self.keys[slot][index].take_if(|key| matches(&key.sound)) {
-                    self.end_voice(&key.sound, true, out);
+                    self.end_key(&key, true, out);
                 }
             }
         }

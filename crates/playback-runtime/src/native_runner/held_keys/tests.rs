@@ -162,6 +162,57 @@ fn a_full_table_forgets_a_one_shot_key_before_a_key_held_down() {
     assert_eq!(play(&mut keys, vec![release(0)], &ONE_SHOT), ["-0"]);
 }
 
+/// Two slots on one MIDI channel: draining a One-Shot slot's remembered key for C4 leaves the
+/// C4 a Hold slot still holds sounding and held.
+#[test]
+fn a_drain_of_a_remembered_key_leaves_a_shared_voice_held_by_another_slot() {
+    let midi_key = |slot: u8, holds: bool| {
+        KeyEvent::Press(KeyPress {
+            slot,
+            pitch: 60,
+            sound: Sound::Midi {
+                channel: 1,
+                note: 60,
+                velocity: 100,
+            },
+            length_ms: (!holds).then_some(150),
+            holds,
+            cuts: holds,
+            origin: None,
+        })
+    };
+    let behaviors = [NoteBehavior::Oneshot, NoteBehavior::Hold];
+    let mut keys = HeldKeys::default();
+    let mut out = RoutedMusicalEvents::default();
+    keys.play(
+        vec![midi_key(0, false), midi_key(1, true)],
+        &behaviors,
+        &mut out,
+    );
+
+    let mut drained = RoutedMusicalEvents::default();
+    keys.play(
+        vec![KeyEvent::ReleaseAll { slots: 1 }],
+        &behaviors,
+        &mut drained,
+    );
+    assert!(drained.midi.is_empty(), "{:?}", drained.midi);
+    assert_eq!(keys.held(1), [60]);
+
+    keys.play(
+        vec![KeyEvent::ReleaseAll { slots: 2 }],
+        &behaviors,
+        &mut drained,
+    );
+    assert_eq!(
+        drained.midi,
+        [MusicalEvent::NoteOff {
+            channel: 1,
+            note: 60
+        }]
+    );
+}
+
 /// With Note Off at ignore a release leaves the One-Shot key's sound alone and the key in the
 /// table, so a drain still ends the sound.
 #[test]
