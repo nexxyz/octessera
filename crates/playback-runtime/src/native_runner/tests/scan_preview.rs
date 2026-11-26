@@ -1,6 +1,7 @@
 //! Note Preview on a scanning layer: the line, not the lit tile, holds a scan's notes, so a press
 //! previews its tile until the finger lets go.
 
+use super::super::play_pages::{play_page_at, PlayBank};
 use super::key_model::words;
 use super::scan_events::{scan_runner, set_actions, step};
 use super::*;
@@ -260,7 +261,8 @@ fn held_preview() -> (NativeRunner, String) {
 #[test]
 fn a_finger_up_after_a_layer_switch_ends_the_preview() {
     let (mut runner, off) = held_preview();
-    runner.select_active_layer(1).unwrap();
+    fn_grid_tap(&mut runner, 0, display_layer_index_from_y(1));
+    assert_eq!(runner.active_layer_index, 1);
     let release = device_input(
         &mut runner,
         json!({ "type": "grid_release", "x": 3, "y": 2 }),
@@ -274,7 +276,11 @@ fn a_finger_up_after_a_layer_switch_ends_the_preview() {
 #[test]
 fn a_finger_up_on_an_opened_play_page_ends_the_preview() {
     let (mut runner, off) = held_preview();
-    runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
+    let row = (0..GRID_HEIGHT)
+        .find(|row| play_page_at(PlayBank::Technical, *row).is_some())
+        .unwrap();
+    fn_grid_tap(&mut runner, GRID_WIDTH - 1, row);
+    assert_ne!(runner.active_play_mode, ActivePlayMode::None);
     let release = device_input(
         &mut runner,
         json!({ "type": "grid_release", "x": 3, "y": 2 }),
@@ -287,12 +293,15 @@ fn a_finger_up_on_an_opened_play_page_ends_the_preview() {
 /// release, and the previewed note still ends.
 #[test]
 fn a_finger_up_in_drum_assign_ends_the_preview() {
-    for assign in [
-        GridAssign::Drum { slot: 1, voice: 0 },
-        GridAssign::MidiDrum { slot: 1 },
-    ] {
+    for kind in [InstrumentType::Drum, InstrumentType::MidiDrum] {
         let (mut runner, off) = held_preview();
-        runner.grid_assign = Some(assign);
+        runner.instruments[1].kind = kind;
+        if kind == InstrumentType::Drum {
+            runner.enter_drum_assign(1, 0);
+        } else {
+            runner.enter_midi_drum_assign(1);
+        }
+        assert!(runner.grid_assign.is_some(), "{kind:?}");
         let release = device_input(
             &mut runner,
             json!({ "type": "grid_release", "x": 3, "y": 2 }),
@@ -300,6 +309,45 @@ fn a_finger_up_in_drum_assign_ends_the_preview() {
         assert_eq!(words(&release, false), std::slice::from_ref(&off));
         assert_eq!(runner.held_keys.held_count(), 0);
     }
+}
+
+/// Holds Fn and taps tile `x`, `y` through device input, as picking a layer or a Play page does.
+fn fn_grid_tap(runner: &mut NativeRunner, x: usize, y: usize) {
+    device_input(runner, json!({ "type": "button_fn", "pressed": true }));
+    device_input(runner, json!({ "type": "grid_press", "x": x, "y": y }));
+    device_input(runner, json!({ "type": "grid_release", "x": x, "y": y }));
+    device_input(runner, json!({ "type": "button_fn", "pressed": false }));
+}
+
+/// In mono lanes a line note in another lane leaves the preview's lane alone: letting go of
+/// (2, 2) still ends its note while the line holds (5, 4).
+#[test]
+fn a_mono_finger_up_ends_the_preview_while_the_line_plays_another_lane() {
+    let mut runner = scan_runner("hold", &[]);
+    grid_tap(&mut runner, 5, 4);
+    set_actions(&mut runner, 0, ON_OFF);
+    runner.layers[0].link.scan_lanes = ScanLanes::Mono;
+    runner.layers[0].link.note_preview = true;
+    runner.refresh_active_interpretation_profile();
+    for _ in 0..4 {
+        step(&mut runner);
+    }
+    let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 2 }));
+    let on = words(&press, false);
+    assert_eq!(on.len(), 1, "{on:?}");
+    let line = step(&mut runner);
+    let line = line
+        .iter()
+        .chain(&step(&mut runner))
+        .cloned()
+        .collect::<Vec<_>>();
+    assert_eq!(line.len(), 1, "the line strikes (5, 4): {line:?}");
+    let release = device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 2 }),
+    );
+    assert_eq!(words(&release, false), [on[0].replace('+', "-")]);
+    assert_eq!(runner.held_keys.held_count(), 1);
 }
 
 /// Turning Note Preview off while a finger is down drains the previewed note, and the finger-up
