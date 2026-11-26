@@ -16,7 +16,7 @@ use serde_json::json;
 #[cfg(board_not_orange)]
 use std::sync::mpsc;
 #[cfg(board_not_orange)]
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 #[cfg(board_not_orange)]
 fn adapter() -> (PiHostAdapter, std::path::PathBuf) {
@@ -188,22 +188,19 @@ fn malformed_current_completions_clear_pending_and_stale_success_cannot_clear_re
     assert!(!runner.register_native_default_write("stale-probe", latest.revision(), false,));
 
     release_tx.send(()).unwrap();
-    let deadline = Instant::now() + Duration::from_secs(2);
+    crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
     let mut saved = false;
-    while Instant::now() < deadline && !saved {
-        for message in adapter.drain_platform_results_for_runner(&mut runner, 8) {
-            saved |= matches!(
-                &message,
-                HostMessage::RuntimeResult {
-                    result: RuntimeStoreResult::Identified { result, request_id, .. }
-                } if request_id == latest.request_id()
-                    && matches!(result.as_ref(), RuntimeStoreResult::SaveDefaultResult { ok: true, .. })
-            );
-            playback
-                .dispatch_host_message_music_first(message, &mut runner, &mut adapter)
-                .unwrap();
-        }
-        std::thread::sleep(Duration::from_millis(5));
+    for message in adapter.drain_platform_results_for_runner(&mut runner, 64) {
+        saved |= matches!(
+            &message,
+            HostMessage::RuntimeResult {
+                result: RuntimeStoreResult::Identified { result, request_id, .. }
+            } if request_id == latest.request_id()
+                && matches!(result.as_ref(), RuntimeStoreResult::SaveDefaultResult { ok: true, .. })
+        );
+        playback
+            .dispatch_host_message_music_first(message, &mut runner, &mut adapter)
+            .unwrap();
     }
     assert!(saved);
     let saved_patch = adapter
@@ -315,25 +312,22 @@ fn playing_manual_default_save_queues_before_worker_serialization_and_reloads() 
     .unwrap();
     release_tx.send(()).unwrap();
 
-    let deadline = Instant::now() + Duration::from_secs(2);
+    crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
     let mut completed = false;
-    while Instant::now() < deadline && !completed {
-        for message in adapter.drain_platform_results_for_runner(&mut runner, 4) {
-            completed |= matches!(
-                &message,
-                HostMessage::RuntimeResult {
-                    result: RuntimeStoreResult::Identified { result, .. }
-                } if matches!(result.as_ref(), RuntimeStoreResult::SaveDefaultResult { ok: true, .. })
-            );
-            crate::runtime_dispatch::dispatch_runtime_message(
-                &mut playback,
-                &mut runner,
-                &mut adapter,
-                message,
-            )
-            .unwrap();
-        }
-        std::thread::sleep(Duration::from_millis(5));
+    for message in adapter.drain_platform_results_for_runner(&mut runner, 64) {
+        completed |= matches!(
+            &message,
+            HostMessage::RuntimeResult {
+                result: RuntimeStoreResult::Identified { result, .. }
+            } if matches!(result.as_ref(), RuntimeStoreResult::SaveDefaultResult { ok: true, .. })
+        );
+        crate::runtime_dispatch::dispatch_runtime_message(
+            &mut playback,
+            &mut runner,
+            &mut adapter,
+            message,
+        )
+        .unwrap();
     }
     assert!(completed, "native default save completion did not arrive");
     let loaded = adapter

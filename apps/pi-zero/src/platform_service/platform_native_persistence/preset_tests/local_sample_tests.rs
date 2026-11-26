@@ -33,7 +33,7 @@ fn named_preset_save_and_load_keep_user_sample_paths() {
             rename_from: None,
         },
     );
-    let result = receive_preset_result(&service, &mut runner, Duration::from_secs(2));
+    let result = receive_preset_result(&service, &mut runner);
     assert!(matches!(
         result,
         HostMessage::RuntimeResult {

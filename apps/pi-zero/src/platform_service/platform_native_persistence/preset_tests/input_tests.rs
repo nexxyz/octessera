@@ -43,37 +43,34 @@ fn next_preset_result(
     playback: &mut PlaybackRuntime,
     runner: &mut NativeRunner,
 ) -> (String, String) {
-    let deadline = Instant::now() + Duration::from_secs(2);
-    while Instant::now() < deadline {
-        for message in host.drain_platform_results_for_runner(runner, 8) {
-            let saved = match &message {
-                HostMessage::RuntimeResult {
-                    result:
-                        RuntimeStoreResult::Identified {
-                            result, request_id, ..
-                        },
-                } if request_id.starts_with("native-preset-") => match result.as_ref() {
-                    RuntimeStoreResult::SavePresetResult { name, outcome } => {
-                        Some((name.clone(), outcome.clone()))
-                    }
-                    RuntimeStoreResult::RenamePresetResult { from, name } => {
-                        Some((name.clone(), format!("renamed from {from}")))
-                    }
-                    RuntimeStoreResult::RuntimeFailure { error } => {
-                        panic!("native preset save failed: {error:?}")
-                    }
-                    _ => None,
-                },
+    crate::pi_store_test_support::wait_for_store_worker(&host.core.platform_service);
+    for message in host.drain_platform_results_for_runner(runner, 64) {
+        let saved = match &message {
+            HostMessage::RuntimeResult {
+                result:
+                    RuntimeStoreResult::Identified {
+                        result, request_id, ..
+                    },
+            } if request_id.starts_with("native-preset-") => match result.as_ref() {
+                RuntimeStoreResult::SavePresetResult { name, outcome } => {
+                    Some((name.clone(), outcome.clone()))
+                }
+                RuntimeStoreResult::RenamePresetResult { from, name } => {
+                    Some((name.clone(), format!("renamed from {from}")))
+                }
+                RuntimeStoreResult::RuntimeFailure { error } => {
+                    panic!("native preset save failed: {error:?}")
+                }
                 _ => None,
-            };
-            playback
-                .dispatch_host_message_music_first(message, runner, host)
-                .unwrap();
-            if let Some(saved) = saved {
-                return saved;
-            }
+            },
+            _ => None,
+        };
+        playback
+            .dispatch_host_message_music_first(message, runner, host)
+            .unwrap();
+        if let Some(saved) = saved {
+            return saved;
         }
-        std::thread::sleep(Duration::from_millis(2));
     }
     panic!("native preset save did not complete");
 }

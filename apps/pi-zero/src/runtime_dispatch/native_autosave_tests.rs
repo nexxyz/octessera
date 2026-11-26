@@ -83,9 +83,7 @@ fn save_due_default(
         .platform_service
         .native_default_write()
         .is_some());
-    adapter
-        .wait_for_queued_store_jobs(Duration::from_secs(60))
-        .unwrap();
+    crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
     handle_deferred_host_work(playback, runner, adapter).unwrap();
     assert_eq!(read_default(path), Some(expected.clone()));
 }

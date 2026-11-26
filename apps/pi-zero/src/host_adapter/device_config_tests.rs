@@ -1,7 +1,6 @@
 use super::*;
 use crate::device_apply::{UsbChange, APPLY_FAILED_MESSAGE};
 use std::sync::Mutex;
-use std::time::Duration;
 
 type Calls = Arc<Mutex<Vec<UsbChange>>>;
 
@@ -59,13 +58,7 @@ fn apply(adapter: &mut PiHostAdapter, payload: &serde_json::Value) -> RuntimeSto
         ))
         .unwrap();
     assert!(messages.is_empty(), "{messages:?}");
-    adapter
-        .core
-        .platform_service
-        .enqueue_barrier()
-        .unwrap()
-        .recv_timeout(Duration::from_secs(2))
-        .unwrap();
+    crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
     match adapter.core.platform_service.drain_results(4).as_slice() {
         [HostMessage::RuntimeResult {
             result: RuntimeStoreResult::Identified { result, .. },

@@ -87,7 +87,7 @@ fn stale_preset_result_does_not_attach_catalog_or_clear_newer_rename() {
     assert!(!store.join("patches/NewTarget.json").exists());
 
     release_tx.send(()).unwrap();
-    let completion = receive_preset_result(&service, &mut runner, Duration::from_secs(2));
+    let completion = receive_preset_result(&service, &mut runner);
     assert!(matches!(
         &completion,
         HostMessage::RuntimeResult {

@@ -9,7 +9,6 @@ use playback_runtime::{
 use serde_json::json;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::Duration;
 
 mod drain_tests;
 mod media_tests;
@@ -54,13 +53,7 @@ fn request(effect: RuntimePlatformEffect, id: &str) -> RuntimePlatformRequest {
 }
 
 fn wait_for_result(adapter: &PiHostAdapter) -> Vec<HostMessage> {
-    adapter
-        .core
-        .platform_service
-        .enqueue_barrier()
-        .unwrap()
-        .recv_timeout(Duration::from_secs(1))
-        .unwrap();
+    crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
     adapter.drain_platform_results(4)
 }
 
@@ -296,7 +289,7 @@ fn failed_runtime_restore_apply_keeps_orange_barrier_blocked() {
 #[test]
 fn orange_playing_save_as_uses_shared_worker_and_keeps_audio_pulses_live() {
     use std::sync::mpsc;
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
 
     let (store, samples) = directories();
     crate::pi_store_test_support::write_pair(
@@ -414,27 +407,24 @@ fn orange_playing_save_as_uses_shared_worker_and_keeps_audio_pulses_live() {
     );
     release_tx.send(()).unwrap();
 
-    let deadline = Instant::now() + Duration::from_secs(2);
+    crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
     let mut saved_name = None;
-    while Instant::now() < deadline && saved_name.is_none() {
-        for message in adapter.drain_platform_results_for_runner(&mut runner, 8) {
-            if let HostMessage::RuntimeResult {
-                result:
-                    RuntimeStoreResult::Identified {
-                        result, request_id, ..
-                    },
-            } = &message
-            {
-                if request_id.starts_with("native-preset-") {
-                    if let RuntimeStoreResult::SavePresetResult { name, .. } = result.as_ref() {
-                        saved_name = Some(name.clone());
-                    }
+    for message in adapter.drain_platform_results_for_runner(&mut runner, 64) {
+        if let HostMessage::RuntimeResult {
+            result:
+                RuntimeStoreResult::Identified {
+                    result, request_id, ..
+                },
+        } = &message
+        {
+            if request_id.starts_with("native-preset-") {
+                if let RuntimeStoreResult::SavePresetResult { name, .. } = result.as_ref() {
+                    saved_name = Some(name.clone());
                 }
             }
-            crate::runtime_dispatch::dispatch(&mut playback, &mut runner, &mut adapter, message)
-                .unwrap();
         }
-        std::thread::sleep(Duration::from_millis(2));
+        crate::runtime_dispatch::dispatch(&mut playback, &mut runner, &mut adapter, message)
+            .unwrap();
     }
     let name = saved_name.expect("Orange native preset save did not complete");
     let saved = crate::platform_service::load_json(

@@ -264,7 +264,5 @@ fn save_for_exit_releasing_after(
         barrier_timeout,
     );
     releaser.join().unwrap();
-    adapter
-        .wait_for_queued_store_jobs(Duration::from_secs(60))
-        .unwrap();
+    crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
 }

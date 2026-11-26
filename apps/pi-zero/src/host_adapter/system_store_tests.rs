@@ -5,7 +5,7 @@ use playback_runtime::{
 };
 use serde_json::json;
 use std::path::PathBuf;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 fn adapter(label: &str) -> (PiHostAdapter, PathBuf) {
     let root =
@@ -57,13 +57,7 @@ fn system_store_is_separate_and_does_not_cancel_queued_default_write() {
         }))
         .unwrap()
         .is_empty());
-    adapter
-        .core
-        .platform_service
-        .enqueue_barrier()
-        .unwrap()
-        .recv_timeout(Duration::from_secs(1))
-        .unwrap();
+    crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
     let completions = adapter.core.platform_service.drain_results(4);
     assert!(matches!(
         completions.as_slice(),
@@ -100,27 +94,10 @@ fn system_store_is_separate_and_does_not_cancel_queued_default_write() {
     ));
     assert!(adapter.power_request.is_none());
 
-    adapter
-        .core
-        .platform_service
-        .enqueue_barrier()
-        .unwrap()
-        .recv_timeout(Duration::from_secs(1))
-        .unwrap();
-    let deadline = Instant::now() + Duration::from_secs(2);
-    let mut saved_default = None;
-    while Instant::now() < deadline {
-        if let Ok(bytes) = std::fs::read(store.join("default.patch.json")) {
-            if let Ok(value) = serde_json::from_slice::<serde_json::Value>(&bytes) {
-                if value == default_payload {
-                    saved_default = Some(value);
-                    break;
-                }
-            }
-        }
-        std::thread::sleep(Duration::from_millis(10));
-    }
-    assert_eq!(saved_default, Some(default_payload));
+    crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
+    let saved_default: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(store.join("default.patch.json")).unwrap()).unwrap();
+    assert_eq!(saved_default, default_payload);
     assert_eq!(
         serde_json::from_slice::<serde_json::Value>(
             &std::fs::read(store.join("system.json")).unwrap()

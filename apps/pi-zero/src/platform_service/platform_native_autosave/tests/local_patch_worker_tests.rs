@@ -24,20 +24,18 @@ fn gate_worker(service: &PiPlatformService) -> mpsc::Sender<()> {
 }
 
 fn receive_store_result(service: &PiPlatformService, request_id: &str) -> HostMessage {
-    let deadline = Instant::now() + Duration::from_secs(2);
-    while Instant::now() < deadline {
-        if let Some(result) = service.drain_results(8).into_iter().find(|message| {
+    crate::pi_store_test_support::wait_for_store_worker(service);
+    service
+        .drain_results(64)
+        .into_iter()
+        .find(|message| {
             matches!(message,
                 HostMessage::RuntimeResult {
                     result: RuntimeStoreResult::Identified { request_id: id, .. }
                 } if id == request_id
             )
-        }) {
-            return result;
-        }
-        std::thread::sleep(Duration::from_millis(2));
-    }
-    panic!("Pi store result timed out for {request_id}");
+        })
+        .unwrap_or_else(|| panic!("Pi store worker returned no result for {request_id}"))
 }
 
 fn local_sample_runner() -> (NativeRunner, Value) {
@@ -209,24 +207,15 @@ fn native_default_completion_hands_the_runner_only_the_saved_patch_header() {
     );
     let due_at = eligible_at + Duration::from_secs(2);
     apply_autosave_at(&mut pending, &service, &mut playback, &mut runner, due_at);
-    let deadline = Instant::now() + Duration::from_secs(2);
-    let prepared = loop {
-        assert!(
-            Instant::now() < deadline,
-            "native default completion timed out"
-        );
-        let completion = service
-            .drain_platform_results(8)
-            .into_iter()
-            .find_map(|result| match result {
-                crate::platform_service::platform_native_persistence::PlatformResult::NativeDefaultCompletion(completion) => completion.prepared,
-                _ => None,
-            });
-        if let Some(prepared) = completion {
-            break prepared;
-        }
-        std::thread::sleep(Duration::from_millis(2));
-    };
+    crate::pi_store_test_support::wait_for_store_worker(&service);
+    let prepared = service
+        .drain_platform_results(64)
+        .into_iter()
+        .find_map(|result| match result {
+            crate::platform_service::platform_native_persistence::PlatformResult::NativeDefaultCompletion(completion) => completion.prepared,
+            _ => None,
+        })
+        .expect("the native default completion carries the prepared header");
     let written = super::super::super::platform_service_store::load_json(
         &root.join("store/default.patch.json"),
     )

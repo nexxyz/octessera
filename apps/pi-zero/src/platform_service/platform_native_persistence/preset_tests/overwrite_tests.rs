@@ -19,7 +19,7 @@ fn a_confirmed_rename_moves_the_source_preset_over_an_existing_target() {
             rename_from: Some("Source".into()),
         },
     );
-    let message = receive_preset_result(&service, &mut runner, Duration::from_secs(2));
+    let message = receive_preset_result(&service, &mut runner);
     let HostMessage::RuntimeResult {
         result:
             RuntimeStoreResult::Identified {
@@ -73,7 +73,7 @@ fn a_rename_onto_an_existing_preset_without_overwrite_keeps_both_presets() {
             rename_from: Some("Source".into()),
         },
     );
-    let message = receive_preset_result(&service, &mut runner, Duration::from_secs(2));
+    let message = receive_preset_result(&service, &mut runner);
     assert!(matches!(
         &message,
         HostMessage::RuntimeResult {
@@ -114,7 +114,7 @@ fn save_onto_an_existing_preset_without_overwrite_is_refused_and_shown() {
             rename_from: None,
         },
     );
-    let message = receive_preset_result(&service, &mut runner, Duration::from_secs(2));
+    let message = receive_preset_result(&service, &mut runner);
     let HostMessage::RuntimeResult {
         result: RuntimeStoreResult::Identified { result, .. },
     } = &message

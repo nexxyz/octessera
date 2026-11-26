@@ -30,7 +30,7 @@ fn locked_existing_target_returns_identified_write_failure_without_deleting_sour
             rename_from: Some("Source".into()),
         },
     );
-    let message = receive_preset_result(&service, &mut runner, Duration::from_secs(2));
+    let message = receive_preset_result(&service, &mut runner);
     let HostMessage::RuntimeResult {
         result:
             RuntimeStoreResult::Identified {
@@ -89,7 +89,7 @@ fn a_locked_source_fails_the_rename_and_keeps_the_source_preset() {
             rename_from: Some("Source".into()),
         },
     );
-    let message = receive_preset_result(&service, &mut runner, Duration::from_secs(2));
+    let message = receive_preset_result(&service, &mut runner);
     assert!(matches!(
         &message,
         HostMessage::RuntimeResult {

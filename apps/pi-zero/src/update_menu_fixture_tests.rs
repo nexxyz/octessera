@@ -16,7 +16,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-const SERVICE_BARRIER_TIMEOUT: Duration = Duration::from_secs(1);
+const SERVICE_BARRIER_TIMEOUT: Duration = crate::pi_store_test_support::STORE_WORKER_HANG_GUARD;
 const UPDATE_RESULT_TIMEOUT: Duration = Duration::from_secs(2);
 
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -5,7 +5,7 @@ use playback_runtime::{
 };
 use serde_json::json;
 use std::path::PathBuf;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 #[cfg(test)]
 mod input_tests;
@@ -104,18 +104,13 @@ fn enqueue_preset(
 fn receive_preset_result(
     service: &crate::platform_service::PiPlatformService,
     runner: &mut NativeRunner,
-    timeout: Duration,
 ) -> playback_runtime::HostMessage {
-    let deadline = Instant::now() + timeout;
-    while Instant::now() < deadline {
-        for result in service.drain_platform_results(8) {
-            if let Some(message) = finish_platform_result(service, runner, result) {
-                return message;
-            }
-        }
-        std::thread::sleep(Duration::from_millis(2));
-    }
-    panic!("native preset result did not arrive");
+    crate::pi_store_test_support::wait_for_store_worker(service);
+    service
+        .drain_platform_results(64)
+        .into_iter()
+        .find_map(|result| finish_platform_result(service, runner, result))
+        .expect("native preset result did not arrive")
 }
 
 fn write_patch(store_dir: &std::path::Path, name: &str, payload: &serde_json::Value) -> Vec<u8> {
@@ -152,41 +147,22 @@ fn refresh_preset_catalog(
         },
     )
     .unwrap();
-    let deadline = Instant::now() + Duration::from_secs(2);
-    while Instant::now() < deadline {
-        for message in host.drain_platform_results_for_runner(runner, 8) {
-            let listed = matches!(
-                &message,
-                HostMessage::RuntimeResult {
-                    result: RuntimeStoreResult::Identified { result, .. }
-                } if matches!(result.as_ref(), RuntimeStoreResult::ListPresetsResult { .. })
-            );
-            playback
-                .dispatch_host_message_music_first(message, runner, host)
-                .unwrap();
-            if listed {
-                return;
-            }
+    crate::pi_store_test_support::wait_for_store_worker(&host.core.platform_service);
+    for message in host.drain_platform_results_for_runner(runner, 64) {
+        let listed = matches!(
+            &message,
+            HostMessage::RuntimeResult {
+                result: RuntimeStoreResult::Identified { result, .. }
+            } if matches!(result.as_ref(), RuntimeStoreResult::ListPresetsResult { .. })
+        );
+        playback
+            .dispatch_host_message_music_first(message, runner, host)
+            .unwrap();
+        if listed {
+            return;
         }
-        std::thread::sleep(Duration::from_millis(2));
     }
     panic!("preset refresh did not complete");
-}
-
-fn wait_for_worker_queue(service: &crate::platform_service::PiPlatformService) {
-    let deadline = Instant::now() + Duration::from_secs(2);
-    loop {
-        match service.enqueue_barrier() {
-            Ok(barrier) => {
-                barrier.recv_timeout(Duration::from_secs(1)).unwrap();
-                return;
-            }
-            Err(_) if Instant::now() < deadline => {
-                std::thread::sleep(Duration::from_millis(2));
-            }
-            Err(error) => panic!("preset worker queue did not drain: {error}"),
-        }
-    }
 }
 
 #[test]
@@ -208,7 +184,7 @@ fn native_rename_to_default_name_moves_the_stored_preset_and_updates_the_catalog
             rename_from: Some("Source".into()),
         },
     );
-    let message = receive_preset_result(&service, &mut runner, Duration::from_secs(2));
+    let message = receive_preset_result(&service, &mut runner);
     assert!(matches!(
         &message,
         HostMessage::RuntimeResult {
@@ -316,7 +292,7 @@ fn preset_queue_rejection_and_restore_generation_never_delete_rename_source() {
     );
     assert!(!store.join("patches/Target.json").exists());
     release_tx.send(()).unwrap();
-    wait_for_worker_queue(&service);
+    crate::pi_store_test_support::wait_for_store_worker(&service);
 
     let request = enqueue_preset(
         &service,
@@ -328,7 +304,7 @@ fn preset_queue_rejection_and_restore_generation_never_delete_rename_source() {
             rename_from: Some("Source".into()),
         },
     );
-    let success = receive_preset_result(&service, &mut runner, Duration::from_secs(2));
+    let success = receive_preset_result(&service, &mut runner);
     assert!(matches!(
         &success,
         HostMessage::RuntimeResult {
@@ -347,7 +323,6 @@ fn preset_queue_rejection_and_restore_generation_never_delete_rename_source() {
 #[test]
 fn restore_generation_cancels_queued_preset_rename_before_projection_or_delete() {
     use playback_runtime::RuntimeOperation;
-    use std::time::Duration;
 
     let (service, root) = service_and_root("rename-restore-barrier");
     let store = root.join("store");
@@ -372,13 +347,8 @@ fn restore_generation_cancels_queued_preset_rename_before_projection_or_delete()
     assert_eq!(request.operation(), &RuntimeOperation::StoreSavePreset);
     service.invalidate_store_writes_for_test();
     drop(store_guard);
-    service
-        .enqueue_barrier()
-        .unwrap()
-        .recv_timeout(Duration::from_secs(1))
-        .unwrap();
 
-    let cancelled = receive_preset_result(&service, &mut runner, Duration::from_millis(10));
+    let cancelled = receive_preset_result(&service, &mut runner);
     assert!(matches!(
         &cancelled,
         HostMessage::RuntimeResult {

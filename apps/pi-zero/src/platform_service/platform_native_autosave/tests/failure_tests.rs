@@ -70,8 +70,9 @@ fn queue_failure_returns_an_identified_error_without_retrying() {
     assert!(!pending.is_pending());
 
     release_tx.send(()).unwrap();
+    crate::pi_store_test_support::wait_for_store_worker(&service);
     for receiver in completed {
-        receiver.recv_timeout(Duration::from_secs(2)).unwrap();
+        receiver.try_recv().unwrap();
     }
     assert!(apply_autosave_at(
         &mut pending,

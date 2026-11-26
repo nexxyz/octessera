@@ -29,8 +29,7 @@ fn ordinary_runtime_drain_keeps_platform_results_first() {
         ))
         .unwrap()
         .is_empty());
-    let barrier = adapter.core.platform_service.enqueue_barrier().unwrap();
-    barrier.recv_timeout(Duration::from_secs(1)).unwrap();
+    crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
     result_tx
         .send(HostMessage::RuntimeResult {
             result: RuntimeStoreResult::OperationSucceeded {

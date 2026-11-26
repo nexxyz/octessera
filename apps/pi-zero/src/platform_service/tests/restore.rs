@@ -78,8 +78,7 @@ fn restore_barrier_cancels_store_writes_already_waiting_in_worker() {
         Some(restored_documents.patch.clone())
     );
     release_tx.send(()).unwrap();
-    let barrier = service.enqueue_barrier().unwrap();
-    barrier.recv_timeout(Duration::from_secs(1)).unwrap();
+    crate::pi_store_test_support::wait_for_store_worker(&service);
     let results = service.drain_results(8);
     assert_eq!(
         results
@@ -141,8 +140,7 @@ fn restore_barrier_cancels_store_writes_already_waiting_in_worker() {
             },
         ))
         .unwrap();
-    let barrier = service.enqueue_barrier().unwrap();
-    barrier.recv_timeout(Duration::from_secs(1)).unwrap();
+    crate::pi_store_test_support::wait_for_store_worker(&service);
     assert_eq!(
         load_json(&store.join("default.patch.json")).unwrap(),
         Some(fresh_payload)
@@ -153,7 +151,6 @@ fn restore_barrier_cancels_store_writes_already_waiting_in_worker() {
 #[test]
 fn restore_barrier_cancels_native_default_snapshot_waiting_in_worker() {
     use playback_runtime::{NativeRunner, NativeRunnerConfig, RuntimeOperation};
-    use std::time::Duration;
 
     let root = crate::test_temp_dir::unique_temp_path("octessera-platform-native-restore");
     let store = root.join("store");
@@ -170,8 +167,7 @@ fn restore_barrier_cancels_native_default_snapshot_waiting_in_worker() {
     service.store_write_barrier.invalidate();
     drop(store_guard);
 
-    let barrier = service.enqueue_barrier().unwrap();
-    barrier.recv_timeout(Duration::from_secs(1)).unwrap();
+    crate::pi_store_test_support::wait_for_store_worker(&service);
     let result = service
         .drain_platform_results(4)
         .into_iter()
@@ -199,7 +195,6 @@ fn native_default_registration_rejection_does_not_queue_or_replace_default() {
         NativeRunner, NativeRunnerConfig, PlaybackRuntime, RuntimeConfig, RuntimeOperation,
         RuntimeStoreResult,
     };
-    use std::time::Duration;
 
     let (root, original_bytes, mut adapter) = native_default_test_adapter();
     let mut playback = PlaybackRuntime::new(RuntimeConfig::default());
@@ -231,13 +226,7 @@ fn native_default_registration_rejection_does_not_queue_or_replace_default() {
                 if error.operation == RuntimeOperation::StoreSaveDefault)
     ));
     dispatch_result(&mut playback, &mut runner, &mut adapter, failure);
-    adapter
-        .core
-        .platform_service
-        .enqueue_barrier()
-        .unwrap()
-        .recv_timeout(Duration::from_secs(1))
-        .unwrap();
+    crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
     assert_eq!(
         std::fs::read(root.join("store/default.patch.json")).unwrap(),
         original_bytes
@@ -321,19 +310,7 @@ fn native_default_queue_rejection_clears_pending_and_allows_retry() {
         .native_default_write()
         .is_none());
     release_tx.send(()).unwrap();
-    let barrier_deadline = Instant::now() + Duration::from_secs(2);
-    loop {
-        match adapter.core.platform_service.enqueue_barrier() {
-            Ok(barrier) => {
-                barrier.recv_timeout(Duration::from_secs(1)).unwrap();
-                break;
-            }
-            Err(_) if Instant::now() < barrier_deadline => {
-                std::thread::sleep(Duration::from_millis(2));
-            }
-            Err(error) => panic!("platform queue did not drain: {error}"),
-        }
-    }
+    crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
     assert_eq!(
         std::fs::read(root.join("store/default.patch.json")).unwrap(),
         original_bytes
