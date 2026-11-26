@@ -337,7 +337,24 @@ impl NativeRunner {
         x: usize,
         y: usize,
     ) -> Result<Vec<RunnerMessage>, String> {
-        if self.display.ui.layer_select_tile == Some((x, y)) {
+        let layer_select = self.display.ui.layer_select_tile == Some((x, y));
+        let assigning = matches!(
+            self.grid_assign,
+            Some(GridAssign::Drum { .. } | GridAssign::MidiDrum { .. })
+        );
+        let (fx_effects, xy_held) = if layer_select || assigning {
+            (None, false)
+        } else {
+            (
+                self.play_fx_release_effects(x, y),
+                self.xy.touch.active && self.play_live.xy_held_tile == Some((x, y)),
+            )
+        };
+        let on_play_page =
+            self.active_play_mode != ActivePlayMode::None || fx_effects.is_some() || xy_held;
+        let engine_takes_it = !(layer_select || assigning || on_play_page);
+        self.end_previews_of_tile(x, y, engine_takes_it.then_some(self.active_layer_index))?;
+        if layer_select {
             self.display.ui.layer_select_tile = None;
             if self.pending.presentation_deferred
                 && self.transport.transport == RuntimeTransportState::Playing
@@ -346,18 +363,9 @@ impl NativeRunner {
             }
             return self.messages_with_snapshot();
         }
-        if matches!(
-            self.grid_assign,
-            Some(GridAssign::Drum { .. } | GridAssign::MidiDrum { .. })
-        ) {
+        if assigning {
             return self.messages_with_snapshot();
         }
-        let fx_effects = self.play_fx_release_effects(x, y);
-        let xy_held = self.xy.touch.active && self.play_live.xy_held_tile == Some((x, y));
-        let on_play_page =
-            self.active_play_mode != ActivePlayMode::None || fx_effects.is_some() || xy_held;
-        let releasing_layer = (!on_play_page).then_some(self.active_layer_index);
-        self.end_previews_of_tile(x, y, releasing_layer)?;
         if on_play_page {
             self.release_fader_tile(x, y);
             if xy_held {

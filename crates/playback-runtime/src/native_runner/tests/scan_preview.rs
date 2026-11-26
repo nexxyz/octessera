@@ -283,6 +283,25 @@ fn a_finger_up_on_an_opened_play_page_ends_the_preview() {
     assert_eq!(runner.held_keys.held_count(), 0);
 }
 
+/// Opening Drum or MIDI Drum assign while the finger is down: the assign mode takes the
+/// release, and the previewed note still ends.
+#[test]
+fn a_finger_up_in_drum_assign_ends_the_preview() {
+    for assign in [
+        GridAssign::Drum { slot: 1, voice: 0 },
+        GridAssign::MidiDrum { slot: 1 },
+    ] {
+        let (mut runner, off) = held_preview();
+        runner.grid_assign = Some(assign);
+        let release = device_input(
+            &mut runner,
+            json!({ "type": "grid_release", "x": 3, "y": 2 }),
+        );
+        assert_eq!(words(&release, false), [off.clone()]);
+        assert_eq!(runner.held_keys.held_count(), 0);
+    }
+}
+
 /// Turning Note Preview off while a finger is down drains the previewed note, and the finger-up
 /// then ends nothing more.
 #[test]
