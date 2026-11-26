@@ -1,7 +1,8 @@
 use super::{trigger_probability_allows, LayerTicks, LinkRoutingInput, NativeRunner, ScanMode};
 use crate::native_runner::link_routing::drop_due_presses_released_by;
 use crate::native_runner::modulation::sampler::release_pad;
-use crate::native_runner::RoutedMusicalEvents;
+use crate::native_runner::scan_lanes::scan_lane;
+use crate::native_runner::{RoutedMusicalEvents, ScanLanes};
 use platform_core::{MusicalEvent, NativeBehaviorState, TileTriggerIntent};
 
 pub(in crate::native_runner) type ModulationUpdates = Vec<(usize, Vec<TileTriggerIntent>)>;
@@ -95,7 +96,7 @@ impl NativeRunner {
     }
 
     /// A key the line strikes is the line's note now, so a Note Preview finger-up of the same key,
-    /// its pitch on the same sample pad, no longer ends it. The step's note-ons count as struck
+    /// its pitch on the same sample pad, or in mono lanes of the same lane, no longer ends it. The step's note-ons count as struck
     /// before Delay and the Arp time them, as a release does.
     fn forget_previews_struck_by(
         &mut self,
@@ -116,6 +117,12 @@ impl NativeRunner {
         let pad = |channel: u8, note: u8, intent: &TileTriggerIntent| {
             release_pad(instruments, intent, channel, note)
         };
+        // In mono lanes the line's note-on replaces the lane's note, whatever its pitch or pad.
+        let link = &layer.link;
+        let mono = link.scan_mode == ScanMode::Scanning && link.scan_lanes == ScanLanes::Mono;
+        let same_lane = |a: &TileTriggerIntent, b: &TileTriggerIntent| {
+            mono && scan_lane(link, a) == scan_lane(link, b)
+        };
         layer.engine.forget_previews(|off, previewed| {
             let MusicalEvent::NoteOff { channel, note } = *off else {
                 return false;
@@ -133,8 +140,9 @@ impl NativeRunner {
                         },
                         Some(intent),
                     ) => {
-                        (*slot, *pitch) == (channel, note)
-                            && pad(channel, note, intent) == previewed_pad
+                        *slot == channel
+                            && (same_lane(intent, previewed)
+                                || *pitch == note && pad(channel, note, intent) == previewed_pad)
                     }
                     _ => false,
                 })

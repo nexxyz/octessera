@@ -186,6 +186,26 @@ fn a_finger_up_ends_its_pad_while_the_line_strikes_the_same_note_on_another() {
     assert_eq!(runner.held_keys.held_count(), 1);
 }
 
+/// The same in mono lanes: the line's note on (5, 2) replaced the preview in its lane, so the
+/// finger-up leaves the lane's note, the line's, sounding.
+#[test]
+fn a_mono_finger_up_leaves_the_lanes_line_note_on_another_pad() {
+    let mut runner = stamped_pad_scan(InstrumentType::Sampler);
+    runner.layers[0].link.scan_lanes = ScanLanes::Mono;
+    for _ in 0..4 {
+        scan_step(&mut runner);
+    }
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 2 }));
+    scan_step(&mut runner);
+    scan_step(&mut runner);
+    assert_eq!(runner.held_keys.held_count(), 1);
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 2 }),
+    );
+    assert_eq!(runner.held_keys.held_count(), 1);
+}
+
 /// The same on a One-Shot Drum whose Note Off cuts: letting go of (2, 2) cuts its voice while
 /// the line plays voice 2 on the same note.
 #[test]
