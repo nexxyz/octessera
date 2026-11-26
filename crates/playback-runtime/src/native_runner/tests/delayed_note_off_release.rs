@@ -272,6 +272,36 @@ fn a_preset_load_sends_the_note_off_to_the_host_before_the_load_and_only_once() 
 }
 
 #[test]
+fn a_load_that_prepares_but_fails_to_build_still_ends_the_notes_first() {
+    let mut runner = delayed_release_runner(false);
+    runner.audio_io.jack_audio_required = true;
+    runner.audio_io.audio_outputs =
+        crate::native_runner::AudioOutputSet::from_flags(false, true, false).unwrap();
+    let mut host = OrderHost::default();
+    let mut runtime = pressed_runtime(&mut runner, &mut host);
+
+    let loaded = runtime.dispatch_host_message_music_first(
+        HostMessage::RuntimeResult {
+            result: crate::RuntimeStoreResult::LoadPresetResult {
+                name: "Seq".into(),
+                payload: Some(patch_document(json!({
+                    "runtimeConfig": {
+                        "activeBehavior": "sequencer",
+                        "layers": [{ "build": { "behaviorId": "sequencer" } }]
+                    }
+                }))),
+            },
+        },
+        &mut runner,
+        &mut host,
+    );
+
+    assert!(loaded.is_ok());
+    assert_eq!(host.calls.first(), Some(&"note_off"));
+    assert_eq!(runner.active_behavior().id(), "keys");
+}
+
+#[test]
 fn a_refused_default_load_sends_no_note_off() {
     let mut runner = delayed_release_runner(false);
     let mut host = OrderHost::default();
@@ -290,6 +320,13 @@ fn a_refused_default_load_sends_no_note_off() {
     assert_eq!(runner.held_keys.held_count(), 1);
 }
 
+fn local_patch() -> Value {
+    delayed_release_runner(false)
+        .capture_config_snapshot()
+        .into_local_patch_payload()
+        .unwrap()
+}
+
 #[test]
 fn a_default_load_the_restore_window_drops_releases_nothing() {
     let mut runner = delayed_release_runner(false);
@@ -304,9 +341,7 @@ fn a_default_load_the_restore_window_drops_releases_nothing() {
     assert!(runner.restore_rehydration_pending());
     let message = HostMessage::RuntimeResult {
         result: crate::RuntimeStoreResult::LoadDefaultResult {
-            payload: Some(patch_document(json!({
-                "runtimeConfig": { "activeBehavior": "sequencer" }
-            }))),
+            payload: Some(local_patch()),
         },
     };
 
@@ -315,12 +350,42 @@ fn a_default_load_the_restore_window_drops_releases_nothing() {
 }
 
 #[test]
+fn a_default_load_the_restore_accepts_still_releases_the_notes() {
+    let mut runner = delayed_release_runner(false);
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+    runner
+        .send(HostMessage::RuntimeResult {
+            result: super::user_data_restore::restore_status(
+                crate::RuntimeUserDataRestorePhase::Succeeded,
+            ),
+        })
+        .unwrap();
+    runner.register_platform_request(&crate::RuntimePlatformRequest::new(
+        crate::RuntimePlatformEffect::StoreLoadDefault,
+        "child-1".into(),
+        Some(2),
+    ));
+    let message = HostMessage::RuntimeResult {
+        result: crate::RuntimeStoreResult::LoadDefaultResult {
+            payload: Some(local_patch()),
+        }
+        .with_identity("child-1".into(), Some(2)),
+    };
+
+    assert!(!runner.drain_before_config_load(&message).is_empty());
+    assert_eq!(runner.held_keys.held_count(), 0);
+}
+
+#[test]
 fn a_factory_load_releases_held_notes_now_and_builds_on_the_next_deferred_pass() {
     let mut runner = delayed_release_runner(false);
     let pressed = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     let note = note_events(&pressed, false, true)[0];
 
+    runner.transport.transport = RuntimeTransportState::Playing;
     runner.begin_factory_load();
+    assert_eq!(runner.transport.transport, RuntimeTransportState::Stopped);
+    runner.pending.pending_menu_apply = None;
     let now = runner.messages_with_snapshot().unwrap();
 
     assert_eq!(note_events(&now, false, false), vec![note]);

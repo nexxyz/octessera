@@ -7,8 +7,6 @@ use super::{
     PreparedConfigPayload, RuntimeConfigDto, Value, DEFAULT_ALGORITHM_STEP_RED, GRID_HEIGHT,
 };
 
-pub(super) const FACTORY_LOAD_KEY: &str = "factory.load";
-
 impl NativeRunner {
     pub(super) fn stop_for_config_load(&mut self) {
         if !self.auto_save_default {
@@ -61,19 +59,22 @@ impl NativeRunner {
         self.drain_if(prepares)
     }
 
-    /// The Factory load's first half: with a payload that prepares, ends every note now and
-    /// leaves the build for the next deferred pass; otherwise it is refused at once.
+    /// The Factory load's first half: with a payload that prepares, stops the transport and ends
+    /// every note now and leaves the build for the next deferred pass; otherwise it is refused.
     pub(super) fn begin_factory_load(&mut self) {
-        let prepares = super::portable_patch_payload_for_save(&super::native_factory_payload())
-            .and_then(|patch| prepare_patch_payload(patch, &self.config_payload()))
-            .is_ok();
-        if !prepares {
-            eprintln!("factory patch load rejected");
+        let prepared = super::portable_patch_payload_for_save(&super::native_factory_payload())
+            .and_then(|patch| prepare_patch_payload(patch, &self.config_payload()));
+        if let Err(error) = prepared {
+            eprintln!("factory patch load rejected: {error}");
             self.show_toast("Factory load rejected");
             return;
         }
+        self.stop_for_config_load();
         self.drain_all_layer_notes();
-        self.schedule_deferred_menu_apply(FACTORY_LOAD_KEY);
+        self.pending.factory_load_due_at = Some(
+            std::time::Instant::now()
+                + std::time::Duration::from_millis(super::DEFERRED_MENU_APPLY_MS),
+        );
     }
 
     fn drain_if(&mut self, prepares: bool) -> Vec<crate::RunnerMessage> {

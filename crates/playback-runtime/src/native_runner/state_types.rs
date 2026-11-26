@@ -52,6 +52,7 @@ pub(super) struct NativePendingState {
     pub(super) native_preset_write: Option<NativePendingPresetWrite>,
     pub(super) pending_aux_turn_toast: Option<PendingNativeToast>,
     pub(super) pending_menu_apply: Option<PendingMenuApply>,
+    pub(super) factory_load_due_at: Option<Instant>,
     pub(super) suppress_snapshot_response: bool,
     pub(super) presentation_deferred: bool,
     pub(super) external_autosave_deferred: bool,

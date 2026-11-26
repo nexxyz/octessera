@@ -89,7 +89,7 @@ impl NativeRunner {
         }
         if autosave_due && external {
             self.pending.autosave_payload_notified_at = autosave_due_at;
-        } else if autosave_due {
+        } else if autosave_due && self.pending.pending_autosave_payload_due_at == autosave_due_at {
             self.pending.pending_autosave_payload_due_at = None;
         }
         self.messages_with_snapshot()
@@ -145,6 +145,18 @@ impl NativeRunner {
         &mut self,
         now: Instant,
     ) -> Result<bool, String> {
+        if self
+            .pending
+            .factory_load_due_at
+            .is_some_and(|due_at| due_at <= now)
+        {
+            self.pending.factory_load_due_at = None;
+            if let Err(error) = self.apply_factory_payload() {
+                eprintln!("factory patch load rejected: {error}");
+                self.show_toast("Factory load rejected");
+            }
+            return Ok(true);
+        }
         let Some(pending) = self.pending.pending_menu_apply.as_ref() else {
             return Ok(false);
         };

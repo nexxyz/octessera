@@ -14,6 +14,9 @@ impl NativeRunner {
         if let Some(pending) = &mut self.pending.pending_menu_apply {
             pending.due_at = Instant::now();
         }
+        if self.pending.factory_load_due_at.is_some() {
+            self.pending.factory_load_due_at = Some(Instant::now());
+        }
         if self.pending.pending_autosave_payload_due_at.is_some() {
             self.pending.pending_autosave_payload_due_at = Some(Instant::now());
         }
