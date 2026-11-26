@@ -16,6 +16,9 @@ impl NativeRunner {
                 break;
             }
         }
+        if self.menu_work_pending() {
+            eprintln!("exit left deferred menu work unapplied");
+        }
         Ok(messages)
     }
 

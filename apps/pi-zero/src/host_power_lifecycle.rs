@@ -7,7 +7,7 @@ use crate::power_lifecycle::{
     PowerAction, PowerLifecycle, PowerLifecycleCallbacks, PowerLifecycleResult,
 };
 use crate::render_loop::RenderWorker;
-use crate::runtime_dispatch::{dispatch_runtime_message, handle_deferred_host_work};
+use crate::runtime_dispatch::{dispatch_runtime_message, process_runtime_output};
 use playback_runtime::{HostAdapter, NativeRunner, PlaybackRuntime};
 use std::time::{Duration, Instant};
 
@@ -74,7 +74,8 @@ pub(crate) fn save_pending_persistence_for_exit_within(
 }
 
 /// One deferred apply can schedule an autosave or leave another apply waiting behind it, so
-/// poll until no menu work is left, then pull the autosave debounce in.
+/// poll until no menu work is left, then pull the autosave debounce in. It polls the runner
+/// directly because the host's own deferred pass stands down once a power request is pending.
 fn settle_deferred_work_for_exit(
     playback: &mut PlaybackRuntime,
     runner: &mut NativeRunner,
@@ -82,10 +83,17 @@ fn settle_deferred_work_for_exit(
 ) -> Result<(), String> {
     for _ in 0..EXIT_DEFERRED_PASSES {
         runner.make_deferred_work_due_now();
-        handle_deferred_host_work(playback, runner, adapter)?;
+        let responses = runner.poll_deferred_menu_apply_music_first()?;
+        if !responses.is_empty() {
+            let output = playback.dispatch_runner_messages(responses, runner, adapter)?;
+            process_runtime_output(playback, runner, adapter, output)?;
+        }
         if !runner.menu_work_pending() {
             break;
         }
+    }
+    if runner.menu_work_pending() {
+        eprintln!("pi exit left deferred menu work unapplied");
     }
     runner.make_deferred_work_due_now();
     Ok(())
