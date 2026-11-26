@@ -116,3 +116,39 @@ fn unseeded_streams_give_hash_only_worlds_a_fresh_start() {
         );
     }
 }
+
+#[test]
+fn unseeded_patterns_follow_only_their_own_seed_option() {
+    let unseeded = |behavior, stream| {
+        let mut engine = NativeLayerEngine::new(NativeLayerEngineConfig {
+            behavior,
+            random_seed: Some(RandomSeed::Unseeded(stream)),
+            ..base_config()
+        })
+        .unwrap();
+        engine.reset_transport_phase();
+        run(&mut engine, 64)
+    };
+    for behavior in [
+        NativeBehavior::Weave,
+        NativeBehavior::Polyrhythm,
+        NativeBehavior::Breaks,
+        NativeBehavior::Fills,
+        NativeBehavior::Clave,
+        NativeBehavior::Groove,
+        NativeBehavior::Euclid,
+        NativeBehavior::Ostinato,
+        NativeBehavior::Motif,
+        NativeBehavior::Canon,
+        NativeBehavior::Chords,
+        NativeBehavior::Contour,
+        NativeBehavior::Cadence,
+        NativeBehavior::Phrase,
+    ] {
+        assert_eq!(
+            unseeded(behavior, 10),
+            unseeded(behavior, 20),
+            "{behavior:?}"
+        );
+    }
+}

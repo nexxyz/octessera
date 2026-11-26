@@ -243,7 +243,8 @@ Aux mappings modal:
   on every transport reset and patch load, when its Seeded switch turns off, and whenever its world
   is built again (Reset, a behavior change, or a setting that restarts the world). Hash-style
   choices follow that stream too, so a world drawn only from per-tile hashes (Cracks, Coral, Maze
-  Growth and the like) also starts differently each time.
+  Growth and the like) also starts differently each time. Rhythm, Musical and weave patterns on
+  an unseeded layer follow only their own `Seed` row.
 - `Build > Seed` (`randomSeed`, `1..9999`, default `1`) is one shared per-patch seed.
 - `Build > Lx > Seeded` (`layers.N.build.seeded`, default off) makes that layer's behavior
   randomness, including hash-style choices and the Rhythm/Musical/weave pattern seed, follow a
