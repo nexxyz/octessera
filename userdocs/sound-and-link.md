@@ -359,7 +359,9 @@ point at them.
   for as long as the note is held. Let go and the Amp Env release fades it
   out. A forward loop's end blends into its own start over **Loop Fade**
   (10 ms out of the box), so even a careless loop point won't click, though a
-  loop that sits on a steady part of the sound will be the smoothest. The blend
+  loop that sits on a steady part of the sound will be the smoothest (the
+  blend is a straight line, so a noisy or reverby tail can dip slightly in the
+  middle of a long fade, a soft pulse you may or may not like). The blend
   eats into the loop, so each pass is that much shorter; for a bar loop that
   must last exactly the loop, set Loop Fade to 0 and pick clean loop points.
   Tiny loops under 20 ms (a grain, a single cycle) never fade, and a fade

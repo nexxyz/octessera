@@ -243,9 +243,10 @@ Shape
 - Loop (default off) only acts in Note Mode `hold`: a held note keeps looping between Loop Start
   and Loop End until its note-off, then Amp Env's release fades it. In `oneshot` the sample plays
   once to its end whatever Loop says. `forward` runs to Loop End and starts again from Loop Start.
-  Over its last Loop Fade (`0..100` ms, default 10) it crossfades, at equal gain, into the loop's
-  first Loop Fade, then carries on from there, so the seam neither clicks nor dips and every pass
-  lasts the loop less the fade. Loop Fade 0 plays exactly the loop with a hard seam. The fade is
+  Over its last Loop Fade (`0..100` ms, default 10) it crossfades linearly into the loop's first
+  Loop Fade, then carries on from there, so the seam does not click and every pass lasts the loop
+  less the fade. Linear suits steady or periodic material; on noise or reverb tails the blend
+  dips about 3 dB mid-fade, a soft pulse at longer fades. Loop Fade 0 plays exactly the loop with a hard seam. The fade is
   at most half the loop, and a loop under 20 ms of the sample (a grain or a single cycle) never
   fades. `pingpong` (shown `ping-pong`) reverses at Loop End and again at Loop Start; the turn
   mirrors the read position, so the waveform stays continuous. A looping hit that starts past Loop
