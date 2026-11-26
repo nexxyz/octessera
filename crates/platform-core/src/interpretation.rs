@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::behavior::TileTriggerType;
-use crate::interpretation_scan::{compute_degree, previous_scan_line, scan_line};
+use crate::interpretation_scan::{compute_degree, scan_line};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GridSnapshot {
@@ -137,13 +137,11 @@ pub fn extract_transitions(previous: &GridSnapshot, next: &GridSnapshot) -> Vec<
 pub fn interpret_grid(
     previous: &GridSnapshot,
     next: &GridSnapshot,
-    tick: usize,
     profile: &InterpretationProfile,
 ) -> Vec<TileTriggerIntent> {
     interpret_grid_with_marker_authority(
         previous,
         next,
-        tick,
         profile,
         TriggerMarkerAuthority::LegacyCompatible,
         false,
@@ -153,18 +151,10 @@ pub fn interpret_grid(
 pub(crate) fn interpret_grid_with_marker_authority(
     previous: &GridSnapshot,
     next: &GridSnapshot,
-    tick: usize,
     profile: &InterpretationProfile,
     marker_authority: TriggerMarkerAuthority,
     stable: bool,
 ) -> Vec<TileTriggerIntent> {
-    if profile.scans() {
-        let bar = previous_scan_line(next.width, next.height, tick, &profile.state.tick)
-            .into_iter()
-            .map(|tile| previous.tiles.get(tile).copied().unwrap_or(false))
-            .collect::<Vec<_>>();
-        return interpret_scan_step(&bar, next, tick, profile, stable);
-    }
     let mut intents = select_event_candidates(previous, next, marker_authority);
     if stable {
         let stable_tiles = select_stable_candidates(previous, next, &intents);

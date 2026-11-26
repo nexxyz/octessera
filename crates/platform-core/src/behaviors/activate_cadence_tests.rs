@@ -47,7 +47,6 @@ fn activate_ticks(behavior: NativeBehavior, salt: u64, ticks: usize) -> Vec<usiz
             if interpret_grid_with_marker_authority(
                 &previous,
                 &next,
-                tick,
                 &profile,
                 TriggerMarkerAuthority::FreshTick,
                 false,

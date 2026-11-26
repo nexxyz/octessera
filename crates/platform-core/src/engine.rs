@@ -168,7 +168,6 @@ impl NativeLayerEngine {
             let intents = interpret_grid_with_marker_authority(
                 &to_snapshot(&before),
                 &to_snapshot(&after),
-                self.tick,
                 &profile,
                 marker_authority,
                 false,
@@ -285,7 +284,6 @@ impl NativeLayerEngine {
             let intents = interpret_grid_with_marker_authority(
                 &previous,
                 &next,
-                self.tick,
                 &self.interpretation_profile,
                 TriggerMarkerAuthority::FreshTick,
                 stable,

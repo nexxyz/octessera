@@ -39,17 +39,6 @@ pub(crate) fn scan_line(
     }
 }
 
-/// The tiles under the scan bar one step before `tick`, the lap wrapping round.
-pub(crate) fn previous_scan_line(
-    width: usize,
-    height: usize,
-    tick: usize,
-    strategy: &TickStrategy,
-) -> Vec<usize> {
-    let span = lap_steps(width, height, strategy).max(1);
-    scan_line(width, height, tick % span + span - 1, strategy)
-}
-
 /// Where tile `x`, `y` sits along the scan bar that covers it: its row in a column scan's
 /// section, its column in a row scan's.
 pub fn scan_bar_position(

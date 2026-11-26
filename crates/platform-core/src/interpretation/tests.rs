@@ -65,34 +65,32 @@ fn rows(sections: Option<usize>, reverse: bool) -> TickStrategy {
     }
 }
 
-/// What a scan plays at `tick` when the line last saw `seen` and the grid is `next` now, Hold
-/// events included.
+fn bar(tiles: &[u8]) -> Vec<bool> {
+    tiles.iter().map(|tile| *tile != 0).collect()
+}
+
+/// What a scan plays at `tick` when the bar held `previous` one step before and the grid is
+/// `next` now, Hold events included.
 fn scan(
-    seen: &[u8],
+    previous: &[u8],
     next: &[u8],
     tick: usize,
     profile: &InterpretationProfile,
 ) -> Vec<(usize, usize, TileTriggerKind)> {
-    interpret_grid_with_marker_authority(
-        &snapshot(seen),
-        &snapshot(next),
-        tick,
-        profile,
-        TriggerMarkerAuthority::FreshTick,
-        true,
-    )
-    .into_iter()
-    .map(|intent| (intent.x, intent.y, intent.kind))
-    .collect()
+    interpret_scan_step(&bar(previous), &snapshot(next), tick, profile, true)
+        .into_iter()
+        .map(|intent| (intent.x, intent.y, intent.kind))
+        .collect()
 }
 
 #[test]
 fn a_scan_compares_each_tile_with_the_tile_the_line_touched_one_step_before() {
-    let intents = interpret_grid(
-        &snapshot(&[1, 1, 0, 0, 0, 0, 0, 0]),
+    let intents = interpret_scan_step(
+        &bar(&[1, 1, 0, 0]),
         &snapshot(&[0, 0, 0, 0, 1, 0, 1, 0]),
         1,
         &profile(rows(None, false)),
+        false,
     );
     assert_eq!(
         intents,
@@ -113,7 +111,7 @@ fn a_scan_compares_each_tile_with_the_tile_the_line_touched_one_step_before() {
     );
     assert_eq!(
         scan(
-            &[1, 1, 0, 0, 0, 0, 0, 0],
+            &[1, 1, 0, 0],
             &[0, 0, 0, 0, 1, 0, 1, 0],
             1,
             &profile(rows(None, false))
@@ -130,7 +128,7 @@ fn a_scan_compares_each_tile_with_the_tile_the_line_touched_one_step_before() {
 fn a_scan_compares_across_the_lap_wrap() {
     assert_eq!(
         scan(
-            &[0, 0, 0, 0, 0, 1, 0, 1],
+            &[0, 1, 0, 1],
             &[0, 1, 1, 0, 0, 0, 0, 0],
             0,
             &profile(rows(None, false))
@@ -147,7 +145,7 @@ fn a_scan_compares_across_the_lap_wrap() {
 fn a_reverse_scan_starts_on_the_last_row_and_compares_with_the_row_above() {
     assert_eq!(
         scan(
-            &[1, 0, 0, 0, 0, 0, 0, 0],
+            &[1, 0, 0, 0],
             &[0, 0, 0, 0, 1, 0, 0, 1],
             0,
             &profile(rows(None, true))
@@ -165,7 +163,7 @@ fn a_reverse_scan_starts_on_the_last_row_and_compares_with_the_row_above() {
 fn a_sectioned_scan_plays_only_its_bar_and_follows_the_last_sections_bar() {
     assert_eq!(
         scan(
-            &[0, 0, 0, 0, 0, 0, 1, 1],
+            &[1, 1],
             &[1, 1, 1, 1, 0, 0, 0, 0],
             0,
             &profile(rows(Some(2), false))
@@ -181,12 +179,7 @@ fn a_sectioned_scan_plays_only_its_bar_and_follows_the_last_sections_bar() {
         restart_pitch: false,
     };
     assert_eq!(
-        scan(
-            &[0, 0, 0, 0, 0, 0, 1, 0],
-            &[0, 0, 0, 0, 0, 0, 0, 1],
-            0,
-            &profile(columns)
-        ),
+        scan(&[0], &[0, 0, 0, 0, 0, 0, 0, 1], 0, &profile(columns)),
         vec![(3, 1, TileTriggerKind::Activate)]
     );
 }
@@ -196,7 +189,7 @@ fn note_preview_off_leaves_a_scan_every_event() {
     let previewing = profile(rows(None, false));
     let mut silent = previewing.clone();
     silent.event.enabled = false;
-    let seen = [1, 1, 0, 0, 0, 0, 0, 0];
+    let seen = [1, 1, 0, 0];
     let next = [0, 0, 0, 0, 1, 0, 1, 0];
     assert_eq!(
         scan(&seen, &next, 1, &silent),
@@ -213,8 +206,8 @@ fn zero_sized_scan_snapshot_is_safe() {
         tiles: Vec::new(),
         trigger_types: None,
     };
-    assert!(interpret_grid(
-        &empty,
+    assert!(interpret_scan_step(
+        &[],
         &empty,
         12,
         &profile(TickStrategy::ScanRowActive {
@@ -222,6 +215,7 @@ fn zero_sized_scan_snapshot_is_safe() {
             reverse: false,
             restart_pitch: false,
         }),
+        false,
     )
     .is_empty());
 }
@@ -257,7 +251,6 @@ fn event_candidates_use_render_trigger_types_when_valid() {
     let intents = interpret_grid(
         &previous,
         &next,
-        0,
         &profile(TickStrategy::WholeGridTransitions),
     );
     assert_eq!(
@@ -297,7 +290,6 @@ fn event_candidates_ignore_persistent_stale_render_trigger_types() {
     let intents = interpret_grid(
         &previous,
         &next,
-        0,
         &profile(TickStrategy::WholeGridTransitions),
     );
 
@@ -336,7 +328,6 @@ fn fresh_tick_markers_preserve_nonzero_activation_intents() {
     let intents = interpret_grid_with_marker_authority(
         &previous,
         &next,
-        0,
         &profile(TickStrategy::WholeGridTransitions),
         TriggerMarkerAuthority::FreshTick,
         false,
@@ -348,10 +339,9 @@ fn fresh_tick_markers_preserve_nonzero_activation_intents() {
 
 #[test]
 fn restart_pitch_counts_from_each_section_lane_on_the_split_axis() {
-    let previous = snapshot(&[0, 0, 0, 0, 0, 0, 0, 0]);
     let next = snapshot(&[1, 1, 1, 1, 1, 1, 1, 1]);
     let degrees = |tick: TickStrategy, step: usize| {
-        let mut intents = interpret_grid(&previous, &next, step, &profile(tick))
+        let mut intents = interpret_scan_step(&[false; 4], &next, step, &profile(tick), false)
             .into_iter()
             .filter(|intent| intent.kind == TileTriggerKind::Activate)
             .map(|intent| (intent.x, intent.y, intent.degree))
