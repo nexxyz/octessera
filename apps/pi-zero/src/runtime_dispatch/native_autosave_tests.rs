@@ -3,7 +3,7 @@ use playback_runtime::{NativeRunnerConfig, RuntimeConfig, RuntimeTransportState}
 use serde_json::{json, Value};
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 fn fixture() -> (PlaybackRuntime, NativeRunner, PiHostAdapter, PathBuf) {
     let root = crate::test_temp_dir::unique_temp_path("octessera-pi-playing-legacy-autosave");
@@ -67,18 +67,26 @@ fn read_default(path: &std::path::Path) -> Option<Value> {
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
 }
 
-fn wait_for_default(
+/// Submits the due autosave and waits for the store worker to finish it. The worker runs at nice 10
+/// on Linux, so on a loaded machine its validate and write can take seconds; the barrier only
+/// guards against a hang.
+fn save_due_default(
     playback: &mut PlaybackRuntime,
     runner: &mut NativeRunner,
     adapter: &mut PiHostAdapter,
     path: &std::path::Path,
     expected: &Value,
 ) {
-    let deadline = Instant::now() + Duration::from_secs(2);
-    while Instant::now() < deadline && read_default(path).as_ref() != Some(expected) {
-        handle_deferred_host_work(playback, runner, adapter).unwrap();
-        std::thread::sleep(Duration::from_millis(2));
-    }
+    handle_deferred_host_work(playback, runner, adapter).unwrap();
+    assert!(adapter
+        .core
+        .platform_service
+        .native_default_write()
+        .is_some());
+    adapter
+        .wait_for_queued_store_jobs(Duration::from_secs(60))
+        .unwrap();
+    handle_deferred_host_work(playback, runner, adapter).unwrap();
     assert_eq!(read_default(path), Some(expected.clone()));
 }
 
@@ -128,7 +136,7 @@ fn stopped_edit_survives_play_transition_and_native_save_completes() {
     assert!(!default_path.exists());
 
     std::thread::sleep(Duration::from_millis(2_100));
-    wait_for_default(
+    save_due_default(
         &mut playback,
         &mut runner,
         &mut adapter,
