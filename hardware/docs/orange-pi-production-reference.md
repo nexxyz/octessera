@@ -103,7 +103,7 @@ flag that can no longer be read is a failed check. A repair writes
 `/run/octessera-sd-card.repaired` (device, disk sequence and a timestamp); the
 app opens the `SD card repaired` popup once per new value (after the startup
 splash if it arrives during it) and keeps the last value it showed in
-`.sd-card-repair-shown` beside its samples folder, so an app restart does not
+`sd-card-repair-shown` in its store folder, so an app restart does not
 show the same repair again. The marker is written only
 once the repaired card has mounted; a repaired card that then fails to mount
 gets the needs-repair marker instead. Pulling the card clears both. A

@@ -14,9 +14,7 @@ use playback_runtime::{
     RuntimeStoreResult,
 };
 use std::collections::VecDeque;
-#[cfg(test)]
-use std::path::Path;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, SyncSender, TrySendError};
 use std::sync::{Arc, Mutex};
@@ -343,6 +341,10 @@ impl PiPlatformService {
 
     pub(crate) fn store_write_generation(&self) -> u64 {
         self.store_write_barrier.current_generation()
+    }
+
+    pub(crate) fn store_dir(&self) -> &Path {
+        &self.store_dir
     }
 
     pub(crate) fn store_writes_blocked(&self) -> bool {

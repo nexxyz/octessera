@@ -10,8 +10,9 @@ const POLL_INTERVAL: Duration = Duration::from_secs(1);
 const MOUNTINFO_PATH: &str = "/proc/self/mountinfo";
 /// Written by the SD helper once a repaired card has mounted: device, disk sequence and timestamp.
 const REPAIR_MARKER_PATH: &str = "/run/octessera-sd-card.repaired";
-/// The last repair marker shown, kept beside the samples folder so a restart does not repeat it.
-const REPAIR_SHOWN_FILE: &str = ".sd-card-repair-shown";
+/// The last repair marker shown, kept in the store folder (the runtime owns it on both boards) so
+/// a restart does not repeat it. Preset listing, export and backups read only their own files.
+const REPAIR_SHOWN_FILE: &str = "sd-card-repair-shown";
 
 pub(crate) struct SdCardWatch {
     mount_point: PathBuf,
@@ -23,12 +24,9 @@ pub(crate) struct SdCardWatch {
 }
 
 impl SdCardWatch {
-    pub(crate) fn new(samples_dir: &Path) -> Self {
+    pub(crate) fn new(samples_dir: &Path, store_dir: &Path) -> Self {
         let mount_point = samples_dir.join(crate::sample_browser::SD_CARD_SAMPLE_DIR);
-        let repair_shown_path = samples_dir
-            .parent()
-            .unwrap_or(samples_dir)
-            .join(REPAIR_SHOWN_FILE);
+        let repair_shown_path = store_dir.join(REPAIR_SHOWN_FILE);
         Self {
             mounted: current_card(&mount_point),
             mount_point,
@@ -37,6 +35,11 @@ impl SdCardWatch {
             repair_shown_path,
             next_poll: Instant::now() + POLL_INTERVAL,
         }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn repair_shown_path(&self) -> &Path {
+        &self.repair_shown_path
     }
 
     pub(crate) fn poll(&mut self, now: Instant) -> Option<HostMessage> {
@@ -219,11 +222,34 @@ mod tests {
         let root = crate::test_temp_dir::unique_temp_path("octessera-sd-repair-restart");
         let samples = root.join("samples");
         std::fs::create_dir_all(&samples).unwrap();
+        let store = root.join("store");
+        crate::pi_store_test_support::write_pair(
+            &store,
+            &crate::user_data_archive::canonical_defaults(),
+        );
         let first = Some("/dev/mmcblk2p1 7 1\n");
-        assert_eq!(repairs(&mut SdCardWatch::new(&samples), &[first]), 1);
-        assert_eq!(repairs(&mut SdCardWatch::new(&samples), &[first]), 0);
+        assert_eq!(
+            repairs(&mut SdCardWatch::new(&samples, &store), &[first]),
+            1
+        );
+        assert!(store.join(REPAIR_SHOWN_FILE).is_file());
+        assert_eq!(
+            repairs(&mut SdCardWatch::new(&samples, &store), &[first]),
+            0
+        );
         let next = Some("/dev/mmcblk2p1 7 2\n");
-        assert_eq!(repairs(&mut SdCardWatch::new(&samples), &[next]), 1);
+        assert_eq!(repairs(&mut SdCardWatch::new(&samples, &store), &[next]), 1);
+        assert!(crate::platform_service::list_presets(&store)
+            .unwrap()
+            .is_empty());
+        assert!(crate::user_data_archive::build_export_plan(
+            &store,
+            &samples,
+            &root.join("recordings"),
+            &root.join("screen-recordings"),
+            false,
+        )
+        .is_ok());
         let _ = std::fs::remove_dir_all(root);
     }
 

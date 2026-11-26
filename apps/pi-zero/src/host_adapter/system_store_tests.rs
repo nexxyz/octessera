@@ -259,3 +259,13 @@ fn factory_system_reset_keeps_the_old_system_file_and_leaves_the_patch_alone() {
         patch
     );
 }
+
+#[test]
+fn the_shown_sd_repair_is_kept_in_the_runtime_owned_store_folder() {
+    let (adapter, root) = adapter("sd-repair-shown");
+    assert_eq!(
+        adapter.sd_card_watch.repair_shown_path(),
+        root.join("store/sd-card-repair-shown")
+    );
+    let _ = std::fs::remove_dir_all(root);
+}

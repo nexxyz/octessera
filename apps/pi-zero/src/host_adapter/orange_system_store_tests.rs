@@ -212,3 +212,13 @@ fn system_save_reports_identified_queue_full_failure() {
     release_tx.send(()).unwrap();
     let _ = std::fs::remove_dir_all(root);
 }
+
+#[test]
+fn the_shown_sd_repair_is_kept_in_the_runtime_owned_store_folder() {
+    let (adapter, root) = adapter("sd-repair-shown");
+    assert_eq!(
+        adapter.sd_card_watch.repair_shown_path(),
+        root.join("store/sd-card-repair-shown")
+    );
+    let _ = std::fs::remove_dir_all(root);
+}
