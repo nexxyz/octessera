@@ -81,12 +81,8 @@ Under **Scanning**, set **Scan Mode** to `scanning` and the layer gets a
 line that sweeps rows or columns (**Scan Axis**, **Scan Dir**) at the
 **Scan Unit** rate, from `1/32T` up to `1/1`. With `columns` the line is a
 column moving left to right, with `rows` a row moving bottom to top; each row
-(or column) it runs along is a lane. **Sections** (1, 2, 4 or 8) cut the grid
-into slices, and the line just walks through them one after another, firing
-events as the tile mapping says. Each slice loops on its own, so a section's
-first column follows that section's own last column. One consequence: a held
-note lit on a section's last column ends when the line comes back round to that
-section, so give your long notes a bit of room.
+(or column) it runs along is a lane. **Sections** (1, 2, 4 or 8) splits the
+sweep into shorter sections, so one grid becomes several short loops.
 
 A scan plays the same **Events** rows as the grid does, it just reads them
 differently. Each tile the line reaches is compared with the tile it touched

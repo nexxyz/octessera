@@ -1050,10 +1050,6 @@ The SSH `--hardware-test` command (Raspberry only) is separate and has no menu e
 
 ### Sectioned scanning
 
-- The line walks the sections one after another, firing each tile's On, Hold and Off as the
-  mapping says. Each tile is compared with the one before it in the same row (column, for a row
-  scan) of its own section, so a section's first column follows that section's last. A Hold note
-  lit on a section's last column ends when the line comes back to that section.
 - `Sections=1` scans one full column per step for `columns` and one full row per step for `rows`.
 - `Sections=2`, `4`, or `8` split the grid into that many sections across the scan direction and
   scan each section in turn:

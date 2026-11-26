@@ -136,7 +136,8 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
 - Picking a behavior, from the menu or a binding, sets Scan Mode, Scan Dir and Note Preview from
   the behavior's play style: a grid sequencer (Sequencer, Euclid, Polyrhythm, Breaks, Clave,
   Groove, Contour, Cadence) scans with Scan Axis `columns`, the line moving left to right, Note
-  Preview on (only a grid sequencer's pick sets Scan Axis); Keys, Looper and None, and the games Pong and Blockout, play directly with Note Preview off;
+  Preview on (only a grid sequencer's pick sets Scan Axis); Keys, Looper and None, and the games
+  Pong and Blockout, play directly with Note Preview off;
   every other behavior plays directly with Note Preview on. Scan Dir starts forward. A layer saved
   without Note Preview loads with what its behavior's pick would set. Scan Mode, Scan Axis, Scan
   Dir and Note Preview stay as edited until the next pick; a patch load, the Factory Patch
@@ -145,11 +146,9 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   changes. Each tile the line reaches is compared with the tile it touched one step before in the
   same lane, the row a column scan runs along or the column a row scan runs along: dark to lit
   fires On, lit to lit Hold, lit to dark Off, dark to dark nothing. The lane loops across the lap
-  wrap, and with Sections > 1 each section's lane loops on its own: the line walks the sections
-  one after another, firing each tile's On, Hold and Off as the mapping says, so a section's first
-  column follows that section's own last column, and a Hold note lit on a section's last column
-  ends when the line comes back to that section. With only On mapped a run of lit tiles sounds once; mapping Hold to `note on`
-  as well sounds every lit step. On a Sequencer page turn the new page's lit tiles after lit ones
+  wrap, and with Sections > 1 each section's lane loops on its own. With only On mapped a run of
+  lit tiles sounds once; mapping Hold to `note on` as well sounds every lit step. On a Sequencer
+  page turn the new page's lit tiles after lit ones
   fire On instead of Hold, so its first lit column is a downbeat, and the old page's Offs still
   fire.
 - `Lanes` (`layers.N.link.scanLanes`, saved with the patch, default `poly`). In `poly` every

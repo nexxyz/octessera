@@ -188,7 +188,7 @@ scan_mode	*	key:layers.*.link.scanMode	enum	Scan Mode	none plays the grid as its
 scan_axis	*	key:layers.*.link.scanAxis	enum	Scan Axis	columns moves a column line left to right; rows moves a row line bottom to top.	Each row (or column) the line runs along is one lane.
 scan_unit	*	key:layers.*.link.scanUnit	enum	Scan Unit	How often the scan cursor moves, from 1/32T to 1/1.	T means triplet.
 scan_direction	*	key:layers.*.link.scanDirection	enum	Scan Dir	forward moves the line left to right or bottom to top; reverse the other way.	A flip turns the line round where it is; it does not bounce.
-scan_sections	*	key:layers.*.link.scanSections	enum	Sections	1 scans the whole grid; 2, 4 or 8 split it into that many sections, played in sequence.	The line walks the sections one by one. A Hold lit on a section's last column ends when the line returns to that section.
+scan_sections	*	key:layers.*.link.scanSections	enum	Sections	1 scans the whole grid; 2, 4 or 8 split it into that many sections, played in sequence.	
 scan_lanes	*	key:layers.*.link.scanLanes	enum	Lanes	poly plays each tile's own note; mono plays one note per lane, each new note replacing the last.	In mono a lane's note-off ends the note and pad it started, whatever tile it fires on. A hold instrument usually wants mono.
 note_preview	*	key:layers.*.link.notePreview	bool	Note Preview	A tile you press or release plays its On or Off at once, scanning or not.	Off: a direct layer's next step plays the press. Keys and Looper always play presses unless scanning.
 targets_group	Menu > Link > L*: * > Events > Instrument Targets		group	Instrument Targets	Which instrument each kind of trigger plays, and how.	Use note off for triggers that should end a held note.
