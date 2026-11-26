@@ -215,7 +215,7 @@ fn link_setting(
 }
 
 fn assert_slot_released(runner: &NativeRunner, slot: usize, what: &str) {
-    let held = runner.held_keys.held_until_released(slot as u8);
+    let held = runner.held_keys.held(slot as u8).len();
     assert_eq!(
         held, 0,
         "slot {slot} keeps {held} keys after a {what} change"
@@ -223,7 +223,7 @@ fn assert_slot_released(runner: &NativeRunner, slot: usize, what: &str) {
 }
 
 /// One random change on one of the first six layers: Link, instrument, gate, behavior, Play
-/// Transpose, tempo or One-Shot length; with `poly` the Sequencer keeps its instrument.
+/// Transpose, tempo or an instrument's Gate; with `poly` the Sequencer keeps its instrument.
 pub(super) fn change(runner: &mut NativeRunner, rng: &mut Rng, lit: &mut Frames, poly: bool) {
     let layer = rng.below(SEQUENCER as u64 + 1) as usize;
     let prefix = format!("layers.{layer}.link");
@@ -361,15 +361,15 @@ pub(super) fn change(runner: &mut NativeRunner, rng: &mut Rng, lit: &mut Frames,
             let key = ["transport.swingA", "transport.swingB"][rng.below(2) as usize];
             menu_number(runner, key, 1 + rng.below(7) as i32);
         }
-        // A new tempo or One-Shot length while One-Shot notes sound.
+        // A new tempo or Gate while One-Shot notes sound.
         _ => {
             if rng.chance(50) {
                 menu_number(runner, "transport.bpm", 40 + rng.below(200) as i32);
             } else {
-                bind(
+                menu_number(
                     runner,
-                    &format!("{prefix}.oneShotLengthMs"),
-                    json!(10 + rng.below(1990)),
+                    &format!("instruments.{layer}.gateMs"),
+                    10 + rng.below(1990) as i32,
                 );
             }
         }

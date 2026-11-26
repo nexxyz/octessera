@@ -312,6 +312,11 @@ pub(super) fn instrument_item(
             .get(index)
             .copied()
             .unwrap_or_default(),
+        gate: config
+            .instrument_note_gates
+            .get(index)
+            .copied()
+            .unwrap_or_default(),
         sample_velocity_high: config
             .instrument_sample_velocity_high
             .get(index)

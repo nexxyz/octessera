@@ -8,7 +8,7 @@ use crate::{
 };
 use std::time::{Duration, Instant};
 
-/// One 1/16 step at 120 BPM, shorter than the default 150 ms One-Shot Len.
+/// One 1/16 step at 120 BPM, shorter than the default 150 ms Gate.
 const STEP_PULSES: u64 = 6;
 const ONE_SHOT_MS: u32 = 150;
 
@@ -257,7 +257,7 @@ fn an_echoing_device_on_a_midi_slot_never_loops_a_repeated_pitch_back_in() {
         16,
         "only the layer's own 16 steps go out; no echo comes back in as a key"
     );
-    // Each note lasts its One-Shot Len, or one 125 ms step where the next strike of its key
+    // Each note lasts its Gate, or one 125 ms step where the next strike of its key
     // ends it first; an echoed note-off would cut it shorter.
     let lengths = rig.midi_note_lengths();
     assert!(

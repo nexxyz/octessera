@@ -128,6 +128,7 @@ mod music_first;
 mod native_layer;
 #[cfg(test)]
 mod native_persistence_completion_tests;
+mod note_gate;
 #[cfg(test)]
 mod numeric_encoder_tests;
 #[cfg(test)]

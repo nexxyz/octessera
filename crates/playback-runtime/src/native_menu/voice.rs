@@ -17,6 +17,7 @@ mod tile_stamp_items;
 use crate::instrument_presets::instrument_presets;
 use crate::native_menu::{FactoryLoadKind, PlatformAction};
 use crate::native_runner::InstrumentType;
+use crate::timing_units::{note_unit_selection_index, NOTE_UNIT_OPTIONS};
 use drum::drum_group;
 use fm::fm_group;
 use midi::midi_group;
@@ -79,6 +80,7 @@ pub(super) struct InstrumentMenuConfig<'a> {
     pub(super) tile_stamp: super::NativeMenuTileStamp,
     pub(super) sample_playback: super::NativeSamplePlayback,
     pub(super) midi_drum: super::NativeMenuMidiDrum,
+    pub(super) gate: super::NativeMenuNoteGate,
     pub(super) sample_velocity_high: u8,
     pub(super) sample_velocity_medium: u8,
     pub(super) sample_velocity_low: u8,
@@ -119,6 +121,36 @@ pub(super) fn factory_load_group<'c>(
                 .collect(),
         ))],
     )
+}
+
+/// The Gate rows a One-Shot pitched instrument shows: Gate Mode, then Gate in ms mode or Gate
+/// Note in note mode.
+fn gate_items(prefix: &str, gate: super::NativeMenuNoteGate) -> [NativeMenuItem; 2] {
+    let mode = enum_item(
+        "Gate Mode",
+        format!("{prefix}.gateMode"),
+        vec!["ms", "note"],
+        usize::from(gate.by_note),
+    );
+    let length = if gate.by_note {
+        enum_item(
+            "Gate Note",
+            format!("{prefix}.gateNote"),
+            NOTE_UNIT_OPTIONS.to_vec(),
+            note_unit_selection_index(gate.note),
+        )
+    } else {
+        let (min, max) = super::NOTE_GATE_MS;
+        number_item(
+            "Gate",
+            format!("{prefix}.gateMs"),
+            i32::from(gate.ms),
+            i32::from(min),
+            i32::from(max),
+            10,
+        )
+    };
+    [mode, length]
 }
 
 /// The factory presets of an instrument family as menu `(id, label)` choices.
@@ -182,6 +214,17 @@ pub(super) fn instrument_group(config: InstrumentMenuConfig<'_>) -> NativeMenuIt
             vec!["cut", "ignore"],
             usize::from(!config.note_off_cuts),
         ));
+    }
+    if config.note_behavior != NoteBehavior::Hold
+        && matches!(
+            config.kind,
+            InstrumentType::Synth
+                | InstrumentType::Fm
+                | InstrumentType::Pluck
+                | InstrumentType::Midi
+        )
+    {
+        children.extend(gate_items(&prefix, config.gate));
     }
     if config.kind == InstrumentType::Synth {
         children.push(synth_group(&config, &prefix));

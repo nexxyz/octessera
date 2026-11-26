@@ -31,6 +31,7 @@ pub(super) fn arp_key(slot: u8, pitch: u8) -> crate::native_runner::held_keys::K
             velocity: 100,
         },
         length_ms: None,
+        holds: true,
         cuts: true,
         origin: None,
     }
@@ -195,7 +196,7 @@ mod note_lifetime_timeline;
 mod note_set_runtime;
 mod note_sets;
 mod numeric_binding_round_trip;
-mod one_shot_length;
+mod one_shot_gate;
 mod performance_view;
 mod picker_rows;
 mod play_fader_tiles;

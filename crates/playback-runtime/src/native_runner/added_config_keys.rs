@@ -1,5 +1,6 @@
 use super::config_documents::SYSTEM_DOCUMENT_KIND;
-use super::{CONFIG_KIND, DEFAULT_ONE_SHOT_LENGTH_MS};
+use super::CONFIG_KIND;
+use crate::native_menu::NativeMenuNoteGate;
 use serde_json::{Map, Value};
 
 pub(super) const SYSTEM_DOCUMENTS: &[&str] = &[SYSTEM_DOCUMENT_KIND, CONFIG_KIND];
@@ -11,7 +12,7 @@ struct AddedKey {
     default: fn() -> Value,
 }
 
-const ADDED_RUNTIME_KEYS: [AddedKey; 8] = [
+const ADDED_RUNTIME_KEYS: [AddedKey; 10] = [
     AddedKey {
         kinds: SYSTEM_DOCUMENTS,
         path: &["midi", "notesIn"],
@@ -34,11 +35,6 @@ const ADDED_RUNTIME_KEYS: [AddedKey; 8] = [
     },
     AddedKey {
         kinds: PATCH_DOCUMENTS,
-        path: &["layers", "*", "link", "oneShotLengthMs"],
-        default: || Value::from(DEFAULT_ONE_SHOT_LENGTH_MS),
-    },
-    AddedKey {
-        kinds: PATCH_DOCUMENTS,
         path: &["layers", "*", "link", "scanLanes"],
         default: || Value::String("poly".into()),
     },
@@ -46,6 +42,21 @@ const ADDED_RUNTIME_KEYS: [AddedKey; 8] = [
         kinds: PATCH_DOCUMENTS,
         path: &["instruments", "*", "noteOff"],
         default: || Value::String("ignore".into()),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["instruments", "*", "gateMode"],
+        default: || Value::String("ms".into()),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["instruments", "*", "gateMs"],
+        default: || Value::from(NativeMenuNoteGate::default().ms),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["instruments", "*", "gateNote"],
+        default: || Value::String(NativeMenuNoteGate::default().note.into()),
     },
     AddedKey {
         kinds: PATCH_DOCUMENTS,

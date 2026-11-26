@@ -30,6 +30,7 @@ pub(in crate::native_runner) fn apply_instrument_payload(
     if let Some(note_off) = &slot.note_off {
         instrument.note_off_cuts = note_off == "cut";
     }
+    instrument.gate.apply(slot);
     if let Some(auto_name) = slot.auto_name {
         instrument.auto_name = auto_name;
     }

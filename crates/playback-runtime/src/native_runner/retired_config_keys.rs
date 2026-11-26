@@ -10,7 +10,7 @@ type RetiredKey = (
     fn(&Value) -> bool,
 );
 
-const RETIRED_RUNTIME_KEYS: [RetiredKey; 14] = [
+const RETIRED_RUNTIME_KEYS: [RetiredKey; 15] = [
     (SYSTEM_DOCUMENT, &["auxBindings"], holds_no_binding),
     (SYSTEM_DOCUMENT, &["shiftAuxBindings"], holds_no_binding),
     (PATCH_DOCUMENTS, &["sound", "noteLengthMs"], |_| true),
@@ -65,6 +65,11 @@ const RETIRED_RUNTIME_KEYS: [RetiredKey; 14] = [
         &["instruments", "*", "drum", "noteOff"],
         |_| true,
     ),
+    (
+        PATCH_DOCUMENTS,
+        &["layers", "*", "link", "oneShotLengthMs"],
+        |_| true,
+    ),
 ];
 
 /// Loading drops each runtime key in `RETIRED_RUNTIME_KEYS` from documents of the listed kinds
@@ -75,8 +80,9 @@ const RETIRED_RUNTIME_KEYS: [RetiredKey; 14] = [
 /// From/To never had a row or any effect, and a scan plays the Events mappings now instead of its
 /// own scanned and empty-scan mappings, and a layer's Event Triggers and State Notes went when
 /// Note Preview took over presses and the Hold row alone decided Hold notes, and the Sampler's and
-/// Drum's Note Off went when every One-Shot instrument got its own. Use an entry only for
-/// a value that can go; anything a save still needs means normalizing the existing stores.
+/// Drum's Note Off went when every One-Shot instrument got its own, and each layer's One-Shot Len
+/// went when a One-Shot note took its length from its instrument's Gate. Use an entry only for a
+/// value that can go; anything a save still needs means normalizing the existing stores.
 pub(crate) fn without_retired_keys(document: &Value) -> Value {
     without_runtime_keys(document, &RETIRED_RUNTIME_KEYS)
 }
@@ -131,31 +137,48 @@ mod tests {
         );
     }
 
+    /// A 0.8.14 patch carries a layer One-Shot Len and no instrument Gate.
+    fn patch_with_one_shot_len(runtime: &mut Value) {
+        for layer in runtime["layers"].as_array_mut().unwrap() {
+            layer["link"]["oneShotLengthMs"] = json!(150);
+        }
+        for instrument in runtime["instruments"].as_array_mut().unwrap() {
+            let instrument = instrument.as_object_mut().unwrap();
+            for key in ["gateMode", "gateMs", "gateNote"] {
+                instrument.remove(key);
+            }
+        }
+    }
+
+    fn assert_loaded_with_gates(runtime: &Value) {
+        for layer in runtime["layers"].as_array().unwrap() {
+            assert!(layer["link"].get("oneShotLengthMs").is_none());
+        }
+        for instrument in runtime["instruments"].as_array().unwrap() {
+            assert_eq!(instrument["gateMode"], json!("ms"));
+            assert_eq!(instrument["gateMs"], json!(150));
+            assert_eq!(instrument["gateNote"], json!("1/16"));
+        }
+    }
+
     #[test]
-    fn a_patch_saved_with_note_length_and_midi_duration_loads_with_one_shot_len() {
+    fn a_patch_saved_with_note_length_midi_duration_and_one_shot_len_loads_with_gates() {
         let full: Value = serde_json::from_str(PI_DEFAULT).unwrap();
         let documents = split_system_patch_documents(&full).unwrap();
         let mut old_patch = documents.patch.clone();
         let runtime = &mut old_patch["runtimeConfig"];
         runtime["sound"]["noteLengthMs"] = json!(120);
         runtime["instruments"][4]["midi"]["durationMs"] = json!(200);
-        for layer in runtime["layers"].as_array_mut().unwrap() {
-            layer["link"]
-                .as_object_mut()
-                .unwrap()
-                .remove("oneShotLengthMs");
-        }
+        patch_with_one_shot_len(runtime);
 
         let composed = compose_local_system_patch_documents(&documents.system, &old_patch)
-            .expect("a patch from before One-Shot Len loads");
+            .expect("a patch from before the Gate loads");
         let runtime = &composed["runtimeConfig"];
         assert!(runtime["sound"].get("noteLengthMs").is_none());
         assert!(runtime["instruments"][4]["midi"]
             .get("durationMs")
             .is_none());
-        for layer in runtime["layers"].as_array().unwrap() {
-            assert_eq!(layer["link"]["oneShotLengthMs"], json!(150));
-        }
+        assert_loaded_with_gates(runtime);
     }
 
     #[test]
@@ -165,12 +188,7 @@ mod tests {
         let mut old_patch = documents.patch.clone();
         let runtime = &mut old_patch["runtimeConfig"];
         runtime["sound"]["noteLengthMs"] = json!(120);
-        for layer in runtime["layers"].as_array_mut().unwrap() {
-            layer["link"]
-                .as_object_mut()
-                .unwrap()
-                .remove("oneShotLengthMs");
-        }
+        patch_with_one_shot_len(runtime);
 
         let mut runner = crate::NativeRunner::new(crate::NativeRunnerConfig::default()).unwrap();
         runner
@@ -197,9 +215,7 @@ mod tests {
         .expect("a backup with a retired key restores");
         let runtime = &restored.current_patch["runtimeConfig"];
         assert!(runtime["sound"].get("noteLengthMs").is_none());
-        for layer in runtime["layers"].as_array().unwrap() {
-            assert_eq!(layer["link"]["oneShotLengthMs"], json!(150));
-        }
+        assert_loaded_with_gates(runtime);
     }
 
     #[test]

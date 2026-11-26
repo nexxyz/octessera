@@ -23,7 +23,6 @@ impl Default for NativeLinkLayer {
             trigger_probability_low_pct: 25,
             trigger_probability_high_pct: 75,
             trigger_probability_note_offs: false,
-            one_shot_length_ms: DEFAULT_ONE_SHOT_LENGTH_MS,
             seeded: false,
             lowest_note: 36,
             highest_note: 74,
@@ -70,8 +69,6 @@ pub(super) struct NativeLinkLayer {
     pub(super) trigger_probability_low_pct: u8,
     pub(super) trigger_probability_high_pct: u8,
     pub(super) trigger_probability_note_offs: bool,
-    /// How long each note this layer plays on a One-Shot instrument lasts.
-    pub(super) one_shot_length_ms: u16,
     pub(super) seeded: bool,
     pub(super) lowest_note: u8,
     pub(super) highest_note: u8,
@@ -95,9 +92,6 @@ pub(super) struct NativeLinkLayer {
 }
 
 pub(super) const GLOBAL_LFO_COUNT: usize = 8;
-
-/// The One-Shot Len a layer starts with: the 150 ms a Link On note always played.
-pub(super) const DEFAULT_ONE_SHOT_LENGTH_MS: u16 = 150;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct NativeLinkArp {

@@ -23,8 +23,8 @@ fn velocity(runner: &NativeRunner) -> u16 {
     runner.global_sound.velocity_scale_pct
 }
 
-fn note_length(runner: &NativeRunner) -> u16 {
-    runner.layers[0].link.one_shot_length_ms
+fn high_prob(runner: &NativeRunner) -> u8 {
+    runner.layers[0].link.trigger_probability_high_pct
 }
 
 /// Opens the Faders page the hardware way: Fn + the right column's row 5.
@@ -63,7 +63,7 @@ fn faders_runner() -> NativeRunner {
     bind(
         &mut runner,
         "play.faders.0.shiftTarget",
-        "layers.0.link.oneShotLengthMs",
+        "layers.0.link.triggerProbabilityHighPct",
     );
     open_faders(&mut runner);
     runner
@@ -166,9 +166,9 @@ fn shift_presses_set_the_second_target_of_the_column() {
 
     held(&mut runner, "button_shift", |runner| grid_tap(runner, 0, 7));
 
-    assert_eq!(note_length(&runner), 2000);
+    assert_eq!(high_prob(&runner), 100);
     assert_eq!(velocity(&runner), plain_velocity);
-    assert_eq!(toast(&runner), "S+F1: One-Shot Len 2000");
+    assert_eq!(toast(&runner), "S+F1: High Prob 100");
 }
 
 #[test]
@@ -190,7 +190,7 @@ fn the_bar_follows_the_target_value_in_each_bank() {
         "a menu edit moves the bar"
     );
 
-    set_menu_number(&mut runner, "layers.0.link.oneShotLengthMs", 10);
+    set_menu_number(&mut runner, "layers.0.link.triggerProbabilityHighPct", 0);
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Faders);
     runner.display.ui.shift_held = true;
     assert_eq!(bar_top(&mut runner, 0, LedColor::MAGENTA), Some(0));
@@ -305,7 +305,7 @@ fn slider_targets_and_set_values_round_trip_through_a_saved_patch() {
     grid_tap(&mut runner, 0, 4);
     held(&mut runner, "button_shift", |runner| grid_tap(runner, 0, 1));
     let expected_velocity = velocity(&runner);
-    let expected_length = note_length(&runner);
+    let expected_high_prob = high_prob(&runner);
     let saved = runner.config_payload();
     let slider = &saved["runtimeConfig"]["faders"]["sliders"][0];
     assert!(slider.get("position").is_none(), "{slider}");
@@ -324,7 +324,7 @@ fn slider_targets_and_set_values_round_trip_through_a_saved_patch() {
 
     assert_eq!(loaded.faders.sliders, runner.faders.sliders);
     assert_eq!(velocity(&loaded), expected_velocity);
-    assert_eq!(note_length(&loaded), expected_length);
+    assert_eq!(high_prob(&loaded), expected_high_prob);
     assert!(loaded.menu.focus_item_key("play.faders.0.target"));
     assert_eq!(loaded.menu.current_label(), Some("Target: Velocity Scale"));
 }

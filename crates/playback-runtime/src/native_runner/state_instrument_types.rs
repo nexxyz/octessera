@@ -34,8 +34,10 @@ pub(super) struct NativeInstrumentSlot {
     pub(super) sample_velocity_medium: u8,
     pub(super) sample_velocity_low: u8,
     pub(super) sample_follow_transpose: bool,
-    /// A note-off cuts this Sampler's tile; off, the sample plays out.
+    /// A note-off cuts this One-Shot instrument's sound; off, the sound plays out.
     pub(super) note_off_cuts: bool,
+    /// How long a One-Shot Synth, FM, Plucked or MIDI Inst. note holds.
+    pub(super) gate: crate::native_menu::NativeMenuNoteGate,
     pub(super) sample_follow_pitch: bool,
     /// The Tile Tune / Tile Fine / Tile Level rows: what Assign stamps next.
     pub(super) tile_stamp: NativeTileStamp,
@@ -131,6 +133,7 @@ impl NativeInstrumentSlot {
             sample_velocity_levels_enabled: false,
             sample_follow_transpose: false,
             note_off_cuts: false,
+            gate: Default::default(),
             sample_follow_pitch: false,
             tile_stamp: NativeTileStamp::default(),
             sample_velocity_high: 120,

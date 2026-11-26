@@ -67,6 +67,7 @@ pub struct NativeMenuConfig {
     /// Each instrument's selected sample slot's Start and Loop rows.
     pub instrument_sample_playback: Vec<NativeSamplePlayback>,
     pub instrument_midi_drums: Vec<NativeMenuMidiDrum>,
+    pub instrument_note_gates: Vec<NativeMenuNoteGate>,
     pub instrument_sample_velocity_high: Vec<u8>,
     pub instrument_sample_velocity_medium: Vec<u8>,
     pub instrument_sample_velocity_low: Vec<u8>,
@@ -198,7 +199,6 @@ pub struct NativeLinkLayerConfig {
     pub trigger_probability_low_pct: u8,
     pub trigger_probability_high_pct: u8,
     pub trigger_probability_note_offs: bool,
-    pub one_shot_length_ms: u16,
     pub seeded: bool,
     pub lowest_note: u8,
     pub highest_note: u8,
@@ -411,6 +411,28 @@ impl Default for NativeMenuMidiDrum {
             duration_ms: 100,
             tile_note: 36,
             tile_velocity: 100,
+        }
+    }
+}
+
+/// The Gate rows of a One-Shot Synth, FM, Plucked or MIDI Inst.: how long each Link note holds
+/// before it releases, in ms or as a note value at the tempo.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct NativeMenuNoteGate {
+    pub by_note: bool,
+    pub ms: u16,
+    pub note: &'static str,
+}
+
+/// The Gate range its row, its edits, and loaded patches share.
+pub const NOTE_GATE_MS: (u16, u16) = (10, 2000);
+
+impl Default for NativeMenuNoteGate {
+    fn default() -> Self {
+        Self {
+            by_note: false,
+            ms: 150,
+            note: "1/16",
         }
     }
 }

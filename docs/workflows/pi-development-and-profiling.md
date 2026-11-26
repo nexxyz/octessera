@@ -406,7 +406,7 @@ usb_audio_fx usb_audio_hold`.
   Left Alt + `;`. The autosaved tiles must be exactly the world-space set
   (x 0..7, y 0), (0, 4..7) and (6, 5).
 - `presets` starts on a clone with presets `A` and `AB` (the store's patch
-  with L1 One-Shot Len 301 and 302 ms; BPM would also move the tempo-synced delay
+  with I1 Gate 301 and 302 ms; BPM would also move the tempo-synced delay
   times the runtime derives from it), Auto Save on and View on Back off (so
   Back presses always land in the menu). A name edit only appends at the end,
   so the names grow rather than change. Without Refresh List it runs Save As
@@ -416,7 +416,7 @@ usb_audio_fx usb_audio_hold`.
   step it waits for the store to change and then stay unchanged for 3 s,
   longer than the 2.15 s autosave coalesce window, so a save still owed from
   the step before is not taken for this step's own. The edit must save
-  BPM + 15; after the load the saved patch must have One-Shot Len 301 and hold
+  BPM + 15; after the load the saved patch must have I1 Gate 301 and hold
   every value of `A`'s `runtimeConfig` (`presets-diff.log` lists any
   difference); `ACD` must be byte-identical to the saved `AC`, and `AB` to the
   original `A`; only `AB` may be left.
@@ -582,13 +582,13 @@ on the Orange, `Octessera Line In` on the Raspberry).
   A case listed in `EXPECTED_FAIL` in `board-scenarios-check.py` reports
   `XFAIL` while it fails and `XPASS` once it passes; neither counts as FAIL.
 - `usb_echo_repeat` is the `usb_midi` rig with Notes In on and L1 stepping C4
-  every 1/16 on slot 1 (One-Shot Len 150 ms), first a MIDI Inst. on channel 1,
+  every 1/16 on slot 1 (Gate 150 ms), first a MIDI Inst. on channel 1,
   then a Synth mirrored by Send MIDI all inst. `host_usb_midi_echo.py` clocks
   120 BPM for 4 s while it echoes every note back after 3 ms, then sends Stop
   and echoes for 3 s more: one C4 per step (32), none after Stop, and no
   echoed note-off cutting a C4 short: before Stop every C4 note-off must pair
   with a C4 note-on, and each note so paired must last at least 100 ms (its
-  One-Shot Len is 150 ms). With the MIDI Inst. it then plays, echo off and stopped, 10
+  Gate is 150 ms). With the MIDI Inst. it then plays, echo off and stopped, 10
   key 60 presses 60 ms apart, which must all be forwarded (the loop cap only
   stops steady repeats under 20 ms), and one key 60 press 150 ms after a
   sequenced C4, which must not be (the 250 ms own-note rule), and key 60 held

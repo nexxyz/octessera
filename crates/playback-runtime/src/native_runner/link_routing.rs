@@ -70,7 +70,7 @@ impl NativeRunner {
         }
         let timing = link_timing_for_intents(sense, intents);
         self.cancel_pending_delayed_hold_note_ons_after(layer_index, &routed, timing.delay_steps);
-        self.drop_pending_releases_of_held_presses(layer_index, &routed, timing.delay_steps);
+        self.drop_pending_releases_of_presses(layer_index, &routed, timing.delay_steps);
         let retrigger_count = if presses_a_held_key(&routed) {
             0
         } else {
@@ -135,16 +135,16 @@ impl NativeRunner {
                 return true;
             }
             // Only the held presses go; a release queued with them still lands.
-            entry.events.keys.retain(|event| {
-                !matches!(event, KeyEvent::Press(press) if press.length_ms.is_none() && released(press))
-            });
+            entry.events.keys.retain(
+                |event| !matches!(event, KeyEvent::Press(press) if press.holds && released(press)),
+            );
             !entry.events.is_empty()
         });
     }
 
-    /// A held press drops the layer's pending releases of its key due after it, which a tile that
-    /// went dark before it queued for the note the press strikes again.
-    fn drop_pending_releases_of_held_presses(
+    /// A press drops the layer's pending releases of its key due after it, which a tile that went
+    /// dark before it queued for the note the press strikes again: they would end the new note.
+    fn drop_pending_releases_of_presses(
         &mut self,
         layer_index: usize,
         routed: &RoutedMusicalEvents,
@@ -152,7 +152,7 @@ impl NativeRunner {
     ) {
         let held = || {
             routed.keys.iter().filter_map(|event| match event {
-                KeyEvent::Press(press) if press.length_ms.is_none() => Some(press),
+                KeyEvent::Press(press) => Some(press),
                 _ => None,
             })
         };
@@ -239,6 +239,7 @@ impl NativeRunner {
             sense,
             transpose_offset,
             midi_drum_channels: super::midi_drum::midi_drum_channels(instruments),
+            bpm: self.clock_bpm(),
         };
         if sense.is_some_and(|link| link.arp.mode != ArpMode::None) {
             for group in arp_batches(&events, event_intents) {
@@ -297,6 +298,7 @@ impl NativeRunner {
             context.instruments,
             context.sense,
             context.transpose_offset,
+            context.bpm,
         );
         if intents.is_empty() {
             self.cancel_pending_delayed_hold_note_ons_after(context.layer_index, &routed, 0);
@@ -312,6 +314,7 @@ pub(super) struct GroupRouting<'a> {
     pub(super) sense: Option<&'a super::NativeLinkLayer>,
     pub(super) transpose_offset: i8,
     pub(super) midi_drum_channels: u16,
+    pub(super) bpm: f64,
 }
 
 /// An arp orders one step's notes as one batch, so its groups gather every event of one kind and
@@ -351,9 +354,8 @@ pub(super) fn drop_due_presses_released_by(
             .iter()
             .any(|event| ends_its_own_press(event, press))
     };
-    due.keys.retain(
-        |event| !matches!(event, KeyEvent::Press(press) if press.length_ms.is_none() && released(press)),
-    );
+    due.keys
+        .retain(|event| !matches!(event, KeyEvent::Press(press) if press.holds && released(press)));
 }
 
 /// A layer's Delay and Arp queue takes presses only while it holds fewer entries than this.
@@ -400,7 +402,7 @@ fn presses_a_held_key(events: &RoutedMusicalEvents) -> bool {
     events
         .keys
         .iter()
-        .any(|event| matches!(event, KeyEvent::Press(press) if press.length_ms.is_none()))
+        .any(|event| matches!(event, KeyEvent::Press(press) if press.holds))
 }
 
 fn link_timing_for_intents(

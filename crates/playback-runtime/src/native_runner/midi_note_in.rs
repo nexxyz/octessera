@@ -3,7 +3,7 @@
 
 use super::drum_config::drum_voice_midi_note;
 use super::held_keys::{KeyEvent, KeyPress, Sound};
-use super::modulation::sampler::note_off_cuts;
+use super::modulation::sampler::{holds_keys, note_off_cuts};
 use super::modulation::RoutedMusicalEvents;
 use super::{InstrumentType, NativeRunner, GRID_HEIGHT, GRID_WIDTH, INSTRUMENT_COUNT, LAYER_COUNT};
 use crate::protocol::{RunnerMessage, TileHit};
@@ -116,8 +116,9 @@ impl NativeRunner {
             }
             InstrumentType::None => return,
         };
-        let cuts = !matches!(kind, InstrumentType::Drum | InstrumentType::Sampler)
-            || note_off_cuts(instrument);
+        let holds = !matches!(kind, InstrumentType::Drum | InstrumentType::Sampler)
+            || holds_keys(instrument);
+        let cuts = holds || note_off_cuts(instrument);
         let recorded_tiles = self.record_keyboard_press(slot, note.note, stamped_tile);
         let Some(sound) = sound else {
             return;
@@ -139,6 +140,7 @@ impl NativeRunner {
             pitch: note.note,
             sound,
             length_ms: None,
+            holds,
             cuts,
             origin: None,
         }));

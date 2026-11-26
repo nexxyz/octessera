@@ -1,13 +1,13 @@
 //! The keys each instrument holds, the one record of what sounds. A source's note-on presses a
 //! key, the pitch it played before Play Transpose, and its note-off releases it, from any source;
 //! each held key keeps the voice it sounds, so its release ends exactly that voice. A press of a
-//! held key strikes it again, and a key nothing releases keeps sounding.
+//! held key strikes it again, and a key nothing releases keeps sounding. A One-Shot key sounds
+//! once and stays in the table only so that a note-off or a drain can still end its sound.
 
 use super::modulation::sampler::tile_release;
 use super::modulation::RoutedMusicalEvents;
 use crate::protocol::TileHit;
 use platform_core::{MusicalEvent, NoteBehavior, INSTRUMENT_COUNT};
-use std::time::Instant;
 
 const KEYS_PER_INSTRUMENT: usize = 64;
 
@@ -98,9 +98,12 @@ pub(in crate::native_runner) struct KeyPress {
     pub(in crate::native_runner) slot: u8,
     pub(in crate::native_runner) pitch: u8,
     pub(in crate::native_runner) sound: Sound,
-    /// How long the note sounds on its own; None holds it until a release.
+    /// How long the note sounds on its own: a One-Shot instrument's Gate, an Arp's Length or a
+    /// MIDI Drum's Duration; None while it sounds until a release or plays its sample out.
     pub(in crate::native_runner) length_ms: Option<u32>,
-    /// False for a Drum or Sampler tile set to ignore note-offs: its release ends the key but
+    /// Down until a release: pressed for a Hold instrument, or by a Notes In key.
+    pub(in crate::native_runner) holds: bool,
+    /// False for a One-Shot instrument set to ignore note-offs: its release ends the key but
     /// leaves the sound to play out.
     pub(in crate::native_runner) cuts: bool,
     /// Where its On came from: the tile, or on a scan the lane; None for Notes In and events
@@ -165,52 +168,30 @@ struct HeldKey {
     pitch: u8,
     sound: Sound,
     cuts: bool,
-    ends_at_us: Option<u64>,
+    /// Down until a release, as pressed on a Hold instrument or by a Notes In key with no length
+    /// of its own; a One-Shot key, an Arp note or a MIDI Drum hit only remembers what it sounds.
+    holds: bool,
     /// When it was pressed, in presses counted so far.
     pressed: u64,
 }
 
-/// Every instrument's held keys, in fixed tables, and the clock their One-Shot notes end by: the
-/// transport's pulses while it plays, the host's time while it does not.
+/// Every instrument's held keys, in fixed tables.
 #[derive(Clone, Debug)]
 pub(in crate::native_runner) struct HeldKeys {
     keys: Vec<[Option<HeldKey>; KEYS_PER_INSTRUMENT]>,
-    now_us: u64,
     presses: u64,
-    host_now: Option<Instant>,
 }
 
 impl Default for HeldKeys {
     fn default() -> Self {
         Self {
             keys: vec![std::array::from_fn(|_| None); INSTRUMENT_COUNT],
-            now_us: 0,
             presses: 0,
-            host_now: None,
         }
     }
 }
 
 impl HeldKeys {
-    /// Moves the clock on by `pulses` at `bpm`.
-    pub(in crate::native_runner) fn advance(&mut self, pulses: u32, bpm: f64) {
-        if bpm > 0.0 {
-            let us = f64::from(pulses) * 2_500_000.0 / bpm;
-            self.now_us = self.now_us.saturating_add(us as u64);
-        }
-    }
-
-    /// Moves the clock on by the host time since the last call when the transport is `stopped`,
-    /// so a One-Shot key pressed with nothing playing still ends after its length.
-    pub(in crate::native_runner) fn follow_host_time(&mut self, now: Instant, stopped: bool) {
-        if let Some(last) = self.host_now.replace(now).filter(|_| stopped) {
-            let elapsed = now.saturating_duration_since(last).as_micros();
-            self.now_us = self
-                .now_us
-                .saturating_add(u64::try_from(elapsed).unwrap_or(u64::MAX));
-        }
-    }
-
     /// Plays `events` into `out` in order, under each instrument's Note Mode.
     pub(in crate::native_runner) fn play(
         &mut self,
@@ -247,7 +228,6 @@ impl HeldKeys {
         }
         let voice = press.sound.voice();
         let pad = press.sound.pad();
-        let now = self.now_us;
         let mut struck = false;
         for index in 0..KEYS_PER_INSTRUMENT {
             let Some(key) = self.keys[slot][index].take_if(|key| {
@@ -257,9 +237,9 @@ impl HeldKeys {
             }) else {
                 continue;
             };
-            // A One-Shot strike leaves a ringing One-Shot sound to its length, but a held one (as
+            // A strike leaves a sound that ends by itself to play on, but a held one (also as
             // pressed before a Note Mode change) ends first like any Hold strike.
-            if !is_live(&key, now) || (!hold && key.ends_at_us.is_some()) {
+            if !key.holds {
                 continue;
             }
             if key.sound.voice() != voice {
@@ -277,17 +257,15 @@ impl HeldKeys {
                 .iter()
                 .flatten()
                 .flatten()
-                .find(|key| is_live(key, now) && key.sound.voice() == voice)
+                .find(|key| key.sound.voice() == voice)
                 .filter(|key| key.cuts)
             {
                 sounding.sound.end_into(out);
             }
         }
-        let full = self.keys[slot]
-            .iter()
-            .all(|entry| entry.as_ref().is_some_and(|held| is_live(held, now)));
-        if full {
-            // A full table lets go of its oldest key to hold the new one.
+        if self.keys[slot].iter().all(Option::is_some) {
+            // A full table lets go of its oldest key to hold the new one; a One-Shot key is only
+            // forgotten, as its sound plays on.
             let oldest = (0..KEYS_PER_INSTRUMENT)
                 .min_by_key(|index| {
                     self.keys[slot][*index]
@@ -295,7 +273,7 @@ impl HeldKeys {
                         .map_or(0, |key| key.pressed)
                 })
                 .and_then(|index| self.keys[slot][index].take());
-            if let Some(oldest) = oldest {
+            if let Some(oldest) = oldest.filter(|oldest| oldest.holds) {
                 self.end_voice(&oldest.sound, oldest.cuts, out);
             }
         }
@@ -303,17 +281,12 @@ impl HeldKeys {
         press.sound_into(out);
         let key = HeldKey {
             pitch: press.pitch,
-            ends_at_us: press
-                .length_ms
-                .map(|ms| now.saturating_add(u64::from(ms) * 1000)),
             sound: press.sound,
             cuts: press.cuts,
+            holds: (hold || press.holds) && press.length_ms.is_none(),
             pressed: self.presses,
         };
-        if let Some(free) = self.keys[slot]
-            .iter_mut()
-            .find(|entry| entry.as_ref().is_none_or(|held| !is_live(held, now)))
-        {
+        if let Some(free) = self.keys[slot].iter_mut().find(|entry| entry.is_none()) {
             *free = Some(key);
         }
     }
@@ -323,14 +296,11 @@ impl HeldKeys {
         if slot >= self.keys.len() {
             return;
         }
-        let now = self.now_us;
         for index in 0..KEYS_PER_INSTRUMENT {
             if let Some(key) = self.keys[slot][index].take_if(|key| {
                 key.pitch == pitch && pad.is_none_or(|pad| key.sound.pad() == Some(pad))
             }) {
-                if is_live(&key, now) {
-                    self.end_voice(&key.sound, key.cuts, out);
-                }
+                self.end_voice(&key.sound, key.cuts, out);
             }
         }
     }
@@ -363,13 +333,10 @@ impl HeldKeys {
         matches: impl Fn(&Sound) -> bool,
         out: &mut RoutedMusicalEvents,
     ) {
-        let now = self.now_us;
         for slot in (0..self.keys.len()).filter(|slot| slots & (1 << slot) != 0) {
             for index in 0..KEYS_PER_INSTRUMENT {
                 if let Some(key) = self.keys[slot][index].take_if(|key| matches(&key.sound)) {
-                    if is_live(&key, now) {
-                        self.end_voice(&key.sound, true, out);
-                    }
+                    self.end_voice(&key.sound, true, out);
                 }
             }
         }
@@ -410,18 +377,7 @@ impl HeldKeys {
         self.release_where(slots, |sound| matches!(sound, Sound::Midi { .. }), out);
     }
 
-    /// The keys `slot` holds with no end of their own: only a release ends them.
-    #[cfg(test)]
-    pub(in crate::native_runner) fn held_until_released(&self, slot: u8) -> usize {
-        self.keys
-            .get(usize::from(slot))
-            .into_iter()
-            .flatten()
-            .flatten()
-            .filter(|key| key.ends_at_us.is_none())
-            .count()
-    }
-
+    /// The pitches of the keys `slot` holds down: only a release ends them.
     #[cfg(test)]
     pub(in crate::native_runner) fn held(&self, slot: u8) -> Vec<u8> {
         self.keys
@@ -429,7 +385,7 @@ impl HeldKeys {
             .into_iter()
             .flatten()
             .flatten()
-            .filter(|key| is_live(key, self.now_us))
+            .filter(|key| key.holds)
             .map(|key| key.pitch)
             .collect()
     }
@@ -440,10 +396,6 @@ impl HeldKeys {
             .map(|slot| self.held(slot as u8).len())
             .sum()
     }
-}
-
-fn is_live(key: &HeldKey, now_us: u64) -> bool {
-    key.ends_at_us.is_none_or(|end| end > now_us)
 }
 
 #[cfg(test)]

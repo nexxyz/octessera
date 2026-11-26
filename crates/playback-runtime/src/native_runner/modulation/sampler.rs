@@ -96,14 +96,15 @@ pub(in crate::native_runner) fn apply_sampler_assignments_for_instruments(
         instruments,
         sense,
         0,
+        120.0,
     )
     .sounded(instruments);
     routed.audio.into_iter().chain(routed.midi).collect()
 }
 
 /// Routes a step's events: each note-on becomes a press of the key the event names, sounding as
-/// its instrument plays it now (Play Transpose, MIDI channel, Drum or Sampler tile), held while its
-/// instrument is in Hold mode; each note-off a release of that key.
+/// its instrument plays it now (Play Transpose, MIDI channel, Drum or Sampler tile, Gate at
+/// `bpm`), held while its instrument is in Hold mode; each note-off a release of that key.
 pub(in crate::native_runner) fn apply_sampler_assignments_for_instruments_routed(
     events: Vec<MusicalEvent>,
     intents: &[TileTriggerIntent],
@@ -111,17 +112,18 @@ pub(in crate::native_runner) fn apply_sampler_assignments_for_instruments_routed
     instruments: &[super::super::NativeInstrumentSlot],
     sense: Option<&NativeLinkLayer>,
     transpose_offset: i8,
+    bpm: f64,
 ) -> RoutedMusicalEvents {
     let mut routed = RoutedMusicalEvents {
         keys: Vec::with_capacity(events.len()),
         ..RoutedMusicalEvents::default()
     };
     for event in events.iter().take(mapped_event_offset) {
-        route_event_without_intent(event.clone(), instruments, &mut routed);
+        route_event_without_intent(event.clone(), instruments, bpm, &mut routed);
     }
     for (intent_index, event) in events.iter().skip(mapped_event_offset).enumerate() {
         let Some(intent) = intents.get(intent_index) else {
-            route_event_without_intent(event.clone(), instruments, &mut routed);
+            route_event_without_intent(event.clone(), instruments, bpm, &mut routed);
             continue;
         };
         let channel = event_channel(event);
@@ -145,7 +147,7 @@ pub(in crate::native_runner) fn apply_sampler_assignments_for_instruments_routed
                 channel,
                 note,
                 velocity,
-                duration_ms,
+                ..
             } => {
                 let velocity = sense
                     .and_then(|sense| velocity_from_intent(intent, sense))
@@ -156,8 +158,8 @@ pub(in crate::native_runner) fn apply_sampler_assignments_for_instruments_routed
                     channel,
                     note,
                     velocity,
-                    duration_ms,
                     transpose_offset,
+                    bpm,
                 ) {
                     press.origin = origin;
                     routed.keys.push(KeyEvent::Press(press));
@@ -191,13 +193,11 @@ fn press_for_intent(
     channel: u8,
     note: u8,
     velocity: u8,
-    duration_ms: Option<u32>,
     transpose_offset: i8,
+    bpm: f64,
 ) -> Option<KeyPress> {
     let instrument = instruments.get(usize::from(channel))?;
-    let length_ms = (instrument.note_behavior != NoteBehavior::Hold)
-        .then_some(duration_ms)
-        .flatten();
+    let length_ms = instrument.gate_length_ms(bpm);
     let (sound, length_ms) = match instrument.kind {
         InstrumentType::MidiDrum => match instrument.midi_drum_note_on(intent)? {
             MusicalEvent::NoteOn {
@@ -247,7 +247,8 @@ fn press_for_intent(
         pitch: note,
         sound,
         length_ms,
-        cuts: length_ms.is_none() || note_off_cuts(instrument),
+        holds: holds_keys(instrument),
+        cuts: note_off_cuts(instrument),
         origin: None,
     })
 }
@@ -273,16 +274,23 @@ fn release_pad(
 }
 
 /// Whether a note-off ends what `instrument` sounds: always in Hold, and on a One-Shot instrument
-/// (every Drum and MIDI Drum is one) only with its Note Off at `cut`. A press with no length of
-/// its own ends on its release whatever this says.
+/// (every Drum and MIDI Drum is one) only with its Note Off at `cut`.
 pub(in crate::native_runner) fn note_off_cuts(
+    instrument: &super::super::NativeInstrumentSlot,
+) -> bool {
+    holds_keys(instrument) || instrument.note_off_cuts
+}
+
+/// Whether `instrument` holds a pressed key down until its release: in Hold, which no Drum or
+/// MIDI Drum is.
+pub(in crate::native_runner) fn holds_keys(
     instrument: &super::super::NativeInstrumentSlot,
 ) -> bool {
     let strikes = matches!(
         instrument.kind,
         InstrumentType::Drum | InstrumentType::MidiDrum
     );
-    (!strikes && instrument.note_behavior == NoteBehavior::Hold) || instrument.note_off_cuts
+    !strikes && instrument.note_behavior == NoteBehavior::Hold
 }
 
 /// What a pitched instrument sounds for `note` on `channel` under `transpose_offset`: an internal
@@ -370,6 +378,7 @@ fn instrument_route(
 fn route_event_without_intent(
     mut event: MusicalEvent,
     instruments: &[super::super::NativeInstrumentSlot],
+    bpm: f64,
     out: &mut RoutedMusicalEvents,
 ) {
     let channel = event_channel(&event);
@@ -384,12 +393,7 @@ fn route_event_without_intent(
             });
             return;
         }
-        MusicalEvent::NoteOn {
-            note,
-            velocity,
-            duration_ms,
-            ..
-        } => {
+        MusicalEvent::NoteOn { note, velocity, .. } => {
             if instrument.is_some_and(|instrument| {
                 matches!(
                     instrument.kind,
@@ -398,10 +402,6 @@ fn route_event_without_intent(
             }) {
                 return;
             }
-            let length_ms = instrument
-                .is_none_or(|instrument| instrument.note_behavior != NoteBehavior::Hold)
-                .then_some(duration_ms)
-                .flatten();
             let sound = match instrument_route(instruments, channel) {
                 InstrumentRoute::InternalAudio => Sound::Audio {
                     channel,
@@ -419,8 +419,9 @@ fn route_event_without_intent(
                 slot: channel,
                 pitch: note,
                 sound,
-                length_ms,
-                cuts: length_ms.is_none() || instrument.is_none_or(note_off_cuts),
+                length_ms: instrument.and_then(|instrument| instrument.gate_length_ms(bpm)),
+                holds: instrument.is_some_and(holds_keys),
+                cuts: instrument.is_none_or(note_off_cuts),
                 origin: None,
             }));
             return;

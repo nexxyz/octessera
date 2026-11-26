@@ -244,7 +244,7 @@ fn conflicting_aux_system_claim_is_rejected_without_mutation() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let mut full = runner.config_payload();
     full["runtimeConfig"]["shiftAuxBindings"]["aux2"]["turnKey"] =
-        json!("layers.0.link.oneShotLengthMs");
+        json!("layers.0.link.triggerProbabilityHighPct");
     let documents = split_system_patch_documents(&full).unwrap();
     runner
         .apply_patch_payload_preserving_device(documents.patch)
@@ -300,7 +300,7 @@ fn system_aux_device_sides_merge_with_patch_sides() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let mut full = runner.config_payload();
     full["runtimeConfig"]["auxBindings"]["aux1"] = json!({
-        "turnKey": "layers.0.link.oneShotLengthMs",
+        "turnKey": "layers.0.link.triggerProbabilityHighPct",
         "pressAction": { "kind": "platform_effect", "action": "midi.panic" }
     });
     full["runtimeConfig"]["shiftAuxBindings"]["aux2"] = json!({

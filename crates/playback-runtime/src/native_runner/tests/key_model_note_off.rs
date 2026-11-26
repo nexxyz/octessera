@@ -1,6 +1,6 @@
-//! A One-Shot instrument's Note Off: `cut` lets any source's note-off end its note early, `ignore`
-//! lets the note play its length. Every instrument starts at `ignore`; a Hold note always ends on
-//! a note-off.
+//! A One-Shot instrument's Note Off: `cut` lets any source's note-off end its sound whenever it
+//! comes, `ignore` lets the sound play out. Every instrument starts at `ignore`; a Hold note
+//! always ends on a note-off.
 
 use super::*;
 use crate::runtime::MidiNote;
@@ -131,22 +131,25 @@ fn the_note_off_setting_saves_with_the_patch() {
     assert!(restored.instruments[0].note_off_cuts);
 }
 
-/// With nothing playing, a One-Shot key still ends after its length by the host clock, so its
-/// later release cuts nothing.
+/// A One-Shot sample plays in full, so with Note Off cut a release cuts it however late it comes,
+/// playing or stopped.
 #[test]
-fn a_one_shot_key_pressed_while_stopped_ends_after_its_length() {
+fn a_one_shot_samples_release_cuts_it_however_late_it_comes() {
     let mut runner = tile_runner("sampler");
     set_note_off(&mut runner, "cut");
-    runner.transport.transport = RuntimeTransportState::Stopped;
-    let start = std::time::Instant::now();
-    runner.test_set_display_time(start);
-    let (_, release) = tap(&mut runner);
-    assert_eq!(releases(&release), 1, "a quick release cuts");
-    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 0 }));
-    runner.test_set_display_time(start + std::time::Duration::from_secs(1));
-    let late = device_input(
-        &mut runner,
-        json!({ "type": "grid_release", "x": 2, "y": 0 }),
-    );
-    assert_eq!(releases(&late), 0, "the sample already played its length");
+    for transport in [
+        RuntimeTransportState::Playing,
+        RuntimeTransportState::Stopped,
+    ] {
+        runner.transport.transport = transport.clone();
+        let start = std::time::Instant::now();
+        runner.test_set_display_time(start);
+        device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 0 }));
+        runner.test_set_display_time(start + std::time::Duration::from_secs(5));
+        let late = device_input(
+            &mut runner,
+            json!({ "type": "grid_release", "x": 2, "y": 0 }),
+        );
+        assert_eq!(releases(&late), 1, "{transport:?}");
+    }
 }

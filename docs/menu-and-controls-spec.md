@@ -56,7 +56,7 @@ Data sources the spec relies on:
 | Fn + Space | Reset stop | Stops/resets, silences internal audio, and clears held MIDI notes without broad panic. Takes priority over sample preview. |
 | Combined modifier + Space | Reserved | No-op. |
 | Fn + leftmost grid column | Select layer (1..8) | Makes that layer active and leaves any Play overlay. The menu position does not change. |
-| Combined modifier + leftmost grid column | Layer trigger gate toggle | Toggles that layer between `0%` and its previous trigger mode without changing the active layer. Turning a layer to `0%` releases every key held on the instruments its note-on rows play, whoever pressed it (other layers, Keys, Notes In and the Looper too), lets go of its Arp's keys and stops its pattern; the key or tile that played a released note sends no second note-off when it lets go; a One-Shot hit still inside its One-Shot Len ends too, a Drum or Sampler tile as its Note Off says. The Play Trigger Gate page and `Link > Trigger Prob. > Mode` do the same when they set a layer to `0%`. While the gate is closed, triggers mapped to `note off` still pass unless the layer's `Link > Trigger Prob. > Prob Note Off` is on. Other layers are unaffected, and re-enabling does not resurrect released notes. |
+| Combined modifier + leftmost grid column | Layer trigger gate toggle | Toggles that layer between `0%` and its previous trigger mode without changing the active layer. Turning a layer to `0%` releases every key held on the instruments its note-on rows play, whoever pressed it (other layers, Keys, Notes In and the Looper too), lets go of its Arp's keys and stops its pattern; the key or tile that played a released note sends no second note-off when it lets go; a One-Shot sound still playing ends too, whatever its Note Off says. The Play Trigger Gate page and `Link > Trigger Prob. > Mode` do the same when they set a layer to `0%`. While the gate is closed, triggers mapped to `note off` still pass unless the layer's `Link > Trigger Prob. > Prob Note Off` is on. Other layers are unaffected, and re-enabling does not resurrect released notes. |
 | Fn held | Navigation LEDs | Left column: blue = active layer (or, while a Play page is active, every configured layer), green = configured layer, dim gray = `none` layer. A layer whose trigger mode is `0%` shows magenta instead of blue and dim magenta instead of green. See [Grid overlays](#overlays-and-priority). |
 | Fn + rightmost grid column | Select technical Play page | Selects and activates the technical-bank page on that row and moves the menu to it ([banks](menu-tree/play.md#pages-and-navigation)); in the performance view the menu stays at root. Free rows do nothing. It never exits Play; Back or Fn + leftmost column leaves the Play overlay. |
 | Combined modifier + rightmost grid column | Select musical Play page | The same for the musical bank. |
@@ -635,7 +635,7 @@ behavior primary red), so a mute never reads as a section color.
   colour (black on the bar), clips with `..` by `x=116`, 3 columns before the right-aligned `>`,
   and on the selected row scrolls like a long label. A picker's breadcrumb shows only its label
   (`/B/L1: life/Beh.`).
-- A picked target shows its menu label (`Trn: One-Shot Len`, `Current: One-Shot Len`) even when its
+- A picked target shows its menu label (`Trn: High Prob`, `Current: High Prob`) even when its
   saved binding kept only the key; the label comes from the picker's own entry. A `Clk`/`S+Clk`
   picker shows the bound action's name (`Clk: Map FX`): its own entry's label, else the label of
   the menu row that runs it, and updates in place when a click binding changes.
@@ -1545,16 +1545,17 @@ Keys (instruments in either Note Mode):
   from a tile releases its pitch on that tile's pad; an unstamped tile releases nothing. Restamping a tile
   to another pad, or clearing it, ends the keys held on its old pad at once.
 - Each instrument keeps one table of its held keys with what each sounds as (internal voice, MIDI
-  channel and note, or Sampler and Drum tile). A key on a `oneshot` instrument lets go by itself
-  after its layer's One-Shot Len, counted on the transport while it plays and in host time while
-  it does not.
+  channel and note, or Sampler and Drum tile). A key on a `oneshot` instrument, an Arp note and a
+  MIDI Drum hit are never held down: the table only remembers what they sound, so a note-off (with
+  `Note Off` at `cut`) or a drain can still end that sound whenever it comes. A full table that
+  forgets one lets its sound play on.
 - A note-on for a held key strikes it again: a `hold` instrument ends the note and sounds it anew
   (on MIDI out a note-off, then the note-on), a `oneshot` instrument sounds it once more over the
   ringing one.
 - A note-off releases every held key of its pitch on its instrument, from any source, so the
   first note-off ends it. A note-off with no held key sends nothing, to the engine, MIDI out or a
-  Send MIDI copy. With the instrument's `Note Off` at `cut` a note-off may cut a One-Shot note
-  before its length; that note then sends no second note-off, and an earlier scheduled end never
+  Send MIDI copy. With the instrument's `Note Off` at `cut` a note-off cuts a One-Shot note
+  whenever it comes while the note sounds; that note then sends no second note-off, and an earlier scheduled end never
   cuts a note struck again. A One-Shot strike of a key still held from before a Note Mode change
   ends that held sound first.
 - Play Transpose changes only how later presses sound. A held key keeps sounding as it started,
@@ -1588,18 +1589,26 @@ Keys (instruments in either Note Mode):
   source or Delay produced them, and the layers sound in layer order, whichever layer is
   selected. After scheduling, presses of one key, or of one sound, that land on one step merge
   into the loudest, whole, and the first of equals in layer order wins. Drum hits never merge,
-  Sampler tiles only when they play one sample at one pitch. A held press drops its layer's queued
-  releases of that key, so an Off Delay never cuts the tile's next note.
+  Sampler tiles only when they play one sample at one pitch. A press drops its layer's queued
+  releases of that key, on a `hold` and a `oneshot` instrument alike, so an Off Delay never cuts
+  the tile's next note.
 - On a Sampler a note-off ends the samples of its pitch, whatever tile picked them; on a `hold`
   Sampler a second tile on a held pitch strikes the key again with its own sample. Every One-Shot
   instrument's `Note Off` (default `ignore`, hidden in Note Mode `hold`) decides whether a note-off
   from any source ends its note early: `cut` ends it (the sample stops, the Drum hit fades through
-  the kit's 30 ms release, a pitched note ends), `ignore` lets it play its length. A Drum tile's
+  the kit's 30 ms release, a pitched note ends), `ignore` lets it play out. A Drum tile's
   release ends only its own pad's hit. A Send MIDI copy of a hit keeps its fixed 100 ms note and
   note-off either way. An Arp passes a Drum or Sampler tile's release on, so it still ends.
+- A One-Shot Drum or Sampler plays its sample in full. A One-Shot Synth, FM, Plucked or MIDI Inst.
+  holds each note for its `Gate`, as if its key were held that long: the amp envelope runs attack,
+  decay and sustain, then its release at the end of the Gate (MIDI out sends the note-off then).
+  `Gate Mode` `ms` (default) uses `Gate`, 10..2000 ms, default 150; `note` uses `Gate Note`,
+  `1/32T`..`1/1`, default `1/16`, taken from the tempo (external clock included) when the note
+  starts. The three rows show only in Note Mode `oneshot`, with only the row their mode uses. A
+  MIDI Drum keeps its own Duration and an Arp its own Length.
 - The runtime still passes a note-off to the engine and MIDI out only while its note sounds on
-  that lane (held, or inside its One-Shot Len), so a note-off after a One-Shot note ended on its
-  own, which the runner cannot see while the transport is stopped, sends nothing either. A re-strike
+  that lane (held, or inside its Gate), so a note-off after a One-Shot note ended on its own sends
+  nothing either. A re-strike
   of a sounding MIDI note sends that note-off first, then the new note-on.
 - In `Scanning > Lanes: poly` (the default) each scanned tile plays its own mapped pitch, and an
   Off releases the key of the dark tile the line reaches; with Pitch Steps along the scan lane
@@ -1613,5 +1622,5 @@ Keys (instruments in either Note Mode):
 - So on a scanning layer whose pitch stays put along the lane, lit steps in a row play one long
   note from On to Off, and the next lap plays the same notes again. Instruments of either Note Mode play only what the mappings say:
   any kind mapped to `note on` sounds, so a `oneshot` instrument sounds every lit step only with
-  Hold mapped to `note on`, each hit lasting the layer's `Link > One-Shot Len` (MIDI Inst. slots
-  too).
+  Hold mapped to `note on`, each hit lasting its instrument's `Gate`, or its whole sample on a Drum
+  or Sampler.

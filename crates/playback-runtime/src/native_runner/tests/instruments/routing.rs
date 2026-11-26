@@ -38,6 +38,7 @@ pub(crate) fn synth_and_sampler_events_route_to_audio_while_midi_routes_to_midi(
             &instruments,
             None,
             0,
+            120.0,
         )
         .sounded(&instruments);
 
@@ -80,6 +81,7 @@ pub(crate) fn synth_and_sampler_events_route_to_audio_while_midi_routes_to_midi(
         &instruments,
         None,
         0,
+        120.0,
     )
     .sounded(&instruments);
 

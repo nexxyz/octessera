@@ -224,7 +224,7 @@ impl Run {
     /// Notes In key down on it. The wanderer's slot may hold no more notes than its tiles lit.
     fn check_backing(&mut self, step: usize) {
         for slot in SLOTS {
-            let held = self.runner.held_keys.held_until_released(slot);
+            let held = self.runner.held_keys.held(slot).len();
             let backed = if usize::from(slot) == WANDERER_SLOT {
                 held <= self.wanderer_notes()
             } else {

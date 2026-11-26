@@ -217,31 +217,31 @@ pub(crate) fn picker_list_entries_pick_without_an_action_mark() {
     assert_eq!(row_kind(&snapshot, "life"), "entry");
 
     runner.aux_bindings[0] = Some(NativeAuxBinding {
-        turn_key: Some("layers.0.link.oneShotLengthMs".into()),
+        turn_key: Some("layers.0.link.triggerProbabilityHighPct".into()),
         press_action: None,
     });
     runner.menu.rebuild(runner.menu_config());
     assert!(runner.menu.focus_item_key("aux:0:turn"));
     let snapshot = press_main(&mut runner);
     assert_eq!(row_kind(&snapshot, "(none)"), "entry");
-    assert_eq!(row_kind(&snapshot, "Current: One-Shot Len"), "action");
+    assert_eq!(row_kind(&snapshot, "Current: High Prob"), "action");
 }
 
 #[test]
 pub(crate) fn a_binding_restored_from_saved_config_shows_its_menu_label() {
     let mut saved = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     saved.aux_bindings[0] = Some(NativeAuxBinding {
-        turn_key: Some("layers.0.link.oneShotLengthMs".into()),
+        turn_key: Some("layers.0.link.triggerProbabilityHighPct".into()),
         press_action: None,
     });
     let payload = saved.config_payload();
 
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.apply_config_payload(payload).unwrap();
-    assert_eq!(label_for_key(&runner, "aux:0:turn"), "Trn: One-Shot Len");
+    assert_eq!(label_for_key(&runner, "aux:0:turn"), "Trn: High Prob");
     assert_eq!(
         label_for_key(&runner, "aux:0:turn.current"),
-        "Current: One-Shot Len"
+        "Current: High Prob"
     );
 }
 

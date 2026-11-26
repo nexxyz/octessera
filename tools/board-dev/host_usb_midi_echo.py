@@ -18,7 +18,7 @@ import sys
 from host_usb_midi import DRUM, drive, notes
 
 ECHO_S, STEPS = 0.003, 32
-# The One-Shot Len is 150 ms; an echoed note-off passed on would end a note a few ms after it starts.
+# The Gate is 150 ms; an echoed note-off passed on would end a note a few ms after it starts.
 NOTE_MIN_MS = 100
 
 

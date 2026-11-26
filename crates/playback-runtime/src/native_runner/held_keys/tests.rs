@@ -14,6 +14,7 @@ fn press(pitch: u8, note: u8, length_ms: Option<u32>) -> KeyEvent {
             velocity: 100,
         },
         length_ms,
+        holds: length_ms.is_none(),
         cuts: true,
         origin: None,
     })
@@ -63,14 +64,12 @@ fn a_one_shot_key_struck_again_only_sounds_again() {
     );
 }
 
+/// A One-Shot key has no clock: its release ends the sound whenever it comes, once.
 #[test]
-fn a_one_shot_key_lets_go_after_its_length_and_a_later_release_sends_nothing() {
+fn a_one_shot_key_release_ends_its_sound_whenever_it_comes() {
     let mut keys = HeldKeys::default();
     play(&mut keys, vec![press(60, 60, Some(150))], &ONE_SHOT);
-    keys.advance(6, 120.0);
     assert_eq!(play(&mut keys, vec![release(60)], &ONE_SHOT), ["-60"]);
-    play(&mut keys, vec![press(60, 60, Some(150))], &ONE_SHOT);
-    keys.advance(8, 120.0);
     assert!(play(&mut keys, vec![release(60)], &ONE_SHOT).is_empty());
 }
 
@@ -129,4 +128,19 @@ fn a_full_table_lets_go_of_its_oldest_key_for_a_new_one() {
         "key 1 is now the oldest, not key 0 in the first slot"
     );
     assert_eq!(keys.held(SYNTH).len(), KEYS_PER_INSTRUMENT);
+}
+
+#[test]
+fn a_full_table_forgets_its_oldest_one_shot_key_and_lets_its_sound_play_on() {
+    let mut keys = HeldKeys::default();
+    let presses = (0..KEYS_PER_INSTRUMENT as u8)
+        .map(|pitch| press(pitch, pitch, Some(150)))
+        .collect();
+    play(&mut keys, presses, &ONE_SHOT);
+    assert_eq!(
+        play(&mut keys, vec![press(100, 100, Some(150))], &ONE_SHOT),
+        ["+100"]
+    );
+    assert!(play(&mut keys, vec![release(0)], &ONE_SHOT).is_empty());
+    assert_eq!(play(&mut keys, vec![release(1)], &ONE_SHOT), ["-1"]);
 }

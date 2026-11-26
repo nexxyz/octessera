@@ -13,6 +13,9 @@ Shape
 │   │   ├── Type: [none | synth | sampler | midi | fm | pluck | drum | midi_drum]   ← fm shows as FM, pluck as Plucked, drum as Drum, midi as MIDI Inst., midi_drum as MIDI Drum
 │   │   ├── Note Mode: [oneshot | hold]          ← default oneshot; hidden for none, Drum and MIDI Drum (both are always one-shot)
 │   │   ├── Note Off: [cut | ignore]             ← default ignore; One-Shot instruments only, hidden in hold and for none
+│   │   ├── Gate Mode: [ms | note]               ← default ms; One-Shot Synth, FM, Plucked and MIDI Inst. only
+│   │   ├── Gate: [10..2000] ms (time steps)     ← Gate Mode ms; default 150
+│   │   ├── Gate Note: [1/32T..1/1]              ← Gate Mode note instead of Gate; default 1/16
 │   │   ├── Synth (group)                        ← type synth
 │   │   │   ├── Preset (group) > Load (group)    ← Init | Round Bass | Acid Bass | Saw Lead | Soft Pad | Bright Pluck | Brass Stab | Organ | Hollow PWM | Chip Blip | Zap
 │   │   │   ├── Osc 1 (group)                    ← Wave, Octave, Level, Detune, Pulse Width
@@ -130,6 +133,19 @@ Shape
   auto-derived value.
 
 ## Instruments
+
+### Note Mode and Gate
+
+- Note Mode `hold` sounds a note until its note-off. In `oneshot` a Drum or Sampler plays its
+  sample in full, and a Synth, FM, Plucked or MIDI Inst. holds each note for its Gate, as if its
+  key were held that long: attack, decay and sustain, then the release (on MIDI out, the
+  note-off). Note Off `cut` ends either sooner on a note-off.
+- `Gate Mode` (`instruments.N.gateMode`), `Gate` (`instruments.N.gateMs`, 10..2000 ms) and
+  `Gate Note` (`instruments.N.gateNote`, the delay's `1/32T`..`1/1` note values) are saved with
+  the patch; defaults `ms`, 150 ms and `1/16`. Only the row the mode uses shows, and changing the
+  mode swaps it in place. In note mode the length is taken from the tempo, external clock
+  included, when the note starts. They are not binding targets. A MIDI Drum keeps its Duration
+  and an Arp its Length.
 
 ### Loading presets and kits
 

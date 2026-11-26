@@ -66,7 +66,6 @@ Link
 │   │   │   └── Symmetric (group)                 ← `..` first, then: Whole Tone | Octatonic H-W | Octatonic W-H
 │   │   ├── Root: [C | C# | D | D# | E | F | F# | G | G# | A | A# | B]  default C
 │   │   └── Out of Range: [clamp | wrap]          default wrap
-│   ├── One-Shot Len: [10..2000] ms (time steps)  default 150; used by One-Shot instruments only
 │   ├── X Axis (group)
 │   │   ├── Slot 1: <target | (none)> (picker)    ← parameter picker with Range Min/Range Max for numeric bindings
 │   │   ├── Slot 1 Invert: [on | off]
@@ -212,17 +211,6 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   note-on rows play, at its next step or event; see
   [Trigger types](../menu-and-controls-spec.md#trigger-types).
 
-## One-Shot Len
-
-- Stored as `layers.N.link.oneShotLengthMs` (10..2000 ms, default 150) and saved with the patch.
-  Every note the layer plays on a `oneshot` instrument lasts this long, MIDI Inst. slots
-  included, and its key lets go by itself then; with the instrument's `Note Off` at `cut` a
-  `note off` may end it earlier. A `hold`
-  instrument ignores it and ends the note at its note-off. Arp notes keep the
-  Arp's own Length, Sampler and Drum hits play their sample or voice, and MIDI Drum its own
-  Duration.
-- A bindable, Discrete modulation target (`Trn: One-Shot Len`); it is not offered to LFOs.
-
 ## X/Y axes
 
 - `Slot 1` and `Slot 2` assign per-layer X/Y modulation targets through the shared parameter picker
@@ -325,7 +313,7 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
 ## Aux Mappings
 
 - Each `Aux N` group holds four pickers, labelled with the current binding's menu name (for
-  example `Trn: One-Shot Len`, `Clk: Map FX`): `Trn`, `Clk`, `S+Trn`, and `S+Clk` (the last two
+  example `Trn: High Prob`, `Clk: Map FX`): `Trn`, `Clk`, `S+Trn`, and `S+Clk` (the last two
   write the shifted bank).
 - `Trn` pickers are the shared parameter picker without `Range Min`/`Range Max`.
 - `Clk` pickers list `(none)`, `Current` when bound, a `Behavior` group with the active layer's

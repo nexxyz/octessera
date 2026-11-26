@@ -195,13 +195,13 @@ pub(crate) fn two_instruments_on_one_midi_channel_send_the_louder_hit_once() {
                     channel: 0,
                     note: 60,
                     velocity: 80,
-                    duration_ms: Some(120),
+                    duration_ms: None,
                 },
                 platform_core::MusicalEvent::NoteOn {
                     channel: 1,
                     note: 60,
                     velocity: 100,
-                    duration_ms: Some(120),
+                    duration_ms: None,
                 },
             ],
             emitted_events: vec![],
@@ -218,7 +218,7 @@ pub(crate) fn two_instruments_on_one_midi_channel_send_the_louder_hit_once() {
         })
         .unwrap();
 
-    assert_eq!(midi, vec![(3, 60, 100, Some(120))]);
+    assert_eq!(midi, vec![(3, 60, 100, Some(150))]);
 }
 
 #[test]
@@ -409,7 +409,7 @@ pub(crate) fn a_note_off_after_a_press_of_its_key_on_one_tick_plays_before_the_l
                 channel: 0,
                 note: 60,
                 velocity: 100,
-                duration_ms: None,
+                duration_ms: Some(150),
             },
             platform_core::MusicalEvent::Cc {
                 channel: 0,
@@ -426,7 +426,7 @@ pub(crate) fn a_note_off_after_a_press_of_its_key_on_one_tick_plays_before_the_l
 }
 
 #[test]
-pub(crate) fn the_louder_of_two_hits_on_one_tick_wins_with_its_own_length() {
+pub(crate) fn the_louder_of_two_hits_on_one_tick_wins() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let activate = intent(platform_core::TileTriggerKind::Activate);
     let model = runner.active_engine().model().unwrap();
@@ -437,13 +437,13 @@ pub(crate) fn the_louder_of_two_hits_on_one_tick_wins_with_its_own_length() {
                     channel: 0,
                     note: 60,
                     velocity: 50,
-                    duration_ms: Some(80),
+                    duration_ms: None,
                 },
                 platform_core::MusicalEvent::NoteOn {
                     channel: 0,
                     note: 60,
                     velocity: 100,
-                    duration_ms: Some(120),
+                    duration_ms: None,
                 },
             ],
             emitted_events: vec![],
@@ -455,6 +455,6 @@ pub(crate) fn the_louder_of_two_hits_on_one_tick_wins_with_its_own_length() {
 
     assert_eq!(
         note_ons(&audio_events(&messages)),
-        vec![(0, 60, 100, Some(120))]
+        vec![(0, 60, 100, Some(150))]
     );
 }

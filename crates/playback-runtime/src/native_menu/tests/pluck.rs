@@ -31,6 +31,8 @@ fn plucked_type_and_eight_rows_use_standard_oled_navigation() {
             "Type",
             "Note Mode",
             "Note Off",
+            "Gate Mode",
+            "Gate",
             "Plucked",
             "Mixer",
             "Signal",
@@ -40,7 +42,7 @@ fn plucked_type_and_eight_rows_use_standard_oled_navigation() {
         ]
     );
     assert_eq!(
-        slot.children[3]
+        slot.children[5]
             .children
             .iter()
             .map(|row| row.label.as_str())
@@ -55,7 +57,7 @@ fn plucked_type_and_eight_rows_use_standard_oled_navigation() {
         ]
     );
     assert_eq!(
-        slot.children[3].children[1]
+        slot.children[5].children[1]
             .children
             .iter()
             .map(|row| row.label.as_str())

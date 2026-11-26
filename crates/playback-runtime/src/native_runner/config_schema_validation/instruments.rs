@@ -8,8 +8,9 @@ use super::Value;
 use crate::native_menu::{
     ENV_ATTACK_MS, ENV_DECAY_MS, ENV_RELEASE_MS, ENV_SUSTAIN_PCT, FILTER_ENV_AMOUNT_PCT,
     FILTER_KEY_TRACKING_PCT, FILTER_RESONANCE, MIDI_DRUM_CHANNELS, MIDI_DRUM_DURATION_MS,
-    MIDI_DRUM_NOTES, MIDI_DRUM_VELOCITIES,
+    MIDI_DRUM_NOTES, MIDI_DRUM_VELOCITIES, NOTE_GATE_MS,
 };
+use crate::timing_units::NOTE_UNIT_OPTIONS;
 use platform_core::{NoteBehavior, INSTRUMENT_COUNT, PAN_POSITION_COUNT, SAMPLE_SLOT_COUNT};
 use realtime_engine::synth::{MixerRoute, VoiceStealingMode};
 use serde_json::Map;
@@ -64,6 +65,16 @@ pub(super) fn validate_instruments(runtime: &Map<String, Value>) -> Result<(), S
             &NoteBehavior::ALL.map(NoteBehavior::wire_name),
         )?;
         enum_field(instrument, "noteOff", &path, &NOTE_OFF_MODES)?;
+        enum_field(instrument, "gateMode", &path, &["ms", "note"])?;
+        let (gate_min, gate_max) = NOTE_GATE_MS;
+        unsigned_field(
+            instrument,
+            "gateMs",
+            &path,
+            gate_min.into(),
+            gate_max.into(),
+        )?;
+        enum_field(instrument, "gateNote", &path, NOTE_UNIT_OPTIONS)?;
         string_field(instrument, "name", &path)?;
         bool_field(instrument, "autoName", &path)?;
         if let Some(mixer) = object_field(instrument, "mixer", &path)? {

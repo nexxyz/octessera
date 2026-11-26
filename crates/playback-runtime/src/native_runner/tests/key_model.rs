@@ -220,8 +220,10 @@ fn a_notes_in_key_up_leaves_a_layers_key_alone() {
     );
 }
 
+/// A One-Shot key has no clock of its own: with Note Off cut its note-off goes out whenever it
+/// comes, and the output lane drops one whose note already ended.
 #[test]
-fn a_mapped_note_off_cuts_a_one_shot_note_only_with_note_off_cut_and_not_after_its_length() {
+fn a_mapped_note_off_cuts_a_one_shot_note_only_with_note_off_cut() {
     let mut runner = keys_layers(false);
     tile(&mut runner, 0, "grid_press", 0, 2);
     assert!(
@@ -246,18 +248,17 @@ fn a_mapped_note_off_cuts_a_one_shot_note_only_with_note_off_cut_and_not_after_i
         [on[0].replace('+', "-")]
     );
 
-    tile(&mut runner, 0, "grid_press", 0, 2);
+    let on = tile(&mut runner, 0, "grid_press", 0, 2);
     pulse(&mut runner, 8);
-    assert!(
-        tile(&mut runner, 0, "grid_release", 0, 2).is_empty(),
-        "150 ms are over after 8 pulses at 120 BPM"
+    assert_eq!(
+        tile(&mut runner, 0, "grid_release", 0, 2),
+        [on[0].replace('+', "-")]
     );
 }
 
 #[test]
 fn presses_of_one_key_on_one_tick_merge_into_the_loudest_or_the_first() {
     let mut runner = keys_layers(false);
-    runner.layers[1].link.one_shot_length_ms = 300;
     let press = |runner: &mut NativeRunner, layer: usize, velocity: u8| {
         runner
             .route_events_with_link_timing(
@@ -267,7 +268,7 @@ fn presses_of_one_key_on_one_tick_merge_into_the_loudest_or_the_first() {
                         channel: 0,
                         note: 60,
                         velocity,
-                        duration_ms: Some(if layer == 0 { 150 } else { 300 }),
+                        duration_ms: None,
                     }],
                     event_intents: &[Some(TileTriggerIntent {
                         x: 0,
@@ -280,7 +281,7 @@ fn presses_of_one_key_on_one_tick_merge_into_the_loudest_or_the_first() {
             )
             .unwrap()
     };
-    for (velocities, kept) in [([80, 100], (100, 300)), ([90, 90], (90, 150))] {
+    for (velocities, kept) in [([80, 100], 100), ([90, 90], 90)] {
         let mut tick = press(&mut runner, 0, velocities[0]);
         tick.extend(press(&mut runner, 1, velocities[1]));
         runner.sound_keys(&mut tick);
@@ -289,8 +290,8 @@ fn presses_of_one_key_on_one_tick_merge_into_the_loudest_or_the_first() {
             [MusicalEvent::NoteOn {
                 channel: 0,
                 note: 60,
-                velocity: kept.0,
-                duration_ms: Some(kept.1),
+                velocity: kept,
+                duration_ms: Some(150),
             }],
             "{velocities:?}"
         );

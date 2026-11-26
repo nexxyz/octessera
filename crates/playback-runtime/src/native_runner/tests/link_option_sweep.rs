@@ -91,7 +91,7 @@ fn runner_in(context: Context) -> NativeRunner {
         // Notes outlast a step, so an Off a step or more later still cuts them.
         Context::Events => set(
             &mut runner,
-            &link("oneShotLengthMs"),
+            "instruments.0.gateMs",
             &SweepValue::Number(500),
         ),
         Context::Probability => {

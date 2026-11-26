@@ -203,6 +203,7 @@ fn stamped_drum_level_scales_velocity_and_follow_pitch_and_transpose_are_opt_in(
             &runner.instruments,
             None,
             transpose,
+            120.0,
         )
         .sounded(&runner.instruments)
         .tiles

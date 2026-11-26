@@ -128,6 +128,9 @@
         "name": "Synth",
         "noteBehavior": "oneshot",
         "noteOff": "cut",
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
         "sample": {
           "amp": {
             "gainPct": 286,
@@ -277,6 +280,9 @@
         "name": "Sampler",
         "noteBehavior": "oneshot",
         "noteOff": "cut",
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
         "sample": {
           "amp": {
             "gainPct": 286,
@@ -571,6 +577,9 @@
         "name": "Plucked",
         "noteBehavior": "hold",
         "noteOff": "cut",
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
         "pluck": {
           "amp": {
             "gainPct": 80,
@@ -752,6 +761,9 @@
         "name": "FM",
         "noteBehavior": "oneshot",
         "noteOff": "cut",
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
         "fm": {
           "amp": {
             "gainPct": 80,
@@ -938,6 +950,9 @@
         "name": "None",
         "noteBehavior": "oneshot",
         "noteOff": "cut",
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
         "sample": {
           "amp": {
             "gainPct": 286,
@@ -1087,6 +1102,9 @@
         "name": "None",
         "noteBehavior": "oneshot",
         "noteOff": "cut",
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
         "sample": {
           "amp": {
             "gainPct": 286,
@@ -1236,6 +1254,9 @@
         "name": "None",
         "noteBehavior": "oneshot",
         "noteOff": "cut",
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
         "sample": {
           "amp": {
             "gainPct": 286,
@@ -1385,6 +1406,9 @@
         "name": "None",
         "noteBehavior": "oneshot",
         "noteOff": "cut",
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
         "sample": {
           "amp": {
             "gainPct": 286,
@@ -1563,7 +1587,6 @@
               "slot": 0
             }
           },
-          "oneShotLengthMs": 150,
           "pitch": {
             "highestNote": 74,
             "lowestNote": 36,
@@ -1902,7 +1925,6 @@
               "slot": 1
             }
           },
-          "oneShotLengthMs": 150,
           "pitch": {
             "highestNote": 74,
             "lowestNote": 36,
@@ -2164,7 +2186,6 @@
               "slot": 2
             }
           },
-          "oneShotLengthMs": 150,
           "pitch": {
             "highestNote": 74,
             "lowestNote": 36,
@@ -2476,7 +2497,6 @@
               "slot": 3
             }
           },
-          "oneShotLengthMs": 150,
           "pitch": {
             "highestNote": 74,
             "lowestNote": 31,
@@ -2738,7 +2758,6 @@
               "slot": 4
             }
           },
-          "oneShotLengthMs": 150,
           "pitch": {
             "highestNote": 74,
             "lowestNote": 36,
@@ -2929,7 +2948,6 @@
               "slot": 5
             }
           },
-          "oneShotLengthMs": 150,
           "pitch": {
             "highestNote": 74,
             "lowestNote": 36,
@@ -3120,7 +3138,6 @@
               "slot": 6
             }
           },
-          "oneShotLengthMs": 150,
           "pitch": {
             "highestNote": 74,
             "lowestNote": 36,
@@ -3311,7 +3328,6 @@
               "slot": 7
             }
           },
-          "oneShotLengthMs": 150,
           "pitch": {
             "highestNote": 74,
             "lowestNote": 36,

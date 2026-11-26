@@ -249,7 +249,7 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
 ## Notes
 
 `Vel Scale` and `Vel Curve` keep the keys `sound.velocityScalePct` and `sound.velocityCurve`.
-A note's one-shot length is set per layer by `Link > L*: > One-Shot Len`.
+A One-Shot note's length is its instrument's Gate (`Shape > Instruments`).
 
 ## Audio
 

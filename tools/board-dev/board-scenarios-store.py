@@ -28,7 +28,7 @@ setups:
                   on and Off = note off for slot 1, a Synth with Hold, seeded with a diagonal of three
                   cells whose middle one stays lit for one step and then dies with the rest
   usb_echo_midi   the usb_midi rig; slot 1 a MIDI Inst. on channel 1, Notes In on; L1 steps C4 on slot 1
-                  every 1/16 (all of row 0 plays note 60) with One-Shot Len 150 ms
+                  every 1/16 (all of row 0 plays note 60) with slot 1's Gate at 150 ms
   usb_echo_synth  usb_echo_midi with slot 1 a Synth instead, mirrored by Send MIDI all inst.
   usb_two_layers_l1  the usb_midi rig; slot 1 a Synth with Hold, mirrored by Send MIDI all inst.; L1 scans
                   row 0 columns 0-3 and L2 columns 2-5 on slot 1, every tile playing note 60; L1 selected
@@ -36,7 +36,7 @@ setups:
   tempo_mod       the store's own patch with Auto Save on, internal clock with Clock Out on USB MIDI,
                   Link LFO 1 on BPM (1/4, depth 75%) and CC1 (any channel) on BPM
   presets         Auto Save on, View on Back off, keyboard capture allowed; presets A and AB, the
-                  store's patch with L1 One-Shot Len 301 and 302 ms (BPM would also move the
+                  store's patch with I1 Gate 301 and 302 ms (BPM would also move the
                   tempo-synced delay times the runtime derives from it)
 """
 import json
@@ -209,7 +209,8 @@ def main():
         layer = music["layers"][0]
         layer["build"]["stepRate"] = "1/16"
         chromatic(layer)
-        layer["link"].update(scanUnit="1/16", oneShotLengthMs=150)
+        layer["link"].update(scanUnit="1/16")
+        instruments[0].update(gateMode="ms", gateMs=150)
         layer["link"]["x"]["pitch"]["steps"] = 0
         if setup == "usb_echo_midi":
             instruments[0].update(type="midi", name="MIDI", autoName=True)
@@ -242,7 +243,7 @@ def main():
         os.chown(store / "patches", owner.st_uid, owner.st_gid)
         for name, note_length in (("A", 301), ("AB", 302)):
             preset = json.loads(json.dumps(patch))
-            preset["runtimeConfig"]["layers"][0]["link"]["oneShotLengthMs"] = note_length
+            preset["runtimeConfig"]["instruments"][0]["gateMs"] = note_length
             path = store / "patches" / f"{name}.json"
             path.write_text(json.dumps(preset, separators=(",", ":")))
             os.chown(path, owner.st_uid, owner.st_gid)

@@ -106,7 +106,11 @@ impl NativeRunner {
         }
     }
 
-    pub(super) fn show_instrument_rows_around_key(&mut self, index: usize, key: &str) {
+    pub(in crate::native_runner) fn show_instrument_rows_around_key(
+        &mut self,
+        index: usize,
+        key: &str,
+    ) {
         self.menu.show_instrument_rows(&self.menu_config(), index);
         self.menu.keep_focus_on_key(key);
     }

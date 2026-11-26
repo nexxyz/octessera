@@ -139,15 +139,15 @@ pub(crate) fn sample_browser_shows_favourite_toggle_and_updates_runtime_config()
             is_dir: false,
         }],
     });
+    runner.menu.rebuild(runner.menu_config());
     runner.menu.open_labels(&[
         "Shape",
         "Instruments",
-        "I1: Synth direct",
-        "Synth",
-        "Filter",
+        "I1: Sampler direct",
+        "Sampler",
+        "S1 Browse",
     ]);
-    runner.menu.select_label("Env Amount");
-    runner.menu.rebuild(runner.menu_config());
+    runner.menu.select_label("Set Favorite");
 
     let snapshot = runner.menu.snapshot();
     assert_eq!(
@@ -221,14 +221,14 @@ pub(crate) fn sample_browser_shows_non_deletable_builtin_favourites() {
         dir: String::new(),
         entries: vec![],
     });
+    runner.menu.rebuild(runner.menu_config());
     runner.menu.open_labels(&[
         "Shape",
         "Instruments",
-        "I1: Synth direct",
-        "Synth",
-        "Filter",
+        "I1: Sampler direct",
+        "Sampler",
+        "S1 Browse",
     ]);
-    runner.menu.rebuild(runner.menu_config());
 
     let snapshot = runner.menu.snapshot();
     assert!(snapshot.lines.contains(&" ![★ Samples]".into()));

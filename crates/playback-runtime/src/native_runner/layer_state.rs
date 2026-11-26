@@ -46,11 +46,9 @@ impl NativeRunner {
         mapping.range_mode = sense.out_of_range;
         mapping.scale = platform_core::expand_note_set(&sense.scale, &sense.root)
             .expect("validated note set and root");
-        let length = u32::from(sense.one_shot_length_ms);
-        mapping.activate = trigger_target(sense.activate_slot, sense.activate_action, 96, length);
-        mapping.stable = trigger_target(sense.stable_slot, sense.stable_action, 88, length);
-        mapping.deactivate =
-            trigger_target(sense.deactivate_slot, sense.deactivate_action, 68, length);
+        mapping.activate = trigger_target(sense.activate_slot, sense.activate_action, 96);
+        mapping.stable = trigger_target(sense.stable_slot, sense.stable_action, 88);
+        mapping.deactivate = trigger_target(sense.deactivate_slot, sense.deactivate_action, 68);
         mapping
     }
 

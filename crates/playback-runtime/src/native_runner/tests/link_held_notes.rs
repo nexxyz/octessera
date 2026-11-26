@@ -103,15 +103,14 @@ pub(crate) fn negative_pitch_steps_descend_through_the_set() {
 }
 
 #[test]
-pub(crate) fn a_one_shot_midi_slot_plays_the_layer_one_shot_length() {
+pub(crate) fn a_one_shot_midi_slot_plays_its_gate() {
     let mut runner = keys_runner(0);
     runner.test_set_midi_enabled(true);
     let instrument = &mut runner.instruments[0];
     instrument.kind = InstrumentType::Midi;
     instrument.midi_enabled = true;
     instrument.midi_channel = 2;
-    runner.layers[0].link.one_shot_length_ms = 333;
-    runner.refresh_active_mapping_config();
+    instrument.gate.ms = 333;
 
     let pressed = grid(&mut runner, "grid_press", 2, 3);
 

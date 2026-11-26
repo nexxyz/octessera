@@ -82,25 +82,41 @@ fn a_release_and_a_press_of_one_key_on_one_tick_leave_the_new_note_sounding() {
 }
 
 /// Off Delay 2: a tile dark at one step and lit again at the next keeps its new note past the
-/// queued release.
+/// queued release, on a Hold instrument and on a One-Shot one whose Note Off cuts.
 #[test]
 fn a_delayed_off_never_cuts_the_tiles_next_note() {
-    let mut runner = keys_layers(true);
-    runner.layers[0].link.deactivate_timing.delay_steps = 2;
-    let step = runner.step_pulses_for_layer(0);
-    tile(&mut runner, 0, "grid_press", 0, 2);
-    tile(&mut runner, 0, "grid_release", 0, 2);
-    pulse(&mut runner, step);
-    let on = tile(&mut runner, 0, "grid_press", 0, 2);
-    let mut later = Vec::new();
-    for _ in 0..3 {
-        later.extend(pulse(&mut runner, step));
+    for hold in [true, false] {
+        let mut runner = keys_layers(hold);
+        runner.instruments[0].note_off_cuts = true;
+        runner.layers[0].link.deactivate_timing.delay_steps = 2;
+        let step = runner.step_pulses_for_layer(0);
+        tile(&mut runner, 0, "grid_press", 0, 2);
+        tile(&mut runner, 0, "grid_release", 0, 2);
+        pulse(&mut runner, step);
+        let on = tile(&mut runner, 0, "grid_press", 0, 2);
+        let mut later = Vec::new();
+        for _ in 0..3 {
+            later.extend(pulse(&mut runner, step));
+        }
+        assert!(
+            !later.contains(&on.last().unwrap().replace('+', "-")),
+            "hold {hold}: {on:?} then {later:?}"
+        );
+        assert_eq!(
+            runner.held_keys.held_count(),
+            usize::from(hold),
+            "hold {hold}"
+        );
+        let off = tile(&mut runner, 0, "grid_release", 0, 2);
+        let mut ended = off.clone();
+        for _ in 0..3 {
+            ended.extend(pulse(&mut runner, step));
+        }
+        assert!(
+            ended.contains(&on.last().unwrap().replace('+', "-")),
+            "hold {hold}: the second note's own Off still ends it: {ended:?}"
+        );
     }
-    assert!(
-        !later.contains(&on.last().unwrap().replace('+', "-")),
-        "{on:?} then {later:?}"
-    );
-    assert_eq!(runner.held_keys.held_count(), 1);
 }
 
 /// Changing the Off row's instrument while the layer holds a note on instrument 1 ends that

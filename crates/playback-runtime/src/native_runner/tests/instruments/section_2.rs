@@ -269,6 +269,7 @@ pub(crate) fn midi_instrument_slot_two_routes_only_to_midi_channel_one() {
         &instruments,
         None,
         0,
+        120.0,
     )
     .sounded_through(&mut held, &instruments);
 
@@ -295,6 +296,7 @@ pub(crate) fn midi_instrument_slot_two_routes_only_to_midi_channel_one() {
         &instruments,
         None,
         0,
+        120.0,
     )
     .sounded(&instruments);
     assert!(muted.audio.is_empty());
@@ -311,6 +313,7 @@ pub(crate) fn midi_instrument_slot_two_routes_only_to_midi_channel_one() {
         &instruments,
         None,
         0,
+        120.0,
     )
     .sounded_through(&mut held, &instruments);
     assert!(note_off.audio.is_empty());
@@ -333,6 +336,7 @@ pub(crate) fn midi_instrument_slot_two_routes_only_to_midi_channel_one() {
         &instruments,
         None,
         0,
+        120.0,
     )
     .sounded(&instruments);
     assert!(muted_note_off.audio.is_empty());

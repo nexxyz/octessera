@@ -54,6 +54,7 @@ fn paired_intents_select_world_tiles_not_melodic_notes_and_unpaired_notes_are_si
         instruments,
         None,
         12,
+        120.0,
     )
     .sounded(instruments);
     assert!(routed.audio.is_empty() && routed.midi.is_empty());
@@ -105,6 +106,7 @@ fn paired_intents_select_world_tiles_not_melodic_notes_and_unpaired_notes_are_si
         instruments,
         None,
         0,
+        120.0,
     )
     .sounded(instruments);
     assert!(unpaired.is_empty());
@@ -125,6 +127,7 @@ fn missing_or_malformed_tile_tune_plays_at_zero_and_out_of_range_clamps_like_the
             &runner.instruments,
             None,
             0,
+            120.0,
         )
         .sounded(&runner.instruments)
     };

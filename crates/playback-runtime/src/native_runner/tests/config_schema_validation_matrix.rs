@@ -41,9 +41,9 @@ pub(crate) fn validation_matrix_preserves_domain_fields_and_error_paths() {
         },
     );
     assert_validation_error(
-        "link one-shot length",
-        "runtimeConfig.layers[0].link.oneShotLengthMs is outside the supported range",
-        |payload| payload["runtimeConfig"]["layers"][0]["link"]["oneShotLengthMs"] = json!(9),
+        "instrument gate",
+        "runtimeConfig.instruments[0].gateMs is outside the supported range",
+        |payload| payload["runtimeConfig"]["instruments"][0]["gateMs"] = json!(9),
     );
     assert_validation_error(
         "mixer bus volume",

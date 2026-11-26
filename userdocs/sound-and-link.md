@@ -329,14 +329,17 @@ point at them.
   Sampler have **Kit > Load**. Loading asks first and only changes that slot.
   The list below says what each one is for, and so does *Shift* + *Fn* +
   **Main** on its row.
-- **Note Mode.** `oneshot` gives each trigger a finite note, as long as the
-  playing layer's **Link > One-Shot Len** says (150 ms to start with). That's
-  an arrangement choice, so it lives with the layer: one synth can play
-  staccato blips on one layer and long tones on another. MIDI Inst. slots
-  follow it too. Next to it, **Note Off** decides whether a note off may end
-  a one-shot note early: `ignore` (the default) lets every note play its
-  length, `cut` lets an Off set to `note off` stop it. `hold` keeps the note
-  sounding until a note off for its pitch arrives, from any layer or source.
+- **Note Mode.** `oneshot` gives each trigger a finite note. Drum and
+  Sampler tiles play their sample all the way through. Synth, FM, Plucked
+  and MIDI Inst. slots hold each note for their **Gate**, as if a finger
+  held the key exactly that long, then let it go into the release (150 ms
+  to start with). Set **Gate Mode** to `note` and **Gate Note** follows the
+  tempo instead, `1/16` to begin with. Want staccato blips on one layer and
+  long tones on another? Give them a slot each. Next to it, **Note Off**
+  decides whether a note off may end a one-shot note early: `ignore` (the
+  default) lets every note play out, `cut` lets an Off set to `note off`
+  stop it whenever it arrives. `hold` keeps the note sounding until a note
+  off for its pitch arrives, from any layer or source.
   Drum hits are always one-shot; with **Note Off** at `cut`, an Off set to
   `note off` fades a hit out early through its short release.
 - **Envelopes.** Attack, Decay, Sustain and Release do what they say, and
@@ -467,8 +470,8 @@ kit swaps the sounds but keeps your stamps.
 - **Follow Transp.** lets Play's Transpose page shift these tiles too. Off by
   default.
 - **Note Off** (next to Note Mode) decides what a note off does to a one-shot
-  tile: `cut` stops the sample or fades the drum hit, `ignore` (the default)
-  lets it ring out. A `hold` Sampler always stops on its note off.
+  tile: `cut` stops the sample or fades the drum hit whenever the note off
+  comes, `ignore` (the default) lets it ring out. A `hold` Sampler always stops on its note off.
 - **Follow Pitch** makes the tiles play Link's note instead of a fixed pitch,
   measured from C4. Tile Tune and Tile Fine then answer "how far do I nudge
   this sample so it sounds like a C4?". Stamp a bass hit with `-5` and it

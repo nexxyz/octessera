@@ -144,6 +144,7 @@ pub(crate) fn config() -> NativeMenuConfig {
         instrument_tile_stamps: vec![Default::default(); 4],
         instrument_sample_playback: vec![Default::default(); 4],
         instrument_midi_drums: vec![Default::default(); 4],
+        instrument_note_gates: vec![Default::default(); 4],
         instrument_sample_velocity_high: vec![120],
         instrument_sample_velocity_medium: vec![85],
         instrument_sample_velocity_low: vec![45],

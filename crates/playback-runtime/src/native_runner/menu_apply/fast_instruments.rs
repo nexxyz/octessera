@@ -54,6 +54,9 @@ impl NativeRunner {
             "sample.followTranspose" | "sample.followPitch" => {
                 return Some(self.fast_sample_follow_key(index, key, suffix))
             }
+            "gateMode" | "gateMs" | "gateNote" => {
+                return Some(self.fast_note_gate_key(index, key, suffix))
+            }
             "noteOff" => {
                 let cuts = self.menu.value_for_key(key)? == "cut";
                 let instrument = self.instruments.get_mut(index)?;
@@ -124,6 +127,7 @@ impl NativeRunner {
         }
         instrument.note_behavior = value;
         let sampler = instrument.kind == InstrumentType::Sampler;
+        self.show_instrument_rows_around_key(index, key);
         self.sync_engine_runtime_config();
         if !self.rebase_and_recompose_modulation_key(key) && sampler {
             self.queue_instrument_slot_config(index);

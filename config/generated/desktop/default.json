@@ -248,6 +248,9 @@
         "name": "Synth",
         "noteBehavior": "oneshot",
         "noteOff": "ignore",
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
         "sample": {
           "amp": {
             "gainPct": 100,
@@ -412,6 +415,9 @@
         "name": "Sampler",
         "noteBehavior": "oneshot",
         "noteOff": "ignore",
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
         "sample": {
           "amp": {
             "gainPct": 286,
@@ -721,6 +727,9 @@
         "name": "Plucked",
         "noteBehavior": "hold",
         "noteOff": "ignore",
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
         "pluck": {
           "amp": {
             "gainPct": 80,
@@ -954,6 +963,9 @@
         "name": "FM",
         "noteBehavior": "oneshot",
         "noteOff": "cut",
+        "gateMode": "ms",
+        "gateMs": 130,
+        "gateNote": "1/16",
         "sample": {
           "amp": {
             "gainPct": 100,
@@ -1155,6 +1167,9 @@
         "name": "FM",
         "noteBehavior": "oneshot",
         "noteOff": "ignore",
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
         "sample": {
           "amp": {
             "gainPct": 100,
@@ -1488,6 +1503,9 @@
         "name": "Drum",
         "noteBehavior": "oneshot",
         "noteOff": "ignore",
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
         "sample": {
           "amp": {
             "gainPct": 100,
@@ -1652,6 +1670,9 @@
         "name": "None",
         "noteBehavior": "oneshot",
         "noteOff": "ignore",
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
         "sample": {
           "amp": {
             "gainPct": 100,
@@ -1816,6 +1837,9 @@
         "name": "None",
         "noteBehavior": "oneshot",
         "noteOff": "ignore",
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
         "sample": {
           "amp": {
             "gainPct": 100,
@@ -2010,7 +2034,6 @@
             }
           },
           "notePreview": true,
-          "oneShotLengthMs": 150,
           "pitch": {
             "highestNote": 74,
             "lowestNote": 36,
@@ -2417,7 +2440,6 @@
             }
           },
           "notePreview": false,
-          "oneShotLengthMs": 150,
           "pitch": {
             "highestNote": 74,
             "lowestNote": 36,
@@ -2731,7 +2753,6 @@
             }
           },
           "notePreview": true,
-          "oneShotLengthMs": 150,
           "pitch": {
             "highestNote": 74,
             "lowestNote": 36,
@@ -2995,7 +3016,6 @@
             }
           },
           "notePreview": false,
-          "oneShotLengthMs": 130,
           "pitch": {
             "highestNote": 74,
             "lowestNote": 31,
@@ -3330,7 +3350,6 @@
             }
           },
           "notePreview": true,
-          "oneShotLengthMs": 150,
           "pitch": {
             "highestNote": 86,
             "lowestNote": 48,
@@ -3663,7 +3682,6 @@
             }
           },
           "notePreview": true,
-          "oneShotLengthMs": 150,
           "pitch": {
             "highestNote": 74,
             "lowestNote": 36,
@@ -3856,7 +3874,6 @@
             }
           },
           "notePreview": false,
-          "oneShotLengthMs": 150,
           "pitch": {
             "highestNote": 74,
             "lowestNote": 36,
@@ -4049,7 +4066,6 @@
             }
           },
           "notePreview": false,
-          "oneShotLengthMs": 150,
           "pitch": {
             "highestNote": 74,
             "lowestNote": 36,
