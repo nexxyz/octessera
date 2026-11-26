@@ -359,12 +359,15 @@ fn punch(mut state: LooperState, mode: LooperMode, phase: StepPhase) -> LooperSt
     LooperState { mode, ..state }
 }
 
-/// Whether the loop releases `tile` anywhere within its length.
+/// Whether some step within the loop's length leaves `tile` released: a step whose last event
+/// for the tile is a press lights it again.
 fn releases_in_loop(state: &LooperState, tile: usize) -> bool {
     state.steps.iter().take(state.length_steps).any(|events| {
         events
             .iter()
-            .any(|event| event.tile == tile && event.kind == LooperEventKind::Release)
+            .rev()
+            .find(|event| event.tile == tile)
+            .is_some_and(|event| event.kind == LooperEventKind::Release)
     })
 }
 

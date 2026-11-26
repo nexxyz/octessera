@@ -475,13 +475,42 @@ fn a_press_whose_release_a_shorter_length_cut_off_plays_one_step() {
         state = looper_on_tick(state, &mut context);
     }
     state = looper_on_input(state, DeviceInput::GridRelease { x: 0, y: 0 }, &mut context);
-    let mut state = with_length(&state, 2);
+    assert_eq!(lit_steps_at_length(state, 2, 8, &mut context), 4);
+}
+
+/// Of `ticks` steps played at Length `length`, how many leave tile 0 lit.
+fn lit_steps_at_length(
+    state: LooperState,
+    length: usize,
+    ticks: usize,
+    context: &mut BehaviorContext,
+) -> usize {
+    let mut state = with_length(&state, length);
     state.mode = LooperMode::Play;
-    let lit = (0..8)
-        .map(|_| {
-            state = looper_on_tick(state.clone(), &mut context);
+    (0..ticks)
+        .filter(|_| {
+            state = looper_on_tick(state.clone(), context);
             state.tiles[0]
         })
-        .collect::<Vec<_>>();
-    assert_eq!(lit.iter().filter(|lit| **lit).count(), 4, "{lit:?}");
+        .count()
+}
+
+/// Two quick overdubs of one tile record press, then release and press on the next step: that
+/// step ends with the tile pressed, so with the second release cut off by a shorter Length the
+/// tile goes dark once a pass instead of staying lit for good.
+#[test]
+fn a_step_that_releases_and_presses_a_tile_again_counts_as_no_release() {
+    let mut context = context();
+    let mut state =
+        looper_init(serde_json::json!({ "mode": "overdub", "lengthSteps": 4 })).unwrap();
+    state = looper_on_input(state, DeviceInput::GridPress { x: 0, y: 0 }, &mut context);
+    state = looper_on_input(state, DeviceInput::GridRelease { x: 0, y: 0 }, &mut context);
+    state = looper_on_tick(state, &mut context);
+    state = looper_on_input(state, DeviceInput::GridPress { x: 0, y: 0 }, &mut context);
+    assert_eq!(state.steps[1], [release(0), press(0)]);
+    for _ in 0..2 {
+        state = looper_on_tick(state, &mut context);
+    }
+    state = looper_on_input(state, DeviceInput::GridRelease { x: 0, y: 0 }, &mut context);
+    assert_eq!(lit_steps_at_length(state, 3, 9, &mut context), 6);
 }
