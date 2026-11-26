@@ -417,3 +417,68 @@ fn dispatch_result(
         .dispatch_host_message_music_first(result, runner, adapter)
         .unwrap();
 }
+
+#[test]
+fn a_store_write_stamped_with_the_restore_generation_is_cancelled_while_restore_blocks() {
+    let root = crate::test_temp_dir::unique_temp_path("octessera-platform-restore-window");
+    let store = root.join("store");
+    let service = PiPlatformService::new(store.clone(), root.join("samples"));
+    let restored = crate::pi_store_test_support::write_pair(
+        &store,
+        &crate::user_data_archive::canonical_defaults(),
+    )
+    .patch;
+    let (entered_tx, entered_rx) = std::sync::mpsc::sync_channel(1);
+    let (release_tx, release_rx) = std::sync::mpsc::channel();
+    service
+        .enqueue(PlatformJob::new(
+            RuntimePlatformRequest::new(
+                playback_runtime::RuntimePlatformEffect::SystemInfoRequest,
+                "restore-window-gate".into(),
+                None,
+            ),
+            PlatformJobKind::TestGate {
+                entered: entered_tx,
+                release: release_rx,
+            },
+        ))
+        .unwrap();
+    entered_rx
+        .recv_timeout(crate::pi_store_test_support::STORE_WORKER_HANG_GUARD)
+        .unwrap();
+    let mut payload = restored.clone();
+    payload["runtimeConfig"]["transport"]["bpm"] = serde_json::json!(99);
+    let mut job = PlatformJob::new(
+        RuntimePlatformRequest::new(
+            playback_runtime::RuntimePlatformEffect::StoreSaveDefault {
+                payload: payload.clone(),
+                mode: None,
+            },
+            "window-default".into(),
+            None,
+        ),
+        PlatformJobKind::SaveDefault {
+            payload,
+            is_auto: None,
+        },
+    );
+    // Queued after the restore bumped the generation but before it set the block.
+    job.store_write_generation = Some(service.store_write_barrier.current_generation() + 1);
+    service.enqueue(job).unwrap();
+    service.store_write_barrier.invalidate();
+    release_tx.send(()).unwrap();
+    crate::pi_store_test_support::wait_for_store_worker(&service);
+
+    assert!(service.drain_results(8).iter().any(|message| matches!(
+        message,
+        HostMessage::RuntimeResult {
+            result: RuntimeStoreResult::Identified { request_id, result, .. }
+        } if request_id == "window-default"
+            && matches!(result.as_ref(), RuntimeStoreResult::RuntimeFailure { .. })
+    )));
+    assert_eq!(
+        load_json(&store.join("default.patch.json")).unwrap(),
+        Some(restored)
+    );
+    let _ = std::fs::remove_dir_all(root);
+}

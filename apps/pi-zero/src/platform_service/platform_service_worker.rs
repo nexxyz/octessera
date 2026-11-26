@@ -396,7 +396,9 @@ fn superseded_store_write(
     store_write_barrier: &StoreWriteBarrier,
 ) -> Option<RuntimeStoreResult> {
     let generation = job.store_write_generation?;
-    if generation == store_write_barrier.current_generation() {
+    // A restore bumps the generation before it blocks writes, so a write queued in between carries
+    // the new generation and must still wait for the restored state to be acknowledged.
+    if generation == store_write_barrier.current_generation() && !store_write_barrier.is_blocked() {
         return None;
     }
     Some(
