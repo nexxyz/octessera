@@ -282,3 +282,47 @@ fn waiting_for_queued_jobs_hands_their_results_to_the_next_drain() {
         } if request_id == "before-barrier"
     )));
 }
+
+#[test]
+fn a_store_save_queues_while_the_worker_holds_the_store_lock() {
+    let root = crate::test_temp_dir::unique_temp_path("octessera-platform-save-lock-free");
+    let service = Arc::new(PiPlatformService::new(
+        root.join("store"),
+        root.join("samples"),
+    ));
+    let store_lock = service.store_lock.clone();
+    let (held_tx, held_rx) = std::sync::mpsc::sync_channel(1);
+    let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
+    let holder = std::thread::spawn(move || {
+        let _guard = store_lock.lock().unwrap();
+        held_tx.send(()).unwrap();
+        let _ = release_rx.recv();
+    });
+    held_rx.recv().unwrap();
+    let (queued_tx, queued_rx) = std::sync::mpsc::sync_channel(1);
+    let saver = service.clone();
+    std::thread::spawn(move || {
+        let queued = saver.enqueue(PlatformJob::new(
+            RuntimePlatformRequest::new(
+                playback_runtime::RuntimePlatformEffect::StoreSaveDefault {
+                    payload: serde_json::json!({}),
+                    mode: None,
+                },
+                "save-while-locked".into(),
+                Some(1),
+            ),
+            PlatformJobKind::SaveDefault {
+                payload: serde_json::json!({}),
+                is_auto: None,
+            },
+        ));
+        let _ = queued_tx.send(queued);
+    });
+
+    let queued = queued_rx.recv_timeout(Duration::from_secs(1));
+
+    release_tx.send(()).unwrap();
+    holder.join().unwrap();
+    assert_eq!(queued, Ok(Ok(())));
+    let _ = std::fs::remove_dir_all(root);
+}

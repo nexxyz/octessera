@@ -247,18 +247,6 @@ impl PiPlatformService {
     }
 
     pub fn enqueue(&self, mut job: PlatformJob) -> Result<(), String> {
-        let _store_guard = if matches!(
-            job.kind,
-            PlatformJobKind::SaveDefault { .. } | PlatformJobKind::SavePreset { .. }
-        ) {
-            Some(
-                self.store_lock
-                    .lock()
-                    .map_err(|_| "pi store is unavailable".to_string())?,
-            )
-        } else {
-            None
-        };
         if job.kind.is_store_write() {
             if self.store_write_barrier.is_blocked() {
                 return Err("restore is awaiting restored-state acknowledgement".into());
