@@ -2,12 +2,33 @@ use std::time::Instant;
 
 use super::NativeRunner;
 
+pub const EXIT_FLUSH_PASSES: usize = 8;
+
 impl NativeRunner {
     pub fn flush_pending_deferred_work_now(
         &mut self,
     ) -> Result<Vec<crate::protocol::RunnerMessage>, String> {
-        self.make_deferred_work_due_now();
-        self.flush_deferred_menu_apply()
+        let mut messages = Vec::new();
+        for _ in 0..EXIT_FLUSH_PASSES {
+            self.make_deferred_work_due_now();
+            messages.extend(self.flush_deferred_menu_apply()?);
+            if !self.deferred_work_pending() {
+                break;
+            }
+        }
+        Ok(messages)
+    }
+
+    /// Whether a deferred menu apply, the Factory build or an autosave payload is still waiting.
+    /// An apply can schedule an autosave and another apply can wait behind it, so a caller that
+    /// must leave nothing behind repeats `make_deferred_work_due_now` until this is false.
+    pub fn deferred_work_pending(&self) -> bool {
+        self.menu_work_pending() || self.pending.pending_autosave_payload_due_at.is_some()
+    }
+
+    /// Whether a deferred menu apply or the Factory build is still waiting.
+    pub fn menu_work_pending(&self) -> bool {
+        self.pending.pending_menu_apply.is_some() || self.pending.factory_load_due_at.is_some()
     }
 
     pub fn make_deferred_work_due_now(&mut self) {

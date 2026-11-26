@@ -62,7 +62,7 @@ pub(crate) fn save_pending_persistence_for_exit_within(
     if let Err(error) = adapter.wait_for_queued_store_jobs(barrier_timeout) {
         eprintln!("pi exit save is queued behind unfinished store jobs: {error}");
     }
-    let result = handle_deferred_host_work(playback, runner, adapter).and_then(|()| {
+    let result = settle_deferred_work_for_exit(playback, runner, adapter).and_then(|()| {
         for message in adapter.flush_native_persistence_at(playback, runner, Instant::now(), true) {
             dispatch_runtime_message(playback, runner, adapter, message)?;
         }
@@ -72,6 +72,26 @@ pub(crate) fn save_pending_persistence_for_exit_within(
         eprintln!("pi exit save failed: {error}");
     }
 }
+
+/// One deferred apply can schedule an autosave or leave another apply waiting behind it, so
+/// poll until no menu work is left, then pull the autosave debounce in.
+fn settle_deferred_work_for_exit(
+    playback: &mut PlaybackRuntime,
+    runner: &mut NativeRunner,
+    adapter: &mut PiHostAdapter,
+) -> Result<(), String> {
+    for _ in 0..EXIT_DEFERRED_PASSES {
+        runner.make_deferred_work_due_now();
+        handle_deferred_host_work(playback, runner, adapter)?;
+        if !runner.menu_work_pending() {
+            break;
+        }
+    }
+    runner.make_deferred_work_due_now();
+    Ok(())
+}
+
+const EXIT_DEFERRED_PASSES: usize = 8;
 
 /// Shows the current scene as the terminal frame before power goes away.
 pub(crate) fn publish_terminal_frame(

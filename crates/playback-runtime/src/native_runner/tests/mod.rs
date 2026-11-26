@@ -125,6 +125,7 @@ mod drum_model;
 mod drum_routing;
 mod duck_fx_ranges;
 mod enum_binding_guards;
+mod exit_deferred_flush;
 mod external_resync_boundary;
 mod factory_instrument_load;
 mod factory_kit_assets;

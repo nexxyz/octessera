@@ -248,9 +248,9 @@ Shape
   less the fade. Linear suits steady or periodic material; on noise or reverb tails the blend
   dips about 3 dB mid-fade, a soft pulse at longer fades. Loop Fade 0 plays exactly the loop with
   a hard seam. The fade is at most half the loop, and a loop under 20 ms of the sample (a grain
-  or a single cycle) never fades. `pingpong` (shown `ping-pong`) reverses at Loop End and again at Loop Start; the turn
-  mirrors the read position, so the waveform stays continuous. A looping hit that starts past Loop
-  End starts at Loop Start. Settings apply from the next hit.
+  or a single cycle) never fades. `pingpong` (shown `ping-pong`) reverses at Loop End and again
+  at Loop Start; the turn mirrors the read position, so the waveform stays continuous. A looping
+  hit that starts past Loop End starts at Loop Start. Settings apply from the next hit.
 - Loop Start (`0..99`) and Loop End (`1..100`) stop 1 % short of each other; an edit that would
   cross the other point stops there and the row shows where it stopped.
 - The defaults (Start 0 %, Loop off, Loop Start 0 %, Loop End 100 %) play a sample exactly as

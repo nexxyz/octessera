@@ -363,7 +363,8 @@ fn dirty_after_empty_then_factory_patch(auto_save: bool) -> NativeRunner {
     runner.auto_save_default = auto_save;
     confirm_key(&mut runner, "system.clearAll");
     confirm_key(&mut runner, "factory.load");
-    runner.flush_pending_deferred_work_now().unwrap();
+    runner.make_deferred_work_due_now();
+    runner.flush_deferred_menu_apply().unwrap();
     runner
 }
 

@@ -69,7 +69,8 @@ impl NativeRunner {
             self.show_toast("Factory load rejected");
             return;
         }
-        self.stop_for_config_load();
+        self.transport.transport = crate::protocol::RuntimeTransportState::Stopped;
+        self.reset_transport_position();
         self.drain_all_layer_notes();
         self.pending.factory_load_due_at = Some(
             std::time::Instant::now()
@@ -198,6 +199,7 @@ impl NativeRunner {
         candidate.audio_revisions = self.audio_revisions.clone();
         candidate.commit_configuration_runtime_plan(&plan);
         *self = candidate;
+        self.pending.factory_load_due_at = None;
         if let Some(key) = focused_key {
             self.menu.focus_item_key(&key);
         }
