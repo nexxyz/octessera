@@ -79,10 +79,11 @@ def drive(name, segments, sends=(), react=None, clock=True):
 
     def until(deadline):
         nonlocal previous, backlog
-        while (now := time.perf_counter()) < deadline:
+        while time.perf_counter() < deadline:
+            message = midi_in.get_message()
+            now = time.perf_counter()
             backlog = backlog or now - previous > HOST_LATE_S
             previous = now
-            message = midi_in.get_message()
             if not message:
                 backlog = False
             else:
@@ -277,15 +278,14 @@ def analyze_hold_trig(run):
     hanging = [n for n in found if n[3] is None or n[3] > run["stop"] - 1.0]
     metrics = {"notes": [[n[1], round(n[2] - run["start"], 3), None if n[3] is None else round(n[3] - run["start"], 3)]
                          for n in found], "stop_s": round(run["stop"] - run["start"], 3)}
-    if any(n[2] in unreliable or n[3] in unreliable for n in found):
-        metrics["void"] = "the Hold note was stamped after a host stall: the host was too busy to time it"
-        return [], metrics
     problems = [] if found else ["no Hold note sounded: the case did not set up its tile"]
     if hanging:
         problems.append(f"{len(hanging)} Hold notes still sounded 1 s before Stop, after the grid went dark: {metrics['notes'][:4]}")
-    lengths = [(n[3] - n[2]) * 1000 for n in found if n[3] is not None]
+    lengths = [(n[3] - n[2]) * 1000 for n in found if n[3] is not None and not {n[2], n[3]} & unreliable]
     if len(found) != 1 or any(abs(d - HOLD_TRIG_STEP_MS) > DURATION_TOLERANCE_MS for d in lengths):
         problems.append(f"Hold notes {metrics['notes'][:4]}: not one note of one step ({HOLD_TRIG_STEP_MS} ms)")
+    if not problems and len(lengths) < len(found):
+        metrics["void"] = "the Hold note was stamped after a host stall: the host was too busy to time it"
     return problems, metrics
 
 
@@ -314,16 +314,18 @@ def analyze(run, phase):
     if clean.count(False) > VOID_SKIPPED_FRACTION * len(clean):
         metrics["void"] = (f"{clean.count(False)} of {len(clean)} intervals skipped for host lateness: "
                            f"the host was too busy to judge the board")
-        return [], metrics
     bar = 60 / 100 * 4
-    if phase == "straight":
+    if "void" in metrics:
+        pass
+    elif phase == "straight":
         change = run["changes"][1][0]
         steady = [d for (a, b), d in zip(zip(onsets, onsets[1:]), ms) if d and run["start"] + bar <= a and b < change]
         metrics["ioi_100_ms"] = span(steady)
         if not steady or any(abs(d - 300) > TOLERANCE_MS for d in steady):
             problems.append(f"100 BPM inter-onset intervals {span(steady)} are not 300 +- {TOLERANCE_MS} ms")
         first = max(i for i, t in enumerate(run["ticks"]) if t <= onsets[0])
-        latency = [(t - run["ticks"][first + 12 * i]) * 1000 for i, t in enumerate(onsets) if t < change]
+        latency = [(t - run["ticks"][first + 12 * i]) * 1000 for i, t in enumerate(onsets)
+                   if t < change and t not in unreliable]
         drift = statistics.median(latency[-10:]) - statistics.median(latency[:10])
         metrics["latency_ms"] = span(latency)
         metrics["drift_ms"] = round(drift, 2)
@@ -372,7 +374,7 @@ def main():
              "tempo_mod": tempo_sweeps()}.get(phase, ())
     run = drive(name, segments, sends, echo_notes if phase == "notes_in" else None, clock=phase != "tempo_mod")
     problems, metrics = analyze(run, phase)
-    void = metrics.get("void")
+    void = None if problems else metrics.get("void")
     with open(result, "w") as out:
         json.dump({"phase": phase, "problems": problems, "void": void, "metrics": metrics, "run": run}, out)
     print(f"{'VOID' if void else 'FAIL' if problems else 'PASS'} usb_midi {phase}: {json.dumps(metrics)}")

@@ -627,7 +627,7 @@ on the Orange, `Octessera Line In` on the Raspberry).
   one by one), stop within that window and stay below -60 dBFS for its last
   6 s, with no underruns.
 
-Each run writes its evidence and a `summary.txt` of PASS/FAIL lines to
+Each run writes its evidence and a `summary.txt` of PASS/FAIL lines (a `VOID` line marks a host-timed run the busy PC could not judge; rerun it) to
 `target/board-scenarios/<board>-<stamp>/`. Afterwards the payload stops any
 `board-keys.py` or updater switch it started, restores the service, removes
 the drop-in, clone and recordings, and checks the live store (every file in

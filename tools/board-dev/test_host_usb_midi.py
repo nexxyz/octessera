@@ -4,11 +4,16 @@ usage: python -m unittest tools/board-dev/test_host_usb_midi.py
 """
 import ctypes
 import sys
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).parent))
+try:
+    import rtmidi  # noqa: F401
+except ImportError:
+    sys.modules["rtmidi"] = types.ModuleType("rtmidi")
 import host_usb_midi as host  # noqa: E402
 
 
@@ -55,7 +60,7 @@ class IntervalSkipping(unittest.TestCase):
 
     def test_too_many_skipped_intervals_void_the_run(self):
         problems, metrics = host.analyze(swing_run({5, 10, 15, 20, 25, 30}), "swing")
-        self.assertEqual(problems, [])
+        self.assertFalse([p for p in problems if "swung" in p])
         self.assertIn("12 of 39 intervals skipped", metrics["void"])
 
 
@@ -69,6 +74,13 @@ class HoldTrig(unittest.TestCase):
         problems, metrics = host.analyze(hold_run(1.02, stalls=[1.02]), "hold_trig")
         self.assertEqual(problems, [])
         self.assertIn("too busy", metrics["void"])
+
+    def test_a_hanging_note_still_fails_when_the_host_stalled(self):
+        run = hold_run(1.02, stalls=[1.02])
+        run["received"] = [(1.02, [0x90, 36, 100])]
+        problems, metrics = host.analyze(run, "hold_trig")
+        self.assertTrue([p for p in problems if "still sounded" in p])
+        self.assertNotIn("void", metrics)
 
     def test_a_hold_note_of_the_wrong_length_still_fails_when_the_host_kept_up(self):
         run = hold_run(1.0)
@@ -87,8 +99,8 @@ class FakeClock:
 
 
 class FakeIn:
-    """Stalls the host for 10 ms inside poll 100, then has two messages waiting, then an empty poll, and
-    one more message long after."""
+    """Stalls the host for 10 ms inside poll 100, which returns a message, then has one more waiting, then
+    an empty poll, and one message long after."""
 
     def __init__(self, clock):
         self.clock, self.calls = clock, 0
@@ -109,7 +121,7 @@ class FakeIn:
         self.calls += 1
         if self.calls == 100:
             self.clock.t += 0.01
-        return {101: ([0x90, 36, 100], 0.0), 102: ([0x80, 36, 0], 0.0), 200: ([0x90, 37, 100], 0.0)}.get(self.calls)
+        return {100: ([0x90, 36, 100], 0.0), 101: ([0x80, 36, 0], 0.0), 200: ([0x90, 37, 100], 0.0)}.get(self.calls)
 
 
 class FakeOut(FakeIn):
@@ -118,7 +130,7 @@ class FakeOut(FakeIn):
 
 
 class StallDetection(unittest.TestCase):
-    def test_stamps_taken_while_the_stalled_queue_drains_are_unreliable(self):
+    def test_stamps_taken_after_a_stall_inside_a_poll_while_the_stalled_queue_drains_are_unreliable(self):
         clock = FakeClock()
         fake = mock.Mock(MidiIn=lambda: FakeIn(clock), MidiOut=lambda: FakeOut(clock))
         with mock.patch.object(host, "rtmidi", fake), mock.patch.object(host.time, "perf_counter", clock), \
