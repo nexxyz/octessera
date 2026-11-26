@@ -189,3 +189,22 @@ fn a_keyboard_note_forwarded_on_its_own_channel_ignores_its_echo() {
         assert_eq!(sent(&host).len(), 5, "{kind:?}: another velocity plays");
     }
 }
+
+/// Punching out with a keyboard key down records its release, as for a grid key, so the loop
+/// never plays the recorded press on and on.
+#[test]
+fn punching_out_with_a_keyboard_key_down_records_its_release() {
+    let note = tile_notes()[0];
+    let mut runner = playing_looper();
+    send_note(&mut runner, [0x90, note, 100]);
+    super::in_place_menu_actions::press_key(
+        &mut runner,
+        "layers.0.build.behaviorConfig.toggleMode",
+    );
+    send_note(&mut runner, [0x80, note, 0]);
+    let kinds = recorded_events(&runner, 0)
+        .iter()
+        .map(|event| event["kind"].as_str().unwrap().to_string())
+        .collect::<Vec<_>>();
+    assert_eq!(kinds, ["press", "release"]);
+}

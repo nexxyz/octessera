@@ -179,6 +179,25 @@ impl NativeRunner {
         self.transpose.pending_note_offs.extend(released);
     }
 
+    /// Records the release of every keyboard key still down on `layer`'s Looper as it punches
+    /// out, as it does for its grid keys, so no recorded press plays on pass after pass; the
+    /// key-up then records nothing more.
+    pub(super) fn record_keyboard_releases_on_punch_out(&mut self, layer: usize) {
+        let phase = self.layer_step_phase(layer);
+        let Some(engine) = self.layers.get_mut(layer).map(|layer| &mut layer.engine) else {
+            return;
+        };
+        let mut changed = false;
+        for held in &mut self.keyboard_notes {
+            if let Some(tile) = held.recorded_tiles.get_mut(layer).and_then(Option::take) {
+                changed |= engine.record_outside_tile(usize::from(tile), false, phase);
+            }
+        }
+        if changed {
+            self.mark_fast_autosave_dirty();
+        }
+    }
+
     /// Lets every keyboard key up without a release of its own, after a drain released every key.
     pub(super) fn forget_keyboard_notes(&mut self) {
         for held in std::mem::take(&mut self.keyboard_notes) {
