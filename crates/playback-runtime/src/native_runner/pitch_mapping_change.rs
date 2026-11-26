@@ -1,9 +1,9 @@
 //! A Link change that moves which pitch a tile plays (Root, Set, 1st Note, Low/High Note, Pitch
 //! Steps, Range, a section restart, or a modulation of one) releases every key the instruments of
-//! the layer's note-on rows hold, at the layer's next step or press, before the engine steps. A change that leaves every pitch where
-//! it was, such as an LFO tick that lands on the same Root, releases nothing. The comparison reads
-//! exactly what the layer engine maps pitches from: its mapping's pitch fields and the degree
-//! layout of its interpretation profile.
+//! the layer's note-on rows hold, at the layer's next step or press, before the engine steps. A
+//! change that leaves every pitch where it was, such as an LFO tick that lands on the same Root,
+//! releases nothing. The comparison reads exactly what the layer engine maps pitches from: its
+//! mapping's pitch fields and the degree layout of its interpretation profile.
 
 use super::{NativeRunner, GRID_HEIGHT, GRID_WIDTH};
 use platform_core::{DegreeLayout, MappingConfig, RangeMode};

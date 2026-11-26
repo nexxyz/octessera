@@ -343,7 +343,7 @@ impl NativeRunner {
         self.apply_step_modulation(vec![(layer_index, result.mapped_intents)]);
         self.sound_keys(&mut events);
         self.append_music_first_audio_commands(&mut messages);
-        // A drain the press caused (a gate or setting change) ends its notes before the press.
+        // Note-offs an edit or drain queued earlier go out before the press's notes.
         self.append_pending_transpose_note_offs(&mut messages);
         if !events.is_empty() {
             let now = self.display.transients.now();
