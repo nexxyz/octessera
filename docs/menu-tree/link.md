@@ -148,9 +148,7 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   at the same position along it, its lane (a row of a column scan's section, a column of a row
   scan's): dark to lit fires On, lit to lit Hold, lit to dark Off, dark to dark nothing. The lane
   loops across the lap wrap. A sectioned scanner just walks through every section in turn,
-  triggering events as the tile mapping defines them, so a section's first column or row follows
-  the previous section's last like a plain step, and a mono lane's note carries on into the next
-  section at the same bar position. With only On mapped a run of lit tiles sounds once; mapping
+  triggering events as the tile mapping defines them. With only On mapped a run of lit tiles sounds once; mapping
   Hold to `note on` as well sounds every lit step. On a Sequencer page turn the new page's lit
   tiles after lit ones fire On instead of Hold, so its first lit column is a downbeat, and the old
   page's Offs still fire.
@@ -169,8 +167,9 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   turned on or off (Mode leaving or entering `none`) and the trigger gate closing. A drain
   releases every key on those instruments, drops the layer's queued presses (their releases still
   land), lets go of the Arp's keys, and clears the mono lanes and the line's memory, so the next
-  step compares with dark tiles. A drain from an X/Y binding the layer's own step or press moves
-  waits for the layer's next step or event, so that step's notes end too. Scan Dir turns the line round where it is and keeps every note;
+  step compares with dark tiles. A drain that an X/Y binding makes from a step or press, on its
+  own layer or another, lands at the drained layer's next step or event, so that step's notes end
+  too. Scan Dir turns the line round where it is and keeps every note;
   Scan Unit only changes the tempo. An Arp Mode or Source change also lets go of the keys the Arp
   holds; its other rows keep them.
 - `Steps` on Pitch Steps counts notes of the set (scale degrees), not semitones; negative steps go

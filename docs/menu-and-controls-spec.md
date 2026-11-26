@@ -221,7 +221,7 @@ Aux mappings modal:
   since the previous Stop.
 - While transport runs, clearing or replacing a behavior reinitializes or restores its own state but
   keeps the transport-owned interpretation cursor, fractional accumulator, and page/section phase.
-- Sequencer alone has origin-immediate static-grid semantics: page 1 step 1 sits on the transport
+- Sequencer alone has static-grid semantics: page 1 step 1 sits on the transport
   origin, empty leading tiles are timed rests, and later pages continue without restarting.
 - The downbeat is PPQN 0. Play from stop (button, or an accepted MIDI Start/Continue-from-stop) on
   the internal clock plays the origin step of the Looper and of every scanning grid sequencer (the
@@ -1064,10 +1064,7 @@ The SSH `--hardware-test` command (Raspberry only) is separate and has no menu e
     it is.
 - A sectioned scanner just walks through every section in turn, triggering events as the tile
   mapping defines them. Each step compares the tiles under the bar with the tiles the bar held one
-  step before, position by position along it, so a section's first column or row follows the
-  previous section's last like any plain step: a Hold on a section's last column ends at the next
-  step when that bar position is dark there. Mono lanes are those bar positions, so a lane's note
-  carries on into the next section.
+  step before, position by position along it; a lane, mono lanes included, is one such position.
 - Stop and emergency reset return the scan index to origin.
 - `Restart Section` on Pitch Steps makes pitch stepping local to each section on the axis the
   sections split: Y Restart applies to `columns` sections (Y counts from the bottom row of each
@@ -1532,7 +1529,7 @@ On or Off event; the play behaviors (`none`, `keys`, `looper`, `sequencer`) and 
 (`pong`, `blockout`) shape their own events and fire no `stable` triggers. Scan: each tile under
 the scan bar is compared with the tile under the bar one step before at the same position along
 it (a lane: the row of a column scan's section, the column of a row scan's), across the lap wrap
-and across a section hand-over alike; dark to dark fires nothing, and Hold fires for every behavior. A scanning
+too; dark to dark fires nothing, and Hold fires for every behavior. A scanning
 layer's grid changes play nothing on their own; on a Sequencer page turn a lit tile after a lit one plays as an On, and the old page's Offs still play.
 `Note Preview` (default on) plays a tile press or release at once, as its On or Off, scanning or
 not. On a scanning layer the line holds the notes, so a press's previewed note ends when the
@@ -1593,9 +1590,9 @@ Keys (instruments in either Note Mode):
   Inst or Trig, Note Preview, Scan Mode on or off, Scan Axis, Sections, Lanes, the Arp turning on
   or off, the trigger gate closing, from the menu or a binding) release every key on the
   instruments the layer's note-on rows played before the change, stop its Arp, drop its queued
-  presses and forget its mono lanes and scan line. A drain from an edit lands at once; one that a
-  layer's own X/Y binding makes from a step or a press lands at that layer's next step or event,
-  so the notes of the step or press that moved the setting end with the rest. A behavior pick also sets Scan Dir forward. Stop, Pause, Panic, a patch load (the patch
+  presses and forget its mono lanes and scan line. A drain from an edit lands at once; a drain that
+  an X/Y binding makes from a step or press, on its own layer or another, lands at the drained
+  layer's next step or event, so the notes of the step or press that moved the setting end too. A behavior pick also sets Scan Dir forward. Stop, Pause, Panic, a patch load (the patch
   that already plays included) release every key and drop every queued note. A note-off still
   waiting for its row's Delay lands with the drain, and a drain ends every sound, whatever the
   instrument's Note Off says. Changing an instrument's type, resetting it or changing its MIDI
