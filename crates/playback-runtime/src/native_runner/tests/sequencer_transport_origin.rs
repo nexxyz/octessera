@@ -150,6 +150,31 @@ fn origin_prime_uses_each_scanning_layer_rate() {
     assert_eq!(runner.transport.layer_ticks[1], 2);
 }
 
+/// The pattern sequencers scan from their pick, so like the Sequencer their first step sounds at
+/// Play, together with a Sequencer on another layer.
+#[test]
+fn a_scanning_pattern_sequencer_plays_its_first_step_at_play() {
+    for behavior in [
+        "euclid",
+        "polyrhythm",
+        "breaks",
+        "clave",
+        "groove",
+        "contour",
+        "cadence",
+    ] {
+        let mut runner = scanning_runner(1, "1/16");
+        runner.select_layer_behavior(1, behavior).unwrap();
+        assert_eq!(runner.layers[1].link.scan_mode, ScanMode::Scanning);
+        start(&mut runner);
+        assert_eq!(
+            runner.transport.layer_ticks[..2],
+            [1, 1],
+            "{behavior} steps at Play with the Sequencer"
+        );
+    }
+}
+
 #[test]
 fn transport_origin_primes_only_scanning_sequencers_and_play_scans_tick_zero() {
     let mut runner = scanning_runner(1, "1/16");

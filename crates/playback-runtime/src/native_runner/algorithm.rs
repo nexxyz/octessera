@@ -131,15 +131,17 @@ impl NativeRunner {
         Ok(events)
     }
 
-    /// Loopers and scanning sequencers play their first step at Play, not one step later.
+    /// Loopers and scanning grid sequencers (the Sequencer and the pattern sequencers) play their
+    /// first step at Play, not one step later.
     pub(super) fn prime_layer_origins(&mut self) {
         for index in 0..self.layers.len() {
-            let scanning = self
-                .layers
-                .get(index)
-                .is_some_and(|layer| layer.link.scan_mode == ScanMode::Scanning);
-            let behavior = self.layer_behavior_id(index);
-            if behavior == "looper" || (behavior == "sequencer" && scanning) {
+            let Some(layer) = self.layers.get(index) else {
+                continue;
+            };
+            let behavior = layer.engine.behavior();
+            let scanning_sequencer = layer.link.scan_mode == ScanMode::Scanning
+                && behavior.play_style() == platform_core::PlayStyle::GridSequencer;
+            if behavior == platform_core::NativeBehavior::Looper || scanning_sequencer {
                 let step_pulses = self.step_pulses_for_layer(index);
                 if let Some(accumulator) = self.transport.layer_pulse_accumulators.get_mut(index) {
                     *accumulator = step_pulses;
