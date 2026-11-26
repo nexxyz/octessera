@@ -113,10 +113,12 @@ impl NativeRunner {
             self.pending.suppress_snapshot_response = false;
         }
         // A release goes where its press went, so a modal opened over a held tile leaves it to end
-        // its note.
+        // its note; it consumes a held modifier as any grid release does.
         if let DeviceInput::GridRelease { x, y } = input {
             if self.display.ui.grid_held & grid_bit(x, y) != 0 {
-                return self.handle_grid_release_input(x, y);
+                let result = self.handle_grid_release_input(x, y);
+                self.mark_modifier_consumed();
+                return result;
             }
         }
         // A runtime-latched error is drawn over every runner screen, so it takes the input first.
