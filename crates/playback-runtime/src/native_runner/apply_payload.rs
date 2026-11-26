@@ -7,6 +7,8 @@ use super::{
     PreparedConfigPayload, RuntimeConfigDto, Value, DEFAULT_ALGORITHM_STEP_RED, GRID_HEIGHT,
 };
 
+pub(super) const FACTORY_LOAD_KEY: &str = "factory.load";
+
 impl NativeRunner {
     pub(super) fn stop_for_config_load(&mut self) {
         if !self.auto_save_default {
@@ -28,6 +30,14 @@ impl NativeRunner {
         let crate::HostMessage::RuntimeResult { result } = message else {
             return Vec::new();
         };
+        let (request_id, revision) = match result {
+            crate::RuntimeStoreResult::Identified {
+                request_id,
+                revision,
+                ..
+            } => (Some(request_id.as_str()), *revision),
+            _ => (None, None),
+        };
         let mut result = result;
         while let crate::RuntimeStoreResult::Identified { result: inner, .. } = result {
             result = inner;
@@ -40,10 +50,33 @@ impl NativeRunner {
             crate::RuntimeStoreResult::LoadDefaultResult {
                 payload: Some(payload),
             } => {
-                super::prepare_local_patch_payload(payload.clone(), &self.config_payload()).is_ok()
+                let dropped_by_restore = self.routes_restore_patch_result(request_id, revision)
+                    && !self.would_accept_restore_patch_request(request_id, revision);
+                !dropped_by_restore
+                    && super::prepare_local_patch_payload(payload.clone(), &self.config_payload())
+                        .is_ok()
             }
             _ => false,
         };
+        self.drain_if(prepares)
+    }
+
+    /// The Factory load's first half: with a payload that prepares, ends every note now and
+    /// leaves the build for the next deferred pass; otherwise it is refused at once.
+    pub(super) fn begin_factory_load(&mut self) {
+        let prepares = super::portable_patch_payload_for_save(&super::native_factory_payload())
+            .and_then(|patch| prepare_patch_payload(patch, &self.config_payload()))
+            .is_ok();
+        if !prepares {
+            eprintln!("factory patch load rejected");
+            self.show_toast("Factory load rejected");
+            return;
+        }
+        self.drain_all_layer_notes();
+        self.schedule_deferred_menu_apply(FACTORY_LOAD_KEY);
+    }
+
+    fn drain_if(&mut self, prepares: bool) -> Vec<crate::RunnerMessage> {
         let mut messages = Vec::new();
         if prepares {
             self.drain_all_layer_notes();

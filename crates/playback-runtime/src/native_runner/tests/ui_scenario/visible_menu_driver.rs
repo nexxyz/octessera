@@ -132,6 +132,10 @@ impl<'a> VisibleMenuDriver<'a> {
         self.device.press_main();
     }
 
+    pub(super) fn settle_deferred_work(&mut self) {
+        self.device.settle_deferred_work();
+    }
+
     pub(super) fn back_to_root(&mut self) {
         for _ in 0..8 {
             let lines = self.lines();

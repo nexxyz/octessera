@@ -11,6 +11,9 @@ pub(crate) fn factory_load_applies_native_factory_without_loading_user_default()
         .unwrap();
 
     assert!(effect.is_none());
+    assert!(runner
+        .apply_due_menu_key(std::time::Instant::now() + std::time::Duration::from_secs(1))
+        .unwrap());
     assert_eq!(runner.layers[0].behavior_id, "life");
     assert_eq!(runner.layers[1].behavior_id, "sequencer");
     assert_eq!(runner.layers[2].behavior_id, "looper");

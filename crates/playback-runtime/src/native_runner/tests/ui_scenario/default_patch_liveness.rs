@@ -28,6 +28,7 @@ pub(super) fn run() {
     menu.open_group_exact("Reset");
     menu.activate_action("Factory Patch");
     menu.confirm("Confirm Factory");
+    menu.settle_deferred_work();
     menu.back_to_root();
     if !device.layer_muted(L5) {
         device.fail("the factory L5 twinkle should start asleep at a 0% gate");

@@ -169,22 +169,35 @@ impl NativeRunner {
             })
     }
 
+    /// Whether `accept_restore_patch_request` would take this result.
+    pub(in crate::native_runner) fn would_accept_restore_patch_request(
+        &self,
+        request_id: Option<&str>,
+        revision: Option<u64>,
+    ) -> bool {
+        self.display
+            .user_data_restore
+            .as_ref()
+            .is_some_and(|restore| {
+                restore.rehydration_pending
+                    && !restore.patch_result_handled
+                    && request_id.is_some()
+                    && restore.patch_request_id.as_deref() == request_id
+                    && restore.patch_revision == revision
+            })
+    }
+
     pub(in crate::native_runner) fn accept_restore_patch_request(
         &mut self,
         request_id: &str,
         revision: Option<u64>,
     ) -> bool {
-        let Some(restore) = self.display.user_data_restore.as_mut() else {
-            return false;
-        };
-        if !restore.rehydration_pending
-            || restore.patch_result_handled
-            || restore.patch_request_id.as_deref() != Some(request_id)
-            || restore.patch_revision != revision
-        {
+        if !self.would_accept_restore_patch_request(Some(request_id), revision) {
             return false;
         }
-        restore.patch_result_handled = true;
+        if let Some(restore) = self.display.user_data_restore.as_mut() {
+            restore.patch_result_handled = true;
+        }
         true
     }
 

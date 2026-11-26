@@ -41,6 +41,13 @@ impl NativeRunner {
         if self.apply_deferred_text_key(key) {
             return true;
         }
+        if key == super::super::apply_payload::FACTORY_LOAD_KEY {
+            if let Err(error) = self.apply_factory_payload() {
+                eprintln!("factory patch load rejected: {error}");
+                self.show_toast("Factory load rejected");
+            }
+            return true;
+        }
         if key == "play.fx.type" {
             if self.apply_play_fx_menu_state() {
                 self.mark_config_dirty();

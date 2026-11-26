@@ -96,10 +96,7 @@ impl NativeRunner {
                 self.platform_effect_for_action(&action)
             }
             PlatformAction::FactoryLoad => {
-                if let Err(error) = self.apply_factory_payload() {
-                    eprintln!("factory patch load rejected: {error}");
-                    self.show_toast("Factory load rejected");
-                }
+                self.begin_factory_load();
                 Ok(None)
             }
             PlatformAction::FaderTileMap => {

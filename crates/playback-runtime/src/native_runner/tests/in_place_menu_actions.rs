@@ -346,6 +346,7 @@ fn factory_patch_loads_after_empty_patch_left_every_layer_without_behavior_state
     );
 
     confirm_key(&mut runner, "factory.load");
+    runner.flush_pending_deferred_work_now().unwrap();
     let build = &runner.config_payload()["runtimeConfig"]["layers"][2]["build"];
     assert_eq!(build["behaviorId"], "looper");
     assert!(build["savedState"]["steps"].is_array());
@@ -362,6 +363,7 @@ fn dirty_after_empty_then_factory_patch(auto_save: bool) -> NativeRunner {
     runner.auto_save_default = auto_save;
     confirm_key(&mut runner, "system.clearAll");
     confirm_key(&mut runner, "factory.load");
+    runner.flush_pending_deferred_work_now().unwrap();
     runner
 }
 
