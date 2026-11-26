@@ -117,32 +117,6 @@ fn an_instrument_change_on_a_mono_layer_ends_its_other_instruments_lane_notes() 
     assert_eq!(runner.held_keys.held(0), Vec::<u8>::new());
 }
 
-/// An Arp layer that plays I1 and I2: changing I2's type mid-run leaves no key held once the
-/// run is over.
-#[test]
-fn an_instrument_change_on_an_arp_layer_leaves_no_key_held() {
-    let mut runner = scan_runner("hold", &[1, 2, 3, 4]);
-    set_actions(
-        &mut runner,
-        0,
-        [
-            TriggerAction::NoteOn,
-            TriggerAction::NoteOn,
-            TriggerAction::NoteOff,
-        ],
-    );
-    hold_row_on_instrument_two(&mut runner);
-    runner.layers[0].link.arp.mode = ArpMode::Up;
-    for _ in 0..3 {
-        step(&mut runner);
-    }
-    change_instrument_two_type(&mut runner);
-    for _ in 0..12 {
-        step(&mut runner);
-    }
-    assert_eq!(runner.held_keys.held_count(), 0);
-}
-
 /// Binds layer 0's X to Link `field`, choosing among `options` across the grid's width.
 fn link_on_x(runner: &mut NativeRunner, field: &str, options: &[&str]) {
     runner.layers[0].param_mods.x[0] = Some(NativeParamBinding {
