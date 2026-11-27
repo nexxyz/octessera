@@ -32,9 +32,8 @@ pub use grid::{
     grid_index, logical_to_display_index, logical_to_display_tile, GRID_HEIGHT, GRID_WIDTH,
 };
 pub use interpretation::{
-    extract_transitions, interpret_grid, AxisStrategy, GridSnapshot, InterpretationEventProfile,
-    InterpretationProfile, InterpretationStateProfile, TickStrategy, TileTransition,
-    TileTransitionKind, TileTriggerIntent, TileTriggerKind,
+    AxisStrategy, GridSnapshot, InterpretationEventProfile, InterpretationProfile,
+    InterpretationStateProfile, TickStrategy, TileTriggerIntent, TileTriggerKind,
 };
 pub use mapping::{
     default_mapping_config, map_intents_to_musical_events, MappingConfig, MappingResult, RangeMode,

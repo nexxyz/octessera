@@ -248,10 +248,12 @@ fn event_candidates_use_render_trigger_types_when_valid() {
             TileTriggerType::None,
         ],
     );
-    let intents = interpret_grid(
+    let intents = interpret_grid_with_marker_authority(
         &previous,
         &next,
         &profile(TickStrategy::WholeGridTransitions),
+        TriggerMarkerAuthority::LegacyCompatible,
+        false,
     );
     assert_eq!(
         intents,
@@ -287,10 +289,12 @@ fn event_candidates_ignore_persistent_stale_render_trigger_types() {
     let previous = snapshot_with_triggers(&[1, 1, 0, 0, 0, 0, 0, 0], stale_triggers.clone());
     let next = snapshot_with_triggers(&[1, 1, 0, 0, 0, 0, 0, 0], stale_triggers);
 
-    let intents = interpret_grid(
+    let intents = interpret_grid_with_marker_authority(
         &previous,
         &next,
         &profile(TickStrategy::WholeGridTransitions),
+        TriggerMarkerAuthority::LegacyCompatible,
+        false,
     );
 
     assert!(intents.is_empty());

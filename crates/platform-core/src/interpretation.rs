@@ -14,7 +14,7 @@ pub struct GridSnapshot {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum TileTransitionKind {
+pub(crate) enum TileTransitionKind {
     Activate,
     Deactivate,
 }
@@ -28,7 +28,7 @@ pub enum TileTriggerKind {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct TileTransition {
+pub(crate) struct TileTransition {
     pub x: usize,
     pub y: usize,
     pub kind: TileTransitionKind,
@@ -110,7 +110,10 @@ pub(crate) enum TriggerMarkerAuthority {
     FreshInput { x: usize, y: usize },
 }
 
-pub fn extract_transitions(previous: &GridSnapshot, next: &GridSnapshot) -> Vec<TileTransition> {
+pub(crate) fn extract_transitions(
+    previous: &GridSnapshot,
+    next: &GridSnapshot,
+) -> Vec<TileTransition> {
     let mut transitions = Vec::new();
     let len = previous.tiles.len().min(next.tiles.len());
     for i in 0..len {
@@ -132,20 +135,6 @@ pub fn extract_transitions(previous: &GridSnapshot, next: &GridSnapshot) -> Vec<
         });
     }
     transitions
-}
-
-pub fn interpret_grid(
-    previous: &GridSnapshot,
-    next: &GridSnapshot,
-    profile: &InterpretationProfile,
-) -> Vec<TileTriggerIntent> {
-    interpret_grid_with_marker_authority(
-        previous,
-        next,
-        profile,
-        TriggerMarkerAuthority::LegacyCompatible,
-        false,
-    )
 }
 
 pub(crate) fn interpret_grid_with_marker_authority(
