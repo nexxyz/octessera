@@ -1619,7 +1619,8 @@ Keys (instruments in either Note Mode):
   into the loudest, whole, and the first of equals in layer order wins. Drum hits never merge,
   Sampler tiles only when they play one sample at one pitch. A press drops its layer's queued
   releases of that key, on a `hold` and a `oneshot` instrument alike, so an Off Delay never cuts
-  the tile's next note.
+  the tile's next note; a queued release stays when its own tile's press still waits to land
+  before it, as that note has no other end.
 - On a Sampler a note-off ends the samples of its pitch, whatever tile picked them; on a `hold`
   Sampler a second tile on a held pitch strikes the key again with its own sample. Every One-Shot
   instrument's `Note Off` (default `ignore`, hidden in Note Mode `hold`) decides whether a note-off

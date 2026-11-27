@@ -352,6 +352,45 @@ fn a_release_drops_a_waiting_one_shot_press_that_would_land_on_a_hold_slot() {
     assert_eq!(runner.held_keys.held_count(), 0);
 }
 
+/// Two tiles on one key, each tapped while its On waits a step: the first tile's Off, waiting
+/// longer, still ends the first tile's note when the second tile's waiting press, which would
+/// have struck that key, is dropped by its own Off; else the first note lands with nothing left
+/// to end it.
+#[test]
+fn a_tiles_waiting_off_survives_a_press_of_its_key_that_never_lands() {
+    let mut runner = sampler_runner("hold");
+    let link = &mut runner.layers[0].link;
+    link.activate_timing.delay_steps = 1;
+    link.deactivate_timing.delay_steps = 3;
+    let at = |x, kind| [Some(intent(x, kind))];
+    route(
+        &mut runner,
+        vec![held_on()],
+        &at(1, TileTriggerKind::Activate),
+    );
+    route(
+        &mut runner,
+        vec![off()],
+        &at(1, TileTriggerKind::Deactivate),
+    );
+    route(
+        &mut runner,
+        vec![held_on()],
+        &at(2, TileTriggerKind::Activate),
+    );
+    runner.layers[0].link.deactivate_timing.delay_steps = 0;
+    route(
+        &mut runner,
+        vec![off()],
+        &at(2, TileTriggerKind::Deactivate),
+    );
+    for _ in 0..4 {
+        let mut due = runner.take_due_link_events(0);
+        runner.sound_keys(&mut due);
+    }
+    assert_eq!(runner.held_keys.held_count(), 0);
+}
+
 /// A held Arp lets go of a restamped tile's key on its old pad: the tile's release names the new
 /// pad, so the old key would stay down and replay in every later batch.
 #[test]

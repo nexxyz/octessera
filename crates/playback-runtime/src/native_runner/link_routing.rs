@@ -167,12 +167,32 @@ impl NativeRunner {
         if press_due_steps > 0 && queue.len() >= DELAYED_ENTRIES_PER_LAYER {
             return;
         }
+        // A release whose own tile still has a press waiting to land before it stays: that note
+        // has no other end, should the new press never land.
+        let waiting = queue
+            .iter()
+            .flat_map(|entry| {
+                entry
+                    .events
+                    .keys
+                    .iter()
+                    .filter_map(move |event| match event {
+                        KeyEvent::Press(press) => Some((entry.remaining_steps, press.clone())),
+                        _ => None,
+                    })
+            })
+            .collect::<Vec<_>>();
         queue.retain_mut(|entry| {
             if entry.remaining_steps <= u16::from(press_due_steps) {
                 return true;
             }
+            let due = entry.remaining_steps;
             entry.events.keys.retain(|event| {
+                let ends_a_waiting_press = waiting
+                    .iter()
+                    .any(|(lands, press)| *lands < due && ends_its_own_press(event, press));
                 !matches!(event, KeyEvent::Release { .. })
+                    || ends_a_waiting_press
                     || !held().any(|press| releases(event, press))
             });
             !entry.events.is_empty()
