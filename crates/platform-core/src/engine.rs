@@ -198,10 +198,8 @@ impl NativeLayerEngine {
         })
     }
 
-    /// Remembers a previewed press's notes on a scan, and on that tile's finger-up adds their
-    /// note-offs to what the release plays, unless the release plays them itself, as a Keys or
-    /// Looper tile that goes dark at once does. A step-quantized Keys tile goes dark only at the
-    /// next step, where the scan plays no Off for it.
+    /// Remembers a previewed press's notes on a scan and adds their note-offs to that tile's
+    /// finger-up unless the release plays them, which a step-quantized Keys tile's does not.
     fn end_scan_preview_on_finger_up(&mut self, input: &DeviceInput, mapped: &mut MappingResult) {
         match *input {
             DeviceInput::GridPress { x, y } => {
@@ -390,9 +388,8 @@ impl NativeLayerEngine {
         self.unplayed_before.is_some()
     }
 
-    /// Forgets what the scan bar saw, so its next step compares with dark tiles. Previews stay: a
-    /// drain a press takes lands before that press's own notes, so the preview it just sounded
-    /// still ends at its finger-up, and the finger-up of one the drain ended releases nothing.
+    /// Forgets what the scan bar saw, so its next step compares with dark tiles; previews stay for
+    /// their finger-ups, which release nothing once a drain has ended them.
     pub fn forget_scanned_line(&mut self) {
         self.scan_bar = [false; SCAN_BAR_LEN];
     }
