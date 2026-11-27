@@ -149,7 +149,7 @@ fn export_composes_split_documents_before_portable_patch_and_preferences() {
 }
 
 #[test]
-fn export_refuses_partial_malformed_and_legacy_store_documents() {
+fn export_refuses_partial_and_malformed_store_documents() {
     let root = root("invalid-split-export");
     let store = root.join("store");
     fs::create_dir_all(&store).unwrap();
@@ -165,14 +165,6 @@ fn export_refuses_partial_malformed_and_legacy_store_documents() {
     )
     .unwrap();
     fs::write(crate::platform_service::default_patch_path(&store), b"{").unwrap();
-    assert!(build_export_plan(&store, &samples, &recordings, &screen, false).is_err());
-
-    fs::write(store.join("default.json"), b"legacy").unwrap();
-    fs::write(
-        crate::platform_service::default_patch_path(&store),
-        serde_json::to_vec(&documents.patch).unwrap(),
-    )
-    .unwrap();
     assert!(build_export_plan(&store, &samples, &recordings, &screen, false).is_err());
     let _ = fs::remove_dir_all(root);
 }

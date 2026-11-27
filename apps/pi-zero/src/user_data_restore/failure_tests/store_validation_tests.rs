@@ -26,7 +26,6 @@ fn snapshot_tree(root: &Path) -> Vec<(PathBuf, Option<Vec<u8>>)> {
 #[test]
 fn restore_rejects_invalid_target_stores_without_mutation() {
     for invalid in [
-        "legacy-mixed-only",
         "system-only",
         "patch-only",
         "malformed-system",
@@ -34,18 +33,6 @@ fn restore_rejects_invalid_target_stores_without_mutation() {
     ] {
         let fixture = Fixture::new(invalid);
         match invalid {
-            "legacy-mixed-only" => {
-                fs::remove_file(fixture.store.join("system.json")).unwrap();
-                fs::remove_file(crate::platform_service::default_patch_path(&fixture.store))
-                    .unwrap();
-                fs::remove_file(crate::platform_service::current_patch_path(&fixture.store))
-                    .unwrap();
-                fs::write(
-                    fixture.store.join("default.json"),
-                    serde_json::to_vec(&user_data_archive::canonical_defaults()).unwrap(),
-                )
-                .unwrap();
-            }
             "system-only" => {
                 fs::remove_file(crate::platform_service::default_patch_path(&fixture.store))
                     .unwrap();

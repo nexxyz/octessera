@@ -189,9 +189,6 @@ fn sync_new_trees() {
 }
 
 fn read_target_pair(store_dir: &Path) -> Result<(Value, Value), String> {
-    if store_dir.join("default.json").exists() {
-        return Err("legacy mixed store cannot be restored over".into());
-    }
     let system = crate::platform_service::load_json(&store_dir.join("system.json"))?
         .ok_or_else(|| "System settings are missing".to_string())?;
     let patch = crate::platform_service::load_json(&crate::platform_service::default_patch_path(

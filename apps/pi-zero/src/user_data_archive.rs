@@ -65,9 +65,6 @@ pub(crate) fn build_export_plan(
     screen_recordings_dir: &Path,
     include_media: bool,
 ) -> Result<ExportPlan, String> {
-    if store_dir.join("default.json").exists() {
-        return Err("legacy mixed store cannot be exported".into());
-    }
     let canonical = canonical_defaults();
     let system = read_required_config(&store_dir.join("system.json"), "System settings")?;
     let default_patch = read_required_config(
