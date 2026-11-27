@@ -12,7 +12,7 @@ fn block_render_matches_repeated_stereo_samples_for_synth() {
     let mut reference = SynthEngine::new(44_100);
     block.note_on(0, 60, 96, 1_000);
     reference.note_on(0, 60, 96, 1_000);
-    assert_block_matches_reference(block, reference, 128);
+    assert_block_matches_reference(&mut block, &mut reference, 128);
 }
 
 #[test]
@@ -24,7 +24,7 @@ fn block_render_matches_repeated_stereo_samples_for_fx() {
     reference.set_instruments(config);
     block.note_on(0, 60, 96, 1_000);
     reference.note_on(0, 60, 96, 1_000);
-    assert_block_matches_reference(block, reference, 256);
+    assert_block_matches_reference(&mut block, &mut reference, 256);
 }
 
 #[test]
@@ -36,7 +36,7 @@ fn block_render_matches_repeated_stereo_samples_for_multi_slot_synth() {
         reference.note_on(slot, note, velocity, 1_000);
     }
 
-    assert_block_matches_reference(block, reference, 256);
+    assert_block_matches_reference(&mut block, &mut reference, 256);
 }
 
 #[test]
@@ -50,7 +50,7 @@ fn block_render_matches_repeated_stereo_samples_for_multi_slot_samples() {
     assert_eq!(block.profile_snapshot().active_sample_voices, 4);
     assert_eq!(reference.profile_snapshot().active_sample_voices, 4);
 
-    assert_block_matches_reference(block, reference, 8);
+    assert_block_matches_reference(&mut block, &mut reference, 8);
 }
 
 #[test]
@@ -75,9 +75,9 @@ fn note_on_keeps_synth_voice_instrument_slot_aligned_with_pool() {
     }
 }
 
-fn assert_block_matches_reference(
-    mut block: SynthEngine,
-    mut reference: SynthEngine,
+pub(super) fn assert_block_matches_reference(
+    block: &mut SynthEngine,
+    reference: &mut SynthEngine,
     frames: usize,
 ) {
     let mut left = Vec::new();
@@ -96,7 +96,7 @@ fn assert_block_matches_reference(
     }
 }
 
-fn delay_bus_config() -> InstrumentsConfig {
+pub(super) fn delay_bus_config() -> InstrumentsConfig {
     let synth = default_synth_config();
     InstrumentsConfig {
         instruments: vec![InstrumentSlotConfig {
@@ -133,7 +133,7 @@ fn delay_bus_config() -> InstrumentsConfig {
     }
 }
 
-fn multi_slot_sample_engine() -> SynthEngine {
+pub(super) fn multi_slot_sample_engine() -> SynthEngine {
     let mut engine = SynthEngine::new(48_000);
     engine.set_instruments(InstrumentsConfig {
         instruments: (0..INSTRUMENT_SLOT_COUNT)
@@ -158,16 +158,19 @@ fn multi_slot_sample_engine() -> SynthEngine {
     engine
 }
 
-fn sample_bank(samples: Vec<f32>) -> SampleBankConfig {
+pub(super) fn sample_bank(samples: Vec<f32>) -> SampleBankConfig {
     let mut bank = SampleBankConfig::default();
-    bank.slots[0].buffer = Some(SampleBuffer {
-        samples: samples.into(),
-        channels: 1,
-        sample_rate: 48_000,
-    });
+    bank.slots[0].buffer = Some(sample_buffer(samples));
     bank
 }
 
+pub(super) fn sample_buffer(samples: Vec<f32>) -> SampleBuffer {
+    SampleBuffer {
+        samples: samples.into(),
+        channels: 1,
+        sample_rate: 48_000,
+    }
+}
 #[test]
 fn serial_frames_flag_output_over_full_scale_until_taken() {
     let mut engine = SynthEngine::new(48_000);

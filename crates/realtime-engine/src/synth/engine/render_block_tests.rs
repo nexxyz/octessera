@@ -1,10 +1,11 @@
+use super::render_tests::{
+    assert_block_matches_reference, delay_bus_config, multi_slot_sample_engine, sample_bank,
+    sample_buffer,
+};
 use super::*;
 use crate::synth::{
-    FxBusConfig, FxBusSlotConfig, InstrumentMixerConfig, InstrumentSlotConfig, InstrumentsConfig,
-    MixerConfig, SampleBankConfig, SampleBuffer,
+    InstrumentMixerConfig, InstrumentSlotConfig, InstrumentsConfig, SampleBankConfig,
 };
-use serde_json::json;
-use std::collections::BTreeMap;
 
 #[test]
 fn prepared_block_slot_render_matches_canonical_for_multi_slot_synth() {
@@ -272,27 +273,6 @@ fn assert_prepared_block_matches_reference(
     assert_block_matches_reference(&mut block, &mut reference, frames);
 }
 
-fn assert_block_matches_reference(
-    block: &mut SynthEngine,
-    reference: &mut SynthEngine,
-    frames: usize,
-) {
-    let mut left = Vec::new();
-    let mut right = Vec::new();
-    let mut out = Vec::new();
-    block.render_interleaved_block(frames, &mut left, &mut right, &mut out);
-    let mut expected = Vec::with_capacity(frames * 2);
-    for _ in 0..frames {
-        let (l, r) = reference.next_stereo_sample();
-        expected.push(l);
-        expected.push(r);
-    }
-    assert_eq!(out.len(), expected.len());
-    for (idx, (actual, expected)) in out.iter().zip(expected).enumerate() {
-        assert_eq!(actual.to_bits(), expected.to_bits(), "sample {idx}");
-    }
-}
-
 fn assert_inline_blocks_match(first: &mut SynthEngine, second: &mut SynthEngine, frames: usize) {
     let mut first_left = Vec::new();
     let mut first_right = Vec::new();
@@ -306,68 +286,6 @@ fn assert_inline_blocks_match(first: &mut SynthEngine, second: &mut SynthEngine,
     for (actual, expected) in first_out.iter().zip(second_out) {
         assert_eq!(actual.to_bits(), expected.to_bits());
     }
-}
-
-fn delay_bus_config() -> InstrumentsConfig {
-    let synth = default_synth_config();
-    InstrumentsConfig {
-        instruments: vec![InstrumentSlotConfig {
-            fm: None,
-            pluck: None,
-            drum: None,
-            kind: "synth".to_string(),
-            synth,
-            mixer: Some(InstrumentMixerConfig {
-                route: MixerRoute::FxBus(0),
-                pan_pos: DEFAULT_PAN_POSITIONS / 2,
-                volume: 100.0,
-            }),
-        }],
-        mixer: Some(MixerConfig {
-            buses: vec![FxBusConfig {
-                slots: vec![FxBusSlotConfig::Config {
-                    kind: "delay".to_string(),
-                    params: [
-                        ("timeMs".to_string(), json!(35.0)),
-                        ("feedback".to_string(), json!(0.25)),
-                        ("mixPct".to_string(), json!(35.0)),
-                    ]
-                    .into_iter()
-                    .collect::<BTreeMap<_, _>>(),
-                }],
-                pan_pos: DEFAULT_PAN_POSITIONS / 2,
-                volume_pct: 100.0,
-            }],
-            master: None,
-        }),
-        pan_positions: DEFAULT_PAN_POSITIONS,
-        master_volume: 100.0,
-    }
-}
-
-fn multi_slot_sample_engine() -> SynthEngine {
-    let mut engine = SynthEngine::new(48_000);
-    engine.set_instruments(InstrumentsConfig {
-        instruments: (0..INSTRUMENT_SLOT_COUNT)
-            .map(|_| InstrumentSlotConfig {
-                fm: None,
-                pluck: None,
-                drum: None,
-                kind: "sampler".to_string(),
-                synth: default_synth_config(),
-                mixer: None,
-            })
-            .collect(),
-        mixer: None,
-        pan_positions: DEFAULT_PAN_POSITIONS,
-        master_volume: 100.0,
-    });
-    engine.set_sample_banks(
-        (0..INSTRUMENT_SLOT_COUNT)
-            .map(|slot| sample_bank(vec![1.0 - slot as f32 * 0.1, 0.5, 0.25, 0.0]))
-            .collect(),
-    );
-    engine
 }
 
 fn sampler_preview_and_synth_engine() -> SynthEngine {
@@ -477,18 +395,4 @@ fn dynamic_source_engine() -> SynthEngine {
     bank.filter_resonance = 54.0;
     let _ = engine.set_sample_banks(vec![bank, SampleBankConfig::default()]);
     engine
-}
-
-fn sample_bank(samples: Vec<f32>) -> SampleBankConfig {
-    let mut bank = SampleBankConfig::default();
-    bank.slots[0].buffer = Some(sample_buffer(samples));
-    bank
-}
-
-fn sample_buffer(samples: Vec<f32>) -> SampleBuffer {
-    SampleBuffer {
-        samples: samples.into(),
-        channels: 1,
-        sample_rate: 48_000,
-    }
 }
