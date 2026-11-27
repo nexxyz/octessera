@@ -24,7 +24,6 @@ impl Run {
     pub(super) fn transport_or_midi(&mut self, step: usize) {
         let at = format!("{step}!");
         self.check_keys(&at);
-        self.unsettle(false);
         match self.rng.below(14) {
             0 => {
                 let messages = self.runner.send(HostMessage::TransportStop).unwrap();
@@ -80,7 +79,6 @@ impl Run {
         let at = format!("{step}#");
         if step == 20 {
             self.check_keys(&at);
-            self.unsettle(false);
             self.one_shot_turning_hold(&at, step);
         }
         let phase = (step + self.seed as usize * 7) % 40;
@@ -88,18 +86,17 @@ impl Run {
             return;
         }
         self.check_keys(&at);
-        self.unsettle(false);
         let layer = CHANGED[self.rng.below(CHANGED.len() as u64) as usize];
         let prefix = format!("layers.{layer}.link.mapping");
         match phase {
             3 => {
                 for channel in 0..6 {
-                    self.midi_note(&at, channel, 36 + channel, 100);
+                    self.notes_in(&at, channel, 36 + channel, 100);
                 }
             }
             5 => {
                 for (channel, note) in self.runner.keyboard_keys() {
-                    self.midi_note(&at, channel, note, 0);
+                    self.notes_in(&at, channel, note, 0);
                 }
             }
             10 if !pinned(self.seed, layer) => {
@@ -162,11 +159,12 @@ impl Run {
         menu_pick_value(runner, "instruments.2.noteBehavior", "oneshot");
         menu_pick_value(runner, "instruments.2.noteOff", "ignore");
         menu_number(runner, "layers.2.link.mapping.activate.delaySteps", 1);
-        let dark = (0..GRID_WIDTH * 4)
-            .find(|index| index % GRID_WIDTH < GRID_WIDTH - 1 && !self.lit[2][*index]);
-        let Some(index) = dark else {
+        menu_number(runner, "layers.2.link.mapping.deactivate.delaySteps", 0);
+        // A row the frames leave dark, so no other tile shares the key.
+        let index = GRID_WIDTH * 6;
+        if self.lit[2][GRID_WIDTH * 4..].contains(&true) {
             return;
-        };
+        }
         self.set_tile(at, 2, index, true, step);
         menu_pick_value(&mut self.runner, "instruments.2.noteBehavior", "hold");
         for offset in 0..12 {
@@ -184,13 +182,16 @@ impl Run {
             return;
         }
         let index = GRID_WIDTH * 5 + 2;
-        for _ in 0..2 {
-            self.set_tile(at, 0, index, true, step);
-            self.set_tile(at, 0, index, false, step);
-            for offset in 0..12 {
-                self.pulse(&format!("{at}{offset}"));
+        self.set_tile(at, 0, index, true, step);
+        self.set_tile(at, 0, index, false, step);
+        for offset in 0..24 {
+            if self.runner.layers[0].engine.model().unwrap().tiles[index] {
+                break;
             }
+            self.pulse(&format!("{at}{offset}"));
         }
+        self.set_tile(at, 0, index, true, step);
+        self.set_tile(at, 0, index, false, step);
     }
 
     /// A keyboard key: half the time one that is down goes up, else a new one comes down.
@@ -198,10 +199,10 @@ impl Run {
         let down = self.runner.keyboard_keys();
         if !down.is_empty() && self.rng.chance(50) {
             let (channel, note) = down[self.rng.below(down.len() as u64) as usize];
-            self.midi_note(at, channel, note, 0);
+            self.notes_in(at, channel, note, 0);
         } else {
             let (channel, note) = (self.rng.below(6) as u8, 48 + self.rng.below(24) as u8);
-            self.midi_note(at, channel, note, 100);
+            self.notes_in(at, channel, note, 100);
         }
     }
 
@@ -233,7 +234,7 @@ impl Run {
         };
         let channel = channel as u8;
         for note in 30..100 {
-            self.midi_note(at, channel, note, 100);
+            self.notes_in(at, channel, note, 100);
         }
         let held = self.runner.held_keys.held(channel);
         assert!(
@@ -241,7 +242,7 @@ impl Run {
             "{at}: a 70-key chord leaves {held:?} held"
         );
         for note in 30..100 {
-            self.midi_note(at, channel, note, 0);
+            self.notes_in(at, channel, note, 0);
         }
     }
 

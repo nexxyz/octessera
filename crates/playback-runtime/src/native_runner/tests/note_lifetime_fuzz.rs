@@ -166,6 +166,47 @@ impl Run {
         }
     }
 
+    /// What decides how each Keys layer's tiles sound: its behavior, Link and bindings, and its
+    /// instrument, mute and Play Transpose.
+    fn fingerprints(&self) -> Vec<String> {
+        (0..KEYS_LAYERS)
+            .map(|index| {
+                let layer = &self.runner.layers[index];
+                let slot = layer.link.activate_slot;
+                format!(
+                    "{} {:?} {:?} {:?} {} {}",
+                    layer.behavior_id,
+                    layer.link,
+                    layer.param_mods,
+                    self.runner.instruments.get(slot),
+                    self.runner.instrument_muted(slot),
+                    self.runner.play_transpose_offset_for_layer(index)
+                )
+            })
+            .collect()
+    }
+
+    /// Forgets which tiles are settled on the Keys layers whose sound `before` no longer
+    /// describes, and on those that play the instrument of a Notes In `channel`.
+    fn unsettle_changed(&mut self, before: &[String], channel: Option<u8>) {
+        let now = self.fingerprints();
+        for layer in 0..KEYS_LAYERS {
+            let slot = self.runner.layers[layer].link.activate_slot;
+            if before[layer] != now[layer]
+                || channel.is_some_and(|channel| usize::from(channel) == slot)
+            {
+                self.armed[layer] = [None; GRID_WIDTH * GRID_HEIGHT];
+            }
+        }
+    }
+
+    /// A keyboard key, which releases its pitch on its slot for every source.
+    fn notes_in(&mut self, at: &str, channel: u8, note: u8, velocity: u8) {
+        self.midi_note(at, channel, note, velocity);
+        let before = self.fingerprints();
+        self.unsettle_changed(&before, Some(channel));
+    }
+
     /// Moves each Keys layer's held tiles to a new frame now and then, fully dark a third of
     /// the time, on a few columns and rows only, so pitches and pads collide.
     fn frames(&mut self, step: usize) {

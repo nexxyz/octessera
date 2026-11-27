@@ -39,16 +39,21 @@ fn play(seed: u64, selected: usize) -> (Sinks, usize) {
     for step in 0..STEPS {
         run.stage = format!("step {step}");
         run.frames(step);
+        let before = run.fingerprints();
         run.scheduled(step);
+        run.unsettle_changed(&before, None);
         if run.rng.chance(25) {
             run.check_keys(&format!("{step}*"));
+            let before = run.fingerprints();
             run.change();
-            run.unsettle(false);
+            run.unsettle_changed(&before, None);
             let messages = run.runner.messages_without_snapshot().unwrap();
             run.hear(&format!("{step}*"), &messages);
         }
         if run.rng.chance(8) {
+            let before = run.fingerprints();
             run.transport_or_midi(step);
+            run.unsettle_changed(&before, None);
         }
         let waiting = run.runner.transport.transport == RuntimeTransportState::Playing
             && run.runner.layers[LIFE].engine.has_unplayed_presses();
