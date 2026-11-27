@@ -1,8 +1,5 @@
 use super::{HardwareRenderCache, HardwareRenderTargets};
-use crate::render::{
-    mark_handoff_failed_decision, prepare_native_scene, select_scene_render, LatestPresentation,
-    OledOwnershipState, SceneRenderDecision,
-};
+use crate::render::{prepare_native_scene, LatestPresentation};
 use crate::render_loop_queue::{NativeSceneCommand, RenderState as QueueState};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Instant;
@@ -42,7 +39,6 @@ pub(super) fn recording_audio(
 pub(super) struct PresentationState {
     pub(super) cache: HardwareRenderCache,
     pub(super) latest: Option<LatestPresentation>,
-    pub(super) ownership: OledOwnershipState,
     pub(super) hdmi_ready: bool,
     #[cfg(feature = "profiling")]
     pub(super) frame_stats: super::frame_stats::OledFrameStats,
@@ -53,7 +49,6 @@ impl Default for PresentationState {
         Self {
             cache: HardwareRenderCache::default(),
             latest: None,
-            ownership: OledOwnershipState::default(),
             hdmi_ready: true,
             #[cfg(feature = "profiling")]
             frame_stats: Default::default(),
@@ -89,12 +84,11 @@ pub(super) fn present_native_scene(
     let fail_initial_write = super::take_startup_oled_write_failure(state, initial);
     let before = presentation.cache.oled_render_count();
     let now = Instant::now();
-    *animation_deadline = select_scene_render(presentation.ownership, |decision| match decision {
-        SceneRenderDecision::OledAndLeds if !fail_initial_write => {
-            next.render_oled_leds(targets, &mut presentation.cache, now)
-        }
-        _ => next.render_leds(targets, &mut presentation.cache, now),
-    });
+    *animation_deadline = if fail_initial_write {
+        next.render_leds(targets, &mut presentation.cache, now)
+    } else {
+        next.render_oled_leds(targets, &mut presentation.cache, now)
+    };
     let frame_written = presentation.cache.oled_render_count() > before;
     #[cfg(feature = "profiling")]
     let written_present = frame_written.then(|| now.elapsed());
@@ -103,13 +97,7 @@ pub(super) fn present_native_scene(
     }
     submit_presentation_recording_leds(state, &next);
     if initial {
-        complete_initial_scene(
-            state,
-            targets,
-            presentation.ownership,
-            &mut next,
-            frame_written,
-        );
+        complete_initial_scene(state, targets, &mut next, frame_written);
     } else if next.oled_is_accepted(&presentation.cache) {
         next.complete_native(Ok(()));
     }
@@ -130,7 +118,6 @@ pub(super) fn present_native_scene(
 fn complete_initial_scene(
     state: &Arc<(Mutex<QueueState>, Condvar)>,
     targets: &HardwareRenderTargets,
-    ownership: OledOwnershipState,
     scene: &mut LatestPresentation,
     frame_written: bool,
 ) {
@@ -142,13 +129,11 @@ fn complete_initial_scene(
         scene.complete_native(Ok(()));
         return;
     }
-    if mark_handoff_failed_decision(ownership) {
-        if let Some(handoff) = targets.oled_handoff.as_ref() {
-            if let Err(error) = handoff.mark_failed_result() {
-                eprintln!(
-                    "OLED handoff failure-state publication after initial render failed: {error}"
-                );
-            }
+    if let Some(handoff) = targets.oled_handoff.as_ref() {
+        if let Err(error) = handoff.mark_failed_result() {
+            eprintln!(
+                "OLED handoff failure-state publication after initial render failed: {error}"
+            );
         }
     }
     scene.complete_native(Err("initial scene OLED render failed".into()));

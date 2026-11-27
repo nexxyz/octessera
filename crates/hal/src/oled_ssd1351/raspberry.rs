@@ -50,10 +50,6 @@ impl OledSsd1351 {
         Ok(())
     }
 
-    pub fn reacquire_existing(&mut self) -> Result<(), String> {
-        Ok(())
-    }
-
     fn open(preserve_existing: bool) -> Result<Self, String> {
         let startup_plan = crate::oled_startup_plan::OledStartupPlan::new(preserve_existing);
         // Open SPI device

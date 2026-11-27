@@ -1,8 +1,6 @@
 use super::presentation::{self, PresentationState};
-use super::{ownership, terminal};
-use crate::render::{
-    mark_handoff_failed_decision, prepare_native_scene, retry_oled_decision, HardwareRenderTargets,
-};
+use super::terminal;
+use crate::render::{prepare_native_scene, HardwareRenderTargets};
 use crate::render_loop_queue::{
     pending_work_wins_over_expired_animation_deadline, RenderCommand, RenderState,
 };
@@ -46,43 +44,17 @@ pub(super) fn render_worker_loop(
                 }
             }
             Some(RenderCommand::MarkFailed { ack }) => {
-                let result = if mark_handoff_failed_decision(presentation.ownership) {
-                    targets
-                        .oled_handoff
-                        .as_ref()
-                        .map_or(Ok(()), |handoff| handoff.mark_failed_result())
-                } else {
-                    Ok(())
-                };
+                let result = targets
+                    .oled_handoff
+                    .as_ref()
+                    .map_or(Ok(()), |handoff| handoff.mark_failed_result());
                 let _ = ack.send(result);
-            }
-            Some(RenderCommand::Ownership {
-                stage,
-                cancellation,
-                ack,
-            }) => {
-                if ownership::handle_ownership_command(
-                    &state,
-                    targets,
-                    &mut presentation,
-                    stage,
-                    cancellation,
-                    ack,
-                    &mut animation_deadline,
-                ) {
-                    continue;
-                }
             }
             Some(RenderCommand::Shutdown { ack }) => {
                 if let Some(current) = presentation.latest.as_mut() {
                     current.complete_native(Err("worker shutdown".into()));
                 }
-                let result = terminal::handle_shutdown(
-                    targets,
-                    &mut presentation.cache,
-                    &presentation.latest,
-                    &mut presentation.ownership,
-                );
+                let result = terminal::handle_shutdown(targets);
                 let _ = ack.send(result);
                 break;
             }
@@ -97,8 +69,6 @@ pub(super) fn render_worker_loop(
                     Some(terminal_scene) => terminal::handle_preserve_terminal(
                         targets,
                         &mut presentation.cache,
-                        &presentation.latest,
-                        &mut presentation.ownership,
                         &terminal_scene,
                     )
                     .map(|()| terminal_scene),
@@ -116,13 +86,7 @@ pub(super) fn render_worker_loop(
                 if let Some(current) = presentation.latest.as_mut() {
                     current.complete_native(Err("worker abort".into()));
                 }
-                let result = terminal::handle_abort(
-                    targets,
-                    &mut presentation.cache,
-                    &presentation.latest,
-                    &mut presentation.ownership,
-                );
-                let _ = ack.send(result);
+                let _ = ack.send(Ok(()));
                 break;
             }
             None => {
@@ -141,15 +105,11 @@ pub(super) fn render_worker_loop(
                     let sleep_deadline = presentation.cache.render_sleep_tick(targets, now);
                     let oled_before = presentation.cache.oled_render_count();
                     let (oled_retry_deadline, oled_retry_attempted) =
-                        if retry_oled_decision(presentation.ownership) {
-                            crate::render::retry_oled_if_due(
-                                &mut targets.oled,
-                                &mut presentation.cache,
-                                now,
-                            )
-                        } else {
-                            (None, false)
-                        };
+                        crate::render::retry_oled_if_due(
+                            &mut targets.oled,
+                            &mut presentation.cache,
+                            now,
+                        );
                     let frame_written = presentation.cache.oled_render_count() > oled_before;
                     if frame_written {
                         if let Some(current) = presentation.latest.as_ref() {

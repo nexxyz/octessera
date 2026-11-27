@@ -78,7 +78,6 @@ octessera_install_orange_runtime_assets() {
   install_overlay_file usr/local/sbin/octessera-orange-oled-logo /usr/local/sbin/octessera-orange-oled-logo 0755
   install_overlay_file usr/local/sbin/octessera-orange-oled-handoff.py /usr/local/sbin/octessera-orange-oled-handoff.py 0644
   install_overlay_file usr/local/sbin/octessera-orange-oled-lifecycle.py /usr/local/sbin/octessera-orange-oled-lifecycle.py 0644
-  install_overlay_file usr/local/sbin/octessera-orange-oled-suspend /usr/local/sbin/octessera-orange-oled-suspend 0755
   install_overlay_file usr/local/sbin/octessera-provision-musical-default /usr/local/sbin/octessera-provision-musical-default 0755
   install_overlay_file usr/local/lib/octessera/orange-sample-assets.sh /usr/local/lib/octessera/orange-sample-assets.sh 0644
   install_overlay_file etc/modules-load.d/octessera-orange-midi.conf /etc/modules-load.d/octessera-orange-midi.conf 0644
@@ -91,7 +90,6 @@ octessera_install_orange_runtime_assets() {
   install_overlay_file etc/initramfs-tools/scripts/init-premount/octessera-orange-boot-splash /etc/initramfs-tools/scripts/init-premount/octessera-orange-boot-splash 0755
   install_overlay_file etc/systemd/system/octessera-orange-boot-splash.service /etc/systemd/system/octessera-orange-boot-splash.service 0644
   install_overlay_file usr/lib/systemd/system-shutdown/octessera-oled-off /usr/lib/systemd/system-shutdown/octessera-oled-off 0755
-  install_overlay_file etc/systemd/system/octessera-orange-oled-suspend.service /etc/systemd/system/octessera-orange-oled-suspend.service 0644
   install_overlay_file usr/local/share/octessera-setup-ui/img/octessera-mark.svg /usr/share/octessera/oled/octessera-mark.svg 0644
   install_overlay_file usr/local/share/octessera-setup-ui/img/octessera-wordmark.svg /usr/share/octessera/oled/octessera-wordmark.svg 0644
   install_overlay_file usr/local/share/octessera/oled/octessera-pi-booting.rgb565 /usr/share/octessera/oled/octessera-pi-booting.rgb565 0644
@@ -130,5 +128,4 @@ octessera_enable_orange_runtime_services() {
   systemctl enable octessera-device-apply-reboot.socket >/dev/null
   systemctl enable octessera-provision-musical-default.service >/dev/null
   systemctl enable octessera-orange-boot-splash.service >/dev/null
-  systemctl enable octessera-orange-oled-suspend.service >/dev/null
 }

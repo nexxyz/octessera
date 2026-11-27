@@ -21,8 +21,6 @@ run_root_test() {
   fi
 }
 
-bash "$root/tools/armbian-image/test-orange-oled-suspend.sh"
-python3 "$root/tools/armbian-image/test-orange-oled-suspend.py"
 python3 "$root/tools/armbian-image/test_orange_oled_logo.py"
 python3 "$root/tools/armbian-image/test_orange_oled_off.py"
 python3 "$root/tools/armbian-image/test_orange_oled_readiness.py"

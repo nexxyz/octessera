@@ -20,10 +20,6 @@ impl OledSsd1351 {
         Err("Orange OLED requires a Linux target".into())
     }
 
-    pub fn reacquire_existing(&mut self) -> Result<(), String> {
-        Err("Orange OLED requires a Linux target".into())
-    }
-
     pub fn write_frame(&mut self, _pixels: &[u8]) -> Result<(), String> {
         Err("Orange OLED requires a Linux target".into())
     }
@@ -62,10 +58,6 @@ impl OledSsd1351 {
     }
 
     pub fn detach_preserving(&mut self) -> Result<(), String> {
-        Ok(())
-    }
-
-    pub fn reacquire_existing(&mut self) -> Result<(), String> {
         Ok(())
     }
 

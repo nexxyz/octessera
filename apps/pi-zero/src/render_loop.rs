@@ -1,6 +1,4 @@
-use crate::render::{
-    HardwareRenderCache, HardwareRenderTargets, OledOwnershipStage, OledOwnershipState,
-};
+use crate::render::{HardwareRenderCache, HardwareRenderTargets};
 #[cfg(test)]
 use crate::render_loop_queue::pending_work_wins_over_expired_animation_deadline;
 use crate::render_loop_queue::{
@@ -10,7 +8,6 @@ use playback_runtime::{
     oled_frame::{OledPresentationMetrics, OledRuntimeErrorMetadata},
     PresentationScene,
 };
-use std::sync::atomic::{AtomicBool, Ordering};
 #[cfg(all(test, board_not_orange))]
 use std::sync::mpsc;
 use std::sync::{Arc, Condvar, Mutex};
@@ -21,7 +18,6 @@ use std::time::Duration;
 mod frame_stats;
 #[cfg(all(test, board_host))]
 mod hdmi_render_loop_tests;
-mod ownership;
 mod presentation;
 mod terminal;
 #[cfg(test)]
@@ -33,8 +29,6 @@ use worker::take_next_command;
 
 const SHUTDOWN_ACK_TIMEOUT: Duration = Duration::from_millis(750);
 const INITIAL_RENDER_ACK_TIMEOUT: Duration = Duration::from_millis(750);
-#[cfg_attr(board_not_orange, allow(dead_code))]
-const OWNERSHIP_ACK_TIMEOUT: Duration = Duration::from_secs(2);
 #[derive(Clone)]
 pub struct RenderWorker {
     state: Arc<(Mutex<RenderState>, Condvar)>,
@@ -216,43 +210,6 @@ impl RenderWorker {
         }
         result
     }
-
-    #[cfg_attr(board_not_orange, allow(dead_code))]
-    pub(crate) fn ownership_stage(&self, stage: OledOwnershipStage) -> Result<(), String> {
-        let (ack_tx, ack_rx) = crate::runtime_handoff::channel();
-        let cancellation = Arc::new(AtomicBool::new(false));
-        let (lock, ready) = &*self.state;
-        let mut state = lock
-            .lock()
-            .map_err(|_| "render worker state mutex poisoned during OLED ownership".to_string())?;
-        if matches!(
-            &state.command,
-            Some(
-                RenderCommand::Shutdown { .. }
-                    | RenderCommand::PreserveTerminal { .. }
-                    | RenderCommand::Abort { .. },
-            )
-        ) {
-            return Err("render worker is terminating".into());
-        }
-        if state.command.is_some() {
-            return Err("render worker has a pending ownership command".into());
-        }
-        state.command = Some(RenderCommand::Ownership {
-            stage,
-            cancellation: Arc::clone(&cancellation),
-            ack: ack_tx,
-        });
-        ready.notify_one();
-        drop(state);
-        match ack_rx.recv_timeout(OWNERSHIP_ACK_TIMEOUT) {
-            Ok(result) => result,
-            Err(error) => {
-                cancel_ownership(&cancellation);
-                Err(format!("OLED ownership acknowledgement failed: {error}"))
-            }
-        }
-    }
 }
 
 pub(super) fn take_startup_oled_write_failure(
@@ -276,22 +233,6 @@ pub(super) fn take_startup_oled_write_failure(
 }
 fn display_off_ack(result: Result<(), String>) -> Result<(), String> {
     result.map_err(|error| format!("OLED display-off failed: {error}"))
-}
-
-#[cfg(board_orange)]
-impl crate::orange_oled_suspend_policy::RenderOwnershipControl for RenderWorker {
-    fn ownership_stage(&self, stage: OledOwnershipStage) -> Result<(), String> {
-        RenderWorker::ownership_stage(self, stage)
-    }
-}
-
-#[cfg_attr(board_not_orange, allow(dead_code))]
-fn cancel_ownership(cancellation: &AtomicBool) {
-    cancellation.store(true, Ordering::Release);
-}
-
-fn ownership_command_cancelled(cancellation: &AtomicBool) -> bool {
-    cancellation.load(Ordering::Acquire)
 }
 
 #[cfg(test)]

@@ -1,12 +1,9 @@
-use crate::render::OledOwnershipStage;
 use playback_runtime::{
     oled_frame::{OledPresentationMetrics, OledRuntimeErrorMetadata},
     PresentationScene,
 };
-use std::sync::atomic::{AtomicBool, Ordering};
 #[cfg(test)]
 use std::sync::mpsc;
-use std::sync::Arc;
 
 pub(crate) enum RenderCommand {
     Scene(Box<NativeSceneCommand>),
@@ -24,12 +21,6 @@ pub(crate) enum RenderCommand {
         ack: crate::runtime_handoff::Sender<Result<(), String>>,
     },
     Abort {
-        ack: crate::runtime_handoff::Sender<Result<(), String>>,
-    },
-    #[cfg_attr(board_not_orange, allow(dead_code))]
-    Ownership {
-        stage: OledOwnershipStage,
-        cancellation: Arc<AtomicBool>,
         ack: crate::runtime_handoff::Sender<Result<(), String>>,
     },
 }
@@ -95,12 +86,6 @@ pub(crate) fn reject_pending_command(state: &mut RenderState, message: &str) {
             | RenderCommand::MarkFailed { ack }
             | RenderCommand::Abort { ack }
             | RenderCommand::Shutdown { ack } => ack,
-            RenderCommand::Ownership {
-                cancellation, ack, ..
-            } => {
-                cancellation.store(true, Ordering::Release);
-                ack
-            }
         };
         let _ = ack.send(Err(message.into()));
     }

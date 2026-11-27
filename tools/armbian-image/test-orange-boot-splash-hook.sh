@@ -8,7 +8,6 @@ hook="$root/userpatches/overlay/etc/initramfs-tools/hooks/octessera-orange-boot-
 premount_script="$root/userpatches/overlay/etc/initramfs-tools/scripts/init-premount/octessera-orange-boot-splash"
 boot_service="$root/userpatches/overlay/etc/systemd/system/octessera-orange-boot-splash.service"
 shutdown_hook="$root/userpatches/overlay/usr/lib/systemd/system-shutdown/octessera-oled-off"
-suspend_service="$root/userpatches/overlay/etc/systemd/system/octessera-orange-oled-suspend.service"
 python313_files="$root/tools/armbian-image/fixtures/python313-initramfs-closure-files.txt"
 python313_fixture="$root/tools/armbian-image/fixtures/python313-initramfs-closure"
 
@@ -38,26 +37,15 @@ for required_line in \
     grep -qFx "$required_line" "$shutdown_hook" || { echo "Orange shutdown hook is missing: $required_line" >&2; exit 1; }
 done
 if grep -v '^#' "$shutdown_hook" | grep -Eq 'sync|tee|mount| >> |> /(etc|var|home|boot|opt|usr)'; then echo "Orange shutdown hook must not write to disk." >&2; exit 1; fi
-for required_line in \
-    'User=octessera-runtime' \
-    'RuntimeDirectoryMode=0700' \
-    'RestrictAddressFamilies=AF_UNIX'; do
-    grep -qFx "$required_line" "$suspend_service" || { echo "Orange suspend service is missing: $required_line" >&2; exit 1; }
-done
-octessera_reject_file_match 'Orange suspend service must use the runtime account without named supplementary groups.' -qFx 'SupplementaryGroups=audio i2c spi gpio' "$suspend_service"
 
 if command -v systemd-analyze >/dev/null 2>&1; then
     systemd_work="$(mktemp -d)"
     mkdir -p "$systemd_work/etc/systemd/system/multi-user.target.wants" "$systemd_work/etc/systemd/system/sysinit.target.wants" "$systemd_work/usr/local/sbin"
     cp "$boot_service" "$systemd_work/etc/systemd/system/octessera-orange-boot-splash.service"
-    cp "$suspend_service" "$systemd_work/etc/systemd/system/octessera-orange-oled-suspend.service"
     chmod 0644 "$systemd_work/etc/systemd/system/octessera-orange-boot-splash.service"
-    chmod 0644 "$systemd_work/etc/systemd/system/octessera-orange-oled-suspend.service"
     printf '%s\n' '#!/bin/sh' 'exit 0' > "$systemd_work/usr/local/sbin/octessera-orange-oled-logo"
     chmod 0755 "$systemd_work/usr/local/sbin/octessera-orange-oled-logo"
-    printf '%s\n' '#!/bin/sh' 'exit 0' > "$systemd_work/usr/local/sbin/octessera-orange-oled-suspend"
-    chmod 0755 "$systemd_work/usr/local/sbin/octessera-orange-oled-suspend"
-    for unit in local-fs.target local-fs-pre.target shutdown.target sysinit.target multi-user.target sleep.target; do
+    for unit in local-fs.target local-fs-pre.target shutdown.target sysinit.target multi-user.target; do
         printf '%s\n' '[Unit]' "Description=$unit" > "$systemd_work/etc/systemd/system/$unit"
     done
     for unit in systemd-udev-trigger.service systemd-modules-load.service systemd-udevd.service octessera.service; do
@@ -71,7 +59,7 @@ if command -v systemd-analyze >/dev/null 2>&1; then
     printf '%s\n' '#!/bin/sh' 'exit 0' > "$systemd_work/bin/true"
     printf '%s\n' '#!/bin/sh' 'exit 0' > "$systemd_work/bin/sh"
     chmod 0755 "$systemd_work/bin/true" "$systemd_work/bin/sh"
-    systemd-analyze --root="$systemd_work" verify octessera-orange-boot-splash.service octessera-orange-oled-suspend.service
+    systemd-analyze --root="$systemd_work" verify octessera-orange-boot-splash.service
     rm -rf "$systemd_work"
 fi
 bash -n "$hook"

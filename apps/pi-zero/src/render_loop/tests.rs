@@ -48,7 +48,6 @@ fn shutdown_ack_preserves_display_off_failure() {
 fn shutdown_ack_timeout_is_bounded() {
     assert_eq!(SHUTDOWN_ACK_TIMEOUT, Duration::from_millis(750));
     assert_eq!(INITIAL_RENDER_ACK_TIMEOUT, Duration::from_millis(750));
-    assert_eq!(OWNERSHIP_ACK_TIMEOUT, Duration::from_secs(2));
 }
 
 #[test]
@@ -231,35 +230,6 @@ fn mark_failed_ack_reports_failed_status_persistence() {
         .contains("cannot publish OLED handoff status.json"));
     worker.abort().unwrap();
     fs::remove_dir_all(path).unwrap();
-}
-
-#[test]
-fn ownership_lane_keeps_latest_scene_pending() {
-    let state = rendered_state();
-    let (ack, _received) = crate::runtime_handoff::channel();
-    state.0.lock().unwrap().command = Some(RenderCommand::Ownership {
-        stage: OledOwnershipStage::PrepareRelease,
-        cancellation: Arc::new(AtomicBool::new(false)),
-        ack,
-    });
-
-    assert!(idle_worker(Arc::clone(&state))
-        .publish_native_scene(test_scene(), Default::default(), None)
-        .is_ok());
-    let guard = state.0.lock().unwrap();
-    assert!(matches!(
-        guard.command,
-        Some(RenderCommand::Ownership { .. })
-    ));
-    assert!(guard.scene.is_some());
-}
-
-#[test]
-fn ownership_timeout_cancels_late_command_execution() {
-    let cancellation = Arc::new(AtomicBool::new(false));
-    assert!(!ownership_command_cancelled(&cancellation));
-    cancel_ownership(&cancellation);
-    assert!(ownership_command_cancelled(&cancellation));
 }
 
 #[test]

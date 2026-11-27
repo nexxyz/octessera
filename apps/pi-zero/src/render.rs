@@ -11,9 +11,6 @@ mod oled;
 mod oled_output;
 mod oled_publication;
 pub(crate) use oled_publication::OledFramePublication;
-mod oled_ownership;
-mod ownership_control;
-mod ownership_decision;
 mod sleep_leds;
 
 #[cfg(all(test, board_not_orange))]
@@ -30,16 +27,6 @@ use oled::glyph_rows;
 pub(crate) use oled_output::retry_oled_if_due;
 #[cfg(all(test, board_not_orange))]
 use oled_output::OledRenderDevice;
-pub(crate) use oled_ownership::{
-    handle_stage, restore, restore_after_dropped_ack, OledOwnershipStage, OledOwnershipState,
-    OledRenderControl,
-};
-pub(crate) use ownership_control::{
-    ownership_stage_for_render, restore_after_dropped_ack_for_render, restore_for_render,
-};
-pub(crate) use ownership_decision::{
-    mark_handoff_failed_decision, retry_oled_decision, select_scene_render, SceneRenderDecision,
-};
 use sleep_leds::{SleepLedAnimation, SleepLedFrames};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

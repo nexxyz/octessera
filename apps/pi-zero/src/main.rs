@@ -54,10 +54,6 @@ mod oled_utility;
 #[cfg(board_orange)]
 mod orange_audio;
 #[cfg(board_orange)]
-mod orange_oled_suspend;
-#[cfg(board_orange)]
-mod orange_oled_suspend_policy;
-#[cfg(board_orange)]
 mod orange_reboot;
 mod pi_boot_config;
 mod pi_host_core;

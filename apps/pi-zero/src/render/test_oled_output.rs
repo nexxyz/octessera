@@ -45,13 +45,6 @@ impl TestOledOutput {
             Self::Real(oled) => oled.detach_preserving(),
         }
     }
-
-    pub(crate) fn reacquire_existing(&mut self) -> Result<(), String> {
-        match self {
-            Self::Fake(_) => Ok(()),
-            Self::Real(oled) => oled.reacquire_existing(),
-        }
-    }
 }
 
 impl OledRenderDevice for TestOledOutput {

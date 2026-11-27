@@ -170,32 +170,6 @@ impl NativeOledGuard {
         }
     }
 
-    pub(crate) fn reacquire_existing(&mut self) -> Result<(), String> {
-        if self.lease.is_some() {
-            return Err("OLED native handoff lease is already held".into());
-        }
-        let lock = open_lock(&self.directory, false)?;
-        acquire_native_lock(&lock)?;
-        let status =
-            read_status(&self.directory)?.ok_or_else(|| "OLED status disappeared".to_string())?;
-        if status.boot_id != self.boot_id
-            || status.request_id.as_deref() != Some(self.request_id.as_str())
-            || !matches!(
-                status.phase,
-                HandoffPhase::NativeOwned | HandoffPhase::FirstMenuRendered
-            )
-        {
-            return Err("OLED native handoff status changed during reacquire".into());
-        }
-        let stop = read_stop(&self.directory)?
-            .ok_or_else(|| "OLED stop request disappeared".to_string())?;
-        if stop.boot_id != self.boot_id || stop.request_id != self.request_id {
-            return Err("OLED stop request changed during reacquire".into());
-        }
-        self.lease = Some(NativeOledLease(lock));
-        Ok(())
-    }
-
     pub(crate) fn mark_first_menu_rendered(&mut self) -> Result<(), String> {
         let _ = self
             .lease

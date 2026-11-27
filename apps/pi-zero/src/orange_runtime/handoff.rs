@@ -117,15 +117,6 @@ pub(crate) fn run(
             None => format!("Orange OLED handoff status failed: {error}"),
         });
     }
-    let suspend =
-        match crate::orange_oled_suspend::OrangeOledSuspendCoordinator::spawn(render.clone()) {
-            Ok(suspend) => suspend,
-            Err(error) => {
-                let _ = render.abort();
-                let _ = seesaw.shutdown();
-                return Err(format!("Orange OLED suspend coordinator failed: {error}"));
-            }
-        };
     let result = run_prepared_runtime(
         prepared,
         &seesaw,
@@ -137,11 +128,9 @@ pub(crate) fn run(
         true,
     );
     let keyboard_result = keyboard.shutdown();
-    let suspend_result = suspend.shutdown();
     let render_result = lifecycle::teardown_render(&result, &render);
     let seesaw_result = seesaw.shutdown();
     let result = result
-        .and(suspend_result)
         .and(render_result)
         .and(keyboard_result)
         .and(seesaw_result);

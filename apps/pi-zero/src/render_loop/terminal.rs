@@ -1,9 +1,8 @@
 use super::{
-    display_off_ack, HardwareRenderCache, HardwareRenderTargets, OledOwnershipState, RenderWorker,
-    SHUTDOWN_ACK_TIMEOUT,
+    display_off_ack, HardwareRenderCache, HardwareRenderTargets, RenderWorker, SHUTDOWN_ACK_TIMEOUT,
 };
+use crate::render::render_shutdown_splash;
 use crate::render::LatestPresentation;
-use crate::render::{render_shutdown_splash, restore_for_render};
 use crate::render_loop_queue::{reject_pending_command, NativeSceneCommand, RenderCommand};
 use crate::seesaw_io::SeesawCommand;
 use playback_runtime::{
@@ -127,36 +126,23 @@ impl RenderWorker {
     }
 }
 
-pub(super) fn handle_shutdown(
-    targets: &mut HardwareRenderTargets,
-    cache: &mut HardwareRenderCache,
-    latest: &Option<LatestPresentation>,
-    ownership: &mut OledOwnershipState,
-) -> Result<(), String> {
-    let restore_result = restore_for_render(targets, cache, latest, ownership);
-    if restore_result.is_ok() {
-        render_shutdown_splash(&mut targets.oled);
-    }
+pub(super) fn handle_shutdown(targets: &mut HardwareRenderTargets) -> Result<(), String> {
+    render_shutdown_splash(&mut targets.oled);
     let _ = targets
         .seesaw_tx
         .send(SeesawCommand::GridFrame([[0; 3]; 64]));
     let _ = targets
         .seesaw_tx
         .send(SeesawCommand::NeoKeyColors([[0; 3]; 4]));
-    display_off_ack(restore_result.and(targets.oled.display_off()))
+    display_off_ack(targets.oled.display_off())
 }
 
 pub(super) fn handle_preserve_terminal(
     targets: &mut HardwareRenderTargets,
     cache: &mut HardwareRenderCache,
-    latest: &Option<LatestPresentation>,
-    ownership: &mut OledOwnershipState,
     terminal: &LatestPresentation,
 ) -> Result<(), String> {
     let mut errors = Vec::new();
-    if let Err(error) = restore_for_render(targets, cache, latest, ownership) {
-        errors.push(format!("OLED ownership restore failed: {error}"));
-    }
     if let Err(error) = terminal.force_oled(targets, cache) {
         errors.push(format!("terminal OLED frame write failed: {error}"));
     }
@@ -185,13 +171,4 @@ pub(super) fn handle_preserve_terminal(
     } else {
         Err(errors.join("; "))
     }
-}
-
-pub(super) fn handle_abort(
-    targets: &mut HardwareRenderTargets,
-    cache: &mut HardwareRenderCache,
-    latest: &Option<LatestPresentation>,
-    ownership: &mut OledOwnershipState,
-) -> Result<(), String> {
-    restore_for_render(targets, cache, latest, ownership)
 }

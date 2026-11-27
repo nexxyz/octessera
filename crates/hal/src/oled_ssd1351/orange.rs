@@ -68,12 +68,4 @@ impl OledSsd1351 {
         transport.detach_preserving();
         Ok(())
     }
-
-    pub fn reacquire_existing(&mut self) -> Result<(), String> {
-        if self.transport.is_some() {
-            return Err("Orange OLED hardware is already attached".into());
-        }
-        self.transport = Some(crate::orange_hardware::OrangeOledTransport::open(true)?);
-        Ok(())
-    }
 }

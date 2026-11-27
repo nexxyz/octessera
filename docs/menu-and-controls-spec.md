@@ -367,8 +367,8 @@ change; only the distance per detent does.
   power terminal frame, and the Raspberry audio-fault frame are native presentation scenes. The
   first scene is physically written before native scenes, HDMI, or candidate readiness proceed. A
   changed snapshot revision schedules a scene even when the display generation is unchanged, so
-  host-side state such as runtime errors reaches the screen. Boot splash, direct boot fault,
-  shutdown splash, suspend, and ownership lifecycle frames remain adapter paths.
+  host-side state such as runtime errors reaches the screen. Boot splash, direct boot fault, and
+  shutdown splash frames remain adapter paths.
 - At startup the boot logo (the boards' boot splash, the desktop startup splash) stays up while the
   System document and saved patch load. The menu is built once after both loads finish, so the
   first menu shown is the saved patch's. A missing saved patch starts on defaults, and a failed

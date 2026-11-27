@@ -65,7 +65,6 @@ Unnamed threads have no `Builder::name`.
 | Seesaw worker (unnamed) | `seesaw_io.rs` | `HostMessage` input out, `SeesawCommand` in | Orange: shutdown request once the LEDs are dark; Raspberry: process lifetime | inherited |
 | Seesaw health monitor (unnamed, Raspberry) | `seesaw_io/raspberry_worker.rs` | scan generation counter | never; exits the process after a stalled scan | inherited |
 | `octessera-usb-keyboard` | `keyboard_capture/mod.rs` | `HostMessage` input out | stop flag and join on shutdown or `Drop` | inherited |
-| `orange-oled-suspend` (Orange) | `orange_oled_suspend.rs` | Unix socket, render worker handle | stop flag; `shutdown` joins | inherited |
 | `octessera-orange-<encoder>` (Orange) | `octessera-hal` `orange_encoder_gpio.rs` | `HardwareEvent` out | stop flag in `Drop` | inherited |
 | rppal encoder interrupts (unnamed, Raspberry; one each for A, B and the switch of every encoder) | rppal `set_async_interrupt`, from `octessera-hal` `encoder_gpio.rs` | `HardwareEvent` out | pin dropped with its `EncoderGpio` | inherited |
 | rppal Seesaw INT interrupt (unnamed, Raspberry) | rppal `set_async_interrupt`, from `octessera-hal` `seesaw_interrupt.rs` | edge signal to the Seesaw worker | pin dropped with its `SeesawInterrupt` | inherited |
@@ -168,7 +167,7 @@ The runtime stamps complete audio configs, instrument owners, FX-slot owners, an
 
 ### OLED frames
 
-PlaybackRuntime owns revisioned OLED production after runtime-error enrichment: typed presentation conversion, two-buffer render/compare cache, monotonic positive frame revision, pending publication, and normalized host metrics. Every emitted snapshot has a positive `oledFrameRevision`; a changed `oled_frame` precedes the referencing snapshot, and unchanged frames publish no pixel payload. Absent or malformed presentation input suppresses the snapshot before the first valid frame, and thereafter applies non-OLED state while retaining the last-good OLED revision and emitting a typed retain-last-good fault/status. Desktop consumes these frames. Raspberry and Orange do not: their render worker renders OLED, LEDs, and HDMI from the native presentation scene plus `native_presentation_state()` (metrics and runtime error), including the initial acknowledged frame, the power terminal frame, and the Raspberry audio-fault frame. Physical OLED revision advances only after a successful write. Boot, fault, shutdown, suspend, and ownership lifecycle frames remain adapter-owned.
+PlaybackRuntime owns revisioned OLED production after runtime-error enrichment: typed presentation conversion, two-buffer render/compare cache, monotonic positive frame revision, pending publication, and normalized host metrics. Every emitted snapshot has a positive `oledFrameRevision`; a changed `oled_frame` precedes the referencing snapshot, and unchanged frames publish no pixel payload. Absent or malformed presentation input suppresses the snapshot before the first valid frame, and thereafter applies non-OLED state while retaining the last-good OLED revision and emitting a typed retain-last-good fault/status. Desktop consumes these frames. Raspberry and Orange do not: their render worker renders OLED, LEDs, and HDMI from the native presentation scene plus `native_presentation_state()` (metrics and runtime error), including the initial acknowledged frame, the power terminal frame, and the Raspberry audio-fault frame. Physical OLED revision advances only after a successful write. Boot, fault, and shutdown lifecycle frames remain adapter-owned.
 
 ### OLED body layout
 
@@ -445,7 +444,6 @@ Raspberry USB data-role apply is live: the Pi platform worker serializes the val
 - Orange runtime failure does not stop or mask NetworkManager, and it does not stop an already-enabled SSH service. Fresh images keep SSH off until setup selects a key or password, and setup enables SSH only for those two modes. Wi-Fi association after a warm reboot is not guaranteed.
 - An unconfigured Raspberry image keeps SSH disabled without masking its vendor SSH units, so explicit Raspberry Pi Imager customization can enable it. Imager customization must retain the fixed `pi` username because the Raspberry runtime requires that account; the setup portal's SSH-off choice remains unchanged.
 - Orange NeoTrellis operation requires the exact validated bus, wiring, and addresses; adapters do not provide an alternate bus, address, or hardware fallback.
-- The menu `OLED Sleep` setting is display-only; Linux suspend is a separate Orange `sleep.target` ownership transaction. See [Orange suspend](#orange-suspend).
 - The board runtime owns `/run/octessera-boot`, including `oled.lock`, `status.json`, and `stop.request`. The lock is exclusive: the animator, native runtime, and lifecycle utilities may not write the OLED concurrently. `status.json` uses the strict phases `animating`, `release_requested`, `released`, `native_owned`, `first_menu_rendered`, and `failed`; the normal path reaches `first_menu_rendered`, while matching failure state remains attachable for recovery.
 - First-menu readiness requires an actual OLED write acknowledgement. Every valid Pi audio set includes always-on Jack, and readiness depends on Jack. Optional USB or HDMI mirrors may be absent, waiting, or faulted without blocking or replacing Jack. A snapshot being queued, or a runtime service merely starting, is not readiness.
 - Normal Raspberry and Orange output apply their board-specific clockwise RGB565 framebuffer transform in the HAL. See [OLED orientation](#oled-orientation).
@@ -474,10 +472,6 @@ Hardware fault mode is shared by both boards and has one runtime renderer. A fai
 ### Orange startup fatal
 
 Orange startup-fatal presentation for the remaining failures is adapter-owned and fixed: `OLED NOT READY` or generic `STARTUP FAILED`. The splash remains the OLED writer for these. A fatal frame is bright initially, redraws once at a dim but readable level after 60 seconds if unchanged, and becomes bright again with a changed code. Raspberry does not consume the Orange fatal state.
-
-### Orange suspend
-
-The menu `OLED Sleep` setting is display-only UI behavior. Linux suspend is a separate Orange `sleep.target` ownership transaction. Production installs `octessera-orange-oled-suspend.service` through `RequiredBy=sleep.target`, creating the hard `sleep.target.requires` relationship rather than a `.wants` relationship; a failed preparation therefore blocks suspend. The runtime quiesces and preserving-detaches its OLED handles, a strict AF_UNIX helper renders the suspend/resume frames, and the runtime reacquires the lock and hardware without changing the established `first_menu_rendered` handoff phase. Audio, MIDI, transport, and LED contracts remain unchanged.
 
 ### OLED orientation
 
