@@ -1,5 +1,5 @@
 use super::filesystem::remove_tree_within;
-use super::{Filesystems, LiveFilesystems, STAGING_DIR_NAME};
+use super::{io_error, Filesystems, LiveFilesystems, STAGING_DIR_NAME};
 use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::fs;
@@ -8,10 +8,10 @@ use std::path::{Path, PathBuf};
 #[cfg(test)]
 mod tests;
 
-struct SessionTree {
-    live: PathBuf,
-    new: PathBuf,
-    old: PathBuf,
+pub(super) struct SessionTree {
+    pub(super) live: PathBuf,
+    pub(super) new: PathBuf,
+    pub(super) old: PathBuf,
 }
 
 pub(crate) fn finish_interrupted_restore_at_boot() {
@@ -44,11 +44,14 @@ fn finish_interrupted_restore(
     };
     let live_trees = live_trees(store, samples, recordings, screen_recordings);
     for session in leftover_sessions(&staging, &live_trees) {
-        let trees = live_trees.map(|(label, live)| SessionTree {
-            live: live.to_path_buf(),
-            new: staging.join(format!("{}{session}", staged_prefix(label, "new"))),
-            old: staging.join(format!("{}{session}", staged_prefix(label, "old"))),
-        });
+        let trees = session_trees(
+            &staging,
+            &session,
+            store,
+            samples,
+            recordings,
+            screen_recordings,
+        );
         let archive = staging.join(format!("octessera-pre-restore-{session}.oct"));
         if let Err(error) = recover_session(filesystems, &trees, samples, &archive) {
             eprintln!("could not finish the interrupted restore {session}: {error}");
@@ -72,6 +75,23 @@ pub(super) fn has_leftover_session(
     .is_empty()
 }
 
+/// The new and old staging folders of one restore session for the store, samples and both media
+/// trees, in that order.
+pub(super) fn session_trees(
+    staging: &Path,
+    session: &str,
+    store: &Path,
+    samples: &Path,
+    recordings: &Path,
+    screen_recordings: &Path,
+) -> [SessionTree; 4] {
+    live_trees(store, samples, recordings, screen_recordings).map(|(label, live)| SessionTree {
+        live: live.to_path_buf(),
+        new: staging.join(format!("{}{session}", staged_prefix(label, "new"))),
+        old: staging.join(format!("{}{session}", staged_prefix(label, "old"))),
+    })
+}
+
 fn live_trees<'a>(
     store: &'a Path,
     samples: &'a Path,
@@ -86,7 +106,7 @@ fn live_trees<'a>(
     ]
 }
 
-/// The store and samples folders are named label first, the media folders role first, as `restore` names them.
+/// The store and samples folders are named label first, the media folders role first.
 fn staged_prefix(label: &str, role: &str) -> String {
     if matches!(label, "store" | "samples") {
         format!(".octessera-{label}-{role}-")
@@ -130,7 +150,7 @@ fn recover_session(
 ) -> Result<(), String> {
     if !trees.iter().any(|tree| exists(&tree.old)) {
         for tree in trees.iter().filter(|tree| exists(&tree.new)) {
-            remove_tree_within(filesystems, &tree.new, &tree.new).map_err(io_text)?;
+            remove_tree_within(filesystems, &tree.new, &tree.new).map_err(io_error)?;
         }
         return Ok(());
     }
@@ -144,7 +164,7 @@ fn recover_session(
         ));
     }
     for tree in trees.iter().filter(|tree| exists(&tree.old)) {
-        remove_tree_within(filesystems, &tree.old, &tree.old).map_err(io_text)?;
+        remove_tree_within(filesystems, &tree.old, &tree.old).map_err(io_error)?;
     }
     Ok(())
 }
@@ -157,8 +177,8 @@ fn roll_forward_tree(
     tree: &SessionTree,
     holds_library: bool,
 ) -> Result<(), String> {
-    fs::create_dir_all(&tree.live).map_err(io_text)?;
-    fs::create_dir_all(&tree.old).map_err(io_text)?;
+    fs::create_dir_all(&tree.live).map_err(io_error)?;
+    fs::create_dir_all(&tree.old).map_err(io_error)?;
     let new_names = entry_names(&tree.new)?;
     let mut movable = Vec::new();
     for name in entry_names(&tree.live)? {
@@ -168,26 +188,22 @@ fn roll_forward_tree(
     }
     if movable.iter().any(|name| new_names.contains(name)) {
         for name in &movable {
-            fs::rename(tree.live.join(name), tree.old.join(name)).map_err(io_text)?;
+            fs::rename(tree.live.join(name), tree.old.join(name)).map_err(io_error)?;
         }
     }
     for name in &new_names {
-        fs::rename(tree.new.join(name), tree.live.join(name)).map_err(io_text)?;
+        fs::rename(tree.new.join(name), tree.live.join(name)).map_err(io_error)?;
     }
-    fs::remove_dir(&tree.new).map_err(io_text)
+    fs::remove_dir(&tree.new).map_err(io_error)
 }
 
 fn entry_names(path: &Path) -> Result<Vec<OsString>, String> {
     fs::read_dir(path)
-        .map_err(io_text)?
-        .map(|entry| entry.map(|entry| entry.file_name()).map_err(io_text))
+        .map_err(io_error)?
+        .map(|entry| entry.map(|entry| entry.file_name()).map_err(io_error))
         .collect()
 }
 
 fn exists(path: &Path) -> bool {
     fs::symlink_metadata(path).is_ok()
-}
-
-fn io_text(error: std::io::Error) -> String {
-    error.to_string()
 }

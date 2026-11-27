@@ -1,4 +1,5 @@
 use super::filesystem::{remove_tree_within, Filesystems};
+use super::io_error;
 use std::ffi::OsString;
 use std::fs;
 use std::io;
@@ -287,8 +288,4 @@ fn transaction_error(message: String, rollback_errors: Vec<String>) -> String {
         "{message}; restore rollback failed: {}",
         rollback_errors.join("; ")
     )
-}
-
-fn io_error(error: io::Error) -> String {
-    error.to_string()
 }

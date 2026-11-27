@@ -97,20 +97,21 @@ pub(crate) fn restore(
         &backup_path,
     )?;
 
-    let new_store = staging.join(format!(".octessera-store-new-{session}"));
-    let new_samples = staging.join(format!(".octessera-samples-new-{session}"));
-    let old_store = staging.join(format!(".octessera-store-old-{session}"));
-    let old_samples = staging.join(format!(".octessera-samples-old-{session}"));
-    let new_recordings = staging_path(&staging, recordings_dir, "new", session);
-    let new_screen_recordings = staging_path(&staging, screen_recordings_dir, "new", session);
-    let old_recordings = staging_path(&staging, recordings_dir, "old", session);
-    let old_screen_recordings = staging_path(&staging, screen_recordings_dir, "old", session);
+    let trees = recovery::session_trees(
+        &staging,
+        session,
+        store_dir,
+        samples_dir,
+        recordings_dir,
+        screen_recordings_dir,
+    );
+    let [store_tree, samples_tree, recordings_tree, screen_recordings_tree] = &trees;
     let result = (|| {
         let _sd_card = hold_sd_card_lock(filesystems.sd_card_lock_path())?;
         build_store_tree(
             filesystems,
             store_dir,
-            &new_store,
+            &store_tree.new,
             &staged.bundle,
             &restored,
         )?;
@@ -118,7 +119,8 @@ pub(crate) fn restore(
             keep_unarchived_patches(
                 filesystems,
                 store_dir,
-                &new_store
+                &store_tree
+                    .new
                     .join("backups")
                     .join(format!("pre-restore-{session}")),
             )?;
@@ -126,14 +128,14 @@ pub(crate) fn restore(
         build_samples_tree(
             filesystems,
             samples_dir,
-            &new_samples,
+            &samples_tree.new,
             &staged,
             staged.bundle.media_included,
         )?;
         build_media_tree(
             filesystems,
             recordings_dir,
-            &new_recordings,
+            &recordings_tree.new,
             &staged,
             playback_runtime::UserDataMediaKind::Audio,
             staged.bundle.media_included,
@@ -141,48 +143,27 @@ pub(crate) fn restore(
         build_media_tree(
             filesystems,
             screen_recordings_dir,
-            &new_screen_recordings,
+            &screen_recordings_tree.new,
             &staged,
             playback_runtime::UserDataMediaKind::Screen,
             staged.bundle.media_included,
         )?;
-        let trees = [
-            (store_dir, new_store.as_path(), old_store.as_path()),
-            (samples_dir, new_samples.as_path(), old_samples.as_path()),
-            (
-                recordings_dir,
-                new_recordings.as_path(),
-                old_recordings.as_path(),
-            ),
-            (
-                screen_recordings_dir,
-                new_screen_recordings.as_path(),
-                old_screen_recordings.as_path(),
-            ),
-        ];
+        let swaps = trees
+            .each_ref()
+            .map(|tree| (tree.live.as_path(), tree.new.as_path(), tree.old.as_path()));
         sync_new_trees();
         let _store_guard = store_lock
             .lock()
             .map_err(|_| "pi store is unavailable".to_string())?;
-        transaction::replace_trees(filesystems, &trees, samples_dir)
+        transaction::replace_trees(filesystems, &swaps, samples_dir)
     })();
-    let rolled_back_cleanly = [
-        &old_store,
-        &old_samples,
-        &old_recordings,
-        &old_screen_recordings,
-    ]
-    .iter()
-    .all(|path| fs::symlink_metadata(path).is_err());
+    let rolled_back_cleanly = trees
+        .iter()
+        .all(|tree| fs::symlink_metadata(&tree.old).is_err());
     if result.is_ok() {
         prune_pre_restore_archives(&staging, &backup_path);
     } else if rolled_back_cleanly {
-        for path in [
-            &new_store,
-            &new_samples,
-            &new_recordings,
-            &new_screen_recordings,
-        ] {
+        for path in trees.iter().map(|tree| &tree.new) {
             if fs::symlink_metadata(path).is_ok() {
                 if let Err(error) = remove_tree_within(filesystems, path, path) {
                     eprintln!(
@@ -355,15 +336,6 @@ fn copy_staged_media(
         }
     }
     Ok(())
-}
-
-fn staging_path(staging: &Path, path: &Path, role: &str, session: &str) -> PathBuf {
-    staging.join(format!(
-        ".octessera-{role}-{}-{session}",
-        path.file_name()
-            .and_then(|name| name.to_str())
-            .unwrap_or("media")
-    ))
 }
 
 fn copy_packaged_samples(
