@@ -54,12 +54,25 @@ impl Run {
     }
 
     /// Forgets which tiles are settled on the Keys layers whose sound `before` no longer
-    /// describes, and on those whose instrument a layer drain released.
+    /// describes, on those whose instrument a layer drain released, and on those that no longer
+    /// play alone.
     pub(super) fn unsettle_changed(&mut self, before: &[Fingerprint]) {
         self.take_drains();
         let now = self.fingerprints();
         for layer in (0..KEYS_LAYERS).filter(|layer| before[*layer] != now[*layer]) {
             self.armed[layer] = [None; TILES];
+        }
+        self.unsettle_crowded();
+    }
+
+    /// Forgets which tiles are settled on the Keys layers that do not play alone: another source
+    /// on their instrument may release a key they share, so a tile pressed then settles only once
+    /// pressed again.
+    fn unsettle_crowded(&mut self) {
+        for layer in (0..KEYS_LAYERS).filter(|layer| *layer != PLAIN) {
+            if self.plays_alone(layer).is_none() {
+                self.armed[layer] = [None; TILES];
+            }
         }
     }
 
@@ -111,6 +124,7 @@ impl Run {
     pub(super) fn check_settled(&mut self, step: usize) {
         self.forget_pitches();
         self.take_drains();
+        self.unsettle_crowded();
         if !self.checks || self.runner.transport.transport != RuntimeTransportState::Playing {
             return;
         }

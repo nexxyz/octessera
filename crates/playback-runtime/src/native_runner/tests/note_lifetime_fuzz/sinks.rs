@@ -20,14 +20,19 @@ pub(super) struct Sinks {
     pub(super) watch_births: Option<BTreeSet<String>>,
 }
 
-/// The held notes a watched call started, of voices no key sounded before it.
+/// The held notes a watched call started, of voices no key sounded before it, and those of them
+/// ended since and not struck again.
 struct Born {
     before: Option<BTreeSet<String>>,
     started: BTreeSet<String>,
+    cut: BTreeSet<String>,
 }
 
 impl Born {
     fn start(&mut self, voice: &str, holds: bool) {
+        if holds {
+            self.cut.remove(voice);
+        }
         if holds
             && self
                 .before
@@ -41,8 +46,10 @@ impl Born {
 
 impl Sinks {
     /// Hears one call. With `watch_births` set, the voices held down before the call, every held
-    /// note that starts and ends within the call is a note cut at birth, unless another key
-    /// sounded its voice before, as two keys that share a voice end together; changes, transport,
+    /// note that starts and ends within the call, and is not struck again in it, is a note cut at
+    /// birth, unless another key sounded its voice before, as two keys that share a voice end
+    /// together; a Hold strike of a held key ends it first, so a key struck twice in one call
+    /// ends and starts again and still sounds. Changes, transport,
     /// Notes In and the scheduled events may drain what they start, so they are not watched.
     pub(super) fn hear(&mut self, runner: &NativeRunner, at: &str, messages: &[RunnerMessage]) {
         let before = self
@@ -52,6 +59,7 @@ impl Sinks {
         let mut born = Born {
             before,
             started: BTreeSet::new(),
+            cut: BTreeSet::new(),
         };
         let mut words = Vec::new();
         for message in messages {
@@ -78,7 +86,7 @@ impl Sinks {
                         let voice = format!("t{}.{}.{}", hit.instrument_slot, hit.voice, hit.tile);
                         let kind = kind_of(runner, hit.instrument_slot);
                         if hit.velocity == 0 {
-                            self.end(&voice, at, &born);
+                            self.end(&voice, at, &mut born);
                         } else {
                             let holds = holds_keys_on(runner, hit.instrument_slot);
                             born.start(&voice, holds);
@@ -91,6 +99,8 @@ impl Sinks {
                 _ => {}
             }
         }
+        self.born_cut
+            .extend(born.cut.into_iter().map(|voice| format!("{at}: {voice}")));
         if !words.is_empty() {
             self.lines.push(format!("{at}: {}", words.join(" ")));
         }
@@ -140,10 +150,10 @@ impl Sinks {
     }
 
     /// One end ends one held start, or else cuts the voice's One-Shot; with neither left it is a
-    /// doubled end. A held start it ends right after it was cut at birth.
-    fn end(&mut self, voice: &str, at: &str, born: &Born) {
+    /// doubled end. A held start it ends in the same call may have been cut at birth.
+    fn end(&mut self, voice: &str, at: &str, born: &mut Born) {
         if born.started.contains(voice) {
-            self.born_cut.push(format!("{at}: {voice}"));
+            born.cut.insert(voice.into());
         }
         if let Some(count) = self.open.get_mut(voice).filter(|count| **count > 0) {
             *count -= 1;

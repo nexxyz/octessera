@@ -192,7 +192,9 @@ impl Run {
         self.forget_pitches();
         self.lit[layer][index] = lit;
         let slot = self.runner.layers[layer].link.activate_slot;
-        let settles = lit && !self.transposed_otherwise(layer, slot);
+        // A Keys tile pressed while stopped lights silently and stays silent once Play resumes.
+        let playing = self.runner.transport.transport == RuntimeTransportState::Playing;
+        let settles = lit && playing && !self.transposed_otherwise(layer, slot);
         self.armed[layer][index] = settles.then_some(step);
         if layer == PLAIN {
             self.released[index] = (!lit).then_some(step);
