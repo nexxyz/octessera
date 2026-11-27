@@ -173,7 +173,11 @@ impl Run {
         self.darken_row(at, 2, 6, step);
         self.set_tile(at, 2, index, true, step);
         menu_pick_value(&mut self.runner, "instruments.2.noteBehavior", "hold");
-        for offset in 0..12 {
+        // The press lands at the layer's next step, whatever its Step Rate.
+        for offset in 0..96 {
+            if self.runner.delayed_link_events[2].is_empty() {
+                break;
+            }
             self.pulse(&format!("{at}{offset}"));
         }
         self.set_tile(at, 2, index, false, step);
