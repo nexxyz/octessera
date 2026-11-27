@@ -1,8 +1,8 @@
 use super::super::InstrumentType;
 use super::super::SYNTH_NUMERIC_FIELDS;
 use super::canonical::{
-    array_field, bool_field, enum_field, enum_value, object_field, object_value, signed_field,
-    string_field, unsigned_field,
+    array_field, bool_field, enum_field, object_field, object_value, signed_field, string_field,
+    unsigned_field,
 };
 use super::Value;
 use crate::native_menu::{
@@ -93,9 +93,7 @@ pub(super) fn validate_instruments(runtime: &Map<String, Value>) -> Result<(), S
             let stamp_path = format!("{path}.tileStamp");
             signed_field(stamp, "tuneSemis", &stamp_path, -24, 24)?;
             signed_field(stamp, "tuneCents", &stamp_path, -100, 100)?;
-            if stamp.get("level").is_some_and(|level| !level.is_null()) {
-                enum_field(stamp, "level", &stamp_path, &["high", "medium", "low"])?;
-            }
+            validate_tile_level(stamp, &stamp_path)?;
         }
         validate_sample(instrument, &path)?;
         validate_synth(instrument, &path)?;
@@ -157,15 +155,7 @@ fn validate_sample(instrument: &Map<String, Value>, path: &str) -> Result<(), St
             )?;
             signed_field(assignment, "tuneSemis", &assignment_path, -24, 24)?;
             signed_field(assignment, "tuneCents", &assignment_path, -100, 100)?;
-            if let Some(level) = assignment.get("level") {
-                if !level.is_null() {
-                    enum_value(
-                        level,
-                        &format!("{assignment_path}.level"),
-                        &["high", "medium", "low"],
-                    )?;
-                }
-            }
+            validate_tile_level(assignment, &assignment_path)?;
         }
     }
     if let Some(amp) = object_field(sample, "amp", &path)? {
@@ -179,14 +169,8 @@ fn validate_sample(instrument: &Map<String, Value>, path: &str) -> Result<(), St
             100,
         )?;
     }
-    validate_env(sample, "ampEnv", &path)?;
-    validate_filter(sample, "filter", &path)?;
-    validate_env(sample, "filterEnv", &path)?;
-    if let Some(levels) = object_field(sample, "velocityLevels", &path)? {
-        for key in ["high", "medium", "low"] {
-            unsigned_field(levels, key, &format!("{path}.velocityLevels"), 1, 127)?;
-        }
-    }
+    validate_voice_shaping(sample, &path)?;
+    validate_velocity_levels(sample, &path)?;
     Ok(())
 }
 
@@ -209,19 +193,8 @@ fn validate_synth(instrument: &Map<String, Value>, path: &str) -> Result<(), Str
             }
         }
     }
-    if let Some(amp) = object_field(synth, "amp", &path)? {
-        signed_field(amp, "gainPct", &format!("{path}.amp"), 0, 100)?;
-        signed_field(
-            amp,
-            "velocitySensitivityPct",
-            &format!("{path}.amp"),
-            0,
-            100,
-        )?;
-    }
-    validate_env(synth, "ampEnv", &path)?;
-    validate_filter(synth, "filter", &path)?;
-    validate_env(synth, "filterEnv", &path)
+    validate_amp(synth, &path)?;
+    validate_voice_shaping(synth, &path)
 }
 
 fn validate_fm(instrument: &Map<String, Value>, path: &str) -> Result<(), String> {
@@ -241,19 +214,8 @@ fn validate_fm(instrument: &Map<String, Value>, path: &str) -> Result<(), String
     unsigned_field(fm, "modShapePct", &path, 0, 100)?;
     unsigned_field(fm, "modMixPct", &path, 0, 100)?;
     validate_env(fm, "indexEnv", &path)?;
-    if let Some(amp) = object_field(fm, "amp", &path)? {
-        signed_field(amp, "gainPct", &format!("{path}.amp"), 0, 100)?;
-        signed_field(
-            amp,
-            "velocitySensitivityPct",
-            &format!("{path}.amp"),
-            0,
-            100,
-        )?;
-    }
-    validate_env(fm, "ampEnv", &path)?;
-    validate_filter(fm, "filter", &path)?;
-    validate_env(fm, "filterEnv", &path)
+    validate_amp(fm, &path)?;
+    validate_voice_shaping(fm, &path)
 }
 
 fn validate_pluck(instrument: &Map<String, Value>, path: &str) -> Result<(), String> {
@@ -268,22 +230,11 @@ fn validate_pluck(instrument: &Map<String, Value>, path: &str) -> Result<(), Str
     unsigned_field(pluck, "dispersionPct", &path, 0, 100)?;
     unsigned_field(pluck, "bodyAmountPct", &path, 0, 100)?;
     unsigned_field(pluck, "bodyFrequencyHz", &path, 100, 2000)?;
-    if let Some(amp) = object_field(pluck, "amp", &path)? {
-        signed_field(amp, "gainPct", &format!("{path}.amp"), 0, 100)?;
-        signed_field(
-            amp,
-            "velocitySensitivityPct",
-            &format!("{path}.amp"),
-            0,
-            100,
-        )?;
-    }
-    validate_env(pluck, "ampEnv", &path)?;
-    validate_filter(pluck, "filter", &path)?;
-    validate_env(pluck, "filterEnv", &path)
+    validate_amp(pluck, &path)?;
+    validate_voice_shaping(pluck, &path)
 }
 
-/// Whether a Drum or Sampler note-off cuts its tile's sound or leaves it to ring out.
+/// Whether a One-Shot instrument's note-off cuts its tile's sound or leaves it to ring out.
 const NOTE_OFF_MODES: [&str; 2] = ["cut", "ignore"];
 
 fn validate_drum(instrument: &Map<String, Value>, path: &str) -> Result<(), String> {
@@ -293,11 +244,7 @@ fn validate_drum(instrument: &Map<String, Value>, path: &str) -> Result<(), Stri
     let path = format!("{path}.drum");
     bool_field(drum, "followTranspose", &path)?;
     bool_field(drum, "followPitch", &path)?;
-    if let Some(levels) = object_field(drum, "velocityLevels", &path)? {
-        for key in ["high", "medium", "low"] {
-            unsigned_field(levels, key, &format!("{path}.velocityLevels"), 1, 127)?;
-        }
-    }
+    validate_velocity_levels(drum, &path)?;
     if let Some(voices) = array_field(drum, "voices", &path, 8)? {
         if voices.len() != 8 {
             return Err(format!("{path}.voices must contain eight voices"));
@@ -331,15 +278,7 @@ fn validate_drum(instrument: &Map<String, Value>, path: &str) -> Result<(), Stri
             unsigned_field(tile, "voice", &tile_path, 0, 7)?;
             signed_field(tile, "tuneSemis", &tile_path, -24, 24)?;
             signed_field(tile, "tuneCents", &tile_path, -100, 100)?;
-            if let Some(level) = tile.get("level") {
-                if !level.is_null() {
-                    enum_value(
-                        level,
-                        &format!("{tile_path}.level"),
-                        &["high", "medium", "low"],
-                    )?;
-                }
-            }
+            validate_tile_level(tile, &tile_path)?;
             let x = tile
                 .get("x")
                 .and_then(Value::as_u64)
@@ -356,19 +295,8 @@ fn validate_drum(instrument: &Map<String, Value>, path: &str) -> Result<(), Stri
             }
         }
     }
-    if let Some(amp) = object_field(drum, "amp", &path)? {
-        signed_field(amp, "gainPct", &format!("{path}.amp"), 0, 100)?;
-        signed_field(
-            amp,
-            "velocitySensitivityPct",
-            &format!("{path}.amp"),
-            0,
-            100,
-        )?;
-    }
-    validate_env(drum, "ampEnv", &path)?;
-    validate_filter(drum, "filter", &path)?;
-    validate_env(drum, "filterEnv", &path)
+    validate_amp(drum, &path)?;
+    validate_voice_shaping(drum, &path)
 }
 
 fn validate_midi_drum(instrument: &Map<String, Value>, path: &str) -> Result<(), String> {
@@ -427,6 +355,39 @@ fn validate_sample_slot_playback(slot: &Map<String, Value>, path: &str) -> Resul
         return Err(format!("{path}.loopEndPct must be above loopStartPct"));
     }
     Ok(())
+}
+
+fn validate_amp(parent: &Map<String, Value>, path: &str) -> Result<(), String> {
+    let Some(amp) = object_field(parent, "amp", path)? else {
+        return Ok(());
+    };
+    let path = format!("{path}.amp");
+    signed_field(amp, "gainPct", &path, 0, 100)?;
+    signed_field(amp, "velocitySensitivityPct", &path, 0, 100)
+}
+
+fn validate_velocity_levels(parent: &Map<String, Value>, path: &str) -> Result<(), String> {
+    let Some(levels) = object_field(parent, "velocityLevels", path)? else {
+        return Ok(());
+    };
+    let path = format!("{path}.velocityLevels");
+    for key in ["high", "medium", "low"] {
+        unsigned_field(levels, key, &path, 1, 127)?;
+    }
+    Ok(())
+}
+
+fn validate_tile_level(tile: &Map<String, Value>, path: &str) -> Result<(), String> {
+    if tile.get("level").is_some_and(|level| !level.is_null()) {
+        enum_field(tile, "level", path, &["high", "medium", "low"])?;
+    }
+    Ok(())
+}
+
+fn validate_voice_shaping(parent: &Map<String, Value>, path: &str) -> Result<(), String> {
+    validate_env(parent, "ampEnv", path)?;
+    validate_filter(parent, "filter", path)?;
+    validate_env(parent, "filterEnv", path)
 }
 
 fn validate_env(parent: &Map<String, Value>, key: &str, path: &str) -> Result<(), String> {
