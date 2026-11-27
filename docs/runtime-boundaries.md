@@ -270,8 +270,7 @@ adapter, plus Orange-specific construction, audio recovery, and power handling.
 - USB gadget composition is an image-side decision from
   `/var/lib/octessera/presets/system.json`: `audioOutputs.usb` controls UAC2
   and `usb.midiOutEnabled` controls MIDI, giving no gadget, MIDI only, UAC2
-  only, or combined. The staged `usr/share/octessera/defaults/pi-default.json`
-  is image-build metadata, not an active default.
+  only, or combined.
 - Reboot and power-off use the fixed socket lane in the
   [device apply boundary](#device-apply-boundary). Check, Apply, and Rollback
   use the separate root-owned updater socket and only the Orange device

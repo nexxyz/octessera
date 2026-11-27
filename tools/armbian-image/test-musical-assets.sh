@@ -11,17 +11,13 @@ mkdir -p "$(dirname "$projection")"
 (cd "$root" && cargo run -p playback-runtime --bin split_default_config -- config/generated/pi/default.json "$projection")
 bash "$root/tools/armbian-image/stage-musical-assets.sh" "$fixture_root/usr/share/octessera" "$projection"
 staging="$fixture_root/usr/share/octessera"
-default_source="$root/config/generated/pi/default.json"
-default_staged="$staging/defaults/pi-default.json"
 system_source="$projection/system.json"
 patch_source="$projection/default.patch.json"
 system_staged="$staging/defaults/pi-system.json"
 patch_staged="$staging/defaults/pi-default.patch.json"
 
-cmp "$default_source" "$default_staged"
 cmp "$system_source" "$system_staged"
 cmp "$patch_source" "$patch_staged"
-test "$(stat -c '%a' "$default_staged")" = 644
 test "$(stat -c '%a' "$system_staged")" = 644
 test "$(stat -c '%a' "$patch_staged")" = 644
 test -f "$system_staged" && test ! -L "$system_staged"
@@ -149,7 +145,6 @@ reset_provision_work() {
   printf '%s\n' 'root:x:0:' "octessera-runtime:x:$runtime_group_gid_fixture:" > "$provision_work/etc/group"
   cp "$system_source" "$provision_work/usr/share/octessera/defaults/pi-system.json"
   cp "$patch_source" "$provision_work/usr/share/octessera/defaults/pi-default.patch.json"
-  cp "$default_source" "$provision_work/usr/share/octessera/defaults/pi-default.json"
   cp "$root/tools/pi-image/stage4-octessera/files/root/usr/local/lib/octessera/device_config.py" "$provision_work/usr/local/lib/octessera/device_config.py"
   printf 'keep this user sample\n' > "$provision_work/var/lib/octessera/samples/user-sample.wav"
 }
@@ -173,7 +168,6 @@ for document in system.json default.patch.json; do
   test "$(stat -c '%u:%g:%a' "$presets/$document")" = 990:991:644
 done
 test ! -e "$presets/default.json"
-cmp "$default_source" "$provision_work/usr/share/octessera/defaults/pi-default.json"
 test ! -e "$provision_work/var/lib/octessera/.provisioning"
 
 for bad in partial malformed legacy conflict; do
@@ -228,7 +222,6 @@ mkdir -p "$stage_work/samples/files"
 printf 'stale\n' > "$stage_work/samples/files/stale sample.wav"
 bash "$root/tools/armbian-image/stage-musical-assets.sh" "$stage_work" "$projection"
 test ! -e "$stage_work/samples/files/stale sample.wav"
-cmp "$default_source" "$stage_work/defaults/pi-default.json"
 cmp "$system_source" "$stage_work/defaults/pi-system.json"
 cmp "$patch_source" "$stage_work/defaults/pi-default.patch.json"
 validate_samples "$stage_work/samples/files"

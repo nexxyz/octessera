@@ -139,10 +139,9 @@ configuration.
 The image-side gadget reads `/var/lib/octessera/presets/system.json`:
 `audioOutputs.usb` enables the fixed 44.1 kHz stereo UAC2 function and
 `usb.midiOutEnabled` the MIDI function, giving no gadget, MIDI only, UAC2 only,
-or combined. HDMI and Jack do not affect it. The staged
-`usr/share/octessera/defaults/pi-default.json` is image-build metadata, not an
-active default. The Linux Foundation VID/PID values are for local validation
-only, not a public product identity. Composer details are in
+or combined. HDMI and Jack do not affect it. The Linux Foundation VID/PID
+values are for local validation only, not a public product identity. Composer
+details are in
 [Orange Pi tools](../tools/orange-pi/README.md#orange-pi-usb-gadget-composer).
 
 ### Service and power

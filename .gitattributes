@@ -8,7 +8,6 @@
 /userpatches/overlay/usr/local/share/octessera-setup-ui/README.md text eol=lf
 /userpatches/overlay/usr/local/share/octessera-setup-ui/img/octessera-mark.svg text eol=lf
 /userpatches/overlay/usr/local/share/octessera-setup-ui/img/octessera-wordmark.svg text eol=lf
-/userpatches/overlay/usr/share/octessera/defaults/pi-default.json text eol=lf
 /packages/device-contracts/src/displayPalette.generated.ts text eol=lf
 /packages/device-contracts/src/platformCapabilities.generated.ts text eol=lf
 /apps/desktop/src/ui/displayPalette.generated.css text eol=lf

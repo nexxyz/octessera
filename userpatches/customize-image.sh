@@ -349,7 +349,6 @@ install_overlay_file etc/sysctl.d/60-octessera-audio.conf /etc/sysctl.d/60-octes
 install_overlay_file etc/tmpfiles.d/octessera-audio.conf /etc/tmpfiles.d/octessera-audio.conf 0644
 install_overlay_file etc/tmpfiles.d/octessera-restore.conf /etc/tmpfiles.d/octessera-restore.conf 0644
 for musical_asset in \
-  usr/share/octessera/defaults/pi-default.json \
   usr/share/octessera/defaults/pi-system.json \
   usr/share/octessera/defaults/pi-default.patch.json; do
   [[ -f "$overlay_dir/$musical_asset" && ! -L "$overlay_dir/$musical_asset" ]] || { echo "Missing staged regular musical asset: $musical_asset. Run tools/armbian-image/stage-musical-assets.sh." >&2; exit 1; }
@@ -440,7 +439,6 @@ OCTESSERA_RUNTIME_VERSION=${OCTESSERA_RUNTIME_VERSION}
 OCTESSERA_RUNTIME_BINARY_SHA256=${OCTESSERA_RUNTIME_BINARY_SHA256}
 OCTESSERA_RUNTIME_MANIFEST_SHA256=${OCTESSERA_RUNTIME_MANIFEST_SHA256}
 OCTESSERA_RUNTIME_METADATA_SHA256=${OCTESSERA_RUNTIME_METADATA_SHA256}
-OCTESSERA_PI_DEFAULT_SHA256=$(sha256sum /usr/share/octessera/defaults/pi-default.json | awk '{ print $1 }')
 EOF
 chown root:root /etc/octessera/build-metadata.env
 chmod 0644 /etc/octessera/build-metadata.env

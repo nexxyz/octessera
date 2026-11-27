@@ -1420,8 +1420,7 @@ The SSH `--hardware-test` command (Raspberry only) is separate and has no menu e
 - `crates/playback-runtime` owns classification, validation, and save/load intent; the desktop and
   Pi adapters own paths and atomic writes. The two writes are independent, not a two-file
   transaction.
-- Shipped defaults come from `config/defaults/`; Orange's staged
-  `usr/share/octessera/defaults/pi-default.json` is image-build metadata, not an active default.
+- Shipped defaults come from `config/defaults/`.
 
 Some ownership decisions do not follow the menu headings:
 
