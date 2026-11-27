@@ -148,6 +148,48 @@ fn a_press_that_lands_drops_the_old_tiles_waiting_off() {
     assert_eq!(runner.held_keys.held_count(), 1, "B still sounds");
 }
 
+/// With fixed Delays, tile A's Off waits while tile B strikes A's key and A is pressed again: B's
+/// landing press drops A's older Off, since A's waiting press came after that Off and is not the
+/// note it ends, so B's note sounds on while B is lit.
+#[test]
+fn a_tiles_later_press_does_not_keep_its_older_off_from_a_landing_press() {
+    let mut runner = sampler_runner("hold");
+    let link = &mut runner.layers[0].link;
+    link.activate_timing.delay_steps = 3;
+    link.deactivate_timing.delay_steps = 4;
+    let at = |x, kind| [Some(intent(x, kind))];
+    route(
+        &mut runner,
+        vec![held_on()],
+        &at(1, TileTriggerKind::Activate),
+    );
+    layer_steps(&mut runner, 3);
+    assert_eq!(runner.held_keys.held_count(), 1, "A sounds");
+    route(
+        &mut runner,
+        vec![off()],
+        &at(1, TileTriggerKind::Deactivate),
+    );
+    route(
+        &mut runner,
+        vec![held_on()],
+        &at(2, TileTriggerKind::Activate),
+    );
+    layer_steps(&mut runner, 2);
+    route(
+        &mut runner,
+        vec![held_on()],
+        &at(1, TileTriggerKind::Activate),
+    );
+    let held = (0..3)
+        .map(|_| {
+            layer_steps(&mut runner, 1);
+            runner.held_keys.held_count()
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(held, [1, 1, 1], "held keys per step after A's second press");
+}
+
 /// A tile let go with an Off Delay and pressed again at once: the new note is not cut by the
 /// old Off.
 #[test]

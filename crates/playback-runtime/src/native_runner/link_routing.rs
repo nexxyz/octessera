@@ -165,7 +165,7 @@ impl NativeRunner {
     /// releases of their key queued no later: a tile that went dark before left them for the note
     /// a press strikes again, and they would end the new note. A press that never lands drops
     /// nothing, so the old note keeps its end, and no press drops a release whose own tile's
-    /// press still waits, as that press lands later and its note would have no end.
+    /// earlier press still waits, as that press lands later and its note would have no end.
     fn drop_releases_struck_by(&mut self, layer_index: usize, landed: &[(u64, KeyPress)]) {
         if landed.is_empty() {
             return;
@@ -175,17 +175,20 @@ impl NativeRunner {
         };
         let waiting = queue
             .iter()
-            .flat_map(|entry| &entry.events.keys)
-            .filter_map(|event| match event {
-                KeyEvent::Press(press) => Some(press.clone()),
-                _ => None,
+            .flat_map(|entry| {
+                entry.events.keys.iter().filter_map(|event| match event {
+                    KeyEvent::Press(press) => Some((entry.queued_by, press.clone())),
+                    _ => None,
+                })
             })
             .collect::<Vec<_>>();
         queue.retain_mut(|entry| {
             let queued_by = entry.queued_by;
             entry.events.keys.retain(|event| {
                 !matches!(event, KeyEvent::Release { .. })
-                    || waiting.iter().any(|press| ends_its_own_press(event, press))
+                    || waiting.iter().any(|(pressed_by, press)| {
+                        *pressed_by <= queued_by && ends_its_own_press(event, press)
+                    })
                     || !landed.iter().any(|(pressed_by, press)| {
                         queued_by <= *pressed_by && releases(event, press)
                     })

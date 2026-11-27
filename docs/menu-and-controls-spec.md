@@ -1626,7 +1626,7 @@ Keys (instruments in either Note Mode):
   layer's releases of that key queued before it, on a `hold` and a `oneshot` instrument alike, so
   an Off Delay never cuts the tile's next note; a press that never lands, as when its tile lets go
   first, drops nothing, so the old note keeps its end, and no press drops a release whose own
-  tile's press is still waiting, since that note sounds later and needs its end.
+  tile's earlier press is still waiting, since that note sounds later and needs its end.
 - On a Sampler a note-off ends the samples of its pitch, whatever tile picked them; on a `hold`
   Sampler a second tile on a held pitch strikes the key again with its own sample. Every One-Shot
   instrument's `Note Off` (default `ignore`, hidden in Note Mode `hold`) decides whether a note-off
