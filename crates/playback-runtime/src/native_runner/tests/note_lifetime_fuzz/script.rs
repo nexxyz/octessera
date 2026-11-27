@@ -29,7 +29,6 @@ fn play(seed: u64, selected: usize) -> (Sinks, usize) {
         row_checks: [0; KEYS_LAYERS],
         released: [None; GRID_WIDTH * GRID_HEIGHT],
         unbacked: BTreeMap::new(),
-        excused: 0,
         rows: [0; LAYER_COUNT],
         pitches: Default::default(),
         pulses: 0,
@@ -90,44 +89,31 @@ fn play(seed: u64, selected: usize) -> (Sinks, usize) {
     }
     run.stage = "finish".into();
     finish(&mut run);
-    // Every key is released but those held by design, its Off played before its On, which Panic
-    // ends.
+    // Every key is released but those held by design, struck by a press that waited while an
+    // Off of its key played, which Panic ends with one all-notes-off.
     run.check_keys("dark", true);
-    let held = |run: &Run, all: bool| {
-        (0..INSTRUMENT_COUNT as u8)
-            .map(|slot| {
-                let excused = !all && run.excused & (1 << slot) != 0;
-                if excused {
-                    Vec::new()
-                } else {
-                    run.runner.held_keys.held(slot)
-                }
-            })
-            .collect::<Vec<_>>()
-    };
-    let left = held(&run, false);
+    let mut left = Vec::new();
+    let mut voices = std::collections::BTreeSet::new();
+    for slot in 0..INSTRUMENT_COUNT as u8 {
+        let by_design = run.runner.held_keys.by_design(slot);
+        for (pitch, sound, holds, _, pressed) in run.runner.held_keys.keys_of(slot) {
+            if by_design.contains(&pressed) {
+                voices.insert(super::voice_name(&sound));
+            } else if holds {
+                left.push((slot, pitch));
+            }
+        }
+    }
     assert!(
-        left.iter().all(Vec::is_empty),
-        "keys still held, by slot: {left:?}"
+        left.is_empty(),
+        "keys still held, as (slot, pitch): {left:?}"
     );
-    // The voices the keys held by design sound, on the channel each key struck, which a MIDI
-    // Inst. may have left since.
-    let voices = (0..INSTRUMENT_COUNT as u8)
-        .filter(|slot| run.excused & (1 << slot) != 0)
-        .flat_map(|slot| run.runner.held_keys.keys_of(slot))
-        .map(|(_, sound, ..)| super::voice_name(&sound))
-        .collect();
     run.runner
         .execute_platform_action(crate::native_menu::PlatformAction::MidiPanic)
         .unwrap();
     let messages = run.runner.messages_without_snapshot().unwrap();
     run.hear("panic", &messages);
     run.sinks.silence(&voices);
-    let left = held(&run, true);
-    assert!(
-        left.iter().all(Vec::is_empty),
-        "keys still held after Panic, by slot: {left:?}"
-    );
     (std::mem::take(&mut run.sinks), folds)
 }
 

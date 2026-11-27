@@ -30,7 +30,6 @@ impl Run {
     pub(super) fn check_keys(&mut self, at: &str, strict: bool) {
         self.forget_pitches();
         self.take_drains();
-        self.excuse_by_design();
         self.unsettle_waiting_offs();
         if !self.checks {
             return;
@@ -45,8 +44,9 @@ impl Run {
         let keyboard = self.runner.keyboard_keys();
         let mut still = BTreeSet::new();
         for slot in 0..INSTRUMENT_COUNT as u8 {
+            let by_design = self.runner.held_keys.by_design(slot);
             for (pitch, sound, holds, origin, pressed) in self.runner.held_keys.keys_of(slot) {
-                if !holds || self.excused & (1 << slot) != 0 {
+                if !holds || by_design.contains(&pressed) {
                     continue;
                 }
                 let key = (slot, pitch, sound.pad());

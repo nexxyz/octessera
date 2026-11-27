@@ -67,10 +67,6 @@ struct Run {
     /// The pulse since which each held key, as (slot, pitch, pad), has had nothing behind it, with
     /// the press that last struck it.
     unbacked: BTreeMap<(u8, u8, Option<u8>), (u64, u64)>,
-    /// The instruments a layer has played since their last drain while its On waited longer than
-    /// its Off, as a bit mask: a note there may come out held by design, its Off played before its
-    /// On, until the next Off of its key.
-    excused: u16,
     /// The instruments each layer's rows played when the drains were last taken.
     rows: [u16; LAYER_COUNT],
     /// Each layer's pitch table, built at most once per check.
