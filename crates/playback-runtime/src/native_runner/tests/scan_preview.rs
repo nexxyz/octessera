@@ -309,3 +309,30 @@ fn a_keys_finger_up_on_a_scan_ends_its_note_once() {
     );
     assert_eq!(words(&release, false), [on[0].replace('+', "-")]);
 }
+
+/// A finger-up takes its press's preview whatever changed while the finger was down, Note
+/// Preview turned off or scanning stopped, so no stale preview is left for a later finger-up.
+#[test]
+fn a_finger_up_takes_its_preview_even_when_its_release_no_longer_maps() {
+    for (key, delta) in [
+        ("layers.0.link.notePreview", -1),
+        ("layers.0.link.scanMode", -1),
+    ] {
+        let mut runner = scan_runner("hold", &[]);
+        set_actions(&mut runner, 0, ON_OFF);
+        runner.layers[0].link.note_preview = true;
+        runner.refresh_active_interpretation_profile();
+        device_input(&mut runner, json!({ "type": "grid_press", "x": 3, "y": 2 }));
+        runner.menu.rebuild(runner.menu_config());
+        runner.edit_menu_key(key, delta).unwrap();
+        runner.messages_without_snapshot().unwrap();
+        device_input(
+            &mut runner,
+            json!({ "type": "grid_release", "x": 3, "y": 2 }),
+        );
+        assert!(
+            runner.layers[0].engine.take_previews_of(3, 2).is_empty(),
+            "{key}: the preview is left behind"
+        );
+    }
+}
