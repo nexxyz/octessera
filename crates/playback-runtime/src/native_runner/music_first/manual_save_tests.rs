@@ -296,3 +296,30 @@ fn save_as_and_rename_onto_an_existing_preset_request_an_overwrite() {
         })
     );
 }
+
+#[test]
+fn a_default_save_refused_while_a_manual_save_is_pending_keeps_the_shown_save_failure() {
+    let mut runtime = crate::PlaybackRuntime::new(crate::RuntimeConfig::default());
+    let mut host = FakeHost::default();
+    let mut runner = playing_keys_runner(&mut runtime, &mut host);
+    runner
+        .display
+        .shown_save_failures
+        .push(crate::RuntimeOperation::StoreSaveDefault);
+    runner.pending.manual_save_request = Some(NativeManualSaveRequest::Default);
+    runner.menu.rebuild(runner.menu_config());
+    let _ = confirm_action(&mut runner, &mut runtime, &mut host, "default.save");
+
+    assert_eq!(
+        runner
+            .display
+            .toast
+            .as_ref()
+            .map(|toast| toast.message.as_str()),
+        Some("Still saving. Try again in a few seconds.")
+    );
+    assert_eq!(
+        runner.display.shown_save_failures,
+        vec![crate::RuntimeOperation::StoreSaveDefault]
+    );
+}

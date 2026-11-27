@@ -122,6 +122,10 @@ impl NativeRunner {
             self.show_toast("No preset loaded");
             return true;
         }
+        if self.pending.manual_save_request.is_some() {
+            self.show_toast("Still saving. Try again in a few seconds.");
+            return true;
+        }
         let request = if *action == PlatformAction::DefaultSave {
             if self.restart_settings.has_pending_write() {
                 self.show_toast("Still saving. Try again in a few seconds.");
@@ -154,10 +158,6 @@ impl NativeRunner {
                 },
             }
         };
-        if self.pending.manual_save_request.is_some() {
-            self.show_toast("Still saving. Try again in a few seconds.");
-            return true;
-        }
         self.pending.manual_save_request = Some(request);
         true
     }
