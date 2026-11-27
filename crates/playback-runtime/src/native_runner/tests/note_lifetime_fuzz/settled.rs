@@ -67,8 +67,8 @@ impl Run {
 
     /// Forgets which tiles are settled on the Keys layers that do not play alone, since another
     /// source on their instrument may release a key they share; and as a layer comes to play alone
-    /// during Play, settles each of its lit tiles whose key its instrument holds right then, with
-    /// no queued release naming it.
+    /// during Play, with every press and release of its tiles landed, settles each of its lit
+    /// tiles whose key its instrument holds right then, with no queued release naming it.
     fn track_alone(&mut self) {
         let playing = self.runner.transport.transport == RuntimeTransportState::Playing;
         for layer in (0..KEYS_LAYERS).filter(|layer| *layer != PLAIN) {
@@ -77,9 +77,12 @@ impl Run {
                 self.alone[layer] = false;
                 continue;
             };
+            // A quantized press or release still on its way may yet end a key the tiles share.
+            let shown = self.runner.layers[layer].engine.model().unwrap().tiles;
             if std::mem::replace(&mut self.alone[layer], true)
                 || !playing
                 || self.transposed_otherwise(layer, slot)
+                || shown[..] != self.lit[layer][..]
             {
                 continue;
             }
