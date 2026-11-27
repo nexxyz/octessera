@@ -251,3 +251,21 @@ fn a_one_shot_press_that_lands_on_a_hold_slot_ends_at_its_release() {
     assert_eq!(play(&mut keys, vec![release(60)], &HOLD), ["-60"]);
     assert_eq!(keys.held_count(), 0);
 }
+
+/// A held press that lands on a slot gone One-Shot, as one waiting for its Delay while the Note
+/// Mode changed, still holds its key; striking a sound another held key plays, it ends that sound
+/// first, as a Hold strike does, so the sound never starts twice with one end.
+#[test]
+fn a_held_press_on_a_one_shot_slot_ends_the_sound_it_strikes_first() {
+    let mut keys = HeldKeys::default();
+    assert_eq!(
+        play(&mut keys, vec![press(60, 60, None)], &ONE_SHOT),
+        ["+60"]
+    );
+    assert_eq!(
+        play(&mut keys, vec![press(58, 60, None)], &ONE_SHOT),
+        ["-60", "+60"]
+    );
+    assert_eq!(play(&mut keys, vec![release(58)], &ONE_SHOT), ["-60"]);
+    assert_eq!(keys.held_count(), 0);
+}

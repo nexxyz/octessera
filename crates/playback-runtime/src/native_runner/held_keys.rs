@@ -225,6 +225,9 @@ impl HeldKeys {
     /// one sounds once more and keeps the key's other voices ringing. Keys that held the new sound
     /// share it.
     fn press(&mut self, press: KeyPress, hold: bool, out: &mut RoutedMusicalEvents) {
+        // A press that holds its key strikes as a Hold one, even on a slot gone One-Shot while
+        // it waited for its Delay.
+        let hold = hold || press.holds && press.length_ms.is_none();
         let slot = usize::from(press.slot);
         if slot >= self.keys.len() {
             press.sound_into(out);

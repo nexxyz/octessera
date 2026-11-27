@@ -1570,7 +1570,8 @@ Keys (instruments in either Note Mode):
   when it was pressed or when it lands, and a key held down always ends at its note-off.
 - A note-on for a held key strikes it again: a `hold` instrument ends the note and sounds it anew
   (on MIDI out a note-off, then the note-on), a `oneshot` instrument sounds it once more over the
-  ringing one.
+  ringing one. A press that holds its key down strikes as `hold` does, even on a `oneshot`
+  instrument it reached from a Delay after a Note Mode change.
 - A note-off releases every held key of its pitch on its instrument, from any source, so the
   first note-off ends it. A note-off with no held key sends nothing, to the engine, MIDI out or a
   Send MIDI copy. With the instrument's `Note Off` at `cut` a note-off cuts a One-Shot note
