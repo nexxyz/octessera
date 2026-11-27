@@ -18,6 +18,18 @@ impl NativeRunner {
     pub(super) fn sound_keys(&mut self, events: &mut RoutedMusicalEvents) {
         releases_before_presses(&mut events.keys);
         dedupe_note_ons(events, &self.instruments);
+        // A press routed while its slot was Hold lands on a One-Shot one with its Gate.
+        let bpm = self.clock_bpm();
+        for event in &mut events.keys {
+            if let KeyEvent::Press(press) = event {
+                if press.length_ms.is_none() {
+                    press.length_ms = self
+                        .instruments
+                        .get(usize::from(press.slot))
+                        .and_then(|instrument| instrument.gate_length_ms(bpm));
+                }
+            }
+        }
         let keys = std::mem::take(&mut events.keys);
         self.held_keys.play(keys, &self.note_behaviors, events);
         for event in &events.midi {

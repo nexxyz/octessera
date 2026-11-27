@@ -145,7 +145,9 @@ Shape
   `Gate Note` (`instruments.N.gateNote`, the delay's `1/32T`..`1/1` note values) are saved with
   the patch; defaults `ms`, 150 ms and `1/16`. Only the row the mode uses shows, and changing the
   mode swaps it in place. In note mode the length is taken from the tempo, external clock
-  included, when the note is routed; a row's Delay and Retrig copies keep that length. They are
+  included, when the note is routed; a row's Delay and Retrig copies keep that length. A note
+  routed while the slot was `hold` that lands after it turned `oneshot` takes the Gate when it
+  lands, so it still ends by itself. They are
   not binding targets. A MIDI Drum keeps its Duration
   and an Arp its Length.
 
