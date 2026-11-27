@@ -16,8 +16,10 @@ impl Run {
     /// it; by its Notes In key still down; or by an Arp key. Runs every 1/16 step, through the
     /// dark ending, and before anything that drains, so a drain cannot hide a hung key for long.
     pub(super) fn check_keys(&mut self, at: &str) {
-        let remembered = self.remembered_voices();
-        self.sinks.forget_one_shots(&remembered);
+        if self.pulses.is_multiple_of(u64::from(super::STEP)) {
+            let remembered = self.remembered_voices();
+            self.sinks.forget_one_shots(&remembered);
+        }
         let mut still = BTreeSet::new();
         for slot in 0..INSTRUMENT_COUNT as u8 {
             for (pitch, sound, holds, origin) in self.runner.held_keys.keys_of(slot) {

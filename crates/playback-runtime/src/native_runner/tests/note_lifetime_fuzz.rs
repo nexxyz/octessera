@@ -173,12 +173,20 @@ impl Run {
             .map(|index| {
                 let layer = &self.runner.layers[index];
                 let slot = layer.link.activate_slot;
+                let instrument = self.runner.instruments.get(slot).map(|instrument| {
+                    (
+                        instrument.kind,
+                        instrument.note_behavior,
+                        instrument.note_off_cuts,
+                        instrument.midi_output_channel(),
+                    )
+                });
                 format!(
                     "{} {:?} {:?} {:?} {} {}",
                     layer.behavior_id,
                     layer.link,
                     layer.param_mods,
-                    self.runner.instruments.get(slot),
+                    instrument,
                     self.runner.instrument_muted(slot),
                     self.runner.play_transpose_offset_for_layer(index)
                 )

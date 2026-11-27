@@ -130,11 +130,7 @@ impl Run {
                     self.echo(&at, slot);
                 }
             }
-            33 => {
-                let root = ["C", "D", "E", "F#", "A"][self.rng.below(5) as usize];
-                let runner = &mut self.runner;
-                menu_pick_value(runner, "layers.2.link.pitch.root", root);
-            }
+            33 => self.root_under_a_held_tile(&at, step),
             36 => self.retap_on_a_scan(&at, step),
             _ => {}
         }
@@ -162,9 +158,7 @@ impl Run {
         menu_number(runner, "layers.2.link.mapping.deactivate.delaySteps", 0);
         // A row the frames leave dark, so no other tile shares the key.
         let index = GRID_WIDTH * 6;
-        if self.lit[2][GRID_WIDTH * 4..].contains(&true) {
-            return;
-        }
+        self.darken_row(at, 2, 6, step);
         self.set_tile(at, 2, index, true, step);
         menu_pick_value(&mut self.runner, "instruments.2.noteBehavior", "hold");
         for offset in 0..12 {
@@ -174,13 +168,35 @@ impl Run {
     }
 
     /// On a scanning Keys layer at step quantize a tapped tile lights only at the next step, so a
-    /// second tap while it is lit previews its note, which its finger-up must still end. The tile
-    /// sits in a lane the frames leave dark.
+    /// second tap while it is lit previews its note, which its finger-up must still end. Layer 1
+    /// is set up for it first, and its tile sits in a row of its own.
     fn retap_on_a_scan(&mut self, at: &str, step: usize) {
-        let link = &self.runner.layers[0].link;
-        if link.scan_mode != ScanMode::Scanning || self.lit[0].iter().skip(32).any(|lit| *lit) {
-            return;
+        let runner = &mut self.runner;
+        menu_pick_value(runner, "layers.0.build.behaviorConfig.quantize", "step");
+        for row in ["activate", "stable", "deactivate"] {
+            menu_pick(runner, &format!("layers.0.link.mapping.{row}.slot"), 1);
         }
+        menu_pick(runner, "layers.0.link.mapping.activate.action", 1);
+        menu_pick_value(runner, "instruments.0.type", "synth");
+        menu_pick_value(runner, "instruments.0.noteBehavior", "hold");
+        for (field, value) in [
+            ("scanMode", "scanning"),
+            ("scanUnit", "1/16"),
+            ("arp.mode", "none"),
+            ("triggerProbabilityMode", "full"),
+        ] {
+            menu_pick_value(runner, &format!("layers.0.link.{field}"), value);
+        }
+        runner.menu.rebuild(runner.menu_config());
+        if runner
+            .menu
+            .set_bool_value_for_key("layers.0.link.notePreview", true)
+        {
+            runner
+                .apply_or_schedule_menu_key("layers.0.link.notePreview")
+                .unwrap();
+        }
+        self.darken_row(at, 0, 5, step);
         let index = GRID_WIDTH * 5 + 2;
         self.set_tile(at, 0, index, true, step);
         self.set_tile(at, 0, index, false, step);
@@ -192,6 +208,40 @@ impl Run {
         }
         self.set_tile(at, 0, index, true, step);
         self.set_tile(at, 0, index, false, step);
+    }
+
+    /// Lets go of `layer`'s lit tiles in row `y` and plays a step, so the row starts dark.
+    fn darken_row(&mut self, at: &str, layer: usize, y: usize, step: usize) {
+        let row = GRID_WIDTH * y..GRID_WIDTH * (y + 1);
+        if !self.lit[layer][row.clone()].contains(&true) {
+            return;
+        }
+        let lit = row
+            .filter(|index| self.lit[layer][*index])
+            .collect::<Vec<_>>();
+        for index in lit {
+            self.set_tile(at, layer, index, false, step);
+        }
+        for offset in 0..12 {
+            self.pulse(&format!("{at}{offset}"));
+        }
+    }
+
+    /// A Sampler tile held through a new Root: the Root drains the old pitch at once, as the tile's
+    /// later release names the new one.
+    fn root_under_a_held_tile(&mut self, at: &str, step: usize) {
+        let index = GRID_WIDTH * 7;
+        self.darken_row(at, 2, 7, step);
+        self.set_tile(at, 2, index, true, step);
+        for offset in 0..12 {
+            self.pulse(&format!("{at}{offset}"));
+        }
+        let root = ["C", "D", "E", "F#", "A"][self.rng.below(5) as usize];
+        menu_pick_value(&mut self.runner, "layers.2.link.pitch.root", root);
+        for offset in 0..12 {
+            self.pulse(&format!("{at}{offset}"));
+        }
+        self.set_tile(at, 2, index, false, step);
     }
 
     /// A keyboard key: half the time one that is down goes up, else a new one comes down.
