@@ -34,6 +34,12 @@ impl Run {
                 self.clock += std::time::Duration::from_millis(400);
                 self.runner.test_set_display_time(self.clock);
                 self.input(&at, json!({ "type": "button_s", "pressed": true }));
+                // Stop ended every key, and a Keys tile pressed while stopped stays silent on Play.
+                let pressed = (0..INSTRUMENT_COUNT as u8)
+                    .flat_map(|slot| self.runner.held_keys.keys_of(slot))
+                    .filter(|(_, _, holds, (layer, _))| *holds && *layer == Some(0))
+                    .collect::<Vec<_>>();
+                assert!(pressed.is_empty(), "{at}: Play sounds {pressed:?}");
             }
             1 => {
                 self.input(&at, json!({ "type": "button_s", "pressed": true }));

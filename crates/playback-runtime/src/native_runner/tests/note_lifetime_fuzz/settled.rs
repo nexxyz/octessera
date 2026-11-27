@@ -62,18 +62,48 @@ impl Run {
         for layer in (0..KEYS_LAYERS).filter(|layer| before[*layer] != now[*layer]) {
             self.armed[layer] = [None; TILES];
         }
-        self.unsettle_crowded();
+        self.track_alone();
     }
 
-    /// Forgets which tiles are settled on the Keys layers that do not play alone: another source
-    /// on their instrument may release a key they share, so a tile pressed then settles only once
-    /// pressed again.
-    fn unsettle_crowded(&mut self) {
+    /// Forgets which tiles are settled on the Keys layers that do not play alone, since another
+    /// source on their instrument may release a key they share; and as a layer comes to play alone
+    /// during Play, settles each of its lit tiles whose key its instrument holds right then, with
+    /// no queued release naming it.
+    fn track_alone(&mut self) {
+        let playing = self.runner.transport.transport == RuntimeTransportState::Playing;
         for layer in (0..KEYS_LAYERS).filter(|layer| *layer != PLAIN) {
-            if self.plays_alone(layer).is_none() {
+            let Some(slot) = self.plays_alone(layer) else {
                 self.armed[layer] = [None; TILES];
+                self.alone[layer] = false;
+                continue;
+            };
+            if std::mem::replace(&mut self.alone[layer], true)
+                || !playing
+                || self.transposed_otherwise(layer, slot)
+            {
+                continue;
+            }
+            let held = self.runner.held_keys.held(slot as u8);
+            for index in (0..TILES).filter(|index| self.lit[layer][*index]) {
+                let pitch = self.pitch_of(layer, index);
+                if pitch.is_some_and(|pitch| held.contains(&pitch) && !self.queued(slot, pitch)) {
+                    self.armed[layer][index].get_or_insert(0);
+                }
             }
         }
+    }
+
+    /// Whether a queued release names `pitch` on `slot`.
+    fn queued(&self, slot: usize, pitch: u8) -> bool {
+        self.runner
+            .delayed_link_events
+            .iter()
+            .flatten()
+            .flat_map(|entry| &entry.events.keys)
+            .any(|event| {
+                matches!(event, KeyEvent::Release { slot: released, pitch: note, .. }
+                    if (usize::from(*released), *note) == (slot, pitch))
+            })
     }
 
     /// Forgets which tiles are settled on the Keys layers that play `slot`.
@@ -124,7 +154,7 @@ impl Run {
     pub(super) fn check_settled(&mut self, step: usize) {
         self.forget_pitches();
         self.take_drains();
-        self.unsettle_crowded();
+        self.track_alone();
         if !self.checks || self.runner.transport.transport != RuntimeTransportState::Playing {
             return;
         }
@@ -137,6 +167,7 @@ impl Run {
             let step_pulses = self.runner.step_pulses_for_layer(layer) as usize;
             let settle = 1 + (step_pulses * (delay + 1)).div_ceil(super::STEP as usize);
             for index in self.settled(layer, step, settle) {
+                self.settled_checks[layer] += 1;
                 let pitch = self.pitch_of(layer, index);
                 assert!(
                     pitch.is_some_and(|pitch| held.contains(&pitch)),

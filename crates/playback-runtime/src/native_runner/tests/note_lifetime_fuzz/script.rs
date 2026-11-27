@@ -9,6 +9,8 @@ use platform_core::DeviceInput;
 use std::collections::BTreeMap;
 
 const STEPS: usize = 160;
+/// The fewest settled tiles a seed checks on each of layers 2 and 3.
+const SETTLED_CHECKS: usize = 5;
 
 /// Plays `seed`'s script with `selected` as the selected layer, checks that no key is left held,
 /// and returns what the sinks heard and how many steps played Life's waiting presses.
@@ -20,6 +22,8 @@ fn play(seed: u64, selected: usize) -> (Sinks, usize) {
         rng: Rng(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1),
         lit: [[false; GRID_WIDTH * GRID_HEIGHT]; KEYS_LAYERS],
         armed: [[None; GRID_WIDTH * GRID_HEIGHT]; KEYS_LAYERS],
+        alone: [false; KEYS_LAYERS],
+        settled_checks: [0; KEYS_LAYERS],
         released: [None; GRID_WIDTH * GRID_HEIGHT],
         unbacked: BTreeMap::new(),
         rows: [0; LAYER_COUNT],
@@ -67,6 +71,14 @@ fn play(seed: u64, selected: usize) -> (Sinks, usize) {
             folds += 1;
         }
         run.check_settled(step);
+    }
+    // Layers 2 and 3 play alone on the schedule, so every seed checks some of their tiles.
+    if run.checks {
+        let checked = run.settled_checks;
+        assert!(
+            checked[1] >= SETTLED_CHECKS && checked[2] >= SETTLED_CHECKS,
+            "seed {seed}: settled tiles checked per Keys layer: {checked:?}"
+        );
     }
     run.stage = "finish".into();
     finish(&mut run);

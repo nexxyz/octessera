@@ -3,14 +3,14 @@
 use super::super::*;
 use super::changes::{menu_number, menu_pick, menu_pick_value, x_binding, CHANGED};
 use super::setup::{instrument, pinned, PLAIN_SLOT};
-use super::{Run, STEP};
+use super::{Run, STEP, TILES};
 
 impl Run {
     /// Every seed meets the rarer events at fixed steps: a Notes In key on each slot, Notes Thru
     /// turned off and on under them, their key-ups, a long Off Delay, a long Retrig, an X binding
     /// on Lanes or Arp Mode, a chord, echoes of keys the slots hold, a new Root under the
     /// Sampler's lit tiles, a quantized tile tapped twice on a scan, layers 1 and 2 picked again
-    /// as Keys, layer 3 alone on a Hold Synth, straight swing, and once a One-Shot press that
+    /// as Keys, layers 2 and 3 alone on Hold Synths, straight swing, and once a One-Shot press that
     /// lands on a slot gone Hold.
     pub(super) fn scheduled(&mut self, step: usize) {
         let at = format!("{step}#");
@@ -60,7 +60,7 @@ impl Run {
                     self.notes_in(&at, channel, note, 0);
                 }
             }
-            8 => self.alone_on_a_hold_synth(),
+            8 => self.alone_on_a_hold_synth(&at, step),
             10 if !pinned(self.seed, layer) => {
                 let delay = 3 + self.rng.below(14) as i32;
                 menu_number(
@@ -242,31 +242,55 @@ impl Run {
         }
     }
 
-    /// Layer 3 plainly alone on slot 4, a Hold Synth no other layer plays from the start, so its
-    /// settled tiles must hold their pitches.
-    fn alone_on_a_hold_synth(&mut self) {
-        let runner = &mut self.runner;
-        for row in ["activate", "stable", "deactivate"] {
-            menu_pick(runner, &format!("layers.2.link.mapping.{row}.slot"), 4);
+    /// Layers 2 and 3 each plainly alone on a Hold Synth no other layer plays from the start, slots
+    /// 2 and 4, their lit tiles let go for a step and pressed again there, so the settled ones
+    /// must hold their pitches.
+    fn alone_on_a_hold_synth(&mut self, at: &str, step: usize) {
+        for (layer, slot) in [(1, 1), (2, 3)] {
+            let runner = &mut self.runner;
+            let prefix = format!("layers.{layer}.link");
+            for row in ["activate", "stable", "deactivate"] {
+                menu_pick(runner, &format!("{prefix}.mapping.{row}.slot"), slot + 1);
+            }
+            menu_pick(runner, &format!("{prefix}.mapping.activate.action"), 1);
+            menu_pick(runner, &format!("{prefix}.mapping.stable.action"), 0);
+            for (field, value) in [
+                ("scanMode", "none"),
+                ("arp.mode", "none"),
+                ("triggerProbabilityMode", "full"),
+            ] {
+                menu_pick_value(runner, &format!("{prefix}.{field}"), value);
+            }
+            menu_pick_value(runner, &format!("instruments.{slot}.type"), "synth");
+            menu_pick_value(runner, &format!("instruments.{slot}.noteBehavior"), "hold");
+            if runner.instrument_muted(slot as usize) {
+                runner.toggle_instrument_mute(slot as usize);
+            }
+            let mods = &mut runner.layers[layer].param_mods;
+            mods.x
+                .iter_mut()
+                .chain(&mut mods.y)
+                .for_each(|binding| *binding = None);
         }
-        menu_pick(runner, "layers.2.link.mapping.activate.action", 1);
-        menu_pick(runner, "layers.2.link.mapping.stable.action", 0);
-        for (field, value) in [
-            ("scanMode", "none"),
-            ("arp.mode", "none"),
-            ("triggerProbabilityMode", "full"),
-        ] {
-            menu_pick_value(runner, &format!("layers.2.link.{field}"), value);
+        let messages = self.runner.messages_without_snapshot().unwrap();
+        self.hear(at, &messages);
+        let lit = [1, 2].map(|layer| {
+            (0..TILES)
+                .filter(|index| self.lit[layer][*index])
+                .collect::<Vec<_>>()
+        });
+        for (layer, tiles) in [1, 2].into_iter().zip(&lit) {
+            for index in tiles {
+                self.set_tile(at, layer, *index, false, step);
+            }
         }
-        menu_pick_value(runner, "instruments.3.type", "synth");
-        menu_pick_value(runner, "instruments.3.noteBehavior", "hold");
-        if runner.instrument_muted(3) {
-            runner.toggle_instrument_mute(3);
+        for offset in 0..STEP {
+            self.pulse(&format!("{at}{offset}"));
         }
-        let mods = &mut runner.layers[2].param_mods;
-        mods.x
-            .iter_mut()
-            .chain(&mut mods.y)
-            .for_each(|binding| *binding = None);
+        for (layer, tiles) in [1, 2].into_iter().zip(&lit) {
+            for index in tiles {
+                self.set_tile(at, layer, *index, true, step);
+            }
+        }
     }
 }

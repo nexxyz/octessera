@@ -55,6 +55,10 @@ struct Run {
     /// The step each lit tile of a Keys layer was pressed at, since anything could last have
     /// moved its key; the plain layer forgets only at a drain.
     armed: Frames<Option<usize>>,
+    /// Whether each Keys layer played its instrument alone when last looked at.
+    alone: [bool; KEYS_LAYERS],
+    /// How many settled tiles of each Keys layer the checks have found holding their keys.
+    settled_checks: [usize; KEYS_LAYERS],
     /// The step each dark tile of the plain layer was let go at.
     released: [Option<usize>; TILES],
     /// The pulse since which each held key, as (slot, pitch, pad), has had nothing behind it.
@@ -104,31 +108,26 @@ impl Run {
         self.hear(at, &messages);
     }
 
-    /// Watches the next call's births, with the voices held down before it.
-    fn watch_births(&mut self) {
-        if self.checks {
-            let voices = (0..INSTRUMENT_COUNT as u8)
-                .flat_map(|slot| self.runner.held_keys.keys_of(slot))
-                .filter(|(_, _, holds, _)| *holds)
-                .map(|(_, sound, ..)| voice_name(&sound))
-                .collect();
-            self.sinks.watch_births = Some(voices);
-        }
+    /// Watches the births of a call that drains no layer.
+    fn watch_births(&mut self, drains_before: usize) {
+        self.sinks.watch_births =
+            self.checks && self.runner.test_layer_drains.len() == drains_before;
     }
 
     fn press(&mut self, at: &str, layer: usize, input: DeviceInput) {
-        self.watch_births();
+        let drains = self.runner.test_layer_drains.len();
         let result = self.runner.layer_engine_input_result(layer, input).unwrap();
         let messages = self
             .runner
             .messages_with_layer_input_result(layer, result)
             .unwrap();
+        self.watch_births(drains);
         self.hear(at, &messages);
     }
 
     /// One pulse, with the held keys checked at every step of 1/16. A pulse that plays two
-    /// steps of one layer, as under swing, may end on its second what it started on its first,
-    /// so its births go unwatched.
+    /// steps of one layer may end on its second what it started on its first, so its births go
+    /// unwatched.
     fn pulse(&mut self, at: &str) {
         self.clock += std::time::Duration::from_micros(20_833);
         self.pulses += 1;
@@ -144,14 +143,15 @@ impl Run {
             }
         };
         let ticks = self.runner.transport.layer_ticks.clone();
-        self.watch_births();
+        let drains = self.runner.test_layer_drains.len();
         let messages = self.runner.send(message).unwrap();
         let steps_twice = ticks
             .iter()
             .zip(&self.runner.transport.layer_ticks)
             .any(|(before, after)| after.saturating_sub(*before) > 1);
+        self.watch_births(drains);
         if steps_twice {
-            self.sinks.watch_births = None;
+            self.sinks.watch_births = false;
         }
         self.hear(at, &messages);
         if self.pulses.is_multiple_of(CHECK_PULSES) {
