@@ -14,15 +14,14 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 UPDATER = HERE / "octessera-update"
 sys.path.insert(0, str(HERE))
-from package_device_bundle import IMAGE_TREES, STAGED_FILES, device_asset_names, package_bundle  # noqa: E402
+from package_device_bundle import EXECUTABLE_DIRS, IMAGE_TREES, STAGED_FILES, device_asset_names, package_bundle  # noqa: E402
 
 REPOSITORY = HERE.parents[1]
 RASPBERRY = "raspberry-pi-zero-2w"
 ORANGE = "orange-pi-zero-2w"
 STAGED_SYSTEM_FILES = {
-    "usr/local/sbin/octessera-update": ("staged 1.1.0", 0o755),
-    "usr/local/sbin/octessera-sd-card": ("staged 1.1.0", 0o755),
-    "usr/local/lib/octessera/octessera-sd-card-lib.sh": ("staged 1.1.0", 0o644),
+    relative: ("staged 1.1.0", 0o755 if relative.startswith(EXECUTABLE_DIRS) and not relative.endswith(".py") else 0o644)
+    for relative in STAGED_FILES[RASPBERRY]
 }
 FAKE_SYSTEMCTL = """#!/bin/sh
 echo "$*" >> "$FAKE_LOG"
@@ -207,7 +206,7 @@ class UpdaterTests(unittest.TestCase):
         })
         old = self.root / "releases/1.0.0"
         self.assertEqual((old / "root-replaced/etc/systemd/system/octessera.service").read_text(encoding="utf-8"), "unit 1.0.0")
-        self.assertEqual((old / "root-added").read_text(encoding="utf-8").split(), ["usr/local/lib/octessera/octessera-sd-card-lib.sh", "usr/local/sbin/octessera-sd-card", "usr/local/sbin/octessera-show-hold-apply", "usr/local/sbin/octessera-update"])
+        self.assertEqual((old / "root-added").read_text(encoding="utf-8").split(), sorted({*STAGED_SYSTEM_FILES, "usr/local/sbin/octessera-show-hold-apply"}))
         calls = self.calls()
         self.assertLess(calls.index("daemon-reload"), calls.index("restart --no-block octessera.service"))
 

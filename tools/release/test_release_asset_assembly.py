@@ -51,6 +51,9 @@ class ReleaseAssetAssemblyTests(unittest.TestCase):
                 "userpatches/overlay/etc/hostname",
                 "tools/device-update/octessera-update",
                 "tools/pi-image/stage4-octessera/files/root/usr/local/lib/octessera/device_config.py",
+                "tools/pi-image/stage4-octessera/files/root/etc/profile.d/octessera-welcome.sh",
+                "tools/storage/octessera-sd-card",
+                "tools/storage/octessera-sd-card-lib.sh",
             ):
                 (root / relative).parent.mkdir(parents=True, exist_ok=True)
                 (root / relative).write_bytes(relative.encode("utf-8"))
@@ -78,8 +81,11 @@ class ReleaseAssetAssemblyTests(unittest.TestCase):
             self.assertEqual(
                 root_entries,
                 [
+                    "root/etc/profile.d/octessera-welcome.sh",
                     "root/usr/local/lib/octessera/device_config.py",
+                    "root/usr/local/lib/octessera/octessera-sd-card-lib.sh",
                     "root/usr/local/sbin/octessera-example",
+                    "root/usr/local/sbin/octessera-sd-card",
                     "root/usr/local/sbin/octessera-update",
                 ],
             )
