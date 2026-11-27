@@ -32,10 +32,7 @@ pub(crate) fn run_prepared_runtime(
     };
     let mut scheduler = HardwareRuntimeScheduler::new(Instant::now(), initial_published_revision);
     let mut readiness_gate = OrangeStartupReadinessGate::new(initial_rendered);
-    audio_manager.report_runtime_terminal_diagnostics();
-    ensure_required_audio_health(audio_manager.required_jack_runtime_status())?;
-    audio.ensure_route_readiness()?;
-    audio_manager.ensure_selected_routes()?;
+    check_orange_audio(audio_manager, &audio)?;
     let result = (|| {
         let initial_audio_prep = wait_for_initial_audio_prep(&mut playback, &mut runner, &mut host);
         readiness_gate.acknowledge_initial_audio_prep(initial_audio_prep)?;
@@ -54,10 +51,7 @@ pub(crate) fn run_prepared_runtime(
             }
             readiness_gate.acknowledge_initial_write(rendered.map(|_| ()))?;
         }
-        audio_manager.report_runtime_terminal_diagnostics();
-        ensure_required_audio_health(audio_manager.required_jack_runtime_status())?;
-        audio.ensure_route_readiness()?;
-        audio_manager.ensure_selected_routes()?;
+        check_orange_audio(audio_manager, &audio)?;
         let timing_autoaux = crate::timing_input::validate_startup(&playback)?;
         readiness_gate.try_mark_ready(
             audio_manager.required_jack_runtime_status(),
@@ -132,6 +126,18 @@ pub(crate) fn run_prepared_runtime(
     }
 }
 
+/// Reports terminal audio diagnostics, then fails unless Jack is healthy and every selected route
+/// is ready.
+fn check_orange_audio(
+    audio_manager: &mut AudioManager,
+    audio: &AudioService,
+) -> Result<(), String> {
+    audio_manager.report_runtime_terminal_diagnostics();
+    ensure_required_audio_health(audio_manager.required_jack_runtime_status())?;
+    audio.ensure_route_readiness()?;
+    audio_manager.ensure_selected_routes()
+}
+
 struct OrangeBoardLoop<'a> {
     audio_manager: &'a mut AudioManager,
     audio: &'a AudioService,
@@ -155,10 +161,7 @@ impl BoardLoop for OrangeBoardLoop<'_> {
                 error,
             );
         }
-        self.audio_manager.report_runtime_terminal_diagnostics();
-        ensure_required_audio_health(self.audio_manager.required_jack_runtime_status())?;
-        self.audio.ensure_route_readiness()?;
-        self.audio_manager.ensure_selected_routes()?;
+        check_orange_audio(self.audio_manager, self.audio)?;
         self.readiness_gate.try_mark_ready(
             self.audio_manager.required_jack_runtime_status(),
             self.candidate_readiness,
