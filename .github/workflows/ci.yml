@@ -339,7 +339,7 @@ jobs:
           sudo bash tools/pi-image/test-usb-role.sh
           bash tools/quality/test-domain-runner-ordering.sh
           python3 tools/docs/test_release_documentation.py
-          shellcheck tools/storage/octessera-sd-card tools/storage/octessera-sd-card-lib.sh tools/armbian-image/test-sd-card-dirty-flag.sh tools/armbian-image/test-orange-storage-lifecycle.sh userpatches/overlay/usr/local/sbin/octessera-sd-card userpatches/overlay/usr/local/sbin/octessera-orange-storage
+          shellcheck tools/storage/octessera-sd-card tools/storage/octessera-sd-card-lib.sh tools/armbian-image/test-sd-card-dirty-flag.sh tools/armbian-image/test-orange-storage-lifecycle.sh userpatches/overlay/usr/local/sbin/octessera-orange-storage
 
           python3 -m unittest tools.samples.test_sample_library
           sudo env "PATH=$PATH" "CARGO_HOME=${CARGO_HOME:-$HOME/.cargo}" "RUSTUP_HOME=${RUSTUP_HOME:-$HOME/.rustup}" bash tools/pi-image/test-musical-assets.sh
@@ -477,8 +477,6 @@ jobs:
       - name: Check files shared by both board images are identical
         run: |
           node tools/quality/check-image-tree-parity.mjs
-          cmp tools/storage/octessera-sd-card userpatches/overlay/usr/local/sbin/octessera-sd-card
-          cmp tools/storage/octessera-sd-card-lib.sh userpatches/overlay/usr/local/lib/octessera/octessera-sd-card-lib.sh
 
   desktop_build_smoke:
     name: Desktop Build Smoke
