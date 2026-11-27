@@ -181,8 +181,8 @@ one that clicked every few minutes. Judge long runs only with sampling off.
 
 ### Underrun causes found so far
 
-These are fixed in both images; each entry says what to look for if it comes
-back.
+These are fixed in the images, on both boards unless an entry names one; each
+entry says what to look for if it comes back.
 
 - **Ordinary tasks on the audio cores.** Symptom: underruns or missed DSP
   quanta while the system looks idle. The callback runs on CPU 1 and the DSP
