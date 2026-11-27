@@ -201,7 +201,11 @@ impl Run {
             .find(|key| !before.contains(key))
             .filter(|_| self.sinks.lines.len() > lines)
             .map(|(_, sound, ..)| super::voice_name(&sound));
-        let sounding = preview.as_ref().map(|voice| self.sinks.open_count(voice));
+        // Only a held preview waits for the finger-up; one with a length ends by itself.
+        let sounding = preview
+            .as_ref()
+            .map(|voice| self.sinks.open_count(voice))
+            .filter(|open| *open > 0);
         self.set_tile(at, 0, index, false, step);
         // The finger-up ends the preview the second press sounded.
         if let (Some(voice), Some(sounding), true) = (preview, sounding, self.checks) {
