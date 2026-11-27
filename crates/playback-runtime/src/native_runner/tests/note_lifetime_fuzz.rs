@@ -9,8 +9,17 @@
 //! every held note ended once per start, and none of it depends on which layer is selected.
 //! Every layer keeps its Off row on note off, on the instrument its other rows play, and scans
 //! in mono lanes, or on every third seed the Sequencer in poly lanes whose pitch varies only from
-//! lane to lane, so no note hangs by design. `OCTESSERA_FUZZ_SEEDS` runs one seed (`7`) or a
-//! range of them (`1-200`) instead of seeds 1-12.
+//! lane to lane, so no note hangs by design.
+//!
+//! Poly stacking is left out on purpose: a poly scan's Off releases the key of the tile it fires
+//! on, so along a lane whose pitch or pad changes from tile to tile an earlier note keeps sounding
+//! until an Off happens to land on its own pitch, which may be never. That is the designed
+//! behavior, and no time bound on held keys could tell it from a hang, so the only poly layer is
+//! the Sequencer on a column scan with X pitch off, one section and a padless Hold Synth, and no
+//! change, binding or patch load moves it off that.
+//!
+//! `OCTESSERA_FUZZ_SEEDS` runs one seed (`7`) or a range of them (`1-200`) instead of seeds
+//! 1-12.
 
 mod bounds;
 mod changes;
