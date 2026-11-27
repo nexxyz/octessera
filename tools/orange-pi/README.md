@@ -206,14 +206,16 @@ and run it by hand with `--profile-dsp` while the service is stopped.
 
 ## Orange Pi USB gadget composer
 
-`orange-pi-usb-gadget.sh` is the Armbian ConfigFS composer. It reads
+`userpatches/overlay/usr/local/sbin/octessera-orange-usb-gadget` is the Armbian
+ConfigFS composer, installed on the board as
+`/usr/local/sbin/octessera-orange-usb-gadget`. It reads
 `/var/lib/octessera/presets/system.json`; `audioOutputs.usb` selects UAC2 and
 `usb.midiOutEnabled` selects MIDI. The fixed UDC is `musb-hdrc.4.auto`.
 
 ```sh
-sudo bash ./tools/orange-pi/orange-pi-usb-gadget.sh setup \
+sudo octessera-orange-usb-gadget setup \
   --config /var/lib/octessera/presets/system.json
-sudo bash ./tools/orange-pi/orange-pi-usb-gadget.sh teardown
+sudo octessera-orange-usb-gadget teardown
 bash ./tools/orange-pi/test-orange-pi-usb-gadget.sh
 ```
 

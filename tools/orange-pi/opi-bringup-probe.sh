@@ -124,7 +124,7 @@ main() {
 - I2S on the Raspberry Pi physical pins is not proven by the desk docs yet.
 - Use Armbian /boot/armbianEnv.txt overlays, not Raspberry Pi config.txt dtoverlay names.
 - GPIO mapping must use the canonical gpiochip controller label and offsets; do not use Raspberry Pi BCM numbering.
-- USB gadget tests belong to orange-pi-usb-gadget.sh with an explicit controller; this probe never binds a gadget.
+- USB gadget tests belong to octessera-orange-usb-gadget with an explicit controller; this probe never binds a gadget.
 EOF
 
   section "done"

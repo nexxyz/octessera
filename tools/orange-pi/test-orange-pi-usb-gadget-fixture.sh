@@ -2,10 +2,7 @@
 set -eu
 
 SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-CANONICAL_SCRIPT=$SCRIPT_DIR/orange-pi-usb-gadget.sh
-DEPLOYED_SCRIPT=$SCRIPT_DIR/../../userpatches/overlay/usr/local/sbin/octessera-orange-usb-gadget
-export DEPLOYED_SCRIPT
-SCRIPT=$CANONICAL_SCRIPT
+SCRIPT=$SCRIPT_DIR/../../userpatches/overlay/usr/local/sbin/octessera-orange-usb-gadget
 TEST_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/octessera-orange-gadget.XXXXXX")
 FAKE_BIN=$TEST_ROOT/bin
 cleanup() {
