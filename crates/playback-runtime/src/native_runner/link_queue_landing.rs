@@ -58,6 +58,8 @@ pub(super) fn queue_delayed(
             return;
         }
     }
+    #[cfg(test)]
+    super::held_keys::stamp_waiting(&mut events.keys);
     queue.push(DelayedRoutedEvents {
         remaining_steps,
         events,

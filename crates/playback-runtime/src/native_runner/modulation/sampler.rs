@@ -246,6 +246,8 @@ fn press_for_intent(
         origin: None,
         #[cfg(test)]
         layer: None,
+        #[cfg(test)]
+        queued_at: None,
     })
 }
 
@@ -420,6 +422,8 @@ fn route_event_without_intent(
                 origin: None,
                 #[cfg(test)]
                 layer: None,
+                #[cfg(test)]
+                queued_at: None,
             }));
             return;
         }

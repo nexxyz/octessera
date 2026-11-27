@@ -114,6 +114,9 @@ pub(in crate::native_runner) struct KeyPress {
     /// The layer whose Link routed it, for tests that trace a held key back to its tile.
     #[cfg(test)]
     pub(in crate::native_runner) layer: Option<usize>,
+    /// For tests, the releases played before it started to wait, if it waited.
+    #[cfg(test)]
+    pub(in crate::native_runner) queued_at: Option<u64>,
 }
 
 impl KeyPress {
@@ -184,6 +187,8 @@ struct HeldKey {
     pressed: u64,
     #[cfg(test)]
     origin: KeyOrigin,
+    #[cfg(test)]
+    by_design: bool,
 }
 
 /// Every instrument's held keys, in fixed tables.
@@ -194,6 +199,8 @@ pub(in crate::native_runner) struct HeldKeys {
     /// Every press since tests last took them.
     #[cfg(test)]
     pub(in crate::native_runner) test_struck: Vec<StruckKey>,
+    #[cfg(test)]
+    released: std::collections::BTreeMap<(u8, u8, Option<u8>), u64>,
 }
 
 /// A press as its key, (slot, pitch, pad), and what it sounds, for tests.
@@ -207,6 +214,8 @@ impl Default for HeldKeys {
             presses: 0,
             #[cfg(test)]
             test_struck: Vec::new(),
+            #[cfg(test)]
+            released: Default::default(),
         }
     }
 }
@@ -309,6 +318,8 @@ impl HeldKeys {
         // A key held down always ends at its release.
         let holds = hold && press.length_ms.is_none();
         let key = HeldKey {
+            #[cfg(test)]
+            by_design: self.lands_after_its_off(&press),
             pitch: press.pitch,
             sound: press.sound,
             cuts: press.cuts || holds,
@@ -323,6 +334,8 @@ impl HeldKeys {
     }
 
     fn release(&mut self, slot: u8, pitch: u8, pad: Option<u8>, out: &mut RoutedMusicalEvents) {
+        #[cfg(test)]
+        self.note_release(slot, pitch, pad);
         let slot = usize::from(slot);
         if slot >= self.keys.len() {
             return;
@@ -473,5 +486,9 @@ impl HeldKeys {
     }
 }
 
+#[cfg(test)]
+mod by_design;
+#[cfg(test)]
+pub(in crate::native_runner) use by_design::stamp_waiting;
 #[cfg(test)]
 mod tests;

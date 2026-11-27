@@ -152,6 +152,8 @@ impl NativeRunner {
             origin: None,
             #[cfg(test)]
             layer: None,
+            #[cfg(test)]
+            queued_at: None,
         }));
     }
 
