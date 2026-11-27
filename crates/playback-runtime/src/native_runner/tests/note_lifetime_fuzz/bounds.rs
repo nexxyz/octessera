@@ -179,11 +179,20 @@ impl Run {
 
     /// How long a held key may go unbacked: until the next step of its own layer, at its Step
     /// Rate or Scan Unit, takes its tile's release or a scan's Off, and one more such step, plus
-    /// a check's spacing; just before a drain only the one step. A Delay or Retrig adds nothing,
-    /// since a queued release backs its key until it lands. A key no layer pressed takes the
-    /// slowest layer on its slot.
+    /// a check's spacing; just before a drain, off the checks' grid, only the one step and two
+    /// spacings. A Delay or Retrig adds nothing, since a queued release backs its key until it
+    /// lands. A key no layer pressed takes the slowest layer on its slot. A Looper's key ends at
+    /// its recorded release, which may come a whole loop later, and its tile shows only as the
+    /// loop plays it, so it has a loop on top.
     fn grace_pulses(&self, slot: usize, layer: Option<usize>, strict: bool) -> u64 {
         let step = match layer {
+            Some(LOOPER) => {
+                let step = u64::from(self.runner.step_pulses_for_layer(LOOPER));
+                let loop_steps = self.runner.layers[LOOPER].behavior_config["lengthSteps"]
+                    .as_u64()
+                    .unwrap_or(8);
+                return step * (loop_steps + 2) + 2 * CHECK_PULSES;
+            }
             Some(layer) => u64::from(self.runner.step_pulses_for_layer(layer)),
             None => (0..LAYER_COUNT)
                 .filter(|layer| self.plays(*layer, slot))
@@ -192,7 +201,7 @@ impl Run {
                 .unwrap_or(12),
         };
         if strict {
-            step + CHECK_PULSES
+            step + 2 * CHECK_PULSES
         } else {
             2 * step + CHECK_PULSES
         }
