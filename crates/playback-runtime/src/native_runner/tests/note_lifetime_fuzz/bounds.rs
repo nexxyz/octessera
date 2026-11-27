@@ -1,6 +1,7 @@
 //! What every held key needs while the fuzz plays: something behind it that can still end it.
 
 use super::super::*;
+use super::setup::LOOPER;
 use super::{remembered_voices, Pitches, Run, CHECK_PULSES, TILES};
 use crate::native_runner::held_keys::KeyEvent;
 use platform_core::{TileTriggerIntent, TileTriggerKind};
@@ -44,7 +45,7 @@ impl Run {
         let keyboard = self.runner.keyboard_keys();
         let mut still = BTreeSet::new();
         for slot in 0..INSTRUMENT_COUNT as u8 {
-            for (pitch, sound, holds, origin, _) in self.runner.held_keys.keys_of(slot) {
+            for (pitch, sound, holds, origin, pressed) in self.runner.held_keys.keys_of(slot) {
                 if !holds || self.excused & (1 << slot) != 0 {
                     continue;
                 }
@@ -53,7 +54,19 @@ impl Run {
                     continue;
                 }
                 still.insert(key);
-                let since = *self.unbacked.entry(key).or_insert(self.pulses);
+                // A Looper plays back its recorded presses and releases, so each strike of its
+                // brings its own end at the loop's later step: it backs the key afresh.
+                let pulses = self.pulses;
+                let looper = origin.0 == Some(LOOPER);
+                let (since, _) = *self
+                    .unbacked
+                    .entry(key)
+                    .and_modify(|entry| {
+                        if looper && entry.1 != pressed {
+                            *entry = (pulses, pressed);
+                        }
+                    })
+                    .or_insert((pulses, pressed));
                 let grace = self.grace_pulses(usize::from(slot), origin.0, strict);
                 assert!(
                     self.pulses - since <= grace,
