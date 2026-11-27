@@ -200,6 +200,52 @@ fn a_waiting_press_landing_on_a_slot_gone_one_shot_plays_its_gate() {
     }
 }
 
+/// A press waiting for its On Delay on a One-Shot Synth that turns Hold lands as a held note, with
+/// no Gate, until its tile's release.
+#[test]
+fn a_waiting_press_landing_on_a_slot_gone_hold_holds_until_its_release() {
+    let mut runner = keys_runner();
+    runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
+    runner.instruments[0].gate.ms = 300;
+    runner.sync_engine_runtime_config();
+    runner.layers[0].link.activate_timing.delay_steps = 1;
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 3 }));
+    runner.instruments[0].note_behavior = NoteBehavior::Hold;
+    runner.sync_engine_runtime_config();
+    let messages = runner
+        .send(HostMessage::TransportPulseStep {
+            pulses: runner.step_pulses_for_layer(0),
+            source: SyncSource::Internal,
+            at_ppqn_pulse: None,
+            request_snapshot: Some(false),
+        })
+        .unwrap();
+    let landed = routed_events(&messages, false);
+    assert!(
+        matches!(
+            landed[..],
+            [MusicalEvent::NoteOn {
+                duration_ms: None,
+                ..
+            }]
+        ),
+        "{landed:?}"
+    );
+    assert_eq!(runner.held_keys.held_count(), 1, "it holds");
+    let released = device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 0, "y": 3 }),
+    );
+    assert!(
+        matches!(
+            routed_events(&released, false)[..],
+            [MusicalEvent::NoteOff { .. }]
+        ),
+        "{released:?}"
+    );
+    assert_eq!(runner.held_keys.held_count(), 0);
+}
+
 /// A Notes In key on a One-Shot Synth or MIDI Inst. plays the Gate like any One-Shot note; its
 /// key-up cuts the note only with Note Off at cut, and lets the key up either way.
 #[test]
