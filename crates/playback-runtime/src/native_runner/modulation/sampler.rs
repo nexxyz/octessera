@@ -249,6 +249,8 @@ fn press_for_intent(
         cuts: note_off_cuts(instrument),
         origin: None,
         let_go: false,
+        #[cfg(test)]
+        layer: None,
     })
 }
 
@@ -423,6 +425,8 @@ fn route_event_without_intent(
                 cuts: instrument.is_none_or(note_off_cuts),
                 origin: None,
                 let_go: false,
+                #[cfg(test)]
+                layer: None,
             }));
             return;
         }

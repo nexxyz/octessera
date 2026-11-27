@@ -18,6 +18,7 @@ fn press(pitch: u8, note: u8, length_ms: Option<u32>) -> KeyEvent {
         cuts: true,
         origin: None,
         let_go: false,
+        layer: None,
     })
 }
 
@@ -181,6 +182,7 @@ fn a_drain_of_a_remembered_key_leaves_a_shared_voice_held_by_another_slot() {
             cuts: holds,
             origin: None,
             let_go: false,
+            layer: None,
         })
     };
     let behaviors = [NoteBehavior::Oneshot, NoteBehavior::Hold];

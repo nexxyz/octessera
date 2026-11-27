@@ -81,6 +81,8 @@ impl NativeRunner {
             layer.mono_lanes.forget();
             layer.engine.forget_scanned_line();
         }
+        #[cfg(test)]
+        self.test_layer_drains.push((layer_index, slots));
         self.clear_link_arp_state_for_layer(layer_index);
         let mut drained = RoutedMusicalEvents {
             keys: self.clear_delayed_link_events_for_layer(layer_index),

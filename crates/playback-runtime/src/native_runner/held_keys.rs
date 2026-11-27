@@ -113,6 +113,9 @@ pub(in crate::native_runner) struct KeyPress {
     /// Its tile let go while it waited for its Delay as a One-Shot press: on a slot that holds
     /// its keys by the time it lands it would hold with no release left, so it never starts there.
     pub(in crate::native_runner) let_go: bool,
+    /// The layer whose Link routed it, for tests that trace a held key back to its tile.
+    #[cfg(test)]
+    pub(in crate::native_runner) layer: Option<usize>,
 }
 
 impl KeyPress {
@@ -167,6 +170,10 @@ pub(in crate::native_runner) enum KeyEvent {
     NextTick,
 }
 
+/// The layer and the tile or lane a key's On came from, for tests that trace a held key back.
+#[cfg(test)]
+pub(in crate::native_runner) type KeyOrigin = (Option<usize>, Option<u8>);
+
 #[derive(Clone, Debug)]
 struct HeldKey {
     pitch: u8,
@@ -177,9 +184,8 @@ struct HeldKey {
     holds: bool,
     /// When it was pressed, in presses counted so far.
     pressed: u64,
-    /// Where its On came from, for tests that trace a held key back to its tile or lane.
     #[cfg(test)]
-    origin: Option<u8>,
+    origin: KeyOrigin,
 }
 
 /// Every instrument's held keys, in fixed tables.
@@ -298,7 +304,7 @@ impl HeldKeys {
             holds,
             pressed: self.presses,
             #[cfg(test)]
-            origin: press.origin,
+            origin: (press.layer, press.origin),
         };
         if let Some(free) = self.keys[slot].iter_mut().find(|entry| entry.is_none()) {
             *free = Some(key);
@@ -427,7 +433,7 @@ impl HeldKeys {
     /// Every key `slot` remembers: its pitch, what it sounds, whether it is held down and where
     /// its On came from.
     #[cfg(test)]
-    pub(in crate::native_runner) fn keys_of(&self, slot: u8) -> Vec<(u8, Sound, bool, Option<u8>)> {
+    pub(in crate::native_runner) fn keys_of(&self, slot: u8) -> Vec<(u8, Sound, bool, KeyOrigin)> {
         self.keys
             .get(usize::from(slot))
             .into_iter()

@@ -152,6 +152,8 @@ impl NativeRunner {
             cuts,
             origin: None,
             let_go: false,
+            #[cfg(test)]
+            layer: None,
         }));
     }
 

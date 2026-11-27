@@ -26,7 +26,9 @@
 mod bounds;
 mod changes;
 mod live;
+mod schedule;
 mod script;
+mod settled;
 mod setup;
 mod sinks;
 
@@ -34,11 +36,16 @@ use super::*;
 use platform_core::DeviceInput;
 use setup::{Frames, Rng, KEYS_LAYERS, LIFE, LOOPER, PLAIN, SEQUENCER};
 use sinks::Sinks;
-use std::collections::BTreeMap;
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
 
 const STEP: u32 = 24;
 /// Pulses between two checks of the held keys: a step at 1/16.
 const CHECK_PULSES: u64 = 6;
+const TILES: usize = GRID_WIDTH * GRID_HEIGHT;
+
+/// Each tile's pitch under a layer's Link, or none where it plays no note.
+type Pitches = [Option<u8>; TILES];
 
 struct Run {
     runner: NativeRunner,
@@ -49,10 +56,17 @@ struct Run {
     /// moved its key; the plain layer forgets only at a drain.
     armed: Frames<Option<usize>>,
     /// The step each dark tile of the plain layer was let go at.
-    released: [Option<usize>; GRID_WIDTH * GRID_HEIGHT],
+    released: [Option<usize>; TILES],
     /// The pulse since which each held key, as (slot, pitch, pad), has had nothing behind it.
     unbacked: BTreeMap<(u8, u8, Option<u8>), u64>,
+    /// The instruments each layer's rows played when the drains were last taken.
+    rows: [u16; LAYER_COUNT],
+    /// Each layer's pitch table, built at most once per check.
+    pitches: RefCell<[Option<Pitches>; LAYER_COUNT]>,
     pulses: u64,
+    /// Whether this run checks what it plays: only the run with layer 1 selected does, as the
+    /// others must play exactly the same.
+    checks: bool,
     /// Whether the pulses come from an external MIDI clock.
     external: bool,
     clock: std::time::Instant,
@@ -90,7 +104,20 @@ impl Run {
         self.hear(at, &messages);
     }
 
+    /// Watches the next call's births, with the voices held down before it.
+    fn watch_births(&mut self) {
+        if self.checks {
+            let voices = (0..INSTRUMENT_COUNT as u8)
+                .flat_map(|slot| self.runner.held_keys.keys_of(slot))
+                .filter(|(_, _, holds, _)| *holds)
+                .map(|(_, sound, ..)| voice_name(&sound))
+                .collect();
+            self.sinks.watch_births = Some(voices);
+        }
+    }
+
     fn press(&mut self, at: &str, layer: usize, input: DeviceInput) {
+        self.watch_births();
         let result = self.runner.layer_engine_input_result(layer, input).unwrap();
         let messages = self
             .runner
@@ -99,7 +126,9 @@ impl Run {
         self.hear(at, &messages);
     }
 
-    /// One pulse, with the held keys checked at every step of 1/16.
+    /// One pulse, with the held keys checked at every step of 1/16. A pulse that plays two
+    /// steps of one layer, as under swing, may end on its second what it started on its first,
+    /// so its births go unwatched.
     fn pulse(&mut self, at: &str) {
         self.clock += std::time::Duration::from_micros(20_833);
         self.pulses += 1;
@@ -114,10 +143,19 @@ impl Run {
                 request_snapshot: Some(false),
             }
         };
+        let ticks = self.runner.transport.layer_ticks.clone();
+        self.watch_births();
         let messages = self.runner.send(message).unwrap();
+        let steps_twice = ticks
+            .iter()
+            .zip(&self.runner.transport.layer_ticks)
+            .any(|(before, after)| after.saturating_sub(*before) > 1);
+        if steps_twice {
+            self.sinks.watch_births = None;
+        }
         self.hear(at, &messages);
         if self.pulses.is_multiple_of(CHECK_PULSES) {
-            self.check_keys(at);
+            self.check_keys(at, false);
         }
     }
 
@@ -133,8 +171,25 @@ impl Run {
         self.hear(at, &messages);
     }
 
+    /// A keyboard key, which releases its pitch on its slot for every source.
+    fn notes_in(&mut self, at: &str, channel: u8, note: u8, velocity: u8) {
+        self.midi_note(at, channel, note, velocity);
+        self.unsettle_slot(usize::from(channel));
+    }
+
+    /// `layer`'s pitch for tile `index` under its Link now, before Play Transpose.
+    fn pitch_of(&self, layer: usize, index: usize) -> Option<u8> {
+        let mut tables = self.pitches.borrow_mut();
+        tables[layer].get_or_insert_with(|| self.pitch_table(layer))[index]
+    }
+
+    fn forget_pitches(&self) {
+        *self.pitches.borrow_mut() = [None; LAYER_COUNT];
+    }
+
     /// Presses or lets go of a Keys layer's tile, keeping what the checks know of it.
     fn set_tile(&mut self, at: &str, layer: usize, index: usize, lit: bool, step: usize) {
+        self.forget_pitches();
         self.lit[layer][index] = lit;
         let slot = self.runner.layers[layer].link.activate_slot;
         let settles = lit && !self.transposed_otherwise(layer, slot);
@@ -145,7 +200,7 @@ impl Run {
             // A tile's Off releases its pitch, so it also ends the note of every lit tile that
             // plays the same pitch.
             let pitch = self.pitch_of(layer, index);
-            for other in 0..GRID_WIDTH * GRID_HEIGHT {
+            for other in 0..TILES {
                 if self.armed[layer][other].is_some() && self.pitch_of(layer, other) == pitch {
                     self.armed[layer][other] = None;
                 }
@@ -160,67 +215,6 @@ impl Run {
         self.press(at, layer, input);
     }
 
-    /// Forgets which Keys tiles are settled, after anything that may have ended or moved their
-    /// keys; `drain` also forgets the plain layer's.
-    fn unsettle(&mut self, drain: bool) {
-        for layer in (0..KEYS_LAYERS).filter(|layer| drain || *layer != PLAIN) {
-            self.armed[layer] = [None; GRID_WIDTH * GRID_HEIGHT];
-        }
-    }
-
-    /// What decides how each Keys layer's tiles sound: its behavior, Link and bindings, and its
-    /// instrument, mute and Play Transpose; and the keys that instrument holds, which a drain from
-    /// another layer's change may end.
-    fn fingerprints(&self) -> Vec<String> {
-        (0..KEYS_LAYERS)
-            .map(|index| {
-                let layer = &self.runner.layers[index];
-                let slot = layer.link.activate_slot;
-                let instrument = self.runner.instruments.get(slot).map(|instrument| {
-                    (
-                        instrument.kind,
-                        instrument.note_behavior,
-                        instrument.note_off_cuts,
-                        instrument.midi_output_channel(),
-                    )
-                });
-                let mut held = self.runner.held_keys.held(slot as u8);
-                held.sort_unstable();
-                format!(
-                    "{} {:?} {:?} {:?} {} {} {:?}",
-                    layer.behavior_id,
-                    layer.link,
-                    layer.param_mods,
-                    instrument,
-                    self.runner.instrument_muted(slot),
-                    self.runner.play_transpose_offset_for_layer(index),
-                    held
-                )
-            })
-            .collect()
-    }
-
-    /// Forgets which tiles are settled on the Keys layers whose sound `before` no longer
-    /// describes, and on those that play the instrument of a Notes In `channel`.
-    fn unsettle_changed(&mut self, before: &[String], channel: Option<u8>) {
-        let now = self.fingerprints();
-        for layer in 0..KEYS_LAYERS {
-            let slot = self.runner.layers[layer].link.activate_slot;
-            if before[layer] != now[layer]
-                || channel.is_some_and(|channel| usize::from(channel) == slot)
-            {
-                self.armed[layer] = [None; GRID_WIDTH * GRID_HEIGHT];
-            }
-        }
-    }
-
-    /// A keyboard key, which releases its pitch on its slot for every source.
-    fn notes_in(&mut self, at: &str, channel: u8, note: u8, velocity: u8) {
-        self.midi_note(at, channel, note, velocity);
-        let before = self.fingerprints();
-        self.unsettle_changed(&before, Some(channel));
-    }
-
     /// Moves each Keys layer's held tiles to a new frame now and then, fully dark a third of
     /// the time, on a few columns and rows only, so pitches and pads collide.
     fn frames(&mut self, step: usize) {
@@ -230,7 +224,7 @@ impl Run {
             }
             let dark = self.rng.chance(35);
             let full = !dark && self.rng.chance(10);
-            for index in 0..GRID_WIDTH * GRID_HEIGHT {
+            for index in 0..TILES {
                 let (x, y) = (index % GRID_WIDTH, index / GRID_WIDTH);
                 let wanted = full || !dark && x % 3 != 1 && y < 4 && self.rng.chance(20);
                 if wanted != self.lit[layer][index] {
@@ -254,4 +248,24 @@ impl Run {
             self.press(&at, LIFE, DeviceInput::GridRelease { x, y });
         }
     }
+}
+
+/// The name the sinks give the voice `sound` plays.
+fn voice_name(sound: &crate::native_runner::held_keys::Sound) -> String {
+    use crate::native_runner::held_keys::Sound;
+    match sound {
+        Sound::Audio { channel, note, .. } => format!("a{channel}.{note}"),
+        Sound::Midi { channel, note, .. } => format!("m{channel}.{note}"),
+        Sound::Drum(hit) | Sound::Sample(hit) => {
+            format!("t{}.{}.{}", hit.instrument_slot, hit.voice, hit.tile)
+        }
+    }
+}
+
+/// The voices every remembered key sounds.
+fn remembered_voices(runner: &NativeRunner) -> BTreeSet<String> {
+    (0..INSTRUMENT_COUNT as u8)
+        .flat_map(|slot| runner.held_keys.keys_of(slot))
+        .map(|(_, sound, ..)| voice_name(&sound))
+        .collect()
 }

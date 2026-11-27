@@ -314,7 +314,8 @@ impl NativeRunner {
         events: Vec<MusicalEvent>,
         intents: &[TileTriggerIntent],
     ) -> RoutedMusicalEvents {
-        let routed = apply_sampler_assignments_for_instruments_routed(
+        #[cfg_attr(not(test), allow(unused_mut))]
+        let mut routed = apply_sampler_assignments_for_instruments_routed(
             events,
             intents,
             0,
@@ -323,6 +324,12 @@ impl NativeRunner {
             context.transpose_offset,
             context.bpm,
         );
+        #[cfg(test)]
+        for event in &mut routed.keys {
+            if let KeyEvent::Press(press) = event {
+                press.layer = Some(context.layer_index);
+            }
+        }
         if intents.is_empty() {
             self.cancel_pending_delayed_hold_note_ons_after(context.layer_index, &routed, 0);
             return routed;

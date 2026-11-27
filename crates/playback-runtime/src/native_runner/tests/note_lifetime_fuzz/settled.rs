@@ -1,0 +1,220 @@
+//! Which Keys tiles are settled, and what a settled tile must hold: every settled tile of a Keys
+//! layer alone on a padless Hold instrument holds its pitch, and the plain layer holds exactly the
+//! pitches of its tiles.
+
+use super::super::*;
+use super::setup::{KEYS_LAYERS, PLAIN, PLAIN_SLOT};
+use super::{Run, TILES};
+use crate::native_runner::held_keys::{KeyEvent, Sound};
+use std::collections::BTreeSet;
+
+/// What decides how a Keys layer's tiles sound: its behavior, Link and bindings, and its
+/// instrument, mute and Play Transpose.
+#[derive(PartialEq)]
+pub(super) struct Fingerprint {
+    behavior: String,
+    link: NativeLinkLayer,
+    mods: NativeParamMods,
+    instrument: Option<(InstrumentType, NoteBehavior, bool, Option<u8>)>,
+    muted: bool,
+    transpose: i8,
+}
+
+impl Run {
+    pub(super) fn fingerprints(&self) -> Vec<Fingerprint> {
+        (0..KEYS_LAYERS)
+            .map(|index| {
+                let layer = &self.runner.layers[index];
+                let slot = layer.link.activate_slot;
+                Fingerprint {
+                    behavior: layer.behavior_id.clone(),
+                    link: layer.link.clone(),
+                    mods: layer.param_mods.clone(),
+                    instrument: self.runner.instruments.get(slot).map(|instrument| {
+                        (
+                            instrument.kind,
+                            instrument.note_behavior,
+                            instrument.note_off_cuts,
+                            instrument.midi_output_channel(),
+                        )
+                    }),
+                    muted: self.runner.instrument_muted(slot),
+                    transpose: self.runner.play_transpose_offset_for_layer(index),
+                }
+            })
+            .collect()
+    }
+
+    /// Forgets which Keys tiles are settled, after anything that may have ended or moved their
+    /// keys; `drain` also forgets the plain layer's.
+    pub(super) fn unsettle(&mut self, drain: bool) {
+        for layer in (0..KEYS_LAYERS).filter(|layer| drain || *layer != PLAIN) {
+            self.armed[layer] = [None; TILES];
+        }
+    }
+
+    /// Forgets which tiles are settled on the Keys layers whose sound `before` no longer
+    /// describes, and on those whose instrument a layer drain released.
+    pub(super) fn unsettle_changed(&mut self, before: &[Fingerprint]) {
+        self.take_drains();
+        let now = self.fingerprints();
+        for layer in (0..KEYS_LAYERS).filter(|layer| before[*layer] != now[*layer]) {
+            self.armed[layer] = [None; TILES];
+        }
+    }
+
+    /// Forgets which tiles are settled on the Keys layers that play `slot`.
+    pub(super) fn unsettle_slot(&mut self, slot: usize) {
+        for layer in 0..KEYS_LAYERS {
+            if self.runner.layers[layer].link.activate_slot == slot {
+                self.armed[layer] = [None; TILES];
+            }
+        }
+    }
+
+    /// Takes the layer drains since the last take: each releases the instruments its layer's rows
+    /// played before or play now, so the Keys tiles on those instruments are no longer settled. A
+    /// drain that releases any other instrument is wrong, and leaves its tiles settled for the
+    /// checks to find their keys gone.
+    pub(super) fn take_drains(&mut self) {
+        let rows = |run: &Run, layer: usize| {
+            let link = &run.runner.layers[layer].link;
+            [link.activate_slot, link.stable_slot, link.deactivate_slot]
+                .into_iter()
+                .fold(0_u16, |slots, slot| slots | 1 << slot)
+        };
+        for (layer, slots) in std::mem::take(&mut self.runner.test_layer_drains) {
+            let expected = self.rows[layer] | rows(self, layer);
+            for slot in (0..INSTRUMENT_COUNT).filter(|slot| slots & expected & 1 << slot != 0) {
+                self.unsettle_slot(slot);
+            }
+        }
+        for layer in 0..LAYER_COUNT {
+            self.rows[layer] = rows(self, layer);
+        }
+    }
+
+    /// The tiles of `layer` pressed at least `settle` steps before `step` and lit since.
+    fn settled(&self, layer: usize, step: usize, settle: usize) -> Vec<usize> {
+        (0..TILES)
+            .filter(|index| {
+                self.armed[layer][*index].is_some_and(|armed| armed + settle <= step)
+                    && self.lit[layer][*index]
+            })
+            .collect()
+    }
+
+    /// After a step: every settled tile of a Keys layer that plays a padless Hold instrument
+    /// alone, plainly, holds its pitch; and the plain layer holds exactly the pitches of its
+    /// settled tiles, and of its other lit tiles and those let go this step or still waiting for
+    /// their Off, nothing else.
+    pub(super) fn check_settled(&mut self, step: usize) {
+        self.forget_pitches();
+        self.take_drains();
+        if !self.checks || self.runner.transport.transport != RuntimeTransportState::Playing {
+            return;
+        }
+        for layer in (0..KEYS_LAYERS).filter(|layer| *layer != PLAIN) {
+            let Some(slot) = self.plays_alone(layer) else {
+                continue;
+            };
+            let held = self.runner.held_keys.held(slot as u8);
+            let delay = usize::from(self.runner.layers[layer].link.activate_timing.delay_steps);
+            let step_pulses = self.runner.step_pulses_for_layer(layer) as usize;
+            let settle = 1 + (step_pulses * (delay + 1)).div_ceil(super::STEP as usize);
+            for index in self.settled(layer, step, settle) {
+                let pitch = self.pitch_of(layer, index);
+                assert!(
+                    pitch.is_some_and(|pitch| held.contains(&pitch)),
+                    "step {step}: layer {layer}'s settled tile {index} plays {pitch:?}, but slot \
+                     {slot} holds {held:?}"
+                );
+            }
+        }
+        let held = self
+            .runner
+            .held_keys
+            .held(PLAIN_SLOT as u8)
+            .into_iter()
+            .collect::<BTreeSet<_>>();
+        let pitches = |tiles: Vec<usize>| {
+            tiles
+                .into_iter()
+                .filter_map(|index| self.pitch_of(PLAIN, index))
+                .collect::<BTreeSet<_>>()
+        };
+        let expected = pitches(self.settled(PLAIN, step, 1));
+        let lit_or_let_go = (0..TILES)
+            .filter(|index| self.lit[PLAIN][*index] || self.released[*index] == Some(step))
+            .collect::<Vec<_>>();
+        let mut allowed = pitches(lit_or_let_go);
+        allowed.extend(
+            self.runner
+                .delayed_link_events
+                .iter()
+                .flatten()
+                .flat_map(|entry| &entry.events.keys)
+                .filter_map(|event| match event {
+                    KeyEvent::Release { slot, pitch, .. } if usize::from(*slot) == PLAIN_SLOT => {
+                        Some(*pitch)
+                    }
+                    _ => None,
+                }),
+        );
+        assert!(
+            expected.is_subset(&held) && held.is_subset(&allowed),
+            "step {step}: the plain layer holds {held:?} for settled pitches {expected:?} \
+             within {allowed:?}"
+        );
+    }
+
+    /// The slot `layer` plays alone as a plain Keys layer: every row on one padless Hold
+    /// instrument, On and Off only, every tile firing, no scan, Arp or X binding, no other layer
+    /// or Notes In key on the slot, and unmuted.
+    fn plays_alone(&self, layer: usize) -> Option<usize> {
+        let runner = &self.runner;
+        let link = &runner.layers[layer].link;
+        let slot = link.activate_slot;
+        let instrument = runner.instruments.get(slot)?;
+        let mods = &runner.layers[layer].param_mods;
+        let plain = runner.layers[layer].engine.behavior() == NativeBehavior::Keys
+            && [link.stable_slot, link.deactivate_slot] == [slot, slot]
+            && (
+                link.activate_action,
+                link.stable_action,
+                link.deactivate_action,
+            ) == (
+                TriggerAction::NoteOn,
+                TriggerAction::None,
+                TriggerAction::NoteOff,
+            )
+            && link.scan_mode == ScanMode::None
+            && link.arp.mode == ArpMode::None
+            && link.trigger_probability_mode == TriggerProbabilityMode::Full
+            && mods.x.iter().chain(&mods.y).all(Option::is_none);
+        let padless_hold = matches!(
+            instrument.kind,
+            InstrumentType::Synth | InstrumentType::Fm | InstrumentType::Pluck
+        ) && instrument.note_behavior == NoteBehavior::Hold;
+        let alone = (0..LAYER_COUNT).all(|other| other == layer || !self.plays(other, slot))
+            && !runner
+                .keyboard_keys()
+                .iter()
+                .any(|(channel, _)| usize::from(*channel) == slot);
+        (plain && padless_hold && alone && !runner.instrument_muted(slot)).then_some(slot)
+    }
+
+    /// Whether `slot` holds a key sounded under another Play Transpose than `layer`'s now: a new
+    /// key can then share its voice, and the old key's release ends both.
+    pub(super) fn transposed_otherwise(&self, layer: usize, slot: usize) -> bool {
+        let offset = i16::from(self.runner.play_transpose_offset_for_layer(layer));
+        self.runner.held_keys.keys_of(slot as u8).into_iter().any(
+            |(pitch, sound, ..)| match sound {
+                Sound::Audio { note, .. } | Sound::Midi { note, .. } => {
+                    i16::from(note) - i16::from(pitch) != offset
+                }
+                Sound::Drum(_) | Sound::Sample(_) => false,
+            },
+        )
+    }
+}

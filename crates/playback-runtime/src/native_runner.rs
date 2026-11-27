@@ -389,6 +389,9 @@ pub struct NativeRunner {
     modulation_process_calls: usize,
     #[cfg(test)]
     engine_runtime_sync_calls: usize,
+    /// Every layer drain since tests last took them, with the slots it released.
+    #[cfg(test)]
+    test_layer_drains: Vec<(usize, u16)>,
     #[cfg(test)]
     active_link_refresh_calls: usize,
     #[cfg(any(test, feature = "test-support"))]

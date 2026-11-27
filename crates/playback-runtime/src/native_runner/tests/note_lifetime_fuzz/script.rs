@@ -22,7 +22,10 @@ fn play(seed: u64, selected: usize) -> (Sinks, usize) {
         armed: [[None; GRID_WIDTH * GRID_HEIGHT]; KEYS_LAYERS],
         released: [None; GRID_WIDTH * GRID_HEIGHT],
         unbacked: BTreeMap::new(),
+        rows: [0; LAYER_COUNT],
+        pitches: Default::default(),
         pulses: 0,
+        checks: selected == 0,
         external: seed % 4 == 1,
         clock: std::time::Instant::now(),
         seed,
@@ -41,19 +44,19 @@ fn play(seed: u64, selected: usize) -> (Sinks, usize) {
         run.frames(step);
         let before = run.fingerprints();
         run.scheduled(step);
-        run.unsettle_changed(&before, None);
+        run.unsettle_changed(&before);
         if run.rng.chance(25) {
-            run.check_keys(&format!("{step}*"));
+            run.check_keys(&format!("{step}*"), true);
             let before = run.fingerprints();
             run.change();
-            run.unsettle_changed(&before, None);
+            run.unsettle_changed(&before);
             let messages = run.runner.messages_without_snapshot().unwrap();
             run.hear(&format!("{step}*"), &messages);
         }
         if run.rng.chance(8) {
             let before = run.fingerprints();
             run.transport_or_midi(step);
-            run.unsettle_changed(&before, None);
+            run.unsettle_changed(&before);
         }
         let waiting = run.runner.transport.transport == RuntimeTransportState::Playing
             && run.runner.layers[LIFE].engine.has_unplayed_presses();
@@ -146,38 +149,48 @@ fn seeds() -> std::ops::RangeInclusive<u64> {
     }
 }
 
+/// Each seed plays with layer 1 selected, which checks, while the other selections play alongside
+/// on their own threads.
 #[test]
 fn every_note_ends_once_its_tiles_go_dark_whichever_layer_is_selected() {
     for seed in seeds() {
-        let (first, folds) = play(seed, 0);
-        assert!(
-            folds > 0,
-            "seed {seed}: Life's presses never waited for a step"
-        );
-        first.assert_all_ended(seed);
-        for kind in ["Synth", "Sampler", "Drum", "Midi", "Fm"] {
-            let count = first.starts.get(kind).copied().unwrap_or(0);
+        std::thread::scope(|scope| {
+            let others = (1..LAYER_COUNT)
+                .map(|selected| scope.spawn(move || play(seed, selected).0))
+                .collect::<Vec<_>>();
+            let (first, folds) = play(seed, 0);
             assert!(
-                count > 0,
-                "seed {seed}: no {kind} start: {:?}",
-                first.starts
+                folds > 0,
+                "seed {seed}: Life's presses never waited for a step"
             );
-        }
-        assert!(first.cuts > 0, "seed {seed}: no end cut a One-Shot");
-        for selected in 1..LAYER_COUNT {
-            let (other, _) = play(seed, selected);
-            let difference = first
-                .lines
-                .iter()
-                .zip(&other.lines)
-                .position(|(a, b)| a != b);
-            assert!(
-                first.lines == other.lines,
-                "seed {seed}: layer {selected} selected plays otherwise from {:?}: {:?} vs {:?}",
-                difference,
-                difference.map(|line| &first.lines[line]),
-                difference.map(|line| &other.lines[line]),
-            );
-        }
+            first.assert_all_ended(seed);
+            for kind in ["Synth", "Sampler", "Drum", "Midi", "Fm"] {
+                let count = first.starts.get(kind).copied().unwrap_or(0);
+                assert!(
+                    count > 0,
+                    "seed {seed}: no {kind} start: {:?}",
+                    first.starts
+                );
+            }
+            assert!(first.cuts > 0, "seed {seed}: no end cut a One-Shot");
+            for (selected, other) in (1..).zip(others) {
+                let other = other
+                    .join()
+                    .unwrap_or_else(|panic| std::panic::resume_unwind(panic));
+                let difference = first
+                    .lines
+                    .iter()
+                    .zip(&other.lines)
+                    .position(|(a, b)| a != b);
+                assert!(
+                    first.lines == other.lines,
+                    "seed {seed}: layer {selected} selected plays otherwise from {:?}: {:?} vs \
+                     {:?}",
+                    difference,
+                    difference.map(|line| &first.lines[line]),
+                    difference.map(|line| &other.lines[line]),
+                );
+            }
+        });
     }
 }
