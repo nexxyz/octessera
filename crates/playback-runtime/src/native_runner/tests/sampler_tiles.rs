@@ -492,6 +492,48 @@ fn an_off_delay_never_cuts_the_tiles_next_note() {
     assert_eq!(runner.held_keys.held_count(), 1);
 }
 
+/// Tile A is tapped with its On and Off both waiting, the Delays go to 0, and tile B strikes and
+/// lets go of the same key at once: B's landing press must not drop A's waiting Off, whose own
+/// press has not landed yet, or A's note lands later with nothing left to end it.
+#[test]
+fn a_landing_press_keeps_a_waiting_off_whose_own_press_still_waits() {
+    let mut runner = sampler_runner("hold");
+    let link = &mut runner.layers[0].link;
+    link.activate_timing.delay_steps = 2;
+    link.deactivate_timing.delay_steps = 3;
+    let at = |x, kind| [Some(intent(x, kind))];
+    route(
+        &mut runner,
+        vec![held_on()],
+        &at(1, TileTriggerKind::Activate),
+    );
+    route(
+        &mut runner,
+        vec![off()],
+        &at(1, TileTriggerKind::Deactivate),
+    );
+    let link = &mut runner.layers[0].link;
+    link.activate_timing.delay_steps = 0;
+    link.deactivate_timing.delay_steps = 0;
+    route(
+        &mut runner,
+        vec![held_on()],
+        &at(2, TileTriggerKind::Activate),
+    );
+    route(
+        &mut runner,
+        vec![off()],
+        &at(2, TileTriggerKind::Deactivate),
+    );
+    let held = (0..6)
+        .map(|_| {
+            layer_steps(&mut runner, 1);
+            runner.held_keys.held_count()
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(held.last(), Some(&0), "held keys per step: {held:?}");
+}
+
 /// A held Arp lets go of a restamped tile's key on its old pad: the tile's release names the new
 /// pad, so the old key would stay down and replay in every later batch.
 #[test]
