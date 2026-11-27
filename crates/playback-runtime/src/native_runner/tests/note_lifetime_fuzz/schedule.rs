@@ -2,7 +2,7 @@
 
 use super::super::*;
 use super::changes::{menu_number, menu_pick, menu_pick_value, x_binding, CHANGED};
-use super::setup::{instrument, pinned, PLAIN_SLOT};
+use super::setup::{instrument, pinned, PLAIN_SLOT, SEQUENCER};
 use super::{Run, STEP, TILES};
 
 impl Run {
@@ -26,9 +26,13 @@ impl Run {
         let layer = CHANGED[self.rng.below(CHANGED.len() as u64) as usize];
         let prefix = format!("layers.{layer}.link.mapping");
         match phase {
-            // Each slot back on its own, unmuted instrument, the FM cutting at a note-off, then a
-            // key on each.
+            // Each slot back on its own, unmuted instrument, the FM cutting at a note-off, the
+            // Sequencer playing every tile with no Arp, then a key on each.
             3 => {
+                for (field, value) in [("triggerProbabilityMode", "full"), ("arp.mode", "none")] {
+                    let key = format!("layers.{SEQUENCER}.link.{field}");
+                    menu_pick_value(&mut self.runner, &key, value);
+                }
                 for slot in 0..6 {
                     let (kind, mode) = instrument(slot);
                     let runner = &mut self.runner;
