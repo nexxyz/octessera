@@ -26,9 +26,25 @@ IMAGE_ONLY = (
     "usr/local/lib/octessera/setup-image-layer.sh",
 )
 UPDATER = {"usr/local/sbin/octessera-update": "tools/device-update/octessera-update"}
+SHARED_FROM_ORANGE = (
+    "etc/systemd/system/octessera-setup-request.path",
+    "etc/systemd/system/octessera-setup.service",
+    "usr/local/lib/octessera/setup_config.py",
+    "usr/local/lib/octessera/setup_hotspot.py",
+    "usr/local/lib/octessera/setup_http.py",
+    "usr/local/lib/octessera/setup_status.py",
+    "usr/local/lib/octessera/setup_wifi_join.py",
+    "usr/local/sbin/octessera-setup",
+    "usr/local/share/octessera-setup-ui/README.md",
+    "usr/local/share/octessera-setup-ui/css/styles.css",
+    "usr/local/share/octessera-setup-ui/img/octessera-mark.svg",
+    "usr/local/share/octessera-setup-ui/img/octessera-wordmark.svg",
+    "usr/local/share/octessera-setup-ui/js/app.js",
+)
 STAGED_FILES = {
     "raspberry-pi-zero-2w": {
         **UPDATER,
+        **{relative: f"{IMAGE_TREES['orange-pi-zero-2w']}/{relative}" for relative in SHARED_FROM_ORANGE},
         "usr/local/sbin/octessera-sd-card": "tools/storage/octessera-sd-card",
         "usr/local/lib/octessera/octessera-sd-card-lib.sh": "tools/storage/octessera-sd-card-lib.sh",
     },

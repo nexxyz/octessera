@@ -8,10 +8,7 @@ from types import SimpleNamespace
 
 
 ROOT = Path(__file__).resolve().parents[2]
-COORDINATORS = (
-    ROOT / "userpatches/overlay/usr/local/sbin/octessera-setup",
-    ROOT / "tools/pi-image/stage4-octessera/files/root/usr/local/sbin/octessera-setup",
-)
+COORDINATOR = ROOT / "userpatches/overlay/usr/local/sbin/octessera-setup"
 
 
 def load(path, name):
@@ -44,25 +41,24 @@ portal = [{"addr_info": [{"family": "inet", "local": "192.168.42.1", "prefixlen"
 global_ipv4 = [{"addr_info": [{"family": "inet", "local": "192.168.1.42", "scope": "global", "flags": ["permanent"]}]}]
 
 
-for index, path in enumerate(COORDINATORS):
-    coordinator, http_module = load(path, f"readiness_coordinator_{index}")
-    assert not coordinator._portal_ipv4(json.dumps(empty))
-    assert not coordinator._portal_ipv4(json.dumps([{**portal[0], "addr_info": [{**portal[0]["addr_info"][0], "prefixlen": 25}]}]))
-    assert not coordinator._portal_ipv4(json.dumps([{**portal[0], "addr_info": [{**portal[0]["addr_info"][0], "flags": ["tentative"]}]}]))
-    assert coordinator._portal_ipv4(json.dumps(portal))
-    assert not coordinator._global_ipv4(json.dumps(empty))
-    assert not coordinator._global_ipv4(json.dumps([{ "addr_info": [{"family": "inet", "local": "10.0.0.5", "scope": "global", "flags": ["DADFAILED"]}]}]))
-    assert coordinator._global_ipv4(json.dumps(global_ipv4))
+coordinator, http_module = load(COORDINATOR, "readiness_coordinator")
+assert not coordinator._portal_ipv4(json.dumps(empty))
+assert not coordinator._portal_ipv4(json.dumps([{**portal[0], "addr_info": [{**portal[0]["addr_info"][0], "prefixlen": 25}]}]))
+assert not coordinator._portal_ipv4(json.dumps([{**portal[0], "addr_info": [{**portal[0]["addr_info"][0], "flags": ["tentative"]}]}]))
+assert coordinator._portal_ipv4(json.dumps(portal))
+assert not coordinator._global_ipv4(json.dumps(empty))
+assert not coordinator._global_ipv4(json.dumps([{ "addr_info": [{"family": "inet", "local": "10.0.0.5", "scope": "global", "flags": ["DADFAILED"]}]}]))
+assert coordinator._global_ipv4(json.dumps(global_ipv4))
 
-    outputs = {
-        ("ip", "-j", "-4", "addr", "show", "dev", "wlan0"): json.dumps(portal),
-        ("ss", "-H", "-lunp", "sport", "=", ":67"): "dnsmasq 123\n",
-    }
-    command = lambda args: SimpleNamespace(returncode=0, stdout=outputs[tuple(args)])
-    instance = coordinator.Coordinator({"status_group": "root", "request_owner": "root", "user": "pi"}, command=command)
-    instance.http_ready = lambda: True
-    assert instance.portal_ready()
-    instance.command = lambda args: SimpleNamespace(returncode=0, stdout=json.dumps(global_ipv4))
-    assert instance.global_ipv4_ready()
+outputs = {
+    ("ip", "-j", "-4", "addr", "show", "dev", "wlan0"): json.dumps(portal),
+    ("ss", "-H", "-lunp", "sport", "=", ":67"): "dnsmasq 123\n",
+}
+command = lambda args: SimpleNamespace(returncode=0, stdout=outputs[tuple(args)])
+instance = coordinator.Coordinator({"status_group": "root", "request_owner": "root", "user": "pi"}, command=command)
+instance.http_ready = lambda: True
+assert instance.portal_ready()
+instance.command = lambda args: SimpleNamespace(returncode=0, stdout=json.dumps(global_ipv4))
+assert instance.global_ipv4_ready()
 
 print("Setup exact AP readiness and usable wlan0 IPv4 tests passed")

@@ -3,7 +3,6 @@ import { execFileSync } from "node:child_process";
 const PI_TREE = "tools/pi-image/stage4-octessera/files/root";
 const ORANGE_TREE = "userpatches/overlay";
 const IN_BOTH = [
-  "etc/default/locale",
   "etc/octessera/setup-profile",
   "etc/profile.d/octessera-welcome.sh",
   "etc/sudoers.d/octessera-update",
@@ -18,8 +17,6 @@ const IN_BOTH = [
   "etc/systemd/system/fstrim.service.d/10-octessera-background.conf",
   "etc/systemd/system/getty@.service.d/10-octessera-background.conf",
   "etc/systemd/system/logrotate.service.d/10-octessera-background.conf",
-  "etc/systemd/system/octessera-setup-request.path",
-  "etc/systemd/system/octessera-setup.service",
   "etc/systemd/system/octessera-show-hold.path",
   "etc/systemd/system/octessera-show-hold.service",
   "etc/systemd/system/octessera-update-switch@.service",
@@ -34,19 +31,8 @@ const IN_BOTH = [
   "etc/systemd/system/wpa_supplicant.service.d/10-octessera-background.conf",
   "etc/tmpfiles.d/octessera-setup-request.conf",
   "usr/lib/systemd/system-shutdown/octessera-oled-off",
-  "usr/local/lib/octessera/setup_config.py",
-  "usr/local/lib/octessera/setup_hotspot.py",
-  "usr/local/lib/octessera/setup_http.py",
-  "usr/local/lib/octessera/setup_status.py",
-  "usr/local/lib/octessera/setup_wifi_join.py",
-  "usr/local/sbin/octessera-setup",
   "usr/local/sbin/octessera-show-hold-apply",
-  "usr/local/share/octessera-setup-ui/README.md",
-  "usr/local/share/octessera-setup-ui/css/styles.css",
-  "usr/local/share/octessera-setup-ui/img/octessera-mark.svg",
-  "usr/local/share/octessera-setup-ui/img/octessera-wordmark.svg",
   "usr/local/share/octessera-setup-ui/index.html",
-  "usr/local/share/octessera-setup-ui/js/app.js",
 ];
 const MAY_DIFFER = new Set([
   "etc/octessera/setup-profile",

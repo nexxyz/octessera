@@ -9,10 +9,7 @@ from types import SimpleNamespace
 
 
 ROOT = Path(__file__).resolve().parents[2]
-COORDINATORS = (
-    ROOT / "userpatches/overlay/usr/local/sbin/octessera-setup",
-    ROOT / "tools/pi-image/stage4-octessera/files/root/usr/local/sbin/octessera-setup",
-)
+COORDINATOR = ROOT / "userpatches/overlay/usr/local/sbin/octessera-setup"
 
 
 def load(path, name):
@@ -41,50 +38,49 @@ def load(path, name):
     return module, http_module
 
 
-for index, path in enumerate(COORDINATORS):
-    coordinator, _http_module = load(path, f"request_coordinator_{index}")
-    valid = SimpleNamespace(st_mode=stat.S_IFREG | 0o600, st_uid=1000, st_gid=1000, st_nlink=1, st_size=6)
-    assert coordinator.valid_request_metadata(valid, 1000, 1000, b"start\n")
-    for invalid, content in (
-        (SimpleNamespace(**{**valid.__dict__, "st_mode": stat.S_IFLNK | 0o600}), b"start\n"),
-        (SimpleNamespace(**{**valid.__dict__, "st_mode": stat.S_IFREG | 0o644}), b"start\n"),
-        (SimpleNamespace(**{**valid.__dict__, "st_nlink": 2}), b"start\n"),
-        (SimpleNamespace(**{**valid.__dict__, "st_size": 7}), b"start\n"),
-        (SimpleNamespace(**{**valid.__dict__, "st_uid": 1001}), b"start\n"),
-        (valid, b"START\n"),
-        (valid, b"start"),
-    ):
-        assert not coordinator.valid_request_metadata(invalid, 1000, 1000, content)
+coordinator, _http_module = load(COORDINATOR, "request_coordinator")
+valid = SimpleNamespace(st_mode=stat.S_IFREG | 0o600, st_uid=1000, st_gid=1000, st_nlink=1, st_size=6)
+assert coordinator.valid_request_metadata(valid, 1000, 1000, b"start\n")
+for invalid, content in (
+    (SimpleNamespace(**{**valid.__dict__, "st_mode": stat.S_IFLNK | 0o600}), b"start\n"),
+    (SimpleNamespace(**{**valid.__dict__, "st_mode": stat.S_IFREG | 0o644}), b"start\n"),
+    (SimpleNamespace(**{**valid.__dict__, "st_nlink": 2}), b"start\n"),
+    (SimpleNamespace(**{**valid.__dict__, "st_size": 7}), b"start\n"),
+    (SimpleNamespace(**{**valid.__dict__, "st_uid": 1001}), b"start\n"),
+    (valid, b"START\n"),
+    (valid, b"start"),
+):
+    assert not coordinator.valid_request_metadata(invalid, 1000, 1000, content)
 
-    if getattr(os, "geteuid", lambda: -1)() == 0:
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            request_dir = root / "request"
-            inbox = request_dir / "inbox"
-            inbox.mkdir(parents=True)
-            request_dir.chmod(0o711)
-            inbox.chmod(0o700)
-            marker = inbox / "start"
-            coordinator.REQUEST_DIR = str(request_dir)
-            coordinator.INBOX_DIR = str(inbox)
-            coordinator.REQUEST_PATH = str(marker)
-            coordinator._expected_owner = lambda _profile: (os.getuid(), os.getgid())
-            profile = {"request_owner": "test", "status_group": "test"}
-            marker.write_bytes(b"start\n")
-            marker.chmod(0o600)
-            assert coordinator.consume_request(profile) is None
-            assert marker.exists()
-            instance = coordinator.Coordinator(profile)
-            instance.cleanup_request_marker()
-            assert not marker.exists()
-            marker.write_bytes(b"wrong\n")
-            marker.chmod(0o600)
-            try:
-                coordinator.consume_request(profile)
-            except ValueError:
-                pass
-            else:
-                raise AssertionError("invalid marker accepted")
-            assert marker.exists()
+if getattr(os, "geteuid", lambda: -1)() == 0:
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        request_dir = root / "request"
+        inbox = request_dir / "inbox"
+        inbox.mkdir(parents=True)
+        request_dir.chmod(0o711)
+        inbox.chmod(0o700)
+        marker = inbox / "start"
+        coordinator.REQUEST_DIR = str(request_dir)
+        coordinator.INBOX_DIR = str(inbox)
+        coordinator.REQUEST_PATH = str(marker)
+        coordinator._expected_owner = lambda _profile: (os.getuid(), os.getgid())
+        profile = {"request_owner": "test", "status_group": "test"}
+        marker.write_bytes(b"start\n")
+        marker.chmod(0o600)
+        assert coordinator.consume_request(profile) is None
+        assert marker.exists()
+        instance = coordinator.Coordinator(profile)
+        instance.cleanup_request_marker()
+        assert not marker.exists()
+        marker.write_bytes(b"wrong\n")
+        marker.chmod(0o600)
+        try:
+            coordinator.consume_request(profile)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("invalid marker accepted")
+        assert marker.exists()
 
 print("Setup marker exact-content, ownership, mode, and no-link tests passed")

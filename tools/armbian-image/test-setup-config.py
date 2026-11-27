@@ -10,10 +10,7 @@ from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[2]
-CONFIGS = (
-    ROOT / "userpatches/overlay/usr/local/lib/octessera/setup_config.py",
-    ROOT / "tools/pi-image/stage4-octessera/files/root/usr/local/lib/octessera/setup_config.py",
-)
+CONFIG = ROOT / "userpatches/overlay/usr/local/lib/octessera/setup_config.py"
 PUBLIC_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 
 
@@ -312,72 +309,71 @@ def assert_failed_finalize(events, fake):
     )
 
 
-for index, path in enumerate(CONFIGS):
-    config = load(path, f"setup_config_{index}")
-    assert_atomic_writer_metadata(config)
-    assert_secret_safe_command_failure(config)
-    assert_hostname_coherence(config)
-    assert config.validate_stage(payload())["sshMode"] == "none"
-    assert config.validate_stage(payload("key"))["sshKey"] == PUBLIC_KEY
-    assert config.validate_stage(payload("password"))["accountPassword"] == "eight888"
-    assert config.validate_country_payload({"wifiCountry": "us"}) == "US"
-    for invalid in (
-        {**payload(), "unexpected": "value"},
-        {key: value for key, value in payload().items() if key != "accountPassword"},
-        {key: value for key, value in payload().items() if key != "accountPasswordConfirm"},
-        {**payload(), "accountPassword": "short", "accountPasswordConfirm": "short"},
-        {**payload(), "accountPassword": "x" * 129, "accountPasswordConfirm": "x" * 129},
-        {**payload(), "accountPassword": "        ", "accountPasswordConfirm": "        "},
-        {**payload(), "accountPassword": "line\nbreak", "accountPasswordConfirm": "line\nbreak"},
-        {**payload(), "accountPasswordConfirm": "different"},
-        {**payload(), "sshPassword": "x"},
-        {**payload(), "wifiCountry": "USA"},
-        {**payload(), "wifiHidden": "false"},
-    ):
-        try:
-            config.validate_stage(invalid)
-        except ValueError:
-            pass
-        else:
-            raise AssertionError(f"invalid setup payload accepted: {invalid}")
-    assert config.valid_password("eight888")
-    assert config.valid_password("pässw😀rd")
-    assert config.valid_password("😀" * 8)
-    assert config.valid_password("😀" * 128)
-    assert not config.valid_password("seven77")
-    assert not config.valid_password("        ")
-    assert not config.valid_password("\u0085" * 8)
-    assert not config.valid_password("\ufeff" * 8)
-    assert not config.valid_password("x" * 129)
-    assert not config.valid_password("😀" * 129)
-    assert not config.valid_password("line\nbreak")
-    assert config.PASSWORD_WHITESPACE_RANGES == (
-        (0x0009, 0x000D),
-        (0x0020, 0x0020),
-        (0x0085, 0x0085),
-        (0x00A0, 0x00A0),
-        (0x1680, 0x1680),
-        (0x2000, 0x200A),
-        (0x2028, 0x2029),
-        (0x202F, 0x202F),
-        (0x205F, 0x205F),
-        (0x3000, 0x3000),
-    )
-    assert config.PASSWORD_CONTROL_RANGES == (
-        (0x0000, 0x001F),
-        (0x007F, 0x009F),
-        (0x00AD, 0x00AD),
-        (0x061C, 0x061C),
-        (0x180E, 0x180E),
-        (0x200B, 0x200F),
-        (0x202A, 0x202E),
-        (0x2060, 0x206F),
-        (0xFEFF, 0xFEFF),
-    )
-    assert config.PROFILES["orange-pi-zero-2w"]["user"] == "octessera"
-    assert config.PROFILES["raspberry-pi-zero-2w"]["user"] == "pi"
+config = load(CONFIG, "setup_config")
+assert_atomic_writer_metadata(config)
+assert_secret_safe_command_failure(config)
+assert_hostname_coherence(config)
+assert config.validate_stage(payload())["sshMode"] == "none"
+assert config.validate_stage(payload("key"))["sshKey"] == PUBLIC_KEY
+assert config.validate_stage(payload("password"))["accountPassword"] == "eight888"
+assert config.validate_country_payload({"wifiCountry": "us"}) == "US"
+for invalid in (
+    {**payload(), "unexpected": "value"},
+    {key: value for key, value in payload().items() if key != "accountPassword"},
+    {key: value for key, value in payload().items() if key != "accountPasswordConfirm"},
+    {**payload(), "accountPassword": "short", "accountPasswordConfirm": "short"},
+    {**payload(), "accountPassword": "x" * 129, "accountPasswordConfirm": "x" * 129},
+    {**payload(), "accountPassword": "        ", "accountPasswordConfirm": "        "},
+    {**payload(), "accountPassword": "line\nbreak", "accountPasswordConfirm": "line\nbreak"},
+    {**payload(), "accountPasswordConfirm": "different"},
+    {**payload(), "sshPassword": "x"},
+    {**payload(), "wifiCountry": "USA"},
+    {**payload(), "wifiHidden": "false"},
+):
+    try:
+        config.validate_stage(invalid)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError(f"invalid setup payload accepted: {invalid}")
+assert config.valid_password("eight888")
+assert config.valid_password("pässw😀rd")
+assert config.valid_password("😀" * 8)
+assert config.valid_password("😀" * 128)
+assert not config.valid_password("seven77")
+assert not config.valid_password("        ")
+assert not config.valid_password("\u0085" * 8)
+assert not config.valid_password("\ufeff" * 8)
+assert not config.valid_password("x" * 129)
+assert not config.valid_password("😀" * 129)
+assert not config.valid_password("line\nbreak")
+assert config.PASSWORD_WHITESPACE_RANGES == (
+    (0x0009, 0x000D),
+    (0x0020, 0x0020),
+    (0x0085, 0x0085),
+    (0x00A0, 0x00A0),
+    (0x1680, 0x1680),
+    (0x2000, 0x200A),
+    (0x2028, 0x2029),
+    (0x202F, 0x202F),
+    (0x205F, 0x205F),
+    (0x3000, 0x3000),
+)
+assert config.PASSWORD_CONTROL_RANGES == (
+    (0x0000, 0x001F),
+    (0x007F, 0x009F),
+    (0x00AD, 0x00AD),
+    (0x061C, 0x061C),
+    (0x180E, 0x180E),
+    (0x200B, 0x200F),
+    (0x202A, 0x202E),
+    (0x2060, 0x206F),
+    (0xFEFF, 0xFEFF),
+)
+assert config.PROFILES["orange-pi-zero-2w"]["user"] == "octessera"
+assert config.PROFILES["raspberry-pi-zero-2w"]["user"] == "pi"
 
-    profile_name = "orange-pi-zero-2w" if index == 0 else "raspberry-pi-zero-2w"
+for profile_name in ("orange-pi-zero-2w", "raspberry-pi-zero-2w"):
     profile = config.PROFILES[profile_name]
     expected_units = ("ssh.service", "ssh.socket", "sshd.service", "sshd.socket") if profile_name == "orange-pi-zero-2w" else ("ssh.service", "ssh.socket")
     assert profile["ssh_units"] == expected_units

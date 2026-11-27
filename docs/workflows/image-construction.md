@@ -94,9 +94,9 @@ The Unix-only lock tests need Linux or WSL on Windows. The boot sweep contract
 is `resources/oled/boot-sweep-v1.json`, and the `/run/octessera-boot` handoff
 is described in [`runtime-boundaries.md`](../runtime-boundaries.md).
 
-For the setup portal (Raspberry source in
-`tools/pi-image/stage4-octessera/files/root`, Orange source in
-`userpatches/overlay`):
+For the setup portal (source in `userpatches/overlay`, which the Raspberry stage
+also installs from; only the per-board setup profile, request directories and
+page live in `tools/pi-image/stage4-octessera/files/root` too):
 
 ```bash
 bash tools/armbian-image/test-setup-layer.sh

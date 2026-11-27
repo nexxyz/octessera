@@ -148,9 +148,10 @@ discovery.
 
 ## Setup portal and production inputs
 
-The Orange source tree is `userpatches/overlay`. The
-Raspberry source tree is `tools/pi-image/stage4-octessera/files/root`. Setup
-changes ship through a full constructor image.
+The setup portal source is `userpatches/overlay`; the Raspberry image installs
+it from there and keeps only its own setup profile, request directories and
+page in `tools/pi-image/stage4-octessera/files/root`. Setup changes ship
+through a full constructor image.
 
 The portal owns first-boot setup: anyone who joins the setup hotspot before
 completion can configure it, while the production constructor removes

@@ -4,6 +4,7 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 STAGE_FILES="$(cd "$SCRIPT_DIR/.." && pwd)/files"
 LEGAL_REPOSITORY_ROOT="${OCTESSERA_REPOSITORY_ROOT:?OCTESSERA_REPOSITORY_ROOT must point to the canonical source checkout}"
+SHARED_FILES="$LEGAL_REPOSITORY_ROOT/userpatches/overlay"
 
 if [ ! -f "$STAGE_FILES/root/usr/local/sbin/octessera-update" ]; then
     echo "Pi image setup requires the staged updater; run the release staging copy first." >&2
@@ -62,55 +63,55 @@ install -D -o root -g root -m 0644 \
     "$LEGAL_REPOSITORY_ROOT/tools/storage/octessera-sd-card-lib.sh" \
     "$ROOTFS_DIR/usr/local/lib/octessera/octessera-sd-card-lib.sh"
 install -D -o root -g root -m 0755 \
-    "$STAGE_FILES/root/usr/local/sbin/octessera-setup" \
+    "$SHARED_FILES/usr/local/sbin/octessera-setup" \
     "$ROOTFS_DIR/usr/local/sbin/octessera-setup"
 install -D -o root -g root -m 0644 \
-    "$STAGE_FILES/root/usr/local/lib/octessera/setup_config.py" \
+    "$SHARED_FILES/usr/local/lib/octessera/setup_config.py" \
     "$ROOTFS_DIR/usr/local/lib/octessera/setup_config.py"
 install -D -o root -g root -m 0644 \
-    "$STAGE_FILES/root/usr/local/lib/octessera/setup_http.py" \
+    "$SHARED_FILES/usr/local/lib/octessera/setup_http.py" \
     "$ROOTFS_DIR/usr/local/lib/octessera/setup_http.py"
 install -D -o root -g root -m 0644 \
-    "$STAGE_FILES/root/usr/local/lib/octessera/setup_hotspot.py" \
+    "$SHARED_FILES/usr/local/lib/octessera/setup_hotspot.py" \
     "$ROOTFS_DIR/usr/local/lib/octessera/setup_hotspot.py"
 install -D -o root -g root -m 0644 \
-    "$STAGE_FILES/root/usr/local/lib/octessera/setup_status.py" \
+    "$SHARED_FILES/usr/local/lib/octessera/setup_status.py" \
     "$ROOTFS_DIR/usr/local/lib/octessera/setup_status.py"
 install -D -o root -g root -m 0644 \
-    "$STAGE_FILES/root/usr/local/lib/octessera/setup_wifi_join.py" \
+    "$SHARED_FILES/usr/local/lib/octessera/setup_wifi_join.py" \
     "$ROOTFS_DIR/usr/local/lib/octessera/setup_wifi_join.py"
 install -D -o root -g root -m 0644 \
     "$STAGE_FILES/root/etc/octessera/setup-profile" \
     "$ROOTFS_DIR/etc/octessera/setup-profile"
 install -D -o root -g root -m 0644 \
-    "$STAGE_FILES/root/etc/default/locale" \
+    "$SHARED_FILES/etc/default/locale" \
     "$ROOTFS_DIR/etc/default/locale"
 install -D -o root -g root -m 0644 \
     "$STAGE_FILES/root/etc/tmpfiles.d/octessera-setup-request.conf" \
     "$ROOTFS_DIR/etc/tmpfiles.d/octessera-setup-request.conf"
 install -D -o root -g root -m 0644 \
-    "$STAGE_FILES/root/etc/systemd/system/octessera-setup.service" \
+    "$SHARED_FILES/etc/systemd/system/octessera-setup.service" \
     "$ROOTFS_DIR/etc/systemd/system/octessera-setup.service"
 install -D -o root -g root -m 0644 \
-    "$STAGE_FILES/root/etc/systemd/system/octessera-setup-request.path" \
+    "$SHARED_FILES/etc/systemd/system/octessera-setup-request.path" \
     "$ROOTFS_DIR/etc/systemd/system/octessera-setup-request.path"
 install -D -o root -g root -m 0644 \
     "$STAGE_FILES/root/usr/local/share/octessera-setup-ui/index.html" \
     "$ROOTFS_DIR/usr/local/share/octessera-setup-ui/index.html"
 install -D -o root -g root -m 0644 \
-    "$STAGE_FILES/root/usr/local/share/octessera-setup-ui/js/app.js" \
+    "$SHARED_FILES/usr/local/share/octessera-setup-ui/js/app.js" \
     "$ROOTFS_DIR/usr/local/share/octessera-setup-ui/js/app.js"
 install -D -o root -g root -m 0644 \
-    "$STAGE_FILES/root/usr/local/share/octessera-setup-ui/css/styles.css" \
+    "$SHARED_FILES/usr/local/share/octessera-setup-ui/css/styles.css" \
     "$ROOTFS_DIR/usr/local/share/octessera-setup-ui/css/styles.css"
 install -D -o root -g root -m 0644 \
-    "$STAGE_FILES/root/usr/local/share/octessera-setup-ui/README.md" \
+    "$SHARED_FILES/usr/local/share/octessera-setup-ui/README.md" \
     "$ROOTFS_DIR/usr/local/share/octessera-setup-ui/README.md"
 install -D -o root -g root -m 0644 \
-    "$STAGE_FILES/root/usr/local/share/octessera-setup-ui/img/octessera-mark.svg" \
+    "$SHARED_FILES/usr/local/share/octessera-setup-ui/img/octessera-mark.svg" \
     "$ROOTFS_DIR/usr/local/share/octessera-setup-ui/img/octessera-mark.svg"
 install -D -o root -g root -m 0644 \
-    "$STAGE_FILES/root/usr/local/share/octessera-setup-ui/img/octessera-wordmark.svg" \
+    "$SHARED_FILES/usr/local/share/octessera-setup-ui/img/octessera-wordmark.svg" \
     "$ROOTFS_DIR/usr/local/share/octessera-setup-ui/img/octessera-wordmark.svg"
 install -D -m 0755 \
     "$STAGE_FILES/root/usr/local/sbin/octessera-update" \
