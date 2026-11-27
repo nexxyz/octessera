@@ -429,6 +429,26 @@ fn a_looper_that_is_not_recording_or_plays_another_slot_records_nothing() {
     assert!(recorded_events(&runner, 0).is_empty(), "the layer plays I1");
 }
 
+/// A Looper that is not the selected layer records a keyboard note under its Link as it is now,
+/// as the selected one does: a row moved to another slot since its last step takes that slot's
+/// notes.
+#[test]
+fn a_looper_that_is_not_selected_records_under_its_current_link() {
+    let note = tile_notes()[0];
+    let mut runner = playing_looper();
+    runner.select_active_layer(1).unwrap();
+    runner.layers[0].link.activate_slot = 1;
+    runner.layers[0].link.stable_slot = 1;
+    runner.layers[0].link.deactivate_slot = 1;
+
+    send_note(&mut runner, [0x91, note, 100]);
+
+    assert!(
+        !recorded_events(&runner, 0).is_empty(),
+        "the Looper now plays I2"
+    );
+}
+
 #[test]
 fn a_note_no_tile_plays_still_sounds_but_is_not_recorded() {
     let notes = tile_notes();
