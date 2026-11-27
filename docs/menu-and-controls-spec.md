@@ -1537,8 +1537,9 @@ an On, and the old page's Offs still play.
 `Note Preview` (default on) plays a tile press or release at once, as its On or Off, scanning or
 not. On a scanning layer the line holds the notes, so a press's previewed note ends when the
 finger lets go, whatever the tile shows and whatever the Off row plays (`none` or another
-instrument): the finger-up always plays the Off of the pitch its press previewed, which ends
-that key whoever struck it since; with it off a press only changes the grid, and a direct
+instrument): the finger-up always plays the Off of the pitch its press previewed, even after
+Note Preview turned off or scanning stopped while the finger was down, which ends that key
+whoever struck it since; with it off a press only changes the grid, and a direct
 layer's next step plays each pressed tile's change since before the press, so a tile that ends
 where it started plays no On or Off. Keys and the Looper play their presses at once either way
 while they play directly. A step's or press's modulation lands after its notes, on every layer

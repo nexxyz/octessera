@@ -79,7 +79,7 @@ pub struct MappingConfig {
     pub stable: TriggerTarget,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct MappingResult {
     pub events: Vec<MusicalEvent>,
     pub intents: Vec<TileTriggerIntent>,

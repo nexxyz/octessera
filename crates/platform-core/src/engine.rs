@@ -183,8 +183,8 @@ impl NativeLayerEngine {
         } else {
             None
         };
-        if let (Some(mapped), Some(input), true) = (mapped.as_mut(), &grid_input, scanning) {
-            self.end_scan_preview_on_finger_up(input, mapped);
+        if let Some(input) = &grid_input {
+            self.end_scan_preview_on_finger_up(input, scanning, &mut mapped);
         }
         let emitted_events = context.emitted_events;
         let (events, event_intents) = self.finalize_events(&emitted_events, mapped.as_ref())?;
@@ -196,52 +196,6 @@ impl NativeLayerEngine {
             event_intents,
             model: after,
         })
-    }
-
-    /// Remembers a previewed press's notes on a scan and adds their note-offs to that tile's
-    /// finger-up unless the release plays them, which a step-quantized Keys tile's does not.
-    fn end_scan_preview_on_finger_up(&mut self, input: &DeviceInput, mapped: &mut MappingResult) {
-        match *input {
-            DeviceInput::GridPress { x, y } => {
-                for (event, intent) in mapped.events.iter().zip(&mapped.event_intents) {
-                    if let MusicalEvent::NoteOn { channel, note, .. } = *event {
-                        let intent = TileTriggerIntent {
-                            kind: crate::TileTriggerKind::Deactivate,
-                            ..intent.clone()
-                        };
-                        let off = MusicalEvent::NoteOff { channel, note };
-                        self.previewed.push(((x, y), off, intent));
-                    }
-                }
-            }
-            DeviceInput::GridRelease { x, y } => {
-                for (off, intent) in self.take_previews_of(x, y) {
-                    if !mapped.events.contains(&off) {
-                        mapped.events.push(off);
-                        mapped.event_intents.push(intent);
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
-
-    /// Takes the finger-up Offs of a Note Preview press of tile `x`, `y`, each with its intent, for
-    /// a finger-up that reaches this layer some other way, as after a layer switch.
-    pub fn take_previews_of(
-        &mut self,
-        x: usize,
-        y: usize,
-    ) -> Vec<(MusicalEvent, TileTriggerIntent)> {
-        let mut taken = Vec::new();
-        self.previewed.retain(|(tile, off, intent)| {
-            if *tile != (x, y) {
-                return true;
-            }
-            taken.push((off.clone(), intent.clone()));
-            false
-        });
-        taken
     }
 
     pub fn tick(&mut self, bpm: f32) -> Result<NativeTickResult, String> {
@@ -490,6 +444,7 @@ fn to_snapshot(model: &BehaviorRenderModel) -> GridSnapshot {
     }
 }
 
+mod note_preview;
 mod unplayed_presses;
 
 #[cfg(test)]

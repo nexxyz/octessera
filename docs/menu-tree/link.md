@@ -130,7 +130,8 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   is defined under [Trigger types](../menu-and-controls-spec.md#trigger-types).
 - `Note Preview` (`layers.N.link.notePreview`, saved with the patch, default on): on, a tile you
   press or release fires its On or Off at once through the rows, scanning or not, and on a
-  scanning layer the finger-up plays the Off of the pitch its press previewed; off, a press
+  scanning layer the finger-up plays the Off of the pitch its press previewed, even if Note
+  Preview or scanning went off meanwhile; off, a press
   only changes the grid, and on a direct layer its next step plays what the press changed, so a
   press that turns a sounding tile off still ends its note. Keys and the Looper are played by
   hand: their presses play at once whatever Note Preview says, unless the layer scans.
