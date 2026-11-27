@@ -390,10 +390,11 @@ impl NativeLayerEngine {
         self.unplayed_before.is_some()
     }
 
-    /// Forgets what the scan bar saw, so its next step compares with dark tiles.
+    /// Forgets what the scan bar saw, so its next step compares with dark tiles. Previews stay: a
+    /// drain a press takes lands before that press's own notes, so the preview it just sounded
+    /// still ends at its finger-up, and the finger-up of one the drain ended releases nothing.
     pub fn forget_scanned_line(&mut self) {
         self.scan_bar = [false; SCAN_BAR_LEN];
-        self.previewed.clear();
     }
 
     pub fn reset_transport_phase(&mut self) {

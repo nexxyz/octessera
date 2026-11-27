@@ -367,3 +367,52 @@ fn a_quantized_keys_preview_on_a_scan_ends_on_its_finger_up() {
         assert_eq!(runner.held_keys.held(0), Vec::<u8>::new(), "{lanes:?}");
     }
 }
+
+/// A press whose layer has a drain waiting takes it first, as the next event: a Lanes change from
+/// the line's own X binding, then a quantized tile tapped again on the scan. The press's own Note
+/// Preview note sounds after that drain, so its finger-up must still end it.
+#[test]
+fn a_preview_pressed_as_its_layer_drains_ends_on_its_finger_up() {
+    let mut runner = scan_runner("hold", &[]);
+    let config = json!({ "quantize": "step" });
+    runner
+        .replace_layer_engine_with_config(0, NativeBehavior::Keys, config, None)
+        .unwrap();
+    let link = &mut runner.layers[0].link;
+    link.scan_lanes = ScanLanes::Mono;
+    link.note_preview = true;
+    link.x_pitch_enabled = false;
+    runner.layers[0].param_mods.x[0] = Some(NativeParamBinding {
+        key: "layers.0.link.scanLanes".into(),
+        label: None,
+        kind: "enum".into(),
+        min: None,
+        max: None,
+        step: None,
+        user_min: None,
+        user_max: None,
+        options: vec!["poly".into(), "mono".into()],
+        invert: false,
+    });
+    runner.refresh_active_mapping_config();
+    runner.refresh_active_interpretation_profile();
+    let tap = |runner: &mut NativeRunner| {
+        for input in [
+            platform_core::DeviceInput::GridPress { x: 2, y: 5 },
+            platform_core::DeviceInput::GridRelease { x: 2, y: 5 },
+        ] {
+            let result = runner.layer_engine_input_result(0, input).unwrap();
+            runner.messages_with_layer_input_result(0, result).unwrap();
+        }
+    };
+    step(&mut runner);
+    step(&mut runner);
+    tap(&mut runner);
+    assert_eq!(step(&mut runner), ["+71"], "the line plays the tapped tile");
+    assert_eq!(runner.layers[0].link.scan_lanes, ScanLanes::Poly);
+    tap(&mut runner);
+    for _ in 0..6 {
+        step(&mut runner);
+    }
+    assert_eq!(runner.held_keys.held(0), Vec::<u8>::new());
+}
