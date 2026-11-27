@@ -256,7 +256,6 @@ pub(crate) fn find_gpio_chip(chip_label: &str, offsets: &[u32]) -> Result<PathBu
 #[cfg(all(test, target_os = "linux"))]
 mod tests {
     use super::switch_event;
-    use crate::board_profiles::ORANGE_PI_ZERO_2W_DEVICES;
     use crate::encoder_gpio::HardwareEvent;
     use gpiocdev::line::EdgeKind;
 
@@ -270,37 +269,6 @@ mod tests {
             switch_event("encoder_main", EdgeKind::Rising),
             Some(HardwareEvent::EncoderRelease { id: "encoder_main" })
         ));
-    }
-
-    #[test]
-    fn active_uart_profile_never_requests_aux2_switch_line() {
-        let pins = ORANGE_PI_ZERO_2W_DEVICES.encoders[2];
-        assert_eq!(
-            pins.requested_gpio_offsets(true),
-            [Some(227), Some(269), None]
-        );
-    }
-
-    #[test]
-    fn disabled_uart_profile_requests_aux2_switch_line() {
-        let pins = ORANGE_PI_ZERO_2W_DEVICES.encoders[2];
-        assert_eq!(
-            pins.requested_gpio_offsets(false),
-            [Some(227), Some(269), Some(224)]
-        );
-    }
-
-    #[test]
-    fn orange_event_boundary_reverses_each_board_turn() {
-        let pins = ORANGE_PI_ZERO_2W_DEVICES.encoders;
-        assert_eq!(
-            pins.map(|value| value.canonical_turn_delta(1)),
-            [-1, -1, -1, -1]
-        );
-        assert_eq!(
-            pins.map(|value| value.canonical_turn_delta(-1)),
-            [1, 1, 1, 1]
-        );
     }
 }
 

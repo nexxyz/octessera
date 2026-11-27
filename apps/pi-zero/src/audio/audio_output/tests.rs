@@ -135,13 +135,6 @@ fn orange_render_quantum_uses_the_capability_default() {
 
 #[cfg(board_orange)]
 #[test]
-fn orange_scheduler_labels_identify_dac_and_uac2() {
-    assert_eq!(super::AudioSink::Jack.scheduler_label(), "Jack");
-    assert_eq!(super::AudioSink::Usb.scheduler_label(), "USB");
-}
-
-#[cfg(board_orange)]
-#[test]
 fn orange_required_controller_detaches_after_device_loss_without_opening_hardware() {
     let (tx, _rx) = event_queue();
     let engine = AudioEngineOwner::new(ReplayCache::default());

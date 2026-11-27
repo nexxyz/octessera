@@ -80,15 +80,8 @@ mod tests {
         HdmiConnectorProbe::from_root(root)
     }
 
-    #[cfg(board_not_orange)]
     #[test]
-    fn raspberry_profile_pins_card0_connector() {
-        assert_eq!(fixed_connector_name(), "card0-HDMI-A-1");
-    }
-
-    #[cfg(board_orange)]
-    #[test]
-    fn orange_profile_pins_card0_connector() {
+    fn both_boards_pin_the_card0_connector() {
         assert_eq!(fixed_connector_name(), "card0-HDMI-A-1");
     }
 
