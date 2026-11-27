@@ -1,19 +1,7 @@
-use serde::{Deserialize, Serialize};
-
 pub use crate::platform_capabilities::{GRID_HEIGHT, GRID_WIDTH};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct GridDimensions {
-    pub width: usize,
-    pub height: usize,
-}
-
-pub const fn logical_grid_index(x: usize, y: usize) -> usize {
-    y * GRID_WIDTH + x
-}
-
 pub const fn grid_index(x: usize, y: usize) -> usize {
-    logical_grid_index(x, y)
+    y * GRID_WIDTH + x
 }
 
 pub const fn logical_to_display_tile(x: usize, y: usize) -> (usize, usize) {
@@ -22,18 +10,7 @@ pub const fn logical_to_display_tile(x: usize, y: usize) -> (usize, usize) {
 
 pub const fn logical_to_display_index(x: usize, y: usize) -> usize {
     let (display_x, display_y) = logical_to_display_tile(x, y);
-    logical_grid_index(display_x, display_y)
-}
-
-pub const fn display_to_logical_tile(x: usize, y: usize) -> (usize, usize) {
-    (x, GRID_HEIGHT - 1 - y)
-}
-
-pub const fn display_to_logical_index(index: usize) -> usize {
-    let display_x = index % GRID_WIDTH;
-    let display_y = index / GRID_WIDTH;
-    let (logical_x, logical_y) = display_to_logical_tile(display_x, display_y);
-    logical_grid_index(logical_x, logical_y)
+    grid_index(display_x, display_y)
 }
 
 #[cfg(test)]
@@ -41,6 +18,17 @@ mod tests {
     use super::*;
     use serde::Deserialize;
     use std::collections::HashSet;
+
+    fn display_to_logical_tile(x: usize, y: usize) -> (usize, usize) {
+        (x, GRID_HEIGHT - 1 - y)
+    }
+
+    fn display_to_logical_index(index: usize) -> usize {
+        let display_x = index % GRID_WIDTH;
+        let display_y = index / GRID_WIDTH;
+        let (logical_x, logical_y) = display_to_logical_tile(display_x, display_y);
+        grid_index(logical_x, logical_y)
+    }
 
     #[derive(Deserialize)]
     struct GridProjectionFixture {
@@ -71,10 +59,6 @@ mod tests {
     fn grid_constants_and_index_conversion_match_contract() {
         assert_eq!(GRID_WIDTH, 8);
         assert_eq!(GRID_HEIGHT, 8);
-        assert_eq!(logical_grid_index(0, 0), 0);
-        assert_eq!(logical_grid_index(7, 0), 7);
-        assert_eq!(logical_grid_index(0, 1), 8);
-        assert_eq!(logical_grid_index(7, 7), 63);
         assert_eq!(grid_index(0, 0), 0);
         assert_eq!(grid_index(7, 0), 7);
         assert_eq!(grid_index(0, 1), 8);
@@ -121,7 +105,7 @@ mod tests {
             assert!(tile.display.index < GRID_WIDTH * GRID_HEIGHT);
             assert_eq!(
                 tile.logical.index,
-                logical_grid_index(tile.logical.x, tile.logical.y)
+                grid_index(tile.logical.x, tile.logical.y)
             );
             assert_eq!(
                 logical_to_display_tile(tile.logical.x, tile.logical.y),
@@ -144,16 +128,5 @@ mod tests {
         }
         assert_eq!(logical_indices.len(), 64);
         assert_eq!(display_indices.len(), 64);
-    }
-
-    #[test]
-    fn grid_dimensions_are_serializable() {
-        let dimensions = GridDimensions {
-            width: GRID_WIDTH,
-            height: GRID_HEIGHT,
-        };
-        let raw = serde_json::to_value(dimensions).unwrap();
-        assert_eq!(raw["width"], 8);
-        assert_eq!(raw["height"], 8);
     }
 }

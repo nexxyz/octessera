@@ -29,8 +29,7 @@ pub use behaviors::{
 pub use engine::{NativeInputResult, NativeLayerEngine, NativeLayerEngineConfig, NativeTickResult};
 pub use events::MusicalEvent;
 pub use grid::{
-    display_to_logical_index, display_to_logical_tile, grid_index, logical_grid_index,
-    logical_to_display_index, logical_to_display_tile, GridDimensions, GRID_HEIGHT, GRID_WIDTH,
+    grid_index, logical_to_display_index, logical_to_display_tile, GRID_HEIGHT, GRID_WIDTH,
 };
 pub use interpretation::{
     extract_transitions, interpret_grid, AxisStrategy, GridSnapshot, InterpretationEventProfile,
