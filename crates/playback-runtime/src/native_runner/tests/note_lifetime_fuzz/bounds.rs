@@ -30,6 +30,7 @@ impl Run {
         self.forget_pitches();
         self.take_drains();
         self.excuse_by_design();
+        self.unsettle_waiting_offs();
         if !self.checks {
             return;
         }

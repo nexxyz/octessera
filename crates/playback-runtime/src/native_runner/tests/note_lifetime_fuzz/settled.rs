@@ -138,6 +138,23 @@ impl Run {
         }
     }
 
+    /// Forgets the settled tiles whose pitch a waiting Off on their instrument names: it ends
+    /// their note when it lands, as plain events do, and they settle again only once pressed anew.
+    pub(super) fn unsettle_waiting_offs(&mut self) {
+        for layer in 0..KEYS_LAYERS {
+            let slot = self.runner.layers[layer].link.activate_slot;
+            for index in 0..TILES {
+                let cut = self.armed[layer][index].is_some()
+                    && self
+                        .pitch_of(layer, index)
+                        .is_some_and(|pitch| self.queued(slot, pitch));
+                if cut {
+                    self.armed[layer][index] = None;
+                }
+            }
+        }
+    }
+
     /// Whether a queued release names `pitch` on `slot`.
     pub(super) fn queued(&self, slot: usize, pitch: u8) -> bool {
         self.runner
