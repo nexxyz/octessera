@@ -72,7 +72,7 @@ try {
 
   tar -czf $archive `
     -C $provisionRoot provision.sh files `
-    -C $imageFilesParent $imageFilesName `
+    -C $imageFilesParent $imageFilesName boot `
     -C $deviceUpdateParent $deviceUpdateName `
     -C $toolsRoot storage/octessera-sd-card-lib.sh
   if ($LASTEXITCODE -ne 0) {

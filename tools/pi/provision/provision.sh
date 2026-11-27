@@ -3,6 +3,7 @@ set -eu
 
 PACKAGE_ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 IMAGE_ROOT="$PACKAGE_ROOT/root"
+IMAGE_BOOT_ROOT="$PACKAGE_ROOT/boot"
 PROVISION_ROOT="$PACKAGE_ROOT/files"
 DEVICE_UPDATE_ROOT="$PACKAGE_ROOT/device-update"
 STORAGE_ROOT="$PACKAGE_ROOT/storage"
@@ -319,7 +320,7 @@ while IFS= read -r line || [ -n "$line" ]; do
         dtoverlay=dwc2,dr_mode=peripheral|enable_uart=0|\[all\]) continue ;;
     esac
     ensure_boot_config_line "$line"
-done < "$PROVISION_ROOT/boot/config.txt.append"
+done < "$IMAGE_BOOT_ROOT/config.txt.append"
 
 sudo rm -f \
     "$(target_path /etc/initramfs-tools/hooks/octessera-boot-splash)" \
