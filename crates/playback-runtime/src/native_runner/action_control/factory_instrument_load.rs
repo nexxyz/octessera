@@ -80,6 +80,7 @@ impl NativeRunner {
                 self.sample_availability[slot].fill(NativeSampleAvailability::Unknown);
             }
         }
+        self.sync_engine_runtime_config();
         self.queue_instrument_slot_config(slot);
         self.mark_fast_autosave_dirty();
         self.show_instrument_identity_rows(slot);
