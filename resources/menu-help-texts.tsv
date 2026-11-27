@@ -263,7 +263,7 @@ link_midi_cc_invert	Menu > Link > MIDI CC In > CC* > Invert	key:midiCc.*.invert	
 link_arp_mode	Menu > Link > L*: * > Arp > Mode	key:layers.*.link.arp.mode	enum	Mode	How the arp plays its notes: stepped (up, bounce, random...), chord strike or strum.	none and direct play them as they come.
 link_arp_source	Menu > Link > L*: * > Arp > Source	key:layers.*.link.arp.source	enum	Source	together arpeggiates notes that start at the same time; held arpeggiates the keys this layer has down.	
 link_arp_step	Menu > Link > L*: * > Arp > Step	key:layers.*.link.arp.stepIntervalSteps	number	Arp Step	Sets the Link-step spacing between arpeggiated notes.	Direct and chord strike modes keep notes together.
-link_arp_length	Menu > Link > L*: * > Arp > Length	key:layers.*.link.arp.noteLengthMs	number	Arp Length	Sets the finite note length for arpeggiated notes.	Arp notes end by themselves after it.
+link_arp_length	Menu > Link > L*: * > Arp > Length	key:layers.*.link.arp.noteLengthMs	number	Arp Length	Sets the finite note length for arpeggiated notes.	Pitched arp notes end by themselves after it; Drum and Sampler tiles hold until their release.
 link_arp_gate	Menu > Link > L*: * > Arp > Gate	key:layers.*.link.arp.gatePct	number	Arp Gate	Scales the configured note length for shorter or fuller plucks.	The range is 1 to 100 percent.
 note_set_category_scales	*	key:note_set.category.scales	group	Note Set Folder	Opens the Scales folder for selecting an allowed pitch set.	Choose a leaf to set the layer's allowed pitch classes.
 note_set_category_chord_tones	*	key:note_set.category.chord_tones	group	Note Set Folder	Opens the Chord Tones folder for selecting an allowed pitch set.	Choose a leaf to set the layer's allowed pitch classes.

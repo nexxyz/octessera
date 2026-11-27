@@ -1562,9 +1562,12 @@ Keys (instruments in either Note Mode):
   that old pad still waiting for a Delay and every held Arp key on it go, whatever tile queued
   them.
 - Each instrument keeps one table of its held keys with what each sounds as (internal voice, MIDI
-  channel and note, or Sampler and Drum tile). A key on a `oneshot` instrument, an Arp note and a
-  Link MIDI Drum hit are never held down: the table only remembers what they sound, so a note-off (with
-  `Note Off` at `cut`) or a drain can still end that sound whenever it comes. A note-off it ignores
+  channel and note, or Sampler and Drum tile). A key on a `oneshot` instrument, a pitched Arp
+  note, which plays its Arp Length, and a Link MIDI Drum hit are never held down; a Drum or
+  Sampler tile through the Arp holds like the tile until its release, and a turn of it that would
+  land with or after that release doesn't play. For keys never held down the table only
+  remembers what they sound, so a note-off (with `Note Off` at `cut`) or a drain can still end
+  that sound whenever it comes. A note-off it ignores
   leaves the key there, so a later drain still ends a long sample whose tile already let go. A
   full table makes room by forgetting its oldest such key, whose sound plays on, before it lets
   go of a key held down. A press waiting for its Delay is held down if its instrument is `hold`

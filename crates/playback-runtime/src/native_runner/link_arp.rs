@@ -56,12 +56,33 @@ impl NativeRunner {
             .partition(|event| matches!(event, KeyEvent::Control { .. }));
         routed.keys = controls;
         // A Drum or Sampler tile plays through the Arp as it was pressed, so its release goes on
-        // to end it.
-        routed.keys.extend(
-            keys.iter()
-                .filter(|event| matches!(event, KeyEvent::Release { slot, .. } if plays_tiles(context.instruments, *slot)))
-                .cloned(),
-        );
+        // to end it, and a turn of that tile that would land with or after the release no longer
+        // plays.
+        for event in &keys {
+            let KeyEvent::Release {
+                slot, pitch, pad, ..
+            } = event
+            else {
+                continue;
+            };
+            if !plays_tiles(context.instruments, *slot) {
+                continue;
+            }
+            routed.keys.push(event.clone());
+            if let Some(queue) = self.delayed_link_events.get_mut(layer_index) {
+                let released_at = u16::from(timing.delay_steps);
+                for entry in queue
+                    .iter_mut()
+                    .filter(|entry| entry.remaining_steps >= released_at)
+                {
+                    entry.events.keys.retain(|waiting| {
+                        !matches!(waiting, KeyEvent::Press(press) if (press.slot, press.pitch) == (*slot, *pitch)
+                            && pad.is_none_or(|pad| press.sound.pad() == Some(pad)))
+                    });
+                }
+                queue.retain(|entry| !entry.events.is_empty());
+            }
+        }
         let presses = keys
             .iter()
             .filter_map(|event| match event {
