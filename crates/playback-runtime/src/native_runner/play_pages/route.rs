@@ -265,12 +265,9 @@ impl NativeRunner {
     }
 
     fn instrument_has_audio(&self, index: usize) -> bool {
-        self.instruments.get(index).is_some_and(|slot| {
-            !matches!(
-                slot.kind,
-                InstrumentType::None | InstrumentType::Midi | InstrumentType::MidiDrum
-            )
-        })
+        self.instruments
+            .get(index)
+            .is_some_and(|slot| slot.kind != InstrumentType::None && !slot.kind.is_midi())
     }
 
     fn override_mixer_payload(&self, config: &mut Value) {

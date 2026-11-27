@@ -82,11 +82,11 @@ impl NativeRunner {
                 Ok(None)
             }
             NativeMenuAction::SetAuxClick { index, action } => {
-                self.set_aux_click_target(index, action.map(|action| *action));
+                self.set_aux_click_binding(index, false, action.map(|action| *action));
                 Ok(None)
             }
             NativeMenuAction::SetShiftAuxClick { index, action } => {
-                self.set_shift_aux_click_target(index, action.map(|action| *action));
+                self.set_aux_click_binding(index, true, action.map(|action| *action));
                 Ok(None)
             }
             NativeMenuAction::SetFaderTileAction { shifted, action } => {
@@ -130,9 +130,7 @@ impl NativeRunner {
             self.forget_shown_save_failure(&crate::RuntimeOperation::StoreSaveDefault);
             NativeManualSaveRequest::Default
         } else {
-            if self.pending.manual_save_request.is_some()
-                || self.pending.native_preset_write.is_some()
-            {
+            if self.pending.native_preset_write.is_some() {
                 self.show_toast("Still saving. Try again in a few seconds.");
                 return true;
             }
@@ -246,13 +244,5 @@ impl NativeRunner {
         self.show_instrument_identity_rows(index);
         self.menu
             .keep_focus_on_open_page(&format!("instruments.{index}.type"));
-    }
-
-    fn set_aux_click_target(&mut self, index: usize, action: Option<NativeMenuAction>) {
-        self.set_aux_click_binding(index, false, action);
-    }
-
-    fn set_shift_aux_click_target(&mut self, index: usize, action: Option<NativeMenuAction>) {
-        self.set_aux_click_binding(index, true, action);
     }
 }

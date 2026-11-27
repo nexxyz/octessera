@@ -244,17 +244,10 @@ impl NativeRunner {
         else {
             return false;
         };
-        for (axis, slot) in &targets {
-            let next = if mode == "clear" {
-                None
-            } else {
-                let mut next = binding.clone();
-                next.invert = mode == "invert";
-                Some(next)
-            };
+        for ((axis, slot), change) in targets.iter().zip(changes) {
             match *axis {
-                "x" => param_mods.x[*slot] = next,
-                "y" => param_mods.y[*slot] = next,
+                "x" => param_mods.x[*slot] = change.binding,
+                "y" => param_mods.y[*slot] = change.binding,
                 _ => {}
             }
         }
