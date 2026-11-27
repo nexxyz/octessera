@@ -46,20 +46,13 @@ impl DesktopPlaybackHostAdapter {
                     }]);
                 }
                 let replaced_case_variant = self.save_preset_payload(name, payload)?;
-                let mut results = vec![HostMessage::RuntimeResult {
-                    result: RuntimeStoreResult::SavePresetResult {
+                self.with_preset_list_after_case_overwrite(
+                    RuntimeStoreResult::SavePresetResult {
                         name: name.clone(),
                         outcome: "created".to_string(),
                     },
-                }];
-                if replaced_case_variant {
-                    results.push(HostMessage::RuntimeResult {
-                        result: RuntimeStoreResult::ListPresetsResult {
-                            names: self.list_preset_names()?,
-                        },
-                    });
-                }
-                Ok(results)
+                    replaced_case_variant,
+                )
             }
             RuntimePlatformEffect::StoreRenamePreset { from, name, mode } => {
                 if from == name {
@@ -86,20 +79,13 @@ impl DesktopPlaybackHostAdapter {
                         }]);
                     }
                 };
-                let mut results = vec![HostMessage::RuntimeResult {
-                    result: RuntimeStoreResult::RenamePresetResult {
+                self.with_preset_list_after_case_overwrite(
+                    RuntimeStoreResult::RenamePresetResult {
                         from: from.clone(),
                         name: name.clone(),
                     },
-                }];
-                if replaced_case_variant {
-                    results.push(HostMessage::RuntimeResult {
-                        result: RuntimeStoreResult::ListPresetsResult {
-                            names: self.list_preset_names()?,
-                        },
-                    });
-                }
-                Ok(results)
+                    replaced_case_variant,
+                )
             }
             RuntimePlatformEffect::StoreDeletePreset { name } => {
                 let ok = self.delete_preset_payload(name)?;
@@ -300,6 +286,23 @@ impl DesktopPlaybackHostAdapter {
 
     /// Like the boards: a remembered port that is not plugged in stays selected, reported as
     /// not connected rather than as an error.
+    /// A save or rename that replaced a preset differing only in case also sends the new list.
+    fn with_preset_list_after_case_overwrite(
+        &self,
+        result: RuntimeStoreResult,
+        replaced_case_variant: bool,
+    ) -> Result<Vec<HostMessage>, RuntimeAdapterError> {
+        let mut results = vec![HostMessage::RuntimeResult { result }];
+        if replaced_case_variant {
+            results.push(HostMessage::RuntimeResult {
+                result: RuntimeStoreResult::ListPresetsResult {
+                    names: self.list_preset_names()?,
+                },
+            });
+        }
+        Ok(results)
+    }
+
     fn midi_selection_status(&self, connected: Result<bool, String>) -> HostMessage {
         let (ok, message) = match connected {
             Err(error) => (false, Some(error)),
