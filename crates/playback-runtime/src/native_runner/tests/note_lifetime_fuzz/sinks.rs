@@ -16,6 +16,8 @@ pub(super) struct Sinks {
     pub(super) cuts: usize,
     extra_ends: Vec<String>,
     born_cut: Vec<String>,
+    /// Every note with no length that a One-Shot Synth, FM, Plucked or MIDI Inst. sounded.
+    lengthless: Vec<String>,
     /// When the next call's births are watched, the voices held keys shared before it.
     pub(super) watch_births: Option<Holders>,
 }
@@ -77,6 +79,26 @@ impl Sinks {
         };
         let mut words = Vec::new();
         for message in messages {
+            let (midi, events) = match message {
+                RunnerMessage::MusicalEvents { events } => (false, &events[..]),
+                RunnerMessage::MidiEvents { events } => (true, &events[..]),
+                _ => (false, &[][..]),
+            };
+            for event in events {
+                if let MusicalEvent::NoteOn {
+                    channel,
+                    note,
+                    duration_ms: None,
+                    ..
+                } = *event
+                {
+                    if plays_one_shot(runner, midi, channel) {
+                        let lane = if midi { "m" } else { "a" };
+                        self.lengthless
+                            .push(format!("{at}: {lane}{channel}.{note}"));
+                    }
+                }
+            }
             match message {
                 RunnerMessage::MusicalEvents { events } => {
                     for event in events {
@@ -237,11 +259,48 @@ impl Sinks {
             self.born_cut
         );
         assert!(
+            self.lengthless.is_empty(),
+            "seed {seed}: One-Shot notes with no length: {:?}",
+            self.lengthless
+        );
+        assert!(
             self.extra_ends.is_empty(),
             "seed {seed}: ends of nothing sounding: {:?}",
             self.extra_ends
         );
     }
+}
+
+/// Whether a note-on on `channel`, of MIDI out or of the internal instruments, plays only on
+/// One-Shot Synths, FMs, Plucked or MIDI Insts., which end each note by its Gate.
+fn plays_one_shot(runner: &NativeRunner, midi: bool, channel: u8) -> bool {
+    let slots = runner
+        .instruments
+        .iter()
+        .enumerate()
+        .filter(|(slot, instrument)| {
+            if midi {
+                instrument.midi_output_channel() == Some(channel)
+            } else {
+                *slot == usize::from(channel)
+            }
+        })
+        .map(|(_, instrument)| instrument)
+        .collect::<Vec<_>>();
+    let pitched = |kind: InstrumentType| {
+        if midi {
+            kind == InstrumentType::Midi
+        } else {
+            matches!(
+                kind,
+                InstrumentType::Synth | InstrumentType::Fm | InstrumentType::Pluck
+            )
+        }
+    };
+    !slots.is_empty()
+        && slots.iter().all(|instrument| {
+            pitched(instrument.kind) && instrument.note_behavior == NoteBehavior::Oneshot
+        })
 }
 
 fn kind_of(runner: &NativeRunner, slot: u8) -> Option<InstrumentType> {
