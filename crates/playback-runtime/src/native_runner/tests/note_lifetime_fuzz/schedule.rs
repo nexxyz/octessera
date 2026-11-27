@@ -9,7 +9,7 @@ impl Run {
     /// Every seed meets the rarer events at fixed steps: a Notes In key on each slot, Notes Thru
     /// turned off and on under them, their key-ups, a long Off Delay, a long Retrig, an X binding
     /// on Lanes or Arp Mode, a chord, echoes of keys the slots hold, a new Root under the
-    /// Sampler's lit tiles, a quantized tile tapped twice on a scan, layers 1 and 2 picked again
+    /// Sampler's lit tiles, a quantized tile tapped twice on a scan, layers 1 to 3 picked again
     /// as Keys, layers 2 and 3 alone on Hold Synths, straight swing, and once a One-Shot press that
     /// lands on a slot gone Hold.
     pub(super) fn scheduled(&mut self, step: usize) {
@@ -93,7 +93,7 @@ impl Run {
                 }
             }
             33 => self.root_under_a_held_tile(&at, step),
-            // Layers 1 and 2 picked again as Keys, so each drains what its lit tiles held.
+            // Layers 1 to 3 picked again as Keys, so each drains what its lit tiles held.
             28 => self.pick_keys_again(&at),
             36 => self.retap_on_a_scan(&at, step),
             38 => {
@@ -217,24 +217,30 @@ impl Run {
         self.set_tile(at, 2, index, false, step);
     }
 
-    /// Layers 1 and 2 picked again as Keys, so the drain alone ends what their lit tiles held;
-    /// layer 1, unless it scans in poly lanes, first plays a step on slot 1's Hold Synth, so that
-    /// drain reaches the Sequencer's slot too.
+    /// Layers 1, 2 and 3 picked again as Keys, so the drain alone ends what their lit tiles held;
+    /// layers 1 (unless it scans in poly lanes) and 3 first play a step on their own slots, the
+    /// Hold Synth of slot 1 and the Sampler of slot 3, so those drains reach the Sequencer's slot
+    /// and the Sampler too.
     fn pick_keys_again(&mut self, at: &str) {
-        if !pinned(self.seed, 0) {
+        let homes = [(0, "synth"), (2, "sampler")];
+        for (layer, kind) in homes
+            .into_iter()
+            .filter(|(layer, _)| !pinned(self.seed, *layer))
+        {
             let runner = &mut self.runner;
             for row in ["activate", "stable", "deactivate"] {
-                menu_pick(runner, &format!("layers.0.link.mapping.{row}.slot"), 1);
+                let key = format!("layers.{layer}.link.mapping.{row}.slot");
+                menu_pick(runner, &key, layer as u64 + 1);
             }
-            menu_pick_value(runner, "instruments.0.type", "synth");
-            menu_pick_value(runner, "instruments.0.noteBehavior", "hold");
-            let messages = self.runner.messages_without_snapshot().unwrap();
-            self.hear(at, &messages);
-            for offset in 0..STEP {
-                self.pulse(&format!("{at}{offset}"));
-            }
+            menu_pick_value(runner, &format!("instruments.{layer}.type"), kind);
+            menu_pick_value(runner, &format!("instruments.{layer}.noteBehavior"), "hold");
         }
-        for layer in (0..2).filter(|layer| !pinned(self.seed, *layer)) {
+        let messages = self.runner.messages_without_snapshot().unwrap();
+        self.hear(at, &messages);
+        for offset in 0..STEP {
+            self.pulse(&format!("{at}{offset}"));
+        }
+        for layer in (0..3).filter(|layer| !pinned(self.seed, *layer)) {
             let runner = &mut self.runner;
             runner.select_layer_behavior(layer, "sequencer").unwrap();
             runner.select_layer_behavior(layer, "keys").unwrap();
