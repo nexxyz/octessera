@@ -93,8 +93,9 @@ fn play(seed: u64, selected: usize) -> (Sinks, usize) {
 }
 
 /// Every tile goes dark without a drain: the Keys layers let go, the keyboard lets up, the Looper
-/// clears its loop, Life's cells are pressed out, the Sequencer, playing every tile again for a lap, has its
-/// pages cleared as they come round, the wanderer's layer turns dark Keys, and the queues run out.
+/// clears its loop, Life's cells are pressed out, the Sequencer, playing every tile again for a
+/// lap, has its pages cleared as they come round, the wanderer's layer turns dark Keys, and the
+/// queues run out.
 fn finish(run: &mut Run) {
     let key = format!("layers.{SEQUENCER}.link.triggerProbabilityMode");
     super::changes::menu_pick_value(&mut run.runner, &key, "full");

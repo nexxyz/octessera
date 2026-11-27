@@ -146,7 +146,7 @@ impl Run {
     /// On a scanning Keys layer at step quantize a tap previews its tile's note at once but darkens
     /// it only at the next step, where the scan plays no Off for it, so its finger-up must end the
     /// preview itself; a second tap while the tile is lit does the same. Layer 1 is set up for it
-    /// first, and its tile sits in a row of its own.
+    /// first, in poly lanes, and its tile sits in a row of its own.
     fn retap_on_a_scan(&mut self, at: &str, step: usize) {
         let runner = &mut self.runner;
         menu_pick_value(runner, "layers.0.build.behaviorConfig.quantize", "step");
@@ -161,17 +161,20 @@ impl Run {
             ("scanUnit", "1/16"),
             ("arp.mode", "none"),
             ("triggerProbabilityMode", "full"),
+            ("scanAxis", "columns"),
+            ("scanSections", "1"),
+            ("scanLanes", "poly"),
         ] {
             menu_pick_value(runner, &format!("layers.0.link.{field}"), value);
         }
-        runner.menu.rebuild(runner.menu_config());
-        if runner
-            .menu
-            .set_bool_value_for_key("layers.0.link.notePreview", true)
-        {
-            runner
-                .apply_or_schedule_menu_key("layers.0.link.notePreview")
-                .unwrap();
+        for (key, on) in [
+            ("layers.0.link.notePreview", true),
+            ("layers.0.link.x.pitch.enabled", false),
+        ] {
+            runner.menu.rebuild(runner.menu_config());
+            if runner.menu.set_bool_value_for_key(key, on) {
+                runner.apply_or_schedule_menu_key(key).unwrap();
+            }
         }
         self.darken_row(at, 0, 5, step);
         let index = GRID_WIDTH * 5 + 2;
@@ -185,6 +188,14 @@ impl Run {
         }
         self.set_tile(at, 0, index, true, step);
         self.set_tile(at, 0, index, false, step);
+        // A lap in poly lanes, whose Offs alone end the lanes' notes, then back to mono lanes
+        // unless the seed keeps layer 1 in poly lanes.
+        for offset in 0..GRID_WIDTH as u32 * 6 {
+            self.pulse(&format!("{at}lap{offset}"));
+        }
+        if !pinned(self.seed, 0) {
+            menu_pick_value(&mut self.runner, "layers.0.link.scanLanes", "mono");
+        }
     }
 
     /// Lets go of `layer`'s lit tiles in row `y` and plays a step, so the row starts dark.
