@@ -2,7 +2,7 @@
 
 use super::super::*;
 use super::changes::{menu_number, menu_pick, menu_pick_value, x_binding, CHANGED};
-use super::setup::{instrument, pinned, PLAIN_SLOT, SEQUENCER};
+use super::setup::{instrument, pinned, LOOPER, PLAIN_SLOT, SEQUENCER};
 use super::{Run, STEP, TILES};
 
 impl Run {
@@ -275,6 +275,11 @@ impl Run {
             }
             menu_pick(runner, &format!("{prefix}.mapping.activate.action"), 1);
             menu_pick(runner, &format!("{prefix}.mapping.stable.action"), 0);
+            for row in ["activate", "stable", "deactivate"] {
+                let mapping = format!("{prefix}.mapping.{row}");
+                menu_number(runner, &format!("{mapping}.retriggerCount"), 0);
+                menu_number(runner, &format!("{mapping}.delaySteps"), 0);
+            }
             for (field, value) in [
                 ("scanMode", "none"),
                 ("arp.mode", "none"),
@@ -292,6 +297,15 @@ impl Run {
                 .iter_mut()
                 .chain(&mut mods.y)
                 .for_each(|binding| *binding = None);
+        }
+        // Layer 1 and the Looper back on their own slots if they moved onto these.
+        for (layer, home) in [(0, 0), (LOOPER, 4)] {
+            if [1, 3].iter().any(|slot| self.plays(layer, *slot)) {
+                for row in ["activate", "stable", "deactivate"] {
+                    let key = format!("layers.{layer}.link.mapping.{row}.slot");
+                    menu_pick(&mut self.runner, &key, home + 1);
+                }
+            }
         }
         // X Pitch on, so each tile of a row plays its own pitch.
         for layer in [1, 2] {
@@ -315,7 +329,9 @@ impl Run {
                 self.set_tile(at, layer, *index, false, step);
             }
         }
-        for offset in 0..STEP {
+        // A step of each, so the drains the changes leave for their next steps land first.
+        let steps = [1, 2].map(|layer| self.runner.step_pulses_for_layer(layer));
+        for offset in 0..steps.into_iter().max().unwrap_or(STEP) {
             self.pulse(&format!("{at}{offset}"));
         }
         for (layer, tiles) in [1, 2].into_iter().zip(&lit) {
@@ -326,19 +342,20 @@ impl Run {
         self.row_alone(at, step);
     }
 
-    /// Layers 2 and 3, alone on their Hold Synths, also light a row the frames leave dark, and
-    /// once their On Delay is out every tile of it holds its key.
+    /// Layers 2 and 3, alone on their Hold Synths, also light the dark tiles of a row the frames
+    /// leave dark, and once their On Delay is out, with nothing else of theirs still waiting, every
+    /// one of those tiles holds its key.
     fn row_alone(&mut self, at: &str, step: usize) {
-        let row = (GRID_WIDTH * 6..GRID_WIDTH * 7).collect::<Vec<_>>();
         let mut wait = 0;
-        for layer in [1, 2] {
-            let dark = row
-                .iter()
-                .copied()
-                .filter(|index| !self.lit[layer][*index])
-                .collect::<Vec<_>>();
-            for index in dark {
-                self.set_tile(at, layer, index, true, step);
+        let fresh = [1, 2].map(|layer| {
+            let shown = self.runner.layers[layer].engine.model().unwrap().tiles;
+            (GRID_WIDTH * 6..GRID_WIDTH * 7)
+                .filter(|index| !self.lit[layer][*index] && !shown[*index])
+                .collect::<Vec<_>>()
+        });
+        for (layer, tiles) in [1, 2].into_iter().zip(&fresh) {
+            for index in tiles {
+                self.set_tile(at, layer, *index, true, step);
             }
             let delay = u32::from(self.runner.layers[layer].link.activate_timing.delay_steps);
             wait = wait.max((delay + 2) * self.runner.step_pulses_for_layer(layer));
@@ -347,17 +364,21 @@ impl Run {
             self.pulse(&format!("{at}row{offset}"));
         }
         self.forget_pitches();
-        for layer in [1, 2] {
+        for (layer, tiles) in [1, 2].into_iter().zip(fresh) {
             let Some(slot) = self.plays_alone(layer) else {
                 continue;
             };
-            if !self.checks || self.transposed_otherwise(layer, slot) {
+            // A Retrig repeat or Off Delay still waiting may yet strike or end a key the row shares.
+            if !self.checks
+                || self.transposed_otherwise(layer, slot)
+                || !self.runner.delayed_link_events[layer].is_empty()
+            {
                 continue;
             }
             let held = self.runner.held_keys.held(slot as u8);
-            self.settled_checks[layer] += row.len();
-            for index in &row {
-                let pitch = self.pitch_of(layer, *index);
+            self.settled_checks[layer] += tiles.len();
+            for index in tiles {
+                let pitch = self.pitch_of(layer, index);
                 assert!(
                     pitch.is_some_and(|pitch| held.contains(&pitch)),
                     "{at}: layer {}'s lit tile {index} plays {pitch:?}, but slot {slot} holds \
