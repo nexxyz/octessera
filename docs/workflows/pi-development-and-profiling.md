@@ -184,70 +184,96 @@ one that clicked every few minutes. Judge long runs only with sampling off.
 These are fixed in both images; each entry says what to look for if it comes
 back.
 
-- **Ordinary tasks on the audio cores.** The callback runs on CPU 1 and the DSP
+- **Ordinary tasks on the audio cores.** Symptom: underruns or missed DSP
+  quanta while the system looks idle. The callback runs on CPU 1 and the DSP
   workers on cores 2 and 3, and the kernel's fair server lets an ordinary task
   that wakes there take a core for a few milliseconds even against real-time
-  threads. Both images keep every system daemon, the login and SSH sessions
-  (`user.slice`, `getty@`) and systemd itself on CPU 0 through
-  `10-octessera-background.conf` drop-ins with `AllowedCPUs=0`;
-  `tools/armbian-image/test-daemon-cpu-fence.sh` pins the list. `init.scope`
-  keeps no persistent drop-ins, so the Raspberry's
+  threads. Traces caught the network-health job, D-Bus, cron, NetworkManager's
+  dispatcher on every DHCP renewal, `armbian-truncate-logs` with journald
+  logging it, `bluetoothd` and D-Bus answering the Bluetooth status poll,
+  `avahi-daemon`, and `systemd-udevd` hotplug workers. Fix: both images keep
+  every system daemon, the login and SSH sessions (`user.slice`, `getty@`) and
+  systemd itself on CPU 0 through `10-octessera-background.conf` drop-ins with
+  `AllowedCPUs=0`; `tools/armbian-image/test-daemon-cpu-fence.sh` pins the
+  list. `init.scope` keeps no persistent drop-ins, so the Raspberry's
   `octessera-performance-governor.service` and the Orange's `octessera.service`
   set it at every start. bluealsa stays on cores 2 and 3 at `Nice=10`, below
-  the DSP workers. Look for the callback switched out while still runnable
-  (`prev_state=R`) on CPU 1, or for a non-worker task between a worker's
-  `sched_wakeup` and its `sched_switch` on CPU 2 or 3 when `audio quantum
-  missed its deadline` lines appear.
-- **Unbound kernel workers** such as the SD-card writeback behind a long
-  recording stay off the audio core (`/sys/devices/virtual/workqueue/cpumask` =
-  `d`, set by the Raspberry's governor unit and the Orange's
-  `/etc/tmpfiles.d/octessera-audio.conf`). Render blocks that take longer than
-  the audio they produce are logged as `audio block overran: ...` with their
-  event and voice counts.
-- **Runtime lateness** (`runtime_late`) is sub-millisecond and not audible. The
-  app sets its timer slack to 1 ns at startup, the Raspberry runs
-  `avahi-daemon` and `polkitd` at `Nice=10`, and the store worker runs at nice
-  10 so the rolling backup does not hold dispatches off.
-- **Daemon bursts delaying the runtime thread.** The runtime thread raises
-  itself to `SCHED_FIFO` 1 on CPU 0 just before its loop starts (startup logs
-  `runtime thread scheduling qualified: cpu=0 policy=SCHED_FIFO priority=1
-  reset_on_fork=1`, or a `runtime thread RT placement not qualified` line, and
-  keeps running at normal priority). FIFO 1 is the lowest realtime priority,
-  below both boards' `ksoftirqd` threads (2), the MIDI threads (50), the mirror
-  callback (60) and the IRQ threads (50). Reset-on-fork starts every thread or
-  process it spawns at `SCHED_OTHER` nice 0, not the service's `Nice=-10`.
-- **Spinning at FIFO 1.** The runtime thread never busy-waits on a
-  lower-priority thread on its CPU: a `std::sync::mpsc` receive can spin while
-  a preempted sender finishes its push, until the RT throttle stops it. So the
-  queues it receives from, or shares with other senders, on CPU 0 are
-  `runtime_handoff` queues (a mutex and condvar, whose polling receive gives up
-  when the lock is held); the MIDI connect commands stay on `mpsc` because the
-  runtime is their only sender. The Orange's callback-scheduling check waits on
-  a condvar for the same reason. When the loop returns, the runtime thread drops
-  back to `SCHED_OTHER`; the exit save runs before that, and its store barriers
-  sleep on `runtime_handoff` queues. Reset-on-fork stays, because clearing it
-  needs `CAP_SYS_NICE`, which the Orange service does not have.
-- **Orange frequency dips.** Armbian's `ondemand` governor dipped to 480 and
-  720 MHz in the runtime's heavy layer steps. The image sets
-  `MIN_SPEED=1200000` in `/etc/default/cpufrequtils`, which
-  `armbian-hardware-optimize` applies at boot as the `scaling_min_freq` floor.
-  The Raspberry runs the `performance` governor at a fixed 1 GHz.
-- **Raspberry Wi-Fi DMA hangs.** The SDIO controller (`mmcnr`, mmc-bcm2835)
-  sometimes hangs mid DMA transfer (raspberrypi/linux#5770) and stalls the I2S
-  audio DMA with it. The `octessera-wifi-pio` overlay withholds its DMA channel,
-  and `tools/pi-kernel/patches/0001-mmc-bcm2835-mmc-threaded-irq.patch` moves
-  the PIO copying into an interrupt thread that the governor unit pins to cores
-  2 and 3. With Wi-Fi on, check `dmesg` for `Controller never released inhibit
-  bit(s)` and `taskset -pc` on the `irq/*-mmc1` thread.
-- **Deferred audio interrupt work.** The audio DMA interrupt can land on any
+  the DSP workers. The work is rarer too: the Bluetooth worker sleeps until
+  BlueZ signals a change, the Raspberry network-health job runs every 10
+  minutes and Live Show Mode stops it, and avahi answers over IPv4 only,
+  without the workstation record or wide-area browsing. Look for: the callback
+  switched out while still runnable (`prev_state=R`) on CPU 1, or, with `audio
+  quantum missed its deadline` lines, a non-worker task between a worker's
+  `sched_wakeup` and its `sched_switch` on CPU 2 or 3.
+- **Unbound kernel workers.** Symptom: underruns during long recordings;
+  writeback slices preempted the Raspberry callback, and one held the Orange's
+  CPU 1 for about 2 ms with preemption off. Fix: unbound workers stay off the
+  audio core (`/sys/devices/virtual/workqueue/cpumask` = `d`, set by the
+  Raspberry's governor unit and the Orange's
+  `/etc/tmpfiles.d/octessera-audio.conf`). Look for: writeback workers on
+  CPU 1, and `audio block overran: ...` lines, which log render blocks that
+  took longer than their audio with their event and voice counts.
+- **Runtime lateness** (`runtime_late`). Symptom: sub-millisecond, not
+  audible; a CPU 0 trace with scheduler, IRQ and hrtimer events showed about
+  50 µs of timer slack on every wakeup and `avahi-daemon` and `polkitd` waits
+  of up to about 0.7 ms on the Raspberry. Fix: the app sets its timer slack to
+  1 ns at startup, the Raspberry runs avahi and polkitd at `Nice=10` on CPU 0
+  (moving them to cores 2 and 3 was tried and reverted, because the DSP workers
+  suffered more), and the store worker runs at nice 10 so the rolling backup
+  does not hold dispatches off. Look for: the same CPU 0 trace.
+- **Daemon bursts on CPU 0.** Symptom: the runtime thread delayed by 4 to 10
+  ms, so timed MIDI and note events came out late; the sources were
+  `systemd-tmpfiles-clean`, a daemon reload, the kernel's HDMI probe and udev.
+  Fix: the runtime thread raises itself to `SCHED_FIFO` 1 on CPU 0 just before
+  its loop starts. FIFO 1 is the lowest realtime priority, below both boards'
+  `ksoftirqd` threads (2), the MIDI threads (50), the mirror callback (60) and
+  the IRQ threads (50). Reset-on-fork starts every thread or process it spawns
+  at `SCHED_OTHER` nice 0, not the service's `Nice=-10`. Look for: the startup
+  line `runtime thread scheduling qualified: cpu=0 policy=SCHED_FIFO
+  priority=1 reset_on_fork=1`; a `runtime thread RT placement not qualified`
+  line means it kept running at normal priority.
+- **Spinning at FIFO 1.** Symptom: a runtime stall of close to a second, until
+  the kernel's RT throttle stops it, because a `std::sync::mpsc` receive can
+  spin while a preempted lower-priority sender finishes its push. Fix: the
+  queues the runtime thread receives from, or shares with other senders, on
+  CPU 0 are `runtime_handoff` queues (a mutex and condvar, whose polling
+  receive gives up when the lock is held); the MIDI connect commands stay on
+  `mpsc` because the runtime is their only sender. The Orange's
+  callback-scheduling check waits on a condvar for the same reason. When the
+  loop returns, the runtime thread drops back to `SCHED_OTHER`; the exit save
+  runs before that, and its store barriers sleep on `runtime_handoff` queues.
+  Reset-on-fork stays, because clearing it needs `CAP_SYS_NICE`, which the
+  Orange service does not have. Look for: RT throttling messages in `dmesg`
+  and a runtime thread at 100% of CPU 0.
+- **Orange frequency dips.** Symptom: Armbian's `ondemand` governor dipped to
+  480 and 720 MHz in the runtime's heavy layer steps and doubled the worst
+  dispatch time. Fix: the image sets `MIN_SPEED=1200000` in
+  `/etc/default/cpufrequtils`, which `armbian-hardware-optimize` applies at
+  boot as the floor (a separate unit lost the race against that script, which
+  keeps writing after it reports finished). The Raspberry runs the
+  `performance` governor at a fixed 1 GHz. Look for: `scaling_min_freq`
+  below 1200000.
+- **Raspberry Wi-Fi DMA hangs.** Symptom: underruns with Wi-Fi traffic; the
+  SDIO controller (`mmcnr`, mmc-bcm2835) sometimes hangs mid DMA transfer
+  (raspberrypi/linux#5770) and stalls the I2S audio DMA for about 10 ms. Fix:
+  the `octessera-wifi-pio` overlay withholds its DMA channel, and
+  `tools/pi-kernel/patches/0001-mmc-bcm2835-mmc-threaded-irq.patch` moves the
+  PIO copying into an interrupt thread that the governor unit pins to cores 2
+  and 3. Look for: `Controller never released inhibit bit(s)` in `dmesg`, and
+  `taskset -pc` on the `irq/*-mmc1` thread.
+- **Deferred audio interrupt work.** Symptom: a recording underrun where
+  `ksoftirqd/2` waited about 3 ms behind the SD-card writeback worker, so the
+  callback missed two periods; the audio DMA interrupt can land on any
   Raspberry core, and the step that wakes the callback often runs in that
-  core's `ksoftirqd`. The governor unit (and on the Orange, `octessera.service`
-  before each start) gives the `ksoftirqd` threads `SCHED_FIFO` 2, below the
-  callback's 70 but above writeback and the FIFO 1 runtime thread.
-- **Memory compaction during recording.** A long take fills the page cache and
-  the kernel may move locked pages while it compacts.
-  `/etc/sysctl.d/60-octessera-audio.conf` sets
-  `vm.compact_unevictable_allowed = 0`, so locked memory stays put. Look for
+  core's `ksoftirqd`. Fix: the governor unit (and on the Orange,
+  `octessera.service` before each start) gives the `ksoftirqd` threads
+  `SCHED_FIFO` 2, below the callback's 70 but above writeback and the FIFO 1
+  runtime thread. Look for: `ksoftirqd` threads back at `SCHED_OTHER`
+  (`ps -eo pid,cls,rtprio,comm | grep ksoftirqd`).
+- **Memory compaction during recording.** Symptom: the callback waits in
+  state `D` while a long take fills the page cache and the kernel moves locked
+  pages as it compacts. Fix: `/etc/sysctl.d/60-octessera-audio.conf` sets
+  `vm.compact_unevictable_allowed = 0`, so locked memory stays put. Look for:
   `kcompactd` next to callback `D` states in a trace.
 
 ### Tools that found real problems
