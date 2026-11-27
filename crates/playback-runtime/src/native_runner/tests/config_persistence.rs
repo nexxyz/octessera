@@ -182,21 +182,6 @@ pub(crate) fn typed_envelope_exposes_root_extensions_without_serializing_them() 
 }
 
 #[test]
-pub(crate) fn application_view_rejects_missing_runtime_config_without_fallback() {
-    let canonical = canonical_factory_payload();
-    let envelope = ConfigDto::decode(&canonical).unwrap();
-    let malformed = json!({
-        "kind": "octessera.config",
-        "schemaVersion": 2
-    });
-
-    assert_eq!(
-        envelope.application_view(&malformed).unwrap_err(),
-        "configuration payload is missing runtimeConfig"
-    );
-}
-
-#[test]
 pub(crate) fn typed_decode_keeps_opaque_state_and_canonical_bytes_unchanged() {
     let canonical = canonical_factory_payload();
     let mut input = canonical.clone();

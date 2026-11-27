@@ -12,7 +12,6 @@ pub(super) fn prepare_local_patch_payload(
     let payload = compose_local_system_patch_documents(&system, &patch)?;
     let envelope = ConfigDto::decode(&payload)?;
     Ok(PreparedConfigPayload {
-        apply_payload: payload.clone(),
         payload,
         envelope,
         source_revision: None,

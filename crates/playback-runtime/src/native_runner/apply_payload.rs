@@ -56,7 +56,12 @@ impl NativeRunner {
             }
             _ => false,
         };
-        self.drain_if(prepares)
+        let mut messages = Vec::new();
+        if prepares {
+            self.drain_all_layer_notes();
+            self.append_pending_transpose_note_offs(&mut messages);
+        }
+        messages
     }
 
     /// The Factory load's first half: with a payload that prepares, stops the transport and ends
@@ -78,20 +83,34 @@ impl NativeRunner {
         );
     }
 
-    fn drain_if(&mut self, prepares: bool) -> Vec<crate::RunnerMessage> {
-        let mut messages = Vec::new();
-        if prepares {
-            self.drain_all_layer_notes();
-            self.append_pending_transpose_note_offs(&mut messages);
-        }
-        messages
+    pub fn apply_config_payload(&mut self, payload: Value) -> Result<(), String> {
+        self.apply_prepared_payload(payload, prepare_config_payload, true)
     }
 
-    pub fn apply_config_payload(&mut self, payload: Value) -> Result<(), String> {
+    pub(super) fn apply_patch_payload_preserving_device(
+        &mut self,
+        payload: Value,
+    ) -> Result<(), String> {
+        self.apply_prepared_payload(payload, prepare_patch_payload, false)
+    }
+
+    pub(super) fn apply_local_patch_payload_preserving_device(
+        &mut self,
+        payload: Value,
+    ) -> Result<(), String> {
+        self.apply_prepared_payload(payload, super::prepare_local_patch_payload, false)
+    }
+
+    fn apply_prepared_payload(
+        &mut self,
+        payload: Value,
+        prepare: fn(Value, &Value) -> Result<PreparedConfigPayload, String>,
+        apply_device: bool,
+    ) -> Result<(), String> {
         let current = self.config_payload();
         let before = self.configuration_aggregate();
-        let prepared = prepare_config_payload(payload, &current)?;
-        let candidate = self.build_transaction_candidate(&current, &prepared, true)?;
+        let prepared = prepare(payload, &current)?;
+        let candidate = self.build_transaction_candidate(&current, &prepared, apply_device)?;
         let plan = before.resolve_plan(
             &candidate.configuration_aggregate(),
             self.audio_revisions.revision,
@@ -117,10 +136,7 @@ impl NativeRunner {
         candidate.outbox = self.outbox.clone();
         candidate.copy_live_runtime_state_from(self);
         candidate.copy_transport_runtime_state_from(self);
-        let application_envelope = prepared
-            .envelope
-            .application_view(&prepared.apply_payload)?;
-        candidate.apply_config_payload_unchecked(apply_device, &application_envelope)?;
+        candidate.apply_config_payload_unchecked(apply_device, &prepared.envelope)?;
         candidate.audio_io.validate_audio_outputs()?;
         candidate.audio_io.validate_usb_data_role()?;
         for (candidate_lfo, source_lfo) in candidate.link_lfos.iter_mut().zip(&self.link_lfos) {
@@ -254,40 +270,6 @@ impl NativeRunner {
         self.sync_engine_runtime_config();
         self.restart_random_streams();
         self.menu.state = Default::default();
-        Ok(())
-    }
-
-    pub(super) fn apply_patch_payload_preserving_device(
-        &mut self,
-        payload: Value,
-    ) -> Result<(), String> {
-        let current = self.config_payload();
-        let before = self.configuration_aggregate();
-        let prepared = prepare_patch_payload(payload, &current)?;
-        let candidate = self.build_transaction_candidate(&current, &prepared, false)?;
-        let plan = before.resolve_plan(
-            &candidate.configuration_aggregate(),
-            self.audio_revisions.revision,
-        );
-        let source_revision = prepared.source_revision;
-        self.commit_transaction_candidate(candidate, source_revision, plan)?;
-        Ok(())
-    }
-
-    pub(super) fn apply_local_patch_payload_preserving_device(
-        &mut self,
-        payload: Value,
-    ) -> Result<(), String> {
-        let current = self.config_payload();
-        let before = self.configuration_aggregate();
-        let prepared = super::prepare_local_patch_payload(payload, &current)?;
-        let candidate = self.build_transaction_candidate(&current, &prepared, false)?;
-        let plan = before.resolve_plan(
-            &candidate.configuration_aggregate(),
-            self.audio_revisions.revision,
-        );
-        let source_revision = prepared.source_revision;
-        self.commit_transaction_candidate(candidate, source_revision, plan)?;
         Ok(())
     }
 

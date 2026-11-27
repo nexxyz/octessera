@@ -20,7 +20,6 @@ pub(super) const CONFIG_SCHEMA_VERSION: u64 = 2;
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct PreparedConfigPayload {
     pub(super) payload: Value,
-    pub(super) apply_payload: Value,
     pub(super) envelope: ConfigDto,
     pub(super) source_revision: Option<u64>,
 }
@@ -52,7 +51,6 @@ pub(super) fn prepare_config_payload(
     validate_config_payload(&payload)?;
     let envelope = ConfigDto::decode(&payload)?;
     Ok(PreparedConfigPayload {
-        apply_payload: payload.clone(),
         payload,
         envelope,
         source_revision,
@@ -91,7 +89,6 @@ pub(super) fn prepare_patch_payload(
     validate_config_payload(&payload)?;
     let envelope = ConfigDto::decode(&payload)?;
     Ok(PreparedConfigPayload {
-        apply_payload: payload.clone(),
         payload,
         envelope,
         source_revision,

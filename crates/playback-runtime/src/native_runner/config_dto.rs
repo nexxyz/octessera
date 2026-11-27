@@ -70,18 +70,6 @@ impl ConfigDto {
         Self::from_sections(object, kind.into(), schema_version, revision)
     }
 
-    pub(super) fn application_view(&self, payload: &Value) -> Result<Self, String> {
-        let object = payload
-            .as_object()
-            .ok_or_else(|| "configuration payload must be an object".to_string())?;
-        Self::from_sections(
-            object,
-            self.kind.clone(),
-            self.schema_version,
-            self.revision,
-        )
-    }
-
     fn from_sections(
         object: &Map<String, Value>,
         kind: String,
