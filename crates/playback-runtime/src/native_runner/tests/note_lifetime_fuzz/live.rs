@@ -2,7 +2,7 @@
 
 use super::super::*;
 use super::changes::{menu_number, menu_pick, menu_pick_value, x_binding, CHANGED};
-use super::setup::{pinned, KEYS_LAYERS, LOOPER, PLAIN, PLAIN_SLOT};
+use super::setup::{instrument, pinned, KEYS_LAYERS, LOOPER, PLAIN, PLAIN_SLOT};
 use super::Run;
 use platform_core::DeviceInput;
 
@@ -89,7 +89,19 @@ impl Run {
         let layer = CHANGED[self.rng.below(CHANGED.len() as u64) as usize];
         let prefix = format!("layers.{layer}.link.mapping");
         match phase {
+            // Each slot back on its own, unmuted instrument, the FM cutting at a note-off, then a
+            // key on each.
             3 => {
+                for slot in 0..6 {
+                    let (kind, mode) = instrument(slot);
+                    let runner = &mut self.runner;
+                    menu_pick_value(runner, &format!("instruments.{slot}.type"), kind);
+                    menu_pick_value(runner, &format!("instruments.{slot}.noteBehavior"), mode);
+                    if runner.instrument_muted(slot) {
+                        runner.toggle_instrument_mute(slot);
+                    }
+                }
+                menu_pick_value(&mut self.runner, "instruments.5.noteOff", "cut");
                 for channel in 0..6 {
                     self.notes_in(&at, channel, 36 + channel, 100);
                 }
