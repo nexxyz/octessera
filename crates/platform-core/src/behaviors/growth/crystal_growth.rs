@@ -5,6 +5,7 @@ use crate::behavior::{
 use crate::behavior_random::tile_hash as hash;
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
+use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -59,7 +60,7 @@ pub fn crystal_growth_init(config: Value) -> Result<CrystalGrowthState, String> 
     let mut state = CrystalGrowthState {
         cells: normalize_cells(config.cells.unwrap_or_default()),
         ages: normalize_ages(config.ages.unwrap_or_default()),
-        trigger_types: normalize_triggers(config.trigger_types),
+        trigger_types: restore_trigger_types(config.trigger_types),
         growth_chance_pct: number_u8(config.growth_chance_pct, 45, 100),
         seed_interval: number_u8(config.seed_interval, 16, 64),
         seed_step: number_u8(config.seed_step, 0, 63),
@@ -163,7 +164,7 @@ pub fn crystal_growth_serialize(state: &CrystalGrowthState) -> Result<Value, Str
 fn normalize_state(state: &mut CrystalGrowthState) {
     state.cells = normalize_cells(state.cells.iter().map(|cell| Value::from(*cell)).collect());
     state.ages = normalize_ages(state.ages.iter().map(|age| Value::from(*age)).collect());
-    state.trigger_types = normalize_triggers(Some(state.trigger_types.clone()));
+    state.trigger_types = restore_trigger_types(Some(state.trigger_types.clone()));
     state.growth_chance_pct = state.growth_chance_pct.min(100);
     state.seed_interval = state.seed_interval.min(64);
     state.seed_step = state.seed_step.min(63);
@@ -206,12 +207,6 @@ fn normalize_ages(ages: Vec<Value>) -> Vec<u16> {
         .collect::<Vec<_>>();
     ages.resize(TILE_COUNT, 0);
     ages
-}
-
-fn normalize_triggers(triggers: Option<Vec<TileTriggerType>>) -> Vec<TileTriggerType> {
-    let mut triggers = triggers.unwrap_or_default();
-    triggers.resize(TILE_COUNT, TileTriggerType::None);
-    triggers
 }
 
 fn normalize_symmetry(symmetry: Option<String>) -> String {

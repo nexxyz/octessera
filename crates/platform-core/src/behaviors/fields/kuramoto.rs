@@ -4,6 +4,7 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
+use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -138,7 +139,7 @@ fn state_from_config(config: Value) -> KuramotoState {
     let mut state = KuramotoState {
         phases: normalize_values(config.phases.unwrap_or_default(), 0),
         frequencies: normalize_values(config.frequencies.unwrap_or_default(), 4),
-        trigger_types: normalize_triggers(config.trigger_types),
+        trigger_types: restore_trigger_types(config.trigger_types),
         coupling_pct: number(config.coupling_pct, 10, 100),
         frequency_spread,
         jitter_pct: number(config.jitter_pct, 20, 100),
@@ -176,7 +177,7 @@ fn normalize(state: &mut KuramotoState) {
             .collect(),
         4,
     );
-    state.trigger_types = normalize_triggers(Some(state.trigger_types.clone()));
+    state.trigger_types = restore_trigger_types(Some(state.trigger_types.clone()));
     state.coupling_pct = state.coupling_pct.min(100);
     state.frequency_spread = state.frequency_spread.min(32);
     state.jitter_pct = state.jitter_pct.min(100);
@@ -192,12 +193,6 @@ fn normalize_values(values: Vec<Value>, default: u8) -> Vec<u8> {
         .collect::<Vec<_>>();
     normalized.resize(TILE_COUNT, default);
     normalized
-}
-
-fn normalize_triggers(triggers: Option<Vec<TileTriggerType>>) -> Vec<TileTriggerType> {
-    let mut triggers = triggers.unwrap_or_default();
-    triggers.resize(TILE_COUNT, TileTriggerType::None);
-    triggers
 }
 
 fn number(value: Option<Value>, default: u8, max: u8) -> u8 {

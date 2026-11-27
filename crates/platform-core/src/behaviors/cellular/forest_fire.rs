@@ -4,6 +4,7 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
+use crate::behaviors::native_impl::state_codec::{array_field, restore_trigger_types};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -55,7 +56,7 @@ fn state_from_config(config: &Value) -> (ForestFireState, bool) {
     let has_cells = array_field(config, "cells").is_some();
     let state = ForestFireState {
         cells: normalize_cells(array_field(config, "cells").unwrap_or_default()),
-        trigger_types: normalize_triggers(None),
+        trigger_types: restore_trigger_types(None),
         tree_density_pct: number_field(field(config, "treeDensityPct"), 34, 0, 100),
         grow_chance_pct: number_field(field(config, "growChancePct"), 5, 0, 100),
         spread_chance_pct: number_field(field(config, "spreadChancePct"), 70, 0, 100),
@@ -72,14 +73,6 @@ fn state_from_config(config: &Value) -> (ForestFireState, bool) {
 
 fn field(config: &Value, key: &str) -> Option<Value> {
     config.as_object()?.get(key).cloned()
-}
-
-fn array_field(config: &Value, key: &str) -> Option<Vec<Value>> {
-    config.as_object().and_then(|object| {
-        object
-            .get(key)
-            .map(|value| value.as_array().cloned().unwrap_or_default())
-    })
 }
 
 fn number_field(value: Option<Value>, default: u8, min: u8, max: u8) -> u8 {
@@ -108,12 +101,6 @@ fn normalize_cells(cells: Vec<Value>) -> Vec<u8> {
         .collect::<Vec<_>>();
     cells.resize(TILE_COUNT, EMPTY);
     cells
-}
-
-fn normalize_triggers(triggers: Option<Vec<TileTriggerType>>) -> Vec<TileTriggerType> {
-    let mut triggers = triggers.unwrap_or_else(|| vec![TileTriggerType::None; TILE_COUNT]);
-    triggers.resize(TILE_COUNT, TileTriggerType::None);
-    triggers
 }
 
 fn burning_neighbors(cells: &[u8], x: usize, y: usize) -> usize {

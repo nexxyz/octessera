@@ -4,6 +4,7 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
+use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -187,7 +188,7 @@ fn state_from_config(config: Value) -> WaveState {
     let mut state = WaveState {
         displacement: normalize_values(config.displacement.unwrap_or_default()),
         velocity: normalize_values(config.velocity.unwrap_or_default()),
-        trigger_types: normalize_triggers(config.trigger_types),
+        trigger_types: restore_trigger_types(config.trigger_types),
         damping_pct: number(config.damping_pct, 4, 100),
         tension_pct: number(config.tension_pct, 25, 100),
         impulse_strength: i16::from(number(config.impulse_strength, 80, 127).max(1)),
@@ -214,7 +215,7 @@ fn normalize(state: &mut WaveState) {
             .map(|value| Value::from(*value))
             .collect(),
     );
-    state.trigger_types = normalize_triggers(Some(state.trigger_types.clone()));
+    state.trigger_types = restore_trigger_types(Some(state.trigger_types.clone()));
     state.damping_pct = state.damping_pct.min(100);
     state.tension_pct = state.tension_pct.min(100);
     state.impulse_strength = state.impulse_strength.clamp(1, 127);
@@ -234,12 +235,6 @@ fn normalize_values(values: Vec<Value>) -> Vec<i16> {
         .collect::<Vec<_>>();
     normalized.resize(TILE_COUNT, 0);
     normalized
-}
-
-fn normalize_triggers(triggers: Option<Vec<TileTriggerType>>) -> Vec<TileTriggerType> {
-    let mut triggers = triggers.unwrap_or_default();
-    triggers.resize(TILE_COUNT, TileTriggerType::None);
-    triggers
 }
 
 fn number(value: Option<Value>, default: u8, max: u8) -> u8 {

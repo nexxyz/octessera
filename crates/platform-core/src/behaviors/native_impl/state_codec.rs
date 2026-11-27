@@ -17,3 +17,39 @@ pub(crate) fn restore_trigger_types(saved: Option<Vec<TileTriggerType>>) -> Vec<
     triggers.resize(TILE_COUNT, TileTriggerType::None);
     triggers
 }
+
+pub(crate) fn restore_trigger_values(saved: Option<Vec<Value>>) -> Vec<TileTriggerType> {
+    restore_trigger_types(saved.map(|values| {
+        values
+            .into_iter()
+            .map(|value| serde_json::from_value(value).unwrap_or(TileTriggerType::None))
+            .collect()
+    }))
+}
+
+pub(crate) fn array_field(data: &Value, key: &str) -> Option<Vec<Value>> {
+    data.as_object().and_then(|object| {
+        object
+            .get(key)
+            .map(|value| value.as_array().cloned().unwrap_or_default())
+    })
+}
+
+pub(crate) fn number_field(
+    data: &Value,
+    key: &str,
+    default: usize,
+    min: usize,
+    max: usize,
+) -> usize {
+    let Some(value) = data.as_object().and_then(|object| object.get(key)) else {
+        return default;
+    };
+    if let Some(value) = value.as_i64() {
+        return value.clamp(min as i64, max as i64) as usize;
+    }
+    value
+        .as_u64()
+        .map(|value| value.clamp(min as u64, max as u64) as usize)
+        .unwrap_or(default)
+}

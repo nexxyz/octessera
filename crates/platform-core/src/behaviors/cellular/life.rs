@@ -2,6 +2,9 @@ use crate::behavior::{
     BehaviorActionInput, BehaviorConfigItem, BehaviorConfigItemType, BehaviorContext,
     BehaviorRenderModel, DeviceInput, TileTriggerType,
 };
+use crate::behaviors::native_impl::state_codec::{
+    array_field, number_field, restore_trigger_values,
+};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::seq::SliceRandom;
 use rand::Rng;
@@ -267,7 +270,7 @@ fn from_value(data: &Value) -> LifeState {
         glider_spawn_interval: number_field(data, "gliderSpawnInterval", 0, 0, 20),
         spawn_step: number_field(data, "spawnStep", 0, 0, 63),
         tick_counter: 0,
-        trigger_types: normalize_triggers(array_field(data, "triggerTypes")),
+        trigger_types: restore_trigger_values(array_field(data, "triggerTypes")),
     };
     normalize(&mut state);
     state
@@ -286,27 +289,6 @@ fn normalize(state: &mut LifeState) {
     state.spawn_step = state.spawn_step.clamp(0, 63);
 }
 
-fn array_field(data: &Value, key: &str) -> Option<Vec<Value>> {
-    data.as_object().and_then(|object| {
-        object
-            .get(key)
-            .map(|value| value.as_array().cloned().unwrap_or_default())
-    })
-}
-
-fn number_field(data: &Value, key: &str, default: usize, min: usize, max: usize) -> usize {
-    let Some(value) = data.as_object().and_then(|object| object.get(key)) else {
-        return default;
-    };
-    if let Some(value) = value.as_i64() {
-        return value.clamp(min as i64, max as i64) as usize;
-    }
-    value
-        .as_u64()
-        .map(|value| value.clamp(min as u64, max as u64) as usize)
-        .unwrap_or(default)
-}
-
 fn normalize_cells(cells: Vec<Value>) -> Vec<bool> {
     let mut cells = cells
         .into_iter()
@@ -314,16 +296,6 @@ fn normalize_cells(cells: Vec<Value>) -> Vec<bool> {
         .collect::<Vec<_>>();
     cells.resize(TILE_COUNT, false);
     cells
-}
-
-fn normalize_triggers(triggers: Option<Vec<Value>>) -> Vec<TileTriggerType> {
-    let mut triggers = triggers
-        .unwrap_or_default()
-        .into_iter()
-        .map(|trigger| serde_json::from_value(trigger).unwrap_or(TileTriggerType::None))
-        .collect::<Vec<_>>();
-    triggers.resize(TILE_COUNT, TileTriggerType::None);
-    triggers
 }
 
 fn spawn_random_cells(cells: &mut [bool], count: usize) {

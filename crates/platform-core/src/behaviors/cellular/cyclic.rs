@@ -4,6 +4,7 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
+use crate::behaviors::native_impl::state_codec::{array_field, restore_trigger_types};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -142,7 +143,7 @@ fn state_from_config(config: Value) -> (CyclicState, bool) {
     let mut state = CyclicState {
         cells: normalize_cells(array_field(&config, "cells").unwrap_or_default(), states),
         ages: normalize_ages(array_field(&config, "ages").unwrap_or_default()),
-        trigger_types: normalize_triggers(None),
+        trigger_types: restore_trigger_types(None),
         states,
         threshold: number(field(&config, "threshold"), 2, 1, 8),
         range: number(field(&config, "range"), 1, 1, 2),
@@ -155,14 +156,6 @@ fn field(config: &Value, key: &str) -> Option<Value> {
     config.as_object()?.get(key).cloned()
 }
 
-fn array_field(config: &Value, key: &str) -> Option<Vec<Value>> {
-    config.as_object().and_then(|object| {
-        object
-            .get(key)
-            .map(|value| value.as_array().cloned().unwrap_or_default())
-    })
-}
-
 fn normalize(state: &mut CyclicState) {
     state.states = state.states.clamp(3, 8);
     state.threshold = state.threshold.clamp(1, 8);
@@ -172,7 +165,7 @@ fn normalize(state: &mut CyclicState) {
         state.states,
     );
     state.ages = normalize_ages(state.ages.iter().map(|age| Value::from(*age)).collect());
-    state.trigger_types = normalize_triggers(Some(state.trigger_types.clone()));
+    state.trigger_types = restore_trigger_types(Some(state.trigger_types.clone()));
 }
 
 fn normalize_cells(cells: Vec<Value>, states: u8) -> Vec<u8> {
@@ -201,12 +194,6 @@ fn normalize_ages(ages: Vec<Value>) -> Vec<u8> {
         .collect::<Vec<_>>();
     ages.resize(TILE_COUNT, 0);
     ages
-}
-
-fn normalize_triggers(triggers: Option<Vec<TileTriggerType>>) -> Vec<TileTriggerType> {
-    let mut triggers = triggers.unwrap_or_default();
-    triggers.resize(TILE_COUNT, TileTriggerType::None);
-    triggers
 }
 
 fn number(value: Option<Value>, default: u8, min: u8, max: u8) -> u8 {

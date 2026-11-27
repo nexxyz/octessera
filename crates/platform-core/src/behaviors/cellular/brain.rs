@@ -4,6 +4,9 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
+use crate::behaviors::native_impl::state_codec::{
+    array_field, number_field, restore_trigger_values,
+};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::seq::SliceRandom;
 use serde::{Deserialize, Serialize};
@@ -133,7 +136,7 @@ fn from_value(data: &Value) -> BrainState {
     let mut state = BrainState {
         cells: normalize_cells(array_field(data, "cells")),
         generation: 0,
-        trigger_types: normalize_triggers(array_field(data, "triggerTypes")),
+        trigger_types: restore_trigger_values(array_field(data, "triggerTypes")),
         fire_threshold: number_field(data, "fireThreshold", 2, 1, 4),
         random_seed_cells: number_field(data, "randomSeedCells", 2, 0, 20),
         seed_interval: number_field(data, "seedInterval", 2, 0, 30),
@@ -148,7 +151,7 @@ fn normalize(state: &mut BrainState) {
     state.cells = normalize_cells(Some(
         state.cells.iter().map(|cell| Value::from(*cell)).collect(),
     ));
-    state.trigger_types = normalize_triggers(Some(
+    state.trigger_types = restore_trigger_values(Some(
         state
             .trigger_types
             .iter()
@@ -161,27 +164,6 @@ fn normalize(state: &mut BrainState) {
     state.spawn_step = state.spawn_step.clamp(0, 63);
 }
 
-fn array_field(data: &Value, key: &str) -> Option<Vec<Value>> {
-    data.as_object().and_then(|object| {
-        object
-            .get(key)
-            .map(|value| value.as_array().cloned().unwrap_or_default())
-    })
-}
-
-fn number_field(data: &Value, key: &str, default: usize, min: usize, max: usize) -> usize {
-    let Some(value) = data.as_object().and_then(|object| object.get(key)) else {
-        return default;
-    };
-    if let Some(value) = value.as_i64() {
-        return value.clamp(min as i64, max as i64) as usize;
-    }
-    value
-        .as_u64()
-        .map(|value| value.clamp(min as u64, max as u64) as usize)
-        .unwrap_or(default)
-}
-
 fn normalize_cells(cells: Option<Vec<Value>>) -> Vec<u8> {
     let mut cells = cells
         .unwrap_or_default()
@@ -190,16 +172,6 @@ fn normalize_cells(cells: Option<Vec<Value>>) -> Vec<u8> {
         .collect::<Vec<_>>();
     cells.resize(TILE_COUNT, 0);
     cells
-}
-
-fn normalize_triggers(triggers: Option<Vec<Value>>) -> Vec<TileTriggerType> {
-    let mut triggers = triggers
-        .unwrap_or_default()
-        .into_iter()
-        .map(|trigger| serde_json::from_value(trigger).unwrap_or(TileTriggerType::None))
-        .collect::<Vec<_>>();
-    triggers.resize(TILE_COUNT, TileTriggerType::None);
-    triggers
 }
 
 fn seed_random_cells(cells: &mut [u8], count: usize) {

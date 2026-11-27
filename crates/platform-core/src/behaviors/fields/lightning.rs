@@ -4,6 +4,7 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
+use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -66,7 +67,7 @@ pub fn lightning_init(config: Value) -> Result<LightningState, String> {
         tiles: normalize_tiles(config.tiles.unwrap_or_default()),
         ages: normalize_ages(config.ages.unwrap_or_default()),
         leaders: config.leaders.unwrap_or_default(),
-        trigger_types: normalize_triggers(config.trigger_types),
+        trigger_types: restore_trigger_types(config.trigger_types),
         branch_chance_pct: number(config.branch_chance_pct, 25, 100),
         jitter_chance_pct: number(config.jitter_chance_pct, 20, 100),
         decay_ticks: number(config.decay_ticks, 4, 16).max(1),
@@ -198,7 +199,7 @@ pub fn lightning_config_menu() -> Vec<BehaviorConfigItem> {
 fn normalize_state(s: &mut LightningState) {
     s.tiles = normalize_tiles(s.tiles.iter().map(|c| Value::from(*c)).collect());
     s.ages = normalize_ages(s.ages.iter().map(|a| Value::from(*a)).collect());
-    s.trigger_types = normalize_triggers(Some(s.trigger_types.clone()));
+    s.trigger_types = restore_trigger_types(Some(s.trigger_types.clone()));
     s.branch_chance_pct = s.branch_chance_pct.min(100);
     s.jitter_chance_pct = s.jitter_chance_pct.min(100);
     s.decay_ticks = s.decay_ticks.clamp(1, 16);
@@ -272,11 +273,6 @@ fn normalize_ages(v: Vec<Value>) -> Vec<u8> {
         .map(|v| v.as_u64().unwrap_or(0).min(u8::MAX.into()) as u8)
         .collect::<Vec<_>>();
     out.resize(TILE_COUNT, 0);
-    out
-}
-fn normalize_triggers(v: Option<Vec<TileTriggerType>>) -> Vec<TileTriggerType> {
-    let mut out = v.unwrap_or_default();
-    out.resize(TILE_COUNT, TileTriggerType::None);
     out
 }
 fn normalize_edge(v: Option<String>) -> String {
