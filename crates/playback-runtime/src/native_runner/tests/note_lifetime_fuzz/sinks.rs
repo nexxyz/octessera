@@ -1,49 +1,56 @@
 //! What the fuzz's sinks heard: every start and end of a held note, looping pad or One-Shot.
 
 use super::super::*;
+use super::setup::PLAIN_SLOT;
 use std::collections::BTreeMap;
 
 /// What the sinks heard, one line per call that sounded anything, how many starts of each held
-/// note and looping pad have not ended yet, how many One-Shot starts an end may still cut, and
-/// every end that found nothing left to end.
+/// note and looping pad have not ended yet, which One-Shot voices an end may still cut, the
+/// starts per instrument type, how many ends cut a One-Shot, every end that found nothing left to
+/// end and every plain-layer note that ended in the call that started it.
 #[derive(Default)]
 pub(super) struct Sinks {
     pub(super) lines: Vec<String>,
     open: BTreeMap<String, usize>,
     finite: BTreeMap<String, usize>,
+    pub(super) starts: BTreeMap<String, usize>,
+    pub(super) cuts: usize,
     extra_ends: Vec<String>,
+    born_cut: Vec<String>,
 }
 
 impl Sinks {
     pub(super) fn hear(&mut self, runner: &NativeRunner, at: &str, messages: &[RunnerMessage]) {
         let mut words = Vec::new();
+        let mut born = Vec::new();
         for message in messages {
             match message {
                 RunnerMessage::MusicalEvents { events } => {
-                    words.extend(events.iter().map(|event| self.note(event, "a", at)));
+                    for event in events {
+                        let slot = match event {
+                            MusicalEvent::NoteOn { channel, .. } => Some(*channel),
+                            _ => None,
+                        };
+                        let kind = slot.and_then(|slot| kind_of(runner, slot));
+                        let holds = slot.is_some_and(|slot| holds_keys_on(runner, slot));
+                        words.push(self.note(event, "a", (kind, holds), at, &mut born));
+                    }
                 }
                 RunnerMessage::MidiEvents { events } => {
-                    words.extend(events.iter().map(|event| self.note(event, "m", at)));
+                    let sound = (Some(InstrumentType::Midi), true);
+                    for event in events {
+                        words.push(self.note(event, "m", sound, at, &mut born));
+                    }
                 }
                 RunnerMessage::TileHits { hits } => {
                     for hit in hits {
                         let voice = format!("t{}.{}.{}", hit.instrument_slot, hit.voice, hit.tile);
-                        let holds = runner
-                            .instruments
-                            .get(usize::from(hit.instrument_slot))
-                            .is_some_and(|slot| {
-                                slot.kind == InstrumentType::Sampler
-                                    && slot.note_behavior == NoteBehavior::Hold
-                            });
+                        let kind = kind_of(runner, hit.instrument_slot);
                         if hit.velocity == 0 {
                             self.end(&voice, at);
                         } else {
-                            let starts = if holds {
-                                &mut self.open
-                            } else {
-                                &mut self.finite
-                            };
-                            *starts.entry(voice.clone()).or_default() += 1;
+                            let holds = holds_keys_on(runner, hit.instrument_slot);
+                            self.start(&voice, holds, kind);
                         }
                         words.push(format!("{voice}.{}", hit.velocity));
                     }
@@ -57,7 +64,15 @@ impl Sinks {
         }
     }
 
-    fn note(&mut self, event: &MusicalEvent, lane: &str, at: &str) -> String {
+    fn note(
+        &mut self,
+        event: &MusicalEvent,
+        lane: &str,
+        (kind, holds): (Option<InstrumentType>, bool),
+        at: &str,
+        born: &mut Vec<String>,
+    ) -> String {
+        let plain = |channel: u8| lane == "a" && usize::from(channel) == PLAIN_SLOT;
         match *event {
             MusicalEvent::NoteOn {
                 channel,
@@ -65,33 +80,49 @@ impl Sinks {
                 velocity,
                 duration_ms,
             } => {
-                let starts = if duration_ms.is_none() {
-                    &mut self.open
-                } else {
-                    &mut self.finite
-                };
-                *starts.entry(format!("{lane}{channel}.{note}")).or_default() += 1;
+                let voice = format!("{lane}{channel}.{note}");
+                if plain(channel) {
+                    born.push(voice.clone());
+                }
+                self.start(&voice, holds && duration_ms.is_none(), kind);
                 let length = duration_ms.map_or("h".to_string(), |ms| ms.to_string());
-                format!("+{lane}{channel}.{note}.{velocity}.{length}")
+                format!("+{voice}.{velocity}.{length}")
             }
             MusicalEvent::NoteOff { channel, note } => {
-                self.end(&format!("{lane}{channel}.{note}"), at);
-                format!("-{lane}{channel}.{note}")
+                let voice = format!("{lane}{channel}.{note}");
+                if plain(channel) && born.contains(&voice) {
+                    self.born_cut.push(format!("{at}: {voice}"));
+                }
+                self.end(&voice, at);
+                format!("-{voice}")
             }
             MusicalEvent::Cc { .. } => String::new(),
         }
     }
 
-    /// One end ends one held start, or else cuts one One-Shot start; with neither left it is
-    /// a doubled end.
-    fn end(&mut self, key: &str, at: &str) {
-        for starts in [&mut self.open, &mut self.finite] {
-            if let Some(count) = starts.get_mut(key).filter(|count| **count > 0) {
-                *count -= 1;
-                return;
-            }
+    /// A held start waits for its end; a One-Shot start leaves its voice one end to cut it, as a
+    /// strike forgets the key that sounded the voice before.
+    fn start(&mut self, voice: &str, holds: bool, kind: Option<InstrumentType>) {
+        if holds {
+            *self.open.entry(voice.into()).or_default() += 1;
+        } else {
+            self.finite.insert(voice.into(), 1);
         }
-        self.extra_ends.push(format!("{at}: {key}"));
+        let kind = kind.map_or("none".into(), |kind| format!("{kind:?}"));
+        *self.starts.entry(kind).or_default() += 1;
+    }
+
+    /// One end ends one held start, or else cuts the voice's One-Shot; with neither left it is a
+    /// doubled end.
+    fn end(&mut self, voice: &str, at: &str) {
+        if let Some(count) = self.open.get_mut(voice).filter(|count| **count > 0) {
+            *count -= 1;
+        } else if let Some(count) = self.finite.get_mut(voice).filter(|count| **count > 0) {
+            *count -= 1;
+            self.cuts += 1;
+        } else {
+            self.extra_ends.push(format!("{at}: {voice}"));
+        }
     }
 
     pub(super) fn assert_all_ended(&self, seed: u64) {
@@ -105,9 +136,30 @@ impl Sinks {
             "seed {seed}: notes still sounding: {open:?}"
         );
         assert!(
+            self.born_cut.is_empty(),
+            "seed {seed}: plain notes ended as they started: {:?}",
+            self.born_cut
+        );
+        assert!(
             self.extra_ends.is_empty(),
             "seed {seed}: ends of nothing sounding: {:?}",
             self.extra_ends
         );
     }
+}
+
+fn kind_of(runner: &NativeRunner, slot: u8) -> Option<InstrumentType> {
+    runner
+        .instruments
+        .get(usize::from(slot))
+        .map(|instrument| instrument.kind)
+}
+
+/// Whether `slot` holds a pressed key until its release: a Hold instrument that is no Drum. A
+/// One-Shot note with no length of its own plays its sample out.
+fn holds_keys_on(runner: &NativeRunner, slot: u8) -> bool {
+    runner
+        .instruments
+        .get(usize::from(slot))
+        .is_some_and(super::super::super::modulation::sampler::holds_keys)
 }

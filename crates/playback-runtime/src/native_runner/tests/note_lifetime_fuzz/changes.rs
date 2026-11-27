@@ -1,0 +1,291 @@
+//! The fuzz's random changes, made as the menu, a binding, the gate page or a stamp does.
+
+use super::super::*;
+use super::setup::{Rng, INSTRUMENTS, KEYS_LAYERS, PLAIN, SEQUENCER};
+use super::Run;
+use std::collections::BTreeMap;
+
+/// The layers a change reaches: all but the plain Keys layer, Life and the wanderer.
+const CHANGED: [usize; 5] = [0, 1, 2, 4, 5];
+
+/// Picks option `choice` (wrapped) of the menu row `key` and applies it as a menu edit does.
+fn menu_pick(runner: &mut NativeRunner, key: &str, choice: u64) {
+    menu_choose(runner, key, |options| choice as usize % options.len());
+}
+
+/// Picks the option `value` of the menu row `key`, if the row offers it.
+fn menu_pick_value(runner: &mut NativeRunner, key: &str, value: &str) {
+    menu_choose(runner, key, |options| {
+        options
+            .iter()
+            .position(|option| option == value)
+            .unwrap_or(usize::MAX)
+    });
+}
+
+fn menu_choose(runner: &mut NativeRunner, key: &str, pick: impl FnOnce(&[String]) -> usize) {
+    runner.menu.rebuild(runner.menu_config());
+    let Some(crate::native_menu::NativeMenuItem {
+        value: crate::native_menu::NativeMenuValue::Enum { options, .. },
+        ..
+    }) = runner.menu.item_for_key(key)
+    else {
+        return;
+    };
+    let Some(option) = options.get(pick(&options)).cloned() else {
+        return;
+    };
+    if runner.menu.set_enum_value_for_key(key, &option) {
+        runner.apply_or_schedule_menu_key(key).unwrap();
+        assert!(runner.pending.pending_menu_apply.is_none(), "{key} waits");
+    }
+}
+
+fn menu_number(runner: &mut NativeRunner, key: &str, value: i32) {
+    runner.menu.rebuild(runner.menu_config());
+    if runner.menu.set_number_value_for_key(key, value) {
+        runner.apply_or_schedule_menu_key(key).unwrap();
+        assert!(runner.pending.pending_menu_apply.is_none(), "{key} waits");
+    }
+}
+
+/// Sets `key` as a CC, Aux or Fader binding does.
+fn bind(runner: &mut NativeRunner, key: &str, value: Value) {
+    let mut deltas = BTreeMap::new();
+    if runner.apply_param_binding_value(key, value, &mut deltas)
+        && key.starts_with(&format!("layers.{}.", runner.active_layer_index))
+    {
+        runner.refresh_active_mapping_config();
+        runner.refresh_active_interpretation_profile();
+    }
+}
+
+/// A Link setting through the menu or a binding, picked at random.
+fn link_setting(
+    runner: &mut NativeRunner,
+    rng: &mut Rng,
+    layer: usize,
+    field: &str,
+    options: &[&str],
+) {
+    let key = format!("layers.{layer}.link.{field}");
+    let choice = rng.below(options.len() as u64);
+    if rng.chance(50) {
+        menu_pick(runner, &key, rng.below(16));
+    } else {
+        bind(runner, &key, json!(options[choice as usize]));
+    }
+}
+
+/// An X binding that moves the layer's Link `field` through `options` with each step's tiles.
+fn x_binding(layer: usize, field: &str, options: Vec<String>) -> NativeParamBinding {
+    NativeParamBinding {
+        key: format!("layers.{layer}.link.{field}"),
+        label: Some(field.into()),
+        kind: "enum".into(),
+        min: None,
+        max: None,
+        step: None,
+        user_min: None,
+        user_max: None,
+        options,
+        invert: false,
+    }
+}
+
+/// A new instrument type ends every key the slot held.
+fn pick_type(runner: &mut NativeRunner, slot: usize, pick: impl FnOnce(&mut NativeRunner)) {
+    let before = runner.instruments[slot].kind;
+    pick(runner);
+    if runner.instruments[slot].kind != before {
+        let held = runner.held_keys.held(slot as u8).len();
+        assert_eq!(held, 0, "slot {slot} keeps {held} keys after a type change");
+    }
+}
+
+/// A Delay or Retrig, mostly short and now and then up to the row's limit.
+fn timing(rng: &mut Rng, short: u64, max: u64) -> i32 {
+    let steps = if rng.chance(20) {
+        short + rng.below(max - short + 1)
+    } else {
+        rng.below(short)
+    };
+    steps as i32
+}
+
+impl Run {
+    /// One random change on a changed layer or an instrument: Link, instrument, gate, behavior,
+    /// Play Transpose, an X binding, tempo, Gate, a tile stamp or a mute. The poly Sequencer
+    /// keeps the rows, Axis and Sections that hold each lane to one pitch.
+    pub(super) fn change(&mut self) {
+        let (runner, rng) = (&mut self.runner, &mut self.rng);
+        let layer = CHANGED[rng.below(CHANGED.len() as u64) as usize];
+        let pinned = self.poly && layer == SEQUENCER;
+        let prefix = format!("layers.{layer}.link");
+        match rng.below(27) {
+            0 if pinned => {}
+            0 => {
+                let row = ["activate", "stable", "deactivate"][rng.below(3) as usize];
+                let slot = rng.below(6);
+                for event in ["activate", "stable", "deactivate"] {
+                    menu_pick(runner, &format!("{prefix}.mapping.{event}.slot"), slot + 1);
+                }
+                if row != "deactivate" {
+                    let key = format!("{prefix}.mapping.{row}.action");
+                    menu_pick(runner, &key, rng.below(3));
+                }
+                let key = format!("{prefix}.mapping.{row}.delaySteps");
+                menu_number(runner, &key, timing(rng, 3, 16));
+            }
+            1 => link_setting(
+                runner,
+                rng,
+                layer,
+                "pitch.root",
+                &["C", "D", "E", "F#", "A"],
+            ),
+            2 => link_setting(runner, rng, layer, "scanMode", &["none", "scanning"]),
+            3 if pinned => {}
+            3 => link_setting(runner, rng, layer, "scanAxis", &["rows", "columns"]),
+            4 => link_setting(runner, rng, layer, "scanDirection", &["forward", "reverse"]),
+            5 if pinned => {}
+            5 => link_setting(runner, rng, layer, "scanSections", &["1", "2", "4"]),
+            6 => link_setting(
+                runner,
+                rng,
+                layer,
+                "arp.mode",
+                &["none", "up", "down", "random"],
+            ),
+            7 => link_setting(runner, rng, layer, "arp.source", &["simultaneous", "held"]),
+            8 => match rng.below(3) {
+                0 => runner.toggle_layer_trigger_gate(layer),
+                1 => runner.handle_trigger_gate_grid_press(rng.below(3) as usize, layer),
+                _ => {
+                    let modes = &["zero", "full"];
+                    link_setting(runner, rng, layer, "triggerProbabilityMode", modes);
+                }
+            },
+            9 => {
+                let slot = [0, 1, 2, 4, 5][rng.below(5) as usize];
+                let key = format!("instruments.{slot}.noteBehavior");
+                menu_pick(runner, &key, rng.below(2));
+            }
+            10 => {
+                let slot = [0, 2, 3, 4, 5][rng.below(5) as usize];
+                menu_pick(runner, &format!("instruments.{slot}.noteOff"), rng.below(2));
+            }
+            11 => link_setting(runner, rng, layer, "scanUnit", &["1/16", "1/8", "1/32"]),
+            12 => {
+                let key = format!("{prefix}.notePreview");
+                let on = rng.chance(50);
+                if rng.chance(50) {
+                    runner.menu.rebuild(runner.menu_config());
+                    if runner.menu.set_bool_value_for_key(&key, on) {
+                        runner.apply_or_schedule_menu_key(&key).unwrap();
+                    }
+                } else {
+                    bind(runner, &key, json!(on));
+                }
+            }
+            13 => bind(
+                runner,
+                &format!("{prefix}.arp.gatePct"),
+                json!(20 + rng.below(80)),
+            ),
+            // A behavior pick takes its play style's Link setup, and back on Keys the grid starts
+            // dark.
+            14 if layer < KEYS_LAYERS => {
+                runner.select_layer_behavior(layer, "sequencer").unwrap();
+                runner.select_layer_behavior(layer, "keys").unwrap();
+                self.lit[layer] = [false; GRID_WIDTH * GRID_HEIGHT];
+            }
+            // An X binding moving the layer's Root, Arp Mode or, on the poly Sequencer, Lanes with
+            // each step's tiles, or none.
+            15 => {
+                let names = |all: &[&str]| all.iter().map(|name| (*name).to_string()).collect();
+                let arp_modes = ArpMode::ALL.map(ArpMode::wire_name);
+                runner.layers[layer].param_mods.x[0] = match rng.below(4) {
+                    0 => Some(x_binding(
+                        layer,
+                        "pitch.root",
+                        names(platform_core::NOTE_SET_ROOTS),
+                    )),
+                    1 => Some(x_binding(layer, "arp.mode", names(&arp_modes))),
+                    2 if pinned => Some(x_binding(layer, "scanLanes", names(&["poly", "mono"]))),
+                    _ => None,
+                };
+            }
+            16 => bind(
+                runner,
+                &format!("{prefix}.y.pitch.steps"),
+                json!(rng.below(3)),
+            ),
+            // Play Transpose, or a layer's Transpose toggle, with keys down; the plain layer
+            // stays untransposed.
+            17 => {
+                let (x, y) = (rng.below(8) as usize, rng.below(8) as usize);
+                if (x, y) != (0, PLAIN) {
+                    runner.handle_play_transpose_grid_press(x, y);
+                }
+            }
+            18 => {
+                let slot = rng.below(6) as usize;
+                let choice = rng.below(16);
+                pick_type(runner, slot, |runner| {
+                    menu_pick(runner, &format!("instruments.{slot}.type"), choice);
+                });
+            }
+            19 => {
+                let before = runner.instruments[4].midi_channel;
+                let channel = 1 + rng.below(16) as i32;
+                menu_number(runner, "instruments.4.midi.channel", channel);
+                if runner.instruments[4].midi_channel != before {
+                    let held = runner.held_keys.held(4).len();
+                    assert_eq!(held, 0, "slot 4 keeps {held} keys after a channel change");
+                }
+            }
+            20 => {
+                let row = ["activate", "stable", "deactivate"][rng.below(3) as usize];
+                let key = format!("{prefix}.mapping.{row}.retriggerCount");
+                menu_number(runner, &key, timing(rng, 4, 8));
+            }
+            21 => {
+                let key = ["transport.swingA", "transport.swingB"][rng.below(2) as usize];
+                menu_number(runner, key, 1 + rng.below(7) as i32);
+            }
+            // A slot back on its own type and Note Mode, so no seed loses an instrument for good.
+            22 => {
+                let slot = rng.below(6) as usize;
+                let (kind, mode) = INSTRUMENTS[slot];
+                pick_type(runner, slot, |runner| {
+                    menu_pick_value(runner, &format!("instruments.{slot}.type"), kind);
+                });
+                menu_pick_value(runner, &format!("instruments.{slot}.noteBehavior"), mode);
+            }
+            23 if pinned => link_setting(runner, rng, layer, "scanLanes", &["poly", "mono"]),
+            // A tile stamped with another pad, as the Sampler or Drum assign page does.
+            24 => {
+                let (x, y) = (rng.below(8) as usize, rng.below(8) as usize);
+                let pad = rng.below(4);
+                if rng.chance(50) {
+                    if runner.instruments[2].kind == InstrumentType::Sampler {
+                        runner.handle_sample_assignment_grid_press(2, pad as usize, x, y);
+                    }
+                } else if runner.instruments[3].kind == InstrumentType::Drum {
+                    runner.handle_drum_assignment_grid_press(3, pad as u8, x, y);
+                }
+            }
+            25 => runner.toggle_instrument_mute(rng.below(6) as usize),
+            // A new tempo or Gate while One-Shot notes sound.
+            _ => {
+                if rng.chance(50) {
+                    menu_number(runner, "transport.bpm", 40 + rng.below(200) as i32);
+                } else {
+                    let key = format!("instruments.{}.gateMs", rng.below(6));
+                    menu_number(runner, &key, 10 + rng.below(1990) as i32);
+                }
+            }
+        }
+    }
+}
