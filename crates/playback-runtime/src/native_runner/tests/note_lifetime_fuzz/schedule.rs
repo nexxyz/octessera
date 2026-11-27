@@ -293,6 +293,18 @@ impl Run {
                 .chain(&mut mods.y)
                 .for_each(|binding| *binding = None);
         }
+        // X Pitch on for layer 2, so each tile of a row plays its own pitch.
+        let runner = &mut self.runner;
+        runner.menu.rebuild(runner.menu_config());
+        if runner
+            .menu
+            .set_bool_value_for_key("layers.1.link.x.pitch.enabled", true)
+        {
+            runner
+                .apply_or_schedule_menu_key("layers.1.link.x.pitch.enabled")
+                .unwrap();
+        }
+        menu_number(runner, "layers.1.link.x.pitch.steps", 1);
         let messages = self.runner.messages_without_snapshot().unwrap();
         self.hear(at, &messages);
         let lit = [1, 2].map(|layer| {
@@ -316,8 +328,8 @@ impl Run {
         self.row_alone(at, step);
     }
 
-    /// Layer 2, alone on its Hold Synth, also lights a row the frames leave dark, a pitch on each
-    /// tile, and once its On Delay is out every one of them holds its key.
+    /// Layer 2, alone on its Hold Synth, also lights a row the frames leave dark, and once its On
+    /// Delay is out every one of them holds its key.
     fn row_alone(&mut self, at: &str, step: usize) {
         let row = (GRID_WIDTH * 6..GRID_WIDTH * 7).collect::<Vec<_>>();
         let dark = row
