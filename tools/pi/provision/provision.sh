@@ -4,6 +4,7 @@ set -eu
 PACKAGE_ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 IMAGE_ROOT="$PACKAGE_ROOT/root"
 IMAGE_BOOT_ROOT="$PACKAGE_ROOT/boot"
+SHARED_ROOT="$PACKAGE_ROOT/overlay"
 PROVISION_ROOT="$PACKAGE_ROOT/files"
 DEVICE_UPDATE_ROOT="$PACKAGE_ROOT/device-update"
 STORAGE_ROOT="$PACKAGE_ROOT/storage"
@@ -332,7 +333,7 @@ install_file 0755 "$IMAGE_ROOT/usr/local/sbin/octessera-usb-role" /usr/local/sbi
 install_file 0644 "$IMAGE_ROOT/usr/local/lib/octessera/device_config.py" /usr/local/lib/octessera/device_config.py
 install_file 0644 "$STORAGE_ROOT/octessera-sd-card-lib.sh" /usr/local/lib/octessera/octessera-sd-card-lib.sh
 install_file 0755 "$DEVICE_UPDATE_ROOT/octessera-update" /usr/local/sbin/octessera-update
-install_file 0644 "$IMAGE_ROOT/etc/systemd/system/octessera-update-switch@.service" /etc/systemd/system/octessera-update-switch@.service
+install_file 0644 "$SHARED_ROOT/etc/systemd/system/octessera-update-switch@.service" /etc/systemd/system/octessera-update-switch@.service
 install_file 0644 "$IMAGE_ROOT/etc/systemd/system/octessera-usb-gadget.service" /etc/systemd/system/octessera-usb-gadget.service
 install_file 0644 "$IMAGE_ROOT/etc/systemd/system/octessera-usb-role@.service" /etc/systemd/system/octessera-usb-role@.service
 install_file 0644 "$IMAGE_ROOT/etc/systemd/system/octessera-usb-storage@.service" /etc/systemd/system/octessera-usb-storage@.service
@@ -346,10 +347,10 @@ install_file 0755 "$IMAGE_ROOT/usr/lib/systemd/system-shutdown/octessera-oled-of
 install_file 0644 "$IMAGE_ROOT/etc/systemd/system/octessera-performance-governor.service" /etc/systemd/system/octessera-performance-governor.service
 install_file 0644 "$IMAGE_ROOT/etc/systemd/system/octessera-network-health.service" /etc/systemd/system/octessera-network-health.service
 install_file 0644 "$IMAGE_ROOT/etc/systemd/system/octessera-network-health.timer" /etc/systemd/system/octessera-network-health.timer
-install_file 0644 "$IMAGE_ROOT/etc/systemd/system/octessera-show-hold.path" /etc/systemd/system/octessera-show-hold.path
+install_file 0644 "$SHARED_ROOT/etc/systemd/system/octessera-show-hold.path" /etc/systemd/system/octessera-show-hold.path
 install_file 0644 "$IMAGE_ROOT/etc/systemd/system/octessera-show-hold.service" /etc/systemd/system/octessera-show-hold.service
 install_file 0755 "$IMAGE_ROOT/usr/local/sbin/octessera-show-hold-apply" /usr/local/sbin/octessera-show-hold-apply
-install_file 0644 "$IMAGE_ROOT/etc/systemd/journald.conf.d/10-octessera.conf" /etc/systemd/journald.conf.d/10-octessera.conf
+install_file 0644 "$SHARED_ROOT/etc/systemd/journald.conf.d/10-octessera.conf" /etc/systemd/journald.conf.d/10-octessera.conf
 install_file 0644 "$IMAGE_ROOT/etc/NetworkManager/conf.d/10-octessera-wifi-powersave.conf" /etc/NetworkManager/conf.d/10-octessera-wifi-powersave.conf
 install_file 0755 "$IMAGE_ROOT/usr/local/bin/octessera-network-health" /usr/local/bin/octessera-network-health
 install_file 0440 "$IMAGE_ROOT/etc/sudoers.d/octessera-shutdown" /etc/sudoers.d/octessera-shutdown

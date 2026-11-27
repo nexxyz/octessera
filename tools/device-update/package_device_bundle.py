@@ -31,8 +31,11 @@ SD_CARD = {
     "usr/local/lib/octessera/octessera-sd-card-lib.sh": "tools/storage/octessera-sd-card-lib.sh",
 }
 SHARED_FROM_ORANGE = (
+    "etc/systemd/journald.conf.d/10-octessera.conf",
+    "etc/systemd/system/octessera-show-hold.path",
     "etc/systemd/system/octessera-setup-request.path",
     "etc/systemd/system/octessera-setup.service",
+    "etc/systemd/system/octessera-update-switch@.service",
     "usr/local/lib/octessera/setup_config.py",
     "usr/local/lib/octessera/setup_hotspot.py",
     "usr/local/lib/octessera/setup_http.py",

@@ -117,7 +117,7 @@ install -D -m 0755 \
     "$STAGE_FILES/root/usr/local/sbin/octessera-update" \
     "$ROOTFS_DIR/usr/local/sbin/octessera-update"
 install -D -m 0644 \
-    "$STAGE_FILES/root/etc/systemd/system/octessera-update-switch@.service" \
+    "$SHARED_FILES/etc/systemd/system/octessera-update-switch@.service" \
     "$ROOTFS_DIR/etc/systemd/system/octessera-update-switch@.service"
 install -D -m 0644 \
     "$STAGE_FILES/root/etc/systemd/system/octessera-performance-governor.service" \
@@ -135,7 +135,7 @@ install -D -m 0755 \
     "$STAGE_FILES/root/usr/lib/systemd/system-shutdown/octessera-oled-off" \
     "$ROOTFS_DIR/usr/lib/systemd/system-shutdown/octessera-oled-off"
 install -D -m 0644 \
-    "$STAGE_FILES/root/etc/systemd/journald.conf.d/10-octessera.conf" \
+    "$SHARED_FILES/etc/systemd/journald.conf.d/10-octessera.conf" \
     "$ROOTFS_DIR/etc/systemd/journald.conf.d/10-octessera.conf"
 install -D -m 0644 \
     "$STAGE_FILES/root/etc/NetworkManager/conf.d/10-octessera-wifi-powersave.conf" \
@@ -149,9 +149,8 @@ install -D -m 0644 \
 install -D -m 0644 \
     "$STAGE_FILES/root/etc/systemd/system/octessera-network-health.timer" \
     "$ROOTFS_DIR/etc/systemd/system/octessera-network-health.timer"
-for unit in octessera-show-hold.path octessera-show-hold.service; do
-    install -D -m 0644 "$STAGE_FILES/root/etc/systemd/system/$unit" "$ROOTFS_DIR/etc/systemd/system/$unit"
-done
+install -D -m 0644 "$SHARED_FILES/etc/systemd/system/octessera-show-hold.path" "$ROOTFS_DIR/etc/systemd/system/octessera-show-hold.path"
+install -D -m 0644 "$STAGE_FILES/root/etc/systemd/system/octessera-show-hold.service" "$ROOTFS_DIR/etc/systemd/system/octessera-show-hold.service"
 install -D -m 0755 \
     "$STAGE_FILES/root/usr/local/sbin/octessera-show-hold-apply" \
     "$ROOTFS_DIR/usr/local/sbin/octessera-show-hold-apply"

@@ -471,7 +471,7 @@ jobs:
           mkdir -p "$root/etc/systemd/system"
           printf '%s\n' '[Unit]' 'Description=CI validation sysinit target' > "$root/etc/systemd/system/sysinit.target"
           install -D -m 0755 tools/device-update/octessera-update "$root/usr/local/sbin/octessera-update"
-          install -D -m 0644 tools/pi-image/stage4-octessera/files/root/etc/systemd/system/octessera-update-switch@.service "$root/etc/systemd/system/octessera-update-switch@.service"
+          install -D -m 0644 userpatches/overlay/etc/systemd/system/octessera-update-switch@.service "$root/etc/systemd/system/octessera-update-switch@.service"
           systemd-analyze --root="$root" verify octessera-update-switch@1.2.3.service
           rm -rf "$root"
       - name: Check files shared by both board images are identical

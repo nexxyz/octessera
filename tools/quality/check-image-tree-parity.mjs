@@ -5,7 +5,6 @@ const ORANGE_TREE = "userpatches/overlay";
 const IN_BOTH = [
   "etc/octessera/setup-profile",
   "etc/sudoers.d/octessera-update",
-  "etc/systemd/journald.conf.d/10-octessera.conf",
   "etc/systemd/system/NetworkManager-dispatcher.service.d/10-octessera-background.conf",
   "etc/systemd/system/NetworkManager.service.d/10-octessera-background.conf",
   "etc/systemd/system/bluealsa-aplay.service.d/10-octessera-background.conf",
@@ -16,9 +15,7 @@ const IN_BOTH = [
   "etc/systemd/system/fstrim.service.d/10-octessera-background.conf",
   "etc/systemd/system/getty@.service.d/10-octessera-background.conf",
   "etc/systemd/system/logrotate.service.d/10-octessera-background.conf",
-  "etc/systemd/system/octessera-show-hold.path",
   "etc/systemd/system/octessera-show-hold.service",
-  "etc/systemd/system/octessera-update-switch@.service",
   "etc/systemd/system/octessera.service",
   "etc/systemd/system/ssh.service.d/10-octessera-background.conf",
   "etc/systemd/system/systemd-journald.service.d/10-octessera-background.conf",

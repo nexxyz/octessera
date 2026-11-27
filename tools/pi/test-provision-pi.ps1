@@ -20,6 +20,7 @@ try {
   "pi.test.invalid ssh-ed25519 fake" | Set-Content -LiteralPath (Join-Path $sshDirectory "known_hosts") -Encoding ASCII
   @'
 @echo off
+>> "%OCTESSERA_PROVISION_PI_TAR_LOG%" echo %*
 set "archive="
 :next
 if "%~1"=="" goto done
@@ -51,6 +52,8 @@ exit /b %ERRORLEVEL%
   $env:USERPROFILE = $userProfile
   $env:OCTESSERA_PI_PASSPHRASE = "test-only-passphrase"
   $env:OCTESSERA_PROVISION_PI_SSH_LOG = $log
+  $tarLog = Join-Path $workspace "tar.log"
+  $env:OCTESSERA_PROVISION_PI_TAR_LOG = $tarLog
 
   function Invoke-ProvisionCase {
     param(
@@ -84,6 +87,13 @@ exit /b %ERRORLEVEL%
 
   Invoke-ProvisionCase "omitted-target" @() 1 ""
   Invoke-ProvisionCase "explicit" @("-Target", "pi@pi.test.invalid", "-UpdateInitramfs") 0 "1"
+  $tarArguments = Get-Content -Raw -LiteralPath $tarLog
+  $userpatchesRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..\..\userpatches")).Path
+  foreach ($shared in @("overlay/etc/systemd/system/octessera-update-switch@.service", "overlay/etc/systemd/system/octessera-show-hold.path", "overlay/etc/systemd/journald.conf.d/10-octessera.conf")) {
+    if ($tarArguments.IndexOf(" $shared", [StringComparison]::Ordinal) -lt 0 -or -not (Test-Path -LiteralPath (Join-Path $userpatchesRoot $shared) -PathType Leaf)) {
+      throw "Pi provisioning does not upload the shared overlay file ${shared}: $tarArguments"
+    }
+  }
   Invoke-ProvisionCase "transport-failure" @("-Target", "pi@pi.test.invalid") 75 "0"
   Write-Output "PowerShell provisioning wrapper mock tests passed"
 }
@@ -92,6 +102,7 @@ finally {
   if ($null -eq $oldUserProfile) { Remove-Item Env:\USERPROFILE -ErrorAction SilentlyContinue } else { $env:USERPROFILE = $oldUserProfile }
   if ($null -eq $oldPassphrase) { Remove-Item Env:\OCTESSERA_PI_PASSPHRASE -ErrorAction SilentlyContinue } else { $env:OCTESSERA_PI_PASSPHRASE = $oldPassphrase }
   Remove-Item Env:OCTESSERA_PROVISION_PI_SSH_LOG -ErrorAction SilentlyContinue
+  Remove-Item Env:OCTESSERA_PROVISION_PI_TAR_LOG -ErrorAction SilentlyContinue
   Remove-Item Env:OCTESSERA_PROVISION_PI_SSH_EXIT_CODE -ErrorAction SilentlyContinue
   if (Test-Path -LiteralPath $workspace) {
     Remove-Item -LiteralPath $workspace -Recurse -Force

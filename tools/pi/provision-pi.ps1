@@ -62,6 +62,7 @@ $deviceUpdateRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..\devi
 $deviceUpdateParent = Split-Path -Parent $deviceUpdateRoot
 $deviceUpdateName = Split-Path -Leaf $deviceUpdateRoot
 $toolsRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..")).Path
+$userpatchesRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..\..\userpatches")).Path
 $archive = Join-Path $env:TEMP "octessera-pi-provision.tar.gz"
 $exitCode = 0
 
@@ -74,7 +75,8 @@ try {
     -C $provisionRoot provision.sh files `
     -C $imageFilesParent $imageFilesName boot `
     -C $deviceUpdateParent $deviceUpdateName `
-    -C $toolsRoot storage/octessera-sd-card-lib.sh
+    -C $toolsRoot storage/octessera-sd-card-lib.sh `
+    -C $userpatchesRoot overlay/etc/systemd/system/octessera-update-switch@.service overlay/etc/systemd/system/octessera-show-hold.path overlay/etc/systemd/journald.conf.d/10-octessera.conf
   if ($LASTEXITCODE -ne 0) {
     throw "creating Pi provision archive failed with exit code $LASTEXITCODE"
   }
