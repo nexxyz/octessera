@@ -21,7 +21,9 @@ pub(super) struct Sinks {
 impl Sinks {
     pub(super) fn hear(&mut self, runner: &NativeRunner, at: &str, messages: &[RunnerMessage]) {
         let mut words = Vec::new();
-        // Changes, transport, Notes In and the scheduled events may drain what they start.
+        // The held start heard last, while nothing else came after it; changes, transport, Notes
+        // In and the scheduled events may drain what they start. A held note's next event may be
+        // its end only from a later step that the same call played.
         let mut born = (!at.contains(['*', '!', '#'])).then(Vec::new);
         for message in messages {
             match message {
@@ -48,11 +50,15 @@ impl Sinks {
                         let kind = kind_of(runner, hit.instrument_slot);
                         if hit.velocity == 0 {
                             self.end(&voice, at, &born);
+                            born.iter_mut().for_each(Vec::clear);
                         } else {
                             let holds = holds_keys_on(runner, hit.instrument_slot);
-                            if holds {
-                                born.iter_mut().for_each(|born| born.push(voice.clone()));
-                            }
+                            born.iter_mut().for_each(|born| {
+                                born.clear();
+                                if holds {
+                                    born.push(voice.clone());
+                                }
+                            });
                             self.start(&voice, holds, kind);
                         }
                         words.push(format!("{voice}.{}", hit.velocity));
@@ -84,9 +90,12 @@ impl Sinks {
             } => {
                 let voice = format!("{lane}{channel}.{note}");
                 let holds = holds && duration_ms.is_none();
-                if holds {
-                    born.iter_mut().for_each(|born| born.push(voice.clone()));
-                }
+                born.iter_mut().for_each(|born| {
+                    born.clear();
+                    if holds {
+                        born.push(voice.clone());
+                    }
+                });
                 self.start(&voice, holds, kind);
                 let length = duration_ms.map_or("h".to_string(), |ms| ms.to_string());
                 format!("+{voice}.{velocity}.{length}")
@@ -94,6 +103,7 @@ impl Sinks {
             MusicalEvent::NoteOff { channel, note } => {
                 let voice = format!("{lane}{channel}.{note}");
                 self.end(&voice, at, born);
+                born.iter_mut().for_each(Vec::clear);
                 format!("-{voice}")
             }
             MusicalEvent::Cc { .. } => String::new(),
@@ -113,7 +123,7 @@ impl Sinks {
     }
 
     /// One end ends one held start, or else cuts the voice's One-Shot; with neither left it is a
-    /// doubled end. A held start it ends in the call that started it was cut at birth.
+    /// doubled end. A held start it ends right after it was cut at birth.
     fn end(&mut self, voice: &str, at: &str, born: &Option<Vec<String>>) {
         if born
             .as_ref()
