@@ -103,7 +103,6 @@ fn section_count(value: Option<usize>, size: usize) -> usize {
     }
 }
 
-/// How many tiles one section's lane spans along `size`.
 fn section_size(value: Option<usize>, size: usize) -> usize {
     (size / section_count(value, size)).max(1)
 }

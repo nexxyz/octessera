@@ -171,6 +171,7 @@ pub(super) fn sample_buffer(samples: Vec<f32>) -> SampleBuffer {
         sample_rate: 48_000,
     }
 }
+
 #[test]
 fn serial_frames_flag_output_over_full_scale_until_taken() {
     let mut engine = SynthEngine::new(48_000);
