@@ -19,16 +19,18 @@ impl NativeRunner {
             return due;
         };
         let mut kept = Vec::new();
+        let landing = &mut self.landing_presses;
+        landing.clear();
         for mut entry in queue.drain(..) {
+            entry.remaining_steps = entry.remaining_steps.saturating_sub(1);
             if entry.remaining_steps == 0 {
+                landing.extend(entry.events.keys.iter().filter_map(|event| match event {
+                    KeyEvent::Press(press) => Some((entry.queued_by, press.clone())),
+                    _ => None,
+                }));
                 due.extend(entry.events);
             } else {
-                entry.remaining_steps = entry.remaining_steps.saturating_sub(1);
-                if entry.remaining_steps == 0 {
-                    due.extend(entry.events);
-                } else {
-                    kept.push(entry);
-                }
+                kept.push(entry);
             }
         }
         *queue = kept;
@@ -69,7 +71,17 @@ impl NativeRunner {
         }
         let timing = link_timing_for_intents(sense, intents);
         self.cancel_pending_delayed_hold_note_ons_after(layer_index, &routed, timing.delay_steps);
-        self.drop_pending_releases_of_presses(layer_index, &routed, timing.delay_steps);
+        if timing.delay_steps == 0 {
+            let landed = routed
+                .keys
+                .iter()
+                .filter_map(|event| match event {
+                    KeyEvent::Press(press) => Some((self.link_route_calls, press.clone())),
+                    _ => None,
+                })
+                .collect::<Vec<_>>();
+            self.drop_releases_struck_by(layer_index, &landed);
+        }
         let retrigger_count = if presses_a_held_key(&routed) {
             0
         } else {
@@ -144,60 +156,45 @@ impl NativeRunner {
         });
     }
 
-    /// A press drops the layer's pending releases of its key due after it, which a tile that went
-    /// dark before it queued for the note the press strikes again: they would end the new note.
-    fn drop_pending_releases_of_presses(
-        &mut self,
-        layer_index: usize,
-        routed: &RoutedMusicalEvents,
-        press_due_steps: u8,
-    ) {
-        let held = || {
-            routed.keys.iter().filter_map(|event| match event {
-                KeyEvent::Press(press) => Some(press),
-                _ => None,
-            })
-        };
-        if held().next().is_none() {
+    /// Presses that land, each with the routing pass that queued it, drop the layer's queued
+    /// releases of their key queued no later: a tile that went dark before left them for the note
+    /// a press strikes again, and they would end the new note. A press that never lands drops
+    /// nothing, so the old note keeps its end.
+    fn drop_releases_struck_by(&mut self, layer_index: usize, landed: &[(u64, KeyPress)]) {
+        if landed.is_empty() {
             return;
         }
         let Some(queue) = self.delayed_link_events.get_mut(layer_index) else {
             return;
         };
-        // A full queue drops a delayed press, so the old note keeps the release that ends it.
-        if press_due_steps > 0 && queue.len() >= DELAYED_ENTRIES_PER_LAYER {
-            return;
-        }
-        // A release whose own tile still has a press waiting to land before it stays: that note
-        // has no other end, should the new press never land.
-        let waiting = queue
-            .iter()
-            .flat_map(|entry| {
-                entry
-                    .events
-                    .keys
-                    .iter()
-                    .filter_map(move |event| match event {
-                        KeyEvent::Press(press) => Some((entry.remaining_steps, press.clone())),
-                        _ => None,
-                    })
-            })
-            .collect::<Vec<_>>();
         queue.retain_mut(|entry| {
-            if entry.remaining_steps <= u16::from(press_due_steps) {
-                return true;
-            }
-            let due = entry.remaining_steps;
+            let queued_by = entry.queued_by;
             entry.events.keys.retain(|event| {
-                let ends_a_waiting_press = waiting
-                    .iter()
-                    .any(|(lands, press)| *lands < due && ends_its_own_press(event, press));
                 !matches!(event, KeyEvent::Release { .. })
-                    || ends_a_waiting_press
-                    || !held().any(|press| releases(event, press))
+                    || !landed.iter().any(|(pressed_by, press)| {
+                        queued_by <= *pressed_by && releases(event, press)
+                    })
             });
             !entry.events.is_empty()
         });
+    }
+
+    /// The queued presses of `due` that land at this step drop the releases of their key queued
+    /// before them.
+    pub(super) fn drop_releases_struck_by_landing(
+        &mut self,
+        layer_index: usize,
+        due: &RoutedMusicalEvents,
+    ) {
+        let landed = std::mem::take(&mut self.landing_presses)
+            .into_iter()
+            .filter(|(_, press)| {
+                due.keys
+                    .iter()
+                    .any(|event| matches!(event, KeyEvent::Press(other) if other == press))
+            })
+            .collect::<Vec<_>>();
+        self.drop_releases_struck_by(layer_index, &landed);
     }
 
     /// Routes with the runner's instrument slots and layers lent out for the call instead of

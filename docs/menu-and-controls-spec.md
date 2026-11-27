@@ -1619,10 +1619,10 @@ Keys (instruments in either Note Mode):
   source or Delay produced them, and the layers sound in layer order, whichever layer is
   selected. After scheduling, presses of one key, or of one sound, that land on one step merge
   into the loudest, whole, and the first of equals in layer order wins. Drum hits never merge,
-  Sampler tiles only when they play one sample at one pitch. A press drops its layer's queued
-  releases of that key, on a `hold` and a `oneshot` instrument alike, so an Off Delay never cuts
-  the tile's next note; a queued release stays when its own tile's press still waits to land
-  before it, as that note has no other end.
+  Sampler tiles only when they play one sample at one pitch. A press that lands drops its
+  layer's releases of that key queued before it, on a `hold` and a `oneshot` instrument alike, so
+  an Off Delay never cuts the tile's next note; a press that never lands, as when its tile lets go
+  first, drops nothing, so the old note keeps its end.
 - On a Sampler a note-off ends the samples of its pitch, whatever tile picked them; on a `hold`
   Sampler a second tile on a held pitch strikes the key again with its own sample. Every One-Shot
   instrument's `Note Off` (default `ignore`, hidden in Note Mode `hold`) decides whether a note-off

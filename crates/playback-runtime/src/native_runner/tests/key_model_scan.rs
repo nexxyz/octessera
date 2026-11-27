@@ -437,10 +437,19 @@ fn a_preview_finger_up_after_panic_releases_nothing() {
     };
     // A quantized tile tapped once lights at the next step, where a second press previews it;
     // its finger-up darkens nothing at once, so only the preview's own Off could play.
-    input(&mut runner, platform_core::DeviceInput::GridPress { x: 2, y: 5 });
-    input(&mut runner, platform_core::DeviceInput::GridRelease { x: 2, y: 5 });
+    input(
+        &mut runner,
+        platform_core::DeviceInput::GridPress { x: 2, y: 5 },
+    );
+    input(
+        &mut runner,
+        platform_core::DeviceInput::GridRelease { x: 2, y: 5 },
+    );
     step(&mut runner);
-    input(&mut runner, platform_core::DeviceInput::GridPress { x: 2, y: 5 });
+    input(
+        &mut runner,
+        platform_core::DeviceInput::GridPress { x: 2, y: 5 },
+    );
     let [pitch] = runner.held_keys.held(0)[..] else {
         panic!("{:?}", runner.held_keys.held(0))
     };
@@ -453,6 +462,9 @@ fn a_preview_finger_up_after_panic_releases_nothing() {
         velocity: 100,
     };
     runner.send_midi_note(note).unwrap();
-    input(&mut runner, platform_core::DeviceInput::GridRelease { x: 2, y: 5 });
+    input(
+        &mut runner,
+        platform_core::DeviceInput::GridRelease { x: 2, y: 5 },
+    );
     assert_eq!(runner.held_keys.held(0), [pitch]);
 }

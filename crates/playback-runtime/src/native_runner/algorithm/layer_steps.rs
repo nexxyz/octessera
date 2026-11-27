@@ -90,6 +90,7 @@ impl NativeRunner {
             },
         )?;
         drop_due_presses_released_by(&mut due, &step);
+        self.drop_releases_struck_by_landing(index, &due);
         events.extend(due);
         events.extend(step);
         Ok((events, tick.mapped_intents))
@@ -195,7 +196,9 @@ impl NativeRunner {
         let mut events = self.take_layer_drain(index);
         self.layers[index].engine.advance_interpretation_tick();
         self.count_layer_step(index);
-        events.extend(self.take_due_link_events(index));
+        let due = self.take_due_link_events(index);
+        self.drop_releases_struck_by_landing(index, &due);
+        events.extend(due);
         events
     }
 
