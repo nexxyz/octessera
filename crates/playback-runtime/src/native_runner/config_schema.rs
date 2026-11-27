@@ -73,7 +73,6 @@ pub(super) fn prepare_patch_payload(
     validate_portable_patch_fields(&input, &validation_template)?;
     normalize_missing_usb_data_role(&mut input);
     strip_device_audio_fields(&mut input);
-    normalize_missing_pluck_fields(&mut input);
     super::drum_config::normalize_complete_voice_bank(&mut input);
     normalize_missing_fm_fields(&mut input);
     normalize_missing_tile_stamps(&mut input);

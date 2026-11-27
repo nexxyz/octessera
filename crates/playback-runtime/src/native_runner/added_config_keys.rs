@@ -75,7 +75,7 @@ const ADDED_RUNTIME_KEYS: [AddedKey; 10] = [
 /// sets.
 pub(crate) fn with_added_keys(document: &Value) -> Value {
     let mut upgraded = with_runtime_keys(document, &ADDED_RUNTIME_KEYS);
-    if is_kind(document, &[super::PATCH_KIND, CONFIG_KIND]) {
+    if is_kind(document, PATCH_DOCUMENTS) {
         super::config_schema::normalize_missing_tile_stamps(&mut upgraded);
         default_missing_note_previews(&mut upgraded);
     }
@@ -220,18 +220,6 @@ mod tests {
         let composed = compose_local_system_patch_documents(&old_system, &documents.patch)
             .expect("an old System without midi.notesIn loads");
         assert_eq!(composed["runtimeConfig"]["midi"]["notesIn"], json!(true));
-    }
-
-    #[test]
-    fn a_patch_with_a_distortion_clip_above_full_scale_is_refused() {
-        let full: Value = serde_json::from_str(PI_DEFAULT).unwrap();
-        let documents = split_system_patch_documents(&full).unwrap();
-        let mut patch = documents.patch.clone();
-        let distortion = |clip: f64| json!({ "type": "distortion", "params": { "drive": 2.5, "clip": clip, "mixPct": 100 } });
-        patch["runtimeConfig"]["mixer"]["master"]["slots"][1] = distortion(1.0);
-        assert!(compose_local_system_patch_documents(&documents.system, &patch).is_ok());
-        patch["runtimeConfig"]["mixer"]["master"]["slots"][1] = distortion(2.0);
-        assert!(compose_local_system_patch_documents(&documents.system, &patch).is_err());
     }
 
     #[test]

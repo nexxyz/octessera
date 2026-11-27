@@ -319,3 +319,16 @@ pub(crate) fn tremolo_has_no_mix_parameter_to_save() {
     payload["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["params"]["mixPct"] = json!(35);
     assert!(validate_config_payload(&payload).is_err());
 }
+
+#[test]
+pub(crate) fn a_distortion_clip_above_full_scale_is_refused() {
+    let mut payload: Value = serde_json::from_str(include_str!(
+        "../../../../../config/generated/desktop/default.json"
+    ))
+    .unwrap();
+    let distortion = |clip: f64| json!({ "type": "distortion", "params": { "drive": 2.5, "clip": clip, "mixPct": 100 } });
+    payload["runtimeConfig"]["mixer"]["master"]["slots"][1] = distortion(1.0);
+    assert!(validate_config_payload(&payload).is_ok());
+    payload["runtimeConfig"]["mixer"]["master"]["slots"][1] = distortion(2.0);
+    assert!(validate_config_payload(&payload).is_err());
+}
