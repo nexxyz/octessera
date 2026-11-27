@@ -70,7 +70,7 @@ impl NativeRunner {
     }
 
     /// The sample pad each tile of a Drum or Sampler `slot` is stamped with, by tile index.
-    fn tile_pads(&self, slot: usize) -> [Option<u8>; GRID_WIDTH * GRID_HEIGHT] {
+    pub(super) fn tile_pads(&self, slot: usize) -> [Option<u8>; GRID_WIDTH * GRID_HEIGHT] {
         let mut pads = [None; GRID_WIDTH * GRID_HEIGHT];
         let Some(instrument) = self.instruments.get(slot) else {
             return pads;

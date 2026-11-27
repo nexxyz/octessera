@@ -258,7 +258,7 @@ impl Run {
             // A slot back on its own type and Note Mode, so no seed loses an instrument for good.
             22 => {
                 let slot = rng.below(6) as usize;
-                let (kind, mode) = instrument(slot, self.seed);
+                let (kind, mode) = instrument(slot);
                 pick_type(runner, slot, |runner| {
                     menu_pick_value(runner, &format!("instruments.{slot}.type"), kind);
                 });

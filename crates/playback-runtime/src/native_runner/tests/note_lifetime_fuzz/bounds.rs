@@ -33,7 +33,7 @@ impl Run {
                 let grace = self.grace_pulses(usize::from(slot));
                 assert!(
                     self.pulses - since <= grace,
-                    "{at}: slot {slot} holds {sound:?} from {origin:?} with nothing behind it for \
+                    "{at}: slot {slot} holds pitch {pitch} as {sound:?} from {origin:?} with nothing behind it for \
                      {} pulses, more than its grace of {grace}",
                     self.pulses - since,
                 );
@@ -86,12 +86,29 @@ impl Run {
             .flatten()
             .any(|press| (press.slot, press.pitch, press.sound.pad()) == (slot, pitch, pad));
         let keyboard = origin.is_none() && runner.keyboard_keys().contains(&(slot, pitch));
-        let tile = origin.is_some_and(|origin| {
-            (0..LAYER_COUNT)
-                .filter(|layer| self.plays(*layer, usize::from(slot)))
-                .any(|layer| self.lights(layer, usize::from(origin)))
-        });
-        queued || arp || keyboard || tile
+        let layers = || (0..LAYER_COUNT).filter(|layer| self.plays(*layer, usize::from(slot)));
+        let tile = origin
+            .is_some_and(|origin| layers().any(|layer| self.lights(layer, usize::from(origin))));
+        queued
+            || arp
+            || keyboard
+            || tile
+            || layers().any(|layer| self.names(layer, slot, pitch, pad))
+    }
+
+    /// Whether `layer`, playing directly, has a lit tile whose release names the key: its pitch on
+    /// the same pad. A key two tiles share ends at the first tile's release, whichever struck it
+    /// last.
+    fn names(&self, layer: usize, slot: u8, pitch: u8, pad: Option<u8>) -> bool {
+        let engine = &self.runner.layers[layer].engine;
+        if engine.interpretation_profile().scans() {
+            return false;
+        }
+        let pads = self.runner.tile_pads(usize::from(slot));
+        let tiles = engine.model().unwrap().tiles;
+        (0..tiles.len()).any(|tile| {
+            tiles[tile] && pads[tile] == pad && self.pitch_of(layer, tile) == Some(pitch)
+        })
     }
 
     /// Whether `layer` still has `origin` lit: its tile, or on a scan its lane under the bar or,

@@ -74,7 +74,8 @@ impl Run {
 
     /// Every seed meets the rarer events at fixed steps: a Notes In key on each slot and its
     /// key-up, a long Off Delay, a long Retrig, an X binding on Lanes or Arp Mode, a chord, echoes
-    /// of keys the slots hold, and once a One-Shot press that lands on a slot gone Hold.
+    /// of keys the slots hold, a new Root under the Sampler's lit tiles, a quantized tile tapped
+    /// again on a scan, and once a One-Shot press that lands on a slot gone Hold.
     pub(super) fn scheduled(&mut self, step: usize) {
         let at = format!("{step}#");
         if step == 20 {
@@ -83,7 +84,7 @@ impl Run {
             self.one_shot_turning_hold(&at, step);
         }
         let phase = (step + self.seed as usize * 7) % 40;
-        if ![3, 5, 10, 15, 20, 25, 30].contains(&phase) {
+        if ![3, 5, 10, 15, 20, 25, 30, 33, 36].contains(&phase) {
             return;
         }
         self.check_keys(&at);
@@ -132,6 +133,12 @@ impl Run {
                     self.echo(&at, slot);
                 }
             }
+            33 => {
+                let root = ["C", "D", "E", "F#", "A"][self.rng.below(5) as usize];
+                let runner = &mut self.runner;
+                menu_pick_value(runner, "layers.2.link.pitch.root", root);
+            }
+            36 => self.retap_on_a_scan(&at, step),
             _ => {}
         }
         let messages = self.runner.messages_without_snapshot().unwrap();
@@ -146,16 +153,44 @@ impl Run {
             menu_pick(runner, &format!("layers.2.link.mapping.{row}.slot"), 3);
         }
         menu_pick(runner, "layers.2.link.mapping.activate.action", 1);
+        menu_pick_value(
+            runner,
+            "layers.2.build.behaviorConfig.quantize",
+            "immediate",
+        );
         menu_pick_value(runner, "instruments.2.type", "sampler");
         menu_pick_value(runner, "instruments.2.noteBehavior", "oneshot");
         menu_pick_value(runner, "instruments.2.noteOff", "ignore");
         menu_number(runner, "layers.2.link.mapping.activate.delaySteps", 1);
         let dark = (0..GRID_WIDTH * 4)
             .find(|index| index % GRID_WIDTH < GRID_WIDTH - 1 && !self.lit[2][*index]);
-        if let Some(index) = dark {
-            self.set_tile(at, 2, index, true, step);
-        }
+        let Some(index) = dark else {
+            return;
+        };
+        self.set_tile(at, 2, index, true, step);
         menu_pick_value(&mut self.runner, "instruments.2.noteBehavior", "hold");
+        for offset in 0..12 {
+            self.pulse(&format!("{at}{offset}"));
+        }
+        self.set_tile(at, 2, index, false, step);
+    }
+
+    /// On a scanning Keys layer at step quantize a tapped tile lights only at the next step, so a
+    /// second tap while it is lit previews its note, which its finger-up must still end. The tile
+    /// sits in a lane the frames leave dark.
+    fn retap_on_a_scan(&mut self, at: &str, step: usize) {
+        let link = &self.runner.layers[0].link;
+        if link.scan_mode != ScanMode::Scanning || self.lit[0].iter().skip(32).any(|lit| *lit) {
+            return;
+        }
+        let index = GRID_WIDTH * 5 + 2;
+        for _ in 0..2 {
+            self.set_tile(at, 0, index, true, step);
+            self.set_tile(at, 0, index, false, step);
+            for offset in 0..12 {
+                self.pulse(&format!("{at}{offset}"));
+            }
+        }
     }
 
     /// A keyboard key: half the time one that is down goes up, else a new one comes down.
