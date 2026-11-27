@@ -1,5 +1,6 @@
 use super::*;
 use crate::render::OLED_FRAME_BYTES;
+use crate::test_media::avi_video_payloads;
 use std::sync::Arc;
 
 #[test]
@@ -45,24 +46,4 @@ fn failed_frame_is_not_recorded_and_retry_records_one_physical_frame() {
     assert_eq!(oled.writes, vec![pixels]);
     assert!(!avi_video_payloads(&recording.path).is_empty());
     let _ = std::fs::remove_dir_all(root);
-}
-
-fn avi_video_payloads(path: &std::path::Path) -> Vec<Vec<u8>> {
-    let bytes = std::fs::read(path).unwrap();
-    let list = bytes
-        .windows(12)
-        .position(|window| &window[..4] == b"LIST" && &window[8..12] == b"movi")
-        .unwrap();
-    let mut offset = list + 12;
-    let end = list + 8 + u32::from_le_bytes(bytes[list + 4..list + 8].try_into().unwrap()) as usize;
-    let mut videos = Vec::new();
-    while offset + 8 <= end {
-        let size = u32::from_le_bytes(bytes[offset + 4..offset + 8].try_into().unwrap()) as usize;
-        let payload_end = offset + 8 + size;
-        if &bytes[offset..offset + 4] == b"00dc" {
-            videos.push(bytes[offset + 8..payload_end].to_vec());
-        }
-        offset = payload_end + size % 2;
-    }
-    videos
 }

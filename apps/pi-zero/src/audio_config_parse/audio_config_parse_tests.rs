@@ -1,4 +1,5 @@
 use super::*;
+use crate::test_media::wav_bytes;
 use realtime_engine::synth::FxBusSlotConfig;
 
 #[test]
@@ -181,26 +182,4 @@ fn sample_config() -> NormalizedAudioConfig {
         }]
     }))
     .unwrap()
-}
-
-fn wav_bytes() -> Vec<u8> {
-    let samples = [0_i16, 1_000_i16];
-    let data_len = samples.len() * 2;
-    let mut bytes = Vec::new();
-    bytes.extend_from_slice(b"RIFF");
-    bytes.extend_from_slice(&(36_u32 + data_len as u32).to_le_bytes());
-    bytes.extend_from_slice(b"WAVEfmt ");
-    bytes.extend_from_slice(&16_u32.to_le_bytes());
-    bytes.extend_from_slice(&1_u16.to_le_bytes());
-    bytes.extend_from_slice(&1_u16.to_le_bytes());
-    bytes.extend_from_slice(&44_100_u32.to_le_bytes());
-    bytes.extend_from_slice(&88_200_u32.to_le_bytes());
-    bytes.extend_from_slice(&2_u16.to_le_bytes());
-    bytes.extend_from_slice(&16_u16.to_le_bytes());
-    bytes.extend_from_slice(b"data");
-    bytes.extend_from_slice(&(data_len as u32).to_le_bytes());
-    for sample in samples {
-        bytes.extend_from_slice(&sample.to_le_bytes());
-    }
-    bytes
 }

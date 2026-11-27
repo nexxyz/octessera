@@ -74,7 +74,7 @@ fn a_card_sample_missing_at_load_plays_once_the_card_mounts() {
     assert!(row.contains("N/A-"), "{row}");
     assert_eq!(runner.test_display_title(), "Samples missing");
 
-    std::fs::write(root.join(SNARE), super::tests::owner_wav_bytes()).unwrap();
+    std::fs::write(root.join(SNARE), crate::test_media::wav_bytes()).unwrap();
     let mounted = runner
         .send(HostMessage::RuntimeResult {
             result: RuntimeStoreResult::SdCardMounted,

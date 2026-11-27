@@ -1,4 +1,5 @@
 use super::*;
+use crate::test_media::wav_bytes;
 use playback_runtime::{
     HostMessage, RuntimeErrorCode, RuntimeErrorDomain, RuntimeOperation, RuntimeStoreResult,
 };
@@ -211,7 +212,7 @@ fn stale_preview_is_dropped_without_a_failure_result() {
 fn preview_event_uses_sample_owner_generation_not_preview_token() {
     let root = crate::test_temp_dir::unique_temp_path("octessera-pi-preview");
     std::fs::create_dir_all(&root).unwrap();
-    std::fs::write(root.join("kick.wav"), owner_wav_bytes()).unwrap();
+    std::fs::write(root.join("kick.wav"), wav_bytes()).unwrap();
     let audio = crate::audio::test_service_for_sample_prep();
     audio
         .preview_generation
@@ -235,7 +236,7 @@ fn preview_event_uses_sample_owner_generation_not_preview_token() {
 fn preview_keeps_sample_generation_after_non_sampler_replacement() {
     let root = crate::test_temp_dir::unique_temp_path("octessera-pi-preview-owner");
     std::fs::create_dir_all(&root).unwrap();
-    std::fs::write(root.join("kick.wav"), owner_wav_bytes()).unwrap();
+    std::fs::write(root.join("kick.wav"), wav_bytes()).unwrap();
     let (audio, _, mut event_rx, _) =
         crate::audio::test_service_with_recording_dir(root.join("recordings"));
     let (result_tx, _) = mpsc::channel();
@@ -298,7 +299,7 @@ fn preview_keeps_sample_generation_after_non_sampler_replacement() {
 fn instrument_owner_replacement_publishes_one_atomic_owner_event() {
     let root = crate::test_temp_dir::unique_temp_path("octessera-pi-owner");
     std::fs::create_dir_all(&root).unwrap();
-    std::fs::write(root.join("kick.wav"), owner_wav_bytes()).unwrap();
+    std::fs::write(root.join("kick.wav"), wav_bytes()).unwrap();
     let (audio, _, mut event_rx, _) =
         crate::audio::test_service_with_recording_dir(root.join("recordings"));
     let (result_tx, result_rx) = mpsc::channel();
@@ -422,26 +423,4 @@ fn failed_atomic_owner_broadcast_does_not_commit_owner_state() {
     ));
     drop(generations);
     let _ = std::fs::remove_dir_all(root);
-}
-
-pub(super) fn owner_wav_bytes() -> Vec<u8> {
-    let samples = [0_i16, 1_000_i16];
-    let data_len = samples.len() * 2;
-    let mut bytes = Vec::new();
-    bytes.extend_from_slice(b"RIFF");
-    bytes.extend_from_slice(&(36_u32 + data_len as u32).to_le_bytes());
-    bytes.extend_from_slice(b"WAVEfmt ");
-    bytes.extend_from_slice(&16_u32.to_le_bytes());
-    bytes.extend_from_slice(&1_u16.to_le_bytes());
-    bytes.extend_from_slice(&1_u16.to_le_bytes());
-    bytes.extend_from_slice(&44_100_u32.to_le_bytes());
-    bytes.extend_from_slice(&88_200_u32.to_le_bytes());
-    bytes.extend_from_slice(&2_u16.to_le_bytes());
-    bytes.extend_from_slice(&16_u16.to_le_bytes());
-    bytes.extend_from_slice(b"data");
-    bytes.extend_from_slice(&(data_len as u32).to_le_bytes());
-    for sample in samples {
-        bytes.extend_from_slice(&sample.to_le_bytes());
-    }
-    bytes
 }

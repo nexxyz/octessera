@@ -1,8 +1,9 @@
 use super::*;
+use crate::test_media::avi_video_payloads;
 use media_recording::{RecordingStatus, OLED_FRAME_BYTES};
 use playback_runtime::RuntimeStoreResult;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 #[test]
 fn audio_oled_submission_uses_final_tap_cursor_and_rejects_duplicate_revision() {
@@ -199,26 +200,6 @@ fn solid_frame(color: u16) -> Vec<u8> {
         pixel.copy_from_slice(&bytes);
     }
     pixels
-}
-
-fn avi_video_payloads(path: &Path) -> Vec<Vec<u8>> {
-    let bytes = fs::read(path).unwrap();
-    let list = bytes
-        .windows(12)
-        .position(|window| &window[..4] == b"LIST" && &window[8..12] == b"movi")
-        .unwrap();
-    let mut offset = list + 12;
-    let end = list + 8 + u32::from_le_bytes(bytes[list + 4..list + 8].try_into().unwrap()) as usize;
-    let mut videos = Vec::new();
-    while offset + 8 <= end {
-        let size = u32::from_le_bytes(bytes[offset + 4..offset + 8].try_into().unwrap()) as usize;
-        let payload_end = offset + 8 + size;
-        if &bytes[offset..offset + 4] == b"00dc" {
-            videos.push(bytes[offset + 8..payload_end].to_vec());
-        }
-        offset = payload_end + size % 2;
-    }
-    videos
 }
 
 fn temp_dir() -> PathBuf {

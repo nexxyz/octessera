@@ -4,6 +4,7 @@ use crate::candidate_readiness::CandidateReadiness;
 use crate::hardware_runtime_scheduler::HardwareRuntimeScheduler;
 use crate::render::{HardwareRenderTargets, OLED_FRAME_BYTES};
 use crate::render_loop::RenderWorker;
+use crate::test_media::avi_video_payloads;
 use playback_runtime::{
     CoreRunner, HostAdapter, RunnerMessage, RuntimeAudioCommand, RuntimeStoreResult,
 };
@@ -265,25 +266,4 @@ fn render_worker() -> RenderWorker {
         oled_handoff: None,
         hdmi: crate::render::hdmi::HdmiFramebuffer::new(),
     })
-}
-
-#[cfg(board_not_orange)]
-fn avi_video_payloads(path: &std::path::Path) -> Vec<Vec<u8>> {
-    let bytes = std::fs::read(path).unwrap();
-    let list = bytes
-        .windows(12)
-        .position(|window| &window[..4] == b"LIST" && &window[8..12] == b"movi")
-        .unwrap();
-    let mut offset = list + 12;
-    let end = list + 8 + u32::from_le_bytes(bytes[list + 4..list + 8].try_into().unwrap()) as usize;
-    let mut videos = Vec::new();
-    while offset + 8 <= end {
-        let size = u32::from_le_bytes(bytes[offset + 4..offset + 8].try_into().unwrap()) as usize;
-        let payload_end = offset + 8 + size;
-        if &bytes[offset..offset + 4] == b"00dc" {
-            videos.push(bytes[offset + 8..payload_end].to_vec());
-        }
-        offset = payload_end + size % 2;
-    }
-    videos
 }
