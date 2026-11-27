@@ -110,24 +110,19 @@ fn play(seed: u64, selected: usize) -> (Sinks, usize) {
         left.iter().all(Vec::is_empty),
         "keys still held, by slot: {left:?}"
     );
+    // The voices the keys held by design sound, on the channel each key struck, which a MIDI
+    // Inst. may have left since.
+    let voices = (0..INSTRUMENT_COUNT as u8)
+        .filter(|slot| run.excused & (1 << slot) != 0)
+        .flat_map(|slot| run.runner.held_keys.keys_of(slot))
+        .map(|(_, sound, ..)| super::voice_name(&sound))
+        .collect();
     run.runner
         .execute_platform_action(crate::native_menu::PlatformAction::MidiPanic)
         .unwrap();
     let messages = run.runner.messages_without_snapshot().unwrap();
     run.hear("panic", &messages);
-    let prefixes = (0..INSTRUMENT_COUNT)
-        .filter(|slot| run.excused & (1 << slot) != 0)
-        .flat_map(|slot| {
-            let midi = run.runner.instruments[slot].midi_output_channel();
-            [
-                Some(format!("a{slot}.")),
-                Some(format!("t{slot}.")),
-                midi.map(|channel| format!("m{channel}.")),
-            ]
-        })
-        .flatten()
-        .collect::<Vec<_>>();
-    run.sinks.silence(&prefixes);
+    run.sinks.silence(&voices);
     let left = held(&run, true);
     assert!(
         left.iter().all(Vec::is_empty),

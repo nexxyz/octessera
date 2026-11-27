@@ -204,12 +204,11 @@ impl Sinks {
 
     /// Takes back the cut a One-Shot voice still had once no key remembers it: its key was
     /// struck again or forgotten, so no end can come for it any more.
-    /// Panic silences the voices starting with `prefixes`, those of the keys held by design, with
-    /// an all-notes-off rather than one end per note.
-    pub(super) fn silence(&mut self, prefixes: &[String]) {
-        let silenced = |voice: &String| prefixes.iter().any(|prefix| voice.starts_with(prefix));
-        self.open.retain(|voice, _| !silenced(voice));
-        self.finite.retain(|voice, _| !silenced(voice));
+    /// Panic silences `voices`, those of the keys held by design, with an all-notes-off rather
+    /// than one end per note.
+    pub(super) fn silence(&mut self, voices: &BTreeSet<String>) {
+        self.open.retain(|voice, _| !voices.contains(voice));
+        self.finite.retain(|voice, _| !voices.contains(voice));
     }
 
     /// How many starts of `voice` have not ended yet.
