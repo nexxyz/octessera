@@ -532,8 +532,8 @@ on the Orange, `Octessera Line In` on the Raspberry).
   echoed note-off cutting a C4 short: before Stop every C4 note-off must pair
   with a C4 note-on, and each note so paired must last at least 100 ms (its
   Gate is 150 ms). With the MIDI Inst. it then plays, echo off and stopped, 10
-  key 60 presses 60 ms apart, which must all be forwarded (the loop cap only
-  stops steady repeats under 20 ms), and one key 60 press 150 ms after a
+  key 60 presses 60 ms apart, which must all be forwarded (a released key
+  takes its echo only within 20 ms), and one key 60 press 150 ms after a
   sequenced C4, which must not be (the 250 ms own-note rule), and key 60 held
   for 1 s through a 300 ms echo, which must be forwarded as exactly one
   note-on and one note-off.

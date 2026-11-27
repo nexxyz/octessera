@@ -361,11 +361,10 @@ fn a_key_held_through_a_slow_thru_plays_once_and_its_echoes_stay_harmless() {
     }
 }
 
-/// A tap shorter than the thru's round trip comes back after its own key-up, so it would pass
-/// on for good; once it repeats eight times at that steady, fast interval its copy is no longer
-/// sent.
+/// A tap shorter than the thru's round trip comes back after its own key-up, and is still its
+/// echo: the tap goes out once and never loops.
 #[test]
-fn a_tap_shorter_than_a_fast_thru_round_trip_stops_looping() {
+fn a_tap_shorter_than_a_fast_thru_round_trip_goes_out_once() {
     for echo_ms in [5, 10, 15] {
         let mut rig = EchoRig::new(true);
         rig.layer.playing = false;
@@ -380,16 +379,10 @@ fn a_tap_shorter_than_a_fast_thru_round_trip_stops_looping() {
         }
         rig.ms = 2;
         rig.run_for(2_000);
-        let looped = rig.midi_note_ons();
-        assert!(
-            (2..=8).contains(&looped),
-            "{echo_ms} ms: {looped} copies went out"
-        );
-        rig.run_for(1_000);
         assert_eq!(
             rig.midi_note_ons(),
-            looped,
-            "{echo_ms} ms: the loop has ended"
+            1,
+            "{echo_ms} ms: the tap goes out once"
         );
     }
 }

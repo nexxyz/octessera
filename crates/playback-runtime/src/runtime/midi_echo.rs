@@ -9,19 +9,11 @@ use std::time::{Duration, Instant};
 /// whatever its velocity, and dropped. Device echoes and DAW thru arrive well within it.
 const PLAYED_WINDOW: Duration = Duration::from_millis(250);
 
-/// A tap shorter than the thru latency comes back after its own key-up, so the passed-on note
-/// can loop for good: the same keyboard note-on passed on this many times in a row, at one
-/// steady interval under `LOOP_MAX_INTERVAL` with no other key coming in, is that loop, and that
-/// copy is not sent.
-const LOOP_REPEATS: u8 = 8;
-
-/// A loop repeats at the thru's round trip, a few ms to about 20 ms; a clocked source or a
-/// player repeats a key no faster than about 32nds at 240 BPM (31 ms). Only identical repeats
-/// closer together than this count toward the loop, so a steady drum machine is never cut.
-const LOOP_MAX_INTERVAL: Duration = Duration::from_millis(20);
-
-/// How far apart two intervals may be and still count as one steady interval.
-const LOOP_INTERVAL_SLACK: Duration = Duration::from_millis(2);
+/// A passed-on keyboard note whose key is already up still takes its echo until this long after
+/// it went out, so a tap shorter than the thru's round trip (a few ms to about 20 ms) does not
+/// loop. It stays under the fastest musical repeat of a key, 32nds at 240 BPM (31 ms), so a
+/// steady drum machine's next hit always plays.
+const RELAYED_ECHO_WINDOW: Duration = Duration::from_millis(20);
 
 /// Keyboard notes passed on to MIDI out are played by hand, so 64 hold many busy chords.
 const RELAYED_NOTE_SLOTS: usize = 64;
@@ -32,20 +24,18 @@ const KEYS: usize = 16 * 128;
 pub(super) struct SentMidiNotes {
     /// The wire instant of the latest note-on this runtime played itself, per channel and key.
     played: Box<[Option<Instant>]>,
-    /// Each keyboard note passed on to MIDI out, with the instant it goes on the wire, until the
-    /// key-up for it comes in.
-    relayed: [Option<(MidiNote, Instant)>; RELAYED_NOTE_SLOTS],
+    /// Each keyboard note passed on to MIDI out, with the instant it goes on the wire, until its
+    /// echo comes back; once the key-up for it has come in (`released`), only until the relayed
+    /// echo window after it went out.
+    relayed: [Option<Relayed>; RELAYED_NOTE_SLOTS],
     next: usize,
-    /// The latest keyboard note-on passed on to MIDI out, and how steadily it repeats.
-    repeat: Option<Repeat>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-struct Repeat {
+struct Relayed {
     note: MidiNote,
     at: Instant,
-    interval: Option<Duration>,
-    count: u8,
+    released: bool,
 }
 
 impl Default for SentMidiNotes {
@@ -54,7 +44,6 @@ impl Default for SentMidiNotes {
             played: vec![None; KEYS].into_boxed_slice(),
             relayed: [None; RELAYED_NOTE_SLOTS],
             next: 0,
-            repeat: None,
         }
     }
 }
@@ -72,7 +61,11 @@ impl SentMidiNotes {
             return;
         };
         if relayed {
-            self.relayed[self.next] = Some((note, at));
+            self.relayed[self.next] = Some(Relayed {
+                note,
+                at,
+                released: false,
+            });
             self.next = (self.next + 1) % RELAYED_NOTE_SLOTS;
         } else {
             let played = &mut self.played[key(note)];
@@ -82,25 +75,16 @@ impl SentMidiNotes {
 
     /// True when `note` is the echo of a note-on sent to MIDI out: any note-on on a channel and
     /// key this runtime played itself within the played window (one scheduled for later counts
-    /// too), or one identical to a passed-on keyboard note whose key is still down, which it
-    /// forgets: a real repeat of a key needs its key-up first. An incoming note-off forgets the
-    /// passed-on note-ons for that key, so the player's next press of it plays; it leaves the
-    /// runtime's own notes alone, as a device echoes a retrigger's note-off just before its
-    /// note-on. Another key coming in ends a run of passed-on repeats.
+    /// too), or one identical to a passed-on keyboard note, which it forgets, while that key is
+    /// down or within the relayed echo window after the note went out. An incoming note-off
+    /// releases the passed-on note-ons for that key, so the player's next press of it plays once
+    /// that window has passed; it leaves the runtime's own notes alone, as a device echoes a
+    /// retrigger's note-off just before its note-on.
     pub(super) fn take_echo(&mut self, note: MidiNote, now: Instant) -> bool {
-        let key_of = |note: MidiNote| (note.channel, note.note);
-        if self
-            .repeat
-            .is_some_and(|repeat| key_of(repeat.note) != key_of(note))
-        {
-            self.repeat = None;
-        }
         if note.velocity == 0 {
-            for slot in &mut self.relayed {
-                if slot
-                    .is_some_and(|(sent, _)| (sent.channel, sent.note) == (note.channel, note.note))
-                {
-                    *slot = None;
+            for relayed in self.relayed.iter_mut().flatten() {
+                if (relayed.note.channel, relayed.note.note) == (note.channel, note.note) {
+                    relayed.released = true;
                 }
             }
             return false;
@@ -110,57 +94,19 @@ impl SentMidiNotes {
         {
             return true;
         }
+        let echoes = |relayed: &Relayed| {
+            relayed.note == note
+                && relayed.at <= now
+                && (!relayed.released || now <= relayed.at + RELAYED_ECHO_WINDOW)
+        };
         let Some(slot) = self
             .relayed
             .iter_mut()
-            .find(|slot| slot.is_some_and(|(sent, at)| sent == note && at <= now))
+            .find(|slot| slot.as_ref().is_some_and(echoes))
         else {
             return false;
         };
         *slot = None;
         true
-    }
-
-    /// Counts the keyboard note-on `bytes` passed on at `at` as a repeat of the last one, and is
-    /// true once it is the loop, which is then not sent.
-    pub(super) fn relay_loops(&mut self, bytes: &[u8], at: Instant) -> bool {
-        let Some(note) = MidiNote::parse(bytes).filter(|note| note.velocity > 0) else {
-            return false;
-        };
-        let now = at;
-        let fast = |last: &Repeat| now.saturating_duration_since(last.at) < LOOP_MAX_INTERVAL;
-        let repeat = match self
-            .repeat
-            .filter(|repeat| repeat.note == note && fast(repeat))
-        {
-            Some(last) => {
-                let gap = now.saturating_duration_since(last.at);
-                let steady = last
-                    .interval
-                    .is_some_and(|interval| gap.abs_diff(interval) <= LOOP_INTERVAL_SLACK);
-                Repeat {
-                    note,
-                    at: now,
-                    interval: Some(gap),
-                    count: if steady || last.interval.is_none() {
-                        last.count.saturating_add(1)
-                    } else {
-                        2
-                    },
-                }
-            }
-            None => Repeat {
-                note,
-                at: now,
-                interval: None,
-                count: 1,
-            },
-        };
-        if repeat.count >= LOOP_REPEATS {
-            self.repeat = None;
-            return true;
-        }
-        self.repeat = Some(repeat);
-        false
     }
 }

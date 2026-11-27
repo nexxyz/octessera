@@ -265,9 +265,6 @@ impl PlaybackRuntime {
                 .is_some_and(|sent| (sent.note, sent.velocity) == (played.note, played.velocity))
         });
         let sent_at = at.unwrap_or_else(|| host.now());
-        if relayed && self.sent_midi_notes.relay_loops(bytes, sent_at) {
-            return Ok(());
-        }
         match host.handle_midi_message(bytes, at) {
             Ok(()) => {
                 self.sent_midi_notes.remember(bytes, sent_at, relayed);

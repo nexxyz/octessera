@@ -287,12 +287,12 @@ wander in by accident.
   and key within a quarter of a second counts as our own echo and is ignored,
   so it can't bounce around forever. The catch: if you play that very key on
   that channel within that quarter second, you won't hear it. A key you play
-  through to MIDI out ignores an identical copy only while you're still
-  holding it, so drumming one pad fast always plays every hit. A quick tap
-  through gear that sends it back can bounce around for a moment, but after
-  eight identical quick round trips Octessera stops passing it on. A drum
-  machine repeating one note at a musical pace is never cut. Gear whose thru
-  takes 20 ms or more to send it back looks just like a musical repeat, so a
+  through to MIDI out ignores an identical copy while you're still holding
+  it, and for 20 ms after it went out, so even a quick tap through gear that
+  sends it back right away can't bounce around. Drumming one pad fast, or a
+  drum machine repeating one note at a musical pace, always plays every hit.
+  Gear whose thru takes 20 ms or more to send it back looks just like a
+  musical repeat, so a
   quick tap through it can keep going; keep thru off on such slow devices. Letting go
   of a key only lets up keys you pressed, so an echoed note off never cuts a
   note Octessera is playing.

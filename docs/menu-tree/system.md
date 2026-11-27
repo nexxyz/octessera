@@ -292,10 +292,10 @@ A One-Shot note's length is its instrument's Gate (`Shape > Instruments`).
   at any velocity, so even a slow thru cannot loop them; a key really played on that channel and
   key within that second is not heard. For keys forwarded from MIDI In, an identical note-on
   (channel, note, velocity) arriving while that key is still down is the echo, since a real repeat
-  needs a key-up first; only a tap released before a slower thru sends it back can loop. Note-offs
-  always get through, so a real key-up is never lost, and a key-up forgets that key's forwarded
-  note-ons, so pressing it again plays, unless Octessera itself played that channel and key less
-  than a second before. Stop, Pause,
+  needs a key-up first, and after the key-up until 20 ms after the note went out, so a short tap
+  through a fast thru does not loop; only a thru slower than 20 ms can loop a short tap. Note-offs
+  always get through, so a real key-up is never lost, and pressing the key again plays, unless
+  Octessera itself played that channel and key less than a second before. Stop, Pause,
   Panic, a patch load, MIDI Active off and Notes In off release every held keyboard note, forwarded
   ones too. Every Looper layer that is overdubbing and whose Link plays that slot records the note
   as a press and release of the lowest-index tile its current Link mapping plays as that note (after
