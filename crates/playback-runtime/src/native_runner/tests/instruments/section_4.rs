@@ -21,7 +21,6 @@ pub(crate) fn play_transpose_offsets_note_based_routes_but_not_default_sampler_t
         &[NativeInstrumentSlot::new(0)],
         None,
         7,
-        120.0,
     )
     .sounded(&[NativeInstrumentSlot::new(0)]);
     assert!(matches!(
@@ -46,7 +45,6 @@ pub(crate) fn play_transpose_offsets_note_based_routes_but_not_default_sampler_t
         }],
         None,
         7,
-        120.0,
     )
     .sounded(&[NativeInstrumentSlot {
         kind: InstrumentType::Midi,
@@ -89,7 +87,6 @@ pub(crate) fn play_transpose_offsets_note_based_routes_but_not_default_sampler_t
             }],
             None,
             7,
-            120.0,
         )
         .sounded(&[NativeInstrumentSlot {
             kind: InstrumentType::Sampler,
@@ -149,7 +146,6 @@ pub(crate) fn play_transpose_note_off_uses_original_transposed_note() {
         &instruments,
         None,
         7,
-        120.0,
     )
     .sounded_through(&mut active_notes, &instruments);
     assert!(matches!(
@@ -167,7 +163,6 @@ pub(crate) fn play_transpose_note_off_uses_original_transposed_note() {
         &instruments,
         None,
         0,
-        120.0,
     )
     .sounded_through(&mut active_notes, &instruments);
     assert!(matches!(
@@ -203,7 +198,6 @@ pub(crate) fn a_release_ends_every_voice_its_key_still_sounds_on_a_one_shot_inst
         &instruments,
         None,
         7,
-        120.0,
     )
     .sounded_through(&mut active_notes, &instruments);
     assert_eq!(
@@ -224,7 +218,6 @@ pub(crate) fn a_release_ends_every_voice_its_key_still_sounds_on_a_one_shot_inst
         &instruments,
         None,
         0,
-        120.0,
     )
     .sounded_through(&mut active_notes, &instruments);
     let note_off = apply_sampler_assignments_for_instruments_routed(
@@ -237,7 +230,6 @@ pub(crate) fn a_release_ends_every_voice_its_key_still_sounds_on_a_one_shot_inst
         &instruments,
         None,
         7,
-        120.0,
     )
     .sounded_through(&mut active_notes, &instruments);
     assert!(matches!(
@@ -284,7 +276,6 @@ pub(crate) fn sampler_hold_release_uses_the_final_routed_note_without_intent() {
         &instruments,
         None,
         0,
-        120.0,
     )
     .sounded_through(&mut active_notes, &instruments);
     assert!(matches!(
@@ -307,7 +298,6 @@ pub(crate) fn sampler_hold_release_uses_the_final_routed_note_without_intent() {
         &instruments,
         None,
         0,
-        120.0,
     )
     .sounded_through(&mut active_notes, &instruments);
     assert!(note_off.audio.is_empty());
@@ -349,7 +339,6 @@ pub(crate) fn play_transpose_tracks_clamped_explicit_release_notes() {
         &instruments,
         None,
         7,
-        120.0,
     )
     .sounded_through(&mut active_notes, &instruments);
     let note_off = apply_sampler_assignments_for_instruments_routed(
@@ -362,7 +351,6 @@ pub(crate) fn play_transpose_tracks_clamped_explicit_release_notes() {
         &instruments,
         None,
         -12,
-        120.0,
     )
     .sounded_through(&mut active_notes, &instruments);
     assert!(matches!(

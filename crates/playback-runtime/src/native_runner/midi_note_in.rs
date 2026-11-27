@@ -125,7 +125,6 @@ impl NativeRunner {
         // A MIDI Drum forwards the key as played; every other slot plays it as a Link note.
         let holds = kind == InstrumentType::MidiDrum || holds_keys(instrument);
         let cuts = holds || note_off_cuts(instrument);
-        let length_ms = instrument.gate_length_ms(self.clock_bpm());
         let recorded_tiles = self.record_keyboard_press(slot, note.note, stamped_tile);
         let Some(sound) = sound else {
             return;
@@ -147,7 +146,7 @@ impl NativeRunner {
             slot,
             pitch: note.note,
             sound,
-            length_ms,
+            length_ms: None,
             holds: kind == InstrumentType::MidiDrum,
             cuts,
             origin: None,

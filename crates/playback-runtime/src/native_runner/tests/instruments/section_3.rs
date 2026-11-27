@@ -44,7 +44,6 @@ pub(crate) fn sampler_assignment_remaps_note_off_and_suppresses_unmapped_notes()
         &instruments,
         None,
         0,
-        120.0,
     )
     .sounded_through(&mut held, &instruments);
     assert_eq!(pressed.tiles.len(), 1);
@@ -58,7 +57,6 @@ pub(crate) fn sampler_assignment_remaps_note_off_and_suppresses_unmapped_notes()
         &instruments,
         None,
         0,
-        120.0,
     )
     .sounded_through(&mut held, &instruments);
     let unmapped = route(
@@ -79,7 +77,6 @@ pub(crate) fn sampler_assignment_remaps_note_off_and_suppresses_unmapped_notes()
         &instruments,
         None,
         0,
-        120.0,
     )
     .sounded(&instruments);
 

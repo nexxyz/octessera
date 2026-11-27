@@ -76,6 +76,7 @@ impl RoutedMusicalEvents {
             crate::native_runner::instrument_collections::note_behaviors_from_instruments(
                 instruments,
             );
+        crate::native_runner::note_gate::land_gates(&mut self.keys, instruments, 120.0);
         held.play(std::mem::take(&mut self.keys), &behaviors, &mut self);
         self
     }
@@ -96,15 +97,14 @@ pub(in crate::native_runner) fn apply_sampler_assignments_for_instruments(
         instruments,
         sense,
         0,
-        120.0,
     )
     .sounded(instruments);
     routed.audio.into_iter().chain(routed.midi).collect()
 }
 
 /// Routes a step's events: each note-on becomes a press of the key the event names, sounding as
-/// its instrument plays it now (Play Transpose, MIDI channel, Drum or Sampler tile, Gate at
-/// `bpm`), held while its instrument is in Hold mode; each note-off a release of that key.
+/// its instrument plays it now (Play Transpose, MIDI channel, Drum or Sampler tile); each note-off
+/// a release of that key. A press takes its Note Mode and Gate when it lands.
 pub(in crate::native_runner) fn apply_sampler_assignments_for_instruments_routed(
     events: Vec<MusicalEvent>,
     intents: &[TileTriggerIntent],
@@ -112,18 +112,17 @@ pub(in crate::native_runner) fn apply_sampler_assignments_for_instruments_routed
     instruments: &[super::super::NativeInstrumentSlot],
     sense: Option<&NativeLinkLayer>,
     transpose_offset: i8,
-    bpm: f64,
 ) -> RoutedMusicalEvents {
     let mut routed = RoutedMusicalEvents {
         keys: Vec::with_capacity(events.len()),
         ..RoutedMusicalEvents::default()
     };
     for event in events.iter().take(mapped_event_offset) {
-        route_event_without_intent(event.clone(), instruments, bpm, &mut routed);
+        route_event_without_intent(event.clone(), instruments, &mut routed);
     }
     for (intent_index, event) in events.iter().skip(mapped_event_offset).enumerate() {
         let Some(intent) = intents.get(intent_index) else {
-            route_event_without_intent(event.clone(), instruments, bpm, &mut routed);
+            route_event_without_intent(event.clone(), instruments, &mut routed);
             continue;
         };
         let channel = event_channel(event);
@@ -157,7 +156,6 @@ pub(in crate::native_runner) fn apply_sampler_assignments_for_instruments_routed
                     note,
                     velocity,
                     transpose_offset,
-                    bpm,
                 ) {
                     press.origin = origin;
                     routed.keys.push(KeyEvent::Press(press));
@@ -192,10 +190,8 @@ fn press_for_intent(
     note: u8,
     velocity: u8,
     transpose_offset: i8,
-    bpm: f64,
 ) -> Option<KeyPress> {
     let instrument = instruments.get(usize::from(channel))?;
-    let length_ms = instrument.gate_length_ms(bpm);
     let (sound, length_ms) = match instrument.kind {
         InstrumentType::MidiDrum => match instrument.midi_drum_note_on(intent)? {
             MusicalEvent::NoteOn {
@@ -222,7 +218,7 @@ fn press_for_intent(
                 transpose_offset,
                 Some(note),
             )?),
-            length_ms,
+            None,
         ),
         InstrumentType::Sampler => (
             Sound::Sample(sampler_hit_for_intent(
@@ -233,11 +229,11 @@ fn press_for_intent(
                 transpose_offset,
                 note,
             )?),
-            length_ms,
+            None,
         ),
         _ => (
             pitched_sound(instruments, channel, note, velocity, transpose_offset)?,
-            length_ms,
+            None,
         ),
     };
     Some(KeyPress {
@@ -378,7 +374,6 @@ fn instrument_route(
 fn route_event_without_intent(
     mut event: MusicalEvent,
     instruments: &[super::super::NativeInstrumentSlot],
-    bpm: f64,
     out: &mut RoutedMusicalEvents,
 ) {
     let channel = event_channel(&event);
@@ -419,7 +414,7 @@ fn route_event_without_intent(
                 slot: channel,
                 pitch: note,
                 sound,
-                length_ms: instrument.and_then(|instrument| instrument.gate_length_ms(bpm)),
+                length_ms: None,
                 holds: false,
                 cuts: instrument.is_none_or(note_off_cuts),
                 origin: None,

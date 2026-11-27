@@ -1,6 +1,7 @@
 //! Gate: how long a One-Shot Synth, FM, Plucked or MIDI Inst. note holds before it releases, as
 //! if its key were held that long; a note-off ends it sooner when the instrument's Note Off cuts.
 
+use super::held_keys::KeyEvent;
 use super::{InstrumentDto, InstrumentType, NativeInstrumentSlot, NativeRunner};
 use crate::delay_timing::clamp_visible_bpm;
 use crate::native_menu::{NativeMenuNoteGate, NOTE_GATE_MS};
@@ -45,6 +46,21 @@ impl NativeInstrumentSlot {
         }
         let pulses = f64::from(note_unit_to_pulses(self.gate.note));
         Some((pulses * 2500.0 / clamp_visible_bpm(bpm)).round().max(1.0) as u32)
+    }
+}
+
+/// Gives each press landing with no length of its own, as an Arp's Length or a MIDI Drum's
+/// Duration, its slot's Gate at `bpm`: a One-Shot pitched note ends by itself, and on a Hold slot
+/// it holds until its release, however the slot was when the note was routed.
+pub(super) fn land_gates(keys: &mut [KeyEvent], instruments: &[NativeInstrumentSlot], bpm: f64) {
+    for event in keys {
+        if let KeyEvent::Press(press) = event {
+            if press.length_ms.is_none() {
+                press.length_ms = instruments
+                    .get(usize::from(press.slot))
+                    .and_then(|instrument| instrument.gate_length_ms(bpm));
+            }
+        }
     }
 }
 

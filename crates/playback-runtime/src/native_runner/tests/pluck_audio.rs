@@ -74,7 +74,6 @@ fn pluck_transposed_held_notes_keep_internal_slot_and_mixer_route() {
         std::slice::from_ref(&instrument),
         None,
         7,
-        120.0,
     )
     .sounded_through(&mut held, std::slice::from_ref(&instrument));
     assert!(note_on.midi.is_empty());
@@ -101,7 +100,6 @@ fn pluck_transposed_held_notes_keep_internal_slot_and_mixer_route() {
         &[instrument.clone()],
         None,
         0,
-        120.0,
     )
     .sounded_through(&mut held, &[instrument]);
     assert!(note_off.midi.is_empty());

@@ -132,7 +132,6 @@ impl NativeRunner {
             sense,
             transpose_offset,
             midi_drum_channels: super::midi_drum::midi_drum_channels(instruments),
-            bpm: self.clock_bpm(),
         };
         if sense.is_some_and(|link| link.arp.mode != ArpMode::None) {
             for group in arp_batches(&events, event_intents) {
@@ -192,7 +191,6 @@ impl NativeRunner {
             context.instruments,
             context.sense,
             context.transpose_offset,
-            context.bpm,
         );
         #[cfg(test)]
         for event in &mut routed.keys {
@@ -213,7 +211,6 @@ pub(super) struct GroupRouting<'a> {
     pub(super) sense: Option<&'a super::NativeLinkLayer>,
     pub(super) transpose_offset: i8,
     pub(super) midi_drum_channels: u16,
-    pub(super) bpm: f64,
 }
 
 /// An arp orders one step's notes as one batch, so its groups gather every event of one kind and

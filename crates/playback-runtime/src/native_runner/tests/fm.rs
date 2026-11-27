@@ -351,7 +351,6 @@ fn fm_held_notes_transpose_and_route_to_internal_audio_on_the_original_slot() {
         &[instrument.clone()],
         None,
         7,
-        120.0,
     )
     .sounded_through(&mut held, &[instrument.clone()]);
     assert!(note_on.midi.is_empty());
@@ -379,7 +378,6 @@ fn fm_held_notes_transpose_and_route_to_internal_audio_on_the_original_slot() {
         &[instrument.clone()],
         None,
         0,
-        120.0,
     )
     .sounded_through(&mut held, &[instrument]);
     assert!(note_off.midi.is_empty());
