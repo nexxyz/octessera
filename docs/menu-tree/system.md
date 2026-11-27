@@ -288,14 +288,14 @@ A One-Shot note's length is its instrument's Gate (`Shape > Instruments`).
   Inst. or MIDI Drum slot forwards the note to its own MIDI channel while it is enabled. An incoming
   note-on taken as the device echoing back what Octessera put on MIDI out is dropped: no sound, no
   forward, no recording. That is any note-on on a channel and key Octessera played itself (MIDI
-  Inst. and MIDI Drum parts, Keys presses, Send MIDI `all inst.` copies) less than a second before,
-  at any velocity, so even a slow thru cannot loop them; a key really played on that channel and
-  key within that second is not heard. For keys forwarded from MIDI In, an identical note-on
+  Inst. and MIDI Drum parts, Keys presses, Send MIDI `all inst.` copies) less than 250 ms before,
+  at any velocity, so a thru faster than that cannot loop them; a key really played on that channel and
+  key within those 250 ms is not heard. For keys forwarded from MIDI In, an identical note-on
   (channel, note, velocity) arriving while that key is still down is the echo, since a real repeat
   needs a key-up first, and after the key-up until 20 ms after the note went out, so a short tap
   through a fast thru does not loop; only a thru slower than 20 ms can loop a short tap. Note-offs
   always get through, so a real key-up is never lost, and pressing the key again plays, unless
-  Octessera itself played that channel and key less than a second before. Stop, Pause,
+  Octessera itself played that channel and key less than 250 ms before. Stop, Pause,
   Panic, a patch load, MIDI Active off and Notes In off release every held keyboard note, forwarded
   ones too. Every Looper layer that is overdubbing and whose Link plays that slot records the note
   as a press and release of the lowest-index tile its current Link mapping plays as that note (after
