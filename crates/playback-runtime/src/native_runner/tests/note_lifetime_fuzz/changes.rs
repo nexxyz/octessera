@@ -36,18 +36,29 @@ fn menu_choose(runner: &mut NativeRunner, key: &str, pick: impl FnOnce(&[String]
     let Some(option) = options.get(pick(&options)).cloned() else {
         return;
     };
-    if runner.menu.set_enum_value_for_key(key, &option) {
-        runner.apply_or_schedule_menu_key(key).unwrap();
-        assert!(runner.pending.pending_menu_apply.is_none(), "{key} waits");
-    }
+    edit(runner, key, |menu| {
+        menu.set_enum_value_for_key(key, &option)
+    });
 }
 
 pub(super) fn menu_number(runner: &mut NativeRunner, key: &str, value: i32) {
     runner.menu.rebuild(runner.menu_config());
-    if runner.menu.set_number_value_for_key(key, value) {
+    edit(runner, key, |menu| {
+        menu.set_number_value_for_key(key, value)
+    });
+}
+
+/// Edits the menu row `key` as the encoder does: focused and in editing while it applies.
+fn edit(runner: &mut NativeRunner, key: &str, set: impl FnOnce(&mut NativeMenuModel) -> bool) {
+    if !runner.menu.focus_item_key(key) {
+        return;
+    }
+    runner.menu.state.editing = true;
+    if set(&mut runner.menu) {
         runner.apply_or_schedule_menu_key(key).unwrap();
         assert!(runner.pending.pending_menu_apply.is_none(), "{key} waits");
     }
+    runner.menu.state.editing = false;
 }
 
 /// Sets `key` as a CC, Aux or Fader binding does.

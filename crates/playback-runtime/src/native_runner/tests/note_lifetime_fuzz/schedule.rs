@@ -3,15 +3,15 @@
 use super::super::*;
 use super::changes::{menu_number, menu_pick, menu_pick_value, x_binding, CHANGED};
 use super::setup::{instrument, pinned, PLAIN_SLOT};
-use super::Run;
+use super::{Run, STEP};
 
 impl Run {
-    /// Every seed meets the rarer events at fixed steps: a Notes In key on each slot and its
-    /// key-up, a long Off Delay, a long Retrig, an X binding on Lanes or Arp Mode, a chord, echoes
-    /// of keys the slots hold, a new Root under the Sampler's lit tiles, a quantized tile tapped
-    /// again on a scan, layers 1 and 2 picked again as Keys, layer 3 alone on a Hold Synth,
-    /// straight swing, and once a One-Shot press
-    /// that lands on a slot gone Hold.
+    /// Every seed meets the rarer events at fixed steps: a Notes In key on each slot, Notes Thru
+    /// turned off and on under them, their key-ups, a long Off Delay, a long Retrig, an X binding
+    /// on Lanes or Arp Mode, a chord, echoes of keys the slots hold, a new Root under the
+    /// Sampler's lit tiles, a quantized tile tapped twice on a scan, layers 1 and 2 picked again
+    /// as Keys, layer 3 alone on a Hold Synth, straight swing, and once a One-Shot press that
+    /// lands on a slot gone Hold.
     pub(super) fn scheduled(&mut self, step: usize) {
         let at = format!("{step}#");
         if step == 20 {
@@ -19,7 +19,7 @@ impl Run {
             self.one_shot_turning_hold(&at, step);
         }
         let phase = (step + self.seed as usize * 7) % 40;
-        if ![3, 5, 8, 10, 15, 20, 25, 28, 30, 33, 36, 38].contains(&phase) {
+        if ![3, 4, 5, 8, 10, 15, 20, 25, 28, 30, 33, 36, 38].contains(&phase) {
             return;
         }
         self.check_keys(&at, true);
@@ -41,6 +41,18 @@ impl Run {
                 menu_pick_value(&mut self.runner, "instruments.5.noteOff", "cut");
                 for channel in 0..6 {
                     self.notes_in(&at, channel, 36 + channel, 100);
+                }
+            }
+            // Notes Thru off ends only the keys it forwarded, as the menu turns it off.
+            4 => {
+                for on in [false, true] {
+                    let runner = &mut self.runner;
+                    runner.menu.rebuild(runner.menu_config());
+                    if runner.menu.set_bool_value_for_key("midi.notesThru", on) {
+                        runner.apply_or_schedule_menu_key("midi.notesThru").unwrap();
+                    }
+                    let messages = self.runner.messages_without_snapshot().unwrap();
+                    self.hear(&at, &messages);
                 }
             }
             5 => {
@@ -82,14 +94,7 @@ impl Run {
             }
             33 => self.root_under_a_held_tile(&at, step),
             // Layers 1 and 2 picked again as Keys, so each drains what its lit tiles held.
-            28 => {
-                for layer in (0..2).filter(|layer| !pinned(self.seed, *layer)) {
-                    let runner = &mut self.runner;
-                    runner.select_layer_behavior(layer, "sequencer").unwrap();
-                    runner.select_layer_behavior(layer, "keys").unwrap();
-                    self.lit[layer] = [false; GRID_WIDTH * GRID_HEIGHT];
-                }
-            }
+            28 => self.pick_keys_again(&at),
             36 => self.retap_on_a_scan(&at, step),
             38 => {
                 menu_number(&mut self.runner, "transport.swingA", 4);
@@ -134,9 +139,10 @@ impl Run {
         self.set_tile(at, 2, index, false, step);
     }
 
-    /// On a scanning Keys layer at step quantize a tapped tile lights only at the next step, so a
-    /// second tap while it is lit previews its note, which its finger-up must still end. Layer 1
-    /// is set up for it first, and its tile sits in a row of its own.
+    /// On a scanning Keys layer at step quantize a tap previews its tile's note at once but darkens
+    /// it only at the next step, where the scan plays no Off for it, so its finger-up must end the
+    /// preview itself; a second tap while the tile is lit does the same. Layer 1 is set up for it
+    /// first, and its tile sits in a row of its own.
     fn retap_on_a_scan(&mut self, at: &str, step: usize) {
         let runner = &mut self.runner;
         menu_pick_value(runner, "layers.0.build.behaviorConfig.quantize", "step");
@@ -167,7 +173,7 @@ impl Run {
         let index = GRID_WIDTH * 5 + 2;
         self.set_tile(at, 0, index, true, step);
         self.set_tile(at, 0, index, false, step);
-        for offset in 0..24 {
+        for offset in 0..96 {
             if self.runner.layers[0].engine.model().unwrap().tiles[index] {
                 break;
             }
@@ -209,6 +215,31 @@ impl Run {
             self.pulse(&format!("{at}{offset}"));
         }
         self.set_tile(at, 2, index, false, step);
+    }
+
+    /// Layers 1 and 2 picked again as Keys, so the drain alone ends what their lit tiles held;
+    /// layer 1, unless it scans in poly lanes, first plays a step on slot 1's Hold Synth, so that
+    /// drain reaches the Sequencer's slot too.
+    fn pick_keys_again(&mut self, at: &str) {
+        if !pinned(self.seed, 0) {
+            let runner = &mut self.runner;
+            for row in ["activate", "stable", "deactivate"] {
+                menu_pick(runner, &format!("layers.0.link.mapping.{row}.slot"), 1);
+            }
+            menu_pick_value(runner, "instruments.0.type", "synth");
+            menu_pick_value(runner, "instruments.0.noteBehavior", "hold");
+            let messages = self.runner.messages_without_snapshot().unwrap();
+            self.hear(at, &messages);
+            for offset in 0..STEP {
+                self.pulse(&format!("{at}{offset}"));
+            }
+        }
+        for layer in (0..2).filter(|layer| !pinned(self.seed, *layer)) {
+            let runner = &mut self.runner;
+            runner.select_layer_behavior(layer, "sequencer").unwrap();
+            runner.select_layer_behavior(layer, "keys").unwrap();
+            self.lit[layer] = [false; GRID_WIDTH * GRID_HEIGHT];
+        }
     }
 
     /// Layer 3 plainly alone on slot 4, a Hold Synth no other layer plays from the start, so its

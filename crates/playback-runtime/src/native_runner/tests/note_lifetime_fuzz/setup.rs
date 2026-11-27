@@ -89,8 +89,10 @@ const WANDERERS: [NativeBehavior; 12] = [
 /// Preview at step quantize, in poly lanes on poly seeds, else in mono lanes with a seed's Sections
 /// on even seeds; on the other seeds it plays Keys on the FM, whose Off waits two steps on seeds 1
 /// and 5. The poly lanes scan the columns with their pitch varying only from lane to lane, so a
-/// scan's Off, from another tile of its lane, names the note the lane started. Every layer is
-/// seeded, so each draws its own random stream whichever layer is selected.
+/// scan's Off, from another tile of its lane, names the note the lane started. Notes In starts
+/// with Notes Thru on, so keyboard keys reach the MIDI Inst. too, and the schedule turns it off
+/// and on again while keys are down. Every layer is seeded, so each draws its own random stream
+/// whichever layer is selected.
 pub(super) fn fuzz_runner(seed: u64) -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "keys".into(),
@@ -99,6 +101,7 @@ pub(super) fn fuzz_runner(seed: u64) -> NativeRunner {
     .unwrap();
     runner.test_set_midi_enabled(true);
     runner.midi.notes_in = true;
+    runner.midi.notes_thru = true;
     let mut payload = runner.config_payload();
     let instruments = &mut payload["runtimeConfig"]["instruments"];
     let stamps = |pad: &str| {
