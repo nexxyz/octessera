@@ -76,4 +76,13 @@ impl PlatformJobKind {
                 | Self::ApplyDeviceConfig { .. }
         )
     }
+
+    /// Whether a legacy patch write targets a named preset (`true`) or the default patch.
+    pub(super) fn legacy_patch_write_kind(&self) -> Option<bool> {
+        match self {
+            Self::SaveDefault { .. } => Some(false),
+            Self::SavePreset { .. } => Some(true),
+            _ => None,
+        }
+    }
 }

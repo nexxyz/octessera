@@ -253,11 +253,7 @@ impl PiPlatformService {
                 job.store_write_generation = Some(self.store_write_barrier.current_generation());
             }
         }
-        let write_kind = match &job.kind {
-            PlatformJobKind::SaveDefault { .. } => Some(false),
-            PlatformJobKind::SavePreset { .. } => Some(true),
-            _ => None,
-        };
+        let write_kind = job.kind.legacy_patch_write_kind();
         if let Some(named) = write_kind {
             self.legacy_patch_writes
                 .lock()

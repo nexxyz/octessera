@@ -150,7 +150,7 @@ fn run(context: PlatformWorkerContext) {
         } else if job_requires_store_lock(&job.kind) {
             match store_lock.lock() {
                 Ok(_guard) => {
-                    let write_kind = legacy_patch_write_kind(&job.kind);
+                    let write_kind = job.kind.legacy_patch_write_kind();
                     let result =
                         if let Some(result) = superseded_store_write(&job, &store_write_barrier) {
                             result
@@ -186,14 +186,6 @@ fn run(context: PlatformWorkerContext) {
         {
             break;
         }
-    }
-}
-
-fn legacy_patch_write_kind(kind: &PlatformJobKind) -> Option<bool> {
-    match kind {
-        PlatformJobKind::SaveDefault { .. } => Some(false),
-        PlatformJobKind::SavePreset { .. } => Some(true),
-        _ => None,
     }
 }
 
