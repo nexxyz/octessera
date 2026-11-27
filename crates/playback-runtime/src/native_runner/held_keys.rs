@@ -236,7 +236,7 @@ impl HeldKeys {
     fn press(&mut self, press: KeyPress, hold: bool, out: &mut RoutedMusicalEvents) {
         // A press that holds its key strikes as a Hold one: on a slot gone One-Shot while it waited
         // for its Delay, or a Notes In key on a MIDI Drum, held until its key-up.
-        let hold = hold || press.holds && press.length_ms.is_none();
+        let hold = hold || press.holds;
         let slot = usize::from(press.slot);
         if slot >= self.keys.len() {
             press.sound_into(out);
