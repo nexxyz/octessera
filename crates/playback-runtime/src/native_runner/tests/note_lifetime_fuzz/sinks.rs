@@ -61,8 +61,8 @@ impl Sinks {
     /// Hears one call. With `watch_births` set, every held note that starts within the call and
     /// ends after that in it, unless the call strikes it again, is a note cut at birth, a Hold
     /// strike included, which ends a held key and sounds it again. The one exception is a voice
-    /// a key held before the call and no longer holds after it: that key was released or struck
-    /// onto another sound, which ends the voice for every key sharing it, by design. A swung group
+    /// another key held before the call and was not struck onto again: its release or strike
+    /// onto another sound ends the voice for every key sharing it, by design. A swung group
     /// after an offset marker sounds later than what came before. Changes, transport and Notes In
     /// may drain what they start, so they are not watched, nor is a call that drains a layer.
     pub(super) fn hear(&mut self, runner: &NativeRunner, at: &str, messages: &[RunnerMessage]) {
@@ -118,13 +118,16 @@ impl Sinks {
             }
         }
         if let Some(before) = &born.watched {
-            let after = holders(runner);
+            // Another key shared the voice: one that held it before and was not struck onto it
+            // again in the call, whose end or strike onto another sound ended the voice for every
+            // key sharing it, by design.
+            let struck = &runner.held_keys.test_struck;
             let left = |voice: &String| {
                 before.get(voice).is_some_and(|keys| {
                     keys.iter().any(|key| {
-                        !after
-                            .get(voice)
-                            .is_some_and(|holding| holding.contains(key))
+                        !struck.iter().any(|(pressed, sound)| {
+                            pressed == key && super::voice_name(sound) == *voice
+                        })
                     })
                 })
             };

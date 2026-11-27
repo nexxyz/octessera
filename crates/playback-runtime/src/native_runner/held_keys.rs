@@ -191,13 +191,22 @@ struct HeldKey {
 pub(in crate::native_runner) struct HeldKeys {
     keys: Vec<[Option<HeldKey>; KEYS_PER_INSTRUMENT]>,
     presses: u64,
+    /// Every press since tests last took them.
+    #[cfg(test)]
+    pub(in crate::native_runner) test_struck: Vec<StruckKey>,
 }
+
+/// A press as its key, (slot, pitch, pad), and what it sounds, for tests.
+#[cfg(test)]
+pub(in crate::native_runner) type StruckKey = ((u8, u8, Option<u8>), Sound);
 
 impl Default for HeldKeys {
     fn default() -> Self {
         Self {
             keys: vec![std::array::from_fn(|_| None); INSTRUMENT_COUNT],
             presses: 0,
+            #[cfg(test)]
+            test_struck: Vec::new(),
         }
     }
 }
@@ -291,6 +300,11 @@ impl HeldKeys {
             }
         }
         self.presses = self.presses.wrapping_add(1);
+        #[cfg(test)]
+        self.test_struck.push((
+            (press.slot, press.pitch, press.sound.pad()),
+            press.sound.clone(),
+        ));
         press.sound_into(out);
         // A key held down always ends at its release.
         let holds = hold && press.length_ms.is_none();

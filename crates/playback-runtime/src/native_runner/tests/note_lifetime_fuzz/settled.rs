@@ -56,9 +56,9 @@ impl Run {
         }
     }
 
-    /// Marks the instruments of every layer whose On waits longer than its Off, each row's Delay
-    /// and Retrig together: its Off can play before its On, so a note there may come out held by
-    /// design until the next Off of its key.
+    /// Marks the instruments of every layer whose On waits at all and no shorter than its Off,
+    /// each row's Delay and Retrig together: its Off can play before its On, so a note there may
+    /// come out held by design until the next Off of its key.
     pub(super) fn excuse_by_design(&mut self) {
         for layer in 0..LAYER_COUNT {
             let link = &self.runner.layers[layer].link;
@@ -75,7 +75,9 @@ impl Run {
                 .map(|(_, timing)| wait(timing))
                 .max()
                 .unwrap_or(0);
-            if on_wait > wait(&link.deactivate_timing) {
+            // Even waits leave a note held when its On and the Off before it fall on one step, as
+            // releases play first.
+            if on_wait > 0 && on_wait >= wait(&link.deactivate_timing) {
                 let rows = [link.activate_slot, link.stable_slot, link.deactivate_slot];
                 self.excused |= rows.iter().fold(0, |slots, slot| slots | 1 << slot);
             }
