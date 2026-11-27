@@ -128,6 +128,13 @@ impl NativeRunner {
             }
             queue.retain(|entry| !entry.events.is_empty());
         }
+        // A held Arp's key on the old pad would stay down, since the tile's release names the new
+        // one.
+        for down in &mut self.link_arp.keys {
+            down.retain(|press| {
+                !matches!(&press.sound, Sound::Drum(hit) | Sound::Sample(hit) if restamped(hit))
+            });
+        }
         let old_pads = before
             .iter()
             .zip(&after)

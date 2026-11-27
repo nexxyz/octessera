@@ -329,3 +329,21 @@ fn restamping_drops_a_waiting_one_shot_press_that_would_land_on_a_hold_slot() {
     route(&mut runner, vec![off()], &off_intent);
     assert_eq!(runner.held_keys.held_count(), 0, "{:?}", due.tiles);
 }
+
+/// A held Arp lets go of a restamped tile's key on its old pad: the tile's release names the new
+/// pad, so the old key would stay down and replay in every later batch.
+#[test]
+fn restamping_a_tile_lets_a_held_arp_go_of_its_old_pad() {
+    let mut runner = sampler_runner("hold");
+    runner.layers[0].link.arp.mode = ArpMode::Up;
+    runner.layers[0].link.arp.source = ArpSource::Held;
+    let on = [Some(intent(1, TileTriggerKind::Activate))];
+    route(&mut runner, vec![held_on()], &on);
+    assert_eq!(runner.link_arp.keys[0].len(), 1);
+
+    runner.handle_sample_assignment_grid_press(0, 5, 1, 0);
+    let off_intent = [Some(intent(1, TileTriggerKind::Deactivate))];
+    route(&mut runner, vec![off()], &off_intent);
+    let down = &runner.link_arp.keys[0];
+    assert!(down.is_empty(), "{down:?}");
+}
