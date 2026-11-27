@@ -127,15 +127,29 @@ impl Run {
             (self.checks && self.runner.test_layer_drains.len() == drains_before).then_some(shared);
     }
 
-    /// The voices two or more held keys sound now, which a release of either ends together.
+    /// The voices two or more held keys sound now, which a release of either ends together, and
+    /// as `slot.` the instruments holding a key from another Play Transpose than a layer on them
+    /// plays now, where a new key may take up a held key's voice, whose strike or release then
+    /// ends both.
     fn shared_voices(&self) -> BTreeSet<String> {
         let mut seen = BTreeSet::new();
-        (0..INSTRUMENT_COUNT as u8)
+        let mut shared = (0..INSTRUMENT_COUNT as u8)
             .flat_map(|slot| self.runner.held_keys.keys_of(slot))
             .filter(|(_, _, holds, ..)| *holds)
             .map(|(_, sound, ..)| voice_name(&sound))
             .filter(|voice| !seen.insert(voice.clone()))
-            .collect()
+            .collect::<BTreeSet<_>>();
+        for slot in 0..INSTRUMENT_COUNT {
+            let mixed = (0..LAYER_COUNT)
+                .any(|layer| self.plays(layer, slot) && self.transposed_otherwise(layer, slot));
+            if mixed {
+                shared.insert(format!("a{slot}."));
+                if let Some(channel) = self.runner.instruments[slot].midi_output_channel() {
+                    shared.insert(format!("m{channel}."));
+                }
+            }
+        }
+        shared
     }
 
     fn press(&mut self, at: &str, layer: usize, input: DeviceInput) {

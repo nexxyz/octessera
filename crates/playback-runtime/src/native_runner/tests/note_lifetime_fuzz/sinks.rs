@@ -32,14 +32,19 @@ struct Born {
 
 impl Born {
     /// A start is a birth unless the call ended its voice first while another held key shared it:
-    /// that release ended both keys, and this start sounds the other one again.
+    /// that release ended both keys, and this start sounds the other one again; nor on an
+    /// instrument whose keys come from another Play Transpose, where a key strikes or releases a
+    /// voice another key shares.
     fn start(&mut self, voice: &str, holds: bool) {
         let Some(shared) = &self.watched else {
             return;
         };
+        let transposed = shared
+            .iter()
+            .any(|slot| slot.ends_with('.') && voice.starts_with(slot.as_str()));
         if holds {
             self.cut.remove(voice);
-            if !(self.ended.contains(voice) && shared.contains(voice)) {
+            if !(self.ended.contains(voice) && shared.contains(voice)) && !transposed {
                 self.started.insert(voice.into());
             }
         }
