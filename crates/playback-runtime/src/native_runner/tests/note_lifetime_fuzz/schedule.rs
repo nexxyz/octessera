@@ -9,7 +9,8 @@ impl Run {
     /// Every seed meets the rarer events at fixed steps: a Notes In key on each slot and its
     /// key-up, a long Off Delay, a long Retrig, an X binding on Lanes or Arp Mode, a chord, echoes
     /// of keys the slots hold, a new Root under the Sampler's lit tiles, a quantized tile tapped
-    /// again on a scan, layer 3 alone on a Hold Synth, straight swing, and once a One-Shot press
+    /// again on a scan, layers 1 and 2 picked again as Keys, layer 3 alone on a Hold Synth,
+    /// straight swing, and once a One-Shot press
     /// that lands on a slot gone Hold.
     pub(super) fn scheduled(&mut self, step: usize) {
         let at = format!("{step}#");
@@ -18,7 +19,7 @@ impl Run {
             self.one_shot_turning_hold(&at, step);
         }
         let phase = (step + self.seed as usize * 7) % 40;
-        if ![3, 5, 8, 10, 15, 20, 25, 30, 33, 36, 38].contains(&phase) {
+        if ![3, 5, 8, 10, 15, 20, 25, 28, 30, 33, 36, 38].contains(&phase) {
             return;
         }
         self.check_keys(&at, true);
@@ -80,6 +81,15 @@ impl Run {
                 }
             }
             33 => self.root_under_a_held_tile(&at, step),
+            // Layers 1 and 2 picked again as Keys, so each drains what its lit tiles held.
+            28 => {
+                for layer in (0..2).filter(|layer| !pinned(self.seed, *layer)) {
+                    let runner = &mut self.runner;
+                    runner.select_layer_behavior(layer, "sequencer").unwrap();
+                    runner.select_layer_behavior(layer, "keys").unwrap();
+                    self.lit[layer] = [false; GRID_WIDTH * GRID_HEIGHT];
+                }
+            }
             36 => self.retap_on_a_scan(&at, step),
             38 => {
                 menu_number(&mut self.runner, "transport.swingA", 4);
