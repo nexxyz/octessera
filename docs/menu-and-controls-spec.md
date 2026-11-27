@@ -1536,7 +1536,8 @@ changes play nothing on their own; on a Sequencer page turn a lit tile after a l
 an On, and the old page's Offs still play.
 `Note Preview` (default on) plays a tile press or release at once, as its On or Off, scanning or
 not. On a scanning layer the line holds the notes, so a press's previewed note ends when the
-finger lets go, whatever the tile shows; with it off a press only changes the grid, and a direct
+finger lets go, whatever the tile shows and whatever the Off row plays (`none` or another
+instrument); with it off a press only changes the grid, and a direct
 layer's next step plays each pressed tile's change since before the press, so a tile that ends
 where it started plays no On or Off. Keys and the Looper play their presses at once either way
 while they play directly. A step's or press's modulation lands after its notes, on every layer
@@ -1565,7 +1566,8 @@ Keys (instruments in either Note Mode):
   `Note Off` at `cut`) or a drain can still end that sound whenever it comes. A note-off it ignores
   leaves the key there, so a later drain still ends a long sample whose tile already let go. A
   full table makes room by forgetting its oldest such key, whose sound plays on, before it lets
-  go of a key held down.
+  go of a key held down. A press waiting for its Delay is held down if its instrument is `hold`
+  when it was pressed or when it lands, and a key held down always ends at its note-off.
 - A note-on for a held key strikes it again: a `hold` instrument ends the note and sounds it anew
   (on MIDI out a note-off, then the note-on), a `oneshot` instrument sounds it once more over the
   ringing one.
