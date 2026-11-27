@@ -121,8 +121,7 @@ fn audio_failures_show_the_audio_screen_without_cable_advice() {
         .to_vec(),
     );
     assert_eq!(screen(&[("AUDIO", "no ALSA device")]), expected);
-    assert_eq!(screen(&[("DAC", "no ALSA device")]), expected);
-    let (header, lines) = screen(&[("DAC", MISSING), ("NEOKEY", MISSING)]);
+    let (header, lines) = screen(&[("AUDIO", MISSING), ("NEOKEY", MISSING)]);
     assert_eq!(header, "HARDWARE FAULT");
     assert_eq!(lines[0], "Keys");
 }
@@ -130,9 +129,8 @@ fn audio_failures_show_the_audio_screen_without_cable_advice() {
 #[test]
 fn only_audio_faults_restart_to_retry() {
     assert!(retries_audio(&fault(&[("AUDIO", "no ALSA device")])));
-    assert!(retries_audio(&fault(&[("DAC", "no ALSA device")])));
     assert!(!retries_audio(&fault(&[
-        ("DAC", MISSING),
+        ("AUDIO", MISSING),
         ("NEOKEY", MISSING)
     ])));
     assert!(!retries_audio(&fault(&[("I2C", MISSING)])));

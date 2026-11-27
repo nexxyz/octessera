@@ -1,7 +1,7 @@
 #![cfg(board_not_orange)]
 
 use octessera_hal::{
-    encoder_gpio::HardwareEvent, EncoderGpio, I2CBus, I2sDac, NeoKey, NeoTrellis, OledSsd1351,
+    encoder_gpio::HardwareEvent, EncoderGpio, I2CBus, NeoKey, NeoTrellis, OledSsd1351,
     SeesawInterrupt,
 };
 
@@ -13,7 +13,6 @@ pub(crate) struct HardwareDevices {
     pub(crate) trellis: NeoTrellis,
     pub(crate) neokey: NeoKey,
     pub(crate) input_interrupt: SeesawInterrupt,
-    pub(crate) _dac: I2sDac,
 }
 
 pub(crate) fn init_hardware(open_oled: bool) -> Result<HardwareDevices, Box<HardwareFault>> {
@@ -44,10 +43,9 @@ pub(crate) fn init_hardware(open_oled: bool) -> Result<HardwareDevices, Box<Hard
         &mut fault,
     );
     let input_interrupt = init_device("SEESAW_INT", SeesawInterrupt::new(), &mut fault);
-    let dac = init_device("DAC", I2sDac::new(), &mut fault);
 
-    match (i2c_bus, oled, trellis, neokey, input_interrupt, dac) {
-        (Some(_i2c_bus), oled, Some(trellis), Some(neokey), Some(input_interrupt), Some(_dac))
+    match (i2c_bus, oled, trellis, neokey, input_interrupt) {
+        (Some(_i2c_bus), oled, Some(trellis), Some(neokey), Some(input_interrupt))
             if fault.is_empty() =>
         {
             Ok(HardwareDevices {
@@ -56,10 +54,9 @@ pub(crate) fn init_hardware(open_oled: bool) -> Result<HardwareDevices, Box<Hard
                 trellis,
                 neokey,
                 input_interrupt,
-                _dac,
             })
         }
-        (_, oled, trellis, neokey, _, _) => {
+        (_, oled, trellis, neokey, _) => {
             fault.attach_outputs(oled, trellis, neokey);
             Err(Box::new(fault))
         }

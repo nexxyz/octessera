@@ -319,7 +319,7 @@ fn part_name(name: &'static str) -> Option<&'static str> {
         "ENCODERS" | "encoder_main" | "encoder_aux_1" | "encoder_aux_2" | "encoder_aux_3" => {
             "Encoders"
         }
-        "AUDIO" | "DAC" => return None,
+        "AUDIO" => return None,
         _ => name,
     })
 }

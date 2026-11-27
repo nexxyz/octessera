@@ -66,7 +66,6 @@ pub(crate) fn run_normal_startup() {
         trellis,
         neokey,
         input_interrupt,
-        _dac,
     } = hardware;
     let seesaw_io = seesaw_io::spawn_interrupt(trellis, neokey, input_interrupt);
     let audio = match init_audio(audio_optimization, usb_config.audio_outputs) {
