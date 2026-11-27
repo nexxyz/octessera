@@ -284,8 +284,6 @@ impl DesktopPlaybackHostAdapter {
         }
     }
 
-    /// Like the boards: a remembered port that is not plugged in stays selected, reported as
-    /// not connected rather than as an error.
     /// A save or rename that replaced a preset differing only in case also sends the new list.
     fn with_preset_list_after_case_overwrite(
         &self,
@@ -303,6 +301,8 @@ impl DesktopPlaybackHostAdapter {
         Ok(results)
     }
 
+    /// Like the boards: a remembered port that is not plugged in stays selected, reported as
+    /// not connected rather than as an error.
     fn midi_selection_status(&self, connected: Result<bool, String>) -> HostMessage {
         let (ok, message) = match connected {
             Err(error) => (false, Some(error)),

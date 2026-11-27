@@ -35,7 +35,8 @@ provision first when the OS, boot configuration, splash binary, or splash
 assets changed.
 
 The cross-builder accepts exactly `raspberry-pi-zero-2w` (default) and
-`orange-pi-zero-2w`, selecting the matching Cargo feature and metadata sidecar.
+`orange-pi-zero-2w`, selecting the matching Cargo feature, and for Raspberry the
+metadata sidecar.
 On Windows it uses WSL2 Docker automatically when available. Native
 cross-builds work with an ARM Linux sysroot and cross `pkg-config` for ALSA.
 
