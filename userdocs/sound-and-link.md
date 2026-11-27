@@ -33,10 +33,12 @@ Under **Events**, three moments in a tile's life can each trigger something:
 Each event has an **Inst** (instrument slot 1 to 8), a **Trig** (`none`,
 `note on` or `note off`), a **Delay** (0 to 16 layer ticks) and a **Retrig**
 (0 to 8 extra repeats, one tick apart). Delay and Retrig are a cheap way to
-turn one blip into a little echo figure without touching an effect. On a
-scanning layer, give the Off row the same Delay as the On row: a longer On
-Delay shortens every lit run by the difference, so a Hold note from a lone tile
-never gets to sound.
+turn one blip into a little echo figure without touching an effect. Every
+note-on and note-off simply plays when its own Delay is up. So if the On row
+waits longer than the Off row, a Hold note can start after its tile already
+let go, and then it keeps ringing until the next Off of that note, Panic or
+Stop. Sometimes that is a lovely drone; when it isn't, give the On and Off
+rows the same Delay and each note stays with its tile.
 
 Hold fires at every step for each tile that stays lit. The play behaviors
 (`keys`, `looper`, `sequencer`) and the games make their own events, so Hold

@@ -1563,7 +1563,7 @@ Keys (instruments in either Note Mode):
   them.
 - Each instrument keeps one table of its held keys with what each sounds as (internal voice, MIDI
   channel and note, or Sampler and Drum tile). A key on a `oneshot` instrument, an Arp note and a
-  MIDI Drum hit are never held down: the table only remembers what they sound, so a note-off (with
+  Link MIDI Drum hit are never held down: the table only remembers what they sound, so a note-off (with
   `Note Off` at `cut`) or a drain can still end that sound whenever it comes. A note-off it ignores
   leaves the key there, so a later drain still ends a long sample whose tile already let go. A
   full table makes room by forgetting its oldest such key, whose sound plays on, before it lets
@@ -1610,8 +1610,8 @@ Keys (instruments in either Note Mode):
   route releases its keys, from any source, and drains every layer whose note-on rows play it,
   so no queued press sounds the old instrument and a scan strikes its lit tiles again on the
   new one; muting a MIDI slot in Play Mix releases its MIDI keys. A layer's Delay
-  and Arp queue holds at most 1024 pending steps; past that it takes only releases, and a
-  delayed press it turns away leaves the old note's queued release in place.
+  and Arp queue holds at most 1024 pending steps; past that it takes only releases, so no Off is
+  lost.
 - Within one layer step every release of a key plays before any press of it, whatever layer,
   source or Delay produced them, and the layers sound in layer order, whichever layer is
   selected. After scheduling, presses of one key, or of one sound, that land on one step merge
