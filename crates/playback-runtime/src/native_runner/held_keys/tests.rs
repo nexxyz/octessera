@@ -233,3 +233,21 @@ fn an_ignored_release_keeps_the_one_shot_sound_for_a_drain() {
         ["-60"]
     );
 }
+
+/// A press made under One-Shot with its note-offs ignored, landing from a Delay after the slot
+/// turned Hold, holds its key until a release, and that release ends its sound: a Hold key always
+/// ends at its note-off, or a looping pad would ring on with nothing left to stop it.
+#[test]
+fn a_one_shot_press_that_lands_on_a_hold_slot_ends_at_its_release() {
+    let mut keys = HeldKeys::default();
+    let KeyEvent::Press(mut ignoring) = press(60, 60, None) else {
+        unreachable!("a press")
+    };
+    (ignoring.holds, ignoring.cuts) = (false, false);
+    assert_eq!(
+        play(&mut keys, vec![KeyEvent::Press(ignoring)], &HOLD),
+        ["+60"]
+    );
+    assert_eq!(play(&mut keys, vec![release(60)], &HOLD), ["-60"]);
+    assert_eq!(keys.held_count(), 0);
+}

@@ -280,11 +280,14 @@ impl HeldKeys {
         }
         self.presses = self.presses.wrapping_add(1);
         press.sound_into(out);
+        // A key held down always ends at its release, even one pressed under One-Shot with its
+        // note-offs ignored that landed from a Delay after the slot turned Hold.
+        let holds = (hold || press.holds) && press.length_ms.is_none();
         let key = HeldKey {
             pitch: press.pitch,
             sound: press.sound,
-            cuts: press.cuts,
-            holds: (hold || press.holds) && press.length_ms.is_none(),
+            cuts: press.cuts || holds,
+            holds,
             pressed: self.presses,
         };
         if let Some(free) = self.keys[slot].iter_mut().find(|entry| entry.is_none()) {
