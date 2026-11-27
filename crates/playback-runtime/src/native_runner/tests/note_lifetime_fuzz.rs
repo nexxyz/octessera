@@ -116,44 +116,14 @@ impl Run {
     }
 
     /// Watches the births of a call that drains no layer.
-    fn watch_births(&mut self, drains_before: usize, shared: sinks::Shared) {
+    fn watch_births(&mut self, drains_before: usize, shared: sinks::Holders) {
         self.sinks.watch_births =
             (self.checks && self.runner.test_layer_drains.len() == drains_before).then_some(shared);
     }
 
-    /// The voices two or more held keys sound now, which a release of either ends together, and
-    /// those of held keys from another Play Transpose than a layer on their instrument plays now,
-    /// whose voice a new key may take up, so their strike or release ends both.
-    fn shared_voices(&self) -> sinks::Shared {
-        let mut seen = BTreeSet::new();
-        let shared = (0..INSTRUMENT_COUNT as u8)
-            .flat_map(|slot| self.runner.held_keys.keys_of(slot))
-            .filter(|(_, _, holds, ..)| *holds)
-            .map(|(_, sound, ..)| voice_name(&sound))
-            .filter(|voice| !seen.insert(voice.clone()))
-            .collect();
-        let mut transposed = BTreeSet::new();
-        for slot in 0..INSTRUMENT_COUNT {
-            let offsets = (0..LAYER_COUNT)
-                .filter(|layer| self.plays(*layer, slot))
-                .map(|layer| i16::from(self.runner.play_transpose_offset_for_layer(layer)))
-                .collect::<Vec<_>>();
-            for (pitch, sound, holds, ..) in self.runner.held_keys.keys_of(slot as u8) {
-                let (Sound::Audio { note, .. } | Sound::Midi { note, .. }) = sound else {
-                    continue;
-                };
-                let offset = i16::from(note) - i16::from(pitch);
-                if holds && offsets.iter().any(|layer| *layer != offset) {
-                    transposed.insert(voice_name(&sound));
-                }
-            }
-        }
-        sinks::Shared { shared, transposed }
-    }
-
     fn press(&mut self, at: &str, layer: usize, input: DeviceInput) {
         let drains = self.runner.test_layer_drains.len();
-        let shared = self.shared_voices();
+        let shared = sinks::holders(&self.runner);
         let result = self.runner.layer_engine_input_result(layer, input).unwrap();
         let messages = self
             .runner
@@ -182,7 +152,7 @@ impl Run {
         };
         let ticks = self.runner.transport.layer_ticks.clone();
         let drains = self.runner.test_layer_drains.len();
-        let shared = self.shared_voices();
+        let shared = sinks::holders(&self.runner);
         let messages = self.runner.send(message).unwrap();
         let steps_twice = ticks
             .iter()
@@ -297,7 +267,6 @@ impl Run {
 
 /// The name the sinks give the voice `sound` plays.
 fn voice_name(sound: &crate::native_runner::held_keys::Sound) -> String {
-    use crate::native_runner::held_keys::Sound;
     match sound {
         Sound::Audio { channel, note, .. } => format!("a{channel}.{note}"),
         Sound::Midi { channel, note, .. } => format!("m{channel}.{note}"),

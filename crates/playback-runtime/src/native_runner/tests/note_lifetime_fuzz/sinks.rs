@@ -17,51 +17,54 @@ pub(super) struct Sinks {
     extra_ends: Vec<String>,
     born_cut: Vec<String>,
     /// When the next call's births are watched, the voices held keys shared before it.
-    pub(super) watch_births: Option<Shared>,
+    pub(super) watch_births: Option<Holders>,
 }
 
-/// The voices held keys share before a call: those two or more held keys sound, and those of
-/// held keys from another Play Transpose, whose voice a new key may take up.
-pub(super) struct Shared {
-    pub(super) shared: BTreeSet<String>,
-    pub(super) transposed: BTreeSet<String>,
+/// The held keys, as (slot, pitch, pad), that sound each voice before a call.
+pub(super) type Holders = BTreeMap<String, BTreeSet<(u8, u8, Option<u8>)>>;
+
+/// The held keys that sound each voice on `runner` now.
+pub(super) fn holders(runner: &NativeRunner) -> Holders {
+    let mut holders = Holders::new();
+    for slot in 0..INSTRUMENT_COUNT as u8 {
+        for (pitch, sound, holds, ..) in runner.held_keys.keys_of(slot) {
+            if holds {
+                let key = (slot, pitch, sound.pad());
+                holders
+                    .entry(super::voice_name(&sound))
+                    .or_default()
+                    .insert(key);
+            }
+        }
+    }
+    holders
 }
 
-/// The held notes a watched call started, those of them it ended since and did not strike again,
-/// and every voice it ended.
+/// The held notes a watched call started, and those of them it ended since and did not strike
+/// again.
 struct Born {
-    watched: Option<Shared>,
+    watched: Option<Holders>,
     started: BTreeSet<String>,
     cut: BTreeSet<String>,
-    ended: BTreeSet<String>,
 }
 
 impl Born {
-    /// A start is a birth unless the call ended its voice first while another held key shared it:
-    /// that release ended both keys, and this start sounds the other one again; nor on the voice
-    /// of a held key from another Play Transpose, whose strike or release ends a new key that took
-    /// it up.
     fn start(&mut self, voice: &str, holds: bool) {
-        let Some(Shared { shared, transposed }) = &self.watched else {
-            return;
-        };
-        if holds {
+        if self.watched.is_some() && holds {
             self.cut.remove(voice);
-            let shared_again = self.ended.contains(voice) && shared.contains(voice);
-            if !shared_again && !transposed.contains(voice) {
-                self.started.insert(voice.into());
-            }
+            self.started.insert(voice.into());
         }
     }
 }
 
 impl Sinks {
     /// Hears one call. With `watch_births` set, every held note that starts within the call and
-    /// ends after that in it, unless the call strikes it again, is a note cut at birth, whether or
-    /// not its voice sounded before, a Hold strike included, which ends a held key and sounds it
-    /// again. Only a voice two held keys shared before the call may end, sound and end again, and
-    /// a swung group after an offset marker sounds later than what came before. Changes, transport and Notes In may drain what they start, so they are
-    /// not watched, nor is a call that drains a layer.
+    /// ends after that in it, unless the call strikes it again, is a note cut at birth, a Hold
+    /// strike included, which ends a held key and sounds it again. The one exception is a voice
+    /// a key held before the call and no longer holds after it: that key was released or struck
+    /// onto another sound, which ends the voice for every key sharing it, by design. A swung group
+    /// after an offset marker sounds later than what came before. Changes, transport and Notes In
+    /// may drain what they start, so they are not watched, nor is a call that drains a layer.
     pub(super) fn hear(&mut self, runner: &NativeRunner, at: &str, messages: &[RunnerMessage]) {
         let watched = self
             .watch_births
@@ -71,7 +74,6 @@ impl Sinks {
             watched,
             started: BTreeSet::new(),
             cut: BTreeSet::new(),
-            ended: BTreeSet::new(),
         };
         let mut words = Vec::new();
         for message in messages {
@@ -115,8 +117,24 @@ impl Sinks {
                 _ => {}
             }
         }
-        self.born_cut
-            .extend(born.cut.into_iter().map(|voice| format!("{at}: {voice}")));
+        if let Some(before) = &born.watched {
+            let after = holders(runner);
+            let left = |voice: &String| {
+                before.get(voice).is_some_and(|keys| {
+                    keys.iter().any(|key| {
+                        !after
+                            .get(voice)
+                            .is_some_and(|holding| holding.contains(key))
+                    })
+                })
+            };
+            self.born_cut.extend(
+                born.cut
+                    .iter()
+                    .filter(|voice| !left(voice))
+                    .map(|voice| format!("{at}: {voice}")),
+            );
+        }
         if !words.is_empty() {
             self.lines.push(format!("{at}: {}", words.join(" ")));
         }
@@ -171,7 +189,6 @@ impl Sinks {
         if born.started.contains(voice) {
             born.cut.insert(voice.into());
         }
-        born.ended.insert(voice.into());
         if let Some(count) = self.open.get_mut(voice).filter(|count| **count > 0) {
             *count -= 1;
         } else if let Some(count) = self.finite.get_mut(voice).filter(|count| **count > 0) {
