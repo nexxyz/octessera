@@ -20,11 +20,22 @@ pub(super) struct Sinks {
 
 impl Sinks {
     pub(super) fn hear(&mut self, runner: &NativeRunner, at: &str, messages: &[RunnerMessage]) {
+        let straight = runner.transport.applied_swing.is_straight();
+        // Under Play Transpose two keys can share a voice, and either one's release ends it.
+        let untransposed = (0..INSTRUMENT_COUNT)
+            .filter(|slot| {
+                (0..LAYER_COUNT).all(|layer| {
+                    let link = &runner.layers[layer].link;
+                    ![link.activate_slot, link.stable_slot, link.deactivate_slot].contains(slot)
+                        || runner.play_transpose_offset_for_layer(layer) == 0
+                })
+            })
+            .fold(0_u16, |slots, slot| slots | 1 << slot);
         let mut words = Vec::new();
         // The held start heard last, while nothing else came after it; changes, transport, Notes
-        // In and the scheduled events may drain what they start. A held note's next event may be
-        // its end only from a later step that the same call played.
-        let mut born = (!at.contains(['*', '!', '#'])).then(Vec::new);
+        // In and the scheduled events may drain what they start, and under swing one pulse can
+        // play two steps of a layer, the second ending what the first started.
+        let mut born = (straight && !at.contains(['*', '!', '#'])).then(Vec::new);
         for message in messages {
             match message {
                 RunnerMessage::MusicalEvents { events } => {
@@ -35,13 +46,17 @@ impl Sinks {
                         };
                         let kind = slot.and_then(|slot| kind_of(runner, slot));
                         let holds = slot.is_some_and(|slot| holds_keys_on(runner, slot));
-                        words.push(self.note(event, "a", (kind, holds), at, &mut born));
+                        let born = born.as_mut().filter(|_| {
+                            slot.is_some_and(|slot| untransposed & 1 << slot != 0)
+                                || !matches!(event, MusicalEvent::NoteOn { .. })
+                        });
+                        words.push(self.note(event, "a", (kind, holds), at, born));
                     }
                 }
                 RunnerMessage::MidiEvents { events } => {
                     let sound = (Some(InstrumentType::Midi), true);
                     for event in events {
-                        words.push(self.note(event, "m", sound, at, &mut born));
+                        words.push(self.note(event, "m", sound, at, None));
                     }
                 }
                 RunnerMessage::TileHits { hits } => {
@@ -49,13 +64,14 @@ impl Sinks {
                         let voice = format!("t{}.{}.{}", hit.instrument_slot, hit.voice, hit.tile);
                         let kind = kind_of(runner, hit.instrument_slot);
                         if hit.velocity == 0 {
-                            self.end(&voice, at, &born);
+                            self.end(&voice, at, born.as_deref());
                             born.iter_mut().for_each(Vec::clear);
                         } else {
                             let holds = holds_keys_on(runner, hit.instrument_slot);
+                            let untransposed = untransposed & 1 << hit.instrument_slot != 0;
                             born.iter_mut().for_each(|born| {
                                 born.clear();
-                                if holds {
+                                if holds && untransposed {
                                     born.push(voice.clone());
                                 }
                             });
@@ -79,7 +95,7 @@ impl Sinks {
         lane: &str,
         (kind, holds): (Option<InstrumentType>, bool),
         at: &str,
-        born: &mut Option<Vec<String>>,
+        mut born: Option<&mut Vec<String>>,
     ) -> String {
         match *event {
             MusicalEvent::NoteOn {
@@ -90,20 +106,22 @@ impl Sinks {
             } => {
                 let voice = format!("{lane}{channel}.{note}");
                 let holds = holds && duration_ms.is_none();
-                born.iter_mut().for_each(|born| {
+                if let Some(born) = born.as_deref_mut() {
                     born.clear();
                     if holds {
                         born.push(voice.clone());
                     }
-                });
+                }
                 self.start(&voice, holds, kind);
                 let length = duration_ms.map_or("h".to_string(), |ms| ms.to_string());
                 format!("+{voice}.{velocity}.{length}")
             }
             MusicalEvent::NoteOff { channel, note } => {
                 let voice = format!("{lane}{channel}.{note}");
-                self.end(&voice, at, born);
-                born.iter_mut().for_each(Vec::clear);
+                self.end(&voice, at, born.as_deref().map(Vec::as_slice));
+                if let Some(born) = born {
+                    born.clear();
+                }
                 format!("-{voice}")
             }
             MusicalEvent::Cc { .. } => String::new(),
@@ -124,11 +142,8 @@ impl Sinks {
 
     /// One end ends one held start, or else cuts the voice's One-Shot; with neither left it is a
     /// doubled end. A held start it ends right after it was cut at birth.
-    fn end(&mut self, voice: &str, at: &str, born: &Option<Vec<String>>) {
-        if born
-            .as_ref()
-            .is_some_and(|born| born.iter().any(|started| started == voice))
-        {
+    fn end(&mut self, voice: &str, at: &str, born: Option<&[String]>) {
+        if born.is_some_and(|born| born.iter().any(|started| started == voice)) {
             self.born_cut.push(format!("{at}: {voice}"));
         }
         if let Some(count) = self.open.get_mut(voice).filter(|count| **count > 0) {
