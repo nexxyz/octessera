@@ -343,26 +343,6 @@ fn routing_tree_profile_matches_inline_after_a_completed_quantum() {
     assert_eq!(shutdown.shutdown().joined_workers, 2);
 }
 
-fn direct_synth_instruments() -> InstrumentsConfig {
-    InstrumentsConfig {
-        instruments: vec![InstrumentSlotConfig {
-            fm: None,
-            pluck: None,
-            drum: None,
-            kind: "synth".into(),
-            synth: default_synth_config(),
-            mixer: Some(realtime_engine::synth::InstrumentMixerConfig {
-                route: MixerRoute::Direct,
-                pan_pos: DEFAULT_PAN_POSITIONS / 2,
-                volume: 100.0,
-            }),
-        }],
-        mixer: None,
-        pan_positions: DEFAULT_PAN_POSITIONS,
-        master_volume: 100.0,
-    }
-}
-
 #[test]
 fn processes_bus_owned_by_worker() {
     let (tx, rx) = event_queue();
@@ -410,4 +390,24 @@ fn processes_bus_owned_by_worker() {
     assert_eq!(source.source_worker_health(), SourceWorkerHealth::Healthy);
     drop(source);
     assert_eq!(shutdown.shutdown().joined_workers, 2);
+}
+
+pub(super) fn direct_synth_instruments() -> InstrumentsConfig {
+    InstrumentsConfig {
+        instruments: vec![InstrumentSlotConfig {
+            fm: None,
+            pluck: None,
+            drum: None,
+            kind: "synth".into(),
+            synth: default_synth_config(),
+            mixer: Some(realtime_engine::synth::InstrumentMixerConfig {
+                route: MixerRoute::Direct,
+                pan_pos: DEFAULT_PAN_POSITIONS / 2,
+                volume: 100.0,
+            }),
+        }],
+        mixer: None,
+        pan_positions: DEFAULT_PAN_POSITIONS,
+        master_volume: 100.0,
+    }
 }

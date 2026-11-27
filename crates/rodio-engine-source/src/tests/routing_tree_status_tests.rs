@@ -1,3 +1,4 @@
+use super::routing_tree_tests::direct_synth_instruments;
 use super::*;
 use realtime_engine::synth::{
     default_synth_config, prepare_audio_config, prepare_fx_bus_slot, prepare_instruments_config,
@@ -295,7 +296,7 @@ fn routing_source() -> (
     let (load_tx, load_rx) = audio_load_status_channel();
     tx.send(EngineEvent::SetPreparedInstruments {
         generation: 0,
-        config: prepare_instruments_config(initial_routing_config(), RATE),
+        config: prepare_instruments_config(direct_synth_instruments(), RATE),
     })
     .unwrap();
     let (mut source, shutdown) =
@@ -308,26 +309,6 @@ fn routing_source() -> (
     assert!(!source.pending_load_status_after_fresh);
     source.last_load_report = Instant::now();
     (tx, source, shutdown, load_tx, load_rx)
-}
-
-fn initial_routing_config() -> InstrumentsConfig {
-    InstrumentsConfig {
-        instruments: vec![InstrumentSlotConfig {
-            fm: None,
-            pluck: None,
-            drum: None,
-            kind: "synth".into(),
-            synth: default_synth_config(),
-            mixer: Some(realtime_engine::synth::InstrumentMixerConfig {
-                route: MixerRoute::Direct,
-                pan_pos: DEFAULT_PAN_POSITIONS / 2,
-                volume: 100.0,
-            }),
-        }],
-        mixer: None,
-        pan_positions: DEFAULT_PAN_POSITIONS,
-        master_volume: 100.0,
-    }
 }
 
 fn queue_pending_control(tx: &EngineEventSender, source: &mut EngineSource, note: u8) {

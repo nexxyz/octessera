@@ -1,8 +1,8 @@
+use super::routing_tree_tests::direct_synth_instruments;
 use super::*;
 use crossbeam_channel::bounded;
 use realtime_engine::synth::{
-    default_synth_config, install_source_worker_shutdown_probe_for_test, InstrumentSlotConfig,
-    InstrumentsConfig, MixerRoute, SourceWorkerSetupError, DEFAULT_PAN_POSITIONS,
+    install_source_worker_shutdown_probe_for_test, SourceWorkerSetupError,
 };
 use std::sync::mpsc;
 use std::thread;
@@ -195,24 +195,4 @@ fn routing_rejected_topology_state_is_retired_after_source_callback() {
             .expect("retired topology state"),
         thread::current().id()
     );
-}
-
-fn direct_synth_instruments() -> InstrumentsConfig {
-    InstrumentsConfig {
-        instruments: vec![InstrumentSlotConfig {
-            fm: None,
-            pluck: None,
-            drum: None,
-            kind: "synth".into(),
-            synth: default_synth_config(),
-            mixer: Some(realtime_engine::synth::InstrumentMixerConfig {
-                route: MixerRoute::Direct,
-                pan_pos: DEFAULT_PAN_POSITIONS / 2,
-                volume: 100.0,
-            }),
-        }],
-        mixer: None,
-        pan_positions: DEFAULT_PAN_POSITIONS,
-        master_volume: 100.0,
-    }
 }
