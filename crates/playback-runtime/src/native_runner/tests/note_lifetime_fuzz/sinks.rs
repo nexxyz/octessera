@@ -143,7 +143,7 @@ impl Sinks {
             // Another key shared the voice: one that held it before and was not struck onto it
             // again in the call, whose end or strike onto another sound ended the voice for every
             // key sharing it, by design.
-            let struck = &runner.held_keys.test_struck;
+            let struck = &runner.held_keys.trace.struck;
             let left = |voice: &String| {
                 before.get(voice).is_some_and(|keys| {
                     keys.iter().any(|key| {

@@ -170,10 +170,6 @@ pub(in crate::native_runner) enum KeyEvent {
     NextTick,
 }
 
-/// The layer and the tile or lane a key's On came from, for tests that trace a held key back.
-#[cfg(test)]
-pub(in crate::native_runner) type KeyOrigin = (Option<usize>, Option<u8>);
-
 #[derive(Clone, Debug)]
 struct HeldKey {
     pitch: u8,
@@ -185,9 +181,7 @@ struct HeldKey {
     /// When it was pressed, in presses counted so far.
     pressed: u64,
     #[cfg(test)]
-    origin: KeyOrigin,
-    #[cfg(test)]
-    by_design: bool,
+    trace: tracing::KeyTrace,
 }
 
 /// Every instrument's held keys, in fixed tables.
@@ -195,16 +189,9 @@ struct HeldKey {
 pub(in crate::native_runner) struct HeldKeys {
     keys: Vec<[Option<HeldKey>; KEYS_PER_INSTRUMENT]>,
     presses: u64,
-    /// Every press since tests last took them.
     #[cfg(test)]
-    pub(in crate::native_runner) test_struck: Vec<StruckKey>,
-    #[cfg(test)]
-    released: std::collections::BTreeMap<(u8, u8, Option<u8>), u64>,
+    pub(in crate::native_runner) trace: tracing::Trace,
 }
-
-/// A press as its key, (slot, pitch, pad), and what it sounds, for tests.
-#[cfg(test)]
-pub(in crate::native_runner) type StruckKey = ((u8, u8, Option<u8>), Sound);
 
 impl Default for HeldKeys {
     fn default() -> Self {
@@ -212,9 +199,7 @@ impl Default for HeldKeys {
             keys: vec![std::array::from_fn(|_| None); INSTRUMENT_COUNT],
             presses: 0,
             #[cfg(test)]
-            test_struck: Vec::new(),
-            #[cfg(test)]
-            released: Default::default(),
+            trace: Default::default(),
         }
     }
 }
@@ -304,23 +289,18 @@ impl HeldKeys {
         }
         self.presses = self.presses.wrapping_add(1);
         #[cfg(test)]
-        self.test_struck.push((
-            (press.slot, press.pitch, press.sound.pad()),
-            press.sound.clone(),
-        ));
+        let trace = self.trace_strike(&press);
         press.sound_into(out);
         // A key held down always ends at its release.
         let holds = hold && press.length_ms.is_none();
         let key = HeldKey {
-            #[cfg(test)]
-            by_design: self.lands_after_its_off(&press),
             pitch: press.pitch,
             sound: press.sound,
             cuts: press.cuts || holds,
             holds,
             pressed: self.presses,
             #[cfg(test)]
-            origin: (press.layer, press.origin),
+            trace,
         };
         if let Some(free) = self.keys[slot].iter_mut().find(|entry| entry.is_none()) {
             *free = Some(key);
@@ -329,7 +309,7 @@ impl HeldKeys {
 
     fn release(&mut self, slot: u8, pitch: u8, pad: Option<u8>, out: &mut RoutedMusicalEvents) {
         #[cfg(test)]
-        self.note_release(slot, pitch, pad);
+        self.trace_release(slot, pitch, pad);
         let slot = usize::from(slot);
         if slot >= self.keys.len() {
             return;
@@ -434,55 +414,11 @@ impl HeldKeys {
         let slots = 1_u16.checked_shl(u32::from(slot)).unwrap_or(0);
         self.release_where(slots, |sound| matches!(sound, Sound::Midi { .. }), out);
     }
-
-    /// The pitches of the keys `slot` holds down: only a release ends them.
-    #[cfg(test)]
-    pub(in crate::native_runner) fn held(&self, slot: u8) -> Vec<u8> {
-        self.keys
-            .get(usize::from(slot))
-            .into_iter()
-            .flatten()
-            .flatten()
-            .filter(|key| key.holds)
-            .map(|key| key.pitch)
-            .collect()
-    }
-
-    /// Every key `slot` remembers: its pitch, what it sounds, whether it is held down, where its
-    /// On came from and when it was last struck, in presses counted so far.
-    #[cfg(test)]
-    pub(in crate::native_runner) fn keys_of(
-        &self,
-        slot: u8,
-    ) -> Vec<(u8, Sound, bool, KeyOrigin, u64)> {
-        self.keys
-            .get(usize::from(slot))
-            .into_iter()
-            .flatten()
-            .flatten()
-            .map(|key| {
-                (
-                    key.pitch,
-                    key.sound.clone(),
-                    key.holds,
-                    key.origin,
-                    key.pressed,
-                )
-            })
-            .collect()
-    }
-
-    #[cfg(test)]
-    pub(in crate::native_runner) fn held_count(&self) -> usize {
-        (0..self.keys.len())
-            .map(|slot| self.held(slot as u8).len())
-            .sum()
-    }
 }
 
 #[cfg(test)]
-mod by_design;
+mod tracing;
 #[cfg(test)]
-pub(in crate::native_runner) use by_design::stamp_waiting;
+pub(in crate::native_runner) use tracing::{stamp_waiting, tag_layer};
 #[cfg(test)]
 mod tests;

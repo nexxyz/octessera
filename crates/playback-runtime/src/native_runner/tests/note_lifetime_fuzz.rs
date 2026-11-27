@@ -119,7 +119,7 @@ impl Run {
     }
 
     fn press(&mut self, at: &str, layer: usize, input: DeviceInput) {
-        self.runner.held_keys.test_struck.clear();
+        self.runner.held_keys.trace.struck.clear();
         let drains = self.runner.test_layer_drains.len();
         let shared = sinks::holders(&self.runner);
         let result = self.runner.layer_engine_input_result(layer, input).unwrap();
@@ -151,7 +151,7 @@ impl Run {
         let ticks = self.runner.transport.layer_ticks.clone();
         let drains = self.runner.test_layer_drains.len();
         let shared = sinks::holders(&self.runner);
-        self.runner.held_keys.test_struck.clear();
+        self.runner.held_keys.trace.struck.clear();
         let messages = self.runner.send(message).unwrap();
         let steps_twice = ticks
             .iter()

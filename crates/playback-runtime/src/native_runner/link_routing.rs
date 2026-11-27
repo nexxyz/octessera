@@ -1,5 +1,5 @@
 use super::held_keys::KeyEvent;
-use super::link_queue_landing::queue_delayed;
+use super::link_delay_queue::queue_delayed;
 use super::modulation::sampler::event_channel;
 use super::modulation::{apply_sampler_assignments_for_instruments_routed, RoutedMusicalEvents};
 use super::{ArpMode, LinkEventTiming, NativeRunner};
@@ -183,8 +183,7 @@ impl NativeRunner {
         events: Vec<MusicalEvent>,
         intents: &[TileTriggerIntent],
     ) -> RoutedMusicalEvents {
-        #[cfg_attr(not(test), allow(unused_mut))]
-        let mut routed = apply_sampler_assignments_for_instruments_routed(
+        let routed = apply_sampler_assignments_for_instruments_routed(
             events,
             intents,
             0,
@@ -193,11 +192,7 @@ impl NativeRunner {
             context.transpose_offset,
         );
         #[cfg(test)]
-        for event in &mut routed.keys {
-            if let KeyEvent::Press(press) = event {
-                press.layer = Some(context.layer_index);
-            }
-        }
+        let routed = super::held_keys::tag_layer(routed, context.layer_index);
         if intents.is_empty() {
             return routed;
         }
