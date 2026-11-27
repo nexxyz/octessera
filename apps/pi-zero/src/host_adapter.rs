@@ -399,14 +399,12 @@ impl RuntimeOutputSink for PiHostAdapter {
 #[cfg(test)]
 mod device_config_tests;
 #[cfg(all(test, board_orange))]
-mod orange_system_store_tests;
-#[cfg(all(test, board_orange))]
 mod orange_tests;
 #[cfg(all(test, board_orange))]
 mod orange_update_tests;
 #[cfg(all(test, board_not_orange))]
 mod power_tests;
-#[cfg(all(test, board_not_orange))]
+#[cfg(test)]
 mod system_store_tests;
 #[cfg(all(test, board_not_orange))]
 mod tests;

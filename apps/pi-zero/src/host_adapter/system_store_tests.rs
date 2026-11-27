@@ -1,23 +1,34 @@
 use super::*;
-use crate::usb_config::UsbAudioOut;
 use playback_runtime::{
-    HostAdapter, RuntimePlatformEffect, RuntimePlatformRequest, RuntimeStoreResult,
+    HostAdapter, RuntimeOperation, RuntimePlatformEffect, RuntimePlatformRequest,
+    RuntimeStoreResult,
 };
 use serde_json::json;
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::Duration;
 
 fn adapter(label: &str) -> (PiHostAdapter, PathBuf) {
     let root =
         crate::test_temp_dir::unique_temp_path(&format!("octessera-pi-system-store-{label}"));
+    #[cfg(board_not_orange)]
     let adapter = PiHostAdapter::new(
         None,
         root.join("store"),
         root.join("samples"),
         Arc::new(|_| {}),
         false,
-        UsbAudioOut::Jack,
+        crate::usb_config::UsbAudioOut::Jack,
     );
+    #[cfg(board_orange)]
+    let adapter = PiHostAdapter::with_directories(
+        crate::audio::test_service().0,
+        root.join("store"),
+        root.join("samples"),
+        Arc::new(|_| {}),
+        false,
+    )
+    .unwrap();
     (adapter, root)
 }
 
@@ -133,6 +144,7 @@ fn system_save_is_rejected_while_restore_blocks_store_writes() {
         }]
     ));
     assert_eq!(std::fs::read(path).unwrap(), prior);
+    assert!(adapter.power_request.is_none());
     let _ = std::fs::remove_dir_all(root);
 }
 
@@ -180,7 +192,7 @@ fn system_save_reports_identified_queue_full_failure() {
         failed.as_slice(),
         [HostMessage::RuntimeResult {
             result: RuntimeStoreResult::RuntimeFailure { error }
-        }] if error.operation == playback_runtime::RuntimeOperation::StoreSaveSystem
+        }] if error.operation == RuntimeOperation::StoreSaveSystem
             && error.request_id.as_deref() == Some("queue-full-system")
     ));
     release_tx.send(()).unwrap();
@@ -207,12 +219,14 @@ fn missing_and_corrupt_system_store_are_not_replaced_with_default() {
     let corrupt = adapter
         .handle_platform_effect(&request(RuntimePlatformEffect::StoreLoadSystem))
         .unwrap();
-    assert!(matches!(
-        corrupt.as_slice(),
-        [HostMessage::RuntimeResult {
-            result: RuntimeStoreResult::RuntimeFailure { .. }
-        }]
-    ));
+    let [HostMessage::RuntimeResult {
+        result: RuntimeStoreResult::RuntimeFailure { error },
+    }] = corrupt.as_slice()
+    else {
+        panic!("expected identified system load failure");
+    };
+    assert_eq!(error.operation, RuntimeOperation::StoreLoadSystem);
+    assert_eq!(error.request_id.as_deref(), Some("system-test"));
     assert!(adapter.power_request.is_none());
     let _ = std::fs::remove_dir_all(root);
 }
