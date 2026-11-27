@@ -174,6 +174,9 @@ struct HeldKey {
     holds: bool,
     /// When it was pressed, in presses counted so far.
     pressed: u64,
+    /// Where its On came from, for tests that trace a held key back to its tile or lane.
+    #[cfg(test)]
+    origin: Option<u8>,
 }
 
 /// Every instrument's held keys, in fixed tables.
@@ -289,6 +292,8 @@ impl HeldKeys {
             cuts: press.cuts || holds,
             holds,
             pressed: self.presses,
+            #[cfg(test)]
+            origin: press.origin,
         };
         if let Some(free) = self.keys[slot].iter_mut().find(|entry| entry.is_none()) {
             *free = Some(key);
@@ -411,6 +416,19 @@ impl HeldKeys {
             .flatten()
             .filter(|key| key.holds)
             .map(|key| key.pitch)
+            .collect()
+    }
+
+    /// Every key `slot` remembers: its pitch, what it sounds, whether it is held down and where
+    /// its On came from.
+    #[cfg(test)]
+    pub(in crate::native_runner) fn keys_of(&self, slot: u8) -> Vec<(u8, Sound, bool, Option<u8>)> {
+        self.keys
+            .get(usize::from(slot))
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|key| (key.pitch, key.sound.clone(), key.holds, key.origin))
             .collect()
     }
 

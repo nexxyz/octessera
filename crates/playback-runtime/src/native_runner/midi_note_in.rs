@@ -154,6 +154,15 @@ impl NativeRunner {
         }));
     }
 
+    /// The keyboard keys down, as (slot, note).
+    #[cfg(test)]
+    pub(super) fn keyboard_keys(&self) -> Vec<(u8, u8)> {
+        self.keyboard_notes
+            .iter()
+            .map(|held| (held.slot, held.note))
+            .collect()
+    }
+
     /// Lets up the keyboard key `slot` and `note` if it is down, returning the pad it played:
     /// each Looper that recorded its press records the release.
     fn let_up_keyboard_note(&mut self, slot: u8, note: u8) -> Option<Option<u8>> {

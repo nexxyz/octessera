@@ -1,7 +1,8 @@
-//! The fuzz's transport, Notes In and patch-load events.
+//! The fuzz's transport, Notes In and patch-load events, at random and on a fixed schedule.
 
 use super::super::*;
-use super::setup::{KEYS_LAYERS, LOOPER, PLAIN, PLAIN_SLOT};
+use super::changes::{menu_number, menu_pick, menu_pick_value, x_binding, CHANGED};
+use super::setup::{pinned, KEYS_LAYERS, LOOPER, PLAIN, PLAIN_SLOT};
 use super::Run;
 use platform_core::DeviceInput;
 
@@ -19,68 +20,43 @@ enum Load {
 
 impl Run {
     /// Stop, Pause, Panic, a One-Shot press while stopped, a Notes In key, chord or echo, a
-    /// Looper punch or a patch load. Anything that drains first checks the bound.
+    /// Looper punch or a patch load. Anything that drains first checks the held keys.
     pub(super) fn transport_or_midi(&mut self, step: usize) {
         let at = format!("{step}!");
+        self.check_keys(&at);
+        self.unsettle(false);
         match self.rng.below(14) {
             0 => {
-                self.check_bound(&at);
                 let messages = self.runner.send(HostMessage::TransportStop).unwrap();
                 self.hear(&at, &messages);
-                self.armed = [None; GRID_WIDTH * GRID_HEIGHT];
+                self.unsettle(true);
                 let x = self.rng.below(8) as usize;
-                self.press(&at, 0, DeviceInput::GridPress { x, y: 0 });
-                self.lit[0][x] = true;
+                self.set_tile(&at, 0, x, true, step);
                 self.clock += std::time::Duration::from_millis(400);
                 self.runner.test_set_display_time(self.clock);
                 self.input(&at, json!({ "type": "button_s", "pressed": true }));
             }
             1 => {
-                self.check_bound(&at);
                 self.input(&at, json!({ "type": "button_s", "pressed": true }));
-                self.armed = [None; GRID_WIDTH * GRID_HEIGHT];
+                self.unsettle(true);
                 self.input(&at, json!({ "type": "button_s", "pressed": true }));
             }
             2 => {
-                self.check_bound(&at);
                 self.runner
                     .execute_platform_action(crate::native_menu::PlatformAction::MidiPanic)
                     .unwrap();
-                self.keyboard.clear();
-                self.armed = [None; GRID_WIDTH * GRID_HEIGHT];
+                self.unsettle(true);
                 let messages = self.runner.messages_without_snapshot().unwrap();
                 self.hear(&at, &messages);
             }
-            // Half the keys go up, half come down.
-            3 | 4 => {
-                if !self.keyboard.is_empty() && self.rng.chance(50) {
-                    let index = self.rng.below(self.keyboard.len() as u64) as usize;
-                    let (channel, note) = self.keyboard.swap_remove(index);
-                    self.midi_note(&at, channel, note, 0);
-                } else {
-                    let key = (self.rng.below(6) as u8, 48 + self.rng.below(24) as u8);
-                    if !self.keyboard.contains(&key) {
-                        self.keyboard.push(key);
-                        self.midi_note(&at, key.0, key.1, 100);
-                    }
-                }
-            }
-            // The echo of a note-off this runtime sent: a key-up of a key a layer holds but no
-            // keyboard key pressed, which releases nothing; half of them reach the plain layer,
-            // whose every lit tile must keep its key.
+            3 | 4 => self.notes_in_key(&at),
             5 | 11..=13 => {
                 let slot = if self.rng.chance(50) {
                     PLAIN_SLOT as u8
                 } else {
                     self.rng.below(INSTRUMENT_COUNT as u64) as u8
                 };
-                let held = self.runner.held_keys.held(slot);
-                if !held.is_empty() {
-                    let pitch = held[self.rng.below(held.len() as u64) as usize];
-                    if !self.keyboard.contains(&(slot, pitch)) {
-                        self.midi_note(&at, slot, pitch, 0);
-                    }
-                }
+                self.echo(&at, slot);
             }
             6 => {
                 let punch = platform_core::BehaviorActionInput {
@@ -96,45 +72,157 @@ impl Run {
         }
     }
 
-    /// More keys than a slot's table holds, down at once on one channel: on a Hold Synth the
-    /// table makes room by letting go of its oldest keys, so it ends up full with the newest
-    /// among them. Not always the 64 newest: an old key transposed onto a chord key's voice takes
-    /// that key with it when it goes, as two keys that share a voice end together.
-    fn chord(&mut self, at: &str) {
-        let channel = self.rng.below(6) as u8;
-        for note in 30..100 {
-            if !self.keyboard.contains(&(channel, note)) {
-                self.keyboard.push((channel, note));
+    /// Every seed meets the rarer events at fixed steps: a Notes In key on each slot and its
+    /// key-up, a long Off Delay, a long Retrig, an X binding on Lanes or Arp Mode, a chord, echoes
+    /// of keys the slots hold, and once a One-Shot press that lands on a slot gone Hold.
+    pub(super) fn scheduled(&mut self, step: usize) {
+        let at = format!("{step}#");
+        if step == 20 {
+            self.check_keys(&at);
+            self.unsettle(false);
+            self.one_shot_turning_hold(&at, step);
+        }
+        let phase = (step + self.seed as usize * 7) % 40;
+        if ![3, 5, 10, 15, 20, 25, 30].contains(&phase) {
+            return;
+        }
+        self.check_keys(&at);
+        self.unsettle(false);
+        let layer = CHANGED[self.rng.below(CHANGED.len() as u64) as usize];
+        let prefix = format!("layers.{layer}.link.mapping");
+        match phase {
+            3 => {
+                for channel in 0..6 {
+                    self.midi_note(&at, channel, 36 + channel, 100);
+                }
             }
+            5 => {
+                for (channel, note) in self.runner.keyboard_keys() {
+                    self.midi_note(&at, channel, note, 0);
+                }
+            }
+            10 if !pinned(self.seed, layer) => {
+                let delay = 3 + self.rng.below(14) as i32;
+                menu_number(
+                    &mut self.runner,
+                    &format!("{prefix}.deactivate.delaySteps"),
+                    delay,
+                );
+            }
+            15 => {
+                let row = ["activate", "stable", "deactivate"][self.rng.below(3) as usize];
+                let retrig = 4 + self.rng.below(5) as i32;
+                let key = format!("{prefix}.{row}.retriggerCount");
+                menu_number(&mut self.runner, &key, retrig);
+            }
+            20 => {
+                let names = |all: &[&str]| all.iter().map(|name| (*name).to_string()).collect();
+                let binding = if pinned(self.seed, 0) {
+                    x_binding(0, "scanLanes", names(&["poly", "mono"]))
+                } else {
+                    let arp_modes = ArpMode::ALL.map(ArpMode::wire_name);
+                    x_binding(layer, "arp.mode", names(&arp_modes))
+                };
+                let layer = if pinned(self.seed, 0) { 0 } else { layer };
+                self.runner.layers[layer].param_mods.x[0] = Some(binding);
+            }
+            25 => self.chord(&at),
+            30 => {
+                for slot in [0, 1, 4, PLAIN_SLOT as u8] {
+                    self.echo(&at, slot);
+                }
+            }
+            _ => {}
+        }
+        let messages = self.runner.messages_without_snapshot().unwrap();
+        self.hear(&at, &messages);
+    }
+
+    /// A Sampler press that ignores note-offs as a One-Shot, still waiting for its On Delay when
+    /// the slot turns Hold, lands as a held key, which its tile's release must still end.
+    fn one_shot_turning_hold(&mut self, at: &str, step: usize) {
+        let runner = &mut self.runner;
+        for row in ["activate", "stable", "deactivate"] {
+            menu_pick(runner, &format!("layers.2.link.mapping.{row}.slot"), 3);
+        }
+        menu_pick(runner, "layers.2.link.mapping.activate.action", 1);
+        menu_pick_value(runner, "instruments.2.type", "sampler");
+        menu_pick_value(runner, "instruments.2.noteBehavior", "oneshot");
+        menu_pick_value(runner, "instruments.2.noteOff", "ignore");
+        menu_number(runner, "layers.2.link.mapping.activate.delaySteps", 1);
+        let dark = (0..GRID_WIDTH * 4)
+            .find(|index| index % GRID_WIDTH < GRID_WIDTH - 1 && !self.lit[2][*index]);
+        if let Some(index) = dark {
+            self.set_tile(at, 2, index, true, step);
+        }
+        menu_pick_value(&mut self.runner, "instruments.2.noteBehavior", "hold");
+    }
+
+    /// A keyboard key: half the time one that is down goes up, else a new one comes down.
+    fn notes_in_key(&mut self, at: &str) {
+        let down = self.runner.keyboard_keys();
+        if !down.is_empty() && self.rng.chance(50) {
+            let (channel, note) = down[self.rng.below(down.len() as u64) as usize];
+            self.midi_note(at, channel, note, 0);
+        } else {
+            let (channel, note) = (self.rng.below(6) as u8, 48 + self.rng.below(24) as u8);
             self.midi_note(at, channel, note, 100);
         }
-        let instrument = &self.runner.instruments[usize::from(channel)];
-        if instrument.kind == InstrumentType::Synth
-            && instrument.note_behavior == NoteBehavior::Hold
-        {
-            let held = self.runner.held_keys.held(channel);
-            assert!(
-                held.len() == 64 && held.contains(&99),
-                "{at}: a 70-key chord leaves {held:?} held"
-            );
+    }
+
+    /// The echo of a note-off this runtime sent: a key-up of a key `slot` holds but no keyboard
+    /// key pressed, which releases nothing.
+    fn echo(&mut self, at: &str, slot: u8) {
+        let held = self.runner.held_keys.held(slot);
+        if held.is_empty() {
+            return;
+        }
+        let pitch = held[self.rng.below(held.len() as u64) as usize];
+        if !self.runner.keyboard_keys().contains(&(slot, pitch)) {
+            self.midi_note(at, slot, pitch, 0);
+        }
+    }
+
+    /// More keys than a slot's table holds, down at once on a Hold Synth and let up right after:
+    /// the table makes room by letting go of its oldest keys, so it ends up near full with the
+    /// newest key among them. Not always the 64 newest, nor exactly 64: an old key transposed onto
+    /// a chord key's voice takes that key with it when it goes, as two keys that share a voice end
+    /// together.
+    fn chord(&mut self, at: &str) {
+        let hold_synth = |instrument: &NativeInstrumentSlot| {
+            instrument.kind == InstrumentType::Synth
+                && instrument.note_behavior == NoteBehavior::Hold
+        };
+        let Some(channel) = (0..6).find(|slot| hold_synth(&self.runner.instruments[*slot])) else {
+            return;
+        };
+        let channel = channel as u8;
+        for note in 30..100 {
+            self.midi_note(at, channel, note, 100);
+        }
+        let held = self.runner.held_keys.held(channel);
+        assert!(
+            (60..=64).contains(&held.len()) && held.contains(&99),
+            "{at}: a 70-key chord leaves {held:?} held"
+        );
+        for note in 30..100 {
+            self.midi_note(at, channel, note, 0);
         }
     }
 
     /// Loads a patch as `load` says; either way the load drains every key, so none stays held.
     fn patch_load(&mut self, at: &str, load: Load) {
-        self.check_bound(at);
         let mut payload = self.runner.config_payload();
         if self.rng.chance(30) {
             payload["runtimeConfig"]["transport"]["bpm"] = json!(60 + self.rng.below(120));
         }
         let mut patch = split_local_system_patch_documents(&payload).unwrap().patch;
         if load == Load::Other {
-            // The poly Sequencer keeps its rows, so its lanes keep one pitch each.
-            let layers: &[usize] = if self.poly {
-                &[0, 1, 2, 4]
-            } else {
-                &[0, 1, 2, 4, 5]
-            };
+            // The poly layers keep their rows, so their lanes keep one pitch each.
+            let layers = CHANGED
+                .into_iter()
+                .filter(|layer| !pinned(self.seed, *layer))
+                .collect::<Vec<_>>();
             let first = layers[self.rng.below(layers.len() as u64) as usize];
             let second = layers[self.rng.below(layers.len() as u64) as usize];
             let links = &mut patch["runtimeConfig"]["layers"];
@@ -158,8 +246,7 @@ impl Run {
             };
             self.runner.apply_store_result(result).unwrap();
         }
-        self.keyboard.clear();
-        self.armed = [None; GRID_WIDTH * GRID_HEIGHT];
+        self.unsettle(true);
         self.runner.transpose.enabled[PLAIN] = false;
         let held = self.runner.held_keys.held_count();
         assert_eq!(held, 0, "{at}: a patch load leaves {held} keys held");

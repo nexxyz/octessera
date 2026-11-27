@@ -6,7 +6,7 @@ mod events;
 mod grid;
 mod interpretation;
 mod interpretation_scan;
-pub use interpretation_scan::{scan_bar_position, DegreeLayout};
+pub use interpretation_scan::{compute_degree, scan_bar_position, DegreeLayout};
 mod mapping;
 mod note_sets;
 pub mod palette;

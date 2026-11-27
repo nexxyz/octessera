@@ -14,19 +14,41 @@ pub(super) const WANDERER: usize = 7;
 /// The wanderer's own Hold Synth slot, which no change or Notes In key reaches.
 pub(super) const WANDERER_SLOT: usize = 6;
 /// Each slot's instrument type and Note Mode, as the menu names them; changes return to them now
-/// and then.
-pub(super) const INSTRUMENTS: [(&str, &str); 8] = [
-    ("synth", "oneshot"),
-    ("synth", "hold"),
-    ("sampler", "hold"),
-    ("drum", "oneshot"),
-    ("midi", "hold"),
-    ("fm", "oneshot"),
-    ("synth", "hold"),
-    ("synth", "hold"),
-];
+/// and then. Slot 1 holds its keys on the seeds where layer 1 scans.
+pub(super) fn instrument(slot: usize, seed: u64) -> (&'static str, &'static str) {
+    const INSTRUMENTS: [(&str, &str); 8] = [
+        ("synth", "oneshot"),
+        ("synth", "hold"),
+        ("sampler", "hold"),
+        ("drum", "oneshot"),
+        ("midi", "hold"),
+        ("fm", "oneshot"),
+        ("synth", "hold"),
+        ("synth", "hold"),
+    ];
+    match INSTRUMENTS[slot] {
+        (kind, _) if slot == 0 && scans_first_layer(seed) => (kind, "hold"),
+        instrument => instrument,
+    }
+}
 
-pub(super) type Frames = [[bool; GRID_WIDTH * GRID_HEIGHT]; KEYS_LAYERS];
+/// Whether layer 1 scans from the start: in poly lanes on poly seeds, else in mono lanes on even
+/// seeds.
+fn scans_first_layer(seed: u64) -> bool {
+    seed.is_multiple_of(2) || is_poly(seed)
+}
+
+/// Every third seed plays poly lanes.
+pub(super) fn is_poly(seed: u64) -> bool {
+    seed.is_multiple_of(3)
+}
+
+/// The layers a poly seed scans in poly lanes, which keep each lane on one pitch.
+pub(super) fn pinned(seed: u64, layer: usize) -> bool {
+    is_poly(seed) && (layer == 0 || layer == SEQUENCER)
+}
+
+pub(super) type Frames<T = bool> = [[T; GRID_WIDTH * GRID_HEIGHT]; KEYS_LAYERS];
 
 pub(super) struct Rng(pub(super) u64);
 
@@ -59,18 +81,20 @@ const WANDERERS: [NativeBehavior; 12] = [
     NativeBehavior::Cyclic,
 ];
 
-/// Slots as `INSTRUMENTS` lists them: the Sampler and Drum stamp most tiles with one of four pads
-/// and leave the rightmost column unstamped, the MIDI Inst. plays channel 6, slot 7 is the
-/// wanderer's and slot 8 the plain layer's. Layers 1-3 play Keys on slots 1-3, layer 4 the plain
-/// Keys layer, 5 an overdubbing Looper on the MIDI Inst., 6 a two-page Sequencer scanning on
-/// slot 3, 7 a dark, unspawning Life on slot 2 with Note Preview off, so its next step plays what
-/// a press changed, and 8 a seed's self-animating behavior on slot 7. On even seeds layer 2 scans
-/// in mono lanes with a seed's Sections, so its presses preview; on seeds 2, 6, 10 slot 1 cuts at
-/// a note-off and layer 1's Off waits two steps. With `poly` the Sequencer plays slot 2 in poly
-/// lanes along the columns with its pitch varying only from lane to lane, so a scan's Off, from
-/// another tile of its lane, names the note the lane started. Every layer is seeded, so each draws
-/// its own random stream whichever layer is selected.
-pub(super) fn fuzz_runner(poly: bool, seed: u64) -> NativeRunner {
+/// Slots as `instrument` lists them: the Sampler and Drum stamp most tiles with one of four pads
+/// and leave the rightmost column unstamped, the MIDI Inst. plays channel 6, the FM cuts at a
+/// note-off, slot 7 is the wanderer's and slot 8 the plain layer's. Layers 1-3 play Keys on slots
+/// 1-3, layer 4 the plain Keys layer, 5 an overdubbing Looper on the MIDI Inst., 6 a two-page
+/// Sequencer scanning on slot 3, 7 a dark, unspawning Life on the FM with Note Preview off, so its
+/// next step plays what a press changed, and 8 a seed's self-animating behavior on slot 7. Layer 2
+/// is the only layer on its Hold Synth. Layer 1 scans a Hold Synth with Note Preview at step
+/// quantize, in mono lanes with a seed's Sections on even seeds; on the other seeds it plays the
+/// One-Shot Synth, which on seeds 1 and 5 cuts at a note-off whose Off waits two steps. On poly
+/// seeds layer 1 and the Sequencer scan slot 1 in poly lanes along the columns with their pitch
+/// varying only from lane to lane, so a scan's Off, from another tile of its lane, names the note
+/// the lane started. Every layer is seeded, so each draws its own random stream whichever layer is
+/// selected.
+pub(super) fn fuzz_runner(seed: u64) -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "keys".into(),
         ..NativeRunnerConfig::default()
@@ -91,7 +115,8 @@ pub(super) fn fuzz_runner(poly: bool, seed: u64) -> NativeRunner {
             })
             .collect::<Vec<_>>()
     };
-    for (slot, (kind, mode)) in INSTRUMENTS.iter().enumerate() {
+    for slot in 0..INSTRUMENT_COUNT {
+        let (kind, mode) = instrument(slot, seed);
         instruments[slot]["type"] = json!(kind);
         instruments[slot]["noteBehavior"] = json!(mode);
     }
@@ -122,7 +147,7 @@ pub(super) fn fuzz_runner(poly: bool, seed: u64) -> NativeRunner {
     link.scan_mode = ScanMode::Scanning;
     let dark = json!({ "cells": vec![false; GRID_WIDTH * GRID_HEIGHT], "randomCellsPerTick": 0 });
     new_behavior(&mut runner, LIFE, NativeBehavior::Life, dark);
-    set_rows(&mut runner.layers[LIFE].link, 1, TriggerAction::NoteOn);
+    set_rows(&mut runner.layers[LIFE].link, 5, TriggerAction::NoteOn);
     let wanderer = WANDERERS[seed as usize % WANDERERS.len()];
     new_behavior(&mut runner, WANDERER, wanderer, json!({}));
     let rows = &mut runner.layers[WANDERER].link;
@@ -146,23 +171,36 @@ pub(super) fn fuzz_runner(poly: bool, seed: u64) -> NativeRunner {
     (plain.x_pitch_steps, plain.y_pitch_steps) = (1, 8);
     plain.deactivate_timing.delay_steps = (seed % 4 * 2) as u8;
     runner.transpose.enabled[PLAIN] = false;
-    if seed.is_multiple_of(2) {
-        let link = &mut runner.layers[1].link;
+    runner.instruments[5].note_off_cuts = true;
+    let link = &mut runner.layers[0].link;
+    if scans_first_layer(seed) {
         link.scan_mode = ScanMode::Scanning;
         link.scan_sections = [1, 2, 4][(seed / 2 % 3) as usize];
-    }
-    if seed % 4 == 2 {
+    } else if seed % 4 == 1 {
         runner.instruments[0].note_off_cuts = true;
-        runner.layers[0].link.deactivate_timing.delay_steps = 2;
+        link.deactivate_timing.delay_steps = 2;
     }
-    if poly {
-        let link = &mut runner.layers[SEQUENCER].link;
-        set_rows(link, 1, TriggerAction::NoteOn);
-        link.scan_lanes = ScanLanes::Poly;
-        link.scan_axis = ScanAxis::Columns;
-        link.x_pitch_enabled = false;
+    if is_poly(seed) {
+        for layer in [0, SEQUENCER] {
+            let link = &mut runner.layers[layer].link;
+            set_rows(link, 0, TriggerAction::NoteOn);
+            link.scan_mode = ScanMode::Scanning;
+            link.scan_lanes = ScanLanes::Poly;
+            link.scan_axis = ScanAxis::Columns;
+            link.scan_sections = 1;
+            link.x_pitch_enabled = false;
+        }
     }
     runner.sync_engine_runtime_config();
+    // Every engine takes the Link set above, as a menu edit would hand it over.
+    for layer in 0..LAYER_COUNT {
+        let profile = runner.interpretation_profile_for_layer(layer);
+        let mapping = runner.mapping_config_for_layer(layer);
+        runner.layers[layer]
+            .engine
+            .set_interpretation_profile(profile);
+        runner.layers[layer].engine.set_mapping_config(mapping);
+    }
     runner.skip_startup_splash();
     runner.send(HostMessage::TransportStop).unwrap();
     runner.menu.rebuild(runner.menu_config());

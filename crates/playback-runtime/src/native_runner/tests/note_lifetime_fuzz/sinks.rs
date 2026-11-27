@@ -1,13 +1,12 @@
 //! What the fuzz's sinks heard: every start and end of a held note, looping pad or One-Shot.
 
 use super::super::*;
-use super::setup::PLAIN_SLOT;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// What the sinks heard, one line per call that sounded anything, how many starts of each held
 /// note and looping pad have not ended yet, which One-Shot voices an end may still cut, the
 /// starts per instrument type, how many ends cut a One-Shot, every end that found nothing left to
-/// end and every plain-layer note that ended in the call that started it.
+/// end and every held note that ended in the call that started it, outside the calls that drain.
 #[derive(Default)]
 pub(super) struct Sinks {
     pub(super) lines: Vec<String>,
@@ -22,7 +21,8 @@ pub(super) struct Sinks {
 impl Sinks {
     pub(super) fn hear(&mut self, runner: &NativeRunner, at: &str, messages: &[RunnerMessage]) {
         let mut words = Vec::new();
-        let mut born = Vec::new();
+        // Changes, transport, Notes In and the scheduled events may drain what they start.
+        let mut born = (!at.contains(['*', '!', '#'])).then(Vec::new);
         for message in messages {
             match message {
                 RunnerMessage::MusicalEvents { events } => {
@@ -47,9 +47,12 @@ impl Sinks {
                         let voice = format!("t{}.{}.{}", hit.instrument_slot, hit.voice, hit.tile);
                         let kind = kind_of(runner, hit.instrument_slot);
                         if hit.velocity == 0 {
-                            self.end(&voice, at);
+                            self.end(&voice, at, &born);
                         } else {
                             let holds = holds_keys_on(runner, hit.instrument_slot);
+                            if holds {
+                                born.iter_mut().for_each(|born| born.push(voice.clone()));
+                            }
                             self.start(&voice, holds, kind);
                         }
                         words.push(format!("{voice}.{}", hit.velocity));
@@ -70,9 +73,8 @@ impl Sinks {
         lane: &str,
         (kind, holds): (Option<InstrumentType>, bool),
         at: &str,
-        born: &mut Vec<String>,
+        born: &mut Option<Vec<String>>,
     ) -> String {
-        let plain = |channel: u8| lane == "a" && usize::from(channel) == PLAIN_SLOT;
         match *event {
             MusicalEvent::NoteOn {
                 channel,
@@ -81,19 +83,17 @@ impl Sinks {
                 duration_ms,
             } => {
                 let voice = format!("{lane}{channel}.{note}");
-                if plain(channel) {
-                    born.push(voice.clone());
+                let holds = holds && duration_ms.is_none();
+                if holds {
+                    born.iter_mut().for_each(|born| born.push(voice.clone()));
                 }
-                self.start(&voice, holds && duration_ms.is_none(), kind);
+                self.start(&voice, holds, kind);
                 let length = duration_ms.map_or("h".to_string(), |ms| ms.to_string());
                 format!("+{voice}.{velocity}.{length}")
             }
             MusicalEvent::NoteOff { channel, note } => {
                 let voice = format!("{lane}{channel}.{note}");
-                if plain(channel) && born.contains(&voice) {
-                    self.born_cut.push(format!("{at}: {voice}"));
-                }
-                self.end(&voice, at);
+                self.end(&voice, at, born);
                 format!("-{voice}")
             }
             MusicalEvent::Cc { .. } => String::new(),
@@ -113,8 +113,14 @@ impl Sinks {
     }
 
     /// One end ends one held start, or else cuts the voice's One-Shot; with neither left it is a
-    /// doubled end.
-    fn end(&mut self, voice: &str, at: &str) {
+    /// doubled end. A held start it ends in the call that started it was cut at birth.
+    fn end(&mut self, voice: &str, at: &str, born: &Option<Vec<String>>) {
+        if born
+            .as_ref()
+            .is_some_and(|born| born.iter().any(|started| started == voice))
+        {
+            self.born_cut.push(format!("{at}: {voice}"));
+        }
         if let Some(count) = self.open.get_mut(voice).filter(|count| **count > 0) {
             *count -= 1;
         } else if let Some(count) = self.finite.get_mut(voice).filter(|count| **count > 0) {
@@ -123,6 +129,13 @@ impl Sinks {
         } else {
             self.extra_ends.push(format!("{at}: {voice}"));
         }
+    }
+
+    /// Takes back the cut a One-Shot voice still had once no key remembers it: its key was
+    /// struck again or forgotten, so no end can come for it any more.
+    pub(super) fn forget_one_shots(&mut self, remembered: &BTreeSet<String>) {
+        self.finite
+            .retain(|voice, count| *count > 0 && remembered.contains(voice));
     }
 
     pub(super) fn assert_all_ended(&self, seed: u64) {
@@ -137,7 +150,7 @@ impl Sinks {
         );
         assert!(
             self.born_cut.is_empty(),
-            "seed {seed}: plain notes ended as they started: {:?}",
+            "seed {seed}: held notes ended as they started: {:?}",
             self.born_cut
         );
         assert!(

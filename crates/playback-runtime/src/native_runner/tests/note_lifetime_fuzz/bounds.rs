@@ -1,50 +1,59 @@
-//! What must hold while the fuzz plays: no slot holds more keys than it has lit tiles and
-//! pending events behind them, and the plain layer holds a key for every tile it lit.
+//! What must hold while the fuzz plays: every held key has something behind it that can still
+//! end it, every settled tile of a Keys layer alone on its Hold instrument holds its key, and the
+//! plain layer holds exactly the keys of its lit tiles.
 
 use super::super::*;
-use super::setup::{PLAIN_SLOT, WANDERER, WANDERER_SLOT};
+use super::setup::{KEYS_LAYERS, PLAIN, PLAIN_SLOT};
 use super::Run;
-use crate::native_runner::held_keys::KeyEvent;
+use crate::native_runner::held_keys::{KeyEvent, Sound};
+use platform_core::{TileTriggerIntent, TileTriggerKind};
 use std::collections::BTreeSet;
 
 impl Run {
-    /// Fails once a slot has held more keys than could still be ended for longer than its grace:
-    /// each tile lit on a layer whose rows play the slot can hold one key, and so can each Notes
-    /// In key down on it, each key a queued press or release names and each key an Arp holds. The
-    /// wanderer's slot may hold no more notes than its lit rows and queued events. Runs after
-    /// every step and before anything that drains, so a drain cannot hide a hung key.
-    pub(super) fn check_bound(&mut self, at: &str) {
-        for slot in 0..INSTRUMENT_COUNT {
-            let held = self.runner.held_keys.held(slot as u8);
-            let backing = if slot == WANDERER_SLOT {
-                self.wanderer_notes()
-            } else {
-                self.backing(slot)
-            };
-            let since = &mut self.over_since[slot];
-            if held.len() <= backing {
-                *since = None;
-                continue;
+    /// Fails once a held key has had nothing behind it for longer than its slot's grace. A key
+    /// is backed by its own tile lit on a layer whose rows play its slot, or on a scan by its lane
+    /// under the bar lit or, on Keys, a finger down in its lane; by a queued release that names
+    /// it; by its Notes In key still down; or by an Arp key. Runs every 1/16 step, through the
+    /// dark ending, and before anything that drains, so a drain cannot hide a hung key for long.
+    pub(super) fn check_keys(&mut self, at: &str) {
+        let remembered = self.remembered_voices();
+        self.sinks.forget_one_shots(&remembered);
+        let mut still = BTreeSet::new();
+        for slot in 0..INSTRUMENT_COUNT as u8 {
+            for (pitch, sound, holds, origin) in self.runner.held_keys.keys_of(slot) {
+                if !holds {
+                    continue;
+                }
+                let key = (slot, pitch, sound.pad());
+                if self.backs(key, origin) {
+                    continue;
+                }
+                still.insert(key);
+                let since = *self.unbacked.entry(key).or_insert(self.pulses);
+                let grace = self.grace_pulses(usize::from(slot));
+                assert!(
+                    self.pulses - since <= grace,
+                    "{at}: slot {slot} holds {sound:?} from {origin:?} with nothing behind it for \
+                     {} pulses, more than its grace of {grace}",
+                    self.pulses - since,
+                );
             }
-            let start = *since.get_or_insert(self.pulses);
-            let grace = self.grace_pulses(slot);
-            assert!(
-                self.pulses - start <= grace,
-                "{at}: slot {slot} has held keys {held:?} with only {backing} behind them for {} \
-                 pulses, more than its grace of {grace}",
-                self.pulses - start,
-            );
         }
+        self.unbacked.retain(|key, _| still.contains(key));
     }
 
-    /// The notes the wanderer's lit tiles and queued events can account for: its pitch follows
-    /// the tile's row, so each lit row is at most one note.
-    fn wanderer_notes(&self) -> usize {
-        let lit = self.runner.layers[WANDERER].engine.model().unwrap().tiles;
-        let rows = (0..GRID_HEIGHT)
-            .filter(|y| (0..GRID_WIDTH).any(|x| lit[y * GRID_WIDTH + x]))
-            .count();
-        rows + self.runner.delayed_link_events[WANDERER].len()
+    /// The voices every remembered key sounds, as the sinks name them.
+    fn remembered_voices(&self) -> BTreeSet<String> {
+        (0..INSTRUMENT_COUNT as u8)
+            .flat_map(|slot| self.runner.held_keys.keys_of(slot))
+            .map(|(_, sound, ..)| match sound {
+                Sound::Audio { channel, note, .. } => format!("a{channel}.{note}"),
+                Sound::Midi { channel, note, .. } => format!("m{channel}.{note}"),
+                Sound::Drum(hit) | Sound::Sample(hit) => {
+                    format!("t{}.{}.{}", hit.instrument_slot, hit.voice, hit.tile)
+                }
+            })
+            .collect()
     }
 
     fn plays(&self, layer: usize, slot: usize) -> bool {
@@ -52,81 +61,212 @@ impl Run {
         [link.activate_slot, link.stable_slot, link.deactivate_slot].contains(&slot)
     }
 
-    fn backing(&self, slot: usize) -> usize {
+    fn backs(&self, (slot, pitch, pad): (u8, u8, Option<u8>), origin: Option<u8>) -> bool {
         let runner = &self.runner;
-        let tiles: usize = (0..LAYER_COUNT)
-            .filter(|layer| self.plays(*layer, slot))
-            .map(|layer| {
-                let model = runner.layers[layer].engine.model().unwrap();
-                model.tiles.iter().filter(|tile| **tile).count()
-            })
-            .sum();
-        let keyboard = self
-            .keyboard
-            .iter()
-            .filter(|(channel, _)| usize::from(*channel) == slot)
-            .count();
-        let mut queued = BTreeSet::new();
-        for event in runner
+        let names = |event: &KeyEvent| match event {
+            KeyEvent::Release {
+                slot: released,
+                pitch: note,
+                pad: on,
+                ..
+            } => (*released, *note) == (slot, pitch) && on.is_none_or(|on| Some(on) == pad),
+            KeyEvent::ReleaseAll { slots } => slots & (1 << slot) != 0,
+            _ => false,
+        };
+        let queued = runner
             .delayed_link_events
             .iter()
             .flatten()
             .flat_map(|entry| &entry.events.keys)
-        {
-            match event {
-                KeyEvent::Press(press) if usize::from(press.slot) == slot => {
-                    queued.insert((press.pitch, press.sound.pad()));
-                }
-                KeyEvent::Release {
-                    slot: released,
-                    pitch,
-                    pad,
-                    ..
-                } if usize::from(*released) == slot => {
-                    queued.insert((*pitch, *pad));
-                }
-                KeyEvent::ReleaseAll { slots } if slots & (1 << slot) != 0 => return usize::MAX,
-                _ => {}
-            }
-        }
+            .any(names);
         let arp = runner
             .link_arp
             .keys
             .iter()
             .flatten()
-            .filter(|press| usize::from(press.slot) == slot)
-            .count();
-        tiles + keyboard + queued.len() + arp
+            .any(|press| (press.slot, press.pitch, press.sound.pad()) == (slot, pitch, pad));
+        let keyboard = origin.is_none() && runner.keyboard_keys().contains(&(slot, pitch));
+        let tile = origin.is_some_and(|origin| {
+            (0..LAYER_COUNT)
+                .filter(|layer| self.plays(*layer, usize::from(slot)))
+                .any(|layer| self.lights(layer, usize::from(origin)))
+        });
+        queued || arp || keyboard || tile
     }
 
-    /// How long a slot may hold a key past its backing: a tile's release reaches the keys at its
-    /// layer's next step, at its Step Rate or, on a scan, its Scan Unit, and a scan's Off comes
-    /// one step after its bar leaves a lit tile. A Delay or Retrig adds nothing, since a queued
-    /// release backs its key until it lands.
+    /// Whether `layer` still has `origin` lit: its tile, or on a scan its lane under the bar or,
+    /// on Keys, a finger down anywhere in that lane.
+    fn lights(&self, layer: usize, origin: usize) -> bool {
+        let engine = &self.runner.layers[layer].engine;
+        let tiles = engine.model().unwrap().tiles;
+        if !engine.interpretation_profile().scans() {
+            return tiles.get(origin) == Some(&true);
+        }
+        if engine
+            .shown_scan_line()
+            .nth(origin)
+            .is_some_and(|tile| tiles[tile])
+        {
+            return true;
+        }
+        let strategy = &engine.interpretation_profile().state.tick;
+        engine.behavior() == NativeBehavior::Keys
+            && (0..tiles.len()).any(|tile| {
+                let (x, y) = (tile % GRID_WIDTH, tile / GRID_WIDTH);
+                tiles[tile]
+                    && platform_core::scan_bar_position(GRID_WIDTH, GRID_HEIGHT, x, y, strategy)
+                        == origin
+            })
+    }
+
+    /// How long a held key may go unbacked: until the next step of the slowest layer playing its
+    /// slot, at its Step Rate or Scan Unit, takes its tile's release or a scan's Off, and one more
+    /// such step, plus a check's spacing. A Delay or Retrig adds nothing, since a queued release
+    /// backs its key until it lands. The key does not record which layer pressed it, so the
+    /// slowest layer on the slot sets the grace.
     fn grace_pulses(&self, slot: usize) -> u64 {
-        (0..LAYER_COUNT)
+        let step = (0..LAYER_COUNT)
             .filter(|layer| self.plays(*layer, slot))
-            .map(|layer| 2 * u64::from(self.runner.step_pulses_for_layer(layer)))
+            .map(|layer| u64::from(self.runner.step_pulses_for_layer(layer)))
             .max()
-            .unwrap_or(0)
+            .unwrap_or(12);
+        2 * step + super::CHECK_PULSES
     }
 
-    /// Fails when the plain layer holds fewer keys than it has tiles pressed before this step and
-    /// lit since: each tile plays a pitch of its own, so a press that sounded nothing, or a note
-    /// cut short while its tile stays lit, leaves a key missing.
-    pub(super) fn check_plain(&self, step: usize) {
+    /// The pitch `layer`'s tile `index` plays under its Link now, before Play Transpose.
+    pub(super) fn pitch_of(&self, layer: usize, index: usize) -> Option<u8> {
+        let (x, y) = (index % GRID_WIDTH, index / GRID_WIDTH);
+        let profile = self.runner.interpretation_profile_for_layer(layer);
+        let degree = platform_core::compute_degree(GRID_WIDTH, GRID_HEIGHT, x, y, &profile);
+        let intent = TileTriggerIntent {
+            x,
+            y,
+            degree,
+            kind: TileTriggerKind::Activate,
+        };
+        let mapping = self.runner.mapping_config_for_layer(layer);
+        let mapped = platform_core::map_intents_to_musical_events(&[intent], &mapping);
+        mapped.events.iter().find_map(|event| match event {
+            MusicalEvent::NoteOn { note, .. } => Some(*note),
+            _ => None,
+        })
+    }
+
+    /// The tiles of `layer` pressed at least `settle` steps before `step` and lit since.
+    fn settled(&self, layer: usize, step: usize, settle: usize) -> Vec<usize> {
+        (0..GRID_WIDTH * GRID_HEIGHT)
+            .filter(|index| {
+                self.armed[layer][*index].is_some_and(|armed| armed + settle <= step)
+                    && self.lit[layer][*index]
+            })
+            .collect()
+    }
+
+    /// After a step: every settled tile of a Keys layer that plays a padless Hold instrument
+    /// alone, plainly, holds its pitch; and the plain layer holds exactly the pitches of its
+    /// settled tiles, and of its other lit tiles and those let go this step or still waiting for
+    /// their Off, nothing else.
+    pub(super) fn check_settled(&self, step: usize) {
         if self.runner.transport.transport != RuntimeTransportState::Playing {
             return;
         }
-        let settled = self
-            .armed
-            .iter()
-            .filter(|armed| armed.is_some_and(|at| at < step))
-            .count();
-        let held = self.runner.held_keys.held(PLAIN_SLOT as u8);
+        for layer in (0..KEYS_LAYERS).filter(|layer| *layer != PLAIN) {
+            let Some(slot) = self.plays_alone(layer) else {
+                continue;
+            };
+            let held = self.runner.held_keys.held(slot as u8);
+            let delay = usize::from(self.runner.layers[layer].link.activate_timing.delay_steps);
+            let step_pulses = self.runner.step_pulses_for_layer(layer) as usize;
+            let settle = 1 + (step_pulses * (delay + 1)).div_ceil(STEP_PULSES);
+            for index in self.settled(layer, step, settle) {
+                let pitch = self.pitch_of(layer, index);
+                assert!(
+                    pitch.is_some_and(|pitch| held.contains(&pitch)),
+                    "step {step}: layer {layer}'s settled tile {index} plays {pitch:?}, but slot \
+                     {slot} holds {held:?}"
+                );
+            }
+        }
+        let held = self
+            .runner
+            .held_keys
+            .held(PLAIN_SLOT as u8)
+            .into_iter()
+            .collect::<BTreeSet<_>>();
+        let pitches = |tiles: Vec<usize>| {
+            tiles
+                .into_iter()
+                .filter_map(|index| self.pitch_of(PLAIN, index))
+                .collect::<BTreeSet<_>>()
+        };
+        let expected = pitches(self.settled(PLAIN, step, 1));
+        let lit_or_let_go = (0..GRID_WIDTH * GRID_HEIGHT)
+            .filter(|index| self.lit[PLAIN][*index] || self.released[*index] == Some(step))
+            .collect::<Vec<_>>();
+        let mut allowed = pitches(lit_or_let_go);
+        allowed.extend(
+            self.runner
+                .delayed_link_events
+                .iter()
+                .flatten()
+                .flat_map(|entry| &entry.events.keys)
+                .filter_map(|event| match event {
+                    KeyEvent::Release { slot, pitch, .. } if usize::from(*slot) == PLAIN_SLOT => {
+                        Some(*pitch)
+                    }
+                    _ => None,
+                }),
+        );
         assert!(
-            held.len() >= settled,
-            "step {step}: the plain layer holds {held:?} for {settled} tiles it lit"
+            expected.is_subset(&held) && held.is_subset(&allowed),
+            "step {step}: the plain layer holds {held:?} for settled pitches {expected:?} \
+             within {allowed:?}"
         );
     }
+
+    /// The slot `layer` plays alone as a plain Keys layer: every row on one padless Hold
+    /// instrument, On and Off only, every tile firing, no scan, Arp or X binding, no other layer
+    /// or Notes In key on the slot, and unmuted.
+    fn plays_alone(&self, layer: usize) -> Option<usize> {
+        let runner = &self.runner;
+        let link = &runner.layers[layer].link;
+        let slot = link.activate_slot;
+        let instrument = runner.instruments.get(slot)?;
+        let plain = runner.layers[layer].engine.behavior() == NativeBehavior::Keys
+            && [link.stable_slot, link.deactivate_slot] == [slot, slot]
+            && (
+                link.activate_action,
+                link.stable_action,
+                link.deactivate_action,
+            ) == (
+                TriggerAction::NoteOn,
+                TriggerAction::None,
+                TriggerAction::NoteOff,
+            )
+            && link.scan_mode == ScanMode::None
+            && link.arp.mode == ArpMode::None
+            && link.trigger_probability_mode == TriggerProbabilityMode::Full
+            && runner.layers[layer]
+                .param_mods
+                .x
+                .iter()
+                .all(Option::is_none)
+            && runner.layers[layer]
+                .param_mods
+                .y
+                .iter()
+                .all(Option::is_none);
+        let padless_hold = matches!(
+            instrument.kind,
+            InstrumentType::Synth | InstrumentType::Fm | InstrumentType::Pluck
+        ) && instrument.note_behavior == NoteBehavior::Hold;
+        let alone = (0..LAYER_COUNT).all(|other| other == layer || !self.plays(other, slot))
+            && !runner
+                .keyboard_keys()
+                .iter()
+                .any(|(channel, _)| usize::from(*channel) == slot);
+        (plain && padless_hold && alone && !runner.instrument_muted(slot)).then_some(slot)
+    }
 }
+
+const STEP_PULSES: usize = super::STEP as usize;

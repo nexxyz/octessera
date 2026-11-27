@@ -1,20 +1,21 @@
 //! The fuzz's random changes, made as the menu, a binding, the gate page or a stamp does.
 
 use super::super::*;
-use super::setup::{Rng, INSTRUMENTS, KEYS_LAYERS, PLAIN, SEQUENCER};
+use super::setup::{instrument, pinned, Rng, KEYS_LAYERS, PLAIN};
 use super::Run;
 use std::collections::BTreeMap;
 
-/// The layers a change reaches: all but the plain Keys layer, Life and the wanderer.
-const CHANGED: [usize; 5] = [0, 1, 2, 4, 5];
+/// The layers a change, a schedule or a patch load reaches: all but the plain Keys layer, Life
+/// and the wanderer.
+pub(super) const CHANGED: [usize; 5] = [0, 1, 2, 4, 5];
 
 /// Picks option `choice` (wrapped) of the menu row `key` and applies it as a menu edit does.
-fn menu_pick(runner: &mut NativeRunner, key: &str, choice: u64) {
+pub(super) fn menu_pick(runner: &mut NativeRunner, key: &str, choice: u64) {
     menu_choose(runner, key, |options| choice as usize % options.len());
 }
 
 /// Picks the option `value` of the menu row `key`, if the row offers it.
-fn menu_pick_value(runner: &mut NativeRunner, key: &str, value: &str) {
+pub(super) fn menu_pick_value(runner: &mut NativeRunner, key: &str, value: &str) {
     menu_choose(runner, key, |options| {
         options
             .iter()
@@ -41,7 +42,7 @@ fn menu_choose(runner: &mut NativeRunner, key: &str, pick: impl FnOnce(&[String]
     }
 }
 
-fn menu_number(runner: &mut NativeRunner, key: &str, value: i32) {
+pub(super) fn menu_number(runner: &mut NativeRunner, key: &str, value: i32) {
     runner.menu.rebuild(runner.menu_config());
     if runner.menu.set_number_value_for_key(key, value) {
         runner.apply_or_schedule_menu_key(key).unwrap();
@@ -78,7 +79,7 @@ fn link_setting(
 }
 
 /// An X binding that moves the layer's Link `field` through `options` with each step's tiles.
-fn x_binding(layer: usize, field: &str, options: Vec<String>) -> NativeParamBinding {
+pub(super) fn x_binding(layer: usize, field: &str, options: Vec<String>) -> NativeParamBinding {
     NativeParamBinding {
         key: format!("layers.{layer}.link.{field}"),
         label: Some(field.into()),
@@ -115,12 +116,12 @@ fn timing(rng: &mut Rng, short: u64, max: u64) -> i32 {
 
 impl Run {
     /// One random change on a changed layer or an instrument: Link, instrument, gate, behavior,
-    /// Play Transpose, an X binding, tempo, Gate, a tile stamp or a mute. The poly Sequencer
-    /// keeps the rows, Axis and Sections that hold each lane to one pitch.
+    /// Play Transpose, an X binding, tempo, Gate, a tile stamp or a mute. The poly layers
+    /// keep the rows, Axis and Sections that hold each lane to one pitch.
     pub(super) fn change(&mut self) {
         let (runner, rng) = (&mut self.runner, &mut self.rng);
         let layer = CHANGED[rng.below(CHANGED.len() as u64) as usize];
-        let pinned = self.poly && layer == SEQUENCER;
+        let pinned = pinned(self.seed, layer);
         let prefix = format!("layers.{layer}.link");
         match rng.below(27) {
             0 if pinned => {}
@@ -200,7 +201,7 @@ impl Run {
                 runner.select_layer_behavior(layer, "keys").unwrap();
                 self.lit[layer] = [false; GRID_WIDTH * GRID_HEIGHT];
             }
-            // An X binding moving the layer's Root, Arp Mode or, on the poly Sequencer, Lanes with
+            // An X binding moving the layer's Root, Arp Mode or, on a poly layer, Lanes with
             // each step's tiles, or none.
             15 => {
                 let names = |all: &[&str]| all.iter().map(|name| (*name).to_string()).collect();
@@ -257,7 +258,7 @@ impl Run {
             // A slot back on its own type and Note Mode, so no seed loses an instrument for good.
             22 => {
                 let slot = rng.below(6) as usize;
-                let (kind, mode) = INSTRUMENTS[slot];
+                let (kind, mode) = instrument(slot, self.seed);
                 pick_type(runner, slot, |runner| {
                     menu_pick_value(runner, &format!("instruments.{slot}.type"), kind);
                 });
