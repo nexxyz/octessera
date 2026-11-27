@@ -430,16 +430,27 @@ impl HeldKeys {
             .collect()
     }
 
-    /// Every key `slot` remembers: its pitch, what it sounds, whether it is held down and where
-    /// its On came from.
+    /// Every key `slot` remembers: its pitch, what it sounds, whether it is held down, where its
+    /// On came from and when it was last struck, in presses counted so far.
     #[cfg(test)]
-    pub(in crate::native_runner) fn keys_of(&self, slot: u8) -> Vec<(u8, Sound, bool, KeyOrigin)> {
+    pub(in crate::native_runner) fn keys_of(
+        &self,
+        slot: u8,
+    ) -> Vec<(u8, Sound, bool, KeyOrigin, u64)> {
         self.keys
             .get(usize::from(slot))
             .into_iter()
             .flatten()
             .flatten()
-            .map(|key| (key.pitch, key.sound.clone(), key.holds, key.origin))
+            .map(|key| {
+                (
+                    key.pitch,
+                    key.sound.clone(),
+                    key.holds,
+                    key.origin,
+                    key.pressed,
+                )
+            })
             .collect()
     }
 

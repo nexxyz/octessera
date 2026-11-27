@@ -40,7 +40,7 @@ impl Run {
         let keyboard = self.runner.keyboard_keys();
         let mut still = BTreeSet::new();
         for slot in 0..INSTRUMENT_COUNT as u8 {
-            for (pitch, sound, holds, origin) in self.runner.held_keys.keys_of(slot) {
+            for (pitch, sound, holds, origin, pressed) in self.runner.held_keys.keys_of(slot) {
                 if !holds {
                     continue;
                 }
@@ -49,7 +49,16 @@ impl Run {
                     continue;
                 }
                 still.insert(key);
-                let since = *self.unbacked.entry(key).or_insert(self.pulses);
+                // A key struck again has something new behind it.
+                let (since, _) = *self
+                    .unbacked
+                    .entry(key)
+                    .and_modify(|entry| {
+                        if entry.1 != pressed {
+                            *entry = (self.pulses, pressed);
+                        }
+                    })
+                    .or_insert((self.pulses, pressed));
                 let grace = self.grace_pulses(usize::from(slot), origin.0, strict);
                 assert!(
                     self.pulses - since <= grace,

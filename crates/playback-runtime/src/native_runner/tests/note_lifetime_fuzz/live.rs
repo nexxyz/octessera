@@ -37,7 +37,7 @@ impl Run {
                 // Stop ended every key, and a Keys tile pressed while stopped stays silent on Play.
                 let pressed = (0..INSTRUMENT_COUNT as u8)
                     .flat_map(|slot| self.runner.held_keys.keys_of(slot))
-                    .filter(|(_, _, holds, (layer, _))| *holds && *layer == Some(0))
+                    .filter(|(_, _, holds, (layer, _), _)| *holds && *layer == Some(0))
                     .collect::<Vec<_>>();
                 assert!(pressed.is_empty(), "{at}: Play sounds {pressed:?}");
             }
