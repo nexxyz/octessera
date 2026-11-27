@@ -169,7 +169,8 @@ impl Run {
     }
 
     /// What decides how each Keys layer's tiles sound: its behavior, Link and bindings, and its
-    /// instrument, mute and Play Transpose.
+    /// instrument, mute and Play Transpose; and the keys that instrument holds, which a drain from
+    /// another layer's change may end.
     fn fingerprints(&self) -> Vec<String> {
         (0..KEYS_LAYERS)
             .map(|index| {
@@ -183,14 +184,17 @@ impl Run {
                         instrument.midi_output_channel(),
                     )
                 });
+                let mut held = self.runner.held_keys.held(slot as u8);
+                held.sort_unstable();
                 format!(
-                    "{} {:?} {:?} {:?} {} {}",
+                    "{} {:?} {:?} {:?} {} {} {:?}",
                     layer.behavior_id,
                     layer.link,
                     layer.param_mods,
                     instrument,
                     self.runner.instrument_muted(slot),
-                    self.runner.play_transpose_offset_for_layer(index)
+                    self.runner.play_transpose_offset_for_layer(index),
+                    held
                 )
             })
             .collect()
