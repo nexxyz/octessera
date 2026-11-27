@@ -371,11 +371,10 @@ def _run_once():
     _run_static("boot")
 
 
-def _run_static(kind, adopt=False):
+def _run_static(kind):
     oled = Oled()
     try:
-        if not adopt:
-            oled.initialize()
+        oled.initialize()
         oled.frame(render_canvas(logo_canvas(kind)))
     finally:
         oled.close(False)
@@ -391,17 +390,6 @@ def _run_off():
 
 def _run_loop():
     return _lifecycle_module.run_loop(globals())
-
-
-def _run_resume():
-    handoff = Handoff.utility_lock(_handoff_module.UTILITY_LOCK_TIMEOUT_SECONDS)
-    try:
-        status = handoff._read_status()
-        if status is None or status["bootId"] != handoff.boot_id or status["phase"] not in {"released", "native_owned", "first_menu_rendered"}:
-            raise RuntimeError("OLED resume requires an initialized native handoff")
-        _run_static("boot", adopt=True)
-    finally:
-        handoff.close()
 
 
 def drop_to_runtime():
@@ -436,15 +424,6 @@ def run(kind):
         _run_once()
     elif kind == "boot-loop":
         _run_loop()
-    elif kind == "resume":
-        drop_to_runtime()
-        try:
-            _run_resume()
-        except TimeoutError:
-            return
-    elif kind == "sleep":
-        drop_to_runtime()
-        _run_utility(kind, _handoff_module.UTILITY_LOCK_TIMEOUT_SECONDS)
     elif kind == "shutdown":
         drop_to_runtime()
         _run_utility(kind, _handoff_module.SHUTDOWN_LOCK_TIMEOUT_SECONDS)
@@ -458,8 +437,8 @@ def run(kind):
 
 
 def parse_mode(args):
-    if len(args) != 1 or args[0] not in {"boot-once", "boot-static", "boot-loop", "resume", "sleep", "shutdown", "off", "late-off"}:
-        raise ValueError("usage: octessera-orange-oled-logo boot-once|boot-static|boot-loop|resume|sleep|shutdown|off|late-off")
+    if len(args) != 1 or args[0] not in {"boot-once", "boot-static", "boot-loop", "shutdown", "off", "late-off"}:
+        raise ValueError("usage: octessera-orange-oled-logo boot-once|boot-static|boot-loop|shutdown|off|late-off")
     return args[0]
 
 

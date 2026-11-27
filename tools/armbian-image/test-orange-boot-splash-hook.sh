@@ -278,7 +278,7 @@ run_extracted_runtime_test() {
     runtime_status=$?
     set -e
     [[ "$runtime_status" == 1 ]] || { echo "Extracted OLED Python runtime did not reject invalid input as expected." >&2; cat "$runtime_output" >&2; rm -rf "$work"; exit 1; }
-    grep -qF 'usage: octessera-orange-oled-logo boot-once|boot-static|boot-loop|resume|sleep|shutdown' "$runtime_output" || { echo "Extracted OLED Python runtime did not execute the installed script." >&2; cat "$runtime_output" >&2; rm -rf "$work"; exit 1; }
+    grep -qF 'usage: octessera-orange-oled-logo boot-once|boot-static|boot-loop|shutdown' "$runtime_output" || { echo "Extracted OLED Python runtime did not execute the installed script." >&2; cat "$runtime_output" >&2; rm -rf "$work"; exit 1; }
     octessera_reject_file_match "Extracted OLED Python runtime has an incomplete import closure." -qE 'ModuleNotFoundError|ImportError' "$runtime_output" || { cat "$runtime_output" >&2; rm -rf "$work"; exit 1; }
     rm -rf "$work"
     printf 'Orange initramfs extracted runtime validation passed\n'

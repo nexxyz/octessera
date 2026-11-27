@@ -43,8 +43,7 @@ The Pi build embeds the PNGs through `apps/pi-zero/build.rs`, which writes RGB56
 
 The Orange Armbian image keeps the SVG sources as `/usr/share/octessera/oled/`
 assets and rasterizes the same mark/wordmark through its board-specific
-`octessera-orange-oled-logo` utility for initramfs boot, sleep, resume, and
-shutdown handoff. It does not use Raspberry `rppal`, BCM GPIOs, or the Pi
+`octessera-orange-oled-logo` utility for initramfs boot and shutdown handoff. It does not use Raspberry `rppal`, BCM GPIOs, or the Pi
 binary's Cargo-generated splash assets.
 
 ## Canonical OLED boot sweep

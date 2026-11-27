@@ -74,7 +74,6 @@ try:
     logo.Handoff = types.SimpleNamespace(utility_lock=lambda timeout: locks.append(FakeLock(timeout)) or locks[-1])
     logo.drop_to_runtime = lambda: None
     logo.run("boot-static")
-    logo.run("sleep")
     logo.run("shutdown")
     logo.run("off")
 finally:
@@ -82,12 +81,11 @@ finally:
     logo.Handoff = real_handoff
     logo.drop_to_runtime = real_drop
 
-boot_oled, sleep_oled, shutdown_oled, off_oled = FakeOled.instances
+boot_oled, shutdown_oled, off_oled = FakeOled.instances
 assert boot_oled.initialized and len(boot_oled.frames) == 1 and boot_oled.close_args == [False]
-assert sleep_oled.initialized and len(sleep_oled.frames) == 1 and sleep_oled.close_args == [False]
 assert shutdown_oled.initialized and len(shutdown_oled.frames) == 1 and shutdown_oled.close_args == [False]
 assert not off_oled.initialized and not off_oled.frames and off_oled.commands == [(0xAE,)] and off_oled.close_args == [False]
-assert [lock.timeout for lock in locks] == [logo._handoff_module.UTILITY_LOCK_TIMEOUT_SECONDS, logo._handoff_module.SHUTDOWN_LOCK_TIMEOUT_SECONDS, logo._handoff_module.UTILITY_LOCK_TIMEOUT_SECONDS]
+assert [lock.timeout for lock in locks] == [logo._handoff_module.SHUTDOWN_LOCK_TIMEOUT_SECONDS, logo._handoff_module.UTILITY_LOCK_TIMEOUT_SECONDS]
 assert all(lock.closed for lock in locks)
 
 
