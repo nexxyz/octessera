@@ -271,31 +271,13 @@ the first internal synth slot. *Main* moves on, and the last screen summarises
 what was seen. The steps are specified in
 [menu-and-controls-spec.md](../../docs/menu-and-controls-spec.md).
 
-## Interactive Hardware Test Command
+## No-Touch Noise Test Command
 
-This is the Raspberry-only interactive hardware command. It actuates LEDs, scans
-physical inputs, and plays a test tone under operator control. The passive
-board check runs from the workstation instead and installs nothing on the board;
-see [the deployment workflow](../../docs/workflows/deployment.md#how-a-development-deploy-works-both-boards).
-
-Run the no-OLED interactive hardware-test mode directly over SSH:
-
-```bash
-sudo systemctl disable octessera.service
-sudo systemctl stop octessera.service
-/usr/local/bin/octessera-pi --hardware-test
-```
-
-The mode initializes NeoTrellis, NeoKey, DAC, and encoders without requiring an
-OLED. It runs the LED checks, logs grid/key/encoder events to stdout, launches
-the ALSA test tone, and prints a final `SUMMARY`.
-
-Do not combine `--hardware-test` and `--hardware-noise-test`. The command exits
-before hardware access when both are given.
-
-For unattended launch, set `OCTESSERA_PI_HARDWARE_TEST=1` instead of passing `--hardware-test`.
-
-To run only the no-touch input noise check:
+The menu Hardware Test has no idle-noise check, so the Raspberry has a separate
+SSH command for it. It watches the grid, keys and encoders while nobody touches
+them and reports any input that shows up anyway. The passive board check runs
+from the workstation instead and installs nothing on the board; see
+[the deployment workflow](../../docs/workflows/deployment.md#how-a-development-deploy-works-both-boards).
 
 ```bash
 sudo systemctl disable octessera.service
@@ -303,8 +285,8 @@ sudo systemctl stop octessera.service
 /usr/local/bin/octessera-pi --hardware-noise-test
 ```
 
-For unattended no-touch-only launch, set `OCTESSERA_PI_HARDWARE_NOISE_TEST=1`.
-The noise-only mode also prints a final `SUMMARY`.
+For unattended launch, set `OCTESSERA_PI_HARDWARE_NOISE_TEST=1`. The command
+prints a final `SUMMARY`.
 
 Use skip flags to isolate one hardware family while another is disconnected or suspect:
 

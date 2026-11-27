@@ -47,15 +47,9 @@ fn enter_hardware_fault_mode(fault: HardwareFault) -> ! {
 pub(crate) fn run_utility_mode(
     utility_mode: crate::utility_mode::UtilityMode,
 ) -> Option<std::process::ExitCode> {
-    match utility_mode {
-        crate::utility_mode::UtilityMode::InteractiveHardware
-        | crate::utility_mode::UtilityMode::InteractiveNoise => {
-            eprintln!(
-                "interactive hardware test is only available on the canonical Raspberry build"
-            );
-            std::process::exit(2);
-        }
-        crate::utility_mode::UtilityMode::Normal => {}
+    if utility_mode == crate::utility_mode::UtilityMode::InteractiveNoise {
+        eprintln!("the hardware noise test is only available on the canonical Raspberry build");
+        std::process::exit(2);
     }
     crate::profiling_modes::run_requested();
     None

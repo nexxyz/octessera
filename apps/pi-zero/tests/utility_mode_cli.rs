@@ -3,7 +3,6 @@ use std::process::Command;
 fn clean_command() -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_octessera-pi"));
     command
-        .env_remove("OCTESSERA_PI_HARDWARE_TEST")
         .env_remove("OCTESSERA_PI_HARDWARE_NOISE_TEST")
         .env_remove("OCTESSERA_PI_PROFILE_DSP")
         .env_remove("OCTESSERA_PI_TIMING_PROBE")
@@ -57,25 +56,13 @@ fn orange_normal_profile_utility_does_not_select_diagnostics() {
     assert!(String::from_utf8_lossy(&output.stdout).contains("board_profile,orange-pi-zero-2w"));
 }
 
-#[cfg(board_host)]
-#[test]
-fn interactive_modes_are_rejected_together() {
-    let output = clean_command()
-        .args(["--hardware-test", "--hardware-noise-test"])
-        .output()
-        .expect("hardware-test command should start");
-
-    assert_eq!(output.status.code(), Some(2));
-    assert!(String::from_utf8_lossy(&output.stderr).contains("cannot be combined; choose one"));
-}
-
 #[cfg(board_orange)]
 #[test]
-fn orange_build_rejects_interactive_hardware_test_mode() {
+fn orange_build_rejects_the_hardware_noise_test() {
     let output = Command::new(env!("CARGO_BIN_EXE_octessera-pi"))
-        .arg("--hardware-test")
+        .arg("--hardware-noise-test")
         .output()
-        .expect("hardware-test command should start");
+        .expect("hardware-noise-test command should start");
 
     assert_eq!(output.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&output.stderr)

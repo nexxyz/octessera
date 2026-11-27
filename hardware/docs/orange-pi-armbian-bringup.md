@@ -192,9 +192,8 @@ $OrangeTarget = "octessera@<ORANGE_HOST>"
 It prints one `PASS`/`FAIL` line each for identity, service, readiness,
 storage, setup status, OLED handoff, audio route, and USB state, without
 binding USB, playing audio, or actuating the control surface. A development
-deploy runs the same check automatically. `--hardware-test` and
-`--hardware-noise-test` are Raspberry interactive modes and are rejected on
-Orange.
+deploy runs the same check automatically. `--hardware-noise-test` is a
+Raspberry-only mode and is rejected on Orange.
 
 ### 6. Fault handling
 

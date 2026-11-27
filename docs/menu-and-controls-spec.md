@@ -1048,8 +1048,6 @@ is one of the keys under test.
    OLED says so.
 6. A summary of pads, keys and encoders seen; *Main* returns to the menu.
 
-The SSH `--hardware-test` command (Raspberry only) is separate and has no menu entry.
-
 ### Sectioned scanning
 
 - `Sections=1` scans one full column per step for `columns` and one full row per step for `rows`.

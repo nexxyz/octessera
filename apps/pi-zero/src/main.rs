@@ -118,13 +118,7 @@ fn pin_normal_startup_thread() {
 }
 
 fn main() -> std::process::ExitCode {
-    let utility_mode = match utility_mode::from_process() {
-        Ok(mode) => mode,
-        Err(error) => {
-            eprintln!("Utility mode error: {error}");
-            std::process::exit(2);
-        }
-    };
+    let utility_mode = utility_mode::from_process();
     if let Some(exit) = board_startup::run_utility_mode(utility_mode) {
         return exit;
     }

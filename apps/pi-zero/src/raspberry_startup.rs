@@ -16,14 +16,8 @@ pub(crate) fn run_utility_mode(utility_mode: UtilityMode) -> Option<ExitCode> {
         board_profile::print_build_metadata();
         return Some(ExitCode::SUCCESS);
     }
-    match utility_mode {
-        UtilityMode::InteractiveHardware => {
-            std::process::exit(exit_code(hardware_test::run_interactive()))
-        }
-        UtilityMode::InteractiveNoise => {
-            std::process::exit(exit_code(hardware_test::run_noise_only()))
-        }
-        UtilityMode::Normal => {}
+    if utility_mode == UtilityMode::InteractiveNoise {
+        std::process::exit(exit_code(hardware_test::run_noise_only()))
     }
     profiling_modes::run_requested();
     if oled_utility::requested() {
