@@ -216,7 +216,7 @@ impl Run {
     /// The slot `layer` plays alone as a plain Keys layer: every row on one padless Hold
     /// instrument, On and Off only, every tile firing, no scan, Arp or X binding, no other layer
     /// or Notes In key on the slot, and unmuted.
-    fn plays_alone(&self, layer: usize) -> Option<usize> {
+    pub(super) fn plays_alone(&self, layer: usize) -> Option<usize> {
         let runner = &self.runner;
         let link = &runner.layers[layer].link;
         let slot = link.activate_slot;

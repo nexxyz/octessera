@@ -313,5 +313,40 @@ impl Run {
                 self.set_tile(at, layer, *index, true, step);
             }
         }
+        self.row_alone(at, step);
+    }
+
+    /// Layer 2, alone on its Hold Synth, also lights a row the frames leave dark, a pitch on each
+    /// tile, and once its On Delay is out every one of them holds its key.
+    fn row_alone(&mut self, at: &str, step: usize) {
+        let row = (GRID_WIDTH * 6..GRID_WIDTH * 7).collect::<Vec<_>>();
+        let dark = row
+            .iter()
+            .copied()
+            .filter(|index| !self.lit[1][*index])
+            .collect::<Vec<_>>();
+        for index in dark {
+            self.set_tile(at, 1, index, true, step);
+        }
+        let delay = u32::from(self.runner.layers[1].link.activate_timing.delay_steps);
+        for offset in 0..(delay + 2) * self.runner.step_pulses_for_layer(1) {
+            self.pulse(&format!("{at}row{offset}"));
+        }
+        let Some(slot) = self.plays_alone(1) else {
+            return;
+        };
+        if !self.checks || self.transposed_otherwise(1, slot) {
+            return;
+        }
+        self.forget_pitches();
+        let held = self.runner.held_keys.held(slot as u8);
+        self.settled_checks[1] += row.len();
+        for index in row {
+            let pitch = self.pitch_of(1, index);
+            assert!(
+                pitch.is_some_and(|pitch| held.contains(&pitch)),
+                "{at}: layer 2's lit tile {index} plays {pitch:?}, but slot {slot} holds {held:?}"
+            );
+        }
     }
 }
