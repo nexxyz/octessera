@@ -1567,13 +1567,14 @@ Keys (instruments in either Note Mode):
   leaves the key there, so a later drain still ends a long sample whose tile already let go. A
   full table makes room by forgetting its oldest such key, whose sound plays on, before it lets
   go of a key held down. A press waiting for its Delay is held down if its instrument is `hold`
-  when it was pressed or when it lands, so its tile's release while it waits drops it, a One-Shot
-  press whose tile let go before it lands never starts on an instrument turned `hold` by then, and
-  a key held down always ends at its note-off.
+  when it was pressed or when it lands. Its tile's release while it waits drops it if it was
+  pressed on a `hold` instrument; a `oneshot` press its tile let go of stays, and never starts if
+  its instrument is `hold` by the time it lands. A key held down always ends at its note-off.
 - A note-on for a held key strikes it again: a `hold` instrument ends the note and sounds it anew
   (on MIDI out a note-off, then the note-on), a `oneshot` instrument sounds it once more over the
-  ringing one. A press that holds its key down strikes as `hold` does, even on a `oneshot`
-  instrument it reached from a Delay after a Note Mode change.
+  ringing one. A press that holds its key down strikes as `hold` does, also on an instrument that
+  is not `hold`: one that reached a `oneshot` instrument from a Delay after a Note Mode change, or a
+  Notes In key on a MIDI Drum, held until its key-up.
 - A note-off releases every held key of its pitch on its instrument, from any source, so the
   first note-off ends it. A note-off with no held key sends nothing, to the engine, MIDI out or a
   Send MIDI copy. With the instrument's `Note Off` at `cut` a note-off cuts a One-Shot note

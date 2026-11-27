@@ -3,7 +3,7 @@ use super::modulation::sampler::event_channel;
 use super::modulation::{apply_sampler_assignments_for_instruments_routed, RoutedMusicalEvents};
 use super::tick_keys::{ends_its_own_press, releases};
 use super::{ArpMode, DelayedRoutedEvents, LinkEventTiming, NativeRunner};
-use platform_core::{MusicalEvent, NoteBehavior, TileTriggerIntent, TileTriggerKind};
+use platform_core::{MusicalEvent, TileTriggerIntent, TileTriggerKind};
 
 pub(super) struct LinkRoutingInput<'a> {
     pub(super) events: Vec<MusicalEvent>,
@@ -125,7 +125,6 @@ impl NativeRunner {
             return;
         };
         let this_pass = self.link_route_calls;
-        let behaviors = &self.note_behaviors;
         queue.retain_mut(|entry| {
             // A press queued by an earlier pass that falls due with the release is the press the
             // release ends, as when a mono lane replaces a note that has not sounded yet.
@@ -136,14 +135,11 @@ impl NativeRunner {
                 return true;
             }
             // Only the held presses go; a release queued with them still lands. A One-Shot press
-            // stays, marked let go, should its slot turn Hold before it lands.
-            entry.events.keys.retain_mut(|event| match event {
-                KeyEvent::Press(press) if released(press) => {
-                    press.let_go = true;
-                    !lands_held(press, behaviors)
-                }
-                _ => true,
-            });
+            // stays, marked let go, should its slot hold its keys by the time it lands.
+            entry
+                .events
+                .keys
+                .retain_mut(|event| let_go_of(event, &released));
             !entry.events.is_empty()
         });
     }
@@ -373,29 +369,30 @@ fn arp_batches(events: &[MusicalEvent], intents: &[Option<TileTriggerIntent>]) -
 
 /// A release on the layer's step drops the held presses its own tile queued that fell due on
 /// that step: the tile went dark before its delayed On sounded, so the note never starts, as
-/// when the release comes a step earlier and cancels the press while it waits. Another tile's
-/// press of the same key still sounds.
+/// when the release comes a step earlier and cancels the press while it waits; a One-Shot one is
+/// marked let go. Another tile's press of the same key still sounds.
 pub(super) fn drop_due_presses_released_by(
     due: &mut RoutedMusicalEvents,
     step: &RoutedMusicalEvents,
-    behaviors: &[NoteBehavior],
 ) {
     let released = |press: &KeyPress| {
         step.keys
             .iter()
             .any(|event| ends_its_own_press(event, press))
     };
-    due.keys.retain(|event| {
-        !matches!(event, KeyEvent::Press(press) if lands_held(press, behaviors) && released(press))
-    });
+    due.keys.retain_mut(|event| let_go_of(event, &released));
 }
 
-/// Whether `press` holds its key when it lands: held as pressed, or on a slot that holds its keys
-/// now, as a One-Shot press that waited for its Delay across a Note Mode change does; a press with
-/// a length of its own never does.
-fn lands_held(press: &KeyPress, behaviors: &[NoteBehavior]) -> bool {
-    press.length_ms.is_none()
-        && (press.holds || behaviors.get(usize::from(press.slot)) == Some(&NoteBehavior::Hold))
+/// Whether `event` stays once its tile let go: a held press its tile `released` goes, a One-Shot
+/// one stays marked let go.
+fn let_go_of(event: &mut KeyEvent, released: &impl Fn(&KeyPress) -> bool) -> bool {
+    match event {
+        KeyEvent::Press(press) if released(press) => {
+            press.let_go = true;
+            !press.holds
+        }
+        _ => true,
+    }
 }
 
 /// A layer's Delay and Arp queue takes presses only while it holds fewer entries than this.

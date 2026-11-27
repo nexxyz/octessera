@@ -412,6 +412,36 @@ fn a_turn_to_hold_drops_one_shot_presses_whose_tile_already_let_go() {
     assert_eq!(runner.held_keys.held_count(), 0);
 }
 
+/// A One-Shot press whose tile lets go on the very step it falls due, on a slot that turned Hold
+/// while it waited, never starts: the step's release is the only one its tile sends.
+#[test]
+fn a_release_on_the_step_a_one_shot_press_lands_on_a_slot_gone_hold_drops_it() {
+    let mut runner = sampler_runner("oneshot");
+    runner.instruments[0].note_off_cuts = false;
+    runner.layers[0].link.activate_timing.delay_steps = 1;
+    let on = [Some(intent(1, TileTriggerKind::Activate))];
+    assert!(route(&mut runner, vec![held_on()], &on).is_empty());
+    runner.instruments[0].note_behavior = NoteBehavior::Hold;
+    runner.sync_engine_runtime_config();
+
+    let mut due = runner.take_due_link_events(0);
+    let off_intent = [Some(intent(1, TileTriggerKind::Deactivate))];
+    let step = runner
+        .route_events_with_link_timing(
+            0,
+            LinkRoutingInput {
+                events: vec![off()],
+                event_intents: &off_intent,
+                transpose_offset: 0,
+            },
+        )
+        .unwrap();
+    super::super::link_routing::drop_due_presses_released_by(&mut due, &step);
+    due.extend(step);
+    runner.sound_keys(&mut due);
+    assert_eq!(runner.held_keys.held_count(), 0);
+}
+
 /// A held Arp lets go of a restamped tile's key on its old pad: the tile's release names the new
 /// pad, so the old key would stay down and replay in every later batch.
 #[test]

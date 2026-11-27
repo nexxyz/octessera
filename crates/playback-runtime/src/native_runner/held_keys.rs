@@ -110,8 +110,8 @@ pub(in crate::native_runner) struct KeyPress {
     /// Where its On came from: the tile, or on a scan the lane; None for Notes In and events
     /// with no tile.
     pub(in crate::native_runner) origin: Option<u8>,
-    /// Its tile let go while it waited for its Delay as a One-Shot press: on a slot turned Hold
-    /// by the time it lands it would hold with no release left, so it never starts there.
+    /// Its tile let go while it waited for its Delay as a One-Shot press: on a slot that holds
+    /// its keys by the time it lands it would hold with no release left, so it never starts there.
     pub(in crate::native_runner) let_go: bool,
 }
 
@@ -228,11 +228,8 @@ impl HeldKeys {
     /// one sounds once more and keeps the key's other voices ringing. Keys that held the new sound
     /// share it.
     fn press(&mut self, press: KeyPress, hold: bool, out: &mut RoutedMusicalEvents) {
-        if hold && press.let_go && press.length_ms.is_none() {
-            return;
-        }
-        // A press that holds its key strikes as a Hold one, even on a slot gone One-Shot while
-        // it waited for its Delay.
+        // A press that holds its key strikes as a Hold one: on a slot gone One-Shot while it waited
+        // for its Delay, or a Notes In key on a MIDI Drum, held until its key-up.
         let hold = hold || press.holds && press.length_ms.is_none();
         let slot = usize::from(press.slot);
         if slot >= self.keys.len() {
@@ -292,9 +289,8 @@ impl HeldKeys {
         }
         self.presses = self.presses.wrapping_add(1);
         press.sound_into(out);
-        // A key held down always ends at its release, even one pressed under One-Shot with its
-        // note-offs ignored that landed from a Delay after the slot turned Hold.
-        let holds = (hold || press.holds) && press.length_ms.is_none();
+        // A key held down always ends at its release.
+        let holds = hold && press.length_ms.is_none();
         let key = HeldKey {
             pitch: press.pitch,
             sound: press.sound,

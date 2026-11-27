@@ -89,7 +89,7 @@ impl NativeRunner {
                 transpose_offset,
             },
         )?;
-        drop_due_presses_released_by(&mut due, &step, &self.note_behaviors);
+        drop_due_presses_released_by(&mut due, &step);
         events.extend(due);
         events.extend(step);
         Ok((events, tick.mapped_intents))
