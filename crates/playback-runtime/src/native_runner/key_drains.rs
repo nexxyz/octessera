@@ -8,7 +8,7 @@ use super::held_keys::KeyEvent;
 use super::modulation::RoutedMusicalEvents;
 use super::tick_keys::{dedupe_note_ons, releases_before_presses};
 use super::NativeRunner;
-use platform_core::{MusicalEvent, NoteBehavior};
+use platform_core::MusicalEvent;
 
 const ALL_NOTES_OFF: u8 = 123;
 
@@ -16,14 +16,6 @@ impl NativeRunner {
     /// Plays `events` through the held keys into their output lanes, every release of a key
     /// before its presses, after merging the tick's duplicates.
     pub(super) fn sound_keys(&mut self, events: &mut RoutedMusicalEvents) {
-        // A One-Shot press whose tile let go while it waited would hold with no release left on a
-        // slot that holds its keys by now, so it never starts there.
-        let behaviors = &self.note_behaviors;
-        events.keys.retain(|event| {
-            !matches!(event, KeyEvent::Press(press) if press.let_go
-                && press.length_ms.is_none()
-                && behaviors.get(usize::from(press.slot)) == Some(&NoteBehavior::Hold))
-        });
         releases_before_presses(&mut events.keys);
         dedupe_note_ons(events, &self.instruments);
         let keys = std::mem::take(&mut events.keys);

@@ -3,7 +3,7 @@ use super::modulation::sampler::event_channel;
 use super::modulation::{apply_sampler_assignments_for_instruments_routed, RoutedMusicalEvents};
 use super::tick_keys::{ends_its_own_press, releases};
 use super::{ArpMode, DelayedRoutedEvents, LinkEventTiming, NativeRunner};
-use platform_core::{MusicalEvent, TileTriggerIntent, TileTriggerKind};
+use platform_core::{MusicalEvent, NoteBehavior, TileTriggerIntent, TileTriggerKind};
 
 pub(super) struct LinkRoutingInput<'a> {
     pub(super) events: Vec<MusicalEvent>,
@@ -13,28 +13,33 @@ pub(super) struct LinkRoutingInput<'a> {
 
 impl NativeRunner {
     /// The layer's queued events due at this step.
-    pub(super) fn take_due_link_events(&mut self, layer_index: usize) -> RoutedMusicalEvents {
-        let mut due = RoutedMusicalEvents::default();
+    pub(super) fn take_due_link_entries(&mut self, layer_index: usize) -> Vec<DelayedRoutedEvents> {
         let Some(queue) = self.delayed_link_events.get_mut(layer_index) else {
-            return due;
+            return Vec::new();
         };
+        let mut due = Vec::new();
         let mut kept = Vec::new();
-        let landing = &mut self.landing_presses;
-        landing.clear();
         for mut entry in queue.drain(..) {
             entry.remaining_steps = entry.remaining_steps.saturating_sub(1);
             if entry.remaining_steps == 0 {
-                landing.extend(entry.events.keys.iter().filter_map(|event| match event {
-                    KeyEvent::Press(press) => Some((entry.queued_by, press.clone())),
-                    _ => None,
-                }));
-                due.extend(entry.events);
+                due.push(entry);
             } else {
                 kept.push(entry);
             }
         }
         *queue = kept;
-        self.drop_muted_midi_note_ons(&mut due);
+        for entry in &mut due {
+            self.drop_muted_midi_note_ons(&mut entry.events);
+        }
+        due
+    }
+
+    #[cfg(test)]
+    pub(super) fn take_due_link_events(&mut self, layer_index: usize) -> RoutedMusicalEvents {
+        let mut due = RoutedMusicalEvents::default();
+        for entry in self.take_due_link_entries(layer_index) {
+            due.extend(entry.events);
+        }
         due
     }
 
@@ -189,22 +194,37 @@ impl NativeRunner {
         });
     }
 
-    /// The queued presses of `due` that land at this step drop the releases of their key queued
-    /// before them.
-    pub(super) fn drop_releases_struck_by_landing(
+    /// Lands the queued notes due at this step: presses whose tile `released` this step go or are
+    /// marked let go, a let-go press with no length never starts on a slot that holds its keys by
+    /// now, and the presses left, which land, drop the releases of their key queued before them.
+    pub(super) fn land_due_link_entries(
         &mut self,
         layer_index: usize,
-        due: &RoutedMusicalEvents,
-    ) {
-        let landed = std::mem::take(&mut self.landing_presses)
-            .into_iter()
-            .filter(|(_, press)| {
-                due.keys
-                    .iter()
-                    .any(|event| matches!(event, KeyEvent::Press(other) if other == press))
-            })
-            .collect::<Vec<_>>();
+        mut due: Vec<DelayedRoutedEvents>,
+        released: Option<&RoutedMusicalEvents>,
+    ) -> RoutedMusicalEvents {
+        let behaviors = &self.note_behaviors;
+        let mut landed = Vec::new();
+        let mut events = RoutedMusicalEvents::default();
+        for entry in &mut due {
+            if let Some(step) = released {
+                drop_due_presses_released_by(&mut entry.events, step);
+            }
+            entry.events.keys.retain(|event| {
+                !matches!(event, KeyEvent::Press(press) if press.let_go
+                    && press.length_ms.is_none()
+                    && behaviors.get(usize::from(press.slot)) == Some(&NoteBehavior::Hold))
+            });
+            landed.extend(entry.events.keys.iter().filter_map(|event| match event {
+                KeyEvent::Press(press) => Some((entry.queued_by, press.clone())),
+                _ => None,
+            }));
+        }
         self.drop_releases_struck_by(layer_index, &landed);
+        for entry in due {
+            events.extend(entry.events);
+        }
+        events
     }
 
     /// Routes with the runner's instrument slots and layers lent out for the call instead of
@@ -385,10 +405,7 @@ fn arp_batches(events: &[MusicalEvent], intents: &[Option<TileTriggerIntent>]) -
 /// that step: the tile went dark before its delayed On sounded, so the note never starts, as
 /// when the release comes a step earlier and cancels the press while it waits; a One-Shot one is
 /// marked let go. Another tile's press of the same key still sounds.
-pub(super) fn drop_due_presses_released_by(
-    due: &mut RoutedMusicalEvents,
-    step: &RoutedMusicalEvents,
-) {
+fn drop_due_presses_released_by(due: &mut RoutedMusicalEvents, step: &RoutedMusicalEvents) {
     let released = |press: &KeyPress| {
         step.keys
             .iter()

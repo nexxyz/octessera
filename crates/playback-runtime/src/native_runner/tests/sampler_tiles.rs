@@ -345,10 +345,7 @@ fn a_release_drops_a_waiting_one_shot_press_that_would_land_on_a_hold_slot() {
 
     let off_intent = [Some(intent(1, TileTriggerKind::Deactivate))];
     route(&mut runner, vec![off()], &off_intent);
-    for _ in 0..2 {
-        let mut due = runner.take_due_link_events(0);
-        runner.sound_keys(&mut due);
-    }
+    layer_steps(&mut runner, 2);
     assert_eq!(runner.held_keys.held_count(), 0);
 }
 
@@ -401,10 +398,7 @@ fn a_turn_to_hold_drops_one_shot_presses_whose_tile_already_let_go() {
     route(&mut runner, vec![off()], &at(TileTriggerKind::Deactivate));
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
     runner.sync_engine_runtime_config();
-    for _ in 0..4 {
-        let mut due = runner.take_due_link_events(0);
-        runner.sound_keys(&mut due);
-    }
+    layer_steps(&mut runner, 4);
     assert_eq!(runner.held_keys.held_count(), 0);
 }
 
@@ -420,7 +414,7 @@ fn a_release_on_the_step_a_one_shot_press_lands_on_a_slot_gone_hold_drops_it() {
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
     runner.sync_engine_runtime_config();
 
-    let mut due = runner.take_due_link_events(0);
+    let due = runner.take_due_link_entries(0);
     let off_intent = [Some(intent(1, TileTriggerKind::Deactivate))];
     let step = runner
         .route_events_with_link_timing(
@@ -432,7 +426,7 @@ fn a_release_on_the_step_a_one_shot_press_lands_on_a_slot_gone_hold_drops_it() {
             },
         )
         .unwrap();
-    super::super::link_routing::drop_due_presses_released_by(&mut due, &step);
+    let mut due = runner.land_due_link_entries(0, due, Some(&step));
     due.extend(step);
     runner.sound_keys(&mut due);
     assert_eq!(runner.held_keys.held_count(), 0);

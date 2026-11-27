@@ -1,5 +1,4 @@
 use super::{trigger_probability_allows, LayerTicks, LinkRoutingInput, NativeRunner, ScanMode};
-use crate::native_runner::link_routing::drop_due_presses_released_by;
 use crate::native_runner::modulation::sampler::release_pad;
 use crate::native_runner::scan_lanes::scan_lane;
 use crate::native_runner::{RoutedMusicalEvents, ScanLanes};
@@ -79,7 +78,7 @@ impl NativeRunner {
         })?;
         self.store_probability_rng(index, rng);
         self.count_layer_step(index);
-        let mut due = self.take_due_link_events(index);
+        let due = self.take_due_link_entries(index);
         self.forget_previews_struck_by(index, &tick.events, &tick.event_intents);
         let step = self.route_events_with_link_timing(
             index,
@@ -89,8 +88,7 @@ impl NativeRunner {
                 transpose_offset,
             },
         )?;
-        drop_due_presses_released_by(&mut due, &step);
-        self.drop_releases_struck_by_landing(index, &due);
+        let due = self.land_due_link_entries(index, due, Some(&step));
         events.extend(due);
         events.extend(step);
         Ok((events, tick.mapped_intents))
@@ -196,9 +194,8 @@ impl NativeRunner {
         let mut events = self.take_layer_drain(index);
         self.layers[index].engine.advance_interpretation_tick();
         self.count_layer_step(index);
-        let due = self.take_due_link_events(index);
-        self.drop_releases_struck_by_landing(index, &due);
-        events.extend(due);
+        let due = self.take_due_link_entries(index);
+        events.extend(self.land_due_link_entries(index, due, None));
         events
     }
 

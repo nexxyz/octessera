@@ -71,7 +71,6 @@ impl NativeRunner {
                 seed.algorithm_step_pulses,
             ),
             delayed_link_events: vec![Vec::new(); LAYER_COUNT],
-            landing_presses: Vec::new(),
             link_route_calls: 0,
             link_arp: Default::default(),
             display: NativeDisplayState::new(seed.ui, seed.now, seed.hdmi),

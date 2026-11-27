@@ -316,8 +316,6 @@ pub struct NativeRunner {
     note_behaviors: Vec<NoteBehavior>,
     transport: NativeTransportState,
     delayed_link_events: Vec<Vec<DelayedRoutedEvents>>,
-    /// The presses the last `take_due_link_events` let fall due, with the pass that queued each.
-    landing_presses: Vec<(u64, held_keys::KeyPress)>,
     /// Routing passes so far, stamped on what each pass queues.
     link_route_calls: u64,
     link_arp: link_arp::LinkArpState,
