@@ -1537,8 +1537,8 @@ an On, and the old page's Offs still play.
 `Note Preview` (default on) plays a tile press or release at once, as its On or Off, scanning or
 not. On a scanning layer the line holds the notes, so a press's previewed note ends when the
 finger lets go, whatever the tile shows and whatever the Off row plays (`none` or another
-instrument), unless Panic, Stop, Pause, MIDI going off or a patch or factory load ended it first,
-after which the finger-up releases nothing; with it off a press only changes the grid, and a direct
+instrument), unless Panic, Stop, Pause, MIDI going off, a patch or factory load or anything that
+resets the transport ended it first, after which the finger-up releases nothing; with it off a press only changes the grid, and a direct
 layer's next step plays each pressed tile's change since before the press, so a tile that ends
 where it started plays no On or Off. Keys and the Looper play their presses at once either way
 while they play directly. A step's or press's modulation lands after its notes, on every layer
@@ -1609,8 +1609,10 @@ Keys (instruments in either Note Mode):
   drained layer's next step or event, so the notes of the step or press that moved the setting
   end too. A behavior pick also sets Scan Dir forward. Stop, Pause, Panic, a patch load (the patch
   that already plays included) release every key and drop every queued note. They, MIDI going
-  off and a factory load also forget every Note Preview, so a finger-up afterwards releases
-  nothing; a layer's own drain keeps its previews for their finger-ups. A note-off still
+  off, a factory load and anything that resets the transport (Play from Stop, an external MIDI
+  Start, a clock resync, a USB SD transfer starting, entering the setup portal) also forget every
+  Note Preview, so a finger-up afterwards releases nothing; a layer's own drain keeps its previews
+  for their finger-ups. A note-off still
   waiting for its row's Delay lands with the drain, and a drain ends every sound, whatever the
   instrument's Note Off says. Changing an instrument's type, resetting it or changing its MIDI
   route releases its keys, from any source, and drains every layer whose note-on rows play it,
