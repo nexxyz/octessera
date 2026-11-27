@@ -98,7 +98,7 @@ impl Run {
             }
             33 => self.root_under_a_held_tile(&at, step),
             // Layers 1 to 3 picked again as Keys, so each drains what its lit tiles held.
-            28 => self.pick_keys_again(&at),
+            28 => self.pick_keys_again(&at, step),
             36 => self.retap_on_a_scan(&at, step),
             38 => {
                 menu_number(&mut self.runner, "transport.swingA", 4);
@@ -242,15 +242,20 @@ impl Run {
         }
     }
 
-    /// A Sampler tile held through a new Root: the Root drains the old pitch at once, as the tile's
-    /// later release names the new one.
+    /// A Sampler tile held through a new Root, its press repeated by a Retrig, so a Hold slot
+    /// strikes its held key again: the Root drains the old pitch at once, as the tile's later
+    /// release names the new one.
     fn root_under_a_held_tile(&mut self, at: &str, step: usize) {
         let index = GRID_WIDTH * 7;
         self.darken_row(at, 2, 7, step);
+        let retrig = "layers.2.link.mapping.activate.retriggerCount";
+        let before = self.runner.layers[2].link.activate_timing.retrigger_count;
+        menu_number(&mut self.runner, retrig, 1);
         self.set_tile(at, 2, index, true, step);
         for offset in 0..12 {
             self.pulse(&format!("{at}{offset}"));
         }
+        menu_number(&mut self.runner, retrig, i32::from(before));
         let root = ["C", "D", "E", "F#", "A"][self.rng.below(5) as usize];
         menu_pick_value(&mut self.runner, "layers.2.link.pitch.root", root);
         for offset in 0..12 {
@@ -261,9 +266,9 @@ impl Run {
 
     /// Layers 1, 2 and 3 picked again as Keys, so the drain alone ends what their lit tiles held;
     /// layers 1 (unless it scans in poly lanes) and 3 first play a step on their own slots, the
-    /// Hold Synth of slot 1 and the Sampler of slot 3, so those drains reach the Sequencer's slot
-    /// and the Sampler too.
-    fn pick_keys_again(&mut self, at: &str) {
+    /// Hold Synth of slot 1 and the Sampler of slot 3, each with a tile lit, so those drains reach
+    /// the Sequencer's slot and the Sampler too.
+    fn pick_keys_again(&mut self, at: &str, step: usize) {
         let homes = [(0, "synth"), (2, "sampler")];
         for (layer, kind) in homes
             .into_iter()
@@ -279,6 +284,11 @@ impl Run {
         }
         let messages = self.runner.messages_without_snapshot().unwrap();
         self.hear(at, &messages);
+        for (layer, _) in homes {
+            if !pinned(self.seed, layer) && !self.lit[layer].contains(&true) {
+                self.set_tile(at, layer, GRID_WIDTH * 4, true, step);
+            }
+        }
         for offset in 0..STEP {
             self.pulse(&format!("{at}{offset}"));
         }
