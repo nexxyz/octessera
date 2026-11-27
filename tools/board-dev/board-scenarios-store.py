@@ -19,7 +19,7 @@ setups:
                   channel 1, on tile (0, 0), which plays note 60
   resets          Auto Save on, View on Back off, keyboard capture allowed, USB and audio outputs at
                   their factory values (so Factory System changes no device setting)
-  old_system      keyboard capture allowed, System without midi.notesIn (as saved before it existed)
+  old_system      keyboard capture allowed, System without midi.notesIn and midi.notesThru (as saved before they existed)
   unknown_key     System with an unknown top-level key
   unknown_runtime_key  System with an unknown key in runtimeConfig
   truncated_patch the patch cut to half its bytes
@@ -255,6 +255,7 @@ def main():
             config.update(json.loads(json.dumps(FACTORY_DEVICE)))
         if setup == "old_system":
             del config["midi"]["notesIn"]
+            del config["midi"]["notesThru"]
         if setup == "unknown_key":
             system["fromTheFuture"] = True
         if setup == "unknown_runtime_key":
