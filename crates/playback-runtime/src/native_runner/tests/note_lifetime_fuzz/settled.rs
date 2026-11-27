@@ -69,12 +69,22 @@ impl Run {
                 (link.activate_action, &link.activate_timing),
                 (link.stable_action, &link.stable_timing),
             ];
+            // An Arp, on or bound to come on, plays its notes from a queue of its own.
+            let mods = &self.runner.layers[layer].param_mods;
+            let arp = link.arp.mode != ArpMode::None
+                || mods
+                    .x
+                    .iter()
+                    .chain(&mods.y)
+                    .flatten()
+                    .any(|binding| binding.key.ends_with(".arp.mode"));
             let on_wait = ons
                 .iter()
                 .filter(|(action, _)| *action == TriggerAction::NoteOn)
                 .map(|(_, timing)| wait(timing))
                 .max()
-                .unwrap_or(0);
+                .unwrap_or(0)
+                .max(u16::from(arp));
             // Even waits leave a note held when its On and the Off before it fall on one step, as
             // releases play first.
             if on_wait > 0 && on_wait >= wait(&link.deactivate_timing) {
