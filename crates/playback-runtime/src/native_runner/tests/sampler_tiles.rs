@@ -291,3 +291,20 @@ fn restamping_a_held_tile_ends_its_old_pad_and_its_off_acts_on_the_new_one() {
         [(5, 0)]
     );
 }
+
+/// Restamping a tile whose held press still waits for its On Delay drops that press: it would
+/// start the old pad after the restamp, where the tile's Off, now on the new pad, cannot end it.
+#[test]
+fn restamping_a_tile_drops_its_held_press_waiting_for_its_delay() {
+    let mut runner = sampler_runner("hold");
+    runner.layers[0].link.activate_timing.delay_steps = 1;
+    let on = [Some(intent(1, TileTriggerKind::Activate))];
+    assert!(route(&mut runner, vec![held_on()], &on).is_empty());
+
+    runner.handle_sample_assignment_grid_press(0, 5, 1, 0);
+    let mut due = runner.take_due_link_events(0);
+    runner.sound_keys(&mut due);
+    let off_intent = [Some(intent(1, TileTriggerKind::Deactivate))];
+    route(&mut runner, vec![off()], &off_intent);
+    assert_eq!(runner.held_keys.held_count(), 0, "{:?}", due.tiles);
+}
