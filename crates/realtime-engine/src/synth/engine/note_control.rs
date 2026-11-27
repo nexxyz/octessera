@@ -238,44 +238,20 @@ impl SynthEngine {
             None
         };
         let (victim_lane, faded_victim) = split_steal(victim_lane, first_inactive_lane);
-        let legacy_lane = victim_lane.or(first_inactive_lane).unwrap_or(0);
-        #[cfg(feature = "routing-tree-executor")]
-        let routing_control = self.routing_tree_assignment.is_some()
-            && self.routing_tree_source_event_sample_clock.is_some();
-        #[cfg(not(feature = "routing-tree-executor"))]
-        let routing_control = false;
-        let required_worker = source_worker_placement::worker_for_slot(self, slot);
-        let lane = if routing_control {
-            legacy_lane
-        } else if self.source_worker_load.is_some() {
-            let inactive_lanes = [
-                self.synth_voice_pool.first_inactive_lane_for_parity(0),
-                self.synth_voice_pool.first_inactive_lane_for_parity(1),
-            ];
-            let lane = if let Some(worker) = required_worker {
-                source_worker_placement::choose_lane_for_worker(worker, victim_lane, inactive_lanes)
-            } else {
-                source_worker_placement::choose_lane(
-                    self,
-                    SOURCE_WORKER_SYNTH_COST_UNITS,
-                    victim_lane,
-                    inactive_lanes,
-                )
-            };
-            let Some(lane) = lane else {
-                #[cfg(feature = "routing-tree-executor")]
-                if required_worker.is_some() && first_inactive_lane.is_some() {
-                    self.reject_routing_tree_mutation_for_control();
-                } else {
-                    self.record_voice_admission_drop();
-                }
-                #[cfg(not(feature = "routing-tree-executor"))]
-                self.record_voice_admission_drop();
-                return;
-            };
-            lane
-        } else {
-            legacy_lane
+        let Some(lane) = source_worker_placement::admission_lane(
+            self,
+            slot,
+            SOURCE_WORKER_SYNTH_COST_UNITS,
+            victim_lane,
+            first_inactive_lane,
+            |engine| {
+                [
+                    engine.synth_voice_pool.first_inactive_lane_for_parity(0),
+                    engine.synth_voice_pool.first_inactive_lane_for_parity(1),
+                ]
+            },
+        ) else {
+            return;
         };
         let cfg = self.instruments[slot];
         let amp_env = EnvState::note_on(cfg.amp_env, self.sample_rate);
