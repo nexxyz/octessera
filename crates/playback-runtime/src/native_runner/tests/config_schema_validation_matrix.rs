@@ -330,5 +330,9 @@ pub(crate) fn a_distortion_clip_above_full_scale_is_refused() {
     payload["runtimeConfig"]["mixer"]["master"]["slots"][1] = distortion(1.0);
     assert!(validate_config_payload(&payload).is_ok());
     payload["runtimeConfig"]["mixer"]["master"]["slots"][1] = distortion(2.0);
-    assert!(validate_config_payload(&payload).is_err());
+    let error = validate_config_payload(&payload).unwrap_err();
+    assert!(
+        error.contains("runtimeConfig.mixer.master.slots[1].params.clip"),
+        "{error}"
+    );
 }
