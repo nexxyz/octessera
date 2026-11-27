@@ -151,6 +151,55 @@ fn the_gate_saves_with_the_patch() {
     assert_eq!(restored.instruments[0].gate, runner.instruments[0].gate);
 }
 
+/// A press waiting for its On Delay on a Hold Synth or MIDI Inst. that turns One-Shot lands as a
+/// One-Shot note, held for the slot's Gate, so the press struck twice and let go once leaves
+/// no note sounding.
+#[test]
+fn a_waiting_press_landing_on_a_slot_gone_one_shot_plays_its_gate() {
+    for (kind, midi) in [(InstrumentType::Synth, false), (InstrumentType::Midi, true)] {
+        let mut runner = keys_runner();
+        runner.test_set_midi_enabled(true);
+        runner.instruments[0].kind = kind;
+        runner.instruments[0].midi_enabled = true;
+        runner.instruments[0].note_behavior = NoteBehavior::Hold;
+        runner.instruments[0].gate.ms = 300;
+        runner.sync_engine_runtime_config();
+        for (input, delay) in [("grid_press", 1), ("grid_release", 1), ("grid_press", 2)] {
+            runner.layers[0].link.activate_timing.delay_steps = delay;
+            device_input(&mut runner, json!({ "type": input, "x": 0, "y": 3 }));
+        }
+        runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
+        runner.sync_engine_runtime_config();
+        let mut landed = Vec::new();
+        for _ in 0..2 {
+            let messages = runner
+                .send(HostMessage::TransportPulseStep {
+                    pulses: runner.step_pulses_for_layer(0),
+                    source: SyncSource::Internal,
+                    at_ppqn_pulse: None,
+                    request_snapshot: Some(false),
+                })
+                .unwrap();
+            landed.extend(routed_events(&messages, midi));
+        }
+        landed.extend(routed_events(
+            &device_input(
+                &mut runner,
+                json!({ "type": "grid_release", "x": 0, "y": 3 }),
+            ),
+            midi,
+        ));
+        let lengths = landed
+            .iter()
+            .filter_map(|event| match event {
+                MusicalEvent::NoteOn { duration_ms, .. } => Some(*duration_ms),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(lengths, [Some(300), Some(300)], "{kind:?}: {landed:?}");
+    }
+}
+
 /// A Notes In key on a One-Shot Synth or MIDI Inst. plays the Gate like any One-Shot note; its
 /// key-up cuts the note only with Note Off at cut, and lets the key up either way.
 #[test]
