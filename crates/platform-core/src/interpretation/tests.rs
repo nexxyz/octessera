@@ -252,7 +252,7 @@ fn event_candidates_use_render_trigger_types_when_valid() {
         &previous,
         &next,
         &profile(TickStrategy::WholeGridTransitions),
-        TriggerMarkerAuthority::LegacyCompatible,
+        TriggerMarkerAuthority::Unmarked,
         false,
     );
     assert_eq!(
@@ -293,7 +293,7 @@ fn event_candidates_ignore_persistent_stale_render_trigger_types() {
         &previous,
         &next,
         &profile(TickStrategy::WholeGridTransitions),
-        TriggerMarkerAuthority::LegacyCompatible,
+        TriggerMarkerAuthority::Unmarked,
         false,
     );
 

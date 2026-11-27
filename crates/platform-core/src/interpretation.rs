@@ -105,7 +105,7 @@ pub struct TileTriggerIntent {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum TriggerMarkerAuthority {
-    LegacyCompatible,
+    Unmarked,
     FreshTick,
     FreshInput { x: usize, y: usize },
 }
@@ -200,7 +200,7 @@ fn select_event_candidates(
         .trigger_types
         .as_ref()
         .filter(|trigger_types| trigger_types.len() >= next.tiles.len());
-    if matches!(marker_authority, TriggerMarkerAuthority::LegacyCompatible)
+    if matches!(marker_authority, TriggerMarkerAuthority::Unmarked)
         && previous_trigger_types.is_none()
     {
         return boolean_transition_candidates(previous, next);
@@ -224,7 +224,7 @@ fn select_event_candidates(
                 _ => false,
             };
             let marker_is_authoritative = match marker_authority {
-                TriggerMarkerAuthority::LegacyCompatible => false,
+                TriggerMarkerAuthority::Unmarked => false,
                 TriggerMarkerAuthority::FreshTick => true,
                 TriggerMarkerAuthority::FreshInput { x, y } => {
                     x == index % next.width && y == index / next.width
@@ -244,7 +244,7 @@ fn select_event_candidates(
         .any(|trigger_type| *trigger_type != TileTriggerType::None);
     let explicit_markers_are_authoritative = matches!(
         marker_authority,
-        TriggerMarkerAuthority::LegacyCompatible | TriggerMarkerAuthority::FreshTick
+        TriggerMarkerAuthority::Unmarked | TriggerMarkerAuthority::FreshTick
     );
     if !candidates.is_empty()
         || has_next_explicit_trigger_markers && explicit_markers_are_authoritative

@@ -139,7 +139,7 @@ impl NativeLayerEngine {
             DeviceInput::GridPress { x, y } if *x < GRID_WIDTH && *y < GRID_HEIGHT => {
                 TriggerMarkerAuthority::FreshInput { x: *x, y: *y }
             }
-            _ => TriggerMarkerAuthority::LegacyCompatible,
+            _ => TriggerMarkerAuthority::Unmarked,
         };
         let grid_input = matches!(
             input,
