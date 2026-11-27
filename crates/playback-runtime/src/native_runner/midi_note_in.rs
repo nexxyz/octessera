@@ -8,7 +8,7 @@ use super::modulation::RoutedMusicalEvents;
 use super::{InstrumentType, NativeRunner, GRID_HEIGHT, GRID_WIDTH, INSTRUMENT_COUNT, LAYER_COUNT};
 use crate::protocol::{RunnerMessage, TileHit};
 use crate::runtime::MidiNote;
-use platform_core::{NativeBehavior, StepPhase};
+use platform_core::{NativeBehaviorState, StepPhase};
 use realtime_engine::synth::SAMPLE_SLOTS_PER_INSTRUMENT;
 use serde_json::Value;
 
@@ -237,14 +237,14 @@ impl NativeRunner {
             std::array::from_fn(|layer| self.play_transpose_offset_for_layer(layer));
         let phases: [StepPhase; LAYER_COUNT] =
             std::array::from_fn(|layer| self.layer_step_phase(layer));
-        // Another layer's Looper takes its Link at its own steps; a note it records takes it now,
-        // as a press on it does.
+        // Another layer's overdubbing Looper takes its Link at its own steps; a note it records
+        // takes it now, as a press on it does.
         let links: [Option<_>; LAYER_COUNT] = std::array::from_fn(|layer| {
-            let looper = self
-                .layers
-                .get(layer)
-                .is_some_and(|other| other.engine.behavior() == NativeBehavior::Looper);
-            (looper && layer != self.active_layer_index).then(|| {
+            let overdubbing = self.layers.get(layer).is_some_and(|other| {
+                matches!(other.engine.state(), NativeBehaviorState::Looper(looper)
+                    if looper.mode.as_str() == "overdub")
+            });
+            (overdubbing && layer != self.active_layer_index).then(|| {
                 (
                     self.interpretation_profile_for_layer(layer),
                     self.mapping_config_for_layer(layer),
