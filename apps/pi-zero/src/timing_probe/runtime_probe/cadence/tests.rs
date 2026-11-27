@@ -1,5 +1,6 @@
+use super::super::probe_adapters::SendMetric;
 use super::super::timing_probe_report::intervals;
-use super::super::{ProbeHost, ProbeRunner, SendMetric, TimingProbeOptions, TimingProbeScenario};
+use super::super::{ProbeHost, ProbeRunner, TimingProbeOptions, TimingProbeScenario};
 use super::{
     apply_scenario, crossed_boundaries, encoder_delta, play_page, pulses_stress_actions,
     wake_endpoints,
@@ -14,7 +15,14 @@ fn crossed_boundaries_replay_each_timestamp_in_order() {
     assert_eq!(crossed_boundaries(36, 42, 40, 0), vec![40]);
     assert_eq!(crossed_boundaries(42, 48, 40, 0), Vec::<u64>::new());
     assert_eq!(crossed_boundaries(258, 515, 250, 20), vec![270]);
+    assert_eq!(crossed_boundaries(258, 515, 250, 120), vec![370]);
+    assert_eq!(crossed_boundaries(492, 504, 500, 0), vec![500]);
     assert_eq!(crossed_boundaries(996, 1008, 1000, 1000), vec![1000]);
+    assert_eq!(
+        crossed_boundaries(1008, 1014, 1000, 1000),
+        Vec::<u64>::new()
+    );
+    assert_eq!(crossed_boundaries(1096, 1108, 1000, 1100), vec![1100]);
     assert_eq!(crossed_boundaries(900, 2_100, 1000, 1000), vec![1000, 2000]);
 }
 

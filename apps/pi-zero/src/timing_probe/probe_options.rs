@@ -3,7 +3,7 @@ use super::runtime_probe::{
     parse_timing_probe_wake_intervals_ms, print_timing_probe_summary, run_timing_probe,
     TimingProbeOptions,
 };
-use super::{summarize_us, LiveSummary};
+use super::{summarize_us, TimingProbeSummary};
 use crate::audio::AudioManager;
 use crate::main_paths::default_store_dir;
 use rodio_engine_source::EngineEvent;
@@ -18,7 +18,7 @@ struct AudioDrainProbeReport {
     output_buffer_frames: u32,
     internal_block_frames: usize,
     marks: usize,
-    drain_latency_us: LiveSummary,
+    drain_latency_us: TimingProbeSummary,
 }
 
 pub(crate) fn requested() -> bool {

@@ -16,17 +16,17 @@ mod probe_options;
 mod runtime_probe;
 
 use cadence::{apply_scenario, observe_advance, LiveCadence};
-use live_probe::{LiveProbeHost, LiveProbeRunner, LiveSummary, LiveTimingProbeReport};
-use live_report::{
-    intervals_u128, primary_stream_report, print_live_summary, slow_sends,
-    summarize_advance_correlations, summarize_counts, summarize_us,
-};
+use live_probe::{LiveProbeHost, LiveProbeRunner, LiveTimingProbeReport};
+use live_report::{intervals_u128, primary_stream_report, print_live_summary, slow_sends};
 pub(crate) use probe_options::requested;
 use probe_options::{
     audio_drain_requested, options_from_env_and_args, run_audio_drain_probe, run_runtime_only,
     runtime_only_requested,
 };
-use runtime_probe::{TimingProbeOptions, TimingProbeScenario};
+use runtime_probe::{
+    summarize_advance_correlations, summarize_counts, summarize_us, TimingProbeOptions,
+    TimingProbeScenario, TimingProbeSummary,
+};
 
 pub(crate) fn run() -> bool {
     let options = match options_from_env_and_args() {
@@ -198,7 +198,7 @@ fn run_live_one(
         let batches_before = runner.batches.len();
         let output = playback.advance_duration_with_output(elapsed, &mut runner, &mut host)?;
         runner.advance_correlations.push(observe_advance(
-            &runner.sends[sends_before..],
+            runner.sends[sends_before..].iter().map(|send| send.pulses),
             &runner.batches[batches_before..],
         ));
         process_live_output(&mut playback, &mut runner, &mut host, output)?;

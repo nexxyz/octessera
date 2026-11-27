@@ -1,4 +1,5 @@
 use super::cadence::AdvanceCorrelation;
+use super::runtime_probe::{TimingProbeCountSummary, TimingProbeSummary};
 use crate::host_adapter::PiHostAdapter;
 use playback_runtime::{
     HostAdapter, HostMessage, MusicalEvent, NativeRunner, RunnerMessage, RuntimeAudioCommand,
@@ -18,19 +19,19 @@ pub(super) struct LiveTimingProbeReport {
     pub(super) output_buffer_frames: u32,
     pub(super) internal_block_frames: usize,
     pub(super) events: usize,
-    pub(super) event_intervals_us: LiveSummary,
+    pub(super) event_intervals_us: TimingProbeSummary,
     pub(super) primary_stream: Option<LiveStreamReport>,
     pub(super) event_producing_advances: usize,
     pub(super) multi_pulse_advances: usize,
     pub(super) multi_pulse_event_producing_advances: usize,
-    pub(super) pulses_on_event_producing_advances: LiveCountSummary,
-    pub(super) wake_late_us: LiveSummary,
-    pub(super) advance_us: LiveSummary,
-    pub(super) loop_us: LiveSummary,
-    pub(super) audio_send_us: LiveSummary,
-    pub(super) runner_send_us: LiveSummary,
+    pub(super) pulses_on_event_producing_advances: TimingProbeCountSummary,
+    pub(super) wake_late_us: TimingProbeSummary,
+    pub(super) advance_us: TimingProbeSummary,
+    pub(super) loop_us: TimingProbeSummary,
+    pub(super) audio_send_us: TimingProbeSummary,
+    pub(super) runner_send_us: TimingProbeSummary,
     pub(super) slow_sends: Vec<SlowSendReport>,
-    pub(super) event_batches: LiveCountSummary,
+    pub(super) event_batches: TimingProbeCountSummary,
     pub(super) audio_commands: u64,
     pub(super) platform_effects: u64,
     pub(super) midi_messages: u64,
@@ -41,37 +42,9 @@ pub(super) struct LiveTimingProbeReport {
 pub(super) struct LiveStreamReport {
     pub(super) key: String,
     pub(super) events: usize,
-    pub(super) intervals_us: LiveSummary,
-    pub(super) first_window_interval_us: LiveSummary,
-    pub(super) last_window_interval_us: LiveSummary,
-}
-
-#[derive(Clone, Copy, Default, Serialize)]
-pub(super) struct LiveSummary {
-    pub(super) count: usize,
-    pub(super) min: f64,
-    pub(super) max: f64,
-    pub(super) mean: f64,
-    pub(super) p95: f64,
-    pub(super) p99: f64,
-    pub(super) p999: f64,
-    pub(super) p9999: f64,
-    pub(super) over_1ms: usize,
-    pub(super) over_5ms: usize,
-    pub(super) over_10ms: usize,
-    pub(super) over_20ms: usize,
-}
-
-#[derive(Clone, Copy, Default, Serialize)]
-pub(super) struct LiveCountSummary {
-    pub(super) count: usize,
-    pub(super) min: f64,
-    pub(super) max: f64,
-    pub(super) mean: f64,
-    pub(super) p95: f64,
-    pub(super) p99: f64,
-    pub(super) p999: f64,
-    pub(super) p9999: f64,
+    pub(super) intervals_us: TimingProbeSummary,
+    pub(super) first_window_interval_us: TimingProbeSummary,
+    pub(super) last_window_interval_us: TimingProbeSummary,
 }
 
 #[derive(Clone)]

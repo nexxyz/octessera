@@ -67,7 +67,7 @@ fn stream_report(events: &[EventRecord], key: String) -> Option<TimingProbeStrea
     })
 }
 
-pub(super) fn summarize_counts(values: &[usize]) -> TimingProbeCountSummary {
+pub(in crate::timing_probe) fn summarize_counts(values: &[usize]) -> TimingProbeCountSummary {
     summarize_count_values(&values.iter().map(|value| *value as f64).collect::<Vec<_>>())
 }
 
@@ -76,14 +76,14 @@ pub(super) fn summarize_pulse_counts(values: &[f64]) -> TimingProbeCountSummary 
 }
 
 #[derive(Default)]
-pub(super) struct AdvanceCorrelationSummary {
-    pub(super) event_producing_advances: usize,
-    pub(super) multi_pulse_advances: usize,
-    pub(super) multi_pulse_event_producing_advances: usize,
-    pub(super) pulses_on_event_producing_advances: TimingProbeCountSummary,
+pub(in crate::timing_probe) struct AdvanceCorrelationSummary {
+    pub(in crate::timing_probe) event_producing_advances: usize,
+    pub(in crate::timing_probe) multi_pulse_advances: usize,
+    pub(in crate::timing_probe) multi_pulse_event_producing_advances: usize,
+    pub(in crate::timing_probe) pulses_on_event_producing_advances: TimingProbeCountSummary,
 }
 
-pub(super) fn summarize_advance_correlations(
+pub(in crate::timing_probe) fn summarize_advance_correlations(
     values: &[AdvanceCorrelation],
 ) -> AdvanceCorrelationSummary {
     let event_producing_pulses = values
@@ -106,7 +106,7 @@ pub(super) fn summarize_ms(values: &[f64]) -> TimingProbeSummary {
     summarize_time(values, [1.0, 5.0, 10.0, 20.0])
 }
 
-pub(super) fn summarize_us(values: &[f64]) -> TimingProbeSummary {
+pub(in crate::timing_probe) fn summarize_us(values: &[f64]) -> TimingProbeSummary {
     summarize_time(values, [1_000.0, 5_000.0, 10_000.0, 20_000.0])
 }
 

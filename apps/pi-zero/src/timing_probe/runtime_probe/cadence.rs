@@ -1,24 +1,28 @@
-use super::{ProbeHost, ProbeRunner, SendMetric, TimingProbeScenario};
+use super::{ProbeHost, ProbeRunner, TimingProbeScenario};
 use playback_runtime::{HostMessage, PlaybackRuntime};
 use serde_json::Value;
 
 #[derive(Clone, Copy, Debug, Default)]
-pub(super) struct AdvanceCorrelation {
-    pub(super) pulses: u32,
-    pub(super) event_producing: bool,
+pub(in crate::timing_probe) struct AdvanceCorrelation {
+    pub(in crate::timing_probe) pulses: u32,
+    pub(in crate::timing_probe) event_producing: bool,
 }
 
-pub(super) fn observe_advance(sends: &[SendMetric], batches: &[usize]) -> AdvanceCorrelation {
+/// Sums the pulses of an advance's sends and notes whether any of its event batches was non-empty.
+pub(in crate::timing_probe) fn observe_advance(
+    send_pulses: impl Iterator<Item = Option<u32>>,
+    batches: &[usize],
+) -> AdvanceCorrelation {
     AdvanceCorrelation {
-        pulses: sends
-            .iter()
-            .filter_map(|send| send.pulses)
-            .fold(0, u32::saturating_add),
+        pulses: send_pulses.flatten().fold(0, u32::saturating_add),
         event_producing: batches.iter().any(|batch| *batch > 0),
     }
 }
 
-pub(super) fn wake_endpoints(measured_duration_ms: u64, wake_interval_ms: u64) -> Vec<u64> {
+pub(in crate::timing_probe) fn wake_endpoints(
+    measured_duration_ms: u64,
+    wake_interval_ms: u64,
+) -> Vec<u64> {
     let mut endpoints = Vec::new();
     let mut endpoint_ms = wake_interval_ms;
     while endpoint_ms <= measured_duration_ms {
@@ -28,7 +32,7 @@ pub(super) fn wake_endpoints(measured_duration_ms: u64, wake_interval_ms: u64) -
     endpoints
 }
 
-pub(super) fn crossed_boundaries(
+pub(in crate::timing_probe) fn crossed_boundaries(
     previous_ms: u64,
     current_ms: u64,
     period_ms: u64,
@@ -61,7 +65,10 @@ pub(super) fn crossed_boundaries(
     boundaries
 }
 
-fn pulses_stress_actions(previous_ms: u64, current_ms: u64) -> Vec<(u64, u8)> {
+pub(in crate::timing_probe) fn pulses_stress_actions(
+    previous_ms: u64,
+    current_ms: u64,
+) -> Vec<(u64, u8)> {
     let mut actions = crossed_boundaries(previous_ms, current_ms, 250, 20)
         .into_iter()
         .map(|boundary_ms| (boundary_ms, 0_u8))
@@ -75,7 +82,7 @@ fn pulses_stress_actions(previous_ms: u64, current_ms: u64) -> Vec<(u64, u8)> {
     actions
 }
 
-fn encoder_delta(boundary_ms: u64) -> i32 {
+pub(in crate::timing_probe) fn encoder_delta(boundary_ms: u64) -> i32 {
     if (boundary_ms / 40).is_multiple_of(2) {
         1
     } else {
@@ -83,7 +90,7 @@ fn encoder_delta(boundary_ms: u64) -> i32 {
     }
 }
 
-fn play_page(boundary_ms: u64) -> usize {
+pub(in crate::timing_probe) fn play_page(boundary_ms: u64) -> usize {
     ((boundary_ms / 250) % 5) as usize
 }
 

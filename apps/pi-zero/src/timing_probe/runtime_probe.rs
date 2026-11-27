@@ -7,21 +7,21 @@ use serde_json::Value;
 use std::fs;
 use std::time::{Duration, Instant};
 
-mod cadence;
+pub(super) mod cadence;
 mod probe_adapters;
 mod timing_probe_output;
 mod timing_probe_report;
 
 use cadence::{apply_scenario, observe_advance};
-use probe_adapters::{EventRecord, ProbeHost, ProbeRunner, SendMetric};
+use probe_adapters::{EventRecord, ProbeHost, ProbeRunner};
 use timing_probe_output::process_probe_output;
-use timing_probe_report::{
-    intervals, primary_stream_report, summarize_advance_correlations, summarize_counts,
-    summarize_ms, summarize_pulse_counts, summarize_us,
-};
+use timing_probe_report::{intervals, primary_stream_report, summarize_ms, summarize_pulse_counts};
 pub use timing_probe_report::{
     parse_timing_probe_durations, parse_timing_probe_scenarios,
     parse_timing_probe_wake_intervals_ms, print_timing_probe_summary,
+};
+pub(super) use timing_probe_report::{
+    summarize_advance_correlations, summarize_counts, summarize_us,
 };
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
@@ -236,7 +236,7 @@ fn run_one(
         let output =
             runtime.advance_duration_with_output(advance_duration, &mut runner, &mut host)?;
         runner.advance_correlations.push(observe_advance(
-            &runner.sends[sends_before..],
+            runner.sends[sends_before..].iter().map(|send| send.pulses),
             &runner.batches[batches_before..],
         ));
         process_probe_output(&mut runtime, &mut runner, &mut host, output)?;
