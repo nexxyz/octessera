@@ -150,8 +150,12 @@ impl Run {
     fn retap_on_a_scan(&mut self, at: &str, step: usize) {
         let runner = &mut self.runner;
         menu_pick_value(runner, "layers.0.build.behaviorConfig.quantize", "step");
+        // No Delay or Retrig, so a finger-up's Off plays at once.
         for row in ["activate", "stable", "deactivate"] {
-            menu_pick(runner, &format!("layers.0.link.mapping.{row}.slot"), 1);
+            let mapping = format!("layers.0.link.mapping.{row}");
+            menu_pick(runner, &format!("{mapping}.slot"), 1);
+            menu_number(runner, &format!("{mapping}.delaySteps"), 0);
+            menu_number(runner, &format!("{mapping}.retriggerCount"), 0);
         }
         menu_pick(runner, "layers.0.link.mapping.activate.action", 1);
         menu_pick_value(runner, "instruments.0.type", "synth");
@@ -186,14 +190,16 @@ impl Run {
             }
             self.pulse(&format!("{at}{offset}"));
         }
-        let before = self.runner.held_keys.keys_of(0);
+        let (before, lines) = (self.runner.held_keys.keys_of(0), self.sinks.lines.len());
         self.set_tile(at, 0, index, true, step);
+        // The press previews only if it sounds anything; else the scan may have struck the key.
         let preview = self
             .runner
             .held_keys
             .keys_of(0)
             .into_iter()
             .find(|key| !before.contains(key))
+            .filter(|_| self.sinks.lines.len() > lines)
             .map(|(_, sound, ..)| super::voice_name(&sound));
         let sounding = preview.as_ref().map(|voice| self.sinks.open_count(voice));
         self.set_tile(at, 0, index, false, step);
