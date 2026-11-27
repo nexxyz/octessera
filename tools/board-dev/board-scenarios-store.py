@@ -255,7 +255,7 @@ def main():
             config.update(json.loads(json.dumps(FACTORY_DEVICE)))
         if setup == "old_system":
             del config["midi"]["notesIn"]
-            del config["midi"]["notesThru"]
+            config["midi"].pop("notesThru", None)
         if setup == "unknown_key":
             system["fromTheFuture"] = True
         if setup == "unknown_runtime_key":
