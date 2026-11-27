@@ -207,7 +207,7 @@ impl NativeBehaviorState {
     }
 
     /// True for a Looper that is overdubbing.
-    pub(crate) fn records_outside_tiles(&self) -> bool {
+    pub fn records_outside_tiles(&self) -> bool {
         matches!(self, NativeBehaviorState::Looper(state)
             if state.mode == play::looper::LooperMode::Overdub)
     }
