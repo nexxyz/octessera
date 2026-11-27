@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
-  [ValidateSet("orange-oled-smoke", "orange-seesaw-smoke", "octessera-pi")]
-  [string]$Binary = "orange-oled-smoke",
+  [ValidateSet("octessera-pi")]
+  [string]$Binary = "octessera-pi",
   [ValidateSet("release", "pi-dev", "dev")]
   [string]$Profile = "pi-dev",
   [ValidateSet("aarch64-unknown-linux-gnu")]
@@ -14,8 +14,6 @@ param(
 
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
-$metadataModule = Join-Path $PSScriptRoot "orange-cross-metadata.psm1"
-Import-Module $metadataModule -Force
 $Binary = $Binary.ToLowerInvariant()
 $Profile = $Profile.ToLowerInvariant()
 $Target = $Target.ToLowerInvariant()
@@ -34,13 +32,6 @@ function Convert-ToBashSingleQuoted {
 function Resolve-RepositoryRoot {
   $root = Join-Path $PSScriptRoot "..\.."
   return (Resolve-Path -LiteralPath $root).Path.TrimEnd("\")
-}
-
-function Get-RepositorySourceCommit {
-  param([Parameter(Mandatory)][string]$RepositoryRoot)
-  $commit = (& git -C $RepositoryRoot rev-parse HEAD 2>$null | Out-String).Trim().ToLowerInvariant()
-  if ($commit -notmatch '^[0-9a-f]{40}$') { throw "Could not resolve a full repository source commit for build metadata." }
-  return $commit
 }
 
 function Convert-ToWslPath {
@@ -82,36 +73,18 @@ function Get-WslDockerArguments {
 }
 
 function Get-BuildSpec {
-  param(
-    [Parameter(Mandatory)][string]$SelectedBinary,
-    [bool]$SelectedProfiling = $false
-  )
+  param([bool]$SelectedProfiling = $false)
 
-  if ($SelectedBinary -in @("orange-oled-smoke", "orange-seesaw-smoke")) {
-    if ($SelectedProfiling) {
-      throw "Profiling builds support only octessera-pi."
-    }
-    return [pscustomobject]@{
-      Package = "octessera-hal"
-      Feature = "orange-pi-zero-2w"
-      ArtifactKind = "diagnostic-only"
-    }
-  }
-
-  if ($SelectedBinary -eq "octessera-pi") {
-    if ($SelectedProfiling) {
-      return [pscustomobject]@{
-        Package = "octessera-pi"
-        Feature = "hardware-orange-pi-zero-2w profiling"
-      }
-    }
+  if ($SelectedProfiling) {
     return [pscustomobject]@{
       Package = "octessera-pi"
-      Feature = "hardware-orange-pi-zero-2w"
+      Feature = "hardware-orange-pi-zero-2w profiling"
     }
   }
-
-  throw "Unsupported Orange Pi binary: $SelectedBinary"
+  return [pscustomobject]@{
+    Package = "octessera-pi"
+    Feature = "hardware-orange-pi-zero-2w"
+  }
 }
 
 function New-DockerShellCommand {
@@ -200,12 +173,10 @@ function Get-OutputRelativePath {
 }
 
 $repositoryRoot = Resolve-RepositoryRoot
-$sourceCommit = Get-RepositorySourceCommit $repositoryRoot
-$buildSpec = Get-BuildSpec -SelectedBinary $Binary -SelectedProfiling:$Profiling
+$buildSpec = Get-BuildSpec -SelectedProfiling:$Profiling
 $selectedOutputRelativePath = Get-OutputRelativePath -SelectedProfiling:$Profiling
 $outputDirectory = Join-Path $repositoryRoot $selectedOutputRelativePath.Replace("/", "\")
 $outputBinary = Join-Path $outputDirectory $Binary
-$outputMetadata = if ($Binary -eq "octessera-pi") { $null } else { "$outputBinary.metadata.json" }
 $repositoryWslPath = Convert-ToWslPath $repositoryRoot
 $dockerCommand = New-DockerShellCommand -RepositoryWslPath $repositoryWslPath -BuildSpec $buildSpec -SelectedOutputRelativePath $selectedOutputRelativePath
 
@@ -213,7 +184,6 @@ if ($DryRun) {
   Write-Output "Dry run: no Docker container was started and no board connection is attempted."
   Write-Output "wsl bash -lc $dockerCommand"
   Write-Output "Output: $outputBinary"
-  if ($outputMetadata) { Write-Output "Metadata: $outputMetadata" }
   return
 }
 
@@ -221,7 +191,7 @@ $wslArguments = Get-WslDockerArguments
 New-Item -ItemType Directory -Force -Path $outputDirectory | Out-Null
 $artifactReady = $false
 try {
-  Remove-OrangeBuildArtifacts -BinaryPath $outputBinary -MetadataPath "$outputBinary.metadata.json"
+  Remove-Item -LiteralPath $outputBinary -Force -ErrorAction SilentlyContinue
   Write-Output "Building $Binary for Orange Pi ($Target, $Profile) with WSL Docker."
   & wsl @wslArguments $dockerCommand
   if ($LASTEXITCODE -ne 0) {
@@ -234,20 +204,10 @@ try {
   if ((Get-Item -LiteralPath $outputBinary).Length -le 0) {
     throw "Build produced an empty binary: $outputBinary"
   }
-  if ($outputMetadata) {
-    Publish-OrangeBuildMetadata `
-      -MetadataPath $outputMetadata `
-      -BinaryPath $outputBinary `
-      -SelectedBinary $Binary `
-      -SelectedTarget $Target `
-      -SelectedProfile $Profile `
-      -BuildSpec $buildSpec `
-      -SourceCommit $sourceCommit
-  }
   $artifactReady = $true
 } finally {
   if (-not $artifactReady) {
-    Remove-OrangeBuildArtifacts -BinaryPath $outputBinary -MetadataPath "$outputBinary.metadata.json"
+    Remove-Item -LiteralPath $outputBinary -Force -ErrorAction SilentlyContinue
   }
 }
 Write-Output "Built ELF64 AArch64 binary: $outputBinary"

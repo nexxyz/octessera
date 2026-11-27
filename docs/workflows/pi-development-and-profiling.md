@@ -27,22 +27,19 @@ There are two cross-builders:
 - `tools/pi/build-rpi-opi-cross.ps1` builds `octessera-pi` for either board
   (`-BoardProfile`, default Raspberry) into `target/pi-cross/` or `-OutDir`.
   Raspberry deploys use it.
-- `tools/orange-pi/build-opi-cross.ps1` is WSL Docker-only and writes Orange
-  artifacts under `target/orange-pi-cross/` (the smoke tools with their
-  metadata sidecars).
+- `tools/orange-pi/build-opi-cross.ps1` is WSL Docker-only and writes the Orange
+  `octessera-pi` under `target/orange-pi-cross/`.
   Orange deploys use its `-Profile release` output.
 
 ```powershell
-./tools/orange-pi/build-opi-cross.ps1 -Binary orange-oled-smoke -Profile release
 ./tools/orange-pi/build-opi-cross.ps1 -Binary octessera-pi -Profile release
 ./tools/orange-pi/test-build-opi-cross.ps1
 ```
 
 The Orange builder never contacts a board. Cargo and rustup caches live in
 persistent named Docker volumes, and `-DryRun` prints the command without
-starting Docker. It builds the two diagnostic smoke binaries and a local
-Orange `octessera-pi` development binary, not a production image or its
-`production-runtime` bundle.
+starting Docker. It builds a local Orange `octessera-pi` development binary,
+not a production image or its `production-runtime` bundle.
 
 ## Pi UI and audio profiling
 

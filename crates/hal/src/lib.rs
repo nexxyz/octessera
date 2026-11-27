@@ -16,8 +16,6 @@ pub mod orange_encoder_gpio;
 #[cfg(feature = "orange-pi-zero-2w")]
 pub mod orange_hardware;
 #[cfg(feature = "orange-pi-zero-2w")]
-pub mod orange_metadata;
-#[cfg(feature = "orange-pi-zero-2w")]
 pub mod orange_timing;
 #[cfg(not(feature = "orange-pi-zero-2w"))]
 pub mod pinmap;

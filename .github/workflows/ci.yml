@@ -252,10 +252,6 @@ jobs:
         run: cargo test -p octessera-hal --features orange-pi-zero-2w
       - name: Lint Orange HAL profile
         run: cargo clippy -p octessera-hal --features orange-pi-zero-2w --all-targets -- -D warnings
-      - name: Build Orange diagnostic artifact for production target
-        run: cargo build --target aarch64-unknown-linux-gnu -p octessera-hal --features orange-pi-zero-2w --bin orange-oled-smoke
-      - name: Build Orange Seesaw diagnostic artifact for production target
-        run: cargo build --target aarch64-unknown-linux-gnu -p octessera-hal --features orange-pi-zero-2w --bin orange-seesaw-smoke
       - name: Reject mixed HAL profiles
         run: |
           set -o pipefail

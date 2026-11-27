@@ -8,7 +8,7 @@ use gpiocdev::line::Value;
 #[cfg(target_os = "linux")]
 use gpiocdev::{Chip, Request};
 #[cfg(target_os = "linux")]
-use std::fs::{self, File, OpenOptions};
+use std::fs;
 #[cfg(target_os = "linux")]
 use std::io::Write;
 #[cfg(target_os = "linux")]
@@ -25,33 +25,6 @@ pub use crate::orange_timing as timing;
 pub use crate::orange_timing::{
     POST_DISPLAY_ON_MS, PRE_RESET_DELAY_MS, RESET_HIGH_MS, RESET_LOW_MS, RESET_SETTLE_MS,
 };
-
-#[cfg(target_os = "linux")]
-pub struct OrangeHardware {
-    _i2c: File,
-    oled: OrangeOledTransport,
-}
-
-#[cfg(target_os = "linux")]
-impl OrangeHardware {
-    pub fn open_until(deadline: std::time::Instant) -> Result<Self, String> {
-        let devices = ORANGE_PI_ZERO_2W_DEVICES;
-        check_deadline(deadline)?;
-        verify_device_identity(devices.i2c, "/sys/class/i2c-dev")?;
-        let i2c = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .open(devices.i2c.path)
-            .map_err(|error| format!("I2C open failed for {}: {error}", devices.i2c.path))?;
-        check_deadline(deadline)?;
-        let oled = OrangeOledTransport::open_until(devices.spi, devices.gpio, deadline, false)?;
-        Ok(Self { _i2c: i2c, oled })
-    }
-
-    pub fn oled_mut(&mut self) -> &mut OrangeOledTransport {
-        &mut self.oled
-    }
-}
 
 #[cfg(target_os = "linux")]
 pub struct OrangeOledTransport {
@@ -167,17 +140,6 @@ impl OrangeOledTransport {
                 .map_err(|error| format!("OLED frame chunk write failed: {error}"))?;
         }
         check_deadline(deadline)?;
-        Ok(())
-    }
-
-    pub fn shutdown_until(
-        &mut self,
-        black_frame: &[u8],
-        deadline: std::time::Instant,
-    ) -> Result<(), String> {
-        self.write_frame_until(black_frame, deadline)?;
-        self.display_off_until(deadline)?;
-        self.shutdown_complete = true;
         Ok(())
     }
 

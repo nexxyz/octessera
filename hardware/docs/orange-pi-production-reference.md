@@ -18,12 +18,7 @@ runtime metadata declares `artifact_kind=production-runtime`,
 
 Production stages the exact hash-bound three-file runtime bundle:
 `octessera-pi`, `octessera-runtime.json`, and `SHA256SUMS`. There is no
-diagnostic image. The bring-up smoke tool is the canonical `orange-oled-smoke`
-ELF with its adjacent schema-2 `orange-oled-smoke.metadata.json` sidecar and
-lowercase `binary_sha256`; it is cross-built separately and copied to a
-production-image board. Keep those names together. `orange-seesaw-smoke` uses
-the same sidecar contract and is limited to the reset/HW-ID check on
-`/dev/i2c-2`.
+diagnostic image.
 
 ## Production service contract
 

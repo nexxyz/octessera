@@ -230,37 +230,5 @@ Orange images are named `octessera-<version>-orange-pi-zero-2w.img.xz`, with
 a matching SHA-256 file. They contain the hash-bound runtime
 bundle (`octessera-pi`, `octessera-runtime.json`, `SHA256SUMS`) and declare
 `artifact_kind=production-runtime` and `runtime_ready=true`. There is no
-separate diagnostic image; the smoke utilities below are copied to a board
-running the production image.
-
-### Smoke utilities
-
-Build and stage a smoke binary together with its exact-name sidecar:
-
-```powershell
-./tools/orange-pi/build-opi-cross.ps1 -Binary orange-oled-smoke -Profile release
-./tools/orange-pi/build-opi-cross.ps1 -Binary orange-seesaw-smoke -Profile release
-```
-
-The builder writes a schema-2 `.metadata.json` beside each smoke ELF, with a
-lowercase SHA-256 of the copied binary. Do not run the ELF on Windows (it will
-not work, and it will not tell you why in a helpful way). Before a remote test,
-copy both files without renaming them, run the binary with
-`--print-build-metadata` on the board, and compare the remote `sha256sum` with
-the recorded SHA-256. Metadata mode is read-only, hardware-free, and verifies
-the running `/proc/self/exe`.
-
-`sudo -n /tmp/orange-seesaw-smoke --confirm-active-test` resets only the proven
-NeoTrellis/NeoKey addresses on `/dev/i2c-2` and reads their Seesaw hardware
-IDs. It does not configure keypad events, write LEDs, poll keys, touch GPIO,
-OLED, SPI, or audio, start a runtime, or install a service. Its deadline and
-interruption checks are cooperative: a synchronous I2C call or the reset delay
-can outlast the deadline, and an interruption is noticed between transactions.
-
-`sudo -n /tmp/orange-oled-smoke --confirm-active-test` performs one
-`pattern → black → display-off` operation with a 3-second operation budget and
-a 1-second cleanup budget. Normal shutdown sends black and display-off
-together; fallback cleanup sends display-off first. The utility owns cleanup on
-errors and handled interruption, so do not split the sequence into separate
-commands. Run it only after the passive, staging, and electrical checks, never
-against an unverified device or harness.
+separate diagnostic image; bring-up uses the production image and its menu
+Hardware Test.
