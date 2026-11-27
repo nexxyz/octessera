@@ -178,10 +178,15 @@ impl Run {
                     link_setting(runner, rng, layer, "triggerProbabilityMode", modes);
                 }
             },
+            // Slot 1 stays a Hold Synth, so the Sequencer's poly lanes there hold their keys and
+            // their Offs matter.
             9 => {
                 let slot = [0, 1, 2, 4, 5][rng.below(5) as usize];
                 let key = format!("instruments.{slot}.noteBehavior");
-                menu_pick(runner, &key, rng.below(2));
+                let mode = rng.below(2);
+                if slot != 0 {
+                    menu_pick(runner, &key, mode);
+                }
             }
             10 => {
                 let slot = [0, 2, 3, 4, 5][rng.below(5) as usize];
@@ -244,9 +249,11 @@ impl Run {
             18 => {
                 let slot = rng.below(6) as usize;
                 let choice = rng.below(16);
-                pick_type(runner, slot, |runner| {
-                    menu_pick(runner, &format!("instruments.{slot}.type"), choice);
-                });
+                if slot != 0 {
+                    pick_type(runner, slot, |runner| {
+                        menu_pick(runner, &format!("instruments.{slot}.type"), choice);
+                    });
+                }
             }
             19 => {
                 let before = runner.instruments[4].midi_channel;

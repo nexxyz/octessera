@@ -1,10 +1,13 @@
 //! What every held key needs while the fuzz plays: something behind it that can still end it.
 
 use super::super::*;
-use super::{remembered_voices, Pitches, Run, CHECK_PULSES, TILES};
+use super::{remembered_voices, Pitches, Run, Unbacked, CHECK_PULSES, TILES};
 use crate::native_runner::held_keys::KeyEvent;
 use platform_core::{TileTriggerIntent, TileTriggerKind};
 use std::collections::BTreeSet;
+
+/// How many graces a key struck again and again may go with nothing else behind it.
+const STRIKES_ALONE: u64 = 4;
 
 /// What a held key's origin layer shows at one check.
 struct Shown {
@@ -49,22 +52,30 @@ impl Run {
                     continue;
                 }
                 still.insert(key);
-                // A key struck again has something new behind it.
-                let (since, _) = *self
+                // A key struck again has something new behind it, but strikes alone never back a
+                // key for long.
+                let pulses = self.pulses;
+                let Unbacked { since, first, .. } = *self
                     .unbacked
                     .entry(key)
                     .and_modify(|entry| {
-                        if entry.1 != pressed {
-                            *entry = (self.pulses, pressed);
+                        if entry.pressed != pressed {
+                            (entry.since, entry.pressed) = (pulses, pressed);
                         }
                     })
-                    .or_insert((self.pulses, pressed));
+                    .or_insert(Unbacked {
+                        since: pulses,
+                        pressed,
+                        first: pulses,
+                    });
                 let grace = self.grace_pulses(usize::from(slot), origin.0, strict);
                 assert!(
-                    self.pulses - since <= grace,
+                    self.pulses - since <= grace && self.pulses - first <= STRIKES_ALONE * grace,
                     "{at}: slot {slot} holds pitch {pitch} as {sound:?} from {origin:?} with \
-                     nothing behind it for {} pulses, more than its grace of {grace}",
+                     nothing behind it for {} pulses since its last strike and {} in all, more \
+                     than its grace of {grace}",
                     self.pulses - since,
+                    self.pulses - first,
                 );
             }
         }

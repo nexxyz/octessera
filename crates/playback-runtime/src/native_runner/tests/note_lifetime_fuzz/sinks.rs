@@ -16,24 +16,30 @@ pub(super) struct Sinks {
     pub(super) cuts: usize,
     extra_ends: Vec<String>,
     born_cut: Vec<String>,
-    /// Whether the next call's births are watched.
-    pub(super) watch_births: bool,
+    /// When the next call's births are watched, the voices two or more held keys shared before
+    /// it.
+    pub(super) watch_births: Option<BTreeSet<String>>,
 }
 
-/// The held notes a watched call started, but not after ending them, those of them it ended
-/// since and did not strike again, and every voice it ended.
+/// The held notes a watched call started, those of them it ended since and did not strike again,
+/// and every voice it ended.
 struct Born {
-    watched: bool,
+    watched: Option<BTreeSet<String>>,
     started: BTreeSet<String>,
     cut: BTreeSet<String>,
     ended: BTreeSet<String>,
 }
 
 impl Born {
+    /// A start is a birth unless the call ended its voice first while another held key shared it:
+    /// that release ended both keys, and this start sounds the other one again.
     fn start(&mut self, voice: &str, holds: bool) {
-        if self.watched && holds {
+        let Some(shared) = &self.watched else {
+            return;
+        };
+        if holds {
             self.cut.remove(voice);
-            if !self.ended.contains(voice) {
+            if !(self.ended.contains(voice) && shared.contains(voice)) {
                 self.started.insert(voice.into());
             }
         }
@@ -43,12 +49,15 @@ impl Born {
 impl Sinks {
     /// Hears one call. With `watch_births` set, every held note that starts within the call and
     /// ends after that in it, unless the call strikes it again, is a note cut at birth, whether or
-    /// not its voice sounded before. A voice the call ended before striking it is a Hold strike,
-    /// which ends a held key first, and a swung group after an offset marker sounds later than
-    /// what came before. Changes, transport and Notes In may drain what they start, so they are
+    /// not its voice sounded before, a Hold strike included, which ends a held key and sounds it
+    /// again. Only a voice two held keys shared before the call may end, sound and end again, and
+    /// a swung group after an offset marker sounds later than what came before. Changes, transport and Notes In may drain what they start, so they are
     /// not watched, nor is a call that drains a layer.
     pub(super) fn hear(&mut self, runner: &NativeRunner, at: &str, messages: &[RunnerMessage]) {
-        let watched = std::mem::take(&mut self.watch_births) && !at.contains(['*', '!']);
+        let watched = self
+            .watch_births
+            .take()
+            .filter(|_| !at.contains(['*', '!']));
         let mut born = Born {
             watched,
             started: BTreeSet::new(),
@@ -166,6 +175,11 @@ impl Sinks {
 
     /// Takes back the cut a One-Shot voice still had once no key remembers it: its key was
     /// struck again or forgotten, so no end can come for it any more.
+    /// How many starts of `voice` have not ended yet.
+    pub(super) fn open_count(&self, voice: &str) -> usize {
+        self.open.get(voice).copied().unwrap_or(0)
+    }
+
     pub(super) fn forget_one_shots(&mut self, remembered: &BTreeSet<String>) {
         self.finite
             .retain(|voice, count| *count > 0 && remembered.contains(voice));

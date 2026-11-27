@@ -186,8 +186,25 @@ impl Run {
             }
             self.pulse(&format!("{at}{offset}"));
         }
+        let before = self.runner.held_keys.keys_of(0);
         self.set_tile(at, 0, index, true, step);
+        let preview = self
+            .runner
+            .held_keys
+            .keys_of(0)
+            .into_iter()
+            .find(|key| !before.contains(key))
+            .map(|(_, sound, ..)| super::voice_name(&sound));
+        let sounding = preview.as_ref().map(|voice| self.sinks.open_count(voice));
         self.set_tile(at, 0, index, false, step);
+        // The finger-up ends the preview the second press sounded.
+        if let (Some(voice), Some(sounding), true) = (preview, sounding, self.checks) {
+            let open = self.sinks.open_count(&voice);
+            assert!(
+                open < sounding,
+                "{at}: the finger-up leaves {voice} sounding {open} times, as before it"
+            );
+        }
         // A lap in poly lanes, whose Offs alone end the lanes' notes, then back to mono lanes
         // unless the seed keeps layer 1 in poly lanes.
         for offset in 0..GRID_WIDTH as u32 * 6 {
@@ -377,7 +394,7 @@ impl Run {
                 continue;
             }
             let held = self.runner.held_keys.held(slot as u8);
-            self.settled_checks[layer] += tiles.len();
+            self.row_checks[layer] += tiles.len();
             for index in tiles {
                 let pitch = self.pitch_of(layer, index);
                 assert!(

@@ -9,8 +9,10 @@ use platform_core::DeviceInput;
 use std::collections::BTreeMap;
 
 const STEPS: usize = 160;
-/// The fewest settled tiles a seed checks on each of layers 2 and 3.
+/// The fewest tiles of the alone phase's row a seed checks on each of layers 2 and 3.
 const SETTLED_CHECKS: usize = 5;
+/// The fewest settled tiles lit by the frames a seed checks on layers 2 and 3 together.
+const FRAME_CHECKS: usize = 3;
 
 /// Plays `seed`'s script with `selected` as the selected layer, checks that no key is left held,
 /// and returns what the sinks heard and how many steps played Life's waiting presses.
@@ -24,6 +26,7 @@ fn play(seed: u64, selected: usize) -> (Sinks, usize) {
         armed: [[None; GRID_WIDTH * GRID_HEIGHT]; KEYS_LAYERS],
         alone: [false; KEYS_LAYERS],
         settled_checks: [0; KEYS_LAYERS],
+        row_checks: [0; KEYS_LAYERS],
         released: [None; GRID_WIDTH * GRID_HEIGHT],
         unbacked: BTreeMap::new(),
         rows: [0; LAYER_COUNT],
@@ -72,12 +75,16 @@ fn play(seed: u64, selected: usize) -> (Sinks, usize) {
         }
         run.check_settled(step);
     }
-    // Layers 2 and 3 play alone on the schedule, so every seed checks some of their tiles.
+    // Layers 2 and 3 play alone on the schedule, so every seed checks some of their tiles, both
+    // those the frames light and the alone phase's dark row.
     if run.checks {
-        let checked = run.settled_checks;
+        let (frames, rows) = (run.settled_checks, run.row_checks);
         assert!(
-            checked[1] >= SETTLED_CHECKS && checked[2] >= SETTLED_CHECKS,
-            "seed {seed}: settled tiles checked per Keys layer: {checked:?}"
+            frames[1] + frames[2] >= FRAME_CHECKS
+                && rows[1] >= SETTLED_CHECKS
+                && rows[2] >= SETTLED_CHECKS,
+            "seed {seed}: settled tiles checked per Keys layer: {frames:?} lit by the frames, \
+             {rows:?} in the alone phase's row"
         );
     }
     run.stage = "finish".into();

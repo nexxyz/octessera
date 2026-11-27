@@ -59,11 +59,12 @@ struct Run {
     alone: [bool; KEYS_LAYERS],
     /// How many settled tiles of each Keys layer the checks have found holding their keys.
     settled_checks: [usize; KEYS_LAYERS],
+    /// How many tiles of each Keys layer the alone phase's dark row found holding their keys.
+    row_checks: [usize; KEYS_LAYERS],
     /// The step each dark tile of the plain layer was let go at.
     released: [Option<usize>; TILES],
-    /// The pulse since which each held key, as (slot, pitch, pad), has had nothing behind it, with
-    /// the press that last struck it.
-    unbacked: BTreeMap<(u8, u8, Option<u8>), (u64, u64)>,
+    /// Each held key, as (slot, pitch, pad), that has had nothing behind it.
+    unbacked: BTreeMap<(u8, u8, Option<u8>), Unbacked>,
     /// The instruments each layer's rows played when the drains were last taken.
     rows: [u16; LAYER_COUNT],
     /// Each layer's pitch table, built at most once per check.
@@ -79,6 +80,17 @@ struct Run {
     selected: usize,
     /// Where the script is, for a failure's report.
     stage: String,
+}
+
+/// How long a held key has had nothing behind it.
+#[derive(Clone, Copy)]
+struct Unbacked {
+    /// The pulse since which it has had nothing behind it but the press that last struck it.
+    since: u64,
+    /// That press, in presses counted so far.
+    pressed: u64,
+    /// The pulse since which it has had nothing behind it at all.
+    first: u64,
 }
 
 /// A failure names the seed, the selected layer, where the script was and the last sink lines.
@@ -110,19 +122,31 @@ impl Run {
     }
 
     /// Watches the births of a call that drains no layer.
-    fn watch_births(&mut self, drains_before: usize) {
+    fn watch_births(&mut self, drains_before: usize, shared: BTreeSet<String>) {
         self.sinks.watch_births =
-            self.checks && self.runner.test_layer_drains.len() == drains_before;
+            (self.checks && self.runner.test_layer_drains.len() == drains_before).then_some(shared);
+    }
+
+    /// The voices two or more held keys sound now, which a release of either ends together.
+    fn shared_voices(&self) -> BTreeSet<String> {
+        let mut seen = BTreeSet::new();
+        (0..INSTRUMENT_COUNT as u8)
+            .flat_map(|slot| self.runner.held_keys.keys_of(slot))
+            .filter(|(_, _, holds, ..)| *holds)
+            .map(|(_, sound, ..)| voice_name(&sound))
+            .filter(|voice| !seen.insert(voice.clone()))
+            .collect()
     }
 
     fn press(&mut self, at: &str, layer: usize, input: DeviceInput) {
         let drains = self.runner.test_layer_drains.len();
+        let shared = self.shared_voices();
         let result = self.runner.layer_engine_input_result(layer, input).unwrap();
         let messages = self
             .runner
             .messages_with_layer_input_result(layer, result)
             .unwrap();
-        self.watch_births(drains);
+        self.watch_births(drains, shared);
         self.hear(at, &messages);
     }
 
@@ -145,14 +169,15 @@ impl Run {
         };
         let ticks = self.runner.transport.layer_ticks.clone();
         let drains = self.runner.test_layer_drains.len();
+        let shared = self.shared_voices();
         let messages = self.runner.send(message).unwrap();
         let steps_twice = ticks
             .iter()
             .zip(&self.runner.transport.layer_ticks)
             .any(|(before, after)| after.saturating_sub(*before) > 1);
-        self.watch_births(drains);
+        self.watch_births(drains, shared);
         if steps_twice {
-            self.sinks.watch_births = false;
+            self.sinks.watch_births = None;
         }
         self.hear(at, &messages);
         if self.pulses.is_multiple_of(CHECK_PULSES) {
