@@ -199,11 +199,11 @@ impl NativeLayerEngine {
     }
 
     /// Remembers a previewed press's notes on a scan, and on that tile's finger-up adds their
-    /// note-offs to what the release plays.
+    /// note-offs to what the release plays, unless the release plays them itself, as a Keys or
+    /// Looper tile that goes dark at once does. A step-quantized Keys tile goes dark only at the
+    /// next step, where the scan plays no Off for it.
     fn end_scan_preview_on_finger_up(&mut self, input: &DeviceInput, mapped: &mut MappingResult) {
         match *input {
-            // Keys and the Looper darken a tile on its release, which plays its own Off.
-            DeviceInput::GridPress { .. } if self.behavior.plays_its_presses() => {}
             DeviceInput::GridPress { x, y } => {
                 for (event, intent) in mapped.events.iter().zip(&mapped.event_intents) {
                     if let MusicalEvent::NoteOn { channel, note, .. } = *event {
@@ -218,8 +218,10 @@ impl NativeLayerEngine {
             }
             DeviceInput::GridRelease { x, y } => {
                 for (off, intent) in self.take_previews_of(x, y) {
-                    mapped.events.push(off);
-                    mapped.event_intents.push(intent);
+                    if !mapped.events.contains(&off) {
+                        mapped.events.push(off);
+                        mapped.event_intents.push(intent);
+                    }
                 }
             }
             _ => {}

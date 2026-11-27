@@ -331,3 +331,39 @@ fn a_poly_scans_off_drops_only_its_own_lanes_delayed_on() {
     );
     assert_eq!(runner.held_keys.held_count(), 0);
 }
+
+/// A step-quantized Keys tile on a scan lights only at the next step, so tapped again while still
+/// lit its press previews the note, and its finger-up, which darkens the tile only at the next
+/// step, where the scan plays no Off for it, still ends the preview.
+#[test]
+fn a_quantized_keys_preview_on_a_scan_ends_on_its_finger_up() {
+    for lanes in [ScanLanes::Mono, ScanLanes::Poly] {
+        let mut runner = scan_runner("hold", &[]);
+        let config = json!({ "quantize": "step" });
+        runner
+            .replace_layer_engine_with_config(0, NativeBehavior::Keys, config, None)
+            .unwrap();
+        let link = &mut runner.layers[0].link;
+        link.scan_axis = ScanAxis::Rows;
+        link.scan_lanes = lanes;
+        link.note_preview = true;
+        runner.refresh_active_mapping_config();
+        runner.refresh_active_interpretation_profile();
+        let tap = |runner: &mut NativeRunner| {
+            for input in [
+                platform_core::DeviceInput::GridPress { x: 5, y: 6 },
+                platform_core::DeviceInput::GridRelease { x: 5, y: 6 },
+            ] {
+                let result = runner.layer_engine_input_result(0, input).unwrap();
+                runner.messages_with_layer_input_result(0, result).unwrap();
+            }
+        };
+        tap(&mut runner);
+        step(&mut runner);
+        tap(&mut runner);
+        for _ in 0..20 {
+            step(&mut runner);
+        }
+        assert_eq!(runner.held_keys.held(0), Vec::<u8>::new(), "{lanes:?}");
+    }
+}
