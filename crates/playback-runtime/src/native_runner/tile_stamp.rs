@@ -108,8 +108,9 @@ impl NativeRunner {
     }
 
     /// A tile restamped to another pad, or cleared, no longer releases its old pad, so the keys
-    /// `slot` holds on that old pad end now, and the tile's held presses of it still waiting for
-    /// a Delay never start.
+    /// `slot` holds on that old pad end now, and the tile's presses of it still waiting for a
+    /// Delay never start: any with no length of their own could land as a held key, as on a slot
+    /// that turned Hold while they waited.
     fn release_restamped_pads(&mut self, slot: usize, before: &[Option<u8>]) {
         let after = self.tile_pads(slot);
         let restamped = |hit: &TileHit| {
@@ -121,7 +122,7 @@ impl NativeRunner {
         for queue in &mut self.delayed_link_events {
             for entry in queue.iter_mut() {
                 entry.events.keys.retain(|event| {
-                    !matches!(event, KeyEvent::Press(press) if press.holds
+                    !matches!(event, KeyEvent::Press(press) if press.length_ms.is_none()
                         && matches!(&press.sound, Sound::Drum(hit) | Sound::Sample(hit) if restamped(hit)))
                 });
             }

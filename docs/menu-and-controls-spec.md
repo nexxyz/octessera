@@ -1556,7 +1556,8 @@ Keys (instruments in either Note Mode):
   kit voice the tile plays, picked when the note-on is sent). Tiles on different pads are
   different keys and never cut each other; the same pad again strikes its key again. A note-off
   from a tile releases its pitch on that tile's pad; an unstamped tile releases nothing. Restamping a tile
-  to another pad, or clearing it, ends the keys held on its old pad at once.
+  to another pad, or clearing it, ends the keys held on its old pad at once, and the tile's
+  presses of its old pad still waiting for a Delay never start.
 - Each instrument keeps one table of its held keys with what each sounds as (internal voice, MIDI
   channel and note, or Sampler and Drum tile). A key on a `oneshot` instrument, an Arp note and a
   MIDI Drum hit are never held down: the table only remembers what they sound, so a note-off (with
