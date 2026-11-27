@@ -302,7 +302,8 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   tiles on one pitch are one key, so the first note-off lets it up. `held` plays through the
   current Play Transpose: hold C, E and G, transpose +2 and press A, and it plays D, F#, A and B;
   two keys that sound alike play once, at the louder velocity.
-  A new batch drops the notes the previous run still had waiting. Stop, a layer trigger gate turned
+  A new batch drops the notes the previous run still had waiting; a tile's Off still waiting
+  for its Delay stays and plays when that is up. Stop, a layer trigger gate turned
   off (from any page or menu), a behavior change, a scan setting change, a mapping change that
   moves the layer's pitches and a patch load let go of the list and stop the pattern.
 - `rotating` starts each batch one note further along than the batch before.

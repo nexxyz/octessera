@@ -76,8 +76,17 @@ impl NativeRunner {
                 if presses.is_empty() {
                     Vec::new()
                 } else {
-                    // The new batch replays every key down, so the last run's pending notes go.
-                    immediate.keys = self.clear_delayed_link_events_for_layer(layer_index);
+                    // The new batch replays every key down, so the last run's pending notes go;
+                    // the Offs waiting out their Delay stay.
+                    if let Some(queue) = self.delayed_link_events.get_mut(layer_index) {
+                        for entry in queue.iter_mut() {
+                            entry
+                                .events
+                                .keys
+                                .retain(|event| !matches!(event, KeyEvent::Press(_)));
+                        }
+                        queue.retain(|entry| !entry.events.is_empty());
+                    }
                     self.arp_keys_down(layer_index, context)
                 }
             }
