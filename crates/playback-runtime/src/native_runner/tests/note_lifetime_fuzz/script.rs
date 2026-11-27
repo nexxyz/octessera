@@ -104,7 +104,7 @@ fn finish(run: &mut Run) {
         run.press("dark", LIFE, DeviceInput::GridPress { x, y });
     }
     // Each Sequencer page goes dark as it comes into view, until both pages have shown dark: a
-    // page turns every 8 of the layer's steps.
+    // page turns every 8 of the layer's Build steps, which a scan's Scan Unit does not set.
     let mut dark_pulses = 0;
     for round in 0..80 {
         let tiles = run.runner.layers[SEQUENCER].engine.model().unwrap().tiles;
@@ -120,7 +120,9 @@ fn finish(run: &mut Run) {
             run.pulse(&format!("page{round}+{offset}"));
         }
         dark_pulses += STEP;
-        if dark_pulses > 2 * 8 * run.runner.step_pulses_for_layer(SEQUENCER) {
+        let step = run.runner.step_pulses_for_layer(SEQUENCER);
+        let build_step = run.runner.layer_step_rate_pulses(SEQUENCER);
+        if dark_pulses > 2 * 8 * step.max(build_step) {
             break;
         }
     }
