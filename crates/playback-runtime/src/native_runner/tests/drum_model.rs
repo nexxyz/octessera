@@ -375,10 +375,9 @@ fn drum_sound_selector_resets_only_selected_voice_and_preserves_tiles_and_inacti
     payload["runtimeConfig"]["instruments"][0]["drum"]["assignments"] =
         json!([{ "x": 1, "y": 0, "voice": 3, "tuneSemis": 13 }]);
     runner.apply_config_payload(payload).unwrap();
-    assert_eq!(
-        runner.note_behaviors[0],
-        platform_core::NoteBehavior::Oneshot
-    );
+    assert!(!crate::native_runner::modulation::sampler::holds_keys(
+        &runner.instruments[0]
+    ));
     assert_eq!(
         runner.instrument_audio_config(0).unwrap()["noteBehavior"],
         "oneshot"

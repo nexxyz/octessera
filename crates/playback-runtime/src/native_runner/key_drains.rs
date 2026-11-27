@@ -18,9 +18,9 @@ impl NativeRunner {
     pub(super) fn sound_keys(&mut self, events: &mut RoutedMusicalEvents) {
         releases_before_presses(&mut events.keys);
         dedupe_note_ons(events, &self.instruments);
-        super::note_gate::land_gates(&mut events.keys, &self.instruments, self.clock_bpm());
+        super::note_gate::land_presses(&mut events.keys, &self.instruments, self.clock_bpm());
         let keys = std::mem::take(&mut events.keys);
-        self.held_keys.play(keys, &self.note_behaviors, events);
+        self.held_keys.play(keys, events);
         for event in &events.midi {
             if let MusicalEvent::NoteOn { channel, .. } = event {
                 self.transport.midi_channels_sounded |= 1 << (channel & 15);

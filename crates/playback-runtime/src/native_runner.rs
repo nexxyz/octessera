@@ -314,7 +314,6 @@ pub struct NativeRunner {
     global_sound: GlobalSoundConfig,
     dsp_config: DspRuntimeConfig,
     audio_io: audio_io_settings::NativeAudioIoSettings,
-    note_behaviors: Vec<NoteBehavior>,
     transport: NativeTransportState,
     delayed_link_events: Vec<Vec<DelayedRoutedEvents>>,
     link_arp: link_arp::LinkArpState,

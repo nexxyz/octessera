@@ -8,7 +8,7 @@
 use super::modulation::sampler::tile_release;
 use super::modulation::RoutedMusicalEvents;
 use crate::protocol::TileHit;
-use platform_core::{MusicalEvent, NoteBehavior, INSTRUMENT_COUNT};
+use platform_core::{MusicalEvent, INSTRUMENT_COUNT};
 
 const KEYS_PER_INSTRUMENT: usize = 64;
 
@@ -102,8 +102,8 @@ pub(in crate::native_runner) struct KeyPress {
     /// How long the note sounds on its own: a One-Shot instrument's Gate, an Arp's Length or a
     /// MIDI Drum's Duration; None while it sounds until a release or plays its sample out.
     pub(in crate::native_runner) length_ms: Option<u32>,
-    /// Down until a release whatever the instrument's Note Mode: a Notes In key on a MIDI Drum,
-    /// held until its key-up. Every other press holds as its instrument is when it lands.
+    /// Down until a release: as its slot holds keys when the press lands, or always for a Notes
+    /// In key on a MIDI Drum, held until its key-up.
     pub(in crate::native_runner) holds: bool,
     /// False for a One-Shot instrument set to ignore note-offs: its release ends the key but
     /// leaves the sound to play out.
@@ -225,15 +225,11 @@ impl HeldKeys {
     pub(in crate::native_runner) fn play(
         &mut self,
         events: Vec<KeyEvent>,
-        behaviors: &[NoteBehavior],
         out: &mut RoutedMusicalEvents,
     ) {
         for event in events {
             match event {
-                KeyEvent::Press(press) => {
-                    let hold = behaviors.get(usize::from(press.slot)) == Some(&NoteBehavior::Hold);
-                    self.press(press, hold, out);
-                }
+                KeyEvent::Press(press) => self.press(press, out),
                 KeyEvent::Release {
                     slot, pitch, pad, ..
                 } => self.release(slot, pitch, pad, out),
@@ -249,9 +245,8 @@ impl HeldKeys {
     /// instrument ends what the key sounded first, with every key sharing that sound; a One-Shot
     /// one sounds once more and keeps the key's other voices ringing. Keys that held the new sound
     /// share it.
-    fn press(&mut self, press: KeyPress, hold: bool, out: &mut RoutedMusicalEvents) {
-        // A Notes In key on a MIDI Drum strikes as a Hold one, held until its key-up.
-        let hold = hold || press.holds;
+    fn press(&mut self, press: KeyPress, out: &mut RoutedMusicalEvents) {
+        let hold = press.holds;
         let slot = usize::from(press.slot);
         if slot >= self.keys.len() {
             press.sound_into(out);

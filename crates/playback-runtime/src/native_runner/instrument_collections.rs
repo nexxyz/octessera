@@ -29,24 +29,6 @@ pub(super) fn instrument_note_behaviors(instruments: &[NativeInstrumentSlot]) ->
         .collect()
 }
 
-pub(super) fn note_behaviors_from_instruments(
-    instruments: &[NativeInstrumentSlot],
-) -> Vec<NoteBehavior> {
-    let mut note_behaviors = vec![NoteBehavior::Oneshot; 16];
-    for (index, instrument) in instruments.iter().enumerate().take(note_behaviors.len()) {
-        note_behaviors[index] = if !matches!(
-            instrument.kind,
-            InstrumentType::Drum | InstrumentType::MidiDrum
-        ) && instrument.note_behavior == NoteBehavior::Hold
-        {
-            NoteBehavior::Hold
-        } else {
-            NoteBehavior::Oneshot
-        };
-    }
-    note_behaviors
-}
-
 pub(super) fn instrument_types(instruments: &[NativeInstrumentSlot]) -> Vec<InstrumentType> {
     instruments
         .iter()

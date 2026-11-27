@@ -110,7 +110,13 @@ fn a_type_change_decides_whether_the_slot_holds_its_keys() {
     pick(&mut runner, "instruments.3.type", "synth");
     pick(&mut runner, "instruments.3.noteBehavior", "hold");
     pick(&mut runner, "instruments.3.type", "drum");
-    assert_eq!(runner.note_behaviors[3], NoteBehavior::Oneshot, "a Drum");
+    assert!(
+        !crate::native_runner::modulation::sampler::holds_keys(&runner.instruments[3]),
+        "a Drum"
+    );
     pick(&mut runner, "instruments.3.type", "synth");
-    assert_eq!(runner.note_behaviors[3], NoteBehavior::Hold, "a Hold Synth");
+    assert!(
+        crate::native_runner::modulation::sampler::holds_keys(&runner.instruments[3]),
+        "a Hold Synth"
+    );
 }

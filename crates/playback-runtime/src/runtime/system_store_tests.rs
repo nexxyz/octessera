@@ -5,13 +5,11 @@ use crate::{
     RuntimePlatformEffect, RuntimePlatformRequest, RuntimeRecovery, RuntimeStoreResult,
     RuntimeTransportState,
 };
-use platform_core::NoteBehavior;
 use serde_json::{json, Value};
 
 fn runtime_with_runner() -> (PlaybackRuntime, NativeRunner, FakeHost) {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "keys".into(),
-        note_behaviors: vec![NoteBehavior::Hold; 16],
         ..NativeRunnerConfig::default()
     })
     .unwrap();

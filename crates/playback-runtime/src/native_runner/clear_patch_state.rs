@@ -27,7 +27,6 @@ impl NativeRunner {
         self.instruments = (0..INSTRUMENT_COUNT)
             .map(NativeInstrumentSlot::reset)
             .collect();
-        self.note_behaviors = note_behaviors_from_instruments(&self.instruments);
 
         self.layers = (0..LAYER_COUNT)
             .map(|index| {

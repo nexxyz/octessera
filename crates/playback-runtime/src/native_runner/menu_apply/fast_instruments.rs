@@ -128,7 +128,6 @@ impl NativeRunner {
         instrument.note_behavior = value;
         let sampler = instrument.kind == InstrumentType::Sampler;
         self.show_instrument_rows_around_key(index, key);
-        self.sync_engine_runtime_config();
         if !self.rebase_and_recompose_modulation_key(key) && sampler {
             self.queue_instrument_slot_config(index);
         }

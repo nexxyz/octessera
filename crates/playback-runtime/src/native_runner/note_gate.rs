@@ -2,6 +2,7 @@
 //! if its key were held that long; a note-off ends it sooner when the instrument's Note Off cuts.
 
 use super::held_keys::KeyEvent;
+use super::modulation::sampler::{holds_keys, note_off_cuts};
 use super::{InstrumentDto, InstrumentType, NativeInstrumentSlot, NativeRunner};
 use crate::delay_timing::clamp_visible_bpm;
 use crate::native_menu::{NativeMenuNoteGate, NOTE_GATE_MS};
@@ -49,17 +50,22 @@ impl NativeInstrumentSlot {
     }
 }
 
-/// Gives each press landing with no length of its own, as an Arp's Length or a MIDI Drum's
-/// Duration, its slot's Gate at `bpm`: a One-Shot pitched note ends by itself, and on a Hold slot
-/// it holds until its release, however the slot was when the note was routed.
-pub(super) fn land_gates(keys: &mut [KeyEvent], instruments: &[NativeInstrumentSlot], bpm: f64) {
+/// Plays each press as its slot is when the press lands, however the slot was when the press was
+/// routed: held down on a Hold slot, ended by an Off as the slot's Note Off says, and held for the
+/// slot's Gate at `bpm` unless it is held down anyway or has a length of its own, an Arp's Length
+/// or a MIDI Drum's Duration.
+pub(super) fn land_presses(keys: &mut [KeyEvent], instruments: &[NativeInstrumentSlot], bpm: f64) {
     for event in keys {
-        if let KeyEvent::Press(press) = event {
-            if press.length_ms.is_none() {
-                press.length_ms = instruments
-                    .get(usize::from(press.slot))
-                    .and_then(|instrument| instrument.gate_length_ms(bpm));
-            }
+        let KeyEvent::Press(press) = event else {
+            continue;
+        };
+        let Some(instrument) = instruments.get(usize::from(press.slot)) else {
+            continue;
+        };
+        press.holds |= holds_keys(instrument);
+        press.cuts = note_off_cuts(instrument);
+        if press.length_ms.is_none() && !press.holds {
+            press.length_ms = instrument.gate_length_ms(bpm);
         }
     }
 }

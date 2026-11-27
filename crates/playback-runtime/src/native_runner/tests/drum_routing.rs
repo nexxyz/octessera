@@ -245,10 +245,9 @@ fn saved_hold_is_effectively_oneshot_and_probability_zero_blocks_behavior_hits()
     ]);
     payload["runtimeConfig"]["instruments"][0]["noteOff"] = json!("cut");
     runner.apply_config_payload(payload).unwrap();
-    assert_eq!(
-        runner.note_behaviors[0],
-        platform_core::NoteBehavior::Oneshot
-    );
+    assert!(!crate::native_runner::modulation::sampler::holds_keys(
+        &runner.instruments[0]
+    ));
     let press = runner
         .send(HostMessage::DeviceInput {
             input: json!({ "type": "grid_press", "x": 2, "y": 0 }),

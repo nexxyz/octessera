@@ -4,7 +4,6 @@ use crate::{
     RuntimeOperation, RuntimePlatformEffect, RuntimePlatformRequest, RuntimeRecovery,
     RuntimeStoreResult,
 };
-use platform_core::NoteBehavior;
 use serde_json::{json, Value};
 
 #[test]
@@ -18,7 +17,6 @@ fn system_aux_bindings_load_reaches_outer_status_as_typed_native_failure() {
 
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "keys".into(),
-        note_behaviors: vec![NoteBehavior::Hold; 16],
         ..NativeRunnerConfig::default()
     })
     .unwrap();

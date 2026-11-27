@@ -40,7 +40,6 @@ fn transport_stop_resets_active_looper_phase_and_preserves_recorded_sequence() {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "looper".into(),
         behavior_config: json!({ "mode": "overdub", "lengthSteps": 2 }),
-        note_behaviors: vec![platform_core::NoteBehavior::Hold; 16],
         ..NativeRunnerConfig::default()
     })
     .unwrap();

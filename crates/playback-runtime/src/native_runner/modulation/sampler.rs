@@ -72,12 +72,8 @@ impl RoutedMusicalEvents {
         held: &mut crate::native_runner::held_keys::HeldKeys,
         instruments: &[super::super::NativeInstrumentSlot],
     ) -> Self {
-        let behaviors =
-            crate::native_runner::instrument_collections::note_behaviors_from_instruments(
-                instruments,
-            );
-        crate::native_runner::note_gate::land_gates(&mut self.keys, instruments, 120.0);
-        held.play(std::mem::take(&mut self.keys), &behaviors, &mut self);
+        crate::native_runner::note_gate::land_presses(&mut self.keys, instruments, 120.0);
+        held.play(std::mem::take(&mut self.keys), &mut self);
         self
     }
 }

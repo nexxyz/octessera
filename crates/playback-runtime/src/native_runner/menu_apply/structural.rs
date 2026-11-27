@@ -137,8 +137,6 @@ impl NativeRunner {
             instrument.name = derive_instrument_name(index, instrument.kind);
         }
         self.release_instrument_keys(index);
-        // Whether the slot holds its keys follows its type, a Drum never holding them.
-        self.sync_engine_runtime_config();
         self.show_instrument_identity_rows(index);
         self.menu
             .keep_focus_on_key(&format!("instruments.{index}.type"));

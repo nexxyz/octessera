@@ -63,7 +63,6 @@ impl NativeRunner {
             global_sound: seed.global_sound,
             dsp_config: seed.dsp_config,
             audio_io: seed.audio_io,
-            note_behaviors: config.note_behaviors,
             transport: NativeTransportState::new(
                 seed.bpm,
                 (seed.swing_a, seed.swing_b),

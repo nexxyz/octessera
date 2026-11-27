@@ -74,7 +74,6 @@ impl NativeRunner {
         {
             self.engine_runtime_sync_calls = self.engine_runtime_sync_calls.saturating_add(1);
         }
-        self.note_behaviors = note_behaviors_from_instruments(&self.instruments);
         for layer in &mut self.layers {
             layer.engine.set_global_sound(self.global_sound.clone());
         }

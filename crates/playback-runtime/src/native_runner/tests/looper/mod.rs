@@ -4,7 +4,6 @@ pub(crate) fn looper_runner() -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "looper".into(),
         behavior_config: json!({ "mode": "overdub", "lengthSteps": 2 }),
-        note_behaviors: vec![platform_core::NoteBehavior::Hold; 16],
         ..NativeRunnerConfig::default()
     })
     .unwrap();

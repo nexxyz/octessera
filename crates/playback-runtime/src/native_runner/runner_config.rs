@@ -2,7 +2,7 @@ use crate::protocol::SyncSource;
 
 use platform_core::{
     default_mapping_config, AxisStrategy, GlobalSoundConfig, InterpretationEventProfile,
-    InterpretationProfile, InterpretationStateProfile, NoteBehavior, TickStrategy, VelocityCurve,
+    InterpretationProfile, InterpretationStateProfile, TickStrategy, VelocityCurve,
 };
 use serde_json::Value;
 
@@ -15,7 +15,6 @@ pub struct NativeRunnerConfig {
     pub interpretation_profile: InterpretationProfile,
     pub mapping_config: platform_core::MappingConfig,
     pub global_sound: GlobalSoundConfig,
-    pub note_behaviors: Vec<NoteBehavior>,
     pub sync_source: SyncSource,
     pub bpm: f64,
     pub swing_a: u8,
@@ -47,7 +46,6 @@ impl Default for NativeRunnerConfig {
                 velocity_scale_pct: 100,
                 velocity_curve: VelocityCurve::Linear,
             },
-            note_behaviors: vec![NoteBehavior::Oneshot; 16],
             sync_source: SyncSource::Internal,
             bpm: 120.0,
             swing_a: 4,
