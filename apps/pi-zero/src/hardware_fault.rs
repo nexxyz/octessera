@@ -12,7 +12,7 @@ use crate::render::{fault_oled_frame_into, OLED_FRAME_BYTES};
 const FAULT_FLASH_MS: u64 = 500;
 const AUDIO_RETRY_AFTER: Duration = Duration::from_secs(30);
 pub(crate) const FAULT_SCREEN_AWAKE: Duration = Duration::from_secs(10);
-pub(crate) const FAULT_SCREEN_CONTRAST: u8 = 0x0F;
+const FAULT_SCREEN_CONTRAST: u8 = 0x0F;
 
 pub(crate) struct HardwareFault {
     failures: Vec<HardwareFailure>,
@@ -167,17 +167,7 @@ pub(crate) fn run_hardware_fault_mode(mut fault: Box<HardwareFault>, boot_handof
     loop {
         let screen_on = fault.wake.is_none() || Instant::now() < awake_until;
         if let Some(oled) = fault.oled.as_mut() {
-            if screen_shown != Some(screen_on) {
-                let applied = if screen_on {
-                    oled.set_master_contrast(FAULT_SCREEN_CONTRAST)
-                        .and_then(|()| oled.display_on())
-                } else {
-                    oled.display_off()
-                };
-                if applied.is_ok() {
-                    screen_shown = Some(screen_on);
-                }
-            }
+            switch_fault_screen(oled, screen_on, &mut screen_shown);
             if screen_on {
                 fault_oled_frame_into(header, &lines, &mut frame, lit);
                 let _ = oled.write_frame(&frame);
@@ -299,6 +289,28 @@ fn fault_screen(fault: &HardwareFault) -> (&'static str, Vec<String>) {
         lines.remove(2);
     }
     ("HARDWARE FAULT", lines)
+}
+
+/// Turns the screen on at full contrast, or off, unless `shown` says it already is; `shown` follows
+/// only a switch that worked. Returns whether it tried to switch.
+pub(crate) fn switch_fault_screen(
+    oled: &mut OledSsd1351,
+    screen_on: bool,
+    shown: &mut Option<bool>,
+) -> bool {
+    if *shown == Some(screen_on) {
+        return false;
+    }
+    let switched = if screen_on {
+        oled.set_master_contrast(FAULT_SCREEN_CONTRAST)
+            .and_then(|()| oled.display_on())
+    } else {
+        oled.display_off()
+    };
+    if switched.is_ok() {
+        *shown = Some(screen_on);
+    }
+    true
 }
 
 fn retries_audio(fault: &HardwareFault) -> bool {

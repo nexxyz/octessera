@@ -6,7 +6,7 @@ pub(crate) mod recovery;
 #[cfg(test)]
 mod tests;
 
-use crate::hardware_fault::{HardwareFault, FAULT_SCREEN_AWAKE, FAULT_SCREEN_CONTRAST};
+use crate::hardware_fault::{switch_fault_screen, HardwareFault, FAULT_SCREEN_AWAKE};
 use crate::render::{fault_oled_frame_into, OLED_FRAME_BYTES};
 use crate::usb_config::UsbRuntimeConfig;
 use octessera_hal::encoder_gpio::HardwareEvent;
@@ -142,16 +142,7 @@ fn show(
     let Some(oled) = devices.oled_mut() else {
         return;
     };
-    if *shown != Some(screen_on) {
-        let switched = if screen_on {
-            oled.set_master_contrast(FAULT_SCREEN_CONTRAST)
-                .and_then(|()| oled.display_on())
-        } else {
-            oled.display_off()
-        };
-        if switched.is_ok() {
-            *shown = Some(screen_on);
-        }
+    if switch_fault_screen(oled, screen_on, shown) {
         *drawn = false;
     }
     if screen_on && !*drawn {
