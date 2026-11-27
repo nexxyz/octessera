@@ -109,6 +109,7 @@ mod led_color;
 mod lfo_sub_pulse;
 mod link_arp;
 mod link_arp_mode;
+mod link_queue_landing;
 mod link_retarget;
 mod link_routing;
 mod link_scan;

@@ -54,7 +54,7 @@ fn an_instrument_type_change_mid_run_restrikes_the_run_and_drops_queued_presses(
     set_actions(&mut runner, 0, ON_OFF);
     let played: Vec<Vec<String>> = (0..3).map(|_| step(&mut runner)).collect();
     assert_eq!(played[1].len(), 1, "{played:?}");
-    super::super::link_routing::queue_delayed(
+    super::super::link_queue_landing::queue_delayed(
         &mut runner.delayed_link_events[0],
         2,
         RoutedMusicalEvents {

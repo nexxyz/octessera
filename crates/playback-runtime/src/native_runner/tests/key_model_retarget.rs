@@ -241,7 +241,7 @@ fn a_re_press_the_full_queue_drops_keeps_the_old_notes_queued_release() {
             pad: None,
             origin: None,
         };
-        super::super::link_routing::queue_delayed(
+        super::super::link_queue_landing::queue_delayed(
             queue,
             9,
             RoutedMusicalEvents {
