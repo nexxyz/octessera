@@ -136,7 +136,9 @@ impl Run {
     /// Presses or lets go of a Keys layer's tile, keeping what the checks know of it.
     fn set_tile(&mut self, at: &str, layer: usize, index: usize, lit: bool, step: usize) {
         self.lit[layer][index] = lit;
-        self.armed[layer][index] = lit.then_some(step);
+        let slot = self.runner.layers[layer].link.activate_slot;
+        let settles = lit && !self.transposed_otherwise(layer, slot);
+        self.armed[layer][index] = settles.then_some(step);
         if layer == PLAIN {
             self.released[index] = (!lit).then_some(step);
         } else if !lit {

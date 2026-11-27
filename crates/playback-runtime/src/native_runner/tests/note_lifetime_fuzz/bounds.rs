@@ -286,6 +286,20 @@ impl Run {
                 .any(|(channel, _)| usize::from(*channel) == slot);
         (plain && padless_hold && alone && !runner.instrument_muted(slot)).then_some(slot)
     }
+
+    /// Whether `slot` holds a key sounded under another Play Transpose than `layer`'s now: a new
+    /// key can then share its voice, and the old key's release ends both.
+    pub(super) fn transposed_otherwise(&self, layer: usize, slot: usize) -> bool {
+        let offset = i16::from(self.runner.play_transpose_offset_for_layer(layer));
+        self.runner.held_keys.keys_of(slot as u8).into_iter().any(
+            |(pitch, sound, ..)| match sound {
+                Sound::Audio { note, .. } | Sound::Midi { note, .. } => {
+                    i16::from(note) - i16::from(pitch) != offset
+                }
+                Sound::Drum(_) | Sound::Sample(_) => false,
+            },
+        )
+    }
 }
 
 const STEP_PULSES: usize = super::STEP as usize;
