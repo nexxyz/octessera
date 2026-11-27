@@ -27,7 +27,7 @@ setups:
   usb_hold_trig   the usb_midi rig; only the store's Life layer (L1), Note Preview on, On none, Hold = note
                   on and Off = note off for slot 1, a Synth with Hold, seeded with a diagonal of three
                   cells whose middle one stays lit for one step and then dies with the rest
-  usb_echo_midi   the usb_midi rig; slot 1 a MIDI Inst. on channel 1, Notes In on; L1 steps C4 on slot 1
+  usb_echo_midi   the usb_midi rig; slot 1 a MIDI Inst. on channel 1, Notes In and Notes Thru on; L1 steps C4 on slot 1
                   every 1/16 (all of row 0 plays note 60) with slot 1's Gate at 150 ms
   usb_echo_synth  usb_echo_midi with slot 1 a Synth instead, mirrored by Send MIDI all inst.
   usb_two_layers_l1  the usb_midi rig; slot 1 a Synth with Hold, mirrored by Send MIDI all inst.; L1 scans
@@ -205,6 +205,7 @@ def main():
     elif setup in ("usb_echo_midi", "usb_echo_synth"):
         midi_rig(config)
         config["midi"]["notesIn"] = True
+        config["midi"]["notesThru"] = setup == "usb_echo_midi"
         patch_layers(music, {0: (0, {(x, 0) for x in range(8)})})
         layer = music["layers"][0]
         layer["build"]["stepRate"] = "1/16"

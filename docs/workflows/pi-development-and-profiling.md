@@ -525,7 +525,7 @@ on the Orange, `Octessera Line In` on the Raspberry).
   A case listed in `EXPECTED_FAIL` in `board-scenarios-check.py` reports
   `XFAIL` while it fails and `XPASS` once it passes; neither counts as FAIL.
 - `usb_echo_repeat` is the `usb_midi` rig with Notes In on and L1 stepping C4
-  every 1/16 on slot 1 (Gate 150 ms), first a MIDI Inst. on channel 1,
+  every 1/16 on slot 1 (Gate 150 ms), first a MIDI Inst. on channel 1 with Notes Thru on,
   then a Synth mirrored by Send MIDI all inst. `host_usb_midi_echo.py` clocks
   120 BPM for 4 s while it echoes every note back after 3 ms, then sends Stop
   and echoes for 3 s more: one C4 per step (32), none after Stop, and no

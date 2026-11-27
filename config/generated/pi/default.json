@@ -4291,6 +4291,7 @@
       "enabled": false,
       "inId": null,
       "notesIn": true,
+      "notesThru": false,
       "outId": null,
       "respondToStartStop": true,
       "sendInstruments": "midi",

@@ -165,6 +165,7 @@ pub(crate) fn audio_rows_follow_explicit_jack_policy_without_shifting_keys() {
             "MIDI Active",
             "Send MIDI",
             "Notes In",
+            "Notes Thru",
             "MIDI Host",
             "USB Device",
             "Sync / Clock"

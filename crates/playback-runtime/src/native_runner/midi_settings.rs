@@ -13,6 +13,7 @@ pub(super) struct NativeMidiSettings {
     pub(super) respond_to_start_stop: bool,
     pub(super) send_instruments: MidiSendInstruments,
     pub(super) notes_in: bool,
+    pub(super) notes_thru: bool,
 }
 
 /// Send MIDI: only the MIDI instruments, or every instrument's notes on its own channel too.
@@ -56,6 +57,7 @@ impl Default for NativeMidiSettings {
             respond_to_start_stop: true,
             send_instruments: MidiSendInstruments::Midi,
             notes_in: true,
+            notes_thru: false,
         }
     }
 }
@@ -90,6 +92,9 @@ impl NativeMidiSettings {
         }
         if let Some(notes_in) = midi.notes_in {
             self.notes_in = notes_in;
+        }
+        if let Some(notes_thru) = midi.notes_thru {
+            self.notes_thru = notes_thru;
         }
     }
 }

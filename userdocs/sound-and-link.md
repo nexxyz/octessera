@@ -279,23 +279,32 @@ wander in by accident.
   snare 38, closed hat 42 and so on), and a Sampler plays its slots 1 to 8 on
   notes 36 to 43 (other keys stay quiet on a Sampler). Same numbers as Send
   MIDI, so a part recorded in a DAW comes back the way it went out.
-- A `MIDI Inst.` or `MIDI Drum` slot passes the note on to its own channel on
-  MIDI out, as long as it's enabled. Handy for playing outboard gear through
-  Octessera without re-patching cables. Gear that echoes its input straight
-  back is fine too. When Octessera plays a note on MIDI out itself (MIDI
-  parts, Keys presses, Send MIDI copies), a note coming back on that channel
-  and key within a quarter of a second counts as our own echo and is ignored,
-  so it can't bounce around forever. The catch: if you play that very key on
-  that channel within that quarter second, you won't hear it. A key you play
-  through to MIDI out ignores an identical copy while you're still holding
-  it, and for 20 ms after it went out, so even a quick tap through gear that
-  sends it back right away can't bounce around. Drumming one pad fast, or a
-  drum machine repeating one note at a musical pace, always plays every hit.
-  Gear whose thru takes 20 ms or more to send it back looks just like a
-  musical repeat, so a
-  quick tap through it can keep going; keep thru off on such slow devices. Letting go
-  of a key only lets up keys you pressed, so an echoed note off never cuts a
-  note Octessera is playing.
+- When Octessera plays a note on MIDI out itself (MIDI parts, Keys presses,
+  Send MIDI copies), a note coming back on that channel and key within a
+  quarter of a second counts as our own echo and is ignored, so gear that
+  echoes its input straight back can't bounce it around forever. The catch: if
+  you play that very key on that channel within that quarter second, you won't
+  hear it. Letting go of a key only lets up keys you pressed, so an echoed
+  note off never cuts a note Octessera is playing.
+- `MIDI Inst.` and `MIDI Drum` slots ignore the keyboard unless you turn on
+  `System > MIDI > Notes Thru`. Octessera is happy to be played from a
+  keyboard, but it isn't a MIDI thru box, so this one is off by default. With
+  it on, those slots pass the note on to their own channel on MIDI out, as
+  long as they're enabled: handy for playing outboard gear without
+  re-patching cables. A key you pass on ignores an identical copy coming back
+  while you're still holding it, and for 20 ms after it went out, so a quick
+  tap through gear with a fast thru can't bounce around. Its rough edges, which
+  I decided to live with rather than chase:
+  - the same note at the same velocity less than 20 ms apart loses every other
+    hit;
+  - gear that echoes every note twice loops;
+  - if the slot plays on a different channel than your keyboard, one later
+    identical note on the slot's channel can get swallowed;
+  - gear whose thru takes 20 ms or more to send a note back can loop a quick
+    tap.
+
+  So keep thru off on the gear you forward to. Turning `Notes Thru` off lets
+  go of every key you're passing on; keys on the internal sounds keep playing.
 - Stop, Pause, Panic and loading a patch let go of every key you're still
   holding, notes passed on to MIDI out included, so nothing gets stuck.
 - **Recording into a Looper.** Every `looper` layer that is overdubbing and

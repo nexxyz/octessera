@@ -51,6 +51,7 @@ System
 │   ├── MIDI Active: [on | off]
 │   ├── Send MIDI: [midi | all]          ← shown as MIDI inst. | all inst.; default midi
 │   ├── Notes In: [on | off]             default on
+│   ├── Notes Thru: [on | off]           default off
 │   ├── MIDI Host (group)                ← desktop, Orange, and Raspberry Host
 │   │   ├── MIDI Out (group)             ← Disconnect, then one action per detected output port
 │   │   └── MIDI In (group)              ← Disconnect, then one action per detected input port
@@ -140,24 +141,24 @@ Conditional branches:
 ```
 Desktop
   Audio: Master Vol; Polyphony; Engine (CPU Warn, Bus Idle)
-  MIDI: MIDI Active; Send MIDI; Notes In; MIDI Host (MIDI Out, MIDI In); Sync / Clock
+  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; MIDI Host (MIDI Out, MIDI In); Sync / Clock
   Display: Ghost Tiles … Button Bright; no HDMI Video
 
 Orange
   Audio: USB Audio; HDMI Audio; Master Vol; Perf. Mode; Polyphony; Engine (CPU Warn, Bus Idle)
-  MIDI: MIDI Active; Send MIDI; Notes In; MIDI Host (MIDI Out, MIDI In); USB Device (USB MIDI); Sync / Clock
+  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; MIDI Host (MIDI Out, MIDI In); USB Device (USB MIDI); Sync / Clock
   Connections: Wi-Fi (Wi-Fi, Setup Portal); Bluetooth; SD Card 2 (Start Transfer, Stop Transfer)
   Display: Ghost Tiles … Button Bright; HDMI Video (Mode; Bars per cycle when cycle-behaviors; Grid Lines)
 
 Raspberry Gadget
   Audio: USB Audio; HDMI Audio; Master Vol; Perf. Mode; Polyphony; Engine (CPU Warn, Bus Idle)
-  MIDI: MIDI Active; Send MIDI; Notes In; USB Device (USB MIDI); Sync / Clock
+  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; USB Device (USB MIDI); Sync / Clock
   Connections: Wi-Fi (Wi-Fi, Setup Portal); Bluetooth; SD Card 2 (Start Transfer, Stop Transfer); USB Role
   Display: Ghost Tiles … Button Bright; HDMI Video
 
 Raspberry Host
   Audio: HDMI Audio; Master Vol; Perf. Mode; Polyphony; Engine (CPU Warn, Bus Idle)
-  MIDI: MIDI Active; Send MIDI; Notes In; MIDI Host (MIDI Out, MIDI In); Sync / Clock
+  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; MIDI Host (MIDI Out, MIDI In); Sync / Clock
   Connections: Wi-Fi (Wi-Fi, Setup Portal); Bluetooth; SD Card 2 (Stop Transfer); USB Role
   Display: Ghost Tiles … Button Bright; HDMI Video
 
@@ -285,7 +286,8 @@ A One-Shot note's length is its instrument's Gate (`Shape > Instruments`).
   Plucked and Sampler slots get the note itself (a Sampler plays slot 1..8 for notes 36..43 and ignores other notes); a
   note lasts while the key is held, in `hold` and `oneshot` alike: the key's note-off ends it, and
   the instrument's own decay or sample end can end it sooner. A Drum slot plays the voice whose Sound has that GM note. A MIDI
-  Inst. or MIDI Drum slot forwards the note to its own MIDI channel while it is enabled. An incoming
+  Inst. or MIDI Drum slot forwards the note to its own MIDI channel while it is enabled and
+  `Notes Thru` is on; with Notes Thru off they ignore the keyboard. An incoming
   note-on taken as the device echoing back what Octessera put on MIDI out is dropped: no sound, no
   forward, no recording. That is any note-on on a channel and key Octessera played itself (MIDI
   Inst. and MIDI Drum parts, Keys presses, Send MIDI `all inst.` copies) less than 250 ms before,
@@ -293,7 +295,7 @@ A One-Shot note's length is its instrument's Gate (`Shape > Instruments`).
   key within those 250 ms is not heard. For keys forwarded from MIDI In, an identical note-on
   (channel, note, velocity) arriving while that key is still down is the echo, since a real repeat
   needs a key-up first, and after the key-up until 20 ms after the note went out, so a short tap
-  through a fast thru does not loop; only a thru slower than 20 ms can loop a short tap. Note-offs
+  through a fast thru does not loop. Note-offs
   always get through, so a real key-up is never lost, and pressing the key again plays, unless
   Octessera itself played that channel and key less than 250 ms before. Stop, Pause,
   Panic, a patch load, MIDI Active off and Notes In off release every held keyboard note, forwarded
@@ -307,6 +309,15 @@ A One-Shot note's length is its instrument's Gate (`Shape > Instruments`).
   plays it through the layer's mapping at that moment, so the played velocity is not kept, a chord
   note set or Arp on the layer replays one key as its chord or arpeggio, and a later scale or
   mapping change re-pitches the recording. Off ignores incoming notes. It is a System setting, not saved with patches.
+- `Notes Thru` (saved as `runtimeConfig.midi.notesThru`, default off) lets `Notes In` forward keys
+  to MIDI Inst. and MIDI Drum slots. Off, Notes In ignores those slots: no forward, no Looper
+  recording. Turning it off sends a note-off for each forwarded key still held; keys on internal
+  slots keep playing. Octessera takes a keyboard as input and is no MIDI thru box, so forwarding has
+  known limits: identical note-ons less than 20 ms apart lose every other hit; a thru that echoes
+  each note twice loops; with the slot's channel different from the keyboard's, a key-up does not
+  clear the forwarded note's echo entry, so one later identical note on the slot's channel can be
+  swallowed; and a thru with a round trip of 20 ms or more can loop a short tap. Keep the forwarding
+  device's thru off. It is a System setting, not saved with patches.
 - `MIDI Host` lists `MIDI Out` then `MIDI In`. Each starts with `Disconnect`, followed by one action
   per detected port. A pick or Disconnect saves System as soon as the host reports the new port,
   like any other System preference and whether or not `Auto Save` is on; port IDs stay local.

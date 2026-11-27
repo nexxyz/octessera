@@ -111,6 +111,7 @@ pub struct NativeMenuConfig {
     pub midi_respond_to_start_stop: bool,
     pub midi_send_instruments: MidiSendInstruments,
     pub midi_notes_in: bool,
+    pub midi_notes_thru: bool,
     pub audio_outputs: AudioOutputSet,
     pub board: bool,
     pub audio_optimization: AudioOptimization,

@@ -101,7 +101,10 @@ impl NativeRunner {
                 Some(Sound::Drum(hit))
             }
             InstrumentType::Midi | InstrumentType::MidiDrum => {
-                let Some(channel) = instrument.midi_output_channel() else {
+                let Some(channel) = instrument
+                    .midi_output_channel()
+                    .filter(|_| self.midi.notes_thru)
+                else {
                     return;
                 };
                 if kind == InstrumentType::MidiDrum {
@@ -163,10 +166,21 @@ impl NativeRunner {
         Some(held.pad)
     }
 
-    /// Releases every keyboard key still down, as Notes In turning off does.
-    pub(super) fn release_all_keyboard_notes(&mut self) {
+    /// Releases every keyboard key still down, as Notes In turning off does, or with
+    /// `forwarded_only` just the keys forwarded to a MIDI slot, as Notes Thru turning off does.
+    pub(super) fn release_keyboard_notes(&mut self, forwarded_only: bool) {
         let mut released = RoutedMusicalEvents::default();
-        for held in std::mem::take(&mut self.keyboard_notes) {
+        let (letting_up, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut self.keyboard_notes)
+            .into_iter()
+            .partition(|held| {
+                !forwarded_only
+                    || self
+                        .instruments
+                        .get(usize::from(held.slot))
+                        .is_some_and(|instrument| instrument.kind.is_midi())
+            });
+        self.keyboard_notes = kept;
+        for held in letting_up {
             released.keys.push(KeyEvent::Release {
                 slot: held.slot,
                 pitch: held.note,

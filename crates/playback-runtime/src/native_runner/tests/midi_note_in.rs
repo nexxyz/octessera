@@ -21,6 +21,7 @@ pub(super) fn keyboard_runner(behavior: &str) -> NativeRunner {
     })
     .unwrap();
     runner.test_set_midi_enabled(true);
+    runner.midi.notes_thru = true;
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
     runner.instruments[MIDI_SLOT].kind = InstrumentType::Midi;
     runner.instruments[MIDI_SLOT].note_behavior = NoteBehavior::Hold;

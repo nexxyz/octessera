@@ -186,6 +186,7 @@ impl NativeRunner {
             midi_respond_to_start_stop: self.midi.respond_to_start_stop,
             midi_send_instruments: self.midi.send_instruments,
             midi_notes_in: self.midi.notes_in,
+            midi_notes_thru: self.midi.notes_thru,
             audio_outputs: self.audio_io.audio_outputs,
             board: self.audio_io.jack_audio_required,
             audio_optimization: self.audio_io.audio_optimization,

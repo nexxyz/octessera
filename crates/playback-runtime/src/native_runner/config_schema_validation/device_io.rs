@@ -29,6 +29,7 @@ pub(super) fn validate_midi(runtime: &Map<String, Value>) -> Result<(), String> 
         "clockInEnabled",
         "respondToStartStop",
         "notesIn",
+        "notesThru",
     ] {
         bool_field(midi, key, path)?;
     }

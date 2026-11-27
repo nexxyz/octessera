@@ -209,7 +209,8 @@ impl NativeConfigSnapshot {
                     "clockInEnabled": self.midi.clock_in_enabled,
                     "respondToStartStop": self.midi.respond_to_start_stop,
                     "sendInstruments": self.midi.send_instruments,
-                    "notesIn": self.midi.notes_in
+                    "notesIn": self.midi.notes_in,
+                    "notesThru": self.midi.notes_thru
                 },
                 "usb": {
                     "dataRole": self.audio_io.usb_data_role.as_str(),
