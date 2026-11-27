@@ -70,6 +70,7 @@ fn an_instrument_type_change_mid_run_restrikes_the_run_and_drops_queued_presses(
                 holds: true,
                 cuts: true,
                 origin: Some(2),
+                let_go: false,
             })],
             ..RoutedMusicalEvents::default()
         },

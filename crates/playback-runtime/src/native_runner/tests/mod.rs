@@ -34,6 +34,7 @@ pub(super) fn arp_key(slot: u8, pitch: u8) -> crate::native_runner::held_keys::K
         holds: true,
         cuts: true,
         origin: None,
+        let_go: false,
     }
 }
 

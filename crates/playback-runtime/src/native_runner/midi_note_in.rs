@@ -151,6 +151,7 @@ impl NativeRunner {
             holds,
             cuts,
             origin: None,
+            let_go: false,
         }));
     }
 

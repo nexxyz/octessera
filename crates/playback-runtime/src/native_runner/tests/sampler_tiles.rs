@@ -391,6 +391,27 @@ fn a_tiles_waiting_off_survives_a_press_of_its_key_that_never_lands() {
     assert_eq!(runner.held_keys.held_count(), 0);
 }
 
+/// One-Shot presses still waiting for their Delay or Retrig when the slot turns Hold, their tile
+/// already let go, never start: they would land as held keys after the only release their tile
+/// sends.
+#[test]
+fn a_turn_to_hold_drops_one_shot_presses_whose_tile_already_let_go() {
+    let mut runner = sampler_runner("oneshot");
+    runner.instruments[0].note_off_cuts = false;
+    runner.layers[0].link.activate_timing.delay_steps = 1;
+    runner.layers[0].link.activate_timing.retrigger_count = 2;
+    let at = |kind| [Some(intent(1, kind))];
+    route(&mut runner, vec![held_on()], &at(TileTriggerKind::Activate));
+    route(&mut runner, vec![off()], &at(TileTriggerKind::Deactivate));
+    runner.instruments[0].note_behavior = NoteBehavior::Hold;
+    runner.sync_engine_runtime_config();
+    for _ in 0..4 {
+        let mut due = runner.take_due_link_events(0);
+        runner.sound_keys(&mut due);
+    }
+    assert_eq!(runner.held_keys.held_count(), 0);
+}
+
 /// A held Arp lets go of a restamped tile's key on its old pad: the tile's release names the new
 /// pad, so the old key would stay down and replay in every later batch.
 #[test]

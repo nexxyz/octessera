@@ -135,9 +135,14 @@ impl NativeRunner {
             {
                 return true;
             }
-            // Only the held presses go; a release queued with them still lands.
-            entry.events.keys.retain(|event| {
-                !matches!(event, KeyEvent::Press(press) if lands_held(press, behaviors) && released(press))
+            // Only the held presses go; a release queued with them still lands. A One-Shot press
+            // stays, marked let go, should its slot turn Hold before it lands.
+            entry.events.keys.retain_mut(|event| match event {
+                KeyEvent::Press(press) if released(press) => {
+                    press.let_go = true;
+                    !lands_held(press, behaviors)
+                }
+                _ => true,
             });
             !entry.events.is_empty()
         });

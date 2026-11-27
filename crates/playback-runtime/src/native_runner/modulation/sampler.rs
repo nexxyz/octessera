@@ -248,6 +248,7 @@ fn press_for_intent(
         holds: holds_keys(instrument),
         cuts: note_off_cuts(instrument),
         origin: None,
+        let_go: false,
     })
 }
 
@@ -421,6 +422,7 @@ fn route_event_without_intent(
                 holds: instrument.is_some_and(holds_keys),
                 cuts: instrument.is_none_or(note_off_cuts),
                 origin: None,
+                let_go: false,
             }));
             return;
         }
