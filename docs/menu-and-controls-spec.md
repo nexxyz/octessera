@@ -1633,10 +1633,11 @@ Keys (instruments in either Note Mode):
   holds each note for its `Gate`, as if its key were held that long: the amp envelope runs attack,
   decay and sustain, then its release at the end of the Gate (MIDI out sends the note-off then).
   `Gate Mode` `ms` (default) uses `Gate`, 10..2000 ms, default 150; `note` uses `Gate Note`,
-  `1/32T`..`1/1`, default `1/16`, taken from the tempo (external clock included) when the note is
-  routed: a row's Delay and Retrig copies keep that length. The three rows show only in Note Mode
-  `oneshot`, with only the row their mode uses. A MIDI Drum keeps its own Duration and an Arp its
-  own Length. A Notes In key plays a One-Shot slot the same way, its key-up a note-off that ends
+  `1/32T`..`1/1`, default `1/16`, taken from the tempo (external clock included) when the note
+  lands, as the slot is then: a note still waiting for a row's Delay or Retrig when the slot turns
+  `oneshot` takes the Gate, and one waiting when it turns `hold` holds until its release. The
+  three rows show only in Note Mode `oneshot`, with only the row their mode uses. A MIDI Drum
+  keeps its own Duration and an Arp its own Length. A Notes In key plays a One-Shot slot the same way, its key-up a note-off that ends
   the note early only with `Note Off` at `cut`.
 - The runtime still passes a note-off to the engine and MIDI out only while its note sounds on
   that lane (held, or inside its Gate), so a note-off after a One-Shot note ended on its own sends
