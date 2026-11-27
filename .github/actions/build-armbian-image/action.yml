@@ -110,8 +110,6 @@ runs:
         mkdir -p build/userpatches/overlay/usr/local/lib/octessera build/userpatches/overlay/usr/local/sbin
         install -m 0755 custom/tools/storage/octessera-sd-card build/userpatches/overlay/usr/local/sbin/octessera-sd-card
         install -m 0644 custom/tools/storage/octessera-sd-card-lib.sh build/userpatches/overlay/usr/local/lib/octessera/octessera-sd-card-lib.sh
-        install -m 0755 custom/tools/storage/octessera-orange-storage build/userpatches/overlay/usr/local/sbin/octessera-orange-storage
-        install -m 0755 custom/tools/storage/octessera-orange-storage-control build/userpatches/overlay/usr/local/sbin/octessera-orange-storage-control
         install -D -m 0755 custom/tools/device-update/octessera-update build/userpatches/overlay/usr/local/sbin/octessera-update
         runtime_bundle="$(cd "$OCTESSERA_RUNTIME_BUNDLE_PATH" && pwd)"
         production_runtime="build/userpatches/overlay/usr/local/lib/octessera/production-runtime"

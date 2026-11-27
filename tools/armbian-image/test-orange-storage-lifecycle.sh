@@ -169,7 +169,7 @@ sed \
   -e "s|STORAGE_STATE=/run/octessera-usb-storage.state|STORAGE_STATE=$fixture/storage.state|" \
   -e "s|SD_MOUNT=/var/lib/octessera/samples/sd-card|SD_MOUNT=$fixture/mount|" \
   -e "s|\. /usr/local/lib/octessera/octessera-sd-card-lib.sh|. $fixture/lib.sh|" \
-  "$root/tools/storage/octessera-orange-storage" > "$fixture/storage"
+  "$root/userpatches/overlay/usr/local/sbin/octessera-orange-storage" > "$fixture/storage"
 sed -i '/^storage_log() {/a safe_partition() { return 0; }' "$fixture/storage"
 
 cat > "$fixture/gadget" <<'EOF'

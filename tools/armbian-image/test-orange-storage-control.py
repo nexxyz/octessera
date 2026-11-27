@@ -19,7 +19,7 @@ def load(path: Path):
 
 
 def test_protocol() -> None:
-    source = load(ROOT / "tools/storage/octessera-orange-storage-control")
+    source = load(ROOT / "userpatches/overlay/usr/local/sbin/octessera-orange-storage-control")
     with patch.object(source.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, b"HOST_STATE=configured\n", b"")) as run:
         output = io.BytesIO()
         assert source.handle_request(io.BytesIO(b"storage-start\n"), output)
@@ -90,16 +90,10 @@ def test_protocol() -> None:
 
 
 def test_security_shape() -> None:
-    broker = (ROOT / "tools/storage/octessera-orange-storage-control").read_text(encoding="utf-8")
-    lifecycle = (ROOT / "tools/storage/octessera-orange-storage").read_text(encoding="utf-8")
+    broker = (ROOT / "userpatches/overlay/usr/local/sbin/octessera-orange-storage-control").read_text(encoding="utf-8")
+    lifecycle = (ROOT / "userpatches/overlay/usr/local/sbin/octessera-orange-storage").read_text(encoding="utf-8")
     assert "sudo" not in broker and "systemctl" not in broker
     assert "--config" not in lifecycle and "OCTESSERA_SD_" not in lifecycle
-    assert (ROOT / "tools/storage/octessera-orange-storage").read_bytes() == (
-        ROOT / "userpatches/overlay/usr/local/sbin/octessera-orange-storage"
-    ).read_bytes()
-    assert (ROOT / "tools/storage/octessera-orange-storage-control").read_bytes() == (
-        ROOT / "userpatches/overlay/usr/local/sbin/octessera-orange-storage-control"
-    ).read_bytes()
     assert "SocketMode=0660" in (ROOT / "userpatches/overlay/etc/systemd/system/octessera-orange-storage-control.socket").read_text()
     assert "SocketGroup=octessera-runtime" in (ROOT / "userpatches/overlay/etc/systemd/system/octessera-orange-storage-control.socket").read_text()
 
