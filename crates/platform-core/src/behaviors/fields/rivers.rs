@@ -266,7 +266,6 @@ fn norm(v: Option<Vec<Value>>, d: Vec<u8>) -> Vec<u8> {
         return d;
     }
     o.resize(TILE_COUNT, 0);
-    o.truncate(TILE_COUNT);
     o
 }
 fn norm_with_defaults(v: Option<Vec<Value>>, defaults: Vec<u8>) -> Vec<u8> {

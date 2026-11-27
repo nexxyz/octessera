@@ -293,7 +293,6 @@ fn norm_u8(v: Option<Vec<Value>>) -> Vec<u8> {
         .map(|v| v.as_u64().unwrap_or(0).min(255) as u8)
         .collect::<Vec<_>>();
     o.resize(TILE_COUNT, 0);
-    o.truncate(TILE_COUNT);
     o
 }
 fn norm_food(v: Option<Vec<Value>>) -> Vec<u8> {
@@ -303,7 +302,6 @@ fn norm_food(v: Option<Vec<Value>>) -> Vec<u8> {
         .map(|v| v.as_u64().unwrap_or(0).min(u64::from(PRESSED_FOOD)) as u8)
         .collect::<Vec<_>>();
     o.resize(TILE_COUNT, 0);
-    o.truncate(TILE_COUNT);
     o
 }
 fn num(v: Option<Value>, d: u8, max: u8) -> u8 {

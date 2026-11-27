@@ -189,7 +189,6 @@ fn normalize_cells(cells: Option<Vec<Value>>) -> Vec<u8> {
         .map(|cell| cell.as_u64().unwrap_or(0).min(2) as u8)
         .collect::<Vec<_>>();
     cells.resize(TILE_COUNT, 0);
-    cells.truncate(TILE_COUNT);
     cells
 }
 
@@ -200,7 +199,6 @@ fn normalize_triggers(triggers: Option<Vec<Value>>) -> Vec<TileTriggerType> {
         .map(|trigger| serde_json::from_value(trigger).unwrap_or(TileTriggerType::None))
         .collect::<Vec<_>>();
     triggers.resize(TILE_COUNT, TileTriggerType::None);
-    triggers.truncate(TILE_COUNT);
     triggers
 }
 

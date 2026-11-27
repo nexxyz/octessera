@@ -267,13 +267,10 @@ fn normalize(state: &mut TwinkleState) -> Vec<usize> {
 
 fn normalize_vectors(state: &mut TwinkleState) {
     state.tiles.resize(TILE_COUNT, false);
-    state.tiles.truncate(TILE_COUNT);
     state.ages.resize(TILE_COUNT, 0);
-    state.ages.truncate(TILE_COUNT);
     state
         .trigger_types
         .resize(TILE_COUNT, TileTriggerType::None);
-    state.trigger_types.truncate(TILE_COUNT);
 }
 
 fn normalize_tiles(values: Option<Vec<Value>>) -> Vec<bool> {
@@ -283,7 +280,6 @@ fn normalize_tiles(values: Option<Vec<Value>>) -> Vec<bool> {
         .map(|value| value.as_bool().unwrap_or(false))
         .collect::<Vec<_>>();
     tiles.resize(TILE_COUNT, false);
-    tiles.truncate(TILE_COUNT);
     tiles
 }
 
@@ -304,7 +300,6 @@ fn normalize_ages(values: Option<Vec<Value>>) -> Vec<u8> {
         })
         .collect::<Vec<_>>();
     ages.resize(TILE_COUNT, 0);
-    ages.truncate(TILE_COUNT);
     ages
 }
 

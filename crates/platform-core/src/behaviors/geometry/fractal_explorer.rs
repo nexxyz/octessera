@@ -266,7 +266,6 @@ fn norm_classes(v: Option<Vec<Value>>) -> Vec<u8> {
         .map(|v| v.as_u64().unwrap_or(0).min(2) as u8)
         .collect::<Vec<_>>();
     o.resize(TILE_COUNT, 0);
-    o.truncate(TILE_COUNT);
     o
 }
 fn sample_classes(s: &mut FractalExplorerState) {

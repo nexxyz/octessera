@@ -233,14 +233,12 @@ fn normalize_values(values: Vec<Value>) -> Vec<i16> {
         })
         .collect::<Vec<_>>();
     normalized.resize(TILE_COUNT, 0);
-    normalized.truncate(TILE_COUNT);
     normalized
 }
 
 fn normalize_triggers(triggers: Option<Vec<TileTriggerType>>) -> Vec<TileTriggerType> {
     let mut triggers = triggers.unwrap_or_default();
     triggers.resize(TILE_COUNT, TileTriggerType::None);
-    triggers.truncate(TILE_COUNT);
     triggers
 }
 

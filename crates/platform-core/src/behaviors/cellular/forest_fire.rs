@@ -107,14 +107,12 @@ fn normalize_cells(cells: Vec<Value>) -> Vec<u8> {
         })
         .collect::<Vec<_>>();
     cells.resize(TILE_COUNT, EMPTY);
-    cells.truncate(TILE_COUNT);
     cells
 }
 
 fn normalize_triggers(triggers: Option<Vec<TileTriggerType>>) -> Vec<TileTriggerType> {
     let mut triggers = triggers.unwrap_or_else(|| vec![TileTriggerType::None; TILE_COUNT]);
     triggers.resize(TILE_COUNT, TileTriggerType::None);
-    triggers.truncate(TILE_COUNT);
     triggers
 }
 

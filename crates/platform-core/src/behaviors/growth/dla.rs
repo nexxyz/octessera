@@ -93,10 +93,8 @@ fn set_cluster_cell(cells: &mut [bool], ages: &mut [u16], x: usize, y: usize) {
 fn normalized_cells_and_ages(state: &DlaState) -> (Vec<bool>, Vec<u16>) {
     let mut cells = state.cells.clone();
     cells.resize(TILE_COUNT, false);
-    cells.truncate(TILE_COUNT);
     let mut ages = state.ages.clone();
     ages.resize(TILE_COUNT, 0);
-    ages.truncate(TILE_COUNT);
     (cells, ages)
 }
 

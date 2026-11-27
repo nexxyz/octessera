@@ -264,7 +264,6 @@ fn normalize_tiles(v: Vec<Value>) -> Vec<u8> {
         .map(|v| v.as_u64().unwrap_or(0).min(u64::from(TRAIL)) as u8)
         .collect::<Vec<_>>();
     out.resize(TILE_COUNT, EMPTY);
-    out.truncate(TILE_COUNT);
     out
 }
 fn normalize_ages(v: Vec<Value>) -> Vec<u8> {
@@ -273,13 +272,11 @@ fn normalize_ages(v: Vec<Value>) -> Vec<u8> {
         .map(|v| v.as_u64().unwrap_or(0).min(u8::MAX.into()) as u8)
         .collect::<Vec<_>>();
     out.resize(TILE_COUNT, 0);
-    out.truncate(TILE_COUNT);
     out
 }
 fn normalize_triggers(v: Option<Vec<TileTriggerType>>) -> Vec<TileTriggerType> {
     let mut out = v.unwrap_or_default();
     out.resize(TILE_COUNT, TileTriggerType::None);
-    out.truncate(TILE_COUNT);
     out
 }
 fn normalize_edge(v: Option<String>) -> String {

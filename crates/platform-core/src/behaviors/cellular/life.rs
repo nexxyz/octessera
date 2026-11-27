@@ -277,11 +277,9 @@ fn normalize(state: &mut LifeState) {
     state.width = GRID_WIDTH;
     state.height = GRID_HEIGHT;
     state.cells.resize(TILE_COUNT, false);
-    state.cells.truncate(TILE_COUNT);
     state
         .trigger_types
         .resize(TILE_COUNT, TileTriggerType::None);
-    state.trigger_types.truncate(TILE_COUNT);
     state.random_cells_per_tick = state.random_cells_per_tick.clamp(0, 20);
     state.random_tick_interval = state.random_tick_interval.clamp(1, 20);
     state.glider_spawn_interval = state.glider_spawn_interval.clamp(0, 20);
@@ -315,7 +313,6 @@ fn normalize_cells(cells: Vec<Value>) -> Vec<bool> {
         .map(|cell| cell.as_bool().unwrap_or(false))
         .collect::<Vec<_>>();
     cells.resize(TILE_COUNT, false);
-    cells.truncate(TILE_COUNT);
     cells
 }
 
@@ -326,7 +323,6 @@ fn normalize_triggers(triggers: Option<Vec<Value>>) -> Vec<TileTriggerType> {
         .map(|trigger| serde_json::from_value(trigger).unwrap_or(TileTriggerType::None))
         .collect::<Vec<_>>();
     triggers.resize(TILE_COUNT, TileTriggerType::None);
-    triggers.truncate(TILE_COUNT);
     triggers
 }
 

@@ -260,7 +260,6 @@ fn norm_tiles(v: Vec<Value>) -> Vec<u8> {
         .map(|v| v.as_u64().unwrap_or(0).min(3) as u8)
         .collect::<Vec<_>>();
     o.resize(TILE_COUNT, EMPTY);
-    o.truncate(TILE_COUNT);
     o
 }
 fn norm_energy(v: Vec<Value>) -> Vec<u8> {
@@ -269,7 +268,6 @@ fn norm_energy(v: Vec<Value>) -> Vec<u8> {
         .map(|v| v.as_u64().unwrap_or(0).min(u8::MAX.into()) as u8)
         .collect::<Vec<_>>();
     o.resize(TILE_COUNT, 0);
-    o.truncate(TILE_COUNT);
     o
 }
 #[cfg(test)]

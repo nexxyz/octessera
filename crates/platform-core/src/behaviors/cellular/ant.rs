@@ -166,11 +166,9 @@ fn from_value(data: &Value) -> AntState {
 
 fn normalize(state: &mut AntState) {
     state.cells.resize(TILE_COUNT, false);
-    state.cells.truncate(TILE_COUNT);
     state
         .trigger_types
         .resize(TILE_COUNT, TileTriggerType::None);
-    state.trigger_types.truncate(TILE_COUNT);
     state.max_ants = state.max_ants.clamp(1, 100);
     state.auto_spawn_interval = state.auto_spawn_interval.clamp(0, 20);
     state.spawn_step = state.spawn_step.clamp(0, 63);
@@ -231,7 +229,6 @@ fn normalize_cells(cells: Option<Vec<Value>>) -> Vec<bool> {
         .map(|cell| cell.as_bool().unwrap_or(false))
         .collect::<Vec<_>>();
     cells.resize(TILE_COUNT, false);
-    cells.truncate(TILE_COUNT);
     cells
 }
 
@@ -242,7 +239,6 @@ fn normalize_triggers(triggers: Option<Vec<Value>>) -> Vec<TileTriggerType> {
         .map(|trigger| serde_json::from_value(trigger).unwrap_or(TileTriggerType::None))
         .collect::<Vec<_>>();
     triggers.resize(TILE_COUNT, TileTriggerType::None);
-    triggers.truncate(TILE_COUNT);
     triggers
 }
 

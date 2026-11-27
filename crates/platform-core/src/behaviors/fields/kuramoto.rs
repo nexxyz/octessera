@@ -191,14 +191,12 @@ fn normalize_values(values: Vec<Value>, default: u8) -> Vec<u8> {
         .map(|value| value.as_u64().unwrap_or(u64::from(default)).min(255) as u8)
         .collect::<Vec<_>>();
     normalized.resize(TILE_COUNT, default);
-    normalized.truncate(TILE_COUNT);
     normalized
 }
 
 fn normalize_triggers(triggers: Option<Vec<TileTriggerType>>) -> Vec<TileTriggerType> {
     let mut triggers = triggers.unwrap_or_default();
     triggers.resize(TILE_COUNT, TileTriggerType::None);
-    triggers.truncate(TILE_COUNT);
     triggers
 }
 

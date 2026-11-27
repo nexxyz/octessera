@@ -198,7 +198,6 @@ fn norm_ink(values: Vec<Value>) -> Vec<u8> {
         .map(|value| value.as_u64().unwrap_or(0).min(255) as u8)
         .collect::<Vec<_>>();
     values.resize(TILE_COUNT, 0);
-    values.truncate(TILE_COUNT);
     values
 }
 

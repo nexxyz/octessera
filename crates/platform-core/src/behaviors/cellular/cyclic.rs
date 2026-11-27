@@ -181,7 +181,6 @@ fn normalize_cells(cells: Vec<Value>, states: u8) -> Vec<u8> {
         .map(|cell| (cell.as_u64().unwrap_or(0).min(255) as u8) % states)
         .collect::<Vec<_>>();
     cells.resize(TILE_COUNT, 0);
-    cells.truncate(TILE_COUNT);
     cells
 }
 
@@ -201,14 +200,12 @@ fn normalize_ages(ages: Vec<Value>) -> Vec<u8> {
         .map(|age| age.as_u64().unwrap_or(0).min(u8::MAX.into()) as u8)
         .collect::<Vec<_>>();
     ages.resize(TILE_COUNT, 0);
-    ages.truncate(TILE_COUNT);
     ages
 }
 
 fn normalize_triggers(triggers: Option<Vec<TileTriggerType>>) -> Vec<TileTriggerType> {
     let mut triggers = triggers.unwrap_or_default();
     triggers.resize(TILE_COUNT, TileTriggerType::None);
-    triggers.truncate(TILE_COUNT);
     triggers
 }
 

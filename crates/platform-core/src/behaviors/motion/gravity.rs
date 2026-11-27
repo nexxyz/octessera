@@ -207,7 +207,6 @@ fn norm_tiles(values: Vec<Value>) -> Vec<u8> {
         .map(|v| u8::from(v.as_u64().unwrap_or(0) > 0))
         .collect::<Vec<_>>();
     out.resize(TILE_COUNT, EMPTY);
-    out.truncate(TILE_COUNT);
     out
 }
 fn norm_age(values: Vec<Value>) -> Vec<u8> {
@@ -216,7 +215,6 @@ fn norm_age(values: Vec<Value>) -> Vec<u8> {
         .map(|v| v.as_u64().unwrap_or(0).min(u8::MAX.into()) as u8)
         .collect::<Vec<_>>();
     out.resize(TILE_COUNT, 0);
-    out.truncate(TILE_COUNT);
     out
 }
 fn norm_dir(value: Option<String>) -> String {

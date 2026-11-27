@@ -241,7 +241,6 @@ fn norm(v: Option<Vec<Value>>, d: u8, max: u8) -> Vec<u8> {
         .map(|v| v.as_u64().unwrap_or(u64::from(d)).min(u64::from(max)) as u8)
         .collect::<Vec<_>>();
     o.resize(TILE_COUNT, d);
-    o.truncate(TILE_COUNT);
     o
 }
 fn num(v: Option<Value>, d: u8, max: u8) -> u8 {
