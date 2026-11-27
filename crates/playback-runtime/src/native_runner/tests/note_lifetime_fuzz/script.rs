@@ -115,6 +115,19 @@ fn play(seed: u64, selected: usize) -> (Sinks, usize) {
         .unwrap();
     let messages = run.runner.messages_without_snapshot().unwrap();
     run.hear("panic", &messages);
+    let prefixes = (0..INSTRUMENT_COUNT)
+        .filter(|slot| run.excused & (1 << slot) != 0)
+        .flat_map(|slot| {
+            let midi = run.runner.instruments[slot].midi_output_channel();
+            [
+                Some(format!("a{slot}.")),
+                Some(format!("t{slot}.")),
+                midi.map(|channel| format!("m{channel}.")),
+            ]
+        })
+        .flatten()
+        .collect::<Vec<_>>();
+    run.sinks.silence(&prefixes);
     let left = held(&run, true);
     assert!(
         left.iter().all(Vec::is_empty),
