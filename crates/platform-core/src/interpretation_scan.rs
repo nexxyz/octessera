@@ -17,9 +17,8 @@ pub(crate) fn scan_line(
         TickStrategy::ScanColumnActive {
             sections, reverse, ..
         } => {
-            let sections = section_count(*sections, height);
-            let section_height = (height / sections).max(1);
-            let step = scan_index(tick, width * sections, *reverse);
+            let section_height = section_size(*sections, height);
+            let step = scan_index(tick, width * section_count(*sections, height), *reverse);
             let x = step % width;
             let first_y = (step / width) * section_height;
             let last_y = (first_y + section_height).min(height);
@@ -28,9 +27,8 @@ pub(crate) fn scan_line(
         TickStrategy::ScanRowActive {
             sections, reverse, ..
         } => {
-            let sections = section_count(*sections, width);
-            let section_width = (width / sections).max(1);
-            let step = scan_index(tick, height * sections, *reverse);
+            let section_width = section_size(*sections, width);
+            let step = scan_index(tick, height * section_count(*sections, width), *reverse);
             let y = step % height;
             let first_x = (step / height) * section_width;
             let last_x = (first_x + section_width).min(width);
@@ -50,12 +48,8 @@ pub fn scan_bar_position(
 ) -> usize {
     match strategy {
         TickStrategy::WholeGridTransitions => 0,
-        TickStrategy::ScanColumnActive { sections, .. } => {
-            y % (height / section_count(*sections, height)).max(1)
-        }
-        TickStrategy::ScanRowActive { sections, .. } => {
-            x % (width / section_count(*sections, width)).max(1)
-        }
+        TickStrategy::ScanColumnActive { sections, .. } => y % section_size(*sections, height),
+        TickStrategy::ScanRowActive { sections, .. } => x % section_size(*sections, width),
     }
 }
 
@@ -109,6 +103,11 @@ fn section_count(value: Option<usize>, size: usize) -> usize {
     }
 }
 
+/// How many tiles one section's lane spans along `size`.
+fn section_size(value: Option<usize>, size: usize) -> usize {
+    (size / section_count(value, size)).max(1)
+}
+
 /// Everything a tile's scale degree is computed from: each axis's steps, and the section lane
 /// size pitch restarts at when a scan restarts pitch in each section.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -133,16 +132,12 @@ impl DegreeLayout {
                 sections,
                 restart_pitch: true,
                 ..
-            } => Some(SectionRestart::Rows(
-                (grid_height / section_count(sections, grid_height)).max(1),
-            )),
+            } => Some(SectionRestart::Rows(section_size(sections, grid_height))),
             TickStrategy::ScanRowActive {
                 sections,
                 restart_pitch: true,
                 ..
-            } => Some(SectionRestart::Columns(
-                (grid_width / section_count(sections, grid_width)).max(1),
-            )),
+            } => Some(SectionRestart::Columns(section_size(sections, grid_width))),
             _ => None,
         };
         Self {
