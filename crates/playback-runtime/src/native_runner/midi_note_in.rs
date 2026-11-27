@@ -148,10 +148,9 @@ impl NativeRunner {
             pitch: note.note,
             sound,
             length_ms,
-            holds,
+            holds: kind == InstrumentType::MidiDrum,
             cuts,
             origin: None,
-            let_go: false,
             #[cfg(test)]
             layer: None,
         }));

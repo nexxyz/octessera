@@ -1537,8 +1537,8 @@ an On, and the old page's Offs still play.
 `Note Preview` (default on) plays a tile press or release at once, as its On or Off, scanning or
 not. On a scanning layer the line holds the notes, so a press's previewed note ends when the
 finger lets go, whatever the tile shows and whatever the Off row plays (`none` or another
-instrument), unless Panic, Stop, Pause, MIDI going off, a patch or factory load or anything that
-resets the transport ended it first, after which the finger-up releases nothing; with it off a press only changes the grid, and a direct
+instrument): the finger-up always plays the Off of the pitch its press previewed, which ends
+that key whoever struck it since; with it off a press only changes the grid, and a direct
 layer's next step plays each pressed tile's change since before the press, so a tile that ends
 where it started plays no On or Off. Keys and the Looper play their presses at once either way
 while they play directly. A step's or press's modulation lands after its notes, on every layer
@@ -1558,9 +1558,9 @@ Keys (instruments in either Note Mode):
   kit voice the tile plays, picked when the note-on is sent). Tiles on different pads are
   different keys and never cut each other; the same pad again strikes its key again. A note-off
   from a tile releases its pitch on that tile's pad; an unstamped tile releases nothing. Restamping a tile
-  to another pad, or clearing it, ends the keys held on its old pad at once, and the tile's
-  presses of its old pad still waiting for a Delay never start; a held Arp lets go of the tile's
-  old-pad key.
+  to another pad, or clearing it, ends the keys held on its old pad at once, and every press of
+  that old pad still waiting for a Delay and every held Arp key on it go, whatever tile queued
+  them.
 - Each instrument keeps one table of its held keys with what each sounds as (internal voice, MIDI
   channel and note, or Sampler and Drum tile). A key on a `oneshot` instrument, an Arp note and a
   MIDI Drum hit are never held down: the table only remembers what they sound, so a note-off (with
@@ -1568,14 +1568,10 @@ Keys (instruments in either Note Mode):
   leaves the key there, so a later drain still ends a long sample whose tile already let go. A
   full table makes room by forgetting its oldest such key, whose sound plays on, before it lets
   go of a key held down. A press waiting for its Delay is held down if its instrument is `hold`
-  when it was pressed or when it lands. Its tile's release while it waits drops it if it was
-  pressed on a `hold` instrument; a `oneshot` press its tile let go of stays, and never starts if
-  its instrument is `hold` by the time it lands. A key held down always ends at its note-off.
+  when it lands. A key held down always ends at its note-off.
 - A note-on for a held key strikes it again: a `hold` instrument ends the note and sounds it anew
   (on MIDI out a note-off, then the note-on), a `oneshot` instrument sounds it once more over the
-  ringing one. A press that holds its key down strikes as `hold` does, also on an instrument that
-  is not `hold`: one that reached a `oneshot` instrument from a Delay after a Note Mode change, or a
-  Notes In key on a MIDI Drum, held until its key-up.
+  ringing one. A Notes In key on a MIDI Drum strikes as `hold` does, held until its key-up.
 - A note-off releases every held key of its pitch on its instrument, from any source, so the
   first note-off ends it. A note-off with no held key sends nothing, to the engine, MIDI out or a
   Send MIDI copy. With the instrument's `Note Off` at `cut` a note-off cuts a One-Shot note
@@ -1608,11 +1604,7 @@ Keys (instruments in either Note Mode):
   that an X/Y binding makes from a step or press, on its own layer or another, lands at the
   drained layer's next step or event, so the notes of the step or press that moved the setting
   end too. A behavior pick also sets Scan Dir forward. Stop, Pause, Panic, a patch load (the patch
-  that already plays included) release every key and drop every queued note. They, MIDI going
-  off, a factory load and anything that resets the transport (Play from Stop, an external MIDI
-  Start, a clock resync, a USB SD transfer starting, entering the setup portal) also forget every
-  Note Preview, so a finger-up afterwards releases nothing; a layer's own drain keeps its previews
-  for their finger-ups. A note-off still
+  that already plays included) release every key and drop every queued note. A note-off still
   waiting for its row's Delay lands with the drain, and a drain ends every sound, whatever the
   instrument's Note Off says. Changing an instrument's type, resetting it or changing its MIDI
   route releases its keys, from any source, and drains every layer whose note-on rows play it,
@@ -1624,11 +1616,12 @@ Keys (instruments in either Note Mode):
   source or Delay produced them, and the layers sound in layer order, whichever layer is
   selected. After scheduling, presses of one key, or of one sound, that land on one step merge
   into the loudest, whole, and the first of equals in layer order wins. Drum hits never merge,
-  Sampler tiles only when they play one sample at one pitch. A press that lands drops its
-  layer's releases of that key queued before it, on a `hold` and a `oneshot` instrument alike, so
-  an Off Delay never cuts the tile's next note; a press that never lands, as when its tile lets go
-  first, drops nothing, so the old note keeps its end, and no press drops a release whose own
-  tile's earlier press is still waiting, since that note sounds later and needs its end.
+  Sampler tiles only when they play one sample at one pitch. Note-ons and note-offs are plain
+  events: each plays on its own when its Delay and Retrig are up, no note-off is aimed at an
+  earlier note-on, and any note-off of a key ends whatever holds that key, whoever struck it. A
+  note-off that nothing holds is a harmless no-op. So an Off Delay longer than another tile's On
+  Delay can end that later note, and a note whose Off played before its On, as when On Delay or
+  Retrig outlasts the Off Delay, stays held until the next note-off of its key, Panic or Stop.
 - On a Sampler a note-off ends the samples of its pitch, whatever tile picked them; on a `hold`
   Sampler a second tile on a held pitch strikes the key again with its own sample. Every One-Shot
   instrument's `Note Off` (default `ignore`, hidden in Note Mode `hold`) decides whether a note-off

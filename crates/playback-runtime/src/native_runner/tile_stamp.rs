@@ -1,7 +1,6 @@
 use super::held_keys::{KeyEvent, Sound};
 use super::{NativeRunner, NativeSampleAssignment, NativeTileStamp, GRID_HEIGHT, GRID_WIDTH};
 use crate::native_runner::InstrumentType;
-use crate::protocol::TileHit;
 use serde_json::{json, Value};
 
 impl NativeRunner {
@@ -108,39 +107,32 @@ impl NativeRunner {
     }
 
     /// A tile restamped to another pad, or cleared, no longer releases its old pad, so the keys
-    /// `slot` holds on that old pad end now, and the tile's presses of it still waiting for a
-    /// Delay never start: any with no length of their own could land as a held key, as on a slot
-    /// that turned Hold while they waited.
+    /// `slot` holds on that old pad end now, and every press of the old pad still waiting for a
+    /// Delay and every held Arp key on it go, whatever tile queued them: they could otherwise
+    /// sound on a pad no release names any more.
     fn release_restamped_pads(&mut self, slot: usize, before: &[Option<u8>]) {
         let after = self.tile_pads(slot);
-        let restamped = |hit: &TileHit| {
-            let tile = usize::from(hit.tile);
-            usize::from(hit.instrument_slot) == slot
-                && before.get(tile) == Some(&Some(hit.voice))
-                && after.get(tile) != Some(&Some(hit.voice))
-        };
-        for queue in &mut self.delayed_link_events {
-            for entry in queue.iter_mut() {
-                entry.events.keys.retain(|event| {
-                    !matches!(event, KeyEvent::Press(press) if press.length_ms.is_none()
-                        && matches!(&press.sound, Sound::Drum(hit) | Sound::Sample(hit) if restamped(hit)))
-                });
-            }
-            queue.retain(|entry| !entry.events.is_empty());
-        }
-        // A held Arp's key on the old pad would stay down, since the tile's release names the new
-        // one.
-        for down in &mut self.link_arp.keys {
-            down.retain(|press| {
-                !matches!(&press.sound, Sound::Drum(hit) | Sound::Sample(hit) if restamped(hit))
-            });
-        }
         let old_pads = before
             .iter()
             .zip(&after)
             .filter(|(before, after)| before.is_some() && before != after)
             .filter_map(|(before, _)| *before)
             .fold(0_u16, |pads, pad| pads | 1 << pad);
+        let on_old_pad = |sound: &Sound| {
+            matches!(sound, Sound::Drum(hit) | Sound::Sample(hit)
+                if usize::from(hit.instrument_slot) == slot && old_pads & (1 << hit.voice) != 0)
+        };
+        for queue in &mut self.delayed_link_events {
+            for entry in queue.iter_mut() {
+                entry.events.keys.retain(
+                    |event| !matches!(event, KeyEvent::Press(press) if on_old_pad(&press.sound)),
+                );
+            }
+            queue.retain(|entry| !entry.events.is_empty());
+        }
+        for down in &mut self.link_arp.keys {
+            down.retain(|press| !on_old_pad(&press.sound));
+        }
         let Ok(slot) = u8::try_from(slot) else {
             return;
         };

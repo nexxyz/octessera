@@ -51,6 +51,35 @@ impl Run {
         for layer in (0..KEYS_LAYERS).filter(|layer| drain || *layer != PLAIN) {
             self.armed[layer] = [None; TILES];
         }
+        if drain {
+            self.excused = 0;
+        }
+    }
+
+    /// Marks the instruments of every layer whose On waits longer than its Off, each row's Delay
+    /// and Retrig together: its Off can play before its On, so a note there may come out held by
+    /// design until the next Off of its key.
+    pub(super) fn excuse_by_design(&mut self) {
+        for layer in 0..LAYER_COUNT {
+            let link = &self.runner.layers[layer].link;
+            let wait = |timing: &LinkEventTiming| {
+                u16::from(timing.delay_steps) + u16::from(timing.retrigger_count)
+            };
+            let ons = [
+                (link.activate_action, &link.activate_timing),
+                (link.stable_action, &link.stable_timing),
+            ];
+            let on_wait = ons
+                .iter()
+                .filter(|(action, _)| *action == TriggerAction::NoteOn)
+                .map(|(_, timing)| wait(timing))
+                .max()
+                .unwrap_or(0);
+            if on_wait > wait(&link.deactivate_timing) {
+                let rows = [link.activate_slot, link.stable_slot, link.deactivate_slot];
+                self.excused |= rows.iter().fold(0, |slots, slot| slots | 1 << slot);
+            }
+        }
     }
 
     /// Forgets which tiles are settled on the Keys layers whose sound `before` no longer
@@ -58,6 +87,7 @@ impl Run {
     /// play alone.
     pub(super) fn unsettle_changed(&mut self, before: &[Fingerprint]) {
         self.take_drains();
+        self.excuse_by_design();
         let now = self.fingerprints();
         for layer in (0..KEYS_LAYERS).filter(|layer| before[*layer] != now[*layer]) {
             self.armed[layer] = [None; TILES];
@@ -97,7 +127,7 @@ impl Run {
     }
 
     /// Whether a queued release names `pitch` on `slot`.
-    fn queued(&self, slot: usize, pitch: u8) -> bool {
+    pub(super) fn queued(&self, slot: usize, pitch: u8) -> bool {
         self.runner
             .delayed_link_events
             .iter()
@@ -130,6 +160,7 @@ impl Run {
                 .fold(0_u16, |slots, slot| slots | 1 << slot)
         };
         for (layer, slots) in std::mem::take(&mut self.runner.test_layer_drains) {
+            self.excused &= !slots;
             let expected = self.rows[layer] | rows(self, layer);
             for slot in (0..INSTRUMENT_COUNT).filter(|slot| slots & expected & 1 << slot != 0) {
                 self.unsettle_slot(slot);
@@ -140,12 +171,17 @@ impl Run {
         }
     }
 
-    /// The tiles of `layer` pressed at least `settle` steps before `step` and lit since.
+    /// The tiles of `layer` pressed at least `settle` steps before `step` and lit since, but not
+    /// those whose pitch a waiting Off on the layer's instrument may yet end.
     fn settled(&self, layer: usize, step: usize, settle: usize) -> Vec<usize> {
+        let slot = self.runner.layers[layer].link.activate_slot;
         (0..TILES)
             .filter(|index| {
                 self.armed[layer][*index].is_some_and(|armed| armed + settle <= step)
                     && self.lit[layer][*index]
+                    && !self
+                        .pitch_of(layer, *index)
+                        .is_some_and(|pitch| self.queued(slot, pitch))
             })
             .collect()
     }

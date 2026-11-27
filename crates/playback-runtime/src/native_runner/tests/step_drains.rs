@@ -70,12 +70,10 @@ fn an_instrument_type_change_mid_run_restrikes_the_run_and_drops_queued_presses(
                 holds: true,
                 cuts: true,
                 origin: Some(2),
-                let_go: false,
                 layer: None,
             })],
             ..RoutedMusicalEvents::default()
         },
-        0,
     );
     runner.menu.rebuild(runner.menu_config());
     runner.edit_menu_key("instruments.0.type", 3).unwrap();

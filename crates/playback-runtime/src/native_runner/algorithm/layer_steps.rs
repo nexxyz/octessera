@@ -1,8 +1,6 @@
 use super::{trigger_probability_allows, LayerTicks, LinkRoutingInput, NativeRunner, ScanMode};
-use crate::native_runner::modulation::sampler::release_pad;
-use crate::native_runner::scan_lanes::scan_lane;
-use crate::native_runner::{RoutedMusicalEvents, ScanLanes};
-use platform_core::{MusicalEvent, NativeBehaviorState, TileTriggerIntent};
+use crate::native_runner::RoutedMusicalEvents;
+use platform_core::{NativeBehaviorState, TileTriggerIntent};
 
 pub(in crate::native_runner) type ModulationUpdates = Vec<(usize, Vec<TileTriggerIntent>)>;
 
@@ -78,8 +76,7 @@ impl NativeRunner {
         })?;
         self.store_probability_rng(index, rng);
         self.count_layer_step(index);
-        let due = self.take_due_link_entries(index);
-        self.forget_previews_struck_by(index, &tick.events, &tick.event_intents);
+        let due = self.take_due_link_events(index);
         let step = self.route_events_with_link_timing(
             index,
             LinkRoutingInput {
@@ -88,64 +85,9 @@ impl NativeRunner {
                 transpose_offset,
             },
         )?;
-        let due = self.land_due_link_entries(index, due, Some(&step));
         events.extend(due);
         events.extend(step);
         Ok((events, tick.mapped_intents))
-    }
-
-    /// A key the line strikes is the line's note now, so a Note Preview finger-up of the same key,
-    /// its pitch on the same sample pad, or in mono lanes of the same lane, no longer ends it. The
-    /// step's note-ons count as struck before Delay and the Arp time them, as a release does.
-    fn forget_previews_struck_by(
-        &mut self,
-        index: usize,
-        events: &[MusicalEvent],
-        intents: &[Option<TileTriggerIntent>],
-    ) {
-        if !events
-            .iter()
-            .any(|event| matches!(event, MusicalEvent::NoteOn { .. }))
-        {
-            return;
-        }
-        let Some(layer) = self.layers.get_mut(index) else {
-            return;
-        };
-        let instruments = &self.instruments;
-        let pad = |channel: u8, note: u8, intent: &TileTriggerIntent| {
-            release_pad(instruments, intent, channel, note)
-        };
-        // In mono lanes the line's note-on replaces the lane's note, whatever its pitch or pad.
-        let link = &layer.link;
-        let mono = link.scan_mode == ScanMode::Scanning && link.scan_lanes == ScanLanes::Mono;
-        let same_lane = |a: &TileTriggerIntent, b: &TileTriggerIntent| {
-            mono && scan_lane(link, a) == scan_lane(link, b)
-        };
-        layer.engine.forget_previews(|off, previewed| {
-            let MusicalEvent::NoteOff { channel, note } = *off else {
-                return false;
-            };
-            let previewed_pad = pad(channel, note, previewed);
-            events
-                .iter()
-                .zip(intents)
-                .any(|(event, intent)| match (event, intent) {
-                    (
-                        MusicalEvent::NoteOn {
-                            channel: slot,
-                            note: pitch,
-                            ..
-                        },
-                        Some(intent),
-                    ) => {
-                        *slot == channel
-                            && (same_lane(intent, previewed)
-                                || *pitch == note && pad(channel, note, intent) == previewed_pad)
-                    }
-                    _ => false,
-                })
-        });
     }
 
     /// Ends the Note Preview notes tile `x`, `y` pressed on every layer but `releasing_layer`,
@@ -194,8 +136,7 @@ impl NativeRunner {
         let mut events = self.take_layer_drain(index);
         self.layers[index].engine.advance_interpretation_tick();
         self.count_layer_step(index);
-        let due = self.take_due_link_entries(index);
-        events.extend(self.land_due_link_entries(index, due, None));
+        events.extend(self.take_due_link_events(index));
         events
     }
 

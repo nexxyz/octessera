@@ -1,13 +1,10 @@
 //! What every held key needs while the fuzz plays: something behind it that can still end it.
 
 use super::super::*;
-use super::{remembered_voices, Pitches, Run, Unbacked, CHECK_PULSES, TILES};
+use super::{remembered_voices, Pitches, Run, CHECK_PULSES, TILES};
 use crate::native_runner::held_keys::KeyEvent;
 use platform_core::{TileTriggerIntent, TileTriggerKind};
 use std::collections::BTreeSet;
-
-/// How many graces a key struck again and again may go with nothing else behind it.
-const STRIKES_ALONE: u64 = 4;
 
 /// What a held key's origin layer shows at one check.
 struct Shown {
@@ -15,6 +12,8 @@ struct Shown {
     scans: bool,
     line: Vec<usize>,
     keys: bool,
+    /// Whether it scans in poly lanes.
+    poly: bool,
     strategy: platform_core::TickStrategy,
 }
 
@@ -30,6 +29,7 @@ impl Run {
     pub(super) fn check_keys(&mut self, at: &str, strict: bool) {
         self.forget_pitches();
         self.take_drains();
+        self.excuse_by_design();
         if !self.checks {
             return;
         }
@@ -43,8 +43,8 @@ impl Run {
         let keyboard = self.runner.keyboard_keys();
         let mut still = BTreeSet::new();
         for slot in 0..INSTRUMENT_COUNT as u8 {
-            for (pitch, sound, holds, origin, pressed) in self.runner.held_keys.keys_of(slot) {
-                if !holds {
+            for (pitch, sound, holds, origin, _) in self.runner.held_keys.keys_of(slot) {
+                if !holds || self.excused & (1 << slot) != 0 {
                     continue;
                 }
                 let key = (slot, pitch, sound.pad());
@@ -52,30 +52,13 @@ impl Run {
                     continue;
                 }
                 still.insert(key);
-                // A key struck again has something new behind it, but strikes alone never back a
-                // key for long.
-                let pulses = self.pulses;
-                let Unbacked { since, first, .. } = *self
-                    .unbacked
-                    .entry(key)
-                    .and_modify(|entry| {
-                        if entry.pressed != pressed {
-                            (entry.since, entry.pressed) = (pulses, pressed);
-                        }
-                    })
-                    .or_insert(Unbacked {
-                        since: pulses,
-                        pressed,
-                        first: pulses,
-                    });
+                let since = *self.unbacked.entry(key).or_insert(self.pulses);
                 let grace = self.grace_pulses(usize::from(slot), origin.0, strict);
                 assert!(
-                    self.pulses - since <= grace && self.pulses - first <= STRIKES_ALONE * grace,
+                    self.pulses - since <= grace,
                     "{at}: slot {slot} holds pitch {pitch} as {sound:?} from {origin:?} with \
-                     nothing behind it for {} pulses since its last strike and {} in all, more \
-                     than its grace of {grace}",
+                     nothing behind it for {} pulses, more than its grace of {grace}",
                     self.pulses - since,
-                    self.pulses - first,
                 );
             }
         }
@@ -89,6 +72,7 @@ impl Run {
             scans: engine.interpretation_profile().scans(),
             line: engine.shown_scan_line().collect(),
             keys: engine.behavior() == NativeBehavior::Keys,
+            poly: self.runner.layers[layer].link.scan_lanes == ScanLanes::Poly,
             strategy: engine.interpretation_profile().state.tick.clone(),
         }
     }
@@ -150,7 +134,9 @@ impl Run {
     }
 
     /// Whether `layer` still has `origin` lit for a key of `pitch`: its tile at that pitch, or on
-    /// a scan its lane under the bar or, on Keys, a finger down anywhere in that lane.
+    /// a scan its lane under the bar or, on Keys or in poly lanes, a tile lit anywhere in that
+    /// lane, whose Off comes as the bar leaves it, within a lap. In poly lanes an Off and an On of
+    /// a lane on one step, as at a page turn, leave the key down for that tile.
     fn lights(&self, layer: usize, origin: usize, pitch: u8, shown: &Shown) -> bool {
         if !shown.scans {
             return shown.tiles.get(origin) == Some(&true)
@@ -163,7 +149,7 @@ impl Run {
         {
             return true;
         }
-        shown.keys
+        (shown.keys || shown.poly)
             && (0..TILES).any(|tile| {
                 let (x, y) = (tile % GRID_WIDTH, tile / GRID_WIDTH);
                 shown.tiles[tile]

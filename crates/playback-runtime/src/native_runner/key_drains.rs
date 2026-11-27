@@ -90,13 +90,10 @@ impl NativeRunner {
             self.clear_delayed_link_events_for_layer(layer_index);
         }
         self.clear_all_link_arp_state();
-        // A drain of everything also forgets the previews, so no finger-up after it ends a note
-        // that started since.
         for layer in &mut self.layers {
             layer.pending_drain = None;
             layer.mono_lanes.forget();
             layer.engine.forget_scanned_line();
-            layer.engine.forget_previews(|_, _| true);
         }
         self.forget_keyboard_notes(u16::MAX);
         let mut released = RoutedMusicalEvents::default();

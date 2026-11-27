@@ -44,23 +44,7 @@ impl NativeRunner {
             return routed;
         }
         let timing = link_timing_for_intents(sense, intents);
-        self.cancel_pending_delayed_hold_note_ons_after(layer_index, &routed, timing.delay_steps);
-        if timing.delay_steps == 0 {
-            let landed = routed
-                .keys
-                .iter()
-                .filter_map(|event| match event {
-                    KeyEvent::Press(press) => Some((self.link_route_calls, press.clone())),
-                    _ => None,
-                })
-                .collect::<Vec<_>>();
-            self.drop_releases_struck_by(layer_index, &landed);
-        }
-        let retrigger_count = if presses_a_held_key(&routed) {
-            0
-        } else {
-            timing.retrigger_count
-        };
+        let retrigger_count = timing.retrigger_count;
         if let Some(link) = sense.filter(|link| link.arp.mode != ArpMode::None) {
             return self.apply_link_arp_timing(context, timing, link, routed);
         }
@@ -78,7 +62,6 @@ impl NativeRunner {
                     queue,
                     u16::from(timing.delay_steps.saturating_add(repeat)),
                     routed.clone(),
-                    self.link_route_calls,
                 );
             }
         }
@@ -93,7 +76,6 @@ impl NativeRunner {
         layer_index: usize,
         input: LinkRoutingInput<'_>,
     ) -> Result<RoutedMusicalEvents, String> {
-        self.link_route_calls = self.link_route_calls.wrapping_add(1);
         let mut routed = RoutedMusicalEvents::default();
         routed.extend(self.take_layer_drain(layer_index));
         let mono_intents;
@@ -219,7 +201,6 @@ impl NativeRunner {
             }
         }
         if intents.is_empty() {
-            self.cancel_pending_delayed_hold_note_ons_after(context.layer_index, &routed, 0);
             return routed;
         }
         self.apply_link_timing_with_sense(context, intents, routed)
@@ -257,14 +238,6 @@ fn arp_batches(events: &[MusicalEvent], intents: &[Option<TileTriggerIntent>]) -
         .map(|(_, members)| members)
         .partition(|members| matches!(events[members[0]], MusicalEvent::NoteOff { .. }));
     untagged.into_iter().chain(releases).chain(rest).collect()
-}
-
-/// A press of a key that its instrument holds until a release; a Retrig repeats none of them.
-fn presses_a_held_key(events: &RoutedMusicalEvents) -> bool {
-    events
-        .keys
-        .iter()
-        .any(|event| matches!(event, KeyEvent::Press(press) if press.holds))
 }
 
 fn link_timing_for_intents(

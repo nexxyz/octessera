@@ -218,5 +218,4 @@ fn set_rows(link: &mut NativeLinkLayer, slot: usize, on: TriggerAction) {
     link.activate_action = on;
     link.stable_action = TriggerAction::None;
     link.deactivate_action = TriggerAction::NoteOff;
-    link.activate_timing.delay_steps = 1;
 }

@@ -122,28 +122,9 @@ fn a_second_tile_on_a_held_pitch_strikes_the_key_again_with_its_own_sample() {
     assert!(route(&mut runner, vec![off()], &[None]).is_empty());
 }
 
+/// A Retrig repeats a held press like any other, each repeat striking its key again.
 #[test]
-fn an_earlier_tile_release_cancels_its_delayed_held_tile_on() {
-    let mut runner = sampler_runner("hold");
-    runner.layers[0].link.activate_timing.delay_steps = 2;
-    assert!(route(
-        &mut runner,
-        vec![held_on()],
-        &[Some(intent(1, TileTriggerKind::Activate))]
-    )
-    .is_empty());
-    route(
-        &mut runner,
-        vec![off()],
-        &[Some(intent(1, TileTriggerKind::Deactivate))],
-    );
-    for _ in 0..3 {
-        assert_eq!(runner.take_due_link_events(0).presses().count(), 0);
-    }
-}
-
-#[test]
-fn held_tiles_do_not_retrigger_and_an_arp_passes_tile_releases_on() {
+fn held_tiles_retrigger_and_an_arp_passes_tile_releases_on() {
     let mut runner = sampler_runner("hold");
     runner.layers[0].link.activate_timing.retrigger_count = 2;
     route(
@@ -151,6 +132,9 @@ fn held_tiles_do_not_retrigger_and_an_arp_passes_tile_releases_on() {
         vec![held_on()],
         &[Some(intent(1, TileTriggerKind::Activate))],
     );
+    for _ in 0..2 {
+        assert_eq!(runner.take_due_link_events(0).presses().count(), 1);
+    }
     assert!(runner.take_due_link_events(0).is_empty());
 
     runner.layers[0].link.arp.mode = ArpMode::Up;

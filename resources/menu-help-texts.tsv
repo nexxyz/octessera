@@ -809,7 +809,7 @@ native_param_browser_sound	Menu > * > Sound		group	Sound Parameters	Lists global
 native_binding_range_min	*	key:*.rangeMin	number	Range Min	The lowest value this control may set.	Use Min and Max to keep a control in a sweet spot.
 native_binding_range_max	*	key:*.rangeMax	number	Range Max	Sets the high end of the current numeric binding's user range.	Set equal to Range Min for a fixed modulation value.
 native_link_delay	*	key:layers.*.link.mapping.*.delaySteps	number	Link Delay	Delays this Link event target by layer link ticks; a scanning layer ticks once per scan step.	0 is immediate; delayed events use the already-routed event and do not re-roll probability.
-native_link_retrigger	*	key:layers.*.link.mapping.*.retriggerCount	number	Link Retrig	Adds extra repeats after this Link event target.	A value of 2 repeats at delay+1 and delay+2 layer ticks; on a note off it ends only a key pressed again since.
+native_link_retrigger	*	key:layers.*.link.mapping.*.retriggerCount	number	Link Retrig	Adds extra repeats after this Link event target.	A value of 2 repeats at delay+1 and delay+2 layer ticks, held notes too; each repeat of a note off ends its key again.
 native_fx_amount	*	key:mixer.buses.*.slot*.params.amountPct	number	Duck Amount	Sets how strongly ducking reduces the target bus (0–100%).	Higher percentages create deeper ducking.
 native_fx_attack	Menu > Shape > FX Buses > B*: * > Slot *: * > Attack		number	Attack	Sets how quickly this effect reacts after input crosses its trigger condition.	Short values respond faster.
 native_fx_attack_duck	Menu > Shape > FX Buses > B*: * > Slot *: Duck > Attack		number	Attack	Sets Duck attack time; accepted values are 1–500 ms.	Short values respond faster.

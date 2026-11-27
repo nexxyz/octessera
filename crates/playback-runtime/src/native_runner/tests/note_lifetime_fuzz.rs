@@ -33,6 +33,7 @@ mod setup;
 mod sinks;
 
 use super::*;
+use crate::native_runner::held_keys::Sound;
 use platform_core::DeviceInput;
 use setup::{Frames, Rng, KEYS_LAYERS, LIFE, LOOPER, PLAIN, SEQUENCER};
 use sinks::Sinks;
@@ -63,8 +64,12 @@ struct Run {
     row_checks: [usize; KEYS_LAYERS],
     /// The step each dark tile of the plain layer was let go at.
     released: [Option<usize>; TILES],
-    /// Each held key, as (slot, pitch, pad), that has had nothing behind it.
-    unbacked: BTreeMap<(u8, u8, Option<u8>), Unbacked>,
+    /// The pulse since which each held key, as (slot, pitch, pad), has had nothing behind it.
+    unbacked: BTreeMap<(u8, u8, Option<u8>), u64>,
+    /// The instruments a layer has played since their last drain while its On waited longer than
+    /// its Off, as a bit mask: a note there may come out held by design, its Off played before its
+    /// On, until the next Off of its key.
+    excused: u16,
     /// The instruments each layer's rows played when the drains were last taken.
     rows: [u16; LAYER_COUNT],
     /// Each layer's pitch table, built at most once per check.
@@ -80,17 +85,6 @@ struct Run {
     selected: usize,
     /// Where the script is, for a failure's report.
     stage: String,
-}
-
-/// How long a held key has had nothing behind it.
-#[derive(Clone, Copy)]
-struct Unbacked {
-    /// The pulse since which it has had nothing behind it but the press that last struck it.
-    since: u64,
-    /// That press, in presses counted so far.
-    pressed: u64,
-    /// The pulse since which it has had nothing behind it at all.
-    first: u64,
 }
 
 /// A failure names the seed, the selected layer, where the script was and the last sink lines.
@@ -122,34 +116,39 @@ impl Run {
     }
 
     /// Watches the births of a call that drains no layer.
-    fn watch_births(&mut self, drains_before: usize, shared: BTreeSet<String>) {
+    fn watch_births(&mut self, drains_before: usize, shared: sinks::Shared) {
         self.sinks.watch_births =
             (self.checks && self.runner.test_layer_drains.len() == drains_before).then_some(shared);
     }
 
     /// The voices two or more held keys sound now, which a release of either ends together, and
-    /// as `slot.` the instruments holding a key from another Play Transpose than a layer on them
-    /// plays now, where a new key may take up a held key's voice, whose strike or release then
-    /// ends both.
-    fn shared_voices(&self) -> BTreeSet<String> {
+    /// those of held keys from another Play Transpose than a layer on their instrument plays now,
+    /// whose voice a new key may take up, so their strike or release ends both.
+    fn shared_voices(&self) -> sinks::Shared {
         let mut seen = BTreeSet::new();
-        let mut shared = (0..INSTRUMENT_COUNT as u8)
+        let shared = (0..INSTRUMENT_COUNT as u8)
             .flat_map(|slot| self.runner.held_keys.keys_of(slot))
             .filter(|(_, _, holds, ..)| *holds)
             .map(|(_, sound, ..)| voice_name(&sound))
             .filter(|voice| !seen.insert(voice.clone()))
-            .collect::<BTreeSet<_>>();
+            .collect();
+        let mut transposed = BTreeSet::new();
         for slot in 0..INSTRUMENT_COUNT {
-            let mixed = (0..LAYER_COUNT)
-                .any(|layer| self.plays(layer, slot) && self.transposed_otherwise(layer, slot));
-            if mixed {
-                shared.insert(format!("a{slot}."));
-                if let Some(channel) = self.runner.instruments[slot].midi_output_channel() {
-                    shared.insert(format!("m{channel}."));
+            let offsets = (0..LAYER_COUNT)
+                .filter(|layer| self.plays(*layer, slot))
+                .map(|layer| i16::from(self.runner.play_transpose_offset_for_layer(layer)))
+                .collect::<Vec<_>>();
+            for (pitch, sound, holds, ..) in self.runner.held_keys.keys_of(slot as u8) {
+                let (Sound::Audio { note, .. } | Sound::Midi { note, .. }) = sound else {
+                    continue;
+                };
+                let offset = i16::from(note) - i16::from(pitch);
+                if holds && offsets.iter().any(|layer| *layer != offset) {
+                    transposed.insert(voice_name(&sound));
                 }
             }
         }
-        shared
+        sinks::Shared { shared, transposed }
     }
 
     fn press(&mut self, at: &str, layer: usize, input: DeviceInput) {
@@ -234,7 +233,11 @@ impl Run {
         let slot = self.runner.layers[layer].link.activate_slot;
         // A Keys tile pressed while stopped lights silently and stays silent once Play resumes.
         let playing = self.runner.transport.transport == RuntimeTransportState::Playing;
-        let settles = lit && playing && !self.transposed_otherwise(layer, slot);
+        // A waiting Off of its pitch ends its note when it lands, as plain events do.
+        let cut = self
+            .pitch_of(layer, index)
+            .is_some_and(|pitch| self.queued(slot, pitch));
+        let settles = lit && playing && !cut && !self.transposed_otherwise(layer, slot);
         self.armed[layer][index] = settles.then_some(step);
         if layer == PLAIN {
             self.released[index] = (!lit).then_some(step);

@@ -27,17 +27,6 @@ pub(super) fn releases_before_presses(keys: &mut [KeyEvent]) {
     }
 }
 
-/// Whether `event` releases `press` and comes from the tile, or on a scan the lane, that pressed
-/// it; a release and a press that both name no tile count as the same. A drain releases every
-/// press of its instruments.
-pub(super) fn ends_its_own_press(event: &KeyEvent, press: &KeyPress) -> bool {
-    let same_origin = match event {
-        KeyEvent::Release { origin, .. } => *origin == press.origin,
-        _ => true,
-    };
-    same_origin && releases(event, press)
-}
-
 pub(super) fn releases(event: &KeyEvent, press: &KeyPress) -> bool {
     match event {
         KeyEvent::Release {

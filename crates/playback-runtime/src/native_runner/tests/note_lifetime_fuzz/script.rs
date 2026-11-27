@@ -29,6 +29,7 @@ fn play(seed: u64, selected: usize) -> (Sinks, usize) {
         row_checks: [0; KEYS_LAYERS],
         released: [None; GRID_WIDTH * GRID_HEIGHT],
         unbacked: BTreeMap::new(),
+        excused: 0,
         rows: [0; LAYER_COUNT],
         pitches: Default::default(),
         pulses: 0,
@@ -89,12 +90,35 @@ fn play(seed: u64, selected: usize) -> (Sinks, usize) {
     }
     run.stage = "finish".into();
     finish(&mut run);
-    let held = (0..INSTRUMENT_COUNT as u8)
-        .map(|slot| run.runner.held_keys.held(slot))
-        .collect::<Vec<_>>();
+    // Every key is released but those held by design, its Off played before its On, which Panic
+    // ends.
+    run.check_keys("dark", true);
+    let held = |run: &Run, all: bool| {
+        (0..INSTRUMENT_COUNT as u8)
+            .map(|slot| {
+                let excused = !all && run.excused & (1 << slot) != 0;
+                if excused {
+                    Vec::new()
+                } else {
+                    run.runner.held_keys.held(slot)
+                }
+            })
+            .collect::<Vec<_>>()
+    };
+    let left = held(&run, false);
     assert!(
-        held.iter().all(Vec::is_empty),
-        "keys still held, by slot: {held:?}"
+        left.iter().all(Vec::is_empty),
+        "keys still held, by slot: {left:?}"
+    );
+    run.runner
+        .execute_platform_action(crate::native_menu::PlatformAction::MidiPanic)
+        .unwrap();
+    let messages = run.runner.messages_without_snapshot().unwrap();
+    run.hear("panic", &messages);
+    let left = held(&run, true);
+    assert!(
+        left.iter().all(Vec::is_empty),
+        "keys still held after Panic, by slot: {left:?}"
     );
     (std::mem::take(&mut run.sinks), folds)
 }

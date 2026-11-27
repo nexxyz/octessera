@@ -245,10 +245,9 @@ fn press_for_intent(
         pitch: note,
         sound,
         length_ms,
-        holds: holds_keys(instrument),
+        holds: false,
         cuts: note_off_cuts(instrument),
         origin: None,
-        let_go: false,
         #[cfg(test)]
         layer: None,
     })
@@ -421,10 +420,9 @@ fn route_event_without_intent(
                 pitch: note,
                 sound,
                 length_ms: instrument.and_then(|instrument| instrument.gate_length_ms(bpm)),
-                holds: instrument.is_some_and(holds_keys),
+                holds: false,
                 cuts: instrument.is_none_or(note_off_cuts),
                 origin: None,
-                let_go: false,
                 #[cfg(test)]
                 layer: None,
             }));

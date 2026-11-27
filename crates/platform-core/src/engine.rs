@@ -244,13 +244,6 @@ impl NativeLayerEngine {
         taken
     }
 
-    /// Forgets the finger-up Offs, each with the intent of its pressed tile, that `struck` says
-    /// end a key the line has since struck: that note is the line's now.
-    pub fn forget_previews(&mut self, struck: impl Fn(&MusicalEvent, &TileTriggerIntent) -> bool) {
-        self.previewed
-            .retain(|(_, off, intent)| !struck(off, intent));
-    }
-
     pub fn tick(&mut self, bpm: f32) -> Result<NativeTickResult, String> {
         self.tick_filtered(bpm, |_| true)
     }
@@ -336,9 +329,6 @@ impl NativeLayerEngine {
     }
 
     pub fn set_interpretation_profile(&mut self, interpretation_profile: InterpretationProfile) {
-        if !interpretation_profile.scans() || !interpretation_profile.event.enabled {
-            self.previewed.clear();
-        }
         self.interpretation_profile = interpretation_profile;
     }
 
@@ -388,8 +378,7 @@ impl NativeLayerEngine {
         self.unplayed_before.is_some()
     }
 
-    /// Forgets what the scan bar saw, so its next step compares with dark tiles; previews stay for
-    /// their finger-ups, which release nothing once a drain has ended them.
+    /// Forgets what the scan bar saw, so its next step compares with dark tiles.
     pub fn forget_scanned_line(&mut self) {
         self.scan_bar = [false; SCAN_BAR_LEN];
     }
@@ -397,7 +386,6 @@ impl NativeLayerEngine {
     pub fn reset_transport_phase(&mut self) {
         self.tick = 0;
         self.scan_bar = [false; SCAN_BAR_LEN];
-        self.previewed.clear();
         self.unplayed_before = None;
         let state = &mut self.state;
         self.random.scope(|| state.reset_transport_phase());

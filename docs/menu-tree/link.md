@@ -130,7 +130,7 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   is defined under [Trigger types](../menu-and-controls-spec.md#trigger-types).
 - `Note Preview` (`layers.N.link.notePreview`, saved with the patch, default on): on, a tile you
   press or release fires its On or Off at once through the rows, scanning or not, and on a
-  scanning layer a press's previewed note ends when the finger lets go; off, a press
+  scanning layer the finger-up plays the Off of the pitch its press previewed; off, a press
   only changes the grid, and on a direct layer its next step plays what the press changed, so a
   press that turns a sounding tile off still ends its note. Keys and the Looper are played by
   hand: their presses play at once whatever Note Preview says, unless the layer scans.
@@ -185,15 +185,12 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   Delay/Retrig scheduling, the note-ons that sound on one step play one hit per instrument and
   key, or per sound (MIDI channel and note on MIDI out): the loudest wins whole, with its
   velocity, length and tile, and the first of equals in layer order wins a tie. A second note-off
-  of the key finds nothing left to end. A held press drops its layer's queued releases of that
-  key, so an Off Delay never cuts the tile's next note. A tile's Off on the step its delayed On
-  falls due drops that On, so the note never starts; another tile's On of the same key still
-  sounds. On a scan, whose Off comes from the lane's next tile, an Off from the same lane drops
-  it. So on a scan an On Delay longer than the Off Delay shortens each lit run by the
-  difference, and on a Hold instrument a tile lit for one step then never sounds: give the Off
-  row the same Delay.
-  A Retrig repeats a note-off too, which ends only a key pressed again in between, so on
-  an Off row it usually has no effect.
+  of the key finds nothing left to end. Every On and Off plays on its own once its Delay is up
+  and no Off is aimed at an earlier On: any Off of a key ends whatever holds it. So an On Delay
+  or Retrig longer than the Off Delay can leave a Hold note sounding after its tile let go, until
+  the next Off of that key, Panic or Stop, and a long Off Delay can end a later note of the
+  same key: give the On and Off rows the same Delay to keep each note with its tile. A Retrig
+  repeats held notes too, and repeats a note-off as well.
 - An Off acts only on its own Off Inst: set Off Inst to the instrument Hold Inst or On Inst plays
   to end those notes.
 - Scanning lanes are defined in

@@ -16,15 +16,21 @@ pub(super) struct Sinks {
     pub(super) cuts: usize,
     extra_ends: Vec<String>,
     born_cut: Vec<String>,
-    /// When the next call's births are watched, the voices two or more held keys shared before
-    /// it.
-    pub(super) watch_births: Option<BTreeSet<String>>,
+    /// When the next call's births are watched, the voices held keys shared before it.
+    pub(super) watch_births: Option<Shared>,
+}
+
+/// The voices held keys share before a call: those two or more held keys sound, and those of
+/// held keys from another Play Transpose, whose voice a new key may take up.
+pub(super) struct Shared {
+    pub(super) shared: BTreeSet<String>,
+    pub(super) transposed: BTreeSet<String>,
 }
 
 /// The held notes a watched call started, those of them it ended since and did not strike again,
 /// and every voice it ended.
 struct Born {
-    watched: Option<BTreeSet<String>>,
+    watched: Option<Shared>,
     started: BTreeSet<String>,
     cut: BTreeSet<String>,
     ended: BTreeSet<String>,
@@ -32,19 +38,17 @@ struct Born {
 
 impl Born {
     /// A start is a birth unless the call ended its voice first while another held key shared it:
-    /// that release ended both keys, and this start sounds the other one again; nor on an
-    /// instrument whose keys come from another Play Transpose, where a key strikes or releases a
-    /// voice another key shares.
+    /// that release ended both keys, and this start sounds the other one again; nor on the voice
+    /// of a held key from another Play Transpose, whose strike or release ends a new key that took
+    /// it up.
     fn start(&mut self, voice: &str, holds: bool) {
-        let Some(shared) = &self.watched else {
+        let Some(Shared { shared, transposed }) = &self.watched else {
             return;
         };
-        let transposed = shared
-            .iter()
-            .any(|slot| slot.ends_with('.') && voice.starts_with(slot.as_str()));
         if holds {
             self.cut.remove(voice);
-            if !(self.ended.contains(voice) && shared.contains(voice)) && !transposed {
+            let shared_again = self.ended.contains(voice) && shared.contains(voice);
+            if !shared_again && !transposed.contains(voice) {
                 self.started.insert(voice.into());
             }
         }

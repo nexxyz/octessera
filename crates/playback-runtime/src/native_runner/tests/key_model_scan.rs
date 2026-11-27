@@ -239,20 +239,6 @@ fn words_of(messages: &[RunnerMessage]) -> Vec<String> {
     super::key_model::words(messages, false)
 }
 
-/// Mono, On and Hold Delay 2, Off Delay 0: B's early Off drops B's pending press but not the
-/// release of A queued with it, so A still ends.
-#[test]
-fn a_pending_mono_release_survives_a_cancelled_press() {
-    let mut runner = melody(&[0, 1], ScanLanes::Mono);
-    runner.layers[0].link.activate_timing.delay_steps = 2;
-    runner.layers[0].link.stable_timing.delay_steps = 2;
-    runner.refresh_active_mapping_config();
-    let played = (0..6).flat_map(|_| step(&mut runner)).collect::<Vec<_>>();
-    let a = played.first().cloned().unwrap();
-    assert!(played.contains(&a.replace('+', "-")), "{played:?}");
-    assert_eq!(runner.held_keys.held_count(), 0, "{played:?}");
-}
-
 /// Lanes takes bindings like the other scan rows: a CC turning mono to poly ends each mono
 /// lane's last note, as the menu edit does.
 #[test]
@@ -415,56 +401,4 @@ fn a_preview_pressed_as_its_layer_drains_ends_on_its_finger_up() {
         step(&mut runner);
     }
     assert_eq!(runner.held_keys.held(0), Vec::<u8>::new());
-}
-
-/// Panic forgets the previews it ends, so a finger-up after it releases nothing: here not the
-/// Notes In key that took up the previewed pitch since.
-#[test]
-fn a_preview_finger_up_after_panic_releases_nothing() {
-    let mut runner = scan_runner("hold", &[]);
-    let config = json!({ "quantize": "step" });
-    runner
-        .replace_layer_engine_with_config(0, NativeBehavior::Keys, config, None)
-        .unwrap();
-    runner.layers[0].link.note_preview = true;
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
-    runner.test_set_midi_enabled(true);
-    runner.midi.notes_in = true;
-    let input = |runner: &mut NativeRunner, input| {
-        let result = runner.layer_engine_input_result(0, input).unwrap();
-        runner.messages_with_layer_input_result(0, result).unwrap();
-    };
-    // A quantized tile tapped once lights at the next step, where a second press previews it;
-    // its finger-up darkens nothing at once, so only the preview's own Off could play.
-    input(
-        &mut runner,
-        platform_core::DeviceInput::GridPress { x: 2, y: 5 },
-    );
-    input(
-        &mut runner,
-        platform_core::DeviceInput::GridRelease { x: 2, y: 5 },
-    );
-    step(&mut runner);
-    input(
-        &mut runner,
-        platform_core::DeviceInput::GridPress { x: 2, y: 5 },
-    );
-    let [pitch] = runner.held_keys.held(0)[..] else {
-        panic!("{:?}", runner.held_keys.held(0))
-    };
-    runner
-        .execute_platform_action(crate::native_menu::PlatformAction::MidiPanic)
-        .unwrap();
-    let note = crate::runtime::MidiNote {
-        channel: 0,
-        note: pitch,
-        velocity: 100,
-    };
-    runner.send_midi_note(note).unwrap();
-    input(
-        &mut runner,
-        platform_core::DeviceInput::GridRelease { x: 2, y: 5 },
-    );
-    assert_eq!(runner.held_keys.held(0), [pitch]);
 }
