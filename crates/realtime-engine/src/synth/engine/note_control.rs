@@ -140,7 +140,9 @@ impl SynthEngine {
                     + (f32::from(pitch_cents) / 100.0).round() as i32)
                     .clamp(0, 127) as u8;
                 if velocity == 0 {
-                    self.release_synth_voices(slot, note, Some(voice));
+                    if self.voice_pools_home() {
+                        self.release_synth_voices(slot, note, Some(voice));
+                    }
                     return;
                 }
                 self.note_on_with_drum(
@@ -401,9 +403,6 @@ impl SynthEngine {
 
     /// Releases `slot`'s synth and drum voices of `midi_note`, on drum pad `pad` only when given.
     fn release_synth_voices(&mut self, slot: usize, midi_note: u8, pad: Option<u8>) {
-        if slot >= INSTRUMENT_SLOT_COUNT || !self.voice_pools_home() {
-            return;
-        }
         let offset = self.event_frame_offset;
         let event_sample_clock = self.event_block_sample_clock() + u64::from(offset);
         let cfg = self.instruments[slot];
