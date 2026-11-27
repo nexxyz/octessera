@@ -1,13 +1,14 @@
-use super::super::scan_lanes::scan_lane;
-use super::super::{NativeLinkLayer, ScanMode};
+use super::super::NativeLinkLayer;
 use crate::native_runner::held_keys::{KeyEvent, KeyPress, Sound};
 use crate::native_runner::InstrumentType;
 use crate::protocol::TileHit;
 use platform_core::{MusicalEvent, NoteBehavior, TileTriggerIntent};
 
+#[cfg(test)]
+mod key_origin;
 mod tile_hits;
 use tile_hits::sampler_hit_for_intent;
-pub(in crate::native_runner) use tile_hits::{drum_hit_for_intent, tile_index, tile_release};
+pub(in crate::native_runner) use tile_hits::{drum_hit_for_intent, tile_release};
 mod intent_values;
 #[cfg(test)]
 pub(in crate::native_runner) use intent_values::value_from_lane;
@@ -123,11 +124,6 @@ pub(in crate::native_runner) fn apply_sampler_assignments_for_instruments_routed
         };
         let channel = event_channel(event);
         let route = instrument_route(instruments, channel);
-        // A scan's Off comes from the lane's next tile, so a scan's keys name their lane.
-        let origin = Some(match sense {
-            Some(sense) if sense.scan_mode == ScanMode::Scanning => scan_lane(sense, intent) as u8,
-            _ => tile_index(intent.x, intent.y),
-        });
         if let Some(sense) = sense {
             let cc_events =
                 cc_events_from_intent(intent, sense, midi_event_channel(instruments, channel));
@@ -145,7 +141,7 @@ pub(in crate::native_runner) fn apply_sampler_assignments_for_instruments_routed
                 let velocity = sense
                     .and_then(|sense| velocity_from_intent(intent, sense))
                     .unwrap_or(velocity);
-                if let Some(mut press) = press_for_intent(
+                if let Some(press) = press_for_intent(
                     instruments,
                     intent,
                     channel,
@@ -153,8 +149,9 @@ pub(in crate::native_runner) fn apply_sampler_assignments_for_instruments_routed
                     velocity,
                     transpose_offset,
                 ) {
-                    press.origin = origin;
                     routed.keys.push(KeyEvent::Press(press));
+                    #[cfg(test)]
+                    key_origin::tag_last(&mut routed.keys, sense, intent);
                 }
             }
             MusicalEvent::NoteOff { channel, note } => {
@@ -163,7 +160,6 @@ pub(in crate::native_runner) fn apply_sampler_assignments_for_instruments_routed
                         slot: channel,
                         pitch: note,
                         pad,
-                        origin,
                     });
                 }
             }
@@ -239,6 +235,7 @@ fn press_for_intent(
         length_ms,
         holds: false,
         cuts: note_off_cuts(instrument),
+        #[cfg(test)]
         origin: None,
         #[cfg(test)]
         layer: None,
@@ -382,7 +379,6 @@ fn route_event_without_intent(
                 slot: channel,
                 pitch: note,
                 pad: None,
-                origin: None,
             });
             return;
         }
@@ -415,6 +411,7 @@ fn route_event_without_intent(
                 length_ms: None,
                 holds: false,
                 cuts: instrument.is_none_or(note_off_cuts),
+                #[cfg(test)]
                 origin: None,
                 #[cfg(test)]
                 layer: None,

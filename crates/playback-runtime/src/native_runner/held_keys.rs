@@ -108,8 +108,9 @@ pub(in crate::native_runner) struct KeyPress {
     /// False for a One-Shot instrument set to ignore note-offs: its release ends the key but
     /// leaves the sound to play out.
     pub(in crate::native_runner) cuts: bool,
-    /// Where its On came from: the tile, or on a scan the lane; None for Notes In and events
-    /// with no tile.
+    /// For tests, where its On came from: the tile, or on a scan the lane; None for Notes In and
+    /// events with no tile.
+    #[cfg(test)]
     pub(in crate::native_runner) origin: Option<u8>,
     /// The layer whose Link routed it, for tests that trace a held key back to its tile.
     #[cfg(test)]
@@ -155,8 +156,6 @@ pub(in crate::native_runner) enum KeyEvent {
         slot: u8,
         pitch: u8,
         pad: Option<u8>,
-        /// Where its Off came from, as a press's `origin`.
-        origin: Option<u8>,
     },
     /// Releases every key the slots in this bit mask hold.
     ReleaseAll {

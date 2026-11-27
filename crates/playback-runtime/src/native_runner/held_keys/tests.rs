@@ -25,7 +25,6 @@ fn release(pitch: u8) -> KeyEvent {
         slot: SYNTH,
         pitch,
         pad: None,
-        origin: None,
     }
 }
 

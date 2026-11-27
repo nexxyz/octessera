@@ -44,7 +44,6 @@ impl NativeRunner {
                 slot: note.channel,
                 pitch: note.note,
                 pad,
-                origin: None,
             });
         }
         self.drop_muted_midi_note_ons(&mut routed);
@@ -149,6 +148,7 @@ impl NativeRunner {
             length_ms: None,
             holds: kind == InstrumentType::MidiDrum,
             cuts,
+            #[cfg(test)]
             origin: None,
             #[cfg(test)]
             layer: None,
@@ -197,7 +197,6 @@ impl NativeRunner {
                 slot: held.slot,
                 pitch: held.note,
                 pad: held.pad,
-                origin: None,
             });
             self.record_keyboard_release(&held.recorded_tiles);
         }

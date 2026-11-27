@@ -27,7 +27,7 @@ pub(super) fn releases_before_presses(keys: &mut [KeyEvent]) {
     }
 }
 
-pub(super) fn releases(event: &KeyEvent, press: &KeyPress) -> bool {
+fn releases(event: &KeyEvent, press: &KeyPress) -> bool {
     match event {
         KeyEvent::Release {
             slot, pitch, pad, ..
