@@ -311,13 +311,15 @@ A One-Shot note's length is its instrument's Gate (`Shape > Instruments`).
   mapping change re-pitches the recording. Off ignores incoming notes. It is a System setting, not saved with patches.
 - `Notes Thru` (saved as `runtimeConfig.midi.notesThru`, default off) lets `Notes In` forward keys
   to MIDI Inst. and MIDI Drum slots. Off, Notes In ignores those slots: no forward, no Looper
-  recording. Turning it off sends a note-off for each forwarded key still held; keys on internal
-  slots keep playing. Octessera takes a keyboard as input and is no MIDI thru box, so forwarding has
-  known limits: identical note-ons less than 20 ms apart lose every other hit; a thru that echoes
-  each note twice loops; with the slot's channel different from the keyboard's, a key-up does not
-  clear the forwarded note's echo entry, so one later identical note on the slot's channel can be
-  swallowed; and a thru with a round trip of 20 ms or more can loop a short tap. Keep the forwarding
-  device's thru off. It is a System setting, not saved with patches.
+  recording. Turning it off in the menu sends a note-off for each forwarded key still held; keys on
+  internal slots keep playing. Octessera takes a keyboard as input and is no MIDI thru box, so
+  forwarding has known limits: identical note-ons less than 20 ms apart lose every other hit; a thru
+  that echoes each note twice loops; with the slot's channel different from the keyboard's, a key-up
+  does not clear the forwarded note's echo entry, so one later identical note on the slot's channel
+  can be swallowed; a thru with a round trip of 20 ms or more can loop a short tap; and under Send
+  MIDI `all inst.` the copies of keys played on internal slots are passed on too, so they carry
+  these limits whatever Notes Thru says. Keep the forwarding device's thru off. It is a System
+  setting, not saved with patches.
 - `MIDI Host` lists `MIDI Out` then `MIDI In`. Each starts with `Disconnect`, followed by one action
   per detected port. A pick or Disconnect saves System as soon as the host reports the new port,
   like any other System preference and whether or not `Auto Save` is on; port IDs stay local.

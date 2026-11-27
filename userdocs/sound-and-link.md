@@ -301,7 +301,10 @@ wander in by accident.
   - if the slot plays on a different channel than your keyboard, one later
     identical note on the slot's channel can get swallowed;
   - gear whose thru takes 20 ms or more to send a note back can loop a quick
-    tap.
+    tap;
+  - with Send MIDI set to `all inst.`, the copies of keys you play on the
+    internal sounds go out the same way, so they share these quirks even with
+    `Notes Thru` off.
 
   So keep thru off on the gear you forward to. Turning `Notes Thru` off lets
   go of every key you're passing on; keys on the internal sounds keep playing.
