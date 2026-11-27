@@ -1567,7 +1567,8 @@ Keys (instruments in either Note Mode):
   leaves the key there, so a later drain still ends a long sample whose tile already let go. A
   full table makes room by forgetting its oldest such key, whose sound plays on, before it lets
   go of a key held down. A press waiting for its Delay is held down if its instrument is `hold`
-  when it was pressed or when it lands, and a key held down always ends at its note-off.
+  when it was pressed or when it lands, so its tile's release while it waits drops it, and a key
+  held down always ends at its note-off.
 - A note-on for a held key strikes it again: a `hold` instrument ends the note and sounds it anew
   (on MIDI out a note-off, then the note-on), a `oneshot` instrument sounds it once more over the
   ringing one. A press that holds its key down strikes as `hold` does, even on a `oneshot`

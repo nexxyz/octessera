@@ -330,6 +330,28 @@ fn restamping_drops_a_waiting_one_shot_press_that_would_land_on_a_hold_slot() {
     assert_eq!(runner.held_keys.held_count(), 0, "{:?}", due.tiles);
 }
 
+/// A One-Shot press that ignores note-offs, still waiting for its On Delay when the slot turns
+/// Hold, would land as a held key; its tile let go before it lands drops it, as it drops any held
+/// press, or the key would start after its only release.
+#[test]
+fn a_release_drops_a_waiting_one_shot_press_that_would_land_on_a_hold_slot() {
+    let mut runner = sampler_runner("oneshot");
+    runner.instruments[0].note_off_cuts = false;
+    runner.layers[0].link.activate_timing.delay_steps = 2;
+    let on = [Some(intent(1, TileTriggerKind::Activate))];
+    assert!(route(&mut runner, vec![held_on()], &on).is_empty());
+    runner.instruments[0].note_behavior = NoteBehavior::Hold;
+    runner.sync_engine_runtime_config();
+
+    let off_intent = [Some(intent(1, TileTriggerKind::Deactivate))];
+    route(&mut runner, vec![off()], &off_intent);
+    for _ in 0..2 {
+        let mut due = runner.take_due_link_events(0);
+        runner.sound_keys(&mut due);
+    }
+    assert_eq!(runner.held_keys.held_count(), 0);
+}
+
 /// A held Arp lets go of a restamped tile's key on its old pad: the tile's release names the new
 /// pad, so the old key would stay down and replay in every later batch.
 #[test]
