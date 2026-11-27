@@ -24,6 +24,7 @@ pub(crate) mod format_values;
 mod fx;
 mod fx_params;
 mod help;
+mod instrument_menu_config;
 mod item_builders;
 mod link;
 mod link_axis;
