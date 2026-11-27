@@ -4,7 +4,6 @@ const PI_TREE = "tools/pi-image/stage4-octessera/files/root";
 const ORANGE_TREE = "userpatches/overlay";
 const IN_BOTH = [
   "etc/octessera/setup-profile",
-  "etc/profile.d/octessera-welcome.sh",
   "etc/sudoers.d/octessera-update",
   "etc/systemd/journald.conf.d/10-octessera.conf",
   "etc/systemd/system/NetworkManager-dispatcher.service.d/10-octessera-background.conf",

@@ -47,7 +47,7 @@ The ZIP also carries the board's Octessera-owned root files under `root/`:
 every file in its image tree (`tools/pi-image/stage4-octessera/files/root/` or
 `userpatches/overlay/`) whose path contains `octessera`, plus the files the
 image build stages into that tree (`STAGED_FILES`: the updater itself, the
-SD-card tool, the Raspberry setup portal, the Orange `device_config.py`). `IMAGE_ONLY` in the packager leaves out what
+SD-card tool, the Raspberry setup portal, the Orange welcome and `device_config.py`). `IMAGE_ONLY` in the packager leaves out what
 only an image may change: `etc/octessera/`, `etc/sudoers.d/`,
 `etc/initramfs-tools/`, `usr/local/share/octessera/`, and the Orange image
 build helpers. Files under `usr/local/sbin/`, `usr/local/bin/` and

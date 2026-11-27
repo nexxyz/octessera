@@ -54,6 +54,7 @@ STAGED_FILES = {
     "orange-pi-zero-2w": {
         **UPDATER,
         **SD_CARD,
+        "etc/profile.d/octessera-welcome.sh": f"{IMAGE_TREES['raspberry-pi-zero-2w']}/etc/profile.d/octessera-welcome.sh",
         "usr/local/lib/octessera/device_config.py": f"{IMAGE_TREES['raspberry-pi-zero-2w']}/usr/local/lib/octessera/device_config.py",
     },
 }
