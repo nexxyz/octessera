@@ -293,18 +293,16 @@ impl Run {
                 .chain(&mut mods.y)
                 .for_each(|binding| *binding = None);
         }
-        // X Pitch on for layer 2, so each tile of a row plays its own pitch.
-        let runner = &mut self.runner;
-        runner.menu.rebuild(runner.menu_config());
-        if runner
-            .menu
-            .set_bool_value_for_key("layers.1.link.x.pitch.enabled", true)
-        {
-            runner
-                .apply_or_schedule_menu_key("layers.1.link.x.pitch.enabled")
-                .unwrap();
+        // X Pitch on, so each tile of a row plays its own pitch.
+        for layer in [1, 2] {
+            let runner = &mut self.runner;
+            let key = format!("layers.{layer}.link.x.pitch.enabled");
+            runner.menu.rebuild(runner.menu_config());
+            if runner.menu.set_bool_value_for_key(&key, true) {
+                runner.apply_or_schedule_menu_key(&key).unwrap();
+            }
+            menu_number(runner, &format!("layers.{layer}.link.x.pitch.steps"), 1);
         }
-        menu_number(runner, "layers.1.link.x.pitch.steps", 1);
         let messages = self.runner.messages_without_snapshot().unwrap();
         self.hear(at, &messages);
         let lit = [1, 2].map(|layer| {
@@ -328,37 +326,45 @@ impl Run {
         self.row_alone(at, step);
     }
 
-    /// Layer 2, alone on its Hold Synth, also lights a row the frames leave dark, and once its On
-    /// Delay is out every one of them holds its key.
+    /// Layers 2 and 3, alone on their Hold Synths, also light a row the frames leave dark, and
+    /// once their On Delay is out every tile of it holds its key.
     fn row_alone(&mut self, at: &str, step: usize) {
         let row = (GRID_WIDTH * 6..GRID_WIDTH * 7).collect::<Vec<_>>();
-        let dark = row
-            .iter()
-            .copied()
-            .filter(|index| !self.lit[1][*index])
-            .collect::<Vec<_>>();
-        for index in dark {
-            self.set_tile(at, 1, index, true, step);
+        let mut wait = 0;
+        for layer in [1, 2] {
+            let dark = row
+                .iter()
+                .copied()
+                .filter(|index| !self.lit[layer][*index])
+                .collect::<Vec<_>>();
+            for index in dark {
+                self.set_tile(at, layer, index, true, step);
+            }
+            let delay = u32::from(self.runner.layers[layer].link.activate_timing.delay_steps);
+            wait = wait.max((delay + 2) * self.runner.step_pulses_for_layer(layer));
         }
-        let delay = u32::from(self.runner.layers[1].link.activate_timing.delay_steps);
-        for offset in 0..(delay + 2) * self.runner.step_pulses_for_layer(1) {
+        for offset in 0..wait {
             self.pulse(&format!("{at}row{offset}"));
         }
-        let Some(slot) = self.plays_alone(1) else {
-            return;
-        };
-        if !self.checks || self.transposed_otherwise(1, slot) {
-            return;
-        }
         self.forget_pitches();
-        let held = self.runner.held_keys.held(slot as u8);
-        self.settled_checks[1] += row.len();
-        for index in row {
-            let pitch = self.pitch_of(1, index);
-            assert!(
-                pitch.is_some_and(|pitch| held.contains(&pitch)),
-                "{at}: layer 2's lit tile {index} plays {pitch:?}, but slot {slot} holds {held:?}"
-            );
+        for layer in [1, 2] {
+            let Some(slot) = self.plays_alone(layer) else {
+                continue;
+            };
+            if !self.checks || self.transposed_otherwise(layer, slot) {
+                continue;
+            }
+            let held = self.runner.held_keys.held(slot as u8);
+            self.settled_checks[layer] += row.len();
+            for index in &row {
+                let pitch = self.pitch_of(layer, *index);
+                assert!(
+                    pitch.is_some_and(|pitch| held.contains(&pitch)),
+                    "{at}: layer {}'s lit tile {index} plays {pitch:?}, but slot {slot} holds \
+                     {held:?}",
+                    layer + 1
+                );
+            }
         }
     }
 }
