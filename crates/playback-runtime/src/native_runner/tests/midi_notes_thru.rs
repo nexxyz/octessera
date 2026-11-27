@@ -1,7 +1,67 @@
-use super::midi_note_in::{audio, keyboard_runner, midi, note_off, send_note, MIDI_OUT_CHANNEL};
+use super::device_config_apply::{board_runner, reload_system_payload, save_setting_payload};
+use super::midi_note_in::{
+    audio, keyboard_runner, midi, note_off, playing_looper, recorded_events, send_note, tile_notes,
+    MIDI_OUT_CHANNEL,
+};
 use super::*;
+use crate::native_runner::midi_drum::NativeMidiDrumTile;
 
 const NOTES_THRU: &str = "midi.notesThru";
+
+#[test]
+fn notes_thru_turned_on_survives_a_system_save_and_reload() {
+    let mut runner = board_runner(false);
+    assert!(!runner.midi.notes_thru);
+
+    let saved = save_setting_payload(&mut runner, NOTES_THRU, 1, "notes-thru-save");
+    assert!(runner.midi.notes_thru);
+    assert_eq!(saved["runtimeConfig"]["midi"]["notesThru"], true);
+
+    let reloaded = reload_system_payload(saved);
+    assert!(reloaded.midi.notes_thru);
+    assert_eq!(
+        reloaded.menu.value_for_key(NOTES_THRU).as_deref(),
+        Some("true")
+    );
+}
+
+/// The Looper's Link plays slot 1; with Notes Thru off a key on it, as a MIDI Inst. or a MIDI
+/// Drum stamped with that note, is neither forwarded nor recorded. With it on, the same key is both.
+#[test]
+fn with_notes_thru_off_a_looper_records_no_key_on_a_midi_slot() {
+    let note = tile_notes()[0];
+    for drum in [false, true] {
+        for thru in [true, false] {
+            let mut runner = playing_looper();
+            runner.midi.notes_thru = thru;
+            let instrument = &mut runner.instruments[0];
+            if drum {
+                instrument.kind = InstrumentType::MidiDrum;
+                instrument.midi_drum.settings.enabled = true;
+                instrument.midi_drum.assignments = vec![NativeMidiDrumTile {
+                    x: 3,
+                    y: 1,
+                    note,
+                    velocity: 100,
+                }];
+            } else {
+                instrument.kind = InstrumentType::Midi;
+                instrument.midi_enabled = true;
+            }
+
+            let messages = send_note(&mut runner, [0x90, note, 100]);
+            send_note(&mut runner, [0x80, note, 0]);
+
+            let what = format!("drum={drum} thru={thru}");
+            assert_eq!(!midi(&messages).is_empty(), thru, "{what}: forwarded");
+            assert_eq!(
+                !recorded_events(&runner, 0).is_empty(),
+                thru,
+                "{what}: recorded"
+            );
+        }
+    }
+}
 
 #[test]
 fn notes_thru_is_off_by_default_and_a_key_on_a_midi_slot_then_sends_nothing() {
