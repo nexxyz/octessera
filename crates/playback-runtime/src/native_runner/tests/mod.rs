@@ -278,6 +278,7 @@ mod usb_role_rows;
 mod user_data_restore;
 mod user_data_restore_rehydration;
 mod user_data_transfer;
+mod waiting_presses;
 mod wifi_switch;
 mod xy_smoothing;
 
