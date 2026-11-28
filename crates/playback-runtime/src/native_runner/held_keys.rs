@@ -419,6 +419,6 @@ impl HeldKeys {
 #[cfg(test)]
 mod tracing;
 #[cfg(test)]
-pub(in crate::native_runner) use tracing::{stamp_waiting, tag_layer};
+pub(in crate::native_runner) use tracing::{arp_turns, stamp_waiting, tag_layer};
 #[cfg(test)]
 mod tests;

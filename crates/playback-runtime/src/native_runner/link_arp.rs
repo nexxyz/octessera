@@ -105,6 +105,8 @@ impl NativeRunner {
             ArpSource::Simultaneous => presses,
         };
         let events = self.arp_key_events(layer_index, source, link, context.midi_drum_channels);
+        #[cfg(test)]
+        let events = super::held_keys::arp_turns(events);
         for repeat in 0..=timing.retrigger_count {
             let lanes = (0, routed.clone());
             let notes = events.iter().map(|(offset, press)| {
