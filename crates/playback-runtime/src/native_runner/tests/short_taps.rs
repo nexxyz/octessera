@@ -259,6 +259,43 @@ fn a_held_live_arp_run_plays_on() {
     assert_eq!(octave, [format!("+{}", pitch + 12)]);
 }
 
+/// Stop lets every live key go: a finger still down through Stop and Play, let up after the
+/// layer's own On struck the same key again, leaves that note sounding.
+#[test]
+fn stop_forgets_a_live_key_so_its_late_finger_up_ends_nothing() {
+    let mut runner = keys_runner("keys", 0);
+    let press = notes(&device_input(
+        &mut runner,
+        json!({ "type": "grid_press", "x": 2, "y": 3 }),
+    ));
+    runner.reset_transport_position();
+    runner.messages_without_snapshot().unwrap();
+    assert!(runner.live_keys.is_empty());
+    runner.transport.transport = RuntimeTransportState::Playing;
+    let struck = notes(&layer_event(
+        &mut runner,
+        0,
+        (2, 3),
+        platform_core::TileTriggerKind::Activate,
+    ));
+    assert_eq!(struck, press);
+    let late = notes(&device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 3 }),
+    ));
+    assert!(late.is_empty(), "{late:?}");
+    assert_eq!(runner.held_keys.held_count(), 1);
+}
+
+/// A drain of the layer, here its trigger gate closing, lets its live keys go too.
+#[test]
+fn a_layer_drain_forgets_its_live_keys() {
+    let mut runner = keys_runner("keys", 0);
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+    runner.toggle_layer_trigger_gate(0);
+    assert!(runner.live_keys.is_empty());
+}
+
 /// A closed trigger gate leaves fingers alone: the press still plays, and its finger-up ends it.
 #[test]
 fn a_live_press_plays_through_a_closed_trigger_gate() {

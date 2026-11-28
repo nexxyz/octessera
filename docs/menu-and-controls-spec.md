@@ -1606,12 +1606,13 @@ Keys (instruments in either Note Mode):
 - Drains: a behavior change and any change to where a layer's presses and releases go (a row's
   Inst or Trig, Scan Mode on or off, Scan Axis, Sections, Lanes, the Arp turning on
   or off, the trigger gate closing, from the menu or a binding) release every key on the
-  instruments the layer's note-on rows played before the change, drop its Arp's turns and queued
-  presses and forget its mono lanes and scan line. A drain from an edit lands at once; a drain
+  instruments the layer's note-on rows and Live Inst played before the change, drop its Arp's
+  turns and queued presses and forget its live keys, mono lanes and scan line. A drain from an edit lands at once; a drain
   that an X/Y binding makes from a step or press, on its own layer or another, lands at the
   drained layer's next step or event, so the notes of the step or press that moved the setting
   end too. A behavior pick also sets Scan Dir forward. Stop, Pause, Panic, a patch load (the patch
-  that already plays included) release every key and drop every queued note. A note-off still
+  that already plays included) release every key, drop every queued note and forget every live
+  key, so a finger still down ends nothing when it lets go. A note-off still
   waiting for its row's Delay lands with the drain, and a drain ends every sound, whatever the
   instrument's Note Off says. Changing an instrument's type, resetting it or changing its MIDI
   route releases its keys, from any source, and drains every layer whose note-on rows play it,

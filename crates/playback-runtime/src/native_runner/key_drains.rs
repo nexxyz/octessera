@@ -61,8 +61,8 @@ impl NativeRunner {
         }
     }
 
-    /// What draining `layer_index` plays: its Arp lets go and its queued presses go, their
-    /// releases land, its mono lanes and its scan line forget what they saw, and every key the
+    /// What draining `layer_index` plays: its Arp lets go, its live keys and queued presses go,
+    /// their releases land, its mono lanes and its scan line forget what they saw, and every key the
     /// `slots` bit mask holds is released, with those of a drain still waiting for its step.
     pub(super) fn layer_drain(
         &mut self,
@@ -77,6 +77,7 @@ impl NativeRunner {
         #[cfg(test)]
         self.test_layer_drains.push((layer_index, slots));
         self.clear_link_arp_state_for_layer(layer_index);
+        self.forget_live_keys(layer_index);
         let mut drained = RoutedMusicalEvents {
             keys: self.clear_delayed_link_events_for_layer(layer_index),
             ..RoutedMusicalEvents::default()
@@ -91,6 +92,7 @@ impl NativeRunner {
             self.clear_delayed_link_events_for_layer(layer_index);
         }
         self.clear_all_link_arp_state();
+        self.live_keys.clear();
         for layer in &mut self.layers {
             layer.pending_drain = None;
             layer.mono_lanes.forget();

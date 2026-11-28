@@ -66,6 +66,12 @@ impl NativeRunner {
         self.transpose.pending_note_offs.extend(released);
     }
 
+    /// Forgets `layer_index`'s live keys, as a drain that released their sound does, so a late
+    /// finger-up ends nothing struck since.
+    pub(super) fn forget_live_keys(&mut self, layer_index: usize) {
+        self.live_keys.retain(|key| key.layer != layer_index);
+    }
+
     fn put_live_key_down(
         &mut self,
         layer_index: usize,

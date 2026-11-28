@@ -179,8 +179,9 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   row's Inst or Trig, Scan Mode on or off, Scan Axis, Sections, Lanes, the Arp
   turned on or off (Mode leaving or entering `none`) and the trigger gate closing. A drain
   releases every key on those instruments, drops the layer's queued presses (their releases still
-  land) and the Arp's turns still to come, and clears the mono lanes and the line's memory, so the
-  next step compares with dark tiles. A drain that an X/Y binding makes from a step or press, on its
+  land) and the Arp's turns still to come, forgets its live keys, so a finger let up later ends
+  nothing struck since, and clears the mono lanes and the line's memory, so the next step
+  compares with dark tiles. A drain that an X/Y binding makes from a step or press, on its
   own layer or another, lands at the drained layer's next step or event, so that step's notes end
   too. Scan Dir turns the line round where it is and keeps every note;
   Scan Unit only changes the tempo. An Arp Mode change also drops the turns the Arp still has to
