@@ -87,6 +87,8 @@ fn play(seed: u64, selected: usize) -> (Sinks, usize) {
              {rows:?} in the alone phase's row"
         );
     }
+    run.stage = "arp tiles".into();
+    run.arp_tiles_let_go_a_step_later(STEPS);
     run.stage = "finish".into();
     finish(&mut run);
     // Every key is released but those held by design, struck by a press that waited while an

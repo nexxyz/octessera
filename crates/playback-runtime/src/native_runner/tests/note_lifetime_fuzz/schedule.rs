@@ -143,6 +143,57 @@ impl Run {
         self.set_tile(at, 2, index, false, step);
     }
 
+    /// After the last step, two tiles of layer 3 on the Hold Sampler, with an On Delay of one
+    /// step, pressed through an Up Arp at step quantize and let go a step later, so the release
+    /// comes at a layer step while their turns still wait or fall due: no turn may sound after its
+    /// tile's release.
+    pub(super) fn arp_tiles_let_go_a_step_later(&mut self, step: usize) {
+        let at = "arp";
+        if self.runner.transport.transport != RuntimeTransportState::Playing {
+            self.input(at, json!({ "type": "button_s", "pressed": true }));
+        }
+        let runner = &mut self.runner;
+        for row in ["activate", "stable", "deactivate"] {
+            menu_pick(runner, &format!("layers.2.link.mapping.{row}.slot"), 3);
+            menu_number(
+                runner,
+                &format!("layers.2.link.mapping.{row}.retriggerCount"),
+                0,
+            );
+        }
+        menu_pick(runner, "layers.2.link.mapping.activate.action", 1);
+        menu_pick(runner, "layers.2.link.mapping.stable.action", 0);
+        menu_number(runner, "layers.2.link.mapping.activate.delaySteps", 1);
+        menu_number(runner, "layers.2.link.mapping.deactivate.delaySteps", 0);
+        for (field, value) in [
+            ("link.scanMode", "none"),
+            ("link.triggerProbabilityMode", "full"),
+            ("link.arp.mode", "up"),
+            ("link.arp.source", "held"),
+            ("build.behaviorConfig.quantize", "step"),
+        ] {
+            menu_pick_value(runner, &format!("layers.2.{field}"), value);
+        }
+        menu_pick_value(runner, "instruments.2.type", "sampler");
+        menu_pick_value(runner, "instruments.2.noteBehavior", "hold");
+        if runner.instrument_muted(2) {
+            runner.toggle_instrument_mute(2);
+        }
+        self.darken_row(at, 2, 6, step);
+        let tiles = [GRID_WIDTH * 6, GRID_WIDTH * 6 + 1];
+        for lit in [true, false] {
+            for index in tiles {
+                self.set_tile(at, 2, index, lit, step);
+            }
+            for offset in 0..STEP {
+                self.pulse(&format!("{at}{offset}"));
+            }
+        }
+        for offset in 0..STEP * 3 {
+            self.pulse(&format!("{at}{offset}"));
+        }
+    }
+
     /// On a scanning Keys layer at step quantize a tap previews its tile's note at once but darkens
     /// it only at the next step, where the scan plays no Off for it, so its finger-up must end the
     /// preview itself; a second tap while the tile is lit does the same. Layer 1 is set up for it
