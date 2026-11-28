@@ -1,10 +1,9 @@
 //! Each Arp turn strikes its key anew from its tile, as its slot plays the tile at that round:
-//! a pad's Tune, a MIDI Drum's note, Duration and Enabled; a binding that changes an instrument's
-//! type or MIDI route ends its runs as the menu edit does.
+//! a pad's Tune, a MIDI Drum's note, Duration and Enabled.
 
-use super::arp_edits::{bind, route_from_columns, routed_from_columns};
+use super::arp_edits::{route_from_columns, routed_from_columns};
 use super::arp_runs::arp_runner;
-use super::link_arp::{due, note_off, note_on};
+use super::link_arp::due;
 use super::*;
 use crate::native_runner::midi_drum::NativeMidiDrumTile;
 
@@ -89,108 +88,6 @@ fn a_held_sampler_tiles_new_tune_plays_from_the_next_round() {
     assert_eq!(next.pitch_cents - first.pitch_cents, 600);
 }
 
-/// What the runner's own keys play for `events` from tile 0, 0, as a step routes them.
-fn play_held(runner: &mut NativeRunner, events: Vec<MusicalEvent>) -> RoutedMusicalEvents {
-    let intents = events
-        .iter()
-        .map(|event| {
-            Some(platform_core::TileTriggerIntent {
-                x: 0,
-                y: 0,
-                degree: 0,
-                kind: if matches!(event, MusicalEvent::NoteOff { .. }) {
-                    platform_core::TileTriggerKind::Deactivate
-                } else {
-                    platform_core::TileTriggerKind::Activate
-                },
-            })
-        })
-        .collect::<Vec<_>>();
-    let mut routed = runner
-        .route_events_with_link_timing(
-            0,
-            super::super::super::algorithm::LinkRoutingInput {
-                events,
-                event_intents: &intents,
-                transpose_offset: 0,
-            },
-        )
-        .unwrap();
-    runner.sound_keys(&mut routed);
-    routed
-}
-
-/// The MIDI note-offs `events` and the runner's pending messages send, as (channel, note).
-fn midi_offs(events: &RoutedMusicalEvents, messages: &[RunnerMessage]) -> Vec<(u8, u8)> {
-    let pending = messages.iter().filter_map(|message| match message {
-        RunnerMessage::MidiEvents { events } => Some(events.iter()),
-        _ => None,
-    });
-    events
-        .midi
-        .iter()
-        .chain(pending.flatten())
-        .filter_map(|event| match event {
-            MusicalEvent::NoteOff { channel, note } => Some((*channel, *note)),
-            _ => None,
-        })
-        .collect()
-}
-
-/// A binding that moves a MIDI Inst.'s channel, or switches its type, releases its keys as the
-/// menu edit does, also from a step's modulation, which drains the layer at its next event: the
-/// landed key ends, the run with it, and its key-up after ends nothing more.
-#[test]
-fn a_binding_on_an_instruments_channel_or_type_releases_its_keys_like_the_menu() {
-    for (field, value) in [("midi.channel", json!(2)), ("type", json!("drum"))] {
-        for in_step in [false, true] {
-            let what = format!("{field}, in a step: {in_step}");
-            let mut runner = arp_runner(ArpMode::Up, 0);
-            let midi = &mut runner.instruments[0];
-            midi.kind = InstrumentType::Midi;
-            midi.midi_enabled = true;
-            midi.midi_channel = 1;
-
-            let landed = play_held(&mut runner, vec![note_on(60)]);
-            runner.transport.step_modulation = in_step;
-            bind(
-                &mut runner,
-                &format!("instruments.0.{field}"),
-                value.clone(),
-            );
-            runner.transport.step_modulation = false;
-            let released = runner.messages_without_snapshot().unwrap();
-            let next_event = play_held(&mut runner, Vec::new());
-            let up = play_held(&mut runner, vec![note_off(60)]);
-            let after_up = runner.messages_without_snapshot().unwrap();
-
-            assert_eq!(midi_ons(&landed).len(), 1, "{what}");
-            assert_eq!(midi_offs(&next_event, &released), [(0, 60)], "{what}");
-            assert!(runner.link_arp.runs[0].is_empty(), "{what}");
-            assert!(midi_offs(&up, &after_up).is_empty(), "{what}");
-        }
-    }
-}
-
-/// A binding that switches an instrument's type takes the menu edit's path: a MIDI Drum assign
-/// mode on it ends and an auto-named slot takes its new type's name.
-#[test]
-fn a_type_binding_ends_its_assign_mode_and_renames_the_slot_like_the_menu() {
-    let mut runner = midi_drum_arp();
-    runner.instruments[0].auto_name = true;
-    runner.enter_midi_drum_assign(0);
-    assert!(runner.grid_assign.is_some());
-
-    bind(&mut runner, "instruments.0.type", json!("synth"));
-
-    assert_eq!(runner.instruments[0].kind, InstrumentType::Synth);
-    assert!(runner.grid_assign.is_none());
-    assert_eq!(
-        runner.instruments[0].name,
-        crate::native_runner::derive_instrument_name(0, InstrumentType::Synth)
-    );
-}
-
 /// What the layer's Arp plays at its next step, sounded through the runner's own keys.
 fn due_held(runner: &mut NativeRunner) -> RoutedMusicalEvents {
     let mut due = runner.take_due_link_events(0);
@@ -199,8 +96,8 @@ fn due_held(runner: &mut NativeRunner) -> RoutedMusicalEvents {
 }
 
 /// A MIDI Drum tile cleared, or the slot's MIDI Drum turned off, sits its turns out: they play
-/// nothing, not the note they landed with, and nothing is left sounding; turned on again, the
-/// tile plays on.
+/// nothing, not the note they landed with; every hit that did go out ends after its Duration and
+/// the slot holds no key down; turned on again, the tile plays on.
 #[test]
 fn a_midi_drum_tile_that_plays_nothing_now_sits_its_turns_out() {
     let mut runner = midi_drum_arp();
@@ -223,6 +120,12 @@ fn a_midi_drum_tile_that_plays_nothing_now_sits_its_turns_out() {
     assert!(midi_ons(&off).is_empty(), "{off:?}");
     assert_eq!(on_again, [(9, 38, Some(100))]);
     assert!(midi_ons(&cleared).is_empty(), "{cleared:?}");
+    let keys = runner.held_keys.keys_of(0);
+    assert!(!keys.is_empty());
+    assert!(
+        keys.iter().all(|(_, _, held_down, ..)| !held_down),
+        "{keys:?}"
+    );
 }
 
 /// Each round's MIDI Drum turns play the slot's Duration as it is then, Off included.

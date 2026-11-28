@@ -1622,10 +1622,10 @@ Keys (instruments in either Note Mode):
   key, so a finger still down ends nothing when it lets go. A note-off still
   waiting for its row's Delay lands with the drain, and a drain ends every sound, whatever the
   instrument's Note Off says. Changing an instrument's type, resetting it or changing its MIDI
-  route, from the menu or a binding alike, releases its keys, from any source, and drains every layer whose note-on rows or Live
-  Inst play it,
-  so no queued press sounds the old instrument and a scan strikes its lit tiles again on the
-  new one; muting a MIDI slot in Play Mix releases its MIDI keys. A layer's Delay queue holds at
+  route, from the menu or a binding alike, releases its keys, from any source, and drains every
+  layer whose note-on rows or Live Inst play it, so no queued press sounds the old instrument and
+  a scan strikes its lit tiles again on the new one; from a step's modulation the keys end with
+  those drains, at the layers' next step or event; muting a MIDI slot in Play Mix releases its MIDI keys. A layer's Delay queue holds at
   most 1024 pending steps; past that it takes only releases, so no Off is lost. Its Arp holds at
   most 1024 turns still to come and drops new ones past that.
 - Within one layer step every release of a key plays before any press of it, whatever layer,

@@ -114,10 +114,17 @@ impl NativeRunner {
             .ok()
             .and_then(|slot| 1_u16.checked_shl(slot))
             .unwrap_or(0);
+        let mut drains = false;
         for layer in 0..self.layers.len() {
             if self.layer_target_slots(layer) & slots != 0 {
                 self.drain_layer_owned_notes(layer);
+                drains = true;
             }
+        }
+        // From a step's modulation the layers' drains end the slot's keys at their next step or
+        // event, after the step's own presses.
+        if drains && self.transport.step_modulation {
+            return;
         }
         self.held_keys.release_slots(slots, &mut released);
         self.transpose.pending_note_offs.extend(released);

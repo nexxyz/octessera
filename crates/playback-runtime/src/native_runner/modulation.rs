@@ -188,10 +188,14 @@ impl NativeRunner {
     /// its keys, as the menu edit does, a type change through the menu's own path.
     fn apply_instrument_param_binding(&mut self, index: usize, field: &str, value: Value) -> bool {
         if field == "type" {
-            return value
+            let changed = value
                 .as_str()
                 .and_then(super::InstrumentType::from_wire_name)
                 .is_some_and(|kind| self.change_instrument_type(index, kind));
+            if changed {
+                self.show_instrument_identity_rows(index);
+            }
+            return changed;
         }
         let Some(instrument) = self.instruments.get_mut(index) else {
             return false;
