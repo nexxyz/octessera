@@ -399,6 +399,7 @@ pub struct NativeMenuMidiDrum {
 
 /// The MIDI Drum ranges its rows, their edits, and loaded patches share.
 pub const MIDI_DRUM_CHANNELS: (u16, u16) = (1, 16);
+/// Duration also takes 0, shown as Off, and nothing between 0 and its range.
 pub const MIDI_DRUM_DURATION_MS: (u16, u16) = (10, 2000);
 pub const MIDI_DRUM_NOTES: (u16, u16) = (0, 127);
 pub const MIDI_DRUM_VELOCITIES: (u16, u16) = (1, 127);

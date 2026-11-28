@@ -1574,7 +1574,8 @@ Keys (instruments in either Note Mode):
   lets its key out of that layer's Arp runs, cutting its turns still to come, those due on that
   step too (on a Sampler an Off names no pad, so its pitch on any pad). For keys never held down the table only
   remembers what they sound, so a note-off (with `Note Off` at `cut`) or a drain can still end
-  that sound whenever it comes. A note-off it ignores
+  that sound whenever it comes; a Link MIDI Drum hit at Duration `Off` sends no note-off of its own,
+  so only a drain, Stop or Panic ends it. A note-off it ignores
   leaves the key there, so a later drain still ends a long sample whose tile already let go. A
   full table makes room by forgetting its oldest such key, whose sound plays on, before it lets
   go of a key held down. A press waiting for its Delay is held down if its instrument is `hold`

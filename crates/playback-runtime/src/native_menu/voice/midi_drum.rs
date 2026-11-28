@@ -46,7 +46,7 @@ pub(super) fn midi_drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -
                 "Duration",
                 format!("{prefix}.midiDrum.durationMs"),
                 i32::from(drum.duration_ms),
-                i32::from(MIDI_DRUM_DURATION_MS.0),
+                0,
                 i32::from(MIDI_DRUM_DURATION_MS.1),
                 10,
             ),

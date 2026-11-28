@@ -60,7 +60,6 @@ fn validate_scalar(key: &str, value: &Value, path: &str) -> Result<(), String> {
         )?,
         "depthPct" | "gainPct" | "velocitySensitivityPct" => unsigned_range(value, path, 0, 100)?,
         "channel" => unsigned_range(value, path, 0, 16)?,
-        "durationMs" => unsigned_range(value, path, 10, 5000)?,
         "selectedSlot" => unsigned_range(
             value,
             path,

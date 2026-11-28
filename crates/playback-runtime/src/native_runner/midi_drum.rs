@@ -53,7 +53,7 @@ impl NativeMidiDrum {
             settings.channel = clamped(channel.into(), MIDI_DRUM_CHANNELS) as u8;
         }
         if let Some(duration_ms) = midi_drum.duration_ms {
-            settings.duration_ms = clamped(duration_ms.into(), MIDI_DRUM_DURATION_MS);
+            settings.duration_ms = duration_across_off(duration_ms.into(), settings.duration_ms);
         }
         if let Some(note) = midi_drum.tile_note {
             settings.tile_note = clamped(note.into(), MIDI_DRUM_NOTES) as u8;
@@ -88,6 +88,18 @@ impl NativeMidiDrum {
 
 fn clamped(value: u64, (min, max): (u16, u16)) -> u16 {
     value.clamp(min.into(), max.into()) as u16
+}
+
+/// Duration `value` as it may be: 0 (Off) or 10 to 2000 ms. A value in the gap, as a 1 ms turn
+/// past either end reaches, lands on the gap's far side from `before`.
+fn duration_across_off(value: i32, before: u16) -> u16 {
+    let (min, max) = MIDI_DRUM_DURATION_MS;
+    match value {
+        ..=0 => 0,
+        value if value < i32::from(min) && before == 0 => min,
+        value if value < i32::from(min) => 0,
+        value => value.min(i32::from(max)) as u16,
+    }
 }
 
 fn set_clamped<T: TryFrom<i32>>(field: &mut T, value: i32, (min, max): (u16, u16)) {
@@ -137,7 +149,8 @@ impl NativeInstrumentSlot {
             channel,
             note: tile.note,
             velocity: tile.velocity,
-            duration_ms: Some(u32::from(self.midi_drum.settings.duration_ms)),
+            duration_ms: Some(u32::from(self.midi_drum.settings.duration_ms))
+                .filter(|duration_ms| *duration_ms > 0),
         })
     }
 }
@@ -176,7 +189,7 @@ impl NativeRunner {
                 set_clamped(&mut settings.channel, value, MIDI_DRUM_CHANNELS);
             }
             ("midiDrum.durationMs", Some(value)) => {
-                set_clamped(&mut settings.duration_ms, value, MIDI_DRUM_DURATION_MS);
+                settings.duration_ms = duration_across_off(value, settings.duration_ms);
             }
             ("midiDrum.tileNote", Some(value)) => {
                 set_clamped(&mut settings.tile_note, value, MIDI_DRUM_NOTES);
@@ -187,6 +200,12 @@ impl NativeRunner {
             _ => return false,
         }
         let after = *settings;
+        if number.is_some_and(|value| value != i32::from(after.duration_ms))
+            && field == "midiDrum.durationMs"
+        {
+            self.menu
+                .set_number_value_for_key(key, i32::from(after.duration_ms));
+        }
         if (after.enabled, after.channel) != (before.enabled, before.channel) {
             self.menu.show_instrument_label(&self.menu_config(), slot);
         }

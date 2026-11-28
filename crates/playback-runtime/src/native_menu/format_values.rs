@@ -151,6 +151,7 @@ fn zero_means_off(key: &str) -> bool {
         || key.ends_with("randomCellsPerTick")
         || key.ends_with("randomSeedCells")
         || key.ends_with(".retriggerCount")
+        || key.ends_with(".midiDrum.durationMs")
         || matches!(
             key,
             "play.xy.smoothingMs" | "screenSleepSeconds" | "dimTimerSeconds"

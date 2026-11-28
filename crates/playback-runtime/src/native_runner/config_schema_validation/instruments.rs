@@ -305,9 +305,12 @@ fn validate_midi_drum(instrument: &Map<String, Value>, path: &str) -> Result<(),
     };
     let path = format!("{path}.midiDrum");
     bool_field(drum, "enabled", &path)?;
+    if drum.get("durationMs").and_then(Value::as_u64) != Some(0) {
+        let (min, max) = MIDI_DRUM_DURATION_MS;
+        unsigned_field(drum, "durationMs", &path, min.into(), max.into())?;
+    }
     for (key, (min, max)) in [
         ("channel", MIDI_DRUM_CHANNELS),
-        ("durationMs", MIDI_DRUM_DURATION_MS),
         ("tileNote", MIDI_DRUM_NOTES),
         ("tileVelocity", MIDI_DRUM_VELOCITIES),
     ] {

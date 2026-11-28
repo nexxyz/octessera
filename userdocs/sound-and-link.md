@@ -544,7 +544,9 @@ tiles, with the same *Shift* row and *Shift* + *Fn* column tricks. **Back** fini
 
 When Link strikes a stamped tile, the slot sends that note and velocity on
 its **Channel** (10, the usual drum channel, unless you change it) and lets
-go after **Duration**. Tiles you didn't stamp stay quiet, which makes it easy
+go after **Duration**. Turn Duration below 10 ms to `Off` and the slot sends
+only note-ons, for drum boxes that would rather not hear note-offs at all;
+Stop and Panic still tidy up after it. Tiles you didn't stamp stay quiet, which makes it easy
 to leave holes in a pattern. Mute, the trigger gate and trigger probability
 work on it like on any other slot. It never makes a sound of its own, so if
 nothing happens, check that the drum machine on the other end is listening
