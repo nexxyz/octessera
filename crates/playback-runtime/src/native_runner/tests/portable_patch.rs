@@ -1,21 +1,7 @@
 use super::*;
 
-fn generated_pi_default() -> Value {
-    serde_json::from_str(include_str!(
-        "../../../../../config/generated/pi/default.json"
-    ))
-    .unwrap()
-}
-
 fn generated_base_default() -> Value {
     serde_json::from_str(include_str!("../../../../../config/defaults/base.json")).unwrap()
-}
-
-fn generated_desktop_default() -> Value {
-    serde_json::from_str(include_str!(
-        "../../../../../config/generated/desktop/default.json"
-    ))
-    .unwrap()
 }
 
 fn without_fm(mut payload: Value) -> Value {

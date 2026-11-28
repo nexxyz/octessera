@@ -4,14 +4,8 @@ use super::*;
 pub(crate) fn pi_default_reproduces_complete_canonical_projections() {
     let base: Value =
         serde_json::from_str(include_str!("../../../../../config/defaults/base.json")).unwrap();
-    let desktop: Value = serde_json::from_str(include_str!(
-        "../../../../../config/generated/desktop/default.json"
-    ))
-    .unwrap();
-    let pi: Value = serde_json::from_str(include_str!(
-        "../../../../../config/generated/pi/default.json"
-    ))
-    .unwrap();
+    let desktop: Value = generated_desktop_default();
+    let pi: Value = generated_pi_default();
     let desktop_override: Value =
         serde_json::from_str(include_str!("../../../../../config/defaults/desktop.json")).unwrap();
     let pi_override: Value =

@@ -45,10 +45,7 @@ fn reset_system(mut runner: NativeRunner) -> NativeConfirmDialog {
         None,
     );
     runner.register_platform_request(&request);
-    let factory: Value = serde_json::from_str(include_str!(
-        "../../../../../config/generated/pi/default.json"
-    ))
-    .unwrap();
+    let factory: Value = generated_pi_default();
     let system = crate::split_system_patch_documents(&factory)
         .unwrap()
         .system;

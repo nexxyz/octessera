@@ -9,10 +9,7 @@ const FACTORY_L3_NOTE_ONS: [u32; 6] = [48, 54, 66, 96, 150, 168];
 
 #[test]
 fn the_factory_looper_layer_plays_its_composed_groove() {
-    let payload: Value = serde_json::from_str(include_str!(
-        "../../../../../../config/generated/pi/default.json"
-    ))
-    .unwrap();
+    let payload: Value = generated_pi_default();
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.apply_config_payload(payload).unwrap();
     runner.skip_startup_splash();

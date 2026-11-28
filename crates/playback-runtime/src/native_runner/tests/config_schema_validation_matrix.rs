@@ -4,10 +4,7 @@ fn assert_validation_error<F>(field: &str, expected: &str, mutate: F)
 where
     F: FnOnce(&mut Value),
 {
-    let mut payload: Value = serde_json::from_str(include_str!(
-        "../../../../../config/generated/desktop/default.json"
-    ))
-    .unwrap();
+    let mut payload: Value = generated_desktop_default();
     mutate(&mut payload);
     let error = validate_config_payload(&payload).unwrap_err();
     assert_eq!(error, expected, "validation field: {field}");
@@ -236,10 +233,7 @@ pub(crate) fn validation_rejects_bad_fader_sliders_and_tiles() {
 
 #[test]
 pub(crate) fn led_brightness_and_filter_resonance_accept_exactly_the_menu_ranges() {
-    let default: Value = serde_json::from_str(include_str!(
-        "../../../../../config/generated/desktop/default.json"
-    ))
-    .unwrap();
+    let default: Value = generated_desktop_default();
     let validates = |mutate: &dyn Fn(&mut Value)| {
         let mut payload = default.clone();
         mutate(&mut payload);
@@ -299,20 +293,14 @@ fn keys_quantize_accepts_only_the_menu_options_wherever_a_patch_keeps_it() {
 }
 
 fn assert_validation_ok(mutate: impl FnOnce(&mut Value)) {
-    let mut payload: Value = serde_json::from_str(include_str!(
-        "../../../../../config/generated/desktop/default.json"
-    ))
-    .unwrap();
+    let mut payload: Value = generated_desktop_default();
     mutate(&mut payload);
     validate_config_payload(&payload).unwrap();
 }
 
 #[test]
 pub(crate) fn tremolo_has_no_mix_parameter_to_save() {
-    let mut payload: Value = serde_json::from_str(include_str!(
-        "../../../../../config/generated/desktop/default.json"
-    ))
-    .unwrap();
+    let mut payload: Value = generated_desktop_default();
     payload["runtimeConfig"]["mixer"]["buses"][0]["slot1"] =
         json!({ "type": "tremolo", "params": { "rateHz": 4, "depthPct": 60 } });
     assert!(validate_config_payload(&payload).is_ok());
@@ -322,10 +310,7 @@ pub(crate) fn tremolo_has_no_mix_parameter_to_save() {
 
 #[test]
 pub(crate) fn a_distortion_clip_above_full_scale_is_refused() {
-    let mut payload: Value = serde_json::from_str(include_str!(
-        "../../../../../config/generated/desktop/default.json"
-    ))
-    .unwrap();
+    let mut payload: Value = generated_desktop_default();
     let distortion = |clip: f64| json!({ "type": "distortion", "params": { "drive": 2.5, "clip": clip, "mixPct": 100 } });
     payload["runtimeConfig"]["mixer"]["master"]["slots"][1] = distortion(1.0);
     assert!(validate_config_payload(&payload).is_ok());

@@ -50,16 +50,9 @@ const PORTABLE_RUNTIME_KEYS: &[&str] = &[
     "xyRelease",
 ];
 
-fn default_payload() -> Value {
-    serde_json::from_str(include_str!(
-        "../../../../../config/generated/desktop/default.json"
-    ))
-    .unwrap()
-}
-
 #[test]
 fn system_scalars_keep_their_saved_keys_ranges_and_aux_turns() {
-    let payload = default_payload();
+    let payload = generated_desktop_default();
     let runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     for (key, range, aux_turn) in SYSTEM_SCALAR_CONTRACT {
         let mut missing = payload["runtimeConfig"].clone();
@@ -101,7 +94,7 @@ fn system_scalars_keep_their_saved_keys_ranges_and_aux_turns() {
 
 #[test]
 fn portable_runtime_keeps_only_the_patch_keys() {
-    let payload = default_payload();
+    let payload = generated_desktop_default();
     let portable = RuntimeConfigDto::from_value(&payload["runtimeConfig"])
         .unwrap()
         .portable_value()
@@ -147,7 +140,7 @@ fn brightness_selectors_report_the_scalar_table_range_at_both_ends() {
 
 #[test]
 fn loaded_led_brightness_is_clamped_to_the_scalar_table_range() {
-    let mut runtime = default_payload()["runtimeConfig"].clone();
+    let mut runtime = generated_desktop_default()["runtimeConfig"].clone();
     runtime["gridBrightness"] = json!(3);
     runtime["buttonBrightness"] = json!(0);
     runtime["displayBrightness"] = json!(0);

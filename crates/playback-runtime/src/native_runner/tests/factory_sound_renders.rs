@@ -168,14 +168,7 @@ fn factory_sound_renders() {
         write_wav(&dir.join(format!("{family}-{id}.wav")), &render(&config));
     }
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner
-        .apply_config_payload(
-            serde_json::from_str(include_str!(
-                "../../../../../config/generated/pi/default.json"
-            ))
-            .unwrap(),
-        )
-        .unwrap();
+    runner.apply_config_payload(generated_pi_default()).unwrap();
     for slot in 0..8_usize {
         let config = runner.instrument_audio_config(slot).unwrap();
         let kind = config["type"].as_str().unwrap_or_default().to_owned();

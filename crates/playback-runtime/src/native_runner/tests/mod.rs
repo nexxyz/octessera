@@ -3,6 +3,8 @@ use std::collections::BTreeMap;
 
 mod binding_fixtures;
 pub(crate) use binding_fixtures::{fx_binding, number_binding, numeric_binding, volume_binding};
+mod shipped_defaults;
+pub(crate) use shipped_defaults::{generated_desktop_default, generated_pi_default};
 
 pub(super) fn pi_audio_command_rejection(command: &RuntimeAudioCommand) -> Option<String> {
     use realtime_engine::synth::{

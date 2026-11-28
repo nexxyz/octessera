@@ -1,13 +1,6 @@
 use super::*;
 use crate::native_menu::PlatformAction;
 
-fn generated_pi_default() -> Value {
-    serde_json::from_str(include_str!(
-        "../../../../../config/generated/pi/default.json"
-    ))
-    .unwrap()
-}
-
 fn sample_path_payload(path: &str) -> Value {
     let mut payload = generated_pi_default();
     payload["runtimeConfig"]["instruments"][1]["sample"]["slots"][0]["path"] = json!(path);

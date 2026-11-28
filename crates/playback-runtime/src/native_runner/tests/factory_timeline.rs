@@ -3,13 +3,6 @@ use platform_core::MusicalEvent;
 
 const PULSES: u32 = 8 * 96;
 
-fn pi_default() -> Value {
-    serde_json::from_str(include_str!(
-        "../../../../../config/generated/pi/default.json"
-    ))
-    .unwrap()
-}
-
 /// What `payload` plays for its first eight bars after Play: one line per sounding pulse,
 /// `+slot.note.velocity.length` for a note-on (`h` for held), `-slot.note` for a note-off, `t` for
 /// a tile hit, `m` for the MIDI lane and `@` for a swing offset.
@@ -32,7 +25,7 @@ pub(crate) fn timeline(payload: Value, midi: bool) -> String {
 }
 
 pub(crate) fn factory_timeline() -> String {
-    timeline(pi_default(), false)
+    timeline(generated_pi_default(), false)
 }
 
 /// The factory patch with swing, its Sequencer bass moved to hold slot 4 (a held scan), its first
@@ -40,7 +33,7 @@ pub(crate) fn factory_timeline() -> String {
 /// every step while its On and Off stay on the Synth, so Life's Offs never reach slot 3 and its
 /// Hold Trig notes stay held.
 pub(crate) fn factory_variant_timeline() -> String {
-    let mut payload = pi_default();
+    let mut payload = generated_pi_default();
     let config = &mut payload["runtimeConfig"];
     config["transport"]["swingA"] = json!(5);
     config["transport"]["swingB"] = json!(3);

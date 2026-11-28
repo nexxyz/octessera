@@ -47,14 +47,8 @@ pub(crate) fn checked_in_default_restores_sequencer_grid_state() {
 
 #[test]
 pub(crate) fn generated_platform_defaults_set_platform_brightness() {
-    let desktop: Value = serde_json::from_str(include_str!(
-        "../../../../../config/generated/desktop/default.json"
-    ))
-    .unwrap();
-    let pi: Value = serde_json::from_str(include_str!(
-        "../../../../../config/generated/pi/default.json"
-    ))
-    .unwrap();
+    let desktop: Value = generated_desktop_default();
+    let pi: Value = generated_pi_default();
 
     assert_eq!(desktop["runtimeConfig"]["displayBrightness"], 16);
     assert_eq!(desktop["runtimeConfig"]["gridBrightness"], 100);
