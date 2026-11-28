@@ -90,6 +90,26 @@ impl NativeRunner {
         self.menu.show_instrument_identity(&config, index);
     }
 
+    /// Shows instrument `index`'s rows for its type, as a change from outside the menu does: the
+    /// focused row stays focused, editing or not, and when its type no longer has it the edit
+    /// ends on the slot's Type row.
+    pub(in crate::native_runner) fn show_instrument_identity_rows_keeping_focus(
+        &mut self,
+        index: usize,
+    ) {
+        let focused = self.menu.current_key().map(str::to_owned);
+        self.show_instrument_identity_rows(index);
+        let Some(focused) = focused else {
+            return;
+        };
+        self.menu.keep_focus_on_key(&focused);
+        if self.menu.current_key() != Some(focused.as_str()) {
+            self.menu.state.editing = false;
+            self.menu
+                .focus_item_key(&format!("instruments.{index}.type"));
+        }
+    }
+
     pub(in crate::native_runner) fn show_instruments_rows(&mut self, slots: &[usize]) {
         if slots.is_empty() {
             return;

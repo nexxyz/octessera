@@ -193,7 +193,7 @@ impl NativeRunner {
                 .and_then(super::InstrumentType::from_wire_name)
                 .is_some_and(|kind| self.change_instrument_type(index, kind));
             if changed {
-                self.show_instrument_identity_rows(index);
+                self.show_instrument_identity_rows_keeping_focus(index);
             }
             return changed;
         }

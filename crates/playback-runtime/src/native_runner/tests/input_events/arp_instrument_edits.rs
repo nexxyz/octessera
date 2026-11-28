@@ -33,6 +33,13 @@ fn midi_inst_arp() -> NativeRunner {
 
 /// What the runner's own keys play for `events` from tile 0, 0, as a step routes them.
 fn play_held(runner: &mut NativeRunner, events: Vec<MusicalEvent>) -> RoutedMusicalEvents {
+    let mut routed = route_held(runner, events);
+    runner.sound_keys(&mut routed);
+    routed
+}
+
+/// What a step routes for `events` from tile 0, 0, still to sound.
+fn route_held(runner: &mut NativeRunner, events: Vec<MusicalEvent>) -> RoutedMusicalEvents {
     let intents = events
         .iter()
         .map(|event| {
@@ -48,7 +55,7 @@ fn play_held(runner: &mut NativeRunner, events: Vec<MusicalEvent>) -> RoutedMusi
             })
         })
         .collect::<Vec<_>>();
-    let mut routed = runner
+    runner
         .route_events_with_link_timing(
             0,
             super::super::super::algorithm::LinkRoutingInput {
@@ -57,9 +64,7 @@ fn play_held(runner: &mut NativeRunner, events: Vec<MusicalEvent>) -> RoutedMusi
                 transpose_offset: 0,
             },
         )
-        .unwrap();
-    runner.sound_keys(&mut routed);
-    routed
+        .unwrap()
 }
 
 /// The MIDI note-offs `events` and the runner's pending messages send, as (channel, note).
@@ -102,7 +107,8 @@ fn a_binding_on_an_instruments_channel_or_type_releases_its_keys_like_the_menu()
 }
 
 /// The same binding moved by a step's X lane waits for the layer's next event, so the step's own
-/// notes end too: nothing ends at the step, and the landed key ends once at the next event.
+/// notes, which sound after its modulation, end too: nothing ends at the step, and the landed key
+/// and the step's own key each end once at the next event.
 #[test]
 fn a_binding_from_a_steps_modulation_ends_the_key_at_the_layers_next_event() {
     let mut runner = midi_inst_arp();
@@ -121,15 +127,19 @@ fn a_binding_from_a_steps_modulation_ends_the_key_at_the_layers_next_event() {
         kind: platform_core::TileTriggerKind::Activate,
     };
 
+    let mut step_notes = route_held(&mut runner, vec![note_on(62)]);
     runner.apply_step_modulation(vec![(0, vec![at_column(GRID_WIDTH - 1)])]);
+    runner.sound_keys(&mut step_notes);
     let released = runner.messages_without_snapshot().unwrap();
     let next_event = play_held(&mut runner, Vec::new());
 
     assert_eq!(midi_ons(&landed), [(0, 60)]);
+    assert_eq!(midi_ons(&step_notes), [(0, 62)]);
     assert_eq!(runner.instruments[0].midi_channel, 16);
-    let nothing = RoutedMusicalEvents::default();
-    assert!(midi_offs(&nothing, &released).is_empty(), "{released:?}");
-    assert_eq!(midi_offs(&next_event, &[]), [(0, 60)]);
+    assert!(midi_offs(&step_notes, &released).is_empty(), "{released:?}");
+    let mut ended = midi_offs(&next_event, &[]);
+    ended.sort_unstable();
+    assert_eq!(ended, [(0, 60), (0, 62)]);
     assert!(runner.link_arp.runs[0].is_empty());
 }
 
@@ -178,4 +188,44 @@ fn a_type_binding_shows_the_slots_rows_for_its_new_type() {
     bind(&mut runner, "instruments.0.type", json!("sampler"));
 
     assert!(runner.menu.value_for_key(sampler_row).is_some());
+}
+
+/// A type binding that lands while a row of the slot's old type is being edited ends the edit and
+/// moves focus to the slot's Type row, so the next turn edits nothing of the new type.
+#[test]
+fn a_type_binding_ends_an_edit_on_a_row_its_old_type_had() {
+    let mut runner = arp_runner(ArpMode::None, 0);
+    runner.instruments[0].kind = InstrumentType::Synth;
+    runner.menu.rebuild(runner.menu_config());
+    let level = "instruments.0.synth.osc1.levelPct";
+    assert!(runner.menu.focus_item_key(level));
+    runner.menu.state.editing = true;
+
+    bind(&mut runner, "instruments.0.type", json!("sampler"));
+    assert_eq!(runner.menu.current_key(), Some("instruments.0.type"));
+    assert!(!runner.menu.state.editing);
+    let before = runner.instruments[0].clone();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 3, "id": "main" }),
+    );
+
+    assert_eq!(runner.instruments[0].kind, InstrumentType::Sampler);
+    assert_eq!(runner.instruments[0], before);
+}
+
+/// A type binding leaves an edit on a row the new type keeps where it is.
+#[test]
+fn a_type_binding_keeps_an_edit_on_a_row_the_new_type_keeps() {
+    let mut runner = arp_runner(ArpMode::None, 0);
+    runner.instruments[0].kind = InstrumentType::Synth;
+    runner.menu.rebuild(runner.menu_config());
+    let name = "instruments.0.autoName";
+    assert!(runner.menu.focus_item_key(name));
+    runner.menu.state.editing = true;
+
+    bind(&mut runner, "instruments.0.type", json!("sampler"));
+
+    assert_eq!(runner.menu.current_key(), Some(name));
+    assert!(runner.menu.state.editing);
 }
