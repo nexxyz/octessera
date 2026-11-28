@@ -1545,7 +1545,8 @@ trigger gate still silences it). The key-up drops its Retrig copies and Arp turn
 and repeats nothing. Whatever else a press changes, and with Note Preview off the press itself,
 a direct layer's next step plays as each changed tile's change since before the press, so a
 tile that ends where it started plays no On or Off; a scanning layer plays only its line. A
-step's or press's modulation lands after its notes, on every layer alike. Picking a behavior sets Scan Mode and Note Preview from its play style; see
+step's or press's modulation lands after its notes, on every layer alike. Picking a behavior
+sets Scan Mode and Note Preview from its play style; see
 [Link > Events and scanning](menu-tree/link.md#events-and-scanning).
 
 Keys (instruments in either Note Mode):
@@ -1603,7 +1604,7 @@ Keys (instruments in either Note Mode):
   nothing, such as a modulation landing on the same Root or a Root change on the chromatic set,
   releases nothing.
 - Drains: a behavior change and any change to where a layer's presses and releases go (a row's
-  Inst or Trig, Note Preview, Scan Mode on or off, Scan Axis, Sections, Lanes, the Arp turning on
+  Inst or Trig, Scan Mode on or off, Scan Axis, Sections, Lanes, the Arp turning on
   or off, the trigger gate closing, from the menu or a binding) release every key on the
   instruments the layer's note-on rows played before the change, drop its Arp's turns and queued
   presses and forget its mono lanes and scan line. A drain from an edit lands at once; a drain

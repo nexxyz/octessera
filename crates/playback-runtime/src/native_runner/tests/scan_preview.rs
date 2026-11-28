@@ -258,10 +258,10 @@ fn a_mono_finger_up_ends_the_preview_while_the_line_plays_another_lane() {
     assert_eq!(runner.held_keys.held_count(), 1);
 }
 
-/// Turning Note Preview off while a finger is down drains the previewed note, and the finger-up
-/// then ends nothing more.
+/// Turning Note Preview off while a finger is down leaves the previewed note sounding, and the
+/// finger-up ends it.
 #[test]
-fn a_finger_up_after_note_preview_turned_off_plays_nothing() {
+fn a_finger_up_after_note_preview_turned_off_ends_the_preview() {
     let mut runner = scan_runner("hold", &[]);
     set_actions(&mut runner, 0, ON_OFF);
     runner.layers[0].link.note_preview = true;
@@ -272,13 +272,12 @@ fn a_finger_up_after_note_preview_turned_off_plays_nothing() {
     runner
         .edit_menu_key("layers.0.link.notePreview", -1)
         .unwrap();
-    let drained = words(&runner.messages_without_snapshot().unwrap(), false);
-    assert_eq!(drained, [on[0].replace('+', "-")]);
+    assert!(words(&runner.messages_without_snapshot().unwrap(), false).is_empty());
     let release = device_input(
         &mut runner,
         json!({ "type": "grid_release", "x": 3, "y": 2 }),
     );
-    assert!(words(&release, false).is_empty(), "{release:?}");
+    assert_eq!(words(&release, false), [on[0].replace('+', "-")]);
 }
 
 /// Keys scanning with Note Preview on: a press's release darkens its tile and plays its own Off,

@@ -1,7 +1,7 @@
 //! A change to a layer's Link, from the menu or a binding, lands here with the Link's routing as
 //! it was before the edit. A change to where the layer's presses and releases go (a row's
-//! instrument or action, Note Preview, Scan Mode, Axis, Sections or Lanes, the Arp turned on or
-//! off, the gate closing) drains the instruments the old rows played; a Scan Dir flip turns the
+//! instrument or action, Scan Mode, Axis, Sections or Lanes, the Arp turned on or off, the gate
+//! closing) drains the instruments the old rows played; a Scan Dir flip turns the
 //! line round; an Arp Mode change drops the Arp turns still to come.
 
 use super::{
@@ -60,7 +60,6 @@ impl LinkRouting {
     fn retargets(&self, after: &Self) -> bool {
         let lanes = |routing: &Self| {
             (
-                routing.note_preview,
                 routing.scan_mode,
                 routing.scan_axis,
                 routing.scan_sections,
