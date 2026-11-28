@@ -1,8 +1,9 @@
 //! A change to a layer's Link, from the menu or a binding, lands here with the Link's routing as
 //! it was before the edit. A change to where the layer's presses and releases go (a row's
-//! instrument or action, Live Inst, Scan Mode, Axis, Sections or Lanes, the Arp turned on or off,
-//! the gate closing) drains the instruments the old note-on rows and Live Inst played; a Scan Dir flip
-//! turns the line round; an Arp Mode change drops the Arp turns still to come.
+//! instrument or action, Scan Mode, Axis, Sections or Lanes, the Arp turned on or off, the gate
+//! closing) drains the instruments the old note-on rows and Live Inst played; a Live Inst change
+//! lets up only the layer's live keys; a Scan Dir flip turns the line round; an Arp Mode change
+//! drops the Arp turns still to come.
 
 use super::{
     link_layer_config, scan_line_strategy, ArpMode, NativeLinkLayer, NativeRunner, ScanAxis,
@@ -68,7 +69,6 @@ impl LinkRouting {
             )
         };
         self.rows != after.rows
-            || self.live_slot != after.live_slot
             || lanes(self) != lanes(after)
             || !self.gate_closed && after.gate_closed
     }
@@ -104,6 +104,9 @@ impl NativeRunner {
             if let Some(layer_tick) = self.transport.layer_ticks.get_mut(index) {
                 *layer_tick = tick;
             }
+        }
+        if before.live_slot != after.live_slot {
+            self.let_up_layer_live_keys(index);
         }
         if before.retargets(&after) {
             self.drain_layer_notes(index, before.target_slots());

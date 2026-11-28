@@ -74,6 +74,25 @@ impl NativeRunner {
         self.transpose.pending_note_offs.extend(released);
     }
 
+    /// Lets up every live key of `layer_index`, a finger's or a keyboard's, as its Live Inst
+    /// changing does: their releases go out with the next messages, and a later finger-up or
+    /// key-up ends nothing.
+    pub(super) fn let_up_layer_live_keys(&mut self, layer_index: usize) {
+        let fingers = self
+            .live_keys
+            .iter()
+            .filter(|key| key.layer == layer_index)
+            .map(|key| key.finger)
+            .collect::<Vec<_>>();
+        let mut released = RoutedMusicalEvents::default();
+        for finger in fingers {
+            released.extend(self.let_up_live_key(layer_index, finger));
+        }
+        self.forget_keyboard_notes(Some(layer_index));
+        self.sound_keys(&mut released);
+        self.transpose.pending_note_offs.extend(released);
+    }
+
     /// Forgets `layer_index`'s live keys, as a drain that released their sound does, so a late
     /// finger-up ends nothing struck since.
     pub(super) fn forget_live_keys(&mut self, layer_index: usize) {

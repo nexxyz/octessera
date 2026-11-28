@@ -1607,8 +1607,11 @@ Keys (instruments in either Note Mode):
   before the layer steps, so a scan's lit run sounds again at the new pitch on that same step. A change that moves
   nothing, such as a modulation landing on the same Root or a Root change on the chromatic set,
   releases nothing.
+- A Live Inst change is no drain: it lets up only the layer's live keys, fingers' and MIDI
+  keyboard keys, on the old Live Inst at once, with their Arp turns and Retrig copies still to
+  come; the layer's events, their Arp runs and its mono lanes play on.
 - Drains: a behavior change and any change to where a layer's presses and releases go (a row's
-  Inst or Trig, Live Inst, Scan Mode on or off, Scan Axis, Sections, Lanes, the Arp turning on
+  Inst or Trig, Scan Mode on or off, Scan Axis, Sections, Lanes, the Arp turning on
   or off, the trigger gate closing, from the menu or a binding) release every key on the
   instruments the layer's note-on rows and Live Inst played before the change, drop its Arp's
   turns and queued presses and forget its live keys, mono lanes and scan line. A drain from an edit lands at once; a drain

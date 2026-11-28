@@ -148,6 +148,43 @@ fn a_live_inst_change_under_a_held_finger_leaves_no_note_hanging() {
     assert_eq!(runner.held_keys.held_count(), 0);
 }
 
+/// A Live Inst change leaves the event avenue alone: a Hold note the layer's On struck and an Arp
+/// run of its events keep going.
+#[test]
+fn a_live_inst_change_leaves_the_layers_event_notes_and_arp_runs_playing() {
+    let mut runner = keys_layers(true);
+    runner.instruments[1].kind = InstrumentType::Synth;
+    runner.menu.rebuild(runner.menu_config());
+    let struck = words(
+        &layer_event(
+            &mut runner,
+            0,
+            (0, 2),
+            platform_core::TileTriggerKind::Activate,
+        ),
+        false,
+    );
+    assert_eq!(struck.len(), 1, "{struck:?}");
+    runner.edit_menu_key("layers.0.link.liveInst", 1).unwrap();
+    assert_eq!(runner.layers[0].link.live_slot, 1);
+    assert!(words(&runner.messages_without_snapshot().unwrap(), false).is_empty());
+    assert_eq!(runner.held_keys.held(0).len(), 1);
+
+    runner.layers[0].link.arp.mode = ArpMode::Up;
+    runner.menu.rebuild(runner.menu_config());
+    layer_event(
+        &mut runner,
+        0,
+        (0, 4),
+        platform_core::TileTriggerKind::Activate,
+    );
+    assert!(!runner.link_arp.runs[0].is_empty());
+    runner.edit_menu_key("layers.0.link.liveInst", -1).unwrap();
+    assert_eq!(runner.layers[0].link.live_slot, 0);
+    assert!(!runner.link_arp.runs[0].is_empty());
+    assert_eq!(runner.held_keys.held(0).len(), 1);
+}
+
 /// With Row Restart on, a Sections change moves where each row's pitch counts from, so the
 /// mapping-change release ends the held notes at the layer's next step.
 #[test]

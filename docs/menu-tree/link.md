@@ -139,8 +139,9 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   tile live from its own step, down and up as it says, the same way; no shipped one does.
 - `Live Inst` (`layers.N.link.liveInst`, saved with the patch, default the layer's own slot):
   the instrument live presses play, shown as `I1: synth`; `none` keeps them silent and lets them
-  modulate nothing. Changing it drains the layer like a row's Inst change, so a key still down
-  on the old instrument ends there. A layer saved without it takes its On row's instrument when
+  modulate nothing. Changing it lets up the layer's live keys, a finger's or a MIDI keyboard's,
+  on the old instrument at once, with their Arp turns and Retrig copies still to come; the On,
+  Hold and Off events and their Arp runs play on untouched. A layer saved without it takes its On row's instrument when
   its On plays a note on, else `none`.
 - `Note Preview` (`layers.N.link.notePreview`, saved with the patch, default on): on, a press on
   a grid sequencer or a generative world plays its tile live; whatever else the press changes on
@@ -178,7 +179,7 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   nothing either way. Direct layers are unchanged.
 - A change to where the layer's presses and releases go, from the menu or a CC, Aux or Fader
   binding alike, drains the instruments the layer's note-on rows and Live Inst played before the
-  change: a row's Inst or Trig, Live Inst, Scan Mode on or off, Scan Axis, Sections, Lanes, the
+  change: a row's Inst or Trig, Scan Mode on or off, Scan Axis, Sections, Lanes, the
   Arp turned on or off (Mode leaving or entering `none`) and the trigger gate closing. A drain
   releases every key on those instruments, drops the layer's queued presses (their releases still
   land) and the Arp's turns still to come, forgets its live keys, so a finger let up later ends
