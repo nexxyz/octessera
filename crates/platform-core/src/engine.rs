@@ -136,8 +136,7 @@ impl NativeLayerEngine {
             DeviceInput::GridPress { x, y } => Some((x, y, true)),
             DeviceInput::GridRelease { x, y } => Some((x, y, false)),
             _ => None,
-        }
-        .filter(|(x, y, _)| *x < GRID_WIDTH && *y < GRID_HEIGHT);
+        };
         let mut context = BehaviorContext::new(bpm);
         context.step_phase = self.step_phase;
         let behavior = self.behavior;
@@ -154,10 +153,10 @@ impl NativeLayerEngine {
         if let Some((x, y, down)) = grid_tile.filter(|_| previews) {
             context.play_tile(x, y, down);
         }
-        if !self.interpretation_profile.scans() {
-            self.remember_unplayed(&before, &after, &context.live_tiles);
-        }
         let live_tiles = self.live_tile_intents(&context.live_tiles);
+        if !self.interpretation_profile.scans() {
+            self.remember_unplayed(&before, &after, &live_tiles);
+        }
         let mapped_intents = live_tiles
             .iter()
             .filter(|intent| intent.kind == TileTriggerKind::Activate)
@@ -202,14 +201,15 @@ impl NativeLayerEngine {
         &mut self,
         before: &BehaviorRenderModel,
         after: &BehaviorRenderModel,
-        live_tiles: &[(usize, usize, bool)],
+        live_tiles: &[TileTriggerIntent],
     ) {
         let mut unplayed = self
             .unplayed_before
             .take()
             .unwrap_or_else(|| to_snapshot(before));
-        for &(x, y, down) in live_tiles {
-            let index = y * GRID_WIDTH + x;
+        for intent in live_tiles {
+            let index = intent.y * GRID_WIDTH + intent.x;
+            let down = intent.kind == TileTriggerKind::Activate;
             let (Some(seen), Some(&was), Some(&now)) = (
                 unplayed.tiles.get_mut(index),
                 before.tiles.get(index),

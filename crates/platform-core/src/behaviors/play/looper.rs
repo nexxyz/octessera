@@ -107,11 +107,11 @@ pub fn looper_on_input(
 ) -> LooperState {
     let phase = context.step_phase;
     match input {
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+        DeviceInput::GridPress { x, y } => {
             context.play_tile(x, y, true);
             apply_grid_input(state, x, y, LooperEventKind::Press, phase)
         }
-        DeviceInput::GridRelease { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+        DeviceInput::GridRelease { x, y } => {
             context.play_tile(x, y, false);
             apply_grid_input(state, x, y, LooperEventKind::Release, phase)
         }
