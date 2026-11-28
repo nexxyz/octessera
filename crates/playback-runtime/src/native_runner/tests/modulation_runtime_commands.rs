@@ -1,35 +1,5 @@
 use super::*;
 
-fn volume_binding() -> NativeParamBinding {
-    NativeParamBinding {
-        key: "instruments.0.mixer.volume".into(),
-        label: Some("Volume".into()),
-        kind: "number".into(),
-        min: Some(0.0),
-        max: Some(100.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    }
-}
-
-fn fx_binding(key: &str, min: f64, max: f64, step: f64) -> NativeParamBinding {
-    NativeParamBinding {
-        key: key.into(),
-        label: Some(key.into()),
-        kind: "number".into(),
-        min: Some(min),
-        max: Some(max),
-        step: Some(step),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    }
-}
-
 #[test]
 pub(crate) fn patch_transaction_discards_held_xy_source_and_captured_base() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();

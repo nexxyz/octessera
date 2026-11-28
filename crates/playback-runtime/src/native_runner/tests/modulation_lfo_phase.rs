@@ -1,22 +1,13 @@
 use super::*;
 
-fn volume_binding() -> NativeParamBinding {
-    volume_binding_for(0)
-}
-
 fn volume_binding_for(index: usize) -> NativeParamBinding {
-    NativeParamBinding {
-        key: format!("instruments.{index}.mixer.volume"),
-        label: Some("Volume".into()),
-        kind: "number".into(),
-        min: Some(0.0),
-        max: Some(100.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    }
+    number_binding(
+        &format!("instruments.{index}.mixer.volume"),
+        "Volume",
+        0.0,
+        100.0,
+        1.0,
+    )
 }
 
 #[test]
@@ -230,18 +221,13 @@ pub(crate) fn active_lfo_tick_does_not_reapply_unrelated_held_xy_source() {
         display_y: 0.5,
         active: true,
     };
-    runner.xy.x_binding = Some(NativeParamBinding {
-        key: "layers.1.build.behaviorConfig.randomSeedCells".into(),
-        label: Some("Seed Tiles".into()),
-        kind: "number".into(),
-        min: Some(0.0),
-        max: Some(20.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    });
+    runner.xy.x_binding = Some(number_binding(
+        "layers.1.build.behaviorConfig.randomSeedCells",
+        "Seed Tiles",
+        0.0,
+        20.0,
+        1.0,
+    ));
     runner.refresh_xy_runtime_sources();
     runner.process_modulation_step(false).unwrap();
     let _ = runner.outbox.drain_audio_commands();

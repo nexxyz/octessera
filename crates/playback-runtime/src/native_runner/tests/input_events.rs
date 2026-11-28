@@ -372,18 +372,13 @@ pub(crate) fn link_scan_menu_keeps_only_the_scan_line_rows() {
 }
 
 fn bind_x_to_instrument_volume(runner: &mut NativeRunner) {
-    runner.layers[0].param_mods.x[0] = Some(NativeParamBinding {
-        key: "instruments.0.mixer.volume".into(),
-        label: Some("Volume".into()),
-        kind: "number".into(),
-        min: Some(0.0),
-        max: Some(100.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    });
+    runner.layers[0].param_mods.x[0] = Some(number_binding(
+        "instruments.0.mixer.volume",
+        "Volume",
+        0.0,
+        100.0,
+        1.0,
+    ));
 }
 
 fn scanning_sequencer_runner() -> NativeRunner {

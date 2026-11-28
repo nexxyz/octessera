@@ -200,18 +200,13 @@ pub(crate) fn behavior_target_picker_uses_per_layer_behavior_rows_and_hides_none
 #[test]
 pub(crate) fn behavior_change_remaps_behavior_param_mods_and_aux_bindings() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.layers[0].param_mods.x[0] = Some(NativeParamBinding {
-        key: "layers.0.build.behaviorConfig.randomTickInterval".into(),
-        label: Some("Spawn Interval".into()),
-        kind: "number".into(),
-        min: Some(1.0),
-        max: Some(20.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    });
+    runner.layers[0].param_mods.x[0] = Some(number_binding(
+        "layers.0.build.behaviorConfig.randomTickInterval",
+        "Spawn Interval",
+        1.0,
+        20.0,
+        1.0,
+    ));
     runner.layers[0].param_mods.y[0] = Some(NativeParamBinding {
         key: "layers.0.build.behaviorConfig.randomCellsPerTick".into(),
         label: Some("Spawn Count".into()),

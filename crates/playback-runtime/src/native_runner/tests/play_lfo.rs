@@ -20,18 +20,13 @@ fn lfo_runner() -> NativeRunner {
     let mut source = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     source.link_lfos[0].enabled = true;
     source.link_lfos[0].period = "1/1".into();
-    source.link_lfos[0].target = Some(NativeParamBinding {
-        key: "instruments.0.mixer.volume".into(),
-        label: Some("Volume".into()),
-        kind: "number".into(),
-        min: Some(0.0),
-        max: Some(100.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    });
+    source.link_lfos[0].target = Some(number_binding(
+        "instruments.0.mixer.volume",
+        "Volume",
+        0.0,
+        100.0,
+        1.0,
+    ));
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner
         .apply_config_payload(source.config_payload())

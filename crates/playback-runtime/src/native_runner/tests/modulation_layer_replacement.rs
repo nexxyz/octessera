@@ -12,18 +12,7 @@ pub(crate) fn keyed_behavior_menu_leaf_recomposes_with_one_target_replacement() 
         display_y: 0.5,
         active: true,
     };
-    runner.xy.x_binding = Some(NativeParamBinding {
-        key: key.into(),
-        label: Some("Seed Tiles".into()),
-        kind: "number".into(),
-        min: Some(0.0),
-        max: Some(20.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    });
+    runner.xy.x_binding = Some(number_binding(key, "Seed Tiles", 0.0, 20.0, 1.0));
     runner.refresh_xy_runtime_sources();
     runner.process_dirty_modulation_step(false).unwrap();
     assert_eq!(
@@ -64,18 +53,7 @@ pub(crate) fn aux_behavior_turn_takes_over_a_held_value_with_one_replacement() {
         display_y: 0.5,
         active: true,
     };
-    runner.xy.x_binding = Some(NativeParamBinding {
-        key: key.into(),
-        label: Some("Seed Tiles".into()),
-        kind: "number".into(),
-        min: Some(0.0),
-        max: Some(20.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    });
+    runner.xy.x_binding = Some(number_binding(key, "Seed Tiles", 0.0, 20.0, 1.0));
     runner.refresh_xy_runtime_sources();
     runner.process_dirty_modulation_step(false).unwrap();
     runner.aux_bindings[0] = Some(NativeAuxBinding {
@@ -116,18 +94,7 @@ pub(crate) fn physical_aux_turn_takes_over_its_held_target_only() {
         active: true,
     };
     let key = "layers.1.build.behaviorConfig.randomSeedCells";
-    runner.xy.x_binding = Some(NativeParamBinding {
-        key: key.into(),
-        label: Some("Seed Tiles".into()),
-        kind: "number".into(),
-        min: Some(0.0),
-        max: Some(20.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    });
+    runner.xy.x_binding = Some(number_binding(key, "Seed Tiles", 0.0, 20.0, 1.0));
     runner.refresh_xy_runtime_sources();
     runner.process_dirty_modulation_step(false).unwrap();
     assert_eq!(runner.layers[1].behavior_config["randomSeedCells"], 10);

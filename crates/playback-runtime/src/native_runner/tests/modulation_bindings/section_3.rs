@@ -1,20 +1,5 @@
 use super::*;
 
-fn numeric_binding(key: &str, min: f64, max: f64) -> NativeParamBinding {
-    NativeParamBinding {
-        key: key.into(),
-        label: Some(key.into()),
-        kind: "number".into(),
-        min: Some(min),
-        max: Some(max),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    }
-}
-
 #[test]
 pub(crate) fn config_payload_includes_complete_sample_and_fx_param_shapes() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();

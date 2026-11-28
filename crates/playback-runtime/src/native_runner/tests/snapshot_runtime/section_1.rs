@@ -181,18 +181,13 @@ pub(crate) fn selected_short_menu_row_stays_stable_while_highlighted() {
 #[test]
 pub(crate) fn selected_group_row_scrolls_full_link_target_label() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.layers[0].param_mods.x[0] = Some(NativeParamBinding {
-        key: "instruments.0.sample.filter.resonance".into(),
-        label: Some("Filter Resonance Amount".into()),
-        kind: "number".into(),
-        min: Some(0.0),
-        max: Some(100.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    });
+    runner.layers[0].param_mods.x[0] = Some(number_binding(
+        "instruments.0.sample.filter.resonance",
+        "Filter Resonance Amount",
+        0.0,
+        100.0,
+        1.0,
+    ));
     runner.menu.rebuild(runner.menu_config());
     assert!(runner.menu.focus_item_key("param:0:x:0"));
 

@@ -149,18 +149,13 @@ pub(crate) fn unchanged_modulation_avoids_state_serialization_rebuild_and_autosa
         display_y: 0.2,
         active: true,
     };
-    runner.xy.y_binding = Some(NativeParamBinding {
-        key: "layers.1.build.behaviorConfig.randomSeedCells".into(),
-        label: Some("Spawn Count".into()),
-        kind: "number".into(),
-        min: Some(0.0),
-        max: Some(20.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    });
+    runner.xy.y_binding = Some(number_binding(
+        "layers.1.build.behaviorConfig.randomSeedCells",
+        "Spawn Count",
+        0.0,
+        20.0,
+        1.0,
+    ));
     runner.config_dirty = false;
     runner.pending.pending_autosave_payload_due_at = None;
     runner.behavior_state_serialization_calls.set(0);
@@ -227,18 +222,13 @@ pub(crate) fn stale_bindings_to_none_behavior_layer_do_not_mutate_hidden_values(
             .collect(),
         invert: false,
     });
-    runner.xy.y_binding = Some(NativeParamBinding {
-        key: "layers.2.build.behaviorConfig.randomSeedCells".into(),
-        label: Some("Spawn Count".into()),
-        kind: "number".into(),
-        min: Some(0.0),
-        max: Some(20.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    });
+    runner.xy.y_binding = Some(number_binding(
+        "layers.2.build.behaviorConfig.randomSeedCells",
+        "Spawn Count",
+        0.0,
+        20.0,
+        1.0,
+    ));
 
     runner.apply_runtime_modulation(&[], 0);
 

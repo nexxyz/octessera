@@ -1,6 +1,9 @@
 use super::*;
 use std::collections::BTreeMap;
 
+mod binding_fixtures;
+pub(crate) use binding_fixtures::{fx_binding, number_binding, numeric_binding, volume_binding};
+
 pub(super) fn pi_audio_command_rejection(command: &RuntimeAudioCommand) -> Option<String> {
     use realtime_engine::synth::{
         validate_fm_param_path, validate_pluck_param_path, validate_sample_bank_param_path,

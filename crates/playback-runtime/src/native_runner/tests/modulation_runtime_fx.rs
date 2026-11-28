@@ -3,21 +3,6 @@ use crate::native_runner::modulation::process::materialize_endpoint;
 use crate::native_runner::modulation::target::Endpoint;
 use std::collections::BTreeMap;
 
-fn fx_binding(key: &str, min: f64, max: f64, step: f64) -> NativeParamBinding {
-    NativeParamBinding {
-        key: key.into(),
-        label: Some(key.into()),
-        kind: "number".into(),
-        min: Some(min),
-        max: Some(max),
-        step: Some(step),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    }
-}
-
 #[test]
 pub(crate) fn fx_live_endpoint_classification_keeps_geometry_on_full_slots() {
     for (field, safe) in [
@@ -216,21 +201,6 @@ pub(crate) fn config_commit_reconciles_old_and_candidate_endpoints_transactional
     assert!(!runner.transient_lfo_overlay_for_key("instruments.1.mixer.volume"));
 }
 
-fn volume_binding() -> NativeParamBinding {
-    NativeParamBinding {
-        key: "instruments.0.mixer.volume".into(),
-        label: Some("Volume".into()),
-        kind: "number".into(),
-        min: Some(0.0),
-        max: Some(100.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    }
-}
-
 #[test]
 pub(crate) fn resolver_reads_owner_state_without_behavior_serialization() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
@@ -355,18 +325,7 @@ pub(crate) fn binding_fx_sibling_edits_rematerialize_owned_endpoints() {
     let mut runner = setup_eq_lfo_runner();
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
     runner.xy.smoothing_ms = 0;
-    let binding = |key: &str| NativeParamBinding {
-        key: key.into(),
-        label: Some("Low Gain".into()),
-        kind: "number".into(),
-        min: Some(-12.0),
-        max: Some(12.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    };
+    let binding = |key: &str| number_binding(key, "Low Gain", -12.0, 12.0, 1.0);
     runner.xy.x_binding = Some(binding("mixer.buses.0.slot3.params.lowGainDb"));
     runner.xy.y_binding = Some(binding("mixer.master.slots.0.params.lowGainDb"));
     let _ = runner.messages_with_snapshot().unwrap();

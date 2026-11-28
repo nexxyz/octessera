@@ -20,21 +20,6 @@ fn assert_only_scalar(messages: &[RunnerMessage], slot: usize, path: &str) {
     );
 }
 
-fn numeric_binding(key: &str, min: f64, max: f64) -> NativeParamBinding {
-    NativeParamBinding {
-        key: key.into(),
-        label: Some(key.into()),
-        kind: "number".into(),
-        min: Some(min),
-        max: Some(max),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    }
-}
-
 #[test]
 fn fm_real_picker_aux_and_xy_device_inputs_only_emit_targeted_scalars() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();

@@ -198,18 +198,13 @@ pub(crate) fn physical_owner_fast_handlers_apply_voice_limit_and_play_xy_keys() 
         display_y: 0.5,
         active: true,
     };
-    runner.xy.x_binding = Some(NativeParamBinding {
-        key: "instruments.0.mixer.volume".into(),
-        label: Some("Volume".into()),
-        kind: "number".into(),
-        min: Some(0.0),
-        max: Some(100.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    });
+    runner.xy.x_binding = Some(number_binding(
+        "instruments.0.mixer.volume",
+        "Volume",
+        0.0,
+        100.0,
+        1.0,
+    ));
     runner.refresh_xy_runtime_sources();
     runner.process_dirty_modulation_step(false).unwrap();
     assert_eq!(runner.instruments[0].volume, 25);

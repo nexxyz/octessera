@@ -75,30 +75,20 @@ pub(crate) fn xy_binding_can_drive_link_fx_bus_and_global_fx_params() {
     runner.global_fx_slots[0] = "vinyl".into();
     runner.global_fx_params[0] =
         json!({ "cracklePct": 8, "saturationPct": 15, "warpDepthPct": 5, "mixPct": 100 });
-    runner.xy.x_binding = Some(NativeParamBinding {
-        key: "layers.0.link.x.pitch.steps".into(),
-        label: Some("Steps".into()),
-        kind: "number".into(),
-        min: Some(-16.0),
-        max: Some(16.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    });
-    runner.xy.y_binding = Some(NativeParamBinding {
-        key: "mixer.buses.0.slot1.params.feedback".into(),
-        label: Some("Feedback".into()),
-        kind: "number".into(),
-        min: Some(0.0),
-        max: Some(98.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    });
+    runner.xy.x_binding = Some(number_binding(
+        "layers.0.link.x.pitch.steps",
+        "Steps",
+        -16.0,
+        16.0,
+        1.0,
+    ));
+    runner.xy.y_binding = Some(number_binding(
+        "mixer.buses.0.slot1.params.feedback",
+        "Feedback",
+        0.0,
+        98.0,
+        1.0,
+    ));
 
     let _messages = device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 7 }));
 
@@ -107,33 +97,23 @@ pub(crate) fn xy_binding_can_drive_link_fx_bus_and_global_fx_params() {
 
     runner.set_param_binding_target(
         "xy:x",
-        Some(NativeParamBinding {
-            key: "mixer.master.slots.0.params.cracklePct".into(),
-            label: Some("Crackle".into()),
-            kind: "number".into(),
-            min: Some(0.0),
-            max: Some(100.0),
-            step: Some(1.0),
-            user_min: None,
-            user_max: None,
-            options: vec![],
-            invert: false,
-        }),
+        Some(number_binding(
+            "mixer.master.slots.0.params.cracklePct",
+            "Crackle",
+            0.0,
+            100.0,
+            1.0,
+        )),
     );
     runner.set_param_binding_target(
         "xy:y",
-        Some(NativeParamBinding {
-            key: "play.fx.params.rateHz".into(),
-            label: Some("Rate".into()),
-            kind: "number".into(),
-            min: Some(1.0),
-            max: Some(32.0),
-            step: Some(1.0),
-            user_min: None,
-            user_max: None,
-            options: vec![],
-            invert: false,
-        }),
+        Some(number_binding(
+            "play.fx.params.rateHz",
+            "Rate",
+            1.0,
+            32.0,
+            1.0,
+        )),
     );
     runner.play_fx_selected = literal_play_fx(
         json!({ "fxType": "stutter", "targetKey": "master", "params": { "rateHz": 8, "depthPct": 100 } }),
@@ -157,30 +137,20 @@ pub(crate) fn xy_fx_param_bindings_emit_live_audio_commands_and_scale_mid_q() {
     runner.fx_buses[0].slots[2].params = json!({ "midQ": 1.0, "mixPct": 100 });
     runner.global_fx_slots[0] = "eq".into();
     runner.global_fx_params[0] = json!({ "midQ": 1.0, "mixPct": 100 });
-    runner.xy.x_binding = Some(NativeParamBinding {
-        key: "mixer.buses.0.slot3.params.midQ".into(),
-        label: Some("Mid Q".into()),
-        kind: "number".into(),
-        min: Some(25.0),
-        max: Some(2000.0),
-        step: Some(25.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    });
-    runner.xy.y_binding = Some(NativeParamBinding {
-        key: "mixer.master.slots.0.params.midQ".into(),
-        label: Some("Mid Q".into()),
-        kind: "number".into(),
-        min: Some(25.0),
-        max: Some(2000.0),
-        step: Some(25.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    });
+    runner.xy.x_binding = Some(number_binding(
+        "mixer.buses.0.slot3.params.midQ",
+        "Mid Q",
+        25.0,
+        2000.0,
+        25.0,
+    ));
+    runner.xy.y_binding = Some(number_binding(
+        "mixer.master.slots.0.params.midQ",
+        "Mid Q",
+        25.0,
+        2000.0,
+        25.0,
+    ));
 
     let messages = device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 7 }));
     let commands = messages
@@ -348,30 +318,20 @@ pub(crate) fn enum_and_bool_bindings_drop_user_ranges_on_load() {
 pub(crate) fn range_rows_edit_xy_and_param_mod_bindings_only() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.play_mode = PlayMode::Xy;
-    runner.xy.x_binding = Some(NativeParamBinding {
-        key: "instruments.0.mixer.volume".into(),
-        label: Some("Volume".into()),
-        kind: "number".into(),
-        min: Some(0.0),
-        max: Some(100.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    });
-    runner.layers[0].param_mods.x[0] = Some(NativeParamBinding {
-        key: "instruments.0.mixer.panPos".into(),
-        label: Some("Pan Pos".into()),
-        kind: "number".into(),
-        min: Some(0.0),
-        max: Some(32.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    });
+    runner.xy.x_binding = Some(number_binding(
+        "instruments.0.mixer.volume",
+        "Volume",
+        0.0,
+        100.0,
+        1.0,
+    ));
+    runner.layers[0].param_mods.x[0] = Some(number_binding(
+        "instruments.0.mixer.panPos",
+        "Pan Pos",
+        0.0,
+        32.0,
+        1.0,
+    ));
     runner.menu.rebuild(runner.menu_config());
 
     assert!(runner.menu.focus_item_key("xy:x.rangeMin"));

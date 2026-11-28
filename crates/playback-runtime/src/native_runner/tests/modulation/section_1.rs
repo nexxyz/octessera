@@ -68,18 +68,13 @@ pub(crate) fn canonical_duplicate_exclusive_claim_is_rejected() {
 #[test]
 pub(crate) fn global_lfo_menu_uses_keyed_slots_and_target_only_fast_paths() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.link_lfos[0].target = Some(NativeParamBinding {
-        key: "instruments.0.mixer.volume".into(),
-        label: Some("Volume".into()),
-        kind: "number".into(),
-        min: Some(0.0),
-        max: Some(100.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    });
+    runner.link_lfos[0].target = Some(number_binding(
+        "instruments.0.mixer.volume",
+        "Volume",
+        0.0,
+        100.0,
+        1.0,
+    ));
     runner.menu.rebuild(runner.menu_config());
     for index in 0..8 {
         assert!(runner

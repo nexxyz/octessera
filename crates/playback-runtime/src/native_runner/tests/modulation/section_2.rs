@@ -38,18 +38,7 @@ pub(crate) fn voice_stealing_param_mod_is_transient_until_audio_config_replay() 
 #[test]
 pub(crate) fn shift_grid_param_mod_mapping_cycles_slots() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let binding = NativeParamBinding {
-        key: "instruments.0.mixer.volume".into(),
-        label: Some("Volume".into()),
-        kind: "number".into(),
-        min: Some(0.0),
-        max: Some(100.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    };
+    let binding = number_binding("instruments.0.mixer.volume", "Volume", 0.0, 100.0, 1.0);
 
     assert!(runner.apply_param_mod_mapping(0, 0, binding.clone()));
     assert_eq!(
@@ -92,18 +81,7 @@ pub(crate) fn shift_grid_param_mod_mapping_cycles_slots() {
 #[test]
 pub(crate) fn shift_grid_param_mod_overlay_marks_lanes_and_combined_tiles() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let binding = NativeParamBinding {
-        key: "instruments.0.mixer.volume".into(),
-        label: Some("Volume".into()),
-        kind: "number".into(),
-        min: Some(0.0),
-        max: Some(100.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    };
+    let binding = number_binding("instruments.0.mixer.volume", "Volume", 0.0, 100.0, 1.0);
     let mut inverted = binding.clone();
     inverted.invert = true;
     runner.layers[0].param_mods.x[0] = Some(binding);
@@ -151,18 +129,13 @@ pub(crate) fn a_menu_edit_keeps_the_key_until_the_layer_axis_moves() {
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.layers[0].param_mods.x[0] = Some(NativeParamBinding {
-        key: "instruments.0.mixer.volume".into(),
-        label: Some("Volume".into()),
-        kind: "number".into(),
-        min: Some(0.0),
-        max: Some(100.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    });
+    runner.layers[0].param_mods.x[0] = Some(number_binding(
+        "instruments.0.mixer.volume",
+        "Volume",
+        0.0,
+        100.0,
+        1.0,
+    ));
     let tap = |runner: &mut NativeRunner, x: usize, y: usize| {
         grid_tap(runner, x, y);
         runner.instruments[0].volume

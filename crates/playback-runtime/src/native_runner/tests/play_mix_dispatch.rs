@@ -54,18 +54,13 @@ fn mix_press_under_xy_modulation_moves_the_base_it_returns_to() {
         display_y: 0.5,
         active: true,
     };
-    runner.xy.x_binding = Some(NativeParamBinding {
-        key: "instruments.0.mixer.volume".into(),
-        label: Some("Volume".into()),
-        kind: "number".into(),
-        min: Some(0.0),
-        max: Some(100.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    });
+    runner.xy.x_binding = Some(number_binding(
+        "instruments.0.mixer.volume",
+        "Volume",
+        0.0,
+        100.0,
+        1.0,
+    ));
     runner.refresh_xy_runtime_sources();
     runner.process_modulation_step(false).unwrap();
     open_page(&mut runner, 0, "mix");

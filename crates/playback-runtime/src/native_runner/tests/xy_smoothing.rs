@@ -2,18 +2,7 @@ use super::*;
 use std::time::{Duration, Instant};
 
 fn volume_binding(step: f64) -> NativeParamBinding {
-    NativeParamBinding {
-        key: "instruments.0.mixer.volume".into(),
-        label: Some("Volume".into()),
-        kind: "number".into(),
-        min: Some(0.0),
-        max: Some(100.0),
-        step: Some(step),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    }
+    number_binding("instruments.0.mixer.volume", "Volume", 0.0, 100.0, step)
 }
 
 fn runner_with_xy() -> NativeRunner {

@@ -93,18 +93,13 @@ fn sample_entry(name: &str, path: &str, is_dir: bool) -> SampleEntry {
 #[test]
 fn binding_range_detents_update_their_rows_in_place() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.xy.x_binding = Some(NativeParamBinding {
-        key: "instruments.0.mixer.volume".into(),
-        label: Some("Volume".into()),
-        kind: "number".into(),
-        min: Some(0.0),
-        max: Some(100.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    });
+    runner.xy.x_binding = Some(number_binding(
+        "instruments.0.mixer.volume",
+        "Volume",
+        0.0,
+        100.0,
+        1.0,
+    ));
     runner.menu.rebuild(runner.menu_config());
 
     assert_detents_match_fresh_build(&mut runner, "xy:x.rangeMin", &[10, 10, 20]);

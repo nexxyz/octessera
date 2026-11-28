@@ -2,21 +2,6 @@ use super::*;
 use crate::native_runner::modulation::audio::instrument_modulation_audio_command;
 use crate::native_runner::modulation::target::{classify_key, TargetMode, TargetValueKind};
 
-fn numeric_binding(key: &str, min: f64, max: f64) -> NativeParamBinding {
-    NativeParamBinding {
-        key: key.into(),
-        label: Some(key.into()),
-        kind: "number".into(),
-        min: Some(min),
-        max: Some(max),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    }
-}
-
 #[test]
 fn instrument_scalar_target_matrix_excludes_fm_enums_and_structural_sample_controls() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();

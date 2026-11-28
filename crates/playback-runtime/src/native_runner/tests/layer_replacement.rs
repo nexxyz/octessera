@@ -66,18 +66,13 @@ pub(crate) fn inactive_layer_xy_modulation_changes_execution_state() {
     let mut runner = brain_target_runner();
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
     runner.xy.smoothing_ms = 0;
-    runner.xy.y_binding = Some(NativeParamBinding {
-        key: "layers.1.build.behaviorConfig.randomSeedCells".into(),
-        label: Some("Spawn Count".into()),
-        kind: "number".into(),
-        min: Some(0.0),
-        max: Some(20.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    });
+    runner.xy.y_binding = Some(number_binding(
+        "layers.1.build.behaviorConfig.randomSeedCells",
+        "Spawn Count",
+        0.0,
+        20.0,
+        1.0,
+    ));
 
     device_input(&mut runner, json!({ "type": "grid_press", "x": 3, "y": 7 }));
 

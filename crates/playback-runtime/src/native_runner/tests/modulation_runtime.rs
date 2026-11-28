@@ -1,20 +1,5 @@
 use super::*;
 
-fn volume_binding() -> NativeParamBinding {
-    NativeParamBinding {
-        key: "instruments.0.mixer.volume".into(),
-        label: Some("Volume".into()),
-        kind: "number".into(),
-        min: Some(0.0),
-        max: Some(100.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    }
-}
-
 fn ranged_volume_binding(min: f64, max: f64) -> NativeParamBinding {
     NativeParamBinding {
         user_min: Some(min),
@@ -24,18 +9,7 @@ fn ranged_volume_binding(min: f64, max: f64) -> NativeParamBinding {
 }
 
 fn pan_binding() -> NativeParamBinding {
-    NativeParamBinding {
-        key: "instruments.0.mixer.panPos".into(),
-        label: Some("Pan".into()),
-        kind: "number".into(),
-        min: Some(0.0),
-        max: Some(32.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    }
+    number_binding("instruments.0.mixer.panPos", "Pan", 0.0, 32.0, 1.0)
 }
 
 fn audio_commands(messages: &[RunnerMessage]) -> Vec<RuntimeAudioCommand> {
@@ -165,18 +139,13 @@ pub(crate) fn multi_target_grid_modulation_aggregates_revision_and_deferred_auto
     runner.pending.pending_autosave_payload_due_at = None;
     runner.layers[0].param_mods.x[0] = Some(volume_binding());
     runner.layers[0].param_mods.x[1] = Some(pan_binding());
-    runner.layers[0].param_mods.y[0] = Some(NativeParamBinding {
-        key: "layers.1.build.behaviorConfig.randomSeedCells".into(),
-        label: Some("Seed Tiles".into()),
-        kind: "number".into(),
-        min: Some(0.0),
-        max: Some(20.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    });
+    runner.layers[0].param_mods.y[0] = Some(number_binding(
+        "layers.1.build.behaviorConfig.randomSeedCells",
+        "Seed Tiles",
+        0.0,
+        20.0,
+        1.0,
+    ));
 
     runner.apply_runtime_modulation(
         &[platform_core::TileTriggerIntent {
@@ -255,18 +224,13 @@ pub(crate) fn global_sound_and_note_behavior_modulation_syncs_engine_once() {
         options: vec!["oneshot".into(), "hold".into()],
         invert: false,
     });
-    runner.layers[0].param_mods.x[1] = Some(NativeParamBinding {
-        key: "sound.velocityScalePct".into(),
-        label: Some("Velocity Scale".into()),
-        kind: "number".into(),
-        min: Some(0.0),
-        max: Some(2000.0),
-        step: Some(10.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    });
+    runner.layers[0].param_mods.x[1] = Some(number_binding(
+        "sound.velocityScalePct",
+        "Velocity Scale",
+        0.0,
+        2000.0,
+        10.0,
+    ));
     runner.engine_runtime_sync_calls = 0;
 
     runner.apply_runtime_modulation(
@@ -298,18 +262,13 @@ pub(crate) fn unchanged_ppqn_without_lfo_does_not_run_modulation_process() {
 #[test]
 pub(crate) fn active_link_modulation_refreshes_mapping_before_next_event() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.layers[0].param_mods.x[0] = Some(NativeParamBinding {
-        key: "layers.0.link.x.pitch.steps".into(),
-        label: Some("X Steps".into()),
-        kind: "number".into(),
-        min: Some(-16.0),
-        max: Some(16.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    });
+    runner.layers[0].param_mods.x[0] = Some(number_binding(
+        "layers.0.link.x.pitch.steps",
+        "X Steps",
+        -16.0,
+        16.0,
+        1.0,
+    ));
     runner.active_link_refresh_calls = 0;
 
     runner.apply_runtime_modulation(

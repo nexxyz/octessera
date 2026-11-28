@@ -204,18 +204,13 @@ pub(crate) fn lfo_volume_modulation_stays_silent_while_muted_and_returns_on_unmu
     runner.instruments[0].volume = 50;
     runner.link_lfos[0].enabled = true;
     runner.link_lfos[0].phase_pulses = 24;
-    runner.link_lfos[0].target = Some(NativeParamBinding {
-        key: "instruments.0.mixer.volume".into(),
-        label: Some("Volume".into()),
-        kind: "number".into(),
-        min: Some(0.0),
-        max: Some(100.0),
-        step: Some(1.0),
-        user_min: None,
-        user_max: None,
-        options: vec![],
-        invert: false,
-    });
+    runner.link_lfos[0].target = Some(number_binding(
+        "instruments.0.mixer.volume",
+        "Volume",
+        0.0,
+        100.0,
+        1.0,
+    ));
     runner.transport.transport = RuntimeTransportState::Playing;
     assert!(engine_volumes(&pulse(&mut runner), 0)
         .last()
