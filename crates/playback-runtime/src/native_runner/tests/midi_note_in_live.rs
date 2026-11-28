@@ -2,7 +2,7 @@
 //! Retrig while a key is down, at the key's own note and velocity, transposed only with Notes In
 //! Transpose on; channels 9-16 play nothing. Recording is in `midi_note_in_looper`.
 
-use super::midi_note_in::{audio, keyboard_runner, send_note};
+use super::midi_note_in::{audio, keyboard_runner, midi, send_note, MIDI_SLOT};
 use super::*;
 
 fn ons(messages: &[RunnerMessage]) -> Vec<(u8, u8, u8)> {
@@ -96,4 +96,35 @@ fn notes_in_transpose_moves_a_key_by_its_layers_play_transpose() {
             "transpose {transpose}: {up:?}"
         );
     }
+}
+
+#[test]
+fn a_key_on_a_midi_drum_with_the_arp_on_ends_its_hit_at_its_key_up() {
+    let mut runner = keyboard_runner("keys");
+    runner.transport.transport = RuntimeTransportState::Playing;
+    runner.instruments[MIDI_SLOT].kind = InstrumentType::MidiDrum;
+    runner.instruments[MIDI_SLOT].midi_drum.settings.enabled = true;
+    runner.instruments[MIDI_SLOT].midi_drum.settings.channel = 10;
+    runner.layers[0].link.live_slot = MIDI_SLOT;
+    runner.layers[0].link.arp.mode = ArpMode::Up;
+    let down = midi(&send_note(&mut runner, [0x90, 38, 90]));
+    let up = midi(&send_note(&mut runner, [0x80, 38, 0]));
+    assert!(
+        matches!(
+            down[..],
+            [MusicalEvent::NoteOn {
+                channel: 9,
+                note: 38,
+                ..
+            }]
+        ),
+        "{down:?}"
+    );
+    assert_eq!(
+        up,
+        [MusicalEvent::NoteOff {
+            channel: 9,
+            note: 38
+        }]
+    );
 }

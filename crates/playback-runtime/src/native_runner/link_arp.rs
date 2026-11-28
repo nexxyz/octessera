@@ -108,8 +108,8 @@ impl NativeRunner {
 
     /// What the layer plays of the presses and releases `landed` now, with its Arp turns `due`
     /// now. While its Arp is on, a release first lets its key go, from these turns and from its
-    /// run; a Drum or Sampler tile's release goes on to end the tile, and a pitched one, whose
-    /// turns play their Arp Length, goes no further. Each instrument's presses then start a run.
+    /// run; a struck key's release (Drum, Sampler or MIDI Drum) goes on to end its hit, and a
+    /// pitched one, whose turns play their Arp Length, goes no further. Each instrument's presses then start a run.
     pub(super) fn play_through_arp(
         &mut self,
         layer_index: usize,
@@ -142,7 +142,7 @@ impl NativeRunner {
         arp: &NativeLinkArp,
         seeded: bool,
     ) -> Vec<KeyEvent> {
-        let tile_slots = self.tile_slots();
+        let struck_slots = self.struck_slots();
         let mut landing: Vec<Vec<KeyPress>> = Vec::new();
         let mut keys = Vec::with_capacity(landed.len());
         for event in landed {
@@ -162,7 +162,7 @@ impl NativeRunner {
                     let lets_go = releases(slot, pitch, pad);
                     due.retain(|turn| !lets_go(&turn.key));
                     self.let_go_of_arp_key(layer_index, &lets_go);
-                    if tile_slots & 1 << slot != 0 {
+                    if struck_slots & 1 << slot != 0 {
                         keys.push(event);
                     }
                 }
@@ -218,15 +218,16 @@ impl NativeRunner {
         }
     }
 
-    /// The slots that play Drum or Sampler tiles, as a bit mask.
-    fn tile_slots(&self) -> u16 {
+    /// The slots whose keys the Arp strikes, never re-pitching them: Drum, Sampler and MIDI Drum,
+    /// as a bit mask.
+    fn struck_slots(&self) -> u16 {
         self.instruments
             .iter()
             .enumerate()
             .filter(|(_, instrument)| {
                 matches!(
                     instrument.kind,
-                    InstrumentType::Drum | InstrumentType::Sampler
+                    InstrumentType::Drum | InstrumentType::Sampler | InstrumentType::MidiDrum
                 )
             })
             .fold(0, |slots, (slot, _)| slots | 1 << slot)
