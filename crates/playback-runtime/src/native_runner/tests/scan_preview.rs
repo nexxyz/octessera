@@ -149,14 +149,7 @@ fn a_drum_finger_up_cuts_its_voice_while_the_line_strikes_another() {
 }
 
 fn scan_step(runner: &mut NativeRunner) {
-    runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: runner.step_pulses_for_layer(0),
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    internal_pulses(runner, runner.step_pulses_for_layer(0));
 }
 
 /// A stopped Hold Sequencer scan with Note Preview on, (3, 2) held down.

@@ -383,6 +383,17 @@ pub(crate) fn device_input(runner: &mut NativeRunner, input: Value) -> Vec<Runne
         .unwrap()
 }
 
+pub(crate) fn internal_pulses(runner: &mut NativeRunner, pulses: u32) -> Vec<RunnerMessage> {
+    runner
+        .send(HostMessage::TransportPulseStep {
+            pulses,
+            source: SyncSource::Internal,
+            at_ppqn_pulse: None,
+            request_snapshot: Some(false),
+        })
+        .unwrap()
+}
+
 pub(crate) fn grid_tap(runner: &mut NativeRunner, x: usize, y: usize) {
     device_input(runner, json!({ "type": "grid_press", "x": x, "y": y }));
     device_input(runner, json!({ "type": "grid_release", "x": x, "y": y }));

@@ -152,14 +152,8 @@ pub(crate) fn a_scanned_hold_note_lasts_while_its_pitch_stays_lit() {
 
     let steps = (0..16)
         .map(|_| {
-            let messages = runner
-                .send(HostMessage::TransportPulseStep {
-                    pulses: runner.step_pulses_for_layer(0),
-                    source: SyncSource::Internal,
-                    at_ppqn_pulse: None,
-                    request_snapshot: Some(false),
-                })
-                .unwrap();
+            let pulses = runner.step_pulses_for_layer(0);
+            let messages = internal_pulses(&mut runner, pulses);
             on_off(&notes(&messages))
                 .into_iter()
                 .map(|(on, _)| on)

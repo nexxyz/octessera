@@ -195,14 +195,7 @@ pub(crate) fn menu_aux_and_slot_volume_paths_stay_silent_while_muted() {
 }
 
 fn pulse(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
-    runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 1,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap()
+    internal_pulses(runner, 1)
 }
 
 #[test]

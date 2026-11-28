@@ -29,14 +29,7 @@ pub(crate) fn layer_two_scanning_uses_second_instrument_slot_without_bleeding_to
     runner.refresh_active_interpretation_profile();
 
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
-    let messages = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 6,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let messages = internal_pulses(&mut runner, 6);
 
     assert!(tile_hit_ons(&messages).contains(&(1, 4)));
     assert!(!musical_note_ons(&messages)
@@ -60,25 +53,11 @@ pub(crate) fn triplet_scan_unit_advances_at_expected_pulse_count() {
     runner.refresh_active_interpretation_profile();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
 
-    let before_unit = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 7,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let before_unit = internal_pulses(&mut runner, 7);
     assert!(musical_note_ons(&before_unit).is_empty());
     assert_eq!(runner.transport.layer_pulse_accumulators[0], 7);
 
-    let on_unit = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 1,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let on_unit = internal_pulses(&mut runner, 1);
     assert!(!musical_note_ons(&on_unit).is_empty());
     assert_eq!(runner.transport.layer_pulse_accumulators[0], 0);
 }
@@ -102,14 +81,7 @@ pub(crate) fn changing_layer_four_behavior_does_not_reset_layer_two_playback_pha
     runner.refresh_active_mapping_config();
     runner.refresh_active_interpretation_profile();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
-    runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 3,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    internal_pulses(&mut runner, 3);
     assert_eq!(runner.transport.layer_pulse_accumulators[1], 3);
     let ppqn_before = runner.transport.current_ppqn_pulse;
 
@@ -123,14 +95,7 @@ pub(crate) fn changing_layer_four_behavior_does_not_reset_layer_two_playback_pha
 
     assert_eq!(runner.transport.current_ppqn_pulse, ppqn_before);
     assert_eq!(runner.transport.layer_pulse_accumulators[1], 3);
-    runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 3,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    internal_pulses(&mut runner, 3);
     assert_eq!(runner.transport.layer_pulse_accumulators[1], 0);
 }
 
@@ -149,14 +114,7 @@ pub(crate) fn switching_to_scanning_layer_restores_its_visual_scan_tick() {
 
     runner.select_active_layer(1).unwrap();
     runner.select_active_layer(0).unwrap();
-    runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 12,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    internal_pulses(&mut runner, 12);
     assert_eq!(runner.transport.layer_ticks[1], 2);
 
     runner.transport.layer_ticks[runner.active_layer_index] = 99;
@@ -238,14 +196,7 @@ pub(crate) fn inactive_scanning_layer_uses_its_sampler_slot_after_config_load() 
         .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
 
-    let messages = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 6,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let messages = internal_pulses(&mut runner, 6);
 
     assert!(tile_hit_ons(&messages).contains(&(1, 4)));
     assert!(!musical_note_ons(&messages)

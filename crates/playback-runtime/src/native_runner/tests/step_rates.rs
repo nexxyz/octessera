@@ -66,25 +66,11 @@ pub(crate) fn per_layer_step_rates_round_trip_and_drive_non_scanning_layers() {
     assert_eq!(restored.transport.layer_algorithm_step_pulses[1], 24);
 
     restored.transport.transport = RuntimeTransportState::Playing;
-    let _first = restored
-        .send(HostMessage::TransportPulseStep {
-            pulses: 6,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let _first = internal_pulses(&mut restored, 6);
     assert_eq!(restored.transport.layer_pulse_accumulators[0], 0);
     assert_eq!(restored.transport.layer_pulse_accumulators[1], 6);
 
-    let _second = restored
-        .send(HostMessage::TransportPulseStep {
-            pulses: 18,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let _second = internal_pulses(&mut restored, 18);
     assert_eq!(restored.transport.layer_pulse_accumulators[0], 0);
     assert_eq!(restored.transport.layer_pulse_accumulators[1], 0);
 }

@@ -27,24 +27,10 @@ pub(crate) fn lfo_phase_advances_in_ppqn_and_wraps_at_period() {
     runner.link_lfos[0].target = Some(volume_binding());
     runner.transport.transport = RuntimeTransportState::Playing;
 
-    runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 24,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    internal_pulses(&mut runner, 24);
     assert_eq!(runner.link_lfos[0].phase_pulses, 24);
 
-    runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 72,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    internal_pulses(&mut runner, 72);
     assert_eq!(runner.link_lfos[0].phase_pulses, 0);
 }
 
@@ -324,37 +310,16 @@ pub(crate) fn depth_zero_lfo_advances_at_24_ppqn_and_depth_change_uses_current_p
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.modulation_process_calls = 0;
 
-    runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 1,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    internal_pulses(&mut runner, 1);
     assert_eq!(runner.link_lfos[0].phase_pulses, 1);
     assert_eq!(runner.modulation_process_calls, 1);
 
-    runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 23,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    internal_pulses(&mut runner, 23);
     assert_eq!(runner.link_lfos[0].phase_pulses, 0);
     assert_eq!(runner.modulation_process_calls, 1);
 
     runner.link_lfos[0].depth_pct = 100;
-    let messages = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 1,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let messages = internal_pulses(&mut runner, 1);
     assert_eq!(runner.link_lfos[0].phase_pulses, 1);
     assert!(messages.iter().any(|message| matches!(
         message,

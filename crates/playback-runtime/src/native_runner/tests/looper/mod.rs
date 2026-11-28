@@ -30,14 +30,7 @@ pub(crate) fn has_note_off(messages: &[RunnerMessage]) -> bool {
 }
 
 pub(crate) fn pulse_step(runner: &mut NativeRunner) {
-    runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 12,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    internal_pulses(runner, 12);
 }
 
 mod factory_groove;

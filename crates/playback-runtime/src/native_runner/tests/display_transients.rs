@@ -76,27 +76,13 @@ fn request_snapshot_false_transport_transitions_are_side_effect_free() {
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.modulation_process_calls = 0;
 
-    let beat = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 24,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let beat = internal_pulses(&mut runner, 24);
     assert_eq!(snapshot_count(&beat), 1);
     assert_eq!(snapshot_from(&beat)["transportFlash"], "beat");
     assert!(!contains_full_audio_config_command(&beat));
     assert_eq!(runner.modulation_process_calls, 0);
 
-    let measure = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 72,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let measure = internal_pulses(&mut runner, 72);
     assert_eq!(snapshot_count(&measure), 1);
     assert_eq!(snapshot_from(&measure)["transportFlash"], "measure");
     assert!(!contains_full_audio_config_command(&measure));
@@ -109,14 +95,7 @@ fn ordinary_request_snapshot_false_transport_steps_do_not_emit_snapshots() {
     runner.transport.transport = RuntimeTransportState::Playing;
 
     for pulses in [1, 1, 6] {
-        let messages = runner
-            .send(HostMessage::TransportPulseStep {
-                pulses,
-                source: SyncSource::Internal,
-                at_ppqn_pulse: None,
-                request_snapshot: Some(false),
-            })
-            .unwrap();
+        let messages = internal_pulses(&mut runner, pulses);
         assert_eq!(snapshot_count(&messages), 0);
     }
 }

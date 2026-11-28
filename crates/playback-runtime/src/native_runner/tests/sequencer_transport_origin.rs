@@ -22,17 +22,6 @@ fn add_tile(runner: &mut NativeRunner, x: usize, y: usize) {
     device_input(runner, json!({ "type": "grid_press", "x": x, "y": y }));
 }
 
-fn pulse(runner: &mut NativeRunner, pulses: u32) -> Vec<RunnerMessage> {
-    runner
-        .send(HostMessage::TransportPulseStep {
-            pulses,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap()
-}
-
 fn start(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
     runner.test_set_midi_enabled(true);
     runner.send(HostMessage::MidiRealtimeStart).unwrap()
@@ -54,7 +43,7 @@ fn replace_sequencer_layer(runner: &mut NativeRunner, layer_index: usize) {
 fn clearing_running_sequencer_preserves_section_and_fractional_phase() {
     let mut runner = scanning_runner(2, "1/16");
     runner.transport.transport = RuntimeTransportState::Playing;
-    pulse(&mut runner, 56);
+    internal_pulses(&mut runner, 56);
     assert_eq!(runner.transport.layer_ticks[0], 9);
     assert_eq!(runner.transport.layer_pulse_accumulators[0], 2);
 
@@ -65,7 +54,7 @@ fn clearing_running_sequencer_preserves_section_and_fractional_phase() {
     assert_eq!(runner.transport.layer_pulse_accumulators[0], 2);
 
     add_tile(&mut runner, 4, 1);
-    let messages = pulse(&mut runner, 4);
+    let messages = internal_pulses(&mut runner, 4);
     assert_eq!(musical_note_ons(&messages).len(), 1);
 }
 
@@ -100,14 +89,7 @@ fn active_and_inactive_sequencer_replacements_keep_canonical_phase() {
     assert_eq!(runner.transport.layer_pulse_accumulators[0], 2);
     assert_eq!(runner.transport.layer_pulse_accumulators[1], 11);
 
-    let messages = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 1,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let messages = internal_pulses(&mut runner, 1);
     assert_eq!(musical_note_ons(&messages).len(), 1);
     assert_eq!(runner.transport.layer_ticks[1], 8);
     assert_eq!(runner.transport.layer_pulse_accumulators[1], 0);
@@ -130,12 +112,12 @@ fn origin_prime_uses_each_scanning_layer_rate() {
     assert_eq!(runner.transport.layer_ticks[1], 1);
     assert_eq!(runner.transport.layer_pulse_accumulators[0], 0);
     assert_eq!(runner.transport.layer_pulse_accumulators[1], 0);
-    pulse(&mut runner, 5);
+    internal_pulses(&mut runner, 5);
     assert_eq!(runner.transport.layer_ticks[0], 1);
-    pulse(&mut runner, 1);
+    internal_pulses(&mut runner, 1);
     assert_eq!(runner.transport.layer_ticks[0], 2);
     assert_eq!(runner.transport.layer_ticks[1], 1);
-    pulse(&mut runner, 6);
+    internal_pulses(&mut runner, 6);
     assert_eq!(runner.transport.layer_ticks[0], 3);
     assert_eq!(runner.transport.layer_ticks[1], 2);
 }
@@ -173,12 +155,12 @@ fn transport_origin_primes_only_scanning_sequencers_and_play_scans_tick_zero() {
     let start_messages = device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
     assert_eq!(musical_note_ons(&start_messages).len(), 1);
     assert_eq!(runner.transport.layer_pulse_accumulators[0], 0);
-    assert!(musical_note_ons(&pulse(&mut runner, 1)).is_empty());
+    assert!(musical_note_ons(&internal_pulses(&mut runner, 1)).is_empty());
 
     let restart = start(&mut runner);
     assert_eq!(musical_note_ons(&restart).len(), 1);
     assert_eq!(runner.transport.layer_pulse_accumulators[0], 0);
-    assert!(musical_note_ons(&pulse(&mut runner, 1)).is_empty());
+    assert!(musical_note_ons(&internal_pulses(&mut runner, 1)).is_empty());
 
     runner.send(HostMessage::MidiRealtimeStop).unwrap();
     let continued = runner.send(HostMessage::MidiRealtimeContinue).unwrap();
@@ -209,10 +191,10 @@ fn sequencer_origin_batch_partitioning_is_invariant() {
     start(&mut batched);
     start(&mut partitioned);
 
-    let batched_notes = musical_note_ons(&pulse(&mut batched, 13));
+    let batched_notes = musical_note_ons(&internal_pulses(&mut batched, 13));
     let mut partitioned_notes = Vec::new();
     for pulses in [1, 5, 7] {
-        partitioned_notes.extend(musical_note_ons(&pulse(&mut partitioned, pulses)));
+        partitioned_notes.extend(musical_note_ons(&internal_pulses(&mut partitioned, pulses)));
     }
 
     assert_eq!(batched_notes, partitioned_notes);
@@ -233,9 +215,9 @@ fn sparse_sectioned_scan_has_leading_rests_and_continues_across_pages() {
     add_tile(&mut runner, 4, 1);
     start(&mut runner);
 
-    assert!(musical_note_ons(&pulse(&mut runner, 1)).is_empty());
-    assert_eq!(musical_note_ons(&pulse(&mut runner, 48)).len(), 1);
-    assert_eq!(musical_note_ons(&pulse(&mut runner, 6)).len(), 1);
+    assert!(musical_note_ons(&internal_pulses(&mut runner, 1)).is_empty());
+    assert_eq!(musical_note_ons(&internal_pulses(&mut runner, 48)).len(), 1);
+    assert_eq!(musical_note_ons(&internal_pulses(&mut runner, 6)).len(), 1);
 }
 
 #[test]
@@ -246,24 +228,24 @@ fn pause_resume_and_combined_trigger_gate_preserve_sequencer_phase() {
     add_tile(&mut runner, 0, 2);
     add_tile(&mut runner, 0, 3);
     assert_eq!(musical_note_ons(&start(&mut runner)).len(), 1);
-    assert!(musical_note_ons(&pulse(&mut runner, 1)).is_empty());
+    assert!(musical_note_ons(&internal_pulses(&mut runner, 1)).is_empty());
     device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
     assert_eq!(runner.transport.transport, RuntimeTransportState::Paused);
     device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
-    assert_eq!(musical_note_ons(&pulse(&mut runner, 5)).len(), 1);
+    assert_eq!(musical_note_ons(&internal_pulses(&mut runner, 5)).len(), 1);
 
     runner.display.ui.combined_modifier_held = true;
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     assert_eq!(runner.transport.layer_pulse_accumulators[0], 0);
     runner.display.ui.combined_modifier_held = false;
-    assert!(musical_note_ons(&pulse(&mut runner, 5)).is_empty());
+    assert!(musical_note_ons(&internal_pulses(&mut runner, 5)).is_empty());
     assert_eq!(runner.transport.layer_pulse_accumulators[0], 5);
-    assert!(musical_note_ons(&pulse(&mut runner, 1)).is_empty());
+    assert!(musical_note_ons(&internal_pulses(&mut runner, 1)).is_empty());
     assert_eq!(runner.transport.layer_ticks[0], 3);
     runner.display.ui.combined_modifier_held = true;
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     runner.display.ui.combined_modifier_held = false;
-    assert_eq!(musical_note_ons(&pulse(&mut runner, 6)).len(), 1);
+    assert_eq!(musical_note_ons(&internal_pulses(&mut runner, 6)).len(), 1);
 }
 
 #[test]

@@ -34,14 +34,7 @@ pub(super) fn lfo_on(runner: &mut NativeRunner, key: &str, period: &str, depth: 
 }
 
 pub(super) fn pulse(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
-    runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 1,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap()
+    internal_pulses(runner, 1)
 }
 
 fn sent_commands(messages: &[RunnerMessage]) -> Vec<RuntimeAudioCommand> {
@@ -112,14 +105,7 @@ fn an_lfo_on_bpm_rides_on_a_menu_edit() {
     lfo_on(&mut runner, "transport.bpm", "1/4", 20);
     press_play(&mut runner);
     for _ in 0..6 {
-        runner
-            .send(HostMessage::TransportPulseStep {
-                pulses: 1,
-                source: SyncSource::Internal,
-                at_ppqn_pulse: None,
-                request_snapshot: Some(false),
-            })
-            .unwrap();
+        internal_pulses(&mut runner, 1);
     }
     let offset = runner.clock_bpm() - runner.transport.bpm;
     assert!(offset.abs() > 1.0, "{offset}");
@@ -136,14 +122,7 @@ fn an_lfo_on_swing_changes_the_swing_the_next_beat_takes() {
     press_play(&mut runner);
     let mut swings = Vec::new();
     for _ in 0..96 {
-        runner
-            .send(HostMessage::TransportPulseStep {
-                pulses: 1,
-                source: SyncSource::Internal,
-                at_ppqn_pulse: None,
-                request_snapshot: Some(false),
-            })
-            .unwrap();
+        internal_pulses(&mut runner, 1);
         swings.push(runner.clock_swing().0);
     }
     assert!(swings.contains(&1) && swings.contains(&7), "{swings:?}");
@@ -214,14 +193,7 @@ fn under_external_clock_an_lfo_on_bpm_does_nothing() {
     lfo_on(&mut runner, "transport.bpm", "1/4", 100);
     press_play(&mut runner);
     for _ in 0..6 {
-        runner
-            .send(HostMessage::TransportPulseStep {
-                pulses: 1,
-                source: SyncSource::Internal,
-                at_ppqn_pulse: None,
-                request_snapshot: Some(false),
-            })
-            .unwrap();
+        internal_pulses(&mut runner, 1);
     }
     assert!(
         (runner.clock_bpm() - 120.0).abs() > 1.0,

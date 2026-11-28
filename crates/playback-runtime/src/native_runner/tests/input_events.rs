@@ -181,14 +181,7 @@ pub(crate) fn trigger_probability_custom_zero_tile_suppresses_transport_events()
     runner.refresh_active_interpretation_profile();
 
     device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 0 }));
-    let messages = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 24,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let messages = internal_pulses(&mut runner, 24);
 
     assert!(musical_note_ons(&messages).is_empty());
 }
@@ -202,14 +195,7 @@ pub(crate) fn scanned_note_on_events_apply_runtime_modulation() {
     runner.refresh_active_mapping_config();
 
     device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 0 }));
-    let messages = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 24,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let messages = internal_pulses(&mut runner, 24);
 
     assert!(!musical_note_ons(&messages).is_empty());
     assert_eq!(runner.instruments[0].volume, 100);

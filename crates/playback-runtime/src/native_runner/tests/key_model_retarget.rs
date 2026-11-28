@@ -8,14 +8,7 @@ use super::*;
 use platform_core::{TileTriggerIntent, TileTriggerKind};
 
 fn pulse(runner: &mut NativeRunner, pulses: u32) -> Vec<String> {
-    let messages = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let messages = internal_pulses(runner, pulses);
     words(&messages, false)
 }
 

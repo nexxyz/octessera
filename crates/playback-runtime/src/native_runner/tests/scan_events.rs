@@ -56,14 +56,7 @@ pub(super) fn set_actions(runner: &mut NativeRunner, layer: usize, actions: [Tri
 
 /// What one scan step plays on the internal lane: `+note` for a note-on, `-note` for a note-off.
 pub(super) fn step(runner: &mut NativeRunner) -> Vec<String> {
-    let messages = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: runner.step_pulses_for_layer(0),
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let messages = internal_pulses(runner, runner.step_pulses_for_layer(0));
     routed_events(&messages, false)
         .into_iter()
         .filter_map(|event| match event {

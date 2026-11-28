@@ -72,14 +72,7 @@ fn faders_runner() -> NativeRunner {
 fn pulses(runner: &mut NativeRunner, steps: usize) {
     runner.send(HostMessage::MidiRealtimeStart).unwrap();
     for _ in 0..steps {
-        runner
-            .send(HostMessage::TransportPulseStep {
-                pulses: 6,
-                source: SyncSource::Internal,
-                at_ppqn_pulse: None,
-                request_snapshot: Some(false),
-            })
-            .unwrap();
+        internal_pulses(runner, 6);
     }
 }
 

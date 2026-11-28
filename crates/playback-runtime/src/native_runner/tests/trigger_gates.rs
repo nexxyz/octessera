@@ -104,14 +104,7 @@ pub(crate) fn hardware_trigger_gate_toggle_preserves_active_layer_state_and_tran
     runner.transport.transport = RuntimeTransportState::Playing;
 
     device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
-    runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 12,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    internal_pulses(&mut runner, 12);
 
     let before_state = runner.active_engine().serialized_state().unwrap();
     let before_grid = runner.active_engine().model().unwrap().tiles;

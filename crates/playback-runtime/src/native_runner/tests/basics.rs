@@ -74,30 +74,9 @@ pub(crate) fn checked_in_default_emits_life_and_scanned_drum_over_initial_steps(
     runner.test_set_midi_enabled(true);
     runner.send(HostMessage::MidiRealtimeStart).unwrap();
 
-    let first = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 6,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
-    let second = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 6,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
-    let third = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 6,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let first = internal_pulses(&mut runner, 6);
+    let second = internal_pulses(&mut runner, 6);
+    let third = internal_pulses(&mut runner, 6);
     let mut notes = musical_note_ons(&first);
     notes.extend(musical_note_ons(&second));
     assert!(notes.iter().any(|(channel, _)| *channel == 0));

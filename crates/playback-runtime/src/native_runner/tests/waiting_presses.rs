@@ -8,14 +8,7 @@ use platform_core::TileTriggerKind;
 
 fn layer_steps(runner: &mut NativeRunner, count: usize) {
     for _ in 0..count {
-        runner
-            .send(HostMessage::TransportPulseStep {
-                pulses: runner.step_pulses_for_layer(0),
-                source: SyncSource::Internal,
-                at_ppqn_pulse: None,
-                request_snapshot: Some(false),
-            })
-            .unwrap();
+        internal_pulses(runner, runner.step_pulses_for_layer(0));
     }
 }
 

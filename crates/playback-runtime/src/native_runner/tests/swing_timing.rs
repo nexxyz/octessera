@@ -40,14 +40,7 @@ fn start_eighth_note_layer(mut runner: NativeRunner, swing: (u8, u8)) -> NativeR
 fn note_on_times(runner: &mut NativeRunner, pulses: u64) -> Vec<(u64, u64)> {
     let mut times = Vec::new();
     for pulse in 1..=pulses {
-        let messages = runner
-            .send(HostMessage::TransportPulseStep {
-                pulses: 1,
-                source: SyncSource::Internal,
-                at_ppqn_pulse: None,
-                request_snapshot: Some(false),
-            })
-            .unwrap();
+        let messages = internal_pulses(runner, 1);
         let mut offset = 0;
         for message in messages {
             match message {

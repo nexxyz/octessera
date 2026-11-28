@@ -117,14 +117,8 @@ fn a_waiting_press_landing_on_a_slot_gone_one_shot_ignoring_offs_is_not_cut() {
     runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
     runner.instruments[0].note_off_cuts = false;
     runner.sync_engine_runtime_config();
-    runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: runner.step_pulses_for_layer(0),
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let pulses = runner.step_pulses_for_layer(0);
+    internal_pulses(&mut runner, pulses);
     let released = device_input(
         &mut runner,
         json!({ "type": "grid_release", "x": 0, "y": 3 }),

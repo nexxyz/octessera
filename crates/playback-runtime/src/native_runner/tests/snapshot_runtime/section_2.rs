@@ -23,14 +23,7 @@ pub(crate) fn transport_tick_advances_multiple_configured_layers() {
     runner.select_active_layer(1).unwrap();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
 
-    let messages = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 24,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let messages = internal_pulses(&mut runner, 24);
     let notes = musical_note_ons(&messages);
 
     assert!(notes.iter().any(|(channel, _)| *channel == 0));
@@ -68,14 +61,7 @@ pub(crate) fn inactive_layer_transport_tick_applies_param_modulation() {
     runner.instruments[0].volume = 0;
     runner.select_active_layer(1).unwrap();
 
-    runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 24,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    internal_pulses(&mut runner, 24);
 
     assert_eq!(runner.active_layer_index, 1);
     assert_eq!(runner.instruments[0].volume, 100);
@@ -132,22 +118,8 @@ pub(crate) fn scan_unit_advances_scanning_before_full_note_step_rate() {
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 1 }));
 
-    let first = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 24,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
-    let second = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 24,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let first = internal_pulses(&mut runner, 24);
+    let second = internal_pulses(&mut runner, 24);
 
     assert_ne!(musical_note_ons(&first), musical_note_ons(&second));
 }

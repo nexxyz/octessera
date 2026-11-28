@@ -183,14 +183,7 @@ pub(crate) fn scanning_sequencer_emits_scanned_notes_with_state_notes_disabled()
     runner.refresh_active_interpretation_profile();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
 
-    let messages = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 6,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let messages = internal_pulses(&mut runner, 6);
 
     assert!(!musical_note_ons(&messages).is_empty());
 }
@@ -200,14 +193,7 @@ pub(crate) fn stop_then_start_restarts_scanning_from_zero_accumulator() {
     let mut runner = configured_scanning_sequencer_runner();
 
     runner.transport.transport = RuntimeTransportState::Playing;
-    let _ = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 3,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let _ = internal_pulses(&mut runner, 3);
     assert!(runner.transport.layer_pulse_accumulators[0] > 0);
 
     runner.display.ui.shift_held = true;
@@ -361,14 +347,7 @@ pub(crate) fn combined_modifier_play_is_reserved_no_op() {
 pub(crate) fn stop_then_start_restarts_scanning_from_first_lane() {
     let mut runner = configured_scanning_sequencer_runner();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 6,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    internal_pulses(&mut runner, 6);
 
     runner.display.ui.shift_held = true;
     device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));

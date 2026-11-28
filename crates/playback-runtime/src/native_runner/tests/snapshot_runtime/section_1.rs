@@ -346,22 +346,8 @@ pub(crate) fn scanning_sequencer_pattern_emits_different_rows_over_scan_steps() 
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 1 }));
 
-    let first = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 24,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
-    let second = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 24,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let first = internal_pulses(&mut runner, 24);
+    let second = internal_pulses(&mut runner, 24);
 
     let first_notes = musical_note_ons(&first);
     let second_notes = musical_note_ons(&second);

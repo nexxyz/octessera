@@ -72,14 +72,7 @@ fn an_edit_after_a_pick_sticks_until_the_next_pick() {
     runner.edit_menu_key("layers.0.link.scanMode", -1).unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
     for _ in 0..4 {
-        runner
-            .send(HostMessage::TransportPulseStep {
-                pulses: 24,
-                source: SyncSource::Internal,
-                at_ppqn_pulse: None,
-                request_snapshot: Some(false),
-            })
-            .unwrap();
+        internal_pulses(&mut runner, 24);
     }
     assert_eq!(link_of(&runner, 0), (ScanMode::None, false));
     runner.select_behavior("euclid").unwrap();

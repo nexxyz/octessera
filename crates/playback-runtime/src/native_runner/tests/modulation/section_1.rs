@@ -157,14 +157,7 @@ pub(crate) fn global_lfo_phase_is_transient_without_audio_commands() {
         .get("phasePulses")
         .is_none());
     runner.transport.transport = RuntimeTransportState::Playing;
-    let messages = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 6,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let messages = internal_pulses(&mut runner, 6);
     assert!(!messages.iter().any(|message| matches!(
         message,
         RunnerMessage::AudioCommands { commands } if commands.iter().any(|command| matches!(

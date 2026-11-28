@@ -36,14 +36,7 @@ fn replace_with_current_behavior(runner: &mut NativeRunner, saved_state: Option<
 }
 
 fn next_boundary_notes(runner: &mut NativeRunner) -> Vec<(u8, u8)> {
-    let messages = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 1,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let messages = internal_pulses(runner, 1);
     musical_note_ons(&messages)
 }
 

@@ -58,17 +58,6 @@ fn tile(runner: &NativeRunner, x: usize, y: usize) -> Value {
     led_tiles(&runner.snapshot().unwrap())[display_index(x, y)].clone()
 }
 
-fn pulse(runner: &mut NativeRunner, pulses: u32) -> Vec<RunnerMessage> {
-    runner
-        .send(HostMessage::TransportPulseStep {
-            pulses,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap()
-}
-
 #[test]
 fn rate_tiles_set_each_layers_saved_step_rate() {
     let mut runner = rate_runner();
@@ -203,21 +192,21 @@ fn pressing_the_lit_step_rate_tile_resyncs_the_layer_to_the_next_bar() {
     let _ = press(&mut runner, 6, 1);
     assert_eq!(runner.transport.layer_algorithm_step_pulses[1], 24);
     runner.transport.transport = RuntimeTransportState::Playing;
-    let _ = pulse(&mut runner, 90);
+    let _ = internal_pulses(&mut runner, 90);
     runner.transport.layer_pulse_accumulators[1] = 5;
     assert_ne!(runner.transport.layer_ticks[1], 0);
 
     let _ = press(&mut runner, 6, 1);
     assert_eq!(toast(&runner), "L2 resync");
     assert_eq!(runner.transport.layer_algorithm_step_pulses[1], 24);
-    let _ = pulse(&mut runner, 5);
+    let _ = internal_pulses(&mut runner, 5);
     assert_eq!(runner.transport.layer_pulse_accumulators[1], 10);
 
-    let _ = pulse(&mut runner, 1);
+    let _ = internal_pulses(&mut runner, 1);
     assert_eq!(runner.transport.current_ppqn_pulse, 96);
     assert_eq!(runner.transport.layer_ticks[1], 1);
     assert_eq!(runner.transport.layer_pulse_accumulators[1], 0);
-    let _ = pulse(&mut runner, 24);
+    let _ = internal_pulses(&mut runner, 24);
     assert_eq!(runner.transport.layer_ticks[1], 2);
     assert_eq!(runner.transport.layer_pulse_accumulators[1], 0);
 }
@@ -229,7 +218,7 @@ fn a_slower_rate_lands_its_next_step_on_the_beat() {
     assert_eq!(runner.transport.layer_algorithm_step_pulses[1], 6);
     runner.transport.transport = RuntimeTransportState::Playing;
     for _ in 0..9 {
-        let _ = pulse(&mut runner, 1);
+        let _ = internal_pulses(&mut runner, 1);
     }
     let ticks = runner.transport.layer_ticks[1];
 
@@ -237,7 +226,7 @@ fn a_slower_rate_lands_its_next_step_on_the_beat() {
     assert_eq!(toast(&runner), "L2 rate 1/4");
     let mut steps_at = Vec::new();
     for _ in 0..40 {
-        let _ = pulse(&mut runner, 1);
+        let _ = internal_pulses(&mut runner, 1);
         if runner.transport.layer_ticks[1] != ticks + steps_at.len() as u64 {
             steps_at.push(runner.transport.current_ppqn_pulse);
         }
@@ -279,9 +268,9 @@ fn pressing_the_lit_tile_in_either_view_restarts_the_scan_on_the_next_bar() {
                 .filter(|(channel, _)| *channel == 0)
                 .collect::<Vec<_>>()
         };
-        let origin_notes = layer_one(&pulse(&mut runner, 8));
+        let origin_notes = layer_one(&internal_pulses(&mut runner, 8));
         assert!(!origin_notes.is_empty());
-        let _ = pulse(&mut runner, 82);
+        let _ = internal_pulses(&mut runner, 82);
 
         shift(&mut runner, scan_view);
         let _ = press(&mut runner, lit, 0);
@@ -290,13 +279,13 @@ fn pressing_the_lit_tile_in_either_view_restarts_the_scan_on_the_next_bar() {
         assert_eq!(runner.layers[0].link.scan_unit, "1/8T");
         assert_eq!(runner.layer_step_rate_pulses(runner.active_layer_index), 12);
 
-        let _ = pulse(&mut runner, 5);
-        let bar_notes = layer_one(&pulse(&mut runner, 1));
+        let _ = internal_pulses(&mut runner, 5);
+        let bar_notes = layer_one(&internal_pulses(&mut runner, 1));
         assert_eq!(runner.transport.current_ppqn_pulse, 96);
         assert_eq!(bar_notes, origin_notes, "scan view {scan_view}");
         assert_eq!(runner.transport.layer_ticks[0], 1);
         assert_eq!(runner.transport.layer_pulse_accumulators[0], 0);
-        let _ = pulse(&mut runner, 8);
+        let _ = internal_pulses(&mut runner, 8);
         assert_eq!(runner.transport.layer_ticks[0], 2);
     }
 }
@@ -311,7 +300,7 @@ fn stop_and_clear_all_drop_a_pending_resync() {
         }
     };
     play(&mut runner);
-    let _ = pulse(&mut runner, 50);
+    let _ = internal_pulses(&mut runner, 50);
     let _ = press(&mut runner, 6, 1);
     assert!(runner.play_live.rate_resyncs[1]);
 
@@ -320,7 +309,7 @@ fn stop_and_clear_all_drop_a_pending_resync() {
     shift(&mut runner, false);
     assert_eq!(runner.transport.transport, RuntimeTransportState::Stopped);
     play(&mut runner);
-    let _ = pulse(&mut runner, 100);
+    let _ = internal_pulses(&mut runner, 100);
     assert!(
         runner.transport.layer_ticks[1] >= 4,
         "a stale resync restarted the layer at the bar: {}",

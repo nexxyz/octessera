@@ -30,14 +30,7 @@ fn an_overdubbing_looper_for_the_slot_records_the_lowest_tile_that_plays_the_not
     );
     let replayed = (0..16)
         .flat_map(|_| {
-            let messages = runner
-                .send(HostMessage::TransportPulseStep {
-                    pulses: 12,
-                    source: SyncSource::Internal,
-                    at_ppqn_pulse: None,
-                    request_snapshot: Some(false),
-                })
-                .unwrap();
+            let messages = internal_pulses(&mut runner, 12);
             audio(&messages)
         })
         .collect::<Vec<_>>();

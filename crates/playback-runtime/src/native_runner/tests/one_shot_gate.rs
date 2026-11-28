@@ -172,14 +172,8 @@ fn a_waiting_press_landing_on_a_slot_gone_one_shot_plays_its_gate() {
         runner.sync_engine_runtime_config();
         let mut landed = Vec::new();
         for _ in 0..2 {
-            let messages = runner
-                .send(HostMessage::TransportPulseStep {
-                    pulses: runner.step_pulses_for_layer(0),
-                    source: SyncSource::Internal,
-                    at_ppqn_pulse: None,
-                    request_snapshot: Some(false),
-                })
-                .unwrap();
+            let pulses = runner.step_pulses_for_layer(0);
+            let messages = internal_pulses(&mut runner, pulses);
             landed.extend(routed_events(&messages, midi));
         }
         landed.extend(routed_events(
@@ -212,14 +206,8 @@ fn a_waiting_press_landing_on_a_slot_gone_hold_holds_until_its_release() {
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 3 }));
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
     runner.sync_engine_runtime_config();
-    let messages = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: runner.step_pulses_for_layer(0),
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let pulses = runner.step_pulses_for_layer(0);
+    let messages = internal_pulses(&mut runner, pulses);
     let landed = routed_events(&messages, false);
     assert!(
         matches!(

@@ -25,14 +25,7 @@ pub(crate) fn timeline(payload: Value, midi: bool) -> String {
     let mut lines = Vec::new();
     push_line(&mut lines, 0, &play);
     for pulse in 1..=PULSES {
-        let messages = runner
-            .send(HostMessage::TransportPulseStep {
-                pulses: 1,
-                source: SyncSource::Internal,
-                at_ppqn_pulse: None,
-                request_snapshot: Some(false),
-            })
-            .unwrap();
+        let messages = internal_pulses(&mut runner, 1);
         push_line(&mut lines, pulse, &messages);
     }
     lines.join("\n") + "\n"

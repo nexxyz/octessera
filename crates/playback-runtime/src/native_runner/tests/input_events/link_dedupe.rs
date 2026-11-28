@@ -12,17 +12,6 @@ fn audio_events(messages: &[RunnerMessage]) -> Vec<platform_core::MusicalEvent> 
         .collect()
 }
 
-fn pulse(runner: &mut NativeRunner, pulses: u32) -> Vec<RunnerMessage> {
-    runner
-        .send(HostMessage::TransportPulseStep {
-            pulses,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap()
-}
-
 fn intent(kind: platform_core::TileTriggerKind) -> platform_core::TileTriggerIntent {
     platform_core::TileTriggerIntent {
         x: 2,
@@ -57,7 +46,7 @@ pub(crate) fn canonical_default_life_first_tick_keeps_expected_note_ons() {
     runner.send(HostMessage::MidiRealtimeStart).unwrap();
 
     let step_pulses = runner.layer_step_rate_pulses(runner.active_layer_index);
-    let first = pulse(&mut runner, step_pulses);
+    let first = internal_pulses(&mut runner, step_pulses);
 
     assert_eq!(
         musical_note_ons(&first)
@@ -77,7 +66,7 @@ pub(crate) fn coalesced_24_pulses_preserve_cross_tick_retriggers() {
     runner.test_set_midi_enabled(true);
     runner.send(HostMessage::MidiRealtimeStart).unwrap();
 
-    let messages = pulse(&mut runner, 24);
+    let messages = internal_pulses(&mut runner, 24);
     let notes = musical_note_ons(&messages)
         .into_iter()
         .filter(|(channel, _)| *channel == 0)
@@ -169,7 +158,7 @@ pub(crate) fn same_note_from_two_layers_on_one_tick_is_one_hit() {
     runner.transport.layer_algorithm_step_pulses[1] = 12;
     runner.layers[1].link.note_preview = true;
 
-    let messages = pulse(&mut runner, 12);
+    let messages = internal_pulses(&mut runner, 12);
     let notes = musical_note_ons(&messages);
 
     assert!(!notes.is_empty());
@@ -343,7 +332,7 @@ pub(crate) fn probability_filtering_happens_before_local_dedupe() {
     runner.transport.transport = RuntimeTransportState::Playing;
 
     let step_pulses = runner.layer_step_rate_pulses(runner.active_layer_index);
-    let messages = pulse(&mut runner, step_pulses);
+    let messages = internal_pulses(&mut runner, step_pulses);
 
     assert_eq!(
         note_ons(&audio_events(&messages))

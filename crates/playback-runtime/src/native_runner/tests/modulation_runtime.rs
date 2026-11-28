@@ -60,14 +60,7 @@ pub(crate) fn global_lfos_sum_shared_instrument_mixer_target_once() {
     }
     runner.transport.transport = RuntimeTransportState::Playing;
 
-    let messages = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 1,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let messages = internal_pulses(&mut runner, 1);
     let commands = audio_commands(&messages);
     let mixer = commands
         .iter()
@@ -297,14 +290,7 @@ pub(crate) fn unchanged_ppqn_without_lfo_does_not_run_modulation_process() {
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.modulation_process_calls = 0;
 
-    runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 24,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    internal_pulses(&mut runner, 24);
 
     assert_eq!(runner.modulation_process_calls, 0);
 }
@@ -353,25 +339,11 @@ pub(crate) fn lfo_pause_holds_stop_restores_and_base_edit_recomposes() {
     runner.link_lfos[0].phase_pulses = 24;
     runner.link_lfos[0].target = Some(volume_binding());
     runner.transport.transport = RuntimeTransportState::Playing;
-    let _ = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 1,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let _ = internal_pulses(&mut runner, 1);
     let phase = runner.link_lfos[0].phase_pulses;
 
     runner.transport.transport = RuntimeTransportState::Paused;
-    let paused = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 12,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let paused = internal_pulses(&mut runner, 12);
     assert_eq!(runner.link_lfos[0].phase_pulses, phase);
     assert!(!audio_commands(&paused)
         .iter()

@@ -190,14 +190,7 @@ fn played(mut runner: NativeRunner) -> Vec<String> {
     runner.transport.transport = RuntimeTransportState::Playing;
     (1..=PULSES)
         .filter_map(|pulse| {
-            let messages = runner
-                .send(HostMessage::TransportPulseStep {
-                    pulses: 1,
-                    source: SyncSource::Internal,
-                    at_ppqn_pulse: None,
-                    request_snapshot: Some(false),
-                })
-                .unwrap();
+            let messages = internal_pulses(&mut runner, 1);
             let events = routed_events(&messages, false);
             (!events.is_empty()).then(|| format!("{pulse} {events:?}"))
         })

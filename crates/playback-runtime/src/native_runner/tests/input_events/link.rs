@@ -47,14 +47,8 @@ pub(crate) fn link_event_zero_delay_preserves_immediate_original_with_retrigger(
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     assert_eq!(musical_note_ons(&press).len(), 1);
 
-    let retrigger = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: runner.layer_step_rate_pulses(runner.active_layer_index),
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let pulses = runner.layer_step_rate_pulses(runner.active_layer_index);
+    let retrigger = internal_pulses(&mut runner, pulses);
     assert_eq!(musical_note_ons(&retrigger).len(), 1);
 }
 
@@ -72,24 +66,12 @@ pub(crate) fn link_event_delay_and_retrigger_schedule_routed_events() {
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     assert!(musical_note_ons(&press).is_empty());
 
-    let tick = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: runner.layer_step_rate_pulses(runner.active_layer_index),
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let pulses = runner.layer_step_rate_pulses(runner.active_layer_index);
+    let tick = internal_pulses(&mut runner, pulses);
     assert_eq!(musical_note_ons(&tick).len(), 1);
 
-    let retrigger = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: runner.layer_step_rate_pulses(runner.active_layer_index),
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let pulses = runner.layer_step_rate_pulses(runner.active_layer_index);
+    let retrigger = internal_pulses(&mut runner, pulses);
     assert_eq!(musical_note_ons(&retrigger).len(), 1);
 }
 
@@ -116,14 +98,8 @@ pub(crate) fn deactivate_note_off_uses_deactivate_timing() {
             if events.iter().any(|event| matches!(event, platform_core::MusicalEvent::NoteOff { .. }))
     )));
 
-    let tick = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: runner.layer_step_rate_pulses(runner.active_layer_index),
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let pulses = runner.layer_step_rate_pulses(runner.active_layer_index);
+    let tick = internal_pulses(&mut runner, pulses);
     assert!(tick.iter().any(|message| matches!(
         message,
         RunnerMessage::MusicalEvents { events }
@@ -184,14 +160,8 @@ pub(crate) fn mixed_note_off_and_note_on_use_their_own_link_timing() {
     )));
     assert!(musical_note_ons(&immediate).is_empty());
 
-    let delayed = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: runner.layer_step_rate_pulses(runner.active_layer_index),
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let pulses = runner.layer_step_rate_pulses(runner.active_layer_index);
+    let delayed = internal_pulses(&mut runner, pulses);
 
     assert_eq!(musical_note_ons(&delayed), vec![(0, 62)]);
 }
@@ -224,14 +194,8 @@ pub(crate) fn events_without_mapped_intents_bypass_link_timing() {
 
     assert_eq!(musical_note_ons(&immediate), vec![(0, 60)]);
 
-    let delayed = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: runner.layer_step_rate_pulses(runner.active_layer_index),
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let pulses = runner.layer_step_rate_pulses(runner.active_layer_index);
+    let delayed = internal_pulses(&mut runner, pulses);
 
     assert!(musical_note_ons(&delayed).is_empty());
 }
@@ -312,14 +276,8 @@ pub(crate) fn same_note_events_with_distinct_link_timing_are_split_before_dedupe
 
     assert_eq!(musical_note_ons(&immediate), vec![(0, 60)]);
 
-    let delayed = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: runner.layer_step_rate_pulses(runner.active_layer_index),
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let pulses = runner.layer_step_rate_pulses(runner.active_layer_index);
+    let delayed = internal_pulses(&mut runner, pulses);
 
     assert_eq!(musical_note_ons(&delayed), vec![(0, 60)]);
 }
@@ -336,14 +294,8 @@ pub(crate) fn delayed_link_queue_clears_on_transport_reset() {
     device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     runner.reset_transport_position();
 
-    let tick = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: runner.layer_step_rate_pulses(runner.active_layer_index),
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let pulses = runner.layer_step_rate_pulses(runner.active_layer_index);
+    let tick = internal_pulses(&mut runner, pulses);
 
     assert!(musical_note_ons(&tick).is_empty());
 }
@@ -389,14 +341,8 @@ pub(crate) fn a_retrig_chain_merges_its_first_hit_and_keeps_its_repeats() {
     assert_eq!(musical_note_ons(&now), vec![(0, 66)]);
 
     for _ in 0..2 {
-        let repeat = runner
-            .send(HostMessage::TransportPulseStep {
-                pulses: runner.layer_step_rate_pulses(runner.active_layer_index),
-                source: SyncSource::Internal,
-                at_ppqn_pulse: None,
-                request_snapshot: Some(false),
-            })
-            .unwrap();
+        let pulses = runner.layer_step_rate_pulses(runner.active_layer_index);
+        let repeat = internal_pulses(&mut runner, pulses);
         assert_eq!(musical_note_ons(&repeat), vec![(0, 66)]);
     }
 }

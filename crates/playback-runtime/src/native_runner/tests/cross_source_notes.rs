@@ -235,14 +235,7 @@ fn looper_steps(runner: &mut NativeRunner, count: usize) -> Vec<Vec<String>> {
     runner.select_active_layer(0).unwrap();
     (0..count)
         .map(|_| {
-            let messages = runner
-                .send(HostMessage::TransportPulseStep {
-                    pulses: runner.step_pulses_for_layer(0),
-                    source: SyncSource::Internal,
-                    at_ppqn_pulse: None,
-                    request_snapshot: Some(false),
-                })
-                .unwrap();
+            let messages = internal_pulses(runner, runner.step_pulses_for_layer(0));
             words(&messages, false)
         })
         .collect()

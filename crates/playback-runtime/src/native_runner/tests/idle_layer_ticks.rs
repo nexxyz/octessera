@@ -116,14 +116,7 @@ fn eight_bar_trace(mut runner: NativeRunner) -> String {
             runner.select_active_layer(5).unwrap();
         }
         pulse += step;
-        let messages = runner
-            .send(HostMessage::TransportPulseStep {
-                pulses: *step,
-                source: SyncSource::Internal,
-                at_ppqn_pulse: None,
-                request_snapshot: Some(false),
-            })
-            .unwrap();
+        let messages = internal_pulses(&mut runner, *step);
         let music = music(&messages);
         if !music.is_empty() {
             lines.push(format!("{pulse} {music:?}"));

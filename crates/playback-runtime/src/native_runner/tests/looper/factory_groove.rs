@@ -32,14 +32,7 @@ fn the_factory_looper_layer_plays_its_composed_groove() {
     };
     record(0, super::super::midi_note_in::press_play(&mut runner));
     for pulse in 1..192 {
-        let messages = runner
-            .send(HostMessage::TransportPulseStep {
-                pulses: 1,
-                source: SyncSource::Internal,
-                at_ppqn_pulse: None,
-                request_snapshot: Some(false),
-            })
-            .unwrap();
+        let messages = internal_pulses(&mut runner, 1);
         record(pulse, messages);
     }
     note_ons.dedup();

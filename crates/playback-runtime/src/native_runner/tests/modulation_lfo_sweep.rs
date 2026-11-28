@@ -93,14 +93,7 @@ fn sweep(target: &str, period: &str, depth: i32) -> Vec<f32> {
         for step in 0..STEPS_PER_PULSE {
             let now = start + pulse_time * pulse + pulse_time * step / STEPS_PER_PULSE;
             runner.display.transients.set_test_now(now);
-            let messages = runner
-                .send(HostMessage::TransportPulseStep {
-                    pulses: u32::from(step == 0),
-                    source: SyncSource::Internal,
-                    at_ppqn_pulse: None,
-                    request_snapshot: Some(false),
-                })
-                .unwrap();
+            let messages = internal_pulses(&mut runner, u32::from(step == 0));
             for message in messages {
                 if let RunnerMessage::AudioCommands { commands } = message {
                     for command in commands {

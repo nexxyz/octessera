@@ -33,14 +33,7 @@ fn tiles_let_go_a_step_after_their_press_leave_no_arp_turn_ringing() {
         }
         let mut hits = Vec::new();
         let mut step = |runner: &mut NativeRunner| {
-            let messages = runner
-                .send(HostMessage::TransportPulseStep {
-                    pulses: runner.step_pulses_for_layer(0),
-                    source: SyncSource::Internal,
-                    at_ppqn_pulse: None,
-                    request_snapshot: Some(false),
-                })
-                .unwrap();
+            let messages = internal_pulses(runner, runner.step_pulses_for_layer(0));
             for message in messages {
                 if let RunnerMessage::TileHits { hits: step } = message {
                     hits.extend(step);
@@ -120,14 +113,8 @@ fn a_tile_released_before_its_arp_turn_never_plays() {
             &both(Deactivate),
         ));
         for _ in 0..4 {
-            let messages = runner
-                .send(HostMessage::TransportPulseStep {
-                    pulses: runner.step_pulses_for_layer(0),
-                    source: SyncSource::Internal,
-                    at_ppqn_pulse: None,
-                    request_snapshot: Some(false),
-                })
-                .unwrap();
+            let pulses = runner.step_pulses_for_layer(0);
+            let messages = internal_pulses(&mut runner, pulses);
             for message in messages {
                 if let RunnerMessage::TileHits { hits: step } = message {
                     hits.extend(step);

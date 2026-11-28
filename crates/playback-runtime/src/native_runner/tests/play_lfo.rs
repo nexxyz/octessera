@@ -61,17 +61,6 @@ fn tile(runner: &NativeRunner, x: usize, y: usize) -> Value {
     led_tiles(&runner.snapshot().unwrap())[display_index(x, y)].clone()
 }
 
-fn pulse(runner: &mut NativeRunner, pulses: u32) {
-    runner
-        .send(HostMessage::TransportPulseStep {
-            pulses,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
-}
-
 #[test]
 fn column_zero_toggles_an_lfo_or_says_it_has_no_target() {
     let mut runner = lfo_runner();
@@ -102,14 +91,14 @@ fn column_zero_follows_the_lfo_value() {
     let mut runner = lfo_runner();
     runner.transport.transport = RuntimeTransportState::Playing;
     let middle = tile(&runner, 0, 0);
-    pulse(&mut runner, 24);
+    internal_pulses(&mut runner, 24);
     assert_eq!(tile(&runner, 0, 0), led_rgb(platform_core::palette::GREEN));
-    pulse(&mut runner, 48);
+    internal_pulses(&mut runner, 48);
     assert_eq!(
         tile(&runner, 0, 0),
         led_rgb(dim_rgb(platform_core::palette::GREEN, 8))
     );
-    pulse(&mut runner, 24);
+    internal_pulses(&mut runner, 24);
     assert_eq!(tile(&runner, 0, 0), middle);
 }
 
@@ -117,11 +106,11 @@ fn column_zero_follows_the_lfo_value() {
 fn an_lfo_switched_off_for_three_bars_comes_back_in_phrase() {
     let mut runner = lfo_runner();
     runner.transport.transport = RuntimeTransportState::Playing;
-    pulse(&mut runner, 24);
+    internal_pulses(&mut runner, 24);
     let _ = press(&mut runner, 0, 0);
     assert!(!runner.link_lfos[0].enabled);
 
-    pulse(&mut runner, 3 * 96 + 10);
+    internal_pulses(&mut runner, 3 * 96 + 10);
     let _ = runner.outbox.drain_audio_commands();
     let _ = press(&mut runner, 0, 0);
 
@@ -129,7 +118,7 @@ fn an_lfo_switched_off_for_three_bars_comes_back_in_phrase() {
     assert_eq!(runner.link_lfos[0].phase_pulses, (24 + 3 * 96 + 10) % 96);
     let mut free_running = lfo_runner();
     free_running.transport.transport = RuntimeTransportState::Playing;
-    pulse(&mut free_running, 24 + 3 * 96 + 10);
+    internal_pulses(&mut free_running, 24 + 3 * 96 + 10);
     assert_eq!(
         runner.link_lfos[0].phase_pulses,
         free_running.link_lfos[0].phase_pulses
@@ -169,7 +158,7 @@ fn period_tiles_set_the_period_and_a_second_press_toggles_triplet() {
 fn a_period_change_keeps_the_wave_position() {
     let mut runner = lfo_runner();
     runner.transport.transport = RuntimeTransportState::Playing;
-    pulse(&mut runner, 24);
+    internal_pulses(&mut runner, 24);
     assert_eq!(runner.link_lfos[0].phase_pulses, 24);
 
     let _ = press(&mut runner, 5, 0);

@@ -18,14 +18,7 @@ fn held_by_layer_one() -> (NativeRunner, String) {
 }
 
 fn step(runner: &mut NativeRunner) -> Vec<String> {
-    let messages = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: runner.step_pulses_for_layer(0),
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let messages = internal_pulses(runner, runner.step_pulses_for_layer(0));
     words(&messages, false)
 }
 

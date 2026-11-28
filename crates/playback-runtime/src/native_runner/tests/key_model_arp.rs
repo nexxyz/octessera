@@ -50,14 +50,8 @@ fn the_arps_own_notes_never_join_its_list() {
     runner.layers[0].link.arp.octave_spread = 1;
     tile(&mut runner, 0, "grid_press", 0, 1);
     for _ in 0..4 {
-        runner
-            .send(HostMessage::TransportPulseStep {
-                pulses: runner.step_pulses_for_layer(0),
-                source: SyncSource::Internal,
-                at_ppqn_pulse: None,
-                request_snapshot: Some(false),
-            })
-            .unwrap();
+        let pulses = runner.step_pulses_for_layer(0);
+        internal_pulses(&mut runner, pulses);
     }
     assert_eq!(runner.link_arp.keys[0].len(), 1);
     let replay = ons(tile(&mut runner, 0, "grid_press", 0, 3));

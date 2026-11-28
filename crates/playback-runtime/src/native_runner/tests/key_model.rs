@@ -135,14 +135,7 @@ fn a_key_nothing_releases_keeps_sounding() {
     tile(&mut runner, 0, "grid_press", 0, 2);
     assert!(tile(&mut runner, 0, "grid_release", 0, 2).is_empty());
     for _ in 0..96 {
-        let step = runner
-            .send(HostMessage::TransportPulseStep {
-                pulses: 1,
-                source: SyncSource::Internal,
-                at_ppqn_pulse: None,
-                request_snapshot: Some(false),
-            })
-            .unwrap();
+        let step = internal_pulses(&mut runner, 1);
         assert!(words(&step, false).is_empty());
     }
     assert_eq!(runner.held_keys.held_count(), 1);
@@ -232,14 +225,7 @@ fn a_mapped_note_off_cuts_a_one_shot_note_only_with_note_off_cut() {
     );
     runner.instruments[0].note_off_cuts = true;
     let pulse = |runner: &mut NativeRunner, pulses: u32| {
-        runner
-            .send(HostMessage::TransportPulseStep {
-                pulses,
-                source: SyncSource::Internal,
-                at_ppqn_pulse: None,
-                request_snapshot: Some(false),
-            })
-            .unwrap();
+        internal_pulses(runner, pulses);
     };
     let on = tile(&mut runner, 0, "grid_press", 0, 2);
     pulse(&mut runner, 3);

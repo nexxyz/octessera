@@ -340,14 +340,7 @@ pub(crate) fn rejected_restore_patch_keeps_dirty_writes_blocked_after_failure() 
         })
         .unwrap();
     assert!(runner.restore_rehydration_pending());
-    let later_tick = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 0,
-            source: crate::SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
+    let later_tick = internal_pulses(&mut runner, 0);
     let later = runner.messages_with_snapshot().unwrap();
     for messages in [&late_status, &later_tick, &later] {
         assert!(!messages.iter().any(|message| matches!(
