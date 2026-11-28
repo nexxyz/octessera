@@ -1607,7 +1607,7 @@ Keys (instruments in either Note Mode):
   nothing, such as a modulation landing on the same Root or a Root change on the chromatic set,
   releases nothing.
 - Drains: a behavior change and any change to where a layer's presses and releases go (a row's
-  Inst or Trig, Scan Mode on or off, Scan Axis, Sections, Lanes, the Arp turning on
+  Inst or Trig, Live Inst, Scan Mode on or off, Scan Axis, Sections, Lanes, the Arp turning on
   or off, the trigger gate closing, from the menu or a binding) release every key on the
   instruments the layer's note-on rows and Live Inst played before the change, drop its Arp's
   turns and queued presses and forget its live keys, mono lanes and scan line. A drain from an edit lands at once; a drain

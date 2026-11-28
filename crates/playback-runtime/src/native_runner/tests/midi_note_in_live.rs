@@ -128,3 +128,29 @@ fn a_key_on_a_midi_drum_with_the_arp_on_ends_its_hit_at_its_key_up() {
         }]
     );
 }
+
+/// A key held on Live Inst I1 while Live Inst moves to I2 ends on I1, and a drain and its
+/// key-up after leave nothing held.
+#[test]
+fn a_live_inst_change_under_a_held_key_leaves_no_note_hanging() {
+    let mut runner = keyboard_runner("keys");
+    runner.instruments[1].kind = InstrumentType::Synth;
+    runner.layers[0].link.activate_slot = 1;
+    runner.layers[0].link.deactivate_slot = 1;
+    runner.menu.rebuild(runner.menu_config());
+    send_note(&mut runner, [0x90, 61, 77]);
+    runner.edit_menu_key("layers.0.link.liveInst", 1).unwrap();
+    assert_eq!(runner.layers[0].link.live_slot, 1);
+    let mut ended = audio(&runner.messages_without_snapshot().unwrap());
+    runner.toggle_layer_trigger_gate(0);
+    ended.extend(audio(&runner.messages_without_snapshot().unwrap()));
+    ended.extend(audio(&send_note(&mut runner, [0x80, 61, 0])));
+    assert_eq!(
+        ended,
+        [MusicalEvent::NoteOff {
+            channel: 0,
+            note: 61
+        }]
+    );
+    assert_eq!(runner.held_keys.held_count(), 0);
+}

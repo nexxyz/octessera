@@ -124,6 +124,30 @@ fn a_gate_drain_leaves_the_notes_of_instruments_the_layer_does_not_play() {
     assert_eq!(runner.held_keys.held(0).len(), 1);
 }
 
+/// A finger holds a note on Live Inst I1 while the layer's rows play I3; moving Live Inst to I2,
+/// then a drain and the finger-up leave nothing held on I1.
+#[test]
+fn a_live_inst_change_under_a_held_finger_leaves_no_note_hanging() {
+    let mut runner = keys_layers(true);
+    for slot in [1, 2] {
+        runner.instruments[slot].kind = InstrumentType::Synth;
+        runner.instruments[slot].note_behavior = NoteBehavior::Hold;
+    }
+    runner.layers[0].link.activate_slot = 2;
+    runner.layers[0].link.deactivate_slot = 2;
+    runner.menu.rebuild(runner.menu_config());
+    let on = tile(&mut runner, 0, "grid_press", 0, 2);
+    let [on] = &on[..] else { panic!("{on:?}") };
+    runner.edit_menu_key("layers.0.link.liveInst", 1).unwrap();
+    assert_eq!(runner.layers[0].link.live_slot, 1);
+    let mut played = words(&runner.messages_without_snapshot().unwrap(), false);
+    runner.toggle_layer_trigger_gate(0);
+    played.extend(words(&runner.messages_without_snapshot().unwrap(), false));
+    played.extend(tile(&mut runner, 0, "grid_release", 0, 2));
+    assert_eq!(played, [on.replace('+', "-")]);
+    assert_eq!(runner.held_keys.held_count(), 0);
+}
+
 /// With Row Restart on, a Sections change moves where each row's pitch counts from, so the
 /// mapping-change release ends the held notes at the layer's next step.
 #[test]

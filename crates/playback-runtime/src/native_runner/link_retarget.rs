@@ -1,7 +1,7 @@
 //! A change to a layer's Link, from the menu or a binding, lands here with the Link's routing as
 //! it was before the edit. A change to where the layer's presses and releases go (a row's
-//! instrument or action, Scan Mode, Axis, Sections or Lanes, the Arp turned on or off, the gate
-//! closing) drains the instruments the old note-on rows and Live Inst played; a Scan Dir flip
+//! instrument or action, Live Inst, Scan Mode, Axis, Sections or Lanes, the Arp turned on or off,
+//! the gate closing) drains the instruments the old note-on rows and Live Inst played; a Scan Dir flip
 //! turns the line round; an Arp Mode change drops the Arp turns still to come.
 
 use super::{
@@ -68,6 +68,7 @@ impl LinkRouting {
             )
         };
         self.rows != after.rows
+            || self.live_slot != after.live_slot
             || lanes(self) != lanes(after)
             || !self.gate_closed && after.gate_closed
     }
