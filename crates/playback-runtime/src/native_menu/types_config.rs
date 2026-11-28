@@ -83,7 +83,6 @@ pub struct NativeMenuConfig {
     pub sample_browser: Option<NativeSampleBrowserConfig>,
     pub sample_favourite_dirs: Vec<String>,
     pub sample_builtin_favourite_dirs: Vec<String>,
-    pub algorithm_step_pulses: u32,
     pub master_volume: u8,
     pub velocity_scale_pct: u16,
     pub velocity_curve: String,

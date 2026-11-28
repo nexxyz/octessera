@@ -4,7 +4,7 @@ use super::NativeHdmiMode;
 use super::{
     prepare_config_payload, prepare_patch_payload, ConfigDto, ConfigurationRuntimePlan,
     NativePlayFxAssignment, NativeRunner, NativeRunnerConfig, PlayConfigDto, PlayFxDto,
-    PreparedConfigPayload, RuntimeConfigDto, Value, DEFAULT_ALGORITHM_STEP_RED, GRID_HEIGHT,
+    PreparedConfigPayload, RuntimeConfigDto, Value, GRID_HEIGHT,
 };
 
 impl NativeRunner {
@@ -313,12 +313,6 @@ impl NativeRunner {
             self.grid_assign = None;
         }
         self.active_layer_index = self.active_layer_index.min(GRID_HEIGHT.saturating_sub(1));
-        self.transport.algorithm_step_pulses = self
-            .transport
-            .layer_algorithm_step_pulses
-            .get(self.active_layer_index)
-            .copied()
-            .unwrap_or(DEFAULT_ALGORITHM_STEP_RED);
     }
 
     pub(super) fn apply_sample_browser_favourites_payload(&mut self, runtime: &RuntimeConfigDto) {

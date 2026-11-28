@@ -41,7 +41,7 @@ impl NativeRunner {
         key: &str,
         value: &str,
     ) -> Result<(), String> {
-        if let Some(index) = parse_layer_algorithm_step_key(key) {
+        if let Some(index) = super::modulation::parse_layer_algorithm_step_binding_key(key) {
             let pulses = super::note_unit_to_pulses(value);
             let layer_step = self
                 .transport
@@ -51,9 +51,6 @@ impl NativeRunner {
                     format!("algorithm step layer is outside the supported range: {index}")
                 })?;
             *layer_step = pulses;
-            if index == self.active_layer_index {
-                self.transport.algorithm_step_pulses = pulses;
-            }
             self.menu.set_enum_value_for_key(key, value);
             self.clear_link_arp_state_for_layer(index);
             self.rebase_and_recompose_modulation_key(key);
@@ -83,14 +80,6 @@ fn parse_generated_value(value: &str) -> Value {
 
 fn turn_index(selected: usize, len: usize, delta: i8) -> Option<usize> {
     (len > 0).then(|| (selected as i32 + i32::from(delta)).rem_euclid(len as i32) as usize)
-}
-
-fn parse_layer_algorithm_step_key(key: &str) -> Option<usize> {
-    let rest = key.strip_prefix("layers.")?;
-    let (index, field) = rest.split_once('.')?;
-    (field == "algorithmStep")
-        .then(|| index.parse().ok())
-        .flatten()
 }
 
 fn parse_layer_behavior_config_key(key: &str) -> Option<(usize, &str)> {

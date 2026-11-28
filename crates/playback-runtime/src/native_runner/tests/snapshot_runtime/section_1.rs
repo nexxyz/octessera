@@ -340,7 +340,7 @@ pub(crate) fn scanning_sequencer_pattern_emits_different_rows_over_scan_steps() 
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.transport.algorithm_step_pulses = 24;
+    runner.transport.layer_algorithm_step_pulses[runner.active_layer_index] = 24;
     runner.layers[0].link.scan_mode = ScanMode::Scanning;
     runner.layers[0].link.scan_axis = ScanAxis::Rows;
     runner.layers[0].link.scan_unit = "1/4".into();

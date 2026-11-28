@@ -158,7 +158,6 @@ impl NativeRunner {
                 }),
             sample_favourite_dirs: self.sample_favourite_dirs.clone(),
             sample_builtin_favourite_dirs: self.sample_builtin_favourite_dirs.clone(),
-            algorithm_step_pulses: self.transport.algorithm_step_pulses,
             master_volume: self.display.ui.master_volume,
             velocity_scale_pct: self.global_sound.velocity_scale_pct,
             velocity_curve: velocity_curve_id(self.global_sound.velocity_curve).into(),

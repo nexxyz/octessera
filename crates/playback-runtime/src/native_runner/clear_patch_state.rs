@@ -42,7 +42,6 @@ impl NativeRunner {
             })
             .collect::<Result<Vec<_>, String>>()?;
 
-        self.transport.algorithm_step_pulses = DEFAULT_ALGORITHM_STEP_RED;
         self.transport.layer_algorithm_step_pulses = vec![DEFAULT_ALGORITHM_STEP_RED; LAYER_COUNT];
         self.sync_engine_runtime_config();
         for instrument in &mut self.instruments {

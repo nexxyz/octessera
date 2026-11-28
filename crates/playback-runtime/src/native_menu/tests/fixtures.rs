@@ -160,7 +160,6 @@ pub(crate) fn config() -> NativeMenuConfig {
         sample_browser: None,
         sample_favourite_dirs: vec![],
         sample_builtin_favourite_dirs: vec![],
-        algorithm_step_pulses: 12,
         master_volume: 100,
         velocity_scale_pct: 100,
         velocity_curve: "linear".into(),

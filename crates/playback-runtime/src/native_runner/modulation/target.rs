@@ -46,7 +46,6 @@ pub(crate) fn classify_key(key: &str) -> Option<(TargetValueKind, TargetMode, En
 
 fn classify_global_key(key: &str) -> Option<(TargetValueKind, TargetMode, Endpoint)> {
     let (value_kind, mode) = match key {
-        "algorithmStep" => (TargetValueKind::Enum, TargetMode::Discrete),
         "transport.bpm" | "transport.swingA" | "transport.swingB" => {
             (TargetValueKind::Numeric, TargetMode::Numeric)
         }

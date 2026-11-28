@@ -413,24 +413,9 @@ impl NativeRunner {
         let Some(step_pulses) = self.menu.selected_algorithm_step_pulses() else {
             return false;
         };
-        let changed = self.transport.algorithm_step_pulses != step_pulses
-            || self
-                .transport
-                .layer_algorithm_step_pulses
-                .get(self.active_layer_index)
-                .copied()
-                .unwrap_or(self.transport.algorithm_step_pulses)
-                != step_pulses;
-        if changed {
-            self.transport.algorithm_step_pulses = step_pulses;
-            if let Some(layer_step) = self
-                .transport
-                .layer_algorithm_step_pulses
-                .get_mut(self.active_layer_index)
-            {
-                *layer_step = step_pulses;
-            }
-            self.rebase_and_recompose_modulation_key("algorithmStep");
+        let layer = self.active_layer_index;
+        if self.set_layer_step_rate_pulses(layer, step_pulses) {
+            self.rebase_and_recompose_modulation_key(&format!("layers.{layer}.algorithmStep"));
             self.mark_fast_autosave_dirty();
         }
         true

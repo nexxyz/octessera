@@ -93,7 +93,7 @@ pub(crate) fn keyed_layer_algorithm_step_rebases_held_discrete_source() {
         active: true,
     };
     runner.xy.x_binding = Some(NativeParamBinding {
-        key: key.into(),
+        key: "layers.0.algorithmStep".into(),
         label: Some("Step Rate".into()),
         kind: "enum".into(),
         min: None,
@@ -111,7 +111,10 @@ pub(crate) fn keyed_layer_algorithm_step_rebases_held_discrete_source() {
     runner.refresh_xy_runtime_sources();
     runner.process_dirty_modulation_step(false).unwrap();
     let held_step = crate::timing_units::note_unit_to_pulses("1/1");
-    assert_eq!(runner.transport.algorithm_step_pulses, held_step);
+    assert_eq!(
+        runner.layer_step_rate_pulses(runner.active_layer_index),
+        held_step
+    );
     assert_eq!(runner.menu.value_for_key(key).as_deref(), Some("1/1"));
 
     assert!(runner.menu.focus_item_key(key));
@@ -124,10 +127,16 @@ pub(crate) fn keyed_layer_algorithm_step_rebases_held_discrete_source() {
         .unwrap();
     let edited = crate::timing_units::note_unit_to_pulses(&runner.menu.value_for_key(key).unwrap());
     assert_ne!(edited, held_step);
-    assert_eq!(runner.transport.algorithm_step_pulses, edited);
+    assert_eq!(
+        runner.layer_step_rate_pulses(runner.active_layer_index),
+        edited
+    );
 
     runner.set_param_binding_target("xy:x", None);
-    assert_eq!(runner.transport.algorithm_step_pulses, edited);
+    assert_eq!(
+        runner.layer_step_rate_pulses(runner.active_layer_index),
+        edited
+    );
 }
 
 #[test]

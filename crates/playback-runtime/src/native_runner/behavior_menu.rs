@@ -136,7 +136,7 @@ impl NativeRunner {
                     .collect(),
                 selected: crate::timing_units::note_unit_selection_index(
                     crate::timing_units::note_unit_from_pulses(
-                        self.transport.algorithm_step_pulses,
+                        self.layer_step_rate_pulses(self.active_layer_index),
                     ),
                 ),
             },

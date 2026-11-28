@@ -47,7 +47,7 @@ fn assert_lightning_defaults(items: &[crate::native_menu::NativeMenuItem], layer
 #[test]
 pub(crate) fn invalid_step_rate_pulses_use_the_canonical_menu_default() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.transport.algorithm_step_pulses = 7;
+    runner.transport.layer_algorithm_step_pulses[runner.active_layer_index] = 7;
     runner.transport.layer_algorithm_step_pulses[0] = 7;
 
     let config = runner.menu_config();

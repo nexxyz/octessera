@@ -183,14 +183,21 @@ impl NativeRunner {
 
     /// The layer's Build Step Rate, whether or not it scans.
     pub(super) fn layer_step_rate_pulses(&self, index: usize) -> u32 {
-        if index == self.active_layer_index {
-            self.transport.algorithm_step_pulses
-        } else {
-            self.transport
-                .layer_algorithm_step_pulses
-                .get(index)
-                .copied()
-                .unwrap_or(super::DEFAULT_ALGORITHM_STEP_RED)
+        self.transport
+            .layer_algorithm_step_pulses
+            .get(index)
+            .copied()
+            .unwrap_or(super::DEFAULT_ALGORITHM_STEP_RED)
+    }
+
+    /// Sets the layer's Build Step Rate; true when it changed.
+    pub(super) fn set_layer_step_rate_pulses(&mut self, index: usize, pulses: u32) -> bool {
+        match self.transport.layer_algorithm_step_pulses.get_mut(index) {
+            Some(step) if *step != pulses => {
+                *step = pulses;
+                true
+            }
+            _ => false,
         }
     }
 

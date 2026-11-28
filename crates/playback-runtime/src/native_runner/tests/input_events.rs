@@ -216,7 +216,7 @@ pub(crate) fn trigger_probability_custom_zero_tile_suppresses_transport_events()
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.transport.algorithm_step_pulses = 24;
+    runner.transport.layer_algorithm_step_pulses[runner.active_layer_index] = 24;
     runner.layers[0].link.scan_mode = ScanMode::Scanning;
     runner.layers[0].link.scan_axis = ScanAxis::Rows;
     runner.layers[0].link.scan_unit = "1/4".into();
@@ -488,7 +488,7 @@ fn scanning_sequencer_runner() -> NativeRunner {
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.transport.algorithm_step_pulses = 24;
+    runner.transport.layer_algorithm_step_pulses[runner.active_layer_index] = 24;
     runner.layers[0].link.scan_mode = ScanMode::Scanning;
     runner.layers[0].link.scan_axis = ScanAxis::Rows;
     runner.layers[0].link.scan_unit = "1/4".into();

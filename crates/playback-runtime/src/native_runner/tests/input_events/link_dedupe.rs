@@ -56,7 +56,7 @@ pub(crate) fn canonical_default_life_first_tick_keeps_expected_note_ons() {
     runner.test_set_midi_enabled(true);
     runner.send(HostMessage::MidiRealtimeStart).unwrap();
 
-    let step_pulses = runner.transport.algorithm_step_pulses;
+    let step_pulses = runner.layer_step_rate_pulses(runner.active_layer_index);
     let first = pulse(&mut runner, step_pulses);
 
     assert_eq!(
@@ -342,7 +342,7 @@ pub(crate) fn probability_filtering_happens_before_local_dedupe() {
     };
     runner.transport.transport = RuntimeTransportState::Playing;
 
-    let step_pulses = runner.transport.algorithm_step_pulses;
+    let step_pulses = runner.layer_step_rate_pulses(runner.active_layer_index);
     let messages = pulse(&mut runner, step_pulses);
 
     assert_eq!(

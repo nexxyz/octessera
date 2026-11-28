@@ -8,7 +8,7 @@ pub(crate) fn transport_tick_advances_multiple_configured_layers() {
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.transport.algorithm_step_pulses = 24;
+    runner.transport.layer_algorithm_step_pulses[runner.active_layer_index] = 24;
     runner.layers[1].behavior_id = "sequencer".into();
     runner.layers[0].link.scan_mode = ScanMode::Scanning;
     runner.layers[0].link.activate_slot = 0;
@@ -138,7 +138,7 @@ pub(crate) fn scan_unit_advances_scanning_before_full_note_step_rate() {
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.transport.algorithm_step_pulses = 96;
+    runner.transport.layer_algorithm_step_pulses[runner.active_layer_index] = 96;
     runner.layers[0].link.scan_mode = ScanMode::Scanning;
     runner.layers[0].link.scan_axis = ScanAxis::Rows;
     runner.layers[0].link.scan_unit = "1/4".into();

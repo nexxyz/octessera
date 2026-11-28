@@ -54,7 +54,7 @@ pub(crate) fn link_event_zero_delay_preserves_immediate_original_with_retrigger(
 
     let retrigger = runner
         .send(HostMessage::TransportPulseStep {
-            pulses: runner.transport.algorithm_step_pulses,
+            pulses: runner.layer_step_rate_pulses(runner.active_layer_index),
             source: SyncSource::Internal,
             at_ppqn_pulse: None,
             request_snapshot: Some(false),
@@ -84,7 +84,7 @@ pub(crate) fn link_event_delay_and_retrigger_schedule_routed_events() {
 
     let tick = runner
         .send(HostMessage::TransportPulseStep {
-            pulses: runner.transport.algorithm_step_pulses,
+            pulses: runner.layer_step_rate_pulses(runner.active_layer_index),
             source: SyncSource::Internal,
             at_ppqn_pulse: None,
             request_snapshot: Some(false),
@@ -94,7 +94,7 @@ pub(crate) fn link_event_delay_and_retrigger_schedule_routed_events() {
 
     let retrigger = runner
         .send(HostMessage::TransportPulseStep {
-            pulses: runner.transport.algorithm_step_pulses,
+            pulses: runner.layer_step_rate_pulses(runner.active_layer_index),
             source: SyncSource::Internal,
             at_ppqn_pulse: None,
             request_snapshot: Some(false),
@@ -135,7 +135,7 @@ pub(crate) fn deactivate_note_off_uses_deactivate_timing() {
 
     let tick = runner
         .send(HostMessage::TransportPulseStep {
-            pulses: runner.transport.algorithm_step_pulses,
+            pulses: runner.layer_step_rate_pulses(runner.active_layer_index),
             source: SyncSource::Internal,
             at_ppqn_pulse: None,
             request_snapshot: Some(false),
@@ -203,7 +203,7 @@ pub(crate) fn mixed_note_off_and_note_on_use_their_own_link_timing() {
 
     let delayed = runner
         .send(HostMessage::TransportPulseStep {
-            pulses: runner.transport.algorithm_step_pulses,
+            pulses: runner.layer_step_rate_pulses(runner.active_layer_index),
             source: SyncSource::Internal,
             at_ppqn_pulse: None,
             request_snapshot: Some(false),
@@ -243,7 +243,7 @@ pub(crate) fn events_without_mapped_intents_bypass_link_timing() {
 
     let delayed = runner
         .send(HostMessage::TransportPulseStep {
-            pulses: runner.transport.algorithm_step_pulses,
+            pulses: runner.layer_step_rate_pulses(runner.active_layer_index),
             source: SyncSource::Internal,
             at_ppqn_pulse: None,
             request_snapshot: Some(false),
@@ -331,7 +331,7 @@ pub(crate) fn same_note_events_with_distinct_link_timing_are_split_before_dedupe
 
     let delayed = runner
         .send(HostMessage::TransportPulseStep {
-            pulses: runner.transport.algorithm_step_pulses,
+            pulses: runner.layer_step_rate_pulses(runner.active_layer_index),
             source: SyncSource::Internal,
             at_ppqn_pulse: None,
             request_snapshot: Some(false),
@@ -360,7 +360,7 @@ pub(crate) fn delayed_link_queue_clears_on_transport_reset() {
 
     let tick = runner
         .send(HostMessage::TransportPulseStep {
-            pulses: runner.transport.algorithm_step_pulses,
+            pulses: runner.layer_step_rate_pulses(runner.active_layer_index),
             source: SyncSource::Internal,
             at_ppqn_pulse: None,
             request_snapshot: Some(false),
@@ -413,7 +413,7 @@ pub(crate) fn a_retrig_chain_merges_its_first_hit_and_keeps_its_repeats() {
     for _ in 0..2 {
         let repeat = runner
             .send(HostMessage::TransportPulseStep {
-                pulses: runner.transport.algorithm_step_pulses,
+                pulses: runner.layer_step_rate_pulses(runner.active_layer_index),
                 source: SyncSource::Internal,
                 at_ppqn_pulse: None,
                 request_snapshot: Some(false),

@@ -52,6 +52,10 @@ pub(super) fn apply_persistent_modulation_values(
     for key in &changed_keys {
         if let Some((_, value)) = resolved.get(key) {
             show_on_row(runner, key, value);
+            if super::parse_layer_algorithm_step_binding_key(key) == Some(runner.active_layer_index)
+            {
+                show_on_row(runner, "algorithmStep", value);
+            }
         }
     }
     if sync_engine_runtime {

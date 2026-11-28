@@ -17,16 +17,8 @@ impl NativeRunner {
         let Some(value) = self.menu.value_for_key(key) else {
             return false;
         };
-        let Some(layer_step) = self.transport.layer_algorithm_step_pulses.get_mut(index) else {
+        if !self.set_layer_step_rate_pulses(index, note_unit_to_pulses(&value)) {
             return false;
-        };
-        let pulses = note_unit_to_pulses(&value);
-        if *layer_step == pulses {
-            return false;
-        }
-        *layer_step = pulses;
-        if index == self.active_layer_index {
-            self.transport.algorithm_step_pulses = pulses;
         }
         self.clear_link_arp_state_for_layer(index);
         self.rebase_and_recompose_modulation_key(key);

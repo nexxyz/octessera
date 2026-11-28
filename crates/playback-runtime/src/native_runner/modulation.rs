@@ -91,28 +91,12 @@ impl NativeRunner {
         behavior_deltas: &mut BTreeMap<usize, Vec<(String, Value)>>,
     ) -> bool {
         match key {
-            "algorithmStep" => self.apply_algorithm_step_binding(value),
             "sound.velocityScalePct" => self.apply_velocity_scale_binding(value),
             "sound.voiceStealingMode" => self.apply_voice_stealing_binding(value),
             "transport.bpm" | "transport.swingA" | "transport.swingB" => {
                 self.apply_tempo_binding(key, value)
             }
             _ => self.apply_routed_param_binding_value(key, value, behavior_deltas),
-        }
-    }
-
-    fn apply_algorithm_step_binding(&mut self, value: Value) -> bool {
-        let Some(value) = value.as_str() else {
-            return false;
-        };
-        let pulses = crate::timing_units::note_unit_to_pulses_option(value);
-        if let Some(pulses) =
-            pulses.filter(|pulses| *pulses != self.transport.algorithm_step_pulses)
-        {
-            self.transport.algorithm_step_pulses = pulses;
-            true
-        } else {
-            false
         }
     }
 
@@ -185,18 +169,7 @@ impl NativeRunner {
         let Some(value) = value.as_str() else {
             return false;
         };
-        let pulses = note_unit_to_pulses(value);
-        if let Some(layer_step) = self.transport.layer_algorithm_step_pulses.get_mut(index) {
-            if *layer_step == pulses {
-                return false;
-            }
-            *layer_step = pulses;
-            if index == self.active_layer_index {
-                self.transport.algorithm_step_pulses = pulses;
-            }
-            return true;
-        }
-        false
+        self.set_layer_step_rate_pulses(index, note_unit_to_pulses(value))
     }
 
     fn apply_link_param_binding(&mut self, index: usize, field: &str, value: Value) -> bool {
@@ -231,7 +204,7 @@ impl NativeRunner {
     }
 }
 
-fn parse_layer_algorithm_step_binding_key(key: &str) -> Option<usize> {
+pub(super) fn parse_layer_algorithm_step_binding_key(key: &str) -> Option<usize> {
     let rest = key.strip_prefix("layers.")?;
     let (index, field) = rest.split_once('.')?;
     (field == "algorithmStep")

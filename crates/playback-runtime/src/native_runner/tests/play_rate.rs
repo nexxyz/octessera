@@ -75,7 +75,7 @@ fn rate_tiles_set_each_layers_saved_step_rate() {
 
     let _ = press(&mut runner, 6, 0);
     assert_eq!(toast(&runner), "L1 rate 1/4");
-    assert_eq!(runner.transport.algorithm_step_pulses, 24);
+    assert_eq!(runner.layer_step_rate_pulses(runner.active_layer_index), 24);
     assert_eq!(
         runner.menu.value_for_key("algorithmStep").as_deref(),
         Some("1/4")
@@ -84,7 +84,7 @@ fn rate_tiles_set_each_layers_saved_step_rate() {
     let _ = press(&mut runner, 1, 2);
     assert_eq!(toast(&runner), "L3 rate 1/16T");
     assert_eq!(runner.transport.layer_algorithm_step_pulses[2], 4);
-    assert_eq!(runner.transport.algorithm_step_pulses, 24);
+    assert_eq!(runner.layer_step_rate_pulses(runner.active_layer_index), 24);
 
     let layers = runner.config_payload()["runtimeConfig"]["layers"].clone();
     assert_eq!(layers[0]["build"]["stepRate"], "1/4");
@@ -288,7 +288,7 @@ fn pressing_the_lit_tile_in_either_view_restarts_the_scan_on_the_next_bar() {
         shift(&mut runner, false);
         assert_eq!(toast(&runner), "L1 resync", "scan view {scan_view}");
         assert_eq!(runner.layers[0].link.scan_unit, "1/8T");
-        assert_eq!(runner.transport.algorithm_step_pulses, 12);
+        assert_eq!(runner.layer_step_rate_pulses(runner.active_layer_index), 12);
 
         let _ = pulse(&mut runner, 5);
         let bar_notes = layer_one(&pulse(&mut runner, 1));

@@ -201,7 +201,6 @@ pub(super) struct NativeTransportState {
     pub(super) layer_tick_buffers: Vec<super::algorithm::LayerTicks>,
     pub(super) tick: u64,
     pub(super) layer_ticks: Vec<u64>,
-    pub(super) algorithm_step_pulses: u32,
     pub(super) layer_algorithm_step_pulses: Vec<u32>,
     pub(super) layer_pulse_accumulators: Vec<u32>,
     /// The step length each accumulator last counted against; 0 until the first pulses after Play.
@@ -238,7 +237,6 @@ impl NativeTransportState {
             layer_tick_buffers: vec![Vec::new(); LAYER_COUNT],
             tick: 0,
             layer_ticks: vec![0; LAYER_COUNT],
-            algorithm_step_pulses,
             layer_algorithm_step_pulses: vec![algorithm_step_pulses; LAYER_COUNT],
             layer_pulse_accumulators: vec![0; LAYER_COUNT],
             layer_counted_steps: [0; LAYER_COUNT],

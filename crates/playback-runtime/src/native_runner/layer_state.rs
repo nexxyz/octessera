@@ -155,12 +155,6 @@ impl NativeRunner {
             .get(next_index)
             .copied()
             .unwrap_or(0);
-        self.transport.algorithm_step_pulses = self
-            .transport
-            .layer_algorithm_step_pulses
-            .get(next_index)
-            .copied()
-            .unwrap_or(DEFAULT_ALGORITHM_STEP_RED);
         Ok(())
     }
 

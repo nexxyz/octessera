@@ -37,15 +37,7 @@ impl NativeRunner {
         {
             return item;
         }
-        let pulses = if layer_index == self.active_layer_index {
-            self.transport.algorithm_step_pulses
-        } else {
-            self.transport
-                .layer_algorithm_step_pulses
-                .get(layer_index)
-                .copied()
-                .unwrap_or(self.transport.algorithm_step_pulses)
-        };
+        let pulses = self.layer_step_rate_pulses(layer_index);
         if let crate::native_menu::NativeMenuValue::Enum { options, selected } = &mut item.value {
             if let Some(next) = options
                 .iter()
@@ -97,15 +89,7 @@ impl NativeRunner {
         if behavior_id == "none" {
             return vec![];
         }
-        let step_pulses = if layer_index == self.active_layer_index {
-            self.transport.algorithm_step_pulses
-        } else {
-            self.transport
-                .layer_algorithm_step_pulses
-                .get(layer_index)
-                .copied()
-                .unwrap_or(self.transport.algorithm_step_pulses)
-        };
+        let step_pulses = self.layer_step_rate_pulses(layer_index);
         let mut items = vec![crate::native_menu::NativeMenuItem {
             label: "Step Rate".into(),
             breadcrumb: None,
