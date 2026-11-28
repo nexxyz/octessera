@@ -56,7 +56,7 @@ Data sources the spec relies on:
 | Fn + Space | Reset stop | Stops/resets, silences internal audio, and clears held MIDI notes without broad panic. Takes priority over sample preview. |
 | Combined modifier + Space | Reserved | No-op. |
 | Fn + leftmost grid column | Select layer (1..8) | Makes that layer active and leaves any Play overlay. The menu position does not change. |
-| Combined modifier + leftmost grid column | Layer trigger gate toggle | Toggles that layer between `0%` and its previous trigger mode without changing the active layer. Turning a layer to `0%` releases every key held on the instruments its note-on rows play, whoever pressed it (other layers, Keys, Notes In and the Looper too), lets go of its Arp's keys and stops its pattern; the key or tile that played a released note sends no second note-off when it lets go; a One-Shot sound still playing ends too, whatever its Note Off says. The Play Trigger Gate page and `Link > Trigger Prob. > Mode` do the same when they set a layer to `0%`. While the gate is closed, triggers mapped to `note off` still pass unless the layer's `Link > Trigger Prob. > Prob Note Off` is on. Other layers are unaffected, and re-enabling does not resurrect released notes. |
+| Combined modifier + leftmost grid column | Layer trigger gate toggle | Toggles that layer between `0%` and its previous trigger mode without changing the active layer. Turning a layer to `0%` releases every key held on the instruments its note-on rows and Live Inst play, whoever pressed it (other layers, Keys, Notes In and the Looper too), lets go of its Arp's keys and stops its pattern; the key or tile that played a released note sends no second note-off when it lets go; a One-Shot sound still playing ends too, whatever its Note Off says. The Play Trigger Gate page and `Link > Trigger Prob. > Mode` do the same when they set a layer to `0%`. While the gate is closed, triggers mapped to `note off` still pass unless the layer's `Link > Trigger Prob. > Prob Note Off` is on. Other layers are unaffected, and re-enabling does not resurrect released notes. |
 | Fn held | Navigation LEDs | Left column: blue = active layer (or, while a Play page is active, every configured layer), green = configured layer, dim gray = `none` layer. A layer whose trigger mode is `0%` shows magenta instead of blue and dim magenta instead of green. See [Grid overlays](#overlays-and-priority). |
 | Fn + rightmost grid column | Select technical Play page | Selects and activates the technical-bank page on that row and moves the menu to it ([banks](menu-tree/play.md#pages-and-navigation)); in the performance view the menu stays at root. Free rows do nothing. It never exits Play; Back or Fn + leftmost column leaves the Play overlay. |
 | Combined modifier + rightmost grid column | Select musical Play page | The same for the musical bank. |
@@ -1602,8 +1602,8 @@ Keys (instruments in either Note Mode):
 - A change to how a layer maps tiles to pitches (Root, Set, 1st Note, Low/High Note, Pitch Steps,
   Range, a Restart flag, or Sections and Scan Mode while a Restart flag counts pitch per section,
   or a modulation of one) that moves its pitches releases every key held on the instruments
-  its note-on rows play, whoever pressed it, at the layer's next step or event, before the layer
-  steps, so a scan's lit run sounds again at the new pitch on that same step. A change that moves
+  its note-on rows and Live Inst play, whoever pressed it, at the layer's next step or event,
+  before the layer steps, so a scan's lit run sounds again at the new pitch on that same step. A change that moves
   nothing, such as a modulation landing on the same Root or a Root change on the chromatic set,
   releases nothing.
 - Drains: a behavior change and any change to where a layer's presses and releases go (a row's
@@ -1618,7 +1618,8 @@ Keys (instruments in either Note Mode):
   key, so a finger still down ends nothing when it lets go. A note-off still
   waiting for its row's Delay lands with the drain, and a drain ends every sound, whatever the
   instrument's Note Off says. Changing an instrument's type, resetting it or changing its MIDI
-  route releases its keys, from any source, and drains every layer whose note-on rows play it,
+  route releases its keys, from any source, and drains every layer whose note-on rows or Live
+  Inst play it,
   so no queued press sounds the old instrument and a scan strikes its lit tiles again on the
   new one; muting a MIDI slot in Play Mix releases its MIDI keys. A layer's Delay queue holds at
   most 1024 pending steps; past that it takes only releases, so no Off is lost. Its Arp holds at

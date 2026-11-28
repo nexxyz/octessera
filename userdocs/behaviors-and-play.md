@@ -203,10 +203,10 @@ Aux encoder by one detent. Then **Map to Grid** and press the tile. Action
 tiles glow white, parameter tiles yellow; *Back* leaves without changing
 anything, and mapping type `none` clears a tile.
 
-Want to finger-drum? Give a layer the `keys` behavior and point its
-Link **Live Inst** at a Drum instrument. Now the stamped tiles are your pads:
-each tap sounds the moment you hit it and lasts as long as your finger, and the
-Arp, Retrig and Play FX join in while you hold. Your fingers are just one more
+Want to finger-drum? Give a layer the `keys` behavior, leave its Quantize at
+`immediate` and point its Link **Live Inst** at a Drum instrument. Now the
+stamped tiles are your pads: each tap sounds the moment you hit it and lasts as
+long as your finger, and the Arp, Retrig and Play FX join in while you hold. Your fingers are just one more
 little world in the mix.
 
 ## Play FX

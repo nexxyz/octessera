@@ -176,7 +176,8 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   pitch, which on a row scan with default Y Steps is not the held note's. A row of `none` does
   nothing either way. Direct layers are unchanged.
 - A change to where the layer's presses and releases go, from the menu or a CC, Aux or Fader
-  binding alike, drains the instruments the layer's note-on rows played before the change: a
+  binding alike, drains the instruments the layer's note-on rows and Live Inst played before the
+  change: a
   row's Inst or Trig, Scan Mode on or off, Scan Axis, Sections, Lanes, the Arp
   turned on or off (Mode leaving or entering `none`) and the trigger gate closing. A drain
   releases every key on those instruments, drops the layer's queued presses (their releases still
@@ -224,7 +225,7 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   before clamp/wrap. `wrap` wraps within that concrete note list, so wrapped notes stay in the set.
   Play Transpose applies downstream, to the sound only: the key is the note as mapped.
 - A mapping change that moves the layer's pitches releases the keys held on the instruments its
-  note-on rows play, at its next step or event, before the layer steps, so a scan's lit run sounds
+  note-on rows and Live Inst play, at its next step or event, before the layer steps, so a scan's lit run sounds
   again at the new pitch on that step; see
   [Trigger types](../menu-and-controls-spec.md#trigger-types).
 

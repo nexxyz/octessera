@@ -55,8 +55,9 @@ moves, and the Arp and the On row's Retrig play along while you hold the key;
 let go and the copies still to come are dropped. A closed trigger gate quiets
 the layer's own events but never your fingers.
 
-Keys and the Looper always play your presses live. **Note Preview** decides
-it for everything else: on, a press on a sequencer or a living world plays its
+Keys and the Looper always play your presses live (Keys at Quantize `step`
+waits for the next step and plays through the events instead). **Note Preview**
+decides it for everything else: on, a press on a sequencer or a living world plays its
 tile live too, even while the layer scans; off, a press just changes the grid,
 and the layer's next step plays each pressed tile's change since before your
 press, so a tile that ends where it started plays no On or Off. Anything else a
