@@ -393,7 +393,7 @@ change; only the distance per detent does.
   channel 1..8 plays layer L1..L8 at once on its Live Inst, at the note's own pitch and velocity,
   through the same live keys as a Keys press (never step-quantized, no Delay, the layer's Arp and
   On Retrig while the key is down, dropped at its key-up); channels 9..16 are ignored. With
-  `System > MIDI > Notes Transpose` (default off) on, a key plays through its layer's Play
+  `System > MIDI > Transpose` (default off) on, a key plays through its layer's Play
   Transpose as a finger does; off, untransposed. Internal slots sound
   through the audio engine (a Drum slot plays the voice whose Sound has that GM note, a Sampler
   slot 1..8 for notes 36..43, other notes nothing). A `hold` slot sounds while the key is held; a

@@ -110,7 +110,7 @@ pub(super) fn midi_group(
         bool_item("Notes In", "midi.notesIn", config.midi_notes_in),
         bool_item("Notes Thru", "midi.notesThru", config.midi_notes_thru),
         bool_item(
-            "Notes Transpose",
+            "Transpose",
             "midi.notesInTranspose",
             config.midi_notes_in_transpose,
         ),

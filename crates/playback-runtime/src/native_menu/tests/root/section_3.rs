@@ -28,7 +28,7 @@ pub(crate) fn orange_shows_both_midi_host_and_usb_device_groups() {
             "Send MIDI",
             "Notes In",
             "Notes Thru",
-            "Notes Transpose",
+            "Transpose",
             "MIDI Host",
             "USB Device",
             "Sync / Clock"

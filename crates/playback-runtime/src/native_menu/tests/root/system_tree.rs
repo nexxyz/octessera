@@ -37,7 +37,7 @@ fn desktop_system_tree_has_exact_order() {
             "Send MIDI",
             "Notes In",
             "Notes Thru",
-            "Notes Transpose",
+            "Transpose",
             "MIDI Host",
             "Sync / Clock"
         ]
@@ -149,7 +149,7 @@ fn orange_system_tree_has_exact_order() {
             "Send MIDI",
             "Notes In",
             "Notes Thru",
-            "Notes Transpose",
+            "Transpose",
             "MIDI Host",
             "USB Device",
             "Sync / Clock"
@@ -229,7 +229,7 @@ fn raspberry_gadget_system_tree_has_exact_order() {
             "Send MIDI",
             "Notes In",
             "Notes Thru",
-            "Notes Transpose",
+            "Transpose",
             "USB Device",
             "Sync / Clock"
         ]
@@ -301,7 +301,7 @@ fn raspberry_host_system_tree_has_exact_order() {
             "Send MIDI",
             "Notes In",
             "Notes Thru",
-            "Notes Transpose",
+            "Transpose",
             "MIDI Host",
             "Sync / Clock"
         ]

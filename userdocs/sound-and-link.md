@@ -306,7 +306,7 @@ won't wander in by accident.
 - The layer's Arp and its On Retrig join in while you hold a key, and stop
   when you let go. Hold a chord over an Arp and off it goes.
 - Play's Transpose leaves the keyboard alone, unless you turn on
-  `System > MIDI > Notes Transpose`; then a key moves with its layer like a
+  `System > MIDI > Transpose`; then a key moves with its layer like a
   finger on the grid does.
 - On a `hold` slot a note plays for as long as you hold the key. Let go and
   it ends, or it fades out on its own first if the sound decays. A `oneshot`

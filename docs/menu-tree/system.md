@@ -52,7 +52,7 @@ System
 │   ├── Send MIDI: [midi | all]          ← shown as MIDI inst. | all inst.; default midi
 │   ├── Notes In: [on | off]             default on
 │   ├── Notes Thru: [on | off]           default off
-│   ├── Notes Transpose: [on | off]      default off; saved as midi.notesInTranspose
+│   ├── Transpose: [on | off]      default off; saved as midi.notesInTranspose
 │   ├── MIDI Host (group)                ← desktop, Orange, and Raspberry Host
 │   │   ├── MIDI Out (group)             ← Disconnect, then one action per detected output port
 │   │   └── MIDI In (group)              ← Disconnect, then one action per detected input port
@@ -142,24 +142,24 @@ Conditional branches:
 ```
 Desktop
   Audio: Master Vol; Polyphony; Engine (CPU Warn, Bus Idle)
-  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; Notes Transpose; MIDI Host (MIDI Out, MIDI In); Sync / Clock
+  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; Transpose; MIDI Host (MIDI Out, MIDI In); Sync / Clock
   Display: Ghost Tiles … Button Bright; no HDMI Video
 
 Orange
   Audio: USB Audio; HDMI Audio; Master Vol; Perf. Mode; Polyphony; Engine (CPU Warn, Bus Idle)
-  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; Notes Transpose; MIDI Host (MIDI Out, MIDI In); USB Device (USB MIDI); Sync / Clock
+  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; Transpose; MIDI Host (MIDI Out, MIDI In); USB Device (USB MIDI); Sync / Clock
   Connections: Wi-Fi (Wi-Fi, Setup Portal); Bluetooth; SD Card 2 (Start Transfer, Stop Transfer)
   Display: Ghost Tiles … Button Bright; HDMI Video (Mode; Bars per cycle when cycle-behaviors; Grid Lines)
 
 Raspberry Gadget
   Audio: USB Audio; HDMI Audio; Master Vol; Perf. Mode; Polyphony; Engine (CPU Warn, Bus Idle)
-  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; Notes Transpose; USB Device (USB MIDI); Sync / Clock
+  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; Transpose; USB Device (USB MIDI); Sync / Clock
   Connections: Wi-Fi (Wi-Fi, Setup Portal); Bluetooth; SD Card 2 (Start Transfer, Stop Transfer); USB Role
   Display: Ghost Tiles … Button Bright; HDMI Video
 
 Raspberry Host
   Audio: HDMI Audio; Master Vol; Perf. Mode; Polyphony; Engine (CPU Warn, Bus Idle)
-  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; Notes Transpose; MIDI Host (MIDI Out, MIDI In); Sync / Clock
+  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; Transpose; MIDI Host (MIDI Out, MIDI In); Sync / Clock
   Connections: Wi-Fi (Wi-Fi, Setup Portal); Bluetooth; SD Card 2 (Stop Transfer); USB Role
   Display: Ghost Tiles … Button Bright; HDMI Video
 
@@ -313,7 +313,7 @@ A One-Shot note's length is its instrument's Gate (`Shape > Instruments`).
   plays it through the layer's mapping at that moment, so the played velocity is not kept, a chord
   note set or Arp on the layer replays one key as its chord or arpeggio, and a later scale or
   mapping change re-pitches the recording. Off ignores incoming notes. It is a System setting, not saved with patches.
-- `Notes Transpose` (saved as `runtimeConfig.midi.notesInTranspose`, default off): on, a Notes In
+- `Transpose` (saved as `runtimeConfig.midi.notesInTranspose`, default off): on, a Notes In
   key plays through its layer's Play Transpose as a finger on the grid does (the Looper still
   records the tile that plays what you heard); off, the key you play is the note you hear. It is
   a System setting, not saved with patches, and not a binding target.
