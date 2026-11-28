@@ -38,19 +38,10 @@ impl ArpRun {
 }
 
 /// The Link Arp's live state: per layer its runs going and its rotating phase.
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub(super) struct LinkArpState {
-    pub(super) runs: Vec<Vec<ArpRun>>,
-    pub(super) rotating_phase: Vec<usize>,
-}
-
-impl Default for LinkArpState {
-    fn default() -> Self {
-        Self {
-            runs: vec![Vec::new(); LAYER_COUNT],
-            rotating_phase: vec![0; LAYER_COUNT],
-        }
-    }
+    pub(super) runs: [Vec<ArpRun>; LAYER_COUNT],
+    pub(super) rotating_phase: [usize; LAYER_COUNT],
 }
 
 /// Whether a release of `slot`'s key `pitch` on `pad` lets go of `key`: with no pad, on any pad.
@@ -66,24 +57,15 @@ impl NativeRunner {
     }
 
     pub(super) fn clear_link_arp_state_for_layer(&mut self, layer_index: usize) {
-        if let Some(runs) = self.link_arp.runs.get_mut(layer_index) {
-            runs.clear();
-        }
-        if let Some(phase) = self.link_arp.rotating_phase.get_mut(layer_index) {
-            *phase = 0;
-        }
+        self.link_arp.runs[layer_index].clear();
+        self.link_arp.rotating_phase[layer_index] = 0;
     }
 
     /// Moves the layer's runs one step on and returns their turns due at it; a run that finished
     /// its round starts the next one.
     pub(super) fn take_due_arp_turns(&mut self, layer_index: usize) -> Vec<ArpTurn> {
-        let Some((arp, seeded)) = self
-            .layers
-            .get(layer_index)
-            .map(|layer| (layer.link.arp, layer.link.seeded))
-        else {
-            return Vec::new();
-        };
+        let link = &self.layers[layer_index].link;
+        let (arp, seeded) = (link.arp, link.seeded);
         let mut runs = std::mem::take(&mut self.link_arp.runs[layer_index]);
         let mut due = Vec::new();
         for run in &mut runs {
@@ -116,13 +98,8 @@ impl NativeRunner {
         mut landed: RoutedMusicalEvents,
         due: Vec<ArpTurn>,
     ) -> RoutedMusicalEvents {
-        let Some((arp, seeded)) = self
-            .layers
-            .get(layer_index)
-            .map(|layer| (layer.link.arp, layer.link.seeded))
-        else {
-            return landed;
-        };
+        let link = &self.layers[layer_index].link;
+        let (arp, seeded) = (link.arp, link.seeded);
         if arp.mode == ArpMode::None {
             landed
                 .keys
@@ -180,12 +157,8 @@ impl NativeRunner {
                     .filter(|(offset, _)| *offset == 0)
                     .map(|(_, note)| KeyEvent::Press(note.press.clone())),
             );
-            if let Some(runs) = self
-                .link_arp
-                .runs
-                .get_mut(layer_index)
-                .filter(|runs| runs.len() < RUNS_PER_LAYER)
-            {
+            let runs = &mut self.link_arp.runs[layer_index];
+            if runs.len() < RUNS_PER_LAYER {
                 runs.push(ArpRun {
                     notes,
                     round,
@@ -199,12 +172,11 @@ impl NativeRunner {
 
     /// Lets every run of the layer go of the keys `lets_go` names; a run with no key left ends.
     fn let_go_of_arp_key(&mut self, layer_index: usize, lets_go: &impl Fn(&Key) -> bool) {
-        if let Some(runs) = self.link_arp.runs.get_mut(layer_index) {
-            for run in runs.iter_mut() {
-                run.let_go(lets_go);
-            }
-            runs.retain(|run| !run.notes.is_empty());
+        let runs = &mut self.link_arp.runs[layer_index];
+        for run in runs.iter_mut() {
+            run.let_go(lets_go);
         }
+        runs.retain(|run| !run.notes.is_empty());
     }
 
     /// Takes every note `drops` names out of every run; a run with no note left ends.

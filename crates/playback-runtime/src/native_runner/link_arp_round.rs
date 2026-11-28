@@ -122,9 +122,7 @@ impl NativeRunner {
             ArpMode::Bounce => bounce_notes(notes),
             ArpMode::OutsideIn => outside_in_notes(notes),
             ArpMode::Rotating if !notes.is_empty() => {
-                let Some(phase) = self.link_arp.rotating_phase.get_mut(layer_index) else {
-                    return notes;
-                };
+                let phase = &mut self.link_arp.rotating_phase[layer_index];
                 let len = notes.len();
                 notes.rotate_left(*phase % len);
                 *phase = phase.wrapping_add(1);
