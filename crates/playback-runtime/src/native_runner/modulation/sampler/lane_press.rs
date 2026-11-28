@@ -6,7 +6,7 @@ use super::{
     cc_events_from_intent, instrument_route, midi_event_channel, press_for_intent, push_control,
     velocity_from_intent, KeyEvent, KeyPress, RoutedMusicalEvents,
 };
-use crate::native_runner::{NativeInstrumentSlot, NativeLinkLayer};
+use crate::native_runner::{InstrumentType, NativeInstrumentSlot, NativeLinkLayer};
 use platform_core::TileTriggerIntent;
 
 /// The tile a press came from, with the velocity it landed with before and after the X/Y lanes
@@ -59,8 +59,10 @@ pub(in crate::native_runner) fn push_lane_controls(
     }
 }
 
-/// `press` as `sense`'s X/Y Velocity plays its tile now; as it landed when that velocity has not
-/// moved, or for a press from no tile, such as a MIDI keyboard key.
+/// `press` struck again from its tile now: a Drum, Sampler or MIDI Drum pad as its slot and
+/// `sense`'s X/Y Velocity play the tile now, a pitched key with its velocity moved where X/Y
+/// Velocity has moved, since nothing else of its sound follows the tile; a press from no tile,
+/// such as a MIDI keyboard key, as it landed.
 pub(in crate::native_runner) fn press_at_lanes(
     press: &KeyPress,
     instruments: &[NativeInstrumentSlot],
@@ -70,7 +72,15 @@ pub(in crate::native_runner) fn press_at_lanes(
         return press.clone();
     };
     let laned = velocity_from_intent(&source.intent, sense).unwrap_or(source.velocity);
-    if laned == source.laned {
+    let pad = instruments
+        .get(usize::from(press.slot))
+        .is_some_and(|instrument| {
+            matches!(
+                instrument.kind,
+                InstrumentType::Drum | InstrumentType::Sampler | InstrumentType::MidiDrum
+            )
+        });
+    if laned == source.laned && !pad {
         return press.clone();
     }
     let again = tile_press(

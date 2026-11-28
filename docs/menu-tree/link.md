@@ -345,9 +345,9 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   their own length.
 - Stop, a layer trigger gate turned off (from any page or menu), a behavior change, a scan
   setting change, a mapping change that moves the layer's pitches, the Arp turned on or off, a
-  patch load and Reset Behavior end every run of the layer, and Reset Instrument ends every run
-  of every layer. Stamping a Drum or Sampler tile with another pad takes that tile's notes out of
-  the runs, and a run left with none ends.
+  patch load and Reset Behavior end every run of the layer, and Clone or Reset Instrument ends
+  every run of every layer. Stamping a Drum or Sampler tile with another pad takes that tile's
+  notes out of the runs, and a run left with none ends.
 - Clamps: `stepIntervalSteps` 1..16, `noteLengthMs` 10..2000, `gatePct` 1..100, `octaveSpread`
   0..3.
 

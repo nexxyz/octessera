@@ -241,3 +241,50 @@ fn a_step_edit_takes_effect_at_the_next_round() {
         [vec![60], vec![64], vec![67], vec![60], vec![], vec![64]]
     );
 }
+
+/// Each turn strikes a Sampler pad anew: a held tile's Tune edited mid-run plays from the next
+/// round.
+#[test]
+fn a_held_sampler_tiles_tune_edit_plays_from_the_next_round() {
+    use super::super::sampler_tiles::{held_on, intent, route as route_tiles, sampler_runner};
+    let mut runner = sampler_runner("hold");
+    runner.layers[0].link.arp.mode = ArpMode::Up;
+    runner.layers[0].link.arp.step_interval_steps = 1;
+
+    let first = route_tiles(
+        &mut runner,
+        vec![held_on()],
+        &[Some(intent(1, platform_core::TileTriggerKind::Activate))],
+    );
+    runner.instruments[0].sample_assignments[0].tune_semis = 7;
+    let mut next = runner.take_due_link_events(0);
+    runner.sound_keys(&mut next);
+
+    let [first] = &first[..] else {
+        panic!("{first:?}")
+    };
+    // A hold pad stops its last strike before it strikes again.
+    let strikes = next
+        .tiles
+        .iter()
+        .filter(|hit| hit.velocity > 0)
+        .collect::<Vec<_>>();
+    let [next] = strikes[..] else {
+        panic!("{:?}", next.tiles)
+    };
+    assert_eq!(next.pitch_cents - first.pitch_cents, 600);
+}
+
+/// Strum with Octaves strikes a note's copies at one offset: its tile's filter goes out once.
+#[test]
+fn strum_octaves_copies_send_their_tiles_filter_once() {
+    let mut runner = arp_runner(ArpMode::Strum, 1);
+    let lane = &mut runner.layers[0].link.x_filter_cutoff;
+    lane.enabled = true;
+    (lane.from, lane.to) = (0, 70);
+
+    let mut played = cutoffs_and_notes(&route_from_columns(&mut runner, &[(60, 0), (64, 7)]));
+    played.extend(cutoffs_and_notes(&due(&mut runner)));
+
+    assert_eq!(played, ["cc0", "+60", "+72", "cc70", "+64", "+76"]);
+}

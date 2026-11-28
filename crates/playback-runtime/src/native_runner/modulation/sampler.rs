@@ -127,26 +127,30 @@ pub(in crate::native_runner) fn apply_sampler_assignments_for_instruments_routed
         };
         let channel = event_channel(event);
         let route = instrument_route(instruments, channel);
-        // The Arp sends a press's filter controls with each of its turns.
-        let arp_takes = matches!(event, MusicalEvent::NoteOn { .. })
-            && sense.is_some_and(|sense| sense.arp.mode != ArpMode::None);
-        if let Some(sense) = sense.filter(|_| !arp_takes) {
-            push_lane_controls(&mut routed, instruments, intent, channel, sense);
-        }
-        match *event {
+        let press = match *event {
             MusicalEvent::NoteOn {
                 channel,
                 note,
                 velocity,
                 ..
-            } => {
-                if let Some(press) = tile_press(
-                    instruments,
-                    intent,
-                    (channel, note, velocity),
-                    transpose_offset,
-                    sense,
-                ) {
+            } => tile_press(
+                instruments,
+                intent,
+                (channel, note, velocity),
+                transpose_offset,
+                sense,
+            ),
+            _ => None,
+        };
+        // The Arp sends a press's filter controls with each of its turns.
+        let arp_takes =
+            press.is_some() && sense.is_some_and(|sense| sense.arp.mode != ArpMode::None);
+        if let Some(sense) = sense.filter(|_| !arp_takes) {
+            push_lane_controls(&mut routed, instruments, intent, channel, sense);
+        }
+        match *event {
+            MusicalEvent::NoteOn { .. } => {
+                if let Some(press) = press {
                     routed.keys.push(KeyEvent::Press(press));
                     #[cfg(test)]
                     key_origin::tag_last(&mut routed.keys, sense, intent);
