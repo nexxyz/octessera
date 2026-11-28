@@ -130,8 +130,12 @@ pub(crate) fn changed_note_set_drops_held_modulation_clears_link_state_and_delay
     assert_eq!(runner.fast_autosave_marks, 1);
 
     // The moved mapping drains the layer at its next step, its Arp runs with it.
+    let drains_before = runner.test_layer_drains.len();
     let pulses = runner.step_pulses_for_layer(0);
     internal_pulses(&mut runner, pulses);
+    assert!(runner.test_layer_drains[drains_before..]
+        .iter()
+        .any(|(layer, _)| *layer == 0));
     assert!(runner.link_arp.runs[0].is_empty());
     assert_eq!(runner.link_arp.rotating_phase[0], 0);
     assert_eq!(*runner.arp_random_state_mut(0, false), 123);
