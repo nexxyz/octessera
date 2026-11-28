@@ -24,12 +24,7 @@ fn failed_default_save() -> RuntimeStoreResult {
 }
 
 fn press_main(runner: &mut NativeRunner) {
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(runner, json!({ "type": "encoder_press", "id": "main" }));
 }
 
 fn save_mark(runner: &mut NativeRunner) -> Value {

@@ -9,12 +9,10 @@ fn set_bus_delay(runner: &mut NativeRunner, mode: &str, time_ms: i32) {
 }
 
 fn turn_main(runner: &mut NativeRunner, delta: i32) -> Vec<RunnerMessage> {
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": delta, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap()
+    device_input(
+        runner,
+        json!({ "type": "encoder_turn", "delta": delta, "id": "main" }),
+    )
 }
 
 #[test]
@@ -139,12 +137,10 @@ pub(crate) fn selecting_delay_time_note_updates_time_ms_only_and_sets_it_live() 
         .focus_item_key("mixer.buses.0.slot1.params.timeNote"));
     runner.menu.state.editing = true;
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
 
     assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 333);
     assert_eq!(runner.fx_buses[0].slots[0].params["timeMode"], "note");
@@ -206,24 +202,15 @@ pub(crate) fn bpm_edit_retimes_note_mode_delay_but_not_ms_mode() {
 
     assert!(runner.menu.focus_item_key("transport.bpm"));
     runner.menu.state.editing = true;
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": -60, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": -60, "id": "main" }),
+    );
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
 
     assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 500);
     assert_eq!(runner.fx_buses[0].slots[1].params["timeMs"], 250);
@@ -348,12 +335,10 @@ pub(crate) fn sparse_delay_payload_defaults_to_ms_mode_and_audio_strips_timing_m
         .menu
         .focus_item_key("mixer.buses.0.slot1.params.feedback"));
     runner.menu.state.editing = true;
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
 
     assert!(messages.iter().any(|message| matches!(
         message,

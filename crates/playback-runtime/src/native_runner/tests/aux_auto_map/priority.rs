@@ -19,12 +19,10 @@ fn filter_page_with_manual_aux1() -> (NativeRunner, String) {
 }
 
 fn turn_aux1(runner: &mut NativeRunner) {
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        runner,
+        json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 }),
+    );
 }
 
 fn set_aux_priority(runner: &mut NativeRunner, delta: i32) {

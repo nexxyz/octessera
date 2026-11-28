@@ -3,12 +3,10 @@ use super::*;
 fn turn_main_on_key(runner: &mut NativeRunner, key: &str) -> Vec<RunnerMessage> {
     assert!(runner.menu.focus_item_key(key));
     runner.menu.state.editing = true;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap()
+    device_input(
+        runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    )
 }
 
 fn queued_dsp_config(
@@ -71,25 +69,16 @@ pub(crate) fn fast_path_audio_param_still_applies_immediately() {
         .focus_item_key("instruments.0.synth.amp.gainPct"));
     runner.menu.state.editing = true;
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": -10, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": -10, "id": "main" }),
+    );
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
 
     assert_eq!(runner.instruments[0].synth_gain_pct, 70);
     assert_eq!(
@@ -118,25 +107,16 @@ pub(crate) fn sampler_fast_path_uses_direct_audio_command_without_revision_bump(
     assert!(runner.menu.focus_item_key("instruments.0.sample.tuneSemis"));
     runner.menu.state.editing = true;
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 7, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 7, "id": "main" }),
+    );
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
 
     assert_eq!(runner.instruments[0].sample_tune_semis, 7);
     assert_eq!(runner.audio_revisions.revision, 0);
@@ -159,12 +139,10 @@ pub(crate) fn synth_envelope_fast_path_uses_direct_audio_command_without_revisio
         .menu
         .focus_item_key("instruments.0.synth.ampEnv.attackMs"));
     runner.menu.state.editing = true;
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 10, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 10, "id": "main" }),
+    );
 
     assert_eq!(runner.audio_revisions.revision, 0);
     let expected = runner.instruments[0].synth_config["ampEnv"]["attackMs"]
@@ -189,25 +167,16 @@ pub(crate) fn synth_filter_env_fast_path_uses_direct_audio_command_without_revis
         .unwrap()
         + 20;
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 20, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 20, "id": "main" }),
+    );
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
 
     assert_eq!(runner.audio_revisions.revision, 0);
     assert_eq!(
@@ -229,25 +198,16 @@ pub(crate) fn fx_param_fast_path_uses_direct_audio_command_without_revision_bump
         .focus_item_key("mixer.buses.0.slot1.params.depthPct"));
     runner.menu.state.editing = true;
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
 
     assert_eq!(runner.fx_buses[0].slots[0].params["depthPct"], 61);
     assert_eq!(runner.audio_revisions.revision, 0);
@@ -278,25 +238,16 @@ pub(crate) fn fx_param_fast_path_preserves_scaled_values() {
         .focus_item_key("mixer.buses.0.slot1.params.rateHz"));
     runner.menu.state.editing = true;
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
 
     assert_eq!(runner.fx_buses[0].slots[0].params["rateHz"], 4.03);
     assert_eq!(runner.audio_revisions.revision, 0);
@@ -323,25 +274,16 @@ pub(crate) fn fx_bus_pan_uses_direct_audio_command_without_revision_bump() {
     assert!(runner.menu.focus_item_key("mixer.buses.0.panPos"));
     runner.menu.state.editing = true;
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": -3, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": -3, "id": "main" }),
+    );
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
 
     assert_eq!(runner.fx_buses[0].pan_pos, 13);
     assert_eq!(runner.audio_revisions.revision, 0);

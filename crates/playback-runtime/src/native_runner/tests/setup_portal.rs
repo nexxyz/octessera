@@ -39,12 +39,7 @@ pub(super) fn identified(phase: RuntimeSetupPortalPhase, revision: u64) -> Runti
 }
 
 pub(super) fn send_main(runner: &mut NativeRunner, input: Value) -> Vec<RunnerMessage> {
-    runner
-        .send(HostMessage::DeviceInput {
-            input,
-            request_snapshot: None,
-        })
-        .unwrap()
+    device_input(runner, input)
 }
 
 pub(super) fn display_lines(messages: &[RunnerMessage]) -> Vec<String> {

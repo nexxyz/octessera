@@ -215,12 +215,10 @@ pub(crate) fn selected_group_row_scrolls_full_link_target_label() {
 pub(crate) fn menu_navigation_resets_selected_row_scroll() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.display.menu_scroll_offset = 12;
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
     assert_eq!(runner.display.menu_scroll_offset, 1);
 }
 
@@ -231,12 +229,10 @@ pub(crate) fn unbound_aux_inputs_show_toast_without_navigating_menu() {
     let original_stack = runner.menu.state.stack.clone();
     let original_cursor = runner.menu.state.cursor;
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "aux1" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "aux1" }),
+    );
     let snapshot = runner.snapshot().unwrap();
 
     assert_eq!(runner.menu.state.stack, original_stack);
@@ -275,12 +271,10 @@ pub(crate) fn repeated_aux_turns_keep_the_toast_at_its_end_and_update_the_value(
     ]);
     runner.menu.select_label("Cutoff");
     let turn = |runner: &mut NativeRunner| {
-        let messages = runner
-            .send(HostMessage::DeviceInput {
-                input: json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 }),
-                request_snapshot: None,
-            })
-            .unwrap();
+        let messages = device_input(
+            runner,
+            json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 }),
+        );
         snapshot_from(&messages)["display"]["toast"]
             .as_str()
             .unwrap_or("")
@@ -349,18 +343,8 @@ pub(crate) fn scanning_sequencer_pattern_emits_different_rows_over_scan_steps() 
     scan_every_lit_step(&mut runner.layers[0].link);
     runner.refresh_active_mapping_config();
     runner.refresh_active_interpretation_profile();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 1 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 1 }));
 
     let first = runner
         .send(HostMessage::TransportPulseStep {

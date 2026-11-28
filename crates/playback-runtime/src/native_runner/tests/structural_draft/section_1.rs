@@ -6,18 +6,14 @@ pub(crate) fn fx_bus_slot1_type_turn_applies_immediately() {
     assert!(runner.menu.focus_item_key("mixer.buses.0.slot1.type"));
     runner.menu.state.editing = true;
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
 
     let selected = runner
         .menu

@@ -16,12 +16,10 @@ pub(crate) fn save_current_uses_loaded_preset_name() {
         .unwrap();
     assert!(runner.menu.focus_item_key("preset.saveCurrent"));
 
-    let opened = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let opened = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert_eq!(snapshot_from(&opened)["display"]["title"], "Confirm Save");
     let messages = confirm_current_dialog(&mut runner);
 
@@ -41,12 +39,10 @@ pub(crate) fn native_store_and_action_toasts_cover_common_confirmation_results()
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
 
     assert!(runner.menu.focus_item_key("preset.saveCurrent"));
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert!(!messages
         .iter()
         .any(|message| matches!(message, RunnerMessage::PlatformEffects { .. })));
@@ -131,12 +127,10 @@ pub(crate) fn preset_save_as_uses_text_draft_name() {
     runner.menu.rebuild(runner.menu_config());
     assert!(runner.menu.focus_item_key("preset.saveAs.save"));
 
-    let opened = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let opened = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert_eq!(snapshot_from(&opened)["display"]["title"], "Confirm Save");
     let messages = confirm_current_dialog(&mut runner);
 
@@ -178,12 +172,10 @@ pub(crate) fn preset_save_as_uses_fresh_timestamp_draft_name() {
     assert!(is_timestamp_preset_name(&draft_name));
     assert!(runner.menu.focus_item_key("preset.saveAs.save"));
 
-    let opened = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let opened = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert_eq!(snapshot_from(&opened)["display"]["title"], "Confirm Save");
     let messages = confirm_current_dialog(&mut runner);
 
@@ -217,12 +209,10 @@ pub(crate) fn preset_rename_pick_sets_new_name_and_apply_renames_the_stored_pres
     runner.menu.rebuild(runner.menu_config());
     assert!(runner.menu.focus_item_key("preset.renamePick.Alpha"));
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
 
     assert_eq!(
         runner.patch_store.preset_rename_source.as_deref(),
@@ -233,12 +223,10 @@ pub(crate) fn preset_rename_pick_sets_new_name_and_apply_renames_the_stored_pres
     runner.menu.rebuild(runner.menu_config());
     assert!(runner.menu.focus_item_key("preset.rename.apply"));
 
-    let opened = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let opened = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert_eq!(snapshot_from(&opened)["display"]["title"], "Confirm Rename");
     let messages = confirm_current_dialog(&mut runner);
 

@@ -6,12 +6,7 @@ use crate::{
 use platform_core::MusicalEvent;
 
 fn direct_input(runner: &mut NativeRunner, input: Value) -> Vec<RunnerMessage> {
-    runner
-        .send(HostMessage::DeviceInput {
-            input,
-            request_snapshot: None,
-        })
-        .unwrap()
+    device_input(runner, input)
 }
 
 fn dispatch_input(

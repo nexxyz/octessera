@@ -17,33 +17,18 @@ pub(crate) fn combined_modifier_layer_toggle_preserves_sequencer_tiles() {
     runner.refresh_active_interpretation_profile();
     runner.transport.transport = RuntimeTransportState::Playing;
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     assert!(runner.active_engine().model().unwrap().tiles[platform_core::grid_index(0, 0)]);
 
     runner.display.ui.combined_modifier_held = true;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     assert_eq!(
         runner.layers[0].link.trigger_probability_mode,
         TriggerProbabilityMode::Zero
     );
     assert!(runner.active_engine().model().unwrap().tiles[platform_core::grid_index(0, 0)]);
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     assert_eq!(
         runner.layers[0].link.trigger_probability_mode,
         TriggerProbabilityMode::Full
@@ -59,12 +44,7 @@ pub(crate) fn combined_modifier_layer_toggle_restores_triggered_input_events_aft
     })
     .unwrap();
 
-    let before = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let before = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     assert!(before.iter().any(|message| matches!(
         message,
         RunnerMessage::MusicalEvents { events }
@@ -72,46 +52,26 @@ pub(crate) fn combined_modifier_layer_toggle_restores_triggered_input_events_aft
     )));
 
     runner.display.ui.combined_modifier_held = true;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     assert_eq!(
         runner.layers[0].link.trigger_probability_mode,
         TriggerProbabilityMode::Zero
     );
 
-    let muted = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 3, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let muted = device_input(&mut runner, json!({ "type": "grid_press", "x": 3, "y": 3 }));
     assert!(!muted.iter().any(|message| matches!(
         message,
         RunnerMessage::MusicalEvents { events }
             if events.iter().any(|event| matches!(event, MusicalEvent::NoteOn { .. }))
     )));
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     assert_eq!(
         runner.layers[0].link.trigger_probability_mode,
         TriggerProbabilityMode::Full
     );
 
-    let restored = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 4, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let restored = device_input(&mut runner, json!({ "type": "grid_press", "x": 4, "y": 3 }));
     assert!(restored.iter().any(|message| matches!(
         message,
         RunnerMessage::MusicalEvents { events }
@@ -125,12 +85,7 @@ pub(crate) fn combined_modifier_left_column_toggles_selected_layer_without_switc
     runner.active_layer_index = 0;
     runner.display.ui.combined_modifier_held = true;
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 2 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 2 }));
 
     assert_eq!(runner.active_layer_index, 0);
     assert_eq!(
@@ -148,12 +103,7 @@ pub(crate) fn hardware_trigger_gate_toggle_preserves_active_layer_state_and_tran
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     runner
         .send(HostMessage::TransportPulseStep {
             pulses: 12,
@@ -172,24 +122,15 @@ pub(crate) fn hardware_trigger_gate_toggle_preserves_active_layer_state_and_tran
     let before_layer_ticks = runner.transport.layer_ticks.clone();
     let before_layer_pulses = runner.transport.layer_pulse_accumulators.clone();
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_combined_modifier", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_combined_modifier", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "button_combined_modifier", "pressed": true }),
+    );
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
+    device_input(
+        &mut runner,
+        json!({ "type": "button_combined_modifier", "pressed": false }),
+    );
 
     assert_eq!(
         runner.layers[0].link.trigger_probability_mode,

@@ -17,12 +17,7 @@ fn transfer_result(phase: RuntimeUserDataTransferPhase) -> RuntimeStoreResult {
 }
 
 fn send_main(runner: &mut NativeRunner, input: Value) -> Vec<RunnerMessage> {
-    runner
-        .send(HostMessage::DeviceInput {
-            input,
-            request_snapshot: None,
-        })
-        .unwrap()
+    device_input(runner, input)
 }
 
 #[test]

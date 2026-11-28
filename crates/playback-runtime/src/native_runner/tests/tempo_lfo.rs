@@ -253,12 +253,7 @@ fn a_bpm_lfo_leaves_note_mode_delays_and_held_play_fx_on_the_set_tempo() {
     lfo_on(&mut runner, "transport.bpm", "1/4", 50);
     press_play(&mut runner);
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Fx);
-    let held = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let held = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     assert!(
         sent_commands(&held)
             .iter()

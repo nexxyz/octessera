@@ -143,12 +143,7 @@ pub(crate) fn configured_scanning_sequencer_runner() -> NativeRunner {
     scan_every_lit_step(&mut runner.layers[0].link);
     runner.refresh_active_mapping_config();
     runner.refresh_active_interpretation_profile();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     runner
 }
 
@@ -159,12 +154,7 @@ pub(crate) fn startup_playback_resets_scan_accumulators() {
     runner.transport.layer_ticks[runner.active_layer_index] = 7;
     runner.transport.current_ppqn_pulse = 42;
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_s", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
 
     assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
     assert_eq!(
@@ -191,12 +181,7 @@ pub(crate) fn scanning_sequencer_emits_scanned_notes_with_state_notes_disabled()
     scan_every_lit_step(&mut runner.layers[0].link);
     runner.refresh_active_mapping_config();
     runner.refresh_active_interpretation_profile();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
 
     let messages = runner
         .send(HostMessage::TransportPulseStep {
@@ -226,24 +211,14 @@ pub(crate) fn stop_then_start_restarts_scanning_from_zero_accumulator() {
     assert!(runner.transport.layer_pulse_accumulators[0] > 0);
 
     runner.display.ui.shift_held = true;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_s", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
     runner.display.ui.shift_held = false;
 
     assert_eq!(runner.transport.transport, RuntimeTransportState::Stopped);
     assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 0);
     assert_eq!(runner.transport.layer_pulse_accumulators[0], 0);
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_s", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
 
     assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
     assert_eq!(
@@ -261,12 +236,10 @@ pub(crate) fn fn_encoder_turn_positive_single_steps_while_staying_paused() {
     runner.display.ui.fn_held = true;
     let before_tick = runner.transport.layer_ticks[runner.active_layer_index];
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
 
     assert_eq!(runner.transport.transport, RuntimeTransportState::Paused);
     assert_eq!(
@@ -290,21 +263,14 @@ pub(crate) fn fn_encoder_single_step_matures_delayed_link_queue() {
     runner.transport.transport = RuntimeTransportState::Paused;
     runner.input_events_while_paused = true;
     runner.layers[0].link.activate_timing.delay_steps = 1;
-    let queued = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let queued = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     assert!(musical_note_ons(&queued).is_empty());
     runner.display.ui.fn_held = true;
 
-    let stepped = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let stepped = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
 
     assert_eq!(musical_note_ons(&stepped).len(), 1);
 }
@@ -317,12 +283,10 @@ pub(crate) fn fn_encoder_turn_negative_is_consumed_without_step_or_menu_turn() {
     let before_tick = runner.transport.layer_ticks[runner.active_layer_index];
     let before_path = runner.menu.current_focus_path();
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": -1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": -1, "id": "main" }),
+    );
 
     assert_eq!(
         runner.transport.layer_ticks[runner.active_layer_index],
@@ -338,12 +302,10 @@ pub(crate) fn fn_encoder_turn_asks_to_pause_first_while_playing() {
     runner.display.ui.fn_held = true;
     let before_tick = runner.transport.layer_ticks[runner.active_layer_index];
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
 
     assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
     assert_eq!(
@@ -363,12 +325,7 @@ pub(crate) fn fn_play_reset_stops_before_sample_preview() {
     runner.transport.layer_ticks[runner.active_layer_index] = 4;
     runner.display.ui.fn_held = true;
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_s", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
 
     assert_eq!(runner.transport.transport, RuntimeTransportState::Stopped);
     assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 0);
@@ -386,12 +343,7 @@ pub(crate) fn combined_modifier_play_is_reserved_no_op() {
     runner.display.ui.combined_modifier_held = true;
     let before_tick = runner.transport.layer_ticks[runner.active_layer_index];
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_s", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
 
     assert_eq!(runner.transport.transport, RuntimeTransportState::Paused);
     assert_eq!(
@@ -419,19 +371,9 @@ pub(crate) fn stop_then_start_restarts_scanning_from_first_lane() {
         .unwrap();
 
     runner.display.ui.shift_held = true;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_s", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
     runner.display.ui.shift_held = false;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_s", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
 
     let snapshot = runner.snapshot().unwrap();
     let tiles = led_tiles(&snapshot);

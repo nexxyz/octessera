@@ -36,12 +36,7 @@ pub(crate) fn fn_overlay_highlights_active_layer_when_not_in_play_mode() {
     runner.play_mode = PlayMode::Mix;
     runner.layers[1].behavior_id = "none".into();
     runner.layers[2].behavior_id = "life".into();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 3, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(&mut runner, json!({ "type": "grid_press", "x": 3, "y": 3 }));
     runner.display.ui.fn_held = true;
 
     let snapshot = runner.snapshot().unwrap();

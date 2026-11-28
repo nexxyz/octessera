@@ -390,12 +390,7 @@ pub(crate) fn grid_tap(runner: &mut NativeRunner, x: usize, y: usize) {
 
 pub(crate) fn confirm_current_dialog(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
     runner.display.confirm_dialog.as_mut().unwrap().cursor = 1;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap()
+    device_input(runner, json!({ "type": "encoder_press", "id": "main" }))
 }
 
 pub(crate) fn select_behavior(runner: &mut NativeRunner, behavior_id: &str) {

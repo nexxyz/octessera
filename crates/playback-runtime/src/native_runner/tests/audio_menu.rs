@@ -13,12 +13,10 @@ pub(crate) fn usb_sd_transfer_actions_are_confirmed_and_emit_effects() {
     .unwrap();
     assert!(runner.menu.focus_item_key("usb.sdTransferStart"));
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     let snapshot = snapshot_from(&messages);
     assert_eq!(snapshot["display"]["title"], "Confirm SD2 Transfer");
     assert!(snapshot["display"]["lines"]
@@ -28,12 +26,10 @@ pub(crate) fn usb_sd_transfer_actions_are_confirmed_and_emit_effects() {
         .any(|line| line.as_str().unwrap_or_default().contains("SD2")));
 
     runner.display.confirm_dialog.as_mut().unwrap().cursor = 1;
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert!(messages.iter().any(|message| matches!(
         message,
         RunnerMessage::PlatformEffects { effects }
@@ -59,12 +55,10 @@ pub(crate) fn usb_sd_transfer_start_stops_playback_and_opens_blocking_modal() {
     runner.transport.transport = RuntimeTransportState::Playing;
     assert!(runner.menu.focus_item_key("usb.sdTransferStart"));
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     let messages = confirm_current_dialog(&mut runner);
 
     assert_eq!(runner.transport.transport, RuntimeTransportState::Stopped);
@@ -81,12 +75,8 @@ pub(crate) fn usb_sd_transfer_start_stops_playback_and_opens_blocking_modal() {
         .iter()
         .any(|line| line == "Stop Transfer"));
 
-    let blocked_messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let blocked_messages =
+        device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     assert!(!blocked_messages.iter().any(|message| matches!(
         message,
         RunnerMessage::MusicalEvents { .. } | RunnerMessage::PlatformEffects { .. }
@@ -103,19 +93,12 @@ pub(crate) fn usb_sd_transfer_modal_closes_by_back_or_main_without_resuming() {
     runner.transport.transport = RuntimeTransportState::Playing;
     assert!(runner.menu.focus_item_key("usb.sdTransferStart"));
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     let _ = confirm_current_dialog(&mut runner);
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_a", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
 
     assert_eq!(runner.transport.transport, RuntimeTransportState::Stopped);
     assert!(runner.display.usb_sd_transfer_modal.is_none());
@@ -126,12 +109,10 @@ pub(crate) fn usb_sd_transfer_modal_closes_by_back_or_main_without_resuming() {
     )));
 
     runner.open_usb_sd_transfer_modal();
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert!(runner.display.usb_sd_transfer_modal.is_none());
     assert!(messages.iter().any(|message| matches!(
         message,
@@ -157,12 +138,10 @@ pub(crate) fn recording_actions_emit_platform_effects() {
     runner.audio_io.recording_max_minutes = 7;
     assert!(runner.menu.focus_item_key("recording.startAudio"));
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     let effect = messages.iter().find_map(|message| match message {
         RunnerMessage::PlatformEffects { effects } => effects.first(),
         _ => None,
@@ -173,12 +152,10 @@ pub(crate) fn recording_actions_emit_platform_effects() {
     );
 
     assert!(runner.menu.focus_item_key("recording.startAudioOled"));
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     let effect = messages.iter().find_map(|message| match message {
         RunnerMessage::PlatformEffects { effects } => effects.first(),
         _ => None,
@@ -189,12 +166,10 @@ pub(crate) fn recording_actions_emit_platform_effects() {
     );
 
     assert!(runner.menu.focus_item_key("recording.stop"));
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     let effect = messages.iter().find_map(|message| match message {
         RunnerMessage::PlatformEffects { effects } => effects.first(),
         _ => None,
@@ -214,36 +189,23 @@ pub(crate) fn synth_gain_edits_into_config_payload() {
     ]);
     runner.menu.select_label("Gain");
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": -10, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": -10, "id": "main" }),
+    );
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
 
     assert_eq!(
         runner.config_payload()["runtimeConfig"]["instruments"][0]["synth"]["amp"]["gainPct"],
@@ -262,36 +224,23 @@ pub(crate) fn sampler_tune_edits_into_config_payload() {
         .open_labels(&["Shape", "Instruments", "I1: Sampler direct", "Sampler"]);
     runner.menu.select_label("Tune");
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 7, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 7, "id": "main" }),
+    );
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
 
     assert_eq!(
         runner.config_payload()["runtimeConfig"]["instruments"][0]["sample"]["tuneSemis"],

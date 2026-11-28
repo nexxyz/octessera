@@ -27,36 +27,28 @@ fn acknowledge_save(runner: &mut NativeRunner, request_id: &str) {
 fn perf_mode_save_choice() -> NativeRunner {
     let mut runner = optimization_capable_runner();
     runner.menu.focus_item_key("sound.optimizeFor");
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     runner
 }
 
 fn perf_mode_restart_choice() -> NativeRunner {
     let mut runner = perf_mode_save_choice();
     runner.display.confirm_dialog.as_mut().unwrap().cursor = 1;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     acknowledge_save(&mut runner, "perf-mode-save");
     runner
 }

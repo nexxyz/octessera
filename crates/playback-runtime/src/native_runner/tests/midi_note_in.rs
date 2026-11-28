@@ -317,18 +317,12 @@ pub(super) fn tile_notes() -> Vec<u8> {
     (0..GRID_WIDTH * GRID_HEIGHT)
         .map(|index| {
             let (x, y) = (index % GRID_WIDTH, index / GRID_WIDTH);
-            let pressed = runner
-                .send(HostMessage::DeviceInput {
-                    input: json!({ "type": "grid_press", "x": x, "y": y }),
-                    request_snapshot: None,
-                })
-                .unwrap();
-            runner
-                .send(HostMessage::DeviceInput {
-                    input: json!({ "type": "grid_release", "x": x, "y": y }),
-                    request_snapshot: None,
-                })
-                .unwrap();
+            let pressed =
+                device_input(&mut runner, json!({ "type": "grid_press", "x": x, "y": y }));
+            device_input(
+                &mut runner,
+                json!({ "type": "grid_release", "x": x, "y": y }),
+            );
             audio(&pressed)
                 .into_iter()
                 .find_map(|event| match event {
@@ -359,12 +353,7 @@ pub(super) fn playing_looper() -> NativeRunner {
 /// Stops, then presses Play, and returns what Play sent.
 pub(super) fn press_play(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
     runner.send(HostMessage::TransportStop).unwrap();
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_s", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(runner, json!({ "type": "button_s", "pressed": true }));
     assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
     messages
 }

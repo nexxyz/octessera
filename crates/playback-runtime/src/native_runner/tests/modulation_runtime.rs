@@ -379,12 +379,10 @@ pub(crate) fn lfo_pause_holds_stop_restores_and_base_edit_recomposes() {
 
     runner.transport.transport = RuntimeTransportState::Stopped;
     runner.reset_transport_position();
-    let restored = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 0, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let restored = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 0, "id": "main" }),
+    );
     assert!(audio_commands(&restored).iter().any(|command| matches!(
         command,
         RuntimeAudioCommand::SetInstrumentMixer {
@@ -407,12 +405,10 @@ pub(crate) fn lfo_pause_holds_stop_restores_and_base_edit_recomposes() {
         .unwrap();
     assert_eq!(runner.instruments[0].volume, 40);
     assert!(runner.transient_lfo_overlay_for_key("instruments.0.mixer.volume"));
-    let base_edit = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 0, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let base_edit = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 0, "id": "main" }),
+    );
     assert!(audio_commands(&base_edit).iter().any(|command| matches!(
         command,
         RuntimeAudioCommand::SetInstrumentMixer {
@@ -435,12 +431,10 @@ pub(crate) fn full_audio_replay_reapplies_lfo_overlay_and_failed_config_preserve
     runner.audio_revisions.revision += 1;
     runner.audio_revisions.last_snapshot = None;
     runner.queue_audio_config_if_changed();
-    let replay = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 0, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let replay = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 0, "id": "main" }),
+    );
     let replay_commands = audio_commands(&replay);
     assert!(matches!(
         replay_commands.first(),

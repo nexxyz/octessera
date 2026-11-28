@@ -22,12 +22,10 @@ pub(crate) fn aux_auto_map_config_load_disables_automatic_bindings() {
     runner.menu.state.stack = synth_stack(&runner, "Filter");
     runner.menu.select_label("Cutoff");
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 }),
+    );
 
     assert_eq!(
         runner.snapshot().unwrap()["settings"]["auxAutoMapEnabled"],
@@ -51,24 +49,15 @@ pub(crate) fn auto_map_updates_synth_filter_and_prefixes_selected_row() {
     runner.menu.state.stack = synth_stack(&runner, "Filter");
     runner.menu.select_label("Cutoff");
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 }),
+    );
+    device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
     let snapshot = snapshot_from(&messages);
 
     assert_eq!(
@@ -121,12 +110,10 @@ pub(crate) fn auto_map_press_enters_sample_assign_and_prefixes_assign_action() {
         .iter()
         .any(|line| line.as_str().unwrap_or("") == "1!Assign"));
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "aux1" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "aux1" }),
+    );
 
     assert_eq!(
         runner.grid_assign,
@@ -143,12 +130,10 @@ pub(crate) fn auto_map_is_disabled_in_link_and_unbound_toast_uses_short_format()
     runner.menu.open_labels(&["Link"]);
     runner.menu.select_label("BPM");
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 }),
+    );
 
     assert_eq!(
         runner.display.toast.as_ref().unwrap().message,
@@ -181,24 +166,15 @@ pub(crate) fn custom_aux_binding_still_works_when_auto_map_is_disabled() {
         press_action: None,
     });
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "id": "aux1", "delta": -1 }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "aux1", "delta": -1 }),
+    );
+    device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
 
     assert_eq!(runner.display.ui.master_volume, 72);
 }
@@ -213,24 +189,15 @@ pub(crate) fn custom_aux_binding_overrides_auto_map_when_enabled() {
         press_action: None,
     });
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "id": "aux1", "delta": -1 }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "aux1", "delta": -1 }),
+    );
+    device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
 
     assert_eq!(runner.display.ui.master_volume, 72);
     assert_eq!(
@@ -251,24 +218,15 @@ pub(crate) fn custom_binding_wins_on_the_build_behavior_row_under_manual_priorit
         press_action: None,
     });
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "id": "aux1", "delta": -1 }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "aux1", "delta": -1 }),
+    );
+    device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
 
     assert_eq!(runner.display.ui.master_volume, 72);
     assert_eq!(
@@ -296,23 +254,19 @@ pub(crate) fn auto_map_build_life_turn_and_press_follow_behavior_context() {
         .iter()
         .filter(|tile| **tile)
         .count();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 }),
+    );
     assert_eq!(
         runner.config_payload()["runtimeConfig"]["layers"][0]["build"]["stepRate"],
         "1/4T"
     );
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "id": "aux2", "delta": 1 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "aux2", "delta": 1 }),
+    );
     assert_eq!(
         runner.active_layer().behavior_config["randomCellsPerTick"],
         1
@@ -334,12 +288,10 @@ pub(crate) fn auto_map_build_life_turn_and_press_follow_behavior_context() {
         })
         .unwrap();
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": format!("aux{}", spawn_aux_index + 1) }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": format!("aux{}", spawn_aux_index + 1) }),
+    );
     let after = runner
         .active_engine()
         .model()
@@ -372,12 +324,10 @@ pub(crate) fn behavior_row_uses_the_behavior_layout_for_caps_hints_and_turns() {
     assert_eq!(hints.normal[0].turn.as_ref().unwrap().text, "Step");
     assert_eq!(hints.normal[1].turn.as_ref().unwrap().text, "L1 Count");
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 }),
+    );
     assert!(!snapshot_from(&messages)["display"]
         .to_string()
         .contains("No binding"));
@@ -385,12 +335,10 @@ pub(crate) fn behavior_row_uses_the_behavior_layout_for_caps_hints_and_turns() {
         runner.config_payload()["runtimeConfig"]["layers"][0]["build"]["stepRate"],
         "1/4T"
     );
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "id": "aux2", "delta": 1 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "aux2", "delta": 1 }),
+    );
     assert_eq!(
         runner.active_layer().behavior_config["randomCellsPerTick"],
         1

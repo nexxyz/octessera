@@ -44,12 +44,7 @@ pub(crate) fn link_event_zero_delay_preserves_immediate_original_with_retrigger(
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.layers[0].link.activate_timing.retrigger_count = 1;
 
-    let press = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     assert_eq!(musical_note_ons(&press).len(), 1);
 
     let retrigger = runner
@@ -74,12 +69,7 @@ pub(crate) fn link_event_delay_and_retrigger_schedule_routed_events() {
     runner.layers[0].link.activate_timing.delay_steps = 1;
     runner.layers[0].link.activate_timing.retrigger_count = 1;
 
-    let press = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     assert!(musical_note_ons(&press).is_empty());
 
     let tick = runner
@@ -113,20 +103,13 @@ pub(crate) fn deactivate_note_off_uses_deactivate_timing() {
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
     runner.layers[0].link.deactivate_timing.delay_steps = 1;
-    let press = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     assert_eq!(musical_note_ons(&press).len(), 1);
 
-    let release = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_release", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let release = device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 3 }),
+    );
     assert!(!release.iter().any(|message| matches!(
         message,
         RunnerMessage::MusicalEvents { events }
@@ -350,12 +333,7 @@ pub(crate) fn delayed_link_queue_clears_on_transport_reset() {
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.layers[0].link.activate_timing.delay_steps = 1;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     runner.reset_transport_position();
 
     let tick = runner

@@ -155,19 +155,9 @@ fn held_tiles_retrigger_and_an_arp_passes_tile_releases_on() {
 fn layer_drain_releases_held_and_still_sounding_one_shot_tiles() {
     for (behavior, expected_releases) in [("oneshot", 1), ("hold", 1)] {
         let mut runner = sampler_runner(behavior);
-        runner
-            .send(HostMessage::DeviceInput {
-                input: json!({ "type": "grid_press", "x": 1, "y": 0 }),
-                request_snapshot: None,
-            })
-            .unwrap();
+        device_input(&mut runner, json!({ "type": "grid_press", "x": 1, "y": 0 }));
         runner.display.ui.combined_modifier_held = true;
-        let drained = runner
-            .send(HostMessage::DeviceInput {
-                input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-                request_snapshot: None,
-            })
-            .unwrap();
+        let drained = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
         let releases = drained
             .iter()
             .flat_map(|message| match message {

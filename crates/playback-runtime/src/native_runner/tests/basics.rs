@@ -118,12 +118,7 @@ pub(crate) fn sequencer_behavior_is_native_and_paintable() {
     })
     .unwrap();
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
 
     let model = runner.active_engine().model().unwrap();
     assert_eq!(runner.active_behavior().id(), "sequencer");
@@ -190,12 +185,10 @@ pub(crate) fn behavior_menu_actions_dispatch_selected_action_type() {
     runner.menu.open_labels(&["Build", "L1: ant"]);
     runner.menu.state.cursor = action_cursor;
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
 
     let model = runner.active_engine().model().unwrap();
     assert_eq!(model.name, "ant");
@@ -226,23 +219,13 @@ pub(crate) fn transport_tick_returns_status_and_snapshot() {
 #[test]
 pub(crate) fn button_s_toggles_transport() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_s", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
     assert!(matches!(
         messages.last(),
         Some(RunnerMessage::RuntimeStatus { status }) if status.transport == RuntimeTransportState::Playing
     ));
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_s", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
     assert!(matches!(
         messages.last(),
         Some(RunnerMessage::RuntimeStatus { status }) if status.transport == RuntimeTransportState::Paused

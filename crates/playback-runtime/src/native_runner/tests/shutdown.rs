@@ -58,12 +58,10 @@ pub(crate) fn system_menu_shutdown_emits_shutdown_effect_and_splash() {
     runner.display.oled_splash_until = None;
     assert!(runner.menu.focus_item_key("system.shutdown"));
 
-    let opened = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let opened = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert_eq!(
         snapshot_from(&opened)["display"]["title"],
         "Confirm Shutdown"
@@ -85,12 +83,10 @@ pub(crate) fn system_menu_reboot_emits_reboot_effect_and_shutdown_splash() {
     runner.display.oled_splash_until = None;
     assert!(runner.menu.focus_item_key("system.reboot"));
 
-    let opened = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let opened = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert_eq!(snapshot_from(&opened)["display"]["title"], "Confirm Reboot");
 
     let messages = confirm_current_dialog(&mut runner);

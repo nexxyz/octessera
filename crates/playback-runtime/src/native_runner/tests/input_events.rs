@@ -13,18 +13,11 @@ pub(crate) fn interpreting_behavior_grid_press_and_release_emit_musical_events()
     .unwrap();
     runner.instruments[0].note_off_cuts = true;
 
-    let press = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let release = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_release", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+    let release = device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 3 }),
+    );
 
     assert!(musical_note_ons(&press).iter().any(|(_, note)| *note > 0));
     assert!(release.iter().any(|message| matches!(
@@ -43,32 +36,23 @@ pub(crate) fn keys_with_hold_note_behavior_sustains_until_release() {
     .unwrap();
     assert!(runner.menu.focus_item_key("instruments.0.noteBehavior"));
     runner.menu.state.editing = true;
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
     assert_eq!(runner.instruments[0].note_behavior, NoteBehavior::Hold);
 
-    let press = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     assert!(press.iter().any(|message| matches!(
         message,
         RunnerMessage::MusicalEvents { events }
             if events.iter().any(|event| matches!(event, platform_core::MusicalEvent::NoteOn { duration_ms: None, .. }))
     )));
 
-    let release = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_release", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let release = device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 3 }),
+    );
     assert!(release.iter().any(|message| matches!(
         message,
         RunnerMessage::MusicalEvents { events }
@@ -85,19 +69,9 @@ pub(crate) fn input_events_while_paused_false_suppresses_paused_grid_events() {
     .unwrap();
     runner.input_events_while_paused = false;
 
-    let paused_press = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let paused_press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     runner.transport.transport = RuntimeTransportState::Playing;
-    let playing_press = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 3, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let playing_press = device_input(&mut runner, json!({ "type": "grid_press", "x": 3, "y": 3 }));
 
     assert!(musical_note_ons(&paused_press).is_empty());
     assert!(musical_note_ons(&playing_press)
@@ -115,12 +89,7 @@ pub(crate) fn trigger_probability_zero_suppresses_input_transition_events() {
     runner.layers[0].link.trigger_probability_mode = TriggerProbabilityMode::Zero;
     runner.refresh_active_interpretation_profile();
 
-    let press = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
 
     assert!(musical_note_ons(&press).is_empty());
 }
@@ -138,12 +107,7 @@ pub(crate) fn none_trigger_targets_do_not_apply_runtime_modulation() {
     runner.refresh_active_mapping_config();
     runner.refresh_active_interpretation_profile();
 
-    let press = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 7, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 3 }));
 
     assert!(musical_note_ons(&press).is_empty());
     assert_eq!(runner.instruments[0].volume, 10);
@@ -161,12 +125,7 @@ pub(crate) fn probability_suppressed_events_do_not_apply_runtime_modulation() {
     runner.layers[0].link.trigger_probability_mode = TriggerProbabilityMode::Zero;
     runner.refresh_active_interpretation_profile();
 
-    let press = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 7, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 3 }));
 
     assert!(musical_note_ons(&press).is_empty());
     assert_eq!(runner.instruments[0].volume, 10);
@@ -184,12 +143,7 @@ pub(crate) fn note_preview_false_suppresses_input_transition_events() {
     runner.layers[0].link.note_preview = false;
     runner.refresh_active_interpretation_profile();
 
-    let press = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
 
     assert!(musical_note_ons(&press).is_empty());
 }
@@ -226,12 +180,7 @@ pub(crate) fn trigger_probability_custom_zero_tile_suppresses_transport_events()
     runner.refresh_active_mapping_config();
     runner.refresh_active_interpretation_profile();
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 0 }));
     let messages = runner
         .send(HostMessage::TransportPulseStep {
             pulses: 24,
@@ -252,12 +201,7 @@ pub(crate) fn scanned_note_on_events_apply_runtime_modulation() {
     scan_every_lit_step(&mut runner.layers[0].link);
     runner.refresh_active_mapping_config();
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 7, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 0 }));
     let messages = runner
         .send(HostMessage::TransportPulseStep {
             pulses: 24,
@@ -278,24 +222,14 @@ pub(crate) fn a_sequencer_press_plays_only_with_note_preview_on() {
         ..NativeRunnerConfig::default()
     })
     .unwrap();
-    let previewed = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let previewed = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     assert!(previewed
         .iter()
         .any(|message| matches!(message, RunnerMessage::MusicalEvents { .. })));
     runner.layers[0].link.note_preview = false;
     runner.refresh_active_interpretation_profile();
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 4, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(&mut runner, json!({ "type": "grid_press", "x": 4, "y": 3 }));
 
     assert!(!messages
         .iter()
@@ -311,12 +245,7 @@ pub(crate) fn grid_state_edit_emits_deferred_auto_save_when_enabled() {
     .unwrap();
     runner.auto_save_default = true;
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
 
     assert!(messages.iter().any(|message| matches!(
         message,
@@ -341,12 +270,7 @@ pub(crate) fn scan_progress_overlay_is_dim_white_and_preserves_live_tile_color()
     runner.test_set_midi_enabled(true);
     runner.transport.layer_ticks[runner.active_layer_index] = 0;
     runner.refresh_active_interpretation_profile();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     runner.send(HostMessage::MidiRealtimeStart).unwrap();
     runner.send(HostMessage::MidiRealtimeStart).unwrap();
 
@@ -374,12 +298,7 @@ pub(crate) fn switching_active_layer_preserves_current_layer_engine_state() {
     })
     .unwrap();
     runner.layers[1].behavior_id = "sequencer".into();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
 
     runner.select_active_layer(1).unwrap();
     runner.select_active_layer(0).unwrap();

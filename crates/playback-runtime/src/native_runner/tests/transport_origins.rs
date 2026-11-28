@@ -19,12 +19,7 @@ pub(crate) fn transport_stop_drains_active_and_inactive_held_notes_to_their_rout
     runner.select_layer_behavior(1, "keys").unwrap();
     runner.sync_engine_runtime_config();
 
-    let active_press = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let active_press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     assert!(active_press.iter().any(|message| matches!(
         message,
         RunnerMessage::MusicalEvents { events }
@@ -35,12 +30,7 @@ pub(crate) fn transport_stop_drains_active_and_inactive_held_notes_to_their_rout
     )));
 
     runner.select_active_layer(1).unwrap();
-    let inactive_press = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let inactive_press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     assert!(inactive_press.iter().any(|message| matches!(
         message,
         RunnerMessage::MidiEvents { events }
@@ -80,33 +70,21 @@ pub(crate) fn pause_continue_and_manual_single_step_preserve_phase_but_stop_star
     runner.transport.transport = RuntimeTransportState::Paused;
     runner.display.ui.fn_held = true;
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
     assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 1);
     assert_eq!(runner.transport.transport, RuntimeTransportState::Paused);
 
     runner.display.ui.fn_held = false;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_s", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
     assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
     assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 1);
 
     runner.send(HostMessage::MidiRealtimeStop).unwrap();
     assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 0);
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_s", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
     assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
     assert_eq!(
         runner.transport.layer_ticks[runner.active_layer_index], 1,
@@ -121,18 +99,8 @@ pub(crate) fn transport_origin_restarts_probability_rng_but_pause_continue_and_p
     runner.send(HostMessage::MidiRealtimeStart).unwrap();
     runner.store_probability_rng(0, 42);
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_s", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_s", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
+    device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
     assert_eq!(runner.probability_rng(0), 42);
 
     let panic = runner
@@ -167,12 +135,7 @@ pub(crate) fn external_clock_advances_only_while_enabled_and_playing() {
         "the first clock after Start is the downbeat, pulse 0"
     );
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_s", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
     runner
         .send(HostMessage::MidiRealtimeClock { pulses: 3 })
         .unwrap();

@@ -72,12 +72,7 @@ fn the_preview_mark_shows_while_the_selected_file_sounds_not_while_play_is_press
     let start = Instant::now();
     let mut runner = browser_on_pad(start);
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_s", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
     assert!(messages.iter().any(|message| matches!(
         message,
         RunnerMessage::PlatformEffects { effects } if effects.iter().any(|effect| matches!(

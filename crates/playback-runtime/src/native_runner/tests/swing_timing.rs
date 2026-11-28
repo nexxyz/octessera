@@ -24,21 +24,14 @@ fn start_eighth_note_layer(mut runner: NativeRunner, swing: (u8, u8)) -> NativeR
     runner.refresh_active_mapping_config();
     runner.refresh_active_interpretation_profile();
     for y in 0..GRID_HEIGHT {
-        runner
-            .send(HostMessage::DeviceInput {
-                input: json!({ "type": "grid_press", "x": 0, "y": y }),
-                request_snapshot: None,
-            })
-            .unwrap();
+        device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": y }));
     }
     set_swing_through_menu(&mut runner, swing.0.into(), swing.1.into());
     for pressed in [true, false] {
-        runner
-            .send(HostMessage::DeviceInput {
-                input: json!({ "type": "button_s", "pressed": pressed }),
-                request_snapshot: None,
-            })
-            .unwrap();
+        device_input(
+            &mut runner,
+            json!({ "type": "button_s", "pressed": pressed }),
+        );
     }
     runner
 }

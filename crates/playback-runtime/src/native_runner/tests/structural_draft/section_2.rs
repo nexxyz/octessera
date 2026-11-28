@@ -56,12 +56,7 @@ pub(crate) fn button_back_exits_after_immediate_structural_apply_without_double_
 
     assert_eq!(runner.fx_buses[0].slots[0].fx_type, "tremolo");
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_a", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
 
     assert_eq!(runner.fx_buses[0].slots[0].fx_type, "tremolo");
     assert!(!runner.menu.state.editing);
@@ -69,21 +64,14 @@ pub(crate) fn button_back_exits_after_immediate_structural_apply_without_double_
 }
 
 pub(crate) fn turn_main(runner: &mut NativeRunner, delta: i32) -> Vec<RunnerMessage> {
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": delta, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap()
+    device_input(
+        runner,
+        json!({ "type": "encoder_turn", "delta": delta, "id": "main" }),
+    )
 }
 
 pub(crate) fn press_main(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap()
+    device_input(runner, json!({ "type": "encoder_press", "id": "main" }))
 }
 
 pub(crate) fn assert_no_audio_commands(messages: &[RunnerMessage]) {

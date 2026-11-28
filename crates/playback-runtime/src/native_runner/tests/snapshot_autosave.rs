@@ -77,12 +77,10 @@ pub(crate) fn native_menu_edit_emits_deferred_auto_save_when_enabled() {
         request_snapshot: None,
     });
     runner.transport.transport = RuntimeTransportState::Playing;
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": -10, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": -10, "id": "main" }),
+    );
     let _ = runner.send(HostMessage::DeviceInput {
         input: json!({ "type": "encoder_turn", "delta": -20, "id": "main" }),
         request_snapshot: None,
@@ -205,12 +203,10 @@ pub(crate) fn text_edit_turns_are_deferred_until_flush_or_exit() {
     runner.menu.select_label("Layer Label");
     runner.menu.press();
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 27, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 27, "id": "main" }),
+    );
 
     assert_eq!(runner.layers[0].name, "life");
     assert!(!messages.iter().any(|message| matches!(
@@ -236,12 +232,10 @@ pub(crate) fn deferred_text_edit_survives_leaving_name_row_before_flush() {
     runner.menu.select_label("Layer Label");
     runner.menu.press();
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 27, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 27, "id": "main" }),
+    );
     runner.menu.back();
     runner.menu.back();
 

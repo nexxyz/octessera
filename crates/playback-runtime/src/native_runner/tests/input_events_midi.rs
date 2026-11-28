@@ -92,12 +92,7 @@ pub(crate) fn usb_device_midi_routes_notes_and_internal_clock_without_host_selec
 pub(crate) fn disabling_global_midi_drains_held_midi_notes_before_gate_changes() {
     let mut runner = midi_hold_runner();
 
-    let pressed = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let pressed = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     assert!(pressed.iter().any(|message| matches!(
         message,
         RunnerMessage::MidiEvents { events }
@@ -105,24 +100,18 @@ pub(crate) fn disabling_global_midi_drains_held_midi_notes_before_gate_changes()
     )));
 
     assert!(runner.menu.focus_item_key("midiEnabled"));
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let disabled = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": -1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    let disabled = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": -1, "id": "main" }),
+    );
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
 
     assert!(
         disabled.iter().any(|message| matches!(
@@ -147,18 +136,14 @@ pub(crate) fn midi_enabled_user_edit_marks_system_dirty() {
     let marks_before = runner.fast_autosave_marks;
     assert!(!runner.midi.enabled);
     assert!(runner.menu.focus_item_key("midiEnabled"));
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
 
     assert!(runner.midi.enabled);
     assert!(runner.pending.system_persistence.dirty_revision.is_some());
@@ -171,19 +156,9 @@ pub(crate) fn pausing_drains_held_midi_notes_once_without_resetting_transport_ph
     let mut runner = midi_hold_runner();
     runner.transport.layer_ticks[runner.active_layer_index] = 7;
     runner.transport.current_ppqn_pulse = 13;
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
 
-    let paused = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_s", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let paused = device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
     let note_off_count = paused
         .iter()
         .filter_map(|message| match message {

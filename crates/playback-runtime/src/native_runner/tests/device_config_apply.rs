@@ -89,12 +89,7 @@ pub(super) fn board_runner(usb_data_role_available: bool) -> NativeRunner {
         ))
         .unwrap();
     runner.menu.rebuild(runner.menu_config());
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "other" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "other" }));
     runner
 }
 

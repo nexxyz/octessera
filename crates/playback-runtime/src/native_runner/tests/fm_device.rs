@@ -7,12 +7,10 @@ fn fm_device_type_switch_and_numeric_encoder_edits_emit_prepared_slot_and_scalar
     assert!(runner.menu.focus_item_key("instruments.0.type"));
     runner.menu.state.editing = true;
     let turn = |runner: &mut NativeRunner, delta: i32| {
-        runner
-            .send(HostMessage::DeviceInput {
-                input: json!({ "type": "encoder_turn", "delta": delta, "id": "main" }),
-                request_snapshot: None,
-            })
-            .unwrap()
+        device_input(
+            runner,
+            json!({ "type": "encoder_turn", "delta": delta, "id": "main" }),
+        )
     };
     let switched = turn(&mut runner, 3);
     assert_eq!(runner.instruments[0].kind, InstrumentType::Fm);
@@ -45,19 +43,12 @@ fn fm_device_type_switch_and_numeric_encoder_edits_emit_prepared_slot_and_scalar
             "{key}"
         );
         runner.menu.state.editing = true;
-        let _ = runner
-            .send(HostMessage::DeviceInput {
-                input: json!({ "type": "button_fn", "pressed": true }),
-                request_snapshot: None,
-            })
-            .unwrap();
+        let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
         let messages = turn(&mut runner, delta);
-        let _ = runner
-            .send(HostMessage::DeviceInput {
-                input: json!({ "type": "button_fn", "pressed": false }),
-                request_snapshot: None,
-            })
-            .unwrap();
+        let _ = device_input(
+            &mut runner,
+            json!({ "type": "button_fn", "pressed": false }),
+        );
         assert!(messages.iter().any(|message| matches!(message,
             RunnerMessage::AudioCommands { commands } if commands.iter().any(|command| matches!(command,
                 RuntimeAudioCommand::SetFmParam { instrument_slot: 0, path: actual, value, .. }
@@ -102,28 +93,22 @@ fn fm_fine_cents_device_edit_shows_split_value_then_selected_value_and_typed_com
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let _ = runner.messages_with_snapshot().unwrap();
     assert!(runner.menu.focus_item_key("instruments.0.type"));
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "id": "main", "delta": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "main", "delta": 3 }),
+    );
     assert_eq!(runner.instruments[0].kind, InstrumentType::Fm);
 
     let key = "instruments.0.fm.ratioFineCents";
     assert!(runner.menu.focus_item_key(key));
-    let editing = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let editing = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     let snapshot = snapshot_from(&editing);
     assert!(
         snapshot["display"]["lines"]
@@ -135,24 +120,15 @@ fn fm_fine_cents_device_edit_shows_split_value_then_selected_value_and_typed_com
     assert_eq!(snapshot["display"]["editing"], true);
 
     for (delta, expected, label) in [(25, 25, "+25c"), (-50, -25, "-25c"), (25, 0, "+0c")] {
-        let _ = runner
-            .send(HostMessage::DeviceInput {
-                input: json!({ "type": "button_fn", "pressed": true }),
-                request_snapshot: None,
-            })
-            .unwrap();
-        let messages = runner
-            .send(HostMessage::DeviceInput {
-                input: json!({ "type": "encoder_turn", "id": "main", "delta": delta }),
-                request_snapshot: None,
-            })
-            .unwrap();
-        let _ = runner
-            .send(HostMessage::DeviceInput {
-                input: json!({ "type": "button_fn", "pressed": false }),
-                request_snapshot: None,
-            })
-            .unwrap();
+        let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+        let messages = device_input(
+            &mut runner,
+            json!({ "type": "encoder_turn", "id": "main", "delta": delta }),
+        );
+        let _ = device_input(
+            &mut runner,
+            json!({ "type": "button_fn", "pressed": false }),
+        );
         let snapshot = snapshot_from(&messages);
         assert!(
             snapshot["display"]["lines"]
@@ -175,12 +151,10 @@ fn fm_fine_cents_device_edit_shows_split_value_then_selected_value_and_typed_com
         )), "{messages:?}");
     }
 
-    let exited = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let exited = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     let snapshot = snapshot_from(&exited);
     assert!(
         snapshot["display"]["lines"]

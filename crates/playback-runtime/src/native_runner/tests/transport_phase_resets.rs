@@ -46,12 +46,7 @@ fn transport_stop_resets_active_looper_phase_and_preserves_recorded_sequence() {
     runner.test_set_midi_enabled(true);
 
     runner.send(HostMessage::MidiRealtimeStart).unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     runner
         .send(HostMessage::TransportPulseStep {
             pulses: 6,
@@ -60,12 +55,10 @@ fn transport_stop_resets_active_looper_phase_and_preserves_recorded_sequence() {
             request_snapshot: None,
         })
         .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_release", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 3 }),
+    );
 
     let recorded_steps = runner.active_engine().serialized_state().unwrap()["steps"].clone();
     assert_ne!(looper_step(&runner), 0);
@@ -102,19 +95,9 @@ fn transport_stop_resets_active_and_inactive_pattern_phases_but_pause_continue_p
     assert!(active_phase > 0);
     assert!(inactive_phase > 0);
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_s", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
     assert_eq!(runner.transport.transport, RuntimeTransportState::Paused);
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_s", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
     assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
     assert_eq!(pattern_phase(&runner, 0), active_phase);
     assert_eq!(pattern_phase(&runner, 1), inactive_phase);

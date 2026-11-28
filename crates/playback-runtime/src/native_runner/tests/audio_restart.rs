@@ -6,30 +6,19 @@ fn changed_optimization_runner(auto_save_default: bool) -> NativeRunner {
     runner.auto_save_default = auto_save_default;
     runner.menu.rebuild(runner.menu_config());
     assert!(runner.menu.focus_item_key("sound.optimizeFor"));
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
+    device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
     runner
 }
 
@@ -43,57 +32,35 @@ fn dirty_bpm_optimization_runner() -> NativeRunner {
     runner.auto_save_default = false;
 
     assert!(runner.menu.focus_item_key("transport.bpm"));
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
     let _ = commit_with_main(&mut runner);
 
     assert!(runner.menu.focus_item_key("sound.optimizeFor"));
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
     runner
 }
 
@@ -145,30 +112,18 @@ fn identified_save_result_at(
 }
 
 fn commit_with_main(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap()
+    device_input(runner, json!({ "type": "encoder_press", "id": "main" }))
 }
 
 fn commit_with_back(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_a", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap()
+    device_input(runner, json!({ "type": "button_a", "pressed": true }))
 }
 
 fn turn_confirm(runner: &mut NativeRunner, delta: i32) {
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": delta, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        runner,
+        json!({ "type": "encoder_turn", "delta": delta, "id": "main" }),
+    );
 }
 
 fn choose_save_setting(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
@@ -219,35 +174,24 @@ fn restart_sensitive_edit_opens_save_setting_dialog() {
 fn repeated_restart_setting_turns_wait_for_main_commit() {
     let mut runner = optimization_capable_runner();
     assert!(runner.menu.focus_item_key("sound.optimizeFor"));
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
     for _ in 0..2 {
-        let messages = runner
-            .send(HostMessage::DeviceInput {
-                input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-                request_snapshot: None,
-            })
-            .unwrap();
+        let messages = device_input(
+            &mut runner,
+            json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+        );
         assert_eq!(snapshot_from(&messages)["display"]["title"], "/SYS/Audio");
         assert!(runner.display.confirm_dialog.is_none());
     }
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
     assert_eq!(
         runner.audio_io.audio_optimization,
         AudioOptimization::Capacity
@@ -346,24 +290,18 @@ fn patch_auto_save_policy_does_not_automatically_apply_system_restart_settings()
     runner.auto_save_default = true;
     runner.menu.rebuild(runner.menu_config());
     assert!(runner.menu.focus_item_key("sound.optimizeFor"));
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
     let messages = commit_with_main(&mut runner);
     let effects: Vec<&RuntimePlatformEffect> = messages
         .iter()

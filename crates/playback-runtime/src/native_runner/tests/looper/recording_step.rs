@@ -31,12 +31,7 @@ fn note_ons(messages: &[RunnerMessage]) -> usize {
 }
 
 fn grid(runner: &mut NativeRunner, kind: &str) -> Vec<RunnerMessage> {
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": kind, "x": TILE.0, "y": TILE.1 }),
-            request_snapshot: None,
-        })
-        .unwrap()
+    device_input(runner, json!({ "type": kind, "x": TILE.0, "y": TILE.1 }))
 }
 
 /// Plays a short press and release on the grid or the keyboard and returns the note-ons it
@@ -132,12 +127,7 @@ fn single_step(runner: &mut NativeRunner) {
         json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
         json!({ "type": "button_fn", "pressed": false }),
     ] {
-        runner
-            .send(HostMessage::DeviceInput {
-                input,
-                request_snapshot: None,
-            })
-            .unwrap();
+        device_input(runner, input);
     }
 }
 

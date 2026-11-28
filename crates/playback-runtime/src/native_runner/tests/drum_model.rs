@@ -385,23 +385,19 @@ fn drum_sound_selector_resets_only_selected_voice_and_preserves_tiles_and_inacti
     let other = runner.instruments[0].drum_config["voices"][2].clone();
     assert!(runner.menu.focus_item_key("instruments.0.drum.voice"));
     runner.menu.state.editing = true;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "id": "main", "delta": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "main", "delta": 3 }),
+    );
     assert_eq!(runner.drum_selected_voices[0], 3);
     assert!(runner
         .menu
         .focus_item_key("instruments.0.drum.voices.3.sound"));
     runner.menu.state.editing = true;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "id": "main", "delta": 1 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "main", "delta": 1 }),
+    );
     let kit = runner.instruments[0].drum_config.clone();
     assert_eq!(
         kit["voices"][3],

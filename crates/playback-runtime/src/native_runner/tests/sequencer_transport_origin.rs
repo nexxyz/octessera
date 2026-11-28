@@ -19,12 +19,7 @@ fn scanning_runner(scan_sections: u8, scan_unit: &str) -> NativeRunner {
 }
 
 fn add_tile(runner: &mut NativeRunner, x: usize, y: usize) {
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": x, "y": y }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(runner, json!({ "type": "grid_press", "x": x, "y": y }));
 }
 
 fn pulse(runner: &mut NativeRunner, pulses: u32) -> Vec<RunnerMessage> {
@@ -64,12 +59,7 @@ fn clearing_running_sequencer_preserves_section_and_fractional_phase() {
     assert_eq!(runner.transport.layer_pulse_accumulators[0], 2);
 
     runner.display.ui.shift_held = true;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_a", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
     runner.display.ui.shift_held = false;
     assert_eq!(runner.transport.layer_ticks[0], 9);
     assert_eq!(runner.transport.layer_pulse_accumulators[0], 2);
@@ -180,12 +170,7 @@ fn transport_origin_primes_only_scanning_sequencers_and_play_scans_tick_zero() {
     let mut runner = scanning_runner(1, "1/16");
     runner.test_set_midi_enabled(true);
     add_tile(&mut runner, 0, 0);
-    let start_messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_s", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let start_messages = device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
     assert_eq!(musical_note_ons(&start_messages).len(), 1);
     assert_eq!(runner.transport.layer_pulse_accumulators[0], 0);
     assert!(musical_note_ons(&pulse(&mut runner, 1)).is_empty());
@@ -262,28 +247,13 @@ fn pause_resume_and_combined_trigger_gate_preserve_sequencer_phase() {
     add_tile(&mut runner, 0, 3);
     assert_eq!(musical_note_ons(&start(&mut runner)).len(), 1);
     assert!(musical_note_ons(&pulse(&mut runner, 1)).is_empty());
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_s", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
     assert_eq!(runner.transport.transport, RuntimeTransportState::Paused);
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_s", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
     assert_eq!(musical_note_ons(&pulse(&mut runner, 5)).len(), 1);
 
     runner.display.ui.combined_modifier_held = true;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     assert_eq!(runner.transport.layer_pulse_accumulators[0], 0);
     runner.display.ui.combined_modifier_held = false;
     assert!(musical_note_ons(&pulse(&mut runner, 5)).is_empty());
@@ -291,12 +261,7 @@ fn pause_resume_and_combined_trigger_gate_preserve_sequencer_phase() {
     assert!(musical_note_ons(&pulse(&mut runner, 1)).is_empty());
     assert_eq!(runner.transport.layer_ticks[0], 3);
     runner.display.ui.combined_modifier_held = true;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     runner.display.ui.combined_modifier_held = false;
     assert_eq!(musical_note_ons(&pulse(&mut runner, 6)).len(), 1);
 }

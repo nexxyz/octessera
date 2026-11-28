@@ -108,12 +108,10 @@ pub(crate) fn physical_global_lfo_assignment_refreshes_labels_and_survives_reloa
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let action_key = "linkLfos.0.target.instruments.0.mixer.volume";
     assert!(runner.menu.focus_item_key(action_key));
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
 
     assert_eq!(
         runner.link_lfos[0]
@@ -147,12 +145,10 @@ pub(crate) fn physical_layer_and_play_xy_assignments_refresh_and_round_trip() {
         "xy:x.instruments.0.mixer.panPos",
     ] {
         assert!(runner.menu.focus_item_key(action_key));
-        runner
-            .send(HostMessage::DeviceInput {
-                input: json!({ "type": "encoder_press", "id": "main" }),
-                request_snapshot: None,
-            })
-            .unwrap();
+        device_input(
+            &mut runner,
+            json!({ "type": "encoder_press", "id": "main" }),
+        );
     }
 
     assert_eq!(
@@ -201,12 +197,10 @@ pub(crate) fn physical_link_entry_selects_active_layer_by_stable_label() {
         .position(|item| item.label == "Link")
         .unwrap();
     runner.menu.state.cursor = link_index;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
 
     assert_eq!(runner.menu.current_label(), Some("L2: life"));
 }

@@ -28,12 +28,7 @@ pub(crate) fn layer_two_scanning_uses_second_instrument_slot_without_bleeding_to
     runner.refresh_active_mapping_config();
     runner.refresh_active_interpretation_profile();
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     let messages = runner
         .send(HostMessage::TransportPulseStep {
             pulses: 6,
@@ -63,12 +58,7 @@ pub(crate) fn triplet_scan_unit_advances_at_expected_pulse_count() {
     scan_every_lit_step(&mut runner.layers[0].link);
     runner.refresh_active_mapping_config();
     runner.refresh_active_interpretation_profile();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
 
     let before_unit = runner
         .send(HostMessage::TransportPulseStep {
@@ -111,12 +101,7 @@ pub(crate) fn changing_layer_four_behavior_does_not_reset_layer_two_playback_pha
     runner.select_active_layer(1).unwrap();
     runner.refresh_active_mapping_config();
     runner.refresh_active_interpretation_profile();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     runner
         .send(HostMessage::TransportPulseStep {
             pulses: 3,
@@ -276,12 +261,7 @@ pub(crate) fn fn_encoder_single_step_consumes_the_fn_hint() {
         json!({ "type": "button_fn", "pressed": true }),
         json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
     ] {
-        runner
-            .send(HostMessage::DeviceInput {
-                input,
-                request_snapshot: None,
-            })
-            .unwrap();
+        device_input(&mut runner, input);
     }
 
     assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 1);

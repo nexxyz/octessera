@@ -7,12 +7,7 @@ use std::time::{Duration, Instant};
 const MS: Duration = Duration::from_millis(1);
 
 fn turn(runner: &mut NativeRunner, input: Value) -> Value {
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input,
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(runner, input);
     snapshot_from(&messages)
 }
 

@@ -12,12 +12,10 @@ pub(crate) fn auto_map_context_updates_after_navigation_only_group_enter() {
 
     runner.menu.open_labels(&["Build", "L1: life"]);
     runner.menu.state.cursor = interval_cursor;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
 
     let slot = runner.effective_aux_slot(0);
     assert_eq!(
@@ -35,12 +33,7 @@ pub(crate) fn auto_map_context_updates_after_navigation_only_group_enter() {
         json!({ "type": "encoder_press", "id": "main" }),
         json!({ "type": "button_fn", "pressed": false }),
     ] {
-        runner
-            .send(HostMessage::DeviceInput {
-                input,
-                request_snapshot: None,
-            })
-            .unwrap();
+        device_input(&mut runner, input);
     }
     assert_eq!(
         runner.display.help_popup.as_ref().unwrap().lines[0],
@@ -67,24 +60,15 @@ pub(crate) fn auto_map_env_and_osc_pages_drive_expected_slots() {
         .number_for_key("instruments.0.synth.ampEnv.releaseMs")
         .unwrap();
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "id": "aux3", "delta": 1 }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "aux3", "delta": 1 }),
+    );
+    device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
     assert!(
         runner
             .menu
@@ -96,24 +80,15 @@ pub(crate) fn auto_map_env_and_osc_pages_drive_expected_slots() {
     runner.menu.state.stack = vec![2, 0, 0, synth_group, osc1_group];
     runner.menu.select_label("Wave");
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "id": "aux3", "delta": 1 }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "aux3", "delta": 1 }),
+    );
+    device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
     assert_eq!(
         runner
             .menu
@@ -144,24 +119,15 @@ pub(crate) fn auto_map_fx_slot_uses_effect_specific_param_layout() {
     runner.menu.state.stack = vec![2, fx_buses_group, bus_group, slot1_group];
     runner.menu.state.cursor = rate_cursor;
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "id": "aux3", "delta": 1 }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "aux3", "delta": 1 }),
+    );
+    device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
     assert_eq!(
         runner
             .menu
@@ -190,24 +156,15 @@ pub(crate) fn auto_map_global_fx_covers_vinyl_params() {
     runner.menu.state.stack = vec![2, global_fx_group, slot_group];
     runner.menu.state.cursor = mix_cursor;
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "id": "aux2", "delta": 1 }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "aux2", "delta": 1 }),
+    );
+    device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
 
     assert_eq!(
         runner
@@ -223,12 +180,10 @@ pub(crate) fn fn_aux_bind_sets_explicit_toast_and_marks_patch_dirty() {
     assert!(runner.menu.focus_item_key("masterVolume"));
     runner.display.ui.fn_held = true;
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "aux1" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "aux1" }),
+    );
 
     assert_eq!(
         runner.display.toast.as_ref().unwrap().message,
@@ -246,12 +201,10 @@ pub(crate) fn aux_click_action_toast_is_shown_for_platform_effect_actions() {
         press_action: Some(NativeMenuAction::PlatformEffect(PlatformAction::MidiPanic)),
     });
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "aux1" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "aux1" }),
+    );
 
     assert_eq!(
         runner.display.toast.as_ref().unwrap().message,
@@ -274,12 +227,10 @@ pub(crate) fn shift_aux_press_uses_shifted_bank_not_plain_bank() {
     });
     runner.display.ui.shift_held = true;
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "aux1" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "aux1" }),
+    );
 
     assert!(messages.iter().any(|message| matches!(
         message,
@@ -302,12 +253,10 @@ pub(crate) fn shift_aux_turn_uses_shifted_bank_not_plain_bank() {
     runner.shift_aux_bindings[0] = None;
     runner.display.ui.shift_held = true;
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "aux1" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "aux1" }),
+    );
 
     assert_eq!(
         runner.display.toast.as_ref().unwrap().message,
@@ -321,12 +270,10 @@ pub(crate) fn shift_fn_aux_binds_shift_bank_and_fn_aux_binds_plain_bank() {
     assert!(runner.menu.focus_item_key("masterVolume"));
     runner.display.ui.combined_modifier_held = true;
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "aux1" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "aux1" }),
+    );
 
     assert!(runner.aux_bindings[0].is_none());
     assert_eq!(
@@ -344,12 +291,10 @@ pub(crate) fn shift_fn_aux_binds_shift_bank_and_fn_aux_binds_plain_bank() {
 
     runner.display.ui.combined_modifier_held = false;
     runner.display.ui.fn_held = true;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "aux2" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "aux2" }),
+    );
 
     assert_eq!(
         runner.aux_bindings[1].as_ref().unwrap().turn_key.as_deref(),

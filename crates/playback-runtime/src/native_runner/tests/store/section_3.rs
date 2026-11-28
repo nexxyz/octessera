@@ -285,22 +285,15 @@ pub(crate) fn rename_onto_another_preset_asks_to_overwrite_it_and_renames_with_o
     runner.patch_store.preset_names = vec!["Alpha".into(), "Beta".into()];
     runner.menu.rebuild(runner.menu_config());
     assert!(runner.menu.focus_item_key("preset.renamePick.Alpha"));
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     let confirm_rename = |runner: &mut NativeRunner, draft: &str| {
         runner.patch_store.preset_draft_name = draft.into();
         runner.menu.rebuild(runner.menu_config());
         assert!(runner.menu.focus_item_key("preset.rename.apply"));
-        let opened = runner
-            .send(HostMessage::DeviceInput {
-                input: json!({ "type": "encoder_press", "id": "main" }),
-                request_snapshot: None,
-            })
-            .unwrap();
+        let opened = device_input(runner, json!({ "type": "encoder_press", "id": "main" }));
         let display = snapshot_from(&opened)["display"].clone();
         assert_eq!(display["title"], "Confirm Rename");
         let effects = confirm_current_dialog(runner)

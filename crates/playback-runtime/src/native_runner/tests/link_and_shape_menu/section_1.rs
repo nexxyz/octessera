@@ -6,12 +6,10 @@ pub(crate) fn entering_build_selects_active_layer_row() {
     runner.active_layer_index = 2;
     runner.menu.rebuild(runner.menu_config());
 
-    let entered = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let entered = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     let snapshot = snapshot_from(&entered);
     assert_eq!(snapshot["display"]["title"], "/Build");
     assert_eq!(snapshot["selectedRow"], 2);
@@ -23,18 +21,14 @@ pub(crate) fn entering_link_selects_active_layer_row_after_event_group() {
     runner.active_layer_index = 2;
     runner.menu.rebuild(runner.menu_config());
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let entered = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
+    let entered = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     let snapshot = snapshot_from(&entered);
     assert_eq!(snapshot["display"]["title"], "/Link");
     assert_eq!(snapshot["selectedRow"], 3);
@@ -44,18 +38,14 @@ pub(crate) fn entering_link_selects_active_layer_row_after_event_group() {
 pub(crate) fn link_exposes_aux_mappings_and_enterable_layer_rows() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     let layer_index = runner.menu.root.children[1]
         .children
         .iter()
@@ -94,24 +84,18 @@ pub(crate) fn link_scan_mode_edits_into_config_payload() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     assert!(runner.menu.focus_item_key("layers.0.link.scanMode"));
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
 
     assert_eq!(
         runner.config_payload()["runtimeConfig"]["layers"][0]["link"]["scanMode"],
@@ -180,24 +164,18 @@ pub(crate) fn instrument_none_hides_note_mode_params_and_slot_actions() {
 #[test]
 pub(crate) fn entering_layer_row_updates_active_layer_index() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 2, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let entered = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 2, "id": "main" }),
+    );
+    let entered = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
 
     assert_eq!(runner.active_layer_index, 2);
     assert_eq!(snapshot_from(&entered)["display"]["title"], "/B/L3: life");
@@ -210,24 +188,18 @@ pub(crate) fn instrument_list_shows_compact_name_labels() {
     runner.instruments[1].name = "sampler".into();
     runner.menu.rebuild(runner.menu_config());
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 2, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let entered = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 2, "id": "main" }),
+    );
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    let entered = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
 
     let lines = snapshot_from(&entered)["display"]["lines"]
         .as_array()

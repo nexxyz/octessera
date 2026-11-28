@@ -218,12 +218,7 @@ pub(crate) fn restore_lifecycle_stays_visible_until_patch_rehydration_finishes()
         .as_ref()
         .is_some_and(|state| state.status.phase == RuntimeUserDataRestorePhase::Restoring));
 
-    let blocked = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({"type":"grid_press","x":1,"y":1}),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let blocked = device_input(&mut runner, json!({"type":"grid_press","x":1,"y":1}));
     assert_eq!(display_lines(&blocked), vec!["Please wait"]);
 
     let succeeded = runner
@@ -240,12 +235,7 @@ pub(crate) fn restore_lifecycle_stays_visible_until_patch_rehydration_finishes()
         .iter()
         .all(|line| line.chars().count() <= 20));
 
-    let still_blocked = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({"type":"button_a","pressed":true}),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let still_blocked = device_input(&mut runner, json!({"type":"button_a","pressed":true}));
     assert!(runner.restore_rehydration_pending());
     assert!(runner.display.user_data_restore.is_some());
     assert_eq!(
@@ -263,12 +253,7 @@ pub(crate) fn restore_failure_is_distinct_and_terminal_status_does_not_rewind() 
     runner
         .apply_store_result(restore_status(RuntimeUserDataRestorePhase::Succeeded))
         .unwrap();
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({"type":"other"}),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(&mut runner, json!({"type":"other"}));
     assert_eq!(
         snapshot_from(&messages)["display"]["title"],
         "Restore failed"
@@ -292,12 +277,7 @@ fn a_restore_that_failed_before_changing_anything_says_nothing_was_changed_and_c
         display_lines(&messages),
         vec!["Nothing was", "changed.", "Close"]
     );
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({"type":"encoder_press","id":"main"}),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({"type":"encoder_press","id":"main"}));
     assert!(runner.display.user_data_restore.is_none());
 }
 
@@ -323,12 +303,7 @@ fn a_restore_refused_by_an_unfinished_one_says_so_and_closes() {
             "Close"
         ]
     );
-    let closed = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({"type":"encoder_press","id":"main"}),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let closed = device_input(&mut runner, json!({"type":"encoder_press","id":"main"}));
     assert!(runner.display.user_data_restore.is_none());
     assert_ne!(
         snapshot_from(&closed)["display"]["title"],

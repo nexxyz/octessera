@@ -83,11 +83,7 @@ fn behavior_owned_state_contracts_remain_separate_from_scan_cursor_replacement()
         ..NativeRunnerConfig::default()
     })
     .unwrap();
-    keys.send(HostMessage::DeviceInput {
-        input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-        request_snapshot: None,
-    })
-    .unwrap();
+    device_input(&mut keys, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     replace_with_current_behavior(&mut keys, None);
     assert!(!keys.active_engine().model().unwrap().tiles[platform_core::grid_index(0, 0)]);
 

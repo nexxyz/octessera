@@ -6,12 +6,10 @@ pub(crate) fn controls_action_opens_help_without_platform_effects() {
     assert!(runner.menu.focus_item_key("system.controlsHelp"));
 
     let before_path = runner.menu.current_focus_path();
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
 
     assert_eq!(runner.menu.current_focus_path(), before_path);
     assert!(messages
@@ -42,12 +40,10 @@ pub(crate) fn controls_help_popup_turns_without_effects() {
     runner.menu.select_label("Reboot");
     runner.open_controls_help();
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
 
     assert!(messages
         .iter()
@@ -62,50 +58,29 @@ pub(crate) fn controls_help_popup_turns_without_effects() {
 pub(crate) fn contextual_help_does_not_change_static_navigation_memory() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     assert!(runner.menu.focus_item_key("sound.velocityScalePct"));
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_a", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert_eq!(runner.menu.current_label(), Some("Vel Scale"));
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_a", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
 
     assert!(runner.menu.focus_item_key("sound.velocityScalePct"));
     runner.display.ui.combined_modifier_held = true;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     runner.display.ui.combined_modifier_held = false;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_a", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
 
     runner.menu.open_labels(&["System"]);
     runner.menu.select_label("Notes");
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert_eq!(runner.menu.current_label(), Some("Vel Scale"));
 }
 
@@ -114,12 +89,10 @@ pub(crate) fn system_info_action_opens_loading_popup_and_requests_info() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     assert!(runner.menu.focus_item_key("system.info"));
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
 
     assert!(matches!(
         messages.iter().find(|message| matches!(
@@ -162,12 +135,10 @@ pub(crate) fn system_info_popup_formats_scrolls_and_dismisses_natively() {
         .unwrap()
         .iter()
         .all(|line| crate::oled_frame::body_text_fits(line.as_str().unwrap())));
-    let scrolled = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "id": "main", "delta": 1 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let scrolled = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "main", "delta": 1 }),
+    );
     assert_eq!(runner.display.system_info_modal.as_ref().unwrap().scroll, 0);
     assert_eq!(
         snapshot_from(&scrolled)["display"]["lines"]
@@ -182,12 +153,10 @@ pub(crate) fn system_info_popup_formats_scrolls_and_dismisses_natively() {
         .iter()
         .all(|line| crate::oled_frame::body_text_fits(line.as_str().unwrap())));
 
-    let closed = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let closed = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert!(runner.display.system_info_modal.is_none());
     assert_eq!(
         snapshot_from(&closed)["display"]["title"],
@@ -255,12 +224,10 @@ pub(crate) fn physical_owner_fast_handlers_apply_voice_limit_and_play_xy_keys() 
 fn turn_menu_key_physical(runner: &mut NativeRunner, key: &str, delta: i8) {
     assert!(runner.menu.focus_item_key(key));
     runner.menu.state.editing = true;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": delta, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        runner,
+        json!({ "type": "encoder_turn", "delta": delta, "id": "main" }),
+    );
 }
 
 #[test]
@@ -269,12 +236,10 @@ pub(crate) fn entering_keyed_behavior_category_only_enters_group() {
     assert!(runner.menu.focus_item_key("behavior.category.play"));
     let behavior_before = runner.active_behavior().id().to_string();
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
 
     assert_eq!(runner.active_behavior().id(), behavior_before);
     assert_eq!(runner.menu.current_label(), Some(".."));

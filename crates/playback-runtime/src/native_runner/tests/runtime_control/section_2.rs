@@ -8,12 +8,7 @@ pub(crate) fn shift_space_stops_internal_and_external_arms_resync() {
     runner.transport.layer_ticks[runner.active_layer_index] = 5;
     runner.display.ui.shift_held = true;
 
-    let stopped = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_s", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let stopped = device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
     assert_eq!(runner.transport.transport, RuntimeTransportState::Stopped);
     assert_eq!(runner.transport.current_ppqn_pulse, 0);
     assert!(stopped.iter().all(|message| !matches!(
@@ -25,12 +20,7 @@ pub(crate) fn shift_space_stops_internal_and_external_arms_resync() {
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.transport.current_ppqn_pulse = 48;
     runner.transport.sync_source = SyncSource::External;
-    let resync = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_s", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let resync = device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
     assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
     assert_eq!(snapshot_from(&resync)["transport"]["ppqnPulse"], 48);
     assert!(matches!(
@@ -78,21 +68,11 @@ pub(crate) fn shift_back_clears_active_layer_state() {
         ..NativeRunnerConfig::default()
     })
     .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     assert!(runner.active_engine().model().unwrap().tiles[platform_core::grid_index(2, 3)]);
     runner.display.ui.shift_held = true;
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_a", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
 
     assert!(!runner.active_engine().model().unwrap().tiles[platform_core::grid_index(2, 3)]);
 }
@@ -103,24 +83,14 @@ pub(crate) fn trigger_probability_grid_editor_cycles_tile_row_and_column() {
     runner.grid_assign = Some(GridAssign::TriggerProbability(0));
     runner.layers[0].trigger_probability_map = [TileProbability::Zero; GRID_WIDTH * GRID_HEIGHT];
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     assert_eq!(
         runner.layers[0].trigger_probability_map[3 * GRID_WIDTH + 2],
         TileProbability::Low
     );
 
     runner.display.ui.shift_held = true;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 1, "y": 4 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 1, "y": 4 }));
     assert!(
         runner.layers[0].trigger_probability_map[4 * GRID_WIDTH..5 * GRID_WIDTH]
             .iter()
@@ -129,12 +99,7 @@ pub(crate) fn trigger_probability_grid_editor_cycles_tile_row_and_column() {
 
     runner.display.ui.shift_held = false;
     runner.display.ui.combined_modifier_held = true;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 6, "y": 1 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 6, "y": 1 }));
     assert!((0..GRID_HEIGHT).all(
         |y| runner.layers[0].trigger_probability_map[y * GRID_WIDTH + 6] == TileProbability::Low
     ));
@@ -145,33 +110,22 @@ pub(crate) fn system_sound_menu_updates_global_sound_config() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     assert!(runner.menu.focus_item_key("sound.velocityScalePct"));
     runner.menu.state.editing = true;
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": -4, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": -4, "id": "main" }),
+    );
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
     assert_eq!(runner.global_sound.velocity_scale_pct, 80);
 
     assert!(runner.menu.focus_item_key("sound.velocityCurve"));
     runner.menu.state.editing = true;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 2, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 2, "id": "main" }),
+    );
     assert_eq!(runner.global_sound.velocity_curve, VelocityCurve::Hard);
 }

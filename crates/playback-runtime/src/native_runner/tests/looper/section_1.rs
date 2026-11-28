@@ -37,21 +37,14 @@ pub(crate) fn looper_overdub_records_release_and_replays_each_loop() {
     let mut runner = looper_runner();
     runner.auto_save_default = true;
     let index = platform_core::grid_index(2, 3);
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     assert!(runner.active_engine().model().unwrap().tiles[index]);
 
     pulse_step(&mut runner);
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_release", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 3 }),
+    );
     assert!(!runner.active_engine().model().unwrap().tiles[index]);
 
     pulse_step(&mut runner);
@@ -67,19 +60,12 @@ pub(crate) fn looper_overdub_records_release_and_replays_each_loop() {
 pub(crate) fn looper_clear_loop_action_releases_playback_tiles_and_marks_dirty() {
     let mut runner = looper_runner();
     runner.instruments[0].note_off_cuts = true;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     pulse_step(&mut runner);
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_release", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 3 }),
+    );
     pulse_step(&mut runner);
     let index = platform_core::grid_index(2, 3);
     assert!(runner.active_engine().model().unwrap().tiles[index]);
@@ -87,12 +73,10 @@ pub(crate) fn looper_clear_loop_action_releases_playback_tiles_and_marks_dirty()
     runner.config_dirty = false;
     runner.menu.open_labels(&["Build", "L1: looper"]);
     runner.menu.select_label("Clear Loop");
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert!(!runner.active_engine().model().unwrap().tiles[index]);
     assert_eq!(snapshot_from(&messages)["display"]["toast"], "Loop cleared");
     assert!(runner.config_dirty);
@@ -108,19 +92,12 @@ pub(crate) fn looper_clear_loop_action_releases_playback_tiles_and_marks_dirty()
 #[test]
 pub(crate) fn looper_saved_state_persists_sequence_only_when_grid_state_is_saved() {
     let mut runner = looper_runner();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     pulse_step(&mut runner);
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_release", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 3 }),
+    );
 
     let payload = runner.config_payload();
     let build = &payload["runtimeConfig"]["layers"][0]["build"];
@@ -134,36 +111,22 @@ pub(crate) fn looper_saved_state_persists_sequence_only_when_grid_state_is_saved
 #[test]
 pub(crate) fn looper_length_edit_keeps_recorded_sequence() {
     let mut runner = looper_runner();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     let before = runner.active_engine().serialized_state().unwrap();
     assert_eq!(before["steps"][0].as_array().unwrap().len(), 1);
 
     runner.menu.open_labels(&["Build", "L1: looper"]);
     runner.menu.select_label("Length");
     runner.menu.state.editing = true;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
+    device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
 
     assert_eq!(runner.active_layer().behavior_config["lengthSteps"], 3);
     let state = runner.active_engine().serialized_state().unwrap();
@@ -175,12 +138,7 @@ pub(crate) fn looper_length_edit_keeps_recorded_sequence() {
 pub(crate) fn looper_punch_action_toggles_mode_and_preserves_live_state() {
     let mut runner = looper_runner();
     runner.auto_save_default = true;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     let state_before = runner.active_engine().serialized_state().unwrap();
     assert_eq!(state_before["steps"][0].as_array().unwrap().len(), 1);
     assert_eq!(looper_mode_and_step(&runner).1, 1);
@@ -188,12 +146,10 @@ pub(crate) fn looper_punch_action_toggles_mode_and_preserves_live_state() {
 
     runner.menu.open_labels(&["Build", "L1: looper"]);
     runner.menu.select_label("Punch In/Out");
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
 
     let (mode, step_index) = looper_mode_and_step(&runner);
     assert_eq!(runner.active_layer().behavior_config["mode"], "play");
@@ -211,12 +167,10 @@ pub(crate) fn looper_punch_action_toggles_mode_and_preserves_live_state() {
     assert_eq!(state_after["steps"][0].as_array().unwrap().len(), 1);
     assert!(runner.active_engine().model().unwrap().tiles[platform_core::grid_index(2, 3)]);
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert_eq!(looper_mode_and_step(&runner).0, "overdub");
     assert_eq!(runner.active_layer().behavior_config["mode"], "overdub");
     assert_eq!(

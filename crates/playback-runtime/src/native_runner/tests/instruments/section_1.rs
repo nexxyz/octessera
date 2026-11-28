@@ -174,12 +174,7 @@ pub(crate) fn sample_slot_menu_is_one_based_but_payload_remains_zero_based_and_b
         slot: 0,
         sample_slot: 0,
     });
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_a", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
     assert!(runner.grid_assign.is_none());
 }
 

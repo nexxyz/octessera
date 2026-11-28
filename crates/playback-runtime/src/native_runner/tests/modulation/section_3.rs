@@ -11,12 +11,7 @@ pub(crate) fn assignment_mode_wins_over_fn_layer_navigation_and_autosaves() {
     });
     runner.display.ui.fn_held = true;
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 3 }));
 
     assert_eq!(runner.active_layer_index, 0);
     assert!(runner.instruments[0]
@@ -41,12 +36,7 @@ pub(crate) fn play_mix_grid_edit_autosaves_persistent_volume_change() {
     runner.auto_save_default = true;
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Mix);
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 1 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 1 }));
 
     assert_eq!(runner.instruments[0].volume, 14);
     assert!(messages.iter().any(|message| matches!(
@@ -74,22 +64,15 @@ pub(crate) fn play_xy_touch_persists_and_release_behavior_matches_config() {
     runner.xy.invert_x = true;
     runner.xy.release = "reset-center".into();
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 7 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 7 }));
     assert_eq!(runner.xy.touch.x, 1.0);
     assert_eq!(runner.xy.touch.y, 1.0);
     assert!(runner.xy.touch.active);
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_release", "x": 0, "y": 7 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 0, "y": 7 }),
+    );
     assert_eq!(runner.xy.touch.x, 0.5);
     assert_eq!(runner.xy.touch.y, 0.5);
     assert!(!runner.xy.touch.active);
@@ -113,12 +96,7 @@ pub(crate) fn play_xy_overlay_marks_physical_touch_with_inverted_modulation() {
     runner.xy.invert_y = true;
     runner.xy.release = "sample-hold".into();
 
-    let pressed = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 1, "y": 6 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let pressed = device_input(&mut runner, json!({ "type": "grid_press", "x": 1, "y": 6 }));
     assert!((runner.xy.touch.x - 6.0 / 7.0).abs() < 0.0001);
     assert!((runner.xy.touch.y - 1.0 / 7.0).abs() < 0.0001);
     let snapshot = snapshot_from(&pressed);
@@ -128,12 +106,10 @@ pub(crate) fn play_xy_overlay_marks_physical_touch_with_inverted_modulation() {
         led_rgb(platform_core::palette::WHITE)
     );
 
-    let released = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_release", "x": 1, "y": 6 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let released = device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 1, "y": 6 }),
+    );
     assert!(!runner.xy.touch.active);
     let snapshot = snapshot_from(&released);
     let tiles = led_tiles(&snapshot);
@@ -150,18 +126,11 @@ pub(crate) fn play_xy_reset_center_overlay_returns_to_center() {
     runner.xy.smoothing_ms = 0;
     runner.xy.release = "reset-center".into();
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 7, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let released = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_release", "x": 7, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 0 }));
+    let released = device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 7, "y": 0 }),
+    );
     let snapshot = snapshot_from(&released);
     let tiles = led_tiles(&snapshot);
 
@@ -225,22 +194,12 @@ pub(crate) fn repeated_xy_input_does_not_dirty_or_reemit_the_same_result() {
         invert: false,
     });
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 6, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 6, "y": 0 }));
     runner.config_dirty = false;
     runner.pending.pending_autosave_payload_due_at = None;
     runner.fast_autosave_marks = 0;
 
-    let repeated = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 6, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let repeated = device_input(&mut runner, json!({ "type": "grid_press", "x": 6, "y": 0 }));
 
     assert_eq!(runner.instruments[0].volume, 86);
     assert!(!runner.config_dirty);
@@ -271,12 +230,7 @@ pub(crate) fn xy_menu_removal_recomposes_the_held_target_to_its_base() {
         invert: false,
     };
     runner.xy.x_binding = Some(binding.clone());
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 7, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 0 }));
     assert_eq!(runner.instruments[0].volume, 100);
 
     runner

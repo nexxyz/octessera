@@ -65,21 +65,14 @@ fn pulse(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
 }
 
 fn main_press(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap()
+    device_input(runner, json!({ "type": "encoder_press", "id": "main" }))
 }
 
 fn main_turn(runner: &mut NativeRunner, delta: i8) -> Vec<RunnerMessage> {
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": delta, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap()
+    device_input(
+        runner,
+        json!({ "type": "encoder_turn", "delta": delta, "id": "main" }),
+    )
 }
 
 fn assert_notes_in_active_mapping(runner: &NativeRunner, messages: &[RunnerMessage]) {

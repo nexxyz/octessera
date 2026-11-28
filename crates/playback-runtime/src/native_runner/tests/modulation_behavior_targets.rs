@@ -119,12 +119,10 @@ pub(crate) fn keyed_layer_algorithm_step_rebases_held_discrete_source() {
 
     assert!(runner.menu.focus_item_key(key));
     runner.menu.state.editing = true;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": -1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": -1, "id": "main" }),
+    );
     let edited = crate::timing_units::note_unit_to_pulses(&runner.menu.value_for_key(key).unwrap());
     assert_ne!(edited, held_step);
     assert_eq!(

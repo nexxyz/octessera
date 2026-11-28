@@ -34,12 +34,10 @@ pub(crate) fn keyed_behavior_menu_leaf_recomposes_with_one_target_replacement() 
 
     assert!(runner.menu.focus_item_key(key));
     runner.menu.state.editing = true;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": -1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": -1, "id": "main" }),
+    );
 
     assert_eq!(runner.layer_behavior_rebuilds, 1);
     let edited = runner.menu.number_for_key(key).unwrap();
@@ -151,12 +149,10 @@ pub(crate) fn physical_aux_turn_takes_over_its_held_target_only() {
     let unrelated_layer_before = runner.active_engine().state().clone();
     let menu_rebuilds_before = runner.menu.rebuild_count;
 
-    let first = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let first = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 }),
+    );
     assert_eq!(runner.layer_behavior_rebuilds, 1);
     assert_eq!(runner.fast_autosave_marks, 1);
     assert_eq!(
@@ -185,12 +181,10 @@ pub(crate) fn physical_aux_turn_takes_over_its_held_target_only() {
             ))
     )));
 
-    let second = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let second = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 }),
+    );
     assert_eq!(runner.layer_behavior_rebuilds, 2);
     assert_eq!(runner.fast_autosave_marks, 2);
     assert_eq!(runner.transport, transport_before);
@@ -253,38 +247,13 @@ pub(crate) fn physical_aux_binding_selection_keeps_normal_and_shifted_turn_banks
 fn bind_aux_turn_physical(runner: &mut NativeRunner, key: &str, shifted: bool) {
     assert!(runner.menu.focus_item_key(key));
     if shifted {
-        runner
-            .send(HostMessage::DeviceInput {
-                input: json!({ "type": "button_shift", "pressed": true }),
-                request_snapshot: None,
-            })
-            .unwrap();
+        device_input(runner, json!({ "type": "button_shift", "pressed": true }));
     }
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "aux1" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(runner, json!({ "type": "button_fn", "pressed": true }));
+    device_input(runner, json!({ "type": "encoder_press", "id": "aux1" }));
+    device_input(runner, json!({ "type": "button_fn", "pressed": false }));
     if shifted {
-        runner
-            .send(HostMessage::DeviceInput {
-                input: json!({ "type": "button_shift", "pressed": false }),
-                request_snapshot: None,
-            })
-            .unwrap();
+        device_input(runner, json!({ "type": "button_shift", "pressed": false }));
     }
 }
 

@@ -157,19 +157,15 @@ fn capacity_menu_selection_is_not_tied_to_jack_policy() {
     runner.audio_io.audio_outputs = AudioOutputSet::from_flags(false, true, false).unwrap();
     runner.menu.rebuild(runner.menu_config());
     assert!(runner.menu.focus_item_key("sound.optimizeFor"));
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
 
     assert_eq!(
         runner.audio_io.audio_optimization,
@@ -181,12 +177,10 @@ fn capacity_menu_selection_is_not_tied_to_jack_policy() {
     );
     let snapshot = snapshot_from(&messages);
     assert_ne!(snapshot["display"]["title"], "Apply System");
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     let committed_snapshot = snapshot_from(&messages);
     assert_eq!(committed_snapshot["display"]["title"], "Apply System");
     let lines = committed_snapshot["display"]["lines"].as_array().unwrap();

@@ -243,12 +243,7 @@ fn a_key_up_after_a_layer_drain_leaves_the_layers_note_on_that_key() {
     send_note(&mut runner, [0x90, note, 100]);
     runner.drain_layer_owned_notes(0);
     runner.messages_without_snapshot().unwrap();
-    let pressed = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let pressed = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     assert_eq!(audio(&pressed).len(), 1, "{pressed:?}");
     let released = send_note(&mut runner, [0x80, note, 0]);
     assert!(audio(&released).is_empty(), "{released:?}");

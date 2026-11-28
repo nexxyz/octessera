@@ -19,12 +19,7 @@ pub(crate) fn play_xy_binding_updates_native_runtime_config() {
         invert: true,
     });
 
-    let _messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 4 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _messages = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 4 }));
 
     assert_eq!(runner.global_sound.velocity_scale_pct, 200);
     assert_eq!(
@@ -105,12 +100,7 @@ pub(crate) fn xy_binding_can_drive_link_fx_bus_and_global_fx_params() {
         invert: false,
     });
 
-    let _messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 7, "y": 7 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _messages = device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 7 }));
 
     assert_eq!(runner.layers[0].link.x_pitch_steps, 16);
     assert_eq!(runner.fx_buses[0].slots[0].params["feedback"], json!(0.98));
@@ -192,12 +182,7 @@ pub(crate) fn xy_fx_param_bindings_emit_live_audio_commands_and_scale_mid_q() {
         invert: false,
     });
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 7, "y": 7 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 7 }));
     let commands = messages
         .into_iter()
         .find_map(|message| match message {
@@ -268,12 +253,7 @@ pub(crate) fn numeric_binding_user_range_maps_values_and_round_trips() {
         invert: false,
     });
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 3, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 3, "y": 0 }));
 
     assert_eq!(runner.instruments[0].volume, 46);
     assert_eq!(
@@ -320,12 +300,7 @@ pub(crate) fn custom_range_invert_equal_and_partial_ranges_are_sanitized() {
     let binding = runner.xy.x_binding.as_ref().unwrap();
     assert_eq!(binding.user_min, Some(10.0));
     assert_eq!(binding.user_max, Some(90.0));
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 0 }));
     assert_eq!(runner.instruments[0].volume, 67);
 
     runner.set_param_binding_range_value("xy:x", true, 42);

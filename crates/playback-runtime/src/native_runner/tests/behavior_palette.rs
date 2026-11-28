@@ -7,12 +7,8 @@ pub(crate) fn life_palette_surfaces_in_runtime_snapshot_led_rgb() {
     runner.display.oled_splash_text.clear();
     runner.display.oled_splash_until = None;
 
-    let stable_messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 3, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let stable_messages =
+        device_input(&mut runner, json!({ "type": "grid_press", "x": 3, "y": 3 }));
     let stable_snapshot = snapshot_from(&stable_messages);
     let stable_leds = led_tiles(&stable_snapshot);
 
@@ -25,12 +21,10 @@ pub(crate) fn life_palette_surfaces_in_runtime_snapshot_led_rgb() {
         led_rgb(platform_core::palette::BEHAVIOR_PRIMARY_YELLOW)
     );
 
-    let active_messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "behavior_action", "actionType": "spawnGlider" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let active_messages = device_input(
+        &mut runner,
+        json!({ "type": "behavior_action", "actionType": "spawnGlider" }),
+    );
     let active_snapshot = snapshot_from(&active_messages);
     let active_leds = led_tiles(&active_snapshot);
 
@@ -158,12 +152,7 @@ pub(crate) fn ghost_tiles_lift_other_layers_tiles_under_the_active_layer() {
     runner.display.oled_splash_text.clear();
     runner.display.oled_splash_until = None;
     let send = |runner: &mut NativeRunner, input: Value| {
-        runner
-            .send(HostMessage::DeviceInput {
-                input,
-                request_snapshot: None,
-            })
-            .unwrap();
+        device_input(runner, input);
     };
     send(&mut runner, json!({ "type": "other" }));
     send(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 5 }));

@@ -28,12 +28,7 @@ pub(crate) fn factory_load_applies_native_factory_without_loading_user_default()
 
     runner.layers[1].link.scan_mode = ScanMode::Scanning;
     runner.select_active_layer(1).unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     runner.select_active_layer(0).unwrap();
     runner.test_set_midi_enabled(true);
     runner.send(HostMessage::MidiRealtimeStart).unwrap();
@@ -86,12 +81,10 @@ pub(crate) fn clear_all_confirmation_cancel_is_noop() {
         "Confirm Load Empty"
     );
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
 
     assert_eq!(
         runner.patch_store.current_preset_name.as_deref(),
@@ -300,12 +293,7 @@ pub(crate) fn sequencer_scanned_sampler_assignment_triggers_assigned_sample_slot
     runner.refresh_active_mapping_config();
     runner.refresh_active_interpretation_profile();
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     runner.transport.transport = RuntimeTransportState::Playing;
     let messages = runner
         .send(HostMessage::TransportPulseStep {
@@ -328,12 +316,7 @@ pub(crate) fn deferred_autosave_payload_restores_active_sequencer_grid_on_startu
     .unwrap();
     runner.auto_save_default = true;
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     let payload = messages
         .iter()
         .find_map(|message| match message {

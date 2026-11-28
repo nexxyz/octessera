@@ -37,12 +37,7 @@ pub(crate) fn patch_transaction_discards_held_xy_source_and_captured_base() {
     runner.instruments[0].volume = 50;
     runner.xy.x_binding = Some(volume_binding());
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 7, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 0 }));
     assert_eq!(runner.instruments[0].volume, 100);
 
     let mut patch = runner.config_payload();

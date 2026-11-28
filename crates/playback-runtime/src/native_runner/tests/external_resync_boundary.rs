@@ -25,12 +25,7 @@ fn configure_active_scan(runner: &mut NativeRunner, scan_unit: &str, scanned_slo
 }
 
 fn add_tile(runner: &mut NativeRunner, x: usize, y: usize) {
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": x, "y": y }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(runner, json!({ "type": "grid_press", "x": x, "y": y }));
 }
 
 fn arm_boundary(runner: &mut NativeRunner, current_ppqn_pulse: u64) {
@@ -360,12 +355,10 @@ fn resync_plays_the_looper_step_one_at_the_boundary() {
     })
     .unwrap();
     add_tile(&mut runner, 0, 0);
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_release", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 0, "y": 0 }),
+    );
     arm_boundary(&mut runner, 95);
 
     let messages = clock(&mut runner, 1);

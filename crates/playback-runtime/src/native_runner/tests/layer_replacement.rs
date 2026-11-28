@@ -16,12 +16,10 @@ pub(crate) fn inactive_layer_encoder_config_edit_rebuilds_only_target_layer() {
     assert!(runner.menu.focus_item_key(key));
     runner.menu.state.editing = true;
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
 
     assert_eq!(runner.active_behavior().id(), "life");
     assert_eq!(
@@ -81,12 +79,7 @@ pub(crate) fn inactive_layer_xy_modulation_changes_execution_state() {
         invert: false,
     });
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 3, "y": 7 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 3, "y": 7 }));
 
     assert_eq!(runner.layers[1].behavior_config["randomSeedCells"], 20);
     assert_eq!(
@@ -277,12 +270,7 @@ fn assert_replacement_releases_held_note(midi: bool) {
         runner.instruments[0].midi_channel = 3;
     }
     runner.sync_engine_runtime_config();
-    let press = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     assert!(press.iter().any(|message| match message {
         RunnerMessage::MusicalEvents { events } if !midi => events.iter().any(|event| {
             matches!(
@@ -346,12 +334,10 @@ pub(crate) fn fast_layer_edit_clears_only_the_target_link_arp_state() {
     assert!(runner.menu.focus_item_key(key));
     runner.menu.state.editing = true;
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
 
     assert!(runner.link_arp.keys[0].is_empty());
     assert_eq!(runner.link_arp.keys[1].len(), 1);
@@ -399,12 +385,10 @@ pub(crate) fn fast_behavior_edit_reports_replacement_errors_without_committing()
     assert!(runner.menu.focus_item_key(key));
     runner.menu.state.editing = true;
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
 
     assert_eq!(runner.layers[0].behavior_config, before);
     assert_eq!(

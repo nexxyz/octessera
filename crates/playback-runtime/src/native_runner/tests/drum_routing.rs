@@ -208,12 +208,7 @@ fn kit_plus_twelve_and_tile_plus_twenty_four_emit_valid_local_hit_from_device_in
         { "x": 1, "y": 0, "voice": 2, "tuneSemis": 24 }
     ]);
     runner.apply_config_payload(payload).unwrap();
-    let press = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 1, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 1, "y": 0 }));
     assert_eq!(
         hits(&press),
         vec![crate::protocol::TileHit {
@@ -248,23 +243,16 @@ fn saved_hold_is_effectively_oneshot_and_probability_zero_blocks_behavior_hits()
     assert!(!crate::native_runner::modulation::sampler::holds_keys(
         &runner.instruments[0]
     ));
-    let press = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 0 }));
     assert_eq!(hits(&press).len(), 1);
     assert!(!press.iter().any(|message| matches!(
         message,
         RunnerMessage::MidiEvents { .. } | RunnerMessage::MusicalEvents { .. }
     )));
-    let release = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_release", "x": 2, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let release = device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 0 }),
+    );
     let released = hits(&release);
     assert_eq!(
         released.len(),
@@ -279,11 +267,6 @@ fn saved_hold_is_effectively_oneshot_and_probability_zero_blocks_behavior_hits()
 
     runner.layers[0].link.trigger_probability_mode = TriggerProbabilityMode::Zero;
     runner.refresh_active_interpretation_profile();
-    let blocked = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let blocked = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 0 }));
     assert!(hits(&blocked).is_empty());
 }

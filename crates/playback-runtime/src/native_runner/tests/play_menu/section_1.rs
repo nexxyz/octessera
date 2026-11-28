@@ -44,12 +44,10 @@ pub(crate) fn play_transpose_page_round_trips_through_runtime_config() {
 pub(crate) fn play_page_fast_path_applies_immediately_without_deferred_flush() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     assert!(runner.menu.focus_item_key("play.page.pan"));
-    let changed = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let changed = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert_eq!(snapshot_from(&changed)["playMode"], "pan");
     assert_eq!(snapshot_from(&changed)["activePlayMode"], "pan");
     assert_eq!(runner.play_mode, PlayMode::Pan);
@@ -68,12 +66,10 @@ pub(crate) fn parameterless_play_pages_select_without_entering_empty_page() {
         let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
         assert!(runner.menu.focus_item_key(key));
 
-        let messages = runner
-            .send(HostMessage::DeviceInput {
-                input: json!({ "type": "encoder_press", "id": "main" }),
-                request_snapshot: None,
-            })
-            .unwrap();
+        let messages = device_input(
+            &mut runner,
+            json!({ "type": "encoder_press", "id": "main" }),
+        );
 
         assert_eq!(runner.play_mode.wire_name(), mode);
         assert_eq!(runner.active_play_mode.wire_name(), mode);
@@ -91,12 +87,10 @@ pub(crate) fn parameterized_play_pages_remain_enterable() {
         let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
         assert!(runner.menu.focus_item_key(key));
 
-        runner
-            .send(HostMessage::DeviceInput {
-                input: json!({ "type": "encoder_press", "id": "main" }),
-                request_snapshot: None,
-            })
-            .unwrap();
+        device_input(
+            &mut runner,
+            json!({ "type": "encoder_press", "id": "main" }),
+        );
 
         assert_eq!(runner.menu.current_label(), Some(expected_label));
         assert_eq!(runner.menu.state.stack.len(), 2);
@@ -123,27 +117,12 @@ pub(crate) fn fn_grid_context_changes_show_oled_toasts_and_the_root_title_names_
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.layers[2].name = "rain".into();
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let layer = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 2 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    let layer = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 2 }));
     assert_eq!(snapshot_from(&layer)["display"]["title"], "L3: rain");
     assert_eq!(snapshot_from(&layer)["display"]["toast"], "L3: rain");
 
-    let play = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 7, "y": 1 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let play = device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 1 }));
     assert_eq!(snapshot_from(&play)["display"]["toast"], "Pan");
 }
 
@@ -156,12 +135,10 @@ pub(crate) fn play_fx_type_turn_updates_params_immediately() {
     assert!(runner.menu.focus_item_key("play.fx.type"));
     runner.menu.state.editing = true;
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
 
     assert_eq!(
         runner.menu.value_for_key("play.fx.type").as_deref(),
@@ -268,12 +245,10 @@ pub(crate) fn entering_play_menu_activates_selected_page_and_overlay() {
             request_snapshot: None,
         });
     }
-    let entered = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let entered = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
 
     assert_eq!(runner.active_play_mode, ActivePlayMode::Page(PlayMode::Pan));
     let snapshot = snapshot_from(&entered);

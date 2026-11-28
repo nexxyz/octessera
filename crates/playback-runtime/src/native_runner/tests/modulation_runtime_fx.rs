@@ -370,12 +370,7 @@ pub(crate) fn binding_fx_sibling_edits_rematerialize_owned_endpoints() {
     runner.xy.x_binding = Some(binding("mixer.buses.0.slot3.params.lowGainDb"));
     runner.xy.y_binding = Some(binding("mixer.master.slots.0.params.lowGainDb"));
     let _ = runner.messages_with_snapshot().unwrap();
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 7, "y": 7 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 7 }));
     let commands = messages
         .into_iter()
         .find_map(|message| match message {

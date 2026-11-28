@@ -12,12 +12,10 @@ pub(crate) fn sample_browser_opens_lists_and_picks_sample() {
         .open_labels(&["Shape", "Instruments", "I1: Sampler direct", "Sampler"]);
     runner.menu.select_label("S1 Browse");
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
 
     assert!(messages.iter().any(|message| matches!(
         message,
@@ -52,12 +50,7 @@ pub(crate) fn sample_browser_opens_lists_and_picks_sample() {
     ]);
     runner.menu.select_label("kick.wav");
 
-    let preview = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_s", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let preview = device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
     assert!(preview.iter().any(|message| matches!(
         message,
         RunnerMessage::PlatformEffects { effects }
@@ -80,12 +73,10 @@ pub(crate) fn sample_browser_opens_lists_and_picks_sample() {
     ]);
     runner.menu.select_label("kick.wav");
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert!(messages
         .iter()
         .any(|message| matches!(message, RunnerMessage::Snapshot { .. })));
@@ -155,12 +146,10 @@ pub(crate) fn sample_browser_shows_favourite_toggle_and_updates_runtime_config()
         vec![" !..", " !kick.wav", "", " !Set Favorite"]
     );
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert_eq!(
         runner.display.toast.as_ref().unwrap().message,
         "Favorite set"
@@ -194,12 +183,10 @@ pub(crate) fn sample_browser_shows_favourite_toggle_and_updates_runtime_config()
     let selected_row = snapshot.selected_row.expect("selected row");
     assert_eq!(snapshot.lines[selected_row], " !Remove Favorite");
 
-    let _ = loaded
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut loaded,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert_eq!(
         loaded.display.toast.as_ref().unwrap().message,
         "Favorite removed"

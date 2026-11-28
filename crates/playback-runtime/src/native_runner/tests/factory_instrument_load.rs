@@ -10,12 +10,7 @@ fn factory_load(kind: FactoryLoadKind, slot: usize, id: &str) -> NativeMenuActio
 }
 
 fn press(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap()
+    device_input(runner, json!({ "type": "encoder_press", "id": "main" }))
 }
 
 fn open_action(runner: &mut NativeRunner, key: &str) -> Vec<RunnerMessage> {
@@ -55,16 +50,14 @@ fn factory_load_cancel_and_back_do_not_change_patch_or_send_audio() {
             assert_eq!(dialog.cursor, 0);
             assert_eq!(dialog.options, ["Cancel", "Confirm"]);
             assert!(dialog.lines.join(" ").contains("I1"));
-            let closed = runner
-                .send(HostMessage::DeviceInput {
-                    input: if use_back {
-                        json!({"type":"button_a", "pressed":true})
-                    } else {
-                        json!({"type":"encoder_press", "id":"main"})
-                    },
-                    request_snapshot: None,
-                })
-                .unwrap();
+            let closed = device_input(
+                &mut runner,
+                if use_back {
+                    json!({"type":"button_a", "pressed":true})
+                } else {
+                    json!({"type":"encoder_press", "id":"main"})
+                },
+            );
             assert!(runner.display.confirm_dialog.is_none());
             assert!(audio(&closed).is_empty());
             assert_eq!(runner.config_payload(), before);

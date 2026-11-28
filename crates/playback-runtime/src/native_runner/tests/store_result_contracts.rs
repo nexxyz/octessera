@@ -258,12 +258,10 @@ fn a_library_load_keeps_the_menu_on_the_library_row() {
         .menu
         .open_labels(&["System", "Saves", "Library", "Load"]);
     runner.menu.state.cursor = 1;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     confirm_current_dialog(&mut runner);
 
     host_result(

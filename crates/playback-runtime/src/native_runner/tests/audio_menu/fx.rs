@@ -115,12 +115,10 @@ fn bind_aux2_to_bus_delay_mix(runner: &mut NativeRunner) -> &'static str {
 }
 
 fn turn_aux2(runner: &mut NativeRunner) {
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": -1, "id": "aux2" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        runner,
+        json!({ "type": "encoder_turn", "delta": -1, "id": "aux2" }),
+    );
 }
 
 #[test]

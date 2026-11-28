@@ -4,28 +4,22 @@ use super::*;
 pub(crate) fn changing_behavior_keeps_menu_location() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
 
-    let level1 = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let level1 = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert_eq!(snapshot_from(&level1)["display"]["title"], "/Build");
 
-    let layer = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let layer = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert_eq!(snapshot_from(&layer)["display"]["title"], "/B/L1: life");
 
-    let edit_behavior = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let edit_behavior = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert_eq!(
         snapshot_from(&edit_behavior)["display"]["title"],
         "/B/L1: life/Beh."
@@ -56,12 +50,10 @@ pub(crate) fn changing_behavior_keeps_menu_location() {
 
     runner.make_deferred_work_due_now();
     let _ = runner.flush_deferred_menu_apply().unwrap();
-    let flushed = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let flushed = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     let snapshot = snapshot_from(&flushed);
     assert_eq!(snapshot["display"]["title"], "/B/L1: keys/Beh.");
     assert_eq!(snapshot["display"]["editing"], false);
@@ -74,12 +66,7 @@ pub(crate) fn button_a_release_does_not_navigate_back() {
     runner.menu.open_labels(&["Build"]);
     runner.menu.select_label("L3: life");
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_a", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_a", "pressed": false }));
 
     assert_eq!(runner.menu.state.stack, vec![0]);
     assert_eq!(runner.menu.state.cursor, 2);
@@ -112,23 +99,19 @@ pub(crate) fn startup_splash_blocks_input_until_timeout() {
     runner.display.oled_splash_until = Some(Instant::now() + Duration::from_secs(1));
     let _ = runner.messages_with_snapshot().unwrap();
 
-    let blocked = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let blocked = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
 
     assert_eq!(runner.menu.state.cursor, 0);
     assert_eq!(snapshot_from(&blocked)["display"]["splash"], "startup");
 
     runner.display.oled_splash_until = Some(Instant::now() - Duration::from_millis(1));
-    let unblocked = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let unblocked = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
 
     assert_eq!(runner.menu.state.cursor, 1);
     assert_eq!(snapshot_from(&unblocked)["display"]["splash"], "");
@@ -153,23 +136,19 @@ pub(crate) fn screen_sleep_splashes_then_turns_oled_off_and_wake_input_shows_wak
     let display = &snapshot_from(&messages)["display"];
     assert_eq!(display["off"], true);
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
     let display = &snapshot_from(&messages)["display"];
     assert_eq!(display["off"], false);
     assert_eq!(display["splash"], "");
     assert_eq!(runner.menu.state.cursor, 0);
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
     let display = &snapshot_from(&messages)["display"];
     assert_eq!(display["off"], false);
     assert_eq!(display["splash"], "");

@@ -7,26 +7,20 @@ pub(crate) fn usb_menu_edits_payload_and_applies_it_live() {
     })
     .unwrap();
     assert!(runner.menu.focus_item_key("audioOutputs.usb"));
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
     assert_eq!(runner.snapshot().unwrap()["display"]["title"], "/SYS/Audio");
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
 
     assert_eq!(
         runner.config_payload()["runtimeConfig"]["audioOutputs"],
@@ -67,18 +61,14 @@ pub(crate) fn audio_output_device_input_replays_apply_each_toggle_atomically() {
         runner.audio_io.audio_outputs = initial;
         runner.menu.rebuild(runner.menu_config());
         assert!(runner.menu.focus_item_key(key));
-        let _ = runner
-            .send(HostMessage::DeviceInput {
-                input: json!({ "type": "encoder_press", "id": "main" }),
-                request_snapshot: None,
-            })
-            .unwrap();
-        let _ = runner
-            .send(HostMessage::DeviceInput {
-                input: json!({ "type": "encoder_turn", "delta": delta, "id": "main" }),
-                request_snapshot: None,
-            })
-            .unwrap();
+        let _ = device_input(
+            &mut runner,
+            json!({ "type": "encoder_press", "id": "main" }),
+        );
+        let _ = device_input(
+            &mut runner,
+            json!({ "type": "encoder_turn", "delta": delta, "id": "main" }),
+        );
         assert_eq!(
             runner.config_payload()["runtimeConfig"]["audioOutputs"],
             expected
@@ -114,18 +104,14 @@ pub(crate) fn required_jack_policy_device_input_replays_usb_and_hdmi_without_err
 
             assert!(!runner.menu.focus_item_key("audioOutputs.dac"));
             assert!(runner.menu.focus_item_key(key));
-            runner
-                .send(HostMessage::DeviceInput {
-                    input: json!({ "type": "encoder_press", "id": "main" }),
-                    request_snapshot: None,
-                })
-                .unwrap();
-            let messages = runner
-                .send(HostMessage::DeviceInput {
-                    input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-                    request_snapshot: None,
-                })
-                .unwrap();
+            device_input(
+                &mut runner,
+                json!({ "type": "encoder_press", "id": "main" }),
+            );
+            let messages = device_input(
+                &mut runner,
+                json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+            );
 
             assert_eq!(
                 runner.config_payload()["runtimeConfig"]["audioOutputs"],

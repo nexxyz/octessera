@@ -109,12 +109,10 @@ pub(crate) fn duck_source_tap_fast_edit_persists_and_queues_audio_command() {
         .focus_item_key("mixer.buses.0.slot1.params.sourceTap"));
     runner.menu.state.editing = true;
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
 
     assert_eq!(runner.fx_buses[0].slots[0].params["sourceTap"], "post");
     assert_eq!(

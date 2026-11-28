@@ -6,35 +6,22 @@ pub(crate) fn fn_shift_enter_opens_contextual_help_and_enter_closes_it() {
     runner.menu.open_labels(&["Shape"]);
     runner.menu.select_label("Instruments");
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_shift", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let modifiers = snapshot_from(
-        &runner
-            .send(HostMessage::DeviceInput {
-                input: json!({ "type": "button_combined_modifier", "pressed": true }),
-                request_snapshot: None,
-            })
-            .unwrap(),
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "button_shift", "pressed": true }),
     );
+    let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    let modifiers = snapshot_from(&device_input(
+        &mut runner,
+        json!({ "type": "button_combined_modifier", "pressed": true }),
+    ));
     assert_eq!(modifiers["settings"]["shiftHeld"], false);
     assert_eq!(modifiers["settings"]["fnHeld"], false);
     assert_eq!(modifiers["settings"]["combinedModifierHeld"], true);
-    let opened = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let opened = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     let snapshot = snapshot_from(&opened);
     assert_eq!(snapshot["display"]["title"], "Help: Instruments");
     let help_lines = snapshot["display"]["lines"].as_array().unwrap();
@@ -43,12 +30,10 @@ pub(crate) fn fn_shift_enter_opens_contextual_help_and_enter_closes_it() {
         .any(|line| line.as_str().unwrap_or("").contains("destination")));
     assert_eq!(help_lines.last().unwrap(), "Close");
 
-    let closed = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let closed = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert_eq!(snapshot_from(&closed)["display"]["title"], "/Shape");
 }
 
@@ -77,57 +62,36 @@ pub(crate) fn instrument_pan_menu_edit_moves_monotonically_from_current_value() 
     runner.menu.select_label("Pan Pos");
     runner.menu.state.editing = true;
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
     assert_eq!(runner.instruments[0].pan_pos, 11);
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
     assert_eq!(runner.instruments[0].pan_pos, 12);
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
 }
 
 #[test]
 pub(crate) fn active_layer_trigger_toggle_suppresses_and_restores_with_toast() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.display.ui.combined_modifier_held = true;
-    let off = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let off = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     assert_eq!(
         runner.layers[0].link.trigger_probability_mode,
         TriggerProbabilityMode::Zero
     );
     assert_eq!(snapshot_from(&off)["display"]["toast"], "L1 triggers off");
 
-    let on = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let on = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     assert_eq!(
         runner.layers[0].link.trigger_probability_mode,
         TriggerProbabilityMode::Full
@@ -139,12 +103,7 @@ pub(crate) fn active_layer_trigger_toggle_suppresses_and_restores_with_toast() {
 pub(crate) fn repeated_autosaves_increment_flash_serial() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.auto_save_default = true;
-    let first = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let first = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     let first_serial = snapshot_from(&first)["settings"]["autoSaveFlashSerial"]
         .as_u64()
         .unwrap();
@@ -169,12 +128,7 @@ pub(crate) fn repeated_autosaves_increment_flash_serial() {
         1
     );
 
-    let second = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 1, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let second = device_input(&mut runner, json!({ "type": "grid_press", "x": 1, "y": 0 }));
     let second_serial = snapshot_from(&second)["settings"]["autoSaveFlashSerial"]
         .as_u64()
         .unwrap();
@@ -218,12 +172,10 @@ pub(crate) fn contextual_help_includes_midi_output_guidance() {
     runner.menu.select_label("Vel Scale");
     runner.display.ui.combined_modifier_held = true;
 
-    let opened = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let opened = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     let lines = snapshot_from(&opened)["display"]["lines"]
         .as_array()
         .unwrap()
@@ -247,12 +199,10 @@ pub(crate) fn contextual_help_resolves_life_params_and_scrolls_to_bottom() {
     runner.menu.select_label("Spawn Count");
     runner.display.ui.combined_modifier_held = true;
 
-    let opened = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let opened = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     let lines = snapshot_from(&opened)["display"]["lines"]
         .as_array()
         .unwrap()

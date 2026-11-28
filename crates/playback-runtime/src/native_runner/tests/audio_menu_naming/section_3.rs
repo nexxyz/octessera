@@ -30,18 +30,14 @@ pub(crate) fn build_layer_config_always_exposes_auto_name() {
         })
         .unwrap();
 
-        let _ = runner
-            .send(HostMessage::DeviceInput {
-                input: json!({ "type": "encoder_press", "id": "main" }),
-                request_snapshot: None,
-            })
-            .unwrap();
-        let entered = runner
-            .send(HostMessage::DeviceInput {
-                input: json!({ "type": "encoder_press", "id": "main" }),
-                request_snapshot: None,
-            })
-            .unwrap();
+        let _ = device_input(
+            &mut runner,
+            json!({ "type": "encoder_press", "id": "main" }),
+        );
+        let entered = device_input(
+            &mut runner,
+            json!({ "type": "encoder_press", "id": "main" }),
+        );
 
         let snapshot = snapshot_from(&entered);
         let lines = snapshot["display"]["lines"].as_array().unwrap();
@@ -64,18 +60,14 @@ pub(crate) fn build_layer_config_always_exposes_auto_name() {
 pub(crate) fn behavior_change_updates_active_layer_auto_name_label() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     select_behavior(&mut runner, "keys");
 
     assert_eq!(runner.layers[0].behavior_id, "keys");

@@ -6,12 +6,10 @@ pub(crate) fn cursor_only_navigation_does_not_apply_menu_values() {
     assert!(runner.menu.focus_item_key("sound.velocityScalePct"));
     runner.display.ui.master_volume = 12;
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
 
     assert_eq!(runner.display.ui.master_volume, 12);
     assert_eq!(snapshot_from(&messages)["settings"]["masterVolume"], 12);
@@ -24,12 +22,10 @@ pub(crate) fn cursor_only_navigation_does_not_apply_group_browsing_side_effects(
     runner.menu.select_label("Load Preset");
     runner.transport.sync_source = SyncSource::External;
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
 
     assert_eq!(runner.transport.sync_source, SyncSource::External);
     assert_eq!(
@@ -45,12 +41,10 @@ pub(crate) fn entering_group_does_not_apply_group_side_effects() {
     runner.menu.select_label("Notes");
     runner.transport.sync_source = SyncSource::External;
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
 
     assert_eq!(runner.menu.state.stack, vec![5, 3]);
     assert_eq!(runner.transport.sync_source, SyncSource::External);
@@ -128,12 +122,10 @@ pub(crate) fn behavior_config_number_param_edit_via_menu() {
         input: json!({ "type": "encoder_turn", "delta": -1, "id": "main" }),
         request_snapshot: None,
     });
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
 
     assert_eq!(
         runner.active_layer().behavior_config["randomCellsPerTick"],
@@ -179,12 +171,10 @@ pub(crate) fn behavior_config_enum_param_edits_via_menu() {
     runner.menu.select_label("Quantize");
     runner.menu.state.editing = true;
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
 
     assert_eq!(runner.active_layer().behavior_config["quantize"], "step");
 }
@@ -196,12 +186,10 @@ pub(crate) fn bool_menu_items_edit_like_two_option_enums() {
 
     assert!(!runner.midi.enabled);
 
-    let enter = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let enter = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert_eq!(snapshot_from(&enter)["display"]["editing"], true);
     assert!(!runner.midi.enabled);
 
@@ -217,12 +205,10 @@ pub(crate) fn bool_menu_items_edit_like_two_option_enums() {
     });
     assert!(!runner.midi.enabled);
 
-    let exit = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let exit = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert_eq!(snapshot_from(&exit)["display"]["editing"], false);
 }
 

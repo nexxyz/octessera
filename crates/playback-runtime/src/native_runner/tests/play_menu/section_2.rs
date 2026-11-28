@@ -6,12 +6,7 @@ pub(crate) fn pan_page_grid_edit_sends_live_mixer_commands() {
     let _ = runner.messages_with_snapshot().unwrap();
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Pan);
 
-    let direct = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 6, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let direct = device_input(&mut runner, json!({ "type": "grid_press", "x": 6, "y": 0 }));
 
     assert_eq!(runner.instruments[0].pan_pos, 27);
     assert!(direct.iter().any(|message| matches!(
@@ -29,12 +24,7 @@ pub(crate) fn pan_page_grid_edit_sends_live_mixer_commands() {
     )));
 
     runner.instruments[0].route = MixerRoute::FxBus(0);
-    let bus = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 1, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let bus = device_input(&mut runner, json!({ "type": "grid_press", "x": 1, "y": 0 }));
 
     assert_eq!(runner.instruments[0].pan_pos, 5);
     assert_eq!(runner.fx_buses[0].pan_pos, 5);
@@ -67,12 +57,10 @@ pub(crate) fn entering_build_or_link_clears_active_play_overlay_but_keeps_select
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Pan);
     runner.menu.rebuild(runner.menu_config());
 
-    let build_response = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let build_response = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert_eq!(runner.active_play_mode, ActivePlayMode::None);
     assert_eq!(runner.play_mode, PlayMode::Pan);
     assert_eq!(snapshot_from(&build_response)["display"]["title"], "/Build");
@@ -81,12 +69,10 @@ pub(crate) fn entering_build_or_link_clears_active_play_overlay_but_keeps_select
     runner.menu.state.stack.clear();
     runner.menu.select_label("Link");
 
-    let link_response = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let link_response = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert_eq!(runner.active_play_mode, ActivePlayMode::None);
     assert_eq!(runner.play_mode, PlayMode::Pan);
     assert_eq!(snapshot_from(&link_response)["display"]["title"], "/Link");
@@ -97,12 +83,7 @@ pub(crate) fn trigger_gate_page_edits_only_selected_layer_row() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::TriggerGate);
 
-    let changed = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 1 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let changed = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 1 }));
 
     assert_eq!(
         runner.layers[0].link.trigger_probability_mode,
@@ -124,12 +105,7 @@ pub(crate) fn trigger_gate_all_layers_button_edits_all_rows() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::TriggerGate);
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 6, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(&mut runner, json!({ "type": "grid_press", "x": 6, "y": 0 }));
 
     assert!(runner
         .layers
@@ -143,18 +119,11 @@ pub(crate) fn combined_modifier_left_column_toggles_layer_trigger_mode_to_zero_a
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.layers[0].link.trigger_probability_mode = TriggerProbabilityMode::Custom;
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_combined_modifier", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "button_combined_modifier", "pressed": true }),
+    );
+    let _ = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     assert_eq!(
         runner.layers[0].link.trigger_probability_mode,
         TriggerProbabilityMode::Zero
@@ -164,23 +133,16 @@ pub(crate) fn combined_modifier_left_column_toggles_layer_trigger_mode_to_zero_a
         "zero"
     );
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     assert_eq!(
         runner.layers[0].link.trigger_probability_mode,
         TriggerProbabilityMode::Custom
     );
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_combined_modifier", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "button_combined_modifier", "pressed": false }),
+    );
 }
 
 #[test]
@@ -189,18 +151,11 @@ pub(crate) fn combined_modifier_left_column_toggles_selected_layer_trigger_mode(
     runner.active_layer_index = 2;
     runner.layers[2].link.trigger_probability_mode = TriggerProbabilityMode::Custom;
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_combined_modifier", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 2 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "button_combined_modifier", "pressed": true }),
+    );
+    let _ = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 2 }));
 
     assert_eq!(
         runner.layers[0].link.trigger_probability_mode,
@@ -223,12 +178,7 @@ pub(crate) fn combined_modifier_left_column_toggles_selected_layer_trigger_mode(
 #[test]
 pub(crate) fn fn_rightmost_grid_column_selects_technical_play_pages() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
 
     let mix = press_grid(&mut runner, 7, 0);
     assert_eq!(runner.active_play_mode, ActivePlayMode::Page(PlayMode::Mix));
@@ -278,12 +228,7 @@ pub(crate) fn fn_rightmost_grid_column_selects_technical_play_pages() {
 pub(crate) fn shift_fn_rightmost_grid_column_selects_musical_play_pages() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     for button in ["button_shift", "button_fn"] {
-        let _ = runner
-            .send(HostMessage::DeviceInput {
-                input: json!({ "type": button, "pressed": true }),
-                request_snapshot: None,
-            })
-            .unwrap();
+        let _ = device_input(&mut runner, json!({ "type": button, "pressed": true }));
     }
     assert!(runner.display.ui.combined_modifier_held);
 
@@ -314,12 +259,7 @@ pub(crate) fn shift_fn_rightmost_grid_column_selects_musical_play_pages() {
 }
 
 fn press_grid(runner: &mut NativeRunner, x: usize, y: usize) -> Vec<RunnerMessage> {
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": x, "y": y }),
-            request_snapshot: None,
-        })
-        .unwrap()
+    device_input(runner, json!({ "type": "grid_press", "x": x, "y": y }))
 }
 
 #[test]
@@ -329,12 +269,7 @@ pub(crate) fn play_transpose_layer_selection_controls_routing() {
     runner.transpose.offsets[0] = 7;
     assert_eq!(runner.play_transpose_offset_for_layer(0), 7);
 
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
 
     assert!(!runner.transpose.selected[0]);
     assert_eq!(runner.play_transpose_offset_for_layer(0), 0);
@@ -347,18 +282,8 @@ pub(crate) fn fn_leftmost_grid_column_switches_active_layer() {
         .apply_layer_behavior_selection(2, "sequencer")
         .unwrap();
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 2 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    let messages = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 2 }));
 
     assert_eq!(runner.active_layer_index, 2);
     assert_eq!(runner.active_behavior().id(), "sequencer");
@@ -393,12 +318,7 @@ pub(crate) fn back_exits_active_play_overlay_and_menu_context() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Fx);
     runner.menu.open_labels(&["Play"]);
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_a", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
     assert_eq!(runner.active_play_mode, ActivePlayMode::None);
     assert!(runner.menu.state.stack.is_empty());
 }

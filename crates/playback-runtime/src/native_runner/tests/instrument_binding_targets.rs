@@ -290,12 +290,7 @@ fn inert_sample_bindings_reject_new_actions_but_legacy_config_still_loads() {
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
     runner.xy.smoothing_ms = 0;
     let _ = runner.messages_with_snapshot().unwrap();
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 7, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 0 }));
     assert!(!messages.iter().any(|message| matches!(message,
         RunnerMessage::AudioCommands { commands } if commands.iter().any(|command| matches!(command,
             RuntimeAudioCommand::SetInstrumentSlot { .. } | RuntimeAudioCommand::SetAudioConfig { .. }
@@ -306,18 +301,11 @@ fn inert_sample_bindings_reject_new_actions_but_legacy_config_still_loads() {
     assert!(runner
         .menu
         .focus_item_key("instruments.0.sample.ampEnv.attackMs"));
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "aux2" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "aux2" }),
+    );
     assert!(runner.aux_bindings[1].is_none());
     assert_eq!(
         runner

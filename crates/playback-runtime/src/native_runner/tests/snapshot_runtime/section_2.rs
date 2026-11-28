@@ -19,19 +19,9 @@ pub(crate) fn transport_tick_advances_multiple_configured_layers() {
     runner.layers[1].link.note_preview = true;
     runner.refresh_active_mapping_config();
     runner.refresh_active_interpretation_profile();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     runner.select_active_layer(1).unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
 
     let messages = runner
         .send(HostMessage::TransportPulseStep {
@@ -74,12 +64,7 @@ pub(crate) fn inactive_layer_transport_tick_applies_param_modulation() {
         options: vec![],
         invert: true,
     });
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     runner.instruments[0].volume = 0;
     runner.select_active_layer(1).unwrap();
 
@@ -144,18 +129,8 @@ pub(crate) fn scan_unit_advances_scanning_before_full_note_step_rate() {
     runner.layers[0].link.scan_unit = "1/4".into();
     runner.refresh_active_mapping_config();
     runner.refresh_active_interpretation_profile();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 1 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 1 }));
 
     let first = runner
         .send(HostMessage::TransportPulseStep {
@@ -184,19 +159,9 @@ pub(crate) fn sequencer_grid_state_is_serialized_and_rehydrated_for_all_layers()
         ..NativeRunnerConfig::default()
     })
     .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     runner.select_active_layer(1).unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 4, "y": 5 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 4, "y": 5 }));
     let payload = runner.config_payload();
 
     let mut loaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
@@ -214,12 +179,7 @@ pub(crate) fn grid_state_is_always_saved_and_the_old_save_grid_state_key_is_igno
         ..NativeRunnerConfig::default()
     })
     .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     let mut payload = runner.config_payload();
 
     assert!(payload["runtimeConfig"]["layers"][0]["build"]

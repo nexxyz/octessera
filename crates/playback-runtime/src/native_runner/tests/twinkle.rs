@@ -81,12 +81,10 @@ pub(crate) fn twinkle_layer_selection_and_keyed_edit_stay_targeted() {
     let key = "layers.1.build.behaviorConfig.density";
     assert!(runner.menu.focus_item_key(key));
     runner.menu.state.editing = true;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({"type": "encoder_turn", "id": "main", "delta": 1}),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({"type": "encoder_turn", "id": "main", "delta": 1}),
+    );
 
     assert_eq!(
         runner.active_engine().serialized_state().unwrap(),
@@ -118,12 +116,10 @@ pub(crate) fn twinkle_actions_reset_aux_and_autosave_round_trip() {
         Some(crate::native_menu::NativeMenuAction::BehaviorAction(action))
             if action == "reseedStars"
     ));
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "aux3" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "aux3" }),
+    );
     assert_eq!(state_tiles(&runner).iter().filter(|tile| **tile).count(), 3);
     assert!(runner.config_dirty);
 

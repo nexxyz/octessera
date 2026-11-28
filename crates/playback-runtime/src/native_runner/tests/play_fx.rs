@@ -15,12 +15,7 @@ pub(crate) fn play_fx_grid_press_and_release_emit_audio_commands() {
         })),
     });
 
-    let start = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let start = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     assert!(start.iter().any(|message| matches!(
         message,
         RunnerMessage::PlatformEffects { effects }
@@ -50,12 +45,10 @@ pub(crate) fn play_fx_grid_press_and_release_emit_audio_commands() {
         .skip(start_index + 1)
         .all(|message| !matches!(message, RunnerMessage::AudioCommands { .. })));
 
-    let stop = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_release", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let stop = device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 3 }),
+    );
     assert!(stop.iter().any(|message| matches!(
         message,
         RunnerMessage::PlatformEffects { effects }
@@ -212,12 +205,7 @@ pub(crate) fn play_fx_map_to_grid_stores_config_and_payload_round_trips() {
         ))
         .unwrap();
     assert!(matches!(runner.grid_assign, Some(GridAssign::PlayFx(_))));
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 4, "y": 5 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 4, "y": 5 }));
     assert_eq!(runner.play_fx_assignments.len(), 1);
     assert_eq!(runner.play_fx_assignments[0].config.fx_type, "pitch_shift");
 
@@ -265,12 +253,7 @@ pub(crate) fn a_slow_clock_drift_retimes_a_held_dub_throw_once_it_adds_up() {
             .count()
     };
     assert_eq!(bar(&mut runner, 120.0), 0);
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
 
     assert_eq!(bar(&mut runner, 120.7), 0, "0.6 % is jitter");
     assert_eq!(bar(&mut runner, 121.4), 1, "1.2 % off the timed tempo");

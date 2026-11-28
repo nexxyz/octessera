@@ -2,12 +2,7 @@ use super::*;
 use crate::native_menu::PlatformAction;
 
 fn input(runner: &mut NativeRunner, input: Value) -> Vec<RunnerMessage> {
-    runner
-        .send(HostMessage::DeviceInput {
-            input,
-            request_snapshot: None,
-        })
-        .unwrap()
+    device_input(runner, input)
 }
 
 fn drum_runner() -> NativeRunner {

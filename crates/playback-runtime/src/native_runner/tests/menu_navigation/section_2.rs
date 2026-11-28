@@ -6,12 +6,10 @@ pub(crate) fn system_sound_master_volume_edit_via_menu() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     assert!(runner.menu.focus_item_key("masterVolume"));
 
-    let edit = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let edit = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert_eq!(snapshot_from(&edit)["display"]["editing"], true);
 
     let coarse_volume = (i32::from(runner.display.ui.master_volume) + 26 * 5).min(100);
@@ -21,12 +19,10 @@ pub(crate) fn system_sound_master_volume_edit_via_menu() {
     });
     assert_eq!(i32::from(runner.display.ui.master_volume), coarse_volume);
 
-    let exit = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let exit = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert_eq!(snapshot_from(&exit)["display"]["editing"], false);
     assert_eq!(snapshot_from(&exit)["display"]["title"], "/SYS/Audio");
 }
@@ -36,42 +32,24 @@ pub(crate) fn fn_aux_binds_selected_param_and_aux_turn_edits_it() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     assert!(runner.menu.focus_item_key("masterVolume"));
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "aux1" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "id": "aux1", "delta": -10 }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "aux1" }),
+    );
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
+    let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "aux1", "delta": -10 }),
+    );
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
 
     assert_eq!(snapshot_from(&messages)["settings"]["masterVolume"], 63);
     let snapshot = snapshot_from(&messages);
@@ -89,30 +67,19 @@ pub(crate) fn fn_aux_binds_selected_action_and_aux_press_executes_it() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     assert!(runner.menu.focus_item_key("midi.panic"));
 
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "aux1" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let _ = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    let opened = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "aux1" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "aux1" }),
+    );
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
+    let opened = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "aux1" }),
+    );
     assert_eq!(snapshot_from(&opened)["display"]["title"], "Confirm MIDI");
     let messages = confirm_current_dialog(&mut runner);
 
@@ -140,12 +107,10 @@ pub(crate) fn edit_mode_keeps_the_row_on_one_line() {
         request_snapshot: None,
     });
 
-    let edit = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let edit = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     let snapshot = snapshot_from(&edit);
     assert_eq!(snapshot["display"]["editing"], true);
     let row = snapshot["selectedRow"].as_u64().unwrap() as usize;
@@ -166,12 +131,10 @@ pub(crate) fn midi_sync_mode_edits_through_menu() {
         input: json!({ "type": "encoder_press", "id": "main" }),
         request_snapshot: None,
     });
-    let changed = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let changed = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
 
     assert_eq!(runner.transport.sync_source, SyncSource::External);
     assert_eq!(
@@ -185,12 +148,10 @@ pub(crate) fn system_menu_refresh_list_emits_store_list_effect() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     assert!(runner.menu.focus_item_key("preset.refresh"));
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
 
     assert!(messages.iter().any(|message| matches!(
         message,
@@ -204,12 +165,10 @@ pub(crate) fn system_menu_midi_panic_emits_panic_effect() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     assert!(runner.menu.focus_item_key("midi.panic"));
 
-    let opened = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let opened = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert_eq!(snapshot_from(&opened)["display"]["title"], "Confirm MIDI");
     let messages = confirm_current_dialog(&mut runner);
 

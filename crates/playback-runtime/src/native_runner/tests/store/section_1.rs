@@ -5,12 +5,10 @@ pub(crate) fn system_menu_save_default_emits_portable_patch_payload() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     assert!(runner.menu.focus_item_key("default.save"));
 
-    let opened = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let opened = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert_eq!(snapshot_from(&opened)["display"]["title"], "Confirm Patch");
     let messages = confirm_current_dialog(&mut runner);
 
@@ -260,12 +258,10 @@ pub(crate) fn midi_output_menu_selects_dynamic_port() {
         .unwrap();
     assert!(runner.menu.focus_item_key("midi.output.out1"));
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
 
     assert!(messages.iter().any(|message| matches!(
         message,
@@ -280,12 +276,10 @@ pub(crate) fn entering_midi_port_groups_requests_port_lists() {
     runner.menu.open_labels(&["System", "MIDI", "MIDI Host"]);
     runner.menu.select_label("MIDI Out");
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
 
     assert!(messages.iter().any(|message| matches!(
         message,
@@ -295,12 +289,10 @@ pub(crate) fn entering_midi_port_groups_requests_port_lists() {
 
     runner.menu.open_labels(&["System", "MIDI", "MIDI Host"]);
     runner.menu.select_label("MIDI In");
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
 
     assert!(messages.iter().any(|message| matches!(
         message,
@@ -321,12 +313,10 @@ pub(crate) fn preset_load_menu_selects_dynamic_preset() {
         .unwrap();
     assert!(runner.menu.focus_item_key("preset.load.Alpha"));
 
-    let opened = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let opened = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert_eq!(snapshot_from(&opened)["display"]["title"], "Confirm Load");
     let messages = confirm_current_dialog(&mut runner);
 
@@ -349,12 +339,10 @@ pub(crate) fn preset_load_menu_selects_dynamic_preset() {
         .open_labels(&["System", "Saves", "Library", "Load"]);
     nested_runner.menu.state.cursor = 1;
 
-    let opened = nested_runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let opened = device_input(
+        &mut nested_runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert_eq!(snapshot_from(&opened)["display"]["title"], "Confirm Load");
     let messages = confirm_current_dialog(&mut nested_runner);
 
@@ -370,12 +358,10 @@ pub(crate) fn empty_root_load_preset_refreshes_the_list() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     assert!(runner.menu.focus_item_key("preset.load.none"));
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
 
     assert!(messages.iter().any(|message| matches!(
         message,

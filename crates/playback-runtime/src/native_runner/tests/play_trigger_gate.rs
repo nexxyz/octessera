@@ -2,12 +2,7 @@ use super::*;
 use crate::native_runner::led_color::LedColor;
 
 fn input(runner: &mut NativeRunner, input: Value) {
-    runner
-        .send(HostMessage::DeviceInput {
-            input,
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(runner, input);
 }
 
 fn press(runner: &mut NativeRunner, x: usize, y: usize) {

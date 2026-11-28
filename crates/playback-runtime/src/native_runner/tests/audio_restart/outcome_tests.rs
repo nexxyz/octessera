@@ -45,12 +45,7 @@ fn failed_save_does_not_reboot_or_advance_baseline() {
 
 fn confirm_restart_now(runner: &mut NativeRunner) -> Vec<RuntimePlatformEffect> {
     turn_confirm(runner, 1);
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap()
+    device_input(runner, json!({ "type": "encoder_press", "id": "main" }))
         .into_iter()
         .filter_map(|message| match message {
             RunnerMessage::PlatformEffects { effects } => Some(effects),
@@ -125,12 +120,10 @@ fn continue_after_successful_save_does_not_reboot() {
     let _ = choose_save_everything(&mut runner);
     let _ = identified_save_result(&mut runner, "save-1", true);
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert!(!messages.iter().any(|message| matches!(
         message,
         RunnerMessage::PlatformEffects { effects }

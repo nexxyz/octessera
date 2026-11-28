@@ -13,22 +13,12 @@ fn held_keys_runner() -> NativeRunner {
 }
 
 fn press_note(runner: &mut NativeRunner, x: usize, y: usize) -> Vec<RunnerMessage> {
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": x, "y": y }),
-            request_snapshot: None,
-        })
-        .unwrap()
+    device_input(runner, json!({ "type": "grid_press", "x": x, "y": y }))
 }
 
 fn disable_layer(runner: &mut NativeRunner, layer: usize) -> Vec<RunnerMessage> {
     runner.display.ui.combined_modifier_held = true;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": layer }),
-            request_snapshot: None,
-        })
-        .unwrap()
+    device_input(runner, json!({ "type": "grid_press", "x": 0, "y": layer }))
 }
 
 fn note_key(event: &MusicalEvent) -> Option<(u8, u8)> {
@@ -300,12 +290,7 @@ pub(crate) fn trigger_gate_page_zero_releases_held_notes_and_blocks_future_admis
     assert!(!routed_events(&press, false).is_empty());
 
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::TriggerGate);
-    let edit = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 0, "y": 0 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let edit = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     assert_eq!(note_offs(&edit), 1);
 
     runner.active_play_mode = ActivePlayMode::None;
@@ -320,12 +305,10 @@ pub(crate) fn releasing_a_key_after_the_layer_toggle_sends_no_second_note_off() 
     assert_eq!(note_offs(&disable_layer(&mut runner, 0)), 1);
     runner.display.ui.combined_modifier_held = false;
 
-    let released = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_release", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let released = device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 3 }),
+    );
     assert_eq!(note_offs(&released), 0);
 }
 

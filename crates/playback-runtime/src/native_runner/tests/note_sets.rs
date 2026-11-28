@@ -209,12 +209,10 @@ pub(crate) fn fn_aux_binds_note_set_parent_but_not_note_set_leaf() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     assert!(runner.menu.focus_item_key(NOTE_SET_KEY));
     runner.display.ui.fn_held = true;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "aux1" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "aux1" }),
+    );
     assert_eq!(
         runner.aux_bindings[0]
             .as_ref()
@@ -237,12 +235,10 @@ pub(crate) fn fn_aux_binds_note_set_parent_but_not_note_set_leaf() {
     send_turn(&mut runner, 1);
     assert_eq!(runner.menu.current_label(), Some("Chromatic"));
     runner.display.ui.fn_held = true;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "aux2" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "aux2" }),
+    );
     assert_eq!(
         runner.aux_bindings[1]
             .as_ref()

@@ -10,12 +10,10 @@ pub(crate) fn looper_punch_aux_binding_uses_same_action_path() {
         press_action: Some(NativeMenuAction::BehaviorAction("toggleMode".into())),
     });
 
-    let messages = runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "aux1" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "aux1" }),
+    );
 
     assert_eq!(looper_mode_and_step(&runner).0, "play");
     assert_eq!(runner.active_layer().behavior_config["mode"], "play");
@@ -44,43 +42,27 @@ pub(crate) fn assert_deferred_save(messages: &[RunnerMessage]) {
 #[test]
 pub(crate) fn looper_length_edit_after_punch_keeps_recording_and_phase() {
     let mut runner = looper_runner();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     runner.menu.open_labels(&["Build", "L1: looper"]);
     runner.menu.select_label("Punch In/Out");
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_press", "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
     assert_eq!(looper_mode_and_step(&runner), ("play".into(), 1));
 
     runner.menu.open_labels(&["Build", "L1: looper"]);
     runner.menu.select_label("Length");
     runner.menu.state.editing = true;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
+    device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
 
     let state = runner.active_engine().serialized_state().unwrap();
     assert_eq!(runner.active_layer().behavior_config["mode"], "play");
@@ -111,24 +93,15 @@ pub(crate) fn looper_length_edit_keeps_live_mode_when_config_has_none() {
     runner.menu.open_labels(&["Build", "L1: looper"]);
     runner.menu.select_label("Length");
     runner.menu.state.editing = true;
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": true }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner
-        .send(HostMessage::DeviceInput {
-            input: json!({ "type": "button_fn", "pressed": false }),
-            request_snapshot: None,
-        })
-        .unwrap();
+    device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    );
+    device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
 
     assert_eq!(looper_mode_and_step(&runner), ("play".into(), 1));
 }
