@@ -60,8 +60,9 @@ it for everything else: on, a press on a sequencer or a living world plays its
 tile live too, even while the layer scans; off, a press just changes the grid,
 and the layer's next step plays each pressed tile's change since before your
 press, so a tile that ends where it started plays no On or Off. Anything else a
-press changes (a star it puts out, a neighbor it wakes) plays at the next step
-either way. The games never play presses live. Picking a behavior sets Note
+press changes (a star it puts out, a neighbor it wakes, a lit tile it puts
+out) plays at the next step either way, so a sounding tile you switch off
+still ends its note. The games never play presses live. Picking a behavior sets Note
 Preview for you (and Scan Mode too): the step sequencers scan left to right
 with it on, the living worlds play directly with it on, and Keys, Looper, None
 and the games play directly with it off. Change either afterwards and it stays

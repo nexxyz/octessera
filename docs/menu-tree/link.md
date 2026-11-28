@@ -142,7 +142,8 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   note on, else `none`.
 - `Note Preview` (`layers.N.link.notePreview`, saved with the patch, default on): on, a press on
   a grid sequencer or a generative world plays its tile live; whatever else the press changes on
-  the grid (a Twinkle star it put out, say) plays at the next step on a direct layer. Off, a
+  the grid (a Twinkle star it put out, say), and a tile the press darkened, plays at the next
+  step on a direct layer, so a sounding tile pressed dark still ends through the Off row. Off, a
   press only changes the grid, and on a direct layer its next step plays what the press changed,
   so a press that turns a sounding tile off still ends its note. A behavior action (Clear Loop,
   Reset) plays what it changed at the next step either way.

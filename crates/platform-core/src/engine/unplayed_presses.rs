@@ -1,7 +1,7 @@
-//! What inputs changed on a direct layer without playing it live (a press with Note Preview off,
-//! a tile a press changed besides its own, a behavior action) plays at its next step: it plays
-//! each changed tile's change since before the input, so a tile that ends where it started plays
-//! no On or Off, and a press that turns off a sounding tile still ends its note.
+//! What inputs changed on a direct layer that no live key covered (a press with Note Preview off,
+//! a tile a press darkened, other tiles a press changed, a behavior action) plays at its next
+//! step: it plays each changed tile's change since before the input, so a tile that ends where
+//! it started plays no On or Off, and a press that turns off a sounding tile still ends its note.
 
 use crate::interpretation::{
     GridSnapshot, InterpretationProfile, TileTriggerIntent, TileTriggerKind,

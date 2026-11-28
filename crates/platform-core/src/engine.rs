@@ -187,8 +187,9 @@ impl NativeLayerEngine {
     }
 
     /// Keeps the grid from before the first input since the last step that the step has still to
-    /// play, as `before` an input that led to `after`: a tile the input played live counts as
-    /// played as it is now.
+    /// play, as `before` an input that led to `after`. Only what a live key covers counts as
+    /// played: a key going down on a tile the input lit, or up on one it darkened, where nothing
+    /// was still waiting. A press that darkens a tile its key strikes again still plays its Off.
     fn remember_unplayed(
         &mut self,
         before: &BehaviorRenderModel,
@@ -199,11 +200,17 @@ impl NativeLayerEngine {
             .unplayed_before
             .take()
             .unwrap_or_else(|| to_snapshot(before));
-        for &(x, y, _) in live_tiles {
+        for &(x, y, down) in live_tiles {
             let index = y * GRID_WIDTH + x;
-            if let (Some(seen), Some(now)) = (unplayed.tiles.get_mut(index), after.tiles.get(index))
-            {
-                *seen = *now;
+            let (Some(seen), Some(&was), Some(&now)) = (
+                unplayed.tiles.get_mut(index),
+                before.tiles.get(index),
+                after.tiles.get(index),
+            ) else {
+                continue;
+            };
+            if *seen == was && was != now && now == down {
+                *seen = now;
             }
         }
         if unplayed.tiles != after.tiles {
