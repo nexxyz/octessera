@@ -1664,7 +1664,9 @@ Keys (instruments in either Note Mode):
 - An Off acts only on its own Off Inst, so a Hold Inst note ends when Off Inst names the same
   instrument.
 - An Arp run is what a layer's Link delivers together on one instrument in one step, after its
-  Delay; it goes round while its keys are down: see [Link > Arp](menu-tree/link.md#arp).
+  Delay; it goes round while its keys are down, and a run that no Off reaches goes round until
+  Stop, a drain or a patch load, as a held note that no Off reaches sounds on: see
+  [Link > Arp](menu-tree/link.md#arp).
 - So on a scanning layer whose pitch stays put along the lane, lit steps in a row play one long
   note from On to Off, and the next lap plays the same notes again. Instruments of either Note Mode play only what the mappings say:
   any kind mapped to `note on` sounds, so a `oneshot` instrument sounds every lit step only with

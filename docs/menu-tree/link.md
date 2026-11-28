@@ -315,9 +315,9 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   in this round are cut and the next round goes without it; the last key up ends the run. A key
   landing again leaves its old run and starts the new one, so Retrig copies and a Hold Trig (which
   presses every lit tile again at each step) start their runs over. Nothing waiting for its Delay
-  belongs to the Arp, so a new run never drops a press still on its way. A key nothing lets up,
-  such as a One-Shot note whose Off row is at `none`, keeps its run going until Stop, a drain or a
-  patch load.
+  belongs to the Arp, so a new run never drops a press still on its way. A run that no Off
+  reaches goes round until Stop, a drain or a patch load, the same as a held note that no Off
+  reaches keeps sounding: a One-Shot note whose Off row is at `none` keeps its run going.
 - Octaves (`octaveSpread`) adds each note's copies 12, 24 and 36 semitones up to the run before
   the mode orders it, as a classic arpeggiator's range: with Octaves 1 `up` plays C E G C+12 E+12
   G+12 and `down` G+12 E+12 C+12 G E C; `octave spread` keeps each note with its octaves (C C+12

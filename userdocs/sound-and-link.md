@@ -218,8 +218,10 @@ alone.
   is up the run stops.
 - A key that is pressed again starts its run over, so a Hold Trig, which
   presses every lit tile at every step, keeps restarting the pattern.
-- A key that nothing lets up keeps going until Stop: a `oneshot` note with
-  its Off at `none` loops forever. Lovely as a drone, startling by accident.
+- A run that no Off ever reaches goes round until you press Stop (or the
+  layer drains), just as a held note with no Off keeps sounding: a `oneshot`
+  note with its Off at `none` loops forever. Lovely as a drone, startling by
+  accident.
 - **Octaves** stacks copies an octave, two or three up onto the run before
   the mode orders it: `up` with Octaves 1 climbs C E G and then the same an
   octave higher. `octave spread` keeps each note with its octaves instead.
