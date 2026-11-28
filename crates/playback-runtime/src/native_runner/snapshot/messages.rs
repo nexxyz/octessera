@@ -2,6 +2,7 @@ use crate::protocol::{RunnerMessage, RuntimePlatformEffect, RuntimeStatus, Runti
 
 use super::super::algorithm::LinkRoutingInput;
 use super::super::restart_settings::DefaultSaveScope;
+use super::super::runtime_io::push_event_messages;
 use super::super::{NativeOledMode, NativeRunner};
 
 impl NativeRunner {
@@ -271,19 +272,7 @@ impl NativeRunner {
         messages: &mut Vec<RunnerMessage>,
     ) {
         let events = std::mem::take(&mut self.transpose.pending_note_offs);
-        if !events.audio.is_empty() {
-            messages.push(RunnerMessage::MusicalEvents {
-                events: events.audio,
-            });
-        }
-        if !events.midi.is_empty() {
-            messages.push(RunnerMessage::MidiEvents {
-                events: events.midi,
-            });
-        }
-        if !events.tiles.is_empty() {
-            messages.push(RunnerMessage::TileHits { hits: events.tiles });
-        }
+        push_event_messages(messages, events);
     }
 
     fn append_pending_tile_hits(&mut self, messages: &mut Vec<RunnerMessage>) {
@@ -348,19 +337,7 @@ impl NativeRunner {
         if !events.is_empty() {
             let now = self.display.transients.now();
             self.display.transients.trigger_event_dot(now);
-            if !events.audio.is_empty() {
-                messages.push(RunnerMessage::MusicalEvents {
-                    events: events.audio,
-                });
-            }
-            if !events.midi.is_empty() {
-                messages.push(RunnerMessage::MidiEvents {
-                    events: events.midi,
-                });
-            }
-            if !events.tiles.is_empty() {
-                messages.push(RunnerMessage::TileHits { hits: events.tiles });
-            }
+            push_event_messages(&mut messages, events);
         }
         messages.extend(self.messages_with_snapshot()?);
         Ok(messages)
@@ -376,19 +353,7 @@ impl NativeRunner {
         if !events.is_empty() {
             let now = self.display.transients.now();
             self.display.transients.trigger_event_dot(now);
-            if !events.audio.is_empty() {
-                messages.push(RunnerMessage::MusicalEvents {
-                    events: events.audio,
-                });
-            }
-            if !events.midi.is_empty() {
-                messages.push(RunnerMessage::MidiEvents {
-                    events: events.midi,
-                });
-            }
-            if !events.tiles.is_empty() {
-                messages.push(RunnerMessage::TileHits { hits: events.tiles });
-            }
+            push_event_messages(&mut messages, events);
         }
         Ok(messages)
     }

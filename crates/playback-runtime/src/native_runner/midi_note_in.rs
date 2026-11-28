@@ -50,7 +50,7 @@ impl NativeRunner {
         if !routed.is_empty() {
             let now = self.display.transients.now();
             self.display.transients.trigger_event_dot(now);
-            push_routed(&mut messages, routed);
+            super::runtime_io::push_event_messages(&mut messages, routed);
         }
         messages.extend(self.messages_without_snapshot()?);
         Ok(messages)
@@ -335,20 +335,4 @@ fn lowest_stamp(tiles: impl Iterator<Item = (usize, usize)>) -> Option<usize> {
         .filter(|&(x, y)| x < GRID_WIDTH && y < GRID_HEIGHT)
         .map(|(x, y)| y * GRID_WIDTH + x)
         .min()
-}
-
-fn push_routed(messages: &mut Vec<RunnerMessage>, routed: RoutedMusicalEvents) {
-    if !routed.audio.is_empty() {
-        messages.push(RunnerMessage::MusicalEvents {
-            events: routed.audio,
-        });
-    }
-    if !routed.midi.is_empty() {
-        messages.push(RunnerMessage::MidiEvents {
-            events: routed.midi,
-        });
-    }
-    if !routed.tiles.is_empty() {
-        messages.push(RunnerMessage::TileHits { hits: routed.tiles });
-    }
 }

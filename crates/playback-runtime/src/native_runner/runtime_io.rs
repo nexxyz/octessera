@@ -231,7 +231,7 @@ impl NativeRunner {
     }
 }
 
-fn push_event_messages(out: &mut Vec<RunnerMessage>, events: RoutedMusicalEvents) {
+pub(super) fn push_event_messages(out: &mut Vec<RunnerMessage>, events: RoutedMusicalEvents) {
     if !events.audio.is_empty() {
         out.push(RunnerMessage::MusicalEvents {
             events: events.audio,
