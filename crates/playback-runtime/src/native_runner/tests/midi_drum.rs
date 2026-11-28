@@ -290,8 +290,10 @@ fn a_held_tile_sends_its_stamp_on_the_channel_and_ends_it_after_duration() {
     );
 }
 
+/// Mute and a disabled output silence a MIDI Drum; a closed trigger gate drains it but lets a
+/// finger play.
 #[test]
-fn mute_disabled_output_and_a_closed_trigger_gate_block_midi_drum_notes() {
+fn mute_and_disabled_output_block_midi_drum_notes_and_a_closed_gate_drains_them() {
     let mut rig = Rig::midi_drum();
     rig.assign(2, -10);
     rig.press(2, 3);
@@ -313,24 +315,16 @@ fn mute_disabled_output_and_a_closed_trigger_gate_block_midi_drum_notes() {
     rig.press(2, 3);
     assert_eq!(
         rig.take_notes(),
-        vec![vec![0x89, SNARE, 0]],
-        "closing the gate drains the earlier hit, still sounding, and blocks the new one"
+        vec![vec![0x89, SNARE, 0], vec![0x99, SNARE, 90]],
+        "closing the gate drains the earlier hit, still sounding; a finger plays through it"
     );
     rig.press_with(&["button_shift", "button_fn"], 0, 0);
     rig.press(2, 3);
     assert_eq!(
         rig.take_notes(),
-        vec![vec![0x99, SNARE, 90]],
-        "the open gate plays"
+        vec![vec![0x89, SNARE, 0], vec![0x99, SNARE, 90]],
+        "the open gate plays, striking the hit still sounding afresh"
     );
-
-    let mode = std::mem::replace(
-        &mut rig.runner.layers[0].link.trigger_probability_mode,
-        TriggerProbabilityMode::Zero,
-    );
-    rig.press(2, 3);
-    assert!(rig.take_notes().is_empty(), "zero probability");
-    rig.runner.layers[0].link.trigger_probability_mode = mode;
 
     rig.turn("instruments.0.midiDrum.enabled", -1);
     rig.press(2, 3);

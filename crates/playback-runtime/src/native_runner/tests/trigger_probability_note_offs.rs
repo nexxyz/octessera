@@ -53,7 +53,7 @@ fn release(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
 }
 
 #[test]
-pub(crate) fn gating_a_held_key_to_zero_releases_it_and_blocks_new_notes() {
+pub(crate) fn gating_a_held_key_to_zero_releases_it_and_fingers_still_play() {
     let mut runner = held_keys_runner();
     assert!(!runner.layers[0].link.trigger_probability_note_offs);
     assert_eq!(note_ons(&press(&mut runner)), 1);
@@ -66,7 +66,11 @@ pub(crate) fn gating_a_held_key_to_zero_releases_it_and_blocks_new_notes() {
         "the gate's release only, no second note-off from the key"
     );
     assert_eq!(runner.held_keys.held_count(), 0);
-    assert_eq!(note_ons(&press(&mut runner)), 0);
+    assert_eq!(
+        note_ons(&press(&mut runner)),
+        1,
+        "a finger plays through the gate"
+    );
     release(&mut runner);
     gate_layer(&mut runner, TriggerProbabilityMode::Full);
     assert_eq!(note_ons(&press(&mut runner)), 1);

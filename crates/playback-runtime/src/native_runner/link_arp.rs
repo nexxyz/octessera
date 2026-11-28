@@ -18,20 +18,8 @@ const TURNS_PER_LAYER: usize = 1024;
 #[derive(Clone, Debug)]
 pub(super) struct ArpTurn {
     pub(super) remaining_steps: u16,
-    key: Key,
+    pub(super) key: Key,
     pub(super) press: KeyPress,
-}
-
-#[cfg(test)]
-impl ArpTurn {
-    /// A turn of `press`'s key, due at the next step.
-    pub(super) fn of(press: KeyPress) -> Self {
-        Self {
-            remaining_steps: 1,
-            key: (press.slot, press.pitch, press.sound.pad()),
-            press,
-        }
-    }
 }
 
 /// The Link Arp's live state: per layer its turns still to come and its rotating phase.

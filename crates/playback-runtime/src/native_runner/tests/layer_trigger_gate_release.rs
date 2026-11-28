@@ -299,8 +299,11 @@ pub(crate) fn trigger_gate_page_zero_releases_held_notes_and_blocks_future_admis
     assert_eq!(note_offs(&edit), 1);
 
     runner.active_play_mode = ActivePlayMode::None;
-    let blocked = press_note(&mut runner, 3, 3);
-    assert!(routed_events(&blocked, false).is_empty());
+    let fingers = press_note(&mut runner, 3, 3);
+    assert!(
+        !routed_events(&fingers, false).is_empty(),
+        "a finger plays through the gate"
+    );
 }
 
 #[test]

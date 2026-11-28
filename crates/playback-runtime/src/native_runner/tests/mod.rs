@@ -81,7 +81,12 @@ pub(super) fn layer_event(
 
 /// An Arp turn of Synth `slot`'s key `pitch`, due at the layer's next step.
 pub(super) fn arp_turn(slot: u8, pitch: u8) -> crate::native_runner::link_arp::ArpTurn {
-    crate::native_runner::link_arp::ArpTurn::of(arp_key(slot, pitch))
+    let press = arp_key(slot, pitch);
+    crate::native_runner::link_arp::ArpTurn {
+        remaining_steps: 1,
+        key: (press.slot, press.pitch, press.sound.pad()),
+        press,
+    }
 }
 
 /// Holds Synth `slot`'s key `pitch` on the runner's keyboards, as a press from another source has.

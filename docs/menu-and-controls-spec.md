@@ -1541,7 +1541,7 @@ never. Its key goes down at the press and up when the finger lets go, playing, p
 stopped, whatever the tile shows, whichever layer or page takes the finger-up; it keeps the
 layer's pitch mapping, Play Transpose, velocity and modulation and plays the Arp and the On
 row's Retrig while it is down, skipping the rows' Inst, Trig, Delay and Trigger Prob (a closed
-trigger gate still silences it). The key-up drops its Retrig copies and Arp turns still to come
+trigger gate too; only Live Inst `none` keeps it silent). The key-up drops its Retrig copies and Arp turns still to come
 and repeats nothing. Whatever else a press changes, and with Note Preview off the press itself,
 a direct layer's next step plays as each changed tile's change since before the press, so a
 tile that ends where it started plays no On or Off; a scanning layer plays only its line. A

@@ -259,6 +259,27 @@ fn a_held_live_arp_run_plays_on() {
     assert_eq!(octave, [format!("+{}", pitch + 12)]);
 }
 
+/// A closed trigger gate leaves fingers alone: the press still plays, and its finger-up ends it.
+#[test]
+fn a_live_press_plays_through_a_closed_trigger_gate() {
+    let mut runner = keys_runner("keys", 0);
+    runner.toggle_layer_trigger_gate(0);
+    assert_eq!(
+        runner.layers[0].link.trigger_probability_mode,
+        TriggerProbabilityMode::Zero
+    );
+    let press = notes(&device_input(
+        &mut runner,
+        json!({ "type": "grid_press", "x": 2, "y": 3 }),
+    ));
+    let release = notes(&device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 3 }),
+    ));
+    assert_eq!(press.len(), 1, "{press:?}");
+    assert_eq!(release, [press[0].replace('+', "-")]);
+}
+
 /// Live Inst plays a press on its own instrument, whatever the On row's Inst says.
 #[test]
 fn a_press_plays_its_live_inst() {

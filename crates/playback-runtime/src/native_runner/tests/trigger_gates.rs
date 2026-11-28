@@ -36,8 +36,9 @@ pub(crate) fn combined_modifier_layer_toggle_preserves_sequencer_tiles() {
     assert!(runner.active_engine().model().unwrap().tiles[platform_core::grid_index(0, 0)]);
 }
 
+/// The gate closes on the layer's own events, never on a finger: a press still plays.
 #[test]
-pub(crate) fn combined_modifier_layer_toggle_restores_triggered_input_events_after_reenable() {
+pub(crate) fn combined_modifier_layer_toggle_leaves_presses_playing() {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "keys".into(),
         ..NativeRunnerConfig::default()
@@ -59,7 +60,7 @@ pub(crate) fn combined_modifier_layer_toggle_restores_triggered_input_events_aft
     );
 
     let muted = device_input(&mut runner, json!({ "type": "grid_press", "x": 3, "y": 3 }));
-    assert!(!muted.iter().any(|message| matches!(
+    assert!(muted.iter().any(|message| matches!(
         message,
         RunnerMessage::MusicalEvents { events }
             if events.iter().any(|event| matches!(event, MusicalEvent::NoteOn { .. }))

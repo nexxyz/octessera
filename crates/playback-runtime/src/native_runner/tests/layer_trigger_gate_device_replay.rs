@@ -139,8 +139,12 @@ pub(crate) fn physical_layer_gate_replay_releases_only_target_and_reopens_cleanl
         } else {
             (3, 4)
         };
-        let blocked = press_note(&mut runner, target_admission.0, target_admission.1);
-        assert!(note_ons(&blocked, target_midi).is_empty());
+        let fingers = press_note(&mut runner, target_admission.0, target_admission.1);
+        assert_eq!(
+            note_ons(&fingers, target_midi).len(),
+            1,
+            "a finger plays through the gate"
+        );
         let other_admission = {
             select_layer(&mut runner, 1);
             let messages = press_note(&mut runner, 3, 4);

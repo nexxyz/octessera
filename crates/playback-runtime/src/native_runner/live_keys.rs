@@ -1,15 +1,15 @@
 //! The live avenue: a tile a behavior plays at once puts a key down on its layer's Live Inst, and
 //! the tile played up, or the finger let go, lets it up. A live key keeps the layer's pitch
 //! mapping, Play Transpose, velocity and modulation, and plays the Arp and the On event's Retrig
-//! as key expression while it is down; it skips the events' Inst, Trig, Trigger Prob and Delay,
-//! though a layer whose trigger gate is closed plays nothing live either. Its key-up drops its
-//! Retrig copies and Arp turns still to come, so a tap shorter than a step plays no copies.
+//! as key expression while it is down; it skips the events' Inst, Trig, Delay and Trigger Prob,
+//! a closed trigger gate included. Its key-up drops its Retrig copies and Arp turns still to come,
+//! so a tap shorter than a step plays no copies.
 
 use super::held_keys::KeyEvent;
 use super::instrument_runtime::trigger_target;
 use super::link_delay_queue::queue_delayed;
 use super::modulation::{apply_sampler_assignments_for_instruments_routed, RoutedMusicalEvents};
-use super::{NativeLinkLayer, NativeRunner, TriggerProbabilityMode, GRID_WIDTH, INSTRUMENT_COUNT};
+use super::{NativeLinkLayer, NativeRunner, GRID_WIDTH, INSTRUMENT_COUNT};
 use platform_core::{
     map_intents_to_musical_events, TileTriggerIntent, TileTriggerKind, TriggerAction,
 };
@@ -23,12 +23,9 @@ pub(super) struct LiveKey {
 }
 
 impl NativeLinkLayer {
-    /// The instrument the layer's live presses play: its Live Inst, unless that is none or the
-    /// layer's trigger gate is closed.
+    /// The instrument the layer's live presses play: its Live Inst, unless that is none.
     pub(super) fn live_target(&self) -> Option<usize> {
-        (self.live_slot < INSTRUMENT_COUNT
-            && self.trigger_probability_mode != TriggerProbabilityMode::Zero)
-            .then_some(self.live_slot)
+        (self.live_slot < INSTRUMENT_COUNT).then_some(self.live_slot)
     }
 }
 
@@ -86,8 +83,9 @@ impl NativeRunner {
             ..intent.clone()
         };
         let mut mapping = self.mapping_config_for_layer(layer_index);
-        mapping.activate = trigger_target(slot, TriggerAction::NoteOn, 96);
-        mapping.deactivate = trigger_target(slot, TriggerAction::NoteOff, 68);
+        mapping.activate = trigger_target(slot, TriggerAction::NoteOn, mapping.activate.velocity);
+        mapping.deactivate =
+            trigger_target(slot, TriggerAction::NoteOff, mapping.deactivate.velocity);
         let transpose_offset = self.play_transpose_offset_for_layer(layer_index);
         let route = |intent: TileTriggerIntent| {
             let mapped = map_intents_to_musical_events(&[intent], &mapping);

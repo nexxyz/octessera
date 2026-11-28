@@ -52,8 +52,8 @@ paused or stopped. The events above don't get a say: no Inst, Trig, Delay or
 trigger probability, so a quick tap is exactly as long as your tap. It still
 takes the layer's notes and pitch steps, Play's Transpose, velocity and X/Y
 moves, and the Arp and the On row's Retrig play along while you hold the key;
-let go and the copies still to come are dropped. A closed trigger gate keeps a
-layer quiet, your fingers included.
+let go and the copies still to come are dropped. A closed trigger gate quiets
+the layer's own events but never your fingers.
 
 Keys and the Looper always play your presses live. **Note Preview** decides
 it for everything else: on, a press on a sequencer or a living world plays its

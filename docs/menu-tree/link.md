@@ -132,8 +132,8 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   down on `Live Inst` and its finger-up lets it up, playing or not, paused or stopped. It keeps
   the layer's Note Mapping, Play Transpose, velocity and X/Y modulation and a Sampler's or Drum's
   tile pads, and plays the Arp and the On row's Retrig while the key is down; it skips the rows'
-  Inst, Trig and Delay and Trigger Prob, though a layer with its trigger gate closed plays
-  nothing live. Its key-up drops the Retrig copies and Arp turns still to come, so a tap shorter
+  Inst, Trig and Delay and Trigger Prob, a closed trigger gate included: only `Live Inst` at
+  `none` keeps a press silent. Its key-up drops the Retrig copies and Arp turns still to come, so a tap shorter
   than a step plays no copies, and plays no Retrig of its own. A press on a tile whose finger-up
   another layer or page takes still lets its key up.
 - `Live Inst` (`layers.N.link.liveInst`, saved with the patch, default the layer's own slot):

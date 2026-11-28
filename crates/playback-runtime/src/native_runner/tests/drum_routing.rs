@@ -266,6 +266,10 @@ fn saved_hold_is_effectively_oneshot_and_probability_zero_blocks_behavior_hits()
 
     runner.layers[0].link.trigger_probability_mode = TriggerProbabilityMode::Zero;
     runner.refresh_active_interpretation_profile();
-    let blocked = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 0 }));
-    assert!(hits(&blocked).is_empty());
+    let fingers = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 0 }));
+    assert_eq!(
+        hits(&fingers).len(),
+        1,
+        "a finger plays whatever the probability"
+    );
 }
