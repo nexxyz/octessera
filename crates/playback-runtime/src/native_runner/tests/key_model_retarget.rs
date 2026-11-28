@@ -2,7 +2,7 @@
 //! presses, whichever layer is selected; a change of where a layer plays drains what it played
 //! before, from the menu or a binding; Panic and a patch reload end everything still to come.
 
-use super::key_model::{keys_layers, tile, words};
+use super::key_model::{keys_layers, tile};
 use super::tempo_modulation::{map_cc, send_cc};
 use super::*;
 use platform_core::{TileTriggerIntent, TileTriggerKind};

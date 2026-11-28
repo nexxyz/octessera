@@ -12,12 +12,6 @@ fn grid_release(runner: &mut NativeRunner, x: usize, y: usize) -> Vec<RunnerMess
     device_input(runner, json!({ "type": "grid_release", "x": x, "y": y }))
 }
 
-fn held(runner: &mut NativeRunner, button: &str, action: impl FnOnce(&mut NativeRunner)) {
-    device_input(runner, json!({ "type": button, "pressed": true }));
-    action(runner);
-    device_input(runner, json!({ "type": button, "pressed": false }));
-}
-
 fn back(runner: &mut NativeRunner) {
     device_input(runner, json!({ "type": "button_a", "pressed": true }));
 }

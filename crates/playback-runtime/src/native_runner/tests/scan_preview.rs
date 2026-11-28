@@ -2,7 +2,6 @@
 //! previews its tile until the finger lets go.
 
 use super::super::play_pages::{play_page_at, PlayBank};
-use super::key_model::words;
 use super::scan_events::{scan_runner, set_actions, step};
 use super::*;
 

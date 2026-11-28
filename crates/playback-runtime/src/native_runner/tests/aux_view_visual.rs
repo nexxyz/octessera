@@ -119,13 +119,6 @@ fn the_aux_visual_mirrors_the_layer_auto_map_and_schedules_nothing() {
         .is_none_or(|deadline| deadline >= start + Duration::from_secs(1)));
 }
 
-fn turn_main(runner: &mut NativeRunner, delta: i32) {
-    device_input(
-        runner,
-        json!({ "type": "encoder_turn", "id": "main", "delta": delta }),
-    );
-}
-
 fn toast(runner: &NativeRunner) -> Option<&str> {
     runner
         .display

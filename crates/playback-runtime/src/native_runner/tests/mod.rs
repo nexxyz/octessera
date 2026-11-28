@@ -5,6 +5,8 @@ mod binding_fixtures;
 pub(crate) use binding_fixtures::{fx_binding, number_binding, numeric_binding, volume_binding};
 mod shipped_defaults;
 pub(crate) use shipped_defaults::{generated_desktop_default, generated_pi_default};
+mod runner_messages;
+pub(crate) use runner_messages::*;
 
 pub(super) fn pi_audio_command_rejection(command: &RuntimeAudioCommand) -> Option<String> {
     use realtime_engine::synth::{
@@ -303,30 +305,6 @@ pub(crate) fn literal_play_fx(config: Value) -> super::play_fx::config::PlayFxCo
     serde_json::from_value(config).unwrap()
 }
 
-pub(crate) fn snapshot_from(messages: &[RunnerMessage]) -> Value {
-    messages
-        .iter()
-        .find_map(|message| match message {
-            RunnerMessage::Snapshot { snapshot } => Some(snapshot.clone()),
-            _ => None,
-        })
-        .expect("snapshot message")
-}
-
-pub(crate) fn led_tiles(snapshot: &Value) -> Vec<Value> {
-    let rgb = snapshot["leds"]["rgb"].as_array().expect("led rgb array");
-    (0..64)
-        .map(|index| {
-            let offset = index * 3;
-            json!({
-                "r": rgb[offset].as_u64().unwrap(),
-                "g": rgb[offset + 1].as_u64().unwrap(),
-                "b": rgb[offset + 2].as_u64().unwrap(),
-            })
-        })
-        .collect()
-}
-
 pub(crate) fn led_rgb(rgb: [u8; 3]) -> Value {
     json!({ "r": rgb[0], "g": rgb[1], "b": rgb[2] })
 }
@@ -399,6 +377,48 @@ pub(crate) fn internal_pulses(runner: &mut NativeRunner, pulses: u32) -> Vec<Run
         .unwrap()
 }
 
+pub(crate) fn held(
+    runner: &mut NativeRunner,
+    button: &str,
+    action: impl FnOnce(&mut NativeRunner),
+) {
+    device_input(runner, json!({ "type": button, "pressed": true }));
+    action(runner);
+    device_input(runner, json!({ "type": button, "pressed": false }));
+}
+
+pub(crate) fn turn_main(runner: &mut NativeRunner, delta: i32) -> Vec<RunnerMessage> {
+    device_input(
+        runner,
+        json!({ "type": "encoder_turn", "delta": delta, "id": "main" }),
+    )
+}
+
+pub(crate) fn brain_target_runner() -> NativeRunner {
+    let mut runner = NativeRunner::new(NativeRunnerConfig {
+        behavior_id: "life".into(),
+        ..NativeRunnerConfig::default()
+    })
+    .unwrap();
+    runner.select_layer_behavior(1, "brain").unwrap();
+    runner
+}
+
+pub(crate) fn offered_bindings(
+    node: &crate::native_menu::NativeMenuItem,
+    out: &mut Vec<crate::native_menu::NativeParamBindingSpec>,
+) {
+    if let crate::native_menu::NativeMenuValue::Action(
+        crate::native_menu::NativeMenuAction::SetParamBinding { binding, .. },
+    ) = &node.value
+    {
+        out.push(binding.clone());
+    }
+    for child in &node.children {
+        offered_bindings(child, out);
+    }
+}
+
 pub(crate) fn grid_tap(runner: &mut NativeRunner, x: usize, y: usize) {
     device_input(runner, json!({ "type": "grid_press", "x": x, "y": y }));
     device_input(runner, json!({ "type": "grid_release", "x": x, "y": y }));
@@ -415,60 +435,4 @@ pub(crate) fn select_behavior(runner: &mut NativeRunner, behavior_id: &str) {
             behavior_id.into(),
         ))
         .unwrap();
-}
-
-/// Audio or MIDI events in order; internal tile hits appear as notes keyed `(slot, tile)`.
-pub(crate) fn routed_events(
-    messages: &[RunnerMessage],
-    midi: bool,
-) -> Vec<platform_core::MusicalEvent> {
-    messages
-        .iter()
-        .flat_map(|message| match (midi, message) {
-            (false, RunnerMessage::MusicalEvents { events })
-            | (true, RunnerMessage::MidiEvents { events }) => events.clone(),
-            (false, RunnerMessage::TileHits { hits }) => hits
-                .iter()
-                .map(|hit| match hit.velocity {
-                    0 => platform_core::MusicalEvent::NoteOff {
-                        channel: hit.instrument_slot,
-                        note: hit.tile,
-                    },
-                    velocity => platform_core::MusicalEvent::NoteOn {
-                        channel: hit.instrument_slot,
-                        note: hit.tile,
-                        velocity,
-                        duration_ms: None,
-                    },
-                })
-                .collect(),
-            _ => Vec::new(),
-        })
-        .collect()
-}
-
-pub(crate) fn tile_hit_ons(messages: &[RunnerMessage]) -> Vec<(u8, u8)> {
-    messages
-        .iter()
-        .flat_map(|message| match message {
-            RunnerMessage::TileHits { hits } => hits.as_slice(),
-            _ => &[],
-        })
-        .filter(|hit| hit.velocity > 0)
-        .map(|hit| (hit.instrument_slot, hit.voice))
-        .collect()
-}
-
-pub(crate) fn musical_note_ons(messages: &[RunnerMessage]) -> Vec<(u8, u8)> {
-    messages
-        .iter()
-        .flat_map(|message| match message {
-            RunnerMessage::MusicalEvents { events } => events.as_slice(),
-            _ => &[],
-        })
-        .filter_map(|event| match event {
-            platform_core::MusicalEvent::NoteOn { channel, note, .. } => Some((*channel, *note)),
-            _ => None,
-        })
-        .collect()
 }

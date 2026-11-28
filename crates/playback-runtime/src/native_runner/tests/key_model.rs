@@ -38,18 +38,6 @@ pub(super) fn keys_layers(hold: bool) -> NativeRunner {
     runner
 }
 
-/// The notes in `messages` on the internal (`midi` false) or MIDI lane, as `+note` and `-note`.
-pub(super) fn words(messages: &[RunnerMessage], midi: bool) -> Vec<String> {
-    routed_events(messages, midi)
-        .into_iter()
-        .filter_map(|event| match event {
-            MusicalEvent::NoteOn { note, .. } => Some(format!("+{note}")),
-            MusicalEvent::NoteOff { note, .. } => Some(format!("-{note}")),
-            MusicalEvent::Cc { .. } => None,
-        })
-        .collect()
-}
-
 /// What a press or release of tile `x`, `y` on `layer` plays on the internal lane.
 pub(super) fn tile(
     runner: &mut NativeRunner,

@@ -310,16 +310,6 @@ fn assert_replacement_releases_held_note(midi: bool) {
     assert!(runner.link_arp.keys[0].is_empty());
 }
 
-fn brain_target_runner() -> NativeRunner {
-    let mut runner = NativeRunner::new(NativeRunnerConfig {
-        behavior_id: "life".into(),
-        ..NativeRunnerConfig::default()
-    })
-    .unwrap();
-    runner.select_layer_behavior(1, "brain").unwrap();
-    runner
-}
-
 #[test]
 pub(crate) fn fast_layer_edit_clears_only_the_target_link_arp_state() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();

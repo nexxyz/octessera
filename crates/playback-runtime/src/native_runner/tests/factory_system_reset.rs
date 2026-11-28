@@ -2,17 +2,6 @@ use super::audio_restart_persistence::{press, turn};
 use super::*;
 use crate::RuntimePlatformRequest;
 
-fn effects(messages: &[RunnerMessage]) -> Vec<RuntimePlatformEffect> {
-    messages
-        .iter()
-        .filter_map(|message| match message {
-            RunnerMessage::PlatformEffects { effects } => Some(effects.clone()),
-            _ => None,
-        })
-        .flatten()
-        .collect()
-}
-
 fn open_factory_system_dialog(runner: &mut NativeRunner) {
     assert!(runner.menu.focus_item_key("system.factoryReset"));
     press(runner);

@@ -12,17 +12,6 @@ fn pan_binding() -> NativeParamBinding {
     number_binding("instruments.0.mixer.panPos", "Pan", 0.0, 32.0, 1.0)
 }
 
-fn audio_commands(messages: &[RunnerMessage]) -> Vec<RuntimeAudioCommand> {
-    messages
-        .iter()
-        .filter_map(|message| match message {
-            RunnerMessage::AudioCommands { commands } => Some(commands.clone()),
-            _ => None,
-        })
-        .flatten()
-        .collect()
-}
-
 #[test]
 pub(crate) fn global_lfos_sum_shared_instrument_mixer_target_once() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();

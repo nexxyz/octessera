@@ -2,7 +2,7 @@
 //! and the drains, each for every key on the instruments the layer's note-on rows play, whoever
 //! pressed it.
 
-use super::key_model::{keys_layers, tile, words};
+use super::key_model::{keys_layers, tile};
 use super::tempo_modulation::{map_cc, send_cc};
 use super::*;
 

@@ -223,13 +223,3 @@ fn bind_aux_turn_physical(runner: &mut NativeRunner, key: &str, shifted: bool) {
         device_input(runner, json!({ "type": "button_shift", "pressed": false }));
     }
 }
-
-fn brain_target_runner() -> NativeRunner {
-    let mut runner = NativeRunner::new(NativeRunnerConfig {
-        behavior_id: "life".into(),
-        ..NativeRunnerConfig::default()
-    })
-    .unwrap();
-    runner.select_layer_behavior(1, "brain").unwrap();
-    runner
-}

@@ -20,16 +20,6 @@ fn back(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
     device_input(runner, json!({ "type": "button_a", "pressed": true }))
 }
 
-fn effects(messages: &[RunnerMessage]) -> Vec<RuntimePlatformEffect> {
-    messages
-        .iter()
-        .flat_map(|message| match message {
-            RunnerMessage::PlatformEffects { effects } => effects.clone(),
-            _ => Vec::new(),
-        })
-        .collect()
-}
-
 fn device(address: &str, name: &str, paired: bool, connected: bool) -> RuntimeBluetoothDevice {
     RuntimeBluetoothDevice {
         address: address.into(),

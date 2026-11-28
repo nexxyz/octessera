@@ -3,12 +3,6 @@ use super::*;
 
 const L5: usize = 4;
 
-fn held(runner: &mut NativeRunner, button: &str, action: impl FnOnce(&mut NativeRunner)) {
-    device_input(runner, json!({ "type": button, "pressed": true }));
-    action(runner);
-    device_input(runner, json!({ "type": button, "pressed": false }));
-}
-
 fn select_layer(runner: &mut NativeRunner, layer: usize) {
     held(runner, "button_fn", |runner| grid_tap(runner, 0, layer));
     assert_eq!(runner.active_layer_index, layer);

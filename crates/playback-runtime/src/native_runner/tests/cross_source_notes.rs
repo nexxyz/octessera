@@ -39,17 +39,6 @@ fn tile(runner: &mut NativeRunner, layer: usize, kind: &str, midi: bool) -> Vec<
     words(&messages, midi)
 }
 
-fn words(messages: &[RunnerMessage], midi: bool) -> Vec<String> {
-    routed_events(messages, midi)
-        .into_iter()
-        .filter_map(|event| match event {
-            MusicalEvent::NoteOn { note, .. } => Some(format!("+{note}")),
-            MusicalEvent::NoteOff { note, .. } => Some(format!("-{note}")),
-            MusicalEvent::Cc { .. } => None,
-        })
-        .collect()
-}
-
 #[test]
 fn a_second_layer_press_restrikes_a_shared_key_and_the_first_release_ends_it() {
     let mut runner = two_keys_layers();

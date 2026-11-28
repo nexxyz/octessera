@@ -24,19 +24,7 @@ pub(crate) fn looper_punch_aux_binding_uses_same_action_path() {
     assert!(runner.config_dirty);
     assert_eq!(snapshot_from(&messages)["display"]["toast"], "Looper: Play");
     runner.make_deferred_work_due_now();
-    assert_deferred_save(&runner.flush_deferred_menu_apply().unwrap());
-}
-
-pub(crate) fn assert_deferred_save(messages: &[RunnerMessage]) {
-    assert!(messages.iter().any(|message| matches!(
-        message,
-        RunnerMessage::PlatformEffects { effects }
-            if effects.iter().any(|effect| matches!(
-                effect,
-                RuntimePlatformEffect::StoreSaveDefault { mode, .. }
-                    if matches!(mode, Some(crate::DefaultSaveMode::Deferred))
-            ))
-    )));
+    assert_deferred_autosave_payload(&runner.flush_deferred_menu_apply().unwrap());
 }
 
 #[test]

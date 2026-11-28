@@ -2,17 +2,6 @@ use super::audio_restart_persistence::{enter_edit, press, turn};
 use super::*;
 use crate::RuntimePlatformRequest;
 
-fn effects(messages: &[RunnerMessage]) -> Vec<RuntimePlatformEffect> {
-    messages
-        .iter()
-        .filter_map(|message| match message {
-            RunnerMessage::PlatformEffects { effects } => Some(effects.clone()),
-            _ => None,
-        })
-        .flatten()
-        .collect()
-}
-
 fn applied_payload(messages: &[RunnerMessage]) -> Option<Value> {
     effects(messages)
         .into_iter()

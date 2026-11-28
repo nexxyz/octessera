@@ -1,18 +1,6 @@
 use super::*;
-use crate::native_menu::{
-    NativeMenuAction, NativeMenuItem, NativeMenuValue, NativeParamBindingSpec,
-};
+use crate::native_menu::NativeParamBindingSpec;
 use std::collections::BTreeMap;
-
-fn offered_bindings(node: &NativeMenuItem, out: &mut Vec<NativeParamBindingSpec>) {
-    if let NativeMenuValue::Action(NativeMenuAction::SetParamBinding { binding, .. }) = &node.value
-    {
-        out.push(binding.clone());
-    }
-    for child in &node.children {
-        offered_bindings(child, out);
-    }
-}
 
 fn offered(runner: &mut NativeRunner, prefix: &str) -> Vec<NativeParamBindingSpec> {
     runner.menu.rebuild(runner.menu_config());

@@ -61,17 +61,6 @@ fn tile(runner: &NativeRunner, x: usize, y: usize) -> Value {
     led_tiles(&runner.snapshot().unwrap())[display_index(x, y)].clone()
 }
 
-fn audio_commands(messages: &[RunnerMessage]) -> Vec<RuntimeAudioCommand> {
-    messages
-        .iter()
-        .filter_map(|message| match message {
-            RunnerMessage::AudioCommands { commands } => Some(commands.clone()),
-            _ => None,
-        })
-        .flatten()
-        .collect()
-}
-
 /// `(type, params)` of the bus slot the engine last received, from slot or full config commands.
 fn engine_bus_slot(messages: &[RunnerMessage], bus: usize, slot: usize) -> Option<(String, Value)> {
     audio_commands(messages)

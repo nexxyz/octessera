@@ -117,7 +117,7 @@ fn turning_the_arp_on_or_off_releases_the_layers_notes() {
         runner
             .apply_or_schedule_menu_key("layers.0.link.arp.mode")
             .unwrap();
-        let drained = super::key_model::words(&runner.messages_without_snapshot().unwrap(), false);
+        let drained = words(&runner.messages_without_snapshot().unwrap(), false);
         if from == "none" {
             assert_eq!(drained, [on[0].replace('+', "-")], "{from} to {to}");
         }

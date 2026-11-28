@@ -8,13 +8,6 @@ fn set_bus_delay(runner: &mut NativeRunner, mode: &str, time_ms: i32) {
     runner.menu.rebuild(runner.menu_config());
 }
 
-fn turn_main(runner: &mut NativeRunner, delta: i32) -> Vec<RunnerMessage> {
-    device_input(
-        runner,
-        json!({ "type": "encoder_turn", "delta": delta, "id": "main" }),
-    )
-}
-
 #[test]
 pub(crate) fn delay_time_note_converts_at_current_bpm() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();

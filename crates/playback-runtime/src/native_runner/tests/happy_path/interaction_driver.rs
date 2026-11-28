@@ -345,15 +345,3 @@ fn button_s(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
         })
         .unwrap()
 }
-
-fn assert_deferred_autosave_payload(messages: &[RunnerMessage]) {
-    assert!(messages.iter().any(|message| matches!(
-        message,
-        RunnerMessage::PlatformEffects { effects }
-            if effects.iter().any(|effect| matches!(
-                effect,
-                RuntimePlatformEffect::StoreSaveDefault { mode, .. }
-                    if matches!(mode, Some(crate::DefaultSaveMode::Deferred))
-            ))
-    )));
-}

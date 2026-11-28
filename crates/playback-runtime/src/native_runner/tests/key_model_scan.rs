@@ -236,7 +236,7 @@ fn a_cc_on_a_scan_setting_acts_as_its_menu_edit() {
 }
 
 fn words_of(messages: &[RunnerMessage]) -> Vec<String> {
-    super::key_model::words(messages, false)
+    words(messages, false)
 }
 
 /// Lanes takes bindings like the other scan rows: a CC turning mono to poly ends each mono

@@ -63,13 +63,6 @@ pub(crate) fn button_back_exits_after_immediate_structural_apply_without_double_
     assert_no_audio_commands(&messages);
 }
 
-pub(crate) fn turn_main(runner: &mut NativeRunner, delta: i32) -> Vec<RunnerMessage> {
-    device_input(
-        runner,
-        json!({ "type": "encoder_turn", "delta": delta, "id": "main" }),
-    )
-}
-
 pub(crate) fn press_main(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
     device_input(runner, json!({ "type": "encoder_press", "id": "main" }))
 }
@@ -87,18 +80,6 @@ pub(crate) fn assert_no_store_save_default(messages: &[RunnerMessage]) {
             if effects.iter().any(|effect| matches!(
                 effect,
                 RuntimePlatformEffect::StoreSaveDefault { .. }
-            ))
-    )));
-}
-
-pub(crate) fn assert_deferred_autosave_payload(messages: &[RunnerMessage]) {
-    assert!(messages.iter().any(|message| matches!(
-        message,
-        RunnerMessage::PlatformEffects { effects }
-            if effects.iter().any(|effect| matches!(
-                effect,
-                RuntimePlatformEffect::StoreSaveDefault { mode, .. }
-                    if matches!(mode, Some(crate::DefaultSaveMode::Deferred))
             ))
     )));
 }

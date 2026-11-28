@@ -6,17 +6,6 @@ fn press(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
     device_input(runner, json!({ "type": "encoder_press", "id": "main" }))
 }
 
-fn effects(messages: &[RunnerMessage]) -> Vec<RuntimePlatformEffect> {
-    messages
-        .iter()
-        .filter_map(|message| match message {
-            RunnerMessage::PlatformEffects { effects } => Some(effects.clone()),
-            _ => None,
-        })
-        .flatten()
-        .collect()
-}
-
 fn pick_port(runner: &mut NativeRunner, group: &str, port: MidiPort) -> RuntimePlatformEffect {
     runner.menu.open_labels(&["System", "MIDI", "MIDI Host"]);
     runner.menu.select_label(group);

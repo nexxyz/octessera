@@ -1,6 +1,6 @@
 //! A modal that opens while a grid tile is held still lets the tile's release end its note.
 
-use super::key_model::{keys_layers, words};
+use super::key_model::keys_layers;
 use super::*;
 
 /// A Keys press on a Hold synth, then System Info opens: letting go ends the note.

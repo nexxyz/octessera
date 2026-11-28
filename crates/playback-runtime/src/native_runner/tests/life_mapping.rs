@@ -7,13 +7,13 @@ pub(crate) fn active_life_notes_stay_in_mapping_after_menu_changes_and_navigatio
     assert!(runner.menu.focus_item_key("layers.0.link.pitch.scale"));
     main_press(&mut runner);
     main_press(&mut runner);
-    main_turn(&mut runner, 1);
+    turn_main(&mut runner, 1);
     let scale_change = main_press(&mut runner);
     assert_notes_in_active_mapping(&runner, &scale_change);
 
     assert!(runner.menu.focus_item_key("layers.0.link.pitch.root"));
     main_press(&mut runner);
-    main_turn(&mut runner, 3);
+    turn_main(&mut runner, 3);
     let root_change = main_press(&mut runner);
     assert_notes_in_active_mapping(&runner, &root_change);
 
@@ -31,14 +31,14 @@ pub(crate) fn active_life_notes_stay_in_mapping_after_menu_changes_and_navigatio
         .menu
         .focus_item_key("layers.0.build.behaviorConfig.randomCellsPerTick"));
     main_press(&mut runner);
-    main_turn(&mut runner, 2);
+    turn_main(&mut runner, 2);
     let behavior_config_change = main_press(&mut runner);
     assert_notes_in_active_mapping(&runner, &behavior_config_change);
 
     let after_config_tick = pulse(&mut runner);
     assert_notes_in_active_mapping(&runner, &after_config_tick);
 
-    let navigation = main_turn(&mut runner, 1);
+    let navigation = turn_main(&mut runner, 1);
     assert!(musical_note_ons(&navigation).is_empty());
 }
 
@@ -66,13 +66,6 @@ fn pulse(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
 
 fn main_press(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
     device_input(runner, json!({ "type": "encoder_press", "id": "main" }))
-}
-
-fn main_turn(runner: &mut NativeRunner, delta: i8) -> Vec<RunnerMessage> {
-    device_input(
-        runner,
-        json!({ "type": "encoder_turn", "delta": delta, "id": "main" }),
-    )
 }
 
 fn assert_notes_in_active_mapping(runner: &NativeRunner, messages: &[RunnerMessage]) {

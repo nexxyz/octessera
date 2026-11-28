@@ -57,13 +57,6 @@ fn a_stopped_signal_view_fills_the_body_with_a_flat_line_under_its_page() {
     assert_eq!(runner.display.signal.next_step_at(), None);
 }
 
-fn turn_main(runner: &mut NativeRunner, delta: i32) {
-    device_input(
-        runner,
-        json!({ "type": "encoder_turn", "delta": delta, "id": "main" }),
-    );
-}
-
 fn toast(runner: &NativeRunner) -> Option<&str> {
     runner
         .display
