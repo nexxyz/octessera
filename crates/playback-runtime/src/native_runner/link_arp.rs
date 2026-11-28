@@ -310,7 +310,12 @@ fn tile_release(event: &KeyEvent, instruments: &[super::NativeInstrumentSlot]) -
 /// Whether `release` lets go of the key `waiting` presses: on a Sampler an Off names no pad, so
 /// it lets go of its pitch on every pad.
 fn lets_go(release: &KeyEvent, waiting: &KeyEvent) -> bool {
-    let (KeyEvent::Release { slot, pitch, pad }, KeyEvent::Press(press)) = (release, waiting)
+    let (
+        KeyEvent::Release {
+            slot, pitch, pad, ..
+        },
+        KeyEvent::Press(press),
+    ) = (release, waiting)
     else {
         return false;
     };

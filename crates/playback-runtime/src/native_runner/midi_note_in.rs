@@ -40,11 +40,9 @@ impl NativeRunner {
         if note.velocity > 0 && plays {
             self.play_keyboard_note(note, &mut routed);
         } else if let Some(pad) = was_down {
-            routed.keys.push(KeyEvent::Release {
-                slot: note.channel,
-                pitch: note.note,
-                pad,
-            });
+            routed
+                .keys
+                .push(KeyEvent::release(note.channel, note.note, pad));
         }
         self.drop_muted_midi_note_ons(&mut routed);
         self.sound_keys(&mut routed);
@@ -193,11 +191,9 @@ impl NativeRunner {
             });
         self.keyboard_notes = kept;
         for held in letting_up {
-            released.keys.push(KeyEvent::Release {
-                slot: held.slot,
-                pitch: held.note,
-                pad: held.pad,
-            });
+            released
+                .keys
+                .push(KeyEvent::release(held.slot, held.note, held.pad));
             self.record_keyboard_release(&held.recorded_tiles);
         }
         self.sound_keys(&mut released);

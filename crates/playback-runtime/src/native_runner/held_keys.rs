@@ -147,6 +147,19 @@ impl KeyPress {
     }
 }
 
+impl KeyEvent {
+    /// The release of `slot`'s key `pitch`, on `pad` or with no pad on every pad.
+    pub(in crate::native_runner) fn release(slot: u8, pitch: u8, pad: Option<u8>) -> Self {
+        Self::Release {
+            slot,
+            pitch,
+            pad,
+            #[cfg(test)]
+            origin: (None, None),
+        }
+    }
+}
+
 /// What sources send the instrument keyboards, in the order they play.
 #[derive(Clone, Debug, PartialEq)]
 pub(in crate::native_runner) enum KeyEvent {
@@ -156,6 +169,9 @@ pub(in crate::native_runner) enum KeyEvent {
         slot: u8,
         pitch: u8,
         pad: Option<u8>,
+        /// For tests, where its Off came from, as a press's.
+        #[cfg(test)]
+        origin: tracing::KeyOrigin,
     },
     /// Releases every key the slots in this bit mask hold.
     ReleaseAll {
@@ -212,6 +228,8 @@ impl HeldKeys {
         out: &mut RoutedMusicalEvents,
     ) {
         for event in events {
+            #[cfg(test)]
+            self.trace_release(&event);
             match event {
                 KeyEvent::Press(press) => self.press(press, out),
                 KeyEvent::Release {
@@ -308,8 +326,6 @@ impl HeldKeys {
     }
 
     fn release(&mut self, slot: u8, pitch: u8, pad: Option<u8>, out: &mut RoutedMusicalEvents) {
-        #[cfg(test)]
-        self.trace_release(slot, pitch, pad);
         let slot = usize::from(slot);
         if slot >= self.keys.len() {
             return;

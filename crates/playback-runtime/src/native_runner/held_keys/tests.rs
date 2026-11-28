@@ -21,11 +21,7 @@ fn press(pitch: u8, note: u8, length_ms: Option<u32>) -> KeyEvent {
 }
 
 fn release(pitch: u8) -> KeyEvent {
-    KeyEvent::Release {
-        slot: SYNTH,
-        pitch,
-        pad: None,
-    }
+    KeyEvent::release(SYNTH, pitch, None)
 }
 
 fn play(keys: &mut HeldKeys, events: Vec<KeyEvent>) -> Vec<String> {

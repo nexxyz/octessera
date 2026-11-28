@@ -197,11 +197,7 @@ fn a_re_press_the_full_queue_drops_keeps_the_old_notes_queued_release() {
     assert!(releases_the_note(&runner));
     let queue = &mut runner.delayed_link_events[0];
     while queue.len() < 1024 {
-        let filler = KeyEvent::Release {
-            slot: 1,
-            pitch: 0,
-            pad: None,
-        };
+        let filler = KeyEvent::release(1, 0, None);
         super::super::link_delay_queue::queue_delayed(
             queue,
             9,

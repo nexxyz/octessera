@@ -19,8 +19,9 @@ pub(in crate::native_runner) struct Trace {
     pub(in crate::native_runner) struck: Vec<StruckKey>,
     /// Releases played so far; a press starting to wait takes the count.
     pub(in crate::native_runner) releases: u64,
-    /// When each key, (slot, pitch, pad), was last released, in releases played so far.
-    released: BTreeMap<(u8, u8, Option<u8>), u64>,
+    /// When each key, (slot, pitch, pad), was last released from each origin, in releases played
+    /// so far.
+    released: BTreeMap<((u8, u8, Option<u8>), KeyOrigin), u64>,
 }
 
 /// What a held key records for tests.
@@ -55,8 +56,10 @@ pub(in crate::native_runner) fn tag_layer(
     layer: usize,
 ) -> RoutedMusicalEvents {
     for event in &mut routed.keys {
-        if let KeyEvent::Press(press) = event {
-            press.layer = Some(layer);
+        match event {
+            KeyEvent::Press(press) => press.layer = Some(layer),
+            KeyEvent::Release { origin, .. } => origin.0 = Some(layer),
+            _ => {}
         }
     }
     routed
@@ -67,24 +70,37 @@ impl HeldKeys {
     pub(super) fn trace_strike(&mut self, press: &KeyPress) -> KeyTrace {
         let key = (press.slot, press.pitch, press.sound.pad());
         self.trace.struck.push((key, press.sound.clone()));
+        let origin = (press.layer, press.origin);
+        // Only an Off from the press's own tile or lane, played while it waited.
         let by_design = press.queued_at.is_some_and(|queued| {
-            self.trace.released.iter().any(|((slot, pitch, pad), at)| {
-                (*slot, *pitch) == (press.slot, press.pitch)
-                    && pad.is_none_or(|pad| press.sound.pad() == Some(pad))
-                    && *at > queued
-            })
+            self.trace
+                .released
+                .iter()
+                .any(|(((slot, pitch, pad), from), at)| {
+                    (*slot, *pitch) == (press.slot, press.pitch)
+                        && pad.is_none_or(|pad| press.sound.pad() == Some(pad))
+                        && *from == origin
+                        && *at > queued
+                })
         });
-        KeyTrace {
-            origin: (press.layer, press.origin),
-            by_design,
-        }
+        KeyTrace { origin, by_design }
     }
 
-    pub(super) fn trace_release(&mut self, slot: u8, pitch: u8, pad: Option<u8>) {
+    /// Counts `event` if it is a release, and remembers when its key was released from its
+    /// origin.
+    pub(super) fn trace_release(&mut self, event: &KeyEvent) {
+        let KeyEvent::Release {
+            slot,
+            pitch,
+            pad,
+            origin,
+        } = *event
+        else {
+            return;
+        };
         self.trace.releases += 1;
-        self.trace
-            .released
-            .insert((slot, pitch, pad), self.trace.releases);
+        let at = self.trace.releases;
+        self.trace.released.insert(((slot, pitch, pad), origin), at);
     }
 
     fn keys_on(&self, slot: u8) -> impl Iterator<Item = &HeldKey> {

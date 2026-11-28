@@ -156,11 +156,9 @@ pub(in crate::native_runner) fn apply_sampler_assignments_for_instruments_routed
             }
             MusicalEvent::NoteOff { channel, note } => {
                 if let Some(pad) = release_pad(instruments, intent, channel, note) {
-                    routed.keys.push(KeyEvent::Release {
-                        slot: channel,
-                        pitch: note,
-                        pad,
-                    });
+                    routed.keys.push(KeyEvent::release(channel, note, pad));
+                    #[cfg(test)]
+                    key_origin::tag_last(&mut routed.keys, sense, intent);
                 }
             }
             MusicalEvent::Cc { .. } => {
@@ -375,11 +373,7 @@ fn route_event_without_intent(
     let instrument = instruments.get(usize::from(channel));
     match event {
         MusicalEvent::NoteOff { channel, note } => {
-            out.keys.push(KeyEvent::Release {
-                slot: channel,
-                pitch: note,
-                pad: None,
-            });
+            out.keys.push(KeyEvent::release(channel, note, None));
             return;
         }
         MusicalEvent::NoteOn { note, velocity, .. } => {
