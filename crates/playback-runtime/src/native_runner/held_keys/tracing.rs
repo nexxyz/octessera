@@ -5,7 +5,6 @@
 
 use super::{HeldKey, HeldKeys, KeyEvent, KeyPress, RoutedMusicalEvents, Sound};
 use std::collections::BTreeMap;
-use std::sync::atomic::{AtomicU64, Ordering};
 
 /// The layer whose Link routed a key's On, and its tile or, on a scan, its lane.
 pub(in crate::native_runner) type KeyOrigin = (Option<usize>, Option<u8>);
@@ -18,6 +17,8 @@ pub(in crate::native_runner) type StruckKey = ((u8, u8, Option<u8>), Sound);
 pub(in crate::native_runner) struct Trace {
     /// Every press since tests last took them.
     pub(in crate::native_runner) struck: Vec<StruckKey>,
+    /// Releases played so far; a press starting to wait takes the count.
+    pub(in crate::native_runner) releases: u64,
     /// When each key, (slot, pitch, pad), was last released, in releases played so far.
     released: BTreeMap<(u8, u8, Option<u8>), u64>,
 }
@@ -29,15 +30,11 @@ pub(super) struct KeyTrace {
     by_design: bool,
 }
 
-/// Releases played so far in any runner; a press starting to wait takes the count.
-static RELEASES: AtomicU64 = AtomicU64::new(0);
-
-/// Stamps each press in `keys`, as it starts to wait, with the releases played so far.
-pub(in crate::native_runner) fn stamp_waiting(keys: &mut [KeyEvent]) {
-    let now = RELEASES.load(Ordering::Relaxed);
+/// Stamps each press in `keys`, as it starts to wait, with the `releases` played so far.
+pub(in crate::native_runner) fn stamp_waiting(keys: &mut [KeyEvent], releases: u64) {
     for event in keys {
         if let KeyEvent::Press(press) = event {
-            press.queued_at = Some(now);
+            press.queued_at = Some(releases);
         }
     }
 }
@@ -74,8 +71,10 @@ impl HeldKeys {
     }
 
     pub(super) fn trace_release(&mut self, slot: u8, pitch: u8, pad: Option<u8>) {
-        let at = RELEASES.fetch_add(1, Ordering::Relaxed) + 1;
-        self.trace.released.insert((slot, pitch, pad), at);
+        self.trace.releases += 1;
+        self.trace
+            .released
+            .insert((slot, pitch, pad), self.trace.releases);
     }
 
     fn keys_on(&self, slot: u8) -> impl Iterator<Item = &HeldKey> {

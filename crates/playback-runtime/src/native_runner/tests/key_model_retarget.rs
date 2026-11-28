@@ -209,6 +209,7 @@ fn a_re_press_the_full_queue_drops_keeps_the_old_notes_queued_release() {
                 keys: vec![filler],
                 ..RoutedMusicalEvents::default()
             },
+            0,
         );
     }
     runner.layers[0].link.activate_timing.delay_steps = 1;

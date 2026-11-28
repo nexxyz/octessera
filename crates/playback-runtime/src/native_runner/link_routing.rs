@@ -62,6 +62,8 @@ impl NativeRunner {
                     queue,
                     u16::from(timing.delay_steps.saturating_add(repeat)),
                     routed.clone(),
+                    #[cfg(test)]
+                    self.held_keys.trace.releases,
                 );
             }
         }

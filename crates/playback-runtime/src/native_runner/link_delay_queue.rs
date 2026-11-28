@@ -39,6 +39,7 @@ pub(super) fn queue_delayed(
     queue: &mut Vec<DelayedRoutedEvents>,
     remaining_steps: u16,
     mut events: RoutedMusicalEvents,
+    #[cfg(test)] releases: u64,
 ) {
     if queue.len() >= DELAYED_ENTRIES_PER_LAYER {
         events = RoutedMusicalEvents {
@@ -59,7 +60,7 @@ pub(super) fn queue_delayed(
         }
     }
     #[cfg(test)]
-    super::held_keys::stamp_waiting(&mut events.keys);
+    super::held_keys::stamp_waiting(&mut events.keys, releases);
     queue.push(DelayedRoutedEvents {
         remaining_steps,
         events,
