@@ -1,53 +1,110 @@
-//! A press played again at its layer's X/Y lanes as they are now: an Arp run builds each round's
-//! presses here, so X/Y Velocity and the X/Y filter lanes follow live while its keys are down.
+//! A tile's press at its layer's X/Y lanes: routing presses it here as the tile lights, and an
+//! Arp run presses it here again at each round, so X/Y Velocity and the X/Y filter lanes follow
+//! live while its keys are down.
 
-use super::super::super::{NativeInstrumentSlot, NativeLinkLayer};
 use super::{
     cc_events_from_intent, instrument_route, midi_event_channel, press_for_intent, push_control,
     velocity_from_intent, KeyEvent, KeyPress, RoutedMusicalEvents,
 };
+use crate::native_runner::{NativeInstrumentSlot, NativeLinkLayer};
 use platform_core::TileTriggerIntent;
 
-/// The tile a press came from, with the velocity and Play Transpose it landed with before the
-/// X/Y lanes, so it can sound again as the lanes say later.
+/// The tile a press came from, with the velocity it landed with before and after the X/Y lanes
+/// and its Play Transpose, so it can sound again as the lanes say later.
 #[derive(Clone, Debug, PartialEq)]
 pub(in crate::native_runner) struct LaneSource {
     pub(in crate::native_runner) intent: TileTriggerIntent,
     pub(in crate::native_runner) velocity: u8,
+    pub(in crate::native_runner) laned: u8,
     pub(in crate::native_runner) transpose_offset: i8,
 }
 
-/// `press` as `sense`'s X/Y lanes play its tile now, with the filter controls to send before it;
-/// a press from no tile, such as a MIDI keyboard key, as it landed and with none.
+/// The press of `slot`'s key `note` from `intent`'s tile at `velocity`, or at `sense`'s X/Y
+/// Velocity where it has one, remembering its tile; None when the instrument plays nothing for
+/// it.
+pub(in crate::native_runner) fn tile_press(
+    instruments: &[NativeInstrumentSlot],
+    intent: &TileTriggerIntent,
+    (slot, note, velocity): (u8, u8, u8),
+    transpose_offset: i8,
+    sense: Option<&NativeLinkLayer>,
+) -> Option<KeyPress> {
+    let laned = sense
+        .and_then(|sense| velocity_from_intent(intent, sense))
+        .unwrap_or(velocity);
+    let press = press_for_intent(instruments, intent, slot, note, laned, transpose_offset)?;
+    Some(KeyPress {
+        lane_source: Some(LaneSource {
+            intent: intent.clone(),
+            velocity,
+            laned,
+            transpose_offset,
+        }),
+        ..press
+    })
+}
+
+/// Pushes the filter controls `sense`'s X/Y lanes send for `intent`'s tile on `slot`.
+pub(in crate::native_runner) fn push_lane_controls(
+    out: &mut RoutedMusicalEvents,
+    instruments: &[NativeInstrumentSlot],
+    intent: &TileTriggerIntent,
+    slot: u8,
+    sense: &NativeLinkLayer,
+) {
+    let route = instrument_route(instruments, slot);
+    let channel = midi_event_channel(instruments, slot);
+    for event in cc_events_from_intent(intent, sense, channel) {
+        push_control(out, route, event);
+    }
+}
+
+/// `press` as `sense`'s X/Y Velocity plays its tile now; as it landed when that velocity has not
+/// moved, or for a press from no tile, such as a MIDI keyboard key.
 pub(in crate::native_runner) fn press_at_lanes(
     press: &KeyPress,
     instruments: &[NativeInstrumentSlot],
     sense: &NativeLinkLayer,
-) -> (KeyPress, Vec<KeyEvent>) {
+) -> KeyPress {
     let Some(source) = &press.lane_source else {
-        return (press.clone(), Vec::new());
+        return press.clone();
     };
-    let velocity = velocity_from_intent(&source.intent, sense).unwrap_or(source.velocity);
-    let sound = press_for_intent(
+    let laned = velocity_from_intent(&source.intent, sense).unwrap_or(source.velocity);
+    if laned == source.laned {
+        return press.clone();
+    }
+    let again = tile_press(
         instruments,
         &source.intent,
-        press.slot,
-        press.pitch,
-        velocity,
+        (press.slot, press.pitch, source.velocity),
         source.transpose_offset,
-    )
-    .map_or_else(|| press.sound.clone(), |again| again.sound);
-    let mut controls = RoutedMusicalEvents::default();
-    let route = instrument_route(instruments, press.slot);
-    let channel = midi_event_channel(instruments, press.slot);
-    for event in cc_events_from_intent(&source.intent, sense, channel) {
-        push_control(&mut controls, route, event);
-    }
-    (
-        KeyPress {
-            sound,
+        Some(sense),
+    );
+    match again {
+        Some(again) => KeyPress {
+            sound: again.sound,
             ..press.clone()
         },
-        controls.keys,
-    )
+        None => press.clone(),
+    }
+}
+
+/// The filter controls `press`'s tile sends at `sense`'s X/Y lanes now; none for a press from no
+/// tile.
+pub(in crate::native_runner) fn lane_controls(
+    press: &KeyPress,
+    instruments: &[NativeInstrumentSlot],
+    sense: &NativeLinkLayer,
+) -> Vec<KeyEvent> {
+    let mut controls = RoutedMusicalEvents::default();
+    if let Some(source) = &press.lane_source {
+        push_lane_controls(
+            &mut controls,
+            instruments,
+            &source.intent,
+            press.slot,
+            sense,
+        );
+    }
+    controls.keys
 }

@@ -1,6 +1,6 @@
 use super::super::NativeLinkLayer;
 use crate::native_runner::held_keys::{KeyEvent, KeyPress, Sound};
-use crate::native_runner::InstrumentType;
+use crate::native_runner::{ArpMode, InstrumentType};
 use crate::protocol::TileHit;
 use platform_core::{MusicalEvent, NoteBehavior, TileTriggerIntent};
 
@@ -14,7 +14,8 @@ mod lane_press;
 #[cfg(test)]
 pub(in crate::native_runner) use intent_values::value_from_lane;
 pub(in crate::native_runner) use intent_values::{cc_events_from_intent, velocity_from_intent};
-pub(in crate::native_runner) use lane_press::{press_at_lanes, LaneSource};
+pub(in crate::native_runner) use lane_press::{lane_controls, press_at_lanes, LaneSource};
+use lane_press::{push_lane_controls, tile_press};
 
 /// What routing sends on: note-ons and note-offs as key presses and releases, played through the
 /// held keys when they sound, and everything else on its output lane.
@@ -126,12 +127,11 @@ pub(in crate::native_runner) fn apply_sampler_assignments_for_instruments_routed
         };
         let channel = event_channel(event);
         let route = instrument_route(instruments, channel);
-        if let Some(sense) = sense {
-            let cc_events =
-                cc_events_from_intent(intent, sense, midi_event_channel(instruments, channel));
-            for event in cc_events {
-                push_control(&mut routed, route, event);
-            }
+        // The Arp sends a press's filter controls with each of its turns.
+        let arp_takes = matches!(event, MusicalEvent::NoteOn { .. })
+            && sense.is_some_and(|sense| sense.arp.mode != ArpMode::None);
+        if let Some(sense) = sense.filter(|_| !arp_takes) {
+            push_lane_controls(&mut routed, instruments, intent, channel, sense);
         }
         match *event {
             MusicalEvent::NoteOn {
@@ -140,20 +140,14 @@ pub(in crate::native_runner) fn apply_sampler_assignments_for_instruments_routed
                 velocity,
                 ..
             } => {
-                let laned = sense
-                    .and_then(|sense| velocity_from_intent(intent, sense))
-                    .unwrap_or(velocity);
-                if let Some(press) =
-                    press_for_intent(instruments, intent, channel, note, laned, transpose_offset)
-                {
-                    routed.keys.push(KeyEvent::Press(KeyPress {
-                        lane_source: Some(LaneSource {
-                            intent: intent.clone(),
-                            velocity,
-                            transpose_offset,
-                        }),
-                        ..press
-                    }));
+                if let Some(press) = tile_press(
+                    instruments,
+                    intent,
+                    (channel, note, velocity),
+                    transpose_offset,
+                    sense,
+                ) {
+                    routed.keys.push(KeyEvent::Press(press));
                     #[cfg(test)]
                     key_origin::tag_last(&mut routed.keys, sense, intent);
                 }

@@ -154,3 +154,90 @@ fn a_held_runs_turns_send_the_layers_x_filter_as_it_is_at_each_round() {
         "{turn:?}"
     );
 }
+
+/// Routes note-ons of `notes` from tiles on row 0 at the columns paired with them.
+fn route_from_columns(runner: &mut NativeRunner, notes: &[(u8, usize)]) -> RoutedMusicalEvents {
+    let intents = notes
+        .iter()
+        .map(|&(_, x)| {
+            Some(platform_core::TileTriggerIntent {
+                x,
+                y: 0,
+                degree: 0,
+                kind: platform_core::TileTriggerKind::Activate,
+            })
+        })
+        .collect::<Vec<_>>();
+    runner
+        .route_events_with_link_timing(
+            0,
+            super::super::super::algorithm::LinkRoutingInput {
+                events: notes.iter().map(|&(note, _)| note_on(note)).collect(),
+                event_intents: &intents,
+                transpose_offset: 0,
+            },
+        )
+        .unwrap()
+        .sounded(&runner.instruments)
+}
+
+/// The X filter cutoffs and note-ons `events` send, in order.
+fn cutoffs_and_notes(events: &RoutedMusicalEvents) -> Vec<String> {
+    events
+        .audio
+        .iter()
+        .filter_map(|event| match event {
+            MusicalEvent::Cc {
+                controller: 74,
+                value,
+                ..
+            } => Some(format!("cc{value}")),
+            MusicalEvent::NoteOn { note, .. } => Some(format!("+{note}")),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Every turn sends its own tile's filter right before its note, the first one at landing too,
+/// and nothing goes out twice.
+#[test]
+fn every_turn_sends_its_own_tiles_x_filter_right_before_its_note() {
+    let mut runner = arp_runner(ArpMode::Up, 0);
+    let lane = &mut runner.layers[0].link.x_filter_cutoff;
+    lane.enabled = true;
+    (lane.from, lane.to) = (0, 70);
+
+    let mut played = cutoffs_and_notes(&route_from_columns(&mut runner, &[(60, 0), (64, 7)]));
+    played.extend(cutoffs_and_notes(&due(&mut runner)));
+
+    assert_eq!(played, ["cc0", "+60", "cc70", "+64"]);
+}
+
+/// A note's Octaves copies struck together send its tile's filter once.
+#[test]
+fn octaves_copies_struck_together_send_their_tiles_filter_once() {
+    let mut runner = arp_runner(ArpMode::ChordStrike, 1);
+    let lane = &mut runner.layers[0].link.x_filter_cutoff;
+    lane.enabled = true;
+    (lane.from, lane.to) = (30, 30);
+
+    let mut played = cutoffs_and_notes(&route_from_columns(&mut runner, &[(60, 0)]));
+    played.extend(cutoffs_and_notes(&due(&mut runner)));
+
+    assert_eq!(played, ["cc30", "+60", "+72", "cc30", "+60", "+72"]);
+}
+
+/// A Step edit mid-round leaves the round it is in alone and spaces the next one.
+#[test]
+fn a_step_edit_takes_effect_at_the_next_round() {
+    let mut runner = arp_runner(ArpMode::Up, 0);
+
+    let mut played = run_of(&mut runner, &[60, 64, 67], 0);
+    bind(&mut runner, "layers.0.link.arp.stepIntervalSteps", json!(2));
+    played.extend((0..5).map(|_| notes(&due(&mut runner))));
+
+    assert_eq!(
+        played,
+        [vec![60], vec![64], vec![67], vec![60], vec![], vec![64]]
+    );
+}

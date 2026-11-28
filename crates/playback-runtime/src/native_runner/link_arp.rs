@@ -7,7 +7,7 @@
 
 use super::held_keys::{KeyEvent, KeyPress};
 use super::link_arp_round::{run_notes, Key, RunNote};
-use super::modulation::sampler::press_at_lanes;
+use super::modulation::sampler::{lane_controls, press_at_lanes};
 use super::modulation::RoutedMusicalEvents;
 use super::{ArpMode, InstrumentType, NativeLinkArp, NativeRunner};
 use platform_core::LAYER_COUNT;
@@ -24,10 +24,11 @@ pub(super) struct ArpTurn {
 }
 
 impl ArpTurn {
-    fn of(note: &RunNote) -> Self {
+    /// The turn `note` plays now; its controls go with it, as a turn plays once a round.
+    fn of(note: &mut RunNote) -> Self {
         Self {
             key: note.key,
-            controls: note.controls.clone(),
+            controls: std::mem::take(&mut note.controls),
             press: note.press.clone(),
         }
     }
@@ -56,6 +57,16 @@ impl ArpRun {
             .retain(|press| !lets_go(&(press.slot, press.pitch, press.sound.pad())));
         self.round.retain(|(_, note)| !lets_go(&note.key));
     }
+}
+
+/// How to build a round: the Arp settings, the struck slots and channels, and whether the run
+/// lands now.
+#[derive(Clone, Copy)]
+struct RoundOf<'a> {
+    arp: &'a NativeLinkArp,
+    seeded: bool,
+    struck: (u16, u16),
+    landing: bool,
 }
 
 /// The Link Arp's live state: per layer its runs going and its rotating phase.
@@ -88,17 +99,26 @@ impl NativeRunner {
         let link = &self.layers[layer_index].link;
         let (arp, seeded) = (link.arp, link.seeded);
         let mut runs = std::mem::take(&mut self.link_arp.runs[layer_index]);
+        if runs.is_empty() {
+            return Vec::new();
+        }
+        let struck = self.struck_keys();
         let mut due = Vec::new();
         for run in &mut runs {
             run.elapsed = run.elapsed.saturating_add(1);
             if run.elapsed >= run.length {
-                (run.round, run.length) =
-                    self.arp_round_of(layer_index, &run.presses, &arp, seeded);
+                let round = RoundOf {
+                    arp: &arp,
+                    seeded,
+                    struck,
+                    landing: false,
+                };
+                (run.round, run.length) = self.arp_round_of(layer_index, &run.presses, round);
                 run.elapsed = 0;
             }
             due.extend(
                 run.round
-                    .iter()
+                    .iter_mut()
                     .filter(|(offset, _)| *offset == run.elapsed)
                     .map(|(_, note)| ArpTurn::of(note)),
             );
@@ -139,7 +159,8 @@ impl NativeRunner {
         arp: &NativeLinkArp,
         seeded: bool,
     ) -> Vec<KeyEvent> {
-        let struck_slots = self.struck_slots();
+        let struck = self.struck_keys();
+        let struck_slots = struck.0;
         let mut landing: Vec<Vec<KeyPress>> = Vec::new();
         let mut keys = Vec::with_capacity(landed.len());
         for event in landed {
@@ -168,13 +189,18 @@ impl NativeRunner {
         }
         keys.extend(due.into_iter().flat_map(ArpTurn::into_keys));
         for presses in landing {
-            let (round, length) = self.arp_round_of(layer_index, &presses, arp, seeded);
-            // Routing sent the landing tiles' controls with them.
+            let at_landing = RoundOf {
+                arp,
+                seeded,
+                struck,
+                landing: true,
+            };
+            let (mut round, length) = self.arp_round_of(layer_index, &presses, at_landing);
             keys.extend(
                 round
-                    .iter()
+                    .iter_mut()
                     .filter(|(offset, _)| *offset == 0)
-                    .map(|(_, note)| KeyEvent::Press(note.press.clone())),
+                    .flat_map(|(_, note)| ArpTurn::of(note).into_keys()),
             );
             let runs = &mut self.link_arp.runs[layer_index];
             if runs.len() < RUNS_PER_LAYER {
@@ -189,22 +215,26 @@ impl NativeRunner {
         keys
     }
 
-    /// One round of the run of `presses`, at the layer's X/Y lanes and `arp` as they are now.
+    /// One round of the run of `presses`, at the layer's X/Y lanes and `round.arp` as they are
+    /// now; a landing round takes the presses as routing just laned them.
     fn arp_round_of(
         &mut self,
         layer_index: usize,
         presses: &[KeyPress],
-        arp: &NativeLinkArp,
-        seeded: bool,
+        round: RoundOf<'_>,
     ) -> (Vec<(u16, RunNote)>, u16) {
         let sense = &self.layers[layer_index].link;
-        let laned = presses
-            .iter()
-            .map(|press| press_at_lanes(press, &self.instruments, sense))
-            .collect();
-        let struck_midi = super::midi_drum::midi_drum_channels(&self.instruments);
-        let notes = run_notes(laned, arp, self.struck_slots(), struck_midi);
-        self.arp_round(layer_index, &notes, arp, seeded)
+        let instruments = &self.instruments;
+        let laned = presses.iter().map(|press| {
+            let controls = lane_controls(press, instruments, sense);
+            if round.landing {
+                (press.clone(), controls)
+            } else {
+                (press_at_lanes(press, instruments, sense), controls)
+            }
+        });
+        let notes = run_notes(laned, round.arp, round.struck);
+        self.arp_round(layer_index, notes, round.arp, round.seeded)
     }
 
     /// Lets every run of the layer go of the keys `lets_go` names; a run with no key left ends.
@@ -227,10 +257,11 @@ impl NativeRunner {
         }
     }
 
-    /// The slots whose keys the Arp strikes, never re-pitching them: Drum, Sampler and MIDI Drum,
-    /// as a bit mask.
-    fn struck_slots(&self) -> u16 {
-        self.instruments
+    /// What the Arp strikes, never re-pitching it, as bit masks: the Drum, Sampler and MIDI Drum
+    /// slots, and the MIDI Drum channels.
+    fn struck_keys(&self) -> (u16, u16) {
+        let slots = self
+            .instruments
             .iter()
             .enumerate()
             .filter(|(_, instrument)| {
@@ -239,6 +270,10 @@ impl NativeRunner {
                     InstrumentType::Drum | InstrumentType::Sampler | InstrumentType::MidiDrum
                 )
             })
-            .fold(0, |slots, (slot, _)| slots | 1 << slot)
+            .fold(0, |slots, (slot, _)| slots | 1 << slot);
+        (
+            slots,
+            super::midi_drum::midi_drum_channels(&self.instruments),
+        )
     }
 }

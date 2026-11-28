@@ -1669,7 +1669,9 @@ Keys (instruments in either Note Mode):
   instrument.
 - An Arp run is what a layer's Link delivers together on one instrument in one step, after its
   Delay; it goes round while its keys are down, and a run that no Off reaches goes round until
-  Stop, a drain or a patch load, as a held note that no Off reaches sounds on. An edit that does
+  Stop, a drain, a patch load, Reset Behavior of its layer or Reset Instrument, as a held note
+  that no Off reaches sounds on; stamping a tile with another pad takes that tile's notes out of
+  every run. An edit that does
   not drain the layer never ends a run: each round plays the Arp settings and the X/Y Velocity
   and filter lanes as they are when it starts, from the menu or any binding alike: see
   [Link > Arp](menu-tree/link.md#arp).

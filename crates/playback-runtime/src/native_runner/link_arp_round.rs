@@ -26,17 +26,15 @@ pub(super) struct RunNote {
 /// `struck_slots` slot or a `struck_midi` channel) as they came and each pitched one with its
 /// Octaves copies.
 pub(super) fn run_notes(
-    presses: Vec<(KeyPress, Vec<KeyEvent>)>,
+    presses: impl Iterator<Item = (KeyPress, Vec<KeyEvent>)>,
     arp: &NativeLinkArp,
-    struck_slots: u16,
-    struck_midi: u16,
+    (struck_slots, struck_midi): (u16, u16),
 ) -> Vec<RunNote> {
     let struck = |press: &KeyPress| {
         struck_slots & 1 << press.slot != 0
             || matches!(press.sound, Sound::Midi { channel, .. } if struck_midi & 1 << channel != 0)
     };
     presses
-        .into_iter()
         .enumerate()
         .flat_map(|(source, (press, controls))| {
             let struck = struck(&press);
@@ -65,7 +63,7 @@ impl NativeRunner {
     pub(super) fn arp_round(
         &mut self,
         layer_index: usize,
-        notes: &[RunNote],
+        notes: Vec<RunNote>,
         arp: &NativeLinkArp,
         seeded: bool,
     ) -> (Vec<(u16, RunNote)>, u16) {
@@ -77,7 +75,7 @@ impl NativeRunner {
                 (index as u16).saturating_mul(interval)
             }
         };
-        let (struck, pitched): (Vec<_>, Vec<_>) = notes.iter().cloned().partition(|n| n.struck);
+        let (struck, pitched): (Vec<_>, Vec<_>) = notes.into_iter().partition(|n| n.struck);
         let mut round = struck
             .into_iter()
             .enumerate()
@@ -96,6 +94,15 @@ impl NativeRunner {
             };
             (offset, note)
         }));
+        // A note's Octaves copies that sound together send its controls once.
+        let mut sent = Vec::new();
+        for (offset, note) in &mut round {
+            if sent.contains(&(*offset, note.source)) {
+                note.controls.clear();
+            } else if !note.controls.is_empty() {
+                sent.push((*offset, note.source));
+            }
+        }
         let length = round
             .iter()
             .map(|(offset, _)| *offset)
