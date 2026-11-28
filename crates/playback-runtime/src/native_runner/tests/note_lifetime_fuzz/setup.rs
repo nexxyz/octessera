@@ -188,6 +188,8 @@ pub(super) fn fuzz_runner(seed: u64) -> NativeRunner {
         link.scan_sections = 1;
         link.x_pitch_enabled = false;
     }
+    // The Looper's presses and channel 5's keys play the Drum live, away from its rows.
+    runner.layers[LOOPER].link.live_slot = 3;
     runner.sync_engine_runtime_config();
     // Every engine takes the Link set above, as a menu edit would hand it over.
     for layer in 0..LAYER_COUNT {

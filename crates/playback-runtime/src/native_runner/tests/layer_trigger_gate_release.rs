@@ -350,12 +350,12 @@ pub(crate) fn disabling_layer_clears_only_target_arp_state_and_preserves_random_
     runner.link_arp.rotating_phase[1] = 7;
     runner.delayed_link_events[0].push(DelayedRoutedEvents {
         remaining_steps: 2,
-        live_tile: None,
+        live_finger: None,
         events: RoutedMusicalEvents::default(),
     });
     runner.delayed_link_events[1].push(DelayedRoutedEvents {
         remaining_steps: 2,
-        live_tile: None,
+        live_finger: None,
         events: RoutedMusicalEvents::default(),
     });
 

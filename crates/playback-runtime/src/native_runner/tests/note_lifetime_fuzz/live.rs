@@ -84,7 +84,9 @@ impl Run {
             let (channel, note) = down[self.rng.below(down.len() as u64) as usize];
             self.notes_in(at, channel, note, 0);
         } else {
-            let (channel, note) = (self.rng.below(6) as u8, 48 + self.rng.below(24) as u8);
+            // A channel is its layer; the plain layer's stays its own.
+            let channel = CHANGED[self.rng.below(CHANGED.len() as u64) as usize] as u8;
+            let note = 48 + self.rng.below(24) as u8;
             self.notes_in(at, channel, note, 100);
         }
     }
@@ -97,7 +99,7 @@ impl Run {
             return;
         }
         let pitch = held[self.rng.below(held.len() as u64) as usize];
-        if !self.runner.keyboard_keys().contains(&(slot, pitch)) {
+        if !self.runner.keyboard_sounds().contains(&(slot, pitch)) {
             self.midi_note(at, slot, pitch, 0);
         }
     }
@@ -112,14 +114,22 @@ impl Run {
             instrument.kind == InstrumentType::Synth
                 && instrument.note_behavior == NoteBehavior::Hold
         };
-        let Some(channel) = (0..6).find(|slot| hold_synth(&self.runner.instruments[*slot])) else {
+        // A channel is its layer: one but the plain layer whose Live Inst is a Hold Synth, with no
+        // Arp or Retrig.
+        let Some((channel, slot)) = CHANGED.into_iter().find_map(|layer| {
+            let link = &self.runner.layers[layer].link;
+            let slot = link.live_target()?;
+            (hold_synth(&self.runner.instruments[slot])
+                && link.arp.mode == ArpMode::None
+                && link.activate_timing.retrigger_count == 0)
+                .then_some((layer as u8, slot as u8))
+        }) else {
             return;
         };
-        let channel = channel as u8;
         for note in 30..100 {
             self.notes_in(at, channel, note, 100);
         }
-        let held = self.runner.held_keys.held(channel);
+        let held = self.runner.held_keys.held(slot);
         assert!(
             (60..=64).contains(&held.len()) && held.contains(&99),
             "{at}: a 70-key chord leaves {held:?} held"

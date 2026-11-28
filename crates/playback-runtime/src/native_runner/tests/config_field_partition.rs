@@ -309,6 +309,7 @@ pub(crate) fn config_field_partition_is_exact_against_a_distinct_canonical_base(
         "respondToStartStop",
         "notesIn",
         "notesThru",
+        "notesInTranspose",
     ] {
         source_runtime["midi"][field] = alternate_bool(&canonical_runtime["midi"][field]);
     }
@@ -398,6 +399,7 @@ pub(crate) fn config_field_partition_is_exact_against_a_distinct_canonical_base(
             "sendInstruments",
             "notesIn",
             "notesThru",
+            "notesInTranspose",
         ])
     );
     assert_eq!(
@@ -411,6 +413,7 @@ pub(crate) fn config_field_partition_is_exact_against_a_distinct_canonical_base(
             "sendInstruments",
             "notesIn",
             "notesThru",
+            "notesInTranspose",
         ])
     );
 
@@ -449,6 +452,7 @@ pub(crate) fn config_field_partition_is_exact_against_a_distinct_canonical_base(
         "sendInstruments",
         "notesIn",
         "notesThru",
+        "notesInTranspose",
     ] {
         assert_eq!(
             applied["runtimeConfig"]["midi"][field],

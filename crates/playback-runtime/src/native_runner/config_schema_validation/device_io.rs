@@ -30,6 +30,7 @@ pub(super) fn validate_midi(runtime: &Map<String, Value>) -> Result<(), String> 
         "respondToStartStop",
         "notesIn",
         "notesThru",
+        "notesInTranspose",
     ] {
         bool_field(midi, key, path)?;
     }

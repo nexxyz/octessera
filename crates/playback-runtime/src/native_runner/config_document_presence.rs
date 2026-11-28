@@ -44,6 +44,7 @@ const MIDI_KEYS: &[&str] = &[
     "sendInstruments",
     "notesIn",
     "notesThru",
+    "notesInTranspose",
 ];
 const USB_KEYS: &[&str] = &["dataRole", "midiOutEnabled"];
 const AUDIO_OUTPUT_KEYS: &[&str] = &["dac", "usb", "hdmi"];

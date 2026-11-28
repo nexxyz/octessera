@@ -9,14 +9,22 @@ use std::collections::BTreeMap;
 /// and the wanderer.
 pub(super) const CHANGED: [usize; 5] = [0, 1, 2, 4, 5];
 
-/// Picks option `choice` (wrapped) of the menu row `key` and applies it as a menu edit does. A
-/// layer's Live Inst follows its On Inst, so its live presses play where its On does.
+/// Picks option `choice` (wrapped) of the menu row `key` and applies it as a menu edit does.
 pub(super) fn menu_pick(runner: &mut NativeRunner, key: &str, choice: u64) {
     menu_choose(runner, key, |options| choice as usize % options.len());
-    if let Some(link) = key.strip_suffix(".mapping.activate.slot") {
-        let live = format!("{link}.liveInst");
-        menu_choose(runner, &live, |options| choice as usize % options.len());
+}
+
+/// Points `layer`'s On, Hold and Off rows and its Live Inst at option `choice` of the Inst rows,
+/// so the layer plays one slot on both avenues.
+pub(super) fn place_layer(runner: &mut NativeRunner, layer: usize, choice: u64) {
+    for row in ["activate", "stable", "deactivate"] {
+        menu_pick(
+            runner,
+            &format!("layers.{layer}.link.mapping.{row}.slot"),
+            choice,
+        );
     }
+    menu_pick(runner, &format!("layers.{layer}.link.liveInst"), choice);
 }
 
 /// Picks the option `value` of the menu row `key`, if the row offers it.
@@ -147,6 +155,9 @@ impl Run {
                 for event in ["activate", "stable", "deactivate"] {
                     menu_pick(runner, &format!("{prefix}.mapping.{event}.slot"), slot + 1);
                 }
+                // Live Inst follows the rows half the time, and goes its own way otherwise.
+                let live = if rng.chance(50) { slot } else { rng.below(6) };
+                menu_pick(runner, &format!("{prefix}.liveInst"), live + 1);
                 if row != "deactivate" {
                     let key = format!("{prefix}.mapping.{row}.action");
                     menu_pick(runner, &key, rng.below(3));

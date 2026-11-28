@@ -42,6 +42,9 @@ impl NativeRunner {
                 }
                 changed
             })),
+            "midi.notesInTranspose" => Some(self.fast_bool_menu_key(key, |runner, value| {
+                bool_changed(&mut runner.midi.notes_in_transpose, value)
+            })),
             "midi.sendInstruments" => Some(self.fast_string_menu_key(key, |runner, value| {
                 MidiSendInstruments::from_wire_name(&value).is_some_and(|instruments| {
                     value_changed(&mut runner.midi.send_instruments, instruments)

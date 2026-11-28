@@ -25,7 +25,7 @@ impl Run {
         (0..KEYS_LAYERS)
             .map(|index| {
                 let layer = &self.runner.layers[index];
-                let slot = layer.link.activate_slot;
+                let slot = self.keys_slot(index);
                 Fingerprint {
                     behavior: layer.behavior_id.clone(),
                     link: layer.link.clone(),
@@ -100,7 +100,7 @@ impl Run {
     /// their note when it lands, as plain events do, and they settle again only once pressed anew.
     pub(super) fn unsettle_waiting_offs(&mut self) {
         for layer in 0..KEYS_LAYERS {
-            let slot = self.runner.layers[layer].link.activate_slot;
+            let slot = self.keys_slot(layer);
             for index in 0..TILES {
                 let cut = self.armed[layer][index].is_some()
                     && self
@@ -129,7 +129,7 @@ impl Run {
     /// Forgets which tiles are settled on the Keys layers that play `slot`.
     pub(super) fn unsettle_slot(&mut self, slot: usize) {
         for layer in 0..KEYS_LAYERS {
-            if self.runner.layers[layer].link.activate_slot == slot {
+            if self.keys_slot(layer) == slot {
                 self.armed[layer] = [None; TILES];
             }
         }
@@ -142,9 +142,15 @@ impl Run {
     pub(super) fn take_drains(&mut self) {
         let rows = |run: &Run, layer: usize| {
             let link = &run.runner.layers[layer].link;
-            [link.activate_slot, link.stable_slot, link.deactivate_slot]
-                .into_iter()
-                .fold(0_u16, |slots, slot| slots | 1 << slot)
+            [
+                link.activate_slot,
+                link.stable_slot,
+                link.deactivate_slot,
+                link.live_slot,
+            ]
+            .into_iter()
+            .filter(|slot| *slot < INSTRUMENT_COUNT)
+            .fold(0_u16, |slots, slot| slots | 1 << slot)
         };
         for (layer, slots) in std::mem::take(&mut self.runner.test_layer_drains) {
             let expected = self.rows[layer] | rows(self, layer);
@@ -160,7 +166,7 @@ impl Run {
     /// The tiles of `layer` pressed at least `settle` steps before `step` and lit since, but not
     /// those whose pitch a waiting Off on the layer's instrument may yet end.
     fn settled(&self, layer: usize, step: usize, settle: usize) -> Vec<usize> {
-        let slot = self.runner.layers[layer].link.activate_slot;
+        let slot = self.keys_slot(layer);
         (0..TILES)
             .filter(|index| {
                 self.armed[layer][*index].is_some_and(|armed| armed + settle <= step)
@@ -244,11 +250,16 @@ impl Run {
     pub(super) fn plays_alone(&self, layer: usize) -> Option<usize> {
         let runner = &self.runner;
         let link = &runner.layers[layer].link;
-        let slot = link.activate_slot;
+        let slot = self.keys_slot(layer);
         let instrument = runner.instruments.get(slot)?;
         let mods = &runner.layers[layer].param_mods;
         let plain = runner.layers[layer].engine.behavior() == NativeBehavior::Keys
-            && [link.stable_slot, link.deactivate_slot] == [slot, slot]
+            && [
+                link.activate_slot,
+                link.stable_slot,
+                link.deactivate_slot,
+                link.live_slot,
+            ] == [slot; 4]
             && (
                 link.activate_action,
                 link.stable_action,
@@ -269,9 +280,9 @@ impl Run {
         ) && instrument.note_behavior == NoteBehavior::Hold;
         let alone = (0..LAYER_COUNT).all(|other| other == layer || !self.plays(other, slot))
             && !runner
-                .keyboard_keys()
+                .keyboard_sounds()
                 .iter()
-                .any(|(channel, _)| usize::from(*channel) == slot);
+                .any(|(sounding, _)| usize::from(*sounding) == slot);
         (plain && padless_hold && alone && !runner.instrument_muted(slot)).then_some(slot)
     }
 

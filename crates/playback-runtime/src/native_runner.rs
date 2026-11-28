@@ -123,6 +123,7 @@ mod message_dispatch;
 mod midi_cc_in;
 mod midi_drum;
 mod midi_note_in;
+mod midi_note_sound;
 mod mix_mutes;
 mod modal_popups;
 mod modulation;

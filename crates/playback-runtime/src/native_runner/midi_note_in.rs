@@ -1,50 +1,43 @@
-//! Notes from a MIDI keyboard on channels 1-8 play instrument slots I1-I8 live, and every
-//! overdubbing Looper linked to that slot records them as tile presses.
+//! Notes from a MIDI keyboard on channel n (1-8) play layer Ln live, through the same live keys a
+//! finger presses: on its Live Inst, with its Arp and On Retrig while the key is down, at the
+//! key's own note and velocity, and through the layer's Play Transpose only with Notes In
+//! Transpose on. The layer's Looper, while overdubbing, records them as tile presses. Channels
+//! 9-16 play nothing.
 
-use super::drum_config::drum_voice_midi_note;
-use super::held_keys::{KeyEvent, KeyPress, Sound};
+use super::held_keys::{KeyEvent, KeyPress};
+use super::live_keys::LiveFinger;
+use super::midi_note_sound::keyboard_sound;
 use super::modulation::sampler::{holds_keys, note_off_cuts};
 use super::modulation::RoutedMusicalEvents;
-use super::{InstrumentType, NativeRunner, GRID_HEIGHT, GRID_WIDTH, INSTRUMENT_COUNT, LAYER_COUNT};
-use crate::protocol::{RunnerMessage, TileHit};
+use super::LAYER_COUNT;
+use super::{InstrumentType, NativeRunner};
+use crate::protocol::RunnerMessage;
 use crate::runtime::MidiNote;
-use platform_core::StepPhase;
-use realtime_engine::synth::SAMPLE_SLOTS_PER_INSTRUMENT;
-use serde_json::Value;
-
-/// A Sampler plays its slots 1-8 on notes 36-43, as the audio engine reads a plain note; other
-/// notes play nothing.
-const SAMPLER_FIRST_NOTE: u8 = 36;
 
 /// A keyboard key still down, which its note-off, Stop, Panic or a patch load lets up.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) struct HeldKeyboardNote {
-    slot: u8,
+    /// The channel it came on, which is its layer.
+    layer: u8,
     note: u8,
-    /// The sample pad a Drum key plays, so its key-up ends only that pad.
-    pad: Option<u8>,
-    /// The tile each layer's Looper recorded the press on.
-    recorded_tiles: [Option<u8>; LAYER_COUNT],
+    /// The slot it sounds on, if it sounds.
+    slot: Option<u8>,
+    /// The tile the layer's Looper recorded the press on.
+    recorded_tile: Option<u8>,
 }
 
 impl NativeRunner {
     /// A note `PlaybackRuntime` recognized as the echo of one it sent never reaches here.
     pub(super) fn send_midi_note(&mut self, note: MidiNote) -> Result<Vec<RunnerMessage>, String> {
-        let mut routed = RoutedMusicalEvents::default();
-        let plays =
-            self.midi.enabled && self.midi.notes_in && usize::from(note.channel) < INSTRUMENT_COUNT;
+        let layer = usize::from(note.channel);
+        let plays = self.midi.enabled && self.midi.notes_in && layer < LAYER_COUNT;
         // A key pressed while Notes In played still lets up after Notes In stops; a key-up of a
         // key Notes In never pressed, such as the echo of a note-off this runtime sent, releases
         // nothing.
-        let was_down = self.let_up_keyboard_note(note.channel, note.note);
+        let mut routed = self.let_up_keyboard_note(note.channel, note.note);
         if note.velocity > 0 && plays {
-            self.play_keyboard_note(note, &mut routed);
-        } else if let Some(pad) = was_down {
-            routed
-                .keys
-                .push(KeyEvent::release(note.channel, note.note, pad));
+            routed.extend(self.play_keyboard_note(note));
         }
-        self.drop_muted_midi_note_ons(&mut routed);
         self.sound_keys(&mut routed);
         let mut messages = Vec::with_capacity(4);
         if !routed.is_empty() {
@@ -56,90 +49,45 @@ impl NativeRunner {
         Ok(messages)
     }
 
-    /// Presses the key on its slot, untransposed: held until its key-up on a Hold slot or a MIDI
-    /// Drum, otherwise played like a One-Shot Link note (its Gate, or the whole sample), its
-    /// key-up following the slot's Note Off.
-    fn play_keyboard_note(&mut self, note: MidiNote, routed: &mut RoutedMusicalEvents) {
-        let slot = note.channel;
-        let Some(instrument) = self.instruments.get(usize::from(slot)) else {
-            return;
-        };
-        let kind = instrument.kind;
-        let mut stamped_tile = None;
-        let sound = match kind {
-            InstrumentType::Synth | InstrumentType::Fm | InstrumentType::Pluck => {
-                Some(Sound::Audio {
-                    channel: slot,
-                    note: note.note,
-                    velocity: note.velocity,
-                })
-            }
-            InstrumentType::Sampler => {
-                let sample_slot = usize::from(note.note.wrapping_sub(SAMPLER_FIRST_NOTE));
-                if sample_slot >= SAMPLE_SLOTS_PER_INSTRUMENT {
-                    return;
-                }
-                stamped_tile = Some(lowest_stamp(
-                    instrument.sample_assignments.iter().filter_map(|stamp| {
-                        (stamp.sample_slot == sample_slot).then_some((stamp.x, stamp.y))
-                    }),
-                ));
-                Some(Sound::Audio {
-                    channel: slot,
-                    note: note.note,
-                    velocity: note.velocity,
-                })
-            }
-            InstrumentType::Drum => {
-                let Some(hit) = drum_hit_for_note(&instrument.drum_config, slot, note) else {
-                    return;
-                };
-                stamped_tile = Some(lowest_drum_stamp(&instrument.drum_config, hit.voice));
-                Some(Sound::Drum(hit))
-            }
-            InstrumentType::Midi | InstrumentType::MidiDrum => {
-                let Some(channel) = instrument
-                    .midi_output_channel()
-                    .filter(|_| self.midi.notes_thru)
-                else {
-                    return;
-                };
-                if kind == InstrumentType::MidiDrum {
-                    stamped_tile = Some(lowest_stamp(
-                        instrument.midi_drum.assignments.iter().filter_map(|stamp| {
-                            (stamp.note == note.note).then_some((stamp.x, stamp.y))
-                        }),
-                    ));
-                }
-                Some(Sound::Midi {
-                    channel,
-                    note: note.note,
-                    velocity: note.velocity,
-                })
-            }
-            InstrumentType::None => return,
-        };
-        // A MIDI Drum forwards the key as played; every other slot plays it as a Link note.
-        let holds = kind == InstrumentType::MidiDrum || holds_keys(instrument);
-        let cuts = holds || note_off_cuts(instrument);
-        let recorded_tiles = self.record_keyboard_press(slot, note.note, stamped_tile);
-        let Some(sound) = sound else {
-            return;
-        };
-        // A drum key records as a tap: the Looper has its press and release at once.
-        let recorded_tiles = if kind == InstrumentType::Drum {
-            self.record_keyboard_release(&recorded_tiles);
-            [None; LAYER_COUNT]
+    /// Puts the key down on its layer's Live Inst: held until its key-up on a Hold slot or a
+    /// MIDI Drum, otherwise played like a One-Shot Link note (its Gate, or the whole sample).
+    fn play_keyboard_note(&mut self, note: MidiNote) -> RoutedMusicalEvents {
+        let layer = usize::from(note.channel);
+        let offset = if self.midi.notes_in_transpose {
+            self.play_transpose_offset_for_layer(layer)
         } else {
-            recorded_tiles
+            0
+        };
+        let heard = (i16::from(note.note) + i16::from(offset)).clamp(0, 127) as u8;
+        let sounding = self.layers[layer].link.live_target().and_then(|slot| {
+            let instrument = self.instruments.get(slot)?;
+            let (sound, stamped) =
+                keyboard_sound(instrument, slot as u8, note, heard, self.midi.notes_thru)?;
+            // A MIDI Drum forwards the key as played; every other slot plays it as a Link note.
+            let holds = instrument.kind == InstrumentType::MidiDrum || holds_keys(instrument);
+            let cuts = holds || note_off_cuts(instrument);
+            Some((slot as u8, instrument.kind, sound, stamped, cuts))
+        });
+        // A key its layer plays nothing for is not recorded either.
+        let Some((slot, kind, sound, stamped_tile, cuts)) = sounding else {
+            return RoutedMusicalEvents::default();
+        };
+        let recorded_tile = self.record_keyboard_press(layer, heard, stamped_tile);
+        let release = KeyEvent::release(slot, note.note, sound.pad());
+        // A drum key records as a tap: the Looper has its press and release at once.
+        let recorded_tile = if kind == InstrumentType::Drum {
+            self.record_keyboard_release(layer, recorded_tile);
+            None
+        } else {
+            recorded_tile
         };
         self.keyboard_notes.push(HeldKeyboardNote {
-            slot,
+            layer: note.channel,
             note: note.note,
-            pad: sound.pad(),
-            recorded_tiles,
+            slot: Some(slot),
+            recorded_tile,
         });
-        routed.keys.push(KeyEvent::Press(KeyPress {
+        let press = KeyEvent::Press(KeyPress {
             slot,
             pitch: note.note,
             sound,
@@ -152,49 +100,68 @@ impl NativeRunner {
             layer: None,
             #[cfg(test)]
             queued_at: None,
-        }));
+        });
+        let down = RoutedMusicalEvents {
+            keys: vec![press],
+            ..RoutedMusicalEvents::default()
+        };
+        self.hold_live_key(layer, LiveFinger::Note(note.note), down, vec![release])
     }
 
-    /// The keyboard keys down, as (slot, note).
+    /// The keyboard keys down, as (channel, note).
     #[cfg(test)]
     pub(super) fn keyboard_keys(&self) -> Vec<(u8, u8)> {
         self.keyboard_notes
             .iter()
-            .map(|held| (held.slot, held.note))
+            .map(|held| (held.layer, held.note))
             .collect()
     }
 
-    /// Lets up the keyboard key `slot` and `note` if it is down, returning the pad it played:
-    /// each Looper that recorded its press records the release.
-    fn let_up_keyboard_note(&mut self, slot: u8, note: u8) -> Option<Option<u8>> {
-        let index = self
+    /// The keyboard keys sounding, as (slot, note).
+    #[cfg(test)]
+    pub(super) fn keyboard_sounds(&self) -> Vec<(u8, u8)> {
+        self.keyboard_notes
+            .iter()
+            .filter_map(|held| Some((held.slot?, held.note)))
+            .collect()
+    }
+
+    /// Lets up the keyboard key on `channel` and `note` if it is down: its layer's Looper records
+    /// the release, and its live key lets go.
+    fn let_up_keyboard_note(&mut self, channel: u8, note: u8) -> RoutedMusicalEvents {
+        let Some(index) = self
             .keyboard_notes
             .iter()
-            .position(|held| held.slot == slot && held.note == note)?;
+            .position(|held| (held.layer, held.note) == (channel, note))
+        else {
+            return RoutedMusicalEvents::default();
+        };
         let held = self.keyboard_notes.swap_remove(index);
-        self.record_keyboard_release(&held.recorded_tiles);
-        Some(held.pad)
+        self.let_go_of_keyboard_note(held)
+    }
+
+    fn let_go_of_keyboard_note(&mut self, held: HeldKeyboardNote) -> RoutedMusicalEvents {
+        let layer = usize::from(held.layer);
+        self.record_keyboard_release(layer, held.recorded_tile);
+        self.let_up_live_key(layer, LiveFinger::Note(held.note))
     }
 
     /// Releases every keyboard key still down, as Notes In turning off does, or with
     /// `forwarded_only` just the keys forwarded to a MIDI slot, as Notes Thru turning off does.
     pub(super) fn release_keyboard_notes(&mut self, forwarded_only: bool) {
-        let mut released = RoutedMusicalEvents::default();
         let (letting_up, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut self.keyboard_notes)
             .into_iter()
             .partition(|held| {
                 !forwarded_only
-                    || self
-                        .instruments
-                        .get(usize::from(held.slot))
+                    || held
+                        .slot
+                        .and_then(|slot| self.instruments.get(usize::from(slot)))
                         .is_some_and(|instrument| instrument.kind.is_midi())
             });
         self.keyboard_notes = kept;
+        let mut released = RoutedMusicalEvents::default();
         for held in letting_up {
-            released
-                .keys
-                .push(KeyEvent::release(held.slot, held.note, held.pad));
-            self.record_keyboard_release(&held.recorded_tiles);
+            released.extend(self.let_go_of_keyboard_note(held));
         }
         self.sound_keys(&mut released);
         self.transpose.pending_note_offs.extend(released);
@@ -204,135 +171,74 @@ impl NativeRunner {
     /// out, as it does for its grid keys, so no recorded press plays on pass after pass; the
     /// key-up then records nothing more.
     pub(super) fn record_keyboard_releases_on_punch_out(&mut self, layer: usize) {
-        let phase = self.layer_step_phase(layer);
-        let Some(engine) = self.layers.get_mut(layer).map(|layer| &mut layer.engine) else {
-            return;
-        };
-        let mut changed = false;
-        for held in &mut self.keyboard_notes {
-            if let Some(tile) = held.recorded_tiles.get_mut(layer).and_then(Option::take) {
-                changed |= engine.record_outside_tile(usize::from(tile), false, phase);
-            }
-        }
-        if changed {
-            self.mark_fast_autosave_dirty();
+        let tiles = self
+            .keyboard_notes
+            .iter_mut()
+            .filter(|held| usize::from(held.layer) == layer)
+            .filter_map(|held| held.recorded_tile.take())
+            .collect::<Vec<_>>();
+        for tile in tiles {
+            self.record_keyboard_release(layer, Some(tile));
         }
     }
 
-    /// Lets every keyboard key on a slot in the `slots` bit mask up without a release of its
-    /// own, after a drain released their keys, so a later key-up ends nothing.
-    pub(super) fn forget_keyboard_notes(&mut self, slots: u16) {
+    /// Lets every keyboard key of `layer`, or of every layer, up without a release of its own,
+    /// after a drain released their keys, so a later key-up ends nothing.
+    pub(super) fn forget_keyboard_notes(&mut self, layer: Option<usize>) {
         let (forgotten, kept) = std::mem::take(&mut self.keyboard_notes)
             .into_iter()
-            .partition(|held| slots & 1_u16.checked_shl(u32::from(held.slot)).unwrap_or(0) != 0);
+            .partition(|held| layer.is_none_or(|layer| usize::from(held.layer) == layer));
         self.keyboard_notes = kept;
         for held in forgotten {
-            self.record_keyboard_release(&held.recorded_tiles);
+            self.record_keyboard_release(usize::from(held.layer), held.recorded_tile);
         }
     }
 
-    /// A Drum, Sampler or MIDI Drum slot records on its lowest tile stamped with what the key played
-    /// (`stamped_tile`); the other slots on the tile each Looper's mapping plays as the note
-    /// under the Play Transpose that layer plays with.
+    /// The layer's overdubbing Looper records the key: a Drum, Sampler or MIDI Drum slot on its
+    /// lowest tile stamped with what the key played (`stamped_tile`), the other slots on the tile
+    /// the layer's mapping plays as the note `heard` under the Play Transpose it replays with.
     fn record_keyboard_press(
         &mut self,
-        slot: u8,
-        note: u8,
+        layer: usize,
+        heard: u8,
         stamped_tile: Option<Option<usize>>,
-    ) -> [Option<u8>; LAYER_COUNT] {
-        let offsets: [i8; LAYER_COUNT] =
-            std::array::from_fn(|layer| self.play_transpose_offset_for_layer(layer));
-        let phases: [StepPhase; LAYER_COUNT] =
-            std::array::from_fn(|layer| self.layer_step_phase(layer));
-        // Another layer's overdubbing Looper takes its Link at its own steps; a note it records
-        // takes it now, as a press on it does.
-        let links: [Option<_>; LAYER_COUNT] = std::array::from_fn(|layer| {
-            let overdubbing = self
-                .layers
-                .get(layer)
-                .is_some_and(|other| other.engine.state().records_outside_tiles());
-            (overdubbing && layer != self.active_layer_index).then(|| {
-                (
-                    self.interpretation_profile_for_layer(layer),
-                    self.mapping_config_for_layer(layer),
-                )
-            })
-        });
-        let mut recorded = [None; LAYER_COUNT];
-        for ((layer_index, layer), link) in self.layers.iter_mut().enumerate().zip(links) {
-            if let Some((profile, mapping)) = link {
-                layer.engine.set_interpretation_profile(profile);
-                layer.engine.set_mapping_config(mapping);
-            }
-            if !layer.engine.records_outside_notes_for(slot) {
-                continue;
-            }
-            let offset = offsets[layer_index];
-            let Ok(mapped_note) = u8::try_from(i16::from(note) - i16::from(offset)) else {
-                continue;
-            };
-            let Some(tile) =
-                stamped_tile.unwrap_or_else(|| layer.engine.tile_for_note(mapped_note))
-            else {
-                continue;
-            };
-            if layer
-                .engine
-                .record_outside_tile(tile, true, phases[layer_index])
-            {
-                recorded[layer_index] = u8::try_from(tile).ok();
-            }
+    ) -> Option<u8> {
+        let phase = self.layer_step_phase(layer);
+        let offset = self.play_transpose_offset_for_layer(layer);
+        // Another layer's Looper takes its Link at its own steps; a key it records takes it now.
+        if layer != self.active_layer_index {
+            let profile = self.interpretation_profile_for_layer(layer);
+            let mapping = self.mapping_config_for_layer(layer);
+            let engine = &mut self.layers[layer].engine;
+            engine.set_interpretation_profile(profile);
+            engine.set_mapping_config(mapping);
         }
-        if recorded.iter().any(Option::is_some) {
-            self.mark_fast_autosave_dirty();
+        let engine = &mut self.layers[layer].engine;
+        if !engine.records_outside_notes() {
+            return None;
         }
-        recorded
+        let mapped = u8::try_from(i16::from(heard) - i16::from(offset)).ok();
+        let tile = match stamped_tile {
+            Some(stamped) => stamped?,
+            None => engine.tile_for_note(mapped?)?,
+        };
+        if !engine.record_outside_tile(tile, true, phase) {
+            return None;
+        }
+        self.mark_fast_autosave_dirty();
+        u8::try_from(tile).ok()
     }
 
-    fn record_keyboard_release(&mut self, recorded_tiles: &[Option<u8>; LAYER_COUNT]) {
-        let phases: [StepPhase; LAYER_COUNT] =
-            std::array::from_fn(|layer| self.layer_step_phase(layer));
-        let mut changed = false;
-        for ((layer, tile), phase) in self.layers.iter_mut().zip(recorded_tiles).zip(phases) {
-            if let Some(tile) = tile {
-                changed |= layer
-                    .engine
-                    .record_outside_tile(usize::from(*tile), false, phase);
-            }
-        }
-        if changed {
+    fn record_keyboard_release(&mut self, layer: usize, recorded_tile: Option<u8>) {
+        let Some(tile) = recorded_tile else {
+            return;
+        };
+        let phase = self.layer_step_phase(layer);
+        if self.layers[layer]
+            .engine
+            .record_outside_tile(usize::from(tile), false, phase)
+        {
             self.mark_fast_autosave_dirty();
         }
     }
-}
-
-/// A Drum slot plays the voice whose Sound has this General MIDI note, as Send MIDI copies
-/// its hits.
-fn drum_hit_for_note(drum_config: &Value, slot: u8, note: MidiNote) -> Option<TileHit> {
-    let voice = (0..8).find(|voice| drum_voice_midi_note(drum_config, *voice) == note.note)?;
-    Some(TileHit {
-        instrument_slot: slot,
-        voice,
-        tile: 0,
-        pitch_cents: 0,
-        velocity: note.velocity,
-        midi_note: note.note,
-    })
-}
-
-fn lowest_drum_stamp(drum_config: &Value, voice: u8) -> Option<usize> {
-    let stamps = drum_config.get("assignments").and_then(Value::as_array)?;
-    lowest_stamp(stamps.iter().filter_map(|stamp| {
-        (stamp.get("voice").and_then(Value::as_u64) == Some(u64::from(voice))).then_some((
-            usize::try_from(stamp.get("x")?.as_u64()?).ok()?,
-            usize::try_from(stamp.get("y")?.as_u64()?).ok()?,
-        ))
-    }))
-}
-
-fn lowest_stamp(tiles: impl Iterator<Item = (usize, usize)>) -> Option<usize> {
-    tiles
-        .filter(|&(x, y)| x < GRID_WIDTH && y < GRID_HEIGHT)
-        .map(|(x, y)| y * GRID_WIDTH + x)
-        .min()
 }

@@ -52,6 +52,7 @@ System
 │   ├── Send MIDI: [midi | all]          ← shown as MIDI inst. | all inst.; default midi
 │   ├── Notes In: [on | off]             default on
 │   ├── Notes Thru: [on | off]           default off
+│   ├── Notes Transpose: [on | off]      default off; saved as midi.notesInTranspose
 │   ├── MIDI Host (group)                ← desktop, Orange, and Raspberry Host
 │   │   ├── MIDI Out (group)             ← Disconnect, then one action per detected output port
 │   │   └── MIDI In (group)              ← Disconnect, then one action per detected input port
@@ -141,24 +142,24 @@ Conditional branches:
 ```
 Desktop
   Audio: Master Vol; Polyphony; Engine (CPU Warn, Bus Idle)
-  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; MIDI Host (MIDI Out, MIDI In); Sync / Clock
+  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; Notes Transpose; MIDI Host (MIDI Out, MIDI In); Sync / Clock
   Display: Ghost Tiles … Button Bright; no HDMI Video
 
 Orange
   Audio: USB Audio; HDMI Audio; Master Vol; Perf. Mode; Polyphony; Engine (CPU Warn, Bus Idle)
-  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; MIDI Host (MIDI Out, MIDI In); USB Device (USB MIDI); Sync / Clock
+  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; Notes Transpose; MIDI Host (MIDI Out, MIDI In); USB Device (USB MIDI); Sync / Clock
   Connections: Wi-Fi (Wi-Fi, Setup Portal); Bluetooth; SD Card 2 (Start Transfer, Stop Transfer)
   Display: Ghost Tiles … Button Bright; HDMI Video (Mode; Bars per cycle when cycle-behaviors; Grid Lines)
 
 Raspberry Gadget
   Audio: USB Audio; HDMI Audio; Master Vol; Perf. Mode; Polyphony; Engine (CPU Warn, Bus Idle)
-  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; USB Device (USB MIDI); Sync / Clock
+  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; Notes Transpose; USB Device (USB MIDI); Sync / Clock
   Connections: Wi-Fi (Wi-Fi, Setup Portal); Bluetooth; SD Card 2 (Start Transfer, Stop Transfer); USB Role
   Display: Ghost Tiles … Button Bright; HDMI Video
 
 Raspberry Host
   Audio: HDMI Audio; Master Vol; Perf. Mode; Polyphony; Engine (CPU Warn, Bus Idle)
-  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; MIDI Host (MIDI Out, MIDI In); Sync / Clock
+  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; Notes Transpose; MIDI Host (MIDI Out, MIDI In); Sync / Clock
   Connections: Wi-Fi (Wi-Fi, Setup Portal); Bluetooth; SD Card 2 (Stop Transfer); USB Role
   Display: Ghost Tiles … Button Bright; HDMI Video
 
@@ -281,8 +282,11 @@ A One-Shot note's length is its instrument's Gate (`Shape > Instruments`).
   instrument muted in Play Mix sends no copies, and muting it ends its held copies the same way. It
   is a System setting, not saved with patches.
 - `Notes In` (saved as `runtimeConfig.midi.notesIn`, default on) lets a keyboard on the MIDI input
-  play the instrument slots live: channel 1..8 plays slot I1..I8, channels 9..16 are ignored. A
-  note sounds at once with its own velocity, like a Keys press, not quantized to a step. Synth, FM,
+  play the layers live: channel 1..8 plays layer L1..L8 on its `Live Inst`, channels 9..16 are
+  ignored, and Live Inst `none` keeps a channel silent. A key goes through the same live keys as a
+  finger on the grid: it sounds at once with its own note and velocity, not quantized to a step
+  and with no Delay, and plays its layer's Arp and On Retrig while it is down; its key-up drops
+  what is still to come. It skips the layer's note mapping and set: the key is the note. Synth, FM,
   Plucked and Sampler slots get the note itself (a Sampler plays slot 1..8 for notes 36..43 and ignores other notes); a
   note lasts while the key is held, in `hold` and `oneshot` alike: the key's note-off ends it, and
   the instrument's own decay or sample end can end it sooner. A Drum slot plays the voice whose Sound has that GM note. A MIDI
@@ -299,9 +303,9 @@ A One-Shot note's length is its instrument's Gate (`Shape > Instruments`).
   always get through, so a real key-up is never lost, and pressing the key again plays, unless
   Octessera itself played that channel and key less than 250 ms before. Stop, Pause,
   Panic, a patch load, MIDI Active off and Notes In off release every held keyboard note, forwarded
-  ones too. Every Looper layer that is overdubbing and whose Link plays that slot records the note
-  as a press and release of the lowest-index tile its current Link mapping plays as that note (after
-  Play Transpose); a Drum, Sampler or MIDI Drum slot uses its lowest-index tile stamped with the voice, sample
+  ones too. The key's layer, while its Looper overdubs, records the note as a press and release of
+  the lowest-index tile its current Link mapping plays as that note (after Play Transpose), when
+  the key sounds; a Drum, Sampler or MIDI Drum slot uses its lowest-index tile stamped with the voice, sample
   slot or note the key played, and records a drum hit's release at once. The press lands on the step a
   grid press would ([build.md](build.md#behavior-notes), looper): the nearest step while playing, the
   playhead's step while stopped, and a release in its press's step moves one step later.
@@ -309,6 +313,10 @@ A One-Shot note's length is its instrument's Gate (`Shape > Instruments`).
   plays it through the layer's mapping at that moment, so the played velocity is not kept, a chord
   note set or Arp on the layer replays one key as its chord or arpeggio, and a later scale or
   mapping change re-pitches the recording. Off ignores incoming notes. It is a System setting, not saved with patches.
+- `Notes Transpose` (saved as `runtimeConfig.midi.notesInTranspose`, default off): on, a Notes In
+  key plays through its layer's Play Transpose as a finger on the grid does (the Looper still
+  records the tile that plays what you heard); off, the key you play is the note you hear. It is
+  a System setting, not saved with patches, and not a binding target.
 - `Notes Thru` (saved as `runtimeConfig.midi.notesThru`, default off) lets `Notes In` forward keys
   to MIDI Inst. and MIDI Drum slots. Off, Notes In ignores those slots: no forward, no Looper
   recording. Turning it off in the menu sends a note-off for each forwarded key still held; keys on

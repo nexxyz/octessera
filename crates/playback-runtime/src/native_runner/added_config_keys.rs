@@ -12,7 +12,7 @@ struct AddedKey {
     default: fn() -> Value,
 }
 
-const ADDED_RUNTIME_KEYS: [AddedKey; 11] = [
+const ADDED_RUNTIME_KEYS: [AddedKey; 12] = [
     AddedKey {
         kinds: SYSTEM_DOCUMENTS,
         path: &["midi", "notesIn"],
@@ -21,6 +21,11 @@ const ADDED_RUNTIME_KEYS: [AddedKey; 11] = [
     AddedKey {
         kinds: SYSTEM_DOCUMENTS,
         path: &["midi", "notesThru"],
+        default: || Value::Bool(false),
+    },
+    AddedKey {
+        kinds: SYSTEM_DOCUMENTS,
+        path: &["midi", "notesInTranspose"],
         default: || Value::Bool(false),
     },
     AddedKey {

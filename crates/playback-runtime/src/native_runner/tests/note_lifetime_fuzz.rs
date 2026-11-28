@@ -122,14 +122,9 @@ impl Run {
         self.runner.held_keys.trace.struck.clear();
         let drains = self.runner.test_layer_drains.len();
         let shared = sinks::holders(&self.runner);
-        // A finger-up lets the layer's live key on its tile up as the grid does, whatever the
-        // layer plays now; each Keys layer here has fingers of its own.
+        // A finger-up lets the tile's live keys up as the grid does, whatever the layer plays now.
         if let DeviceInput::GridRelease { x, y } = input {
-            let mut released = self
-                .runner
-                .let_up_live_key(layer, (y * GRID_WIDTH + x) as u8);
-            self.runner.sound_keys(&mut released);
-            self.runner.transpose.pending_note_offs.extend(released);
+            self.runner.let_up_live_tile(x, y);
         }
         let result = self.runner.layer_engine_input_result(layer, input).unwrap();
         let messages = self
@@ -188,10 +183,18 @@ impl Run {
         self.hear(at, &messages);
     }
 
-    /// A keyboard key, which releases its pitch on its slot for every source.
+    /// A keyboard key on its layer's Live Inst, which releases its pitch on that slot for every
+    /// source.
     fn notes_in(&mut self, at: &str, channel: u8, note: u8, velocity: u8) {
+        let slot = self
+            .runner
+            .layers
+            .get(usize::from(channel))
+            .and_then(|layer| layer.link.live_target());
         self.midi_note(at, channel, note, velocity);
-        self.unsettle_slot(usize::from(channel));
+        if let Some(slot) = slot {
+            self.unsettle_slot(slot);
+        }
     }
 
     /// `layer`'s pitch for tile `index` under its Link now, before Play Transpose.
@@ -206,9 +209,12 @@ impl Run {
 
     /// Presses or lets go of a Keys layer's tile, keeping what the checks know of it.
     fn set_tile(&mut self, at: &str, layer: usize, index: usize, lit: bool, step: usize) {
+        if lit {
+            self.lift_elsewhere(at, Some(layer), index, step);
+        }
         self.forget_pitches();
         self.lit[layer][index] = lit;
-        let slot = self.runner.layers[layer].link.activate_slot;
+        let slot = self.keys_slot(layer);
         // A Keys tile pressed while stopped lights silently and stays silent once Play resumes.
         let playing = self.runner.transport.transport == RuntimeTransportState::Playing;
         // A waiting Off of its pitch ends its note when it lands, as plain events do.
@@ -238,6 +244,28 @@ impl Run {
         self.press(at, layer, input);
     }
 
+    /// One finger holds a tile: before tile `index` goes down on `layer`, or on another layer
+    /// with `layer` none, every other Keys layer holding it lets it go.
+    fn lift_elsewhere(&mut self, at: &str, layer: Option<usize>, index: usize, step: usize) {
+        for other in (0..KEYS_LAYERS).filter(|other| Some(*other) != layer) {
+            if self.lit[other][index] {
+                self.set_tile(at, other, index, false, step);
+            }
+        }
+    }
+
+    /// The slot a Keys layer's tiles sound on: its Live Inst when it plays its presses live, at
+    /// immediate quantize, else its On row's.
+    pub(super) fn keys_slot(&self, layer: usize) -> usize {
+        let link = &self.runner.layers[layer].link;
+        let step = self.runner.layer_behavior_config(layer)["quantize"] == "step";
+        if self.runner.layers[layer].engine.behavior() == NativeBehavior::Keys && !step {
+            link.live_slot
+        } else {
+            link.activate_slot
+        }
+    }
+
     /// Moves each Keys layer's held tiles to a new frame now and then, fully dark a third of
     /// the time, on a few columns and rows only, so pitches and pads collide.
     fn frames(&mut self, step: usize) {
@@ -259,6 +287,7 @@ impl Run {
             if self.rng.chance(15) {
                 let (x, y) = (self.rng.below(8) as usize, self.rng.below(4) as usize);
                 let at = format!("{step}.{layer}");
+                self.lift_elsewhere(&at, None, y * GRID_WIDTH + x, step);
                 self.press(&at, layer, DeviceInput::GridPress { x, y });
                 self.press(&at, layer, DeviceInput::GridRelease { x, y });
             }
@@ -267,6 +296,7 @@ impl Run {
         for _ in 0..self.rng.below(4) {
             let (x, y) = (self.rng.below(4) as usize, 4 + self.rng.below(4) as usize);
             let at = format!("{step}.{LIFE}");
+            self.lift_elsewhere(&at, None, y * GRID_WIDTH + x, step);
             self.press(&at, LIFE, DeviceInput::GridPress { x, y });
             self.press(&at, LIFE, DeviceInput::GridRelease { x, y });
         }

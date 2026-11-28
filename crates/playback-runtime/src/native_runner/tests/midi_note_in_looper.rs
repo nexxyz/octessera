@@ -1,4 +1,5 @@
-//! Keyboard notes an overdubbing Looper records as the tiles that play them.
+//! Keyboard notes on its layer's channel an overdubbing Looper records as the tiles that play
+//! them.
 
 use super::in_place_menu_actions::press_key;
 use super::looper::looper_mode_and_step;
@@ -59,11 +60,10 @@ fn a_looper_that_is_not_recording_or_plays_another_slot_records_nothing() {
     assert!(recorded_events(&runner, 0).is_empty(), "the layer plays I1");
 }
 
-/// A Looper that is not the selected layer records a keyboard note under its Link as it is now,
-/// as the selected one does: a row moved to another slot since its last step takes that slot's
-/// notes.
+/// A Looper that is not the selected layer records its own channel's keys as the selected one
+/// does, whatever slots its rows play.
 #[test]
-fn a_looper_that_is_not_selected_records_under_its_current_link() {
+fn a_looper_that_is_not_selected_records_its_channels_keys() {
     let note = tile_notes()[0];
     let mut runner = playing_looper();
     runner.select_active_layer(1).unwrap();
@@ -71,11 +71,11 @@ fn a_looper_that_is_not_selected_records_under_its_current_link() {
     runner.layers[0].link.stable_slot = 1;
     runner.layers[0].link.deactivate_slot = 1;
 
-    send_note(&mut runner, [0x91, note, 100]);
+    send_note(&mut runner, [0x90, note, 100]);
 
     assert!(
         !recorded_events(&runner, 0).is_empty(),
-        "the Looper now plays I2"
+        "channel 1 is layer 1's"
     );
 }
 

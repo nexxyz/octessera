@@ -37,8 +37,8 @@ impl NativeRunner {
 /// A layer's Delay queue takes presses only while it holds fewer entries than this.
 const DELAYED_ENTRIES_PER_LAYER: usize = 1024;
 
-/// Queues `events` to land `remaining_steps` from now, as a Retrig copy of the live key on
-/// `live_tile` when one pressed them. A full queue takes only their releases:
+/// Queues `events` to land `remaining_steps` from now, as a Retrig copy of the live key
+/// `live_finger` holds when one pressed them. A full queue takes only their releases:
 /// a release is never dropped, as that would leave its note hanging. The queue stays bounded
 /// all the same, since releases only come from tiles going dark, at most one per tile and row
 /// each step, and each waits no longer than its row's Delay and Retrig (16 + 8 steps), so past the
@@ -47,7 +47,7 @@ pub(super) fn queue_delayed(
     queue: &mut Vec<DelayedRoutedEvents>,
     remaining_steps: u16,
     mut events: RoutedMusicalEvents,
-    live_tile: Option<u8>,
+    live_finger: Option<super::live_keys::LiveFinger>,
     #[cfg(test)] releases: u64,
 ) {
     if queue.len() >= DELAYED_ENTRIES_PER_LAYER {
@@ -73,6 +73,6 @@ pub(super) fn queue_delayed(
     queue.push(DelayedRoutedEvents {
         remaining_steps,
         events,
-        live_tile,
+        live_finger,
     });
 }

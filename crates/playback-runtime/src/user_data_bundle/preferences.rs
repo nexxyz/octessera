@@ -18,6 +18,7 @@ const OBJECTS: &[(&str, &[&str])] = &[
             "sendInstruments",
             "notesIn",
             "notesThru",
+            "notesInTranspose",
         ],
     ),
     ("usb", &["midiOutEnabled"]),

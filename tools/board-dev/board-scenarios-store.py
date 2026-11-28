@@ -15,8 +15,8 @@ setups:
   keymap          Auto Save on, L1 a sequencer with an empty grid, keyboard capture allowed
   usb_looper      the usb_midi rig with Auto Save on; L1 an empty 8-step 1/8 Looper on a Synth
                   with Hold, tile (x, y) playing note 60 + x + 8y
-  usb_notes_in    the usb_midi rig; slot 1 a Synth with Hold, L1 steps slot 5, a MIDI Inst. on
-                  channel 1, on tile (0, 0), which plays note 60
+  usb_notes_in    the usb_midi rig; slot 1 a Synth with Hold and L1's Live Inst, L1 steps slot 5, a
+                  MIDI Inst. on channel 1, on tile (0, 0), which plays note 60
   resets          Auto Save on, View on Back off, keyboard capture allowed, USB and audio outputs at
                   their factory values (so Factory System changes no device setting)
   old_system      keyboard capture allowed, System without midi.notesIn and midi.notesThru (as saved before they existed)
@@ -77,6 +77,8 @@ def sequencer(layer, slot, tiles):
     actions = {"activate": "note_on", "deactivate": "note_off", "stable": "note_on"}
     link["mapping"] = {event: {"action": action, "delaySteps": 0, "retriggerCount": 0, "slot": slot}
                        for event, action in actions.items()}
+    # A keyboard on the layer's channel plays its Live Inst.
+    link["liveInst"] = slot
 
 
 def chromatic(layer):
@@ -184,6 +186,8 @@ def main():
             music["activeBehavior"] = "looper"
         else:
             patch_layers(music, {0: (4, {(0, 0)})})
+            # Channel 1 is L1's: its keys play the Synth while L1 steps the MIDI Inst.
+            music["layers"][0]["link"]["liveInst"] = 0
             instruments[4].update(type="midi", name="MIDI", autoName=True)
             instruments[4]["midi"].update(enabled=True, channel=1)
         chromatic(music["layers"][0])

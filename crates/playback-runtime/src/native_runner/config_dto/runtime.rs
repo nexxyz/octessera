@@ -316,6 +316,8 @@ pub struct MidiDto {
     pub(in crate::native_runner) notes_in: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) notes_thru: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) notes_in_transpose: Option<bool>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]

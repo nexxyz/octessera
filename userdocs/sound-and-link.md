@@ -264,7 +264,7 @@ Tempo, swing and the LFOs live at the top of **Link**, not under a layer.
 and faders on a MIDI controller move parameters, much like the XY pad does.
 
 A MIDI keyboard's knobs and faders work here, and its keys play the
-instruments; see [MIDI keyboards](#midi-keyboards-play-the-slots) below.
+instruments; see [MIDI keyboards](#midi-keyboards-play-the-layers) below.
 
 - Switch on `System > MIDI > MIDI Active` and connect the controller under
   **MIDI In** (or plug a computer into USB MIDI). Clock and sync settings
@@ -284,18 +284,25 @@ instruments; see [MIDI keyboards](#midi-keyboards-play-the-slots) below.
 - Switch-like parameters (on/off, a choice from a list) take one driver at a
   time. If an XY slot or another CC already has one, you get `Already on another control. Clear that first.`
 
-### MIDI keyboards: play the slots
+### MIDI keyboards: play the layers
 
 Plug in a MIDI keyboard the same way (`System > MIDI > MIDI Active` on, the
 keyboard picked under **MIDI In**, or a computer on USB MIDI) and its keys play
-the instrument slots directly. The keyboard's MIDI channel picks the slot:
-channel 1 plays I1, channel 2 plays I2, up to channel 8 for I8. Channels 9 to
-16 are left alone, so a keyboard set to channel 10 for drums elsewhere won't
-wander in by accident.
+along like your fingers on the grid. The keyboard's MIDI channel picks the
+layer: channel 1 plays L1, channel 2 plays L2, up to channel 8 for L8, each on
+that layer's **Live Inst** (out of the box L1 plays I1, and so on). Channels 9
+to 16 are left alone, so a keyboard set to channel 10 for drums elsewhere
+won't wander in by accident.
 
 - Notes sound the moment you hit the key, as quick as a Keys tile, and they're
   never nudged onto a step. How hard you play comes through, and the slot's
-  velocity sensitivity does the rest.
+  velocity sensitivity does the rest. The key you play is the note you hear:
+  the layer's scale and pitch steps stay out of it.
+- The layer's Arp and its On Retrig join in while you hold a key, and stop
+  when you let go. Hold a chord over an Arp and off it goes.
+- Play's Transpose leaves the keyboard alone, unless you turn on
+  `System > MIDI > Notes Transpose`; then a key moves with its layer like a
+  finger on the grid does.
 - On a `hold` slot a note plays for as long as you hold the key. Let go and
   it ends, or it fades out on its own first if the sound decays. A `oneshot`
   slot plays your key like any other one-shot note: its Gate, or the whole
@@ -335,9 +342,9 @@ wander in by accident.
   go of every key you're passing on; keys on the internal sounds keep playing.
 - Stop, Pause, Panic and loading a patch let go of every key you're still
   holding, notes passed on to MIDI out included, so nothing gets stuck.
-- **Recording into a Looper.** Every `looper` layer that is overdubbing and
-  whose Link plays that slot records what you play as tile presses, on the tile
-  its Link would play that note from (after Play Transpose). Drum, Sampler and
+- **Recording into a Looper.** A `looper` layer that is overdubbing records
+  what you play on its channel as tile presses, on the tile its Link would play
+  that note from (after Play Transpose). Drum, Sampler and
   MIDI Drum slots use a tile stamped with the voice, sample or note you hit
   instead. If two tiles fit, the one lowest on the grid wins (leftmost if they
   share a row). A note no tile can play still sounds, it just isn't recorded.

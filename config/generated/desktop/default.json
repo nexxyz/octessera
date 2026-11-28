@@ -4290,6 +4290,7 @@
       "enabled": false,
       "inId": null,
       "notesIn": true,
+      "notesInTranspose": false,
       "notesThru": false,
       "outId": null,
       "respondToStartStop": true,

@@ -114,7 +114,7 @@ fine trick, just not a rhythm.
 ### Looper recording
 
 The Looper records grid presses and releases, and notes from a
-[MIDI keyboard](sound-and-link.md#midi-keyboards-play-the-slots) on its slot as
+[MIDI keyboard](sound-and-link.md#midi-keyboards-play-the-layers) on its channel as
 the tile each key maps to, so replay uses the layer's velocity, chords and
 scale, and keys with no tile aren't kept. Step 1 sounds the moment you press
 Play. You hear a press at once on the layer's Live Inst, and the loop plays it

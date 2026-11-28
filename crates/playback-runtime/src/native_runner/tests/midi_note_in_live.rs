@@ -1,0 +1,99 @@
+//! A MIDI keyboard on channel n (1-8) plays layer Ln live: its Live Inst, its Arp and its On
+//! Retrig while a key is down, at the key's own note and velocity, transposed only with Notes In
+//! Transpose on; channels 9-16 play nothing. Recording is in `midi_note_in_looper`.
+
+use super::midi_note_in::{audio, keyboard_runner, send_note};
+use super::*;
+
+fn ons(messages: &[RunnerMessage]) -> Vec<(u8, u8, u8)> {
+    audio(messages)
+        .into_iter()
+        .filter_map(|event| match event {
+            MusicalEvent::NoteOn {
+                channel,
+                note,
+                velocity,
+                ..
+            } => Some((channel, note, velocity)),
+            _ => None,
+        })
+        .collect()
+}
+
+fn step(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
+    let pulses = runner.step_pulses_for_layer(0);
+    internal_pulses(runner, pulses)
+}
+
+#[test]
+fn a_key_plays_its_layers_live_inst_at_its_own_note_and_velocity() {
+    let mut runner = keyboard_runner("life");
+    runner.instruments[3].kind = InstrumentType::Synth;
+    runner.instruments[3].note_behavior = NoteBehavior::Hold;
+    runner.layers[0].link.live_slot = 3;
+    let played = ons(&send_note(&mut runner, [0x90, 61, 77]));
+    assert_eq!(played, [(3, 61, 77)]);
+    let up = audio(&send_note(&mut runner, [0x80, 61, 0]));
+    assert!(
+        up.iter().any(|event| matches!(
+            event,
+            MusicalEvent::NoteOff {
+                channel: 3,
+                note: 61
+            }
+        )),
+        "{up:?}"
+    );
+}
+
+#[test]
+fn channels_nine_to_sixteen_and_live_inst_none_play_nothing() {
+    let mut runner = keyboard_runner("life");
+    assert!(ons(&send_note(&mut runner, [0x98, 60, 90])).is_empty());
+    runner.layers[0].link.live_slot = usize::MAX;
+    assert!(ons(&send_note(&mut runner, [0x90, 60, 90])).is_empty());
+}
+
+#[test]
+fn a_held_key_plays_its_layers_arp_and_retrig_until_its_key_up() {
+    let mut runner = keyboard_runner("keys");
+    runner.transport.transport = RuntimeTransportState::Playing;
+    runner.layers[0].link.arp.mode = ArpMode::Up;
+    runner.layers[0].link.arp.octave_spread = 1;
+    let down = ons(&send_note(&mut runner, [0x90, 60, 90]));
+    let octave = ons(&step(&mut runner));
+    send_note(&mut runner, [0x80, 60, 0]);
+    let after = ons(&step(&mut runner));
+    assert_eq!(down, [(0, 60, 90)]);
+    assert_eq!(octave, [(0, 72, 90)]);
+    assert!(after.is_empty(), "{after:?}");
+
+    runner.layers[0].link.arp.mode = ArpMode::None;
+    runner.layers[0].link.activate_timing.retrigger_count = 2;
+    send_note(&mut runner, [0x90, 62, 90]);
+    let copy = ons(&step(&mut runner));
+    send_note(&mut runner, [0x80, 62, 0]);
+    let rest = ons(&step(&mut runner));
+    assert_eq!(copy, [(0, 62, 90)]);
+    assert!(rest.is_empty(), "{rest:?}");
+}
+
+#[test]
+fn notes_in_transpose_moves_a_key_by_its_layers_play_transpose() {
+    for (transpose, expected) in [(false, 60), (true, 62)] {
+        let mut runner = keyboard_runner("life");
+        runner.transpose.offsets[0] = 2;
+        runner.transpose.enabled[0] = true;
+        runner.transpose.selected[0] = true;
+        runner.midi.notes_in_transpose = transpose;
+        let played = ons(&send_note(&mut runner, [0x90, 60, 90]));
+        assert_eq!(played, [(0, expected, 90)], "transpose {transpose}");
+        let up = audio(&send_note(&mut runner, [0x80, 60, 0]));
+        assert!(
+            up.iter().any(
+                |event| matches!(event, MusicalEvent::NoteOff { note, .. } if *note == expected)
+            ),
+            "transpose {transpose}: {up:?}"
+        );
+    }
+}

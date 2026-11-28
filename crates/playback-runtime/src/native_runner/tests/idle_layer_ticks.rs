@@ -87,7 +87,7 @@ fn eight_bar_trace(mut runner: NativeRunner) -> String {
     let mut lines = vec![format!("0 {:?}", music(&start))];
     runner.delayed_link_events[5].push(DelayedRoutedEvents {
         remaining_steps: 3,
-        live_tile: None,
+        live_finger: None,
         events: RoutedMusicalEvents {
             audio: vec![platform_core::MusicalEvent::NoteOn {
                 channel: 0,

@@ -1,9 +1,10 @@
-//! The live avenue: a tile a behavior plays at once puts a key down on its layer's Live Inst, and
-//! the tile played up, or the finger let go, lets it up. A live key keeps the layer's pitch
-//! mapping, Play Transpose, velocity and modulation, and plays the Arp and the On event's Retrig
-//! as key expression while it is down; it skips the events' Inst, Trig, Delay and Trigger Prob,
-//! a closed trigger gate included. Its key-up drops its Retrig copies and Arp turns still to come,
-//! so a tap shorter than a step plays no copies.
+//! The live avenue: a tile a behavior plays at once, or a key on a MIDI keyboard, puts a key down
+//! on its layer's Live Inst, and the tile played up, the finger let go or the keyboard's key-up
+//! lets it up. A live key plays the layer's Arp and the On event's Retrig as key expression while
+//! it is down; it skips the events' Inst, Trig, Delay and Trigger Prob, a closed trigger gate
+//! included. Its key-up drops its Retrig copies and Arp turns still to come, so a tap shorter than
+//! a step plays no copies. A tile also keeps the layer's pitch mapping, Play Transpose, velocity
+//! and modulation; a keyboard key plays its own note and velocity.
 
 use super::held_keys::KeyEvent;
 use super::instrument_runtime::trigger_target;
@@ -14,11 +15,18 @@ use platform_core::{
     map_intents_to_musical_events, TileTriggerIntent, TileTriggerKind, TriggerAction,
 };
 
-/// A live key down: the layer and tile that pressed it, and the releases that let it up.
+/// What holds a live key down: a tile, or a note of a MIDI keyboard.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum LiveFinger {
+    Tile(u8),
+    Note(u8),
+}
+
+/// A live key down: the layer and finger that pressed it, and the releases that let it up.
 #[derive(Clone, Debug)]
 pub(super) struct LiveKey {
     layer: usize,
-    tile: u8,
+    finger: LiveFinger,
     releases: Vec<KeyEvent>,
 }
 
@@ -39,10 +47,10 @@ impl NativeRunner {
     ) -> RoutedMusicalEvents {
         let mut out = RoutedMusicalEvents::default();
         for intent in tiles {
-            let tile = (intent.y * GRID_WIDTH + intent.x) as u8;
-            out.extend(self.let_up_live_key(layer_index, tile));
+            let finger = LiveFinger::Tile((intent.y * GRID_WIDTH + intent.x) as u8);
+            out.extend(self.let_up_live_key(layer_index, finger));
             if intent.kind == TileTriggerKind::Activate {
-                out.extend(self.put_live_key_down(layer_index, tile, intent));
+                out.extend(self.put_live_tile_down(layer_index, finger, intent));
             }
         }
         out
@@ -51,16 +59,16 @@ impl NativeRunner {
     /// Lets up every live key tile `x`, `y` holds, on any layer, as its finger lets go, whichever
     /// layer or page takes the finger-up now; their releases go out with the next messages.
     pub(super) fn let_up_live_tile(&mut self, x: usize, y: usize) {
-        let tile = (y * GRID_WIDTH + x) as u8;
+        let finger = LiveFinger::Tile((y * GRID_WIDTH + x) as u8);
         let layers = self
             .live_keys
             .iter()
-            .filter(|key| key.tile == tile)
+            .filter(|key| key.finger == finger)
             .map(|key| key.layer)
             .collect::<Vec<_>>();
         let mut released = RoutedMusicalEvents::default();
         for layer_index in layers {
-            released.extend(self.let_up_live_key(layer_index, tile));
+            released.extend(self.let_up_live_key(layer_index, finger));
         }
         self.sound_keys(&mut released);
         self.transpose.pending_note_offs.extend(released);
@@ -72,16 +80,17 @@ impl NativeRunner {
         self.live_keys.retain(|key| key.layer != layer_index);
     }
 
-    fn put_live_key_down(
+    fn put_live_tile_down(
         &mut self,
         layer_index: usize,
-        tile: u8,
+        finger: LiveFinger,
         intent: &TileTriggerIntent,
     ) -> RoutedMusicalEvents {
-        let Some((slot, retrigger_count)) = self.layers.get(layer_index).and_then(|layer| {
-            let link = &layer.link;
-            Some((link.live_target()?, link.activate_timing.retrigger_count))
-        }) else {
+        let Some(slot) = self
+            .layers
+            .get(layer_index)
+            .and_then(|layer| layer.link.live_target())
+        else {
             return RoutedMusicalEvents::default();
         };
         let up = TileTriggerIntent {
@@ -113,13 +122,29 @@ impl NativeRunner {
             .into_iter()
             .filter(|event| matches!(event, KeyEvent::Release { .. }))
             .collect();
+        self.hold_live_key(layer_index, finger, down, releases)
+    }
+
+    /// Holds a live key down: `down` plays now through the layer's Arp, its On Retrig copies
+    /// wait for the steps to come, and `releases` let it up.
+    pub(super) fn hold_live_key(
+        &mut self,
+        layer_index: usize,
+        finger: LiveFinger,
+        down: RoutedMusicalEvents,
+        releases: Vec<KeyEvent>,
+    ) -> RoutedMusicalEvents {
+        let retrigger_count = self
+            .layers
+            .get(layer_index)
+            .map_or(0, |layer| layer.link.activate_timing.retrigger_count);
         if let Some(queue) = self.delayed_link_events.get_mut(layer_index) {
             for repeat in 1..=retrigger_count {
                 queue_delayed(
                     queue,
                     u16::from(repeat),
                     down.clone(),
-                    Some(tile),
+                    Some(finger),
                     #[cfg(test)]
                     self.held_keys.trace.releases,
                 );
@@ -127,19 +152,23 @@ impl NativeRunner {
         }
         self.live_keys.push(LiveKey {
             layer: layer_index,
-            tile,
+            finger,
             releases,
         });
         self.play_through_arp(layer_index, down, Vec::new())
     }
 
-    /// Lets up `layer_index`'s live key on `tile`, if it is down: its Retrig copies still to come
-    /// go, and its releases play through the layer's Arp, which cuts the key's turns.
-    pub(super) fn let_up_live_key(&mut self, layer_index: usize, tile: u8) -> RoutedMusicalEvents {
+    /// Lets up `layer_index`'s live key `finger` holds, if it is down: its Retrig copies still
+    /// to come go, and its releases play through the layer's Arp, which lets the key go.
+    pub(super) fn let_up_live_key(
+        &mut self,
+        layer_index: usize,
+        finger: LiveFinger,
+    ) -> RoutedMusicalEvents {
         let mut releases = Vec::new();
         let mut was_down = false;
         self.live_keys.retain(|key| {
-            if (key.layer, key.tile) != (layer_index, tile) {
+            if (key.layer, key.finger) != (layer_index, finger) {
                 return true;
             }
             was_down = true;
@@ -150,7 +179,7 @@ impl NativeRunner {
             return RoutedMusicalEvents::default();
         }
         if let Some(queue) = self.delayed_link_events.get_mut(layer_index) {
-            queue.retain(|entry| entry.live_tile != Some(tile));
+            queue.retain(|entry| entry.live_finger != Some(finger));
         }
         let released = RoutedMusicalEvents {
             keys: releases,

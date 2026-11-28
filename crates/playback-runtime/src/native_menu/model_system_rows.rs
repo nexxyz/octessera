@@ -39,12 +39,12 @@ impl NativeMenuModel {
             } else {
                 usb_device_group(usb_midi_out_enabled)
             };
-            let after_notes_thru = midi
+            let after_notes_rows = midi
                 .children
                 .iter()
-                .position(|item| has_key(item, "midi.notesThru"))
+                .position(|item| has_key(item, "midi.notesInTranspose"))
                 .map_or(midi.children.len(), |index| index + 1);
-            midi.children.insert(after_notes_thru, rows);
+            midi.children.insert(after_notes_rows, rows);
         }
         if let Some(sd) = self.system_group_containing("usb.sdTransferStop") {
             sd.children

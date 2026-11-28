@@ -389,9 +389,12 @@ change; only the distance per detent does.
   unaffected. Switching to `MIDI inst.` sends exact note-offs for the copied notes still held, and
   leaves MIDI Inst. and MIDI Drum notes alone. An instrument muted in Play Mix sends no copies;
   muting it sends the same exact note-offs for its held copies.
-- `System > MIDI > Notes In` (default on) lets incoming notes play the instrument slots on every
-  platform: channel 1..8 plays I1..I8 at once, at the note's velocity, through the same live event
-  path as a Keys press (never step-quantized); channels 9..16 are ignored. Internal slots sound
+- `System > MIDI > Notes In` (default on) lets incoming notes play the layers on every platform:
+  channel 1..8 plays layer L1..L8 at once on its Live Inst, at the note's own pitch and velocity,
+  through the same live keys as a Keys press (never step-quantized, no Delay, the layer's Arp and
+  On Retrig while the key is down, dropped at its key-up); channels 9..16 are ignored. With
+  `System > MIDI > Notes Transpose` (default off) on, a key plays through its layer's Play
+  Transpose as a finger does; off, untransposed. Internal slots sound
   through the audio engine (a Drum slot plays the voice whose Sound has that GM note, a Sampler
   slot 1..8 for notes 36..43, other notes nothing). A `hold` slot sounds while the key is held; a
   `oneshot` slot plays the note as a One-Shot Link note does (its Gate, or the whole sample), and
@@ -404,8 +407,8 @@ change; only the distance per detent does.
   Turning Notes Thru off in the menu sends a note-off for every forwarded key still held, as Notes In off does,
   and leaves keys held on internal slots alone. Octessera takes a MIDI keyboard as input; it is not
   a MIDI thru box, so forwarding stays a convenience with known edges (below). An incoming note-on is taken as an echo and dropped (no sound, no forward, no recording) when Octessera itself played a note-on on that channel and key to MIDI out (a layer's MIDI part, a Keys press, a Send MIDI copy) less than 250 ms before, at any velocity, counting from when it goes on the wire or is due to; the trade-off is that a player really pressing that channel and key within that window is not heard. A key-up releases only a key Notes In pressed, so the echo of Octessera's own note-off ends nothing. A key forwarded from MIDI In drops one identical note-on (channel, note, velocity) as its echo while that key is still down, as a real repeat needs a key-up first, or, once the key is up, until 20 ms after the forwarded note went out, so a tap released before a fast thru sends it back does not loop either. 20 ms covers a fast echo's round trip and stays under 32nds at 240 BPM (31 ms), so a drum machine's 16ths or 32nds go out. Forwarding's known limits, accepted rather than fixed: identical note-ons closer together than 20 ms on a forwarding slot lose every other hit, each second one being taken as the first one's echo; a thru that echoes each note twice loops, as only the first echo is recognized; when the slot's MIDI channel differs from the keyboard channel, the key-up does not clear the forwarded note's echo entry, so one later identical note-on on the slot's channel can be swallowed; a thru whose round trip takes 20 ms or more can loop a short tap; and under Send MIDI `all inst.` the Send MIDI copies of keys played on internal slots are passed on too, so they carry these same limits whatever Notes Thru says. Keep the forwarding device's thru off. Note-offs are never dropped, so a player repeating a key, even at a fixed velocity, plays every hit at least 20 ms apart; an incoming note-off leaves Octessera's own notes remembered, as a device echoes a retrigger's note-off right before its note-on. Stop, Pause, Panic, a patch load, MIDI Active off and Notes In off send a
-  note-off for every held keyboard note, forwarded ones included. Each overdubbing Looper whose
-  Link Activate plays that slot records the note as a press and release of the lowest-index tile
+  note-off for every held keyboard note, forwarded ones included. The key's layer, while its Looper
+  overdubs, records the note as a press and release of the lowest-index tile
   its current mapping plays as that note (for Drum, Sampler and MIDI Drum slots: stamped with that voice,
   sample slot or note), without holding the tile, on the step a grid press would land on (see Input events below); notes no tile plays are not recorded. Off ignores incoming notes; CC In and Learn are unaffected either way. Full rules:
   [menu-tree/system.md](menu-tree/system.md#midi).

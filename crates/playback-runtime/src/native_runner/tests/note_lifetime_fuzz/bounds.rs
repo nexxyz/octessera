@@ -41,7 +41,7 @@ impl Run {
         let shown = (0..LAYER_COUNT)
             .map(|layer| self.shown(layer))
             .collect::<Vec<_>>();
-        let keyboard = self.runner.keyboard_keys();
+        let keyboard = self.runner.keyboard_sounds();
         let mut still = BTreeSet::new();
         for slot in 0..INSTRUMENT_COUNT as u8 {
             let by_design = self.runner.held_keys.by_design(slot);
@@ -93,7 +93,13 @@ impl Run {
 
     pub(super) fn plays(&self, layer: usize, slot: usize) -> bool {
         let link = &self.runner.layers[layer].link;
-        [link.activate_slot, link.stable_slot, link.deactivate_slot].contains(&slot)
+        [
+            link.activate_slot,
+            link.stable_slot,
+            link.deactivate_slot,
+            link.live_slot,
+        ]
+        .contains(&slot)
     }
 
     fn backs(

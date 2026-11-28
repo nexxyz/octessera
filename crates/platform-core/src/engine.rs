@@ -399,12 +399,9 @@ impl NativeLayerEngine {
         &self.mapping_config
     }
 
-    /// True for an overdubbing Looper whose tile presses play instrument `channel`.
-    pub fn records_outside_notes_for(&self, channel: u8) -> bool {
-        let activate = &self.mapping_config.activate;
+    /// True for an overdubbing Looper, which records the keys played on its layer elsewhere.
+    pub fn records_outside_notes(&self) -> bool {
         self.state.records_outside_tiles()
-            && activate.action == TriggerAction::NoteOn
-            && activate.channel.min(15) == channel
     }
 
     /// The lowest-index tile whose press this layer's mapping plays as `note`.

@@ -234,6 +234,7 @@ impl SystemPersistenceState {
                 "sendInstruments": runner.midi.send_instruments,
                 "notesIn": runner.midi.notes_in,
                 "notesThru": runner.midi.notes_thru,
+                "notesInTranspose": runner.midi.notes_in_transpose,
             },
             "usb": {
                 "dataRole": runner.audio_io.usb_data_role,

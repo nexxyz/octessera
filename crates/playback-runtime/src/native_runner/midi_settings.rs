@@ -14,6 +14,8 @@ pub(super) struct NativeMidiSettings {
     pub(super) send_instruments: MidiSendInstruments,
     pub(super) notes_in: bool,
     pub(super) notes_thru: bool,
+    /// Whether Notes In keys play through their layer's Play Transpose.
+    pub(super) notes_in_transpose: bool,
 }
 
 /// Send MIDI: only the MIDI instruments, or every instrument's notes on its own channel too.
@@ -58,6 +60,7 @@ impl Default for NativeMidiSettings {
             send_instruments: MidiSendInstruments::Midi,
             notes_in: true,
             notes_thru: false,
+            notes_in_transpose: false,
         }
     }
 }
@@ -95,6 +98,9 @@ impl NativeMidiSettings {
         }
         if let Some(notes_thru) = midi.notes_thru {
             self.notes_thru = notes_thru;
+        }
+        if let Some(notes_in_transpose) = midi.notes_in_transpose {
+            self.notes_in_transpose = notes_in_transpose;
         }
     }
 }

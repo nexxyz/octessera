@@ -1,8 +1,8 @@
 //! The rarer events every seed meets at fixed steps.
 
 use super::super::*;
-use super::changes::{menu_number, menu_pick, menu_pick_value, x_binding, CHANGED};
-use super::setup::{instrument, pinned, LOOPER, PLAIN_SLOT, SEQUENCER};
+use super::changes::{menu_number, menu_pick, menu_pick_value, place_layer, x_binding, CHANGED};
+use super::setup::{instrument, pinned, KEYS_LAYERS, LOOPER, PLAIN_SLOT, SEQUENCER};
 use super::{Run, STEP, TILES};
 
 impl Run {
@@ -43,9 +43,17 @@ impl Run {
                     }
                 }
                 menu_pick_value(&mut self.runner, "instruments.5.noteOff", "cut");
-                for channel in 0..6 {
+                // A channel is its layer; the plain layer's stays its own. The Looper's plays the
+                // Drum, a kick among its keys.
+                menu_pick(
+                    &mut self.runner,
+                    &format!("layers.{LOOPER}.link.liveInst"),
+                    4,
+                );
+                for channel in CHANGED.map(|layer| layer as u8) {
                     self.notes_in(&at, channel, 36 + channel, 100);
                 }
+                self.notes_in(&at, LOOPER as u8, 36, 100);
             }
             // Notes Thru off ends only the keys it forwarded, as the menu turns it off.
             4 => {
@@ -114,9 +122,7 @@ impl Run {
     /// the slot turns Hold, lands as a held key, which its tile's release must still end.
     fn one_shot_turning_hold(&mut self, at: &str, step: usize) {
         let runner = &mut self.runner;
-        for row in ["activate", "stable", "deactivate"] {
-            menu_pick(runner, &format!("layers.2.link.mapping.{row}.slot"), 3);
-        }
+        place_layer(runner, 2, 3);
         menu_pick(runner, "layers.2.link.mapping.activate.action", 1);
         menu_pick_value(
             runner,
@@ -153,8 +159,8 @@ impl Run {
             self.input(at, json!({ "type": "button_s", "pressed": true }));
         }
         let runner = &mut self.runner;
+        place_layer(runner, 2, 3);
         for row in ["activate", "stable", "deactivate"] {
-            menu_pick(runner, &format!("layers.2.link.mapping.{row}.slot"), 3);
             menu_number(
                 runner,
                 &format!("layers.2.link.mapping.{row}.retriggerCount"),
@@ -201,9 +207,9 @@ impl Run {
         let runner = &mut self.runner;
         menu_pick_value(runner, "layers.0.build.behaviorConfig.quantize", "step");
         // No Delay or Retrig, so a finger-up's Off plays at once.
+        place_layer(runner, 0, 1);
         for row in ["activate", "stable", "deactivate"] {
             let mapping = format!("layers.0.link.mapping.{row}");
-            menu_pick(runner, &format!("{mapping}.slot"), 1);
             menu_number(runner, &format!("{mapping}.delaySteps"), 0);
             menu_number(runner, &format!("{mapping}.retriggerCount"), 0);
         }
@@ -325,10 +331,7 @@ impl Run {
             .filter(|(layer, _)| !pinned(self.seed, *layer))
         {
             let runner = &mut self.runner;
-            for row in ["activate", "stable", "deactivate"] {
-                let key = format!("layers.{layer}.link.mapping.{row}.slot");
-                menu_pick(runner, &key, layer as u64 + 1);
-            }
+            place_layer(runner, layer, layer as u64 + 1);
             menu_pick_value(runner, &format!("instruments.{layer}.type"), kind);
             menu_pick_value(runner, &format!("instruments.{layer}.noteBehavior"), "hold");
         }
@@ -358,9 +361,7 @@ impl Run {
         for (layer, slot) in [(1, 1), (2, 3)] {
             let runner = &mut self.runner;
             let prefix = format!("layers.{layer}.link");
-            for row in ["activate", "stable", "deactivate"] {
-                menu_pick(runner, &format!("{prefix}.mapping.{row}.slot"), slot + 1);
-            }
+            place_layer(runner, layer, slot + 1);
             menu_pick(runner, &format!("{prefix}.mapping.activate.action"), 1);
             menu_pick(runner, &format!("{prefix}.mapping.stable.action"), 0);
             for row in ["activate", "stable", "deactivate"] {
@@ -389,10 +390,7 @@ impl Run {
         // Layer 1 and the Looper back on their own slots if they moved onto these.
         for (layer, home) in [(0, 0), (LOOPER, 4)] {
             if [1, 3].iter().any(|slot| self.plays(layer, *slot)) {
-                for row in ["activate", "stable", "deactivate"] {
-                    let key = format!("layers.{layer}.link.mapping.{row}.slot");
-                    menu_pick(&mut self.runner, &key, home + 1);
-                }
+                place_layer(&mut self.runner, layer, home + 1);
             }
         }
         // X Pitch on, so each tile of a row plays its own pitch.
@@ -451,10 +449,13 @@ impl Run {
             self.pulse(&format!("{at}wait{offset}"));
         }
         let mut wait = 0;
+        // One row each, on tiles no Keys layer holds, as one finger holds a tile.
         let fresh = [1, 2].map(|layer| {
             let shown = self.runner.layers[layer].engine.model().unwrap().tiles;
-            (GRID_WIDTH * 6..GRID_WIDTH * 7)
-                .filter(|index| !self.lit[layer][*index] && !shown[*index])
+            (GRID_WIDTH * (5 + layer)..GRID_WIDTH * (6 + layer))
+                .filter(|index| {
+                    (0..KEYS_LAYERS).all(|keys| !self.lit[keys][*index]) && !shown[*index]
+                })
                 .collect::<Vec<_>>()
         });
         for (layer, tiles) in [1, 2].into_iter().zip(&fresh) {

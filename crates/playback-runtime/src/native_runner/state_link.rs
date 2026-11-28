@@ -124,8 +124,8 @@ pub(super) struct LinkEventTiming {
 pub(super) struct DelayedRoutedEvents {
     pub(super) remaining_steps: u16,
     pub(super) events: RoutedMusicalEvents,
-    /// The tile of the live key whose Retrig copy this is: its key-up drops it.
-    pub(super) live_tile: Option<u8>,
+    /// What holds the live key whose Retrig copy this is: its key-up drops it.
+    pub(super) live_finger: Option<super::live_keys::LiveFinger>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

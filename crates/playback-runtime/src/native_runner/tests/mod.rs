@@ -241,6 +241,7 @@ mod midi_echo_loop;
 mod midi_input_music_first;
 mod midi_note_in;
 mod midi_note_in_guards;
+mod midi_note_in_live;
 mod midi_note_in_looper;
 mod midi_notes_thru;
 mod midi_port_save;
