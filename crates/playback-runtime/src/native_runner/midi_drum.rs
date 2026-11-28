@@ -200,8 +200,8 @@ impl NativeRunner {
             _ => return false,
         }
         let after = *settings;
-        if number.is_some_and(|value| value != i32::from(after.duration_ms))
-            && field == "midiDrum.durationMs"
+        if field == "midiDrum.durationMs"
+            && number.is_some_and(|value| value != i32::from(after.duration_ms))
         {
             self.menu
                 .set_number_value_for_key(key, i32::from(after.duration_ms));

@@ -145,7 +145,8 @@ pub(crate) fn format_display_value(key: Option<&str>, value: impl ToString) -> S
     raw
 }
 
-/// Rows whose 0 switches their job off: auto-spawn intervals and counts, retriggers, timers.
+/// Rows whose 0 switches their job off: auto-spawn intervals and counts, retriggers, timers and
+/// MIDI Drum Duration.
 fn zero_means_off(key: &str) -> bool {
     key.ends_with("Interval")
         || key.ends_with("randomCellsPerTick")
