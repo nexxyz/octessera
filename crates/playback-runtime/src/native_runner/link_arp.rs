@@ -225,13 +225,14 @@ impl NativeRunner {
     ) -> (Vec<(u16, RunNote)>, u16) {
         let sense = &self.layers[layer_index].link;
         let instruments = &self.instruments;
-        let laned = presses.iter().map(|press| {
-            let controls = lane_controls(press, instruments, sense);
-            if round.landing {
-                (press.clone(), controls)
+        // A key its slot plays nothing for now sits the round out.
+        let laned = presses.iter().filter_map(|press| {
+            let struck = if round.landing {
+                press.clone()
             } else {
-                (press_at_lanes(press, instruments, sense), controls)
-            }
+                press_at_lanes(press, instruments, sense)?
+            };
+            Some((struck, lane_controls(press, instruments, sense)))
         });
         let notes = run_notes(laned, round.arp, round.struck);
         self.arp_round(layer_index, notes, round.arp, round.seeded)

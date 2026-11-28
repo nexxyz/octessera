@@ -323,9 +323,12 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   arpeggiator whose knobs turn while a chord is held: each round plays its keys at the Arp's Mode,
   Step, Length, Gate and Octaves and the layer's X/Y Velocity and X/Y filter lanes as they are
   when the round starts, whether the menu, an Aux, a Fader, a CC, an LFO or an X/Y binding moved
-  them. A key from a tile takes the lanes at its tile, and each turn sends its tile's filter
-  controls before it; a key from no tile, such as a MIDI keyboard's, keeps the velocity it
-  landed with. Turning the Arp on or off drains the layer.
+  them. Each turn strikes a key from a tile anew, as its instrument plays the tile then: its MIDI
+  channel, a pad's Tune and Level, a MIDI Drum's note and Duration, and the lanes at its tile,
+  its filter controls going out right before it. A tile its instrument plays nothing for at that
+  round, such as a MIDI Drum tile cleared or a MIDI Drum turned off, sits the round out. A key
+  from no tile, such as a MIDI keyboard's, plays as it landed. Turning the Arp on or off drains
+  the layer.
 - Octaves (`octaveSpread`) adds each note's copies 12, 24 and 36 semitones up to the run before
   the mode orders it, as a classic arpeggiator's range: with Octaves 1 `up` plays C E G C+12 E+12
   G+12 and `down` G+12 E+12 C+12 G E C; `octave spread` keeps each note with its octaves (C C+12
