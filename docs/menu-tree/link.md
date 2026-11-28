@@ -140,9 +140,9 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
 - `Live Inst` (`layers.N.link.liveInst`, saved with the patch, default the layer's own slot):
   the instrument live presses play, shown as `I1: synth`; `none` keeps them silent and lets them
   modulate nothing. Changing it lets up the layer's live keys, a finger's or a MIDI keyboard's,
-  on the old instrument at once, with their Arp turns and Retrig copies still to come; the On,
-  Hold and Off events and their Arp runs play on untouched. A layer saved without it takes its On row's instrument when
-  its On plays a note on, else `none`.
+  on the old instrument at once and cuts their Arp turns and Retrig copies still to come; the On,
+  Hold and Off events and their Arp runs play on untouched. A layer saved without it takes its
+  On row's instrument when its On plays a note on, else `none`.
 - `Note Preview` (`layers.N.link.notePreview`, saved with the patch, default on): on, a press on
   a grid sequencer or a generative world plays its tile live; whatever else the press changes on
   the grid (a Twinkle star it put out, say), and a tile the press darkened, plays at the next
@@ -187,8 +187,8 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   compares with dark tiles. A drain that an X/Y binding makes from a step or press, on its
   own layer or another, lands at the drained layer's next step or event, so that step's notes end
   too. Scan Dir turns the line round where it is and keeps every note;
-  Scan Unit only changes the tempo. An Arp Mode change also drops the turns the Arp still has to
-  play; its other rows keep them.
+  Scan Unit only changes the tempo. Every other edit, of the Arp included, keeps the notes and the
+  Arp's runs going.
 - `Steps` on Pitch Steps counts notes of the set (scale degrees), not semitones; negative steps go
   down.
 - Event mappings (`activate`, `stable`, `deactivate`) each have Delay and Retrig. Delay counts
@@ -319,9 +319,13 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   belongs to the Arp, so a new run never drops a press still on its way. A run that no Off
   reaches goes round until Stop, a drain or a patch load, the same as a held note that no Off
   reaches keeps sounding: a One-Shot note whose Off row is at `none` keeps its run going.
-- An edit of the Arp itself (Mode, Step, Length, Gate or Octaves) ends the layer's runs, so keys
-  still down play no more turns until they land again; turning the Arp on or off drains the
-  layer. Every other edit leaves the runs going round, unless it drains the layer.
+- A run keeps going through every edit that does not drain the layer, like a hardware
+  arpeggiator whose knobs turn while a chord is held: each round plays its keys at the Arp's Mode,
+  Step, Length, Gate and Octaves and the layer's X/Y Velocity and X/Y filter lanes as they are
+  when the round starts, whether the menu, an Aux, a Fader, a CC, an LFO or an X/Y binding moved
+  them. A key from a tile takes the lanes at its tile, and each turn sends its tile's filter
+  controls before it; a key from no tile, such as a MIDI keyboard's, keeps the velocity it
+  landed with. Turning the Arp on or off drains the layer.
 - Octaves (`octaveSpread`) adds each note's copies 12, 24 and 36 semitones up to the run before
   the mode orders it, as a classic arpeggiator's range: with Octaves 1 `up` plays C E G C+12 E+12
   G+12 and `down` G+12 E+12 C+12 G E C; `octave spread` keeps each note with its octaves (C C+12
@@ -340,8 +344,8 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   and `strum` space notes by `Step` Link ticks. Drum and Sampler tiles and MIDI Drum notes keep
   their own length.
 - Stop, a layer trigger gate turned off (from any page or menu), a behavior change, a scan
-  setting change, a mapping change that moves the layer's pitches, an Arp Mode change and a patch
-  load end every run of the layer.
+  setting change, a mapping change that moves the layer's pitches, the Arp turned on or off and a
+  patch load end every run of the layer.
 - Clamps: `stepIntervalSteps` 1..16, `noteLengthMs` 10..2000, `gatePct` 1..100, `octaveSpread`
   0..3.
 

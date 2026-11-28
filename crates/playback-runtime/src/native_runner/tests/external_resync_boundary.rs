@@ -302,7 +302,7 @@ fn external_resync_clears_old_link_and_arp_state_but_keeps_new_origin_delay() {
         .any(|press| press.pitch == 99));
     assert!(runner.link_arp.runs[0]
         .iter()
-        .all(|run| run.notes.iter().all(|note| note.press.pitch != 99)));
+        .all(|run| run.presses.iter().all(|press| press.pitch != 99)));
 }
 
 #[test]

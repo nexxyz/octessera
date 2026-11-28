@@ -1608,8 +1608,8 @@ Keys (instruments in either Note Mode):
   nothing, such as a modulation landing on the same Root or a Root change on the chromatic set,
   releases nothing.
 - A Live Inst change is no drain: it lets up only the layer's live keys, fingers' and MIDI
-  keyboard keys, on the old Live Inst at once, with their Arp turns and Retrig copies still to
-  come; the layer's events, their Arp runs and its mono lanes play on.
+  keyboard keys, on the old Live Inst at once and cuts their Arp turns and Retrig copies still
+  to come; the layer's events, their Arp runs and its mono lanes play on.
 - Drains: a behavior change and any change to where a layer's presses and releases go (a row's
   Inst or Trig, Scan Mode on or off, Scan Axis, Sections, Lanes, the Arp turning on
   or off, the trigger gate closing, from the menu or a binding) release every key on the
@@ -1669,7 +1669,9 @@ Keys (instruments in either Note Mode):
   instrument.
 - An Arp run is what a layer's Link delivers together on one instrument in one step, after its
   Delay; it goes round while its keys are down, and a run that no Off reaches goes round until
-  Stop, a drain or a patch load, as a held note that no Off reaches sounds on: see
+  Stop, a drain or a patch load, as a held note that no Off reaches sounds on. An edit that does
+  not drain the layer never ends a run: each round plays the Arp settings and the X/Y Velocity
+  and filter lanes as they are when it starts, from the menu or any binding alike: see
   [Link > Arp](menu-tree/link.md#arp).
 - So on a scanning layer whose pitch stays put along the lane, lit steps in a row play one long
   note from On to Off, and the next lap plays the same notes again. Instruments of either Note Mode play only what the mappings say:

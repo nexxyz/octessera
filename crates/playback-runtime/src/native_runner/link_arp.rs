@@ -2,9 +2,12 @@
 //! Delay lands them: the Arp plays it round after round over the layer's steps for as long as its
 //! keys are down. A key let up, or landing again in a new run, leaves its run and cuts its turns
 //! still to come; the last key to go ends the run. Nothing waiting for its Delay is the Arp's.
+//! A run keeps only its keys' presses as they landed: each round plays them at the layer's Arp
+//! and X/Y lanes as they are when it starts, whatever edited them.
 
 use super::held_keys::{KeyEvent, KeyPress};
 use super::link_arp_round::{run_notes, Key, RunNote};
+use super::modulation::sampler::press_at_lanes;
 use super::modulation::RoutedMusicalEvents;
 use super::{ArpMode, InstrumentType, NativeLinkArp, NativeRunner};
 use platform_core::LAYER_COUNT;
@@ -12,27 +15,45 @@ use platform_core::LAYER_COUNT;
 /// A layer takes new runs only while it has fewer than this going.
 const RUNS_PER_LAYER: usize = 64;
 
-/// A turn of a run due now: the key it belongs to and its press.
+/// A turn of a run due now: the key it belongs to, the controls to send before it and its press.
 #[derive(Clone, Debug)]
 pub(super) struct ArpTurn {
     pub(super) key: Key,
+    pub(super) controls: Vec<KeyEvent>,
     pub(super) press: KeyPress,
 }
 
-/// A run going round: its notes, the round it plays now with each turn's offset, the round's
-/// length and the steps into it.
+impl ArpTurn {
+    fn of(note: &RunNote) -> Self {
+        Self {
+            key: note.key,
+            controls: note.controls.clone(),
+            press: note.press.clone(),
+        }
+    }
+
+    fn into_keys(self) -> impl Iterator<Item = KeyEvent> {
+        self.controls
+            .into_iter()
+            .chain([KeyEvent::Press(self.press)])
+    }
+}
+
+/// A run going round: its keys' presses as they landed, the round it plays now with each turn's
+/// offset, the round's length and the steps into it.
 #[derive(Clone, Debug)]
 pub(super) struct ArpRun {
-    pub(super) notes: Vec<RunNote>,
+    pub(super) presses: Vec<KeyPress>,
     pub(super) round: Vec<(u16, RunNote)>,
     pub(super) length: u16,
     pub(super) elapsed: u16,
 }
 
 impl ArpRun {
-    /// Takes `key` out of the run, from its notes and from the round it plays now.
+    /// Takes `key` out of the run, from its presses and from the round it plays now.
     fn let_go(&mut self, lets_go: &impl Fn(&Key) -> bool) {
-        self.notes.retain(|note| !lets_go(&note.key));
+        self.presses
+            .retain(|press| !lets_go(&(press.slot, press.pitch, press.sound.pad())));
         self.round.retain(|(_, note)| !lets_go(&note.key));
     }
 }
@@ -62,7 +83,7 @@ impl NativeRunner {
     }
 
     /// Moves the layer's runs one step on and returns their turns due at it; a run that finished
-    /// its round starts the next one.
+    /// its round starts the next one at the layer's Arp and X/Y lanes as they are now.
     pub(super) fn take_due_arp_turns(&mut self, layer_index: usize) -> Vec<ArpTurn> {
         let link = &self.layers[layer_index].link;
         let (arp, seeded) = (link.arp, link.seeded);
@@ -71,17 +92,15 @@ impl NativeRunner {
         for run in &mut runs {
             run.elapsed = run.elapsed.saturating_add(1);
             if run.elapsed >= run.length {
-                (run.round, run.length) = self.arp_round(layer_index, &run.notes, &arp, seeded);
+                (run.round, run.length) =
+                    self.arp_round_of(layer_index, &run.presses, &arp, seeded);
                 run.elapsed = 0;
             }
             due.extend(
                 run.round
                     .iter()
                     .filter(|(offset, _)| *offset == run.elapsed)
-                    .map(|(_, note)| ArpTurn {
-                        key: note.key,
-                        press: note.press.clone(),
-                    }),
+                    .map(|(_, note)| ArpTurn::of(note)),
             );
         }
         self.link_arp.runs[layer_index] = runs;
@@ -91,7 +110,8 @@ impl NativeRunner {
     /// What the layer plays of the presses and releases `landed` now, with its Arp turns `due`
     /// now. While its Arp is on, a release first lets its key go, from these turns and from its
     /// run; a struck key's release (Drum, Sampler or MIDI Drum) goes on to end its hit, and a
-    /// pitched one, whose turns play their Arp Length, goes no further. Each instrument's presses then start a run.
+    /// pitched one, whose turns play their Arp Length, goes no further. Each instrument's
+    /// presses then start a run.
     pub(super) fn play_through_arp(
         &mut self,
         layer_index: usize,
@@ -103,7 +123,7 @@ impl NativeRunner {
         if arp.mode == ArpMode::None {
             landed
                 .keys
-                .extend(due.into_iter().map(|turn| KeyEvent::Press(turn.press)));
+                .extend(due.into_iter().flat_map(ArpTurn::into_keys));
         } else {
             landed.keys = self.arpeggiate(layer_index, landed.keys, due, &arp, seeded);
         }
@@ -146,11 +166,10 @@ impl NativeRunner {
                 other => keys.push(other),
             }
         }
-        keys.extend(due.into_iter().map(|turn| KeyEvent::Press(turn.press)));
-        let struck_midi = super::midi_drum::midi_drum_channels(&self.instruments);
+        keys.extend(due.into_iter().flat_map(ArpTurn::into_keys));
         for presses in landing {
-            let notes = run_notes(presses, arp, struck_slots, struck_midi);
-            let (round, length) = self.arp_round(layer_index, &notes, arp, seeded);
+            let (round, length) = self.arp_round_of(layer_index, &presses, arp, seeded);
+            // Routing sent the landing tiles' controls with them.
             keys.extend(
                 round
                     .iter()
@@ -160,7 +179,7 @@ impl NativeRunner {
             let runs = &mut self.link_arp.runs[layer_index];
             if runs.len() < RUNS_PER_LAYER {
                 runs.push(ArpRun {
-                    notes,
+                    presses,
                     round,
                     length,
                     elapsed: 0,
@@ -170,23 +189,41 @@ impl NativeRunner {
         keys
     }
 
+    /// One round of the run of `presses`, at the layer's X/Y lanes and `arp` as they are now.
+    fn arp_round_of(
+        &mut self,
+        layer_index: usize,
+        presses: &[KeyPress],
+        arp: &NativeLinkArp,
+        seeded: bool,
+    ) -> (Vec<(u16, RunNote)>, u16) {
+        let sense = &self.layers[layer_index].link;
+        let laned = presses
+            .iter()
+            .map(|press| press_at_lanes(press, &self.instruments, sense))
+            .collect();
+        let struck_midi = super::midi_drum::midi_drum_channels(&self.instruments);
+        let notes = run_notes(laned, arp, self.struck_slots(), struck_midi);
+        self.arp_round(layer_index, &notes, arp, seeded)
+    }
+
     /// Lets every run of the layer go of the keys `lets_go` names; a run with no key left ends.
     fn let_go_of_arp_key(&mut self, layer_index: usize, lets_go: &impl Fn(&Key) -> bool) {
         let runs = &mut self.link_arp.runs[layer_index];
         for run in runs.iter_mut() {
             run.let_go(lets_go);
         }
-        runs.retain(|run| !run.notes.is_empty());
+        runs.retain(|run| !run.presses.is_empty());
     }
 
-    /// Takes every note `drops` names out of every run; a run with no note left ends.
+    /// Takes every press `drops` names out of every run; a run with no press left ends.
     pub(super) fn drop_arp_notes(&mut self, drops: impl Fn(&KeyPress) -> bool) {
         for runs in &mut self.link_arp.runs {
             for run in runs.iter_mut() {
-                run.notes.retain(|note| !drops(&note.press));
+                run.presses.retain(|press| !drops(press));
                 run.round.retain(|(_, note)| !drops(&note.press));
             }
-            runs.retain(|run| !run.notes.is_empty());
+            runs.retain(|run| !run.presses.is_empty());
         }
     }
 

@@ -42,7 +42,7 @@ pub(crate) fn link_arp_payload_round_trips_and_rejects_out_of_range() {
     }
 }
 
-/// A mode change from the menu lands on both apply paths and drops the turns still to come.
+/// A mode change from the menu lands on both apply paths and leaves the runs going round.
 #[test]
 pub(crate) fn link_arp_menu_apply_paths_round_trip_the_mode() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
@@ -54,7 +54,8 @@ pub(crate) fn link_arp_menu_apply_paths_round_trip_the_mode() {
     assert!(!runner.link_arp.runs[0].is_empty());
     runner.menu.turn_key("layers.0.link.arp.mode", 1);
     assert!(runner.apply_menu_key_fast("layers.0.link.arp.mode"));
-    assert!(runner.link_arp.runs[0].is_empty());
+    assert_eq!(runner.layers[0].link.arp.mode, ArpMode::Down);
+    assert!(!runner.link_arp.runs[0].is_empty());
     runner.menu.turn_key("layers.0.link.arp.mode", -1);
 
     runner.layers[0].link.arp = NativeLinkArp::default();

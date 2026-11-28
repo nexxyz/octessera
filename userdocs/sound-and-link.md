@@ -228,6 +228,10 @@ alone.
   Drum and Sampler pads and MIDI Drum notes get no copies: a kick an octave
   up is still a kick, and a sample stays the sample you hit.
 - **Step**, **Length** and **Gate** shape the rest.
+- Turn any of these while you hold a chord, by hand or from a CC, an LFO or
+  the X/Y pad, and the run carries on, playing the new settings from its next
+  round, the way an arpeggiator's knobs do. The X/Y velocity and filter lanes
+  follow along too.
 
 ### Tempo and swing
 

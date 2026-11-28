@@ -5,7 +5,7 @@
 use super::link_arp::{due, note_off, note_on, route};
 use super::*;
 
-fn arp_runner(mode: ArpMode, octaves: u8) -> NativeRunner {
+pub(super) fn arp_runner(mode: ArpMode, octaves: u8) -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.layers[0].link.arp.mode = mode;
     runner.layers[0].link.arp.octave_spread = octaves;
@@ -13,7 +13,7 @@ fn arp_runner(mode: ArpMode, octaves: u8) -> NativeRunner {
     runner
 }
 
-fn notes(events: &RoutedMusicalEvents) -> Vec<u8> {
+pub(super) fn notes(events: &RoutedMusicalEvents) -> Vec<u8> {
     events
         .audio
         .iter()
@@ -25,7 +25,7 @@ fn notes(events: &RoutedMusicalEvents) -> Vec<u8> {
 }
 
 /// The notes of each step from the routing one on: what sounds at once, then `steps` more.
-fn run_of(runner: &mut NativeRunner, chord: &[u8], steps: usize) -> Vec<Vec<u8>> {
+pub(super) fn run_of(runner: &mut NativeRunner, chord: &[u8], steps: usize) -> Vec<Vec<u8>> {
     let mut played = vec![notes(&route(
         runner,
         chord.iter().map(|note| note_on(*note)).collect(),
@@ -190,28 +190,4 @@ fn a_run_with_no_note_off_goes_round_until_stop() {
     assert_eq!(played, [vec![60], vec![60], vec![60], vec![60]]);
     assert!(runner.link_arp.runs[0].is_empty());
     assert!(due(&mut runner).is_empty());
-}
-
-/// An edit that leaves the Arp and the layer's routing alone, such as Note Preview or Scan Dir,
-/// leaves a run whose keys are down going round.
-#[test]
-fn a_run_goes_round_through_a_note_preview_and_a_scan_dir_edit() {
-    let mut runner = arp_runner(ArpMode::Up, 0);
-    runner.layers[0].link.scan_mode = ScanMode::Scanning;
-    runner.menu.rebuild(runner.menu_config());
-
-    let mut played = run_of(&mut runner, &[64, 60], 1);
-    runner
-        .edit_menu_key("layers.0.link.notePreview", 1)
-        .unwrap();
-    played.extend((0..2).map(|_| notes(&due(&mut runner))));
-    runner
-        .edit_menu_key("layers.0.link.scanDirection", 1)
-        .unwrap();
-    played.extend((0..2).map(|_| notes(&due(&mut runner))));
-
-    assert_eq!(
-        played,
-        [vec![60], vec![64], vec![60], vec![64], vec![60], vec![64]]
-    );
 }

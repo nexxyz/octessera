@@ -3,7 +3,7 @@
 //! Arp re-times them like a Drum hit, never re-pitches or re-lengthens them, so they take no
 //! Octaves copies and a Sampler key stays on its sample.
 
-use super::held_keys::{KeyPress, Sound};
+use super::held_keys::{KeyEvent, KeyPress, Sound};
 use super::{ArpMode, NativeLinkArp, NativeRunner};
 use crate::protocol::MIN_NOTE_DURATION_MS;
 
@@ -11,20 +11,22 @@ use crate::protocol::MIN_NOTE_DURATION_MS;
 pub(super) type Key = (u8, u8, Option<u8>);
 
 /// A note of a run: the landed note it comes from and that note's pitch, whether it is struck,
-/// the key it belongs to and its press.
+/// the key it belongs to, the controls its tile sends before it and its press.
 #[derive(Clone, Debug)]
 pub(super) struct RunNote {
     pub(super) source: usize,
     pub(super) base: u8,
     pub(super) struck: bool,
     pub(super) key: Key,
+    pub(super) controls: Vec<KeyEvent>,
     pub(super) press: KeyPress,
 }
 
-/// The notes of a run landing as `presses`, struck ones (on a `struck_slots` slot or a
-/// `struck_midi` channel) as they came and each pitched one with its Octaves copies.
+/// The notes of a run of `presses`, each with its tile's controls: struck ones (on a
+/// `struck_slots` slot or a `struck_midi` channel) as they came and each pitched one with its
+/// Octaves copies.
 pub(super) fn run_notes(
-    presses: Vec<KeyPress>,
+    presses: Vec<(KeyPress, Vec<KeyEvent>)>,
     arp: &NativeLinkArp,
     struck_slots: u16,
     struck_midi: u16,
@@ -36,7 +38,7 @@ pub(super) fn run_notes(
     presses
         .into_iter()
         .enumerate()
-        .flat_map(|(source, press)| {
+        .flat_map(|(source, (press, controls))| {
             let struck = struck(&press);
             let key = (press.slot, press.pitch, press.sound.pad());
             let octaves = if struck { 0 } else { arp.octave_spread };
@@ -46,6 +48,7 @@ pub(super) fn run_notes(
                 base,
                 struck,
                 key,
+                controls: controls.clone(),
                 press: if struck {
                     press.clone()
                 } else {

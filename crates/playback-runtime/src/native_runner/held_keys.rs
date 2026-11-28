@@ -104,6 +104,9 @@ pub(in crate::native_runner) struct KeyPress {
     /// False for a One-Shot instrument set to ignore note-offs: its release ends the key but
     /// leaves the sound to play out.
     pub(in crate::native_runner) cuts: bool,
+    /// The tile it was pressed from, for an Arp run to play it at the X/Y lanes of each round;
+    /// None for a key from no tile.
+    pub(in crate::native_runner) lane_source: Option<super::modulation::sampler::LaneSource>,
     /// For tests, where its On came from: the tile, or on a scan the lane; None for Notes In and
     /// events with no tile.
     #[cfg(test)]

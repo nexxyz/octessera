@@ -69,6 +69,7 @@ fn an_instrument_type_change_mid_run_restrikes_the_run_and_drops_queued_presses(
                 length_ms: None,
                 holds: true,
                 cuts: true,
+                lane_source: None,
                 origin: Some(2),
                 layer: None,
                 queued_at: None,

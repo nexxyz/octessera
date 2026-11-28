@@ -2,8 +2,8 @@
 //! it was before the edit. A change to where the layer's presses and releases go (a row's
 //! instrument or action, Scan Mode, Axis, Sections or Lanes, the Arp turned on or off, the gate
 //! closing) drains the instruments the old note-on rows and Live Inst played; a Live Inst change
-//! lets up only the layer's live keys; a Scan Dir flip turns the line round; an Arp Mode change
-//! drops the Arp turns still to come.
+//! lets up only the layer's live keys; a Scan Dir flip turns the line round. Other Arp edits
+//! leave its runs going: each round plays the Arp as it is when it starts.
 
 use super::{
     link_layer_config, scan_line_strategy, ArpMode, NativeLinkLayer, NativeRunner, ScanAxis,
@@ -110,8 +110,6 @@ impl NativeRunner {
         }
         if before.retargets(&after) {
             self.drain_layer_notes(index, before.target_slots());
-        } else if before.arp_mode != after.arp_mode {
-            self.clear_link_arp_state_for_layer(index);
         }
     }
 

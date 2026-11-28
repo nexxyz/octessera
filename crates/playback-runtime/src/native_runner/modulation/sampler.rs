@@ -10,9 +10,11 @@ mod tile_hits;
 use tile_hits::sampler_hit_for_intent;
 pub(in crate::native_runner) use tile_hits::{drum_hit_for_intent, tile_release};
 mod intent_values;
+mod lane_press;
 #[cfg(test)]
 pub(in crate::native_runner) use intent_values::value_from_lane;
 pub(in crate::native_runner) use intent_values::{cc_events_from_intent, velocity_from_intent};
+pub(in crate::native_runner) use lane_press::{press_at_lanes, LaneSource};
 
 /// What routing sends on: note-ons and note-offs as key presses and releases, played through the
 /// held keys when they sound, and everything else on its output lane.
@@ -138,18 +140,20 @@ pub(in crate::native_runner) fn apply_sampler_assignments_for_instruments_routed
                 velocity,
                 ..
             } => {
-                let velocity = sense
+                let laned = sense
                     .and_then(|sense| velocity_from_intent(intent, sense))
                     .unwrap_or(velocity);
-                if let Some(press) = press_for_intent(
-                    instruments,
-                    intent,
-                    channel,
-                    note,
-                    velocity,
-                    transpose_offset,
-                ) {
-                    routed.keys.push(KeyEvent::Press(press));
+                if let Some(press) =
+                    press_for_intent(instruments, intent, channel, note, laned, transpose_offset)
+                {
+                    routed.keys.push(KeyEvent::Press(KeyPress {
+                        lane_source: Some(LaneSource {
+                            intent: intent.clone(),
+                            velocity,
+                            transpose_offset,
+                        }),
+                        ..press
+                    }));
                     #[cfg(test)]
                     key_origin::tag_last(&mut routed.keys, sense, intent);
                 }
@@ -233,6 +237,7 @@ fn press_for_intent(
         length_ms,
         holds: false,
         cuts: note_off_cuts(instrument),
+        lane_source: None,
         #[cfg(test)]
         origin: None,
         #[cfg(test)]
@@ -389,6 +394,7 @@ fn route_event_without_intent(
                 length_ms: None,
                 holds: false,
                 cuts: instrument.is_none_or(note_off_cuts),
+                lane_source: None,
                 #[cfg(test)]
                 origin: None,
                 #[cfg(test)]

@@ -95,6 +95,7 @@ impl NativeRunner {
             length_ms: None,
             holds: kind == InstrumentType::MidiDrum,
             cuts,
+            lane_source: None,
             #[cfg(test)]
             origin: None,
             #[cfg(test)]

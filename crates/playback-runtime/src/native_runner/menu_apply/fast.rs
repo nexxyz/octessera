@@ -18,19 +18,13 @@ impl NativeRunner {
 
     fn apply_or_schedule_menu_key_inner(&mut self, key: &str) -> Result<(), String> {
         if self.apply_menu_key_fast(key) {
-            self.clear_link_arp_state_for_menu_key(key);
             return Ok(());
         }
         if self.apply_binding_range_key_fast(key) {
-            self.clear_link_arp_state_for_menu_key(key);
             return Ok(());
         }
         if structural_draft_key(key) {
-            let result = self.commit_structural_draft_key(key);
-            if result.is_ok() {
-                self.clear_link_arp_state_for_menu_key(key);
-            }
-            return result;
+            return self.commit_structural_draft_key(key);
         }
         if self.should_defer_menu_key(key) {
             self.schedule_deferred_menu_apply(key);
@@ -113,20 +107,6 @@ impl NativeRunner {
     ) {
         self.menu.show_instrument_rows(&self.menu_config(), index);
         self.menu.keep_focus_on_key(key);
-    }
-
-    /// An edit of a layer's Arp drops its runs, which keep the notes and round they were made
-    /// with: Rate, Length, Gate and Octaves here, Mode and the Arp on or off through the Link
-    /// change. Every other edit leaves a run going round while its keys are down; one that
-    /// drains the layer clears its runs with the drain.
-    fn clear_link_arp_state_for_menu_key(&mut self, key: &str) {
-        let arp_layer = key
-            .strip_prefix("layers.")
-            .and_then(|rest| rest.split_once(".link.arp."))
-            .and_then(|(index, _)| index.parse::<usize>().ok());
-        if let Some(index) = arp_layer {
-            self.clear_link_arp_state_for_layer(index);
-        }
     }
 }
 

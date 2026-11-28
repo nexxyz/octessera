@@ -40,6 +40,7 @@ pub(super) fn arp_key(slot: u8, pitch: u8) -> crate::native_runner::held_keys::K
         length_ms: None,
         holds: true,
         cuts: true,
+        lane_source: None,
         origin: None,
         layer: None,
         queued_at: None,
@@ -87,10 +88,11 @@ pub(super) fn arp_run(slot: u8, pitch: u8) -> crate::native_runner::link_arp::Ar
         base: pitch,
         struck: false,
         key: (press.slot, press.pitch, press.sound.pad()),
-        press,
+        controls: Vec::new(),
+        press: press.clone(),
     };
     crate::native_runner::link_arp::ArpRun {
-        notes: vec![note.clone()],
+        presses: vec![press],
         round: vec![(0, note)],
         length: 1,
         elapsed: 0,
