@@ -240,6 +240,52 @@ pub(crate) fn stale_bindings_to_none_behavior_layer_do_not_mutate_hidden_values(
     assert!(!runner.config_dirty);
 }
 
+#[test]
+fn a_grid_mapped_build_step_rate_moves_its_layer_and_survives_a_reload() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig {
+        behavior_id: "life".into(),
+        ..NativeRunnerConfig::default()
+    })
+    .unwrap();
+    assert!(runner.menu.focus_item_key("algorithmStep"));
+    device_input(
+        &mut runner,
+        json!({ "type": "button_shift", "pressed": true }),
+    );
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 0 }));
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 0 }),
+    );
+    device_input(
+        &mut runner,
+        json!({ "type": "button_shift", "pressed": false }),
+    );
+    let key = runner.layers[0].param_mods.x[0]
+        .as_ref()
+        .unwrap()
+        .key
+        .clone();
+
+    let moved = runner.apply_param_binding_value(&key, json!("1/1"), &mut BTreeMap::new());
+    assert!(moved);
+    runner.select_active_layer(1).unwrap();
+    runner.select_active_layer(0).unwrap();
+    let whole = crate::timing_units::note_unit_to_pulses("1/1");
+    assert_eq!(runner.layer_step_rate_pulses(0), whole);
+
+    let mut reloaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    reloaded
+        .apply_config_payload(runner.config_payload())
+        .unwrap();
+    assert_eq!(
+        reloaded.layers[0].param_mods.x[0]
+            .as_ref()
+            .map(|binding| binding.key.as_str()),
+        Some(key.as_str())
+    );
+}
+
 pub(crate) fn contains_key_recursive(
     items: &[crate::native_menu::NativeMenuItem],
     key: &str,
