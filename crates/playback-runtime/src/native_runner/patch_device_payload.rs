@@ -20,7 +20,7 @@ pub(super) fn portable_patch_projection(payload: &Value) -> Result<Value, String
     Ok(canonicalize_json(patch))
 }
 
-#[cfg(any(test, feature = "test-support"))]
+#[cfg(test)]
 pub(super) fn portable_patch_bytes(payload: &Value) -> Result<Vec<u8>, String> {
     let patch = portable_patch_projection(payload)?;
     validate_patch_sample_paths(&patch)?;

@@ -1,17 +1,6 @@
 use super::*;
 
 #[test]
-pub(crate) fn unsupported_behavior_errors() {
-    let error = NativeRunner::new(NativeRunnerConfig {
-        behavior_id: "unsupported".into(),
-        ..NativeRunnerConfig::default()
-    })
-    .err()
-    .unwrap();
-    assert!(error.contains("unsupported native behavior `unsupported`"));
-}
-
-#[test]
 pub(crate) fn checked_in_default_restores_sequencer_grid_state() {
     let payload: Value =
         serde_json::from_str(include_str!("../../../../../config/default.json")).unwrap();

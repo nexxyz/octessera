@@ -2,10 +2,6 @@ use super::*;
 use crate::SystemPatchDocuments;
 use serde_json::{json, Value};
 
-fn canonical_defaults() -> Value {
-    serde_json::from_str(include_str!("../../../../../config/defaults/base.json")).unwrap()
-}
-
 fn destination_full() -> Value {
     let mut full = canonical_defaults();
     full["runtimeConfig"]["instruments"][0]["sample"]["assignments"] = json!([
