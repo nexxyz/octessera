@@ -160,6 +160,14 @@ pub(super) fn route_from_columns(
     runner: &mut NativeRunner,
     notes: &[(u8, usize)],
 ) -> RoutedMusicalEvents {
+    routed_from_columns(runner, notes).sounded(&runner.instruments)
+}
+
+/// What routing note-ons of `notes` from tiles on row 0 at their columns plays, still to sound.
+pub(super) fn routed_from_columns(
+    runner: &mut NativeRunner,
+    notes: &[(u8, usize)],
+) -> RoutedMusicalEvents {
     let intents = notes
         .iter()
         .map(|&(_, x)| {
@@ -181,7 +189,6 @@ pub(super) fn route_from_columns(
             },
         )
         .unwrap()
-        .sounded(&runner.instruments)
 }
 
 /// The X filter cutoffs and note-ons `events` send, in order.

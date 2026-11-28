@@ -184,14 +184,19 @@ impl NativeRunner {
         changed
     }
 
+    /// Applies a binding to instrument `index`; one that changes its type or MIDI route releases
+    /// its keys, as the menu edit does.
     fn apply_instrument_param_binding(&mut self, index: usize, field: &str, value: Value) -> bool {
-        let changed;
-        if let Some(instrument) = self.instruments.get_mut(index) {
-            let before = instrument.clone();
-            apply_instrument_binding_value(instrument, field, value);
-            changed = *instrument != before;
-        } else {
-            changed = false;
+        let Some(instrument) = self.instruments.get_mut(index) else {
+            return false;
+        };
+        let before = instrument.clone();
+        apply_instrument_binding_value(instrument, field, value);
+        let route =
+            |slot: &super::NativeInstrumentSlot| (slot.kind, slot.midi_enabled, slot.midi_channel);
+        let (changed, rerouted) = (*instrument != before, route(instrument) != route(&before));
+        if rerouted {
+            self.release_instrument_keys(index);
         }
         changed
     }

@@ -1,7 +1,7 @@
 //! Each Arp turn strikes its key anew from its tile, as its slot plays the tile at that round:
 //! a pad's Tune, a MIDI Drum's note, Duration and Enabled, and an instrument's MIDI channel.
 
-use super::arp_edits::{bind, route_from_columns};
+use super::arp_edits::{bind, route_from_columns, routed_from_columns};
 use super::arp_runs::arp_runner;
 use super::link_arp::due;
 use super::*;
@@ -88,21 +88,36 @@ fn a_held_sampler_tiles_new_tune_plays_from_the_next_round() {
     assert_eq!(next.pitch_cents - first.pitch_cents, 600);
 }
 
-/// A binding that moves a MIDI Inst.'s channel moves the next round's turns with it.
+/// A binding that moves a MIDI Inst.'s channel, or switches its type, releases its keys as the
+/// menu edit does: the run ends with them, and its key-up after ends nothing more.
 #[test]
-fn a_held_runs_next_round_plays_on_the_midi_channel_a_binding_moved_it_to() {
-    let mut runner = arp_runner(ArpMode::Up, 0);
-    let midi = &mut runner.instruments[0];
-    midi.kind = InstrumentType::Midi;
-    midi.midi_enabled = true;
-    midi.midi_channel = 1;
+fn a_binding_on_an_instruments_channel_or_type_releases_its_keys_like_the_menu() {
+    for (field, value) in [("midi.channel", json!(2)), ("type", json!("drum"))] {
+        let mut runner = arp_runner(ArpMode::Up, 0);
+        let midi = &mut runner.instruments[0];
+        midi.kind = InstrumentType::Midi;
+        midi.midi_enabled = true;
+        midi.midi_channel = 1;
 
-    let mut played = midi_ons(&route_from_columns(&mut runner, &[(60, 0)]));
-    bind(&mut runner, "instruments.0.midi.channel", json!(2));
-    played.extend(midi_ons(&due(&mut runner)));
+        let landed = midi_ons(&route_from_columns(&mut runner, &[(60, 0)]));
+        bind(&mut runner, &format!("instruments.0.{field}"), value);
+        let mut after = due(&mut runner);
+        after.extend(due(&mut runner));
 
-    let channels = played.iter().map(|on| on.0).collect::<Vec<_>>();
-    assert_eq!(channels, [0, 1]);
+        assert_eq!(landed.len(), 1, "{field}");
+        assert!(runner.link_arp.runs[0].is_empty(), "{field}");
+        assert!(
+            after.midi.is_empty() && after.tiles.is_empty(),
+            "{field}: {after:?}"
+        );
+    }
+}
+
+/// What the layer's Arp plays at its next step, sounded through the runner's own keys.
+fn due_held(runner: &mut NativeRunner) -> RoutedMusicalEvents {
+    let mut due = runner.take_due_link_events(0);
+    runner.sound_keys(&mut due);
+    due
 }
 
 /// A MIDI Drum tile cleared, or the slot's MIDI Drum turned off, sits its turns out: they play
@@ -111,23 +126,26 @@ fn a_held_runs_next_round_plays_on_the_midi_channel_a_binding_moved_it_to() {
 #[test]
 fn a_midi_drum_tile_that_plays_nothing_now_sits_its_turns_out() {
     let mut runner = midi_drum_arp();
-    let landed = midi_ons(&route_from_columns(&mut runner, &[(60, 0)]));
+    let mut routed = routed_from_columns(&mut runner, &[(60, 0)]);
+    runner.sound_keys(&mut routed);
+    let landed = midi_ons(&routed);
     runner
         .edit_menu_key("instruments.0.midiDrum.enabled", 1)
         .unwrap();
     assert!(!runner.instruments[0].midi_drum.settings.enabled);
-    let off = due(&mut runner);
+    let off = due_held(&mut runner);
     runner
         .edit_menu_key("instruments.0.midiDrum.enabled", 1)
         .unwrap();
-    let on_again = midi_ons(&due(&mut runner));
+    let on_again = midi_ons(&due_held(&mut runner));
     runner.instruments[0].midi_drum.assignments.clear();
-    let cleared = due(&mut runner);
+    let cleared = due_held(&mut runner);
 
     assert_eq!(landed, [(9, 38, Some(100))]);
     assert!(midi_ons(&off).is_empty(), "{off:?}");
     assert_eq!(on_again, [(9, 38, Some(100))]);
     assert!(midi_ons(&cleared).is_empty(), "{cleared:?}");
+    // Every hit sent ends after its Duration, and the slot holds no key down.
     assert_eq!(runner.held_keys.held_count(), 0);
 }
 

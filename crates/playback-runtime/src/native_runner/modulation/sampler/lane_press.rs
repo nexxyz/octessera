@@ -69,7 +69,7 @@ pub(in crate::native_runner) fn press_at_lanes(
     let Some(source) = &press.lane_source else {
         return Some(press.clone());
     };
-    let mut again = tile_press(
+    let again = tile_press(
         instruments,
         &source.intent,
         (press.slot, press.pitch, source.velocity),
@@ -77,12 +77,12 @@ pub(in crate::native_runner) fn press_at_lanes(
         Some(sense),
     )?;
     #[cfg(test)]
-    {
-        again.origin = press.origin;
-        again.layer = press.layer;
-        again.queued_at = press.queued_at;
-    }
-    again.holds = press.holds;
+    let again = KeyPress {
+        origin: press.origin,
+        layer: press.layer,
+        queued_at: press.queued_at,
+        ..again
+    };
     Some(again)
 }
 
