@@ -1,7 +1,4 @@
-use super::super::toast::text::toast_lifetime;
 use super::super::*;
-
-pub(in crate::native_runner) const AUX_TURN_TOAST_HOLD: Duration = Duration::from_millis(1200);
 
 impl NativeRunner {
     pub fn flush_deferred_menu_apply(
@@ -212,88 +209,5 @@ impl NativeRunner {
                 effects: vec![effect],
             })
             .collect())
-    }
-
-    #[cfg(test)]
-    pub(in crate::native_runner) fn set_toast_for_test(&mut self, message: &str) {
-        self.show_toast(message);
-    }
-
-    #[cfg(test)]
-    pub(in crate::native_runner) fn age_toast_state_for_test(&mut self, millis: u64) {
-        let delta = Duration::from_millis(millis);
-        if let Some(toast) = &mut self.display.toast {
-            toast.shown_at -= delta;
-        }
-        if let Some(expires_at) = &mut self.display.toast_expires_at {
-            *expires_at -= delta;
-        }
-        if let Some(cooldown_until) = &mut self.display.aux_turn_toast_cooldown_until {
-            *cooldown_until -= delta;
-        }
-    }
-
-    pub(in crate::native_runner) fn show_toast(&mut self, message: impl Into<String>) {
-        let message = message.into();
-        self.display.toast_expires_at =
-            Some(Instant::now() + toast_lifetime(&message, Duration::from_millis(1800)));
-        self.display.toast = Some(NativeToast {
-            message,
-            shown_at: self.display.transients.now(),
-        });
-    }
-
-    pub(in crate::native_runner) fn show_saved_patch_feedback(&mut self) {
-        self.display.auto_save_flash_serial = self.display.auto_save_flash_serial.wrapping_add(1);
-        self.display.auto_save_flash_until =
-            Some(Instant::now() + Duration::from_millis(AUTO_SAVE_FLASH_MS));
-        self.show_toast("Saved Patch");
-    }
-
-    pub(in crate::native_runner) fn auto_save_flash_active(&self) -> bool {
-        self.display
-            .auto_save_flash_until
-            .is_some_and(|flash_until| Instant::now() < flash_until)
-    }
-
-    #[cfg(test)]
-    pub(in crate::native_runner) fn expire_auto_save_flash_for_test(&mut self) {
-        self.display.auto_save_flash_until = Some(Instant::now() - Duration::from_millis(1));
-    }
-
-    /// Repeated turns of the same Aux target keep the visible toast and only
-    /// swap its value; other targets are throttled and start a fresh toast.
-    pub(in crate::native_runner) fn show_or_queue_aux_turn_toast(
-        &mut self,
-        head: String,
-        value: String,
-    ) {
-        let now = Instant::now();
-        if self.display.held_toast_head.as_deref() == Some(head.as_str())
-            && self.toast_holds_at_end()
-        {
-            if let Some(toast) = &mut self.display.toast {
-                toast.message = format!("{head}{value}");
-            }
-            self.display.toast_expires_at = Some(now + AUX_TURN_TOAST_HOLD);
-            self.pending.pending_aux_turn_toast = None;
-            return;
-        }
-        if self
-            .display
-            .aux_turn_toast_cooldown_until
-            .is_some_and(|cooldown_until| now < cooldown_until)
-        {
-            self.pending.pending_aux_turn_toast = Some(PendingNativeToast { head, value });
-            return;
-        }
-        self.display.toast = Some(NativeToast {
-            message: format!("{head}{value}"),
-            shown_at: self.display.transients.now(),
-        });
-        self.display.toast_expires_at = Some(now + AUX_TURN_TOAST_HOLD);
-        self.display.held_toast_head = Some(head);
-        self.display.aux_turn_toast_cooldown_until = Some(now + Duration::from_millis(500));
-        self.pending.pending_aux_turn_toast = None;
     }
 }
