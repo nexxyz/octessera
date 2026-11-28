@@ -1021,7 +1021,9 @@ The grid is composed in this order; each step paints over the previous one.
 5. Param-mod lanes, only while Shift is held without Fn, no Play page or assignment is active, and
    the highlighted row is a bindable parameter. Rows `y=0..1` and columns `x=0..1` show dim gray
    lanes; X slot 1/2 paint row 0/1 and Y slot 1/2 paint column 0/1, green (magenta when inverted),
-   bright for the highlighted target and dim otherwise. Tiles `(0,0)` and `(1,1)` are white.
+   bright for the highlighted target and dim otherwise. Tiles `(0,0)` and `(1,1)` are white. A
+   press on a lane maps the highlighted row to that slot; a Build row (Step Rate or a behavior
+   setting) maps the active layer's own value, which stays that layer's after a layer switch.
 6. Fn navigation, while Fn or Shift+Fn is held and no assignment is active. All other tiles go
    black. The left column is the layer column: without an active Play page the active layer is
    blue, configured layers green, and `none` layers dim gray; with an active Play page every

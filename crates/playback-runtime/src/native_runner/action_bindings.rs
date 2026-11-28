@@ -182,20 +182,23 @@ impl NativeRunner {
     }
 
     pub(super) fn handle_param_mod_grid_press(&mut self, x: usize, y: usize) -> bool {
-        let Some(mut binding) = self
-            .menu
-            .current_param_binding()
-            .map(native_binding_from_spec)
-        else {
+        let Some(binding) = self.current_layer_param_binding() else {
             return false;
         };
-        if let Some(field) = binding.key.strip_prefix("behavior.") {
-            binding.key = format!(
-                "layers.{}.build.behaviorConfig.{field}",
-                self.active_layer_index
-            );
-        }
         self.apply_param_mod_mapping(x, y, binding)
+    }
+
+    /// The menu row under the cursor as a binding; a Build row of the active layer names that
+    /// layer, so the binding keeps moving it after a layer switch.
+    pub(super) fn current_layer_param_binding(&self) -> Option<NativeParamBinding> {
+        let mut binding = native_binding_from_spec(self.menu.current_param_binding()?);
+        let layer = self.active_layer_index;
+        if let Some(field) = binding.key.strip_prefix("behavior.") {
+            binding.key = format!("layers.{layer}.build.behaviorConfig.{field}");
+        } else if binding.key == "algorithmStep" {
+            binding.key = format!("layers.{layer}.algorithmStep");
+        }
+        Some(binding)
     }
 
     pub(super) fn apply_param_mod_mapping(

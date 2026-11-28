@@ -1,8 +1,8 @@
 use super::led_color::LedColor;
 use super::play_pages::{ActivePlayMode, PlayMode};
 use super::{
-    display_index, native_binding_from_spec, DisplayTransientPresentation, NativeInstrumentSlot,
-    NativeParamBinding, NativeRunner, TileProbability, GRID_HEIGHT, GRID_WIDTH,
+    display_index, DisplayTransientPresentation, NativeInstrumentSlot, NativeParamBinding,
+    NativeRunner, TileProbability, GRID_HEIGHT, GRID_WIDTH,
 };
 
 impl NativeRunner {
@@ -112,19 +112,9 @@ impl NativeRunner {
         if !self.param_mod_overlay_ready() {
             return;
         }
-        let Some(mut highlighted) = self
-            .menu
-            .current_param_binding()
-            .map(native_binding_from_spec)
-        else {
+        let Some(highlighted) = self.current_layer_param_binding() else {
             return;
         };
-        if let Some(field) = highlighted.key.strip_prefix("behavior.") {
-            highlighted.key = format!(
-                "layers.{}.build.behaviorConfig.{field}",
-                self.active_layer_index
-            );
-        }
         let Some(param_mods) = self
             .layers
             .get(self.active_layer_index)
