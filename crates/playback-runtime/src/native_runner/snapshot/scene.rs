@@ -64,6 +64,7 @@ pub struct PresentationScene {
     active_tiles: Vec<bool>,
     hdmi: HdmiScene,
     transport: NativeTransportState,
+    tick: u64,
     play_mode: super::super::PlayMode,
     active_play_mode: super::super::ActivePlayMode,
     momentary_grid: bool,
@@ -224,6 +225,12 @@ impl NativeRunner {
                 grid,
             },
             transport: self.transport.clone(),
+            tick: self
+                .transport
+                .layer_ticks
+                .get(self.active_layer_index)
+                .copied()
+                .unwrap_or(0),
             play_mode: self.play_mode,
             active_play_mode: self.active_play_mode,
             momentary_grid: self

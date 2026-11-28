@@ -169,7 +169,7 @@ pub(crate) fn midi_enabled_user_edit_marks_system_dirty() {
 #[test]
 pub(crate) fn pausing_drains_held_midi_notes_once_without_resetting_transport_phase() {
     let mut runner = midi_hold_runner();
-    runner.transport.tick = 7;
+    runner.transport.layer_ticks[runner.active_layer_index] = 7;
     runner.transport.current_ppqn_pulse = 13;
     let _ = runner
         .send(HostMessage::DeviceInput {
@@ -195,7 +195,7 @@ pub(crate) fn pausing_drains_held_midi_notes_once_without_resetting_transport_ph
         .count();
 
     assert_eq!(runner.transport.transport, RuntimeTransportState::Paused);
-    assert_eq!(runner.transport.tick, 7);
+    assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 7);
     assert_eq!(runner.transport.current_ppqn_pulse, 13);
     assert_eq!(note_off_count, 1);
 }
@@ -207,7 +207,7 @@ pub(crate) fn pausing_native_midi_notes_reaches_playback_runtime_once() {
         ..RuntimeConfig::default()
     });
     let mut runner = midi_hold_runner();
-    runner.transport.tick = 7;
+    runner.transport.layer_ticks[runner.active_layer_index] = 7;
     runner.transport.current_ppqn_pulse = 13;
     let mut host = FakeHost::default();
     runtime
@@ -234,7 +234,7 @@ pub(crate) fn pausing_native_midi_notes_reaches_playback_runtime_once() {
         .unwrap();
 
     assert_eq!(runner.transport.transport, RuntimeTransportState::Paused);
-    assert_eq!(runner.transport.tick, 7);
+    assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 7);
     assert_eq!(runner.transport.current_ppqn_pulse, 13);
     assert_eq!(
         host.midi_messages

@@ -167,7 +167,7 @@ pub(crate) fn hardware_trigger_gate_toggle_preserves_active_layer_state_and_tran
     let before_grid = runner.active_engine().model().unwrap().tiles;
     let before_behavior = runner.active_behavior().id().to_string();
     let before_active_layer = runner.active_layer_index;
-    let before_tick = runner.transport.tick;
+    let before_tick = runner.transport.layer_ticks[runner.active_layer_index];
     let before_ppqn_pulse = runner.transport.current_ppqn_pulse;
     let before_layer_ticks = runner.transport.layer_ticks.clone();
     let before_layer_pulses = runner.transport.layer_pulse_accumulators.clone();
@@ -202,7 +202,10 @@ pub(crate) fn hardware_trigger_gate_toggle_preserves_active_layer_state_and_tran
     assert_eq!(runner.active_engine().model().unwrap().tiles, before_grid);
     assert_eq!(runner.active_behavior().id(), before_behavior);
     assert_eq!(runner.active_layer_index, before_active_layer);
-    assert_eq!(runner.transport.tick, before_tick);
+    assert_eq!(
+        runner.transport.layer_ticks[runner.active_layer_index],
+        before_tick
+    );
     assert_eq!(runner.transport.current_ppqn_pulse, before_ppqn_pulse);
     assert_eq!(runner.transport.layer_ticks, before_layer_ticks);
     assert_eq!(

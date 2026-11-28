@@ -100,9 +100,6 @@ impl NativeRunner {
             if let Some(layer_tick) = self.transport.layer_ticks.get_mut(index) {
                 *layer_tick = tick;
             }
-            if index == self.active_layer_index {
-                self.transport.tick = tick;
-            }
         }
         if before.retargets(&after) {
             self.drain_layer_notes(index, before.target_slots());

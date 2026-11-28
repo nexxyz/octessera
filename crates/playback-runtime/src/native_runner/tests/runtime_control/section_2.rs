@@ -5,7 +5,7 @@ pub(crate) fn shift_space_stops_internal_and_external_arms_resync() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.transport.current_ppqn_pulse = 48;
-    runner.transport.tick = 5;
+    runner.transport.layer_ticks[runner.active_layer_index] = 5;
     runner.display.ui.shift_held = true;
 
     let stopped = runner
@@ -48,7 +48,7 @@ pub(crate) fn external_resync_splits_clock_batch_at_measure_boundary() {
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.transport.current_ppqn_pulse = 95;
     runner.transport.layer_pulse_accumulators[0] = 5;
-    runner.transport.tick = 7;
+    runner.transport.layer_ticks[runner.active_layer_index] = 7;
     runner.transport.pending_resync = true;
     let grid_before = runner.active_engine().model().unwrap().tiles;
 
@@ -59,7 +59,7 @@ pub(crate) fn external_resync_splits_clock_batch_at_measure_boundary() {
     assert_eq!(runner.transport.current_ppqn_pulse, 1);
     assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
     assert!(!runner.transport.pending_resync);
-    assert_eq!(runner.transport.tick, 0);
+    assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 0);
     assert_eq!(runner.transport.layer_pulse_accumulators[0], 1);
     assert_eq!(runner.active_engine().model().unwrap().tiles, grid_before);
     assert!(matches!(

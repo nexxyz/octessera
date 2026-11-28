@@ -45,7 +45,7 @@ fn numeric_edit_uses_precision_without_interfering_with_playback() {
     );
 
     runner.transport.transport = RuntimeTransportState::Playing;
-    let tick = runner.transport.tick;
+    let tick = runner.transport.layer_ticks[runner.active_layer_index];
     let playing_coarse_start = runner.menu.number_for_key("masterVolume").unwrap();
     turn(&mut runner, "main", 1);
     assert_eq!(
@@ -60,7 +60,10 @@ fn numeric_edit_uses_precision_without_interfering_with_playback() {
         runner.menu.number_for_key("masterVolume"),
         Some(playing_start + 1)
     );
-    assert_eq!(runner.transport.tick, tick);
+    assert_eq!(
+        runner.transport.layer_ticks[runner.active_layer_index],
+        tick
+    );
 }
 
 #[test]
@@ -72,7 +75,7 @@ fn fn_edit_keeps_enum_and_bool_turn_semantics() {
     let NativeMenuValue::Enum { selected, .. } = before.value else {
         panic!("enum target");
     };
-    let tick = runner.transport.tick;
+    let tick = runner.transport.layer_ticks[runner.active_layer_index];
     button(&mut runner, "button_fn", true);
     turn(&mut runner, "main", 1);
     button(&mut runner, "button_fn", false);
@@ -80,7 +83,10 @@ fn fn_edit_keeps_enum_and_bool_turn_semantics() {
     assert!(
         matches!(after.value, NativeMenuValue::Enum { selected: next, .. } if next == selected + 1)
     );
-    assert_eq!(runner.transport.tick, tick);
+    assert_eq!(
+        runner.transport.layer_ticks[runner.active_layer_index],
+        tick
+    );
 
     assert!(runner.menu.focus_item_key("layers.0.link.notePreview"));
     press(&mut runner, "main");
@@ -91,18 +97,27 @@ fn fn_edit_keeps_enum_and_bool_turn_semantics() {
         runner.menu.value_for_key("layers.0.link.notePreview"),
         Some("false".into())
     );
-    assert_eq!(runner.transport.tick, tick);
+    assert_eq!(
+        runner.transport.layer_ticks[runner.active_layer_index],
+        tick
+    );
 }
 
 #[test]
 fn fn_browse_step_and_help_priorities_remain_unchanged() {
     let mut runner = runner();
-    let tick = runner.transport.tick;
+    let tick = runner.transport.layer_ticks[runner.active_layer_index];
     button(&mut runner, "button_fn", true);
     turn(&mut runner, "main", 1);
-    assert_eq!(runner.transport.tick, tick + 1);
+    assert_eq!(
+        runner.transport.layer_ticks[runner.active_layer_index],
+        tick + 1
+    );
     turn(&mut runner, "main", -1);
-    assert_eq!(runner.transport.tick, tick + 1);
+    assert_eq!(
+        runner.transport.layer_ticks[runner.active_layer_index],
+        tick + 1
+    );
     button(&mut runner, "button_fn", false);
 
     runner.transport.transport = RuntimeTransportState::Playing;
@@ -116,9 +131,12 @@ fn fn_browse_step_and_help_priorities_remain_unchanged() {
             .map(|toast| toast.message.as_str()),
         Some("Pause first")
     );
-    let playing_tick = runner.transport.tick;
+    let playing_tick = runner.transport.layer_ticks[runner.active_layer_index];
     turn(&mut runner, "main", -1);
-    assert_eq!(runner.transport.tick, playing_tick);
+    assert_eq!(
+        runner.transport.layer_ticks[runner.active_layer_index],
+        playing_tick
+    );
     button(&mut runner, "button_fn", false);
 
     assert!(runner.menu.focus_item_key("masterVolume"));

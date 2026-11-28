@@ -86,7 +86,7 @@ pub(crate) fn pause_continue_and_manual_single_step_preserve_phase_but_stop_star
             request_snapshot: None,
         })
         .unwrap();
-    assert_eq!(runner.transport.tick, 1);
+    assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 1);
     assert_eq!(runner.transport.transport, RuntimeTransportState::Paused);
 
     runner.display.ui.fn_held = false;
@@ -97,10 +97,10 @@ pub(crate) fn pause_continue_and_manual_single_step_preserve_phase_but_stop_star
         })
         .unwrap();
     assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
-    assert_eq!(runner.transport.tick, 1);
+    assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 1);
 
     runner.send(HostMessage::MidiRealtimeStop).unwrap();
-    assert_eq!(runner.transport.tick, 0);
+    assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 0);
     runner
         .send(HostMessage::DeviceInput {
             input: json!({ "type": "button_s", "pressed": true }),
@@ -109,7 +109,7 @@ pub(crate) fn pause_continue_and_manual_single_step_preserve_phase_but_stop_star
         .unwrap();
     assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
     assert_eq!(
-        runner.transport.tick, 1,
+        runner.transport.layer_ticks[runner.active_layer_index], 1,
         "Play from stop sounds step 0 at once"
     );
 }

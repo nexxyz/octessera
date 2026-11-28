@@ -100,9 +100,6 @@ impl NativeRunner {
             if let Some(tick) = self.transport.layer_ticks.get_mut(layer) {
                 *tick = 0;
             }
-            if layer == self.active_layer_index {
-                self.transport.tick = 0;
-            }
             if let Some(slot) = self.layers.get_mut(layer) {
                 slot.engine.set_interpretation_tick(0);
                 if matches!(

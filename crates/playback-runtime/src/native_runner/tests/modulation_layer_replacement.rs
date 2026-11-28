@@ -145,7 +145,7 @@ pub(crate) fn physical_aux_turn_takes_over_its_held_target_only() {
     runner.layer_behavior_rebuilds = 0;
     runner.auto_save_default = true;
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.transport.tick = 17;
+    runner.transport.layer_ticks[runner.active_layer_index] = 17;
     runner.transport.current_ppqn_pulse = 42;
     let transport_before = runner.transport.clone();
     let unrelated_layer_before = runner.active_engine().state().clone();

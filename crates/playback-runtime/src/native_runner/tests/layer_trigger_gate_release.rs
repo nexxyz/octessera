@@ -164,7 +164,7 @@ pub(crate) fn disabling_one_layer_leaves_another_layer_held() {
 pub(crate) fn repeated_layer_disable_is_idempotent_and_reenable_restores_gate_only() {
     let mut runner = held_keys_runner();
     runner.layers[0].link.trigger_probability_mode = TriggerProbabilityMode::Custom;
-    runner.transport.tick = 7;
+    runner.transport.layer_ticks[runner.active_layer_index] = 7;
     runner.transport.current_ppqn_pulse = 13;
     let _ = press_note(&mut runner, 2, 3);
 
@@ -176,7 +176,7 @@ pub(crate) fn repeated_layer_disable_is_idempotent_and_reenable_restores_gate_on
             .count(),
         1
     );
-    assert_eq!(runner.transport.tick, 7);
+    assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 7);
     assert_eq!(runner.transport.current_ppqn_pulse, 13);
 
     runner.apply_trigger_gate_mode_to_layer(0, TriggerProbabilityMode::Zero);

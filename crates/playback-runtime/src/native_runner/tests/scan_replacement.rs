@@ -17,7 +17,7 @@ fn scanning_runner(behavior_id: &str) -> NativeRunner {
     runner.refresh_active_mapping_config();
     runner.refresh_active_interpretation_profile();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.transport.tick = 3;
+    runner.transport.layer_ticks[runner.active_layer_index] = 3;
     runner.transport.layer_ticks[0] = 3;
     runner.transport.layer_pulse_accumulators[0] = 5;
     runner

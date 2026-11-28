@@ -149,12 +149,6 @@ impl NativeRunner {
 
         self.active_layer_index = next_index;
         self.display.hdmi.source_layer_index = next_index;
-        self.transport.tick = self
-            .transport
-            .layer_ticks
-            .get(next_index)
-            .copied()
-            .unwrap_or(0);
         Ok(())
     }
 

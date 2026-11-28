@@ -174,9 +174,9 @@ pub(crate) fn switching_to_scanning_layer_restores_its_visual_scan_tick() {
         .unwrap();
     assert_eq!(runner.transport.layer_ticks[1], 2);
 
-    runner.transport.tick = 99;
+    runner.transport.layer_ticks[runner.active_layer_index] = 99;
     runner.select_active_layer(1).unwrap();
-    assert_eq!(runner.transport.tick, 2);
+    assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 2);
 }
 
 #[test]
@@ -284,7 +284,7 @@ pub(crate) fn fn_encoder_single_step_consumes_the_fn_hint() {
             .unwrap();
     }
 
-    assert_eq!(runner.transport.tick, 1);
+    assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 1);
     assert_eq!(
         runner.display.modifier_hint_started_at, None,
         "a step used Fn, so no `Fn: nav/alt` hint follows"

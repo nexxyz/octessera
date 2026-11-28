@@ -96,7 +96,7 @@ fn active_and_inactive_sequencer_replacements_keep_canonical_phase() {
     add_tile(&mut runner, 0, 7);
     runner.select_active_layer(0).unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.transport.tick = 9;
+    runner.transport.layer_ticks[runner.active_layer_index] = 9;
     runner.transport.layer_ticks[0] = 9;
     runner.transport.layer_ticks[1] = 7;
     runner.transport.layer_pulse_accumulators[0] = 2;
@@ -326,7 +326,7 @@ fn external_resync_boundary_emits_origin_tick_at_zero_without_following_duplicat
     assert_eq!(musical_note_ons(&boundary), origin_notes);
     assert_eq!(runner.transport.current_ppqn_pulse, 0);
     assert_eq!(runner.transport.layer_ticks[0], 1);
-    assert_eq!(runner.transport.tick, 1);
+    assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 1);
     assert_eq!(runner.transport.layer_pulse_accumulators[0], 0);
     assert!(boundary.iter().any(|message| matches!(
         message,

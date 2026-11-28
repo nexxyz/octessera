@@ -339,7 +339,7 @@ pub(crate) fn scan_progress_overlay_is_dim_white_and_preserves_live_tile_color()
     runner.layers[0].link.scan_mode = ScanMode::Scanning;
     runner.layers[0].link.scan_axis = ScanAxis::Rows;
     runner.test_set_midi_enabled(true);
-    runner.transport.tick = 0;
+    runner.transport.layer_ticks[runner.active_layer_index] = 0;
     runner.refresh_active_interpretation_profile();
     runner
         .send(HostMessage::DeviceInput {
@@ -398,7 +398,7 @@ pub(crate) fn reverse_scan_direction_starts_from_last_lane() {
     runner.layers[0].link.scan_mode = ScanMode::Scanning;
     runner.layers[0].link.scan_axis = ScanAxis::Rows;
     runner.layers[0].link.scan_direction = ScanDirection::Reverse;
-    runner.transport.tick = 0;
+    runner.transport.layer_ticks[runner.active_layer_index] = 0;
     runner.refresh_active_interpretation_profile();
 
     let snapshot = runner.snapshot().unwrap();
@@ -421,7 +421,7 @@ pub(crate) fn scan_sections_limit_overlay_to_current_section_lane() {
     runner.layers[0].link.scan_mode = ScanMode::Scanning;
     runner.layers[0].link.scan_axis = ScanAxis::Rows;
     runner.layers[0].link.scan_sections = 2;
-    runner.transport.tick = 0;
+    runner.transport.layer_ticks[runner.active_layer_index] = 0;
     runner.refresh_active_interpretation_profile();
 
     let snapshot = runner.snapshot().unwrap();

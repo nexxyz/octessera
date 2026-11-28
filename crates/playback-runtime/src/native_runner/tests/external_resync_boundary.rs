@@ -270,7 +270,7 @@ fn muted_sequencer_consumes_origin_tick_without_events() {
     assert!(routed_events(&messages).is_empty());
     assert_eq!(runner.transport.current_ppqn_pulse, 0);
     assert_eq!(runner.transport.layer_ticks[0], 1);
-    assert_eq!(runner.transport.tick, 1);
+    assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 1);
     assert_eq!(runner.transport.layer_pulse_accumulators[0], 0);
 }
 

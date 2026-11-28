@@ -150,9 +150,6 @@ impl NativeRunner {
     fn count_layer_step(&mut self, index: usize) {
         if let Some(layer_tick) = self.transport.layer_ticks.get_mut(index) {
             *layer_tick = layer_tick.saturating_add(1);
-            if index == self.active_layer_index {
-                self.transport.tick = *layer_tick;
-            }
         }
     }
 

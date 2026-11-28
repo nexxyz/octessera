@@ -53,7 +53,7 @@ impl PresentationScene {
             "transport": {
                 "playing": transport.transport == RuntimeTransportState::Playing,
                 "bpm": transport.bpm, "swingA": transport.swing_a, "swingB": transport.swing_b,
-                "tick": transport.tick, "ppqnPulse": transport.current_ppqn_pulse
+                "tick": self.tick, "ppqnPulse": transport.current_ppqn_pulse
             },
             "activeBehavior": self.behavior_id,
             "playMode": self.play_mode,
