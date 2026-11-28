@@ -7,6 +7,7 @@ mod link;
 mod link_arp;
 mod link_arp_config;
 mod link_dedupe;
+mod type_binding_focus;
 
 #[test]
 pub(crate) fn interpreting_behavior_grid_press_and_release_emit_musical_events() {

@@ -91,8 +91,8 @@ impl NativeRunner {
     }
 
     /// Shows instrument `index`'s rows for its type, as a change from outside the menu does: the
-    /// focused row stays focused, editing or not, and when its type no longer has it the edit
-    /// ends on the slot's Type row.
+    /// focused row stays focused, editing or not, and when its type no longer has a row of the
+    /// slot the edit ends on the slot's Type row, in a binding picker on the picker's own.
     pub(in crate::native_runner) fn show_instrument_identity_rows_keeping_focus(
         &mut self,
         index: usize,
@@ -103,10 +103,22 @@ impl NativeRunner {
             return;
         };
         self.menu.keep_focus_on_key(&focused);
-        if self.menu.current_key() != Some(focused.as_str()) {
-            self.menu.state.editing = false;
-            self.menu
-                .focus_item_key(&format!("instruments.{index}.type"));
+        if self.menu.current_key() == Some(focused.as_str()) {
+            return;
+        }
+        let slot = format!("instruments.{index}.");
+        // A picker entry's key is its target's key behind the picker's own.
+        let Some(prefix) = focused
+            .match_indices(&slot)
+            .map(|(at, _)| &focused[..at])
+            .find(|prefix| prefix.is_empty() || prefix.ends_with('.'))
+        else {
+            return;
+        };
+        self.menu.state.editing = false;
+        if !self.menu.focus_item_key(&format!("{prefix}{slot}type")) {
+            // A picker with no Type entry: its own row.
+            self.menu.focus_item_key(prefix.trim_end_matches('.'));
         }
     }
 
