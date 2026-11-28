@@ -10,7 +10,10 @@ use std::collections::BTreeMap;
 pub(in crate::native_runner) type KeyOrigin = (Option<usize>, Option<u8>);
 
 /// A press as its key, (slot, pitch, pad), and what it sounds.
-pub(in crate::native_runner) type StruckKey = ((u8, u8, Option<u8>), Sound);
+pub(in crate::native_runner) type StruckKey = (Key, Sound);
+
+/// A key as (slot, pitch, pad).
+type Key = (u8, u8, Option<u8>);
 
 /// What the held keys record for tests.
 #[derive(Clone, Debug, Default)]
@@ -21,7 +24,7 @@ pub(in crate::native_runner) struct Trace {
     pub(in crate::native_runner) releases: u64,
     /// When each key, (slot, pitch, pad), was last released from each origin, in releases played
     /// so far.
-    released: BTreeMap<((u8, u8, Option<u8>), KeyOrigin), u64>,
+    released: BTreeMap<(Key, KeyOrigin), u64>,
 }
 
 /// What a held key records for tests.
