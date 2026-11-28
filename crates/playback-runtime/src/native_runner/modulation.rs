@@ -185,8 +185,14 @@ impl NativeRunner {
     }
 
     /// Applies a binding to instrument `index`; one that changes its type or MIDI route releases
-    /// its keys, as the menu edit does.
+    /// its keys, as the menu edit does, a type change through the menu's own path.
     fn apply_instrument_param_binding(&mut self, index: usize, field: &str, value: Value) -> bool {
+        if field == "type" {
+            return value
+                .as_str()
+                .and_then(super::InstrumentType::from_wire_name)
+                .is_some_and(|kind| self.change_instrument_type(index, kind));
+        }
         let Some(instrument) = self.instruments.get_mut(index) else {
             return false;
         };

@@ -1,5 +1,4 @@
-use super::super::grid_assign::GridAssign;
-use super::super::{derive_instrument_name, InstrumentType, MixerRoute, NativeRunner};
+use super::super::{InstrumentType, MixerRoute, NativeRunner};
 
 impl NativeRunner {
     pub(super) fn commit_behavior_structural_draft(&mut self) -> Result<(), String> {
@@ -120,23 +119,9 @@ impl NativeRunner {
         else {
             return;
         };
-        let Some(instrument) = self.instruments.get_mut(index) else {
-            return;
-        };
-        if instrument.kind == kind {
+        if !self.change_instrument_type(index, kind) {
             return;
         }
-        instrument.kind = kind;
-        if matches!(
-            self.grid_assign,
-            Some(GridAssign::Drum { slot, .. } | GridAssign::MidiDrum { slot }) if slot == index
-        ) {
-            self.grid_assign = None;
-        }
-        if instrument.auto_name {
-            instrument.name = derive_instrument_name(index, instrument.kind);
-        }
-        self.release_instrument_keys(index);
         self.show_instrument_identity_rows(index);
         self.menu
             .keep_focus_on_key(&format!("instruments.{index}.type"));

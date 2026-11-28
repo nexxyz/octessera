@@ -20,3 +20,31 @@ pub(super) fn slot_payload(slot: usize) -> Value {
         Value::from(slot as u64)
     }
 }
+
+impl NativeRunner {
+    /// Turns instrument `index` into `kind`, from the menu or a binding alike: a Drum or MIDI
+    /// Drum assign mode on it ends, an auto-named slot takes its new type's name, and its keys are
+    /// released. False when the slot is missing or already that type.
+    pub(super) fn change_instrument_type(&mut self, index: usize, kind: InstrumentType) -> bool {
+        let Some(instrument) = self
+            .instruments
+            .get_mut(index)
+            .filter(|instrument| instrument.kind != kind)
+        else {
+            return false;
+        };
+        instrument.kind = kind;
+        if instrument.auto_name {
+            instrument.name = derive_instrument_name(index, instrument.kind);
+        }
+        if matches!(
+            self.grid_assign,
+            Some(super::grid_assign::GridAssign::Drum { slot, .. }
+                | super::grid_assign::GridAssign::MidiDrum { slot }) if slot == index
+        ) {
+            self.grid_assign = None;
+        }
+        self.release_instrument_keys(index);
+        true
+    }
+}

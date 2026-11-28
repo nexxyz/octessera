@@ -1,6 +1,6 @@
 use super::super::{
     apply_instrument_numeric_binding_value, set_json_path_string, synth_string_at, value_string_at,
-    InstrumentType, MixerRoute, Value, FILTER_TYPES, OSC_WAVEFORMS,
+    MixerRoute, Value, FILTER_TYPES, OSC_WAVEFORMS,
 };
 use platform_core::NoteBehavior;
 
@@ -10,16 +10,6 @@ pub(super) fn apply_instrument_binding_value(
     value: Value,
 ) -> bool {
     match field {
-        "type" => {
-            let Some(value) = value.as_str().and_then(InstrumentType::from_wire_name) else {
-                return false;
-            };
-            if instrument.kind != value {
-                instrument.kind = value;
-            } else {
-                return false;
-            }
-        }
         "noteBehavior" => {
             let Some(value) = value.as_str().and_then(NoteBehavior::from_wire_name) else {
                 return false;
