@@ -4,7 +4,6 @@
 
 use super::scan_events::{scan_runner, set_actions};
 use super::*;
-use std::time::{Duration, Instant};
 
 const DELAYS: [u8; 2] = [1, 2];
 
@@ -27,14 +26,8 @@ fn keys_runner(behavior: &str, delay: u8) -> NativeRunner {
     runner
 }
 
-fn step_length(runner: &NativeRunner) -> Duration {
-    let pulses = f64::from(runner.step_pulses_for_layer(0));
-    Duration::from_secs_f64(pulses * 60.0 / (runner.clock_bpm() * 24.0))
-}
-
-/// One layer step `at`, as the clock plays it.
-fn step_at(runner: &mut NativeRunner, at: Instant) -> Vec<RunnerMessage> {
-    runner.test_set_display_time(at);
+/// One layer step, as the clock plays it.
+fn step(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
     runner
         .send(HostMessage::TransportPulseStep {
             pulses: runner.step_pulses_for_layer(0),
@@ -56,22 +49,18 @@ fn notes(messages: &[RunnerMessage]) -> Vec<String> {
         .collect()
 }
 
-/// What a finger on tile `x`, `y` from 20 ms to 50 ms into a step plays: at its press, at its
+/// What a finger on tile `x`, `y` pressed and let go inside a step plays: at its press, at its
 /// release, and over the steps its Delay would take and one more.
 fn tap_inside_a_step(
     runner: &mut NativeRunner,
     (x, y): (usize, usize),
     delay: u8,
 ) -> [Vec<RunnerMessage>; 3] {
-    let start = Instant::now();
-    let step = step_length(runner);
-    step_at(runner, start);
-    runner.test_set_display_time(start + Duration::from_millis(20));
+    step(runner);
     let press = device_input(runner, json!({ "type": "grid_press", "x": x, "y": y }));
-    runner.test_set_display_time(start + Duration::from_millis(50));
     let release = device_input(runner, json!({ "type": "grid_release", "x": x, "y": y }));
     let later = (1..=u32::from(delay) + 1)
-        .flat_map(|count| step_at(runner, start + step * count))
+        .flat_map(|_| step(runner))
         .collect();
     [press, release, later]
 }
@@ -127,9 +116,7 @@ fn a_short_note_preview_tap_plays_its_real_length_at_once() {
 fn a_tap_while_paused_plays_its_real_length_and_nothing_waits_for_continue() {
     for delay in DELAYS {
         let mut runner = keys_runner("keys", delay);
-        let start = Instant::now();
-        let step = step_length(&runner);
-        step_at(&mut runner, start);
+        step(&mut runner);
         let play = json!({ "type": "button_s", "pressed": true });
         device_input(&mut runner, play.clone());
         assert_eq!(runner.transport.transport, RuntimeTransportState::Paused);
@@ -141,7 +128,7 @@ fn a_tap_while_paused_plays_its_real_length_and_nothing_waits_for_continue() {
         device_input(&mut runner, play);
         assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
         let later = (1..=u32::from(delay) + 1)
-            .flat_map(|count| step_at(&mut runner, start + step * count))
+            .flat_map(|_| step(&mut runner))
             .collect();
         let played = [press, release, later];
         assert_plays_its_real_length(&runner, &played, &format!("delay {delay}"));
@@ -192,23 +179,17 @@ fn a_held_key_retriggers_until_its_key_up() {
     let mut runner = keys_runner("keys", 0);
     runner.layers[0].link.activate_timing.retrigger_count = 2;
     runner.layers[0].link.deactivate_timing.retrigger_count = 2;
-    let start = Instant::now();
-    let step = step_length(&runner);
-    step_at(&mut runner, start);
+    step(&mut runner);
     let press = notes(&device_input(
         &mut runner,
         json!({ "type": "grid_press", "x": 2, "y": 3 }),
     ));
-    let copy = notes(&step_at(&mut runner, start + step));
+    let copy = notes(&step(&mut runner));
     let release = notes(&device_input(
         &mut runner,
         json!({ "type": "grid_release", "x": 2, "y": 3 }),
     ));
-    let later = notes(
-        &(2..5)
-            .flat_map(|count| step_at(&mut runner, start + step * count))
-            .collect::<Vec<_>>(),
-    );
+    let later = notes(&(2..5).flat_map(|_| step(&mut runner)).collect::<Vec<_>>());
     let (on, off) = (press[0].clone(), press[0].replace('+', "-"));
     assert_eq!(press, std::slice::from_ref(&on));
     assert_eq!(copy, [off.clone(), on]);
@@ -224,9 +205,7 @@ fn a_live_arp_run_stops_at_key_up() {
     let mut runner = keys_runner("keys", 0);
     runner.layers[0].link.arp.mode = ArpMode::Up;
     runner.layers[0].link.arp.octave_spread = 1;
-    let start = Instant::now();
-    let step = step_length(&runner);
-    step_at(&mut runner, start);
+    step(&mut runner);
     let press = notes(&device_input(
         &mut runner,
         json!({ "type": "grid_press", "x": 2, "y": 3 }),
@@ -235,28 +214,28 @@ fn a_live_arp_run_stops_at_key_up() {
         &mut runner,
         json!({ "type": "grid_release", "x": 2, "y": 3 }),
     );
-    let later = notes(&step_at(&mut runner, start + step));
+    let later = notes(&step(&mut runner));
     assert_eq!(press.len(), 1, "{press:?}");
     assert!(later.is_empty(), "{later:?}");
-    assert!(runner.link_arp.turns[0].is_empty());
+    assert!(runner.link_arp.runs[0].is_empty());
 }
 
-/// Held across a step, the same key's octave comes on the next step.
+/// Held across steps, the key's octave comes on the next step and the run goes round again.
 #[test]
 fn a_held_live_arp_run_plays_on() {
     let mut runner = keys_runner("keys", 0);
     runner.layers[0].link.arp.mode = ArpMode::Up;
     runner.layers[0].link.arp.octave_spread = 1;
-    let start = Instant::now();
-    let step = step_length(&runner);
-    step_at(&mut runner, start);
+    step(&mut runner);
     let press = notes(&device_input(
         &mut runner,
         json!({ "type": "grid_press", "x": 2, "y": 3 }),
     ));
-    let octave = notes(&step_at(&mut runner, start + step));
+    let octave = notes(&step(&mut runner));
+    let again = notes(&step(&mut runner));
     let pitch: u8 = press[0][1..].parse().unwrap();
     assert_eq!(octave, [format!("+{}", pitch + 12)]);
+    assert_eq!(again, press);
 }
 
 /// Stop lets every live key go: a finger still down through Stop and Play, let up after the

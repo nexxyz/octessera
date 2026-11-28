@@ -286,7 +286,7 @@ fn external_resync_clears_old_link_and_arp_state_but_keeps_new_origin_delay() {
             ..RoutedMusicalEvents::default()
         },
     });
-    runner.link_arp.turns[0].push(arp_turn(0, 99));
+    runner.link_arp.runs[0].push(arp_run(0, 99));
     add_tile(&mut runner, 0, 0);
     arm_boundary(&mut runner, 95);
     runner.prime_layer_origins();
@@ -300,9 +300,9 @@ fn external_resync_clears_old_link_and_arp_state_but_keeps_new_origin_delay() {
         .events
         .presses()
         .any(|press| press.pitch == 99));
-    assert!(runner.link_arp.turns[0]
+    assert!(runner.link_arp.runs[0]
         .iter()
-        .all(|turn| turn.press.pitch != 99));
+        .all(|run| run.notes.iter().all(|note| note.press.pitch != 99)));
 }
 
 #[test]

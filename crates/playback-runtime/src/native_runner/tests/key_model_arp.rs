@@ -33,9 +33,9 @@ fn a_drain_stops_the_arps_turns_still_to_come() {
     let mut runner = arp_layer(ArpMode::Up);
     runner.layers[0].link.arp.octave_spread = 2;
     tile(&mut runner, 0, "grid_press", 0, 1);
-    assert!(!runner.link_arp.turns[0].is_empty(), "the run waits");
+    assert!(!runner.link_arp.runs[0].is_empty(), "the run waits");
     runner.toggle_layer_trigger_gate(0);
-    assert!(runner.link_arp.turns[0].is_empty());
+    assert!(runner.link_arp.runs[0].is_empty());
     assert_eq!(runner.held_keys.held(0).len(), 0);
 }
 
@@ -65,7 +65,7 @@ fn turning_the_arp_on_or_off_releases_the_layers_notes() {
             assert_eq!(drained, [on[0].replace('+', "-")], "{from} to {to}");
         }
         assert_eq!(runner.held_keys.held_count(), 0, "{from} to {to}");
-        assert!(runner.link_arp.turns[0].is_empty(), "{from} to {to}");
+        assert!(runner.link_arp.runs[0].is_empty(), "{from} to {to}");
         tile(&mut runner, 0, "grid_release", 0, 1);
         assert_eq!(runner.held_keys.held_count(), 0, "{from} to {to}");
     }

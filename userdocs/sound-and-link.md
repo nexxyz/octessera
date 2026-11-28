@@ -210,10 +210,15 @@ alone.
   box between a keyboard and a synth: while it's on, the layer's notes go to
   the Arp, and the Arp plays the instrument. It only ever hears its own layer.
 - A run is whatever lands together on one instrument in one step. Delay comes
-  first: an On with Delay 2 lands two steps later and the run spreads out
-  from there.
-- A note off cuts the notes of its key the Arp hasn't played yet, so a tile
-  that goes dark early ends its part of the run.
+  first: an On with Delay 2 lands two steps later and the run starts there.
+- A run goes round and round, one note every **Step**, for as long as its keys
+  are down, just like holding a chord on an arpeggiator. Let a key up (its
+  tile goes dark, or you lift your finger) and it drops out; when the last one
+  is up the run stops.
+- A key that is pressed again starts its run over, so a Hold Trig, which
+  presses every lit tile at every step, keeps restarting the pattern.
+- A key that nothing lets up keeps going until Stop: a `oneshot` note with
+  its Off at `none` loops forever. Lovely as a drone, startling by accident.
 - **Octaves** stacks copies an octave, two or three up onto the run before
   the mode orders it: `up` with Octaves 1 climbs C E G and then the same an
   octave higher. `octave spread` keeps each note with its octaves instead.

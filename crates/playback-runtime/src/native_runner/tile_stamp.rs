@@ -130,9 +130,7 @@ impl NativeRunner {
             }
             queue.retain(|entry| !entry.events.is_empty());
         }
-        for turns in &mut self.link_arp.turns {
-            turns.retain(|turn| !on_old_pad(&turn.press.sound));
-        }
+        self.drop_arp_notes(|press| on_old_pad(&press.sound));
         let Ok(slot) = u8::try_from(slot) else {
             return;
         };

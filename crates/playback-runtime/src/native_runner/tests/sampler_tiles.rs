@@ -318,8 +318,8 @@ fn restamping_a_tile_drops_its_arp_turns_on_the_old_pad() {
         Some(intent(2, TileTriggerKind::Activate)),
     ];
     route(&mut runner, vec![held_on(), second], &on);
-    assert_eq!(runner.link_arp.turns[0].len(), 1);
+    assert_eq!(runner.link_arp.runs[0].len(), 1);
 
     runner.handle_sample_assignment_grid_press(0, 5, 2, 0);
-    assert!(runner.link_arp.turns[0].is_empty());
+    assert!(runner.link_arp.runs[0].is_empty());
 }

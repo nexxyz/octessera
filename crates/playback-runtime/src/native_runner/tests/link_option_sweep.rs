@@ -131,7 +131,16 @@ fn runner_in(context: Context) -> NativeRunner {
                 }
             }
         }
-        Context::Arp => set(&mut runner, &link("arp.mode"), &enumerated("octave_spread")),
+        // A Hold Trig presses every lit tile again at each step, which starts its run over, so
+        // the runs go round only with it off.
+        Context::Arp => {
+            set(&mut runner, &link("arp.mode"), &enumerated("octave_spread"));
+            set(
+                &mut runner,
+                &link("mapping.stable.action"),
+                &enumerated("none"),
+            );
+        }
     }
     runner
 }

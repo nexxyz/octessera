@@ -79,13 +79,21 @@ pub(super) fn layer_event(
         .unwrap()
 }
 
-/// An Arp turn of Synth `slot`'s key `pitch`, due at the layer's next step.
-pub(super) fn arp_turn(slot: u8, pitch: u8) -> crate::native_runner::link_arp::ArpTurn {
+/// An Arp run of Synth `slot`'s key `pitch` alone, going round on every step.
+pub(super) fn arp_run(slot: u8, pitch: u8) -> crate::native_runner::link_arp::ArpRun {
     let press = arp_key(slot, pitch);
-    crate::native_runner::link_arp::ArpTurn {
-        remaining_steps: 1,
+    let note = crate::native_runner::link_arp_round::RunNote {
+        source: 0,
+        base: pitch,
+        struck: false,
         key: (press.slot, press.pitch, press.sound.pad()),
         press,
+    };
+    crate::native_runner::link_arp::ArpRun {
+        notes: vec![note.clone()],
+        round: vec![(0, note)],
+        length: 1,
+        elapsed: 0,
     }
 }
 

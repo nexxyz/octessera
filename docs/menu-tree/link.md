@@ -303,13 +303,19 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   `octaveSpread`.
 - The Arp sits between the layer and its instruments like a hardware arpeggiator: while its mode
   is not `none`, the layer's note-ons and note-offs reach the instruments through it. It only
-  hears its own layer; other layers, Notes In and its own notes never reach it. A live press is
-  a run of its own from its press, and its key-up cuts its turns still to come.
+  hears its own layer; other layers and its own notes never reach it. A live press is a run of
+  its own from its press, its keys down until the finger lets go.
 - A run is the notes the layer's Link delivers together on one instrument in one step, after
-  their Delay: an On with Delay 2 lands two steps after its tile lit and its run spreads from
-  there. Retrig copies land as runs of their own. Nothing waiting for its Delay belongs to the
-  Arp, so a new run never drops a press still on its way, and keys pressed at every step (a Hold
-  Trig on Life) sound at every step whatever the Delay.
+  their Delay, with their Octaves copies: an On with Delay 2 lands two steps after its tile lit
+  and its run starts there. It plays round after round, in Mode order every `Step`, for as long
+  as its keys are down: a key goes down when its note-on lands and up when a note-off of that key
+  lands (any Off of it, whoever sends it). A key let up leaves its run: its turns still to come
+  in this round are cut and the next round goes without it; the last key up ends the run. A key
+  landing again leaves its old run and starts the new one, so Retrig copies and a Hold Trig (which
+  presses every lit tile again at each step) start their runs over. Nothing waiting for its Delay
+  belongs to the Arp, so a new run never drops a press still on its way. A key nothing lets up,
+  such as a One-Shot note whose Off row is at `none`, keeps its run going until Stop, a drain or a
+  patch load.
 - Octaves (`octaveSpread`) adds each note's copies 12, 24 and 36 semitones up to the run before
   the mode orders it, as a classic arpeggiator's range: with Octaves 1 `up` plays C E G C+12 E+12
   G+12 and `down` G+12 E+12 C+12 G E C; `octave spread` keeps each note with its octaves (C C+12
@@ -319,7 +325,8 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   step too. A pitched turn plays its Arp Length, so the Off goes no further; a Drum or Sampler
   tile's turn holds like its tile, so the tile's Off goes on and ends it (on a Sampler an Off
   names no pad, so it cuts and ends its pitch on any pad).
-- `rotating` starts each run one note further along than the run before.
+- `rotating` starts each round one note further along than the round before, and `random` deals
+  each round anew.
 - `none` keeps the normal Link path. Other modes press the layer's target instruments' keys with
   finite notes lasting `noteLengthMs * gatePct / 100`, never shorter than 10 ms, as ordinary
   presses (a `hold` instrument ends a still-sounding one before striking it again); stepped modes
@@ -327,7 +334,7 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   their own length.
 - Stop, a layer trigger gate turned off (from any page or menu), a behavior change, a scan
   setting change, a mapping change that moves the layer's pitches, an Arp Mode change and a patch
-  load drop the turns still to come.
+  load end every run of the layer.
 - Clamps: `stepIntervalSteps` 1..16, `noteLengthMs` 10..2000, `gatePct` 1..100, `octaveSpread`
   0..3.
 

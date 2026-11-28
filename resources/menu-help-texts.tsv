@@ -262,7 +262,7 @@ link_midi_cc_learn	Menu > Link > MIDI CC In > CC* > Learn	action:midiCc.learn:*	
 link_midi_cc_target	Menu > Link > MIDI CC In > CC* > Target	key:midiCc.*.target	group	Target	The setting this CC moves; CC 0 to 127 sweeps Range Min to Range Max.	A setting another control already owns cannot be taken; you get a toast.
 link_midi_cc_invert	Menu > Link > MIDI CC In > CC* > Invert	key:midiCc.*.invert	bool	CC Invert	When On, CC 0 gives the top of the range and CC 127 the bottom.	Needs a Target; the held value flips at once.
 link_arp_mode	Menu > Link > L*: * > Arp > Mode	key:layers.*.link.arp.mode	enum	Mode	How the arp plays its notes: stepped (up, bounce, random...), chord strike or strum.	none and direct play them as they come.
-link_arp_step	Menu > Link > L*: * > Arp > Step	key:layers.*.link.arp.stepIntervalSteps	number	Arp Step	Sets the Link-step spacing between arpeggiated notes.	Direct and chord strike modes keep notes together.
+link_arp_step	Menu > Link > L*: * > Arp > Step	key:layers.*.link.arp.stepIntervalSteps	number	Arp Step	Sets the Link-step spacing between arpeggiated notes and rounds.	Direct and chord strike strike the whole run together every Step.
 link_arp_length	Menu > Link > L*: * > Arp > Length	key:layers.*.link.arp.noteLengthMs	number	Arp Length	Sets the finite note length for arpeggiated notes.	Pitched arp notes end by themselves after it; Drum and Sampler tiles hold until their release.
 link_arp_gate	Menu > Link > L*: * > Arp > Gate	key:layers.*.link.arp.gatePct	number	Arp Gate	Scales the configured note length for shorter or fuller plucks.	The range is 1 to 100 percent.
 note_set_category_scales	*	key:note_set.category.scales	group	Note Set Folder	Opens the Scales folder for selecting an allowed pitch set.	Choose a leaf to set the layer's allowed pitch classes.
@@ -892,7 +892,7 @@ layer_shapes_spawn_interval	*	key:layers.*.build.behaviorConfig.autoPulseInterva
 layer_raindrops_splash_radius	*	key:layers.*.build.behaviorConfig.splashRadius	number	Splash Radius	How far a raindrop's ripple travels.	Off keeps splashes to the tile they land on.
 link_axis_slot_x	*	key:param:*:x:*	group	X Slot	Picks a setting that follows a tile's left-right position.	Pick (none) to clear it.
 link_axis_slot_y	*	key:param:*:y:*	group	Y Slot	Picks a setting that follows a tile's bottom-top position.	Pick (none) to clear it.
-link_arp_group	Menu > Link > L*: * > Arp		group	Arp	Turns this layer's notes into arpeggios.	Pick a Mode, then shape it with Step, Length and Gate.
+link_arp_group	Menu > Link > L*: * > Arp		group	Arp	Turns this layer's notes into arpeggios that go round while their keys are down.	Pick a Mode, then shape it with Step, Length and Gate.
 binding_link_filter_cutoff	Link > L*: * > Filter Cutoff		group	Filter Cutoff	This layer's X and Y filter cutoff lanes.	
 binding_link_filter_res	Link > L*: * > Filter Res		group	Filter Res	This layer's X and Y filter resonance lanes.	
 binding_link_velocity	Link > L*: * > Velocity		group	Velocity	This layer's X and Y velocity lanes.	

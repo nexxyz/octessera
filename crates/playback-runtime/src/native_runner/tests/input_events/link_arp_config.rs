@@ -51,10 +51,10 @@ pub(crate) fn link_arp_menu_apply_paths_round_trip_the_mode() {
     assert_eq!(runner.layers[0].link.arp.mode, ArpMode::Up);
 
     route(&mut runner, vec![note_on(60), note_on(64)]);
-    assert!(!runner.link_arp.turns[0].is_empty());
+    assert!(!runner.link_arp.runs[0].is_empty());
     runner.menu.turn_key("layers.0.link.arp.mode", 1);
     assert!(runner.apply_menu_key_fast("layers.0.link.arp.mode"));
-    assert!(runner.link_arp.turns[0].is_empty());
+    assert!(runner.link_arp.runs[0].is_empty());
     runner.menu.turn_key("layers.0.link.arp.mode", -1);
 
     runner.layers[0].link.arp = NativeLinkArp::default();

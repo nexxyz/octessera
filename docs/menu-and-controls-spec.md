@@ -1568,8 +1568,8 @@ Keys (instruments in either Note Mode):
   channel and note, or Sampler and Drum tile). A key on a `oneshot` instrument, a pitched Arp
   note, which plays its Arp Length, and a Link MIDI Drum hit are never held down; a Drum or
   Sampler tile through the Arp holds like the tile until its release, and a release that lands
-  cuts that layer's Arp turns of its key still to come, those due on that step too (on a Sampler
-  an Off names no pad, so its pitch on any pad). For keys never held down the table only
+  lets its key out of that layer's Arp runs, cutting its turns still to come, those due on that
+  step too (on a Sampler an Off names no pad, so its pitch on any pad). For keys never held down the table only
   remembers what they sound, so a note-off (with `Note Off` at `cut`) or a drain can still end
   that sound whenever it comes. A note-off it ignores
   leaves the key there, so a later drain still ends a long sample whose tile already let go. A
@@ -1660,7 +1660,7 @@ Keys (instruments in either Note Mode):
 - An Off acts only on its own Off Inst, so a Hold Inst note ends when Off Inst names the same
   instrument.
 - An Arp run is what a layer's Link delivers together on one instrument in one step, after its
-  Delay: see [Link > Arp](menu-tree/link.md#arp).
+  Delay; it goes round while its keys are down: see [Link > Arp](menu-tree/link.md#arp).
 - So on a scanning layer whose pitch stays put along the lane, lit steps in a row play one long
   note from On to Off, and the next lap plays the same notes again. Instruments of either Note Mode play only what the mappings say:
   any kind mapped to `note on` sounds, so a `oneshot` instrument sounds every lit step only with

@@ -98,7 +98,7 @@ pub(crate) fn link_arp_rotating_moves_a_two_note_chord_one_place_per_batch() {
     let firsts = (0..3)
         .map(|_| {
             let immediate = route(&mut runner, vec![note_on(60), note_on(64)]);
-            runner.link_arp.turns[0].clear();
+            runner.link_arp.runs[0].clear();
             musical_note_ons_from_events(&immediate.audio)
         })
         .collect::<Vec<_>>();
@@ -152,9 +152,9 @@ pub(crate) fn link_arp_direct_preserves_input_order_and_large_batch_offsets_do_n
     runner.layers[0].link.arp.step_interval_steps = 16;
     let routed = (0..20).map(|index| note_on(40 + index)).collect();
     route(&mut runner, routed);
-    assert!(runner.link_arp.turns[0]
+    assert!(runner.link_arp.runs[0]
         .iter()
-        .any(|turn| turn.remaining_steps > u16::from(u8::MAX)));
+        .any(|run| run.length > u16::from(u8::MAX)));
 }
 
 #[test]
@@ -163,10 +163,10 @@ pub(crate) fn stop_drops_the_arps_turns_and_restarts_its_random_stream() {
     runner.layers[0].link.arp.mode = ArpMode::Up;
 
     route(&mut runner, vec![note_on(60), note_on(64)]);
-    assert!(!runner.link_arp.turns[0].is_empty());
+    assert!(!runner.link_arp.runs[0].is_empty());
     *runner.arp_random_state_mut(0, false) = 123;
     runner.reset_transport_position();
-    assert!(runner.link_arp.turns[0].is_empty());
+    assert!(runner.link_arp.runs[0].is_empty());
     assert_ne!(*runner.arp_random_state_mut(0, false), 123);
 }
 
@@ -219,9 +219,11 @@ fn random_arp_orders_are_not_a_fixed_cycle() {
         let immediate = route(&mut runner, routed);
         let mut order = musical_note_ons_from_events(&immediate.audio);
         order.extend(
-            runner.link_arp.turns[0]
+            runner.link_arp.runs[0]
                 .drain(..)
-                .map(|turn| (turn.press.slot, turn.press.pitch)),
+                .flat_map(|run| run.round)
+                .filter(|(offset, _)| *offset > 0)
+                .map(|(_, note)| (note.press.slot, note.press.pitch)),
         );
         orders.push(order.iter().map(|(_, note)| *note).collect::<Vec<_>>());
     }
