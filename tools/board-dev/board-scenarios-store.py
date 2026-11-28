@@ -242,6 +242,13 @@ def main():
         owner = os.stat(store)
         (store / "patches").mkdir(exist_ok=True)
         os.chown(store / "patches", owner.st_uid, owner.st_gid)
+        # A store saved before the One-Shot redesign gains the Gate keys and loses Link's One-Shot Len
+        # at the first save; in the old shape no preset could match the saved patch again.
+        for instrument in music["instruments"]:
+            for key, default in (("gateMode", "ms"), ("gateMs", 150), ("gateNote", "1/16")):
+                instrument.setdefault(key, default)
+        for layer in music["layers"]:
+            layer["link"].pop("oneShotLengthMs", None)
         for name, note_length in (("A", 301), ("AB", 302)):
             preset = json.loads(json.dumps(patch))
             preset["runtimeConfig"]["instruments"][0]["gateMs"] = note_length
