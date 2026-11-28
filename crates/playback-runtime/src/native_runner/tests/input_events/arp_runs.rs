@@ -191,3 +191,27 @@ fn a_run_with_no_note_off_goes_round_until_stop() {
     assert!(runner.link_arp.runs[0].is_empty());
     assert!(due(&mut runner).is_empty());
 }
+
+/// An edit that leaves the Arp and the layer's routing alone, such as Note Preview or Scan Dir,
+/// leaves a run whose keys are down going round.
+#[test]
+fn a_run_goes_round_through_a_note_preview_and_a_scan_dir_edit() {
+    let mut runner = arp_runner(ArpMode::Up, 0);
+    runner.layers[0].link.scan_mode = ScanMode::Scanning;
+    runner.menu.rebuild(runner.menu_config());
+
+    let mut played = run_of(&mut runner, &[64, 60], 1);
+    runner
+        .edit_menu_key("layers.0.link.notePreview", 1)
+        .unwrap();
+    played.extend((0..2).map(|_| notes(&due(&mut runner))));
+    runner
+        .edit_menu_key("layers.0.link.scanDirection", 1)
+        .unwrap();
+    played.extend((0..2).map(|_| notes(&due(&mut runner))));
+
+    assert_eq!(
+        played,
+        [vec![60], vec![64], vec![60], vec![64], vec![60], vec![64]]
+    );
+}

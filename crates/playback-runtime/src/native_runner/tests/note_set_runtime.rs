@@ -95,6 +95,10 @@ pub(crate) fn changed_note_set_drops_held_modulation_clears_link_state_and_delay
         .modulation_process
         .has_source(crate::native_runner::modulation::source::ModulationSourceId::play_x()));
 
+    // A step stores the mapping the layer plays, which the note set change then moves.
+    runner.transport.transport = RuntimeTransportState::Playing;
+    let pulses = runner.step_pulses_for_layer(0);
+    internal_pulses(&mut runner, pulses);
     runner.link_arp.runs[0].push(arp_run(0, 60));
     runner.link_arp.rotating_phase[0] = 7;
     *runner.arp_random_state_mut(0, false) = 123;
@@ -120,13 +124,17 @@ pub(crate) fn changed_note_set_drops_held_modulation_clears_link_state_and_delay
     assert!(!runner
         .modulation_process
         .has_source(crate::native_runner::modulation::source::ModulationSourceId::play_x()));
-    assert!(runner.link_arp.runs[0].is_empty());
-    assert_eq!(runner.link_arp.rotating_phase[0], 0);
-    assert_eq!(*runner.arp_random_state_mut(0, false), 123);
     assert!(runner.config_dirty);
     assert!(runner.pending.pending_autosave_payload_due_at.is_some());
     assert_eq!(runner.pending.pending_save_revision, None);
     assert_eq!(runner.fast_autosave_marks, 1);
+
+    // The moved mapping drains the layer at its next step, its Arp runs with it.
+    let pulses = runner.step_pulses_for_layer(0);
+    internal_pulses(&mut runner, pulses);
+    assert!(runner.link_arp.runs[0].is_empty());
+    assert_eq!(runner.link_arp.rotating_phase[0], 0);
+    assert_eq!(*runner.arp_random_state_mut(0, false), 123);
 }
 
 #[test]

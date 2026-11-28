@@ -115,23 +115,16 @@ impl NativeRunner {
         self.menu.keep_focus_on_key(key);
     }
 
-    /// Drops the Arp runs of the layer an edit belongs to, except for a Live Inst edit, which
-    /// leaves the layer's events and their runs alone.
+    /// An edit of a layer's Arp drops its runs, which keep the notes and round they were made
+    /// with: Rate, Length, Gate and Octaves here, Mode and the Arp on or off through the Link
+    /// change. Every other edit leaves a run going round while its keys are down; one that
+    /// drains the layer clears its runs with the drain.
     fn clear_link_arp_state_for_menu_key(&mut self, key: &str) {
-        if key.ends_with(".link.liveInst") {
-            return;
-        }
-        if key == "algorithmStep" || key == "behaviorId" {
-            self.clear_link_arp_state_for_layer(self.active_layer_index);
-            return;
-        }
-        let Some(rest) = key.strip_prefix("layers.") else {
-            return;
-        };
-        let Some((index, _)) = rest.split_once('.') else {
-            return;
-        };
-        if let Ok(index) = index.parse::<usize>() {
+        let arp_layer = key
+            .strip_prefix("layers.")
+            .and_then(|rest| rest.split_once(".link.arp."))
+            .and_then(|(index, _)| index.parse::<usize>().ok());
+        if let Some(index) = arp_layer {
             self.clear_link_arp_state_for_layer(index);
         }
     }

@@ -52,7 +52,6 @@ impl NativeRunner {
                 })?;
             *layer_step = pulses;
             self.menu.set_enum_value_for_key(key, value);
-            self.clear_link_arp_state_for_layer(index);
             self.rebase_and_recompose_modulation_key(key);
             self.mark_fast_autosave_dirty();
             return Ok(());

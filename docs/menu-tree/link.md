@@ -319,6 +319,9 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   belongs to the Arp, so a new run never drops a press still on its way. A run that no Off
   reaches goes round until Stop, a drain or a patch load, the same as a held note that no Off
   reaches keeps sounding: a One-Shot note whose Off row is at `none` keeps its run going.
+- An edit of the Arp itself (Mode, Step, Length, Gate or Octaves) ends the layer's runs, so keys
+  still down play no more turns until they land again; turning the Arp on or off drains the
+  layer. Every other edit leaves the runs going round, unless it drains the layer.
 - Octaves (`octaveSpread`) adds each note's copies 12, 24 and 36 semitones up to the run before
   the mode orders it, as a classic arpeggiator's range: with Octaves 1 `up` plays C E G C+12 E+12
   G+12 and `down` G+12 E+12 C+12 G E C; `octave spread` keeps each note with its octaves (C C+12
