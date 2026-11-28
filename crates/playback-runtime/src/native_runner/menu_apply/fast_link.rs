@@ -50,6 +50,7 @@ impl NativeRunner {
                 | "link.scanSections"
                 | "link.scanLanes"
                 | "link.notePreview"
+                | "link.liveInst"
         ) || suffix.starts_with("link.mapping.")
         {
             let prefix = format!("layers.{index}.link");

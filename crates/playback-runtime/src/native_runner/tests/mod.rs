@@ -46,6 +46,39 @@ pub(super) fn arp_key(slot: u8, pitch: u8) -> crate::native_runner::held_keys::K
     }
 }
 
+/// What `layer`'s On (`Activate`) or Off (`Deactivate`) of tile `x`, `y` sends, as its step
+/// plays it: the event its row maps, routed through its Link, its Delay and Retrig included.
+pub(super) fn layer_event(
+    runner: &mut NativeRunner,
+    layer: usize,
+    (x, y): (usize, usize),
+    kind: platform_core::TileTriggerKind,
+) -> Vec<RunnerMessage> {
+    let profile = runner.interpretation_profile_for_layer(layer);
+    let intent = platform_core::TileTriggerIntent {
+        x,
+        y,
+        degree: platform_core::compute_degree(GRID_WIDTH, GRID_HEIGHT, x, y, &profile),
+        kind,
+    };
+    let mapping = runner.mapping_config_for_layer(layer);
+    let mapped = platform_core::map_intents_to_musical_events(&[intent], &mapping);
+    let model = runner.layers[layer].engine.model().unwrap();
+    runner
+        .messages_with_layer_input_result(
+            layer,
+            platform_core::NativeInputResult {
+                events: mapped.events,
+                emitted_events: Vec::new(),
+                mapped_intents: Vec::new(),
+                event_intents: mapped.event_intents.into_iter().map(Some).collect(),
+                live_tiles: Vec::new(),
+                model,
+            },
+        )
+        .unwrap()
+}
+
 /// An Arp turn of Synth `slot`'s key `pitch`, due at the layer's next step.
 pub(super) fn arp_turn(slot: u8, pitch: u8) -> crate::native_runner::link_arp::ArpTurn {
     crate::native_runner::link_arp::ArpTurn::of(arp_key(slot, pitch))
@@ -264,6 +297,7 @@ mod sequencer_transport_origin;
 mod serde_wire_names;
 mod setup_portal;
 mod setup_portal_stop;
+mod short_taps;
 mod show_hold;
 mod shutdown;
 mod signal_view;

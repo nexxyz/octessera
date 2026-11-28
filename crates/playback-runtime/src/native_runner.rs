@@ -113,6 +113,7 @@ mod link_delay_queue;
 mod link_retarget;
 mod link_routing;
 mod link_scan;
+mod live_keys;
 mod local_patch_document;
 mod looper_config;
 mod menu_apply;
@@ -327,7 +328,6 @@ pub struct NativeRunner {
     bluetooth: bluetooth::NativeBluetoothState,
     /// Board Wi-Fi radio switch; it lasts across reboots and Live Show Mode never changes it.
     wifi_enabled: bool,
-    input_events_while_paused: bool,
     voice_stealing_mode: VoiceStealingMode,
     play_mode: PlayMode,
     active_play_mode: ActivePlayMode,
@@ -353,6 +353,7 @@ pub struct NativeRunner {
     midi_cc_mappings: [midi_cc_in::NativeMidiCcMapping; midi_cc_in::MIDI_CC_SLOT_COUNT],
     midi_cc_learn: Option<midi_cc_in::MidiCcLearn>,
     keyboard_notes: Vec<midi_note_in::HeldKeyboardNote>,
+    live_keys: Vec<live_keys::LiveKey>,
     faders: play_pages::faders::NativeFaders,
     modulation_process: ModulationProcessState,
     aux_bindings: Vec<Option<NativeAuxBinding>>,

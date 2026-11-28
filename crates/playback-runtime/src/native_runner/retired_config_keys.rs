@@ -1,4 +1,4 @@
-use super::added_config_keys::{for_each_object, is_kind, PATCH_DOCUMENTS};
+use super::added_config_keys::{for_each_object, is_kind, PATCH_DOCUMENTS, SYSTEM_DOCUMENTS};
 use super::config_documents::SYSTEM_DOCUMENT_KIND;
 use serde_json::Value;
 
@@ -10,9 +10,10 @@ type RetiredKey = (
     fn(&Value) -> bool,
 );
 
-const RETIRED_RUNTIME_KEYS: [RetiredKey; 16] = [
+const RETIRED_RUNTIME_KEYS: [RetiredKey; 17] = [
     (SYSTEM_DOCUMENT, &["auxBindings"], holds_no_binding),
     (SYSTEM_DOCUMENT, &["shiftAuxBindings"], holds_no_binding),
+    (SYSTEM_DOCUMENTS, &["inputEventsWhilePaused"], |_| true),
     (PATCH_DOCUMENTS, &["sound", "noteLengthMs"], |_| true),
     (
         PATCH_DOCUMENTS,

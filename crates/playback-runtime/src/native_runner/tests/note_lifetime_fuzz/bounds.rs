@@ -201,10 +201,12 @@ impl Run {
         }
     }
 
-    /// Every tile's pitch under `layer`'s Link now, before Play Transpose.
+    /// Every tile's pitch under `layer`'s Link now, before Play Transpose, whatever its On row
+    /// plays: a live press plays it on Live Inst all the same.
     pub(super) fn pitch_table(&self, layer: usize) -> Pitches {
         let profile = self.runner.interpretation_profile_for_layer(layer);
-        let mapping = self.runner.mapping_config_for_layer(layer);
+        let mut mapping = self.runner.mapping_config_for_layer(layer);
+        mapping.activate.action = TriggerAction::NoteOn;
         let intents = (0..TILES)
             .map(|index| {
                 let (x, y) = (index % GRID_WIDTH, index / GRID_WIDTH);

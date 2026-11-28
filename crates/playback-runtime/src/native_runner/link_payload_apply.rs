@@ -132,6 +132,7 @@ fn apply_scan_and_trigger_payload(layer: &mut NativeLinkLayer, payload: &LinkDto
         ScanLanes::from_wire_name,
     );
     assign(payload.note_preview, &mut layer.note_preview);
+    assign_slot(&payload.live_inst, &mut layer.live_slot);
     assign(payload.seeded, &mut layer.seeded);
     assign_wire(
         &payload.trigger_probability_mode,
@@ -162,11 +163,7 @@ fn apply_mapping_event_payload(
     action: &mut TriggerAction,
     timing: &mut LinkEventTiming,
 ) {
-    match &event.slot {
-        Some(SlotDto::None(value)) if value == "none" => *slot = usize::MAX,
-        Some(SlotDto::Index(index)) => *slot = (*index).min(INSTRUMENT_COUNT - 1),
-        _ => {}
-    }
+    assign_slot(&event.slot, slot);
     assign_wire(&event.action, action, TriggerAction::from_wire_name);
     assign(
         event.delay_steps.map(|value| value.min(16)),
@@ -176,6 +173,15 @@ fn apply_mapping_event_payload(
         event.retrigger_count.map(|value| value.min(8)),
         &mut timing.retrigger_count,
     );
+}
+
+/// Takes a saved instrument slot: an index, or `none`.
+fn assign_slot(value: &Option<SlotDto>, slot: &mut usize) {
+    match value {
+        Some(SlotDto::None(value)) if value == "none" => *slot = usize::MAX,
+        Some(SlotDto::Index(index)) => *slot = (*index).min(INSTRUMENT_COUNT - 1),
+        _ => {}
+    }
 }
 
 fn apply_pitch_payload(layer: &mut NativeLinkLayer, pitch: &PitchDto) {

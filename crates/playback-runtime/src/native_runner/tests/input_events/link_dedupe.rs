@@ -133,6 +133,7 @@ pub(crate) fn a_release_between_presses_of_one_key_on_one_tick_plays_before_them
                 Some(deactivate),
                 Some(intent(platform_core::TileTriggerKind::Activate)),
             ],
+            live_tiles: Vec::new(),
             model,
         })
         .unwrap();
@@ -196,6 +197,7 @@ pub(crate) fn two_instruments_on_one_midi_channel_send_the_louder_hit_once() {
             emitted_events: vec![],
             mapped_intents: vec![activate.clone(), activate.clone()],
             event_intents: vec![Some(activate.clone()), Some(activate)],
+            live_tiles: Vec::new(),
             model,
         })
         .unwrap();
@@ -258,6 +260,7 @@ pub(crate) fn sampler_tiles_with_the_same_sample_and_pitch_dedupe_to_one_voice()
             emitted_events: vec![],
             mapped_intents: vec![first.clone(), second.clone()],
             event_intents: vec![Some(first), Some(second)],
+            live_tiles: Vec::new(),
             model,
         })
         .unwrap();
@@ -387,6 +390,7 @@ pub(crate) fn a_note_off_after_a_press_of_its_key_on_one_tick_plays_before_the_l
                 Some(activate.clone()),
                 Some(activate),
             ],
+            live_tiles: Vec::new(),
             model,
         })
         .unwrap();
@@ -438,6 +442,7 @@ pub(crate) fn the_louder_of_two_hits_on_one_tick_wins() {
             emitted_events: vec![],
             mapped_intents: vec![activate.clone(), activate.clone()],
             event_intents: vec![Some(activate.clone()), Some(activate)],
+            live_tiles: Vec::new(),
             model,
         })
         .unwrap();

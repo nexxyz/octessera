@@ -70,7 +70,6 @@ impl PresentationScene {
                 "ghostTiles": ui.ghost_tiles,
                 "auxAutoHints": ui.aux_auto_hints,
                 "auxManualHints": ui.aux_manual_hints,
-                "inputEventsWhilePaused": self.input_events_while_paused,
                 "numericDisplayMode": ui.numeric_display_mode,
                 "mainFont": ui.main_font,
                 "smallFont": ui.small_font,

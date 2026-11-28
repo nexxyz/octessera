@@ -221,86 +221,6 @@ fn zero_sized_scan_snapshot_is_safe() {
 }
 
 #[test]
-fn event_candidates_use_render_trigger_types_when_valid() {
-    let previous = snapshot_with_triggers(
-        &[0, 1, 0, 0, 0, 0, 0, 0],
-        vec![
-            TileTriggerType::None,
-            TileTriggerType::Stable,
-            TileTriggerType::None,
-            TileTriggerType::None,
-            TileTriggerType::None,
-            TileTriggerType::None,
-            TileTriggerType::None,
-            TileTriggerType::None,
-        ],
-    );
-    let next = snapshot_with_triggers(
-        &[0, 1, 1, 0, 0, 0, 0, 0],
-        vec![
-            TileTriggerType::None,
-            TileTriggerType::Activate,
-            TileTriggerType::Deactivate,
-            TileTriggerType::Stable,
-            TileTriggerType::Scanned,
-            TileTriggerType::None,
-            TileTriggerType::None,
-            TileTriggerType::None,
-        ],
-    );
-    let intents = interpret_grid_with_marker_authority(
-        &previous,
-        &next,
-        &profile(TickStrategy::WholeGridTransitions),
-        TriggerMarkerAuthority::Unmarked,
-        false,
-    );
-    assert_eq!(
-        intents,
-        vec![
-            TileTriggerIntent {
-                x: 1,
-                y: 0,
-                kind: TileTriggerKind::Activate,
-                degree: 1
-            },
-            TileTriggerIntent {
-                x: 2,
-                y: 0,
-                kind: TileTriggerKind::Deactivate,
-                degree: 2
-            }
-        ]
-    );
-}
-
-#[test]
-fn event_candidates_ignore_persistent_stale_render_trigger_types() {
-    let stale_triggers = vec![
-        TileTriggerType::Activate,
-        TileTriggerType::Deactivate,
-        TileTriggerType::Stable,
-        TileTriggerType::None,
-        TileTriggerType::None,
-        TileTriggerType::None,
-        TileTriggerType::None,
-        TileTriggerType::None,
-    ];
-    let previous = snapshot_with_triggers(&[1, 1, 0, 0, 0, 0, 0, 0], stale_triggers.clone());
-    let next = snapshot_with_triggers(&[1, 1, 0, 0, 0, 0, 0, 0], stale_triggers);
-
-    let intents = interpret_grid_with_marker_authority(
-        &previous,
-        &next,
-        &profile(TickStrategy::WholeGridTransitions),
-        TriggerMarkerAuthority::Unmarked,
-        false,
-    );
-
-    assert!(intents.is_empty());
-}
-
-#[test]
 fn fresh_tick_markers_preserve_nonzero_activation_intents() {
     let previous = snapshot_with_triggers(
         &[1, 0, 0, 0, 0, 0, 0, 0],
@@ -329,11 +249,10 @@ fn fresh_tick_markers_preserve_nonzero_activation_intents() {
         ],
     );
 
-    let intents = interpret_grid_with_marker_authority(
+    let intents = interpret_grid_step(
         &previous,
         &next,
         &profile(TickStrategy::WholeGridTransitions),
-        TriggerMarkerAuthority::FreshTick,
         false,
     );
 

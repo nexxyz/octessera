@@ -289,6 +289,7 @@ fn assert_replacement_releases_held_note(midi: bool) {
     }));
     runner.delayed_link_events[0].push(DelayedRoutedEvents {
         remaining_steps: 1,
+        live_tile: None,
         events: RoutedMusicalEvents::default(),
     });
     runner.link_arp.turns[0].push(arp_turn(0, 60));

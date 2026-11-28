@@ -35,6 +35,7 @@ fn a_root_change_releases_another_layers_note_on_the_layers_instrument_at_its_ne
 fn a_root_change_on_a_layer_playing_other_instruments_releases_nothing() {
     let (mut runner, _) = held_by_layer_one();
     runner.layers[0].link.activate_slot = 1;
+    runner.layers[0].link.live_slot = 1;
     runner.edit_menu_key("layers.0.link.pitch.root", 2).unwrap();
     let pressed = tile(&mut runner, 0, "grid_press", 0, 4);
     assert!(
@@ -116,6 +117,7 @@ fn every_drain_releases_the_notes_on_the_layers_instruments_whoever_pressed_them
 fn a_gate_drain_leaves_the_notes_of_instruments_the_layer_does_not_play() {
     let (mut runner, _) = held_by_layer_one();
     runner.layers[0].link.activate_slot = 1;
+    runner.layers[0].link.live_slot = 1;
     runner.toggle_layer_trigger_gate(0);
     let drained = runner.messages_without_snapshot().unwrap();
     assert!(words(&drained, false).is_empty());

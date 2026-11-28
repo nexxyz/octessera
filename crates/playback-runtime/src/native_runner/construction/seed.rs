@@ -39,7 +39,6 @@ pub(in crate::native_runner) struct NativeRunnerConstructionSeed {
     pub(super) voice_stealing_mode: VoiceStealingMode,
     pub(super) auto_save_default: bool,
     pub(super) rolling_backups: bool,
-    pub(super) input_events_while_paused: bool,
     pub(in crate::native_runner) active_layer_index: usize,
 }
 
@@ -92,7 +91,6 @@ impl NativeRunnerConstructionSeed {
             voice_stealing_mode: VoiceStealingMode::AutoBalanced,
             auto_save_default: false,
             rolling_backups: true,
-            input_events_while_paused: true,
             active_layer_index: 0,
         }
     }

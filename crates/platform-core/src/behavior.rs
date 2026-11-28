@@ -89,6 +89,10 @@ pub struct BehaviorContext {
     pub emitted_events: Vec<MusicalEvent>,
     #[serde(skip)]
     pub step_phase: StepPhase,
+    /// The tiles an input plays at once, as (x, y, down): a key goes down on the layer's Live
+    /// Inst and stays down until its tile is played up.
+    #[serde(skip)]
+    pub live_tiles: Vec<(usize, usize, bool)>,
 }
 
 impl BehaviorContext {
@@ -97,11 +101,17 @@ impl BehaviorContext {
             bpm,
             emitted_events: Vec::new(),
             step_phase: StepPhase::Stopped,
+            live_tiles: Vec::new(),
         }
     }
 
     pub fn emit(&mut self, event: MusicalEvent) {
         self.emitted_events.push(event);
+    }
+
+    /// Plays tile `x`, `y` at once: its key down, or with `down` false up again.
+    pub fn play_tile(&mut self, x: usize, y: usize, down: bool) {
+        self.live_tiles.push((x, y, down));
     }
 }
 

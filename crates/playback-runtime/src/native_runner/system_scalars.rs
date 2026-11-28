@@ -42,7 +42,6 @@ pub(crate) const SYSTEM_SCALARS: &[SystemScalar] = &[
     setting("ghostTiles"),
     setting("auxAutoHints"),
     setting("auxManualHints"),
-    setting("inputEventsWhilePaused"),
     setting("numericDisplayMode"),
     setting("mainFont"),
     setting("smallFont"),

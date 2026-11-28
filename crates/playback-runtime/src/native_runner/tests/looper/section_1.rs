@@ -80,7 +80,8 @@ pub(crate) fn looper_clear_loop_action_releases_playback_tiles_and_marks_dirty()
     assert!(!runner.active_engine().model().unwrap().tiles[index]);
     assert_eq!(snapshot_from(&messages)["display"]["toast"], "Loop cleared");
     assert!(runner.config_dirty);
-    assert!(has_note_off(&messages));
+    let pulses = runner.step_pulses_for_layer(0);
+    assert!(has_note_off(&internal_pulses(&mut runner, pulses)));
     let state = runner.active_engine().serialized_state().unwrap();
     assert!(state["steps"]
         .as_array()

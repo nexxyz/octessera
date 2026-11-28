@@ -22,17 +22,13 @@ impl NativeRunner {
         self.layer_engine_input_result(self.active_layer_index, input)
     }
 
-    /// Sends `input` to the engine of `layer_index`, active or not, under that layer's trigger
-    /// probability.
+    /// Sends `input` to the engine of `layer_index`, active or not, playing or not.
     pub(super) fn layer_engine_input_result(
         &mut self,
         layer_index: usize,
         input: DeviceInput,
     ) -> Result<platform_core::NativeInputResult, String> {
-        let paused = self.transport.transport != RuntimeTransportState::Playing
-            && !self.input_events_while_paused;
         let bpm = self.clock_bpm() as f32;
-        let mut rng = self.probability_rng(layer_index);
         let phase = self.layer_step_phase(layer_index);
         // Another layer's engine takes its Link at its own steps; a press on it takes it now.
         let link_setup = (layer_index != self.active_layer_index).then(|| {
@@ -50,24 +46,7 @@ impl NativeRunner {
             layer.engine.set_mapping_config(mapping);
         }
         layer.engine.set_step_phase(phase);
-        if paused {
-            let result = layer.engine.on_input_with_events(input, bpm)?;
-            return Ok(platform_core::NativeInputResult {
-                events: Vec::new(),
-                emitted_events: Vec::new(),
-                mapped_intents: Vec::new(),
-                event_intents: Vec::new(),
-                model: result.model,
-            });
-        }
-        let (link, probability_map) = (&layer.link, &layer.trigger_probability_map);
-        let result = layer
-            .engine
-            .on_input_with_events_filtered(input, bpm, |intent| {
-                trigger_probability_allows(Some(link), Some(probability_map), &mut rng, intent)
-            })?;
-        self.store_probability_rng(layer_index, rng);
-        Ok(result)
+        layer.engine.on_input_with_events(input, bpm)
     }
 
     pub(super) fn advance_algorithm(&mut self, pulses: u32) -> Result<RoutedMusicalEvents, String> {

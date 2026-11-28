@@ -69,18 +69,35 @@ fn auto_death_birth_then_cap_press_has_only_fresh_events() {
             120.0,
         )
         .unwrap();
-    let input_intents = input
+    assert_eq!(
+        input
+            .live_tiles
+            .iter()
+            .map(|intent| (intent.x, intent.y, intent.kind))
+            .collect::<Vec<_>>(),
+        [(
+            replacement_target % GRID_WIDTH,
+            replacement_target / GRID_WIDTH,
+            TileTriggerKind::Activate
+        )],
+        "the press plays its own tile live"
+    );
+    let step_intents = engine
+        .tick(120.0)
+        .unwrap()
         .event_intents
-        .iter()
-        .filter_map(Option::as_ref)
+        .into_iter()
+        .flatten()
         .collect::<Vec<_>>();
-    assert_eq!(input_intents.len(), 2);
-    assert!(input_intents.iter().any(|intent| {
-        intent.x == existing_star % GRID_WIDTH
-            && intent.y == existing_star / GRID_WIDTH
-            && intent.kind == TileTriggerKind::Deactivate
-    }));
-    assert!(input_intents.iter().any(|intent| {
+    assert!(
+        step_intents.iter().any(|intent| {
+            intent.x == existing_star % GRID_WIDTH
+                && intent.y == existing_star / GRID_WIDTH
+                && intent.kind == TileTriggerKind::Deactivate
+        }),
+        "the star it put out ends at the next step: {step_intents:?}"
+    );
+    assert!(!step_intents.iter().any(|intent| {
         intent.x == replacement_target % GRID_WIDTH
             && intent.y == replacement_target / GRID_WIDTH
             && intent.kind == TileTriggerKind::Activate

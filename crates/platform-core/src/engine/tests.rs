@@ -232,9 +232,10 @@ fn scan_interpretation_advances_with_engine_ticks() {
     let pressed = engine
         .on_input_with_events(DeviceInput::GridPress { x: 0, y: 1 }, 120.0)
         .unwrap();
-    assert!(
-        !pressed.events.is_empty(),
-        "Note Preview plays a press on a scanning layer too"
+    assert_eq!(
+        pressed.live_tiles.len(),
+        1,
+        "Note Preview plays a press on a scanning layer live too"
     );
     let kinds = |engine: &mut NativeLayerEngine| {
         engine
@@ -304,7 +305,7 @@ fn forest_fire_tree_to_burning_and_grid_press_emit_activate_intents() {
             kind: TileTriggerKind::Activate
         }]
     );
-    assert!(!input.events.is_empty());
+    assert_eq!(input.live_tiles, input.mapped_intents);
 }
 
 #[test]
@@ -339,7 +340,7 @@ fn life_grid_press_still_emits_input_transition_with_trigger_types() {
             kind: TileTriggerKind::Activate,
         }]
     );
-    assert!(!input.events.is_empty());
+    assert_eq!(input.live_tiles, input.mapped_intents);
 }
 
 #[test]
@@ -437,7 +438,7 @@ fn brain_grid_press_clears_stale_trigger_types_before_interpretation() {
             kind: TileTriggerKind::Activate,
         }]
     );
-    assert!(!input.events.is_empty());
+    assert_eq!(input.live_tiles, input.mapped_intents);
 }
 
 /// With Note Preview off a press plays nothing at once; the next step plays what it changed, so
@@ -479,4 +480,57 @@ fn a_press_without_note_preview_plays_at_the_next_step() {
     assert!(press(&mut engine).is_empty());
     assert_eq!(kinds(&mut engine), [(2, 1, TileTriggerKind::Deactivate)]);
     assert!(kinds(&mut engine).is_empty());
+}
+
+/// Keys at immediate quantize and the Looper play every press live, key down at the press and up
+/// at its release, whatever Note Preview says; Keys at step quantize waits for the step, and a
+/// game never plays a press live.
+#[test]
+fn keys_and_the_looper_play_their_presses_live_and_a_game_never() {
+    for (behavior, config, preview, live) in [
+        (NativeBehavior::Keys, Value::Null, false, true),
+        (
+            NativeBehavior::Keys,
+            serde_json::json!({ "quantize": "step" }),
+            true,
+            false,
+        ),
+        (NativeBehavior::Looper, Value::Null, false, true),
+        (NativeBehavior::Life, Value::Null, true, true),
+        (NativeBehavior::Life, Value::Null, false, false),
+        (NativeBehavior::Pong, Value::Null, true, false),
+    ] {
+        let mut engine = NativeLayerEngine::new(NativeLayerEngineConfig {
+            behavior,
+            behavior_config: config,
+            interpretation_profile: InterpretationProfile {
+                event: InterpretationEventProfile { enabled: preview },
+                ..base_config().interpretation_profile
+            },
+            ..base_config()
+        })
+        .unwrap();
+        let mut played = Vec::new();
+        for input in [
+            DeviceInput::GridPress { x: 3, y: 2 },
+            DeviceInput::GridRelease { x: 3, y: 2 },
+        ] {
+            let result = engine.on_input_with_events(input, 120.0).unwrap();
+            played.extend(
+                result
+                    .live_tiles
+                    .iter()
+                    .map(|tile| (tile.x, tile.y, tile.kind)),
+            );
+        }
+        let expected = if live {
+            vec![
+                (3, 2, TileTriggerKind::Activate),
+                (3, 2, TileTriggerKind::Deactivate),
+            ]
+        } else {
+            Vec::new()
+        };
+        assert_eq!(played, expected, "{behavior:?}, Note Preview {preview}");
+    }
 }

@@ -146,6 +146,7 @@ pub(super) fn apply_link_scan_and_mapping_menu_state(
         &mut layer.note_preview,
         &format!("{prefix}.notePreview"),
     );
+    changed |= set_target_slot_from_menu(menu, &mut layer.live_slot, &format!("{prefix}.liveInst"));
     changed |= set_target_slot_from_menu(
         menu,
         &mut layer.activate_slot,

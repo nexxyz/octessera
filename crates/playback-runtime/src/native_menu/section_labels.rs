@@ -26,7 +26,6 @@ pub(crate) fn key_home_section(key: &str) -> &'static str {
         || key.starts_with("midiCc.")
         || key.starts_with("transport.")
         || key.starts_with("note_set.")
-        || key == "inputEventsWhilePaused"
     {
         LINK_LABEL
     } else if layer_field.is_some()

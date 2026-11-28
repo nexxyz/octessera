@@ -278,6 +278,7 @@ fn external_resync_clears_old_link_and_arp_state_but_keeps_new_origin_delay() {
     runner.layers[0].link.arp.mode = ArpMode::Direct;
     runner.delayed_link_events[0].push(DelayedRoutedEvents {
         remaining_steps: 1,
+        live_tile: None,
         events: RoutedMusicalEvents {
             keys: vec![crate::native_runner::held_keys::KeyEvent::Press(arp_key(
                 0, 99,

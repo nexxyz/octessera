@@ -91,39 +91,6 @@ impl NativeRunner {
         Ok((events, tick.mapped_intents))
     }
 
-    /// Ends the Note Preview notes tile `x`, `y` pressed on every layer but `releasing_layer`,
-    /// whose engine takes the finger-up itself: the finger-up still belongs to the layer that
-    /// took the press after a layer switch, and to every layer when a Play page takes it.
-    pub(in crate::native_runner) fn end_previews_of_tile(
-        &mut self,
-        x: usize,
-        y: usize,
-        releasing_layer: Option<usize>,
-    ) -> Result<(), String> {
-        for index in (0..self.layers.len()).filter(|index| Some(*index) != releasing_layer) {
-            let offs = self.layers[index].engine.take_previews_of(x, y);
-            if offs.is_empty() {
-                continue;
-            }
-            let (events, intents): (Vec<_>, Vec<_>) = offs
-                .into_iter()
-                .map(|(off, intent)| (off, Some(intent)))
-                .unzip();
-            let transpose_offset = self.play_transpose_offset_for_layer(index);
-            let mut routed = self.route_events_with_link_timing(
-                index,
-                LinkRoutingInput {
-                    events,
-                    event_intents: &intents,
-                    transpose_offset,
-                },
-            )?;
-            self.sound_keys(&mut routed);
-            self.transpose.pending_note_offs.extend(routed);
-        }
-        Ok(())
-    }
-
     /// A `none` layer that does not scan renders an empty grid that never changes, so its ticks
     /// yield no intents, draw no probability and route nothing.
     fn inactive_layer_is_idle(&self, index: usize) -> bool {

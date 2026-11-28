@@ -141,9 +141,6 @@ impl NativeRunner {
             "auxManualHints" => Some(self.fast_bool_menu_key(key, |runner, value| {
                 bool_changed(&mut runner.display.ui.aux_manual_hints, value)
             })),
-            "inputEventsWhilePaused" => Some(self.fast_bool_menu_key(key, |runner, value| {
-                bool_changed(&mut runner.input_events_while_paused, value)
-            })),
             "auxAutoMapEnabled" => Some(self.fast_bool_menu_key(key, |runner, value| {
                 let changed = bool_changed(&mut runner.aux_auto_map_enabled, value);
                 if changed {

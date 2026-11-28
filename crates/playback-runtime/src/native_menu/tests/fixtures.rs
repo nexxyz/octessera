@@ -169,7 +169,6 @@ pub(crate) fn config() -> NativeMenuConfig {
         aux_auto_hints: true,
         aux_manual_hints: true,
         ghost_tiles: false,
-        input_events_while_paused: true,
         numeric_display_mode: "bar".into(),
         main_font: "octessera".into(),
         small_font: "octessera".into(),

@@ -588,7 +588,7 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
   regenerates the preset draft name, marks the patch dirty for autosave, and keeps device/user
   preferences: every `Display` row (ghost tiles, Auto Map, Aux Prio., Auto/Manual Hints, Num Style,
   fonts, Home Visual, View on Back/at Boot, timers, brightness, HDMI Video), master volume, Auto Save/Backups, MIDI
-  setup/status/sync, sync source, audio output buffer frames, sample favorites, Paused Events, and
+  setup/status/sync, sync source, audio output buffer frames, sample favorites, and
   the preset name list. `Notes` (Vel Scale 100, Vel Curve linear) and
   `Polyphony` (`auto-balanced`) return to their defaults. Aux bindings belong to the patch, so
   all of them are cleared.

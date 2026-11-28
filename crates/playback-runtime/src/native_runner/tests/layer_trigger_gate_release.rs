@@ -268,7 +268,12 @@ pub(crate) fn disabling_layer_cancels_delayed_note_without_note_off() {
     let mut runner = held_keys_runner();
     runner.layers[0].link.activate_timing.delay_steps = 1;
 
-    let press = press_note(&mut runner, 2, 3);
+    let press = layer_event(
+        &mut runner,
+        0,
+        (2, 3),
+        platform_core::TileTriggerKind::Activate,
+    );
     assert!(routed_events(&press, false).is_empty());
 
     let disabled = disable_layer(&mut runner, 0);
@@ -342,10 +347,12 @@ pub(crate) fn disabling_layer_clears_only_target_arp_state_and_preserves_random_
     runner.link_arp.rotating_phase[1] = 7;
     runner.delayed_link_events[0].push(DelayedRoutedEvents {
         remaining_steps: 2,
+        live_tile: None,
         events: RoutedMusicalEvents::default(),
     });
     runner.delayed_link_events[1].push(DelayedRoutedEvents {
         remaining_steps: 2,
+        live_tile: None,
         events: RoutedMusicalEvents::default(),
     });
 

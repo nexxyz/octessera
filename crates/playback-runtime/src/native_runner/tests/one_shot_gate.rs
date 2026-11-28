@@ -151,9 +151,13 @@ fn a_waiting_press_landing_on_a_slot_gone_one_shot_plays_its_gate() {
         runner.instruments[0].note_behavior = NoteBehavior::Hold;
         runner.instruments[0].gate.ms = 300;
         runner.sync_engine_runtime_config();
-        for (input, delay) in [("grid_press", 1), ("grid_release", 1), ("grid_press", 2)] {
+        for (kind, delay) in [
+            (platform_core::TileTriggerKind::Activate, 1),
+            (platform_core::TileTriggerKind::Deactivate, 1),
+            (platform_core::TileTriggerKind::Activate, 2),
+        ] {
             runner.layers[0].link.activate_timing.delay_steps = delay;
-            device_input(&mut runner, json!({ "type": input, "x": 0, "y": 3 }));
+            layer_event(&mut runner, 0, (0, 3), kind);
         }
         runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
         runner.sync_engine_runtime_config();
@@ -164,9 +168,11 @@ fn a_waiting_press_landing_on_a_slot_gone_one_shot_plays_its_gate() {
             landed.extend(routed_events(&messages, midi));
         }
         landed.extend(routed_events(
-            &device_input(
+            &layer_event(
                 &mut runner,
-                json!({ "type": "grid_release", "x": 0, "y": 3 }),
+                0,
+                (0, 3),
+                platform_core::TileTriggerKind::Deactivate,
             ),
             midi,
         ));
@@ -190,7 +196,12 @@ fn a_waiting_press_landing_on_a_slot_gone_hold_holds_until_its_release() {
     runner.instruments[0].gate.ms = 300;
     runner.sync_engine_runtime_config();
     runner.layers[0].link.activate_timing.delay_steps = 1;
-    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 3 }));
+    layer_event(
+        &mut runner,
+        0,
+        (0, 3),
+        platform_core::TileTriggerKind::Activate,
+    );
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
     runner.sync_engine_runtime_config();
     let pulses = runner.step_pulses_for_layer(0);
@@ -207,9 +218,11 @@ fn a_waiting_press_landing_on_a_slot_gone_hold_holds_until_its_release() {
         "{landed:?}"
     );
     assert_eq!(runner.held_keys.held_count(), 1, "it holds");
-    let released = device_input(
+    let released = layer_event(
         &mut runner,
-        json!({ "type": "grid_release", "x": 0, "y": 3 }),
+        0,
+        (0, 3),
+        platform_core::TileTriggerKind::Deactivate,
     );
     assert!(
         matches!(

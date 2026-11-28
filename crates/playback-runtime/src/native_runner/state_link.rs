@@ -10,6 +10,7 @@ impl Default for NativeLinkLayer {
             scan_sections: 1,
             scan_lanes: ScanLanes::Poly,
             note_preview: true,
+            live_slot: 0,
             activate_slot: 0,
             activate_action: TriggerAction::NoteOn,
             activate_timing: LinkEventTiming::default(),
@@ -56,6 +57,8 @@ pub(super) struct NativeLinkLayer {
     pub(super) scan_sections: u8,
     pub(super) scan_lanes: ScanLanes,
     pub(super) note_preview: bool,
+    /// The instrument the layer's live presses play, `usize::MAX` for none.
+    pub(super) live_slot: usize,
     pub(super) activate_slot: usize,
     pub(super) activate_action: TriggerAction,
     pub(super) activate_timing: LinkEventTiming,
@@ -121,6 +124,8 @@ pub(super) struct LinkEventTiming {
 pub(super) struct DelayedRoutedEvents {
     pub(super) remaining_steps: u16,
     pub(super) events: RoutedMusicalEvents,
+    /// The tile of the live key whose Retrig copy this is: its key-up drops it.
+    pub(super) live_tile: Option<u8>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

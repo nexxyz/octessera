@@ -9,9 +9,14 @@ use std::collections::BTreeMap;
 /// and the wanderer.
 pub(super) const CHANGED: [usize; 5] = [0, 1, 2, 4, 5];
 
-/// Picks option `choice` (wrapped) of the menu row `key` and applies it as a menu edit does.
+/// Picks option `choice` (wrapped) of the menu row `key` and applies it as a menu edit does. A
+/// layer's Live Inst follows its On Inst, so its live presses play where its On does.
 pub(super) fn menu_pick(runner: &mut NativeRunner, key: &str, choice: u64) {
     menu_choose(runner, key, |options| choice as usize % options.len());
+    if let Some(link) = key.strip_suffix(".mapping.activate.slot") {
+        let live = format!("{link}.liveInst");
+        menu_choose(runner, &live, |options| choice as usize % options.len());
+    }
 }
 
 /// Picks the option `value` of the menu row `key`, if the row offers it.

@@ -204,7 +204,6 @@ impl SystemPersistenceState {
             "ghostTiles": runner.display.ui.ghost_tiles,
             "auxAutoHints": runner.display.ui.aux_auto_hints,
             "auxManualHints": runner.display.ui.aux_manual_hints,
-            "inputEventsWhilePaused": runner.input_events_while_paused,
             "numericDisplayMode": runner.display.ui.numeric_display_mode,
             "mainFont": runner.display.ui.main_font,
             "smallFont": runner.display.ui.small_font,

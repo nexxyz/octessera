@@ -2,7 +2,7 @@
 //! presses, whichever layer is selected; a change of where a layer plays drains what it played
 //! before, from the menu or a binding; Panic and a patch reload end everything still to come.
 
-use super::key_model::{keys_layers, tile};
+use super::key_model::{keys_layers, play, tile};
 use super::tempo_modulation::{map_cc, send_cc};
 use super::*;
 use platform_core::{TileTriggerIntent, TileTriggerKind};
@@ -162,9 +162,9 @@ fn the_delay_queue_stays_bounded() {
     runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
     runner.sync_engine_runtime_config();
     for round in 0..200 {
-        for x in 0..GRID_WIDTH {
-            tile(&mut runner, 0, "grid_press", x, round % GRID_HEIGHT);
-            tile(&mut runner, 0, "grid_release", x, round % GRID_HEIGHT);
+        for note in 40..40 + GRID_WIDTH as u8 + round % 8 {
+            play(&mut runner, note, 96, false);
+            play(&mut runner, note, 0, false);
         }
     }
     assert!(runner.delayed_link_events[0].len() <= 1024);
@@ -176,10 +176,10 @@ fn the_delay_queue_stays_bounded() {
 fn a_re_press_the_full_queue_drops_keeps_the_old_notes_queued_release() {
     use super::super::held_keys::KeyEvent;
     let mut runner = keys_layers(true);
-    let on = tile(&mut runner, 0, "grid_press", 0, 2);
-    let pitch: u8 = on[0].trim_start_matches('+').parse().unwrap();
+    let pitch = 60;
+    play(&mut runner, pitch, 96, false);
     runner.layers[0].link.deactivate_timing.delay_steps = 3;
-    tile(&mut runner, 0, "grid_release", 0, 2);
+    play(&mut runner, pitch, 0, false);
     let releases_the_note = |runner: &NativeRunner| {
         runner.delayed_link_events[0].iter().any(|entry| {
             entry.events.keys.iter().any(|event| {
@@ -198,11 +198,12 @@ fn a_re_press_the_full_queue_drops_keeps_the_old_notes_queued_release() {
                 keys: vec![filler],
                 ..RoutedMusicalEvents::default()
             },
+            None,
             0,
         );
     }
     runner.layers[0].link.activate_timing.delay_steps = 1;
-    tile(&mut runner, 0, "grid_press", 0, 2);
+    play(&mut runner, pitch, 96, false);
     assert!(releases_the_note(&runner));
 }
 
@@ -214,13 +215,13 @@ fn a_root_change_drops_a_delayed_press_of_the_old_pitch() {
     runner.layers[0].link.activate_timing.delay_steps = 1;
     runner.refresh_active_mapping_config();
     let step = runner.step_pulses_for_layer(0);
-    tile(&mut runner, 0, "grid_press", 0, 2);
+    play(&mut runner, 60, 96, false);
     runner.layers[0].link.root = "G#".into();
     runner.refresh_active_mapping_config();
     for _ in 0..3 {
         pulse(&mut runner, step);
     }
-    tile(&mut runner, 0, "grid_release", 0, 2);
+    play(&mut runner, 60, 0, false);
     for _ in 0..3 {
         pulse(&mut runner, step);
     }

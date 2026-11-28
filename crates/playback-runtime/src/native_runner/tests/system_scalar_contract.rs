@@ -12,7 +12,6 @@ const SYSTEM_SCALAR_CONTRACT: &[(&str, SavedRange, bool)] = &[
     ("ghostTiles", None, true),
     ("auxAutoHints", None, true),
     ("auxManualHints", None, true),
-    ("inputEventsWhilePaused", None, true),
     ("numericDisplayMode", None, true),
     ("mainFont", None, true),
     ("smallFont", None, true),

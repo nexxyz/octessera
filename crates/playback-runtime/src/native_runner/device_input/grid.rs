@@ -101,9 +101,8 @@ impl NativeRunner {
                 self.handle_play_xy_release();
             }
         }
-        // The release's own bookkeeping is done, so the previews end last.
-        let engine_takes_it = !(layer_select || assigning || on_play_page);
-        self.end_previews_of_tile(x, y, engine_takes_it.then_some(self.active_layer_index))?;
+        // The release's own bookkeeping is done, so the tile's live keys end last.
+        self.let_up_live_tile(x, y);
         if layer_select {
             if self.pending.presentation_deferred
                 && self.transport.transport == RuntimeTransportState::Playing

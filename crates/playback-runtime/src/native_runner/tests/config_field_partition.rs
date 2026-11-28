@@ -25,7 +25,6 @@ const FULL_FIELDS: &[&str] = &[
     "ghostTiles",
     "auxAutoHints",
     "auxManualHints",
-    "inputEventsWhilePaused",
     "numericDisplayMode",
     "mainFont",
     "smallFont",
@@ -78,7 +77,6 @@ const PREFERENCE_FIELDS: &[&str] = &[
     "ghostTiles",
     "auxAutoHints",
     "auxManualHints",
-    "inputEventsWhilePaused",
     "numericDisplayMode",
     "mainFont",
     "smallFont",
@@ -108,7 +106,6 @@ const PREFERENCE_DELTA_FIELDS: &[&str] = &[
     "ghostTiles",
     "auxAutoHints",
     "auxManualHints",
-    "inputEventsWhilePaused",
     "numericDisplayMode",
     "mainFont",
     "smallFont",
@@ -158,7 +155,6 @@ const DEVICE_PROJECTION_FIELDS: &[&str] = &[
     "ghostTiles",
     "auxAutoHints",
     "auxManualHints",
-    "inputEventsWhilePaused",
     "numericDisplayMode",
     "mainFont",
     "smallFont",
@@ -266,8 +262,6 @@ pub(crate) fn config_field_partition_is_exact_against_a_distinct_canonical_base(
     source_runtime["ghostTiles"] = alternate_bool(&canonical_runtime["ghostTiles"]);
     source_runtime["auxAutoHints"] = alternate_bool(&canonical_runtime["auxAutoHints"]);
     source_runtime["auxManualHints"] = alternate_bool(&canonical_runtime["auxManualHints"]);
-    source_runtime["inputEventsWhilePaused"] =
-        alternate_bool(&canonical_runtime["inputEventsWhilePaused"]);
     source_runtime["numericDisplayMode"] =
         alternate_enum(&canonical_runtime["numericDisplayMode"], "bar", "numbers");
     source_runtime["mainFont"] =

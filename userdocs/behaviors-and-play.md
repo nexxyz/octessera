@@ -117,11 +117,12 @@ The Looper records grid presses and releases, and notes from a
 [MIDI keyboard](sound-and-link.md#midi-keyboards-play-the-slots) on its slot as
 the tile each key maps to, so replay uses the layer's velocity, chords and
 scale, and keys with no tile aren't kept. Step 1 sounds the moment you press
-Play. While it plays, a press lands on the nearest step: early in a step it
-goes on that step and comes back next time round; late in a step it goes on the
-next one, which keeps quiet this once so you don't hear it twice. With the
-transport stopped it goes on the step the playhead sits on, so single-step to
-where you want it. Length only sets the loop window, so shortening it hides
+Play. You hear a press at once on the layer's Live Inst, and the loop plays it
+back through the layer's events. While it plays, a press lands on the nearest
+step: early in a step it goes on that step and comes back next time round; late
+in a step it goes on the next one, which keeps quiet this once so you don't
+hear it twice. With the transport stopped it goes on the step the playhead
+sits on, so single-step to where you want it. Length only sets the loop window, so shortening it hides
 steps instead of erasing them.
 
 ## Trigger types
@@ -203,9 +204,10 @@ tiles glow white, parameter tiles yellow; *Back* leaves without changing
 anything, and mapping type `none` clears a tile.
 
 Want to finger-drum? Give a layer the `keys` behavior and point its
-Link **Inst** at a Drum instrument. Now the stamped tiles are your pads, and
-your taps get Link, probability and Play FX like any other layer. Your fingers
-are just one more little world in the mix.
+Link **Live Inst** at a Drum instrument. Now the stamped tiles are your pads:
+each tap sounds the moment you hit it and lasts as long as your finger, and the
+Arp, Retrig and Play FX join in while you hold. Your fingers are just one more
+little world in the mix.
 
 ## Play FX
 

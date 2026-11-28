@@ -176,7 +176,12 @@ pub(crate) fn physical_layer_gate_replay_cancels_delayed_target_without_note_off
         let other_midi = matches!(other, Route::Midi);
 
         select_layer(&mut runner, 0);
-        let delayed = press_note(&mut runner, 2, 3);
+        let delayed = layer_event(
+            &mut runner,
+            0,
+            (2, 3),
+            platform_core::TileTriggerKind::Activate,
+        );
         assert!(routed_events(&delayed, target_midi).is_empty());
         assert!(!runner.delayed_link_events[0].is_empty());
 

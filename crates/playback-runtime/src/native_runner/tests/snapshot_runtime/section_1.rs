@@ -150,32 +150,28 @@ pub(crate) fn runtime_snapshot_serializes_menu_scroll_metadata() {
 #[test]
 pub(crate) fn selected_short_menu_row_stays_stable_while_highlighted() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    assert!(runner.menu.focus_item_key("inputEventsWhilePaused"));
+    assert!(runner.menu.focus_item_key("ghostTiles"));
+    let row = "  Ghost Tiles Off";
 
     runner.display.menu_scroll_offset = 0;
     let initial = runner.snapshot().unwrap();
-    assert_eq!(initial["display"]["lines"][3], "  Paused Events On");
+    let line = initial["display"]["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .position(|line| line == row)
+        .expect("the selected row is shown");
 
-    runner.display.menu_scroll_offset = 3;
-    let still_waiting = runner.snapshot().unwrap();
-    assert_eq!(still_waiting["display"]["lines"][3], "  Paused Events On");
-
-    runner.display.menu_scroll_offset = 4;
-    let scrolled = runner.snapshot().unwrap();
-    assert_eq!(scrolled["display"]["lines"][3], "  Paused Events On");
-
-    runner.display.menu_scroll_offset = 27;
-    let end_hold = runner.snapshot().unwrap();
-    assert_eq!(end_hold["display"]["lines"][3], "  Paused Events On");
-
-    runner.display.menu_scroll_offset = 99;
-    let later = runner.snapshot().unwrap();
-    assert_eq!(later["display"]["lines"][3], "  Paused Events On");
+    for offset in [3, 4, 27, 99] {
+        runner.display.menu_scroll_offset = offset;
+        let later = runner.snapshot().unwrap();
+        assert_eq!(later["display"]["lines"][line], row, "offset {offset}");
+    }
 
     runner.display.menu_scroll_offset = 4;
     runner.menu.state.editing = true;
     let editing = runner.snapshot().unwrap();
-    assert_eq!(editing["display"]["lines"][3], "  Paused Events On");
+    assert_eq!(editing["display"]["lines"][line], row);
 }
 
 #[test]

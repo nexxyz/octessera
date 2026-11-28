@@ -34,7 +34,6 @@ Link
 │   │   ├── Target: <target | (none)> (picker)    ← parameter picker with Range Min/Range Max
 │   │   └── Invert: [on | off]                    default off; needs a Target
 │   └── CC2 .. CC8 (group)
-├── Paused Events: [on | off]                     default on
 ├── L1: <label> (group)                           ← one group per layer; entering it makes that layer active
 │   ├── Scanning (group)
 │   │   ├── Scan Mode: [none | scanning]          ← the rows below show only while scanning
@@ -45,6 +44,7 @@ Link
 │   │   └── Lanes: [poly | mono]                  default poly
 │   ├── Events (group)
 │   │   ├── Note Preview: [on | off]              default on; a behavior pick sets it from the behavior's play style
+│   │   ├── Live Inst: [none | I1: <name> .. I8: <name>]  default the layer's own slot (L1 I1 .. L8 I8)
 │   │   ├── On Inst / On Trig / On Delay / On Retrig          ← activate
 │   │   ├── Hold Inst / Hold Trig / Hold Delay / Hold Retrig  ← stable
 │   │   └── Off Inst / Off Trig / Off Delay / Off Retrig      ← deactivate
@@ -117,8 +117,6 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   be 1.5 pulses at 24 PPQN; triplet values are exact. Invalid labels show the canonical `1/8`
   (12-pulse) default in selectors; delay metadata still normalizes invalid labels to the nearest
   note derived from `timeMs`.
-- `Paused Events` (`inputEventsWhilePaused`) controls whether direct grid input can emit musical
-  events while transport is stopped or paused. Behavior ticks stay stopped either way.
 
 ## Events and scanning
 
@@ -127,13 +125,27 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   that stays lit; play and game behaviors send none while the grid plays, but a scanning layer
   fires Hold for every behavior. How note-ons press and note-offs release an instrument's keys
   is defined under [Trigger types](../menu-and-controls-spec.md#trigger-types).
-- `Note Preview` (`layers.N.link.notePreview`, saved with the patch, default on): on, a tile you
-  press or release fires its On or Off at once through the rows, scanning or not, and on a
-  scanning layer the finger-up plays the Off of the pitch its press previewed, even if Note
-  Preview or scanning went off meanwhile; off, a press
-  only changes the grid, and on a direct layer its next step plays what the press changed, so a
-  press that turns a sounding tile off still ends its note. Keys and the Looper are played by
-  hand: their presses play at once whatever Note Preview says, unless the layer scans.
+- A layer plays its instruments on two avenues. The event avenue is the layer's own steps
+  through the On, Hold and Off rows above. The live avenue is a press played at once: Keys at
+  `immediate` quantize and the Looper play every press live, and with `Note Preview` on so does
+  every grid sequencer and generative world (never a game). A live press puts its tile's key
+  down on `Live Inst` and its finger-up lets it up, playing or not, paused or stopped. It keeps
+  the layer's Note Mapping, Play Transpose, velocity and X/Y modulation and a Sampler's or Drum's
+  tile pads, and plays the Arp and the On row's Retrig while the key is down; it skips the rows'
+  Inst, Trig and Delay and Trigger Prob, though a layer with its trigger gate closed plays
+  nothing live. Its key-up drops the Retrig copies and Arp turns still to come, so a tap shorter
+  than a step plays no copies, and plays no Retrig of its own. A press on a tile whose finger-up
+  another layer or page takes still lets its key up.
+- `Live Inst` (`layers.N.link.liveInst`, saved with the patch, default the layer's own slot):
+  the instrument live presses play, shown as `I1: synth`; `none` keeps them silent and lets them
+  modulate nothing. A layer saved without it takes its On row's instrument when its On plays a
+  note on, else `none`.
+- `Note Preview` (`layers.N.link.notePreview`, saved with the patch, default on): on, a press on
+  a grid sequencer or a generative world plays its tile live; whatever else the press changes on
+  the grid (a Twinkle star it put out, say) plays at the next step on a direct layer. Off, a
+  press only changes the grid, and on a direct layer its next step plays what the press changed,
+  so a press that turns a sounding tile off still ends its note. A behavior action (Clear Loop,
+  Reset) plays what it changed at the next step either way.
 - Picking a behavior, from the menu or a binding, sets Scan Mode, Scan Dir and Note Preview from
   the behavior's play style: a grid sequencer (Sequencer, Euclid, Polyrhythm, Breaks, Clave,
   Groove, Contour, Cadence) scans with Scan Axis `columns`, the line moving left to right, Note
@@ -289,7 +301,8 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   `octaveSpread`.
 - The Arp sits between the layer and its instruments like a hardware arpeggiator: while its mode
   is not `none`, the layer's note-ons and note-offs reach the instruments through it. It only
-  hears its own layer; other layers, Notes In and its own notes never reach it.
+  hears its own layer; other layers, Notes In and its own notes never reach it. A live press is
+  a run of its own from its press, and its key-up cuts its turns still to come.
 - A run is the notes the layer's Link delivers together on one instrument in one step, after
   their Delay: an On with Delay 2 lands two steps after its tile lit and its run spreads from
   there. Retrig copies land as runs of their own. Nothing waiting for its Delay belongs to the

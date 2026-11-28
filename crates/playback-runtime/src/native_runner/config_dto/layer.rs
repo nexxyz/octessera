@@ -55,6 +55,8 @@ pub struct LinkDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) note_preview: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) live_inst: Option<SlotDto>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) seeded: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) trigger_probability_mode: Option<String>,

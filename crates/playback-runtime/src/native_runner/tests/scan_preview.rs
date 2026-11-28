@@ -323,7 +323,7 @@ fn a_finger_up_takes_its_preview_even_when_its_release_no_longer_maps() {
             json!({ "type": "grid_release", "x": 3, "y": 2 }),
         );
         assert!(
-            runner.layers[0].engine.take_previews_of(3, 2).is_empty(),
+            runner.live_keys.is_empty(),
             "{key}: the preview is left behind"
         );
     }

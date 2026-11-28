@@ -212,6 +212,7 @@ fn new_behavior(runner: &mut NativeRunner, layer: usize, behavior: NativeBehavio
 }
 
 fn set_rows(link: &mut NativeLinkLayer, slot: usize, on: TriggerAction) {
+    link.live_slot = slot;
     link.activate_slot = slot;
     link.stable_slot = slot;
     link.deactivate_slot = slot;

@@ -61,42 +61,31 @@ pub(crate) fn keys_with_hold_note_behavior_sustains_until_release() {
     )));
 }
 
+/// A Keys press plays live whether the transport plays, is paused or stopped.
 #[test]
-pub(crate) fn input_events_while_paused_false_suppresses_paused_grid_events() {
-    let mut runner = NativeRunner::new(NativeRunnerConfig {
-        behavior_id: "keys".into(),
-        ..NativeRunnerConfig::default()
-    })
-    .unwrap();
-    runner.input_events_while_paused = false;
+pub(crate) fn a_live_press_plays_while_paused_or_stopped() {
+    for transport in [
+        RuntimeTransportState::Playing,
+        RuntimeTransportState::Paused,
+        RuntimeTransportState::Stopped,
+    ] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig {
+            behavior_id: "keys".into(),
+            ..NativeRunnerConfig::default()
+        })
+        .unwrap();
+        runner.transport.transport = transport.clone();
 
-    let paused_press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
-    runner.transport.transport = RuntimeTransportState::Playing;
-    let playing_press = device_input(&mut runner, json!({ "type": "grid_press", "x": 3, "y": 3 }));
+        let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
 
-    assert!(musical_note_ons(&paused_press).is_empty());
-    assert!(musical_note_ons(&playing_press)
-        .iter()
-        .any(|(_, note)| *note > 0));
+        assert_eq!(musical_note_ons(&press).len(), 1, "{transport:?}");
+    }
 }
 
+/// A live press skips trigger probability: on a tile painted to zero it still plays, and its
+/// press modulates.
 #[test]
-pub(crate) fn trigger_probability_zero_suppresses_input_transition_events() {
-    let mut runner = NativeRunner::new(NativeRunnerConfig {
-        behavior_id: "keys".into(),
-        ..NativeRunnerConfig::default()
-    })
-    .unwrap();
-    runner.layers[0].link.trigger_probability_mode = TriggerProbabilityMode::Zero;
-    runner.refresh_active_interpretation_profile();
-
-    let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
-
-    assert!(musical_note_ons(&press).is_empty());
-}
-
-#[test]
-pub(crate) fn none_trigger_targets_do_not_apply_runtime_modulation() {
+pub(crate) fn a_live_press_skips_trigger_probability() {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "keys".into(),
         ..NativeRunnerConfig::default()
@@ -104,18 +93,19 @@ pub(crate) fn none_trigger_targets_do_not_apply_runtime_modulation() {
     .unwrap();
     bind_x_to_instrument_volume(&mut runner);
     runner.instruments[0].volume = 10;
-    runner.layers[0].link.activate_action = TriggerAction::None;
-    runner.refresh_active_mapping_config();
+    runner.layers[0].link.trigger_probability_mode = TriggerProbabilityMode::Custom;
+    runner.layers[0].trigger_probability_map = [TileProbability::Zero; 64];
     runner.refresh_active_interpretation_profile();
 
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 3 }));
 
-    assert!(musical_note_ons(&press).is_empty());
-    assert_eq!(runner.instruments[0].volume, 10);
+    assert_eq!(musical_note_ons(&press).len(), 1);
+    assert_ne!(runner.instruments[0].volume, 10);
 }
 
+/// With Live Inst at none a press plays nothing and modulates nothing.
 #[test]
-pub(crate) fn probability_suppressed_events_do_not_apply_runtime_modulation() {
+pub(crate) fn a_press_with_live_inst_none_is_silent_and_modulates_nothing() {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "keys".into(),
         ..NativeRunnerConfig::default()
@@ -123,12 +113,23 @@ pub(crate) fn probability_suppressed_events_do_not_apply_runtime_modulation() {
     .unwrap();
     bind_x_to_instrument_volume(&mut runner);
     runner.instruments[0].volume = 10;
-    runner.layers[0].link.trigger_probability_mode = TriggerProbabilityMode::Zero;
-    runner.refresh_active_interpretation_profile();
+    runner.menu.rebuild(runner.menu_config());
+    runner
+        .menu
+        .set_enum_value_for_key("layers.0.link.liveInst", "none");
+    runner
+        .apply_or_schedule_menu_key("layers.0.link.liveInst")
+        .unwrap();
+    assert_eq!(runner.layers[0].link.live_slot, usize::MAX);
 
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 3 }));
+    let release = device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 7, "y": 3 }),
+    );
 
     assert!(musical_note_ons(&press).is_empty());
+    assert!(words(&release, false).is_empty());
     assert_eq!(runner.instruments[0].volume, 10);
 }
 

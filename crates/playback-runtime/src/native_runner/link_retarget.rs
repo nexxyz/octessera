@@ -15,6 +15,7 @@ use platform_core::{NativeBehavior, PlayStyle};
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct LinkRouting {
     rows: [(usize, TriggerAction); 3],
+    live_slot: usize,
     note_preview: bool,
     scan_mode: ScanMode,
     scan_axis: ScanAxis,
@@ -33,6 +34,7 @@ impl LinkRouting {
                 (link.stable_slot, link.stable_action),
                 (link.deactivate_slot, link.deactivate_action),
             ],
+            live_slot: link.live_slot,
             note_preview: link.note_preview,
             scan_mode: link.scan_mode,
             scan_axis: link.scan_axis,
@@ -71,14 +73,16 @@ impl LinkRouting {
             || !self.gate_closed && after.gate_closed
     }
 
-    /// The instrument slots the On, Hold and Off rows play notes on, as a bit mask.
+    /// The instrument slots the On, Hold and Off rows and Live Inst play notes on, as a bit mask.
     fn target_slots(&self) -> u16 {
         self.rows
             .iter()
             .filter(|(_, action)| *action == TriggerAction::NoteOn)
-            .fold(0, |slots, (slot, _)| {
+            .map(|(slot, _)| *slot)
+            .chain([self.live_slot])
+            .fold(0, |slots, slot| {
                 slots
-                    | u32::try_from(*slot)
+                    | u32::try_from(slot)
                         .ok()
                         .and_then(|slot| 1_u16.checked_shl(slot))
                         .unwrap_or(0)
@@ -144,7 +148,8 @@ impl NativeRunner {
     }
 }
 
-/// The instrument slots `link`'s On, Hold and Off rows play notes on, as a bit mask.
+/// The instrument slots `link`'s On, Hold and Off rows and Live Inst play notes on, as a bit
+/// mask.
 pub(super) fn target_slots(link: &NativeLinkLayer) -> u16 {
     LinkRouting::of(link).target_slots()
 }

@@ -327,9 +327,20 @@ impl NativeRunner {
                 transpose_offset,
             },
         )?;
+        events.extend(self.play_live_tiles(layer_index, &result.live_tiles));
+        // A press modulates only where it plays.
+        let plays_live = self
+            .layers
+            .get(layer_index)
+            .is_some_and(|layer| layer.link.live_target().is_some());
+        let pressed = if plays_live {
+            result.mapped_intents
+        } else {
+            Vec::new()
+        };
         // As at a step, the press's modulation lands after its notes, so a drain it reaches waits
         // for the layer's next step or press and ends the press's notes too.
-        self.apply_step_modulation(vec![(layer_index, result.mapped_intents)]);
+        self.apply_step_modulation(vec![(layer_index, pressed)]);
         self.sound_keys(&mut events);
         self.append_music_first_audio_commands(&mut messages);
         // Note-offs an edit or drain queued earlier go out before the press's notes.

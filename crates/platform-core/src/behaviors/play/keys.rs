@@ -72,10 +72,12 @@ pub fn keys_deserialize(data: Value) -> Result<KeysState, String> {
     })
 }
 
+/// Keys at immediate quantize plays each press live, its key down until its release; at step
+/// quantize a press waits for the next step.
 pub fn keys_on_input(
     state: KeysState,
     input: DeviceInput,
-    _context: &mut BehaviorContext,
+    context: &mut BehaviorContext,
 ) -> KeysState {
     let (x, y, is_press) = match input {
         DeviceInput::GridPress { x, y } => (x, y, true),
@@ -89,6 +91,7 @@ pub fn keys_on_input(
     let mut held_tiles = state.held_tiles.clone();
     held_tiles[index] = is_press;
     if state.quantize == KeysQuantize::Immediate {
+        context.play_tile(x, y, is_press);
         let mut tiles = state.tiles.clone();
         let mut trigger_types = vec![TileTriggerType::None; TILE_COUNT];
         tiles[index] = is_press;

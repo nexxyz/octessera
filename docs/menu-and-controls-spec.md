@@ -1435,7 +1435,6 @@ Some ownership decisions do not follow the menu headings:
 | System output route, global MIDI ports, sync, Send MIDI, Notes In and Notes Thru, USB roles, audio buffer/optimization, master volume, display/HDMI, Auto Save/Backups policy, recording limits | System settings | Device paths and ports stay local. A MIDI instrument's channel and note settings still travel with the patch. |
 | System → Notes (note length, velocity scale/curve) | Musical patch | Menu-location exception. |
 | System → Audio → Polyphony (`voiceStealingMode`) | Musical patch | Menu-location exception; moving it would change musical behavior. |
-| Link → Paused Events | System settings | Menu-location exception. |
 | Link → Aux Mappings, including Shift | Musical patch | Every binding travels with the patch, including one that turns a System setting such as Master Vol; turning it still edits that System setting. |
 | Shape sample-browser favorites | System settings | Bookmarks are local; assigned sample IDs are musical. |
 | Active layer, behavior and Play-page selection | Musical patch | The saved initial focus, not live transport state. |
@@ -1536,16 +1535,17 @@ it (a lane: the row of a column scan's section, the column of a row scan's), acr
 too; dark to dark fires nothing, and Hold fires for every behavior. A scanning layer's grid
 changes play nothing on their own; on a Sequencer page turn a lit tile after a lit one plays as
 an On, and the old page's Offs still play.
-`Note Preview` (default on) plays a tile press or release at once, as its On or Off, scanning or
-not. On a scanning layer the line holds the notes, so a press's previewed note ends when the
-finger lets go, whatever the tile shows and whatever the Off row plays (`none` or another
-instrument): the finger-up always plays the Off of the pitch its press previewed, even after
-Note Preview turned off or scanning stopped while the finger was down, which ends that key
-whoever struck it since; with it off a press only changes the grid, and a direct
-layer's next step plays each pressed tile's change since before the press, so a tile that ends
-where it started plays no On or Off. Keys and the Looper play their presses at once either way
-while they play directly. A step's or press's modulation lands after its notes, on every layer
-alike. Picking a behavior sets Scan Mode and Note Preview from its play style; see
+A press plays live, at once, on the layer's `Live Inst`: Keys at `immediate` quantize and the
+Looper always, a grid sequencer or generative world with `Note Preview` (default on) on, a game
+never. Its key goes down at the press and up when the finger lets go, playing, paused or
+stopped, whatever the tile shows, whichever layer or page takes the finger-up; it keeps the
+layer's pitch mapping, Play Transpose, velocity and modulation and plays the Arp and the On
+row's Retrig while it is down, skipping the rows' Inst, Trig, Delay and Trigger Prob (a closed
+trigger gate still silences it). The key-up drops its Retrig copies and Arp turns still to come
+and repeats nothing. Whatever else a press changes, and with Note Preview off the press itself,
+a direct layer's next step plays as each changed tile's change since before the press, so a
+tile that ends where it started plays no On or Off; a scanning layer plays only its line. A
+step's or press's modulation lands after its notes, on every layer alike. Picking a behavior sets Scan Mode and Note Preview from its play style; see
 [Link > Events and scanning](menu-tree/link.md#events-and-scanning).
 
 Keys (instruments in either Note Mode):

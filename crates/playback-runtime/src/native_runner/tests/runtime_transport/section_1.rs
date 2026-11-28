@@ -247,10 +247,28 @@ pub(crate) fn fn_encoder_single_step_matures_delayed_link_queue() {
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Paused;
-    runner.input_events_while_paused = true;
     runner.layers[0].link.activate_timing.delay_steps = 1;
-    let queued = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
-    assert!(musical_note_ons(&queued).is_empty());
+    let queued = runner
+        .route_events_with_link_timing(
+            0,
+            super::super::super::algorithm::LinkRoutingInput {
+                events: vec![platform_core::MusicalEvent::NoteOn {
+                    channel: 0,
+                    note: 60,
+                    velocity: 96,
+                    duration_ms: None,
+                }],
+                event_intents: &[Some(platform_core::TileTriggerIntent {
+                    x: 2,
+                    y: 3,
+                    degree: 0,
+                    kind: platform_core::TileTriggerKind::Activate,
+                })],
+                transpose_offset: 0,
+            },
+        )
+        .unwrap();
+    assert!(queued.is_empty());
     runner.display.ui.fn_held = true;
 
     let stepped = device_input(

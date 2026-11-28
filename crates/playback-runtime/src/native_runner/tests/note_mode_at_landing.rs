@@ -3,6 +3,7 @@
 
 use super::in_place_menu_actions::confirm_key;
 use super::*;
+use platform_core::TileTriggerKind;
 
 fn keys_runner() -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
@@ -18,6 +19,7 @@ fn keys_runner() -> NativeRunner {
 /// and the keys the slot holds down after.
 fn press_on(runner: &mut NativeRunner, slot: usize) -> (Option<Option<u32>>, Vec<u8>) {
     let link = &mut runner.layers[0].link;
+    link.live_slot = slot;
     link.activate_slot = slot;
     link.stable_slot = slot;
     link.deactivate_slot = slot;
@@ -113,16 +115,13 @@ fn a_waiting_press_landing_on_a_slot_gone_one_shot_ignoring_offs_is_not_cut() {
     let mut runner = keys_runner();
     hold_synth(&mut runner, 0);
     runner.layers[0].link.activate_timing.delay_steps = 1;
-    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 3 }));
+    layer_event(&mut runner, 0, (0, 3), TileTriggerKind::Activate);
     runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
     runner.instruments[0].note_off_cuts = false;
     runner.sync_engine_runtime_config();
     let pulses = runner.step_pulses_for_layer(0);
     internal_pulses(&mut runner, pulses);
-    let released = device_input(
-        &mut runner,
-        json!({ "type": "grid_release", "x": 0, "y": 3 }),
-    );
+    let released = layer_event(&mut runner, 0, (0, 3), TileTriggerKind::Deactivate);
     let offs = routed_events(&released, false)
         .into_iter()
         .filter(|event| matches!(event, MusicalEvent::NoteOff { .. }))

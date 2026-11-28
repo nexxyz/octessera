@@ -303,20 +303,17 @@ fn another_layers_direct_off_ends_a_scanned_hold_note() {
         .replace_layer_engine_with_config(1, NativeBehavior::Keys, Value::Null, None)
         .unwrap();
     let link = &mut runner.layers[1].link;
-    link.note_preview = true;
-    link.activate_action = TriggerAction::None;
     link.deactivate_action = TriggerAction::NoteOff;
     link.deactivate_slot = 0;
     let first = step(&mut runner);
     assert_eq!(first.len(), 1, "{first:?}");
 
-    runner.select_active_layer(1).unwrap();
-    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 2 }));
-    let released = device_input(
+    let released = layer_event(
         &mut runner,
-        json!({ "type": "grid_release", "x": 0, "y": 2 }),
+        1,
+        (0, 2),
+        platform_core::TileTriggerKind::Deactivate,
     );
-    runner.select_active_layer(0).unwrap();
 
     let ended = routed_events(&released, false)
         .into_iter()

@@ -34,12 +34,18 @@ fn note_events(messages: &[RunnerMessage], midi: bool, note_on: bool) -> Vec<(u8
         .collect()
 }
 
-/// Presses and releases a held key so its note-off waits in the Link delay queue.
+/// Presses a held key and plays the layer's Off of its tile, so the note-off waits in the Link
+/// delay queue.
 fn sound_and_queue_release(runner: &mut NativeRunner, midi: bool) -> (u8, u8) {
     let pressed = device_input(runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     let notes = note_events(&pressed, midi, true);
     assert_eq!(notes.len(), 1, "midi {midi}");
-    let released = device_input(runner, json!({ "type": "grid_release", "x": 2, "y": 3 }));
+    let released = layer_event(
+        runner,
+        0,
+        (2, 3),
+        platform_core::TileTriggerKind::Deactivate,
+    );
     assert!(
         note_events(&released, midi, false).is_empty(),
         "midi {midi}"

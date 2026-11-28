@@ -45,16 +45,30 @@ Hold fires at every step for each tile that stays lit. The play behaviors
 stays quiet on them. No switch silences a layer's own events; the rows decide,
 so set a Trig to `none` to quiet one.
 
-**Note Preview** is about your fingers: on, a tile you press or let go plays
-its On or Off right away, even while the layer scans (there the line owns the
-notes, so a pressed tile sounds only while your finger stays on it); off, a press just
-changes the grid, and the layer's next step plays each pressed tile's change
-since before your press, so a tile that ends where it started plays no On or Off. Keys and
-the Looper always play your presses straight away, unless the layer scans. Picking a
-behavior sets it for you (and Scan Mode too): the step sequencers scan left to
-right with Note Preview on, the living worlds play directly with it on, and
-Keys, Looper, None and the games play directly with it off. Change either
-afterwards and it stays put until you pick another behavior.
+Your fingers take a shortcut. A press you play live goes straight to the
+layer's **Live Inst**, like a key on a keyboard: it sounds the moment you
+press, keeps sounding while you hold it and stops when you let go, playing,
+paused or stopped. The events above don't get a say: no Inst, Trig, Delay or
+trigger probability, so a quick tap is exactly as long as your tap. It still
+takes the layer's notes and pitch steps, Play's Transpose, velocity and X/Y
+moves, and the Arp and the On row's Retrig play along while you hold the key;
+let go and the copies still to come are dropped. A closed trigger gate keeps a
+layer quiet, your fingers included.
+
+Keys and the Looper always play your presses live. **Note Preview** decides
+it for everything else: on, a press on a sequencer or a living world plays its
+tile live too, even while the layer scans; off, a press just changes the grid,
+and the layer's next step plays each pressed tile's change since before your
+press, so a tile that ends where it started plays no On or Off. Anything else a
+press changes (a star it puts out, a neighbor it wakes) plays at the next step
+either way. The games never play presses live. Picking a behavior sets Note
+Preview for you (and Scan Mode too): the step sequencers scan left to right
+with it on, the living worlds play directly with it on, and Keys, Looper, None
+and the games play directly with it off. Change either afterwards and it stays
+put until you pick another behavior.
+
+**Live Inst** starts on the layer's own slot (Layer 1 plays I1, and so on).
+Set it to `none` and your presses only change the grid.
 
 Think of every instrument as having a keyboard. A note on presses a key (the
 note as Link played it, before Play's Transpose) and a note off lets that key

@@ -11,7 +11,7 @@ fn distinct_full_config(source: &str) -> Value {
     runtime["masterVolume"] = json!(37);
     runtime["sampleFavouriteDirs"] = json!(["local/favourites/only"]);
     runtime["displayBrightness"] = json!(11);
-    runtime["inputEventsWhilePaused"] = json!(true);
+    runtime["ghostTiles"] = json!(true);
     runtime["midi"]["outId"] = json!("device-midi-out");
     runtime["midi"]["inId"] = json!("device-midi-in");
     runtime["playMode"] = json!("pan");
@@ -64,10 +64,7 @@ fn assert_round_trip(source: &str) {
     assert_eq!(documents.patch["runtimeConfig"]["playMode"], "pan");
     assert_eq!(documents.system["runtimeConfig"]["masterVolume"], 37);
     assert_eq!(documents.system["runtimeConfig"]["displayBrightness"], 11);
-    assert_eq!(
-        documents.system["runtimeConfig"]["inputEventsWhilePaused"],
-        true
-    );
+    assert_eq!(documents.system["runtimeConfig"]["ghostTiles"], true);
     assert_eq!(
         documents.system["runtimeConfig"]["sampleFavouriteDirs"],
         json!(["local/favourites/only"])
@@ -152,7 +149,7 @@ fn assert_round_trip(source: &str) {
         composed["runtimeConfig"]["playMode"],
         full["runtimeConfig"]["playMode"]
     );
-    assert_eq!(composed["runtimeConfig"]["inputEventsWhilePaused"], true);
+    assert_eq!(composed["runtimeConfig"]["ghostTiles"], true);
     assert_eq!(
         composed["runtimeConfig"]["layers"],
         normalized["runtimeConfig"]["layers"]

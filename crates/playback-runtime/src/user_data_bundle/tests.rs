@@ -338,7 +338,6 @@ fn preference_projection_keeps_every_system_scalar() {
             "gridBrightness",
             "hdmi",
             "homeVisual",
-            "inputEventsWhilePaused",
             "mainFont",
             "masterVolume",
             "midi",

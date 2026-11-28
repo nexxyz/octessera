@@ -103,13 +103,6 @@ pub struct TileTriggerIntent {
     pub degree: i32,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum TriggerMarkerAuthority {
-    Unmarked,
-    FreshTick,
-    FreshInput { x: usize, y: usize },
-}
-
 pub(crate) fn extract_transitions(
     previous: &GridSnapshot,
     next: &GridSnapshot,
@@ -137,14 +130,15 @@ pub(crate) fn extract_transitions(
     transitions
 }
 
-pub(crate) fn interpret_grid_with_marker_authority(
+/// What a direct step plays going from `previous` to `next`: the behavior's own trigger markers
+/// where it sets them, else each tile's change, and with `stable` the tiles lit throughout.
+pub(crate) fn interpret_grid_step(
     previous: &GridSnapshot,
     next: &GridSnapshot,
     profile: &InterpretationProfile,
-    marker_authority: TriggerMarkerAuthority,
     stable: bool,
 ) -> Vec<TileTriggerIntent> {
-    let mut intents = select_event_candidates(previous, next, marker_authority);
+    let mut intents = select_event_candidates(previous, next);
     if stable {
         let stable_tiles = select_stable_candidates(previous, next, &intents);
         intents.extend(stable_tiles);
@@ -187,22 +181,11 @@ fn with_degrees(
 fn select_event_candidates(
     previous: &GridSnapshot,
     next: &GridSnapshot,
-    marker_authority: TriggerMarkerAuthority,
 ) -> Vec<(usize, usize, TileTriggerKind)> {
     let Some(trigger_types) = &next.trigger_types else {
         return boolean_transition_candidates(previous, next);
     };
     if trigger_types.len() < next.tiles.len() || previous.tiles.len() < next.tiles.len() {
-        return boolean_transition_candidates(previous, next);
-    }
-
-    let previous_trigger_types = previous
-        .trigger_types
-        .as_ref()
-        .filter(|trigger_types| trigger_types.len() >= next.tiles.len());
-    if matches!(marker_authority, TriggerMarkerAuthority::Unmarked)
-        && previous_trigger_types.is_none()
-    {
         return boolean_transition_candidates(previous, next);
     }
 
@@ -218,23 +201,6 @@ fn select_event_candidates(
                     return None;
                 }
             };
-            let boolean_transition_matches = match kind {
-                TileTriggerKind::Activate => !previous.tiles[index] && next.tiles[index],
-                TileTriggerKind::Deactivate => previous.tiles[index] && !next.tiles[index],
-                _ => false,
-            };
-            let marker_is_authoritative = match marker_authority {
-                TriggerMarkerAuthority::Unmarked => false,
-                TriggerMarkerAuthority::FreshTick => true,
-                TriggerMarkerAuthority::FreshInput { x, y } => {
-                    x == index % next.width && y == index / next.width
-                }
-            };
-            let marker_changed =
-                previous_trigger_types.is_some_and(|previous| previous[index] != *trigger_type);
-            if !marker_is_authoritative && !boolean_transition_matches && !marker_changed {
-                return None;
-            }
             Some((index % next.width, index / next.width, kind))
         })
         .collect::<Vec<_>>();
@@ -242,13 +208,7 @@ fn select_event_candidates(
         .iter()
         .take(next.tiles.len())
         .any(|trigger_type| *trigger_type != TileTriggerType::None);
-    let explicit_markers_are_authoritative = matches!(
-        marker_authority,
-        TriggerMarkerAuthority::Unmarked | TriggerMarkerAuthority::FreshTick
-    );
-    if !candidates.is_empty()
-        || has_next_explicit_trigger_markers && explicit_markers_are_authoritative
-    {
+    if !candidates.is_empty() || has_next_explicit_trigger_markers {
         return candidates;
     }
 

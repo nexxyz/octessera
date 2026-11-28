@@ -108,7 +108,6 @@
       "mode": "live-grid",
       "showGridlines": false
     },
-    "inputEventsWhilePaused": true,
     "instruments": [
       {
         "autoName": true,

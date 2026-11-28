@@ -9,6 +9,7 @@ pub(super) fn link_layer_config(layer: &NativeLinkLayer) -> NativeLinkLayerConfi
         scan_sections: layer.scan_sections,
         scan_lanes: layer.scan_lanes,
         note_preview: layer.note_preview,
+        live_slot: layer.live_slot,
         activate_slot: layer.activate_slot,
         activate_action: layer.activate_action,
         activate_timing: timing_config(layer.activate_timing),

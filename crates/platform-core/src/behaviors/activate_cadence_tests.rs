@@ -4,9 +4,8 @@ use crate::behavior::BehaviorContext;
 use crate::behavior_random::LayerRandom;
 use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
 use crate::interpretation::{
-    interpret_grid_with_marker_authority, AxisStrategy, GridSnapshot, InterpretationEventProfile,
+    interpret_grid_step, AxisStrategy, GridSnapshot, InterpretationEventProfile,
     InterpretationProfile, InterpretationStateProfile, TickStrategy, TileTriggerKind,
-    TriggerMarkerAuthority,
 };
 use serde_json::Value;
 
@@ -44,15 +43,9 @@ fn activate_ticks(behavior: NativeBehavior, salt: u64, ticks: usize) -> Vec<usiz
         for tick in 1..=ticks {
             state = behavior.on_tick(state, &mut context).unwrap();
             let next = snapshot(behavior, &state);
-            if interpret_grid_with_marker_authority(
-                &previous,
-                &next,
-                &profile,
-                TriggerMarkerAuthority::FreshTick,
-                false,
-            )
-            .iter()
-            .any(|intent| intent.kind == TileTriggerKind::Activate)
+            if interpret_grid_step(&previous, &next, &profile, false)
+                .iter()
+                .any(|intent| intent.kind == TileTriggerKind::Activate)
             {
                 activates.push(tick);
             }

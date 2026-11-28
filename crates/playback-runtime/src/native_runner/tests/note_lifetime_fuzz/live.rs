@@ -145,9 +145,11 @@ impl Run {
             let first = layers[self.rng.below(layers.len() as u64) as usize];
             let second = layers[self.rng.below(layers.len() as u64) as usize];
             let links = &mut patch["runtimeConfig"]["layers"];
-            let rows = links[first]["link"]["mapping"].take();
-            links[first]["link"]["mapping"] = links[second]["link"]["mapping"].take();
-            links[second]["link"]["mapping"] = rows;
+            for key in ["mapping", "liveInst"] {
+                let rows = links[first]["link"][key].take();
+                links[first]["link"][key] = links[second]["link"][key].take();
+                links[second]["link"][key] = rows;
+            }
             let scan = &mut links[first]["link"]["scanMode"];
             *scan = json!(if *scan == json!("scanning") {
                 "none"

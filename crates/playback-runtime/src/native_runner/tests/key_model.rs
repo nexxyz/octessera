@@ -29,6 +29,7 @@ pub(super) fn keys_layers(hold: bool) -> NativeRunner {
         .map(|layer| &mut layer.link)
     {
         link.note_preview = true;
+        link.live_slot = 0;
         link.activate_slot = 0;
         link.deactivate_slot = 0;
         link.activate_action = TriggerAction::NoteOn;
@@ -54,7 +55,7 @@ pub(super) fn tile(
 }
 
 /// Plays a note-on (`velocity` > 0) or note-off of key `note` from layer 0 as its step would.
-fn play(runner: &mut NativeRunner, note: u8, velocity: u8, midi: bool) -> Vec<String> {
+pub(super) fn play(runner: &mut NativeRunner, note: u8, velocity: u8, midi: bool) -> Vec<String> {
     let kind = if velocity > 0 {
         TileTriggerKind::Activate
     } else {
@@ -85,6 +86,7 @@ fn play(runner: &mut NativeRunner, note: u8, velocity: u8, midi: bool) -> Vec<St
                 emitted_events: vec![],
                 mapped_intents: vec![],
                 event_intents: vec![Some(intent)],
+                live_tiles: Vec::new(),
                 model,
             },
         )
@@ -115,13 +117,11 @@ fn a_held_key_pressed_again_strikes_again_on_a_hold_instrument() {
     assert!(tile(&mut runner, 0, "grid_release", 5, 2).is_empty());
 }
 
+/// A layer's On with its Off row at none: nothing releases the key, so it keeps sounding.
 #[test]
 fn a_key_nothing_releases_keeps_sounding() {
     let mut runner = keys_layers(true);
-    runner.layers[0].link.deactivate_action = TriggerAction::None;
-    runner.refresh_active_mapping_config();
-    tile(&mut runner, 0, "grid_press", 0, 2);
-    assert!(tile(&mut runner, 0, "grid_release", 0, 2).is_empty());
+    assert_eq!(play(&mut runner, 60, 96, false), ["+60"]);
     for _ in 0..96 {
         let step = internal_pulses(&mut runner, 1);
         assert!(words(&step, false).is_empty());

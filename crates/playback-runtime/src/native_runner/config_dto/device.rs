@@ -26,8 +26,6 @@ pub struct DeviceRuntimeConfigDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) aux_manual_hints: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(super) input_events_while_paused: Option<bool>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) numeric_display_mode: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) main_font: Option<String>,
@@ -96,7 +94,6 @@ impl DeviceRuntimeConfigDto {
             ghost_tiles: runtime.ghost_tiles,
             aux_auto_hints: runtime.aux_auto_hints,
             aux_manual_hints: runtime.aux_manual_hints,
-            input_events_while_paused: runtime.input_events_while_paused,
             numeric_display_mode: runtime.numeric_display_mode.clone(),
             main_font: runtime.main_font.clone(),
             small_font: runtime.small_font.clone(),

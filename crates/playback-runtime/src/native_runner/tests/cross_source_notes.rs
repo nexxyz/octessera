@@ -1,8 +1,8 @@
 use super::*;
 use platform_core::MusicalEvent;
 
-/// Keys on layers 0 and 1, both playing instrument 1 in Hold mode with On note on and Off note
-/// off, and the transport playing.
+/// Keys on layers 0 and 1, both playing instrument 1 in Hold mode, live and with On note on and
+/// Off note off, and the transport playing.
 fn two_keys_layers() -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "keys".into(),
@@ -22,6 +22,7 @@ fn two_keys_layers() -> NativeRunner {
         .map(|layer| &mut layer.link)
     {
         link.note_preview = true;
+        link.live_slot = 0;
         link.activate_slot = 0;
         link.deactivate_slot = 0;
         link.activate_action = TriggerAction::NoteOn;
@@ -57,15 +58,21 @@ fn a_second_layer_press_restrikes_a_shared_key_and_the_first_release_ends_it() {
 #[test]
 fn a_layer_note_off_ends_the_note_another_layer_plays_through_play_transpose() {
     let mut runner = two_keys_layers();
-    runner.layers[0].link.activate_action = TriggerAction::None;
     runner.transpose.offsets[1] = 2;
     runner.transpose.enabled[1] = true;
     runner.transpose.selected[1] = true;
     let on = tile(&mut runner, 1, "grid_press", false);
     assert_eq!(on.len(), 1, "{on:?}");
 
-    tile(&mut runner, 0, "grid_press", false);
-    let off = tile(&mut runner, 0, "grid_release", false);
+    let off = words(
+        &layer_event(
+            &mut runner,
+            0,
+            (0, 2),
+            platform_core::TileTriggerKind::Deactivate,
+        ),
+        false,
+    );
 
     assert_eq!(off, [on[0].replace('+', "-")], "the transposed sound ends");
     assert_eq!(runner.held_keys.held_count(), 0);
@@ -78,16 +85,15 @@ fn a_layer_note_off_ends_a_midi_slot_note_on_its_own_channel() {
     runner.instruments[0].midi_enabled = true;
     runner.instruments[0].midi_channel = 5;
     runner.test_set_midi_enabled(true);
-    runner.layers[0].link.activate_action = TriggerAction::None;
     runner.select_active_layer(1).unwrap();
     let pressed = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 2 }));
     assert_eq!(words(&pressed, true).len(), 1);
 
-    tile(&mut runner, 0, "grid_press", true);
-    runner.select_active_layer(0).unwrap();
-    let released = device_input(
+    let released = layer_event(
         &mut runner,
-        json!({ "type": "grid_release", "x": 0, "y": 2 }),
+        0,
+        (0, 2),
+        platform_core::TileTriggerKind::Deactivate,
     );
 
     let offs = routed_events(&released, true)
@@ -105,7 +111,6 @@ fn a_layer_note_off_ends_a_notes_in_key_and_a_key_ends_nothing_twice() {
     let mut runner = two_keys_layers();
     runner.test_set_midi_enabled(true);
     runner.midi.notes_in = true;
-    runner.layers[0].link.activate_action = TriggerAction::None;
     let pitch = {
         let mut probe = two_keys_layers();
         let on = tile(&mut probe, 0, "grid_press", false);
@@ -120,8 +125,15 @@ fn a_layer_note_off_ends_a_notes_in_key_and_a_key_ends_nothing_twice() {
         .unwrap();
     assert_eq!(words(&key, false), [format!("+{pitch}")]);
 
-    tile(&mut runner, 0, "grid_press", false);
-    let off = tile(&mut runner, 0, "grid_release", false);
+    let off = words(
+        &layer_event(
+            &mut runner,
+            0,
+            (0, 2),
+            platform_core::TileTriggerKind::Deactivate,
+        ),
+        false,
+    );
     assert_eq!(off, [format!("-{pitch}")]);
 
     let key_up = runner
@@ -168,17 +180,16 @@ fn a_layer_note_off_releases_another_layers_sampler_tile() {
         tune_semis: 0,
         tune_cents: 0,
     }];
-    runner.layers[0].link.activate_action = TriggerAction::None;
     runner.select_active_layer(1).unwrap();
     let pressed = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 2 }));
     let started = tile_hits(&pressed);
     assert_eq!(started.len(), 1, "{pressed:?}");
 
-    runner.select_active_layer(0).unwrap();
-    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 2 }));
-    let released = device_input(
+    let released = layer_event(
         &mut runner,
-        json!({ "type": "grid_release", "x": 0, "y": 2 }),
+        0,
+        (0, 2),
+        platform_core::TileTriggerKind::Deactivate,
     );
 
     let releases = tile_hits(&released);
@@ -244,11 +255,17 @@ fn replayed_note_on(runner: &mut NativeRunner) -> String {
 #[test]
 fn a_layer_note_off_ends_a_looper_replay_and_its_recorded_release_ends_nothing_twice() {
     let mut runner = looper_beside_keys();
-    runner.layers[1].link.activate_action = TriggerAction::None;
     let on = replayed_note_on(&mut runner);
 
-    tile(&mut runner, 1, "grid_press", false);
-    let off = tile(&mut runner, 1, "grid_release", false);
+    let off = words(
+        &layer_event(
+            &mut runner,
+            1,
+            (0, 2),
+            platform_core::TileTriggerKind::Deactivate,
+        ),
+        false,
+    );
 
     assert_eq!(off, [on.replace('+', "-")]);
     let rest = looper_steps(&mut runner, 3).concat();

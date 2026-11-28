@@ -98,6 +98,8 @@ pub fn looper_init(config: Value) -> Result<LooperState, String> {
     })
 }
 
+/// The Looper plays every press live, its key down until its release, and records it while
+/// overdubbing; the loop plays back at the layer's steps.
 pub fn looper_on_input(
     state: LooperState,
     input: DeviceInput,
@@ -105,10 +107,12 @@ pub fn looper_on_input(
 ) -> LooperState {
     let phase = context.step_phase;
     match input {
-        DeviceInput::GridPress { x, y } => {
+        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+            context.play_tile(x, y, true);
             apply_grid_input(state, x, y, LooperEventKind::Press, phase)
         }
-        DeviceInput::GridRelease { x, y } => {
+        DeviceInput::GridRelease { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+            context.play_tile(x, y, false);
             apply_grid_input(state, x, y, LooperEventKind::Release, phase)
         }
         DeviceInput::BehaviorAction(action) if action.action_type == "clearLoop" => {

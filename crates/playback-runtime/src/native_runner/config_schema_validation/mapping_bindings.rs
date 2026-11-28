@@ -129,15 +129,7 @@ pub(super) fn validate_mapping(mapping: &Map<String, Value>, path: &str) -> Resu
             continue;
         };
         let event_path = format!("{path}.{key}");
-        if let Some(slot) = event.get("slot") {
-            if slot.as_str() != Some("none")
-                && slot
-                    .as_u64()
-                    .is_none_or(|value| value >= INSTRUMENT_COUNT as u64)
-            {
-                return Err(format!("{event_path}.slot is outside the supported range"));
-            }
-        }
+        validate_slot_field(event, "slot", &event_path)?;
         enum_field(
             event,
             "action",
@@ -146,6 +138,25 @@ pub(super) fn validate_mapping(mapping: &Map<String, Value>, path: &str) -> Resu
         )?;
         unsigned_field(event, "delaySteps", &event_path, 0, 16)?;
         unsigned_field(event, "retriggerCount", &event_path, 0, 8)?;
+    }
+    Ok(())
+}
+
+/// An instrument slot under `key`, when present: an index or `none`.
+pub(super) fn validate_slot_field(
+    object: &Map<String, Value>,
+    key: &str,
+    path: &str,
+) -> Result<(), String> {
+    let Some(slot) = object.get(key) else {
+        return Ok(());
+    };
+    if slot.as_str() != Some("none")
+        && slot
+            .as_u64()
+            .is_none_or(|value| value >= INSTRUMENT_COUNT as u64)
+    {
+        return Err(format!("{path}.{key} is outside the supported range"));
     }
     Ok(())
 }

@@ -3,16 +3,17 @@ use crate::behavior_random::{LayerRandom, RandomSeed};
 use crate::behaviors::{NativeBehavior, NativeBehaviorState};
 use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
 use crate::interpretation::{
-    interpret_grid_with_marker_authority, interpret_scan_step, GridSnapshot, InterpretationProfile,
-    TileTriggerIntent, TriggerMarkerAuthority,
+    interpret_grid_step, interpret_scan_step, GridSnapshot, InterpretationProfile,
+    TileTriggerIntent,
 };
-use crate::interpretation_scan::scan_line;
+use crate::interpretation_scan::{compute_degree, scan_line};
 use crate::mapping::{
     activate_tile_for_note, map_intents_to_musical_events, MappingConfig, MappingResult,
     TriggerAction,
 };
 use crate::transforms::{apply_global_sound, GlobalSoundConfig};
 use crate::MusicalEvent;
+use crate::{PlayStyle, TileTriggerKind};
 use serde_json::Value;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -39,8 +40,11 @@ pub struct NativeTickResult {
 pub struct NativeInputResult {
     pub events: Vec<MusicalEvent>,
     pub emitted_events: Vec<MusicalEvent>,
+    /// The tiles the input pressed live, for runtime modulation.
     pub mapped_intents: Vec<TileTriggerIntent>,
     pub event_intents: Vec<Option<TileTriggerIntent>>,
+    /// The tiles the input plays at once: `Activate` a key going down, `Deactivate` its key-up.
+    pub live_tiles: Vec<TileTriggerIntent>,
     pub model: BehaviorRenderModel,
 }
 
@@ -55,12 +59,9 @@ pub struct NativeLayerEngine {
     step_phase: StepPhase,
     /// The tiles under the scan bar at its last step, one per bar position.
     scan_bar: [bool; SCAN_BAR_LEN],
-    /// The grid before the first press since the last step that played nothing at once, so the
-    /// next step plays what the presses changed.
+    /// The grid before the first input since the last step that changed tiles it did not play
+    /// live, so the next step plays what the inputs changed.
     unplayed_before: Option<GridSnapshot>,
-    /// The note-offs that end what a Note Preview press on a scan played, with the tile pressed:
-    /// the line holds a scan's notes, so a previewed note ends when the finger lets go.
-    previewed: Vec<((usize, usize), MusicalEvent, TileTriggerIntent)>,
 }
 
 impl NativeLayerEngine {
@@ -100,7 +101,6 @@ impl NativeLayerEngine {
             step_phase: StepPhase::Stopped,
             scan_bar: [false; SCAN_BAR_LEN],
             unplayed_before: None,
-            previewed: Vec::new(),
         })
     }
 
@@ -120,32 +120,22 @@ impl NativeLayerEngine {
         Ok(self.on_input_with_events(input, bpm)?.model)
     }
 
+    /// Runs `input` on the behavior. A press or release it plays live comes back as a live tile;
+    /// with Note Preview on, a grid sequencer or generative world plays every press and release
+    /// of the grid live. Every other change waits for the next step, which plays it on a layer
+    /// that does not scan.
     pub fn on_input_with_events(
         &mut self,
         input: DeviceInput,
         bpm: f32,
     ) -> Result<NativeInputResult, String> {
-        self.on_input_with_events_filtered(input, bpm, |_| true)
-    }
-
-    pub fn on_input_with_events_filtered(
-        &mut self,
-        input: DeviceInput,
-        bpm: f32,
-        mut filter_intent: impl FnMut(&TileTriggerIntent) -> bool,
-    ) -> Result<NativeInputResult, String> {
         let before = self.behavior.render_model(&self.state)?;
-        let marker_authority = match &input {
-            DeviceInput::GridPress { x, y } if *x < GRID_WIDTH && *y < GRID_HEIGHT => {
-                TriggerMarkerAuthority::FreshInput { x: *x, y: *y }
-            }
-            _ => TriggerMarkerAuthority::Unmarked,
-        };
-        let grid_input = matches!(
-            input,
-            DeviceInput::GridPress { .. } | DeviceInput::GridRelease { .. }
-        )
-        .then(|| input.clone());
+        let grid_tile = match input {
+            DeviceInput::GridPress { x, y } => Some((x, y, true)),
+            DeviceInput::GridRelease { x, y } => Some((x, y, false)),
+            _ => None,
+        }
+        .filter(|(x, y, _)| *x < GRID_WIDTH && *y < GRID_HEIGHT);
         let mut context = BehaviorContext::new(bpm);
         context.step_phase = self.step_phase;
         let behavior = self.behavior;
@@ -154,48 +144,71 @@ impl NativeLayerEngine {
             .random
             .scope(|| behavior.on_input(state, input, &mut context))?;
         let after = self.behavior.render_model(&self.state)?;
-        // Note Preview: a press or release plays its tile's change at once, scanning or not. Keys
-        // and the Looper play their presses as their own events while they play directly.
-        let scanning = self.interpretation_profile.scans();
-        let plays_now = self.interpretation_profile.event.enabled
-            || (self.behavior.plays_its_presses() && !scanning);
-        if !plays_now && !scanning && self.unplayed_before.is_none() {
-            self.unplayed_before = Some(to_snapshot(&before));
-        }
-        let mut mapped = if plays_now {
-            let mut profile = self.interpretation_profile.clone();
-            profile.state.enabled = false;
-            let intents = interpret_grid_with_marker_authority(
-                &to_snapshot(&before),
-                &to_snapshot(&after),
-                &profile,
-                marker_authority,
-                false,
+        let previews = self.interpretation_profile.event.enabled
+            && matches!(
+                self.behavior.play_style(),
+                PlayStyle::GridSequencer | PlayStyle::Generative
             );
-            let intents = intents
-                .into_iter()
-                .filter(|intent| filter_intent(intent))
-                .collect::<Vec<_>>();
-            Some(map_intents_to_musical_events(
-                &intents,
-                &self.mapping_config,
-            ))
-        } else {
-            None
-        };
-        if let Some(input) = &grid_input {
-            self.end_scan_preview_on_finger_up(input, scanning, &mut mapped);
+        if let Some((x, y, down)) = grid_tile.filter(|_| previews) {
+            context.play_tile(x, y, down);
         }
+        if !self.interpretation_profile.scans() {
+            self.remember_unplayed(&before, &after, &context.live_tiles);
+        }
+        let live_tiles = context
+            .live_tiles
+            .iter()
+            .map(|&(x, y, down)| TileTriggerIntent {
+                x,
+                y,
+                kind: if down {
+                    TileTriggerKind::Activate
+                } else {
+                    TileTriggerKind::Deactivate
+                },
+                degree: compute_degree(GRID_WIDTH, GRID_HEIGHT, x, y, &self.interpretation_profile),
+            })
+            .collect::<Vec<_>>();
+        let mapped_intents = live_tiles
+            .iter()
+            .filter(|intent| intent.kind == TileTriggerKind::Activate)
+            .cloned()
+            .collect();
         let emitted_events = context.emitted_events;
-        let (events, event_intents) = self.finalize_events(&emitted_events, mapped.as_ref())?;
-        let mapped_intents = mapped.map(|mapped| mapped.intents).unwrap_or_default();
+        let (events, event_intents) = self.finalize_events(&emitted_events, None)?;
         Ok(NativeInputResult {
             events,
             emitted_events,
             mapped_intents,
             event_intents,
+            live_tiles,
             model: after,
         })
+    }
+
+    /// Keeps the grid from before the first input since the last step that the step has still to
+    /// play, as `before` an input that led to `after`: a tile the input played live counts as
+    /// played as it is now.
+    fn remember_unplayed(
+        &mut self,
+        before: &BehaviorRenderModel,
+        after: &BehaviorRenderModel,
+        live_tiles: &[(usize, usize, bool)],
+    ) {
+        let mut unplayed = self
+            .unplayed_before
+            .take()
+            .unwrap_or_else(|| to_snapshot(before));
+        for &(x, y, _) in live_tiles {
+            let index = y * GRID_WIDTH + x;
+            if let (Some(seen), Some(now)) = (unplayed.tiles.get_mut(index), after.tiles.get(index))
+            {
+                *seen = *now;
+            }
+        }
+        if unplayed.tiles != after.tiles {
+            self.unplayed_before = Some(unplayed);
+        }
     }
 
     pub fn tick(&mut self, bpm: f32) -> Result<NativeTickResult, String> {
@@ -231,13 +244,8 @@ impl NativeLayerEngine {
             intents
         } else {
             let previous = to_snapshot(&before);
-            let intents = interpret_grid_with_marker_authority(
-                &previous,
-                &next,
-                &self.interpretation_profile,
-                TriggerMarkerAuthority::FreshTick,
-                stable,
-            );
+            let intents =
+                interpret_grid_step(&previous, &next, &self.interpretation_profile, stable);
             match self.unplayed_before.take() {
                 Some(unplayed) => unplayed_presses::fold_unplayed_presses(
                     &unplayed,
@@ -327,7 +335,7 @@ impl NativeLayerEngine {
         );
     }
 
-    /// Whether presses wait for the next step to play them (Note Preview off on a direct layer).
+    /// Whether inputs changed tiles that wait for the next step to play them.
     pub fn has_unplayed_presses(&self) -> bool {
         self.unplayed_before.is_some()
     }
@@ -444,7 +452,6 @@ fn to_snapshot(model: &BehaviorRenderModel) -> GridSnapshot {
     }
 }
 
-mod note_preview;
 mod unplayed_presses;
 
 #[cfg(test)]

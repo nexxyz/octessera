@@ -122,6 +122,15 @@ impl Run {
         self.runner.held_keys.trace.struck.clear();
         let drains = self.runner.test_layer_drains.len();
         let shared = sinks::holders(&self.runner);
+        // A finger-up lets the layer's live key on its tile up as the grid does, whatever the
+        // layer plays now; each Keys layer here has fingers of its own.
+        if let DeviceInput::GridRelease { x, y } = input {
+            let mut released = self
+                .runner
+                .let_up_live_key(layer, (y * GRID_WIDTH + x) as u8);
+            self.runner.sound_keys(&mut released);
+            self.runner.transpose.pending_note_offs.extend(released);
+        }
         let result = self.runner.layer_engine_input_result(layer, input).unwrap();
         let messages = self
             .runner

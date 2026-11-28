@@ -162,11 +162,19 @@ pub(super) fn events_group(
     sense: &NativeLinkLayerConfig,
     instrument_options: &[String],
 ) -> NativeMenuItem {
-    let mut children = vec![bool_item(
-        "Note Preview",
-        format!("{prefix}.notePreview"),
-        sense.note_preview,
-    )];
+    let mut children = vec![
+        bool_item(
+            "Note Preview",
+            format!("{prefix}.notePreview"),
+            sense.note_preview,
+        ),
+        enum_item_from_strings(
+            "Live Inst",
+            format!("{prefix}.liveInst"),
+            instrument_options.to_vec(),
+            slot_option_selected(sense.live_slot, instrument_options.len()),
+        ),
+    ];
     children.extend(event_mapping_item(
         prefix,
         "Activate",

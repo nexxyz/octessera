@@ -147,10 +147,7 @@ impl NativeMenuModel {
                     if let Some(label) = label {
                         item.label.clone_from(label);
                     }
-                } else if key.starts_with("layers.")
-                    && key.contains(".link.mapping.")
-                    && key.ends_with(".slot")
-                {
+                } else if super::format::is_link_instrument_key(key) {
                     if let NativeMenuValue::Enum { options: shown, .. } = &mut item.value {
                         shown.clone_from(&options);
                     }

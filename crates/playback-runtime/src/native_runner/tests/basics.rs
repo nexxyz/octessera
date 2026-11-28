@@ -31,7 +31,6 @@ pub(crate) fn checked_in_default_restores_sequencer_grid_state() {
     assert_eq!(runner.instruments[0].kind, InstrumentType::Synth);
     assert_eq!(runner.layers[0].link.activate_slot, 0);
     assert_eq!(runner.layers[0].link.activate_action, TriggerAction::NoteOn);
-    assert!(runner.input_events_while_paused);
 }
 
 #[test]

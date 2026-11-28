@@ -110,7 +110,6 @@ impl NativeRunner {
 
     fn apply_ui_payload(&mut self, runtime: &RuntimeConfigDto) {
         self.apply_display_payload(runtime);
-        self.apply_runtime_input_payload(runtime);
         self.apply_aux_mapping_payload(runtime);
         self.apply_runtime_transport_payload(runtime);
     }
@@ -186,15 +185,6 @@ impl NativeRunner {
             if HOME_VISUALS.contains(&value) && value != self.display.ui.home_visual {
                 self.set_home_visual(value.into());
             }
-        }
-    }
-
-    pub(in crate::native_runner) fn apply_runtime_input_payload(
-        &mut self,
-        runtime: &RuntimeConfigDto,
-    ) {
-        if let Some(value) = runtime.input_events_while_paused {
-            self.input_events_while_paused = value;
         }
     }
 

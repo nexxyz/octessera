@@ -63,7 +63,6 @@ impl NativeRunner {
         self.apply_system_sound_payload(&typed);
         self.dsp_config = dsp;
         self.apply_display_payload(&typed);
-        self.apply_runtime_input_payload(&typed);
         self.apply_aux_mapping_payload(&typed);
         self.apply_usb_payload(&typed);
         self.audio_io.audio_outputs = audio_outputs;

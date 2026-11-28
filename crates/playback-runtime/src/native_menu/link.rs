@@ -21,6 +21,7 @@ pub(super) fn default_link_layer_config() -> NativeLinkLayerConfig {
         scan_sections: 1,
         scan_lanes: ScanLanes::Poly,
         note_preview: true,
+        live_slot: 0,
         activate_slot: 0,
         activate_action: TriggerAction::NoteOn,
         activate_timing: Default::default(),
@@ -151,11 +152,6 @@ pub(super) fn link_root_items(config: &NativeMenuConfig) -> Vec<NativeMenuItem> 
         super::system_aux::aux_mappings_group(config),
         global_link_lfos_group(config),
         super::link_midi_cc::midi_cc_in_group(config),
-        bool_item(
-            "Paused Events",
-            "inputEventsWhilePaused",
-            config.input_events_while_paused,
-        ),
     ]
 }
 
