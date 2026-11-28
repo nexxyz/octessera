@@ -88,6 +88,7 @@ impl NativeRunner {
             },
         )?);
         events.extend(self.play_through_arp(index, landed, turns));
+        events.extend(self.play_live_tiles(index, &tick.live_tiles));
         Ok((events, tick.mapped_intents))
     }
 

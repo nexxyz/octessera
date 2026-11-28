@@ -482,6 +482,34 @@ fn a_press_without_note_preview_plays_at_the_next_step() {
     assert!(kinds(&mut engine).is_empty());
 }
 
+/// A behavior that plays a tile live from its step, as this fixture's context does on the
+/// behavior's behalf, gets it back as a live tile of the step, down and up as it sent them.
+#[test]
+fn a_tile_a_behavior_plays_live_at_its_step_comes_back_as_a_live_tile() {
+    let mut engine = NativeLayerEngine::new(base_config()).unwrap();
+    let played = |engine: &mut NativeLayerEngine, down: bool| {
+        let mut context = BehaviorContext::new(120.0);
+        context.play_tile(4, 1, down);
+        context.play_tile(GRID_WIDTH, 0, down);
+        engine
+            .tick_in(context, |_| true)
+            .unwrap()
+            .live_tiles
+            .into_iter()
+            .map(|tile| (tile.x, tile.y, tile.kind))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        played(&mut engine, true),
+        [(4, 1, TileTriggerKind::Activate)]
+    );
+    assert_eq!(
+        played(&mut engine, false),
+        [(4, 1, TileTriggerKind::Deactivate)]
+    );
+    assert!(engine.tick(120.0).unwrap().live_tiles.is_empty());
+}
+
 /// Keys at immediate quantize and the Looper play every press live, key down at the press and up
 /// at its release, whatever Note Preview says; Keys at step quantize waits for the step, and a
 /// game never plays a press live.

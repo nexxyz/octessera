@@ -89,8 +89,7 @@ pub struct BehaviorContext {
     pub emitted_events: Vec<MusicalEvent>,
     #[serde(skip)]
     pub step_phase: StepPhase,
-    /// The tiles an input plays at once, as (x, y, down): a key goes down on the layer's Live
-    /// Inst and stays down until its tile is played up.
+    /// The tiles the behavior plays live, as (x, y, down); see `play_tile`.
     #[serde(skip)]
     pub live_tiles: Vec<(usize, usize, bool)>,
 }
@@ -109,7 +108,12 @@ impl BehaviorContext {
         self.emitted_events.push(event);
     }
 
-    /// Plays tile `x`, `y` at once: its key down, or with `down` false up again.
+    /// The live avenue, any behavior's way to play a tile at once, from an input or from a step:
+    /// with `down` the tile's key goes down on its layer's Live Inst now, with the layer's pitch
+    /// mapping, velocity and modulation, and its Arp and On Retrig play while it is down; with
+    /// `down` false it goes up again, as a finger letting go of the tile also lets it. It skips
+    /// the On, Hold and Off events (their Inst, Trig, Delay and Trigger Prob), and the runner
+    /// needs nothing else from the behavior.
     pub fn play_tile(&mut self, x: usize, y: usize, down: bool) {
         self.live_tiles.push((x, y, down));
     }

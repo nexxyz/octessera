@@ -33,6 +33,8 @@ pub struct NativeTickResult {
     pub emitted_events: Vec<MusicalEvent>,
     pub mapped_intents: Vec<TileTriggerIntent>,
     pub event_intents: Vec<Option<TileTriggerIntent>>,
+    /// The tiles the step plays live, as an input's: `Activate` down, `Deactivate` up.
+    pub live_tiles: Vec<TileTriggerIntent>,
     pub model: BehaviorRenderModel,
 }
 
@@ -155,20 +157,7 @@ impl NativeLayerEngine {
         if !self.interpretation_profile.scans() {
             self.remember_unplayed(&before, &after, &context.live_tiles);
         }
-        let live_tiles = context
-            .live_tiles
-            .iter()
-            .map(|&(x, y, down)| TileTriggerIntent {
-                x,
-                y,
-                kind: if down {
-                    TileTriggerKind::Activate
-                } else {
-                    TileTriggerKind::Deactivate
-                },
-                degree: compute_degree(GRID_WIDTH, GRID_HEIGHT, x, y, &self.interpretation_profile),
-            })
-            .collect::<Vec<_>>();
+        let live_tiles = self.live_tile_intents(&context.live_tiles);
         let mapped_intents = live_tiles
             .iter()
             .filter(|intent| intent.kind == TileTriggerKind::Activate)
@@ -184,6 +173,25 @@ impl NativeLayerEngine {
             live_tiles,
             model: after,
         })
+    }
+
+    /// The tiles a behavior played live through `BehaviorContext::play_tile`, as intents: a key
+    /// down `Activate`, up `Deactivate`.
+    fn live_tile_intents(&self, live_tiles: &[(usize, usize, bool)]) -> Vec<TileTriggerIntent> {
+        live_tiles
+            .iter()
+            .filter(|(x, y, _)| *x < GRID_WIDTH && *y < GRID_HEIGHT)
+            .map(|&(x, y, down)| TileTriggerIntent {
+                x,
+                y,
+                kind: if down {
+                    TileTriggerKind::Activate
+                } else {
+                    TileTriggerKind::Deactivate
+                },
+                degree: compute_degree(GRID_WIDTH, GRID_HEIGHT, x, y, &self.interpretation_profile),
+            })
+            .collect()
     }
 
     /// Keeps the grid from before the first input since the last step that the step has still to
@@ -225,11 +233,20 @@ impl NativeLayerEngine {
     pub fn tick_filtered(
         &mut self,
         bpm: f32,
+        filter_intent: impl FnMut(&TileTriggerIntent) -> bool,
+    ) -> Result<NativeTickResult, String> {
+        self.tick_in(BehaviorContext::new(bpm), filter_intent)
+    }
+
+    /// Steps the behavior in `context`: what it plays live at the step comes back as live tiles,
+    /// as an input's do.
+    fn tick_in(
+        &mut self,
+        mut context: BehaviorContext,
         mut filter_intent: impl FnMut(&TileTriggerIntent) -> bool,
     ) -> Result<NativeTickResult, String> {
         let before = self.behavior.render_model(&self.state)?;
         let page_before = self.state.page_in_view();
-        let mut context = BehaviorContext::new(bpm);
         let behavior = self.behavior;
         let state = self.state.clone();
         self.state = self
@@ -280,11 +297,13 @@ impl NativeLayerEngine {
         let emitted_events = context.emitted_events;
         let (events, event_intents) = self.finalize_events(&emitted_events, Some(&mapped))?;
 
+        let live_tiles = self.live_tile_intents(&context.live_tiles);
         Ok(NativeTickResult {
             emitted_events,
             events,
             mapped_intents: mapped.intents,
             event_intents,
+            live_tiles,
             model: after,
         })
     }
