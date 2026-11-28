@@ -172,7 +172,7 @@ impl NativeRunner {
         keys.extend(due.into_iter().map(|turn| KeyEvent::Press(turn.press)));
         let struck_midi = super::midi_drum::midi_drum_channels(&self.instruments);
         for presses in landing {
-            let notes = run_notes(presses, arp, struck_midi);
+            let notes = run_notes(presses, arp, struck_slots, struck_midi);
             let (round, length) = self.arp_round(layer_index, &notes, arp, seeded);
             keys.extend(
                 round

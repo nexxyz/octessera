@@ -322,7 +322,8 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   the mode orders it, as a classic arpeggiator's range: with Octaves 1 `up` plays C E G C+12 E+12
   G+12 and `down` G+12 E+12 C+12 G E C; `octave spread` keeps each note with its octaves (C C+12
   E E+12 G G+12); `direct`, `chord strike` and `strum` strike the copies with their notes.
-  Drum and Sampler tiles and MIDI Drum notes get no copies.
+  A Drum or Sampler key, tile or keyboard note alike, and a MIDI Drum note get no copies, so a
+  Sampler key never moves off its sample.
 - A note-off that lands cuts the turns of its key the Arp still has to play, those due on that
   step too. A pitched turn plays its Arp Length, so the Off goes no further; a Drum or Sampler
   tile's turn holds like its tile, so the tile's Off goes on and ends it (on a Sampler an Off

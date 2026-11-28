@@ -223,6 +223,8 @@ alone.
 - **Octaves** stacks copies an octave, two or three up onto the run before
   the mode orders it: `up` with Octaves 1 climbs C E G and then the same an
   octave higher. `octave spread` keeps each note with its octaves instead.
+  Drum and Sampler pads and MIDI Drum notes get no copies: a kick an octave
+  up is still a kick, and a sample stays the sample you hit.
 - **Step**, **Length** and **Gate** shape the rest.
 
 ### Tempo and swing

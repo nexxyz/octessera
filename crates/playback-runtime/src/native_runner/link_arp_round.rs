@@ -1,6 +1,7 @@
 //! One round of an Arp run: its notes with their Octaves copies, in the order and at the offsets
-//! the Arp Mode plays them. A Drum or Sampler tile and a MIDI Drum note are struck: the Arp
-//! re-times them like a Drum hit, never re-pitches or re-lengthens them.
+//! the Arp Mode plays them. A key on a Drum or Sampler slot and a MIDI Drum note are struck: the
+//! Arp re-times them like a Drum hit, never re-pitches or re-lengthens them, so they take no
+//! Octaves copies and a Sampler key stays on its sample.
 
 use super::held_keys::{KeyPress, Sound};
 use super::{ArpMode, NativeLinkArp, NativeRunner};
@@ -20,15 +21,16 @@ pub(super) struct RunNote {
     pub(super) press: KeyPress,
 }
 
-/// The notes of a run landing as `presses`, struck ones as they came and each pitched one with
-/// its Octaves copies.
+/// The notes of a run landing as `presses`, struck ones (on a `struck_slots` slot or a
+/// `struck_midi` channel) as they came and each pitched one with its Octaves copies.
 pub(super) fn run_notes(
     presses: Vec<KeyPress>,
     arp: &NativeLinkArp,
+    struck_slots: u16,
     struck_midi: u16,
 ) -> Vec<RunNote> {
     let struck = |press: &KeyPress| {
-        press.sound.is_tile()
+        struck_slots & 1 << press.slot != 0
             || matches!(press.sound, Sound::Midi { channel, .. } if struck_midi & 1 << channel != 0)
     };
     presses

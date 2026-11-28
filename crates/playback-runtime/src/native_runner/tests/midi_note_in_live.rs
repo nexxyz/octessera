@@ -129,6 +129,29 @@ fn a_key_on_a_midi_drum_with_the_arp_on_ends_its_hit_at_its_key_up() {
     );
 }
 
+/// The Arp strikes a Sampler key as it does a pad: its Octaves copies never move it off its
+/// sample.
+#[test]
+fn the_arp_plays_a_sampler_key_on_its_own_sample_whatever_the_octaves() {
+    let mut runner = keyboard_runner("keys");
+    runner.transport.transport = RuntimeTransportState::Playing;
+    runner.instruments[3].kind = InstrumentType::Sampler;
+    runner.layers[0].link.live_slot = 3;
+    runner.layers[0].link.arp.mode = ArpMode::Up;
+    runner.layers[0].link.arp.octave_spread = 1;
+    let mut played = ons(&send_note(&mut runner, [0x90, 36, 90]));
+    for _ in 0..3 {
+        played.extend(ons(&step(&mut runner)));
+    }
+    assert!(!played.is_empty());
+    assert!(
+        played
+            .iter()
+            .all(|&(channel, note, _)| (channel, note) == (3, 36)),
+        "{played:?}"
+    );
+}
+
 /// A key held on Live Inst I1 while Live Inst moves to I2 ends on I1, and a drain and its
 /// key-up after leave nothing held.
 #[test]

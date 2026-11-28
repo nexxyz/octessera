@@ -67,10 +67,6 @@ impl Sound {
         self.voice() == other.voice()
     }
 
-    pub(in crate::native_runner) fn is_tile(&self) -> bool {
-        matches!(self, Self::Drum(_) | Self::Sample(_))
-    }
-
     fn end_into(&self, out: &mut RoutedMusicalEvents) {
         match self {
             Self::Audio { channel, note, .. } => out.audio.push(MusicalEvent::NoteOff {
