@@ -76,7 +76,7 @@ impl NativeRunner {
         })?;
         self.store_probability_rng(index, rng);
         self.count_layer_step(index);
-        let due = self.take_due_link_events(index);
+        let mut due = self.take_due_link_events(index);
         let step = self.route_events_with_link_timing(
             index,
             LinkRoutingInput {
@@ -85,6 +85,8 @@ impl NativeRunner {
                 transpose_offset,
             },
         )?;
+        let link = &self.layers[index].link;
+        super::super::link_arp::drop_turns_let_go(link, &self.instruments, &mut due, &step);
         events.extend(due);
         events.extend(step);
         Ok((events, tick.mapped_intents))

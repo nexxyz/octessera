@@ -312,8 +312,9 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   finite notes lasting `noteLengthMs * gatePct / 100`, never shorter than 10 ms, as ordinary
   presses (a `hold` instrument ends a still-sounding one before striking it again); strum-like
   modes space notes by `Step` Link ticks. Drum and Sampler tiles and MIDI Drum notes keep their
-  own length: a tile arp note holds like its tile until the tile's release, and a turn that would
-  land with or after that release doesn't play.
+  own length: a tile arp note holds like its tile until the tile's release, and the release drops
+  that layer's pending Arp turns of its key that would land with or after it (on a Sampler an Off
+  names no pad, so its pitch on any pad).
 - Clamps: `stepIntervalSteps` 1..16, `noteLengthMs` 10..2000, `gatePct` 1..100, `octaveSpread`
   0..3.
 
