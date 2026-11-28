@@ -86,7 +86,12 @@ impl NativeRunner {
             },
         )?;
         let link = &self.layers[index].link;
-        super::super::link_arp::drop_turns_let_go(link, &self.instruments, &mut due, &step);
+        super::super::link_arp_tile_turns::drop_turns_let_go(
+            link,
+            &self.instruments,
+            &mut due,
+            &step,
+        );
         events.extend(due);
         events.extend(step);
         Ok((events, tick.mapped_intents))

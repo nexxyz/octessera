@@ -55,25 +55,13 @@ impl NativeRunner {
             .into_iter()
             .partition(|event| matches!(event, KeyEvent::Control { .. }));
         routed.keys = controls;
-        // A Drum or Sampler tile plays through the Arp as it was pressed, so its release goes on
-        // to end it, and the layer's Arp turns of its key that would land with or after the
-        // release no longer play.
-        for event in &keys {
-            if !tile_release(event, context.instruments) {
-                continue;
-            }
-            routed.keys.push(event.clone());
-            if let Some(queue) = self.delayed_link_events.get_mut(layer_index) {
-                let released_at = u16::from(timing.delay_steps);
-                for entry in queue
-                    .iter_mut()
-                    .filter(|entry| entry.remaining_steps >= released_at)
-                {
-                    entry.events.keys.retain(|waiting| !lets_go(event, waiting));
-                }
-                queue.retain(|entry| !entry.events.is_empty());
-            }
-        }
+        self.pass_tile_releases(
+            layer_index,
+            timing.delay_steps,
+            context.instruments,
+            &keys,
+            &mut routed,
+        );
         let presses = keys
             .iter()
             .filter_map(|event| match event {
@@ -280,58 +268,6 @@ impl NativeRunner {
             _ => notes,
         }
     }
-}
-
-/// Drops from `due`, the queued notes layer `layer_index` plays on this step, every Arp turn of a
-/// Drum or Sampler key the step's own `step` notes let go of: the release plays first, so the
-/// turn would sound after it with nothing left to end it.
-pub(super) fn drop_turns_let_go(
-    link: &NativeLinkLayer,
-    instruments: &[super::NativeInstrumentSlot],
-    due: &mut RoutedMusicalEvents,
-    step: &RoutedMusicalEvents,
-) {
-    if link.arp.mode == ArpMode::None {
-        return;
-    }
-    for release in step
-        .keys
-        .iter()
-        .filter(|event| tile_release(event, instruments))
-    {
-        due.keys.retain(|waiting| !lets_go(release, waiting));
-    }
-}
-
-fn tile_release(event: &KeyEvent, instruments: &[super::NativeInstrumentSlot]) -> bool {
-    matches!(event, KeyEvent::Release { slot, .. } if plays_tiles(instruments, *slot))
-}
-
-/// Whether `release` lets go of the key `waiting` presses: on a Sampler an Off names no pad, so
-/// it lets go of its pitch on every pad.
-fn lets_go(release: &KeyEvent, waiting: &KeyEvent) -> bool {
-    let (
-        KeyEvent::Release {
-            slot, pitch, pad, ..
-        },
-        KeyEvent::Press(press),
-    ) = (release, waiting)
-    else {
-        return false;
-    };
-    (press.slot, press.pitch) == (*slot, *pitch)
-        && pad.is_none_or(|pad| press.sound.pad() == Some(pad))
-}
-
-fn plays_tiles(instruments: &[super::NativeInstrumentSlot], slot: u8) -> bool {
-    instruments
-        .get(usize::from(slot))
-        .is_some_and(|instrument| {
-            matches!(
-                instrument.kind,
-                super::InstrumentType::Drum | super::InstrumentType::Sampler
-            )
-        })
 }
 
 fn finite_arp_note(mut press: KeyPress, arp: &NativeLinkArp) -> KeyPress {
