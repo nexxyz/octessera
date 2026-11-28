@@ -198,7 +198,6 @@ fn unknown_link_values_are_rejected() {
         json!({ "pitch": { "outOfRange": "fold" } }),
         json!({ "x": { "velocity": { "curve": "exponential" } } }),
         json!({ "arp": { "mode": "sideways" } }),
-        json!({ "arp": { "source": "notes" } }),
     ] {
         let payload = config_with(
             &runner,
@@ -212,21 +211,16 @@ fn unknown_link_values_are_rejected() {
 }
 
 #[test]
-fn link_arp_bindings_write_the_arp_and_clear_its_held_notes() {
+fn link_arp_bindings_write_the_arp_and_drop_its_turns() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     assert!(!write(&mut runner, "layers.0.link.arp.mode", "sideways"));
-    assert!(!write(&mut runner, "layers.0.link.arp.source", "notes"));
     for mode in ArpMode::ALL {
-        runner.link_arp.keys[0].push(arp_key(0, 60));
+        runner.link_arp.turns[0].push(arp_turn(0, 60));
         let changed = runner.layers[0].link.arp.mode != mode;
         write(&mut runner, "layers.0.link.arp.mode", mode.wire_name());
         assert_eq!(runner.layers[0].link.arp.mode, mode);
-        assert_eq!(runner.link_arp.keys[0].is_empty(), changed, "{mode:?}");
-        runner.link_arp.keys[0].clear();
-    }
-    for source in ArpSource::ALL {
-        write(&mut runner, "layers.0.link.arp.source", source.wire_name());
-        assert_eq!(runner.layers[0].link.arp.source, source);
+        assert_eq!(runner.link_arp.turns[0].is_empty(), changed, "{mode:?}");
+        runner.link_arp.turns[0].clear();
     }
 
     let mut number = |key: &str, value: i64| {

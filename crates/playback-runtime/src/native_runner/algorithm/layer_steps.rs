@@ -60,7 +60,8 @@ impl NativeRunner {
 
     /// One step of layer `index`: a drain waiting for it lands first, so the step plays what is
     /// lit after it, then the engine steps, then the layer's queued notes due now and the step's
-    /// own notes follow. Returns them with the step's intents for runtime modulation.
+    /// own notes follow, together through its Arp. Returns them with the step's intents for
+    /// runtime modulation.
     pub(in crate::native_runner) fn layer_step(
         &mut self,
         index: usize,
@@ -76,24 +77,17 @@ impl NativeRunner {
         })?;
         self.store_probability_rng(index, rng);
         self.count_layer_step(index);
-        let mut due = self.take_due_link_events(index);
-        let step = self.route_events_with_link_timing(
+        let mut landed = self.take_landed_link_events(index);
+        let turns = self.take_due_arp_turns(index);
+        landed.extend(self.route_events_before_arp(
             index,
             LinkRoutingInput {
                 events: tick.events,
                 event_intents: &tick.event_intents,
                 transpose_offset,
             },
-        )?;
-        let link = &self.layers[index].link;
-        super::super::link_arp_tile_turns::drop_turns_let_go(
-            link,
-            &self.instruments,
-            &mut due,
-            &step,
-        );
-        events.extend(due);
-        events.extend(step);
+        )?);
+        events.extend(self.play_through_arp(index, landed, turns));
         Ok((events, tick.mapped_intents))
     }
 

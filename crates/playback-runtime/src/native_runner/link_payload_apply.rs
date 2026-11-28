@@ -1,8 +1,7 @@
 use super::{
-    ArpDto, ArpMode, ArpSource, AxisDto, LaneCurve, LinkDto, LinkEventTiming, MappingEventDto,
-    NativeLinkArp, NativeLinkLayer, NativeValueLane, PitchDto, RangeMode, ScanAxis, ScanDirection,
-    ScanLanes, ScanMode, SlotDto, TriggerAction, TriggerProbabilityMode, ValueLaneDto,
-    INSTRUMENT_COUNT,
+    ArpDto, ArpMode, AxisDto, LaneCurve, LinkDto, LinkEventTiming, MappingEventDto, NativeLinkArp,
+    NativeLinkLayer, NativeValueLane, PitchDto, RangeMode, ScanAxis, ScanDirection, ScanLanes,
+    ScanMode, SlotDto, TriggerAction, TriggerProbabilityMode, ValueLaneDto, INSTRUMENT_COUNT,
 };
 
 pub(super) fn apply_link_payload(layer: &mut NativeLinkLayer, payload: &LinkDto) {
@@ -89,7 +88,6 @@ fn assign<T: Copy>(value: Option<T>, target: &mut T) {
 fn arp_from_payload(arp: &ArpDto) -> NativeLinkArp {
     let mut next = NativeLinkArp::default();
     assign_wire(&arp.mode, &mut next.mode, ArpMode::from_wire_name);
-    assign_wire(&arp.source, &mut next.source, ArpSource::from_wire_name);
     if let Some(value) = arp.step_interval_steps {
         next.step_interval_steps = value.clamp(1, 16) as u8;
     }

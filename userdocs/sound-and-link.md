@@ -194,12 +194,15 @@ alone.
 - The Arp sits between the layer and its instruments, like an arpeggiator
   box between a keyboard and a synth: while it's on, the layer's notes go to
   the Arp, and the Arp plays the instrument. It only ever hears its own layer.
-- **Source** picks notes arriving in one batch (`simultaneous`) or every key
-  the layer has down (`held`). A key stays down until its note off, on a
-  `oneshot` instrument too, so with Off at `note off` `held` arpeggiates
-  whatever is glowing. Play's Transpose moves the whole run, old keys
-  included.
-- **Step**, **Length**, **Gate** and **Octaves** shape the run.
+- A run is whatever lands together on one instrument in one step. Delay comes
+  first: an On with Delay 2 lands two steps later and the run spreads out
+  from there.
+- A note off cuts the notes of its key the Arp hasn't played yet, so a tile
+  that goes dark early ends its part of the run.
+- **Octaves** stacks copies an octave, two or three up onto the run before
+  the mode orders it: `up` with Octaves 1 climbs C E G and then the same an
+  octave higher. `octave spread` keeps each note with its octaves instead.
+- **Step**, **Length** and **Gate** shape the rest.
 
 ### Tempo and swing
 

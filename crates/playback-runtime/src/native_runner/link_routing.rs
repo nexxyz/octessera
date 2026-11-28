@@ -2,7 +2,7 @@ use super::held_keys::KeyEvent;
 use super::link_delay_queue::queue_delayed;
 use super::modulation::sampler::event_channel;
 use super::modulation::{apply_sampler_assignments_for_instruments_routed, RoutedMusicalEvents};
-use super::{ArpMode, LinkEventTiming, NativeRunner};
+use super::{LinkEventTiming, NativeRunner};
 use platform_core::{MusicalEvent, TileTriggerIntent, TileTriggerKind};
 
 pub(super) struct LinkRoutingInput<'a> {
@@ -45,9 +45,6 @@ impl NativeRunner {
         }
         let timing = link_timing_for_intents(sense, intents);
         let retrigger_count = timing.retrigger_count;
-        if let Some(link) = sense.filter(|link| link.arp.mode != ArpMode::None) {
-            return self.apply_link_arp_timing(context, timing, link, routed);
-        }
         if timing.delay_steps == 0 && retrigger_count == 0 {
             return routed;
         }
@@ -70,10 +67,20 @@ impl NativeRunner {
         immediate
     }
 
+    /// Routes events, and plays what lands at once through the layer's Arp.
+    pub(super) fn route_events_with_link_timing(
+        &mut self,
+        layer_index: usize,
+        input: LinkRoutingInput<'_>,
+    ) -> Result<RoutedMusicalEvents, String> {
+        let landed = self.route_events_before_arp(layer_index, input)?;
+        Ok(self.play_through_arp(layer_index, landed, Vec::new()))
+    }
+
     /// Routes with the runner's instrument slots and layers lent out for the call instead of
     /// cloning the instruments and Link per tick or press; routing never reads `self.instruments`
-    /// or `self.layers`.
-    pub(super) fn route_events_with_link_timing(
+    /// or `self.layers`. Returns what lands at once, before the layer's Arp plays it.
+    pub(super) fn route_events_before_arp(
         &mut self,
         layer_index: usize,
         input: LinkRoutingInput<'_>,
@@ -103,7 +110,6 @@ impl NativeRunner {
         self.instruments = instruments;
         self.layers = layers;
         routed.extend(step?);
-        self.drop_muted_midi_note_ons(&mut routed);
         Ok(routed)
     }
 
@@ -133,19 +139,7 @@ impl NativeRunner {
             instruments,
             sense,
             transpose_offset,
-            midi_drum_channels: super::midi_drum::midi_drum_channels(instruments),
         };
-        if sense.is_some_and(|link| link.arp.mode != ArpMode::None) {
-            for group in arp_batches(&events, event_intents) {
-                let grouped_events = group.iter().map(|&index| events[index].clone()).collect();
-                let grouped_intents = group
-                    .iter()
-                    .filter_map(|&index| event_intents[index].clone())
-                    .collect::<Vec<_>>();
-                out.extend(self.route_group(&context, grouped_events, &grouped_intents));
-            }
-            return Ok(out);
-        }
         let mut event_index = 0;
         while event_index < events.len() {
             let Some(Some(intent)) = event_intents.get(event_index) else {
@@ -202,36 +196,11 @@ impl NativeRunner {
     }
 }
 
-pub(super) struct GroupRouting<'a> {
-    pub(super) layer_index: usize,
-    pub(super) instruments: &'a [super::NativeInstrumentSlot],
-    pub(super) sense: Option<&'a super::NativeLinkLayer>,
-    pub(super) transpose_offset: i8,
-    pub(super) midi_drum_channels: u16,
-}
-
-/// An arp orders one step's notes as one batch, so its groups gather every event of one kind and
-/// instrument across the step. Events without a tile go first, then the groups that start with a
-/// note-off, so a release never lands after a note-on of the same pitch.
-fn arp_batches(events: &[MusicalEvent], intents: &[Option<TileTriggerIntent>]) -> Vec<Vec<usize>> {
-    let mut batches: Vec<((TileTriggerKind, u8), Vec<usize>)> = Vec::new();
-    let mut untagged = Vec::new();
-    for (index, event) in events.iter().enumerate() {
-        let Some(Some(intent)) = intents.get(index) else {
-            untagged.push(vec![index]);
-            continue;
-        };
-        let group = (intent.kind, event_channel(event));
-        match batches.iter_mut().find(|(key, _)| *key == group) {
-            Some((_, members)) => members.push(index),
-            None => batches.push((group, vec![index])),
-        }
-    }
-    let (releases, rest): (Vec<_>, Vec<_>) = batches
-        .into_iter()
-        .map(|(_, members)| members)
-        .partition(|members| matches!(events[members[0]], MusicalEvent::NoteOff { .. }));
-    untagged.into_iter().chain(releases).chain(rest).collect()
+struct GroupRouting<'a> {
+    layer_index: usize,
+    instruments: &'a [super::NativeInstrumentSlot],
+    sense: Option<&'a super::NativeLinkLayer>,
+    transpose_offset: i8,
 }
 
 fn link_timing_for_intents(

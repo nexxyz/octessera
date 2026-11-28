@@ -2,11 +2,11 @@
 //! it was before the edit. A change to where the layer's presses and releases go (a row's
 //! instrument or action, Note Preview, Scan Mode, Axis, Sections or Lanes, the Arp turned on or
 //! off, the gate closing) drains the instruments the old rows played; a Scan Dir flip turns the
-//! line round; an Arp Mode or Source change lets go of the keys the Arp holds.
+//! line round; an Arp Mode change drops the Arp turns still to come.
 
 use super::{
-    link_layer_config, scan_line_strategy, ArpMode, ArpSource, NativeLinkLayer, NativeRunner,
-    ScanAxis, ScanDirection, ScanLanes, ScanMode, TriggerAction, TriggerProbabilityMode,
+    link_layer_config, scan_line_strategy, ArpMode, NativeLinkLayer, NativeRunner, ScanAxis,
+    ScanDirection, ScanLanes, ScanMode, TriggerAction, TriggerProbabilityMode,
 };
 use platform_core::{NativeBehavior, PlayStyle};
 
@@ -21,7 +21,7 @@ pub(super) struct LinkRouting {
     scan_direction: ScanDirection,
     scan_sections: u8,
     scan_lanes: ScanLanes,
-    arp: (ArpMode, ArpSource),
+    arp_mode: ArpMode,
     gate_closed: bool,
 }
 
@@ -39,7 +39,7 @@ impl LinkRouting {
             scan_direction: link.scan_direction,
             scan_sections: link.scan_sections,
             scan_lanes: link.scan_lanes,
-            arp: (link.arp.mode, link.arp.source),
+            arp_mode: link.arp.mode,
             gate_closed: link.trigger_probability_mode == TriggerProbabilityMode::Zero,
         }
     }
@@ -63,7 +63,7 @@ impl LinkRouting {
                 routing.scan_axis,
                 routing.scan_sections,
                 routing.scan_lanes,
-                routing.arp.0 == ArpMode::None,
+                routing.arp_mode == ArpMode::None,
             )
         };
         self.rows != after.rows
@@ -103,7 +103,7 @@ impl NativeRunner {
         }
         if before.retargets(&after) {
             self.drain_layer_notes(index, before.target_slots());
-        } else if before.arp != after.arp {
+        } else if before.arp_mode != after.arp_mode {
             self.clear_link_arp_state_for_layer(index);
         }
     }

@@ -6,8 +6,16 @@ use super::modulation::RoutedMusicalEvents;
 use super::{DelayedRoutedEvents, NativeRunner};
 
 impl NativeRunner {
-    /// The layer's queued events due at this step.
+    /// What the layer plays of its queue at a step with nothing of its own: the events whose
+    /// Delay is up, through its Arp, and its Arp turns due now.
     pub(super) fn take_due_link_events(&mut self, layer_index: usize) -> RoutedMusicalEvents {
+        let landed = self.take_landed_link_events(layer_index);
+        let turns = self.take_due_arp_turns(layer_index);
+        self.play_through_arp(layer_index, landed, turns)
+    }
+
+    /// The layer's queued events whose Delay is up at this step, before its Arp plays them.
+    pub(super) fn take_landed_link_events(&mut self, layer_index: usize) -> RoutedMusicalEvents {
         let mut due = RoutedMusicalEvents::default();
         let Some(queue) = self.delayed_link_events.get_mut(layer_index) else {
             return due;
@@ -22,12 +30,11 @@ impl NativeRunner {
             }
         }
         *queue = kept;
-        self.drop_muted_midi_note_ons(&mut due);
         due
     }
 }
 
-/// A layer's Delay and Arp queue takes presses only while it holds fewer entries than this.
+/// A layer's Delay queue takes presses only while it holds fewer entries than this.
 const DELAYED_ENTRIES_PER_LAYER: usize = 1024;
 
 /// Queues `events` to land `remaining_steps` from now. A full queue takes only their releases:

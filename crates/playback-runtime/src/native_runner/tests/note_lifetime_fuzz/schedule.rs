@@ -169,7 +169,6 @@ impl Run {
             ("link.scanMode", "none"),
             ("link.triggerProbabilityMode", "full"),
             ("link.arp.mode", "up"),
-            ("link.arp.source", "held"),
             ("build.behaviorConfig.quantize", "step"),
         ] {
             menu_pick_value(runner, &format!("layers.2.{field}"), value);

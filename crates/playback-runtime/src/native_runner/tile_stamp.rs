@@ -108,7 +108,7 @@ impl NativeRunner {
 
     /// A tile restamped to another pad, or cleared, no longer releases its old pad, so the keys
     /// `slot` holds on that old pad end now, and every press of the old pad still waiting for a
-    /// Delay and every held Arp key on it go, whatever tile queued them: they could otherwise
+    /// Delay and every Arp turn on it go, whatever tile queued them: they could otherwise
     /// sound on a pad no release names any more.
     fn release_restamped_pads(&mut self, slot: usize, before: &[Option<u8>]) {
         let after = self.tile_pads(slot);
@@ -130,8 +130,8 @@ impl NativeRunner {
             }
             queue.retain(|entry| !entry.events.is_empty());
         }
-        for down in &mut self.link_arp.keys {
-            down.retain(|press| !on_old_pad(&press.sound));
+        for turns in &mut self.link_arp.turns {
+            turns.retain(|turn| !on_old_pad(&turn.press.sound));
         }
         let Ok(slot) = u8::try_from(slot) else {
             return;

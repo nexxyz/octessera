@@ -1,3 +1,4 @@
+use super::link_arp::{note_on, route};
 use super::*;
 
 #[test]
@@ -8,7 +9,7 @@ pub(crate) fn link_arp_payload_round_trips_and_rejects_out_of_range() {
             &runner,
             json!({
                 "runtimeConfig": { "layers": [{ "link": { "arp": {
-                    "mode": "strum", "source": "held", "stepIntervalSteps": 16,
+                    "mode": "strum", "stepIntervalSteps": 16,
                     "noteLengthMs": 2000, "gatePct": 1, "octaveSpread": 3
                 } } }] }
             }),
@@ -17,14 +18,13 @@ pub(crate) fn link_arp_payload_round_trips_and_rejects_out_of_range() {
 
     let arp = &runner.layers[0].link.arp;
     assert_eq!(arp.mode, ArpMode::Strum);
-    assert_eq!(arp.source, ArpSource::Held);
     assert_eq!(arp.step_interval_steps, 16);
     assert_eq!(arp.note_length_ms, 2000);
     assert_eq!(arp.gate_pct, 1);
     assert_eq!(arp.octave_spread, 3);
     assert_eq!(
-        runner.config_payload()["runtimeConfig"]["layers"][0]["link"]["arp"]["source"],
-        "held"
+        runner.config_payload()["runtimeConfig"]["layers"][0]["link"]["arp"]["mode"],
+        "strum"
     );
 
     for arp in [
@@ -42,26 +42,24 @@ pub(crate) fn link_arp_payload_round_trips_and_rejects_out_of_range() {
     }
 }
 
+/// A mode change from the menu lands on both apply paths and drops the turns still to come.
 #[test]
-pub(crate) fn link_arp_menu_apply_paths_round_trip_held_source() {
+pub(crate) fn link_arp_menu_apply_paths_round_trip_the_mode() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.menu.turn_key("layers.0.link.arp.source", 1);
     runner.menu.turn_key("layers.0.link.arp.mode", 2);
-    assert!(runner.apply_menu_key_fast("layers.0.link.arp.source"));
     assert!(runner.apply_menu_key_fast("layers.0.link.arp.mode"));
-    assert_eq!(runner.layers[0].link.arp.source, ArpSource::Held);
     assert_eq!(runner.layers[0].link.arp.mode, ArpMode::Up);
 
-    runner.link_arp.keys[0].push(arp_key(0, 60));
-    runner.menu.turn_key("layers.0.link.arp.mode", -2);
+    route(&mut runner, vec![note_on(60), note_on(64)]);
+    assert!(!runner.link_arp.turns[0].is_empty());
+    runner.menu.turn_key("layers.0.link.arp.mode", 1);
     assert!(runner.apply_menu_key_fast("layers.0.link.arp.mode"));
-    assert!(runner.link_arp.keys[0].is_empty());
-    runner.menu.turn_key("layers.0.link.arp.mode", 2);
+    assert!(runner.link_arp.turns[0].is_empty());
+    runner.menu.turn_key("layers.0.link.arp.mode", -1);
 
     runner.layers[0].link.arp = NativeLinkArp::default();
     runner
         .apply_menu_key_edit("layers.0.link.arp.mode")
         .unwrap();
-    assert_eq!(runner.layers[0].link.arp.source, ArpSource::Held);
     assert_eq!(runner.layers[0].link.arp.mode, ArpMode::Up);
 }

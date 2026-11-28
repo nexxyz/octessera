@@ -74,32 +74,6 @@ pub(crate) fn link_arp_passes_non_note_events_through() {
 }
 
 #[test]
-pub(crate) fn link_arp_held_source_passes_non_note_events_without_replaying_the_held_notes() {
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.layers[0].link.arp.mode = ArpMode::Direct;
-    runner.layers[0].link.arp.source = ArpSource::Held;
-    route(&mut runner, vec![note_on(60)]);
-
-    let immediate = route(&mut runner, vec![cc(74, 90)]);
-
-    assert!(immediate.audio.iter().any(|event| matches!(
-        event,
-        platform_core::MusicalEvent::Cc {
-            controller: 74,
-            value: 90,
-            ..
-        }
-    )));
-    assert!(musical_note_ons_from_events(&immediate.audio).is_empty());
-
-    let replayed = route(&mut runner, vec![note_on(64)]);
-    assert_eq!(
-        musical_note_ons_from_events(&replayed.audio),
-        vec![(0, 60), (0, 64)]
-    );
-}
-
-#[test]
 pub(crate) fn link_arp_steps_one_batch_across_interleaved_note_offs() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.layers[0].link.arp.mode = ArpMode::Up;
@@ -124,47 +98,12 @@ pub(crate) fn link_arp_rotating_moves_a_two_note_chord_one_place_per_batch() {
     let firsts = (0..3)
         .map(|_| {
             let immediate = route(&mut runner, vec![note_on(60), note_on(64)]);
-            runner.clear_delayed_link_events_for_layer(0);
+            runner.link_arp.turns[0].clear();
             musical_note_ons_from_events(&immediate.audio)
         })
         .collect::<Vec<_>>();
 
     assert_eq!(firsts, vec![vec![(0, 60)], vec![(0, 64)], vec![(0, 60)]]);
-}
-
-#[test]
-pub(crate) fn link_arp_held_source_does_not_replay_the_held_notes_on_a_release() {
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.layers[0].link.arp.mode = ArpMode::Direct;
-    runner.layers[0].link.arp.source = ArpSource::Held;
-    route(&mut runner, vec![note_on(60), note_on(64)]);
-    runner.clear_delayed_link_events_for_layer(0);
-
-    let released = route(&mut runner, vec![note_off(64)]);
-    assert!(musical_note_ons_from_events(&released.audio).is_empty());
-    assert!(due(&mut runner).is_empty());
-
-    let pressed = route(&mut runner, vec![note_on(67)]);
-    assert_eq!(
-        musical_note_ons_from_events(&pressed.audio),
-        vec![(0, 60), (0, 67)]
-    );
-}
-
-#[test]
-pub(crate) fn link_arp_releases_a_pitch_before_the_same_step_plays_it_again() {
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.layers[0].link.arp.mode = ArpMode::Direct;
-    runner.layers[0].link.arp.source = ArpSource::Held;
-    route(&mut runner, vec![note_on(60)]);
-
-    route(&mut runner, vec![note_on(60), note_off(60)]);
-    let replayed = route(&mut runner, vec![note_on(64)]);
-
-    assert_eq!(
-        musical_note_ons_from_events(&replayed.audio),
-        vec![(0, 60), (0, 64)]
-    );
 }
 
 #[test]
@@ -213,56 +152,28 @@ pub(crate) fn link_arp_direct_preserves_input_order_and_large_batch_offsets_do_n
     runner.layers[0].link.arp.step_interval_steps = 16;
     let routed = (0..20).map(|index| note_on(40 + index)).collect();
     route(&mut runner, routed);
-    assert!(runner.delayed_link_events[0]
+    assert!(runner.link_arp.turns[0]
         .iter()
-        .any(|entry| entry.remaining_steps > u16::from(u8::MAX)));
+        .any(|turn| turn.remaining_steps > u16::from(u8::MAX)));
 }
 
 #[test]
-pub(crate) fn link_arp_held_source_updates_releases_and_suppresses_note_offs() {
+pub(crate) fn stop_drops_the_arps_turns_and_restarts_its_random_stream() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.layers[0].link.arp.mode = ArpMode::Up;
-    runner.layers[0].link.arp.source = ArpSource::Held;
-    runner.layers[0].link.arp.step_interval_steps = 1;
 
-    let first = route(&mut runner, vec![note_on(64)]);
-    assert_eq!(musical_note_ons_from_events(&first.audio), vec![(0, 64)]);
-    let second = route(&mut runner, vec![note_on(60)]);
-    assert_eq!(musical_note_ons_from_events(&second.audio), vec![(0, 60)]);
-    let tail = due(&mut runner);
-    assert_eq!(musical_note_ons_from_events(&tail.audio), vec![(0, 64)]);
-
-    route(&mut runner, vec![note_off(64)]);
-    assert!(runner.delayed_link_events[0]
-        .iter()
-        .all(|entry| !entry.events.presses().any(|press| press.pitch == 64)));
-}
-
-#[test]
-pub(crate) fn link_arp_held_source_holds_a_one_shot_key_until_its_release_and_stop_forgets_it() {
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.layers[0].link.arp.mode = ArpMode::Up;
-    runner.layers[0].link.arp.source = ArpSource::Held;
-
-    let lit = route(&mut runner, vec![finite_input_note_on(60)]);
-    assert_eq!(musical_note_ons_from_events(&lit.audio), vec![(0, 60)]);
-    assert_eq!(runner.link_arp.keys[0].len(), 1);
-    route(&mut runner, vec![note_off(60)]);
-    assert!(runner.link_arp.keys[0].is_empty());
-
-    route(&mut runner, vec![note_on(64)]);
-    assert!(!runner.link_arp.keys[0].is_empty());
+    route(&mut runner, vec![note_on(60), note_on(64)]);
+    assert!(!runner.link_arp.turns[0].is_empty());
     *runner.arp_random_state_mut(0, false) = 123;
     runner.reset_transport_position();
-    assert!(runner.link_arp.keys[0].is_empty());
+    assert!(runner.link_arp.turns[0].is_empty());
     assert_ne!(*runner.arp_random_state_mut(0, false), 123);
 }
 
 #[test]
-pub(crate) fn link_arp_held_source_retriggers_finite_arp_notes() {
+pub(crate) fn link_arp_retriggers_finite_arp_notes() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.layers[0].link.arp.mode = ArpMode::Direct;
-    runner.layers[0].link.arp.source = ArpSource::Held;
     runner.layers[0].link.activate_timing.retrigger_count = 1;
 
     let immediate = route(&mut runner, vec![note_on(60)]);
@@ -308,15 +219,9 @@ fn random_arp_orders_are_not_a_fixed_cycle() {
         let immediate = route(&mut runner, routed);
         let mut order = musical_note_ons_from_events(&immediate.audio);
         order.extend(
-            runner.delayed_link_events[0]
+            runner.link_arp.turns[0]
                 .drain(..)
-                .flat_map(|entry| entry.events.keys)
-                .filter_map(|event| match event {
-                    crate::native_runner::held_keys::KeyEvent::Press(press) => {
-                        Some((press.slot, press.pitch))
-                    }
-                    _ => None,
-                }),
+                .map(|turn| (turn.press.slot, turn.press.pitch)),
         );
         orders.push(order.iter().map(|(_, note)| *note).collect::<Vec<_>>());
     }
@@ -380,7 +285,7 @@ fn routed_random_arp_draws_from_its_layers_seeded_or_unseeded_stream() {
     }
 }
 
-fn route(
+pub(super) fn route(
     runner: &mut NativeRunner,
     events: Vec<platform_core::MusicalEvent>,
 ) -> RoutedMusicalEvents {
@@ -413,12 +318,12 @@ fn route(
 }
 
 /// What the layer's queue plays on its next step.
-fn due(runner: &mut NativeRunner) -> RoutedMusicalEvents {
+pub(super) fn due(runner: &mut NativeRunner) -> RoutedMusicalEvents {
     let due = runner.take_due_link_events(0);
     due.sounded(&runner.instruments)
 }
 
-fn note_on(note: u8) -> platform_core::MusicalEvent {
+pub(super) fn note_on(note: u8) -> platform_core::MusicalEvent {
     platform_core::MusicalEvent::NoteOn {
         channel: 0,
         note,
@@ -436,7 +341,7 @@ fn finite_input_note_on(note: u8) -> platform_core::MusicalEvent {
     }
 }
 
-fn note_off(note: u8) -> platform_core::MusicalEvent {
+pub(super) fn note_off(note: u8) -> platform_core::MusicalEvent {
     platform_core::MusicalEvent::NoteOff { channel: 0, note }
 }
 

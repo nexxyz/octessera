@@ -5,7 +5,7 @@ use super::{
     NativeMenuConfig, NativeMenuItem, PlatformAction,
 };
 use crate::native_runner::{
-    ArpMode, ArpSource, ScanAxis, ScanDirection, ScanLanes, ScanMode, TriggerProbabilityMode,
+    ArpMode, ScanAxis, ScanDirection, ScanLanes, ScanMode, TriggerProbabilityMode,
 };
 use platform_core::TriggerAction;
 
@@ -19,13 +19,6 @@ pub(super) fn arp_group(prefix: &str, arp: &NativeLinkArpConfig) -> NativeMenuIt
                 ArpMode::ALL,
                 ArpMode::wire_name,
                 arp.mode,
-            ),
-            wire_enum_item(
-                "Source",
-                format!("{prefix}.source"),
-                ArpSource::ALL,
-                ArpSource::wire_name,
-                arp.source,
             ),
             number_item(
                 "Step",

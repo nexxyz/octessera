@@ -82,7 +82,6 @@ Link
 │   ├── Y Axis (group)                            ← same structure; picker targets param:N:y:slot, config keys y.*
 │   ├── Arp (group)
 │   │   ├── Mode: [none | direct | up | down | bounce | outside in | rotating | random | octave spread | chord strike | strum]  default none; stored with `_`
-│   │   ├── Source: [simultaneous | held]         default simultaneous
 │   │   ├── Step: [1..16] step 1                  default 1
 │   │   ├── Length: [10..2000]                 default 120
 │   │   ├── Gate: [1..100] step 1               default 80
@@ -167,12 +166,12 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   row's Inst or Trig, Note Preview, Scan Mode on or off, Scan Axis, Sections, Lanes, the Arp
   turned on or off (Mode leaving or entering `none`) and the trigger gate closing. A drain
   releases every key on those instruments, drops the layer's queued presses (their releases still
-  land), lets go of the Arp's keys, and clears the mono lanes and the line's memory, so the next
-  step compares with dark tiles. A drain that an X/Y binding makes from a step or press, on its
+  land) and the Arp's turns still to come, and clears the mono lanes and the line's memory, so the
+  next step compares with dark tiles. A drain that an X/Y binding makes from a step or press, on its
   own layer or another, lands at the drained layer's next step or event, so that step's notes end
   too. Scan Dir turns the line round where it is and keeps every note;
-  Scan Unit only changes the tempo. An Arp Mode or Source change also lets go of the keys the Arp
-  holds; its other rows keep them.
+  Scan Unit only changes the tempo. An Arp Mode change also drops the turns the Arp still has to
+  play; its other rows keep them.
 - `Steps` on Pitch Steps counts notes of the set (scale degrees), not semitones; negative steps go
   down.
 - Event mappings (`activate`, `stable`, `deactivate`) each have Delay and Retrig. Delay counts
@@ -286,35 +285,34 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
 
 ## Arp
 
-- Stored as `layers.N.link.arp` with `mode`, `source`, `stepIntervalSteps`, `noteLengthMs`,
-  `gatePct`, and `octaveSpread`.
+- Stored as `layers.N.link.arp` with `mode`, `stepIntervalSteps`, `noteLengthMs`, `gatePct`, and
+  `octaveSpread`.
 - The Arp sits between the layer and its instruments like a hardware arpeggiator: while its mode
-  is not `none`, the layer's note-ons and note-offs press and release keys on the Arp's own list
-  instead of the instruments. The list holds only the keys this layer has down; the Arp never sees
-  its own notes, other layers, Keys, Notes In or the Looper. A key stays down until its note-off,
-  on a `oneshot` instrument too, so with Off set to `none` it stays on the list. On a Drum or
-  Sampler a key is its pitch on one sample pad, so two tiles of one note on different pads are
-  two keys.
-- Sources: `simultaneous` arpeggiates the keys pressed together, `held` every key down.
-  Unsupported sources normalize to `simultaneous`. A batch is every note-on of one kind and
-  instrument in one step, even with note-offs between them; the step's releases route before its
-  note-ons, so a key released and pressed in one step stays down. `held` replays the list, oldest
-  key first, on a batch that presses a key; a batch that only releases keys replays nothing. Two
-  tiles on one pitch are one key, so the first note-off lets it up. `held` plays through the
-  current Play Transpose: hold C, E and G, transpose +2 and press A, and it plays D, F#, A and B;
-  two keys that sound alike play once, at the louder velocity.
-  A new batch drops the notes the previous run still had waiting; a tile's Off still waiting
-  for its Delay stays and plays when that is up. Stop, a layer trigger gate turned
-  off (from any page or menu), a behavior change, a scan setting change, a mapping change that
-  moves the layer's pitches and a patch load let go of the list and stop the pattern.
-- `rotating` starts each batch one note further along than the batch before.
+  is not `none`, the layer's note-ons and note-offs reach the instruments through it. It only
+  hears its own layer; other layers, Notes In and its own notes never reach it.
+- A run is the notes the layer's Link delivers together on one instrument in one step, after
+  their Delay: an On with Delay 2 lands two steps after its tile lit and its run spreads from
+  there. Retrig copies land as runs of their own. Nothing waiting for its Delay belongs to the
+  Arp, so a new run never drops a press still on its way, and keys pressed at every step (a Hold
+  Trig on Life) sound at every step whatever the Delay.
+- Octaves (`octaveSpread`) adds each note's copies 12, 24 and 36 semitones up to the run before
+  the mode orders it, as a classic arpeggiator's range: with Octaves 1 `up` plays C E G C+12 E+12
+  G+12 and `down` G+12 E+12 C+12 G E C; `octave spread` keeps each note with its octaves (C C+12
+  E E+12 G G+12); `direct`, `chord strike` and `strum` strike the copies with their notes.
+  Drum and Sampler tiles and MIDI Drum notes get no copies.
+- A note-off that lands cuts the turns of its key the Arp still has to play, those due on that
+  step too. A pitched turn plays its Arp Length, so the Off goes no further; a Drum or Sampler
+  tile's turn holds like its tile, so the tile's Off goes on and ends it (on a Sampler an Off
+  names no pad, so it cuts and ends its pitch on any pad).
+- `rotating` starts each run one note further along than the run before.
 - `none` keeps the normal Link path. Other modes press the layer's target instruments' keys with
   finite notes lasting `noteLengthMs * gatePct / 100`, never shorter than 10 ms, as ordinary
-  presses (a `hold` instrument ends a still-sounding one before striking it again); strum-like
-  modes space notes by `Step` Link ticks. Drum and Sampler tiles and MIDI Drum notes keep their
-  own length: a tile arp note holds like its tile until the tile's release, and the release drops
-  that layer's pending Arp turns of its key that would land with or after it (on a Sampler an Off
-  names no pad, so its pitch on any pad).
+  presses (a `hold` instrument ends a still-sounding one before striking it again); stepped modes
+  and `strum` space notes by `Step` Link ticks. Drum and Sampler tiles and MIDI Drum notes keep
+  their own length.
+- Stop, a layer trigger gate turned off (from any page or menu), a behavior change, a scan
+  setting change, a mapping change that moves the layer's pitches, an Arp Mode change and a patch
+  load drop the turns still to come.
 - Clamps: `stepIntervalSteps` 1..16, `noteLengthMs` 10..2000, `gatePct` 1..100, `octaveSpread`
   0..3.
 

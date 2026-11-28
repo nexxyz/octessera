@@ -53,7 +53,6 @@ pub(super) fn link_layer_payload(
         },
         "arp": {
             "mode": layer.arp.mode,
-            "source": layer.arp.source,
             "stepIntervalSteps": layer.arp.step_interval_steps,
             "noteLengthMs": layer.arp.note_length_ms,
             "gatePct": layer.arp.gate_pct,

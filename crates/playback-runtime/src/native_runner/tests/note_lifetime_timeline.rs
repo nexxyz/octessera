@@ -198,13 +198,12 @@ fn sampler_tiles() -> String {
     script.finish("hold sampler, two tiles on one pitch")
 }
 
-fn held_arp(mode: &str, hold: bool) -> String {
+fn arp(mode: &str, hold: bool) -> String {
     let mut script = Script::new("keys", |_| {});
     if hold {
         script.turn("instruments.0.noteBehavior", 1);
     }
     script.set("layers.0.link.arp.mode", mode);
-    script.set("layers.0.link.arp.source", "held");
     for (x, y) in [(4, 3), (1, 1), (6, 5)] {
         script.press(x, y);
         script.pulses(STEP);
@@ -221,7 +220,7 @@ fn held_arp(mode: &str, hold: bool) -> String {
     }
     script.pulses(2 * STEP);
     let note_mode = if hold { "hold" } else { "one-shot" };
-    script.finish(&format!("held arp {mode} on {note_mode}"))
+    script.finish(&format!("arp {mode} on {note_mode}"))
 }
 
 fn life(title: &str, hold: bool, setup: impl FnOnce(&mut Script)) -> String {
@@ -234,9 +233,9 @@ fn life(title: &str, hold: bool, setup: impl FnOnce(&mut Script)) -> String {
     script.finish(title)
 }
 
-/// On plays the One-Shot instrument 1 and Hold Trig the Hold instrument 2, both into a held
-/// Direct Arp, so the keys down on the Arp's list come from both rows.
-fn mixed_held_arp() -> String {
+/// On plays the One-Shot instrument 1 and Hold Trig the Hold instrument 2, both into a Direct
+/// Arp, so its runs come from both rows.
+fn mixed_arp() -> String {
     let mut script = Script::new("life", |runner| {
         runner.instruments[1].kind = InstrumentType::Synth;
     });
@@ -245,19 +244,17 @@ fn mixed_held_arp() -> String {
     script.runner.layers[0].link.stable_slot = 1;
     script.runner.refresh_active_mapping_config();
     script.set("layers.0.link.arp.mode", "direct");
-    script.set("layers.0.link.arp.source", "held");
     script.pulses(16 * STEP);
-    script.finish("life held arp direct on a one-shot On and a hold Hold Trig")
+    script.finish("life arp direct on a one-shot On and a hold Hold Trig")
 }
 
 fn hold_trig(script: &mut Script) {
     script.set("layers.0.link.mapping.stable.action", "note_on");
 }
 
-fn scanning_held_arp(script: &mut Script) {
+fn scanning_arp(script: &mut Script) {
     script.set("layers.0.link.scanMode", "scanning");
     script.set("layers.0.link.arp.mode", "chord_strike");
-    script.set("layers.0.link.arp.source", "held");
 }
 
 fn looper_on_hold() -> String {
@@ -327,18 +324,14 @@ pub(crate) fn note_lifetime_timeline() -> String {
         keys_on("keys on a hold MIDI Inst.", midi_slot, true),
         keys_on("keys on a one-shot MIDI Inst.", midi_slot, false),
         sampler_tiles(),
-        held_arp("direct", true),
-        held_arp("up", true),
-        held_arp("direct", false),
+        arp("direct", true),
+        arp("up", true),
+        arp("direct", false),
         life("life hold trig on hold", true, hold_trig),
         life("life hold trig on one-shot", false, hold_trig),
-        life("life scanning held arp on hold", true, scanning_held_arp),
-        life(
-            "life scanning held arp on one-shot",
-            false,
-            scanning_held_arp,
-        ),
-        mixed_held_arp(),
+        life("life scanning arp on hold", true, scanning_arp),
+        life("life scanning arp on one-shot", false, scanning_arp),
+        mixed_arp(),
         looper_on_hold(),
         stop_while_held("stop while held on a hold synth", |_| {}),
         stop_while_held("stop while held on a hold MIDI Inst.", midi_slot),
@@ -348,7 +341,7 @@ pub(crate) fn note_lifetime_timeline() -> String {
 }
 
 /// Pins when each held and one-shot note starts and ends, on internal and MIDI lanes, through
-/// shared pitches, transposes, Note Mode changes, trigger gate drains, held Arps and scans.
+/// shared pitches, transposes, Note Mode changes, trigger gate drains, Arps and scans.
 #[test]
 pub(crate) fn note_lifetimes_play_their_pinned_timeline() {
     let actual = note_lifetime_timeline();

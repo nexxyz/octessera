@@ -138,7 +138,6 @@ fn held_tiles_retrigger_and_an_arp_passes_tile_releases_on() {
     assert!(runner.take_due_link_events(0).is_empty());
 
     runner.layers[0].link.arp.mode = ArpMode::Up;
-    runner.layers[0].link.arp.source = ArpSource::Simultaneous;
     let released = route(
         &mut runner,
         vec![off()],
@@ -304,20 +303,23 @@ fn restamping_drops_a_waiting_one_shot_press_that_would_land_on_a_hold_slot() {
     assert_eq!(runner.held_keys.held_count(), 0, "{:?}", due.tiles);
 }
 
-/// A held Arp lets go of a restamped tile's key on its old pad: the tile's release names the new
-/// pad, so the old key would stay down and replay in every later batch.
+/// Restamping a tile drops the Arp turns still to come on its old pad: the tile's release names
+/// the new pad, so a turn on the old one could not be ended.
 #[test]
-fn restamping_a_tile_lets_a_held_arp_go_of_its_old_pad() {
+fn restamping_a_tile_drops_its_arp_turns_on_the_old_pad() {
     let mut runner = sampler_runner("hold");
     runner.layers[0].link.arp.mode = ArpMode::Up;
-    runner.layers[0].link.arp.source = ArpSource::Held;
-    let on = [Some(intent(1, TileTriggerKind::Activate))];
-    route(&mut runner, vec![held_on()], &on);
-    assert_eq!(runner.link_arp.keys[0].len(), 1);
+    let mut second = held_on();
+    if let MusicalEvent::NoteOn { note, .. } = &mut second {
+        *note = 62;
+    }
+    let on = [
+        Some(intent(1, TileTriggerKind::Activate)),
+        Some(intent(2, TileTriggerKind::Activate)),
+    ];
+    route(&mut runner, vec![held_on(), second], &on);
+    assert_eq!(runner.link_arp.turns[0].len(), 1);
 
-    runner.handle_sample_assignment_grid_press(0, 5, 1, 0);
-    let off_intent = [Some(intent(1, TileTriggerKind::Deactivate))];
-    route(&mut runner, vec![off()], &off_intent);
-    let down = &runner.link_arp.keys[0];
-    assert!(down.is_empty(), "{down:?}");
+    runner.handle_sample_assignment_grid_press(0, 5, 2, 0);
+    assert!(runner.link_arp.turns[0].is_empty());
 }

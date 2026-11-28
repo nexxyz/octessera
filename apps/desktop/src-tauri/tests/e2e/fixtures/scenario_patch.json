@@ -1561,7 +1561,6 @@
             "mode": "none",
             "noteLengthMs": 120,
             "octaveSpread": 0,
-            "source": "simultaneous",
             "stepIntervalSteps": 1
           },
           "mapping": {
@@ -1899,7 +1898,6 @@
             "mode": "none",
             "noteLengthMs": 120,
             "octaveSpread": 0,
-            "source": "simultaneous",
             "stepIntervalSteps": 1
           },
           "mapping": {
@@ -2160,7 +2158,6 @@
             "mode": "none",
             "noteLengthMs": 120,
             "octaveSpread": 0,
-            "source": "simultaneous",
             "stepIntervalSteps": 1
           },
           "mapping": {
@@ -2471,7 +2468,6 @@
             "mode": "none",
             "noteLengthMs": 120,
             "octaveSpread": 0,
-            "source": "simultaneous",
             "stepIntervalSteps": 1
           },
           "mapping": {
@@ -2732,7 +2728,6 @@
             "mode": "none",
             "noteLengthMs": 120,
             "octaveSpread": 0,
-            "source": "simultaneous",
             "stepIntervalSteps": 1
           },
           "mapping": {
@@ -2922,7 +2917,6 @@
             "mode": "none",
             "noteLengthMs": 120,
             "octaveSpread": 0,
-            "source": "simultaneous",
             "stepIntervalSteps": 1
           },
           "mapping": {
@@ -3112,7 +3106,6 @@
             "mode": "none",
             "noteLengthMs": 120,
             "octaveSpread": 0,
-            "source": "simultaneous",
             "stepIntervalSteps": 1
           },
           "mapping": {
@@ -3302,7 +3295,6 @@
             "mode": "none",
             "noteLengthMs": 120,
             "octaveSpread": 0,
-            "source": "simultaneous",
             "stepIntervalSteps": 1
           },
           "mapping": {

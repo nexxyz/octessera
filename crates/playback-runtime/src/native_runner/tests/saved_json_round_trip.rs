@@ -62,7 +62,6 @@ const ARP_MODES: [&str; 11] = [
     "chord_strike",
     "strum",
 ];
-const ARP_SOURCES: [&str; 2] = ["simultaneous", "held"];
 const LANE_CURVES: [&str; 2] = ["linear", "curve"];
 const VALUE_LANES: [(&str, &str); 6] = [
     ("x", "velocity"),
@@ -96,10 +95,6 @@ fn link_values(round: usize, layer: usize) -> Vec<(String, &'static str)> {
             link_value(&OUT_OF_RANGE, round, layer / 4, 0),
         ),
         ("/arp/mode".into(), link_value(&ARP_MODES, round, layer, 0)),
-        (
-            "/arp/source".into(),
-            link_value(&ARP_SOURCES, round, layer / 2, 1),
-        ),
     ];
     for (mapping, key) in LINK_MAPPINGS.iter().enumerate() {
         values.push((

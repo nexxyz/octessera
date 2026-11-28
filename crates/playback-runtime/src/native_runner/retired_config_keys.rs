@@ -10,7 +10,7 @@ type RetiredKey = (
     fn(&Value) -> bool,
 );
 
-const RETIRED_RUNTIME_KEYS: [RetiredKey; 15] = [
+const RETIRED_RUNTIME_KEYS: [RetiredKey; 16] = [
     (SYSTEM_DOCUMENT, &["auxBindings"], holds_no_binding),
     (SYSTEM_DOCUMENT, &["shiftAuxBindings"], holds_no_binding),
     (PATCH_DOCUMENTS, &["sound", "noteLengthMs"], |_| true),
@@ -70,6 +70,11 @@ const RETIRED_RUNTIME_KEYS: [RetiredKey; 15] = [
         &["layers", "*", "link", "oneShotLengthMs"],
         |_| true,
     ),
+    (
+        PATCH_DOCUMENTS,
+        &["layers", "*", "link", "arp", "source"],
+        |_| true,
+    ),
 ];
 
 /// Loading drops each runtime key in `RETIRED_RUNTIME_KEYS` from documents of the listed kinds
@@ -81,9 +86,10 @@ const RETIRED_RUNTIME_KEYS: [RetiredKey; 15] = [
 /// own scanned and empty-scan mappings, and a layer's Event Triggers and State Notes went when
 /// Note Preview took over presses and the Hold row alone decided Hold notes, and the Sampler's and
 /// Drum's Note Off went when every One-Shot instrument got its own, and each layer's One-Shot Len
-/// went when a One-Shot note took its length from its instrument's Gate. Use an entry only for a
-/// value that can go; anything a save still needs means normalizing the existing stores. A
-/// patch's `mappingConfig` rows also drop the `durationMs` that went with One-Shot Len.
+/// went when a One-Shot note took its length from its instrument's Gate, and each layer's Arp
+/// Source went when every Arp run became the notes its layer delivers together. Use an entry
+/// only for a value that can go; anything a save still needs means normalizing the existing
+/// stores. A patch's `mappingConfig` rows also drop the `durationMs` that went with One-Shot Len.
 pub(crate) fn without_retired_keys(document: &Value) -> Value {
     let mut cleaned = without_runtime_keys(document, &RETIRED_RUNTIME_KEYS);
     if is_kind(document, PATCH_DOCUMENTS) {
@@ -258,6 +264,32 @@ mod tests {
                 assert!(layer["link"][axis].get("from").is_none());
                 assert!(layer["link"][axis].get("to").is_none());
             }
+        }
+    }
+
+    #[test]
+    fn a_patch_saved_with_an_arp_source_loads_without_it() {
+        let full: Value = serde_json::from_str(PI_DEFAULT).unwrap();
+        let documents = split_system_patch_documents(&full).unwrap();
+        let mut old_patch = documents.patch.clone();
+        for (index, layer) in old_patch["runtimeConfig"]["layers"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .enumerate()
+        {
+            let source = if index % 2 == 0 {
+                "held"
+            } else {
+                "simultaneous"
+            };
+            layer["link"]["arp"]["source"] = json!(source);
+        }
+
+        let composed = compose_local_system_patch_documents(&documents.system, &old_patch)
+            .expect("a patch with an Arp Source loads");
+        for layer in composed["runtimeConfig"]["layers"].as_array().unwrap() {
+            assert!(layer["link"]["arp"].get("source").is_none());
         }
     }
 

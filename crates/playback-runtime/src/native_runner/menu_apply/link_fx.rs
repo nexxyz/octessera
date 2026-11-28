@@ -2,8 +2,8 @@ use super::super::play_fx::config::{play_fx_param_specs, PlayFxConfig};
 use super::super::{
     apply_value_lane_menu_state, set_bool_from_menu, set_i32_from_menu, set_string_from_menu,
     set_target_slot_from_menu, set_u8_enum_from_menu, set_u8_from_menu, set_wire_from_menu,
-    ArpMode, ArpSource, NativeLinkLayer, NativeRunner, RangeMode, ScanAxis, ScanDirection,
-    ScanLanes, ScanMode, TriggerAction, TriggerProbabilityMode,
+    ArpMode, NativeLinkLayer, NativeRunner, RangeMode, ScanAxis, ScanDirection, ScanLanes,
+    ScanMode, TriggerAction, TriggerProbabilityMode,
 };
 impl NativeRunner {
     pub(in crate::native_runner) fn apply_play_fx_menu_state(&mut self) -> bool {
@@ -48,12 +48,6 @@ pub(super) fn apply_link_arp_menu_state(
         &mut layer.arp.mode,
         &format!("{prefix}.mode"),
         ArpMode::from_wire_name,
-    );
-    set_wire_from_menu(
-        menu,
-        &mut layer.arp.source,
-        &format!("{prefix}.source"),
-        ArpSource::from_wire_name,
     );
     changed_set_u8(
         menu,

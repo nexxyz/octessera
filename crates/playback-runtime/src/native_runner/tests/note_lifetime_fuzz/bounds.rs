@@ -119,12 +119,6 @@ impl Run {
             .flatten()
             .flat_map(|entry| &entry.events.keys)
             .any(names);
-        let arp = runner
-            .link_arp
-            .keys
-            .iter()
-            .flatten()
-            .any(|press| (press.slot, press.pitch, press.sound.pad()) == (slot, pitch, pad));
         let keyboard = layer.is_none() && keyboard.contains(&(slot, pitch));
         let own = match (layer, origin) {
             (Some(layer), Some(origin)) => {
@@ -144,7 +138,7 @@ impl Run {
                         && self.pitch_of(layer, tile) == Some(pitch)
                 })
             });
-        queued || arp || keyboard || own || named
+        queued || keyboard || own || named
     }
 
     /// Whether `layer` still has `origin` lit for a key of `pitch`: its tile at that pitch, or on

@@ -1,6 +1,6 @@
 use crate::native_runner::play_pages::PlayMode;
 use crate::native_runner::{
-    ArpMode, ArpSource, AudioOptimization, AudioOutputSet, AuxPriority, InstrumentType, LaneCurve,
+    ArpMode, AudioOptimization, AudioOutputSet, AuxPriority, InstrumentType, LaneCurve,
     MidiSendInstruments, ScanAxis, ScanDirection, ScanLanes, ScanMode, TriggerProbabilityMode,
     UsbDataRole,
 };
@@ -224,7 +224,6 @@ pub struct NativeLinkLayerConfig {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NativeLinkArpConfig {
     pub mode: ArpMode,
-    pub source: ArpSource,
     pub step_interval_steps: u8,
     pub note_length_ms: u16,
     pub gate_pct: u8,

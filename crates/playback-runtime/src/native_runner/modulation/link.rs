@@ -1,6 +1,6 @@
 use super::super::{
-    ArpMode, ArpSource, LaneCurve, NativeLinkLayer, NativeValueLane, RangeMode, ScanAxis,
-    ScanDirection, ScanLanes, ScanMode, TriggerProbabilityMode, Value,
+    ArpMode, LaneCurve, NativeLinkLayer, NativeValueLane, RangeMode, ScanAxis, ScanDirection,
+    ScanLanes, ScanMode, TriggerProbabilityMode, Value,
 };
 use super::value::{
     apply_bool_value, apply_i32_value, apply_string_value, apply_u8_enum_value, apply_u8_value,
@@ -60,7 +60,6 @@ pub(in crate::native_runner) fn apply_link_binding_value(
             apply_bool_value(&mut layer.y_pitch_restart_each_section, value)
         }
         "arp.mode" => apply_wire_value(&mut layer.arp.mode, value, ArpMode::from_wire_name),
-        "arp.source" => apply_wire_value(&mut layer.arp.source, value, ArpSource::from_wire_name),
         "arp.stepIntervalSteps" => {
             apply_ranged_value(&mut layer.arp.step_interval_steps, value, 1, 16)
         }

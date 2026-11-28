@@ -96,7 +96,6 @@ pub(super) const GLOBAL_LFO_COUNT: usize = 8;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct NativeLinkArp {
     pub(super) mode: ArpMode,
-    pub(super) source: ArpSource,
     pub(super) step_interval_steps: u8,
     pub(super) note_length_ms: u16,
     pub(super) gate_pct: u8,
@@ -187,7 +186,6 @@ impl Default for NativeLinkArp {
     fn default() -> Self {
         Self {
             mode: ArpMode::None,
-            source: ArpSource::Simultaneous,
             step_interval_steps: 1,
             note_length_ms: 120,
             gate_pct: 80,

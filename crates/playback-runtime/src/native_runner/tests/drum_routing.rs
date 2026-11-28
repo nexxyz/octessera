@@ -165,7 +165,6 @@ fn distinct_same_note_tiles_survive_link_dedupe_delay_retrigger_and_arp_without_
     runner.layers[0].link.activate_timing.delay_steps = 0;
     runner.layers[0].link.activate_timing.retrigger_count = 0;
     runner.layers[0].link.arp.mode = ArpMode::Up;
-    runner.layers[0].link.arp.source = ArpSource::Simultaneous;
     runner.layers[0].link.arp.step_interval_steps = 1;
     let arp = runner
         .route_events_with_link_timing(

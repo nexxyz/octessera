@@ -337,7 +337,6 @@ const PULSES_FIELDS: &[&str] = &[
     "y.filterResonance.gridOffset",
     "y.filterResonance.curve",
     "arp.mode",
-    "arp.source",
     "arp.stepIntervalSteps",
     "arp.noteLengthMs",
     "arp.gatePct",
@@ -362,7 +361,6 @@ const PULSES_ENUM_FIELDS: &[&str] = &[
     "y.filterCutoff.curve",
     "y.filterResonance.curve",
     "arp.mode",
-    "arp.source",
 ];
 
 const PULSES_BOOL_FIELDS: &[&str] = &[

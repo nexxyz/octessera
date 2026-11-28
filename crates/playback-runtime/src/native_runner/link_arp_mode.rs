@@ -62,33 +62,3 @@ impl Serialize for ArpMode {
         serializer.serialize_str(self.wire_name())
     }
 }
-
-/// Which notes the Link arp plays: the ones that trigger together, or every held note.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum ArpSource {
-    Simultaneous,
-    Held,
-}
-
-impl ArpSource {
-    pub(crate) const ALL: [Self; 2] = [Self::Simultaneous, Self::Held];
-
-    pub(crate) const fn wire_name(self) -> &'static str {
-        match self {
-            Self::Simultaneous => "simultaneous",
-            Self::Held => "held",
-        }
-    }
-
-    pub(crate) fn from_wire_name(value: &str) -> Option<Self> {
-        Self::ALL
-            .into_iter()
-            .find(|source| source.wire_name() == value)
-    }
-}
-
-impl Serialize for ArpSource {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(self.wire_name())
-    }
-}

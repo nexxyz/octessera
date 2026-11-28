@@ -46,6 +46,11 @@ pub(super) fn arp_key(slot: u8, pitch: u8) -> crate::native_runner::held_keys::K
     }
 }
 
+/// An Arp turn of Synth `slot`'s key `pitch`, due at the layer's next step.
+pub(super) fn arp_turn(slot: u8, pitch: u8) -> crate::native_runner::link_arp::ArpTurn {
+    crate::native_runner::link_arp::ArpTurn::of(arp_key(slot, pitch))
+}
+
 /// Holds Synth `slot`'s key `pitch` on the runner's keyboards, as a press from another source has.
 pub(super) fn hold_key(runner: &mut NativeRunner, slot: u8, pitch: u8) {
     let mut pressed = RoutedMusicalEvents::default();
@@ -154,7 +159,6 @@ mod grid_assign_modes;
 mod happy_path;
 mod hardware_test;
 mod hdmi;
-mod held_arp;
 mod held_note_copies;
 mod held_source_rows;
 mod idle_layer_ticks;

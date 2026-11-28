@@ -5,7 +5,7 @@
 //! plus instrument, Play Transpose, tempo and patch-load changes, a fixed schedule of the rarer
 //! events, and a last layer running a self-animating behavior on a slot of its own. While it
 //! plays every held key must have something behind it that can still end it: its own tile or
-//! lane lit, a queued release, a Notes In key or an Arp key; every settled tile of a Keys layer
+//! lane lit, a queued release or a Notes In key; every settled tile of a Keys layer
 //! alone on its Hold instrument must hold its key; and the plain layer must hold exactly the keys
 //! of the tiles it lit. At the end every tile goes dark and the queues run out, every key is
 //! released, every held note ended once per start, and none of it depends on which layer is

@@ -1,5 +1,5 @@
 //! Drum and Sampler tiles through the Arp: a tile arp note holds like its tile until the tile's
-//! release, and a turn that would land with or after that release does not play.
+//! release, and its release cuts the turns of its key still to come.
 
 use super::sampler_tiles::{intent, route, sampler_runner};
 use super::*;
@@ -20,7 +20,6 @@ fn tiles_let_go_a_step_after_their_press_leave_no_arp_turn_ringing() {
             )
             .unwrap();
         runner.layers[0].link.arp.mode = ArpMode::Up;
-        runner.layers[0].link.arp.source = ArpSource::Held;
         runner.layers[0].link.arp.step_interval_steps = 1;
         runner.layers[0].link.deactivate_timing.delay_steps = 0;
         // Each tile its own pad, so no two tiles share a voice.
@@ -69,16 +68,12 @@ fn tiles_let_go_a_step_after_their_press_leave_no_arp_turn_ringing() {
     }
 }
 
-/// Two Sampler tiles tapped for one step on a Hold slot through an Up Arp, simultaneous or held:
-/// the second tile's arp turn comes after both let go, so it never plays, and nothing rings on,
-/// a looping pad included.
+/// Two Sampler tiles tapped for one step on a Hold slot through an Up Arp: the second tile's
+/// arp turn comes after both let go, so it never plays, and nothing rings on, a looping pad
+/// included.
 #[test]
 fn a_tile_released_before_its_arp_turn_never_plays() {
-    for (source, looping) in [
-        (ArpSource::Simultaneous, false),
-        (ArpSource::Held, false),
-        (ArpSource::Held, true),
-    ] {
+    for looping in [false, true] {
         let mut runner = sampler_runner("hold");
         if looping {
             let mut payload = runner.config_payload();
@@ -88,7 +83,6 @@ fn a_tile_released_before_its_arp_turn_never_plays() {
             runner.transport.transport = RuntimeTransportState::Playing;
         }
         runner.layers[0].link.arp.mode = ArpMode::Up;
-        runner.layers[0].link.arp.source = source;
         let note = |note: u8, on: bool| {
             if on {
                 MusicalEvent::NoteOn {
@@ -129,13 +123,9 @@ fn a_tile_released_before_its_arp_turn_never_plays() {
         });
         assert!(
             ringing.clone().all(|count| count <= 0),
-            "{source:?}, looping {looping}: {:?} from {hits:?}",
+            "looping {looping}: {:?} from {hits:?}",
             ringing.collect::<Vec<_>>()
         );
-        assert_eq!(
-            runner.held_keys.held_count(),
-            0,
-            "{source:?}, looping {looping}"
-        );
+        assert_eq!(runner.held_keys.held_count(), 0, "looping {looping}");
     }
 }

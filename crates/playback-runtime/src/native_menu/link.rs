@@ -1,6 +1,5 @@
 use crate::native_runner::{
-    ArpMode, ArpSource, LaneCurve, ScanAxis, ScanDirection, ScanLanes, ScanMode,
-    TriggerProbabilityMode,
+    ArpMode, LaneCurve, ScanAxis, ScanDirection, ScanLanes, ScanMode, TriggerProbabilityMode,
 };
 use platform_core::{RangeMode, TriggerAction};
 
@@ -56,7 +55,6 @@ pub(super) fn default_link_layer_config() -> NativeLinkLayerConfig {
         y_filter_resonance: value_lane_config(10, 90),
         arp: NativeLinkArpConfig {
             mode: ArpMode::None,
-            source: ArpSource::Simultaneous,
             step_interval_steps: 1,
             note_length_ms: 120,
             gate_pct: 80,

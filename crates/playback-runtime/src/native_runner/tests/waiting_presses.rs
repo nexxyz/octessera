@@ -54,52 +54,6 @@ fn a_waiting_off_is_never_dropped() {
     assert_eq!(held, [1, 1, 0], "held keys per step");
 }
 
-/// On a held Arp, tile A's Off waits out its Delay through tile B's new batch, which drops only
-/// the Arp's pending presses, so A's Off can never play before A's own On.
-#[test]
-fn a_new_held_arp_batch_leaves_a_waiting_off_to_its_delay() {
-    let mut runner = sampler_runner("hold");
-    runner.layers[0].link.arp.mode = ArpMode::Up;
-    runner.layers[0].link.arp.source = ArpSource::Held;
-    runner.layers[0].link.activate_timing.delay_steps = 1;
-    runner.layers[0].link.deactivate_timing.delay_steps = 4;
-    route(
-        &mut runner,
-        vec![held_on()],
-        &at(1, TileTriggerKind::Activate),
-    );
-    route(
-        &mut runner,
-        vec![off()],
-        &at(1, TileTriggerKind::Deactivate),
-    );
-    layer_steps(&mut runner, 1);
-    assert_eq!(runner.held_keys.held_count(), 1, "A's On lands");
-    let b = MusicalEvent::NoteOn {
-        channel: 0,
-        note: 64,
-        velocity: 100,
-        duration_ms: None,
-    };
-    route(&mut runner, vec![b], &at(2, TileTriggerKind::Activate));
-    assert_eq!(
-        runner.held_keys.held_count(),
-        1,
-        "B's batch leaves A's Off waiting"
-    );
-    let held = (0..4)
-        .map(|_| {
-            layer_steps(&mut runner, 1);
-            runner.held_keys.held_count()
-        })
-        .collect::<Vec<_>>();
-    assert_eq!(
-        held,
-        [2, 2, 1, 1],
-        "held keys per step: A ends at its Delay"
-    );
-}
-
 /// A tile let go with a long Off Delay and pressed again at once: the old Off ends the new note
 /// of the same key when it lands.
 #[test]

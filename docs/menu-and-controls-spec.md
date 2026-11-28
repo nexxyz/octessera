@@ -1554,22 +1554,21 @@ Keys (instruments in either Note Mode):
   and an Arp send a note-on, which presses its instrument's key for the note as played, before
   Play Transpose, and a note-off, which releases that key. Once the event is sent, no tile, lane
   or layer is tied to the note. A source keeps only what it needs to make its events: the direct
-  layer's previous grid, the scan's previous line and mono lane notes, the Arp's list of keys down
-  and step state, and Notes In's list of keyboard keys down with the tiles its Loopers recorded
-  them on.
+  layer's previous grid, the scan's previous line and mono lane notes, the Arp's turns still to
+  come, and Notes In's list of keyboard keys down with the tiles its Loopers recorded them on.
 - On Drum and Sampler slots a key is its pitch on one sample pad (the Sampler sample slot or Drum
   kit voice the tile plays, picked when the note-on is sent). Tiles on different pads are
   different keys and never cut each other; the same pad again strikes its key again. A note-off
   from a tile releases its pitch on that tile's pad; an unstamped tile releases nothing. Restamping a tile
   to another pad, or clearing it, ends the keys held on its old pad at once, and every press of
-  that old pad still waiting for a Delay and every held Arp key on it go, whatever tile queued
+  that old pad still waiting for a Delay and every Arp turn on it go, whatever tile queued
   them.
 - Each instrument keeps one table of its held keys with what each sounds as (internal voice, MIDI
   channel and note, or Sampler and Drum tile). A key on a `oneshot` instrument, a pitched Arp
   note, which plays its Arp Length, and a Link MIDI Drum hit are never held down; a Drum or
-  Sampler tile through the Arp holds like the tile until its release, and the release drops that
-  layer's pending Arp turns of its key that would land with or after it (on a Sampler an Off
-  names no pad, so its pitch on any pad). For keys never held down the table only
+  Sampler tile through the Arp holds like the tile until its release, and a release that lands
+  cuts that layer's Arp turns of its key still to come, those due on that step too (on a Sampler
+  an Off names no pad, so its pitch on any pad). For keys never held down the table only
   remembers what they sound, so a note-off (with `Note Off` at `cut`) or a drain can still end
   that sound whenever it comes. A note-off it ignores
   leaves the key there, so a later drain still ends a long sample whose tile already let go. A
@@ -1606,7 +1605,7 @@ Keys (instruments in either Note Mode):
 - Drains: a behavior change and any change to where a layer's presses and releases go (a row's
   Inst or Trig, Note Preview, Scan Mode on or off, Scan Axis, Sections, Lanes, the Arp turning on
   or off, the trigger gate closing, from the menu or a binding) release every key on the
-  instruments the layer's note-on rows played before the change, stop its Arp, drop its queued
+  instruments the layer's note-on rows played before the change, drop its Arp's turns and queued
   presses and forget its mono lanes and scan line. A drain from an edit lands at once; a drain
   that an X/Y binding makes from a step or press, on its own layer or another, lands at the
   drained layer's next step or event, so the notes of the step or press that moved the setting
@@ -1616,9 +1615,9 @@ Keys (instruments in either Note Mode):
   instrument's Note Off says. Changing an instrument's type, resetting it or changing its MIDI
   route releases its keys, from any source, and drains every layer whose note-on rows play it,
   so no queued press sounds the old instrument and a scan strikes its lit tiles again on the
-  new one; muting a MIDI slot in Play Mix releases its MIDI keys. A layer's Delay
-  and Arp queue holds at most 1024 pending steps; past that it takes only releases, so no Off is
-  lost.
+  new one; muting a MIDI slot in Play Mix releases its MIDI keys. A layer's Delay queue holds at
+  most 1024 pending steps; past that it takes only releases, so no Off is lost. Its Arp holds at
+  most 1024 turns still to come and drops new ones past that.
 - Within one layer step every release of a key plays before any press of it, whatever layer,
   source or Delay produced them, and the layers sound in layer order, whichever layer is
   selected. After scheduling, presses of one key, or of one sound, that land on one step merge
@@ -1658,7 +1657,8 @@ Keys (instruments in either Note Mode):
   each scan setting change releases; a CC, Aux or Fader change acts exactly as the menu edit.
 - An Off acts only on its own Off Inst, so a Hold Inst note ends when Off Inst names the same
   instrument.
-- A held Arp keeps its own list of keys down: see [Link > Arp](menu-tree/link.md#arp).
+- An Arp run is what a layer's Link delivers together on one instrument in one step, after its
+  Delay: see [Link > Arp](menu-tree/link.md#arp).
 - So on a scanning layer whose pitch stays put along the lane, lit steps in a row play one long
   note from On to Off, and the next lap plays the same notes again. Instruments of either Note Mode play only what the mappings say:
   any kind mapped to `note on` sounds, so a `oneshot` instrument sounds every lit step only with

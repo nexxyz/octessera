@@ -1,7 +1,7 @@
 //! For tests: what the held keys can tell about themselves. Every press as it was struck, where
-//! each key's On came from, and which keys are held by design: a press that waited for a Delay,
-//! Retrig or Arp step while an Off of its key played lands after that Off, so its key stays held
-//! until the key's next Off, Panic or Stop.
+//! each key's On came from, and which keys are held by design: a press that waited for a Delay
+//! or Retrig while an Off of its key played lands after that Off, with the Arp notes of the run it
+//! starts, so its key stays held until the key's next Off, Panic or Stop.
 
 use super::{HeldKey, HeldKeys, KeyEvent, KeyPress, RoutedMusicalEvents, Sound};
 use std::collections::BTreeMap;
@@ -34,7 +34,7 @@ pub(super) struct KeyTrace {
     by_design: bool,
 }
 
-/// Stamps each press in `keys` that is no Arp turn, as it starts to wait, with the `releases`
+/// Stamps each press in `keys`, as it starts to wait for its Delay or Retrig, with the `releases`
 /// played so far.
 pub(in crate::native_runner) fn stamp_waiting(keys: &mut [KeyEvent], releases: u64) {
     for event in keys {
@@ -42,15 +42,6 @@ pub(in crate::native_runner) fn stamp_waiting(keys: &mut [KeyEvent], releases: u
             press.queued_at.get_or_insert(releases);
         }
     }
-}
-
-/// Marks Arp turns as never held by design: the release of a tile drops its turns that would
-/// land with or after it, and a pitched turn plays its Arp Length.
-pub(in crate::native_runner) fn arp_turns(mut turns: Vec<(u16, KeyPress)>) -> Vec<(u16, KeyPress)> {
-    for (_, press) in &mut turns {
-        press.queued_at = Some(u64::MAX);
-    }
-    turns
 }
 
 /// Names `layer` as the one whose Link routed each press in `routed`.

@@ -318,22 +318,6 @@ fn pitched_sound(
     }
 }
 
-/// What an Arp plays for the key `note` it holds on `channel`, through the current Play
-/// Transpose; None when the instrument plays no pitched note.
-pub(in crate::native_runner) fn replayed_sound(
-    instruments: &[super::super::NativeInstrumentSlot],
-    channel: u8,
-    note: u8,
-    velocity: u8,
-    transpose_offset: i8,
-) -> Option<Sound> {
-    let instrument = instruments.get(usize::from(channel))?;
-    if instrument.kind == InstrumentType::None {
-        return None;
-    }
-    pitched_sound(instruments, channel, note, velocity, transpose_offset)
-}
-
 fn transpose_note(note: &mut u8, offset: i8) {
     *note = ((*note as i16) + offset as i16).clamp(0, 127) as u8;
 }
