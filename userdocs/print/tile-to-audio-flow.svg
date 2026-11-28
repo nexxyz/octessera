@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="100%" role="graphics-document document" aria-roledescription="flowchart" aria-label="Tile state to sound flowchart">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="100%" role="graphics-document document" aria-roledescription="flowchart" aria-label="Tile state and live play to sound flowchart">
   <defs>
     <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
       <path d="M0,0 L10,5 L0,10 z" fill="#000"/>
@@ -32,14 +32,21 @@
     <rect class="box" x="608" y="190" width="244" height="52"/>
     <text class="txt title" x="730" y="223" text-anchor="middle">Grid Tile State</text>
 
-    <rect class="group" x="572" y="310" width="316" height="132"/>
-    <text class="txt group-title" x="594" y="337">2: Link</text>
+    <rect class="group" x="330" y="310" width="558" height="146"/>
+    <text class="txt group-title" x="352" y="337">2: Link</text>
+    <rect class="box" x="360" y="352" width="200" height="88"/>
+    <text class="txt title" x="460" y="390" text-anchor="middle">Live Inst</text>
+    <text class="txt small" x="460" y="414" text-anchor="middle">(skips the Events)</text>
+
+    <rect class="box" x="30" y="400" width="150" height="52"/>
+    <text class="txt title" x="105" y="424" text-anchor="middle">MIDI Keys</text>
+    <text class="txt small" x="105" y="443" text-anchor="middle">(Notes In)</text>
     <rect class="box" x="630" y="356" width="200" height="62"/>
     <text class="txt title" x="730" y="379" text-anchor="middle">Note Mapping</text>
     <text class="txt title" x="730" y="403" text-anchor="middle">&amp; Routing</text>
 
     <rect class="group" x="430" y="486" width="760" height="148"/>
-    <text class="txt group-title" x="452" y="513">3: Shape</text>
+    <text class="txt group-title" x="478" y="513">3: Shape</text>
     <rect class="box" x="610" y="532" width="200" height="62"/>
     <text class="txt title" x="710" y="570" text-anchor="middle">Instrument</text>
     <rect class="box" x="930" y="504" width="196" height="52"/>
@@ -84,6 +91,17 @@
     <text class="label" x="752" y="290" text-anchor="start">Events/Scan Results</text>
 
     <path class="line" d="M730 418 V532"/>
+
+    <path class="line" d="M680 70 V40 H200 V372 H360"/>
+    <text class="label" x="188" y="290" text-anchor="end">Live Presses:</text>
+    <text class="label" x="188" y="304" text-anchor="end">Keys, Looper,</text>
+    <text class="label" x="188" y="318" text-anchor="end">Note Preview</text>
+    <path class="line" d="M180 420 H360"/>
+    <path class="line thin" d="M630 396 H560"/>
+    <text class="label" x="595" y="388" text-anchor="middle">Pitch</text>
+    <text class="label" x="270" y="412" text-anchor="middle">Channel = Layer</text>
+    <path class="line" d="M460 440 V563 H610"/>
+    <text class="label" x="530" y="555" text-anchor="middle">Live Notes</text>
     <text class="label" x="783" y="475" text-anchor="middle">Note / Grid Tile</text>
 
     <path class="line" d="M810 563 H870 V530 H930"/>
@@ -95,7 +113,7 @@
     <path class="line" d="M976 764 V792"/>
     <path class="line" d="M1120 811 H1328"/>
 
-    <path class="line thin page-control" d="M405 720 V387 H630"/>
+    <path class="line thin page-control" d="M405 720 V470 H680 V418"/>
     <path class="line thin page-control" d="M705 720 V650 H880 V604 H930"/>
     <path class="line thin page-control" d="M825 792 V733 H910"/>
     <path class="line thin page-control" d="M705 782 V856 H1025 V830"/>
