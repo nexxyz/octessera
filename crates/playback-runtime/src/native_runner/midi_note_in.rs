@@ -14,14 +14,15 @@ use super::{InstrumentType, NativeRunner};
 use crate::protocol::RunnerMessage;
 use crate::runtime::MidiNote;
 
-/// A keyboard key still down, which its note-off, Stop, Panic or a patch load lets up.
+/// A keyboard key down that sounds, until its note-off, Notes In turning off, a drain of its
+/// layer, Stop, Panic or a patch load lets it up.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) struct HeldKeyboardNote {
     /// The channel it came on, which is its layer.
     layer: u8,
     note: u8,
-    /// The slot it sounds on, if it sounds.
-    slot: Option<u8>,
+    /// The slot it sounds on.
+    slot: u8,
     /// The tile the layer's Looper recorded the press on.
     recorded_tile: Option<u8>,
 }
@@ -84,7 +85,7 @@ impl NativeRunner {
         self.keyboard_notes.push(HeldKeyboardNote {
             layer: note.channel,
             note: note.note,
-            slot: Some(slot),
+            slot,
             recorded_tile,
         });
         let press = KeyEvent::Press(KeyPress {
@@ -122,7 +123,7 @@ impl NativeRunner {
     pub(super) fn keyboard_sounds(&self) -> Vec<(u8, u8)> {
         self.keyboard_notes
             .iter()
-            .filter_map(|held| Some((held.slot?, held.note)))
+            .map(|held| (held.slot, held.note))
             .collect()
     }
 
@@ -153,9 +154,9 @@ impl NativeRunner {
             .into_iter()
             .partition(|held| {
                 !forwarded_only
-                    || held
-                        .slot
-                        .and_then(|slot| self.instruments.get(usize::from(slot)))
+                    || self
+                        .instruments
+                        .get(usize::from(held.slot))
                         .is_some_and(|instrument| instrument.kind.is_midi())
             });
         self.keyboard_notes = kept;
