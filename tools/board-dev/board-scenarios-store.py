@@ -13,10 +13,10 @@ setups:
                   Hold whose row-0 slot plays a sustained sample with no silent frames, looping forward
                   and routed direct (no FX tail), so its notes sound without a gap until an Off ends them
   keymap          Auto Save on, L1 a sequencer with an empty grid, keyboard capture allowed
-  usb_looper      the usb_midi rig with Auto Save on; L1 an empty 8-step 1/8 Looper on a Synth
-                  with Hold, tile (x, y) playing note 60 + x + 8y
-  usb_notes_in    the usb_midi rig; slot 1 a Synth with Hold and L1's Live Inst, L1 steps slot 5, a
-                  MIDI Inst. on channel 1, on tile (0, 0), which plays note 60
+  usb_looper      the usb_midi rig with Auto Save, Notes In on and Notes Thru off; L1 an empty 8-step 1/8
+                  Looper on a Synth with Hold, tile (x, y) playing note 60 + x + 8y
+  usb_notes_in    the usb_midi rig with Notes In on and Notes Thru off; slot 1 a Synth with Hold and L1's
+                  Live Inst, L1 steps slot 5, a MIDI Inst. on channel 1, on tile (0, 0), which plays note 60
   resets          Auto Save on, View on Back off, keyboard capture allowed, USB and audio outputs at
                   their factory values (so Factory System changes no device setting)
   old_system      keyboard capture allowed, System without midi.notesIn and midi.notesThru (as saved before they existed)
@@ -178,6 +178,7 @@ def main():
             music["sound"].update(velocityScalePct=200)
     elif setup in ("usb_looper", "usb_notes_in"):
         midi_rig(config)
+        config["midi"].update(notesIn=True, notesThru=False)
         instruments[0].update(type="synth", name="Synth", autoName=True, noteBehavior="hold")
         if setup == "usb_looper":
             config["autoSaveDefault"] = True
