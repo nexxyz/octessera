@@ -197,6 +197,13 @@ pub fn looper_on_tick(mut state: LooperState, _context: &mut BehaviorContext) ->
     }
 }
 
+/// Sets the loop window; the steps past it stay recorded, and the playhead wraps into it.
+pub(crate) fn set_length(state: &mut LooperState, length_steps: usize) {
+    state.length_steps = normalize_length(length_steps);
+    resize_steps(&mut state.steps, state.length_steps);
+    state.step_index %= state.length_steps;
+}
+
 pub(crate) fn reset_transport_phase(state: &mut LooperState) {
     let previous = state.tiles.clone();
     state.step_index = 0;
@@ -424,7 +431,6 @@ fn clear_loop(state: LooperState) -> LooperState {
         trigger_types,
         playback_tiles,
         steps: vec![Vec::new(); state.length_steps],
-        step_index: 0,
         skip_once: Default::default(),
         recorded_presses: 0,
         ..state

@@ -1,0 +1,63 @@
+//! Turning a Looper's Length or clearing its loop leaves the loop playing in time.
+
+use super::taps::hold_looper;
+use super::*;
+
+fn edit_length(runner: &mut NativeRunner, delta: i32) -> Vec<RunnerMessage> {
+    runner.menu.open_labels(&["Build", "L1: looper"]);
+    runner.menu.select_label("Length");
+    runner.menu.state.editing = true;
+    device_input(runner, json!({ "type": "button_fn", "pressed": true }));
+    let messages = device_input(
+        runner,
+        json!({ "type": "encoder_turn", "delta": delta, "id": "main" }),
+    );
+    device_input(runner, json!({ "type": "button_fn", "pressed": false }));
+    messages
+}
+
+/// A Length turn while a loop note sounds keeps the note and the loop's place.
+#[test]
+fn a_length_turn_keeps_the_sounding_loop_note() {
+    let mut runner = hold_looper(4);
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+    pulse_step(&mut runner);
+    pulse_step(&mut runner);
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 3 }),
+    );
+    pulse_step(&mut runner);
+    pulse_step(&mut runner);
+    assert_eq!(looper_mode_and_step(&runner).1, 1);
+    runner.layer_behavior_rebuilds = 0;
+
+    let mut released = Vec::new();
+    for delta in [1, 1, -1] {
+        released.extend(words(&edit_length(&mut runner, delta), false));
+    }
+
+    assert!(released.is_empty(), "{released:?}");
+    assert_eq!(runner.layer_behavior_rebuilds, 0);
+    assert_eq!(runner.active_layer().behavior_config["lengthSteps"], 5);
+    assert_eq!(looper_mode_and_step(&runner).1, 1);
+    let tile = platform_core::grid_index(2, 3);
+    assert!(runner.active_engine().model().unwrap().tiles[tile]);
+    let off = words(&internal_pulses(&mut runner, 24), false);
+    assert_eq!(off.len(), 1, "the recorded release still ends it: {off:?}");
+}
+
+/// Clear Loop keeps the loop's place, so what is recorded next lands on the bar.
+#[test]
+fn clear_loop_keeps_the_loops_place() {
+    let mut runner = hold_looper(4);
+    pulse_step(&mut runner);
+    assert_eq!(looper_mode_and_step(&runner).1, 2);
+    runner.menu.open_labels(&["Build", "L1: looper"]);
+    runner.menu.select_label("Clear Loop");
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    assert_eq!(looper_mode_and_step(&runner).1, 2);
+}

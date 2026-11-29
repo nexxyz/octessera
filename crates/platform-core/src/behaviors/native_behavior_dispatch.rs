@@ -212,6 +212,17 @@ impl NativeBehaviorState {
             if state.mode == play::looper::LooperMode::Overdub)
     }
 
+    /// See `play::looper::set_length`; false for every other behavior.
+    pub(crate) fn set_looper_length(&mut self, length_steps: usize) -> bool {
+        match self {
+            NativeBehaviorState::Looper(state) => {
+                play::looper::set_length(state, length_steps);
+                true
+            }
+            _ => false,
+        }
+    }
+
     /// See `play::looper::record_outside_tile`; false for every other behavior.
     pub(crate) fn record_outside_tile(
         &mut self,

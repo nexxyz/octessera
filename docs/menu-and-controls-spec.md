@@ -1516,7 +1516,9 @@ Input events:
   after it on the same step ends it at the next step. Only the
   tiles are saved; the skip mark is runtime state. Its Length setting is
   only the loop window (1-64 steps): lowering it keeps the recorded steps past the window, which
-  neither play nor record, and raising it brings them back. Clear Loop erases all of them.
+  neither play nor record, and raising it brings them back; a Length turn keeps the playhead's place
+  (wrapped into the window), held pads and sounding loop notes. Clear Loop erases all of them and
+  keeps the playhead's place, so the next recording stays on the bar.
 - With immediate input-transition interpretation, `platform-core` runs grid changes from input
   through the same Link/mapping pipeline as a tick and produces immediate musical events. `keys` and
   `looper` use this for finger-drumming response.

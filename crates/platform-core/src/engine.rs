@@ -433,6 +433,12 @@ impl NativeLayerEngine {
         self.step_phase = phase;
     }
 
+    /// Sets a Looper's Length in place, keeping its place, held tiles and sounding loop notes;
+    /// false for every other behavior.
+    pub fn set_looper_length(&mut self, length_steps: usize) -> bool {
+        self.state.set_looper_length(length_steps)
+    }
+
     /// Records a press or release of `tile` played elsewhere; false unless overdubbing.
     pub fn record_outside_tile(&mut self, tile: usize, pressed: bool, phase: StepPhase) -> bool {
         self.state.record_outside_tile(tile, pressed, phase)

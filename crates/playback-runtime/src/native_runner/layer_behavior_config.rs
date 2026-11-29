@@ -119,18 +119,28 @@ impl NativeRunner {
             self.yield_behavior_config_fields_to_edit(layer_index, &fields);
         }
         let engine_config = next_config.clone();
-        // A sequencer's pattern and a looper's recording are made by hand, so their settings keep
-        // them; other behaviors re-initialise their world from the new settings.
-        let saved_state = matches!(behavior_id.as_str(), "sequencer" | "looper")
-            .then(|| self.serialized_state_for_layer(layer_index).ok())
-            .flatten()
-            .filter(|state| !state.is_null());
-        self.replace_layer_engine_with_config(
-            layer_index,
-            behavior,
-            self.with_pattern_phase(layer_index, &engine_config),
-            saved_state,
-        )?;
+        let looper_length = (fields == ["lengthSteps"])
+            .then(|| engine_config["lengthSteps"].as_u64())
+            .flatten();
+        let length_set = looper_length.is_some_and(|length| {
+            self.layers[layer_index]
+                .engine
+                .set_looper_length(length as usize)
+        });
+        if !length_set {
+            // A sequencer's pattern and a looper's recording are made by hand, so their settings
+            // keep them; other behaviors re-initialise their world from the new settings.
+            let saved_state = matches!(behavior_id.as_str(), "sequencer" | "looper")
+                .then(|| self.serialized_state_for_layer(layer_index).ok())
+                .flatten()
+                .filter(|state| !state.is_null());
+            self.replace_layer_engine_with_config(
+                layer_index,
+                behavior,
+                self.with_pattern_phase(layer_index, &engine_config),
+                saved_state,
+            )?;
+        }
         self.set_layer_behavior_config(layer_index, behavior_id.as_str(), engine_config);
         if mark_autosave {
             for field in fields {
