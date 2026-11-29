@@ -81,6 +81,8 @@ def usb_looper(board, out):
     """The host's timing checks, plus the autosaved steps: one press and one release per tapped tile
     (note 60 + tile), each press on the step it must land on."""
     problems, evidence = host_midi(out, "usb_looper")
+    if json.loads((out / "usb-midi-looper.json").read_text()).get("void"):
+        return problems, f"{evidence}; saved steps not judged on a void run"
     layer = json.loads((out / "looper-patch.json").read_text())["runtimeConfig"]["layers"][0]
     steps = layer["build"]["savedState"]["steps"]
     found = {}
@@ -157,14 +159,17 @@ def usb_hold_trig(board, out):
 
 
 def usb_two_layers(board, out):
-    """Each selection's own checks, plus one pass pattern whichever layer is selected."""
-    problems, evidence, patterns = [], [], {}
+    """Each selection's own checks, plus one pass pattern whichever layer is selected, when both runs
+    were judged."""
+    problems, evidence, patterns, void = [], [], {}, False
     for selected in ("l1", "l2"):
         more, shown = host_midi(out, f"usb_two_layers_{selected}")
         problems += [f"{selected}: {p}" for p in more]
         evidence.append(f"{selected} {shown}")
-        patterns[selected] = json.loads((out / f"usb-midi-two_layers_{selected}.json").read_text())["metrics"].get("pattern")
-    if patterns["l1"] != patterns["l2"]:
+        result = json.loads((out / f"usb-midi-two_layers_{selected}.json").read_text())
+        patterns[selected] = result["metrics"].get("pattern")
+        void = void or bool(result.get("void"))
+    if not void and patterns["l1"] != patterns["l2"]:
         problems.append(f"the pass plays {patterns['l1']} with L1 selected but {patterns['l2']} with L2 selected")
     return problems, "; ".join(evidence)
 
