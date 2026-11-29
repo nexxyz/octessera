@@ -393,7 +393,8 @@ fn take_skip_once(skip_once: &mut [SkipOnce], step: usize, event: &LooperEvent) 
 }
 
 /// Switches to `mode`; punching out with keys still down records their releases now, so no
-/// recorded press plays on pass after pass without an end.
+/// recorded press plays on pass after pass without an end, and forgets every recorded press, so
+/// a key let up after punching back in records no lone release.
 fn punch(mut state: LooperState, mode: LooperMode, phase: StepPhase) -> LooperState {
     if state.mode == LooperMode::Overdub && mode == LooperMode::Play {
         for tile in 0..TILE_COUNT {
@@ -406,6 +407,7 @@ fn punch(mut state: LooperState, mode: LooperMode, phase: StepPhase) -> LooperSt
             };
             record_event(&mut state, release, phase);
         }
+        state.recorded_presses = 0;
     }
     LooperState { mode, ..state }
 }

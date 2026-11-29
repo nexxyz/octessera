@@ -405,4 +405,31 @@ fn punching_out_with_a_key_down_records_its_release() {
     assert!((1..12).contains(&lit), "lit on {lit} of 12 steps");
 }
 
+/// A keyboard key recorded before a punch-out and let up after punching back in records no
+/// lone release.
+#[test]
+fn punching_out_forgets_recorded_presses() {
+    let mut context = context();
+    let mut state =
+        looper_init(serde_json::json!({ "mode": "overdub", "lengthSteps": 4 })).unwrap();
+    let tile = grid_index(3, 4);
+    assert!(record_outside_tile(
+        &mut state,
+        tile,
+        true,
+        StepPhase::Stopped
+    ));
+    for _ in 0..2 {
+        let punch = crate::behavior::BehaviorActionInput {
+            action_type: "toggleMode".into(),
+        };
+        state = looper_on_input(state, DeviceInput::BehaviorAction(punch), &mut context);
+    }
+    assert_eq!(state.mode, LooperMode::Overdub);
+    state = looper_on_tick(state, &mut context);
+    record_outside_tile(&mut state, tile, false, StepPhase::Stopped);
+    assert_eq!(state.steps[0], vec![press(tile)]);
+    assert!(state.steps[1..].iter().all(Vec::is_empty));
+}
+
 mod length;
