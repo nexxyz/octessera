@@ -181,7 +181,7 @@ impl RestartSettingsState {
         request_id: &str,
         revision: Option<u64>,
         succeeded: bool,
-        current_revision: u64,
+        patch_dirty_revision: Option<u64>,
     ) -> Option<DefaultWriteCompletion> {
         let revision = revision?;
         let write = self.pending_write.as_mut()?;
@@ -191,8 +191,8 @@ impl RestartSettingsState {
         let write = self.pending_write.take()?;
         let payload_missing = succeeded && write.payload.is_none();
         let succeeded = succeeded && !payload_missing;
-        let show_saved_feedback =
-            succeeded && (!write.native_origin || write.revision == current_revision);
+        let patch_unchanged = patch_dirty_revision.is_none_or(|dirty| dirty <= write.revision);
+        let show_saved_feedback = succeeded && (!write.native_origin || patch_unchanged);
         let restart_flow = write.scope.is_restart() && self.is_saving();
         if succeeded && write.scope.is_restart() {
             self.persisted_default = write.payload.expect("successful System write has payload");
@@ -222,7 +222,7 @@ impl RestartSettingsState {
         request_id: &str,
         request_revision: Option<u64>,
         succeeded: bool,
-        current_revision: u64,
+        patch_dirty_revision: Option<u64>,
     ) -> Option<DefaultWriteCompletion> {
         let write = self.pending_write.as_ref()?;
         if write.request_id.as_deref() != Some(request_id)
@@ -234,7 +234,7 @@ impl RestartSettingsState {
             request_id,
             Some(write.revision),
             succeeded,
-            current_revision,
+            patch_dirty_revision,
         )
     }
 }

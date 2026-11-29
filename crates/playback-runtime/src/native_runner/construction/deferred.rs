@@ -38,6 +38,12 @@ impl NativeRunner {
         self.config_dirty = true;
     }
 
+    /// Whether the patch has had no edit since `revision`: a System edit moves the shared config
+    /// revision on but leaves the patch, and its saves, as they were.
+    pub(in crate::native_runner) fn patch_unchanged_since(&self, revision: u64) -> bool {
+        self.dirty_revision.is_none_or(|dirty| dirty <= revision)
+    }
+
     pub(in crate::native_runner) fn mark_config_clean(&mut self) {
         self.config_dirty = false;
         self.dirty_revision = None;

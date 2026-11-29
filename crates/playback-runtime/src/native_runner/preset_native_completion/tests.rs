@@ -3,6 +3,8 @@ use super::super::*;
 use crate::tests::support::FakeHost;
 use crate::{NativeStoreRequest, PlaybackRuntime, RuntimeIngest, RuntimeOperation};
 
+mod system_edit;
+
 fn dispatch_input(
     runner: &mut NativeRunner,
     runtime: &mut PlaybackRuntime,

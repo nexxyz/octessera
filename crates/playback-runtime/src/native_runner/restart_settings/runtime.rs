@@ -273,7 +273,7 @@ impl NativeRunner {
             request_id,
             revision,
             result.error_facts().is_none(),
-            self.config_revision,
+            self.dirty_revision,
         )?;
         if self.pending.pending_save_revision == Some(completion.revision) {
             self.pending.pending_save_revision = None;

@@ -463,7 +463,7 @@ impl NativeRunner {
         if self.pending.pending_save_revision == Some(revision) {
             self.pending.pending_save_revision = None;
         }
-        if self.dirty_revision == Some(revision) && self.config_revision == revision {
+        if self.config_dirty && self.patch_unchanged_since(revision) {
             self.mark_config_clean();
         }
     }

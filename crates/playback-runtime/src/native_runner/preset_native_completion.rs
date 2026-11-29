@@ -128,7 +128,7 @@ impl NativeRunner {
                 self.patch_store.preset_draft_name = fresh_preset_name();
             }
             self.patch_store.current_preset_name = Some(name.clone());
-            if self.config_revision == write.revision {
+            if self.patch_unchanged_since(write.revision) {
                 self.show_toast(format!("Saved {name}"));
             }
         }
