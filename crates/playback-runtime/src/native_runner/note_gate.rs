@@ -52,8 +52,8 @@ impl NativeInstrumentSlot {
 
 /// Plays each press as its slot is when the press lands, however the slot was when the press was
 /// routed: held down on a Hold slot, ended by an Off as the slot's Note Off says, and held for the
-/// slot's Gate at `bpm` unless it is held down anyway or has a length of its own, an Arp's Length
-/// or a MIDI Drum's Duration.
+/// slot's Gate at `bpm` unless it is held down anyway or has a length of its own, an Arp's Length;
+/// a MIDI Drum hit that is not held plays the slot's Duration.
 pub(super) fn land_presses(keys: &mut [KeyEvent], instruments: &[NativeInstrumentSlot], bpm: f64) {
     for event in keys {
         let KeyEvent::Press(press) = event else {
@@ -64,7 +64,10 @@ pub(super) fn land_presses(keys: &mut [KeyEvent], instruments: &[NativeInstrumen
         };
         press.holds |= holds_keys(instrument);
         press.cuts = note_off_cuts(instrument);
-        if press.length_ms.is_none() && !press.holds {
+        if instrument.kind == InstrumentType::MidiDrum && !press.holds {
+            let duration_ms = u32::from(instrument.midi_drum.settings.duration_ms);
+            press.length_ms = Some(duration_ms).filter(|duration_ms| *duration_ms > 0);
+        } else if press.length_ms.is_none() && !press.holds {
             press.length_ms = instrument.gate_length_ms(bpm);
         }
     }

@@ -359,7 +359,8 @@ Instrument rows offered as modulation, XY, and Aux targets:
   toasts `N36 v100: press tiles to assign`; a stamp toasts `N36 v100`, `row N36 v100` or
   `col N36 v100`, and a clear `Cleared`, `Cleared row` or `Cleared col`. Back exits.
 - When Link strikes a stamped tile (any note-on routed to the slot), the slot sends that tile's
-  note and velocity on its Channel and the note-off after Duration. Link's own pitch and velocity
+  note and velocity on its Channel and the note-off after Duration, as Duration is when the hit
+  lands after its Delay. Link's own pitch and velocity
   do not change it, and unstamped tiles send nothing. Note-offs from Link are ignored. A Link Arp
   re-times these notes like Drum hits and never re-pitches or re-lengthens them.
 - Duration `Off` (saved as `durationMs` 0; nothing between 0 and 10 turns, binds or loads) sends

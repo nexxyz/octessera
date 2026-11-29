@@ -71,6 +71,36 @@ fn a_note_gate_follows_the_tempo_each_note_starts_at() {
     assert!(runner.menu.item_for_key("instruments.0.gateMs").is_some());
 }
 
+/// A MIDI Drum hit routed at a Duration of 100 ms that lands, after its Delay, once the Duration
+/// is 300 ms plays 300 ms, as the slot is when the press lands.
+#[test]
+fn a_midi_drum_hit_takes_the_duration_its_slot_has_when_it_lands() {
+    use crate::native_runner::held_keys::{KeyEvent, KeyPress, Sound};
+    let mut runner = keys_runner();
+    runner.instruments[0].kind = InstrumentType::MidiDrum;
+    runner.instruments[0].midi_drum.settings.duration_ms = 300;
+    let mut keys = vec![KeyEvent::Press(KeyPress {
+        slot: 0,
+        pitch: 38,
+        sound: Sound::Midi {
+            channel: 9,
+            note: 38,
+            velocity: 100,
+        },
+        length_ms: Some(100),
+        holds: false,
+        cuts: false,
+        lane_source: None,
+        origin: Some(0),
+        layer: None,
+    })];
+    crate::native_runner::note_gate::land_presses(&mut keys, &runner.instruments, 120.0);
+    assert!(
+        matches!(&keys[..], [KeyEvent::Press(press)] if press.length_ms == Some(300)),
+        "{keys:?}"
+    );
+}
+
 /// Under an external clock measured at 60 BPM, with the set BPM 120, a Gate of 1/8 holds the
 /// 500 ms of an eighth at the clock's tempo.
 #[test]

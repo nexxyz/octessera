@@ -309,7 +309,11 @@ fn a_cut_one_shot_note_cuts_its_send_midi_copy() {
         midi_out_internal_channels: u16::MAX,
     });
     let mut host = FakeHost::default();
-    let events = |event| vec![RunnerMessage::MusicalEvents { events: vec![event] }];
+    let events = |event| {
+        vec![RunnerMessage::MusicalEvents {
+            events: vec![event],
+        }]
+    };
     let note_on = MusicalEvent::NoteOn {
         channel: 1,
         note: 64,
