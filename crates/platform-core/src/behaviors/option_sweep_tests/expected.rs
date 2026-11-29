@@ -11,20 +11,22 @@ const CALM: &str = "0 is off: with no wind or no erosion the dunes rest";
 const FOREVER: &str = "0 is forever: crystals never dissolve, so they fill the grid";
 const SPIRAL: &str = "at Threshold 1 the spirals turn with period States";
 const FLOOD: &str = "a physical extreme: rain or grass on every tile every step fills the grid";
-const COLD: &str = "0 and 1 are frozen: with next to no heat the field pulls every spin one way";
+const COLD: &str = "below Temperature 16 the field orders: Noise flips 4 to 6 spins a step, \
+    but 57 to 59 of 64 stay lit (Temperature 10 fills the grid on half the runs, 15 on 2 in 12)";
 const LONE_ANT: &str = "with no ants spawning, the one pressed ant's fixed rules fall into a cycle";
 const EVERY_STEP: &str = "a physical extreme: a drop or seed on every step outpaces fading";
 const NO_ZOOM: &str = "0 is off: with no zoom the view circles the same spot";
 const NO_SPREAD: &str = "0 is off: fire never spreads, so only single trees burn in a full forest";
-const SMOULDER: &str =
-    "fire that barely spreads burns single trees, so the forest stays full with a flicker";
+const SMOULDER: &str = "below Spread 17 fire burns out before it clears a gap, so the forest \
+    stays at 57 to 59 of 64 with a flicker (Spread 10 fills on 11 runs in 12, 16 on 8)";
 const RESEED: &str = "0 is off: the seed colonies never grow, bleach after 32 steps and are replanted on the same bottom tiles, so only that replant accent repeats";
 const PUMPED: &str = "a physical extreme: a Wave impulse or Ink drop every step pumps the field faster than Damping or Fade drains it";
 const SLOWEST: &str =
     "the slowest setting: growth, seeding, wind or fading comes less than once in ten steps";
+const SLOW_FADE: &str = "below Fade 14 the three stars change less than once in five steps \
+    (Fade 10 on 4 runs in 12, 13 on 2)";
 const ROW_ACCENT: &str =
     "changes only the trigger a cleared row sends; few rows clear in 300 ticks";
-const SPAWN_COUNT: &str = "only with Spawn Count above 0";
 const UNDRAWN: &str = "sequencer pages only differ once they are drawn on";
 const LIFE_AT_REST: &str =
     "with no spawning, Life settles into still lifes and blinkers or dies out, and rests until pressed";
@@ -70,25 +72,9 @@ pub(super) const EXPECTED: &[(&str, &[&str])] = &[
         LIFE_AT_REST,
         &[
             "life: randomCellsPerTick=0 pressed dies out",
-            "life: randomTickInterval=1 pressed dies out",
-            "life: randomTickInterval=20 pressed dies out",
             "life: gliderSpawnInterval=0 pressed dies out",
-            "life: spawnStep=0 pressed dies out",
-            "life: spawnStep=63 pressed dies out",
-            "life: randomTickInterval=10 pressed dies out",
-            "life: spawnStep=31 pressed dies out",
             "life: randomCellsPerTick=0 untouched loops every 2 ticks",
-            "life: randomTickInterval=1 untouched loops every 2 ticks",
-            "life: randomTickInterval=10 untouched loops every 2 ticks",
-            "life: randomTickInterval=20 untouched loops every 2 ticks",
-            "life: randomTickInterval=2 untouched loops every 2 ticks",
-            "life: randomTickInterval=2 pressed dies out",
             "life: gliderSpawnInterval=0 untouched loops every 2 ticks",
-            "life: spawnStep=0 untouched loops every 2 ticks",
-            "life: spawnStep=31 untouched loops every 2 ticks",
-            "life: spawnStep=63 untouched loops every 2 ticks",
-            "life: spawnStep=1 untouched loops every 2 ticks",
-            "life: spawnStep=1 pressed dies out",
         ],
     ),
     (
@@ -118,6 +104,8 @@ pub(super) const EXPECTED: &[(&str, &[&str])] = &[
             "ising: temperaturePct=0 pressed saturates",
             "ising: temperaturePct=1 untouched saturates",
             "ising: temperaturePct=1 pressed saturates",
+            "ising: temperaturePct=10 (a tenth up) untouched saturates",
+            "ising: temperaturePct=10 (a tenth up) pressed saturates",
         ],
     ),
     (
@@ -186,17 +174,9 @@ pub(super) const EXPECTED: &[(&str, &[&str])] = &[
         OFFSET,
         &[
             "brain: spawnStep=31 and 63 play the same",
-            "life: spawnStep=0 and 31 play the same",
-            "life: spawnStep=31 and 63 play the same",
             "crystal_growth: seedStep=31 and 63 play the same",
             "dla: spawnStep=31 and 63 play the same",
-        ],
-    ),
-    (
-        SPAWN_COUNT,
-        &[
-            "life: randomTickInterval=1 and 10 play the same",
-            "life: randomTickInterval=10 and 20 play the same",
+            "life: at randomCellsPerTick=2 randomTickInterval=4 spawnStep=31 and 63 play the same",
         ],
     ),
     (
@@ -242,6 +222,15 @@ pub(super) const EXPECTED: &[(&str, &[&str])] = &[
             "sand_ripples: windStrengthPct=1 pressed barely moves",
             "sand_ripples: erosionPct=1 untouched barely moves",
             "sand_ripples: erosionPct=1 pressed barely moves",
+            "life: at randomCellsPerTick=2 randomTickInterval=4 randomTickInterval=20 untouched barely moves",
+            "life: at randomCellsPerTick=2 randomTickInterval=4 randomTickInterval=20 pressed barely moves",
+        ],
+    ),
+    (
+        SLOW_FADE,
+        &[
+            "twinkle: fadeChancePct=10 (a tenth up) untouched barely moves",
+            "twinkle: fadeChancePct=10 (a tenth up) pressed barely moves",
         ],
     ),
     (
@@ -286,6 +275,8 @@ pub(super) const EXPECTED: &[(&str, &[&str])] = &[
         &[
             "forest_fire: spreadChancePct=1 untouched saturates",
             "forest_fire: spreadChancePct=1 pressed saturates",
+            "forest_fire: spreadChancePct=10 (a tenth up) untouched saturates",
+            "forest_fire: spreadChancePct=10 (a tenth up) pressed saturates",
         ],
     ),
 ];

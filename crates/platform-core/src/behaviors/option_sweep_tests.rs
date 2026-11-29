@@ -1,8 +1,8 @@
-//! Every Build option at its minimum, one step above it, its default and maximum and halfway
-//! between: the tile frames of a few hundred ticks on each of five seeded streams and one unseeded
-//! one, untouched and after one press, must change from value to value on at least one stream and,
-//! on each, must neither stay empty, nearly fill the grid for half the time, barely move, nor
-//! freeze or settle into a loop of 32 ticks or fewer.
+//! Every Build option at its minimum, one step and a tenth of its range above it, its default
+//! and maximum and halfway between: the tile frames of a few hundred ticks on each of five seeded
+//! streams and one unseeded one, untouched and after one press, must change from value to value on
+//! at least one stream and, on each, must neither stay empty, nearly fill the grid for half the
+//! time, barely move, nor freeze or settle into a loop of 32 ticks or fewer.
 use super::{behavior_catalog, get_native_behavior, NativeBehavior};
 use crate::behavior::{
     BehaviorConfigItem, BehaviorConfigItemType, BehaviorContext, DeviceInput, TileTriggerType,
@@ -44,6 +44,8 @@ const ACTIVE_SHARE: usize = 10;
 const FEWEST_TOGGLED: usize = 6;
 const FAIR_SHARE: usize = 10;
 const PLAY_FAMILY: &[&str] = &["none", "keys", "looper", "sequencer"];
+/// Marks a finding at `tenth_up`.
+const TENTH_UP: &str = "(a tenth up)";
 
 #[derive(PartialEq)]
 struct Frame {
@@ -184,6 +186,18 @@ fn above_min(item: &BehaviorConfigItem) -> Option<Value> {
     (min + step <= max).then(|| json!(min + step))
 }
 
+/// A tenth of a number option's range above its minimum, rounded down to its step: checked for a
+/// live world like `above_min`, so a dead zone wider than one step shows, each finding there
+/// listed under a measured reason.
+fn tenth_up(item: &BehaviorConfigItem) -> Option<Value> {
+    let BehaviorConfigItemType::Number = item.item_type else {
+        return None;
+    };
+    let (min, max) = (item.min? as i64, item.max? as i64);
+    let step = item.step.unwrap_or(1).max(1) as i64;
+    Some(json!(min + ((max - min) / 10).max(step) / step * step))
+}
+
 fn config_with(defaults: &Map<String, Value>, key: &str, value: &Value) -> Value {
     let mut config = defaults.clone();
     config.insert(key.into(), value.clone());
@@ -198,18 +212,33 @@ fn menu_defaults(behavior: NativeBehavior, menu: &[BehaviorConfigItem]) -> Map<S
         .collect()
 }
 
-/// What the sweep saw for one behavior, one line per finding.
+/// What the sweep saw for one behavior, one line per finding. Life's Spawn Interval and Spawn
+/// Step time a spawning its default Spawn Count 0 turns off, so they are swept with it on.
 fn sweep_findings(id: &str) -> Vec<String> {
-    let mut findings = sweep_options(id, &[], &[], "");
-    if id == "cyclic" {
-        findings.extend(sweep_options(
-            id,
-            &[("threshold", 1)],
-            &["states", "range"],
-            "at threshold=1 ",
-        ));
+    match id {
+        "life" => {
+            let mut findings =
+                sweep_options(id, &[], &["randomCellsPerTick", "gliderSpawnInterval"], "");
+            findings.extend(sweep_options(
+                id,
+                &[("randomCellsPerTick", 2), ("randomTickInterval", 4)],
+                &["randomTickInterval", "spawnStep", "gliderSpawnInterval"],
+                "at randomCellsPerTick=2 randomTickInterval=4 ",
+            ));
+            findings
+        }
+        "cyclic" => {
+            let mut findings = sweep_options(id, &[], &[], "");
+            findings.extend(sweep_options(
+                id,
+                &[("threshold", 1)],
+                &["states", "range"],
+                "at threshold=1 ",
+            ));
+            findings
+        }
+        _ => sweep_options(id, &[], &[], ""),
     }
-    findings
 }
 
 /// Sweeps the named options (all when `only` is empty) from defaults changed by `overrides`.
@@ -243,7 +272,7 @@ fn sweep_options(id: &str, overrides: &[(&str, i64)], only: &[&str], tag: &str) 
     let untouched = run(behavior, base.clone(), None, seeds()[0]);
     let pressed = |tile| run(behavior, base.clone(), Some(tile), seeds()[0]);
     if !play
-        && only.is_empty()
+        && overrides.is_empty()
         && PRESS_TILES
             .into_iter()
             .all(|tile| pressed(tile) == untouched)
@@ -257,9 +286,15 @@ fn sweep_options(id: &str, overrides: &[(&str, i64)], only: &[&str], tag: &str) 
         let key = item.key.as_str();
         let values = sweep_values(item, defaults.get(key));
         let probe = above_min(item).filter(|value| !values.contains(value));
+        let tenth =
+            tenth_up(item).filter(|value| !values.contains(value) && probe != Some(value.clone()));
         let mut traces = Vec::new();
-        for value in values.iter().chain(&probe) {
+        for value in values.iter().chain(&probe).chain(&tenth) {
             let config = config_with(&defaults, key, value);
+            let shown = match tenth.as_ref() == Some(value) {
+                true => format!("{value} {TENTH_UP}"),
+                false => value.to_string(),
+            };
             let mut runs = Vec::new();
             for seed in seeds() {
                 let untouched = run(behavior, config.clone(), None, seed);
@@ -270,19 +305,19 @@ fn sweep_options(id: &str, overrides: &[(&str, i64)], only: &[&str], tag: &str) 
                     }
                     let tail = &frames[frames.len() / 2..];
                     if frames.iter().all(|frame| lit(frame) == 0) {
-                        find(format!("{key}={value} {label} stays empty"));
+                        find(format!("{key}={shown} {label} stays empty"));
                     } else if mostly_full(tail) {
-                        find(format!("{key}={value} {label} saturates"));
+                        find(format!("{key}={shown} {label} saturates"));
                     } else if !play && tail.iter().all(|frame| lit(frame) == 0) {
-                        find(format!("{key}={value} {label} dies out"));
+                        find(format!("{key}={shown} {label} dies out"));
                     } else if let Some(period) =
                         loop_period(tail, longest_loop).filter(|period| !play && *period > 1)
                     {
-                        find(format!("{key}={value} {label} loops every {period} ticks"));
+                        find(format!("{key}={shown} {label} loops every {period} ticks"));
                     } else if !play && distinct_frames(tail) < FROZEN_BELOW {
-                        find(format!("{key}={value} {label} freezes"));
+                        find(format!("{key}={shown} {label} freezes"));
                     } else if !play && !pattern && barely_moves(tail) {
-                        find(format!("{key}={value} {label} barely moves"));
+                        find(format!("{key}={shown} {label} barely moves"));
                     }
                 }
                 runs.push((untouched, pressed));
