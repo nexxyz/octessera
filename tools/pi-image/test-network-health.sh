@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # When the gateway stays unreachable, octessera-network-health brings the saved
 # Wi-Fi profile back up by UUID: the reconnect and the stack reset both ask NetworkManager
-# for the saved client connection, never the setup hotspot's access-point profile, since a
+# for the saved client connection, never a hand-made access-point profile, since a
 # bare device connect with no AP in sight fails.
 set -euo pipefail
 
@@ -11,16 +11,16 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/bin" "$work/state"
 export STUB_LOG="$work/calls"
-export HOTSPOT=0b9c1c52-4f4e-4b7b-9b4e-6b8f2b0a0001 HOME_WIFI=5d0e3f1a-2c6b-4a8e-8f3d-1e2a3b4c0002
+export ACCESS_POINT=0b9c1c52-4f4e-4b7b-9b4e-6b8f2b0a0001 HOME_WIFI=5d0e3f1a-2c6b-4a8e-8f3d-1e2a3b4c0002
 
 cat >"$work/bin/stub" <<'EOF'
 #!/bin/sh
 echo "$(basename "$0") $*" >> "$STUB_LOG"
 case "$(basename "$0") $*" in
     "nmcli -t -f UUID,TYPE,AUTOCONNECT connection show")
-        echo "$HOTSPOT:802-11-wireless:yes"
+        echo "$ACCESS_POINT:802-11-wireless:yes"
         echo "$HOME_WIFI:802-11-wireless:yes" ;;
-    "nmcli -g 802-11-wireless.mode connection show uuid $HOTSPOT") echo "ap" ;;
+    "nmcli -g 802-11-wireless.mode connection show uuid $ACCESS_POINT") echo "ap" ;;
     "nmcli -g 802-11-wireless.mode"*) echo "infrastructure" ;;
     "nmcli -g 802-11-wireless.hidden"*) echo "no" ;;
     "nmcli -g 802-11-wireless.ssid connection show uuid $HOME_WIFI") echo "Home" ;;
@@ -60,7 +60,7 @@ expect_reconnect() {
     grep -qxF "nmcli --wait 30 connection up uuid $HOME_WIFI ifname wlan0" "$STUB_LOG" \
         || fail "$1 did not bring the saved connection up"
     if grep -q "^nmcli device connect" "$STUB_LOG"; then fail "$1 still used device connect"; fi
-    if grep -q "connection up uuid $HOTSPOT" "$STUB_LOG"; then fail "$1 brought the setup hotspot up"; fi
+    if grep -q "connection up uuid $ACCESS_POINT" "$STUB_LOG"; then fail "$1 brought an access-point profile up"; fi
 }
 
 run_check

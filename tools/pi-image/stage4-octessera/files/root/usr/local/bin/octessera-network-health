@@ -11,7 +11,7 @@ RECOVERY_STAMP_FILE="$STATE_DIR/wifi-stack-recovery-at"
 WIFI_OFF_FILE=/var/lib/octessera/show-hold/wifi-off
 
 # The saved Wi-Fi client profiles that connect on their own, by UUID, since a profile name may hold
-# the colons nmcli's terse output separates fields with; the setup hotspot's access point is not one.
+# the colons nmcli's terse output separates fields with; a hand-made access-point profile is not one.
 saved_wifi_uuids() {
     nmcli -t -f UUID,TYPE,AUTOCONNECT connection show 2>/dev/null | sed -n 's/:802-11-wireless:yes$//p' |
         while IFS= read -r uuid; do
