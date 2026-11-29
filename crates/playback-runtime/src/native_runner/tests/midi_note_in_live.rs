@@ -225,9 +225,16 @@ fn all_notes_off_lets_up_the_keyboard_keys_on_its_channel() {
 #[test]
 fn a_drain_forgets_every_key_it_releases_whichever_layer_holds_it() {
     let mut runner = keyboard_runner("keys");
+    runner.transport.transport = RuntimeTransportState::Playing;
     runner.layers[1].link.live_slot = 0;
+    runner.layers[1].link.activate_timing.retrigger_count = 2;
     send_note(&mut runner, [0x91, 61, 77]);
+    assert!(!runner.delayed_link_events[1].is_empty());
     runner.toggle_layer_trigger_gate(0);
+    assert!(
+        runner.delayed_link_events[1].is_empty(),
+        "the forgotten key's Retrig copies go with it"
+    );
     let drained = audio(&runner.messages_without_snapshot().unwrap());
     assert_eq!(
         drained,

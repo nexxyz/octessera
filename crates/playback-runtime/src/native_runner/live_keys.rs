@@ -111,13 +111,23 @@ impl NativeRunner {
     /// Forgets `layer_index`'s live keys and every other layer's on a slot in the `slots` bit
     /// mask, as a drain that released their sound does, so a late finger-up ends nothing struck
     /// since.
+    /// Another layer's key forgotten also drops its Retrig copies still waiting in its queue,
+    /// which its finger-up would have dropped.
     pub(super) fn forget_live_keys(&mut self, layer_index: usize, slots: u16) {
-        self.live_keys.retain(|key| {
-            key.layer != layer_index
-                && !key.releases.iter().any(|release| {
-                    matches!(release, KeyEvent::Release { slot, .. } if slots >> slot & 1 == 1)
-                })
-        });
+        let (forgotten, kept) = std::mem::take(&mut self.live_keys)
+            .into_iter()
+            .partition::<Vec<_>, _>(|key| {
+                key.layer == layer_index
+                    || key.releases.iter().any(|release| {
+                        matches!(release, KeyEvent::Release { slot, .. } if slots >> slot & 1 == 1)
+                    })
+            });
+        self.live_keys = kept;
+        for key in forgotten.iter().filter(|key| key.layer != layer_index) {
+            if let Some(queue) = self.delayed_link_events.get_mut(key.layer) {
+                queue.retain(|entry| entry.live_finger != Some(key.finger));
+            }
+        }
     }
 
     fn put_live_tile_down(
