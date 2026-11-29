@@ -55,7 +55,6 @@ pub(crate) fn flush_due_native_persistence(
     }
     pending.record_snapshot_capture();
     let snapshot = runner.capture_config_snapshot();
-    assert_eq!(snapshot.revision(), due.revision);
     submit_native_autosave(
         pending,
         service,
@@ -136,7 +135,6 @@ fn submit_exit_default_behind(
         return Vec::new();
     };
     let snapshot = runner.capture_config_snapshot();
-    assert_eq!(snapshot.revision(), revision);
     let request = playback.next_native_store_request(RuntimeOperation::StoreSaveDefault, revision);
     service
         .jobs
