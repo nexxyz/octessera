@@ -103,6 +103,7 @@ impl NativeRunner {
                         .then_some(crate::PresetSaveMode::Overwrite),
                     payload: portable_patch_payload_for_save(&self.config_payload())?,
                     name,
+                    revision: self.config_revision,
                 })
             }
             PlatformAction::PresetSaveCurrent => match self.patch_store.current_preset_name.clone()
@@ -111,6 +112,7 @@ impl NativeRunner {
                     name,
                     payload: portable_patch_payload_for_save(&self.config_payload())?,
                     mode: Some(crate::PresetSaveMode::Overwrite),
+                    revision: self.config_revision,
                 }),
                 None => None,
             },

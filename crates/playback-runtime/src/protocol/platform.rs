@@ -31,6 +31,7 @@ pub enum RuntimePlatformEffect {
         payload: Value,
         #[serde(default)]
         mode: Option<PresetSaveMode>,
+        revision: u64,
     },
     StoreDeletePreset {
         name: String,

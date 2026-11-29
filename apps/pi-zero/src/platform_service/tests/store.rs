@@ -247,6 +247,7 @@ fn named_preset_load_rejects_queued_named_save_without_cancelling_it() {
                     name: "preset".into(),
                     payload: payload.clone(),
                     mode: None,
+                    revision: 0,
                 },
                 "preset-save".into(),
                 None,

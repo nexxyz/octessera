@@ -31,6 +31,7 @@ impl DesktopPlaybackHostAdapter {
                 name,
                 payload,
                 mode,
+                ..
             } => {
                 if mode.is_none() && self.preset_exists(name)? {
                     return Ok(vec![HostMessage::RuntimeResult {

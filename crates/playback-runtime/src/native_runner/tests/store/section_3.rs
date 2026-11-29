@@ -239,21 +239,22 @@ pub(crate) fn preset_name_edit_counts_multi_byte_characters_as_one_slot() {
 #[test]
 fn preset_save_mode_keeps_its_overwrite_wire_string() {
     for wire in [
-        json!({"type": "store_save_preset", "name": "A", "payload": {}, "mode": "overwrite"}),
-        json!({"type": "store_save_preset", "name": "A", "payload": {}, "mode": null}),
+        json!({"type": "store_save_preset", "name": "A", "payload": {}, "revision": 3, "mode": "overwrite"}),
+        json!({"type": "store_save_preset", "name": "A", "payload": {}, "revision": 3, "mode": null}),
     ] {
         let effect: RuntimePlatformEffect = serde_json::from_value(wire.clone()).unwrap();
         assert_eq!(serde_json::to_value(&effect).unwrap(), wire);
     }
-    let unset: RuntimePlatformEffect =
-        serde_json::from_value(json!({"type": "store_save_preset", "name": "A", "payload": {}}))
-            .unwrap();
+    let unset: RuntimePlatformEffect = serde_json::from_value(
+        json!({"type": "store_save_preset", "name": "A", "payload": {}, "revision": 3}),
+    )
+    .unwrap();
     assert!(matches!(
         unset,
         RuntimePlatformEffect::StoreSavePreset { mode: None, .. }
     ));
     assert!(serde_json::from_value::<RuntimePlatformEffect>(
-        json!({"type": "store_save_preset", "name": "A", "payload": {}, "mode": "append"})
+        json!({"type": "store_save_preset", "name": "A", "payload": {}, "revision": 3, "mode": "append"})
     )
     .is_err());
 }

@@ -14,9 +14,9 @@ impl PlaybackRuntime {
         let revision = match &effect {
             RuntimePlatformEffect::AudioCommand {
                 command: RuntimeAudioCommand::SetAudioConfig { revision, .. },
-            } => Some(*revision),
-            RuntimePlatformEffect::StoreSavePreset { payload, .. }
-            | RuntimePlatformEffect::StoreSaveDefault { payload, .. }
+            }
+            | RuntimePlatformEffect::StoreSavePreset { revision, .. } => Some(*revision),
+            RuntimePlatformEffect::StoreSaveDefault { payload, .. }
             | RuntimePlatformEffect::StoreSaveBackup { payload }
             | RuntimePlatformEffect::StoreSaveRecovery { payload }
             | RuntimePlatformEffect::ApplyDeviceConfig { payload } => {

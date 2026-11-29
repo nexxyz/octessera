@@ -295,6 +295,7 @@ mod pluck_audio;
 mod pluck_device;
 mod portable_patch;
 mod portable_patch_samples;
+mod preset_save_as_desktop;
 mod press_changes;
 mod recording;
 mod restart_dialog_snapshots;

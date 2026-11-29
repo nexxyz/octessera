@@ -144,6 +144,7 @@ pub(crate) fn preset_save_as_uses_text_draft_name() {
                         name,
                         mode,
                         payload,
+                        ..
                     } if name == "Jam A" && mode.is_none() => Some(payload),
                     _ => None,
                 })

@@ -32,6 +32,7 @@ pub(crate) fn dispatch(
             name,
             payload,
             mode,
+            ..
         } => Some(enqueue_job(
             service,
             request,

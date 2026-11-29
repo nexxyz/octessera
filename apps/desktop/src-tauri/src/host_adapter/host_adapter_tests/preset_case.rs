@@ -33,6 +33,7 @@ fn save(
             name: name.into(),
             payload,
             mode: None,
+            revision: 0,
         },
     )
 }
@@ -48,6 +49,7 @@ fn overwrite(
             name: name.into(),
             payload,
             mode: Some(PresetSaveMode::Overwrite),
+            revision: 0,
         },
     )
 }
@@ -140,6 +142,7 @@ fn saving_onto_an_existing_preset_is_refused_unless_told_to_overwrite() {
             name: "Song".into(),
             payload: json!({ "take": 2 }),
             mode: Some(PresetSaveMode::Overwrite),
+            revision: 0,
         },
     );
     assert!(matches!(

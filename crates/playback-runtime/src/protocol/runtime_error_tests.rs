@@ -7,6 +7,7 @@ fn a_failed_preset_save_carries_the_preset_name_into_its_error_facts() {
         name: "Pad Wash".into(),
         payload: json!({}),
         mode: None,
+        revision: 0,
     };
     let facts = save.failure_facts("disk full".into());
     assert_eq!(facts.preset_name.as_deref(), Some("Pad Wash"));

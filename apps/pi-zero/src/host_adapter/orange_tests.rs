@@ -125,6 +125,7 @@ fn default_and_preset_round_trips_use_atomic_service() {
                 name: "round-trip".into(),
                 payload: payload.clone(),
                 mode: None,
+                revision: 0,
             },
             "preset-save",
         ))

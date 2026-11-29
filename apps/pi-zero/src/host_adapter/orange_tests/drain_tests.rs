@@ -24,6 +24,7 @@ fn ordinary_runtime_drain_keeps_platform_results_first() {
                 name: "platform-first".into(),
                 payload,
                 mode: None,
+                revision: 0,
             },
             "platform-first",
         ))

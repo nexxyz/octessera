@@ -61,6 +61,7 @@ fn restore_barrier_cancels_store_writes_already_waiting_in_worker() {
                     name: "stale-preset".into(),
                     payload: serde_json::json!({"stale": "preset"}),
                     mode: None,
+                    revision: 2,
                 },
                 "stale-preset".into(),
                 Some(2),
