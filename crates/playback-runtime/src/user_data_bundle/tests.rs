@@ -399,10 +399,27 @@ fn a_backup_naming_a_retired_system_setting_restores_without_it() {
         .find(|tile| tile["type"] == "param")
         .unwrap();
     tile["target"] = json!("inputEventsWhilePaused");
+    let place = (tile["x"].clone(), tile["y"].clone());
     validate_canonical_patch(&old, &canonical, "currentState.patch").unwrap();
     let restored = apply_user_data_patch_and_preferences(&canonical, &old, &preferences).unwrap();
-    assert_eq!(
-        restored["runtimeConfig"]["auxBindings"]["aux1"]["turnKey"],
-        Value::Null
-    );
+    let system = split_system_patch_documents(&canonical).unwrap().system;
+    let composed = compose_system_patch_documents(&system, &old).unwrap();
+    for loaded in [&restored, &composed] {
+        let runtime = &loaded["runtimeConfig"];
+        let aux1 = &runtime["auxBindings"]["aux1"];
+        assert!(aux1.is_object(), "{aux1}");
+        assert_eq!(aux1["turnKey"], Value::Null);
+        assert_eq!(
+            aux1["pressAction"],
+            canonical["runtimeConfig"]["auxBindings"]["aux1"]["pressAction"]
+        );
+        let tile = runtime["faders"]["tiles"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|tile| (tile["x"].clone(), tile["y"].clone()) == place)
+            .unwrap();
+        assert_eq!(tile["type"], "param");
+        assert_eq!(tile["target"], Value::Null);
+    }
 }
