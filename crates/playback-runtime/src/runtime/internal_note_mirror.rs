@@ -12,7 +12,8 @@ const MIRRORED_TILE_HIT_MS: u32 = 100;
 
 impl PlaybackRuntime {
     /// Copies an internal instrument's event to MIDI out; notes only for the channels Send MIDI
-    /// all inst. copies, and a note-off only for a held note it copied.
+    /// all inst. copies, and a note-off only for a note it copied that still sounds: a held one,
+    /// or a One-Shot one before its Gate ends.
     pub(super) fn mirror_internal_event<H: HostAdapter>(
         &mut self,
         event: MusicalEvent,
@@ -21,7 +22,12 @@ impl PlaybackRuntime {
         match event {
             MusicalEvent::Cc { .. } => {}
             MusicalEvent::NoteOff { channel, note } => {
-                if !self.mirrored_held_notes.remove(&(channel, note)) {
+                let timed_copy = [0x80 | (channel & 0x0F), note.min(127), 0];
+                let timed = self
+                    .scheduled_note_offs
+                    .iter()
+                    .any(|message| message.bytes == timed_copy);
+                if !self.mirrored_held_notes.remove(&(channel, note)) && !timed {
                     return Ok(());
                 }
             }

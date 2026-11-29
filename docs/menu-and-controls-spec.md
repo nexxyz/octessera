@@ -1604,7 +1604,7 @@ Keys (instruments in either Note Mode):
 - A note-off releases every held key of its pitch on its instrument, from any source, so the
   first note-off ends it. A note-off with no held key sends nothing, to the engine, MIDI out or a
   Send MIDI copy. With the instrument's `Note Off` at `cut` a note-off cuts a One-Shot note
-  whenever it comes while the note sounds; that note then sends no second note-off, and an earlier scheduled end never
+  whenever it comes while the note sounds, its Send MIDI copy too; that note then sends no second note-off, and an earlier scheduled end never
   cuts a note struck again. A One-Shot strike of a key still held from before a Note Mode change
   ends that held sound first.
 - Play Transpose changes only how later presses sound. A held key keeps sounding as it started,
