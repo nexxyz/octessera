@@ -57,7 +57,7 @@ fn a_tap_at_length_one_plays_every_pass() {
     let (on, off) = (live[0].clone(), live[0].replace('+', "-"));
     assert_eq!(
         words(&internal_pulses(&mut runner, 12), false),
-        [on.clone()]
+        std::slice::from_ref(&on)
     );
     for pass in 1..4 {
         let played = words(&internal_pulses(&mut runner, 12), false);
@@ -75,7 +75,7 @@ fn taps_on_both_steps_of_a_length_two_loop_hit_on_every_step() {
     let (on, off) = (live[0].clone(), live[0].replace('+', "-"));
     assert_eq!(
         words(&internal_pulses(&mut runner, 12), false),
-        [on.clone()]
+        std::slice::from_ref(&on)
     );
     for step in 1..5 {
         let played = words(&internal_pulses(&mut runner, 12), false);
