@@ -4,6 +4,8 @@
 
 use super::scan_events::{scan_runner, set_actions};
 use super::*;
+use crate::native_runner::held_keys::KeyEvent;
+use platform_core::TileTriggerKind;
 
 /// A Keys layer stepping every 12 pulses, at step quantize, so a press sounds at the next step.
 pub(super) fn quantized_keys() -> NativeRunner {
@@ -161,15 +163,12 @@ fn nothing_a_tile_plays_lands_after_the_next_step_when_the_step_rate_changes() {
     assert!(runner.delayed_link_events[0].is_empty());
 }
 
-/// A live key pressed halfway through a step with On Retrig 2, after pulse 18 went out, plays at
-/// once and splits the rest of that step from pulse 19, five pulses, into three even hits whose
-/// last two are its copies; let up after the first copy, the second never comes.
+/// A live key pressed halfway through a step with On Retrig 2, after pulse 18 went out, splits
+/// the rest of that step from its own place, six pulses, into its press and two copies; let up
+/// after the first copy, the second never comes.
 #[test]
 fn a_live_key_retrigs_the_rest_of_its_step_until_its_key_up_or_the_next_step() {
-    for (key_up, expected) in [
-        (None, vec![18.0, 20.667, 22.333]),
-        (Some(3), vec![18.0, 20.667]),
-    ] {
+    for (key_up, expected) in [(None, vec![18.0, 20.0, 22.0]), (Some(3), vec![18.0, 20.0])] {
         let mut runner = quantized_keys();
         runner
             .replace_layer_engine_with_config(0, NativeBehavior::Keys, Value::Null, None)
@@ -190,6 +189,78 @@ fn a_live_key_retrigs_the_rest_of_its_step_until_its_key_up_or_the_next_step() {
         }
         assert_eq!(at(&times), expected, "key-up after {key_up:?} pulses");
     }
+}
+
+/// A live key pressed after pulse 18 went out with On Retrig 8 splits the rest of its step from
+/// its own place into nine hits 2/3 of a pulse apart; the copy at 18 2/3 falls in the pulse
+/// already sent, so it is dropped rather than played late on pulse 19.
+#[test]
+fn a_live_key_drops_a_retrig_copy_that_falls_in_a_pulse_already_sent() {
+    let mut runner = quantized_keys();
+    runner
+        .replace_layer_engine_with_config(0, NativeBehavior::Keys, Value::Null, None)
+        .unwrap();
+    runner.set_layer_step_rate_pulses(0, 12);
+    runner.layers[0].link.activate_timing.retrigger_count = 8;
+    let mut times = note_on_times(&mut runner, 18);
+    let pressed = runner.transport.current_ppqn_pulse as f64;
+    press(&mut runner, 2);
+    times.push((pressed, 0));
+    times.extend(note_on_times(&mut runner, 6));
+    assert_eq!(
+        at(&times),
+        [18.0, 19.333, 20.0, 20.667, 21.333, 22.0, 22.667, 23.333]
+    );
+}
+
+/// After pulse 18 of a 12-pulse step went out, a Delay of 1/8 of the rest of the step falls at
+/// 18 3/4, in the pulse already sent: a tile's On routed there plays at once, its two Retrig
+/// copies keeping their places at 20 1/2 and 22 1/4, and its Off plays at once too.
+#[test]
+fn an_event_whose_delay_falls_in_a_pulse_already_sent_plays_at_once() {
+    let mut runner = quantized_keys();
+    runner.layers[0].link.activate_timing.delay = link_delay("1/8");
+    runner.layers[0].link.activate_timing.retrigger_count = 2;
+    runner.layers[0].link.deactivate_timing.delay = link_delay("1/8");
+    internal_pulses(&mut runner, 18);
+    let route = |runner: &mut NativeRunner, event: MusicalEvent, kind: TileTriggerKind| {
+        runner
+            .route_events_with_link_timing(
+                0,
+                super::super::algorithm::LinkRoutingInput {
+                    events: vec![event],
+                    event_intents: &[Some(TileTriggerIntent {
+                        x: 0,
+                        y: 0,
+                        degree: 0,
+                        kind,
+                    })],
+                    transpose_offset: 0,
+                },
+            )
+            .unwrap()
+            .keys
+    };
+    let on = MusicalEvent::NoteOn {
+        channel: 0,
+        note: 60,
+        velocity: 100,
+        duration_ms: None,
+    };
+    let off = MusicalEvent::NoteOff {
+        channel: 0,
+        note: 60,
+    };
+    let pressed = route(&mut runner, on, TileTriggerKind::Activate);
+    assert!(matches!(pressed[..], [KeyEvent::Press(_)]));
+    let copies = runner.delayed_link_events[0]
+        .iter()
+        .map(|entry| entry.due as f64 / super::super::link_step_span::POSITIONS_PER_PULSE as f64)
+        .collect::<Vec<_>>();
+    assert_eq!(copies, [20.5, 22.25]);
+    let released = route(&mut runner, off, TileTriggerKind::Deactivate);
+    assert!(matches!(released[..], [KeyEvent::Release { .. }]));
+    assert!(runner.delayed_link_events[0].is_empty());
 }
 
 /// A live key on a Hold Sampler pressed between pulses 5 and 6, the layer's next step, plays at

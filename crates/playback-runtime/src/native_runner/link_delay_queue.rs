@@ -53,26 +53,10 @@ impl NativeRunner {
         (step_start < end).then(|| StepSpan::of_pulses(step_start, step_start, end))
     }
 
-    /// The rest of layer `index`'s step from the first pulse not yet sent, while the transport
-    /// plays: from now while a pulse step advances the layers, else from the next pulse, so no
-    /// hit waits in a pulse already sent.
+    /// The rest of layer `index`'s step from now, while the transport plays.
     pub(super) fn layer_rest_of_step(&self, index: usize) -> Option<StepSpan> {
         let (now, step_start, end) = self.layer_step_bounds(index)?;
-        let start = if self.transport.advancing_layers {
-            now
-        } else {
-            now + 1
-        };
-        (start < end).then(|| StepSpan::of_pulses(start, step_start, end))
-    }
-
-    /// How far into layer `index`'s step now is, the place a press keeps for its Arp run.
-    pub(super) fn layer_press_place(&self, index: usize) -> StepOffset {
-        self.layer_step_bounds(index)
-            .filter(|(now, _, end)| now < end)
-            .map_or_else(StepOffset::default, |(now, step_start, end)| {
-                StepSpan::of_pulses(now, step_start, end).start_offset()
-            })
+        (now < end).then(|| StepSpan::of_pulses(now, step_start, end))
     }
 
     /// Now, and where layer `index`'s step starts and ends, in warped pulses, while the transport
@@ -135,11 +119,13 @@ impl NativeRunner {
     }
 
     /// Whether a hit at `due` of an event routed into `span` on layer `index` sounds at once, with
-    /// the event: at the span's start, and on an external clock anywhere this clock pulse lands,
-    /// so it plays on the event's own pulse as one hit with it, its releases before any press.
+    /// the event: at the span's start, and anywhere this clock pulse lands on an external clock or
+    /// for an event routed between pulses, whose pulse is already sent, so it plays as one hit with
+    /// the event instead of landing late, its releases before any press.
     pub(super) fn sounds_at_once(&self, index: usize, span: StepSpan, due: u64) -> bool {
         due == span.start()
-            || self.transport.sync_source == SyncSource::External
+            || (self.transport.sync_source == SyncSource::External
+                || !self.transport.advancing_layers)
                 && self.lands_before(due, self.pulse_landing_limit(index))
     }
 

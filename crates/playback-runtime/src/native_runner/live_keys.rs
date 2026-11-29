@@ -10,7 +10,7 @@
 
 use super::held_keys::KeyEvent;
 use super::instrument_runtime::trigger_target;
-use super::link_step_span::StepOffset;
+use super::link_step_span::{StepOffset, StepSpan};
 use super::modulation::{apply_sampler_assignments_for_instruments_routed, RoutedMusicalEvents};
 use super::{NativeLinkLayer, NativeRunner, GRID_WIDTH, INSTRUMENT_COUNT};
 use crate::timing_units::LinkDelay;
@@ -162,7 +162,11 @@ impl NativeRunner {
             .map_or(0, |layer| layer.link.activate_timing.retrigger_count);
         let span = self.layer_rest_of_step(layer_index);
         if let Some(span) = span.filter(|span| self.span_fits_later_hits(*span)) {
-            let copies = span.hits(LinkDelay::default(), retrigger_count).skip(1);
+            let mut copies = span.hits(LinkDelay::default(), retrigger_count).peekable();
+            while copies
+                .next_if(|due| self.sounds_at_once(layer_index, span, *due))
+                .is_some()
+            {}
             self.queue_link_events(layer_index, span, copies, &down, Some(finger));
         }
         self.live_keys.push(LiveKey {
@@ -170,7 +174,7 @@ impl NativeRunner {
             finger,
             releases,
         });
-        let at = self.layer_press_place(layer_index);
+        let at = span.map_or_else(StepOffset::default, StepSpan::start_offset);
         self.play_through_arp(layer_index, down, Vec::new(), at)
     }
 
