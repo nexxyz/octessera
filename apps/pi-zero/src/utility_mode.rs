@@ -18,13 +18,23 @@ fn parse(args: &[String], hardware_noise_test: Option<&str>) -> UtilityMode {
     }
 }
 
+/// The first argument the normal runtime does not take: it takes only `--profile-ui`, so a
+/// mistyped flag such as `--hardware-test` refuses to start instead of starting the instrument.
+pub(crate) fn unexpected_normal_argument() -> Option<String> {
+    unexpected_argument(&std::env::args().skip(1).collect::<Vec<_>>()).cloned()
+}
+
+fn unexpected_argument(args: &[String]) -> Option<&String> {
+    args.iter().find(|arg| *arg != "--profile-ui")
+}
+
 fn truthy(value: Option<&str>) -> bool {
     value.is_some_and(|value| matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true"))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{parse, UtilityMode};
+    use super::{parse, unexpected_argument, UtilityMode};
 
     fn args(values: &[&str]) -> Vec<String> {
         values.iter().map(|value| (*value).into()).collect()
@@ -46,5 +56,15 @@ mod tests {
             UtilityMode::InteractiveNoise
         );
         assert_eq!(parse(&[], Some("1")), UtilityMode::InteractiveNoise);
+    }
+
+    #[test]
+    fn the_normal_runtime_takes_only_the_ui_profile_flag() {
+        assert_eq!(unexpected_argument(&[]), None);
+        assert_eq!(unexpected_argument(&args(&["--profile-ui"])), None);
+        assert_eq!(
+            unexpected_argument(&args(&["--profile-ui", "--hardware-test"])),
+            Some(&"--hardware-test".to_string())
+        );
     }
 }

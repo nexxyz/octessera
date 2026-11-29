@@ -124,6 +124,10 @@ fn main() -> std::process::ExitCode {
     if let Some(exit) = board_startup::run_utility_mode(utility_mode) {
         return exit;
     }
+    if let Some(argument) = utility_mode::unexpected_normal_argument() {
+        eprintln!("octessera-pi: unknown argument {argument:?}");
+        return std::process::ExitCode::from(2);
+    }
     pin_normal_startup_thread();
     #[cfg(all(target_os = "linux", not(board_host)))]
     {
