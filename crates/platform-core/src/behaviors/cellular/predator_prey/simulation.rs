@@ -228,7 +228,6 @@ impl TriggerPriority {
             TileTriggerType::Stable => Self::Stable,
             TileTriggerType::Activate => Self::MovementActivate,
             TileTriggerType::Deactivate => Self::Deactivate,
-            TileTriggerType::Scanned => Self::None,
         }
     }
 }

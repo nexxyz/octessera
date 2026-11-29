@@ -6,19 +6,15 @@ use platform_core::{NativeBehaviorState, TileTriggerIntent};
 pub(in crate::native_runner) type ModulationUpdates = Vec<(usize, Vec<TileTriggerIntent>)>;
 
 impl NativeRunner {
-    /// Steps every due layer into `layer_ticks`, the selected layer first, and returns each
-    /// step's intents for runtime modulation.
+    /// Steps every due layer into `layer_ticks`, in layer order, and returns each step's intents
+    /// for runtime modulation.
     pub(super) fn advance_layers(
         &mut self,
         layer_ticks: &mut [LayerTicks],
     ) -> Result<ModulationUpdates, String> {
         let mut modulation_updates = Vec::new();
-        let active = self.active_layer_index;
-        let others = (0..layer_ticks.len()).filter(|index| *index != active);
-        for index in std::iter::once(active).chain(others) {
-            if let Some(ticks) = layer_ticks.get_mut(index) {
-                self.advance_layer(index, ticks, &mut modulation_updates)?;
-            }
+        for (index, ticks) in layer_ticks.iter_mut().enumerate() {
+            self.advance_layer(index, ticks, &mut modulation_updates)?;
         }
         Ok(modulation_updates)
     }

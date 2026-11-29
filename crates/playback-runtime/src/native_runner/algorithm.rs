@@ -63,19 +63,15 @@ impl NativeRunner {
     }
 
     pub(super) fn advance_due_layer_ticks(&mut self) -> Result<RoutedMusicalEvents, String> {
-        // The active layer steps first, but its notes take their place in layer order, so the
-        // selected layer never changes what a tick plays.
         let mut layer_ticks = std::mem::take(&mut self.transport.layer_tick_buffers);
         layer_ticks.resize_with(self.layers.len(), Vec::new);
         layer_ticks.iter_mut().for_each(Vec::clear);
         self.transport.advancing_layers = true;
         let advanced = self.advance_layers(&mut layer_ticks);
         self.transport.advancing_layers = false;
-        let mut modulation_updates = advanced?;
         // Every layer's step modulation lands after all the layers stepped, in layer order, so
         // the selected layer modulates exactly as the others do.
-        modulation_updates.sort_by_key(|(index, _)| *index);
-        self.apply_step_modulation(modulation_updates);
+        self.apply_step_modulation(advanced?);
         let mut events = RoutedMusicalEvents::default();
         tick_groups::group_layer_ticks(
             &mut layer_ticks,

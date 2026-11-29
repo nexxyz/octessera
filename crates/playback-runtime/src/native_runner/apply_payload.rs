@@ -76,7 +76,6 @@ impl NativeRunner {
         }
         self.transport.transport = crate::protocol::RuntimeTransportState::Stopped;
         self.reset_transport_position();
-        self.drain_all_layer_notes();
         self.pending.factory_load_due_at = Some(
             std::time::Instant::now()
                 + std::time::Duration::from_millis(super::DEFERRED_MENU_APPLY_MS),

@@ -24,12 +24,7 @@ impl NativeRunner {
         queue
             .drain(..)
             .flat_map(|entry| entry.events.keys)
-            .filter(|event| {
-                matches!(
-                    event,
-                    KeyEvent::Release { .. } | KeyEvent::ReleaseAll { .. }
-                )
-            })
+            .filter(|event| matches!(event, KeyEvent::Release { .. }))
             .collect()
     }
 

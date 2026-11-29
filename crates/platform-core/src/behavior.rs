@@ -7,7 +7,6 @@ pub enum TileTriggerType {
     Activate,
     Stable,
     Deactivate,
-    Scanned,
     None,
 }
 

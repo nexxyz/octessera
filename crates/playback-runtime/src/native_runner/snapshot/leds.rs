@@ -109,7 +109,6 @@ fn base_led_color(
     match trigger.unwrap_or(platform_core::TileTriggerType::Stable) {
         platform_core::TileTriggerType::Activate => palette_color(palette.active),
         platform_core::TileTriggerType::Deactivate => LedColor::SYSTEM,
-        platform_core::TileTriggerType::Scanned => LedColor::BLUE,
         _ => palette_color(palette.stable),
     }
 }

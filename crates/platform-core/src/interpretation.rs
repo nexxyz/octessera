@@ -197,7 +197,7 @@ fn select_event_candidates(
             let kind = match trigger_type {
                 TileTriggerType::Activate => TileTriggerKind::Activate,
                 TileTriggerType::Deactivate => TileTriggerKind::Deactivate,
-                TileTriggerType::Stable | TileTriggerType::Scanned | TileTriggerType::None => {
+                TileTriggerType::Stable | TileTriggerType::None => {
                     return None;
                 }
             };
