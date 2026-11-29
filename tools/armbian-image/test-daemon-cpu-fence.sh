@@ -66,9 +66,10 @@ grep -qxF 'ExecStartPre=+-/bin/systemctl set-property --runtime init.scope Allow
 # Both boards run ksoftirqd above the runtime thread's SCHED_FIFO 1.
 # shellcheck disable=SC2016
 ksoftirqd_above_runtime='for pid in $(pgrep -x "ksoftirqd/[0-9]+"); do chrt -f -p 2 "$pid"; done'"'"
-grep -qxF "ExecStartPost=-/bin/sh -c '$ksoftirqd_above_runtime" \
-  "$pi_units/octessera-performance-governor.service" || fail "the Raspberry does not run ksoftirqd at SCHED_FIFO 2"
-grep -qxF "ExecStartPre=+-/bin/sh -c '$ksoftirqd_above_runtime" \
-  "$orange_units/octessera.service" || fail "the Orange does not run ksoftirqd at SCHED_FIFO 2"
+# They set it before every start, so a board updated in place gets it without a reboot.
+for board_units in "$pi_units" "$orange_units"; do
+  grep -qxF "ExecStartPre=+-/bin/sh -c '$ksoftirqd_above_runtime" \
+    "$board_units/octessera.service" || fail "$board_units/octessera.service does not run ksoftirqd at SCHED_FIFO 2"
+done
 
 printf 'Daemon CPU fence tests passed for both images\n'

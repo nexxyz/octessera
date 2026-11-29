@@ -262,8 +262,8 @@ entry says what to look for if it comes back.
   `ksoftirqd/2` waited about 3 ms behind the SD-card writeback worker, so the
   callback missed two periods; the audio DMA interrupt can land on any
   Raspberry core, and the step that wakes the callback often runs in that
-  core's `ksoftirqd`. Fix: the governor unit (and on the Orange,
-  `octessera.service` before each start) gives the `ksoftirqd` threads
+  core's `ksoftirqd`. Fix: `octessera.service` on both boards, before each
+  start, gives the `ksoftirqd` threads
   `SCHED_FIFO` 2, below the callback's 70 but above writeback and the FIFO 1
   runtime thread. Look for: `ksoftirqd` threads back at `SCHED_OTHER`
   (`ps -eo pid,cls,rtprio,comm | grep ksoftirqd`).
