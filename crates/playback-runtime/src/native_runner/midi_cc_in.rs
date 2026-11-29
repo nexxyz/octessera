@@ -135,6 +135,9 @@ impl NativeRunner {
             self.reset_midi_cc_sources(&change);
             return self.messages_without_snapshot();
         }
+        if change.controller == super::key_drains::ALL_NOTES_OFF {
+            return self.send_all_notes_off(change.channel);
+        }
         if let Some(learn) = self.midi_cc_learn.take() {
             self.learn_midi_cc(learn.slot, change);
             return self.messages_with_snapshot();

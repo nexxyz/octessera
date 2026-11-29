@@ -182,6 +182,44 @@ fn a_live_inst_change_under_a_held_key_leaves_no_note_hanging() {
     assert_eq!(runner.held_keys.held_count(), 0);
 }
 
+/// A keyboard's All Notes Off on channel 1 lets up every key still down there, and only there.
+#[test]
+fn all_notes_off_lets_up_the_keyboard_keys_on_its_channel() {
+    let mut runner = keyboard_runner("keys");
+    runner.layers[1].link.live_slot = 1;
+    runner.instruments[1].kind = InstrumentType::Synth;
+    runner.instruments[1].note_behavior = NoteBehavior::Hold;
+    for bytes in [[0x90, 60, 90], [0x90, 64, 90], [0x91, 67, 90]] {
+        send_note(&mut runner, bytes);
+    }
+    let messages = runner
+        .send(
+            crate::MidiControlChange {
+                channel: 0,
+                controller: 123,
+                value: 0,
+            }
+            .into(),
+        )
+        .unwrap();
+    let mut ended = audio(&messages);
+    ended.sort_by_key(|event| format!("{event:?}"));
+    assert_eq!(
+        ended,
+        [
+            MusicalEvent::NoteOff {
+                channel: 0,
+                note: 60
+            },
+            MusicalEvent::NoteOff {
+                channel: 0,
+                note: 64
+            }
+        ]
+    );
+    assert_eq!(runner.keyboard_keys(), [(1, 67)]);
+}
+
 /// L1 and L2 both play I1 live. A drain of L1 releases L2's key on I1 too, and forgets it there:
 /// its later key-up leaves alone the note L1 struck on that pitch since.
 #[test]

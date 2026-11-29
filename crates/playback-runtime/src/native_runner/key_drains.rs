@@ -10,7 +10,7 @@ use super::tick_keys::{dedupe_note_ons, releases_before_presses};
 use super::NativeRunner;
 use platform_core::MusicalEvent;
 
-const ALL_NOTES_OFF: u8 = 123;
+pub(super) const ALL_NOTES_OFF: u8 = 123;
 
 impl NativeRunner {
     /// Plays `events` through the held keys into their output lanes, every release of a key

@@ -50,6 +50,25 @@ impl NativeRunner {
         Ok(messages)
     }
 
+    /// A keyboard's All Notes Off on `channel` lets up every key still down on that channel.
+    pub(super) fn send_all_notes_off(&mut self, channel: u8) -> Result<Vec<RunnerMessage>, String> {
+        let notes = self
+            .keyboard_notes
+            .iter()
+            .filter(|held| held.layer == channel)
+            .map(|held| held.note)
+            .collect::<Vec<_>>();
+        let mut routed = RoutedMusicalEvents::default();
+        for note in notes {
+            routed.extend(self.let_up_keyboard_note(channel, note));
+        }
+        self.sound_keys(&mut routed);
+        let mut messages = Vec::new();
+        super::runtime_io::push_event_messages(&mut messages, routed);
+        messages.extend(self.messages_without_snapshot()?);
+        Ok(messages)
+    }
+
     /// Puts the key down on its layer's Live Inst: held until its key-up on a Hold slot or a
     /// MIDI Drum, otherwise played like a One-Shot Link note (its Gate, or the whole sample).
     fn play_keyboard_note(&mut self, note: MidiNote) -> RoutedMusicalEvents {
