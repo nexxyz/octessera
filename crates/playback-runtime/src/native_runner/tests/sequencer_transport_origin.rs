@@ -312,3 +312,40 @@ fn external_start_sounds_step_zero_on_the_first_clock_and_step_one_six_clocks_la
     }
     assert_eq!(clock(&mut runner), 1, "step 1 lands on the seventh clock");
 }
+
+/// A layer that starts scanning as a grid sequencer while playing, by a behavior pick or Scan
+/// Mode, scans in line with a Sequencer primed at Play; one that stops goes back to the line of
+/// a layer Play did not prime.
+#[test]
+fn a_sequencer_scan_started_while_playing_keeps_the_line_of_one_primed_at_play() {
+    let mut runner = scanning_runner(1, "1/16");
+    runner.select_layer_behavior(1, "life").unwrap();
+    runner.layers[1].link.scan_unit = "1/16".into();
+    runner.transport.layer_algorithm_step_pulses[1] = 6;
+    start(&mut runner);
+    internal_pulses(&mut runner, 6 * 5 + 2);
+    let lines = |runner: &NativeRunner| {
+        [0, 1].map(|layer| runner.layers[layer].engine.interpretation_tick())
+    };
+
+    runner.select_layer_behavior(1, "euclid").unwrap();
+    internal_pulses(&mut runner, 6 * 3);
+    assert_eq!(
+        lines(&runner),
+        [9, 9],
+        "a pattern sequencer picked while playing"
+    );
+
+    runner.select_layer_behavior(1, "life").unwrap();
+    runner.edit_menu_key("layers.1.link.scanMode", 1).unwrap();
+    assert_eq!(runner.layers[1].link.scan_mode, ScanMode::Scanning);
+    internal_pulses(&mut runner, 6);
+    assert_eq!(lines(&runner), [10, 9], "a scanning Life layer");
+
+    runner.select_layer_behavior(1, "sequencer").unwrap();
+    runner.edit_menu_key("layers.1.link.scanMode", -1).unwrap();
+    assert_eq!(runner.layers[1].link.scan_mode, ScanMode::None);
+    runner.edit_menu_key("layers.1.link.scanMode", 1).unwrap();
+    internal_pulses(&mut runner, 6);
+    assert_eq!(lines(&runner), [11, 11], "Scan Mode on for a Sequencer");
+}

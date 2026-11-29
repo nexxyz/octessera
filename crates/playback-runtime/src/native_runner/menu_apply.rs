@@ -18,12 +18,14 @@ impl NativeRunner {
             .ok_or_else(|| format!("unsupported native behavior `{behavior_id}`"))?;
         let next_config =
             self.remembered_layer_behavior_config(self.active_layer_index, behavior_id);
+        let primed_before = self.layer_primed_at_play(self.active_layer_index);
         self.replace_layer_engine_with_config(
             self.active_layer_index,
             behavior,
             next_config.clone(),
             None,
         )?;
+        self.follow_play_origin(self.active_layer_index, primed_before);
         self.remember_layer_behavior_config(
             self.active_layer_index,
             &previous_behavior_id,
@@ -56,7 +58,9 @@ impl NativeRunner {
             .ok_or_else(|| format!("unsupported native behavior `{behavior_id}`"))?;
         let previous_config = self.layer_behavior_config(layer_index);
         let next_config = self.remembered_layer_behavior_config(layer_index, behavior_id);
+        let primed_before = self.layer_primed_at_play(layer_index);
         self.replace_layer_engine_with_config(layer_index, behavior, next_config.clone(), None)?;
+        self.follow_play_origin(layer_index, primed_before);
         self.remember_layer_behavior_config(layer_index, &current_behavior_id, previous_config);
         if let Some(layer) = self.layers.get_mut(layer_index) {
             layer.behavior_id = behavior_id.to_string();

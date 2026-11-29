@@ -97,6 +97,8 @@ impl NativeRunner {
             return;
         };
         let after = LinkRouting::of(&layer.link);
+        let primed_before =
+            super::algorithm::primed_at_play(layer.engine.behavior(), before.scan_mode);
         if before.scan_direction != after.scan_direction && before.scan_mode == ScanMode::Scanning {
             layer.engine.turn_scan_line_round(&before.scan_strategy());
             // The layer's step count turns with it, so an engine rebuilt from it keeps the line.
@@ -111,6 +113,7 @@ impl NativeRunner {
         if before.retargets(&after) {
             self.drain_layer_notes(index, before.target_slots());
         }
+        self.follow_play_origin(index, primed_before);
     }
 
     /// A layer that picks `behavior` takes its play style's scan setup and Note Preview: a grid

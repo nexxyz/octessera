@@ -225,7 +225,10 @@ Aux mappings modal:
   leading tiles are timed rests, and later pages continue without restarting.
 - The downbeat is PPQN 0. Play from stop (button, or an accepted MIDI Start/Continue-from-stop) on
   the internal clock plays the origin step of the Looper and of every scanning grid sequencer (the
-  Sequencer, Euclid, Polyrhythm, Breaks, Clave, Groove, Contour, Cadence) at once. With external sync, the first
+  Sequencer, Euclid, Polyrhythm, Breaks, Clave, Groove, Contour, Cadence) at once. A layer that
+  becomes or stops being one of these while playing, by a behavior pick or a Scan Mode edit, takes
+  or gives back that origin step in its count, so its scan line runs with the layers that started
+  that way at Play instead of one step behind or ahead. With external sync, the first
   MIDI Clock after the start is the downbeat: it plays the origin step without advancing, and the
   next clock reports PPQN 1. MIDI Clock Out sends one Clock together with Start so receivers start
   on the same downbeat; Continue from Pause sends no extra Clock.

@@ -91,17 +91,10 @@ impl NativeRunner {
         Ok(events)
     }
 
-    /// Loopers and scanning grid sequencers (the Sequencer and the pattern sequencers) play their
-    /// first step at Play, not one step later.
+    /// Starts every layer `primed_at_play` with its first step due.
     pub(super) fn prime_layer_origins(&mut self) {
         for index in 0..self.layers.len() {
-            let Some(layer) = self.layers.get(index) else {
-                continue;
-            };
-            let behavior = layer.engine.behavior();
-            let scanning_sequencer = layer.link.scan_mode == ScanMode::Scanning
-                && behavior.play_style() == platform_core::PlayStyle::GridSequencer;
-            if behavior == platform_core::NativeBehavior::Looper || scanning_sequencer {
+            if self.layer_primed_at_play(index) {
                 let step_pulses = self.step_pulses_for_layer(index);
                 if let Some(accumulator) = self.transport.layer_pulse_accumulators.get_mut(index) {
                     *accumulator = step_pulses;
@@ -112,6 +105,35 @@ impl NativeRunner {
         if swing_lead > 0 {
             self.accumulate_layer_pulses(swing_lead);
         }
+    }
+
+    pub(super) fn layer_primed_at_play(&self, index: usize) -> bool {
+        self.layers
+            .get(index)
+            .is_some_and(|layer| primed_at_play(layer.engine.behavior(), layer.link.scan_mode))
+    }
+
+    /// Layer `index` starts or stops being a layer Play primes, by a behavior pick or a Scan Mode
+    /// edit, after being `primed_before`: its step count gains or gives back Play's first step,
+    /// so its line runs with the layers that started that way at Play.
+    pub(super) fn follow_play_origin(&mut self, index: usize, primed_before: bool) {
+        let (Some(layer), Some(tick)) = (
+            self.layers.get_mut(index),
+            self.transport.layer_ticks.get_mut(index),
+        ) else {
+            return;
+        };
+        match (
+            primed_before,
+            primed_at_play(layer.engine.behavior(), layer.link.scan_mode),
+        ) {
+            (false, true) => *tick = tick.saturating_add(1),
+            (true, false) => *tick = tick.saturating_sub(1),
+            _ => return,
+        }
+        layer
+            .engine
+            .set_interpretation_tick(usize::try_from(*tick).unwrap_or(usize::MAX));
     }
 
     /// Where `index` is inside its current step: in which half while playing, else stopped.
@@ -241,6 +263,14 @@ impl NativeRunner {
             .saturating_sub(u64::from(accumulator));
         swing.offset_nanos(warped, self.transport.current_ppqn_pulse, self.clock_bpm())
     }
+}
+
+/// Loopers and scanning grid sequencers (the Sequencer and the pattern sequencers) play their
+/// first step at Play, not one step later.
+pub(super) fn primed_at_play(behavior: platform_core::NativeBehavior, scan_mode: ScanMode) -> bool {
+    behavior == platform_core::NativeBehavior::Looper
+        || scan_mode == ScanMode::Scanning
+            && behavior.play_style() == platform_core::PlayStyle::GridSequencer
 }
 
 /// One layer's steps and landings in a pulse step, each with its offset after the pulse's stamp.
