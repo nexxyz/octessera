@@ -301,6 +301,30 @@ fn a_live_key_pressed_in_a_steps_last_sent_pulse_queues_no_late_copies() {
     assert_eq!(hits(&internal_pulses(&mut runner, 1)), Vec::<bool>::new());
 }
 
+/// A tile a behavior plays live from its step, here the step at 12 caught up with in a pulse
+/// step that reached 18 and is still stepping its layers, splits that step from its start like
+/// the step's own notes: On Retrig 2 queues its copies at 16 and 20, not from 18.
+#[test]
+fn a_live_tile_played_from_a_step_splits_the_step_from_its_start() {
+    let mut runner = quantized_keys();
+    runner.layers[0].link.activate_timing.retrigger_count = 2;
+    internal_pulses(&mut runner, 18);
+    let tile = TileTriggerIntent {
+        x: 2,
+        y: 3,
+        degree: 0,
+        kind: TileTriggerKind::Activate,
+    };
+    let span = runner.layer_step_span(0);
+    runner.transport.advancing_layers = true;
+    runner.play_live_tiles(0, &[tile], span);
+    let copies = runner.delayed_link_events[0]
+        .iter()
+        .map(|entry| entry.due as f64 / super::super::link_step_span::POSITIONS_PER_PULSE as f64)
+        .collect::<Vec<_>>();
+    assert_eq!(copies, [16.0, 20.0]);
+}
+
 /// A live key while the transport is stopped plays at once and queues no Retrig copy.
 #[test]
 fn a_live_key_plays_no_retrig_copies_while_stopped() {

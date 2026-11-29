@@ -339,7 +339,8 @@ impl NativeRunner {
                 transpose_offset,
             },
         )?;
-        events.extend(self.play_live_tiles(layer_index, &result.live_tiles));
+        let span = self.layer_rest_of_step(layer_index);
+        events.extend(self.play_live_tiles(layer_index, &result.live_tiles, span));
         // A press modulates only where it plays.
         let plays_live = self
             .layers

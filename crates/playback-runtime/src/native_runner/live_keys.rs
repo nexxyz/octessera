@@ -41,19 +41,21 @@ impl NativeLinkLayer {
 }
 
 impl NativeRunner {
-    /// Plays `layer_index`'s live tiles in order: an `Activate` puts its tile's key down, a
-    /// `Deactivate` lets it up.
+    /// Plays `layer_index`'s live tiles in order: an `Activate` puts its tile's key down, its
+    /// Retrig splitting `span`, the rest of the step from a press or a step's own span from that
+    /// step; a `Deactivate` lets it up.
     pub(super) fn play_live_tiles(
         &mut self,
         layer_index: usize,
         tiles: &[TileTriggerIntent],
+        span: Option<StepSpan>,
     ) -> RoutedMusicalEvents {
         let mut out = RoutedMusicalEvents::default();
         for intent in tiles {
             let finger = LiveFinger::Tile((intent.y * GRID_WIDTH + intent.x) as u8);
             out.extend(self.let_up_live_key(layer_index, finger));
             if intent.kind == TileTriggerKind::Activate {
-                out.extend(self.put_live_tile_down(layer_index, finger, intent));
+                out.extend(self.put_live_tile_down(layer_index, finger, intent, span));
             }
         }
         out
@@ -107,6 +109,7 @@ impl NativeRunner {
         layer_index: usize,
         finger: LiveFinger,
         intent: &TileTriggerIntent,
+        span: Option<StepSpan>,
     ) -> RoutedMusicalEvents {
         let Some(slot) = self
             .layers
@@ -144,23 +147,23 @@ impl NativeRunner {
             .into_iter()
             .filter(|event| matches!(event, KeyEvent::Release { .. }))
             .collect();
-        self.hold_live_key(layer_index, finger, down, releases)
+        self.hold_live_key(layer_index, finger, down, releases, span)
     }
 
     /// Holds a live key down: `down` plays now through the layer's Arp, its On Retrig copies
-    /// split the rest of the step, and `releases` let it up.
+    /// split `span`, and `releases` let it up.
     pub(super) fn hold_live_key(
         &mut self,
         layer_index: usize,
         finger: LiveFinger,
         down: RoutedMusicalEvents,
         releases: Vec<KeyEvent>,
+        span: Option<StepSpan>,
     ) -> RoutedMusicalEvents {
         let retrigger_count = self
             .layers
             .get(layer_index)
             .map_or(0, |layer| layer.link.activate_timing.retrigger_count);
-        let span = self.layer_rest_of_step(layer_index);
         if let Some(span) = span.filter(|span| self.span_fits_later_hits(*span)) {
             let mut copies = span.hits(LinkDelay::default(), retrigger_count).peekable();
             while copies

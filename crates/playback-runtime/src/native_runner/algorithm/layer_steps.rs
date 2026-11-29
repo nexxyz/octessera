@@ -109,7 +109,7 @@ impl NativeRunner {
             span,
         )?;
         events.extend(self.play_through_arp(index, landed, turns, StepOffset::default()));
-        events.extend(self.play_live_tiles(index, &tick.live_tiles));
+        events.extend(self.play_live_tiles(index, &tick.live_tiles, span));
         Ok((events, tick.mapped_intents))
     }
 

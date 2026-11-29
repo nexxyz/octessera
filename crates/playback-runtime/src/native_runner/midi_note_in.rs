@@ -104,7 +104,14 @@ impl NativeRunner {
             keys: vec![press],
             ..RoutedMusicalEvents::default()
         };
-        self.hold_live_key(layer, LiveFinger::Note(note.note), down, vec![release])
+        let span = self.layer_rest_of_step(layer);
+        self.hold_live_key(
+            layer,
+            LiveFinger::Note(note.note),
+            down,
+            vec![release],
+            span,
+        )
     }
 
     /// The keyboard keys down, as (channel, note).
