@@ -401,6 +401,22 @@ impl HeldKeys {
         self.release_slots(u16::MAX, out);
     }
 
+    /// Releases every held key but those `keeps` names by slot, pitch and pad.
+    pub(in crate::native_runner) fn release_all_but(
+        &mut self,
+        keeps: impl Fn(u8, u8, Option<u8>) -> bool,
+        out: &mut RoutedMusicalEvents,
+    ) {
+        for slot in 0..self.keys.len() {
+            for index in 0..KEYS_PER_INSTRUMENT {
+                let kept = |key: &mut HeldKey| keeps(slot as u8, key.pitch, key.sound.pad());
+                if let Some(key) = self.keys[slot][index].take_if(|key| !kept(key)) {
+                    self.end_key(&key, true, out);
+                }
+            }
+        }
+    }
+
     /// Releases the keys `slot` holds on sample pad `pad`.
     pub(in crate::native_runner) fn release_pad(
         &mut self,

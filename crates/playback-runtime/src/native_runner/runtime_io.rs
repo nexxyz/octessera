@@ -41,8 +41,12 @@ impl NativeRunner {
         if self.should_ignore_external_start_stop() {
             return self.messages_with_snapshot();
         }
+        if self.transport.transport == RuntimeTransportState::Stopped {
+            self.start_transport_position();
+        } else {
+            self.reset_transport_position();
+        }
         self.transport.transport = RuntimeTransportState::Playing;
-        self.reset_transport_position();
         self.prime_layer_origins();
         let now = self.display.transients.now();
         self.display
@@ -74,11 +78,13 @@ impl NativeRunner {
         self.play_origin_steps_now()
     }
 
-    /// Play from stop is pulse 0: the primed sequencer steps sound now, not on the first tick.
+    /// Play from stop is pulse 0: the primed sequencer steps sound now, not on the first tick,
+    /// after the notes the rewind ended.
     fn play_origin_steps_now(&mut self) -> Result<Vec<RunnerMessage>, String> {
         let events = self.advance_due_layer_ticks()?;
         let mut out = Vec::new();
         self.append_music_first_audio_commands(&mut out);
+        self.append_pending_transpose_note_offs(&mut out);
         self.push_routed_events(&mut out, events);
         out.extend(self.messages_with_snapshot()?);
         Ok(out)

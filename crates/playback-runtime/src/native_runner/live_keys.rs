@@ -33,6 +33,16 @@ pub(super) struct LiveKey {
     releases: Vec<KeyEvent>,
 }
 
+impl LiveKey {
+    /// Whether this key holds `slot`'s key `pitch` on `pad`, as its releases would let it up.
+    pub(super) fn holds(&self, slot: u8, pitch: u8, pad: Option<u8>) -> bool {
+        self.releases.iter().any(|release| {
+            matches!(release, KeyEvent::Release { slot: s, pitch: p, pad: released, .. }
+                if (*s, *p) == (slot, pitch) && released.is_none_or(|released| pad == Some(released)))
+        })
+    }
+}
+
 impl NativeLinkLayer {
     /// The instrument the layer's live presses play: its Live Inst, unless that is none.
     pub(super) fn live_target(&self) -> Option<usize> {

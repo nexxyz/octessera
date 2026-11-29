@@ -299,7 +299,7 @@ impl NativeRunner {
             } else {
                 let starting = self.transport.transport == RuntimeTransportState::Stopped;
                 if starting {
-                    self.reset_transport_position();
+                    self.start_transport_position();
                     self.prime_layer_origins();
                 }
                 let was_playing = self.transport.transport == RuntimeTransportState::Playing;

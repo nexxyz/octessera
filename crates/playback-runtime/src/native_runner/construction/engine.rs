@@ -44,8 +44,19 @@ impl NativeRunner {
     }
 
     pub(in crate::native_runner) fn reset_transport_position(&mut self) {
-        self.clear_lfo_audio();
         self.drain_all_layer_notes();
+        self.rewind_transport();
+    }
+
+    /// Play from Stopped rewinds as a reset does, but the keys still under the fingers or down
+    /// on a keyboard keep sounding.
+    pub(in crate::native_runner) fn start_transport_position(&mut self) {
+        self.drain_all_but_live_keys();
+        self.rewind_transport();
+    }
+
+    fn rewind_transport(&mut self) {
+        self.clear_lfo_audio();
         self.transport.pending_resync = false;
         self.transport.awaiting_external_downbeat = false;
         self.play_live.rate_resyncs = [false; GRID_HEIGHT];

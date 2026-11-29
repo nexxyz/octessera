@@ -97,20 +97,36 @@ impl NativeRunner {
     }
 
     pub(super) fn drain_all_layer_notes(&mut self) {
+        self.drain_layers_and_their_queues();
+        self.live_keys.clear();
+        self.forget_keyboard_notes(None);
+        let mut released = RoutedMusicalEvents::default();
+        self.held_keys.release_all(&mut released);
+        self.transpose.pending_note_offs.extend(released);
+    }
+
+    /// Drains every layer as Stop does but keeps the live keys down, a finger's or a keyboard's,
+    /// and what they hold.
+    pub(super) fn drain_all_but_live_keys(&mut self) {
+        self.drain_layers_and_their_queues();
+        let mut released = RoutedMusicalEvents::default();
+        let live_keys = std::mem::take(&mut self.live_keys);
+        let held_live = |slot, pitch, pad| live_keys.iter().any(|key| key.holds(slot, pitch, pad));
+        self.held_keys.release_all_but(held_live, &mut released);
+        self.live_keys = live_keys;
+        self.transpose.pending_note_offs.extend(released);
+    }
+
+    fn drain_layers_and_their_queues(&mut self) {
         for layer_index in 0..self.delayed_link_events.len() {
             self.clear_delayed_link_events_for_layer(layer_index);
         }
         self.clear_all_link_arp_state();
-        self.live_keys.clear();
         for layer in &mut self.layers {
             layer.pending_drain = None;
             layer.mono_lanes.forget();
             layer.engine.forget_scanned_line();
         }
-        self.forget_keyboard_notes(None);
-        let mut released = RoutedMusicalEvents::default();
-        self.held_keys.release_all(&mut released);
-        self.transpose.pending_note_offs.extend(released);
     }
 
     /// Releases every key `slot` holds, from any source, as an instrument change ends its voices,

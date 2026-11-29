@@ -233,7 +233,9 @@ Aux mappings modal:
   step is still to come and is armed or dropped instead. With external sync, the first
   MIDI Clock after the start is the downbeat: it plays the origin step without advancing, and the
   next clock reports PPQN 1. MIDI Clock Out sends one Clock together with Start so receivers start
-  on the same downbeat; Continue from Pause sends no extra Clock.
+  on the same downbeat; Continue from Pause sends no extra Clock. Play from stop ends what still
+  sounds, a note a single step left included, before the origin step's notes, but a live key
+  still under a finger or down on a keyboard keeps sounding until its finger-up or key-up.
 - Armed external resync: clocks strictly before the next 96-PPQN boundary process normally. The
   boundary clock is consumed by the reset; the layers Play primes process their
   origin tick at reported PPQN 0, and other layers get no zero-elapsed tick. The next clock reports PPQN 1
