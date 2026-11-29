@@ -156,6 +156,36 @@ fn a_link_change_from_the_layers_own_x_binding_ends_that_steps_notes() {
     }
 }
 
+/// A Hold scan lit at columns 5-7 whose X moves the Root: two steps in one pulse step, as a late
+/// catch-up or a batched external clock read brings them, play what they play one at a time,
+/// the first step's Root move landing before the second step.
+#[test]
+fn two_steps_in_one_pulse_step_play_as_one_step_at_a_time() {
+    let played = |batched: bool| {
+        let mut runner = scan_runner("hold", &[5, 6, 7]);
+        set_actions(&mut runner, 0, ON_OFF);
+        let roots = ["C", "D", "E", "F", "G", "A", "B", "C#"];
+        link_on_x(&mut runner, "pitch.root", &roots);
+        let mut played: Vec<String> = (0..6).flat_map(|_| step(&mut runner)).collect();
+        if batched {
+            let pulses = 2 * runner.step_pulses_for_layer(0);
+            let messages = internal_pulses(&mut runner, pulses);
+            played.extend(routed_events(&messages, false).into_iter().filter_map(
+                |event| match event {
+                    MusicalEvent::NoteOn { note, .. } => Some(format!("+{note}")),
+                    MusicalEvent::NoteOff { note, .. } => Some(format!("-{note}")),
+                    MusicalEvent::Cc { .. } => None,
+                },
+            ));
+        } else {
+            played.extend((0..2).flat_map(|_| step(&mut runner)));
+        }
+        played.extend((0..3).flat_map(|_| step(&mut runner)));
+        played
+    };
+    assert_eq!(played(true), played(false));
+}
+
 /// Keys on a Hold synth whose X turns the Arp on: the press at column 6 sounds under the old
 /// Link, and its release, which the Arp now takes, still ends it.
 #[test]

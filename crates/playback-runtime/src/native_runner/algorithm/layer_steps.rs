@@ -37,7 +37,9 @@ impl NativeRunner {
         Ok(())
     }
 
-    /// Plays each step layer `index` has due, after what its queue holds before that step.
+    /// Plays each step layer `index` has due, after what its queue holds before that step; a
+    /// step's modulation lands before the layer's next step in the same pulse step, the last
+    /// one's with the other layers'.
     fn step_layer(
         &mut self,
         index: usize,
@@ -57,7 +59,11 @@ impl NativeRunner {
             engine.set_mapping_config(mapping);
         }
         let transpose_offset = self.play_transpose_offset_for_layer(index);
+        let mut earlier = None;
         while self.transport.layer_pulse_accumulators[index] >= step_pulses {
+            if let Some(earlier) = earlier.take() {
+                self.apply_step_modulation(vec![earlier]);
+            }
             self.transport.layer_pulse_accumulators[index] -= step_pulses;
             let step_start = self
                 .transport
@@ -72,8 +78,9 @@ impl NativeRunner {
                 self.layer_step(index, transpose_offset)?
             };
             ticks.push((offset, events));
-            modulation_updates.push((index, intents));
+            earlier = Some((index, intents));
         }
+        modulation_updates.extend(earlier);
         Ok(())
     }
 
