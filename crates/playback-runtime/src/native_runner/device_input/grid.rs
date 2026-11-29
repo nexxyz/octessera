@@ -49,7 +49,7 @@ impl NativeRunner {
             && self.active_play_mode == ActivePlayMode::None
         {
             if !self.handle_param_mod_grid_press(x, y) {
-                self.mark_grid_input_dirty();
+                self.mark_grid_input_dirty(self.active_layer_index);
                 let result = self.active_engine_input_result(DeviceInput::GridPress { x, y })?;
                 return self.messages_with_input_result(result);
             }
@@ -65,7 +65,7 @@ impl NativeRunner {
                 return self.messages_with_effects(effects);
             }
         } else {
-            self.mark_grid_input_dirty();
+            self.mark_grid_input_dirty(self.active_layer_index);
             let result = self.active_engine_input_result(DeviceInput::GridPress { x, y })?;
             return self.messages_with_input_result(result);
         }
@@ -102,31 +102,45 @@ impl NativeRunner {
             }
         }
         // The release's own bookkeeping is done, so the tile's live keys end last.
-        self.let_up_live_tile(x, y);
-        if layer_select {
+        let owners = self.let_up_live_tile(x, y);
+        let reaches_engine = !(layer_select || assigning || on_play_page);
+        // A layer whose key the finger held gets the finger-up even when another layer or a page
+        // takes it now, so its behavior lets the tile up too.
+        let mut messages = Vec::new();
+        for layer in owners {
+            if reaches_engine && layer == self.active_layer_index {
+                continue;
+            }
+            self.mark_grid_input_dirty(layer);
+            let result =
+                self.layer_engine_input_result(layer, DeviceInput::GridRelease { x, y })?;
+            messages.extend(self.messages_with_layer_input_result(layer, result)?);
+        }
+        messages.extend(if layer_select {
             if self.pending.presentation_deferred
                 && self.transport.transport == RuntimeTransportState::Playing
             {
-                return self.messages_without_presentation();
+                self.messages_without_presentation()?
+            } else {
+                self.messages_with_snapshot()?
             }
-            return self.messages_with_snapshot();
-        }
-        if assigning {
-            return self.messages_with_snapshot();
-        }
-        if on_play_page {
-            if let Some(effects) = fx_effects.filter(|effects| !effects.is_empty()) {
-                return self.messages_with_effects(effects);
+        } else if assigning {
+            self.messages_with_snapshot()?
+        } else if on_play_page {
+            match fx_effects.filter(|effects| !effects.is_empty()) {
+                Some(effects) => self.messages_with_effects(effects)?,
+                None => self.messages_with_snapshot()?,
             }
-            return self.messages_with_snapshot();
-        }
-        self.mark_grid_input_dirty();
-        let result = self.active_engine_input_result(DeviceInput::GridRelease { x, y })?;
-        self.messages_with_input_result(result)
+        } else {
+            self.mark_grid_input_dirty(self.active_layer_index);
+            let result = self.active_engine_input_result(DeviceInput::GridRelease { x, y })?;
+            self.messages_with_input_result(result)?
+        });
+        Ok(messages)
     }
 
-    fn mark_grid_input_dirty(&mut self) {
-        if self.active_behavior().id() == "looper" {
+    fn mark_grid_input_dirty(&mut self, layer: usize) {
+        if self.layers[layer].engine.behavior() == platform_core::NativeBehavior::Looper {
             self.mark_fast_autosave_dirty();
         } else {
             self.mark_config_dirty();

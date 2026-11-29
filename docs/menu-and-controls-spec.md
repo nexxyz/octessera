@@ -1545,7 +1545,9 @@ an On, and the old page's Offs still play.
 A press plays live, at once, on the layer's `Live Inst`: Keys at `immediate` quantize and the
 Looper always, a grid sequencer or generative world with `Note Preview` (default on) on, a game
 never. Its key goes down at the press and up when the finger lets go, playing, paused or
-stopped, whatever the tile shows, whichever layer or page takes the finger-up; it keeps the
+stopped, whatever the tile shows, whichever layer or page takes the finger-up, and the layer that
+took the press gets the finger-up too, so its Looper or Keys lets the tile up and an overdub
+records the release; it keeps the
 layer's pitch mapping, Play Transpose, velocity and modulation and plays the Arp and the On
 row's Retrig while it is down, skipping the rows' Inst, Trig, Delay and Trigger Prob (a closed
 trigger gate too; only Live Inst `none` keeps it silent). The key-up drops its Retrig copies and Arp turns still to come
