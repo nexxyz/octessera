@@ -103,15 +103,21 @@ impl NativeRunner {
         for finger in fingers {
             released.extend(self.let_up_live_key(layer_index, finger));
         }
-        self.forget_keyboard_notes(Some(layer_index));
+        self.forget_keyboard_notes(Some(layer_index), 0);
         self.sound_keys(&mut released);
         self.transpose.pending_note_offs.extend(released);
     }
 
-    /// Forgets `layer_index`'s live keys, as a drain that released their sound does, so a late
-    /// finger-up ends nothing struck since.
-    pub(super) fn forget_live_keys(&mut self, layer_index: usize) {
-        self.live_keys.retain(|key| key.layer != layer_index);
+    /// Forgets `layer_index`'s live keys and every other layer's on a slot in the `slots` bit
+    /// mask, as a drain that released their sound does, so a late finger-up ends nothing struck
+    /// since.
+    pub(super) fn forget_live_keys(&mut self, layer_index: usize, slots: u16) {
+        self.live_keys.retain(|key| {
+            key.layer != layer_index
+                && !key.releases.iter().any(|release| {
+                    matches!(release, KeyEvent::Release { slot, .. } if slots >> slot & 1 == 1)
+                })
+        });
     }
 
     fn put_live_tile_down(

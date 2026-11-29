@@ -195,12 +195,16 @@ impl NativeRunner {
         }
     }
 
-    /// Lets every keyboard key of `layer`, or of every layer, up without a release of its own,
-    /// after a drain released their keys, so a later key-up ends nothing.
-    pub(super) fn forget_keyboard_notes(&mut self, layer: Option<usize>) {
+    /// Lets every keyboard key of `layer`, or of every layer, and every key sounding on a slot in
+    /// the `slots` bit mask up without a release of its own, after a drain released their keys,
+    /// so a later key-up ends nothing.
+    pub(super) fn forget_keyboard_notes(&mut self, layer: Option<usize>, slots: u16) {
         let (forgotten, kept) = std::mem::take(&mut self.keyboard_notes)
             .into_iter()
-            .partition(|held| layer.is_none_or(|layer| usize::from(held.layer) == layer));
+            .partition(|held| {
+                layer.is_none_or(|layer| usize::from(held.layer) == layer)
+                    || slots >> held.slot & 1 == 1
+            });
         self.keyboard_notes = kept;
         for held in forgotten {
             self.record_keyboard_release(usize::from(held.layer), held.recorded_tile);

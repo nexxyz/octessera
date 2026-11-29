@@ -182,6 +182,28 @@ fn a_live_inst_change_under_a_held_key_leaves_no_note_hanging() {
     assert_eq!(runner.held_keys.held_count(), 0);
 }
 
+/// L1 and L2 both play I1 live. A drain of L1 releases L2's key on I1 too, and forgets it there:
+/// its later key-up leaves alone the note L1 struck on that pitch since.
+#[test]
+fn a_drain_forgets_every_key_it_releases_whichever_layer_holds_it() {
+    let mut runner = keyboard_runner("keys");
+    runner.layers[1].link.live_slot = 0;
+    send_note(&mut runner, [0x91, 61, 77]);
+    runner.toggle_layer_trigger_gate(0);
+    let drained = audio(&runner.messages_without_snapshot().unwrap());
+    assert_eq!(
+        drained,
+        [MusicalEvent::NoteOff {
+            channel: 0,
+            note: 61
+        }]
+    );
+    assert_eq!(ons(&send_note(&mut runner, [0x90, 61, 77])), [(0, 61, 77)]);
+    let up = audio(&send_note(&mut runner, [0x81, 61, 0]));
+    assert!(up.is_empty(), "{up:?}");
+    assert_eq!(runner.held_keys.held_count(), 1);
+}
+
 /// A Root change waits for the layer's next step to drain it; a key pressed before that step
 /// takes the drain at its press, so the step leaves the key down until its key-up.
 #[test]

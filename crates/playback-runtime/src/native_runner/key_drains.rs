@@ -86,20 +86,20 @@ impl NativeRunner {
         #[cfg(test)]
         self.test_layer_drains.push((layer_index, slots));
         self.clear_link_arp_state_for_layer(layer_index);
-        self.forget_live_keys(layer_index);
+        self.forget_live_keys(layer_index, slots);
         let mut drained = RoutedMusicalEvents {
             keys: self.clear_delayed_link_events_for_layer(layer_index),
             ..RoutedMusicalEvents::default()
         };
         drained.keys.push(KeyEvent::ReleaseAll { slots });
-        self.forget_keyboard_notes(Some(layer_index));
+        self.forget_keyboard_notes(Some(layer_index), slots);
         drained
     }
 
     pub(super) fn drain_all_layer_notes(&mut self) {
         self.drain_layers_and_their_queues();
         self.live_keys.clear();
-        self.forget_keyboard_notes(None);
+        self.forget_keyboard_notes(None, 0);
         let mut released = RoutedMusicalEvents::default();
         self.held_keys.release_all(&mut released);
         self.transpose.pending_note_offs.extend(released);
