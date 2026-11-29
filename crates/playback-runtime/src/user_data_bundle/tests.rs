@@ -371,3 +371,38 @@ fn a_backup_patch_saved_before_tile_stamp_levels_still_passes_the_canonical_chec
 
     validate_canonical_patch(&old, &canonical, "currentState.patch").unwrap();
 }
+
+/// A backup made while Paused Events was a System setting names it in its preferences and may
+/// have an Aux turn or a Faders tile on it; it restores without the setting and those targets.
+#[test]
+fn a_backup_naming_a_retired_system_setting_restores_without_it() {
+    let canonical = canonical_defaults();
+    let mut preferences = UserPreferenceDelta::empty();
+    preferences
+        .values
+        .insert("inputEventsWhilePaused".into(), json!(true));
+    preferences
+        .values
+        .insert("displayBrightness".into(), json!(6));
+    let applied = apply_user_preference_delta(&canonical, &preferences).unwrap();
+    assert!(applied["runtimeConfig"]
+        .get("inputEventsWhilePaused")
+        .is_none());
+    assert_eq!(applied["runtimeConfig"]["displayBrightness"], 6);
+
+    let mut old = normalize_user_data_patch_payload(canonical.clone(), &canonical).unwrap();
+    old["runtimeConfig"]["auxBindings"]["aux1"]["turnKey"] = json!("inputEventsWhilePaused");
+    let tile = old["runtimeConfig"]["faders"]["tiles"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|tile| tile["type"] == "param")
+        .unwrap();
+    tile["target"] = json!("inputEventsWhilePaused");
+    validate_canonical_patch(&old, &canonical, "currentState.patch").unwrap();
+    let restored = apply_user_data_patch_and_preferences(&canonical, &old, &preferences).unwrap();
+    assert_eq!(
+        restored["runtimeConfig"]["auxBindings"]["aux1"]["turnKey"],
+        Value::Null
+    );
+}

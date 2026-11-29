@@ -1,8 +1,13 @@
 use super::added_config_keys::{for_each_object, is_kind, PATCH_DOCUMENTS, SYSTEM_DOCUMENTS};
 use super::config_documents::SYSTEM_DOCUMENT_KIND;
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 const SYSTEM_DOCUMENT: &[&str] = &[SYSTEM_DOCUMENT_KIND];
+const PAUSED_EVENTS: &str = "inputEventsWhilePaused";
+
+/// System settings that went: a backup's preferences skip them, and an Aux turn or a Faders
+/// tile on one loads with no target.
+pub(crate) const RETIRED_SYSTEM_SCALARS: &[&str] = &[PAUSED_EVENTS];
 
 type RetiredKey = (
     &'static [&'static str],
@@ -13,7 +18,7 @@ type RetiredKey = (
 const RETIRED_RUNTIME_KEYS: [RetiredKey; 20] = [
     (SYSTEM_DOCUMENT, &["auxBindings"], holds_no_binding),
     (SYSTEM_DOCUMENT, &["shiftAuxBindings"], holds_no_binding),
-    (SYSTEM_DOCUMENTS, &["inputEventsWhilePaused"], |_| true),
+    (SYSTEM_DOCUMENTS, &[PAUSED_EVENTS], |_| true),
     (PATCH_DOCUMENTS, &["sound", "noteLengthMs"], |_| true),
     (
         PATCH_DOCUMENTS,
@@ -118,8 +123,30 @@ pub(crate) fn without_retired_keys(document: &Value) -> Value {
                 target.remove("durationMs");
             }
         }
+        if let Some(runtime) = cleaned.get_mut("runtimeConfig") {
+            for bank in ["auxBindings", "shiftAuxBindings"] {
+                for_each_object(runtime, &[bank], &mut |bank| {
+                    for binding in bank.values_mut().filter_map(Value::as_object_mut) {
+                        clear_retired_target(binding, "turnKey");
+                    }
+                });
+            }
+            for_each_object(runtime, &["faders", "tiles", "*"], &mut |tile| {
+                clear_retired_target(tile, "target");
+            });
+        }
     }
     cleaned
+}
+
+fn clear_retired_target(object: &mut Map<String, Value>, field: &str) {
+    if object
+        .get(field)
+        .and_then(Value::as_str)
+        .is_some_and(|key| RETIRED_SYSTEM_SCALARS.contains(&key))
+    {
+        object.insert(field.into(), Value::Null);
+    }
 }
 
 fn holds_no_binding(bank: &Value) -> bool {
