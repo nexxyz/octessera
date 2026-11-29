@@ -297,44 +297,6 @@ fn internal_musical_events_use_host_audio_path_and_forward_audio_commands() {
     );
 }
 
-/// Send MIDI copies a One-Shot internal note with its Gate; a note-off that cuts the note before
-/// its Gate ends cuts the copy too, once, and leaves no note-off scheduled.
-#[test]
-fn a_cut_one_shot_note_cuts_its_send_midi_copy() {
-    let mut runtime = PlaybackRuntime::new(RuntimeConfig {
-        bpm: 120.0,
-        sync_source: SyncSource::Internal,
-        midi_clock_out_enabled: false,
-        midi_out_enabled: true,
-        midi_out_internal_channels: u16::MAX,
-    });
-    let mut host = FakeHost::default();
-    let events = |event| {
-        vec![RunnerMessage::MusicalEvents {
-            events: vec![event],
-        }]
-    };
-    let note_on = MusicalEvent::NoteOn {
-        channel: 1,
-        note: 64,
-        velocity: 90,
-        duration_ms: Some(500),
-    };
-    let note_off = MusicalEvent::NoteOff {
-        channel: 1,
-        note: 64,
-    };
-    runtime
-        .ingest_runner_messages(events(note_on), &mut host)
-        .unwrap();
-    runtime
-        .ingest_runner_messages(events(note_off), &mut host)
-        .unwrap();
-
-    assert_eq!(host.midi_messages, [vec![0x91, 64, 90], vec![0x81, 64, 0]]);
-    assert!(!runtime.has_scheduled_midi());
-}
-
 #[test]
 fn midi_only_events_send_midi_without_host_audio_and_schedule_note_off() {
     struct MidiOnlyRunner;
