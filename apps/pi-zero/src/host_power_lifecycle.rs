@@ -62,16 +62,35 @@ pub(crate) fn save_pending_persistence_for_exit_within(
     if let Err(error) = adapter.wait_for_queued_store_jobs(barrier_timeout) {
         eprintln!("pi exit save is queued behind unfinished store jobs: {error}");
     }
-    let result = settle_deferred_work_for_exit(playback, runner, adapter).and_then(|()| {
-        for message in adapter.flush_native_persistence_at(playback, runner, Instant::now(), true) {
-            dispatch_runtime_message(playback, runner, adapter, message)?;
-        }
-        adapter.wait_for_queued_store_jobs(barrier_timeout)
-    });
+    let result = read_back_finished_store_jobs(playback, runner, adapter)
+        .and_then(|()| settle_deferred_work_for_exit(playback, runner, adapter))
+        .and_then(|()| {
+            for message in
+                adapter.flush_native_persistence_at(playback, runner, Instant::now(), true)
+            {
+                dispatch_runtime_message(playback, runner, adapter, message)?;
+            }
+            adapter.wait_for_queued_store_jobs(barrier_timeout)
+        });
     if let Err(error) = result {
         eprintln!("pi exit save failed: {error}");
     }
 }
+
+/// A save the store worker already finished still counts as pending in the runner until its
+/// result is read back, and a pending System save holds the patch's Auto Save off.
+fn read_back_finished_store_jobs(
+    playback: &mut PlaybackRuntime,
+    runner: &mut NativeRunner,
+    adapter: &mut PiHostAdapter,
+) -> Result<(), String> {
+    for message in adapter.drain_platform_results_for_runner(runner, EXIT_RESULT_BUDGET) {
+        dispatch_runtime_message(playback, runner, adapter, message)?;
+    }
+    Ok(())
+}
+
+const EXIT_RESULT_BUDGET: usize = 64;
 
 /// One deferred apply can schedule an autosave or leave another apply waiting behind it, so
 /// poll until no menu work is left, then pull the autosave debounce in. It polls the runner

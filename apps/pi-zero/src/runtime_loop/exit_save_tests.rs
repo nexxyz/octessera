@@ -48,7 +48,11 @@ fn edited_store(name: &str) -> EditedStore {
         serde_json::from_str(include_str!("../../../../config/generated/pi/default.json")).unwrap();
     full_default["runtimeConfig"]["autoSaveDefault"] = json!(true);
     full_default["runtimeConfig"]["rollingBackups"] = json!(false);
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let mut runner = NativeRunner::new(NativeRunnerConfig {
+        audio_optimization_capacity_available: true,
+        ..NativeRunnerConfig::default()
+    })
+    .unwrap();
     runner.apply_config_payload(full_default.clone()).unwrap();
     runner.skip_startup_splash();
     runner
@@ -211,6 +215,67 @@ fn the_exit_save_writes_the_last_edit_behind_a_stuck_default_write() {
 
     let saved: Value = serde_json::from_slice(&std::fs::read(&default_path).unwrap()).unwrap();
     assert_eq!(saved, last_edit);
+    let _ = std::fs::remove_dir_all(root);
+}
+
+/// A System save the worker finished but the loop has not read back yet still counts as a
+/// pending write in the runner; the exit reads it back first, so the patch edit is still saved.
+#[test]
+fn the_exit_save_writes_the_last_edit_behind_a_finished_system_save() {
+    let EditedStore {
+        root,
+        default_path,
+        edited,
+        mut playback,
+        mut runner,
+        mut adapter,
+    } = edited_store("octessera-exit-save-behind-system");
+    put_back_the_factory_store(&default_path);
+    runner.test_focus_menu_item("sound.optimizeFor").unwrap();
+    for input in [
+        json!({"type":"encoder_press","id":"main"}),
+        json!({"type":"encoder_turn","id":"main","delta":1}),
+        json!({"type":"encoder_press","id":"main"}),
+        json!({"type":"encoder_turn","id":"main","delta":1}),
+        json!({"type":"encoder_press","id":"main"}),
+    ] {
+        dispatch_runtime_message(
+            &mut playback,
+            &mut runner,
+            &mut adapter,
+            HostMessage::DeviceInput {
+                input,
+                request_snapshot: Some(false),
+            },
+        )
+        .unwrap();
+    }
+    let output = playback
+        .dispatch_runner_messages(
+            runner.messages_with_snapshot().unwrap(),
+            &mut runner,
+            &mut adapter,
+        )
+        .unwrap();
+    process_runtime_output(&mut playback, &mut runner, &mut adapter, output).unwrap();
+    crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
+
+    crate::host_power_lifecycle::save_pending_persistence_for_exit_within(
+        &mut playback,
+        &mut runner,
+        &mut adapter,
+        Duration::from_secs(1),
+    );
+    crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
+
+    let system_path = default_path.with_file_name("system.json");
+    let system: Value = serde_json::from_slice(&std::fs::read(system_path).unwrap()).unwrap();
+    assert_eq!(
+        system["runtimeConfig"]["sound"]["optimizeFor"],
+        json!("capacity")
+    );
+    let saved: Value = serde_json::from_slice(&std::fs::read(&default_path).unwrap()).unwrap();
+    assert_eq!(saved, edited);
     let _ = std::fs::remove_dir_all(root);
 }
 
