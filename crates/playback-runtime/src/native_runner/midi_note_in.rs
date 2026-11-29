@@ -73,6 +73,17 @@ impl NativeRunner {
         let Some((slot, kind, sound, stamped_tile, cuts)) = sounding else {
             return RoutedMusicalEvents::default();
         };
+        // Another layer takes its Link at its own steps; a key takes it now, and a drain waiting
+        // for the layer's step lands first, as at a grid press, so it ends the keys before this
+        // one instead of this one at the step.
+        if layer != self.active_layer_index {
+            let profile = self.interpretation_profile_for_layer(layer);
+            let mapping = self.mapping_config_for_layer(layer);
+            let engine = &mut self.layers[layer].engine;
+            engine.set_interpretation_profile(profile);
+            engine.set_mapping_config(mapping);
+        }
+        let mut played = self.take_layer_drain(layer);
         let recorded_tile = self.record_keyboard_press(layer, heard, stamped_tile);
         let release = KeyEvent::release(slot, note.note, sound.pad());
         // A drum key records as a tap: the Looper has its press and release at once.
@@ -105,13 +116,9 @@ impl NativeRunner {
             ..RoutedMusicalEvents::default()
         };
         let span = self.layer_rest_of_step(layer);
-        self.hold_live_key(
-            layer,
-            LiveFinger::Note(note.note),
-            down,
-            vec![release],
-            span,
-        )
+        let finger = LiveFinger::Note(note.note);
+        played.extend(self.hold_live_key(layer, finger, down, vec![release], span));
+        played
     }
 
     /// The keyboard keys down, as (channel, note).
@@ -211,14 +218,6 @@ impl NativeRunner {
     ) -> Option<u8> {
         let phase = self.layer_step_phase(layer);
         let offset = self.play_transpose_offset_for_layer(layer);
-        // Another layer's Looper takes its Link at its own steps; a key it records takes it now.
-        if layer != self.active_layer_index {
-            let profile = self.interpretation_profile_for_layer(layer);
-            let mapping = self.mapping_config_for_layer(layer);
-            let engine = &mut self.layers[layer].engine;
-            engine.set_interpretation_profile(profile);
-            engine.set_mapping_config(mapping);
-        }
         let engine = &mut self.layers[layer].engine;
         if !engine.records_outside_notes() {
             return None;

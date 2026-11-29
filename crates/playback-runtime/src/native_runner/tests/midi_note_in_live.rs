@@ -181,3 +181,25 @@ fn a_live_inst_change_under_a_held_key_leaves_no_note_hanging() {
     );
     assert_eq!(runner.held_keys.held_count(), 0);
 }
+
+/// A Root change waits for the layer's next step to drain it; a key pressed before that step
+/// takes the drain at its press, so the step leaves the key down until its key-up.
+#[test]
+fn a_key_pressed_after_a_root_change_takes_the_drain_and_holds_through_the_step() {
+    let mut runner = keyboard_runner("keys");
+    runner.transport.transport = RuntimeTransportState::Playing;
+    step(&mut runner);
+    runner.layers[0].link.root = "G#".into();
+    runner.refresh_active_mapping_config();
+    assert_eq!(ons(&send_note(&mut runner, [0x90, 61, 77])), [(0, 61, 77)]);
+    let stepped = audio(&step(&mut runner));
+    assert!(stepped.is_empty(), "{stepped:?}");
+    assert_eq!(
+        audio(&send_note(&mut runner, [0x80, 61, 0])),
+        [MusicalEvent::NoteOff {
+            channel: 0,
+            note: 61
+        }]
+    );
+    assert_eq!(runner.held_keys.held_count(), 0);
+}

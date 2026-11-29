@@ -238,7 +238,8 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   Play Transpose applies downstream, to the sound only: the key is the note as mapped.
 - A mapping change that moves the layer's pitches releases the keys held on the instruments its
   note-on rows and Live Inst play, at its next step or event, before the layer steps, so a scan's lit run sounds
-  again at the new pitch on that step; see
+  again at the new pitch on that step; a press or a Notes In key on the layer before that step
+  takes the release first, so the step leaves the key down; see
   [Trigger types](../menu-and-controls-spec.md#trigger-types).
 
 ## X/Y axes
