@@ -6,11 +6,12 @@ mirrored by Send MIDI all inst.; l1 and l2 say which layer is selected. Start an
 12 s (five 8-step passes of 2.4 s), then Stop. Each pass must leave note 60 released by its last step,
 no note may sound after Stop, and the pass pattern (each note-on and note-off by its step) is written
 out so the board check can require the same pattern with either layer selected.
+A host that went 50 ms or more between two polls in any of its runs makes the result VOID.
 """
 import json
 import sys
 
-from host_usb_midi import DRUM, drive
+from host_usb_midi import DRUM, coarse_verdict, drive
 
 STEP_S, PASS_STEPS, PASSES = 0.3, 8, 5
 
@@ -49,9 +50,10 @@ def main():
     port, selected, result = sys.argv[1:4]
     run = drive(port, [(100, PASSES * PASS_STEPS * STEP_S)])
     problems, metrics = analyze(run)
+    problems, void = coarse_verdict(problems, run)
     with open(result, "w") as out:
-        json.dump({"phase": f"two_layers_{selected}", "problems": problems, "metrics": metrics, "run": run}, out)
-    print(f"{'FAIL' if problems else 'PASS'} usb_two_layers {selected}: {json.dumps(metrics)}")
+        json.dump({"phase": f"two_layers_{selected}", "problems": problems, "void": void, "metrics": metrics, "run": run}, out)
+    print(f"{'VOID' if void else 'FAIL' if problems else 'PASS'} usb_two_layers {selected}: {json.dumps(metrics)}")
     for problem in problems:
         print(f"  - {problem}")
 

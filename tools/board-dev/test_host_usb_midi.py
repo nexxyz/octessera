@@ -169,5 +169,20 @@ class StallDetection(unittest.TestCase):
         self.assertEqual(run["host_stalls"], stamps[:2])
 
 
+class CoarseCases(unittest.TestCase):
+    def test_drive_records_the_longest_gap_between_two_polls(self):
+        gap = drive_with(FakeIn)["longest_poll_gap_s"]
+        self.assertTrue(0.01 < gap < 0.011, gap)
+
+    def test_a_coarse_case_is_judged_when_the_host_kept_polling(self):
+        self.assertEqual(host.coarse_verdict(["a miss"], {"longest_poll_gap_s": 0.01}), (["a miss"], None))
+
+    def test_a_long_host_stall_voids_a_coarse_case_and_keeps_its_misses_unjudged(self):
+        problems, void = host.coarse_verdict(["a miss"], {"longest_poll_gap_s": 0.01}, {"longest_poll_gap_s": 0.2})
+        self.assertEqual(problems, [])
+        self.assertIn("200 ms", void)
+        self.assertIn("a miss", void)
+
+
 if __name__ == "__main__":
     unittest.main()

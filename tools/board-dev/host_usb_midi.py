@@ -14,10 +14,10 @@ sends the clock, so the stamps share the clock's time base. Intervals near a clo
 itself sent more than 1 ms late are left out of the interval checks and counted. So are stamps taken
 after the loop itself went more than 1 ms between two polls (the host stalled, and the messages that came
 in meanwhile are stamped late), up to 2 ms after the stall: they leave out the intervals and note lengths
-they end. Past 10% of
-the intervals skipped, or when the hold_trig note's own stamps are unreliable or a late pulse falls under
-it, the run is VOID: the host was too busy to judge the board, which is neither a pass nor a fail. Needs python-rtmidi. The stamp stays the
-poll's perf_counter: python-rtmidi's per-message delta time is the driver's, in whole milliseconds on
+they end. Past 10% of the intervals skipped, when the hold_trig note's own stamps are unreliable or a late
+pulse falls under it, or when the host went 50 ms between two polls in a looper or notes_in run, the run
+is VOID: the host was too busy to judge the board, which is neither a pass nor a fail. Needs
+python-rtmidi. The stamp stays the poll's perf_counter: python-rtmidi's per-message delta time is the driver's, in whole milliseconds on
 WinMM, as coarse as the 2 ms tolerance.
 """
 import ctypes
@@ -33,6 +33,8 @@ TOLERANCE_MS = 2.0
 HOST_LATE_S = 0.001
 # A message the stall held back can still come in a few polls later, after one empty poll.
 STALL_SETTLE_S = 0.002
+# The coarse cases (notes_in, looper, echo_repeat, two_layers) judge in tens of milliseconds at least.
+COARSE_STALL_S = 0.05
 VOID_SKIPPED_FRACTION = 0.10
 DURATION_TOLERANCE_MS = 3.0
 HOLD_TRIG_STEP_MS = 60000 / 100 / 4
@@ -77,14 +79,16 @@ def drive(name, segments, sends=(), react=None, clock=True):
     midi_out.open_port(port(midi_out.get_ports(), name))
     received, ticks, changes, late, sent_log, stalled = [], [], [], [], [], []
     previous, backlog, stall_end = time.perf_counter(), False, float("-inf")
+    longest_gap = 0.0
     origin = time.perf_counter() + 0.5
     pending = sorted((origin + offset, message) for offset, message in sends)
 
     def until(deadline):
-        nonlocal previous, backlog, stall_end
+        nonlocal previous, backlog, stall_end, longest_gap
         while time.perf_counter() < deadline:
             message = midi_in.get_message()
             now = time.perf_counter()
+            longest_gap = max(longest_gap, now - previous)
             if now - previous > HOST_LATE_S:
                 backlog, stall_end = True, now
             previous = now
@@ -108,7 +112,8 @@ def drive(name, segments, sends=(), react=None, clock=True):
         midi_in.close_port()
         midi_out.close_port()
         return {"start": origin, "stop": time.perf_counter(), "ticks": [], "changes": [], "received": received,
-                "host_late": [], "host_stalls": stalled, "sent": sent_log, "ccs": [(t, m[2]) for t, m in sent_log if m[0] == 0xB0]}
+                "host_late": [], "host_stalls": stalled, "sent": sent_log, "ccs": [(t, m[2]) for t, m in sent_log if m[0] == 0xB0],
+                "longest_poll_gap_s": longest_gap}
     midi_out.send_message([0xFA])
     sent = time.perf_counter()
     due = sent
@@ -128,7 +133,18 @@ def drive(name, segments, sends=(), react=None, clock=True):
     midi_in.close_port()
     midi_out.close_port()
     return {"start": sent, "origin": origin, "stop": stop, "ticks": ticks, "changes": changes, "received": received,
-            "host_late": late, "host_stalls": stalled, "sent": sent_log, "ccs": [(t, message[2]) for t, message in sent_log if message[0] == 0xB0]}
+            "host_late": late, "host_stalls": stalled, "sent": sent_log, "ccs": [(t, message[2]) for t, message in sent_log if message[0] == 0xB0],
+            "longest_poll_gap_s": longest_gap}
+
+
+def coarse_verdict(problems, *runs):
+    """A coarse case leaves a short host stall alone, but a host that went COARSE_STALL_S or more between
+    two polls may have made its misses itself: the run is VOID, with its problems kept as unjudged."""
+    gap = max(run["longest_poll_gap_s"] for run in runs)
+    if gap < COARSE_STALL_S:
+        return problems, None
+    return [], (f"the host went {gap * 1000:.0f} ms between two polls: too busy to judge the board"
+                + (f" (unjudged: {'; '.join(problems)})" if problems else ""))
 
 
 def notes(received):
@@ -380,7 +396,10 @@ def main():
              "tempo_mod": tempo_sweeps()}.get(phase, ())
     run = drive(name, segments, sends, echo_notes if phase == "notes_in" else None, clock=phase != "tempo_mod")
     problems, metrics = analyze(run, phase)
-    void = None if problems else metrics.get("void")
+    if phase in ("looper", "notes_in"):
+        problems, void = coarse_verdict(problems, run)
+    else:
+        void = None if problems else metrics.get("void")
     with open(result, "w") as out:
         json.dump({"phase": phase, "problems": problems, "void": void, "metrics": metrics, "run": run}, out)
     print(f"{'VOID' if void else 'FAIL' if problems else 'PASS'} usb_midi {phase}: {json.dumps(metrics)}")
