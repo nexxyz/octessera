@@ -202,12 +202,13 @@ fn pressing_the_lit_step_rate_tile_resyncs_the_layer_to_the_next_bar() {
     let _ = internal_pulses(&mut runner, 5);
     assert_eq!(runner.transport.layer_pulse_accumulators[1], 10);
 
+    assert!(!runner.layer_primed_at_play(1));
     let _ = internal_pulses(&mut runner, 1);
     assert_eq!(runner.transport.current_ppqn_pulse, 96);
-    assert_eq!(runner.transport.layer_ticks[1], 1);
+    assert_eq!(runner.transport.layer_ticks[1], 0, "not primed, as at Play");
     assert_eq!(runner.transport.layer_pulse_accumulators[1], 0);
     let _ = internal_pulses(&mut runner, 24);
-    assert_eq!(runner.transport.layer_ticks[1], 2);
+    assert_eq!(runner.transport.layer_ticks[1], 1);
     assert_eq!(runner.transport.layer_pulse_accumulators[1], 0);
 }
 
@@ -282,11 +283,13 @@ fn pressing_the_lit_tile_in_either_view_restarts_the_scan_on_the_next_bar() {
         let _ = internal_pulses(&mut runner, 5);
         let bar_notes = layer_one(&internal_pulses(&mut runner, 1));
         assert_eq!(runner.transport.current_ppqn_pulse, 96);
-        assert_eq!(bar_notes, origin_notes, "scan view {scan_view}");
+        assert!(bar_notes.is_empty(), "a scanning Life layer is not primed");
+        assert_eq!(runner.transport.layer_ticks[0], 0);
+        let _ = internal_pulses(&mut runner, 7);
+        let first_notes = layer_one(&internal_pulses(&mut runner, 1));
+        assert_eq!(first_notes, origin_notes, "scan view {scan_view}");
         assert_eq!(runner.transport.layer_ticks[0], 1);
         assert_eq!(runner.transport.layer_pulse_accumulators[0], 0);
-        let _ = internal_pulses(&mut runner, 8);
-        assert_eq!(runner.transport.layer_ticks[0], 2);
     }
 }
 

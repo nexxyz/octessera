@@ -75,7 +75,7 @@ impl NativeRunner {
     }
 
     /// Layers the Rate page asked to resync start their next step, and their scan, on the bar this
-    /// pulse step crossed.
+    /// pulse step crossed, the layers Play primes with their first step due there, as at Play.
     pub(in crate::native_runner) fn apply_due_rate_resyncs(&mut self, straight_pulses: u32) {
         if !self.play_live.rate_resyncs.contains(&true) {
             return;
@@ -93,9 +93,12 @@ impl NativeRunner {
             if !std::mem::take(&mut self.play_live.rate_resyncs[layer]) {
                 continue;
             }
-            let step = self.step_pulses_for_layer(layer);
+            let origin = match self.layer_primed_at_play(layer) {
+                true => self.step_pulses_for_layer(layer),
+                false => 0,
+            };
             if let Some(accumulator) = self.transport.layer_pulse_accumulators.get_mut(layer) {
-                *accumulator = step.saturating_add(u32::try_from(since_bar).unwrap_or(u32::MAX));
+                *accumulator = origin.saturating_add(u32::try_from(since_bar).unwrap_or(u32::MAX));
             }
             if let Some(tick) = self.transport.layer_ticks.get_mut(layer) {
                 *tick = 0;

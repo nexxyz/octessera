@@ -401,3 +401,31 @@ fn a_pattern_layer_that_does_not_scan_lands_its_changes_on_the_beat() {
         [(78, 4), (156, 5), (234, 5)]
     );
 }
+
+fn scanning_life_beside_a_sequencer() -> NativeRunner {
+    let mut runner = scanning_runner(1, "1/16");
+    runner.select_layer_behavior(1, "life").unwrap();
+    runner.edit_menu_key("layers.1.link.scanMode", 1).unwrap();
+    assert_eq!(runner.layers[1].link.scan_mode, ScanMode::Scanning);
+    runner.layers[1].link.scan_unit = "1/16".into();
+    runner
+}
+
+fn scan_columns(runner: &NativeRunner) -> [usize; 2] {
+    [0, 1].map(|layer| runner.layers[layer].engine.interpretation_tick() % GRID_WIDTH)
+}
+
+/// A Rate resync starts a layer on the bar as Play does: a layer Play does not prime takes no
+/// origin step, so a pick that later primes it brings it in line, not one column ahead.
+#[test]
+fn a_rate_resync_primes_only_what_play_primes() {
+    let mut runner = scanning_life_beside_a_sequencer();
+    start(&mut runner);
+    internal_pulses(&mut runner, 60);
+    runner.play_live.rate_resyncs[1] = true;
+    internal_pulses(&mut runner, 42);
+    runner.select_layer_behavior(1, "euclid").unwrap();
+    internal_pulses(&mut runner, 18);
+    let [sequencer, euclid] = scan_columns(&runner);
+    assert_eq!(euclid, sequencer);
+}
