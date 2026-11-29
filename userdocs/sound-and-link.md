@@ -438,7 +438,10 @@ point at them.
   once, loop or no loop.
 - **MIDI.** A `MIDI Inst.` or `MIDI Drum` slot sends nothing until its
   **Enabled** is on (and `System > MIDI > MIDI Active` is on). MIDI never
-  passes through the internal effects.
+  passes through the internal effects. Two slots on one channel share the
+  synth on the other end, too: when a `oneshot` slot's Gate runs out, its
+  note-off also ends that pitch if a `hold` slot on the same channel is
+  playing it. Give each slot its own channel if that bites.
 - **Internal notes on MIDI out.** Out of the box only the MIDI slots talk to
   MIDI out. Set `System > MIDI > Send MIDI` to `all inst.` and the synth,
   FM, Plucked, Drum and Sampler slots send their notes too, each on its slot's

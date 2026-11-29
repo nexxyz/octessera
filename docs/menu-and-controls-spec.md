@@ -420,6 +420,9 @@ change; only the distance per detent does.
 - A timed MIDI note that starts again on the same channel before its note-off is due sends that
   note-off first, at the new note's time, and drops it from the schedule, so only the new note's own
   note-off ends it.
+- MIDI slots sharing a channel share the external synth's notes: a `oneshot` MIDI Inst.'s Gate
+  note-off also ends that pitch for a `hold` slot on the same channel. Accepted as inherent to MIDI;
+  the user docs advise one channel per slot.
 - A MIDI-domain runtime error at startup (USB MIDI saved on while the boot-built USB gadget has no
   MIDI function) does not block the first scene: the board starts on the normal menu with that error
   frame shown. Any other startup runtime error still aborts startup.
