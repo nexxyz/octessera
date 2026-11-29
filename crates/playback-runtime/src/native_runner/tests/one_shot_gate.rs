@@ -71,6 +71,25 @@ fn a_note_gate_follows_the_tempo_each_note_starts_at() {
     assert!(runner.menu.item_for_key("instruments.0.gateMs").is_some());
 }
 
+/// Under an external clock measured at 60 BPM, with the set BPM 120, a Gate of 1/8 holds the
+/// 500 ms of an eighth at the clock's tempo.
+#[test]
+fn a_note_gate_follows_the_measured_external_clock() {
+    let mut runner = keys_runner();
+    pick(&mut runner, "instruments.0.gateMode", "note");
+    pick(&mut runner, "instruments.0.gateNote", "1/8");
+    runner.transport.sync_source = SyncSource::External;
+    let mut at = std::time::Instant::now();
+    runner.observe_external_clock_tempo_at(1, at);
+    for _ in 0..96 {
+        at += std::time::Duration::from_secs_f64(60.0 / 60.0 / 24.0);
+        runner.observe_external_clock_tempo_at(1, at);
+    }
+    assert_eq!(runner.transport.bpm, 120.0);
+    let pressed = grid(&mut runner, "grid_press", 0, 3);
+    assert!(matches!(pressed[..], [(_, Some(500))]), "{pressed:?}");
+}
+
 /// Drum and Sampler play their samples out and Hold notes last until their release, so only a
 /// One-Shot pitched instrument shows the Gate rows.
 #[test]

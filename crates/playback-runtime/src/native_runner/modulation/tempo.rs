@@ -84,12 +84,13 @@ impl NativeRunner {
     }
 
     /// The tempo the clock runs at: the set tempo, or what an LFO makes of it. Under external
-    /// sync the incoming clock sets the pace, so an LFO on BPM does nothing.
+    /// sync the incoming clock sets the pace, as measured once a bar has come in, so an LFO on
+    /// BPM does nothing.
     pub(in crate::native_runner) fn clock_bpm(&self) -> f64 {
-        match self.transport.tempo_lfo.bpm {
-            Some(bpm) if self.transport.sync_source != super::super::SyncSource::External => bpm,
-            _ => self.transport.bpm,
+        if self.transport.sync_source == super::super::SyncSource::External {
+            return self.play_fx_tempo_bpm();
         }
+        self.transport.tempo_lfo.bpm.unwrap_or(self.transport.bpm)
     }
 
     /// The swing the next beat takes: the set swing, or what an LFO makes of it.
