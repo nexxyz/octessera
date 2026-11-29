@@ -12,24 +12,44 @@ impl PlaybackRuntime {
         events: Vec<MusicalEvent>,
         host: &mut H,
     ) -> Result<(), RuntimeAdapterError> {
+        let step_at = self.sequenced_at;
+        let mut result = Ok(());
         for event in events {
-            if !self.sounding_notes.admit(true, &event, self.now) {
+            let mut at = step_at;
+            if !self
+                .sounding_notes
+                .admit(true, &event, self.now, &mut at, host.now())
+            {
                 continue;
             }
-            match host.handle_musical_event(&event, self.sequenced_at) {
-                Ok(()) => self.clear_error(RuntimeOperation::MusicalEvent),
-                Err(error) => {
-                    return Err(RuntimeAdapterError::from_facts(error.facts.with_context(
-                        RuntimeErrorDomain::Audio,
-                        RuntimeOperation::MusicalEvent,
-                        None,
-                        None,
-                    )))
-                }
+            self.sequenced_at = at;
+            result = self.schedule_musical_event(event, host);
+            if result.is_err() {
+                break;
             }
-            if self.config.midi_out_enabled {
-                self.mirror_internal_event(event, host)?;
+        }
+        self.sequenced_at = step_at;
+        result
+    }
+
+    fn schedule_musical_event<H: HostAdapter>(
+        &mut self,
+        event: MusicalEvent,
+        host: &mut H,
+    ) -> Result<(), RuntimeAdapterError> {
+        match host.handle_musical_event(&event, self.sequenced_at) {
+            Ok(()) => self.clear_error(RuntimeOperation::MusicalEvent),
+            Err(error) => {
+                return Err(RuntimeAdapterError::from_facts(error.facts.with_context(
+                    RuntimeErrorDomain::Audio,
+                    RuntimeOperation::MusicalEvent,
+                    None,
+                    None,
+                )))
             }
+        }
+        if self.config.midi_out_enabled {
+            self.mirror_internal_event(event, host)?;
         }
         Ok(())
     }
@@ -39,15 +59,27 @@ impl PlaybackRuntime {
         events: Vec<MusicalEvent>,
         host: &mut H,
     ) -> Result<(), RuntimeAdapterError> {
-        if self.config.midi_out_enabled {
-            for event in events {
-                if !self.sounding_notes.admit(false, &event, self.now) {
-                    continue;
-                }
-                self.send_musical_event_midi(event, host)?;
+        if !self.config.midi_out_enabled {
+            return Ok(());
+        }
+        let step_at = self.sequenced_at;
+        let mut result = Ok(());
+        for event in events {
+            let mut at = step_at;
+            if !self
+                .sounding_notes
+                .admit(false, &event, self.now, &mut at, host.now())
+            {
+                continue;
+            }
+            self.sequenced_at = at;
+            result = self.send_musical_event_midi(event, host);
+            if result.is_err() {
+                break;
             }
         }
-        Ok(())
+        self.sequenced_at = step_at;
+        result
     }
 
     pub(super) fn send_musical_event_midi<H: HostAdapter>(
