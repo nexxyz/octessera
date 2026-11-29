@@ -287,7 +287,6 @@ mod play_overlay;
 mod play_page_device_dispatch;
 mod play_rate;
 mod play_route;
-mod play_start_keys;
 mod play_tempo;
 mod play_trigger_gate;
 mod play_xy_latch;
