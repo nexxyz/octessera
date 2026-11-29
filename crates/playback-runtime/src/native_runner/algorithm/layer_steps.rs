@@ -33,7 +33,7 @@ impl NativeRunner {
         if self.transport.layer_pulse_accumulators[index] >= step_pulses {
             self.step_layer(index, ticks, modulation_updates)?;
         }
-        self.land_link_events(index, self.pulse_landing_limit(), ticks);
+        self.land_link_events(index, self.pulse_landing_limit(index), ticks);
         Ok(())
     }
 

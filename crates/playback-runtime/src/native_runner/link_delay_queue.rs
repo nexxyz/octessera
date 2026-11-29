@@ -21,16 +21,21 @@ pub(super) enum LandingLimit {
     Reached(u64),
 }
 
+/// The tile, or scan lane, whose Off `event` is.
+fn released_tile(event: &KeyEvent) -> Option<usize> {
+    match event {
+        KeyEvent::Release {
+            tile: Some(tile), ..
+        } => Some(usize::from(*tile)).filter(|tile| *tile < 64),
+        _ => None,
+    }
+}
+
 /// The tiles, or scan lanes, whose Offs are among `keys`, as a bit mask.
 fn released_tiles(keys: &[KeyEvent]) -> u64 {
     keys.iter()
-        .filter_map(|event| match event {
-            KeyEvent::Release {
-                tile: Some(tile), ..
-            } => 1_u64.checked_shl(u32::from(*tile)),
-            _ => None,
-        })
-        .fold(0, |tiles, tile| tiles | tile)
+        .filter_map(released_tile)
+        .fold(0, |tiles, tile| tiles | 1 << tile)
 }
 
 /// Drops from `keys` every press of a tile in the `tiles` bit mask.
@@ -68,21 +73,31 @@ impl NativeRunner {
         (start < end).then(|| StepSpan::of_pulses(start, step_start, end))
     }
 
-    /// How far landing reaches at this pulse: on the internal clock what falls before the next
-    /// pulse, placed by its offset; on an external one, whose next pulse time is unknown, what
-    /// this pulse has reached.
-    pub(super) fn pulse_landing_limit(&self) -> LandingLimit {
+    /// How far layer `index`'s landing reaches at this pulse: on the internal clock what falls
+    /// before the next pulse, placed by its offset. On an external one, whose next pulse time is
+    /// unknown, what this pulse has reached, and on the last pulse before the layer's next step
+    /// everything before that step, so no hit snaps onto the step's own pulse.
+    pub(super) fn pulse_landing_limit(&self, index: usize) -> LandingLimit {
         let pulse = self.transport.current_ppqn_pulse;
-        if self.transport.sync_source == SyncSource::External {
-            LandingLimit::Reached(pulse)
+        if self.transport.sync_source != SyncSource::External {
+            return LandingLimit::Pulse(pulse + 1);
+        }
+        let into = self.transport.layer_pulse_accumulators[index];
+        let next_step = self
+            .transport
+            .swung_ppqn_pulse
+            .saturating_sub(u64::from(into))
+            + u64::from(self.step_pulses_for_layer(index));
+        if self.transport.applied_swing.sounding_pulse(next_step) <= pulse + 1 {
+            LandingLimit::Step(next_step * POSITIONS_PER_PULSE)
         } else {
-            LandingLimit::Pulse(pulse + 1)
+            LandingLimit::Reached(pulse)
         }
     }
 
     /// How far landing reaches before the step at warped pulse `step_start`: everything before it
-    /// on the internal clock. On an external one nothing: what earlier pulses left would snap
-    /// onto the step's own pulse, so it goes with what is left at the step.
+    /// on the internal clock. On an external one nothing: the pulse before the step landed what
+    /// falls before it, and what a swing change leaves goes with what is left at the step.
     pub(super) fn step_landing_limit(&self, step_start: u64) -> Option<LandingLimit> {
         (self.transport.sync_source != SyncSource::External)
             .then_some(LandingLimit::Step(step_start * POSITIONS_PER_PULSE))
@@ -155,7 +170,7 @@ impl NativeRunner {
         }
         loop {
             let offset = self.landing_offset_nanos(next);
-            let last = self.last_landing_at(index, limit, offset);
+            let last = self.last_landing_at(index, limit, next, offset);
             let mut landed = RoutedMusicalEvents::default();
             let landed_at = self.take_landed(index, next..=last, &mut landed);
             let turns = self.take_arp_turns_through(index, last);
@@ -196,18 +211,25 @@ impl NativeRunner {
         }
     }
 
-    /// The last place before `limit` that sounds `offset` after this pulse step's stamp: the
-    /// places from the next one up to it sound together.
-    fn last_landing_at(&self, index: usize, limit: LandingLimit, offset: u64) -> u64 {
+    /// The last place of the group that starts at `next` and sounds `offset` after this pulse
+    /// step's stamp: a place still to come sounds alone, while every place already reached
+    /// sounds now, together.
+    fn last_landing_at(&self, index: usize, limit: LandingLimit, next: u64, offset: u64) -> u64 {
+        if offset != 0 {
+            return next;
+        }
+        let external = self.transport.sync_source == SyncSource::External;
+        let pulse = self.transport.current_ppqn_pulse;
+        let swing = self.transport.applied_swing;
         let queued = self.delayed_link_events[index]
             .iter()
             .map(|entry| entry.due);
         queued
             .chain(self.waiting_arp_turns(index))
             .filter(|due| self.lands_before(*due, limit))
-            .filter(|due| self.landing_offset_nanos(*due) == offset)
+            .filter(|due| external || swing.position_reached(*due, POSITIONS_PER_PULSE, pulse))
             .max()
-            .unwrap_or_default()
+            .unwrap_or(next)
     }
 
     /// Moves what layer `index` has waiting at the places `group` into `landed`, which sound
@@ -222,21 +244,21 @@ impl NativeRunner {
         let Some(queue) = self.delayed_link_events.get_mut(index) else {
             return StepOffset::default();
         };
-        for at in 0..queue.len() {
-            if !group.contains(&queue[at].due) {
-                continue;
-            }
-            let (tiles, routing) = (released_tiles(&queue[at].events.keys), queue[at].routing);
-            if tiles == 0 {
-                continue;
-            }
-            for entry in queue.iter_mut().filter(|entry| entry.routing < routing) {
-                drop_presses_of(&mut entry.events.keys, tiles);
+        let mut released = [0_u64; 64];
+        for entry in queue.iter().filter(|entry| group.contains(&entry.due)) {
+            for tile in entry.events.keys.iter().filter_map(released_tile) {
+                released[tile] = released[tile].max(entry.routing);
             }
         }
         let first = *group.start();
         let mut offset = StepOffset::default();
         queue.retain_mut(|entry| {
+            let routing = entry.routing;
+            entry.events.keys.retain(|event| {
+                !matches!(event, KeyEvent::Press(press)
+                    if press.origin.and_then(|tile| released.get(usize::from(tile)))
+                        .is_some_and(|off| routing < *off))
+            });
             if !group.contains(&entry.due) {
                 return !entry.events.is_empty();
             }

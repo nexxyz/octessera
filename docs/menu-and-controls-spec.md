@@ -1645,8 +1645,9 @@ Keys (instruments in either Note Mode):
   N+1 even hits, the event and N copies, each with the event's rolled probability and velocity.
   On the internal clock each hit sounds at its exact time, following tempo and swing; on an
   external clock, whose next pulse time is unknown, each plays on the first clock pulse at or
-  after its exact time, as swing does there, and a hit that would snap onto the next step's pulse
-  goes with what is left at that step. An event a press routes between steps takes the rest of
+  after its exact time, as swing does there, but never on the next step's pulse: a hit that would
+  snap onto it plays on the last pulse before the step instead, slightly early and in order,
+  together with whatever else lands there (one hit per key, as at any one time). An event a press routes between steps takes the rest of
   the step from the press, and an Arp run it starts keeps that place in its later steps.
   Everything a tile plays lands before the layer's next step, so an earlier tile never plays
   after a later one; what is still waiting when a Step Rate or Scan Unit change brings the

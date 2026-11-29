@@ -91,6 +91,12 @@ impl Swing {
         self.straight_position(due, parts) < pulse * self.units_per_pulse() * parts
     }
 
+    /// The first straight pulse at or after warped pulse `warped`, where a clock with no known
+    /// next pulse time sounds it.
+    pub(in crate::native_runner) fn sounding_pulse(self, warped: u64) -> u64 {
+        self.straight_units(warped).div_ceil(self.units_per_pulse())
+    }
+
     /// Whether warped position `due`, in `1 / parts` warped pulse, falls at or before straight
     /// pulse `pulse`.
     pub(in crate::native_runner) fn position_reached(

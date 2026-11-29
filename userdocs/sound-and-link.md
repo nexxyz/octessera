@@ -43,7 +43,8 @@ before the layer's next step, so a tile never trips over the one after it.
 Think of each tile as a key: while it's down its copies keep coming, and the
 moment its Off lands, whatever it still had waiting is dropped. On an
 external MIDI clock the hits snap to the incoming clock pulses, a little
-coarser but always in order.
+coarser but always in order; a hit due in the very last pulse before the
+next step plays a touch early on that pulse instead of bumping into the step.
 
 Hold fires at every step for each tile that stays lit. The play behaviors
 (`keys`, `looper`, `sequencer`) and the games make their own events, so Hold

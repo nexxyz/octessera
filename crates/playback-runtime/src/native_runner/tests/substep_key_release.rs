@@ -96,6 +96,21 @@ fn an_arp_run_stops_when_its_tiles_off_lands() {
     assert!(runner.link_arp.runs[0].is_empty());
 }
 
+/// On a 1/16 layer under an external clock a Delay of 7/8 falls at 11.25, in the last clock pulse
+/// before the step at 12: it plays on pulse 11 rather than on the step's pulse, and Retrig copies
+/// between pulses 11 and 12 play there with it as one hit; nothing plays at or after 12.
+#[test]
+fn hits_in_the_last_clock_pulse_before_a_step_play_on_that_pulse() {
+    for retrig in [0, 2] {
+        let mut runner = externally_clocked_keys();
+        runner.set_layer_step_rate_pulses(0, 6);
+        runner.layers[0].link.activate_timing.delay = link_delay("7/8");
+        runner.layers[0].link.activate_timing.retrigger_count = retrig;
+        press(&mut runner);
+        assert_eq!(clock_pulse_times(&mut runner, 20), [11], "Retrig {retrig}");
+    }
+}
+
 /// Under an external clock whose tempo is not the patch's, a Delay of 1/4 and Retrig 3 hit at 15,
 /// 17.25, 19.5 and 21.75 and play on the first clock pulse at or after each, all before the
 /// next step at 24.
