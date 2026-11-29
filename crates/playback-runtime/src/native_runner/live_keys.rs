@@ -61,8 +61,7 @@ impl NativeRunner {
 
     /// Lets up every live key tile `x`, `y` holds, on any layer, as its finger lets go, whichever
     /// layer or page takes the finger-up now; their releases go out with the next messages.
-    /// Returns the layers whose keys it let up.
-    pub(super) fn let_up_live_tile(&mut self, x: usize, y: usize) -> Vec<usize> {
+    pub(super) fn let_up_live_tile(&mut self, x: usize, y: usize) {
         let finger = LiveFinger::Tile((y * GRID_WIDTH + x) as u8);
         let layers = self
             .live_keys
@@ -71,12 +70,11 @@ impl NativeRunner {
             .map(|key| key.layer)
             .collect::<Vec<_>>();
         let mut released = RoutedMusicalEvents::default();
-        for &layer_index in &layers {
+        for layer_index in layers {
             released.extend(self.let_up_live_key(layer_index, finger));
         }
         self.sound_keys(&mut released);
         self.transpose.pending_note_offs.extend(released);
-        layers
     }
 
     /// Lets up every live key of `layer_index`, a finger's or a keyboard's, as its Live Inst

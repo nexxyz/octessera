@@ -43,6 +43,7 @@ fn a_finger_up_taken_elsewhere_lets_the_looper_pad_up() {
             [on[0].replace('+', "-")],
             "play page {play_page}"
         );
+        assert_eq!(snapshots(&release), 1, "play page {play_page}");
         let engine = &runner.layers[0].engine;
         assert!(
             !engine.model().unwrap().tiles[tile],
@@ -52,6 +53,47 @@ fn a_finger_up_taken_elsewhere_lets_the_looper_pad_up() {
             engine.serialized_state().unwrap()["steps"][1],
             json!([{ "tile": tile, "kind": "release" }]),
             "play page {play_page}"
+        );
+    }
+}
+
+fn snapshots(messages: &[RunnerMessage]) -> usize {
+    messages
+        .iter()
+        .filter(|message| matches!(message, RunnerMessage::Snapshot { .. }))
+        .count()
+}
+
+/// The finger-up reaches the Looper that took the press even when no live key was kept for it:
+/// with Live Inst none, or after a Root turn's drain let the key go mid-hold.
+#[test]
+fn a_finger_up_reaches_the_looper_without_a_live_key() {
+    let tile = platform_core::grid_index(2, 3);
+    for drained in [false, true] {
+        let mut runner = hold_looper(4);
+        if !drained {
+            runner.layers[0].link.live_slot = INSTRUMENT_COUNT;
+        }
+        device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+        if drained {
+            runner.edit_menu_key("layers.0.link.pitch.root", 2).unwrap();
+        }
+        pulse_step(&mut runner);
+        fn_grid_tap(&mut runner, 0, display_layer_index_from_y(1));
+        assert_eq!(runner.active_layer_index, 1);
+
+        let release = device_input(
+            &mut runner,
+            json!({ "type": "grid_release", "x": 2, "y": 3 }),
+        );
+
+        assert_eq!(snapshots(&release), 1, "drained {drained}");
+        let engine = &runner.layers[0].engine;
+        assert!(!engine.model().unwrap().tiles[tile], "drained {drained}");
+        assert_eq!(
+            engine.serialized_state().unwrap()["steps"][1],
+            json!([{ "tile": tile, "kind": "release" }]),
+            "drained {drained}"
         );
     }
 }

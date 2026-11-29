@@ -317,6 +317,18 @@ impl NativeRunner {
         layer_index: usize,
         result: platform_core::NativeInputResult,
     ) -> Result<Vec<RunnerMessage>, String> {
+        let mut messages = self.layer_input_result_messages(layer_index, result)?;
+        messages.extend(self.messages_with_snapshot()?);
+        Ok(messages)
+    }
+
+    /// The sound of an input result of `layer_index`, routed through that layer's Link, without
+    /// a snapshot.
+    pub(in crate::native_runner) fn layer_input_result_messages(
+        &mut self,
+        layer_index: usize,
+        result: platform_core::NativeInputResult,
+    ) -> Result<Vec<RunnerMessage>, String> {
         let mut messages = Vec::new();
         let transpose_offset = self.play_transpose_offset_for_layer(layer_index);
         let mut events = self.route_events_with_link_timing(
@@ -350,7 +362,6 @@ impl NativeRunner {
             self.display.transients.trigger_event_dot(now);
             push_event_messages(&mut messages, events);
         }
-        messages.extend(self.messages_with_snapshot()?);
         Ok(messages)
     }
 
