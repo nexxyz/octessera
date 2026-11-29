@@ -335,7 +335,6 @@ mod store_result_contracts;
 mod structural_draft;
 mod substep_delay;
 mod substep_key_release;
-mod substep_stamps;
 mod swing_timing;
 mod synth_param_contract;
 mod system_scalar_contract;

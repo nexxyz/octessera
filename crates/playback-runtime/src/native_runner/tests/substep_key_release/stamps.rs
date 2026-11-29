@@ -1,7 +1,7 @@
 //! What the engine hears: a release sent between pulses, or on a later pulse, never sounds before
 //! a hit of its key already sent ahead of it, so the hit cannot outlive the release.
 
-use super::*;
+use super::super::*;
 use crate::tests::support::FakeHost;
 use crate::{HostAdapter, HostMessage, PlaybackRuntime, RuntimeConfig};
 use std::time::{Duration, Instant};

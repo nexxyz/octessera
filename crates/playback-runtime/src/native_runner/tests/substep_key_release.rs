@@ -6,6 +6,8 @@ use super::substep_delay::{note_on_times, quantized_keys};
 use super::*;
 use platform_core::TileTriggerKind;
 
+mod stamps;
+
 fn tile_off(runner: &mut NativeRunner) {
     layer_event(runner, 0, (2, 3), TileTriggerKind::Deactivate);
 }
