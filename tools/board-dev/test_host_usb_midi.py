@@ -137,13 +137,33 @@ class FakeOut(FakeIn):
         pass
 
 
+class FakeLateIn(FakeIn):
+    """As FakeIn, but the second stalled message only arrives after an empty poll."""
+
+    def get_message(self):
+        self.calls += 1
+        if self.calls == 100:
+            self.clock.t += 0.01
+        return {100: ([0x90, 36, 100], 0.0), 102: ([0x80, 36, 0], 0.0), 200: ([0x90, 37, 100], 0.0)}.get(self.calls)
+
+
+def drive_with(midi_in):
+    clock = FakeClock()
+    fake = mock.Mock(MidiIn=lambda: midi_in(clock), MidiOut=lambda: FakeOut(clock))
+    with mock.patch.object(host, "rtmidi", fake), mock.patch.object(host.time, "perf_counter", clock), \
+            mock.patch.object(ctypes, "windll", create=True):
+        return host.drive("Octessera", [(None, 0.05)], clock=False)
+
+
 class StallDetection(unittest.TestCase):
     def test_stamps_taken_after_a_stall_inside_a_poll_while_the_stalled_queue_drains_are_unreliable(self):
-        clock = FakeClock()
-        fake = mock.Mock(MidiIn=lambda: FakeIn(clock), MidiOut=lambda: FakeOut(clock))
-        with mock.patch.object(host, "rtmidi", fake), mock.patch.object(host.time, "perf_counter", clock), \
-                mock.patch.object(ctypes, "windll", create=True):
-            run = host.drive("Octessera", [(None, 0.05)], clock=False)
+        run = drive_with(FakeIn)
+        stamps = [t for t, _ in run["received"]]
+        self.assertEqual(len(stamps), 3)
+        self.assertEqual(run["host_stalls"], stamps[:2])
+
+    def test_a_message_the_stall_held_back_past_an_empty_poll_is_unreliable_too(self):
+        run = drive_with(FakeLateIn)
         stamps = [t for t, _ in run["received"]]
         self.assertEqual(len(stamps), 3)
         self.assertEqual(run["host_stalls"], stamps[:2])

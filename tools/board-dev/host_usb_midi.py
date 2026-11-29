@@ -13,7 +13,8 @@ on BPM, four fast CC1 sweeps, the last held at 64, then 6 s of the board's clock
 sends the clock, so the stamps share the clock's time base. Intervals near a clock pulse the host
 itself sent more than 1 ms late are left out of the interval checks and counted. So are stamps taken
 after the loop itself went more than 1 ms between two polls (the host stalled, and the messages that came
-in meanwhile are stamped late): they leave out the intervals and note lengths they end. Past 10% of
+in meanwhile are stamped late), up to 2 ms after the stall: they leave out the intervals and note lengths
+they end. Past 10% of
 the intervals skipped, or when the hold_trig note's own stamps are unreliable or a late pulse falls under
 it, the run is VOID: the host was too busy to judge the board, which is neither a pass nor a fail. Needs python-rtmidi. The stamp stays the
 poll's perf_counter: python-rtmidi's per-message delta time is the driver's, in whole milliseconds on
@@ -30,6 +31,8 @@ import rtmidi
 DRUM, MIDI_DRUM = 0, 9
 TOLERANCE_MS = 2.0
 HOST_LATE_S = 0.001
+# A message the stall held back can still come in a few polls later, after one empty poll.
+STALL_SETTLE_S = 0.002
 VOID_SKIPPED_FRACTION = 0.10
 DURATION_TOLERANCE_MS = 3.0
 HOLD_TRIG_STEP_MS = 60000 / 100 / 4
@@ -73,22 +76,23 @@ def drive(name, segments, sends=(), react=None, clock=True):
     midi_in.open_port(port(midi_in.get_ports(), name))
     midi_out.open_port(port(midi_out.get_ports(), name))
     received, ticks, changes, late, sent_log, stalled = [], [], [], [], [], []
-    previous, backlog = time.perf_counter(), False
+    previous, backlog, stall_end = time.perf_counter(), False, float("-inf")
     origin = time.perf_counter() + 0.5
     pending = sorted((origin + offset, message) for offset, message in sends)
 
     def until(deadline):
-        nonlocal previous, backlog
+        nonlocal previous, backlog, stall_end
         while time.perf_counter() < deadline:
             message = midi_in.get_message()
             now = time.perf_counter()
-            backlog = backlog or now - previous > HOST_LATE_S
+            if now - previous > HOST_LATE_S:
+                backlog, stall_end = True, now
             previous = now
             if not message:
                 backlog = False
             else:
                 received.append((now, message[0]))
-                if backlog:
+                if backlog or now - stall_end <= STALL_SETTLE_S:
                     stalled.append(now)
                 if react:
                     pending.extend((now + delay, reply) for delay, reply in react(now - origin, message[0]))
