@@ -36,7 +36,7 @@ const SATURATED: usize = TILES - 5;
 const FROZEN_BELOW: usize = 4;
 const LONGEST_LOOP: usize = 32;
 /// Rhythm and musical patterns repeat by design: only loops this short count against them, and
-/// they need not keep moving.
+/// they may hold a page, but they too must toggle `FEWEST_TOGGLED` tiles.
 const LONGEST_PATTERN_LOOP: usize = 8;
 const PATTERN_CATEGORIES: &[&str] = &["rhythm", "musical"];
 /// The tail must change a tile in one frame of ten and toggle at least this many tiles.
@@ -116,13 +116,17 @@ fn loop_period(frames: &[Frame], longest: usize) -> Option<usize> {
     (1..=longest).find(|period| frames[*period..].iter().zip(frames).all(|(a, b)| a == b))
 }
 
-/// Fewer than one frame in `ACTIVE_SHARE` changes a tile, or fewer than `FEWEST_TOGGLED` tiles
-/// ever change.
+/// Fewer than one frame in `ACTIVE_SHARE` changes a tile, or `too_few_toggle`.
 fn barely_moves(frames: &[Frame]) -> bool {
     let changing = frames
         .windows(2)
         .filter(|pair| pair[0].tiles != pair[1].tiles)
         .count();
+    changing * ACTIVE_SHARE < frames.len() - 1 || too_few_toggle(frames)
+}
+
+/// Fewer than `FEWEST_TOGGLED` tiles ever change.
+fn too_few_toggle(frames: &[Frame]) -> bool {
     let toggled = (0..TILES)
         .filter(|tile| {
             frames
@@ -130,7 +134,7 @@ fn barely_moves(frames: &[Frame]) -> bool {
                 .any(|frame| frame.tiles[*tile] != frames[0].tiles[*tile])
         })
         .count();
-    changing * ACTIVE_SHARE < frames.len() - 1 || toggled < FEWEST_TOGGLED
+    toggled < FEWEST_TOGGLED
 }
 
 /// More than half of the frames nearly fill the grid.
@@ -316,7 +320,9 @@ fn sweep_options(id: &str, overrides: &[(&str, i64)], only: &[&str], tag: &str) 
                         find(format!("{key}={shown} {label} loops every {period} ticks"));
                     } else if !play && distinct_frames(tail) < FROZEN_BELOW {
                         find(format!("{key}={shown} {label} freezes"));
-                    } else if !play && !pattern && barely_moves(tail) {
+                    } else if !play && pattern && too_few_toggle(tail)
+                        || !play && !pattern && barely_moves(tail)
+                    {
                         find(format!("{key}={shown} {label} barely moves"));
                     }
                 }
