@@ -1,5 +1,5 @@
 use super::held_keys::KeyEvent;
-use super::link_delay_queue::{StepOffset, StepSpan};
+use super::link_step_span::{StepOffset, StepSpan};
 use super::modulation::sampler::event_channel;
 use super::modulation::{apply_sampler_assignments_for_instruments_routed, RoutedMusicalEvents};
 use super::{LinkEventTiming, NativeRunner};
@@ -39,24 +39,24 @@ impl NativeRunner {
         intents: &[TileTriggerIntent],
         routed: RoutedMusicalEvents,
     ) -> RoutedMusicalEvents {
-        let timing = link_timing_for_intents(context.sense, intents);
-        let Some(span) = context
-            .span
-            .filter(|_| timing != LinkEventTiming::default())
-        else {
-            return routed;
-        };
         if routed.is_empty() {
             return routed;
         }
-        let mut hits = span.hits(timing.delay, timing.retrigger_count).peekable();
-        let now = hits.next_if_eq(&span.start()).is_some();
-        self.queue_link_events(context.layer_index, span, hits, &routed, None);
-        if now {
-            routed
-        } else {
-            RoutedMusicalEvents::default()
+        let timing = link_timing_for_intents(context.sense, intents);
+        let span = context
+            .span
+            .filter(|_| timing != LinkEventTiming::default());
+        let now = span.is_none_or(|span| {
+            let mut hits = span.hits(timing.delay, timing.retrigger_count).peekable();
+            let now = hits.next_if_eq(&span.start()).is_some();
+            self.queue_link_events(context.layer_index, span, hits, &routed, None);
+            now
+        });
+        if !now {
+            return RoutedMusicalEvents::default();
         }
+        self.drop_released_tiles(context.layer_index, &routed.keys);
+        routed
     }
 
     /// Routes events outside a step, their Delay and Retrig taking the rest of the layer's step,
@@ -68,7 +68,8 @@ impl NativeRunner {
     ) -> Result<RoutedMusicalEvents, String> {
         let span = self.layer_rest_of_step(layer_index);
         let landed = self.route_events_before_arp(layer_index, input, span)?;
-        Ok(self.play_through_arp(layer_index, landed, Vec::new(), StepOffset::default()))
+        let at = span.map_or_else(StepOffset::default, StepSpan::start_offset);
+        Ok(self.play_through_arp(layer_index, landed, Vec::new(), at))
     }
 
     /// Routes with the runner's instrument slots and layers lent out for the call instead of
@@ -82,6 +83,7 @@ impl NativeRunner {
         input: LinkRoutingInput<'_>,
         span: Option<StepSpan>,
     ) -> Result<RoutedMusicalEvents, String> {
+        self.start_link_routing();
         let mut routed = RoutedMusicalEvents::default();
         routed.extend(self.take_layer_drain(layer_index));
         let mono_intents;

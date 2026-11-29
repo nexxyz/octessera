@@ -139,8 +139,8 @@ fn the_gate_saves_with_the_patch() {
 }
 
 /// A press waiting for its On Delay on a Hold Synth or MIDI Inst. that turns One-Shot lands as a
-/// One-Shot note, held for the slot's Gate, so the press struck twice and let go once leaves
-/// no note sounding.
+/// One-Shot note, held for the slot's Gate. The tile struck, let go before its On landed, which
+/// drops it, and struck again plays the second press alone, and leaves no note sounding.
 #[test]
 fn a_waiting_press_landing_on_a_slot_gone_one_shot_plays_its_gate() {
     for (kind, midi) in [(InstrumentType::Synth, false), (InstrumentType::Midi, true)] {
@@ -183,7 +183,7 @@ fn a_waiting_press_landing_on_a_slot_gone_one_shot_plays_its_gate() {
                 _ => None,
             })
             .collect::<Vec<_>>();
-        assert_eq!(lengths, [Some(300), Some(300)], "{kind:?}: {landed:?}");
+        assert_eq!(lengths, [Some(300)], "{kind:?}: {landed:?}");
     }
 }
 

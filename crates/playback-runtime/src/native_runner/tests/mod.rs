@@ -45,7 +45,6 @@ pub(super) fn arp_key(slot: u8, pitch: u8) -> crate::native_runner::held_keys::K
         lane_source: None,
         origin: None,
         layer: None,
-        queued_at: None,
     }
 }
 
@@ -334,6 +333,7 @@ mod store;
 mod store_result_contracts;
 mod structural_draft;
 mod substep_delay;
+mod substep_key_release;
 mod swing_timing;
 mod synth_param_contract;
 mod system_scalar_contract;

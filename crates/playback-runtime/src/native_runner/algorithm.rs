@@ -12,6 +12,7 @@ pub(super) use super::link_routing::LinkRoutingInput;
 mod layer_steps;
 pub(super) mod swing;
 mod tick_groups;
+pub(super) use tick_groups::OrderedTick;
 
 impl NativeRunner {
     pub(super) fn active_engine_input_result(
@@ -75,6 +76,7 @@ impl NativeRunner {
         let mut events = RoutedMusicalEvents::default();
         tick_groups::group_layer_ticks(
             &mut layer_ticks,
+            &mut self.transport.tick_order_buffer,
             &mut events,
             &mut self.transport.swung_events,
         );

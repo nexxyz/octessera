@@ -91,6 +91,17 @@ impl Swing {
         self.straight_position(due, parts) < pulse * self.units_per_pulse() * parts
     }
 
+    /// Whether warped position `due`, in `1 / parts` warped pulse, falls at or before straight
+    /// pulse `pulse`.
+    pub(in crate::native_runner) fn position_reached(
+        self,
+        due: u64,
+        parts: u64,
+        pulse: u64,
+    ) -> bool {
+        self.straight_position(due, parts) <= pulse * self.units_per_pulse() * parts
+    }
+
     /// How long after straight pulse `pulse` warped position `due`, in `1 / parts` warped pulse,
     /// sounds at `bpm`; nothing for a position already past.
     pub(in crate::native_runner) fn position_offset_nanos(

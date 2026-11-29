@@ -3,12 +3,14 @@
 //! lets it up. A live key plays the layer's Arp and the On event's Retrig as key expression while
 //! it is down; it skips the events' Inst, Trig, Delay and Trigger Prob, a closed trigger gate
 //! included. Its Retrig splits the rest of the layer's step after the press into even hits, while
-//! the transport plays; its key-up drops the copies and Arp turns still to come. A tile also keeps the layer's pitch mapping, Play Transpose, velocity
-//! and modulation; a keyboard key plays its own note and velocity.
+//! the transport plays; its key-up drops the copies and Arp turns still to come, and its Arp
+//! turns play as far into each step as the press came. A tile also keeps the layer's pitch
+//! mapping, Play Transpose, velocity and modulation; a keyboard key plays its own note and
+//! velocity.
 
 use super::held_keys::KeyEvent;
 use super::instrument_runtime::trigger_target;
-use super::link_delay_queue::StepOffset;
+use super::link_step_span::{StepOffset, StepSpan};
 use super::modulation::{apply_sampler_assignments_for_instruments_routed, RoutedMusicalEvents};
 use super::{NativeLinkLayer, NativeRunner, GRID_WIDTH, INSTRUMENT_COUNT};
 use crate::timing_units::LinkDelay;
@@ -158,7 +160,8 @@ impl NativeRunner {
             .layers
             .get(layer_index)
             .map_or(0, |layer| layer.link.activate_timing.retrigger_count);
-        if let Some(span) = self.layer_rest_of_step(layer_index) {
+        let span = self.layer_rest_of_step(layer_index);
+        if let Some(span) = span {
             let copies = span.hits(LinkDelay::default(), retrigger_count).skip(1);
             self.queue_link_events(layer_index, span, copies, &down, Some(finger));
         }
@@ -167,7 +170,8 @@ impl NativeRunner {
             finger,
             releases,
         });
-        self.play_through_arp(layer_index, down, Vec::new(), StepOffset::default())
+        let at = span.map_or_else(StepOffset::default, StepSpan::start_offset);
+        self.play_through_arp(layer_index, down, Vec::new(), at)
     }
 
     /// Lets up `layer_index`'s live key `finger` holds, if it is down: its Retrig copies still

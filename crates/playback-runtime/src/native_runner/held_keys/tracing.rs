@@ -1,10 +1,7 @@
-//! For tests: what the held keys can tell about themselves. Every press as it was struck, where
-//! each key's On came from, and which keys are held by design: a press that waited for a Delay
-//! or Retrig while an Off of its key played lands after that Off, with the Arp notes of the run it
-//! starts, so its key stays held until the key's next Off, Panic or Stop.
+//! For tests: what the held keys can tell about themselves. Every press as it was struck, and
+//! where each key's On came from.
 
 use super::{HeldKey, HeldKeys, KeyEvent, KeyPress, RoutedMusicalEvents, Sound};
-use std::collections::BTreeMap;
 
 /// The layer whose Link routed a key's On, and its tile or, on a scan, its lane.
 pub(in crate::native_runner) type KeyOrigin = (Option<usize>, Option<u8>);
@@ -20,28 +17,12 @@ type Key = (u8, u8, Option<u8>);
 pub(in crate::native_runner) struct Trace {
     /// Every press since tests last took them.
     pub(in crate::native_runner) struck: Vec<StruckKey>,
-    /// Releases played so far; a press starting to wait takes the count.
-    pub(in crate::native_runner) releases: u64,
-    /// When each key, (slot, pitch, pad), was last released from each origin, in releases played
-    /// so far.
-    released: BTreeMap<(Key, KeyOrigin), u64>,
 }
 
 /// What a held key records for tests.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct KeyTrace {
     origin: KeyOrigin,
-    by_design: bool,
-}
-
-/// Stamps each press in `keys`, as it starts to wait for its Delay or Retrig, with the `releases`
-/// played so far.
-pub(in crate::native_runner) fn stamp_waiting(keys: &mut [KeyEvent], releases: u64) {
-    for event in keys {
-        if let KeyEvent::Press(press) = event {
-            press.queued_at.get_or_insert(releases);
-        }
-    }
 }
 
 /// Names `layer` as the one whose Link routed each press in `routed`.
@@ -50,10 +31,8 @@ pub(in crate::native_runner) fn tag_layer(
     layer: usize,
 ) -> RoutedMusicalEvents {
     for event in &mut routed.keys {
-        match event {
-            KeyEvent::Press(press) => press.layer = Some(layer),
-            KeyEvent::Release { origin, .. } => origin.0 = Some(layer),
-            _ => {}
+        if let KeyEvent::Press(press) = event {
+            press.layer = Some(layer);
         }
     }
     routed
@@ -64,37 +43,9 @@ impl HeldKeys {
     pub(super) fn trace_strike(&mut self, press: &KeyPress) -> KeyTrace {
         let key = (press.slot, press.pitch, press.sound.pad());
         self.trace.struck.push((key, press.sound.clone()));
-        let origin = (press.layer, press.origin);
-        // Only an Off from the press's own tile or lane, played while it waited.
-        let by_design = press.queued_at.is_some_and(|queued| {
-            self.trace
-                .released
-                .iter()
-                .any(|(((slot, pitch, pad), from), at)| {
-                    (*slot, *pitch) == (press.slot, press.pitch)
-                        && pad.is_none_or(|pad| press.sound.pad() == Some(pad))
-                        && *from == origin
-                        && *at > queued
-                })
-        });
-        KeyTrace { origin, by_design }
-    }
-
-    /// Counts `event` if it is a release, and remembers when its key was released from its
-    /// origin.
-    pub(super) fn trace_release(&mut self, event: &KeyEvent) {
-        let KeyEvent::Release {
-            slot,
-            pitch,
-            pad,
-            origin,
-        } = *event
-        else {
-            return;
-        };
-        self.trace.releases += 1;
-        let at = self.trace.releases;
-        self.trace.released.insert(((slot, pitch, pad), origin), at);
+        KeyTrace {
+            origin: (press.layer, press.origin),
+        }
     }
 
     fn keys_on(&self, slot: u8) -> impl Iterator<Item = &HeldKey> {
@@ -103,14 +54,6 @@ impl HeldKeys {
             .into_iter()
             .flatten()
             .flatten()
-    }
-
-    /// When each key `slot` holds by design was pressed, in presses counted so far.
-    pub(in crate::native_runner) fn by_design(&self, slot: u8) -> Vec<u64> {
-        self.keys_on(slot)
-            .filter(|key| key.trace.by_design)
-            .map(|key| key.pressed)
-            .collect()
     }
 
     /// The pitches of the keys `slot` holds down: only a release ends them.

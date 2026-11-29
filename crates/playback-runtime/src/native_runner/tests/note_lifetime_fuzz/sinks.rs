@@ -224,20 +224,13 @@ impl Sinks {
         }
     }
 
-    /// Takes back the cut a One-Shot voice still had once no key remembers it: its key was
-    /// struck again or forgotten, so no end can come for it any more.
-    /// Panic silences `voices`, those of the keys held by design, with an all-notes-off rather
-    /// than one end per note.
-    pub(super) fn silence(&mut self, voices: &BTreeSet<String>) {
-        self.open.retain(|voice, _| !voices.contains(voice));
-        self.finite.retain(|voice, _| !voices.contains(voice));
-    }
-
     /// How many starts of `voice` have not ended yet.
     pub(super) fn open_count(&self, voice: &str) -> usize {
         self.open.get(voice).copied().unwrap_or(0)
     }
 
+    /// Takes back the cut a One-Shot voice still had once no key remembers it: its key was
+    /// struck again or forgotten, so no end can come for it any more.
     pub(super) fn forget_one_shots(&mut self, remembered: &BTreeSet<String>) {
         self.finite
             .retain(|voice, count| *count > 0 && remembered.contains(voice));

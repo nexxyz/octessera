@@ -91,17 +91,12 @@ fn play(seed: u64, selected: usize) -> (Sinks, usize) {
     run.arp_tiles_let_go_a_step_later(STEPS);
     run.stage = "finish".into();
     finish(&mut run);
-    // Every key is released but those held by design, struck by a press that waited while an
-    // Off of its key played, which Panic ends with one all-notes-off.
+    // Every key is released.
     run.check_keys("dark", true);
     let mut left = Vec::new();
-    let mut voices = std::collections::BTreeSet::new();
     for slot in 0..INSTRUMENT_COUNT as u8 {
-        let by_design = run.runner.held_keys.by_design(slot);
-        for (pitch, sound, holds, _, pressed) in run.runner.held_keys.keys_of(slot) {
-            if by_design.contains(&pressed) {
-                voices.insert(super::voice_name(&sound));
-            } else if holds {
+        for (pitch, _, holds, ..) in run.runner.held_keys.keys_of(slot) {
+            if holds {
                 left.push((slot, pitch));
             }
         }
@@ -110,12 +105,6 @@ fn play(seed: u64, selected: usize) -> (Sinks, usize) {
         left.is_empty(),
         "keys still held, as (slot, pitch): {left:?}"
     );
-    run.runner
-        .execute_platform_action(crate::native_menu::PlatformAction::MidiPanic)
-        .unwrap();
-    let messages = run.runner.messages_without_snapshot().unwrap();
-    run.hear("panic", &messages);
-    run.sinks.silence(&voices);
     (std::mem::take(&mut run.sinks), folds)
 }
 

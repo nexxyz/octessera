@@ -124,7 +124,9 @@ pub(super) struct LinkEventTiming {
 pub(super) struct DelayedRoutedEvents {
     /// Where on the layer's warped clock it lands, and the span of the step that queued it.
     pub(super) due: u64,
-    pub(super) span: super::link_delay_queue::StepSpan,
+    pub(super) span: super::link_step_span::StepSpan,
+    /// The routing that queued it, for a later Off of its tile to drop it.
+    pub(super) routing: u64,
     pub(super) events: RoutedMusicalEvents,
     /// What holds the live key whose Retrig copy this is: its key-up drops it.
     pub(super) live_finger: Option<super::live_keys::LiveFinger>,

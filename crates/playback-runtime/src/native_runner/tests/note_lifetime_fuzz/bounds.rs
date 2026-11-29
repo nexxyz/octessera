@@ -44,9 +44,8 @@ impl Run {
         let keyboard = self.runner.keyboard_sounds();
         let mut still = BTreeSet::new();
         for slot in 0..INSTRUMENT_COUNT as u8 {
-            let by_design = self.runner.held_keys.by_design(slot);
             for (pitch, sound, holds, origin, pressed) in self.runner.held_keys.keys_of(slot) {
-                if !holds || by_design.contains(&pressed) {
+                if !holds {
                     continue;
                 }
                 let key = (slot, pitch, sound.pad());

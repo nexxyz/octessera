@@ -1,5 +1,5 @@
 use super::{trigger_probability_allows, LayerTicks, LinkRoutingInput, NativeRunner, ScanMode};
-use crate::native_runner::link_delay_queue::{LandingLimit, StepOffset, POSITIONS_PER_PULSE};
+use crate::native_runner::link_step_span::StepOffset;
 use crate::native_runner::RoutedMusicalEvents;
 use platform_core::{NativeBehaviorState, TileTriggerIntent};
 
@@ -33,8 +33,7 @@ impl NativeRunner {
         if self.transport.layer_pulse_accumulators[index] >= step_pulses {
             self.step_layer(index, ticks, modulation_updates)?;
         }
-        let next_pulse = self.transport.current_ppqn_pulse + 1;
-        self.land_link_events(index, LandingLimit::Pulse(next_pulse), ticks);
+        self.land_link_events(index, self.pulse_landing_limit(), ticks);
         Ok(())
     }
 
@@ -64,8 +63,9 @@ impl NativeRunner {
                 .transport
                 .swung_ppqn_pulse
                 .saturating_sub(u64::from(self.transport.layer_pulse_accumulators[index]));
-            let before_step = LandingLimit::Step(step_start * POSITIONS_PER_PULSE);
-            self.land_link_events(index, before_step, ticks);
+            if let Some(before_step) = self.step_landing_limit(step_start) {
+                self.land_link_events(index, before_step, ticks);
+            }
             let offset = self.swing_offset_nanos(self.transport.layer_pulse_accumulators[index]);
             let (events, intents) = if idle {
                 (self.idle_layer_step(index), Vec::new())

@@ -208,10 +208,11 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   key, or per sound (MIDI channel and note on MIDI out): the loudest wins whole, with its
   velocity, length and tile, and the first of equals in layer order wins a tie. A second note-off
   of the key finds nothing left to end. Every On and Off plays on its own once its Delay is up
-  and no Off is aimed at an earlier On: any Off of a key ends whatever holds it, and a note whose
-  Off came first, as when a page turn's Off plays while a delayed On or Retrig copy of its key
-  still waits in the step, sounds until the next Off of that key, Panic or Stop. A Retrig
-  repeats held notes too, and repeats a note-off as well.
+  and no Off is aimed at an earlier On: any Off of a key ends whatever holds it. A tile plays like
+  a key: its Off (a scan lane's Off on a scan), when it lands, drops the tile's delayed On and
+  Retrig copies still waiting in the step and stops its Arp run. A Retrig repeats held notes too,
+  and repeats a note-off as well. On an external clock every hit plays on the first clock pulse
+  at or after its time.
 - An Off acts only on its own Off Inst: set Off Inst to the instrument Hold Inst or On Inst plays
   to end those notes.
 - Scanning lanes are defined in
@@ -311,7 +312,8 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
 - The Arp sits between the layer and its instruments like a hardware arpeggiator: while its mode
   is not `none`, the layer's note-ons and note-offs reach the instruments through it. It only
   hears its own layer; other layers and its own notes never reach it. A live press is a run of
-  its own from its press, its keys down until the finger lets go.
+  its own from its press, its keys down until the finger lets go, and its later turns play as far
+  into each step as the press came.
 - A run is the notes the layer's Link delivers together on one instrument in one step, after
   their Delay, with their Octaves copies: an On with Delay `1/2` lands halfway into the step its
   tile lit and its run starts there, and each later turn plays as far into its own step. It

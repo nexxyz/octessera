@@ -107,16 +107,12 @@ pub(in crate::native_runner) struct KeyPress {
     /// The tile it was pressed from, for an Arp run to play it at the X/Y lanes of each round;
     /// None for a key from no tile.
     pub(in crate::native_runner) lane_source: Option<super::modulation::sampler::LaneSource>,
-    /// For tests, where its On came from: the tile, or on a scan the lane; None for Notes In and
-    /// events with no tile.
-    #[cfg(test)]
+    /// The tile its On came from, or on a scan the lane, whose Off drops it while it waits for
+    /// its Delay or Retrig; None for Notes In and events with no tile.
     pub(in crate::native_runner) origin: Option<u8>,
     /// The layer whose Link routed it, for tests that trace a held key back to its tile.
     #[cfg(test)]
     pub(in crate::native_runner) layer: Option<usize>,
-    /// For tests, the releases played before it started to wait, if it waited.
-    #[cfg(test)]
-    pub(in crate::native_runner) queued_at: Option<u64>,
 }
 
 impl KeyPress {
@@ -153,8 +149,7 @@ impl KeyEvent {
             slot,
             pitch,
             pad,
-            #[cfg(test)]
-            origin: (None, None),
+            tile: None,
         }
     }
 }
@@ -168,9 +163,8 @@ pub(in crate::native_runner) enum KeyEvent {
         slot: u8,
         pitch: u8,
         pad: Option<u8>,
-        /// For tests, where its Off came from, as a press's.
-        #[cfg(test)]
-        origin: tracing::KeyOrigin,
+        /// The tile its Off came from, or on a scan the lane, as a press's origin.
+        tile: Option<u8>,
     },
     /// Releases every key the slots in this bit mask hold.
     ReleaseAll {
@@ -227,8 +221,6 @@ impl HeldKeys {
         out: &mut RoutedMusicalEvents,
     ) {
         for event in events {
-            #[cfg(test)]
-            self.trace_release(&event);
             match event {
                 KeyEvent::Press(press) => self.press(press, out),
                 KeyEvent::Release {
@@ -434,6 +426,6 @@ impl HeldKeys {
 #[cfg(test)]
 mod tracing;
 #[cfg(test)]
-pub(in crate::native_runner) use tracing::{stamp_waiting, tag_layer};
+pub(in crate::native_runner) use tracing::tag_layer;
 #[cfg(test)]
 mod tests;

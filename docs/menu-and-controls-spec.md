@@ -1634,17 +1634,22 @@ Keys (instruments in either Note Mode):
   Sampler tiles only when they play one sample at one pitch. Note-ons and note-offs are plain
   events: each plays on its own when its Delay and Retrig are up, no note-off is aimed at an
   earlier note-on, and any note-off of a key ends whatever holds that key, whoever struck it. A
-  note-off that nothing holds is a harmless no-op. A note whose Off played before its On, as
-  when a page turn's Off comes while a delayed On or a Retrig copy of its key still waits in the
-  step, stays held until the next note-off of its key, Panic or Stop.
+  note-off that nothing holds is a harmless no-op. A tile plays like a key: while it is down its
+  Retrig copies and Arp turns play, and its Off (on a scan, its lane's Off), when it lands after
+  its own Off Delay, drops what the tile still has waiting in the step, a delayed On and its
+  Retrig copies, as a key-up cuts a live key's copies; an Arp run stops there, its turns still to
+  come cut. The Arp decides only which notes play and how (Mode, Step, Octaves, Length, Gate).
 - Delay and Retrig stay inside the layer's step (the scan step on a scanning layer). `Delay` is a
   fraction of the swung step: `0`, `1/8`, `1/6`, `1/4`, `1/3`, `3/8`, `1/2`, `5/8`, `2/3`, `3/4`,
   `5/6` or `7/8`. `Retrig` N (0..8, `Off` at 0) splits the rest of the step after the Delay into
   N+1 even hits, the event and N copies, each with the event's rolled probability and velocity.
-  Each hit sounds at its exact time, following tempo and swing (an external clock's measured
-  tempo included); an event a press routes between steps takes the rest of the step from the
-  press. Everything a tile plays lands before the layer's next step, so an earlier tile never
-  plays after a later one; what is still waiting when a Step Rate or Scan Unit change brings the
+  On the internal clock each hit sounds at its exact time, following tempo and swing; on an
+  external clock, whose next pulse time is unknown, each plays on the first clock pulse at or
+  after its exact time, as swing does there, and a hit that would snap onto the next step's pulse
+  goes with what is left at that step. An event a press routes between steps takes the rest of
+  the step from the press, and an Arp run it starts keeps that place in its later steps.
+  Everything a tile plays lands before the layer's next step, so an earlier tile never plays
+  after a later one; what is still waiting when a Step Rate or Scan Unit change brings the
   next step sooner goes at that step, its releases played and its presses dropped. While the
   transport is not playing an event plays at once with no copies. A live key takes no Delay; its
   On Retrig splits the rest of the step after the press, until its key-up or the layer's next

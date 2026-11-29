@@ -295,6 +295,9 @@ fn external_resync_clears_old_link_and_arp_state_but_keeps_new_origin_delay() {
 
     assert!(routed_events(&messages).is_empty());
     assert_eq!(runner.delayed_link_events[0].len(), 1);
+    let origin_step = runner.layer_step_span(0).unwrap();
+    let half_step = origin_step.hits(link_delay("1/2"), 0).next();
+    assert_eq!(Some(runner.delayed_link_events[0][0].due), half_step);
     assert!(!runner.delayed_link_events[0][0]
         .events
         .presses()

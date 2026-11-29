@@ -114,6 +114,7 @@ mod link_delay_queue;
 mod link_retarget;
 mod link_routing;
 mod link_scan;
+mod link_step_span;
 mod live_keys;
 mod local_patch_document;
 mod looper_config;
@@ -319,6 +320,8 @@ pub struct NativeRunner {
     audio_io: audio_io_settings::NativeAudioIoSettings,
     transport: NativeTransportState,
     delayed_link_events: Vec<Vec<DelayedRoutedEvents>>,
+    /// Counts the routings, so a tile's Off drops only what its tile queued before it.
+    link_routings: u64,
     link_arp: link_arp::LinkArpState,
     display: NativeDisplayState,
     midi: midi_settings::NativeMidiSettings,

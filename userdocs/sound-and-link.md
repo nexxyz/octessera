@@ -40,6 +40,10 @@ into even hits: Retrig 1 plays the event twice, Retrig 3 four times, a little
 ratchet. That's how a slow layer stepping in eighths can still sprinkle a
 hihat between its steps. Whatever you set, everything a tile plays lands
 before the layer's next step, so a tile never trips over the one after it.
+Think of each tile as a key: while it's down its copies keep coming, and the
+moment its Off lands, whatever it still had waiting is dropped. On an
+external MIDI clock the hits snap to the incoming clock pulses, a little
+coarser but always in order.
 
 Hold fires at every step for each tile that stays lit. The play behaviors
 (`keys`, `looper`, `sequencer`) and the games make their own events, so Hold

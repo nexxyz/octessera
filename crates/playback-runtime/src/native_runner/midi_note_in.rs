@@ -96,12 +96,9 @@ impl NativeRunner {
             holds: kind == InstrumentType::MidiDrum,
             cuts,
             lane_source: None,
-            #[cfg(test)]
             origin: None,
             #[cfg(test)]
             layer: None,
-            #[cfg(test)]
-            queued_at: None,
         });
         let down = RoutedMusicalEvents {
             keys: vec![press],

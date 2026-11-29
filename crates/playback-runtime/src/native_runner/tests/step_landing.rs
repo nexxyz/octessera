@@ -16,7 +16,7 @@ pub(super) fn queue_half_step(
 ) {
     let pulses = u64::from(runner.step_pulses_for_layer(layer));
     let span = runner.layer_step_span(layer).unwrap_or(
-        crate::native_runner::link_delay_queue::StepSpan::of_step(0, pulses),
+        crate::native_runner::link_step_span::StepSpan::of_pulses(0, 0, pulses),
     );
     let places = span.hits(link_delay("1/2"), 0);
     runner.queue_link_events(layer, span, places, &events, None);

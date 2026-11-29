@@ -199,6 +199,8 @@ pub(super) struct NativeTransportState {
     pub(super) swung_events: Vec<(u64, RoutedMusicalEvents)>,
     /// Each layer's steps of the current pulse step, kept between pulse steps for their room.
     pub(super) layer_tick_buffers: Vec<super::algorithm::LayerTicks>,
+    /// Those ticks put in time order, kept between pulse steps for their room.
+    pub(super) tick_order_buffer: Vec<super::algorithm::OrderedTick>,
     pub(super) layer_ticks: Vec<u64>,
     pub(super) layer_algorithm_step_pulses: Vec<u32>,
     pub(super) layer_pulse_accumulators: Vec<u32>,
@@ -234,6 +236,7 @@ impl NativeTransportState {
             applied_swing: super::algorithm::swing::Swing::new(swing_a, swing_b),
             swung_events: Vec::new(),
             layer_tick_buffers: vec![Vec::new(); LAYER_COUNT],
+            tick_order_buffer: Vec::new(),
             layer_ticks: vec![0; LAYER_COUNT],
             layer_algorithm_step_pulses: vec![algorithm_step_pulses; LAYER_COUNT],
             layer_pulse_accumulators: vec![0; LAYER_COUNT],

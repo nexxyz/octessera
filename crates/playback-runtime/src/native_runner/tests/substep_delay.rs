@@ -6,7 +6,7 @@ use super::scan_events::{scan_runner, set_actions};
 use super::*;
 
 /// A Keys layer stepping every 12 pulses, at step quantize, so a press sounds at the next step.
-fn quantized_keys() -> NativeRunner {
+pub(super) fn quantized_keys() -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "keys".into(),
         ..NativeRunnerConfig::default()
@@ -26,7 +26,7 @@ fn quantized_keys() -> NativeRunner {
 }
 
 /// When each note-on of the next `pulses` pulses sounds, in pulses since Play, with its note.
-fn note_on_times(runner: &mut NativeRunner, pulses: u32) -> Vec<(f64, u8)> {
+pub(super) fn note_on_times(runner: &mut NativeRunner, pulses: u32) -> Vec<(f64, u8)> {
     let pulse_nanos = 60e9 / 24.0 / runner.clock_bpm();
     let mut times = Vec::new();
     for _ in 0..pulses {

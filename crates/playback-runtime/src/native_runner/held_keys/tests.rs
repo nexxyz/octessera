@@ -17,7 +17,6 @@ fn press(pitch: u8, note: u8, length_ms: Option<u32>) -> KeyEvent {
         lane_source: None,
         origin: None,
         layer: None,
-        queued_at: None,
     })
 }
 
@@ -161,7 +160,6 @@ fn a_drain_of_a_remembered_key_leaves_a_shared_voice_held_by_another_slot() {
             lane_source: None,
             origin: None,
             layer: None,
-            queued_at: None,
         })
     };
     let mut keys = HeldKeys::default();

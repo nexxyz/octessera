@@ -8,7 +8,7 @@
 
 use super::held_keys::{KeyEvent, KeyPress};
 use super::link_arp_round::{run_notes, Key, RunNote};
-use super::link_delay_queue::{StepOffset, StepSpan};
+use super::link_step_span::{StepOffset, StepSpan};
 use super::modulation::sampler::{lane_controls, press_at_lanes};
 use super::modulation::RoutedMusicalEvents;
 use super::{ArpMode, InstrumentType, NativeLinkArp, NativeRunner};
@@ -84,14 +84,6 @@ struct RoundOf<'a> {
     landing: bool,
 }
 
-/// How presses land on the Arp: its settings, and how far into the step they land.
-#[derive(Clone, Copy)]
-struct Landing<'a> {
-    arp: &'a NativeLinkArp,
-    seeded: bool,
-    at: StepOffset,
-}
-
 /// The Link Arp's live state: per layer its runs going and its rotating phase.
 #[derive(Debug, Default)]
 pub(super) struct LinkArpState {
@@ -160,11 +152,11 @@ impl NativeRunner {
             .filter_map(|run| run.waiting)
     }
 
-    /// The turns of the layer's runs that wait for `at`.
-    pub(super) fn take_arp_turns_at(&mut self, layer_index: usize, at: u64) -> Vec<ArpTurn> {
+    /// The turns of the layer's runs that wait for a place up to `last`.
+    pub(super) fn take_arp_turns_through(&mut self, layer_index: usize, last: u64) -> Vec<ArpTurn> {
         let mut due = Vec::new();
         for run in &mut self.link_arp.runs[layer_index] {
-            if run.waiting == Some(at) {
+            if run.waiting.is_some_and(|at| at <= last) {
                 run.waiting = None;
                 due.extend(run.turns_now());
             }
@@ -198,12 +190,7 @@ impl NativeRunner {
                 .keys
                 .extend(due.into_iter().flat_map(ArpTurn::into_keys));
         } else {
-            let landing = Landing {
-                arp: &arp,
-                seeded,
-                at: landed_at,
-            };
-            landed.keys = self.arpeggiate(layer_index, landed.keys, due, landing);
+            landed.keys = self.arpeggiate(layer_index, landed.keys, due, &arp, seeded, landed_at);
         }
         self.drop_muted_midi_note_ons(&mut landed);
         landed
@@ -214,7 +201,9 @@ impl NativeRunner {
         layer_index: usize,
         landed: Vec<KeyEvent>,
         mut due: Vec<ArpTurn>,
-        Landing { arp, seeded, at }: Landing<'_>,
+        arp: &NativeLinkArp,
+        seeded: bool,
+        at: StepOffset,
     ) -> Vec<KeyEvent> {
         let struck = self.struck_keys();
         let struck_slots = struck.0;

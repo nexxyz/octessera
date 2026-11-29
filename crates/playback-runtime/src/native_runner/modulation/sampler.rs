@@ -4,7 +4,6 @@ use crate::native_runner::{ArpMode, InstrumentType};
 use crate::protocol::TileHit;
 use platform_core::{MusicalEvent, NoteBehavior, TileTriggerIntent};
 
-#[cfg(test)]
 mod key_origin;
 mod tile_hits;
 use tile_hits::sampler_hit_for_intent;
@@ -152,14 +151,12 @@ pub(in crate::native_runner) fn apply_sampler_assignments_for_instruments_routed
             MusicalEvent::NoteOn { .. } => {
                 if let Some(press) = press {
                     routed.keys.push(KeyEvent::Press(press));
-                    #[cfg(test)]
                     key_origin::tag_last(&mut routed.keys, sense, intent);
                 }
             }
             MusicalEvent::NoteOff { channel, note } => {
                 if let Some(pad) = release_pad(instruments, intent, channel, note) {
                     routed.keys.push(KeyEvent::release(channel, note, pad));
-                    #[cfg(test)]
                     key_origin::tag_last(&mut routed.keys, sense, intent);
                 }
             }
@@ -236,12 +233,9 @@ fn press_for_intent(
         holds: false,
         cuts: note_off_cuts(instrument),
         lane_source: None,
-        #[cfg(test)]
         origin: None,
         #[cfg(test)]
         layer: None,
-        #[cfg(test)]
-        queued_at: None,
     })
 }
 
@@ -393,12 +387,9 @@ fn route_event_without_intent(
                 holds: false,
                 cuts: instrument.is_none_or(note_off_cuts),
                 lane_source: None,
-                #[cfg(test)]
                 origin: None,
                 #[cfg(test)]
                 layer: None,
-                #[cfg(test)]
-                queued_at: None,
             }));
             return;
         }

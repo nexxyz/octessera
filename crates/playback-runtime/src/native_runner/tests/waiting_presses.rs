@@ -117,14 +117,25 @@ fn a_restamp_drops_every_waiting_press_of_the_old_pad() {
         vec![held_on()],
         &at(2, TileTriggerKind::Activate),
     );
+    let waits_on_old_pad = |runner: &NativeRunner| {
+        runner.delayed_link_events[0]
+            .iter()
+            .flat_map(|entry| entry.events.presses())
+            .any(|press| press.sound.pad() == old_pad)
+    };
+    assert!(
+        waits_on_old_pad(&runner),
+        "tile 2's press waits on the old pad"
+    );
     runner.handle_sample_assignment_grid_press(0, 5, 1, 0);
+    assert!(!waits_on_old_pad(&runner));
     assert!(land_waiting(&mut runner, 0)
         .iter()
         .all(|landed| landed.presses().count() == 0));
 }
 
-/// A One-Shot press that ignores note-offs, still waiting for its On Delay when its tile lets go
-/// and the slot turns Hold, lands as a held key; the next Off of that key, from any tile, ends it.
+/// A One-Shot press that ignores note-offs, still waiting for its On Delay when the slot turns
+/// Hold, lands as a held key; the next Off of that key, from any tile, ends it.
 #[test]
 fn a_waiting_press_landing_on_a_slot_gone_hold_holds_its_key_until_the_next_off() {
     let mut runner = sampler_runner("oneshot");
@@ -134,11 +145,6 @@ fn a_waiting_press_landing_on_a_slot_gone_hold_holds_its_key_until_the_next_off(
         &mut runner,
         vec![held_on()],
         &at(1, TileTriggerKind::Activate),
-    );
-    route(
-        &mut runner,
-        vec![off()],
-        &at(1, TileTriggerKind::Deactivate),
     );
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
     runner.sync_engine_runtime_config();

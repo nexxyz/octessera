@@ -1,0 +1,109 @@
+//! A tile plays like a key: while it is down its Retrig copies and Arp turns play, and its Off,
+//! when it lands, drops what of them still waits in the step. Under an external clock every hit
+//! snaps to the first clock pulse at or after its exact time.
+
+use super::substep_delay::{note_on_times, quantized_keys};
+use super::*;
+use platform_core::TileTriggerKind;
+
+fn tile_off(runner: &mut NativeRunner) {
+    layer_event(runner, 0, (2, 3), TileTriggerKind::Deactivate);
+}
+
+fn press(runner: &mut NativeRunner) {
+    device_input(runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+}
+
+/// A Keys layer at step quantize paced by an external clock whose tempo is not the patch's.
+fn externally_clocked_keys() -> NativeRunner {
+    let mut runner = quantized_keys();
+    runner.test_set_midi_enabled(true);
+    runner.transport.sync_source = SyncSource::External;
+    runner.midi.clock_in_enabled = true;
+    runner.transport.bpm = 40.0;
+    runner
+}
+
+/// The clock pulse each note-on of the next `pulses` clock pulses plays on, failing on any offset
+/// after a pulse.
+fn clock_pulse_times(runner: &mut NativeRunner, pulses: u32) -> Vec<u64> {
+    let mut times = Vec::new();
+    for _ in 0..pulses {
+        let messages = runner
+            .send(HostMessage::MidiRealtimeClock { pulses: 1 })
+            .unwrap();
+        let pulse = runner.transport.current_ppqn_pulse;
+        for message in messages {
+            match message {
+                RunnerMessage::SequencedOffset { nanos } => {
+                    assert_eq!(nanos, 0, "a hit after pulse {pulse} does not snap to it");
+                }
+                RunnerMessage::MusicalEvents { events } => times.extend(
+                    events
+                        .iter()
+                        .filter(|event| matches!(event, MusicalEvent::NoteOn { .. }))
+                        .map(|_| pulse),
+                ),
+                _ => {}
+            }
+        }
+    }
+    times
+}
+
+/// Retrig 3 hits at 12, 15, 18 and 21; the tile's Off at pulse 16 drops the two still waiting.
+#[test]
+fn a_tiles_off_drops_its_retrig_copies_still_waiting() {
+    let mut runner = quantized_keys();
+    runner.layers[0].link.activate_timing.retrigger_count = 3;
+    press(&mut runner);
+    let mut times = note_on_times(&mut runner, 16);
+    tile_off(&mut runner);
+    times.extend(note_on_times(&mut runner, 14));
+    let pulses = times.iter().map(|(time, _)| *time).collect::<Vec<_>>();
+    assert_eq!(pulses, [12.0, 15.0]);
+}
+
+/// Under an external clock Retrig 7 hits every 1.5 pulses from 12; an Off at pulse 16 with an Off
+/// Delay of 1/6 waits until 17 1/3 and plays on pulse 18, where the copy due at 18 snaps too: that
+/// copy, landing with the Off at a later place, goes with the rest.
+#[test]
+fn an_off_drops_a_copy_that_lands_with_it_at_a_later_place() {
+    let mut runner = externally_clocked_keys();
+    runner.layers[0].link.activate_timing.retrigger_count = 7;
+    runner.layers[0].link.deactivate_timing.delay = link_delay("1/6");
+    press(&mut runner);
+    let mut times = clock_pulse_times(&mut runner, 16);
+    tile_off(&mut runner);
+    times.extend(clock_pulse_times(&mut runner, 14));
+    assert_eq!(times, [12, 14, 15, 17]);
+}
+
+/// An Arp run goes round while its tile is down and stops when the tile's Off lands.
+#[test]
+fn an_arp_run_stops_when_its_tiles_off_lands() {
+    let mut runner = quantized_keys();
+    runner.layers[0].link.arp.mode = ArpMode::Up;
+    runner.layers[0].link.arp.octave_spread = 1;
+    runner.layers[0].link.arp.step_interval_steps = 1;
+    runner.layers[0].link.deactivate_timing.delay = link_delay("1/2");
+    press(&mut runner);
+    let mut times = note_on_times(&mut runner, 26);
+    tile_off(&mut runner);
+    times.extend(note_on_times(&mut runner, 30));
+    let pulses = times.iter().map(|(time, _)| *time).collect::<Vec<_>>();
+    assert_eq!(pulses, [12.0, 24.0]);
+    assert!(runner.link_arp.runs[0].is_empty());
+}
+
+/// Under an external clock whose tempo is not the patch's, a Delay of 1/4 and Retrig 3 hit at 15,
+/// 17.25, 19.5 and 21.75 and play on the first clock pulse at or after each, all before the
+/// next step at 24.
+#[test]
+fn delay_and_retrig_hits_snap_to_external_clock_pulses() {
+    let mut runner = externally_clocked_keys();
+    runner.layers[0].link.activate_timing.delay = link_delay("1/4");
+    runner.layers[0].link.activate_timing.retrigger_count = 3;
+    press(&mut runner);
+    assert_eq!(clock_pulse_times(&mut runner, 30), [15, 18, 20, 22]);
+}

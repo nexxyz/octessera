@@ -1,4 +1,5 @@
-//! For tests that trace a held key back to its tile: where a routed press came from.
+//! Where a routed press or release came from: its tile, or on a scan its lane, so a tile's Off
+//! can drop that tile's presses still waiting.
 
 use super::super::super::scan_lanes::scan_lane;
 use super::super::super::{NativeLinkLayer, ScanMode};
@@ -19,7 +20,7 @@ pub(super) fn tag_last(
     });
     match keys.last_mut() {
         Some(KeyEvent::Press(press)) => press.origin = tile,
-        Some(KeyEvent::Release { origin, .. }) => origin.1 = tile,
+        Some(KeyEvent::Release { tile: from, .. }) => *from = tile,
         _ => {}
     }
 }
