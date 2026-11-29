@@ -1509,7 +1509,11 @@ Input events:
   second half, the next step, which skips that event once on this pass so it does not hit twice.
   Play primes the Looper like a scanning Sequencer, so step 1 sounds at Play. Stopped or paused, it goes to the step the
   playhead waits on, which single-stepping moves. A
-  release that would share its press's step goes one step later, so a short note survives. Only the
+  release that would share its press's step goes one step later, so a short note survives. A release
+  whose press was not recorded, as of a key down since before punching in, is not kept. On replay
+  a recorded press strikes its tile again (`activate`) even when it is still lit, so taps on
+  consecutive steps or at Length 1 play every hit; a press sounds for its whole step, and a release
+  after it on the same step ends it at the next step. Only the
   tiles are saved; the skip mark is runtime state. Its Length setting is
   only the loop window (1-64 steps): lowering it keeps the recorded steps past the window, which
   neither play nor record, and raising it brings them back. Clear Loop erases all of them.

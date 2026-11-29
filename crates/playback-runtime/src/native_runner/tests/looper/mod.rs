@@ -37,3 +37,4 @@ mod factory_groove;
 mod recording_step;
 mod section_1;
 mod section_2;
+mod taps;

@@ -122,7 +122,8 @@ back through the layer's events. While it plays, a press lands on the nearest
 step: early in a step it goes on that step and comes back next time round; late
 in a step it goes on the next one, which keeps quiet this once so you don't
 hear it twice. With the transport stopped it goes on the step the playhead
-sits on, so single-step to where you want it. Length only sets the loop window,
+sits on, so single-step to where you want it. Taps on back-to-back steps come
+back as separate hits, even at Length 1. Length only sets the loop window,
 so shortening it hides steps instead of erasing them.
 
 ## Trigger types

@@ -33,6 +33,12 @@ pub struct LooperState {
     pub mode: LooperMode,
     #[serde(skip)]
     skip_once: [SkipOnce; SKIP_ONCE_SLOTS],
+    /// The tiles whose press was recorded and whose release is still to come.
+    #[serde(skip)]
+    recorded_presses: u64,
+    /// The tiles a step pressed and then released, which go dark at the next step.
+    #[serde(skip)]
+    released_after_press: u64,
 }
 
 /// Whether the looper records presses into its loop or only plays it back.
@@ -95,6 +101,8 @@ pub fn looper_init(config: Value) -> Result<LooperState, String> {
         length_steps,
         mode: normalize_mode(config.mode.as_deref()),
         skip_once: Default::default(),
+        recorded_presses: 0,
+        released_after_press: 0,
     })
 }
 
@@ -140,16 +148,30 @@ pub fn looper_on_tick(mut state: LooperState, _context: &mut BehaviorContext) ->
     // A press the loop never releases within its length, as a shorter Length can leave one,
     // plays for one step rather than on and on.
     for (tile, lit) in playback_tiles.iter_mut().enumerate() {
-        if *lit && !releases_in_loop(&state, tile) {
+        if *lit
+            && (!releases_in_loop(&state, tile) || state.released_after_press & (1 << tile) != 0)
+        {
             *lit = false;
         }
     }
     let step = state.step_index;
+    // A press sounds for its whole step: a release after it on the same step waits for the next.
+    let mut pressed = 0_u64;
+    state.released_after_press = 0;
     for event in state.steps.get(step).into_iter().flatten() {
         if event.tile >= TILE_COUNT || take_skip_once(&mut state.skip_once, step, event) {
             continue;
         }
-        playback_tiles[event.tile] = matches!(event.kind, LooperEventKind::Press);
+        let bit = 1_u64 << event.tile;
+        if event.kind == LooperEventKind::Press {
+            playback_tiles[event.tile] = true;
+            pressed |= bit;
+            state.released_after_press &= !bit;
+        } else if pressed & bit != 0 {
+            state.released_after_press |= bit;
+        } else {
+            playback_tiles[event.tile] = false;
+        }
     }
     for slot in &mut state.skip_once {
         if slot.is_some_and(|(marked, _, _)| {
@@ -159,7 +181,13 @@ pub fn looper_on_tick(mut state: LooperState, _context: &mut BehaviorContext) ->
         }
     }
     let tiles = combined_tiles(&state.held_tiles, &playback_tiles);
-    let trigger_types = trigger_types_from_tiles(&state.tiles, &tiles);
+    let mut trigger_types = trigger_types_from_tiles(&state.tiles, &tiles);
+    // A press on a tile still lit from the step before strikes it again.
+    for (tile, trigger) in trigger_types.iter_mut().enumerate() {
+        if pressed & (1 << tile) != 0 && !state.held_tiles[tile] {
+            *trigger = TileTriggerType::Activate;
+        }
+    }
     LooperState {
         tiles,
         trigger_types,
@@ -237,6 +265,8 @@ pub fn looper_deserialize(data: Value) -> Result<LooperState, String> {
         length_steps,
         mode: normalize_mode(saved.mode.as_deref()),
         skip_once: Default::default(),
+        recorded_presses: 0,
+        released_after_press: 0,
     })
 }
 
@@ -289,8 +319,13 @@ pub(crate) fn record_outside_tile(
 /// sounding now in its first half, and the next step in its second half, which then skips the
 /// event once on this pass because it already sounded live. While stopped it is the step the
 /// playhead waits on. A release that would share a step with its press goes one step later, so
-/// a short note still sounds.
+/// a short note still sounds. A release whose press was not recorded, as of a key down since
+/// before punching in, is not kept.
 fn record_event(state: &mut LooperState, event: LooperEvent, phase: StepPhase) {
+    let bit = 1_u64 << event.tile;
+    if event.kind == LooperEventKind::Release && state.recorded_presses & bit == 0 {
+        return;
+    }
     let length = state.length_steps.clamp(1, state.steps.len().max(1));
     let next = state.step_index % length;
     let sounding = (next + length - 1) % length;
@@ -318,6 +353,11 @@ fn record_event(state: &mut LooperState, event: LooperEvent, phase: StepPhase) {
         return;
     }
     events.push(event);
+    if event.kind == LooperEventKind::Press {
+        state.recorded_presses |= bit;
+    } else {
+        state.recorded_presses &= !bit;
+    }
     if ahead {
         if let Some(slot) = state.skip_once.iter_mut().find(|slot| slot.is_none()) {
             *slot = skip_mark(step, &event);
@@ -386,6 +426,7 @@ fn clear_loop(state: LooperState) -> LooperState {
         steps: vec![Vec::new(); state.length_steps],
         step_index: 0,
         skip_once: Default::default(),
+        recorded_presses: 0,
         ..state
     }
 }
