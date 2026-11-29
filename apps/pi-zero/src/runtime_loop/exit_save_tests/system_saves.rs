@@ -6,19 +6,17 @@ use playback_runtime::HostMessage;
 use serde_json::{json, Value};
 use std::time::{Duration, Instant};
 
-/// A System save the worker finished but the loop has not read back yet still counts as a
-/// pending write in the runner; the exit reads it back first, so the patch edit is still saved.
-#[test]
-fn the_exit_save_writes_the_last_edit_behind_a_finished_system_save() {
+/// A runner whose System save of Perf. Mode the store worker has finished but the loop has not
+/// read back yet, with the patch edit of `edited_store` still waiting for its autosave.
+fn finished_system_save(name: &str) -> EditedStore {
+    let mut store = edited_store(name);
+    put_back_the_factory_store(&store.default_path);
     let EditedStore {
-        root,
-        default_path,
-        edited,
-        mut playback,
-        mut runner,
-        mut adapter,
-    } = edited_store("octessera-exit-save-behind-system");
-    put_back_the_factory_store(&default_path);
+        playback,
+        runner,
+        adapter,
+        ..
+    } = &mut store;
     runner.test_focus_menu_item("sound.optimizeFor").unwrap();
     for input in [
         json!({"type":"encoder_press","id":"main"}),
@@ -28,9 +26,9 @@ fn the_exit_save_writes_the_last_edit_behind_a_finished_system_save() {
         json!({"type":"encoder_press","id":"main"}),
     ] {
         dispatch_runtime_message(
-            &mut playback,
-            &mut runner,
-            &mut adapter,
+            playback,
+            runner,
+            adapter,
             HostMessage::DeviceInput {
                 input,
                 request_snapshot: Some(false),
@@ -39,15 +37,22 @@ fn the_exit_save_writes_the_last_edit_behind_a_finished_system_save() {
         .unwrap();
     }
     let output = playback
-        .dispatch_runner_messages(
-            runner.messages_with_snapshot().unwrap(),
-            &mut runner,
-            &mut adapter,
-        )
+        .dispatch_runner_messages(runner.messages_with_snapshot().unwrap(), runner, adapter)
         .unwrap();
-    process_runtime_output(&mut playback, &mut runner, &mut adapter, output).unwrap();
+    process_runtime_output(playback, runner, adapter, output).unwrap();
     crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
+    store
+}
 
+fn assert_exit_saved_both(store: EditedStore) {
+    let EditedStore {
+        root,
+        default_path,
+        edited,
+        mut playback,
+        mut runner,
+        mut adapter,
+    } = store;
     crate::host_power_lifecycle::save_pending_persistence_for_exit_within(
         &mut playback,
         &mut runner,
@@ -65,6 +70,13 @@ fn the_exit_save_writes_the_last_edit_behind_a_finished_system_save() {
     let saved: Value = serde_json::from_slice(&std::fs::read(&default_path).unwrap()).unwrap();
     assert_eq!(saved, edited);
     let _ = std::fs::remove_dir_all(root);
+}
+
+/// A System save the worker finished but the loop has not read back yet still counts as a
+/// pending write in the runner; the exit reads it back first, so the patch edit is still saved.
+#[test]
+fn the_exit_save_writes_the_last_edit_behind_a_finished_system_save() {
+    assert_exit_saved_both(finished_system_save("octessera-exit-save-behind-system"));
 }
 
 /// A System edit moves the config revision on while the patch still waits for its autosave;
