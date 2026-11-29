@@ -64,6 +64,7 @@ grep -qxF 'ExecStartPost=-/bin/systemctl set-property --runtime init.scope Allow
 grep -qxF 'ExecStartPre=+-/bin/systemctl set-property --runtime init.scope AllowedCPUs=0' \
   "$orange_units/octessera.service" || fail "the Orange does not keep systemd itself on CPU 0"
 # Both boards run ksoftirqd above the runtime thread's SCHED_FIFO 1.
+# shellcheck disable=SC2016
 ksoftirqd_above_runtime='for pid in $(pgrep -x "ksoftirqd/[0-9]+"); do chrt -f -p 2 "$pid"; done'"'"
 grep -qxF "ExecStartPost=-/bin/sh -c '$ksoftirqd_above_runtime" \
   "$pi_units/octessera-performance-governor.service" || fail "the Raspberry does not run ksoftirqd at SCHED_FIFO 2"
