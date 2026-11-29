@@ -47,6 +47,31 @@ fn a_length_turn_keeps_the_sounding_loop_note() {
     assert_eq!(off.len(), 1, "the recorded release still ends it: {off:?}");
 }
 
+/// Shrinking Length below the playhead wraps it into the new window and keeps the steps past it.
+#[test]
+fn a_length_shrink_below_the_playhead_wraps_it() {
+    let mut runner = hold_looper(4);
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+    pulse_step(&mut runner);
+    pulse_step(&mut runner);
+    pulse_step(&mut runner);
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 3 }),
+    );
+    assert_eq!(looper_mode_and_step(&runner).1, 0);
+    pulse_step(&mut runner);
+    pulse_step(&mut runner);
+    assert_eq!(looper_mode_and_step(&runner).1, 2);
+    edit_length(&mut runner, -1);
+    edit_length(&mut runner, -1);
+    assert_eq!(runner.active_layer().behavior_config["lengthSteps"], 2);
+    assert_eq!(looper_mode_and_step(&runner).1, 0);
+    let state = runner.active_engine().serialized_state().unwrap();
+    assert_eq!(state["steps"].as_array().unwrap().len(), 4);
+    assert_eq!(state["steps"][3].as_array().unwrap().len(), 1);
+}
+
 /// Clear Loop keeps the loop's place, so what is recorded next lands on the bar.
 #[test]
 fn clear_loop_keeps_the_loops_place() {

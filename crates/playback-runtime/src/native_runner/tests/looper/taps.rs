@@ -48,16 +48,59 @@ fn taps_on_one_tile_on_consecutive_steps_replay_as_two_notes() {
     assert_eq!(pass, [note.clone(), off, note], "the next pass");
 }
 
-/// At Length 1 a recorded tap plays on every pass.
+/// At Length 1 a recorded tap plays on every pass, each hit ending the one before.
 #[test]
 fn a_tap_at_length_one_plays_every_pass() {
     let mut runner = hold_looper(1);
     let live = tap(&mut runner, 2, 3);
     assert_eq!(ons(&live), 1, "{live:?}");
-    for pass in 0..4 {
+    let (on, off) = (live[0].clone(), live[0].replace('+', "-"));
+    assert_eq!(
+        words(&internal_pulses(&mut runner, 12), false),
+        [on.clone()]
+    );
+    for pass in 1..4 {
         let played = words(&internal_pulses(&mut runner, 12), false);
-        assert_eq!(ons(&played), 1, "pass {pass}: {played:?}");
+        assert_eq!(played, [off.clone(), on.clone()], "pass {pass}");
     }
+}
+
+/// At Length 2 taps on both steps wrap onto each other and still play a hit on every step.
+#[test]
+fn taps_on_both_steps_of_a_length_two_loop_hit_on_every_step() {
+    let mut runner = hold_looper(2);
+    let live = tap(&mut runner, 2, 3);
+    pulse_step(&mut runner);
+    tap(&mut runner, 2, 3);
+    let (on, off) = (live[0].clone(), live[0].replace('+', "-"));
+    assert_eq!(
+        words(&internal_pulses(&mut runner, 12), false),
+        [on.clone()]
+    );
+    for step in 1..5 {
+        let played = words(&internal_pulses(&mut runner, 12), false);
+        assert_eq!(played, [off.clone(), on.clone()], "step {step}");
+    }
+}
+
+/// Clear Loop with a pad down in Overdub: letting go records no release into the empty loop.
+#[test]
+fn clear_loop_with_a_pad_held_records_no_release() {
+    let mut runner = hold_looper(4);
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+    runner.menu.open_labels(&["Build", "L1: looper"]);
+    runner.menu.select_label("Clear Loop");
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    pulse_step(&mut runner);
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 3 }),
+    );
+    let steps = runner.active_engine().serialized_state().unwrap()["steps"].clone();
+    assert_eq!(steps, json!([[], [], [], []]));
 }
 
 /// A finger down since before punching in records no release, so the loop does not cut an
