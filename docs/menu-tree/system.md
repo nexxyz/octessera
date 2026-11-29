@@ -288,8 +288,9 @@ A One-Shot note's length is its instrument's Gate (`Shape > Instruments`).
   and with no Delay, and plays its layer's Arp and On Retrig while it is down; its key-up drops
   what is still to come. It skips the layer's note mapping and set: the key is the note. Synth, FM,
   Plucked and Sampler slots get the note itself (a Sampler plays slot 1..8 for notes 36..43 and ignores other notes); a
-  note lasts while the key is held, in `hold` and `oneshot` alike: the key's note-off ends it, and
-  the instrument's own decay or sample end can end it sooner. A Drum slot plays the voice whose Sound has that GM note. A MIDI
+  note on a `hold` slot lasts while the key is held: the key's note-off ends it, and the
+  instrument's own decay or sample end can end it sooner. A `oneshot` slot plays the key like any
+  one-shot note, its Gate or the whole sample, and the key-up ends it early only with Note Off `cut`. A Drum slot plays the voice whose Sound has that GM note. A MIDI
   Inst. or MIDI Drum slot forwards the note to its own MIDI channel while it is enabled and
   `Notes Thru` is on; with Notes Thru off they ignore the keyboard. An incoming
   note-on taken as the device echoing back what Octessera put on MIDI out is dropped: no sound, no

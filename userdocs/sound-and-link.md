@@ -53,9 +53,12 @@ so set a Trig to `none` to quiet one.
 
 Your fingers take a shortcut. A press you play live goes straight to the
 layer's **Live Inst**, like a key on a keyboard: it sounds the moment you
-press, keeps sounding while you hold it and stops when you let go, playing,
-paused or stopped. The events above don't get a say: no Inst, Trig, Delay or
-trigger probability, so a quick tap is exactly as long as your tap. It still
+press, playing, paused or stopped. On a `hold` slot it keeps sounding while
+you hold it and stops when you let go, so a quick tap is exactly as long as
+your tap. A `oneshot` slot, which is most of the factory patch, plays the
+note like any other one-shot: its Gate, or the whole hit or sample, and
+letting go only stops it early when **Note Off** is `cut`. The events above
+don't get a say: no Inst, Trig, Delay or trigger probability. It still
 takes the layer's notes and pitch steps, Play's Transpose, velocity and X/Y
 moves, and the Arp and the On row's Retrig play along while you hold the key:
 the Retrig chops the rest of the step after your press into even hits (any
