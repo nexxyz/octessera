@@ -27,6 +27,9 @@ ProtectSystem=strict
 ReadWritePaths=/home/pi /run -/var/lib/octessera -/opt/octessera
 PrivateTmp=yes
 ProtectControlGroups=yes
+# Deferred interrupt work outranks the runtime thread's SCHED_FIFO 1, set before every start
+# so a board updated in place gets it without a reboot.
+ExecStartPre=+-/bin/sh -c 'for pid in $(pgrep -x "ksoftirqd/[0-9]+"); do chrt -f -p 2 "$pid"; done'
 ExecStart=/usr/local/bin/octessera-pi
 ExecStopPost=-/usr/bin/chvt 2
 Restart=always

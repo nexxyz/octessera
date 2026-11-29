@@ -67,9 +67,10 @@ grep -qxF 'ExecStartPre=+-/bin/systemctl set-property --runtime init.scope Allow
 # shellcheck disable=SC2016
 ksoftirqd_above_runtime='for pid in $(pgrep -x "ksoftirqd/[0-9]+"); do chrt -f -p 2 "$pid"; done'"'"
 # They set it before every start, so a board updated in place gets it without a reboot.
-for board_units in "$pi_units" "$orange_units"; do
-  grep -qxF "ExecStartPre=+-/bin/sh -c '$ksoftirqd_above_runtime" \
-    "$board_units/octessera.service" || fail "$board_units/octessera.service does not run ksoftirqd at SCHED_FIFO 2"
+for unit in "$pi_units/octessera.service" "$orange_units/octessera.service" \
+  "$root/tools/pi/provision/files/etc/systemd/system/octessera.service.template"; do
+  grep -qxF "ExecStartPre=+-/bin/sh -c '$ksoftirqd_above_runtime" "$unit" \
+    || fail "$unit does not run ksoftirqd at SCHED_FIFO 2"
 done
 
 printf 'Daemon CPU fence tests passed for both images\n'
