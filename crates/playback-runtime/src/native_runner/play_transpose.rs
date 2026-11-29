@@ -1,8 +1,5 @@
 use super::led_color::LedColor;
-use super::{
-    InstrumentType, NativeRunner, RoutedMusicalEvents, TriggerAction, GRID_HEIGHT, GRID_WIDTH,
-    LAYER_COUNT,
-};
+use super::{InstrumentType, NativeRunner, TriggerAction, GRID_HEIGHT, GRID_WIDTH, LAYER_COUNT};
 
 pub(super) fn play_transpose_offset_at(x: usize, y: usize) -> Option<i8> {
     if x == 0 || y == 0 || y == 7 || x >= GRID_WIDTH || y >= GRID_HEIGHT {
@@ -30,13 +27,12 @@ pub(super) fn play_transpose_offset_at(x: usize, y: usize) -> Option<i8> {
 }
 
 /// The Transpose page's live state per layer, never saved: the selection, the on/off state and
-/// offset; and the note-offs drains leave to send.
+/// offset.
 #[derive(Clone, Debug)]
 pub(super) struct PlayTranspose {
     pub(super) selected: Vec<bool>,
     pub(super) enabled: Vec<bool>,
     pub(super) offsets: Vec<i8>,
-    pub(super) pending_note_offs: RoutedMusicalEvents,
 }
 
 impl Default for PlayTranspose {
@@ -45,7 +41,6 @@ impl Default for PlayTranspose {
             selected: vec![true; LAYER_COUNT],
             enabled: vec![true; LAYER_COUNT],
             offsets: vec![0; LAYER_COUNT],
-            pending_note_offs: RoutedMusicalEvents::default(),
         }
     }
 }

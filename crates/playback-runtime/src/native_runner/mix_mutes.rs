@@ -160,7 +160,7 @@ impl NativeRunner {
     fn release_midi_notes_on_mute(&mut self, index: usize) {
         let mut released = RoutedMusicalEvents::default();
         self.held_keys.release_midi_keys(index as u8, &mut released);
-        self.transpose.pending_note_offs.extend(released);
+        self.pending_note_offs.extend(released);
     }
 
     fn midi_output_channel(&self, index: usize) -> Option<u8> {

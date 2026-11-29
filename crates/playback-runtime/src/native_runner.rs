@@ -349,6 +349,9 @@ pub struct NativeRunner {
     play_live: play_pages::PlayLiveState,
     transpose: play_transpose::PlayTranspose,
     held_keys: held_keys::HeldKeys,
+    /// The note-offs drains, key-ups and releases outside a step leave to send with the next
+    /// messages.
+    pending_note_offs: RoutedMusicalEvents,
     layers: Vec<NativeLayer>,
     random_seed: u16,
     seeded_link_streams: random_streams::LinkStreams,

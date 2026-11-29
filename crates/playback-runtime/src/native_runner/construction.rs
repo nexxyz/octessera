@@ -106,6 +106,7 @@ impl NativeRunner {
             play_live: Default::default(),
             transpose: Default::default(),
             held_keys: Default::default(),
+            pending_note_offs: Default::default(),
             layers,
             random_seed: super::random_streams::DEFAULT_RANDOM_SEED,
             seeded_link_streams: super::random_streams::LinkStreams::seeded(

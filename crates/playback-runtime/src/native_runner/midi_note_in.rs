@@ -196,7 +196,7 @@ impl NativeRunner {
             released.extend(self.let_go_of_keyboard_note(held));
         }
         self.sound_keys(&mut released);
-        self.transpose.pending_note_offs.extend(released);
+        self.pending_note_offs.extend(released);
     }
 
     /// Records the release of every keyboard key still down on `layer`'s Looper as it punches

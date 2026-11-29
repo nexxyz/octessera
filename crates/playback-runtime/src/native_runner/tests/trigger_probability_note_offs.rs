@@ -58,7 +58,7 @@ pub(crate) fn gating_a_held_key_to_zero_releases_it_and_fingers_still_play() {
     assert!(!runner.layers[0].link.trigger_probability_note_offs);
     assert_eq!(note_ons(&press(&mut runner)), 1);
     gate_layer(&mut runner, TriggerProbabilityMode::Zero);
-    assert_eq!(runner.transpose.pending_note_offs.audio.len(), 1);
+    assert_eq!(runner.pending_note_offs.audio.len(), 1);
 
     assert_eq!(
         note_offs(&release(&mut runner)),
@@ -85,7 +85,7 @@ pub(crate) fn rolling_note_offs_lets_the_gate_swallow_the_key_release_after_the_
     assert!(runner.layers[0].link.trigger_probability_note_offs);
     assert_eq!(note_ons(&press(&mut runner)), 1);
     gate_layer(&mut runner, TriggerProbabilityMode::Zero);
-    assert_eq!(runner.transpose.pending_note_offs.audio.len(), 1);
+    assert_eq!(runner.pending_note_offs.audio.len(), 1);
 
     assert_eq!(
         note_offs(&release(&mut runner)),

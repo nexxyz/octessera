@@ -44,7 +44,7 @@ impl NativeRunner {
         }
         let mut drained = self.layer_drain(layer_index, slots);
         self.sound_keys(&mut drained);
-        self.transpose.pending_note_offs.extend(drained);
+        self.pending_note_offs.extend(drained);
     }
 
     /// What draining the layer plays at its next step or press: the drain a step's modulation
@@ -102,7 +102,7 @@ impl NativeRunner {
         self.forget_keyboard_notes(None, 0);
         let mut released = RoutedMusicalEvents::default();
         self.held_keys.release_all(&mut released);
-        self.transpose.pending_note_offs.extend(released);
+        self.pending_note_offs.extend(released);
     }
 
     /// Drains every layer as Stop does but keeps the live keys down, a finger's or a keyboard's,
@@ -114,7 +114,7 @@ impl NativeRunner {
         let held_live = |slot, pitch, pad| live_keys.iter().any(|key| key.holds(slot, pitch, pad));
         self.held_keys.release_all_but(held_live, &mut released);
         self.live_keys = live_keys;
-        self.transpose.pending_note_offs.extend(released);
+        self.pending_note_offs.extend(released);
     }
 
     fn drain_layers_and_their_queues(&mut self) {
@@ -152,7 +152,7 @@ impl NativeRunner {
             return;
         }
         self.held_keys.release_slots(slots, &mut released);
-        self.transpose.pending_note_offs.extend(released);
+        self.pending_note_offs.extend(released);
     }
 
     /// Stop's backstop: All Notes Off on every external MIDI channel that sounded since the last
@@ -163,14 +163,11 @@ impl NativeRunner {
             return;
         }
         for channel in (0..16).filter(|channel| channels & (1 << channel) != 0) {
-            self.transpose
-                .pending_note_offs
-                .midi
-                .push(MusicalEvent::Cc {
-                    channel,
-                    controller: ALL_NOTES_OFF,
-                    value: 0,
-                });
+            self.pending_note_offs.midi.push(MusicalEvent::Cc {
+                channel,
+                controller: ALL_NOTES_OFF,
+                value: 0,
+            });
         }
     }
 }

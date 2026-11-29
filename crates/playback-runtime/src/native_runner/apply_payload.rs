@@ -175,6 +175,7 @@ impl NativeRunner {
             layer.trigger_gate_restore_mode = source.trigger_gate_restore_mode;
         }
         self.transpose = source.transpose.clone();
+        self.pending_note_offs = source.pending_note_offs.clone();
         self.grid_assign = source
             .grid_assign
             .clone()
@@ -201,7 +202,7 @@ impl NativeRunner {
     ) -> Result<(), String> {
         let ended_live = std::mem::take(&mut self.play_live);
         self.drain_all_layer_notes();
-        candidate.transpose.pending_note_offs = self.transpose.pending_note_offs.clone();
+        candidate.pending_note_offs = self.pending_note_offs.clone();
         candidate.held_keys = std::mem::take(&mut self.held_keys);
         candidate.preserve_sample_availability_from(self);
         let focused_key = self.menu.current_key().map(str::to_owned);

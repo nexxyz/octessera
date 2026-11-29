@@ -138,7 +138,7 @@ impl NativeRunner {
         for pad in (0..8).filter(|pad| old_pads & (1 << pad) != 0) {
             self.held_keys.release_pad(slot, pad, &mut released);
         }
-        self.transpose.pending_note_offs.extend(released);
+        self.pending_note_offs.extend(released);
     }
 
     pub(super) fn handle_sample_assignment_grid_press(

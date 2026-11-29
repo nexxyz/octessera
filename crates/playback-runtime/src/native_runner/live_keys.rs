@@ -86,7 +86,7 @@ impl NativeRunner {
             released.extend(self.let_up_live_key(layer_index, finger));
         }
         self.sound_keys(&mut released);
-        self.transpose.pending_note_offs.extend(released);
+        self.pending_note_offs.extend(released);
     }
 
     /// Lets up every live key of `layer_index`, a finger's or a keyboard's, as its Live Inst
@@ -105,7 +105,7 @@ impl NativeRunner {
         }
         self.forget_keyboard_notes(Some(layer_index), 0);
         self.sound_keys(&mut released);
-        self.transpose.pending_note_offs.extend(released);
+        self.pending_note_offs.extend(released);
     }
 
     /// Forgets `layer_index`'s live keys and every other layer's on a slot in the `slots` bit

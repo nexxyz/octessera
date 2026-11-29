@@ -271,7 +271,7 @@ impl NativeRunner {
         &mut self,
         messages: &mut Vec<RunnerMessage>,
     ) {
-        let events = std::mem::take(&mut self.transpose.pending_note_offs);
+        let events = std::mem::take(&mut self.pending_note_offs);
         push_event_messages(messages, events);
     }
 
