@@ -36,7 +36,7 @@ def swing_run(stalled_onsets):
 
 def hold_run(on, stalls=()):
     return {"start": 0.0, "stop": 6.0, "received": [(on, [0x90, 36, 100]), (on + 0.15, [0x80, 36, 0])],
-            "host_stalls": list(stalls)}
+            "host_late": [], "host_stalls": list(stalls)}
 
 
 class IntervalSkipping(unittest.TestCase):
@@ -81,6 +81,14 @@ class HoldTrig(unittest.TestCase):
         problems, metrics = host.analyze(run, "hold_trig")
         self.assertTrue([p for p in problems if "still sounded" in p])
         self.assertNotIn("void", metrics)
+
+    def test_a_hold_note_under_a_late_clock_pulse_voids_the_run(self):
+        run = hold_run(1.0)
+        run["received"][1] = (1.17, [0x80, 36, 0])
+        run["host_late"] = [1.1]
+        problems, metrics = host.analyze(run, "hold_trig")
+        self.assertEqual(problems, [])
+        self.assertIn("too busy", metrics["void"])
 
     def test_a_hold_note_of_the_wrong_length_still_fails_when_the_host_kept_up(self):
         run = hold_run(1.0)

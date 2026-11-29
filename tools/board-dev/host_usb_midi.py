@@ -14,8 +14,8 @@ sends the clock, so the stamps share the clock's time base. Intervals near a clo
 itself sent more than 1 ms late are left out of the interval checks and counted. So are stamps taken
 after the loop itself went more than 1 ms between two polls (the host stalled, and the messages that came
 in meanwhile are stamped late): they leave out the intervals and note lengths they end. Past 10% of
-the intervals skipped, or when the hold_trig note's own stamps are unreliable, the run is VOID: the host was
-too busy to judge the board, which is neither a pass nor a fail. Needs python-rtmidi. The stamp stays the
+the intervals skipped, or when the hold_trig note's own stamps are unreliable or a late pulse falls under
+it, the run is VOID: the host was too busy to judge the board, which is neither a pass nor a fail. Needs python-rtmidi. The stamp stays the
 poll's perf_counter: python-rtmidi's per-message delta time is the driver's, in whole milliseconds on
 WinMM, as coarse as the 2 ms tolerance.
 """
@@ -281,11 +281,13 @@ def analyze_hold_trig(run):
     problems = [] if found else ["no Hold note sounded: the case did not set up its tile"]
     if hanging:
         problems.append(f"{len(hanging)} Hold notes still sounded 1 s before Stop, after the grid went dark: {metrics['notes'][:4]}")
-    lengths = [(n[3] - n[2]) * 1000 for n in found if n[3] is not None and not {n[2], n[3]} & unreliable]
+    lengths = [(n[3] - n[2]) * 1000 for n in found if n[3] is not None and not {n[2], n[3]} & unreliable
+               and not any(n[2] - 0.05 <= t <= n[3] for t in run["host_late"])]
     if len(found) != 1 or any(abs(d - HOLD_TRIG_STEP_MS) > DURATION_TOLERANCE_MS for d in lengths):
         problems.append(f"Hold notes {metrics['notes'][:4]}: not one note of one step ({HOLD_TRIG_STEP_MS} ms)")
     if not problems and len(lengths) < len(found):
-        metrics["void"] = "the Hold note was stamped after a host stall: the host was too busy to time it"
+        metrics["void"] = ("the Hold note was stamped after a host stall or under a late clock pulse: "
+                           "the host was too busy to time it")
     return problems, metrics
 
 
