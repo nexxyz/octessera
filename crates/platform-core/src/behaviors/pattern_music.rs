@@ -110,7 +110,11 @@ pub fn pattern_init(kind: &str, config: Value) -> Result<PatternBehaviorState, S
     state.kind = kind.to_string();
     normalize(&mut state);
     if !restored_tiles {
+        // `phase` is the step to play next; the grid shows the one that played last.
+        let next = state.phase;
+        state.phase = next.saturating_sub(1);
         recompute_tiles(&mut state);
+        state.phase = next;
     }
     state.trigger_types = if restored_tiles {
         restored_trigger_types(&state.tiles)

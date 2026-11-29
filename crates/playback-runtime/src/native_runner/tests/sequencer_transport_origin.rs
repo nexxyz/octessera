@@ -349,3 +349,55 @@ fn a_sequencer_scan_started_while_playing_keeps_the_line_of_one_primed_at_play()
     internal_pulses(&mut runner, 6);
     assert_eq!(lines(&runner), [11, 11], "Scan Mode on for a Sequencer");
 }
+
+fn pattern_note_on_pulses(behavior: &str) -> Vec<(u32, usize)> {
+    let mut runner = NativeRunner::new(NativeRunnerConfig {
+        behavior_id: "life".into(),
+        ..NativeRunnerConfig::default()
+    })
+    .unwrap();
+    for layer in 1..runner.layers.len() {
+        runner.select_layer_behavior(layer, "none").unwrap();
+    }
+    runner.select_layer_behavior(0, behavior).unwrap();
+    runner.edit_menu_key("layers.0.link.scanMode", 0).unwrap();
+    if runner.layers[0].link.scan_mode == ScanMode::Scanning {
+        runner.edit_menu_key("layers.0.link.scanMode", -1).unwrap();
+    }
+    assert_eq!(runner.layers[0].link.scan_mode, ScanMode::None);
+    runner.transport.layer_algorithm_step_pulses[0] = 6;
+    let mut pulses = Vec::new();
+    let at_play = musical_note_ons(&start(&mut runner)).len();
+    if at_play > 0 {
+        pulses.push((0, at_play));
+    }
+    for pulse in 1..=240 {
+        let notes = musical_note_ons(&internal_pulses(&mut runner, 1)).len();
+        if notes > 0 {
+            pulses.push((pulse, notes));
+        }
+    }
+    pulses
+}
+
+/// A pattern layer that does not scan lands each change on its beat: Play primes it like a
+/// scanning one, so its first step shows the grid of Play and changes come at 1/16 steps after.
+#[test]
+fn a_pattern_layer_that_does_not_scan_lands_its_changes_on_the_beat() {
+    assert_eq!(
+        pattern_note_on_pulses("chords"),
+        [(48, 6), (96, 7), (144, 7), (192, 7), (240, 6)]
+    );
+    assert_eq!(
+        pattern_note_on_pulses("weave"),
+        [(48, 7), (96, 7), (144, 5), (192, 6), (240, 5)]
+    );
+    assert_eq!(
+        pattern_note_on_pulses("phrase"),
+        [(48, 2), (96, 3), (144, 4), (192, 4), (240, 1)]
+    );
+    assert_eq!(
+        pattern_note_on_pulses("euclid"),
+        [(78, 4), (156, 5), (234, 5)]
+    );
+}

@@ -132,8 +132,8 @@ fn external_resync_boundary_resets_active_and_inactive_pattern_phases() {
         .send(HostMessage::MidiRealtimeClock { pulses: 1 })
         .unwrap();
 
-    assert_eq!(pattern_phase(&runner, 0), 0);
-    assert_eq!(pattern_phase(&runner, 1), 0);
+    assert_eq!(pattern_phase(&runner, 0), 1, "reset, then its origin step");
+    assert_eq!(pattern_phase(&runner, 1), 1, "reset, then its origin step");
 }
 
 fn pulse(runner: &mut NativeRunner, pulses: u32) {

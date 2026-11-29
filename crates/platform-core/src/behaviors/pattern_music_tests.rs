@@ -272,3 +272,32 @@ fn a_cycle_8_page_turns_on_the_scan_lap_wrap() {
         assert!(pages.len() > 1, "{id} turns its page");
     }
 }
+
+/// A settings edit keeps the pattern's place: rebuilt from its phase, the grid shows the step
+/// that played last, and the next tick draws the one after it.
+#[test]
+fn a_settings_rebuild_shows_the_step_that_played_last() {
+    let behavior = get_native_behavior("weave").unwrap();
+    let mut context = BehaviorContext::new(120.0);
+    let config = serde_json::json!({ "cycleLength": 8 });
+    let mut state = behavior.init(config.clone()).unwrap();
+    for _ in 0..16 {
+        state = behavior.on_tick(state, &mut context).unwrap();
+    }
+    let crate::NativeBehaviorState::Pattern(played) = &state else {
+        unreachable!()
+    };
+    let mut rebuilt_config = config;
+    rebuilt_config["phase"] = serde_json::json!(played.phase);
+    let rebuilt = behavior.init(rebuilt_config).unwrap();
+    assert_eq!(
+        behavior.render_model(&rebuilt).unwrap().tiles,
+        behavior.render_model(&state).unwrap().tiles
+    );
+    let next = behavior.on_tick(state, &mut context).unwrap();
+    let rebuilt_next = behavior.on_tick(rebuilt, &mut context).unwrap();
+    assert_eq!(
+        behavior.render_model(&rebuilt_next).unwrap().tiles,
+        behavior.render_model(&next).unwrap().tiles
+    );
+}

@@ -117,20 +117,20 @@ impl NativeRunner {
     /// edit, after being `primed_before`: its step count gains or gives back Play's first step,
     /// so its line runs with the layers that started that way at Play.
     pub(super) fn follow_play_origin(&mut self, index: usize, primed_before: bool) {
+        let primed = self.layer_primed_at_play(index);
+        if primed == primed_before {
+            return;
+        }
         let (Some(layer), Some(tick)) = (
             self.layers.get_mut(index),
             self.transport.layer_ticks.get_mut(index),
         ) else {
             return;
         };
-        match (
-            primed_before,
-            primed_at_play(layer.engine.behavior(), layer.link.scan_mode),
-        ) {
-            (false, true) => *tick = tick.saturating_add(1),
-            (true, false) => *tick = tick.saturating_sub(1),
-            _ => return,
-        }
+        *tick = match primed {
+            true => tick.saturating_add(1),
+            false => tick.saturating_sub(1),
+        };
         layer
             .engine
             .set_interpretation_tick(usize::try_from(*tick).unwrap_or(usize::MAX));
@@ -265,10 +265,12 @@ impl NativeRunner {
     }
 }
 
-/// Loopers and scanning grid sequencers (the Sequencer and the pattern sequencers) play their
-/// first step at Play, not one step later.
+/// Loopers, every pattern behavior and a scanning Sequencer play their first step at Play, not one
+/// step later. A pattern's first step plays the grid shown at Play: scanned, its first column;
+/// not scanned, no change, so its first change lands on the next step as on any other layer.
 pub(super) fn primed_at_play(behavior: platform_core::NativeBehavior, scan_mode: ScanMode) -> bool {
     behavior == platform_core::NativeBehavior::Looper
+        || behavior.is_pattern()
         || scan_mode == ScanMode::Scanning
             && behavior.play_style() == platform_core::PlayStyle::GridSequencer
 }

@@ -241,7 +241,7 @@ impl NativeBehavior {
         }
     }
 
-    pub(crate) fn is_pattern(self) -> bool {
+    pub fn is_pattern(self) -> bool {
         matches!(
             self,
             NativeBehavior::Weave

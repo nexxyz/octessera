@@ -307,8 +307,10 @@ fn external_resync_clears_old_link_and_arp_state_but_keeps_new_origin_delay() {
         .all(|run| run.presses.iter().all(|press| press.pitch != 99)));
 }
 
+/// Play and a resync prime a pattern like a Sequencer: its origin step plays the grid of the
+/// boundary, unchanged, so nothing sounds; quantized Keys and Life get no zero-elapsed tick.
 #[test]
-fn non_sequencer_resync_does_not_zero_time_tick_pattern_quantized_keys_or_life() {
+fn resync_ticks_a_pattern_at_the_boundary_but_not_quantized_keys_or_life() {
     for (behavior_id, behavior_config) in [
         ("weave", Value::Null),
         ("keys", json!({ "quantize": "step" })),
@@ -333,14 +335,15 @@ fn non_sequencer_resync_does_not_zero_time_tick_pattern_quantized_keys_or_life()
 
         let messages = clock(&mut runner, 1);
 
+        let primed = u64::from(behavior_id == "weave");
         assert!(routed_events(&messages).is_empty(), "{behavior_id}");
-        assert_eq!(runner.transport.layer_ticks[0], 0, "{behavior_id}");
+        assert_eq!(runner.transport.layer_ticks[0], primed, "{behavior_id}");
         assert_eq!(
             runner.transport.layer_pulse_accumulators[0], 0,
             "{behavior_id}"
         );
         match runner.active_engine().state() {
-            platform_core::NativeBehaviorState::Pattern(state) => assert_eq!(state.phase, 0),
+            platform_core::NativeBehaviorState::Pattern(state) => assert_eq!(state.phase, 1),
             platform_core::NativeBehaviorState::Keys(state) => {
                 assert!(state.tiles.iter().all(|tile| !tile));
                 assert!(state.held_tiles[platform_core::grid_index(0, 0)]);

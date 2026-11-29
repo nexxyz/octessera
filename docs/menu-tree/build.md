@@ -149,7 +149,7 @@ Build
 Rows come from each behavior's `configMenu()` in this order. `!` rows are actions; each fires the
 behavior's own action key through the generic behavior-action path (see
 [Inactive bindings](../menu-and-controls-spec.md#inactive-stale-bindings) for Aux press bindings).
-The pattern behaviors (weave, Rhythm, Musical) label their rows in lowercase. They redraw their tiles only when the page turns, every `cycle` ticks (with `cycle` 8 on an 8-column scan the turn falls on the lap wrap, so a lap's last column plays its own page), and each page continues the lanes where the previous one stopped (so the 5- to 15-step polyrhythm and euclid lanes play their full lengths across page turns): they are scan patterns. A settings change keeps the pattern's place in its cycle; a Rate resync restarts it on the bar.
+The pattern behaviors (weave, Rhythm, Musical) label their rows in lowercase. They redraw their tiles only when the page turns, every `cycle` ticks (with `cycle` 8 on an 8-column scan the turn falls on the lap wrap, so a lap's last column plays its own page), and each page continues the lanes where the previous one stopped (so the 5- to 15-step polyrhythm and euclid lanes play their full lengths across page turns): they are scan patterns. Play primes every pattern layer, scanning or not: its first step shows the grid of Play, so on a layer that does not scan the first change lands one step after Play, as on any other layer. A settings change keeps the pattern's place in its cycle and redraws the step that played last, so the next step plays on from there; a Rate resync restarts it on the bar.
 
 | Behavior | Config Items | Type/Options |
 |---|---|---|

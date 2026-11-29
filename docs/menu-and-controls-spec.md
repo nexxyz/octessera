@@ -224,16 +224,17 @@ Aux mappings modal:
 - Sequencer alone has static-grid semantics: page 1 step 1 sits on the transport origin, empty
   leading tiles are timed rests, and later pages continue without restarting.
 - The downbeat is PPQN 0. Play from stop (button, or an accepted MIDI Start/Continue-from-stop) on
-  the internal clock plays the origin step of the Looper and of every scanning grid sequencer (the
-  Sequencer, Euclid, Polyrhythm, Breaks, Clave, Groove, Contour, Cadence) at once. A layer that
-  becomes or stops being one of these while playing, by a behavior pick or a Scan Mode edit, takes
-  or gives back that origin step in its count, so its scan line runs with the layers that started
-  that way at Play instead of one step behind or ahead. With external sync, the first
+  the internal clock plays the origin step of the Looper, of every pattern behavior (scanning or
+  not; one that does not scan shows its Play grid there, so its first change sounds a step later
+  as on any other layer) and of a scanning Sequencer at once. A layer that becomes or stops being
+  one of these while playing, by a behavior pick or a Sequencer's Scan Mode edit, takes or gives
+  back that origin step in its count, so its scan line runs with the layers that started that way
+  at Play instead of one step behind or ahead. With external sync, the first
   MIDI Clock after the start is the downbeat: it plays the origin step without advancing, and the
   next clock reports PPQN 1. MIDI Clock Out sends one Clock together with Start so receivers start
   on the same downbeat; Continue from Pause sends no extra Clock.
 - Armed external resync: clocks strictly before the next 96-PPQN boundary process normally. The
-  boundary clock is consumed by the reset; Looper and scanning grid sequencer layers process their
+  boundary clock is consumed by the reset; the layers Play primes process their
   origin tick at reported PPQN 0, and other layers get no zero-elapsed tick. The next clock reports PPQN 1
   and does not repeat the origin tick.
 - Pause and layer trigger-gate changes preserve phase, and Pause/Continue resumes the exact phase.
