@@ -15,15 +15,23 @@ fn assert_round_trips(system: &Value, patch: &Value, name: &str) {
     assert_eq!(&split.patch, patch, "{name}: patch");
 }
 
+/// Every released store loads, its System unchanged, and saves documents in the current schema:
+/// a 0.8.15 patch moves its Link rows' Delay and Retrig into Delay Stamps on the way.
 #[test]
 fn every_released_store_loads() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/saved_stores");
     let mut versions = 0;
     for version in fs::read_dir(&root).unwrap() {
         let version = version.unwrap().path();
+        let name = version.display().to_string();
         let system = read_json(&version.join("system.json"));
         let patch = read_json(&version.join("default.patch.json"));
-        assert_round_trips(&system, &patch, &version.display().to_string());
+        let full = playback_runtime::compose_local_system_patch_documents(&system, &patch)
+            .unwrap_or_else(|error| panic!("{name}: {error}"));
+        let saved = playback_runtime::split_local_system_patch_documents(&full)
+            .unwrap_or_else(|error| panic!("{name}: {error}"));
+        assert_eq!(saved.system, system, "{name}: system");
+        assert_round_trips(&saved.system, &saved.patch, &name);
         versions += 1;
     }
     assert!(versions > 0, "no saved stores under {}", root.display());

@@ -246,6 +246,17 @@ def main():
         owner = os.stat(store)
         (store / "patches").mkdir(exist_ok=True)
         os.chown(store / "patches", owner.st_uid, owner.st_gid)
+        # A store saved by 0.8.15 gains Delay Stamps, its On row's Delay and Retrig as stamp 1, and
+        # loses the rows' Delay and Retrig at the first save; in the old shape no preset could match
+        # the saved patch again.
+        for layer in music["layers"]:
+            link = layer["link"]
+            rows = [link.get("mapping", {}).get(row, {}) for row in ("activate", "stable", "deactivate")]
+            delay, retrig = [(row.pop("delay", "0"), row.pop("retriggerCount", 0)) for row in rows][0]
+            if "delayStamps" not in link:
+                unused = {"delay": "0", "retriggerCount": 0}
+                link["delayStamps"] = [{"delay": delay, "retriggerCount": retrig}] + [dict(unused) for _ in range(3)]
+                link["delayStampTiles"] = [int((delay, retrig) != ("0", 0))] * 64
         for name, note_length in (("A", 301), ("AB", 302)):
             preset = json.loads(json.dumps(patch))
             preset["runtimeConfig"]["instruments"][0]["gateMs"] = note_length

@@ -227,6 +227,11 @@ stamp of the tile the layer's mapping plays the note on (the one its Looper
 records); a note off the scale,
 on no tile at all, never repeats.
 
+Patches made before Delay Stamps existed load with their On event's old Delay
+and Retrig in stamp 1, painted on every tile, so they keep their bounce. From
+then on their Hold and Off take stamp 1 too, and an old Delay or Retrig that
+only the Hold or Off had is dropped.
+
 ### Trigger probability: not every time
 
 **Trigger Prob. > Mode** decides which triggers get through:

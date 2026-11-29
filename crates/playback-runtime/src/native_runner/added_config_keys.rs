@@ -11,11 +11,29 @@ struct AddedKey {
     default: fn() -> Value,
 }
 
+/// 0.9.0's Delay Stamps, unpainted, in every layer's Link.
+const DELAY_STAMPS: AddedKey = AddedKey {
+    kinds: PATCH_DOCUMENTS,
+    path: &["layers", "*", "link", "delayStamps"],
+    default: || {
+        let stamp = serde_json::json!({ "delay": "0", "retriggerCount": 0 });
+        Value::Array(vec![stamp; super::delay_stamps::DELAY_STAMP_COUNT])
+    },
+};
+const DELAY_STAMP_TILES: AddedKey = AddedKey {
+    kinds: PATCH_DOCUMENTS,
+    path: &["layers", "*", "link", "delayStampTiles"],
+    default: || Value::Array(vec![Value::from(0); super::GRID_WIDTH * super::GRID_HEIGHT]),
+};
+
 #[cfg(not(test))]
-const ADDED_RUNTIME_KEYS: &[AddedKey] = &[];
-/// Unit tests run the added-key path on one System key and one patch key in every layer.
+const ADDED_RUNTIME_KEYS: &[AddedKey] = &[DELAY_STAMPS, DELAY_STAMP_TILES];
+/// Unit tests also run the added-key path on one System key and one more patch key in every
+/// layer.
 #[cfg(test)]
 const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
+    DELAY_STAMPS,
+    DELAY_STAMP_TILES,
     AddedKey {
         kinds: SYSTEM_DOCUMENTS,
         path: &["midi", "notesIn"],
@@ -32,9 +50,13 @@ const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
 /// one of its kinds was saved before the key existed, so an update carries old settings over;
 /// a `*` step stands for every item of an array. Removing, renaming, or re-ranging a saved key
 /// still means normalizing the existing stores, unless the key only needs dropping
-/// (`retired_config_keys`).
+/// (`retired_config_keys`). A patch saved before Delay Stamps first takes its On row's Delay and
+/// Retrig as stamp 1.
 pub(crate) fn with_added_keys(document: &Value) -> Value {
     let mut upgraded = document.clone();
+    if is_kind(document, PATCH_DOCUMENTS) {
+        super::link_timing_upgrade::move_link_timing_into_stamps(&mut upgraded);
+    }
     for key in ADDED_RUNTIME_KEYS
         .iter()
         .filter(|key| is_kind(document, key.kinds))
@@ -139,21 +161,17 @@ mod tests {
             "runtimeConfig": { "midi": { "notesIn": false }, "layers": [{ "link": {} }] }
         });
         assert_eq!(with_added_keys(&system), system);
+        let stamped = json!({ "delayStamps": [], "delayStampTiles": [] });
         let patch = json!({
             "kind": "octessera.patch",
-            "runtimeConfig": { "midi": {}, "layers": [{ "link": {} }, { "link": {} }] }
+            "runtimeConfig": { "midi": {}, "layers": [{ "link": stamped }, { "link": stamped }] }
         });
+        let link = json!({ "delayStamps": [], "delayStampTiles": [], "scanLanes": "poly" });
         assert_eq!(
             with_added_keys(&patch),
             json!({
                 "kind": "octessera.patch",
-                "runtimeConfig": {
-                    "midi": {},
-                    "layers": [
-                        { "link": { "scanLanes": "poly" } },
-                        { "link": { "scanLanes": "poly" } }
-                    ]
-                }
+                "runtimeConfig": { "midi": {}, "layers": [{ "link": link }, { "link": link }] }
             })
         );
     }

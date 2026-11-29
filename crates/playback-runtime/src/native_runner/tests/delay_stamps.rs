@@ -5,6 +5,8 @@
 use super::scan_events::{scan_runner, set_actions};
 use super::*;
 
+mod upgrade;
+
 const ON_OFF: [TriggerAction; 3] = [
     TriggerAction::NoteOn,
     TriggerAction::None,

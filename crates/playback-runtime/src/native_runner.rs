@@ -118,6 +118,7 @@ mod link_retarget;
 mod link_routing;
 mod link_scan;
 mod link_step_span;
+mod link_timing_upgrade;
 mod live_keys;
 mod local_patch_document;
 mod looper_config;
