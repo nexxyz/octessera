@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # When the gateway stays unreachable, octessera-network-health brings the saved
-# Wi-Fi profile back up: the reconnect and the stack reset both ask NetworkManager
-# for the saved connection, since a bare device connect with no AP in sight fails.
+# Wi-Fi profile back up by UUID: the reconnect and the stack reset both ask NetworkManager
+# for the saved client connection, never the setup hotspot's access-point profile, since a
+# bare device connect with no AP in sight fails.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -10,15 +11,20 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/bin" "$work/state"
 export STUB_LOG="$work/calls"
+export HOTSPOT=0b9c1c52-4f4e-4b7b-9b4e-6b8f2b0a0001 HOME_WIFI=5d0e3f1a-2c6b-4a8e-8f3d-1e2a3b4c0002
 
 cat >"$work/bin/stub" <<'EOF'
 #!/bin/sh
 echo "$(basename "$0") $*" >> "$STUB_LOG"
 case "$(basename "$0") $*" in
-    "nmcli -t -f TYPE,AUTOCONNECT connection show") echo "802-11-wireless:yes" ;;
-    "nmcli -t -f NAME,TYPE connection show") echo "Home Wi-Fi:802-11-wireless" ;;
-    "nmcli -t -f NAME,TYPE,AUTOCONNECT connection show") echo "Home Wi-Fi:802-11-wireless:yes" ;;
+    "nmcli -t -f UUID,TYPE,AUTOCONNECT connection show")
+        echo "$HOTSPOT:802-11-wireless:yes"
+        echo "$HOME_WIFI:802-11-wireless:yes" ;;
+    "nmcli -g 802-11-wireless.mode connection show uuid $HOTSPOT") echo "ap" ;;
+    "nmcli -g 802-11-wireless.mode"*) echo "infrastructure" ;;
     "nmcli -g 802-11-wireless.hidden"*) echo "no" ;;
+    "nmcli -g 802-11-wireless.ssid connection show uuid $HOME_WIFI") echo "Home" ;;
+    "nmcli -t -f SSID dev wifi list --rescan no") cat "$STUB_LOG.visible" 2>/dev/null || true ;;
     "nmcli device connect"*)
         echo "Error: A 'wireless' setting is required if no AP path was given." >&2
         exit 10 ;;
@@ -51,9 +57,10 @@ run_check() {
 }
 
 expect_reconnect() {
-    grep -qxF "nmcli connection up Home Wi-Fi ifname wlan0" "$STUB_LOG" \
+    grep -qxF "nmcli --wait 30 connection up uuid $HOME_WIFI ifname wlan0" "$STUB_LOG" \
         || fail "$1 did not bring the saved connection up"
     if grep -q "^nmcli device connect" "$STUB_LOG"; then fail "$1 still used device connect"; fi
+    if grep -q "connection up uuid $HOTSPOT" "$STUB_LOG"; then fail "$1 brought the setup hotspot up"; fi
 }
 
 run_check
@@ -66,5 +73,15 @@ grep -q "recovery=wifi_reconnect" "$work/log/network-health.log" || fail "the re
 run_check
 grep -q "^modprobe brcmfmac" "$STUB_LOG" || fail "the third miss did not reset the stack"
 expect_reconnect "the stack reset"
+
+printf 'Other\n' >"$STUB_LOG.visible"
+rm -f "$work/state/fail-count"
+run_check
+grep -q "reason=no_saved_network_in_range" "$work/log/network-health.log" \
+    || fail "a scan without the saved network did not skip recovery"
+printf 'Other\nHome\n' >"$STUB_LOG.visible"
+run_check
+run_check
+expect_reconnect "a reconnect with the saved network in the scan"
 
 echo "network health checks passed"

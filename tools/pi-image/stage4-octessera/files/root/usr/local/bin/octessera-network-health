@@ -10,32 +10,38 @@ FAIL_FILE="$STATE_DIR/fail-count"
 RECOVERY_STAMP_FILE="$STATE_DIR/wifi-stack-recovery-at"
 WIFI_OFF_FILE=/var/lib/octessera/show-hold/wifi-off
 
+# The saved Wi-Fi client profiles that connect on their own, by UUID, since a profile name may hold
+# the colons nmcli's terse output separates fields with; the setup hotspot's access point is not one.
+saved_wifi_uuids() {
+    nmcli -t -f UUID,TYPE,AUTOCONNECT connection show 2>/dev/null | sed -n 's/:802-11-wireless:yes$//p' |
+        while IFS= read -r uuid; do
+            [ "$(nmcli -g 802-11-wireless.mode connection show uuid "$uuid" 2>/dev/null)" = ap ] ||
+                printf '%s\n' "$uuid"
+        done
+}
+
 # A reconnect or stack reset only helps when a saved network is on the air.
 # An empty scan list may mean a hung driver, and a hidden network never shows by name, so both
 # still count as in range: only a scan that sees other networks but none of ours skips recovery.
 saved_network_in_range() {
     visible=$(nmcli -t -f SSID dev wifi list --rescan no 2>/dev/null | grep -v '^$' || true)
     [ -n "$visible" ] || return 0
-    nmcli -t -f NAME,TYPE connection show 2>/dev/null | sed -n 's/:802-11-wireless$//p' | {
-        while IFS= read -r name; do
-            [ "$(nmcli -g 802-11-wireless.hidden connection show "$name" 2>/dev/null)" = yes ] && exit 0
-            ssid=$(nmcli -g 802-11-wireless.ssid connection show "$name" 2>/dev/null || true)
-            if [ -n "$ssid" ] && printf '%s\n' "$visible" | grep -qxF -- "$ssid"; then
-                exit 0
-            fi
-        done
-        exit 1
-    }
+    for uuid in $(saved_wifi_uuids); do
+        [ "$(nmcli -g 802-11-wireless.hidden connection show uuid "$uuid" 2>/dev/null)" = yes ] && return 0
+        ssid=$(nmcli -g 802-11-wireless.ssid connection show uuid "$uuid" 2>/dev/null || true)
+        if [ -n "$ssid" ] && printf '%s\n' "$visible" | grep -qxF -- "$ssid"; then
+            return 0
+        fi
+    done
+    return 1
 }
 
-# A bare device connect needs an AP in the scan list, so bring a saved profile up by name instead.
+# A bare device connect needs an AP in the scan list, so bring a saved profile up by UUID instead.
 reconnect_saved_wifi() {
-    nmcli -t -f NAME,TYPE,AUTOCONNECT connection show 2>/dev/null | sed -n 's/:802-11-wireless:yes$//p' | {
-        while IFS= read -r name; do
-            nmcli connection up "$name" ifname wlan0 >/dev/null 2>&1 && break
-        done
-        true
-    }
+    for uuid in $(saved_wifi_uuids); do
+        nmcli --wait 30 connection up uuid "$uuid" ifname wlan0 >/dev/null 2>&1 && return 0
+    done
+    return 0
 }
 
 mkdir -p "$LOG_DIR" "$STATE_DIR"
@@ -72,7 +78,7 @@ if [ -e "$WIFI_OFF_FILE" ]; then
     skip_reason=wifi_off
 elif systemctl is-active --quiet octessera-setup.service; then
     skip_reason=setup_portal
-elif ! nmcli -t -f TYPE,AUTOCONNECT connection show 2>/dev/null | grep -qx '802-11-wireless:yes'; then
+elif [ -z "$(saved_wifi_uuids)" ]; then
     skip_reason=no_wifi_profile
 elif ! saved_network_in_range; then
     skip_reason=no_saved_network_in_range
