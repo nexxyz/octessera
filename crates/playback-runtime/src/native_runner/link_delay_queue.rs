@@ -95,12 +95,24 @@ impl NativeRunner {
         }
     }
 
-    /// How far landing reaches before the step at warped pulse `step_start`: everything before it
-    /// on the internal clock. On an external one nothing: the pulse before the step landed what
-    /// falls before it, and what a swing change leaves goes with what is left at the step.
-    pub(super) fn step_landing_limit(&self, step_start: u64) -> Option<LandingLimit> {
-        (self.transport.sync_source != SyncSource::External)
-            .then_some(LandingLimit::Step(step_start * POSITIONS_PER_PULSE))
+    /// How far landing reaches before the step at warped pulse `step_start`: everything before it,
+    /// at its own offset on the internal clock. On an external one the pulse before the step has
+    /// landed it already, but a clock read of several pulses or a swing change can leave some
+    /// that lands now, ahead of the step.
+    pub(super) fn step_landing_limit(step_start: u64) -> LandingLimit {
+        LandingLimit::Step(step_start * POSITIONS_PER_PULSE)
+    }
+
+    /// Whether `span` has a clock pulse for a hit after the one its start plays on: always on the
+    /// internal clock; on an external one only when the next step's pulse comes later than the
+    /// pulse after the start's.
+    pub(super) fn span_fits_later_hits(&self, span: StepSpan) -> bool {
+        if self.transport.sync_source != SyncSource::External {
+            return true;
+        }
+        let swing = self.transport.applied_swing;
+        let (start, end) = span.pulses();
+        swing.sounding_pulse(end) > swing.sounding_pulse(start) + 1
     }
 
     /// Starts a routing: what it queues, a later Off of its tile drops.

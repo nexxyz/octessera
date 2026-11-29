@@ -161,7 +161,7 @@ impl NativeRunner {
             .get(layer_index)
             .map_or(0, |layer| layer.link.activate_timing.retrigger_count);
         let span = self.layer_rest_of_step(layer_index);
-        if let Some(span) = span {
+        if let Some(span) = span.filter(|span| self.span_fits_later_hits(*span)) {
             let copies = span.hits(LinkDelay::default(), retrigger_count).skip(1);
             self.queue_link_events(layer_index, span, copies, &down, Some(finger));
         }

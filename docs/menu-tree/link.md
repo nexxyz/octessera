@@ -213,7 +213,8 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   Retrig copies still waiting in the step and stops its Arp run. A Retrig repeats held notes too,
   and repeats a note-off as well. On an external clock every hit plays on the first clock pulse
   at or after its time, except that one due in the last pulse before the next step plays on that
-  last pulse, never on the step's own.
+  last pulse, never on the step's own; with no clock pulse between an event and the next step it
+  plays at once with no Delay or copies.
 - An Off acts only on its own Off Inst: set Off Inst to the instrument Hold Inst or On Inst plays
   to end those notes.
 - Scanning lanes are defined in

@@ -39,6 +39,14 @@ impl StepSpan {
         self.start
     }
 
+    /// The warped pulses the span starts and ends on.
+    pub(super) fn pulses(self) -> (u64, u64) {
+        (
+            self.start.div_ceil(POSITIONS_PER_PULSE),
+            self.end / POSITIONS_PER_PULSE,
+        )
+    }
+
     /// How far into its step the span starts.
     pub(super) fn start_offset(self) -> StepOffset {
         self.offset_of(self.start)

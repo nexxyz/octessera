@@ -45,7 +45,8 @@ impl NativeRunner {
         let timing = link_timing_for_intents(context.sense, intents);
         let span = context
             .span
-            .filter(|_| timing != LinkEventTiming::default());
+            .filter(|_| timing != LinkEventTiming::default())
+            .filter(|span| self.span_fits_later_hits(*span));
         let now = span.is_none_or(|span| {
             let mut hits = span.hits(timing.delay, timing.retrigger_count).peekable();
             let now = hits.next_if_eq(&span.start()).is_some();

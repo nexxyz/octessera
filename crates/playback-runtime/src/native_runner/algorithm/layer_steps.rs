@@ -63,9 +63,8 @@ impl NativeRunner {
                 .transport
                 .swung_ppqn_pulse
                 .saturating_sub(u64::from(self.transport.layer_pulse_accumulators[index]));
-            if let Some(before_step) = self.step_landing_limit(step_start) {
-                self.land_link_events(index, before_step, ticks);
-            }
+            let before_step = Self::step_landing_limit(step_start);
+            self.land_link_events(index, before_step, ticks);
             let offset = self.swing_offset_nanos(self.transport.layer_pulse_accumulators[index]);
             let (events, intents) = if idle {
                 (self.idle_layer_step(index), Vec::new())

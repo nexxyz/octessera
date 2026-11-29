@@ -111,6 +111,34 @@ fn hits_in_the_last_clock_pulse_before_a_step_play_on_that_pulse() {
     }
 }
 
+/// A clock read that delivers two pulses at once, 10 to 12, crosses the step at 12: the Delay of
+/// 7/8 due at 11.25 still plays, ahead of the step.
+#[test]
+fn a_batched_clock_read_across_a_step_still_plays_the_hits_before_it() {
+    let mut runner = externally_clocked_keys();
+    runner.set_layer_step_rate_pulses(0, 6);
+    runner.layers[0].link.activate_timing.delay = link_delay("7/8");
+    press(&mut runner);
+    assert!(clock_pulse_times(&mut runner, 10).is_empty());
+    let batched = runner
+        .send(HostMessage::MidiRealtimeClock { pulses: 2 })
+        .unwrap();
+    assert_eq!(musical_note_ons(&batched).len(), 1, "{batched:?}");
+    assert!(clock_pulse_times(&mut runner, 12).is_empty());
+}
+
+/// On a 1-pulse step under an external clock no hit fits after the press on the clock: Retrig
+/// queues no copy to strike the key again on the same pulse.
+#[test]
+fn a_step_with_no_clock_pulse_after_its_start_queues_no_retrig_copies() {
+    let mut runner = externally_clocked_keys();
+    runner.set_layer_step_rate_pulses(0, 1);
+    runner.layers[0].link.activate_timing.retrigger_count = 2;
+    press(&mut runner);
+    assert_eq!(clock_pulse_times(&mut runner, 1), [1]);
+    assert!(runner.delayed_link_events[0].is_empty());
+}
+
 /// Under an external clock whose tempo is not the patch's, a Delay of 1/4 and Retrig 3 hit at 15,
 /// 17.25, 19.5 and 21.75 and play on the first clock pulse at or after each, all before the
 /// next step at 24.
