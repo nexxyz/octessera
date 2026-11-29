@@ -150,3 +150,54 @@ fn delay_and_retrig_hits_snap_to_external_clock_pulses() {
     press(&mut runner);
     assert_eq!(clock_pulse_times(&mut runner, 30), [15, 18, 20, 22]);
 }
+
+/// With 1:7 swing four warped pulses pass in each clock pulse of a beat's first half, so on a
+/// 9-pulse layer the step at warped 27 and its Off's Retrig copy at warped 28 both play on clock
+/// pulse 25. There tile (2, 3) goes dark as tile (5, 3), on the same pitch, lights: playing at
+/// one time, the copy's release goes before the press, which keeps sounding.
+#[test]
+fn an_off_copy_on_the_steps_own_clock_pulse_does_not_end_a_press_of_its_pitch() {
+    let mut runner = externally_clocked_keys();
+    for (key, value) in [("transport.swingA", 1), ("transport.swingB", 7)] {
+        if runner.menu.set_number_value_for_key(key, value) {
+            runner.apply_or_schedule_menu_key(key).unwrap();
+        }
+    }
+    runner.transport.applied_swing = runner.swing();
+    runner.set_layer_step_rate_pulses(0, 9);
+    runner.instruments[0].note_behavior = NoteBehavior::Hold;
+    runner.layers[0].link.x_pitch_enabled = false;
+    runner.layers[0].link.deactivate_timing.retrigger_count = 8;
+    let mapping = runner.mapping_config_for_layer(0);
+    runner.layers[0].engine.set_mapping_config(mapping);
+    press(&mut runner);
+    assert_eq!(clock_pulse_times(&mut runner, 20), [3]);
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 3 }),
+    );
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 5, "y": 3 }));
+    assert!(clock_pulse_times(&mut runner, 4).is_empty());
+    let messages = runner
+        .send(HostMessage::MidiRealtimeClock { pulses: 1 })
+        .unwrap();
+    assert_eq!(runner.transport.current_ppqn_pulse, 25);
+    let notes = messages
+        .iter()
+        .flat_map(|message| match message {
+            RunnerMessage::MusicalEvents { events } => events.clone(),
+            _ => Vec::new(),
+        })
+        .filter_map(|event| match event {
+            MusicalEvent::NoteOn { note, .. } => Some((true, note)),
+            MusicalEvent::NoteOff { note, .. } => Some((false, note)),
+            MusicalEvent::Cc { .. } => None,
+        })
+        .collect::<Vec<_>>();
+    let pitch = notes.first().map(|(_, note)| *note);
+    assert_eq!(
+        notes.last(),
+        pitch.map(|pitch| (true, pitch)).as_ref(),
+        "{notes:?}"
+    );
+}

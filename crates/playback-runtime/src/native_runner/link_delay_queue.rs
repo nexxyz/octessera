@@ -115,6 +115,15 @@ impl NativeRunner {
         swing.sounding_pulse(end) > swing.sounding_pulse(start) + 1
     }
 
+    /// Whether a hit at `due` of an event routed into `span` on layer `index` sounds at once, with
+    /// the event: at the span's start, and on an external clock anywhere this clock pulse lands,
+    /// so it plays on the event's own pulse as one hit with it, its releases before any press.
+    pub(super) fn sounds_at_once(&self, index: usize, span: StepSpan, due: u64) -> bool {
+        due == span.start()
+            || self.transport.sync_source == SyncSource::External
+                && self.lands_before(due, self.pulse_landing_limit(index))
+    }
+
     /// Starts a routing: what it queues, a later Off of its tile drops.
     pub(super) fn start_link_routing(&mut self) {
         self.link_routings = self.link_routings.wrapping_add(1);

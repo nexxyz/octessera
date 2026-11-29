@@ -49,7 +49,13 @@ impl NativeRunner {
             .filter(|span| self.span_fits_later_hits(*span));
         let now = span.is_none_or(|span| {
             let mut hits = span.hits(timing.delay, timing.retrigger_count).peekable();
-            let now = hits.next_if_eq(&span.start()).is_some();
+            let mut now = false;
+            while hits
+                .next_if(|due| self.sounds_at_once(context.layer_index, span, *due))
+                .is_some()
+            {
+                now = true;
+            }
             self.queue_link_events(context.layer_index, span, hits, &routed, None);
             now
         });

@@ -109,6 +109,7 @@ pub(crate) fn external_resync_releases_a_note_whose_note_off_was_delayed() {
             runner.midi.clock_in_enabled = true;
             runner.transport.sync_source = SyncSource::External;
             runner.transport.current_ppqn_pulse = BAR_PULSES - 1;
+            runner.transport.swung_ppqn_pulse = BAR_PULSES - 1;
             runner.transport.pending_resync = true;
         },
         |runner| {
