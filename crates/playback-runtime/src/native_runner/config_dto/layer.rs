@@ -98,7 +98,7 @@ pub struct MappingEventDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) action: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(in crate::native_runner) delay_steps: Option<u8>,
+    pub(in crate::native_runner) delay: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) retrigger_count: Option<u8>,
 }

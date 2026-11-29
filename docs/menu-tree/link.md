@@ -48,7 +48,7 @@ Link
 │   │   ├── On Inst / On Trig / On Delay / On Retrig          ← activate
 │   │   ├── Hold Inst / Hold Trig / Hold Delay / Hold Retrig  ← stable
 │   │   └── Off Inst / Off Trig / Off Delay / Off Retrig      ← deactivate
-│   │       (Inst: [none | I1: <name> .. I8: <name>]; Trig: [none | note on | note off]; Delay: [0..16]; Retrig: [0..8])
+│   │       (Inst: [none | I1: <name> .. I8: <name>]; Trig: [none | note on | note off]; Delay: [0 | 1/8 | 1/6 | 1/4 | 1/3 | 3/8 | 1/2 | 5/8 | 2/3 | 3/4 | 5/6 | 7/8]; Retrig: [Off | 1..8])
 │   ├── Trigger Prob. (group)
 │   │   ├── Mode: [0% | custom | 100%]           default 100%; stored as zero, custom, full
 │   │   ├── Prob Low: [0..100] step 1             default 0
@@ -133,8 +133,9 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   the layer's Note Mapping, Play Transpose, velocity and X/Y modulation and a Sampler's or Drum's
   tile pads, and plays the Arp and the On row's Retrig while the key is down; it skips the rows'
   Inst, Trig and Delay and Trigger Prob, a closed trigger gate included: only `Live Inst` at
-  `none` keeps a press silent. Its key-up drops the Retrig copies and Arp turns still to come, so
-  a tap shorter than a step plays no copies, and plays no Retrig of its own. A press on a tile
+  `none` keeps a press silent. While the transport plays, its Retrig splits the rest of the
+  layer's step after the press into even hits, the press and its copies; its key-up drops the
+  copies and Arp turns still to come, and plays no Retrig of its own. A press on a tile
   whose finger-up another layer or page takes still lets its key up. A behavior may also play a
   tile live from its own step, down and up as it says, the same way; no shipped one does.
 - `Live Inst` (`layers.N.link.liveInst`, saved with the patch, default the layer's own slot):
@@ -191,11 +192,15 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   Arp's runs going.
 - `Steps` on Pitch Steps counts notes of the set (scale degrees), not semitones; negative steps go
   down.
-- Event mappings (`activate`, `stable`, `deactivate`) each have Delay and Retrig. Delay counts
-  that layer's Link ticks, which on a scanning layer are its scan steps (`Scan Unit`): an On with
-  Delay 2 and Retrig 1 sounds 2 and 3 scan steps after the line reaches the tile. Retrig adds
-  extra repeats after the original, at delay+1, delay+2, and so on. Trigger probability is rolled
-  once before scheduling; delayed repeats do not re-roll.
+- Event mappings (`activate`, `stable`, `deactivate`) each have Delay and Retrig, inside the
+  layer's step, which on a scanning layer is its scan step (`Scan Unit`). Delay is a fraction of
+  the swung step (`layers.N.link.mapping.<event>.delay`, default `0`); Retrig N splits the rest
+  of the step after the Delay into N+1 even hits: on a 1/16 scan an On with Delay `1/2` and
+  Retrig 1 sounds half and three quarters of a scan step after the line reaches the tile.
+  Everything lands before the layer's next step; what still waits when a Step Rate or Scan Unit
+  change brings that step sooner goes there, its releases played and its presses dropped.
+  Trigger probability is rolled once before scheduling; delayed repeats do not re-roll. While
+  the transport is not playing an event plays at once with no copies.
 - Within one layer step every release of a key plays before any press of it, whatever layer,
   source or Delay produced them, and the layers' events sound in layer order, whichever layer is
   selected: a tile going dark never silences a note another tile starts on the same step. After
@@ -203,10 +208,9 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   key, or per sound (MIDI channel and note on MIDI out): the loudest wins whole, with its
   velocity, length and tile, and the first of equals in layer order wins a tie. A second note-off
   of the key finds nothing left to end. Every On and Off plays on its own once its Delay is up
-  and no Off is aimed at an earlier On: any Off of a key ends whatever holds it. So an On Delay
-  or Retrig longer than the Off Delay can leave a Hold note sounding after its tile let go, until
-  the next Off of that key, Panic or Stop, and a long Off Delay can end a later note of the
-  same key: give the On and Off rows the same Delay to keep each note with its tile. A Retrig
+  and no Off is aimed at an earlier On: any Off of a key ends whatever holds it, and a note whose
+  Off came first, as when a page turn's Off plays while a delayed On or Retrig copy of its key
+  still waits in the step, sounds until the next Off of that key, Panic or Stop. A Retrig
   repeats held notes too, and repeats a note-off as well.
 - An Off acts only on its own Off Inst: set Off Inst to the instrument Hold Inst or On Inst plays
   to end those notes.
@@ -309,8 +313,9 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   hears its own layer; other layers and its own notes never reach it. A live press is a run of
   its own from its press, its keys down until the finger lets go.
 - A run is the notes the layer's Link delivers together on one instrument in one step, after
-  their Delay, with their Octaves copies: an On with Delay 2 lands two steps after its tile lit
-  and its run starts there. It plays round after round, in Mode order every `Step`, for as long
+  their Delay, with their Octaves copies: an On with Delay `1/2` lands halfway into the step its
+  tile lit and its run starts there, and each later turn plays as far into its own step. It
+  plays round after round, in Mode order every `Step`, for as long
   as its keys are down: a key goes down when its note-on lands and up when a note-off of that key
   lands (any Off of it, whoever sends it). A key let up leaves its run: its turns still to come
   in this round are cut and the next round goes without it; the last key up ends the run. A key

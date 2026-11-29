@@ -3,10 +3,12 @@
 //! keys are down. A key let up, or landing again in a new run, leaves its run and cuts its turns
 //! still to come; the last key to go ends the run. Nothing waiting for its Delay is the Arp's.
 //! A run keeps only its keys' presses as they landed: each round plays them at the layer's Arp
-//! and X/Y lanes as they are when it starts, whatever edited them.
+//! and X/Y lanes as they are when it starts, whatever edited them. A run that landed partway into
+//! a step plays each later turn as far into its step.
 
 use super::held_keys::{KeyEvent, KeyPress};
 use super::link_arp_round::{run_notes, Key, RunNote};
+use super::link_delay_queue::{StepOffset, StepSpan};
 use super::modulation::sampler::{lane_controls, press_at_lanes};
 use super::modulation::RoutedMusicalEvents;
 use super::{ArpMode, InstrumentType, NativeLinkArp, NativeRunner};
@@ -41,16 +43,29 @@ impl ArpTurn {
 }
 
 /// A run going round: its keys' presses as they landed, the round it plays now with each turn's
-/// offset, the round's length and the steps into it.
+/// offset, the round's length and the steps into it, how far into a step it landed and where its
+/// turns of this step wait to play.
 #[derive(Clone, Debug)]
 pub(super) struct ArpRun {
     pub(super) presses: Vec<KeyPress>,
     pub(super) round: Vec<(u16, RunNote)>,
     pub(super) length: u16,
     pub(super) elapsed: u16,
+    pub(super) landed: StepOffset,
+    pub(super) waiting: Option<u64>,
 }
 
 impl ArpRun {
+    /// The turns of the round this run plays at its current step.
+    fn turns_now(&mut self) -> Vec<ArpTurn> {
+        let elapsed = self.elapsed;
+        self.round
+            .iter_mut()
+            .filter(|(offset, _)| *offset == elapsed)
+            .map(|(_, note)| ArpTurn::of(note))
+            .collect()
+    }
+
     /// Takes `key` out of the run, from its presses and from the round it plays now.
     fn let_go(&mut self, lets_go: &impl Fn(&Key) -> bool) {
         self.presses
@@ -67,6 +82,14 @@ struct RoundOf<'a> {
     seeded: bool,
     struck: (u16, u16),
     landing: bool,
+}
+
+/// How presses land on the Arp: its settings, and how far into the step they land.
+#[derive(Clone, Copy)]
+struct Landing<'a> {
+    arp: &'a NativeLinkArp,
+    seeded: bool,
+    at: StepOffset,
 }
 
 /// The Link Arp's live state: per layer its runs going and its rotating phase.
@@ -93,9 +116,14 @@ impl NativeRunner {
         self.link_arp.rotating_phase[layer_index] = 0;
     }
 
-    /// Moves the layer's runs one step on and returns their turns due at it; a run that finished
-    /// its round starts the next one at the layer's Arp and X/Y lanes as they are now.
-    pub(super) fn take_due_arp_turns(&mut self, layer_index: usize) -> Vec<ArpTurn> {
+    /// Moves the layer's runs one step on and returns their turns due at its start; a run that
+    /// landed partway into a step waits as far into `span` for its turns. A run that finished its
+    /// round starts the next one at the layer's Arp and X/Y lanes as they are now.
+    pub(super) fn take_due_arp_turns(
+        &mut self,
+        layer_index: usize,
+        span: Option<StepSpan>,
+    ) -> Vec<ArpTurn> {
         let link = &self.layers[layer_index].link;
         let (arp, seeded) = (link.arp, link.seeded);
         let mut runs = std::mem::take(&mut self.link_arp.runs[layer_index]);
@@ -116,27 +144,52 @@ impl NativeRunner {
                 (run.round, run.length) = self.arp_round_of(layer_index, &run.presses, round);
                 run.elapsed = 0;
             }
-            due.extend(
-                run.round
-                    .iter_mut()
-                    .filter(|(offset, _)| *offset == run.elapsed)
-                    .map(|(_, note)| ArpTurn::of(note)),
-            );
+            match span.map(|span| (span.at(run.landed), span.start())) {
+                Some((at, start)) if at > start => run.waiting = Some(at),
+                _ => due.extend(run.turns_now()),
+            }
         }
         self.link_arp.runs[layer_index] = runs;
         due
+    }
+
+    /// The places the layer's runs wait at for their turns of this step.
+    pub(super) fn waiting_arp_turns(&self, layer_index: usize) -> impl Iterator<Item = u64> + '_ {
+        self.link_arp.runs[layer_index]
+            .iter()
+            .filter_map(|run| run.waiting)
+    }
+
+    /// The turns of the layer's runs that wait for `at`.
+    pub(super) fn take_arp_turns_at(&mut self, layer_index: usize, at: u64) -> Vec<ArpTurn> {
+        let mut due = Vec::new();
+        for run in &mut self.link_arp.runs[layer_index] {
+            if run.waiting == Some(at) {
+                run.waiting = None;
+                due.extend(run.turns_now());
+            }
+        }
+        due
+    }
+
+    /// Drops the turns of the layer's runs still waiting as its next step starts.
+    pub(super) fn drop_waiting_arp_turns(&mut self, layer_index: usize) {
+        for run in &mut self.link_arp.runs[layer_index] {
+            run.waiting = None;
+        }
     }
 
     /// What the layer plays of the presses and releases `landed` now, with its Arp turns `due`
     /// now. While its Arp is on, a release first lets its key go, from these turns and from its
     /// run; a struck key's release (Drum, Sampler or MIDI Drum) goes on to end its hit, and a
     /// pitched one, whose turns play their Arp Length, goes no further. Each instrument's
-    /// presses then start a run.
+    /// presses then start a run, `landed_at` into the step.
     pub(super) fn play_through_arp(
         &mut self,
         layer_index: usize,
         mut landed: RoutedMusicalEvents,
         due: Vec<ArpTurn>,
+        landed_at: StepOffset,
     ) -> RoutedMusicalEvents {
         let link = &self.layers[layer_index].link;
         let (arp, seeded) = (link.arp, link.seeded);
@@ -145,7 +198,12 @@ impl NativeRunner {
                 .keys
                 .extend(due.into_iter().flat_map(ArpTurn::into_keys));
         } else {
-            landed.keys = self.arpeggiate(layer_index, landed.keys, due, &arp, seeded);
+            let landing = Landing {
+                arp: &arp,
+                seeded,
+                at: landed_at,
+            };
+            landed.keys = self.arpeggiate(layer_index, landed.keys, due, landing);
         }
         self.drop_muted_midi_note_ons(&mut landed);
         landed
@@ -156,8 +214,7 @@ impl NativeRunner {
         layer_index: usize,
         landed: Vec<KeyEvent>,
         mut due: Vec<ArpTurn>,
-        arp: &NativeLinkArp,
-        seeded: bool,
+        Landing { arp, seeded, at }: Landing<'_>,
     ) -> Vec<KeyEvent> {
         let struck = self.struck_keys();
         let struck_slots = struck.0;
@@ -209,6 +266,8 @@ impl NativeRunner {
                     round,
                     length,
                     elapsed: 0,
+                    landed: at,
+                    waiting: None,
                 });
             }
         }

@@ -12,7 +12,7 @@ struct AddedKey {
     default: fn() -> Value,
 }
 
-const ADDED_RUNTIME_KEYS: [AddedKey; 12] = [
+const ADDED_RUNTIME_KEYS: [AddedKey; 15] = [
     AddedKey {
         kinds: SYSTEM_DOCUMENTS,
         path: &["midi", "notesIn"],
@@ -47,6 +47,21 @@ const ADDED_RUNTIME_KEYS: [AddedKey; 12] = [
         kinds: PATCH_DOCUMENTS,
         path: &["layers", "*", "link", "scanLanes"],
         default: || Value::String("poly".into()),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["layers", "*", "link", "mapping", "activate", "delay"],
+        default: || Value::String("0".into()),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["layers", "*", "link", "mapping", "stable", "delay"],
+        default: || Value::String("0".into()),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["layers", "*", "link", "mapping", "deactivate", "delay"],
+        default: || Value::String("0".into()),
     },
     AddedKey {
         kinds: PATCH_DOCUMENTS,

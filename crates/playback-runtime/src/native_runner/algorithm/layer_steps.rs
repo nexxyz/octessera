@@ -1,4 +1,5 @@
 use super::{trigger_probability_allows, LayerTicks, LinkRoutingInput, NativeRunner, ScanMode};
+use crate::native_runner::link_delay_queue::{LandingLimit, StepOffset, POSITIONS_PER_PULSE};
 use crate::native_runner::RoutedMusicalEvents;
 use platform_core::{NativeBehaviorState, TileTriggerIntent};
 
@@ -29,9 +30,22 @@ impl NativeRunner {
         modulation_updates: &mut ModulationUpdates,
     ) -> Result<(), String> {
         let step_pulses = self.step_pulses_for_layer(index);
-        if self.transport.layer_pulse_accumulators[index] < step_pulses {
-            return Ok(());
+        if self.transport.layer_pulse_accumulators[index] >= step_pulses {
+            self.step_layer(index, ticks, modulation_updates)?;
         }
+        let next_pulse = self.transport.current_ppqn_pulse + 1;
+        self.land_link_events(index, LandingLimit::Pulse(next_pulse), ticks);
+        Ok(())
+    }
+
+    /// Plays each step layer `index` has due, after what its queue holds before that step.
+    fn step_layer(
+        &mut self,
+        index: usize,
+        ticks: &mut LayerTicks,
+        modulation_updates: &mut ModulationUpdates,
+    ) -> Result<(), String> {
+        let step_pulses = self.step_pulses_for_layer(index);
         // The selected layer's engine follows every edit at once; another one takes its Link and
         // sound at its own steps.
         let idle = index != self.active_layer_index && self.inactive_layer_is_idle(index);
@@ -46,6 +60,12 @@ impl NativeRunner {
         let transpose_offset = self.play_transpose_offset_for_layer(index);
         while self.transport.layer_pulse_accumulators[index] >= step_pulses {
             self.transport.layer_pulse_accumulators[index] -= step_pulses;
+            let step_start = self
+                .transport
+                .swung_ppqn_pulse
+                .saturating_sub(u64::from(self.transport.layer_pulse_accumulators[index]));
+            let before_step = LandingLimit::Step(step_start * POSITIONS_PER_PULSE);
+            self.land_link_events(index, before_step, ticks);
             let offset = self.swing_offset_nanos(self.transport.layer_pulse_accumulators[index]);
             let (events, intents) = if idle {
                 (self.idle_layer_step(index), Vec::new())
@@ -59,15 +79,16 @@ impl NativeRunner {
     }
 
     /// One step of layer `index`: a drain waiting for it lands first, so the step plays what is
-    /// lit after it, then the engine steps, then the layer's queued notes due now and the step's
-    /// own notes follow, together through its Arp. Returns them with the step's intents for
-    /// runtime modulation.
+    /// lit after it, with the releases its queue still holds, then the engine steps, then its Arp
+    /// turns due now and the step's own notes follow, together through its Arp. Returns them with
+    /// the step's intents for runtime modulation.
     pub(in crate::native_runner) fn layer_step(
         &mut self,
         index: usize,
         transpose_offset: i8,
     ) -> Result<(RoutedMusicalEvents, Vec<TileTriggerIntent>), String> {
         let mut events = self.take_layer_drain(index);
+        events.keys.extend(self.flush_link_events(index));
         let mut rng = self.probability_rng(index);
         let bpm = self.clock_bpm() as f32;
         let layer = &mut self.layers[index];
@@ -77,17 +98,18 @@ impl NativeRunner {
         })?;
         self.store_probability_rng(index, rng);
         self.count_layer_step(index);
-        let mut landed = self.take_landed_link_events(index);
-        let turns = self.take_due_arp_turns(index);
-        landed.extend(self.route_events_before_arp(
+        let span = self.layer_step_span(index);
+        let turns = self.take_due_arp_turns(index, span);
+        let landed = self.route_events_before_arp(
             index,
             LinkRoutingInput {
                 events: tick.events,
                 event_intents: &tick.event_intents,
                 transpose_offset,
             },
-        )?);
-        events.extend(self.play_through_arp(index, landed, turns));
+            span,
+        )?;
+        events.extend(self.play_through_arp(index, landed, turns, StepOffset::default()));
         events.extend(self.play_live_tiles(index, &tick.live_tiles));
         Ok((events, tick.mapped_intents))
     }
@@ -103,9 +125,12 @@ impl NativeRunner {
 
     fn idle_layer_step(&mut self, index: usize) -> RoutedMusicalEvents {
         let mut events = self.take_layer_drain(index);
+        events.keys.extend(self.flush_link_events(index));
         self.layers[index].engine.advance_interpretation_tick();
         self.count_layer_step(index);
-        events.extend(self.take_due_link_events(index));
+        let turns = self.take_due_arp_turns(index, self.layer_step_span(index));
+        let landed = RoutedMusicalEvents::default();
+        events.extend(self.play_through_arp(index, landed, turns, StepOffset::default()));
         events
     }
 

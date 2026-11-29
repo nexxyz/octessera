@@ -116,13 +116,15 @@ pub(super) struct NativeLinkLfo {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct LinkEventTiming {
-    pub(super) delay_steps: u8,
+    pub(super) delay: crate::timing_units::LinkDelay,
     pub(super) retrigger_count: u8,
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub(super) struct DelayedRoutedEvents {
-    pub(super) remaining_steps: u16,
+    /// Where on the layer's warped clock it lands, and the span of the step that queued it.
+    pub(super) due: u64,
+    pub(super) span: super::link_delay_queue::StepSpan,
     pub(super) events: RoutedMusicalEvents,
     /// What holds the live key whose Retrig copy this is: its key-up drops it.
     pub(super) live_finger: Option<super::live_keys::LiveFinger>,

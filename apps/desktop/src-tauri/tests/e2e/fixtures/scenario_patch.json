@@ -1565,19 +1565,19 @@
           "mapping": {
             "activate": {
               "action": "note_on",
-              "delaySteps": 0,
+              "delay": "0",
               "retriggerCount": 0,
               "slot": 0
             },
             "deactivate": {
               "action": "note_off",
-              "delaySteps": 0,
+              "delay": "0",
               "retriggerCount": 0,
               "slot": 0
             },
             "stable": {
               "action": "none",
-              "delaySteps": 0,
+              "delay": "0",
               "retriggerCount": 0,
               "slot": 0
             }
@@ -1902,19 +1902,19 @@
           "mapping": {
             "activate": {
               "action": "note_on",
-              "delaySteps": 0,
+              "delay": "0",
               "retriggerCount": 0,
               "slot": 1
             },
             "deactivate": {
               "action": "note_off",
-              "delaySteps": 0,
+              "delay": "0",
               "retriggerCount": 0,
               "slot": 1
             },
             "stable": {
               "action": "note_on",
-              "delaySteps": 0,
+              "delay": "0",
               "retriggerCount": 0,
               "slot": 1
             }
@@ -2162,19 +2162,19 @@
           "mapping": {
             "activate": {
               "action": "note_on",
-              "delaySteps": 0,
+              "delay": "0",
               "retriggerCount": 0,
               "slot": 2
             },
             "deactivate": {
               "action": "note_off",
-              "delaySteps": 0,
+              "delay": "0",
               "retriggerCount": 0,
               "slot": 2
             },
             "stable": {
               "action": "none",
-              "delaySteps": 0,
+              "delay": "0",
               "retriggerCount": 0,
               "slot": 2
             }
@@ -2472,19 +2472,19 @@
           "mapping": {
             "activate": {
               "action": "note_on",
-              "delaySteps": 0,
+              "delay": "0",
               "retriggerCount": 0,
               "slot": 3
             },
             "deactivate": {
               "action": "note_off",
-              "delaySteps": 0,
+              "delay": "0",
               "retriggerCount": 0,
               "slot": 3
             },
             "stable": {
               "action": "note_on",
-              "delaySteps": 0,
+              "delay": "0",
               "retriggerCount": 0,
               "slot": 3
             }
@@ -2732,19 +2732,19 @@
           "mapping": {
             "activate": {
               "action": "note_on",
-              "delaySteps": 0,
+              "delay": "0",
               "retriggerCount": 0,
               "slot": 4
             },
             "deactivate": {
               "action": "note_off",
-              "delaySteps": 0,
+              "delay": "0",
               "retriggerCount": 0,
               "slot": 4
             },
             "stable": {
               "action": "none",
-              "delaySteps": 0,
+              "delay": "0",
               "retriggerCount": 0,
               "slot": 4
             }
@@ -2921,19 +2921,19 @@
           "mapping": {
             "activate": {
               "action": "note_on",
-              "delaySteps": 0,
+              "delay": "0",
               "retriggerCount": 0,
               "slot": 5
             },
             "deactivate": {
               "action": "note_off",
-              "delaySteps": 0,
+              "delay": "0",
               "retriggerCount": 0,
               "slot": 5
             },
             "stable": {
               "action": "none",
-              "delaySteps": 0,
+              "delay": "0",
               "retriggerCount": 0,
               "slot": 5
             }
@@ -3110,19 +3110,19 @@
           "mapping": {
             "activate": {
               "action": "note_on",
-              "delaySteps": 0,
+              "delay": "0",
               "retriggerCount": 0,
               "slot": 6
             },
             "deactivate": {
               "action": "note_off",
-              "delaySteps": 0,
+              "delay": "0",
               "retriggerCount": 0,
               "slot": 6
             },
             "stable": {
               "action": "none",
-              "delaySteps": 0,
+              "delay": "0",
               "retriggerCount": 0,
               "slot": 6
             }
@@ -3299,19 +3299,19 @@
           "mapping": {
             "activate": {
               "action": "note_on",
-              "delaySteps": 0,
+              "delay": "0",
               "retriggerCount": 0,
               "slot": 7
             },
             "deactivate": {
               "action": "note_off",
-              "delaySteps": 0,
+              "delay": "0",
               "retriggerCount": 0,
               "slot": 7
             },
             "stable": {
               "action": "none",
-              "delaySteps": 0,
+              "delay": "0",
               "retriggerCount": 0,
               "slot": 7
             }

@@ -62,10 +62,6 @@ impl NativeRunner {
         }
         self.transport.layer_pulse_accumulators.fill(0);
         self.transport.layer_counted_steps = [0; LAYER_COUNT];
-        for queue in &mut self.delayed_link_events {
-            queue.clear();
-        }
-        self.clear_all_link_arp_state();
     }
 
     pub(in crate::native_runner) fn sync_engine_runtime_config(&mut self) {

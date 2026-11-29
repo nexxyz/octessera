@@ -87,8 +87,8 @@ const WANDERERS: [NativeBehavior; 12] = [
 /// Preview off, so its next step plays what a press changed, and 8 a seed's self-animating
 /// behavior on slot 7. Layer 2 is the only layer on its Hold Synth. Layer 1 scans slot 1 with Note
 /// Preview at step quantize, in poly lanes on poly seeds, else in mono lanes with a seed's Sections
-/// on even seeds; on the other seeds it plays Keys on the FM, whose Off waits two steps on seeds 1
-/// and 5. The poly lanes scan the columns with their pitch varying only from lane to lane, so a
+/// on even seeds; on the other seeds it plays Keys on the FM, whose Off waits three quarters of a
+/// step on seeds 1 and 5. The poly lanes scan the columns with their pitch varying only from lane to lane, so a
 /// scan's Off, from another tile of its lane, names the note the lane started. Notes In starts
 /// with Notes Thru on, so keyboard keys reach the MIDI Inst. too, and the schedule turns it off
 /// and on again while keys are down. Every layer is seeded, so each draws its own random stream
@@ -166,7 +166,7 @@ pub(super) fn fuzz_runner(seed: u64) -> NativeRunner {
     plain.scale = "chromatic".into();
     (plain.lowest_note, plain.highest_note, plain.starting_note) = (0, 127, 36);
     (plain.x_pitch_steps, plain.y_pitch_steps) = (1, 8);
-    plain.deactivate_timing.delay_steps = (seed % 4 * 2) as u8;
+    plain.deactivate_timing.delay = crate::timing_units::LinkDelay::ALL[(seed % 4 * 3) as usize];
     runner.transpose.enabled[PLAIN] = false;
     runner.instruments[5].note_off_cuts = true;
     let link = &mut runner.layers[0].link;
@@ -176,7 +176,7 @@ pub(super) fn fuzz_runner(seed: u64) -> NativeRunner {
     } else {
         set_rows(link, 5, TriggerAction::NoteOn);
         if seed % 4 == 1 {
-            link.deactivate_timing.delay_steps = 2;
+            link.deactivate_timing.delay = link_delay("3/4");
         }
     }
     for layer in (0..LAYER_COUNT).filter(|layer| pinned(seed, *layer)) {

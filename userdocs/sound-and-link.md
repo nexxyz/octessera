@@ -31,14 +31,15 @@ Under **Events**, three moments in a tile's life can each trigger something:
 | **Off** | A tile turns off | `note off`, so held notes stop |
 
 Each event has an **Inst** (instrument slot 1 to 8), a **Trig** (`none`,
-`note on` or `note off`), a **Delay** (0 to 16 layer ticks) and a **Retrig**
-(0 to 8 extra repeats, one tick apart). Delay and Retrig are a cheap way to
-turn one blip into a little echo figure without touching an effect. Every
-note-on and note-off simply plays when its own Delay is up. So if the On row
-waits longer than the Off row, a Hold note can start after its tile already
-let go, and then it keeps ringing until the next Off of that note, Panic or
-Stop. Sometimes that is a lovely drone; when it isn't, give the On and Off
-rows the same Delay and each note stays with its tile.
+`note on` or `note off`), a **Delay** and a **Retrig**. Delay nudges the
+event later inside the layer's step, by a fraction of it: `1/8` through `7/8`,
+with triplet-friendly `1/6`, `1/3`, `2/3` and `5/6` in between. It follows the
+swing too, so `1/2` on an off-beat lands halfway through that swung step.
+Retrig (Off, or 1 to 8) chops whatever is left of the step after the Delay
+into even hits: Retrig 1 plays the event twice, Retrig 3 four times, a little
+ratchet. That's how a slow layer stepping in eighths can still sprinkle a
+hihat between its steps. Whatever you set, everything a tile plays lands
+before the layer's next step, so a tile never trips over the one after it.
 
 Hold fires at every step for each tile that stays lit. The play behaviors
 (`keys`, `looper`, `sequencer`) and the games make their own events, so Hold
@@ -51,8 +52,9 @@ press, keeps sounding while you hold it and stops when you let go, playing,
 paused or stopped. The events above don't get a say: no Inst, Trig, Delay or
 trigger probability, so a quick tap is exactly as long as your tap. It still
 takes the layer's notes and pitch steps, Play's Transpose, velocity and X/Y
-moves, and the Arp and the On row's Retrig play along while you hold the key;
-let go and the copies still to come are dropped. A closed trigger gate quiets
+moves, and the Arp and the On row's Retrig play along while you hold the key:
+the Retrig chops the rest of the step after your press into even hits, and
+letting go drops the copies still to come. A closed trigger gate quiets
 the layer's own events but never your fingers.
 
 Keys and the Looper always play your presses live (Keys at Quantize `step`
@@ -142,7 +144,7 @@ Flip **Scan Dir** whenever you like: nothing stops, the line just turns round
 where it is. **Scan Unit** only changes the speed. Switching the scan on or
 off, a new **Scan Axis**, **Sections** count or **Lanes** setting starts over
 with a clean slate: the layer lets go of its notes first. Delay and Retrig
-count scan steps. While a layer scans, its grid changes play nothing on their
+live inside one scan step. While a layer scans, its grid changes play nothing on their
 own; only the line does (and your presses, with Note Preview on).
 
 Scanning suits slow, sculptural worlds like `dla`, `coral` and `vines`: their
@@ -211,7 +213,8 @@ alone.
   box between a keyboard and a synth: while it's on, the layer's notes go to
   the Arp, and the Arp plays the instrument. It only ever hears its own layer.
 - A run is whatever lands together on one instrument in one step. Delay comes
-  first: an On with Delay 2 lands two steps later and the run starts there.
+  first: an On with Delay `1/2` lands halfway into its step, the run starts
+  there, and every later note of the run keeps that halfway spot.
 - A run goes round and round, one note every **Step**, for as long as its keys
   are down, just like holding a chord on an arpeggiator. Let a key up (its
   tile goes dark, or you lift your finger) and it drops out; when the last one

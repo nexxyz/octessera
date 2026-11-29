@@ -75,7 +75,7 @@ def sequencer(layer, slot, tiles):
     # A scan plays the On, Hold and Off rows: dark to lit fires On, lit to lit Hold, so Hold = note on
     # sounds every lit step.
     actions = {"activate": "note_on", "deactivate": "note_off", "stable": "note_on"}
-    link["mapping"] = {event: {"action": action, "delaySteps": 0, "retriggerCount": 0, "slot": slot}
+    link["mapping"] = {event: {"action": action, "delay": "0", "retriggerCount": 0, "slot": slot}
                        for event, action in actions.items()}
     # A keyboard on the layer's channel plays its Live Inst.
     link["liveInst"] = slot
@@ -246,9 +246,10 @@ def main():
         owner = os.stat(store)
         (store / "patches").mkdir(exist_ok=True)
         os.chown(store / "patches", owner.st_uid, owner.st_gid)
-        # A store saved before the One-Shot redesign or Live Inst gains the Gate keys and Live Inst and
-        # loses Link's One-Shot Len and Arp Source at the first save; in the old shape no preset could
-        # match the saved patch again.
+        # A store saved before the One-Shot redesign, Live Inst or step-fraction Delays gains the Gate
+        # keys, Live Inst and each event's Delay and loses Link's One-Shot Len, Arp Source and
+        # whole-step Delays at the first save; in the old shape no preset could match the saved patch
+        # again.
         for instrument in music["instruments"]:
             for key, default in (("gateMode", "ms"), ("gateMs", 150), ("gateNote", "1/16")):
                 instrument.setdefault(key, default)
@@ -258,6 +259,9 @@ def main():
             link.get("arp", {}).pop("source", None)
             on = link.get("mapping", {}).get("activate", {})
             link.setdefault("liveInst", on.get("slot", "none") if on.get("action") == "note_on" else "none")
+            for event in link.get("mapping", {}).values():
+                event.pop("delaySteps", None)
+                event.setdefault("delay", "0")
         for name, note_length in (("A", 301), ("AB", 302)):
             preset = json.loads(json.dumps(patch))
             preset["runtimeConfig"]["instruments"][0]["gateMs"] = note_length

@@ -3,6 +3,7 @@ use super::{
     NativeLinkLayer, NativeValueLane, PitchDto, RangeMode, ScanAxis, ScanDirection, ScanLanes,
     ScanMode, SlotDto, TriggerAction, TriggerProbabilityMode, ValueLaneDto, INSTRUMENT_COUNT,
 };
+use crate::timing_units::LinkDelay;
 
 pub(super) fn apply_link_payload(layer: &mut NativeLinkLayer, payload: &LinkDto) {
     apply_scan_and_trigger_payload(layer, payload);
@@ -165,10 +166,7 @@ fn apply_mapping_event_payload(
 ) {
     assign_slot(&event.slot, slot);
     assign_wire(&event.action, action, TriggerAction::from_wire_name);
-    assign(
-        event.delay_steps.map(|value| value.min(16)),
-        &mut timing.delay_steps,
-    );
+    assign_wire(&event.delay, &mut timing.delay, LinkDelay::from_wire_name);
     assign(
         event.retrigger_count.map(|value| value.min(8)),
         &mut timing.retrigger_count,

@@ -1,9 +1,7 @@
-use super::held_keys::KeyEvent;
 use super::modulation::RoutedMusicalEvents;
 use super::trigger_probability::trigger_probability_allows;
 use super::{
     NativeRunner, RuntimeTransportState, ScanMode, SyncSource, TransportFlash, GRID_HEIGHT,
-    LAYER_COUNT,
 };
 use crate::timing_units::{BAR_PULSES, BEAT_PULSES};
 use platform_core::{DeviceInput, StepPhase};
@@ -13,6 +11,7 @@ pub(super) use super::link_routing::LinkRoutingInput;
 
 mod layer_steps;
 pub(super) mod swing;
+mod tick_groups;
 
 impl NativeRunner {
     pub(super) fn active_engine_input_result(
@@ -74,34 +73,11 @@ impl NativeRunner {
         modulation_updates.sort_by_key(|(index, _)| *index);
         self.apply_step_modulation(modulation_updates);
         let mut events = RoutedMusicalEvents::default();
-        let steps = layer_ticks.iter().map(Vec::len).max().unwrap_or(0);
-        for step in 0..steps {
-            // One boundary per step and output group, so every layer's step-n events order
-            // their releases together.
-            let mut marked = [None; LAYER_COUNT];
-            for (layer, ticks) in layer_ticks.iter_mut().enumerate() {
-                let Some((offset, tick_events)) = ticks.get_mut(step) else {
-                    continue;
-                };
-                let (offset, mut tick_events) = (*offset, std::mem::take(tick_events));
-                if tick_events.is_empty() {
-                    continue;
-                }
-                if step > 0 && !marked.contains(&Some(offset)) {
-                    tick_events.keys.insert(0, KeyEvent::NextTick);
-                    if let Some(slot) = marked.get_mut(layer) {
-                        *slot = Some(offset);
-                    }
-                }
-                push_tick_events(
-                    &mut events,
-                    &mut self.transport.swung_events,
-                    offset,
-                    tick_events,
-                );
-            }
-        }
-        layer_ticks.iter_mut().for_each(Vec::clear);
+        tick_groups::group_layer_ticks(
+            &mut layer_ticks,
+            &mut events,
+            &mut self.transport.swung_events,
+        );
         self.transport.layer_tick_buffers = layer_ticks;
         if !events.is_empty() || !self.transport.swung_events.is_empty() {
             let now = self.display.transients.now();
@@ -262,25 +238,9 @@ impl NativeRunner {
     }
 }
 
-/// One layer's steps in a pulse step, each with its swing offset.
+/// One layer's steps and landings in a pulse step, each with its offset after the pulse's stamp.
 pub(super) type LayerTicks = Vec<(u64, RoutedMusicalEvents)>;
 
 fn crossed_ppqn_boundary(previous: u64, current: u64, boundary: u64) -> bool {
     boundary > 0 && current >= boundary && previous / boundary != current / boundary
-}
-
-fn push_tick_events(
-    events: &mut RoutedMusicalEvents,
-    swung: &mut Vec<(u64, RoutedMusicalEvents)>,
-    offset_nanos: u64,
-    tick_events: RoutedMusicalEvents,
-) {
-    if offset_nanos == 0 || tick_events.is_empty() {
-        events.extend(tick_events);
-        return;
-    }
-    match swung.last_mut() {
-        Some((offset, group)) if *offset == offset_nanos => group.extend(tick_events),
-        _ => swung.push((offset_nanos, tick_events)),
-    }
 }

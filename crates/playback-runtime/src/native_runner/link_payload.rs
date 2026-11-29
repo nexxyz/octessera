@@ -66,7 +66,7 @@ fn mapping_payload(slot: usize, action: TriggerAction, timing: LinkEventTiming) 
     json!({
         "slot": slot_payload(slot),
         "action": action,
-        "delaySteps": timing.delay_steps,
+        "delay": timing.delay.wire_name(),
         "retriggerCount": timing.retrigger_count,
     })
 }

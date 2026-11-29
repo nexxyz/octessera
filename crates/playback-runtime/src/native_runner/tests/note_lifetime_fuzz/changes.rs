@@ -128,7 +128,7 @@ fn pick_type(runner: &mut NativeRunner, slot: usize, pick: impl FnOnce(&mut Nati
     }
 }
 
-/// A Delay or Retrig, mostly short and now and then up to the row's limit.
+/// A Delay's place in its list or a Retrig, mostly short and now and then up to the row's limit.
 fn timing(rng: &mut Rng, short: u64, max: u64) -> i32 {
     let steps = if rng.chance(20) {
         short + rng.below(max - short + 1)
@@ -162,8 +162,8 @@ impl Run {
                     let key = format!("{prefix}.mapping.{row}.action");
                     menu_pick(runner, &key, rng.below(3));
                 }
-                let key = format!("{prefix}.mapping.{row}.delaySteps");
-                menu_number(runner, &key, timing(rng, 3, 16));
+                let key = format!("{prefix}.mapping.{row}.delay");
+                menu_pick(runner, &key, timing(rng, 3, 11) as u64);
             }
             1 => link_setting(
                 runner,

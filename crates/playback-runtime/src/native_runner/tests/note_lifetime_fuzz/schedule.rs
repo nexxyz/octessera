@@ -7,7 +7,7 @@ use super::{Run, STEP, TILES};
 
 impl Run {
     /// Every seed meets the rarer events at fixed steps: a Notes In key on each slot, Notes Thru
-    /// turned off and on under them, their key-ups, a long Off Delay, a long Retrig, an X binding
+    /// turned off and on under them, their key-ups, a late Off Delay, a long Retrig, an X binding
     /// on Lanes or Arp Mode, a chord, echoes of keys the slots hold, a new Root under the
     /// Sampler's lit tiles, a quantized tile tapped twice on a scan, layers 1 to 3 picked again
     /// as Keys, layers 2 and 3 alone on Hold Synths, straight swing, and once a One-Shot press that
@@ -74,10 +74,10 @@ impl Run {
             }
             8 => self.alone_on_a_hold_synth(&at, step),
             10 if !pinned(self.seed, layer) => {
-                let delay = 3 + self.rng.below(14) as i32;
-                menu_number(
+                let delay = 6 + self.rng.below(6);
+                menu_pick(
                     &mut self.runner,
-                    &format!("{prefix}.deactivate.delaySteps"),
+                    &format!("{prefix}.deactivate.delay"),
                     delay,
                 );
             }
@@ -132,8 +132,8 @@ impl Run {
         menu_pick_value(runner, "instruments.2.type", "sampler");
         menu_pick_value(runner, "instruments.2.noteBehavior", "oneshot");
         menu_pick_value(runner, "instruments.2.noteOff", "ignore");
-        menu_number(runner, "layers.2.link.mapping.activate.delaySteps", 1);
-        menu_number(runner, "layers.2.link.mapping.deactivate.delaySteps", 0);
+        menu_pick_value(runner, "layers.2.link.mapping.activate.delay", "1/2");
+        menu_pick_value(runner, "layers.2.link.mapping.deactivate.delay", "0");
         // A row the frames leave dark, so no other tile shares the key.
         let index = GRID_WIDTH * 6;
         self.darken_row(at, 2, 6, step);
@@ -149,7 +149,7 @@ impl Run {
         self.set_tile(at, 2, index, false, step);
     }
 
-    /// After the last step, two tiles of layer 3 on the Hold Sampler, with an On Delay of one
+    /// After the last step, two tiles of layer 3 on the Hold Sampler, with an On Delay of half a
     /// step, pressed through an Up Arp at step quantize and let go a step later, so the release
     /// comes at a layer step while their turns still wait or fall due: no turn may sound after its
     /// tile's release.
@@ -169,8 +169,8 @@ impl Run {
         }
         menu_pick(runner, "layers.2.link.mapping.activate.action", 1);
         menu_pick(runner, "layers.2.link.mapping.stable.action", 0);
-        menu_number(runner, "layers.2.link.mapping.activate.delaySteps", 1);
-        menu_number(runner, "layers.2.link.mapping.deactivate.delaySteps", 0);
+        menu_pick_value(runner, "layers.2.link.mapping.activate.delay", "1/2");
+        menu_pick_value(runner, "layers.2.link.mapping.deactivate.delay", "0");
         for (field, value) in [
             ("link.scanMode", "none"),
             ("link.triggerProbabilityMode", "full"),
@@ -210,7 +210,7 @@ impl Run {
         place_layer(runner, 0, 1);
         for row in ["activate", "stable", "deactivate"] {
             let mapping = format!("layers.0.link.mapping.{row}");
-            menu_number(runner, &format!("{mapping}.delaySteps"), 0);
+            menu_pick_value(runner, &format!("{mapping}.delay"), "0");
             menu_number(runner, &format!("{mapping}.retriggerCount"), 0);
         }
         menu_pick(runner, "layers.0.link.mapping.activate.action", 1);
@@ -367,7 +367,7 @@ impl Run {
             for row in ["activate", "stable", "deactivate"] {
                 let mapping = format!("{prefix}.mapping.{row}");
                 menu_number(runner, &format!("{mapping}.retriggerCount"), 0);
-                menu_number(runner, &format!("{mapping}.delaySteps"), 0);
+                menu_pick_value(runner, &format!("{mapping}.delay"), "0");
             }
             for (field, value) in [
                 ("scanMode", "none"),
@@ -462,8 +462,7 @@ impl Run {
             for index in tiles {
                 self.set_tile(at, layer, *index, true, step);
             }
-            let delay = u32::from(self.runner.layers[layer].link.activate_timing.delay_steps);
-            wait = wait.max((delay + 2) * self.runner.step_pulses_for_layer(layer));
+            wait = wait.max(2 * self.runner.step_pulses_for_layer(layer));
         }
         for offset in 0..wait {
             self.pulse(&format!("{at}row{offset}"));

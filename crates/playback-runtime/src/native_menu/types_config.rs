@@ -261,7 +261,7 @@ pub struct NativeFadersConfig {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct LinkEventTimingConfig {
-    pub delay_steps: u8,
+    pub delay: crate::timing_units::LinkDelay,
     pub retrigger_count: u8,
 }
 

@@ -21,7 +21,7 @@ fn at(x: usize, kind: TileTriggerKind) -> [Option<platform_core::TileTriggerInte
 #[test]
 fn a_waiting_off_is_never_dropped() {
     let mut runner = sampler_runner("hold");
-    runner.layers[0].link.deactivate_timing.delay_steps = 3;
+    runner.layers[0].link.deactivate_timing.delay = link_delay("1/2");
     route(
         &mut runner,
         vec![held_on()],
@@ -45,37 +45,42 @@ fn a_waiting_off_is_never_dropped() {
             .count()
     };
     assert_eq!(waiting(&runner), 1, "B's press leaves A's Off waiting");
-    let held = (0..3)
-        .map(|_| {
-            layer_steps(&mut runner, 1);
-            runner.held_keys.held_count()
-        })
-        .collect::<Vec<_>>();
-    assert_eq!(held, [1, 1, 0], "held keys per step");
+    assert_eq!(runner.held_keys.held_count(), 1);
+    layer_steps(&mut runner, 1);
+    assert_eq!(runner.held_keys.held_count(), 0, "A's Off ends B's key");
 }
 
-/// A tile let go with a long Off Delay and pressed again at once: the old Off ends the new note
-/// of the same key when it lands.
+/// An Off waiting late in its step when a faster Step Rate brings the next step before it: the
+/// step plays the Off instead of dropping it, so its note still ends.
 #[test]
-fn a_long_off_delay_ends_a_later_note_of_the_same_key() {
+fn a_waiting_off_the_next_step_overtakes_still_plays() {
     let mut runner = sampler_runner("hold");
-    runner.layers[0].link.deactivate_timing.delay_steps = 2;
-    let tile = |kind| at(1, kind);
+    runner.set_layer_step_rate_pulses(0, 12);
+    runner.layers[0].link.deactivate_timing.delay = link_delay("7/8");
     route(
         &mut runner,
         vec![held_on()],
-        &tile(TileTriggerKind::Activate),
+        &at(1, TileTriggerKind::Activate),
     );
-    route(&mut runner, vec![off()], &tile(TileTriggerKind::Deactivate));
     route(
         &mut runner,
-        vec![held_on()],
-        &tile(TileTriggerKind::Activate),
+        vec![off()],
+        &at(1, TileTriggerKind::Deactivate),
     );
-    layer_steps(&mut runner, 1);
-    assert_eq!(runner.held_keys.held_count(), 1, "the new note sounds");
-    layer_steps(&mut runner, 1);
-    assert_eq!(runner.held_keys.held_count(), 0, "the old Off ends it");
+    internal_pulses(&mut runner, 6);
+    assert_eq!(
+        runner.held_keys.held_count(),
+        1,
+        "the Off waits for 10.5 pulses in"
+    );
+    runner.set_layer_step_rate_pulses(0, 4);
+    internal_pulses(&mut runner, 2);
+    assert!(runner.delayed_link_events[0].is_empty());
+    assert_eq!(
+        runner.held_keys.held_count(),
+        0,
+        "the next step plays the Off"
+    );
 }
 
 /// A held press with a Retrig strikes its key again on each repeat, and one Off ends it.
@@ -88,10 +93,11 @@ fn a_retrig_repeats_a_held_press() {
         vec![held_on()],
         &at(1, TileTriggerKind::Activate),
     );
-    let repeats = (0..3)
-        .map(|_| runner.take_due_link_events(0).presses().count())
+    let repeats = land_waiting(&mut runner, 0)
+        .iter()
+        .map(|landed| landed.presses().count())
         .collect::<Vec<_>>();
-    assert_eq!(repeats, [1, 1, 0]);
+    assert_eq!(repeats, [1, 1]);
 }
 
 /// A restamp of tile 1 to another pad drops every press of the old pad still waiting on that
@@ -99,7 +105,7 @@ fn a_retrig_repeats_a_held_press() {
 #[test]
 fn a_restamp_drops_every_waiting_press_of_the_old_pad() {
     let mut runner = sampler_runner("hold");
-    runner.layers[0].link.activate_timing.delay_steps = 1;
+    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
     let old_pad = runner.tile_pads(0)[1];
     assert_eq!(
         runner.tile_pads(0)[2],
@@ -112,7 +118,9 @@ fn a_restamp_drops_every_waiting_press_of_the_old_pad() {
         &at(2, TileTriggerKind::Activate),
     );
     runner.handle_sample_assignment_grid_press(0, 5, 1, 0);
-    assert_eq!(runner.take_due_link_events(0).presses().count(), 0);
+    assert!(land_waiting(&mut runner, 0)
+        .iter()
+        .all(|landed| landed.presses().count() == 0));
 }
 
 /// A One-Shot press that ignores note-offs, still waiting for its On Delay when its tile lets go
@@ -121,7 +129,7 @@ fn a_restamp_drops_every_waiting_press_of_the_old_pad() {
 fn a_waiting_press_landing_on_a_slot_gone_hold_holds_its_key_until_the_next_off() {
     let mut runner = sampler_runner("oneshot");
     runner.instruments[0].note_off_cuts = false;
-    runner.layers[0].link.activate_timing.delay_steps = 2;
+    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
     route(
         &mut runner,
         vec![held_on()],
@@ -136,7 +144,7 @@ fn a_waiting_press_landing_on_a_slot_gone_hold_holds_its_key_until_the_next_off(
     runner.sync_engine_runtime_config();
     layer_steps(&mut runner, 2);
     assert_eq!(runner.held_keys.held_count(), 1, "it lands held");
-    runner.layers[0].link.activate_timing.delay_steps = 0;
+    runner.layers[0].link.activate_timing.delay = link_delay("0");
     route(
         &mut runner,
         vec![held_on()],

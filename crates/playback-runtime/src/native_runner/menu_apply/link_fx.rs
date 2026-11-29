@@ -5,6 +5,7 @@ use super::super::{
     ArpMode, NativeLinkLayer, NativeRunner, RangeMode, ScanAxis, ScanDirection, ScanLanes,
     ScanMode, TriggerAction, TriggerProbabilityMode,
 };
+use crate::timing_units::LinkDelay;
 impl NativeRunner {
     pub(in crate::native_runner) fn apply_play_fx_menu_state(&mut self) -> bool {
         let before = self.play_fx_selected.clone();
@@ -158,11 +159,11 @@ pub(super) fn apply_link_scan_and_mapping_menu_state(
         &format!("{prefix}.mapping.activate.action"),
         TriggerAction::from_wire_name,
     );
-    changed |= set_u8_from_menu(
+    changed |= set_wire_from_menu(
         menu,
-        &mut layer.activate_timing.delay_steps,
-        &format!("{prefix}.mapping.activate.delaySteps"),
-        16,
+        &mut layer.activate_timing.delay,
+        &format!("{prefix}.mapping.activate.delay"),
+        LinkDelay::from_wire_name,
     );
     changed |= set_u8_from_menu(
         menu,
@@ -181,11 +182,11 @@ pub(super) fn apply_link_scan_and_mapping_menu_state(
         &format!("{prefix}.mapping.stable.action"),
         TriggerAction::from_wire_name,
     );
-    changed |= set_u8_from_menu(
+    changed |= set_wire_from_menu(
         menu,
-        &mut layer.stable_timing.delay_steps,
-        &format!("{prefix}.mapping.stable.delaySteps"),
-        16,
+        &mut layer.stable_timing.delay,
+        &format!("{prefix}.mapping.stable.delay"),
+        LinkDelay::from_wire_name,
     );
     changed |= set_u8_from_menu(
         menu,
@@ -204,11 +205,11 @@ pub(super) fn apply_link_scan_and_mapping_menu_state(
         &format!("{prefix}.mapping.deactivate.action"),
         TriggerAction::from_wire_name,
     );
-    changed |= set_u8_from_menu(
+    changed |= set_wire_from_menu(
         menu,
-        &mut layer.deactivate_timing.delay_steps,
-        &format!("{prefix}.mapping.deactivate.delaySteps"),
-        16,
+        &mut layer.deactivate_timing.delay,
+        &format!("{prefix}.mapping.deactivate.delay"),
+        LinkDelay::from_wire_name,
     );
     changed |= set_u8_from_menu(
         menu,

@@ -287,11 +287,7 @@ fn assert_replacement_releases_held_note(midi: bool) {
         }),
         _ => false,
     }));
-    runner.delayed_link_events[0].push(DelayedRoutedEvents {
-        remaining_steps: 1,
-        live_finger: None,
-        events: RoutedMusicalEvents::default(),
-    });
+    queue_half_step(&mut runner, 0, RoutedMusicalEvents::default());
     runner.link_arp.runs[0].push(arp_run(0, 60));
 
     runner

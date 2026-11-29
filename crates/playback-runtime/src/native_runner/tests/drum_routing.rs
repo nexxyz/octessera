@@ -138,7 +138,8 @@ fn missing_or_malformed_tile_tune_plays_at_zero_and_out_of_range_clamps_like_the
 #[test]
 fn distinct_same_note_tiles_survive_link_dedupe_delay_retrigger_and_arp_without_midi_or_note_off() {
     let mut runner = drum_runner();
-    runner.layers[0].link.activate_timing.delay_steps = 1;
+    runner.transport.transport = RuntimeTransportState::Playing;
+    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
     runner.layers[0].link.activate_timing.retrigger_count = 1;
     let routed = runner
         .route_events_with_link_timing(
@@ -151,8 +152,10 @@ fn distinct_same_note_tiles_survive_link_dedupe_delay_retrigger_and_arp_without_
         )
         .unwrap();
     assert!(routed.is_empty());
-    let first = runner.take_due_link_events(0).sounded(&runner.instruments);
-    let second = runner.take_due_link_events(0).sounded(&runner.instruments);
+    let landed = land_waiting(&mut runner, 0);
+    assert_eq!(landed.len(), 2);
+    let first = landed[0].clone().sounded(&runner.instruments);
+    let second = landed[1].clone().sounded(&runner.instruments);
     assert_eq!(first.tiles.len(), 2);
     assert_eq!(first.tiles, second.tiles);
     assert_eq!(
@@ -160,9 +163,9 @@ fn distinct_same_note_tiles_survive_link_dedupe_delay_retrigger_and_arp_without_
         (-700, 400)
     );
     assert!(first.audio.is_empty() && first.midi.is_empty());
-    assert!(runner.take_due_link_events(0).is_empty());
+    assert!(land_waiting(&mut runner, 0).is_empty());
 
-    runner.layers[0].link.activate_timing.delay_steps = 0;
+    runner.layers[0].link.activate_timing.delay = link_delay("0");
     runner.layers[0].link.activate_timing.retrigger_count = 0;
     runner.layers[0].link.arp.mode = ArpMode::Up;
     runner.layers[0].link.arp.step_interval_steps = 1;
@@ -186,7 +189,7 @@ fn distinct_same_note_tiles_survive_link_dedupe_delay_retrigger_and_arp_without_
         .sounded(&runner.instruments);
     assert_eq!(arp.tiles.len(), 1);
     assert_eq!(arp.tiles[0].pitch_cents, -700);
-    let next = runner.take_due_link_events(0).sounded(&runner.instruments);
+    let next = next_step(&mut runner, 0).sounded(&runner.instruments);
     assert_eq!(next.tiles.len(), 1);
     assert_eq!(next.tiles[0].pitch_cents, 400);
     assert!(arp.audio.is_empty() && arp.midi.is_empty());

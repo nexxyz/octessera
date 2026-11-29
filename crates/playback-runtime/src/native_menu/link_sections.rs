@@ -7,6 +7,7 @@ use super::{
 use crate::native_runner::{
     ArpMode, ScanAxis, ScanDirection, ScanLanes, ScanMode, TriggerProbabilityMode,
 };
+use crate::timing_units::LinkDelay;
 use platform_core::TriggerAction;
 
 pub(super) fn arp_group(prefix: &str, arp: &NativeLinkArpConfig) -> NativeMenuItem {
@@ -279,21 +280,20 @@ fn event_mapping_item(
             TriggerAction::wire_name,
             action,
         ),
-        timing_item(
+        wire_enum_item(
             format!("{short_label} Delay"),
-            format!("{prefix}.mapping.{key}.delaySteps"),
-            timing.delay_steps,
-            16,
+            format!("{prefix}.mapping.{key}.delay"),
+            LinkDelay::ALL,
+            LinkDelay::wire_name,
+            timing.delay,
         ),
-        timing_item(
+        number_item(
             format!("{short_label} Retrig"),
             format!("{prefix}.mapping.{key}.retriggerCount"),
-            timing.retrigger_count,
+            i32::from(timing.retrigger_count),
+            0,
             8,
+            1,
         ),
     ]
-}
-
-fn timing_item(label: impl Into<String>, key: String, value: u8, max: i32) -> NativeMenuItem {
-    number_item(label, key, i32::from(value), 0, max, 1)
 }

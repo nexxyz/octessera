@@ -68,8 +68,42 @@ impl Swing {
 
     /// How long after straight pulse `pulse` warped pulse `warped` sounds, at `bpm`.
     pub(in crate::native_runner) fn offset_nanos(self, warped: u64, pulse: u64, bpm: f64) -> u64 {
-        let units = self.units_per_pulse();
-        let ahead = self.straight_units(warped).saturating_sub(pulse * units);
+        self.position_offset_nanos(warped, 1, pulse, bpm)
+    }
+
+    /// Straight position of warped position `due`, counted in `1 / parts` warped pulse, in
+    /// `1 / ((a + b) * parts)` pulse units: a warped pulse falls inside one half beat, so its
+    /// parts spread evenly over it.
+    fn straight_position(self, due: u64, parts: u64) -> u64 {
+        let (warped, part) = (due / parts, due % parts);
+        let start = self.straight_units(warped);
+        start * parts + part * (self.straight_units(warped + 1) - start)
+    }
+
+    /// Whether warped position `due`, in `1 / parts` warped pulse, falls before straight pulse
+    /// `pulse`.
+    pub(in crate::native_runner) fn position_before(
+        self,
+        due: u64,
+        parts: u64,
+        pulse: u64,
+    ) -> bool {
+        self.straight_position(due, parts) < pulse * self.units_per_pulse() * parts
+    }
+
+    /// How long after straight pulse `pulse` warped position `due`, in `1 / parts` warped pulse,
+    /// sounds at `bpm`; nothing for a position already past.
+    pub(in crate::native_runner) fn position_offset_nanos(
+        self,
+        due: u64,
+        parts: u64,
+        pulse: u64,
+        bpm: f64,
+    ) -> u64 {
+        let units = self.units_per_pulse() * parts;
+        let ahead = self
+            .straight_position(due, parts)
+            .saturating_sub(pulse * units);
         if ahead == 0 || bpm <= 0.0 {
             return 0;
         }

@@ -54,7 +54,7 @@ pub(super) fn link_layer_config(layer: &NativeLinkLayer) -> NativeLinkLayerConfi
 
 fn timing_config(timing: LinkEventTiming) -> crate::native_menu::LinkEventTimingConfig {
     crate::native_menu::LinkEventTimingConfig {
-        delay_steps: timing.delay_steps,
+        delay: timing.delay,
         retrigger_count: timing.retrigger_count,
     }
 }

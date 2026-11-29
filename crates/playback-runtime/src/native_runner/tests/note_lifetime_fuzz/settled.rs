@@ -194,9 +194,8 @@ impl Run {
                 continue;
             };
             let held = self.runner.held_keys.held(slot as u8);
-            let delay = usize::from(self.runner.layers[layer].link.activate_timing.delay_steps);
             let step_pulses = self.runner.step_pulses_for_layer(layer) as usize;
-            let settle = 1 + (step_pulses * (delay + 1)).div_ceil(super::STEP as usize);
+            let settle = 1 + step_pulses.div_ceil(super::STEP as usize);
             for index in self.settled(layer, step, settle) {
                 self.settled_checks[layer] += 1;
                 let pitch = self.pitch_of(layer, index);

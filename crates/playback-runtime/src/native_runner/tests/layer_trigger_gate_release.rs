@@ -266,7 +266,7 @@ pub(crate) fn disabling_either_layer_releases_the_key_both_layers_share_once() {
 #[test]
 pub(crate) fn disabling_layer_cancels_delayed_note_without_note_off() {
     let mut runner = held_keys_runner();
-    runner.layers[0].link.activate_timing.delay_steps = 1;
+    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
 
     let press = layer_event(
         &mut runner,
@@ -348,16 +348,8 @@ pub(crate) fn disabling_layer_clears_only_target_arp_state_and_preserves_random_
     runner.link_arp.runs[1].push(arp_run(0, 64));
     runner.link_arp.rotating_phase[0] = 3;
     runner.link_arp.rotating_phase[1] = 7;
-    runner.delayed_link_events[0].push(DelayedRoutedEvents {
-        remaining_steps: 2,
-        live_finger: None,
-        events: RoutedMusicalEvents::default(),
-    });
-    runner.delayed_link_events[1].push(DelayedRoutedEvents {
-        remaining_steps: 2,
-        live_finger: None,
-        events: RoutedMusicalEvents::default(),
-    });
+    queue_half_step(&mut runner, 0, RoutedMusicalEvents::default());
+    queue_half_step(&mut runner, 1, RoutedMusicalEvents::default());
 
     let _ = disable_layer(&mut runner, 0);
 

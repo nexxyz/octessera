@@ -24,19 +24,19 @@
     "mapping": {
       "activate": {
         "action": "note_on",
-        "delaySteps": 0,
+        "delay": "0",
         "retriggerCount": 0,
         "slot": 0
       },
       "deactivate": {
         "action": "note_off",
-        "delaySteps": 0,
+        "delay": "0",
         "retriggerCount": 0,
         "slot": 0
       },
       "stable": {
         "action": "none",
-        "delaySteps": 0,
+        "delay": "0",
         "retriggerCount": 0,
         "slot": 0
       }

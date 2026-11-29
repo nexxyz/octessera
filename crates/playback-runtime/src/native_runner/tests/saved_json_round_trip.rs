@@ -304,7 +304,10 @@ fn typed_layer_values(index: usize) -> Vec<(String, Value)> {
             json!(index % 3 == 2),
         ),
         ("/link/mapping/activate/slot".into(), slot),
-        ("/link/mapping/activate/delaySteps".into(), json!(i % 4)),
+        (
+            "/link/mapping/activate/delay".into(),
+            json!(crate::timing_units::LinkDelay::ALL[index % 12].wire_name()),
+        ),
         ("/link/mapping/stable/retriggerCount".into(), json!(i % 3)),
         ("/link/pitch/lowestNote".into(), json!(30 + i)),
         ("/link/pitch/highestNote".into(), json!(90 + i)),

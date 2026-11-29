@@ -5,15 +5,15 @@
 use super::scan_events::{scan_runner, set_actions};
 use super::*;
 
-const DELAYS: [u8; 2] = [1, 2];
+const DELAYS: [&str; 2] = ["1/2", "7/8"];
 
-fn set_delays(runner: &mut NativeRunner, delay: u8) {
+fn set_delays(runner: &mut NativeRunner, delay: &str) {
     let link = &mut runner.layers[0].link;
-    link.activate_timing.delay_steps = delay;
-    link.deactivate_timing.delay_steps = delay;
+    link.activate_timing.delay = link_delay(delay);
+    link.deactivate_timing.delay = link_delay(delay);
 }
 
-fn keys_runner(behavior: &str, delay: u8) -> NativeRunner {
+fn keys_runner(behavior: &str, delay: &str) -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: behavior.into(),
         ..NativeRunnerConfig::default()
@@ -50,18 +50,12 @@ fn notes(messages: &[RunnerMessage]) -> Vec<String> {
 }
 
 /// What a finger on tile `x`, `y` pressed and let go inside a step plays: at its press, at its
-/// release, and over the steps its Delay would take and one more.
-fn tap_inside_a_step(
-    runner: &mut NativeRunner,
-    (x, y): (usize, usize),
-    delay: u8,
-) -> [Vec<RunnerMessage>; 3] {
+/// release, and over the next two steps.
+fn tap_inside_a_step(runner: &mut NativeRunner, (x, y): (usize, usize)) -> [Vec<RunnerMessage>; 3] {
     step(runner);
     let press = device_input(runner, json!({ "type": "grid_press", "x": x, "y": y }));
     let release = device_input(runner, json!({ "type": "grid_release", "x": x, "y": y }));
-    let later = (1..=u32::from(delay) + 1)
-        .flat_map(|_| step(runner))
-        .collect();
+    let later = (0..2).flat_map(|_| step(runner)).collect();
     [press, release, later]
 }
 
@@ -83,7 +77,7 @@ fn assert_plays_its_real_length(
 fn a_short_keys_tap_plays_its_real_length_at_once() {
     for delay in DELAYS {
         let mut runner = keys_runner("keys", delay);
-        let played = tap_inside_a_step(&mut runner, (2, 3), delay);
+        let played = tap_inside_a_step(&mut runner, (2, 3));
         assert_plays_its_real_length(&runner, &played, &format!("delay {delay}"));
     }
 }
@@ -92,7 +86,7 @@ fn a_short_keys_tap_plays_its_real_length_at_once() {
 fn a_short_live_looper_tap_plays_its_real_length_at_once() {
     for delay in DELAYS {
         let mut runner = keys_runner("looper", delay);
-        let played = tap_inside_a_step(&mut runner, (2, 3), delay);
+        let played = tap_inside_a_step(&mut runner, (2, 3));
         assert_plays_its_real_length(&runner, &played, &format!("delay {delay}"));
     }
 }
@@ -106,7 +100,7 @@ fn a_short_note_preview_tap_plays_its_real_length_at_once() {
         runner.layers[0].link.note_preview = true;
         set_delays(&mut runner, delay);
         runner.refresh_active_interpretation_profile();
-        let played = tap_inside_a_step(&mut runner, (7, 2), delay);
+        let played = tap_inside_a_step(&mut runner, (7, 2));
         assert_plays_its_real_length(&runner, &played, &format!("delay {delay}"));
     }
 }
@@ -127,9 +121,7 @@ fn a_tap_while_paused_plays_its_real_length_and_nothing_waits_for_continue() {
         );
         device_input(&mut runner, play);
         assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
-        let later = (1..=u32::from(delay) + 1)
-            .flat_map(|_| step(&mut runner))
-            .collect();
+        let later = (0..2).flat_map(|_| step(&mut runner)).collect();
         let played = [press, release, later];
         assert_plays_its_real_length(&runner, &played, &format!("delay {delay}"));
     }
@@ -144,7 +136,7 @@ fn a_short_arp_tile_tap_plays_its_real_length_at_once() {
         runner.layers[0].link.arp.mode = ArpMode::Up;
         set_delays(&mut runner, delay);
         runner.sync_engine_runtime_config();
-        let played = tap_inside_a_step(&mut runner, (1, 0), delay);
+        let played = tap_inside_a_step(&mut runner, (1, 0));
         let hits = played
             .iter()
             .map(|messages| {
@@ -166,17 +158,19 @@ fn a_short_arp_tile_tap_plays_its_real_length_at_once() {
 /// With On Retrig 2, a tap shorter than a step plays no copies: its key-up drops them.
 #[test]
 fn a_short_tap_plays_no_retrig_copies() {
-    let mut runner = keys_runner("keys", 0);
+    let mut runner = keys_runner("keys", "0");
     runner.layers[0].link.activate_timing.retrigger_count = 2;
-    let played = tap_inside_a_step(&mut runner, (2, 3), 2);
+    let played = tap_inside_a_step(&mut runner, (2, 3));
     assert_plays_its_real_length(&runner, &played, "retrig 2");
 }
 
-/// With On Retrig 2, a key held across a step plays one copy there, and its key-up drops the
-/// copy still to come; the Off Retrig never repeats a live key-up.
+/// With On Retrig 2, a key pressed at a step and held past a third of it plays the copy there,
+/// and its key-up halfway drops the copy still to come at two thirds; the Off Retrig never
+/// repeats a live key-up.
 #[test]
 fn a_held_key_retriggers_until_its_key_up() {
-    let mut runner = keys_runner("keys", 0);
+    let mut runner = keys_runner("keys", "0");
+    runner.set_layer_step_rate_pulses(0, 12);
     runner.layers[0].link.activate_timing.retrigger_count = 2;
     runner.layers[0].link.deactivate_timing.retrigger_count = 2;
     step(&mut runner);
@@ -184,7 +178,7 @@ fn a_held_key_retriggers_until_its_key_up() {
         &mut runner,
         json!({ "type": "grid_press", "x": 2, "y": 3 }),
     ));
-    let copy = notes(&step(&mut runner));
+    let copy = notes(&internal_pulses(&mut runner, 6));
     let release = notes(&device_input(
         &mut runner,
         json!({ "type": "grid_release", "x": 2, "y": 3 }),
@@ -202,7 +196,7 @@ fn a_held_key_retriggers_until_its_key_up() {
 /// step, its octave never comes.
 #[test]
 fn a_live_arp_run_stops_at_key_up() {
-    let mut runner = keys_runner("keys", 0);
+    let mut runner = keys_runner("keys", "0");
     runner.layers[0].link.arp.mode = ArpMode::Up;
     runner.layers[0].link.arp.octave_spread = 1;
     step(&mut runner);
@@ -223,7 +217,7 @@ fn a_live_arp_run_stops_at_key_up() {
 /// Held across steps, the key's octave comes on the next step and the run goes round again.
 #[test]
 fn a_held_live_arp_run_plays_on() {
-    let mut runner = keys_runner("keys", 0);
+    let mut runner = keys_runner("keys", "0");
     runner.layers[0].link.arp.mode = ArpMode::Up;
     runner.layers[0].link.arp.octave_spread = 1;
     step(&mut runner);
@@ -242,7 +236,7 @@ fn a_held_live_arp_run_plays_on() {
 /// layer's own On struck the same key again, leaves that note sounding.
 #[test]
 fn stop_forgets_a_live_key_so_its_late_finger_up_ends_nothing() {
-    let mut runner = keys_runner("keys", 0);
+    let mut runner = keys_runner("keys", "0");
     let press = notes(&device_input(
         &mut runner,
         json!({ "type": "grid_press", "x": 2, "y": 3 }),
@@ -269,7 +263,7 @@ fn stop_forgets_a_live_key_so_its_late_finger_up_ends_nothing() {
 /// A drain of the layer, here its trigger gate closing, lets its live keys go too.
 #[test]
 fn a_layer_drain_forgets_its_live_keys() {
-    let mut runner = keys_runner("keys", 0);
+    let mut runner = keys_runner("keys", "0");
     device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     runner.toggle_layer_trigger_gate(0);
     assert!(runner.live_keys.is_empty());
@@ -278,7 +272,7 @@ fn a_layer_drain_forgets_its_live_keys() {
 /// A closed trigger gate leaves fingers alone: the press still plays, and its finger-up ends it.
 #[test]
 fn a_live_press_plays_through_a_closed_trigger_gate() {
-    let mut runner = keys_runner("keys", 0);
+    let mut runner = keys_runner("keys", "0");
     runner.toggle_layer_trigger_gate(0);
     assert_eq!(
         runner.layers[0].link.trigger_probability_mode,
@@ -299,7 +293,7 @@ fn a_live_press_plays_through_a_closed_trigger_gate() {
 /// Live Inst plays a press on its own instrument, whatever the On row's Inst says.
 #[test]
 fn a_press_plays_its_live_inst() {
-    let mut runner = keys_runner("keys", 0);
+    let mut runner = keys_runner("keys", "0");
     runner.instruments[1].kind = InstrumentType::Synth;
     runner.layers[0].link.activate_slot = 2;
     runner.layers[0].link.live_slot = 1;

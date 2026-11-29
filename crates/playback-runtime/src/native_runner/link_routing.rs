@@ -1,5 +1,5 @@
 use super::held_keys::KeyEvent;
-use super::link_delay_queue::queue_delayed;
+use super::link_delay_queue::{StepOffset, StepSpan};
 use super::modulation::sampler::event_channel;
 use super::modulation::{apply_sampler_assignments_for_instruments_routed, RoutedMusicalEvents};
 use super::{LinkEventTiming, NativeRunner};
@@ -39,52 +39,48 @@ impl NativeRunner {
         intents: &[TileTriggerIntent],
         routed: RoutedMusicalEvents,
     ) -> RoutedMusicalEvents {
-        let (layer_index, sense) = (context.layer_index, context.sense);
+        let timing = link_timing_for_intents(context.sense, intents);
+        let Some(span) = context
+            .span
+            .filter(|_| timing != LinkEventTiming::default())
+        else {
+            return routed;
+        };
         if routed.is_empty() {
             return routed;
         }
-        let timing = link_timing_for_intents(sense, intents);
-        let retrigger_count = timing.retrigger_count;
-        if timing.delay_steps == 0 && retrigger_count == 0 {
-            return routed;
+        let mut hits = span.hits(timing.delay, timing.retrigger_count).peekable();
+        let now = hits.next_if_eq(&span.start()).is_some();
+        self.queue_link_events(context.layer_index, span, hits, &routed, None);
+        if now {
+            routed
+        } else {
+            RoutedMusicalEvents::default()
         }
-        let mut immediate = RoutedMusicalEvents::default();
-        if timing.delay_steps == 0 {
-            immediate.extend(routed.clone());
-        }
-        if let Some(queue) = self.delayed_link_events.get_mut(layer_index) {
-            let first_repeat = if timing.delay_steps == 0 { 1 } else { 0 };
-            for repeat in first_repeat..=retrigger_count {
-                queue_delayed(
-                    queue,
-                    u16::from(timing.delay_steps.saturating_add(repeat)),
-                    routed.clone(),
-                    None,
-                    #[cfg(test)]
-                    self.held_keys.trace.releases,
-                );
-            }
-        }
-        immediate
     }
 
-    /// Routes events, and plays what lands at once through the layer's Arp.
+    /// Routes events outside a step, their Delay and Retrig taking the rest of the layer's step,
+    /// and plays what lands at once through the layer's Arp.
     pub(super) fn route_events_with_link_timing(
         &mut self,
         layer_index: usize,
         input: LinkRoutingInput<'_>,
     ) -> Result<RoutedMusicalEvents, String> {
-        let landed = self.route_events_before_arp(layer_index, input)?;
-        Ok(self.play_through_arp(layer_index, landed, Vec::new()))
+        let span = self.layer_rest_of_step(layer_index);
+        let landed = self.route_events_before_arp(layer_index, input, span)?;
+        Ok(self.play_through_arp(layer_index, landed, Vec::new(), StepOffset::default()))
     }
 
     /// Routes with the runner's instrument slots and layers lent out for the call instead of
     /// cloning the instruments and Link per tick or press; routing never reads `self.instruments`
-    /// or `self.layers`. Returns what lands at once, before the layer's Arp plays it.
+    /// or `self.layers`. Delay and Retrig place their hits in `span`; with none, as while the
+    /// transport is not playing, everything lands at once. Returns what lands at once, before the
+    /// layer's Arp plays it.
     pub(super) fn route_events_before_arp(
         &mut self,
         layer_index: usize,
         input: LinkRoutingInput<'_>,
+        span: Option<StepSpan>,
     ) -> Result<RoutedMusicalEvents, String> {
         let mut routed = RoutedMusicalEvents::default();
         routed.extend(self.take_layer_drain(layer_index));
@@ -102,12 +98,14 @@ impl NativeRunner {
         };
         let instruments = std::mem::take(&mut self.instruments);
         let layers = std::mem::take(&mut self.layers);
-        let step = self.route_with_instruments(
+        let context = GroupRouting {
             layer_index,
-            input,
-            &instruments,
-            layers.get(layer_index).map(|layer| &layer.link),
-        );
+            instruments: &instruments,
+            sense: layers.get(layer_index).map(|layer| &layer.link),
+            transpose_offset: input.transpose_offset,
+            span,
+        };
+        let step = self.route_with_instruments(input, &context);
         self.instruments = instruments;
         self.layers = layers;
         routed.extend(step?);
@@ -116,15 +114,12 @@ impl NativeRunner {
 
     fn route_with_instruments(
         &mut self,
-        layer_index: usize,
         input: LinkRoutingInput<'_>,
-        instruments: &[super::NativeInstrumentSlot],
-        sense: Option<&super::NativeLinkLayer>,
+        context: &GroupRouting<'_>,
     ) -> Result<RoutedMusicalEvents, String> {
         let LinkRoutingInput {
             events,
             event_intents,
-            transpose_offset,
             ..
         } = input;
         if events.len() != event_intents.len() {
@@ -135,17 +130,11 @@ impl NativeRunner {
             ));
         }
         let mut out = RoutedMusicalEvents::default();
-        let context = GroupRouting {
-            layer_index,
-            instruments,
-            sense,
-            transpose_offset,
-        };
         let mut event_index = 0;
         while event_index < events.len() {
             let Some(Some(intent)) = event_intents.get(event_index) else {
                 let event = vec![events[event_index].clone()];
-                out.extend(self.route_group(&context, event, &[]));
+                out.extend(self.route_group(context, event, &[]));
                 event_index += 1;
                 continue;
             };
@@ -166,7 +155,7 @@ impl NativeRunner {
                 .filter_map(Clone::clone)
                 .collect();
             let grouped_events = events[event_index..end].to_vec();
-            out.extend(self.route_group(&context, grouped_events, &grouped_intents));
+            out.extend(self.route_group(context, grouped_events, &grouped_intents));
             event_index = end;
         }
         Ok(out)
@@ -202,6 +191,7 @@ struct GroupRouting<'a> {
     instruments: &'a [super::NativeInstrumentSlot],
     sense: Option<&'a super::NativeLinkLayer>,
     transpose_offset: i8,
+    span: Option<StepSpan>,
 }
 
 fn link_timing_for_intents(

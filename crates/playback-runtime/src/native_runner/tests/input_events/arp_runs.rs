@@ -6,7 +6,11 @@ use super::link_arp::{due, note_off, note_on, route};
 use super::*;
 
 pub(super) fn arp_runner(mode: ArpMode, octaves: u8) -> NativeRunner {
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let mut runner = NativeRunner::new(NativeRunnerConfig {
+        behavior_id: "keys".into(),
+        ..NativeRunnerConfig::default()
+    })
+    .unwrap();
     runner.layers[0].link.arp.mode = mode;
     runner.layers[0].link.arp.octave_spread = octaves;
     runner.layers[0].link.arp.step_interval_steps = 1;
@@ -34,33 +38,51 @@ pub(super) fn run_of(runner: &mut NativeRunner, chord: &[u8], steps: usize) -> V
     played
 }
 
+/// The notes each of the next `count` layer steps plays as the clock plays them, its Delays
+/// landing inside it.
+fn played_steps(runner: &mut NativeRunner, count: usize) -> Vec<Vec<u8>> {
+    (0..count)
+        .map(|_| {
+            let pulses = runner.step_pulses_for_layer(0);
+            let messages = internal_pulses(runner, pulses);
+            musical_note_ons(&messages)
+                .into_iter()
+                .map(|(_, note)| note)
+                .collect()
+        })
+        .collect()
+}
+
 #[test]
 fn a_delayed_run_spreads_from_where_it_lands() {
     let mut runner = arp_runner(ArpMode::Up, 0);
-    runner.layers[0].link.activate_timing.delay_steps = 2;
+    runner.transport.transport = RuntimeTransportState::Playing;
+    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
 
-    let played = run_of(&mut runner, &[64, 60], 3);
+    let at_once = notes(&route(&mut runner, vec![note_on(64), note_on(60)]));
 
-    assert_eq!(played, [vec![], vec![], vec![60], vec![64]]);
+    assert!(at_once.is_empty());
+    assert_eq!(played_steps(&mut runner, 3), [vec![60], vec![64], vec![60]]);
 }
 
-/// Keys pressed again at every step, as a Hold Trig presses lit tiles, with an On Delay of 2:
-/// each run lands two steps after its press, its keys leave the run before, and no run cancels
-/// one still waiting for its Delay, so every press sounds.
+/// Keys pressed again at every step, as a Hold Trig presses lit tiles, with an On Delay of 1/2:
+/// each run lands halfway into its step, where the run before waits with its turn, and the new
+/// run's keys take that run's keys over, so every press sounds its run's first note.
 #[test]
-fn presses_every_step_through_a_delay_of_two_all_sound() {
+fn presses_every_step_through_a_delay_all_sound() {
     let mut runner = arp_runner(ArpMode::Up, 0);
-    runner.layers[0].link.activate_timing.delay_steps = 2;
+    runner.transport.transport = RuntimeTransportState::Playing;
+    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
 
     let played = (0..4)
         .map(|_| {
             let at_once = notes(&route(&mut runner, vec![note_on(64), note_on(60)]));
             assert!(at_once.is_empty());
-            notes(&due(&mut runner))
+            played_steps(&mut runner, 1).concat()
         })
         .collect::<Vec<_>>();
 
-    assert_eq!(played, [vec![], vec![60], vec![60], vec![60]]);
+    assert_eq!(played, [vec![60], vec![60], vec![60], vec![60]]);
 }
 
 #[test]
@@ -78,18 +100,18 @@ fn a_key_let_up_cuts_its_own_turns_still_to_come() {
     assert_eq!(rest, [vec![], vec![67]]);
 }
 
-/// A release landing on the step a turn of its key is due cuts that turn too, and the run goes
-/// on with the keys still down.
+/// A release landing, after its Off Delay, before the step a turn of its key is due cuts that
+/// turn too, and the run goes on with the keys still down.
 #[test]
-fn a_key_let_up_on_its_turns_step_cuts_that_turn() {
+fn a_key_let_up_before_its_turns_step_cuts_that_turn() {
     let mut runner = arp_runner(ArpMode::Up, 0);
-    runner.layers[0].link.deactivate_timing.delay_steps = 1;
+    runner.transport.transport = RuntimeTransportState::Playing;
+    runner.layers[0].link.deactivate_timing.delay = link_delay("1/2");
 
     route(&mut runner, vec![note_on(60), note_on(64)]);
     route(&mut runner, vec![note_off(64)]);
 
-    assert_eq!(notes(&due(&mut runner)), Vec::<u8>::new());
-    assert_eq!(notes(&due(&mut runner)), [60]);
+    assert_eq!(played_steps(&mut runner, 2), [vec![], vec![60]]);
 }
 
 #[test]

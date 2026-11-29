@@ -54,9 +54,9 @@ fn an_instrument_type_change_mid_run_restrikes_the_run_and_drops_queued_presses(
     set_actions(&mut runner, 0, ON_OFF);
     let played: Vec<Vec<String>> = (0..3).map(|_| step(&mut runner)).collect();
     assert_eq!(played[1].len(), 1, "{played:?}");
-    super::super::link_delay_queue::queue_delayed(
-        &mut runner.delayed_link_events[0],
-        2,
+    queue_half_step(
+        &mut runner,
+        0,
         RoutedMusicalEvents {
             keys: vec![KeyEvent::Press(KeyPress {
                 slot: 0,
@@ -76,8 +76,6 @@ fn an_instrument_type_change_mid_run_restrikes_the_run_and_drops_queued_presses(
             })],
             ..RoutedMusicalEvents::default()
         },
-        None,
-        0,
     );
     runner.menu.rebuild(runner.menu_config());
     runner.edit_menu_key("instruments.0.type", 3).unwrap();

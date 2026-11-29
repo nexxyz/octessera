@@ -10,7 +10,7 @@ type RetiredKey = (
     fn(&Value) -> bool,
 );
 
-const RETIRED_RUNTIME_KEYS: [RetiredKey; 17] = [
+const RETIRED_RUNTIME_KEYS: [RetiredKey; 20] = [
     (SYSTEM_DOCUMENT, &["auxBindings"], holds_no_binding),
     (SYSTEM_DOCUMENT, &["shiftAuxBindings"], holds_no_binding),
     (SYSTEM_DOCUMENTS, &["inputEventsWhilePaused"], |_| true),
@@ -76,6 +76,21 @@ const RETIRED_RUNTIME_KEYS: [RetiredKey; 17] = [
         &["layers", "*", "link", "arp", "source"],
         |_| true,
     ),
+    (
+        PATCH_DOCUMENTS,
+        &["layers", "*", "link", "mapping", "activate", "delaySteps"],
+        |_| true,
+    ),
+    (
+        PATCH_DOCUMENTS,
+        &["layers", "*", "link", "mapping", "stable", "delaySteps"],
+        |_| true,
+    ),
+    (
+        PATCH_DOCUMENTS,
+        &["layers", "*", "link", "mapping", "deactivate", "delaySteps"],
+        |_| true,
+    ),
 ];
 
 /// Loading drops each runtime key in `RETIRED_RUNTIME_KEYS` from documents of the listed kinds
@@ -88,7 +103,8 @@ const RETIRED_RUNTIME_KEYS: [RetiredKey; 17] = [
 /// Note Preview took over presses and the Hold row alone decided Hold notes, and the Sampler's and
 /// Drum's Note Off went when every One-Shot instrument got its own, and each layer's One-Shot Len
 /// went when a One-Shot note took its length from its instrument's Gate, and each layer's Arp
-/// Source went when every Arp run became the notes its layer delivers together. Use an entry
+/// Source went when every Arp run became the notes its layer delivers together, and each Link
+/// event's whole-step Delay went when Delay became a fraction of the step. Use an entry
 /// only for a value that can go; anything a save still needs means normalizing the existing
 /// stores. A patch's `mappingConfig` rows also drop the `durationMs` that went with One-Shot Len.
 pub(crate) fn without_retired_keys(document: &Value) -> Value {
@@ -291,6 +307,30 @@ mod tests {
             .expect("a patch with an Arp Source loads");
         for layer in composed["runtimeConfig"]["layers"].as_array().unwrap() {
             assert!(layer["link"]["arp"].get("source").is_none());
+        }
+    }
+
+    #[test]
+    fn a_patch_saved_with_whole_step_delays_loads_with_no_delay() {
+        let full: Value = serde_json::from_str(PI_DEFAULT).unwrap();
+        let documents = split_system_patch_documents(&full).unwrap();
+        let mut old_patch = documents.patch.clone();
+        for layer in old_patch["runtimeConfig"]["layers"].as_array_mut().unwrap() {
+            for row in ["activate", "stable", "deactivate"] {
+                let event = layer["link"]["mapping"][row].as_object_mut().unwrap();
+                event.remove("delay");
+                event.insert("delaySteps".into(), json!(2));
+            }
+        }
+
+        let composed = compose_local_system_patch_documents(&documents.system, &old_patch)
+            .expect("a patch with whole-step delays loads");
+        for layer in composed["runtimeConfig"]["layers"].as_array().unwrap() {
+            for row in ["activate", "stable", "deactivate"] {
+                let event = &layer["link"]["mapping"][row];
+                assert!(event.get("delaySteps").is_none());
+                assert_eq!(event["delay"], json!("0"));
+            }
         }
     }
 

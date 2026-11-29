@@ -2,15 +2,16 @@
 //! on its layer's Live Inst, and the tile played up, the finger let go or the keyboard's key-up
 //! lets it up. A live key plays the layer's Arp and the On event's Retrig as key expression while
 //! it is down; it skips the events' Inst, Trig, Delay and Trigger Prob, a closed trigger gate
-//! included. Its key-up drops its Retrig copies and Arp turns still to come, so a tap shorter than
-//! a step plays no copies. A tile also keeps the layer's pitch mapping, Play Transpose, velocity
+//! included. Its Retrig splits the rest of the layer's step after the press into even hits, while
+//! the transport plays; its key-up drops the copies and Arp turns still to come. A tile also keeps the layer's pitch mapping, Play Transpose, velocity
 //! and modulation; a keyboard key plays its own note and velocity.
 
 use super::held_keys::KeyEvent;
 use super::instrument_runtime::trigger_target;
-use super::link_delay_queue::queue_delayed;
+use super::link_delay_queue::StepOffset;
 use super::modulation::{apply_sampler_assignments_for_instruments_routed, RoutedMusicalEvents};
 use super::{NativeLinkLayer, NativeRunner, GRID_WIDTH, INSTRUMENT_COUNT};
+use crate::timing_units::LinkDelay;
 use platform_core::{
     map_intents_to_musical_events, TileTriggerIntent, TileTriggerKind, TriggerAction,
 };
@@ -145,7 +146,7 @@ impl NativeRunner {
     }
 
     /// Holds a live key down: `down` plays now through the layer's Arp, its On Retrig copies
-    /// wait for the steps to come, and `releases` let it up.
+    /// split the rest of the step, and `releases` let it up.
     pub(super) fn hold_live_key(
         &mut self,
         layer_index: usize,
@@ -157,24 +158,16 @@ impl NativeRunner {
             .layers
             .get(layer_index)
             .map_or(0, |layer| layer.link.activate_timing.retrigger_count);
-        if let Some(queue) = self.delayed_link_events.get_mut(layer_index) {
-            for repeat in 1..=retrigger_count {
-                queue_delayed(
-                    queue,
-                    u16::from(repeat),
-                    down.clone(),
-                    Some(finger),
-                    #[cfg(test)]
-                    self.held_keys.trace.releases,
-                );
-            }
+        if let Some(span) = self.layer_rest_of_step(layer_index) {
+            let copies = span.hits(LinkDelay::default(), retrigger_count).skip(1);
+            self.queue_link_events(layer_index, span, copies, &down, Some(finger));
         }
         self.live_keys.push(LiveKey {
             layer: layer_index,
             finger,
             releases,
         });
-        self.play_through_arp(layer_index, down, Vec::new())
+        self.play_through_arp(layer_index, down, Vec::new(), StepOffset::default())
     }
 
     /// Lets up `layer_index`'s live key `finger` holds, if it is down: its Retrig copies still
@@ -204,6 +197,6 @@ impl NativeRunner {
             keys: releases,
             ..RoutedMusicalEvents::default()
         };
-        self.play_through_arp(layer_index, released, Vec::new())
+        self.play_through_arp(layer_index, released, Vec::new(), StepOffset::default())
     }
 }

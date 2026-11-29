@@ -21,7 +21,7 @@ fn tiles_let_go_a_step_after_their_press_leave_no_arp_turn_ringing() {
             .unwrap();
         runner.layers[0].link.arp.mode = ArpMode::Up;
         runner.layers[0].link.arp.step_interval_steps = 1;
-        runner.layers[0].link.deactivate_timing.delay_steps = 0;
+        runner.layers[0].link.deactivate_timing.delay = link_delay("0");
         // Each tile its own pad, so no two tiles share a voice.
         for (pad, assignment) in runner.instruments[0]
             .sample_assignments

@@ -274,18 +274,18 @@ fn external_resync_clears_old_link_and_arp_state_but_keeps_new_origin_delay() {
     let mut runner = scanning_runner("1/16", 0);
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
     runner.sync_engine_runtime_config();
-    runner.layers[0].link.activate_timing.delay_steps = 2;
+    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
     runner.layers[0].link.arp.mode = ArpMode::Direct;
-    runner.delayed_link_events[0].push(DelayedRoutedEvents {
-        remaining_steps: 1,
-        live_finger: None,
-        events: RoutedMusicalEvents {
+    queue_half_step(
+        &mut runner,
+        0,
+        RoutedMusicalEvents {
             keys: vec![crate::native_runner::held_keys::KeyEvent::Press(arp_key(
                 0, 99,
             ))],
             ..RoutedMusicalEvents::default()
         },
-    });
+    );
     runner.link_arp.runs[0].push(arp_run(0, 99));
     add_tile(&mut runner, 0, 0);
     arm_boundary(&mut runner, 95);
@@ -295,7 +295,6 @@ fn external_resync_clears_old_link_and_arp_state_but_keeps_new_origin_delay() {
 
     assert!(routed_events(&messages).is_empty());
     assert_eq!(runner.delayed_link_events[0].len(), 1);
-    assert_eq!(runner.delayed_link_events[0][0].remaining_steps, 2);
     assert!(!runner.delayed_link_events[0][0]
         .events
         .presses()

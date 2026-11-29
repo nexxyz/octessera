@@ -152,11 +152,11 @@ fn a_waiting_press_landing_on_a_slot_gone_one_shot_plays_its_gate() {
         runner.instruments[0].gate.ms = 300;
         runner.sync_engine_runtime_config();
         for (kind, delay) in [
-            (platform_core::TileTriggerKind::Activate, 1),
-            (platform_core::TileTriggerKind::Deactivate, 1),
-            (platform_core::TileTriggerKind::Activate, 2),
+            (platform_core::TileTriggerKind::Activate, "1/2"),
+            (platform_core::TileTriggerKind::Deactivate, "1/2"),
+            (platform_core::TileTriggerKind::Activate, "3/4"),
         ] {
-            runner.layers[0].link.activate_timing.delay_steps = delay;
+            runner.layers[0].link.activate_timing.delay = link_delay(delay);
             layer_event(&mut runner, 0, (0, 3), kind);
         }
         runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
@@ -164,7 +164,7 @@ fn a_waiting_press_landing_on_a_slot_gone_one_shot_plays_its_gate() {
         let mut landed = Vec::new();
         for _ in 0..2 {
             let pulses = runner.step_pulses_for_layer(0);
-            let messages = internal_pulses(&mut runner, pulses);
+            let messages = pulse_by_pulse(&mut runner, pulses);
             landed.extend(routed_events(&messages, midi));
         }
         landed.extend(routed_events(
@@ -195,7 +195,7 @@ fn a_waiting_press_landing_on_a_slot_gone_hold_holds_until_its_release() {
     runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
     runner.instruments[0].gate.ms = 300;
     runner.sync_engine_runtime_config();
-    runner.layers[0].link.activate_timing.delay_steps = 1;
+    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
     layer_event(
         &mut runner,
         0,

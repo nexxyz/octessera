@@ -1625,9 +1625,8 @@ Keys (instruments in either Note Mode):
   route, from the menu or a binding alike, releases its keys, from any source, and drains every
   layer whose note-on rows or Live Inst play it, so no queued press sounds the old instrument and
   a scan strikes its lit tiles again on the new one; from a step's modulation the keys end with
-  those drains, at the layers' next step or event; muting a MIDI slot in Play Mix releases its MIDI keys. A layer's Delay queue holds at
-  most 1024 pending steps; past that it takes only releases, so no Off is lost. Its Arp holds at
-  most 1024 turns still to come and drops new ones past that.
+  those drains, at the layers' next step or event; muting a MIDI slot in Play Mix releases its MIDI keys. A layer's Arp holds
+  at most 64 runs and starts no new one past that.
 - Within one layer step every release of a key plays before any press of it, whatever layer,
   source or Delay produced them, and the layers sound in layer order, whichever layer is
   selected. After scheduling, presses of one key, or of one sound, that land on one step merge
@@ -1635,9 +1634,21 @@ Keys (instruments in either Note Mode):
   Sampler tiles only when they play one sample at one pitch. Note-ons and note-offs are plain
   events: each plays on its own when its Delay and Retrig are up, no note-off is aimed at an
   earlier note-on, and any note-off of a key ends whatever holds that key, whoever struck it. A
-  note-off that nothing holds is a harmless no-op. So an Off Delay longer than another tile's On
-  Delay can end that later note, and a note whose Off played before its On, as when On Delay or
-  Retrig outlasts the Off Delay, stays held until the next note-off of its key, Panic or Stop.
+  note-off that nothing holds is a harmless no-op. A note whose Off played before its On, as
+  when a page turn's Off comes while a delayed On or a Retrig copy of its key still waits in the
+  step, stays held until the next note-off of its key, Panic or Stop.
+- Delay and Retrig stay inside the layer's step (the scan step on a scanning layer). `Delay` is a
+  fraction of the swung step: `0`, `1/8`, `1/6`, `1/4`, `1/3`, `3/8`, `1/2`, `5/8`, `2/3`, `3/4`,
+  `5/6` or `7/8`. `Retrig` N (0..8, `Off` at 0) splits the rest of the step after the Delay into
+  N+1 even hits, the event and N copies, each with the event's rolled probability and velocity.
+  Each hit sounds at its exact time, following tempo and swing (an external clock's measured
+  tempo included); an event a press routes between steps takes the rest of the step from the
+  press. Everything a tile plays lands before the layer's next step, so an earlier tile never
+  plays after a later one; what is still waiting when a Step Rate or Scan Unit change brings the
+  next step sooner goes at that step, its releases played and its presses dropped. While the
+  transport is not playing an event plays at once with no copies. A live key takes no Delay; its
+  On Retrig splits the rest of the step after the press, until its key-up or the layer's next
+  step.
 - On a Sampler a note-off ends the samples of its pitch, whatever tile picked them; on a `hold`
   Sampler a second tile on a held pitch strikes the key again with its own sample. Every One-Shot
   instrument's `Note Off` (default `ignore`, hidden in Note Mode `hold`) decides whether a note-off

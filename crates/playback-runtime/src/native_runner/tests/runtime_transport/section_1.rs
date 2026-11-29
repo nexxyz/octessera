@@ -240,14 +240,14 @@ pub(crate) fn fn_encoder_turn_positive_single_steps_while_staying_paused() {
 }
 
 #[test]
-pub(crate) fn fn_encoder_single_step_matures_delayed_link_queue() {
+pub(crate) fn an_event_routed_while_paused_plays_at_once_and_a_single_step_finds_nothing_waiting() {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "keys".into(),
         ..NativeRunnerConfig::default()
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Paused;
-    runner.layers[0].link.activate_timing.delay_steps = 1;
+    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
     let queued = runner
         .route_events_with_link_timing(
             0,
@@ -268,7 +268,8 @@ pub(crate) fn fn_encoder_single_step_matures_delayed_link_queue() {
             },
         )
         .unwrap();
-    assert!(queued.is_empty());
+    assert_eq!(queued.presses().count(), 1, "no Delay while paused");
+    assert!(runner.delayed_link_events[0].is_empty());
     runner.display.ui.fn_held = true;
 
     let stepped = device_input(
@@ -276,7 +277,11 @@ pub(crate) fn fn_encoder_single_step_matures_delayed_link_queue() {
         json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
     );
 
-    assert_eq!(musical_note_ons(&stepped).len(), 1);
+    assert!(musical_note_ons(&stepped).is_empty());
+    assert_eq!(
+        runner.transport.layer_ticks[0], 1,
+        "the single step stepped"
+    );
 }
 
 #[test]

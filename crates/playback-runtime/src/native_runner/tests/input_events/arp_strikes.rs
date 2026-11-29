@@ -70,7 +70,7 @@ fn a_held_sampler_tiles_new_tune_plays_from_the_next_round() {
         .find(|stamp| (stamp.x, stamp.y) == (1, 0))
         .map(|stamp| stamp.tune_semis);
     assert_eq!(restamped, Some(7));
-    let mut next = runner.take_due_link_events(0);
+    let mut next = next_step(&mut runner, 0);
     runner.sound_keys(&mut next);
 
     let [first] = &first[..] else {
@@ -90,7 +90,7 @@ fn a_held_sampler_tiles_new_tune_plays_from_the_next_round() {
 
 /// What the layer's Arp plays at its next step, sounded through the runner's own keys.
 fn due_held(runner: &mut NativeRunner) -> RoutedMusicalEvents {
-    let mut due = runner.take_due_link_events(0);
+    let mut due = next_step(runner, 0);
     runner.sound_keys(&mut due);
     due
 }

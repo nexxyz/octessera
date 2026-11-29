@@ -261,7 +261,7 @@ fn delayed_poly_scan(lit: &[(usize, usize)]) -> NativeRunner {
     link.scan_lanes = ScanLanes::Poly;
     link.x_pitch_enabled = false;
     link.y_pitch_enabled = false;
-    link.activate_timing.delay_steps = 1;
+    link.activate_timing.delay = link_delay("1/2");
     set_actions(
         &mut runner,
         0,

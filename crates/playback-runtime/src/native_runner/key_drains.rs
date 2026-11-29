@@ -50,14 +50,23 @@ impl NativeRunner {
     /// What draining the layer plays at its next step or press: the drain a step's modulation
     /// left for it, and its instruments' keys if its pitch mapping moved since it last played.
     pub(super) fn take_layer_drain(&mut self, layer_index: usize) -> RoutedMusicalEvents {
+        match self.changed_pitch_mapping_targets(layer_index) {
+            Some(slots) => self.layer_drain(layer_index, slots),
+            None => self.take_pending_layer_drain(layer_index),
+        }
+    }
+
+    /// The drain a step's modulation left for the layer, which lands before its queue does; a
+    /// pitch move waits for the layer's step or press, where its engine takes the new mapping.
+    pub(super) fn take_pending_layer_drain(&mut self, layer_index: usize) -> RoutedMusicalEvents {
         let pending = self
             .layers
             .get(layer_index)
             .is_some_and(|layer| layer.pending_drain.is_some());
-        match self.changed_pitch_mapping_targets(layer_index) {
-            Some(slots) => self.layer_drain(layer_index, slots),
-            None if pending => self.layer_drain(layer_index, 0),
-            None => RoutedMusicalEvents::default(),
+        if pending {
+            self.layer_drain(layer_index, 0)
+        } else {
+            RoutedMusicalEvents::default()
         }
     }
 

@@ -7,6 +7,8 @@ mod shipped_defaults;
 pub(crate) use shipped_defaults::{generated_desktop_default, generated_pi_default};
 mod runner_messages;
 pub(crate) use runner_messages::*;
+mod step_landing;
+use step_landing::*;
 
 pub(super) fn pi_audio_command_rejection(command: &RuntimeAudioCommand) -> Option<String> {
     use realtime_engine::synth::{
@@ -96,6 +98,8 @@ pub(super) fn arp_run(slot: u8, pitch: u8) -> crate::native_runner::link_arp::Ar
         round: vec![(0, note)],
         length: 1,
         elapsed: 0,
+        landed: Default::default(),
+        waiting: None,
     }
 }
 
@@ -329,6 +333,7 @@ mod stopped_snapshot_settings;
 mod store;
 mod store_result_contracts;
 mod structural_draft;
+mod substep_delay;
 mod swing_timing;
 mod synth_param_contract;
 mod system_scalar_contract;

@@ -25,7 +25,7 @@ fn mixed_patch_runner() -> NativeRunner {
     }
     assert_eq!((runner.transport.swing_a, runner.transport.swing_b), (4, 3));
     runner.layers[0].link.activate_timing = LinkEventTiming {
-        delay_steps: 1,
+        delay: link_delay("1/2"),
         retrigger_count: 1,
     };
     runner.layers[0].link.trigger_probability_mode = TriggerProbabilityMode::Custom;
@@ -34,7 +34,7 @@ fn mixed_patch_runner() -> NativeRunner {
     runner.layers[1].link.arp.mode = ArpMode::Up;
     runner.layers[3].link.seeded = true;
     runner.layers[3].link.stable_timing = LinkEventTiming {
-        delay_steps: 2,
+        delay: link_delay("3/8"),
         retrigger_count: 0,
     };
     let scanning_none = &mut runner.layers[6].link;
@@ -85,19 +85,18 @@ fn music(messages: &[RunnerMessage]) -> Vec<&RunnerMessage> {
 fn eight_bar_trace(mut runner: NativeRunner) -> String {
     let start = runner.send(HostMessage::MidiRealtimeStart).unwrap();
     let mut lines = vec![format!("0 {:?}", music(&start))];
-    runner.delayed_link_events[5].push(DelayedRoutedEvents {
-        remaining_steps: 3,
-        live_finger: None,
-        events: RoutedMusicalEvents {
-            audio: vec![platform_core::MusicalEvent::NoteOn {
-                channel: 0,
-                note: 50,
-                velocity: 90,
-                duration_ms: Some(100),
-            }],
-            ..RoutedMusicalEvents::default()
-        },
-    });
+    let span = runner.layer_step_span(5).unwrap();
+    let waiting = RoutedMusicalEvents {
+        audio: vec![platform_core::MusicalEvent::NoteOn {
+            channel: 0,
+            note: 50,
+            velocity: 90,
+            duration_ms: Some(100),
+        }],
+        ..RoutedMusicalEvents::default()
+    };
+    let places = span.hits(link_delay("2/3"), 0);
+    runner.queue_link_events(5, span, places, &waiting, None);
     let mut pulse = 0_u32;
     let mut late_scanner_started = false;
     for step in [1_u32, 1, 2, 1, 3, 6, 1, 1, 24, 2, 4, 2].iter().cycle() {

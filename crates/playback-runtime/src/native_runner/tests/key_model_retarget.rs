@@ -113,7 +113,7 @@ fn a_gate_closed_by_a_binding_drains_the_layer() {
 #[test]
 fn a_mapping_change_clears_queued_presses_with_the_arp_off() {
     let mut runner = keys_layers(true);
-    runner.layers[0].link.activate_timing.delay_steps = 1;
+    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
     tile(&mut runner, 0, "grid_press", 0, 2);
     runner.menu.rebuild(runner.menu_config());
     runner.edit_menu_key("layers.0.link.pitch.root", 2).unwrap();
@@ -128,7 +128,7 @@ fn a_mapping_change_clears_queued_presses_with_the_arp_off() {
 #[test]
 fn panic_drops_the_queued_notes_too() {
     let mut runner = keys_layers(true);
-    runner.layers[0].link.activate_timing.delay_steps = 2;
+    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
     tile(&mut runner, 0, "grid_press", 0, 2);
     runner
         .execute_platform_action(crate::native_menu::PlatformAction::MidiPanic)
@@ -153,58 +153,25 @@ fn reloading_the_patch_that_plays_ends_its_notes() {
     assert_eq!(runner.held_keys.held_count(), 0);
 }
 
-/// Retrig on a runaway setup never grows a layer's queue past its cap.
+/// The longest Delay and Retrig on every tile of a row: by the layer's next step everything they
+/// queued has landed, so the queue holds nothing.
 #[test]
-fn the_delay_queue_stays_bounded() {
+fn the_delay_queue_is_empty_at_the_next_step() {
     let mut runner = keys_layers(true);
-    runner.layers[0].link.activate_timing.delay_steps = 16;
-    runner.layers[0].link.activate_timing.retrigger_count = 8;
-    runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
-    runner.sync_engine_runtime_config();
-    for round in 0..200 {
-        for note in 40..40 + GRID_WIDTH as u8 + round % 8 {
-            play(&mut runner, note, 96, false);
-            play(&mut runner, note, 0, false);
-        }
+    runner.transport.transport = RuntimeTransportState::Playing;
+    let link = &mut runner.layers[0].link;
+    for timing in [&mut link.activate_timing, &mut link.deactivate_timing] {
+        timing.delay = link_delay("7/8");
+        timing.retrigger_count = 8;
     }
-    assert!(runner.delayed_link_events[0].len() <= 1024);
-}
-
-/// Off Delay 3 and On Delay 1 with the layer's queue full: a re-press that the full queue cannot
-/// take keeps the old note's queued release, so the old note still ends.
-#[test]
-fn a_re_press_the_full_queue_drops_keeps_the_old_notes_queued_release() {
-    use super::super::held_keys::KeyEvent;
-    let mut runner = keys_layers(true);
-    let pitch = 60;
-    play(&mut runner, pitch, 96, false);
-    runner.layers[0].link.deactivate_timing.delay_steps = 3;
-    play(&mut runner, pitch, 0, false);
-    let releases_the_note = |runner: &NativeRunner| {
-        runner.delayed_link_events[0].iter().any(|entry| {
-            entry.events.keys.iter().any(|event| {
-                matches!(event, KeyEvent::Release { slot: 0, pitch: released, .. } if *released == pitch)
-            })
-        })
-    };
-    assert!(releases_the_note(&runner));
-    let queue = &mut runner.delayed_link_events[0];
-    while queue.len() < 1024 {
-        let filler = KeyEvent::release(1, 0, None);
-        super::super::link_delay_queue::queue_delayed(
-            queue,
-            9,
-            RoutedMusicalEvents {
-                keys: vec![filler],
-                ..RoutedMusicalEvents::default()
-            },
-            None,
-            0,
-        );
+    for x in 0..GRID_WIDTH {
+        layer_event(&mut runner, 0, (x, 0), TileTriggerKind::Activate);
+        layer_event(&mut runner, 0, (x, 0), TileTriggerKind::Deactivate);
     }
-    runner.layers[0].link.activate_timing.delay_steps = 1;
-    play(&mut runner, pitch, 96, false);
-    assert!(releases_the_note(&runner));
+    assert_eq!(runner.delayed_link_events[0].len(), GRID_WIDTH * 2 * 9);
+    let step = runner.step_pulses_for_layer(0);
+    pulse(&mut runner, step);
+    assert!(runner.delayed_link_events[0].is_empty());
 }
 
 /// On Delay 1 on a Hold synth: a Root change while the press waits drains the layer before the
@@ -212,7 +179,7 @@ fn a_re_press_the_full_queue_drops_keeps_the_old_notes_queued_release() {
 #[test]
 fn a_root_change_drops_a_delayed_press_of_the_old_pitch() {
     let mut runner = keys_layers(true);
-    runner.layers[0].link.activate_timing.delay_steps = 1;
+    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
     runner.refresh_active_mapping_config();
     let step = runner.step_pulses_for_layer(0);
     play(&mut runner, 60, 96, false);
@@ -261,7 +228,7 @@ fn a_root_moved_by_the_selected_layers_x_binding_leaves_no_note_behind() {
             None,
         )
         .unwrap();
-    runner.layers[0].link.activate_timing.delay_steps = 1;
+    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
     runner.layers[0].link.scale = "major".into();
     root_on_x(&mut runner, 0);
     runner.refresh_active_mapping_config();
@@ -281,8 +248,9 @@ fn a_root_moved_by_the_selected_layers_x_binding_leaves_no_note_behind() {
     assert_eq!(runner.held_keys.held_count(), 0);
 }
 
-/// On Delay 1, Keys stepping: (1, 2) lights as (5, 2), on the same row and pitch, goes dark the
-/// step its delayed On falls due. The dark tile's Off ends only its own note, so (1, 2) sounds.
+/// On Delay 1/2, Keys stepping: (1, 2) lights as (5, 2), on the same row and pitch, goes dark,
+/// and (5, 2)'s Off plays at the next step. (1, 2)'s delayed On still lands before it and
+/// sounds, and the Off, coming after it, ends the key.
 #[test]
 fn another_tiles_off_never_drops_a_lit_tiles_delayed_on() {
     let mut runner = keys_layers(true);
@@ -295,7 +263,7 @@ fn another_tiles_off_never_drops_a_lit_tiles_delayed_on() {
             None,
         )
         .unwrap();
-    runner.layers[0].link.activate_timing.delay_steps = 1;
+    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
     runner.refresh_active_mapping_config();
     runner.refresh_active_interpretation_profile();
     let step = runner.step_pulses_for_layer(0);
@@ -309,5 +277,5 @@ fn another_tiles_off_never_drops_a_lit_tiles_delayed_on() {
         played.iter().any(|word| word.starts_with('+')),
         "(1, 2) sounds: {played:?}"
     );
-    assert_eq!(runner.held_keys.held_count(), 1);
+    assert_eq!(runner.held_keys.held_count(), 0);
 }

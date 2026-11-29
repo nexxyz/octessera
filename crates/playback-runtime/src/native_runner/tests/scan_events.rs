@@ -209,30 +209,6 @@ fn a_one_shot_scan_sounds_every_lit_step_only_with_hold_mapped_to_note_on() {
     assert_eq!(lit_steps([note_on, none, note_on]), [(1, true), (4, true)]);
 }
 
-/// Delay and Retrig count the scanning layer's Link ticks, which are its scan steps.
-#[test]
-fn a_scan_on_with_delay_and_retrig_sounds_two_and_three_scan_steps_later() {
-    let mut runner = scan_runner("oneshot", &[1]);
-    set_actions(
-        &mut runner,
-        0,
-        [
-            TriggerAction::NoteOn,
-            TriggerAction::None,
-            TriggerAction::None,
-        ],
-    );
-    runner.layers[0].link.activate_timing = LinkEventTiming {
-        delay_steps: 2,
-        retrigger_count: 1,
-    };
-    let played = sounding(&steps(&mut runner, 8));
-    assert_eq!(
-        played.iter().map(|(index, _)| *index).collect::<Vec<_>>(),
-        [3, 4]
-    );
-}
-
 /// Layer 0 scans a held note on instrument 1 that its own line never ends; layer 1 ends it.
 fn cross_layer(layer_one: impl FnOnce(&mut NativeRunner)) -> Vec<Vec<String>> {
     let mut runner = scan_runner("hold", &[0, 1, 2, 3, 4, 5, 6, 7]);

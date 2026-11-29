@@ -125,16 +125,19 @@ pub(crate) fn link_arp_octave_spread_expands_notes() {
 #[test]
 pub(crate) fn link_arp_default_none_matches_existing_link_timing() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.layers[0].link.activate_timing.delay_steps = 1;
+    runner.transport.transport = RuntimeTransportState::Playing;
+    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
     runner.layers[0].link.activate_timing.retrigger_count = 1;
     let routed = vec![finite_input_note_on(60)];
 
     let immediate = route(&mut runner, routed);
     assert!(immediate.audio.is_empty());
-    let delayed = due(&mut runner);
-    assert_eq!(delayed.audio, vec![finite_input_note_on(60)]);
-    let retrigger = due(&mut runner);
-    assert_eq!(retrigger.audio, vec![finite_input_note_on(60)]);
+    let landed = land_waiting(&mut runner, 0)
+        .into_iter()
+        .map(|hit| hit.sounded(&runner.instruments).audio)
+        .collect::<Vec<_>>();
+    let hit = vec![finite_input_note_on(60)];
+    assert_eq!(landed, [hit.clone(), hit], "the delayed hit and its copy");
 }
 
 #[test]
@@ -321,7 +324,7 @@ pub(super) fn route(
 
 /// What the layer's queue plays on its next step.
 pub(super) fn due(runner: &mut NativeRunner) -> RoutedMusicalEvents {
-    let due = runner.take_due_link_events(0);
+    let due = next_step(runner, 0);
     due.sounded(&runner.instruments)
 }
 

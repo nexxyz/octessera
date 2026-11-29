@@ -22,7 +22,7 @@ fn ons(messages: &[RunnerMessage]) -> Vec<(u8, u8, u8)> {
 
 fn step(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
     let pulses = runner.step_pulses_for_layer(0);
-    internal_pulses(runner, pulses)
+    pulse_by_pulse(runner, pulses)
 }
 
 #[test]
@@ -74,7 +74,11 @@ fn a_held_key_plays_its_layers_arp_and_retrig_until_its_key_up() {
     let copy = ons(&step(&mut runner));
     send_note(&mut runner, [0x80, 62, 0]);
     let rest = ons(&step(&mut runner));
-    assert_eq!(copy, [(0, 62, 90)]);
+    assert_eq!(
+        copy,
+        [(0, 62, 90), (0, 62, 90)],
+        "both copies of a key held all step"
+    );
     assert!(rest.is_empty(), "{rest:?}");
 }
 

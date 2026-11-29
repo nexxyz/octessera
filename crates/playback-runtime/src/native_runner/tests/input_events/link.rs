@@ -3,32 +3,32 @@ use super::*;
 #[test]
 pub(crate) fn link_event_timing_payload_round_trips_and_rejects_out_of_range() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let mapping = |activate_delay: u8, activate_retrigger: u8| {
+    let mapping = |activate_delay: &str, activate_retrigger: u8| {
         json!({ "runtimeConfig": { "layers": [{ "link": { "mapping": {
-            "activate": { "slot": 0, "action": "note_on", "delaySteps": activate_delay, "retriggerCount": activate_retrigger },
-            "stable": { "slot": 0, "action": "note_on", "delaySteps": 2, "retriggerCount": 3 },
-            "deactivate": { "slot": 0, "action": "note_off", "delaySteps": 4, "retriggerCount": 5 }
+            "activate": { "slot": 0, "action": "note_on", "delay": activate_delay, "retriggerCount": activate_retrigger },
+            "stable": { "slot": 0, "action": "note_on", "delay": "1/3", "retriggerCount": 3 },
+            "deactivate": { "slot": 0, "action": "note_off", "delay": "1/8", "retriggerCount": 5 }
         } } }] } })
     };
     runner
-        .apply_config_payload(config_with(&runner, mapping(16, 8)))
+        .apply_config_payload(config_with(&runner, mapping("7/8", 8)))
         .unwrap();
 
     let layer = &runner.layers[0].link;
-    assert_eq!(layer.activate_timing.delay_steps, 16);
+    assert_eq!(layer.activate_timing.delay, link_delay("7/8"));
     assert_eq!(layer.activate_timing.retrigger_count, 8);
-    assert_eq!(layer.stable_timing.delay_steps, 2);
+    assert_eq!(layer.stable_timing.delay, link_delay("1/3"));
     assert_eq!(layer.deactivate_timing.retrigger_count, 5);
     let payload = runner.config_payload();
     assert_eq!(
-        payload["runtimeConfig"]["layers"][0]["link"]["mapping"]["activate"]["delaySteps"],
-        16
+        payload["runtimeConfig"]["layers"][0]["link"]["mapping"]["activate"]["delay"],
+        "7/8"
     );
     assert_eq!(
         payload["runtimeConfig"]["layers"][0]["link"]["mapping"]["stable"]["retriggerCount"],
         3
     );
-    for (delay, retrigger) in [(17, 8), (16, 9)] {
+    for (delay, retrigger) in [("1", 8), ("1/16", 8), ("7/8", 9)] {
         let payload = config_with(&runner, mapping(delay, retrigger));
         assert_rejected_without_byte_changes(&mut runner, payload);
     }
@@ -61,7 +61,7 @@ pub(crate) fn a_live_press_skips_the_on_delay_and_retriggers_while_held() {
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.layers[0].link.activate_timing.delay_steps = 1;
+    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
     runner.layers[0].link.activate_timing.retrigger_count = 1;
 
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
@@ -85,7 +85,7 @@ pub(crate) fn a_live_key_up_skips_the_off_delay() {
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
-    runner.layers[0].link.deactivate_timing.delay_steps = 1;
+    runner.layers[0].link.deactivate_timing.delay = link_delay("1/2");
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     assert_eq!(musical_note_ons(&press).len(), 1);
 
@@ -114,8 +114,8 @@ pub(crate) fn mixed_note_off_and_note_on_use_their_own_link_timing() {
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.layers[0].link.deactivate_timing.delay_steps = 0;
-    runner.layers[0].link.activate_timing.delay_steps = 1;
+    runner.layers[0].link.deactivate_timing.delay = link_delay("0");
+    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
     let deactivate = platform_core::TileTriggerIntent {
         x: 2,
         y: 3,
@@ -174,7 +174,7 @@ pub(crate) fn events_without_mapped_intents_bypass_link_timing() {
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.layers[0].link.activate_timing.delay_steps = 1;
+    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
     let model = runner.active_engine().model().unwrap();
 
     let immediate = runner
@@ -237,8 +237,8 @@ pub(crate) fn same_note_events_with_distinct_link_timing_are_split_before_dedupe
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.layers[0].link.activate_timing.delay_steps = 0;
-    runner.layers[0].link.stable_timing.delay_steps = 1;
+    runner.layers[0].link.activate_timing.delay = link_delay("0");
+    runner.layers[0].link.stable_timing.delay = link_delay("1/2");
     let activate = platform_core::TileTriggerIntent {
         x: 2,
         y: 3,
@@ -293,7 +293,7 @@ pub(crate) fn delayed_link_queue_clears_on_transport_reset() {
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.layers[0].link.activate_timing.delay_steps = 1;
+    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
     device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     runner.reset_transport_position();
 
@@ -304,7 +304,7 @@ pub(crate) fn delayed_link_queue_clears_on_transport_reset() {
 }
 
 /// One hit of a pitch per tick: a Retrig chain whose first hit lands on a tick that already
-/// plays the pitch merges into it, and its repeats on the next ticks still sound.
+/// plays the pitch merges into it, and its repeats later in the step still sound.
 #[test]
 pub(crate) fn a_retrig_chain_merges_its_first_hit_and_keeps_its_repeats() {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
@@ -344,9 +344,9 @@ pub(crate) fn a_retrig_chain_merges_its_first_hit_and_keeps_its_repeats() {
         .unwrap();
     assert_eq!(musical_note_ons(&now), vec![(0, 66)]);
 
-    for _ in 0..2 {
-        let pulses = runner.layer_step_rate_pulses(runner.active_layer_index);
-        let repeat = internal_pulses(&mut runner, pulses);
-        assert_eq!(musical_note_ons(&repeat), vec![(0, 66)]);
-    }
+    let pulses = runner.layer_step_rate_pulses(runner.active_layer_index);
+    let repeats = pulse_by_pulse(&mut runner, pulses);
+    assert_eq!(musical_note_ons(&repeats), vec![(0, 66), (0, 66)]);
+    let after = pulse_by_pulse(&mut runner, pulses);
+    assert!(musical_note_ons(&after).is_empty());
 }

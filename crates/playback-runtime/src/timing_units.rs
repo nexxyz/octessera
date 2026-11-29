@@ -79,9 +79,68 @@ pub(crate) fn note_unit_from_pulses(pulses: u32) -> &'static str {
     }
 }
 
+/// A Link event's Delay: a fraction of its layer's step, counted in 24ths.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct LinkDelay(u8);
+
+impl LinkDelay {
+    pub(crate) const ALL: [Self; 12] = [
+        Self(0),
+        Self(3),
+        Self(4),
+        Self(6),
+        Self(8),
+        Self(9),
+        Self(12),
+        Self(15),
+        Self(16),
+        Self(18),
+        Self(20),
+        Self(21),
+    ];
+
+    pub(crate) const fn wire_name(self) -> &'static str {
+        match self.0 {
+            3 => "1/8",
+            4 => "1/6",
+            6 => "1/4",
+            8 => "1/3",
+            9 => "3/8",
+            12 => "1/2",
+            15 => "5/8",
+            16 => "2/3",
+            18 => "3/4",
+            20 => "5/6",
+            21 => "7/8",
+            _ => "0",
+        }
+    }
+
+    pub(crate) fn from_wire_name(value: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|delay| delay.wire_name() == value)
+    }
+
+    pub(crate) const fn twenty_fourths(self) -> u64 {
+        self.0 as u64
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_link_delay_is_its_named_fraction_of_a_step() {
+        for delay in LinkDelay::ALL {
+            let (numerator, denominator) = delay.wire_name().split_once('/').unwrap_or(("0", "1"));
+            let (numerator, denominator): (u64, u64) =
+                (numerator.parse().unwrap(), denominator.parse().unwrap());
+            assert_eq!(delay.twenty_fourths() * denominator, numerator * 24);
+            assert_eq!(LinkDelay::from_wire_name(delay.wire_name()), Some(delay));
+        }
+    }
 
     #[test]
     fn note_unit_options_are_in_fast_to_slow_order_and_convert_to_24_ppqn() {

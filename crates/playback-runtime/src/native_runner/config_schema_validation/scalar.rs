@@ -50,7 +50,6 @@ fn validate_scalar(key: &str, value: &Value, path: &str) -> Result<(), String> {
         "bpm" => number_value(value, path, 40.0, 240.0)?,
         "noteLengthMs" => signed_value(value, path, 10, 2000)?,
         "scanSections" => unsigned_range(value, path, 1, 8)?,
-        "delaySteps" => unsigned_range(value, path, 0, 16)?,
         "retriggerCount" => unsigned_range(value, path, 0, 8)?,
         "gainPct" if path.ends_with(".sample.amp.gainPct") => unsigned_range(
             value,
