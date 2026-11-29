@@ -161,11 +161,15 @@ fn nothing_a_tile_plays_lands_after_the_next_step_when_the_step_rate_changes() {
     assert!(runner.delayed_link_events[0].is_empty());
 }
 
-/// A live key pressed halfway through a step with On Retrig 2 splits the rest of that step, six
-/// pulses, into its press and two copies; let up after the first copy, the second never comes.
+/// A live key pressed halfway through a step with On Retrig 2, after pulse 18 went out, plays at
+/// once and splits the rest of that step from pulse 19, five pulses, into three even hits whose
+/// last two are its copies; let up after the first copy, the second never comes.
 #[test]
 fn a_live_key_retrigs_the_rest_of_its_step_until_its_key_up_or_the_next_step() {
-    for (key_up, expected) in [(None, vec![18.0, 20.0, 22.0]), (Some(3), vec![18.0, 20.0])] {
+    for (key_up, expected) in [
+        (None, vec![18.0, 20.667, 22.333]),
+        (Some(3), vec![18.0, 20.667]),
+    ] {
         let mut runner = quantized_keys();
         runner
             .replace_layer_engine_with_config(0, NativeBehavior::Keys, Value::Null, None)
@@ -186,6 +190,44 @@ fn a_live_key_retrigs_the_rest_of_its_step_until_its_key_up_or_the_next_step() {
         }
         assert_eq!(at(&times), expected, "key-up after {key_up:?} pulses");
     }
+}
+
+/// A live key on a Hold Sampler pressed between pulses 5 and 6, the layer's next step, plays at
+/// once: pulse 5 is already sent, so no Retrig copy fits before the step and none lands late on
+/// it to strike the sample again as it starts.
+#[test]
+fn a_live_key_pressed_in_a_steps_last_sent_pulse_queues_no_late_copies() {
+    let mut runner = quantized_keys();
+    runner
+        .replace_layer_engine_with_config(0, NativeBehavior::Keys, Value::Null, None)
+        .unwrap();
+    runner.set_layer_step_rate_pulses(0, 6);
+    runner.instruments[0].kind = InstrumentType::Sampler;
+    runner.instruments[0].note_behavior = NoteBehavior::Hold;
+    runner.instruments[0].sample_assignments = vec![NativeSampleAssignment {
+        x: 2,
+        y: 3,
+        sample_slot: 2,
+        level: None,
+        tune_semis: 0,
+        tune_cents: 0,
+    }];
+    runner.layers[0].link.activate_timing.retrigger_count = 2;
+    internal_pulses(&mut runner, 5);
+    let pressed = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+    let hits = |messages: &[RunnerMessage]| {
+        messages
+            .iter()
+            .flat_map(|message| match message {
+                RunnerMessage::TileHits { hits } => hits.clone(),
+                _ => Vec::new(),
+            })
+            .map(|hit| hit.velocity > 0)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(hits(&pressed), [true]);
+    assert!(runner.delayed_link_events[0].is_empty());
+    assert_eq!(hits(&internal_pulses(&mut runner, 1)), Vec::<bool>::new());
 }
 
 /// A live key while the transport is stopped plays at once and queues no Retrig copy.

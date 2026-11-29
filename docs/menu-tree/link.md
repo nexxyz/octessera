@@ -133,8 +133,9 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   the layer's Note Mapping, Play Transpose, velocity and X/Y modulation and a Sampler's or Drum's
   tile pads, and plays the Arp and the On row's Retrig while the key is down; it skips the rows'
   Inst, Trig and Delay and Trigger Prob, a closed trigger gate included: only `Live Inst` at
-  `none` keeps a press silent. While the transport plays, its Retrig splits the rest of the
-  layer's step after the press into even hits, the press and its copies; its key-up drops the
+  `none` keeps a press silent. While the transport plays, the press sounds at once and its Retrig
+  splits the rest of the layer's step from the first pulse not yet sent, at most one pulse after
+  the press, into even hits, the press's place and its copies; its key-up drops the
   copies and Arp turns still to come, and plays no Retrig of its own. A press on a tile
   whose finger-up another layer or page takes still lets its key up. A behavior may also play a
   tile live from its own step, down and up as it says, the same way; no shipped one does.

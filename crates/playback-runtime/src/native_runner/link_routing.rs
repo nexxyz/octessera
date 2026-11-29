@@ -1,5 +1,5 @@
 use super::held_keys::KeyEvent;
-use super::link_step_span::{StepOffset, StepSpan};
+use super::link_step_span::StepSpan;
 use super::modulation::sampler::event_channel;
 use super::modulation::{apply_sampler_assignments_for_instruments_routed, RoutedMusicalEvents};
 use super::{LinkEventTiming, NativeRunner};
@@ -75,7 +75,7 @@ impl NativeRunner {
     ) -> Result<RoutedMusicalEvents, String> {
         let span = self.layer_rest_of_step(layer_index);
         let landed = self.route_events_before_arp(layer_index, input, span)?;
-        let at = span.map_or_else(StepOffset::default, StepSpan::start_offset);
+        let at = self.layer_press_place(layer_index);
         Ok(self.play_through_arp(layer_index, landed, Vec::new(), at))
     }
 

@@ -1653,14 +1653,16 @@ Keys (instruments in either Note Mode):
   hit, its release before any press there, so it never ends a note that starts on that pulse.
   When no clock pulse falls between the pulse an event plays on and the next step's, as on a
   1-pulse step, the event plays at once with no Delay and no Retrig copies. An event a press
-  routes between steps takes the rest of the step from the press, and an Arp run it starts keeps
-  that place in its later steps.
+  routes between steps takes the rest of the step from the first pulse not yet sent, at most one
+  pulse after the press, so no hit is queued into a pulse already sent; with that pulse the next
+  step's, it plays at once with no Delay and no copies. An Arp run it starts keeps the press's own
+  place in its later steps.
   Everything a tile plays lands before the layer's next step, so an earlier tile never plays
   after a later one; what is still waiting when a Step Rate or Scan Unit change brings the
   next step sooner goes at that step, its releases played and its presses dropped. While the
   transport is not playing an event plays at once with no copies. A live key takes no Delay; its
-  On Retrig splits the rest of the step after the press, until its key-up or the layer's next
-  step.
+  press plays at once and its On Retrig copies split the rest of the step from the first pulse not
+  yet sent, until its key-up or the layer's next step.
 - On a Sampler a note-off ends the samples of its pitch, whatever tile picked them; on a `hold`
   Sampler a second tile on a held pitch strikes the key again with its own sample. Every One-Shot
   instrument's `Note Off` (default `ignore`, hidden in Note Mode `hold`) decides whether a note-off

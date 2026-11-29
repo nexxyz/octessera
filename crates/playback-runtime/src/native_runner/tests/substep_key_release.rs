@@ -64,14 +64,15 @@ fn a_tiles_off_drops_its_retrig_copies_still_waiting() {
     assert_eq!(pulses, [12.0, 15.0]);
 }
 
-/// Under an external clock Retrig 7 hits every 1.5 pulses from 12; an Off at pulse 16 with an Off
-/// Delay of 1/6 waits until 17 1/3 and plays on pulse 18, where the copy due at 18 snaps too: that
-/// copy, landing with the Off at a later place, goes with the rest.
+/// Under an external clock Retrig 7 hits every 1.5 pulses from 12; an Off after pulse 16 went
+/// out, with an Off Delay of 1/8 of the rest of the step from pulse 17, waits until 17 7/8 and
+/// plays on pulse 18, where the copy due at 18 snaps too: that copy, landing with the Off at a
+/// later place, goes with the rest.
 #[test]
 fn an_off_drops_a_copy_that_lands_with_it_at_a_later_place() {
     let mut runner = externally_clocked_keys();
     runner.layers[0].link.activate_timing.retrigger_count = 7;
-    runner.layers[0].link.deactivate_timing.delay = link_delay("1/6");
+    runner.layers[0].link.deactivate_timing.delay = link_delay("1/8");
     press(&mut runner);
     let mut times = clock_pulse_times(&mut runner, 16);
     tile_off(&mut runner);

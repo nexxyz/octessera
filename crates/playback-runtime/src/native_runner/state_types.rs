@@ -214,6 +214,8 @@ pub(super) struct NativeTransportState {
     pub(super) midi_channels_sounded: u16,
     /// While a step's modulation lands: a drain it reaches waits for its layer's next step.
     pub(super) step_modulation: bool,
+    /// While a pulse step steps and lands the layers: its pulse is not sent yet.
+    pub(super) advancing_layers: bool,
 }
 
 impl NativeTransportState {
@@ -246,6 +248,7 @@ impl NativeTransportState {
             tempo_lfo: Default::default(),
             midi_channels_sounded: 0,
             step_modulation: false,
+            advancing_layers: false,
         }
     }
 }

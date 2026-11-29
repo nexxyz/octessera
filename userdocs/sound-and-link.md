@@ -58,7 +58,8 @@ paused or stopped. The events above don't get a say: no Inst, Trig, Delay or
 trigger probability, so a quick tap is exactly as long as your tap. It still
 takes the layer's notes and pitch steps, Play's Transpose, velocity and X/Y
 moves, and the Arp and the On row's Retrig play along while you hold the key:
-the Retrig chops the rest of the step after your press into even hits, and
+the Retrig chops the rest of the step after your press (from the next clock
+pulse on) into even hits, and
 letting go drops the copies still to come. A closed trigger gate quiets
 the layer's own events but never your fingers.
 

@@ -68,7 +68,10 @@ impl NativeRunner {
         let mut layer_ticks = std::mem::take(&mut self.transport.layer_tick_buffers);
         layer_ticks.resize_with(self.layers.len(), Vec::new);
         layer_ticks.iter_mut().for_each(Vec::clear);
-        let mut modulation_updates = self.advance_layers(&mut layer_ticks)?;
+        self.transport.advancing_layers = true;
+        let advanced = self.advance_layers(&mut layer_ticks);
+        self.transport.advancing_layers = false;
+        let mut modulation_updates = advanced?;
         // Every layer's step modulation lands after all the layers stepped, in layer order, so
         // the selected layer modulates exactly as the others do.
         modulation_updates.sort_by_key(|(index, _)| *index);

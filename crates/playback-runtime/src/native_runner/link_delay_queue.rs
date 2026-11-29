@@ -49,15 +49,35 @@ fn drop_presses_of(keys: &mut Vec<KeyEvent>, tiles: u64) {
 impl NativeRunner {
     /// The span of layer `index`'s step from its start, while the transport plays.
     pub(super) fn layer_step_span(&self, index: usize) -> Option<StepSpan> {
-        self.layer_span(index, false)
+        let (_, step_start, end) = self.layer_step_bounds(index)?;
+        (step_start < end).then(|| StepSpan::of_pulses(step_start, step_start, end))
     }
 
-    /// The rest of layer `index`'s step from now, while the transport plays.
+    /// The rest of layer `index`'s step from the first pulse not yet sent, while the transport
+    /// plays: from now while a pulse step advances the layers, else from the next pulse, so no
+    /// hit waits in a pulse already sent.
     pub(super) fn layer_rest_of_step(&self, index: usize) -> Option<StepSpan> {
-        self.layer_span(index, true)
+        let (now, step_start, end) = self.layer_step_bounds(index)?;
+        let start = if self.transport.advancing_layers {
+            now
+        } else {
+            now + 1
+        };
+        (start < end).then(|| StepSpan::of_pulses(start, step_start, end))
     }
 
-    fn layer_span(&self, index: usize, from_now: bool) -> Option<StepSpan> {
+    /// How far into layer `index`'s step now is, the place a press keeps for its Arp run.
+    pub(super) fn layer_press_place(&self, index: usize) -> StepOffset {
+        self.layer_step_bounds(index)
+            .filter(|(now, _, end)| now < end)
+            .map_or_else(StepOffset::default, |(now, step_start, end)| {
+                StepSpan::of_pulses(now, step_start, end).start_offset()
+            })
+    }
+
+    /// Now, and where layer `index`'s step starts and ends, in warped pulses, while the transport
+    /// plays.
+    fn layer_step_bounds(&self, index: usize) -> Option<(u64, u64, u64)> {
         if self.transport.transport != RuntimeTransportState::Playing {
             return None;
         }
@@ -69,8 +89,7 @@ impl NativeRunner {
             .copied()?;
         let step_start = now.saturating_sub(u64::from(into));
         let end = step_start + u64::from(self.step_pulses_for_layer(index));
-        let start = if from_now { now } else { step_start };
-        (start < end).then(|| StepSpan::of_pulses(start, step_start, end))
+        Some((now, step_start, end))
     }
 
     /// How far layer `index`'s landing reaches at this pulse: on the internal clock what falls

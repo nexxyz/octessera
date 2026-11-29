@@ -10,7 +10,7 @@
 
 use super::held_keys::KeyEvent;
 use super::instrument_runtime::trigger_target;
-use super::link_step_span::{StepOffset, StepSpan};
+use super::link_step_span::StepOffset;
 use super::modulation::{apply_sampler_assignments_for_instruments_routed, RoutedMusicalEvents};
 use super::{NativeLinkLayer, NativeRunner, GRID_WIDTH, INSTRUMENT_COUNT};
 use crate::timing_units::LinkDelay;
@@ -170,7 +170,7 @@ impl NativeRunner {
             finger,
             releases,
         });
-        let at = span.map_or_else(StepOffset::default, StepSpan::start_offset);
+        let at = self.layer_press_place(layer_index);
         self.play_through_arp(layer_index, down, Vec::new(), at)
     }
 
