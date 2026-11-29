@@ -211,7 +211,8 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   of the key finds nothing left to end. Every On and Off plays on its own once its Delay is up
   and no Off is aimed at an earlier On: any Off of a key ends whatever holds it. A tile plays like
   a key: its Off (a scan lane's Off on a scan), when it lands, drops the tile's delayed On and
-  Retrig copies still waiting in the step and stops its Arp run. A Retrig repeats held notes too,
+  Retrig copies still waiting in the step on the Off's instrument and stops its Arp run; an Off
+  routed to another instrument leaves the On's instrument playing. A Retrig repeats held notes too,
   and repeats a note-off as well. On an external clock every hit plays on the first clock pulse
   at or after its time, except that one due in the last pulse before the next step plays on that
   last pulse, never on the step's own; one that snaps onto its event's own pulse sounds with it

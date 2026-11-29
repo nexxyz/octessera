@@ -1,9 +1,9 @@
 //! A layer's Delay queue: each On, Hold and Off with a Delay or Retrig waits for its place inside
 //! the step that played it, and lands there on the pulse it falls in, at its exact time on the
 //! internal clock, on the first clock pulse at or after it on an external one. A tile plays like a
-//! key: its Off, when it lands, drops what the tile still has waiting, its Retrig copies and a
-//! delayed On. Nothing waits past the layer's next step: what is left then goes, its releases
-//! played and its presses dropped, so a tile never plays after a later one.
+//! key: its Off, when it lands, drops what the tile still has waiting on the Off's instrument, its
+//! Retrig copies and a delayed On. Nothing waits past the layer's next step: what is left then
+//! goes, its releases played and its presses dropped, so a tile never plays after a later one.
 
 use super::algorithm::LayerTicks;
 use super::held_keys::KeyEvent;
@@ -21,29 +21,22 @@ pub(super) enum LandingLimit {
     Reached(u64),
 }
 
-/// The tile, or scan lane, whose Off `event` is.
-fn released_tile(event: &KeyEvent) -> Option<usize> {
+/// The instrument and the tile, or scan lane, of the Off `event` is.
+fn released_tile(event: &KeyEvent) -> Option<(u8, u8)> {
     match event {
         KeyEvent::Release {
-            tile: Some(tile), ..
-        } => Some(usize::from(*tile)).filter(|tile| *tile < 64),
+            slot,
+            tile: Some(tile),
+            ..
+        } => Some((*slot, *tile)),
         _ => None,
     }
 }
 
-/// The tiles, or scan lanes, whose Offs are among `keys`, as a bit mask.
-fn released_tiles(keys: &[KeyEvent]) -> u64 {
-    keys.iter()
-        .filter_map(released_tile)
-        .fold(0, |tiles, tile| tiles | 1 << tile)
-}
-
-/// Drops from `keys` every press of a tile in the `tiles` bit mask.
-fn drop_presses_of(keys: &mut Vec<KeyEvent>, tiles: u64) {
-    keys.retain(|event| {
-        !matches!(event, KeyEvent::Press(press)
-            if press.origin.is_some_and(|tile| tiles >> tile & 1 == 1))
-    });
+/// Whether `event` is a press whose instrument and tile `released` names.
+fn press_released(event: &KeyEvent, released: impl Fn((u8, u8)) -> bool) -> bool {
+    matches!(event, KeyEvent::Press(press)
+        if press.origin.is_some_and(|tile| released((press.slot, tile))))
 }
 
 impl NativeRunner {
@@ -158,11 +151,11 @@ impl NativeRunner {
     }
 
     /// Drops what layer `index` has waiting of the tiles whose Offs among `keys` play now, sent by
-    /// the current routing: the presses those tiles queued before it.
+    /// the current routing: the presses those tiles queued before it on the Offs' instruments.
     pub(super) fn drop_released_tiles(&mut self, index: usize, keys: &[KeyEvent]) {
-        let tiles = released_tiles(keys);
+        let released = keys.iter().filter_map(released_tile).collect::<Vec<_>>();
         let routing = self.link_routings;
-        if tiles == 0 {
+        if released.is_empty() {
             return;
         }
         let Some(queue) = self.delayed_link_events.get_mut(index) else {
@@ -170,7 +163,8 @@ impl NativeRunner {
         };
         queue.retain_mut(|entry| {
             if entry.routing < routing {
-                drop_presses_of(&mut entry.events.keys, tiles);
+                let keys = &mut entry.events.keys;
+                keys.retain(|event| !press_released(event, |key| released.contains(&key)));
             }
             !entry.events.is_empty()
         });
@@ -260,7 +254,7 @@ impl NativeRunner {
 
     /// Moves what layer `index` has waiting at the places `group` into `landed`, which sound
     /// together, and returns how far into its step the first one is. Each Off there first drops
-    /// the presses its tile queued before it, there and later in the step.
+    /// the presses its tile queued before it on its instrument, there and later in the step.
     fn take_landed(
         &mut self,
         index: usize,
@@ -270,20 +264,21 @@ impl NativeRunner {
         let Some(queue) = self.delayed_link_events.get_mut(index) else {
             return StepOffset::default();
         };
-        let mut released = [0_u64; 64];
+        let mut released = Vec::new();
         for entry in queue.iter().filter(|entry| group.contains(&entry.due)) {
-            for tile in entry.events.keys.iter().filter_map(released_tile) {
-                released[tile] = released[tile].max(entry.routing);
-            }
+            let offs = entry.events.keys.iter().filter_map(released_tile);
+            released.extend(offs.map(|key| (key, entry.routing)));
         }
         let first = *group.start();
         let mut offset = StepOffset::default();
         queue.retain_mut(|entry| {
             let routing = entry.routing;
             entry.events.keys.retain(|event| {
-                !matches!(event, KeyEvent::Press(press)
-                    if press.origin.and_then(|tile| released.get(usize::from(tile)))
-                        .is_some_and(|off| routing < *off))
+                !press_released(event, |key| {
+                    released
+                        .iter()
+                        .any(|(off, by)| *off == key && routing < *by)
+                })
             });
             if !group.contains(&entry.due) {
                 return !entry.events.is_empty();

@@ -1652,9 +1652,11 @@ Keys (instruments in either Note Mode):
   earlier note-on, and any note-off of a key ends whatever holds that key, whoever struck it. A
   note-off that nothing holds is a harmless no-op. A tile plays like a key: while it is down its
   Retrig copies and Arp turns play, and its Off (on a scan, its lane's Off), when it lands after
-  its own Off Delay, drops what the tile still has waiting in the step, a delayed On and its
-  Retrig copies, as a key-up cuts a live key's copies; an Arp run stops there, its turns still to
-  come cut. The Arp decides only which notes play and how (Mode, Step, Octaves, Length, Gate).
+  its own Off Delay, drops what the tile still has waiting in the step on the instrument the Off
+  goes to, a delayed On and its Retrig copies, as a key-up cuts a live key's copies; an Arp run
+  stops there, its turns still to come cut. An Off routed to another instrument leaves the On's
+  instrument playing as if no Off came. The Arp decides only which notes play and how (Mode,
+  Step, Octaves, Length, Gate).
 - Delay and Retrig stay inside the layer's step (the scan step on a scanning layer). `Delay` is a
   fraction of the swung step: `0`, `1/8`, `1/6`, `1/4`, `1/3`, `3/8`, `1/2`, `5/8`, `2/3`, `3/4`,
   `5/6` or `7/8`. `Retrig` N (0..8, `Off` at 0) splits the rest of the step after the Delay into

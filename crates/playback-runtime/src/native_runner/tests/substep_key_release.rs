@@ -64,6 +64,24 @@ fn a_tiles_off_drops_its_retrig_copies_still_waiting() {
     assert_eq!(pulses, [12.0, 15.0]);
 }
 
+/// An Off routed to Inst 2, played at 16 or landing at 17.5 after an Off Delay of 1/8, leaves
+/// the tile's On on Inst 1 alone: its Retrig copies at 15, 18 and 21 all play.
+#[test]
+fn an_off_on_another_instrument_keeps_the_ons_retrig_copies() {
+    for off_delay in ["0", "1/8"] {
+        let mut runner = quantized_keys();
+        runner.layers[0].link.activate_timing.retrigger_count = 3;
+        runner.layers[0].link.deactivate_slot = 1;
+        runner.layers[0].link.deactivate_timing.delay = link_delay(off_delay);
+        press(&mut runner);
+        let mut times = note_on_times(&mut runner, 16);
+        tile_off(&mut runner);
+        times.extend(note_on_times(&mut runner, 14));
+        let pulses = times.iter().map(|(time, _)| *time).collect::<Vec<_>>();
+        assert_eq!(pulses, [12.0, 15.0, 18.0, 21.0], "Off Delay {off_delay}");
+    }
+}
+
 /// Under an external clock Retrig 7 hits every 1.5 pulses from 12; an Off at pulse 16 with an Off
 /// Delay of 1/6 waits until 17 1/3 and plays on pulse 18, where the copy due at 18 snaps too: that
 /// copy, landing with the Off at a later place, goes with the rest.

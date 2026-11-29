@@ -41,7 +41,9 @@ ratchet. That's how a slow layer stepping in eighths can still sprinkle a
 hihat between its steps. Whatever you set, everything a tile plays lands
 before the layer's next step, so a tile never trips over the one after it.
 Think of each tile as a key: while it's down its copies keep coming, and the
-moment its Off lands, whatever it still had waiting is dropped. On an
+moment its Off lands, whatever it still had waiting is dropped. (Send the
+Off to a different instrument and the first one never hears about it: its
+copies carry on.) On an
 external MIDI clock the hits snap to the incoming clock pulses, a little
 coarser but always in order; a hit due in the very last pulse before the
 next step plays a touch early on that pulse instead of bumping into the step.
