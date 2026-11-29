@@ -169,3 +169,44 @@ fn a_routing_tree_note_starts_on_its_frame_in_the_block_rendered_ahead() {
     }
     assert_eq!(timed.timed.late_events.count(), 0);
 }
+
+/// Eight held tiles on a 1/32T layer at 120 BPM, a 2000-frame step, with a Delay of 7/8 and
+/// Retrig 8: each step sends its 144 hits in the last 250 frames a pulse ahead, more than the
+/// park holds. The park fills, the rest wait in the queue, and every hit still starts on time.
+#[test]
+fn dense_ratchets_past_the_parks_size_start_on_time() {
+    let (tx, mut source) = inline_source();
+    let mut output = SteadyOutput::new();
+    let lead = 384;
+    for step in 0..4 {
+        let sent = step * 2000 + 1000;
+        output.render(&mut source, (sent - output.frame as usize).div_ceil(BLOCK));
+        for hit in 0..9 {
+            let at = output.at(sent + lead + 750 + hit * 250 / 9);
+            for tile in 0..8 {
+                let note = 60 + tile;
+                tx.send(EngineEvent::NoteOff {
+                    instrument_slot: 0,
+                    note,
+                    at,
+                })
+                .unwrap();
+                tx.send(EngineEvent::NoteOn {
+                    instrument_slot: 0,
+                    note,
+                    velocity: 100,
+                    duration_ms: 60_000,
+                    at,
+                })
+                .unwrap();
+            }
+        }
+        output.render(&mut source, 1);
+        assert!(source.timed.park.is_full(), "step {step}");
+    }
+    output.render(&mut source, 40);
+
+    assert!(!source.timed.park.has_due(u64::MAX));
+    assert!(source.control_rx.try_recv_musical().is_err());
+    assert_eq!(source.timed.late_events.count(), 0);
+}
