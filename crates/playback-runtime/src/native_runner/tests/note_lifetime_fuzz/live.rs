@@ -13,8 +13,8 @@ enum Load {
     Stored,
     /// The running patch straight into the runtime, as a preset load does.
     Preset,
-    /// Another patch through the store: two layers trade their rows and one turns its scan on or
-    /// off.
+    /// Another patch through the store: two layers trade their rows and stamps, and one turns its
+    /// scan on or off.
     Other,
 }
 
@@ -89,13 +89,11 @@ impl Run {
                 && instrument.note_behavior == NoteBehavior::Hold
         };
         // A channel is its layer: one but the plain layer whose Live Inst is a Hold Synth, with no
-        // Arp or Retrig.
+        // Arp.
         let Some((channel, slot)) = CHANGED.into_iter().find_map(|layer| {
             let link = &self.runner.layers[layer].link;
             let slot = link.live_target()?;
-            (hold_synth(&self.runner.instruments[slot])
-                && link.arp.mode == ArpMode::None
-                && link.activate.timing.retrigger_count == 0)
+            (hold_synth(&self.runner.instruments[slot]) && link.arp.mode == ArpMode::None)
                 .then_some((layer as u8, slot as u8))
         }) else {
             return;
@@ -114,7 +112,8 @@ impl Run {
         self.counts.chords += 1;
     }
 
-    /// Loads another patch: two layers trade their rows and one turns its scan on or off.
+    /// Loads another patch: two layers trade their rows and stamps, and one turns its scan on or
+    /// off.
     pub(super) fn load_other_patch(&mut self, at: &str) {
         self.patch_load(at, Load::Other);
     }
@@ -143,7 +142,7 @@ impl Run {
             let first = layers[self.rng.below(layers.len() as u64) as usize];
             let second = layers[self.rng.below(layers.len() as u64) as usize];
             let links = &mut patch["runtimeConfig"]["layers"];
-            for key in ["mapping", "liveInst"] {
+            for key in ["mapping", "liveInst", "delayStamps", "delayStampTiles"] {
                 let rows = links[first]["link"][key].take();
                 links[first]["link"][key] = links[second]["link"][key].take();
                 links[second]["link"][key] = rows;

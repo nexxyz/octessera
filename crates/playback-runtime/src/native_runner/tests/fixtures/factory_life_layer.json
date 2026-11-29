@@ -24,20 +24,14 @@
     "mapping": {
       "activate": {
         "action": "note_on",
-        "delay": "0",
-        "retriggerCount": 0,
         "slot": 0
       },
       "deactivate": {
         "action": "note_off",
-        "delay": "0",
-        "retriggerCount": 0,
         "slot": 0
       },
       "stable": {
         "action": "none",
-        "delay": "0",
-        "retriggerCount": 0,
         "slot": 0
       }
     },
@@ -122,6 +116,90 @@
       "full",
       "full",
       "full"
+    ],
+    "delayStamps": [
+      {
+        "delay": "0",
+        "retriggerCount": 0
+      },
+      {
+        "delay": "0",
+        "retriggerCount": 0
+      },
+      {
+        "delay": "0",
+        "retriggerCount": 0
+      },
+      {
+        "delay": "0",
+        "retriggerCount": 0
+      }
+    ],
+    "delayStampTiles": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
     ],
     "triggerProbabilityMode": "full",
     "triggerProbabilityNoteOffs": false,

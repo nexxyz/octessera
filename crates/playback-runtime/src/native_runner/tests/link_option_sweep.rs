@@ -6,8 +6,9 @@ const PREFIX: &str = "layers.0.link.";
 
 /// The setup an option needs before it can change anything, so each sweep compares like with
 /// like: scan rows sweep on a scanning layer, arp rows with the arp on, lane rows with their lane
-/// on, probability rows on a custom map, and every other row on an event layer whose Hold
-/// trigger plays and whose notes outlast a step.
+/// on, probability rows on a custom map, Delay Stamp rows with every stamp painted and repeating
+/// once, and every other row on an event layer whose Hold trigger plays and whose notes outlast a
+/// step.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Context {
     Events,
@@ -16,15 +17,17 @@ enum Context {
     RowScan,
     Lanes,
     Arp,
+    Stamps,
 }
 
-const CONTEXTS: [Context; 6] = [
+const CONTEXTS: [Context; 7] = [
     Context::Events,
     Context::Probability,
     Context::Scan,
     Context::RowScan,
     Context::Lanes,
     Context::Arp,
+    Context::Stamps,
 ];
 
 fn context_for(key: &str) -> Context {
@@ -33,6 +36,8 @@ fn context_for(key: &str) -> Context {
         Context::Arp
     } else if field == "x.pitch.restartEachSection" {
         Context::RowScan
+    } else if field.starts_with("delayStamps.") {
+        Context::Stamps
     } else if field.starts_with("triggerProbability") || field == "seeded" {
         Context::Probability
     } else if field.starts_with("scan") || field.ends_with("restartEachSection") {
@@ -143,6 +148,16 @@ fn runner_in(context: Context) -> NativeRunner {
                 &enumerated("none"),
             );
         }
+        Context::Stamps => {
+            let link = &mut runner.layers[0].link;
+            for stamp in 1..=4 {
+                link.set_stamp(stamp, "0", 1);
+            }
+            for (index, tile) in link.delay_stamp_tiles.iter_mut().enumerate() {
+                *tile = (index % 4) as u8 + 1;
+            }
+            runner.rebuild_menu();
+        }
     }
     runner
 }
@@ -230,12 +245,9 @@ fn dead_rows(context: Context) -> Vec<String> {
     let mut dead = Vec::new();
     for row in rows {
         let key = row.key.clone().unwrap();
-        // The Off row sends a note-off, and a repeat of a release ends nothing the first one
-        // left sounding, so its Retrig only matters once that pitch is pressed again between.
         // Note Preview and Live Inst act on live presses only, and the tile sequence is pressed
         // before it plays.
         if context_for(&key) != context
-            || key == format!("{PREFIX}mapping.deactivate.retriggerCount")
             || key == format!("{PREFIX}notePreview")
             || key == format!("{PREFIX}liveInst")
         {
@@ -267,6 +279,11 @@ fn saved_keys(prefix: &str, value: &Value, out: &mut std::collections::BTreeSet<
                 saved_keys(&format!("{prefix}{field}."), value, out);
             }
         }
+        Value::Array(items) if items.iter().all(Value::is_object) => {
+            for (index, item) in items.iter().enumerate() {
+                saved_keys(&format!("{prefix}{index}."), item, out);
+            }
+        }
         _ => {
             out.insert(prefix.trim_end_matches('.').to_string());
         }
@@ -285,8 +302,9 @@ pub(crate) fn every_saved_link_key_is_swept_in_some_context() {
         ),
         &mut unswept,
     );
-    // The painted grid is not a row; the Probability context paints it.
+    // The painted grids are not rows; the Probability and Stamps contexts paint them.
     unswept.remove(&format!("{PREFIX}triggerProbabilityMap"));
+    unswept.remove(&format!("{PREFIX}delayStampTiles"));
     for context in CONTEXTS {
         let mut rows = Vec::new();
         link_rows(&runner_in(context).menu.root, &mut rows);
@@ -328,4 +346,9 @@ pub(crate) fn every_lane_row_changes_what_a_fixed_tile_sequence_plays() {
 #[test]
 pub(crate) fn every_arp_row_changes_what_a_fixed_tile_sequence_plays() {
     assert_every_row_changes_what_plays(Context::Arp);
+}
+
+#[test]
+pub(crate) fn every_delay_stamp_row_changes_what_a_fixed_tile_sequence_plays() {
+    assert_every_row_changes_what_plays(Context::Stamps);
 }

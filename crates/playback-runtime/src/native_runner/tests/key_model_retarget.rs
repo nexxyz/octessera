@@ -113,7 +113,7 @@ fn a_gate_closed_by_a_binding_drains_the_layer() {
 #[test]
 fn a_mapping_change_clears_queued_presses_with_the_arp_off() {
     let mut runner = keys_layers(true);
-    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
+    runner.layers[0].link.stamp_every_tile("1/2", 0);
     tile(&mut runner, 0, "grid_press", 0, 2);
     runner.rebuild_menu();
     runner.edit_menu_key("layers.0.link.pitch.root", 2).unwrap();
@@ -128,7 +128,7 @@ fn a_mapping_change_clears_queued_presses_with_the_arp_off() {
 #[test]
 fn panic_drops_the_queued_notes_too() {
     let mut runner = keys_layers(true);
-    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
+    runner.layers[0].link.stamp_every_tile("1/2", 0);
     tile(&mut runner, 0, "grid_press", 0, 2);
     runner
         .execute_platform_action(crate::native_menu::PlatformAction::MidiPanic)
@@ -159,11 +159,7 @@ fn reloading_the_patch_that_plays_ends_its_notes() {
 fn the_delay_queue_is_empty_at_the_next_step() {
     let mut runner = keys_layers(true);
     runner.transport.transport = RuntimeTransportState::Playing;
-    let link = &mut runner.layers[0].link;
-    for timing in [&mut link.activate.timing, &mut link.deactivate.timing] {
-        timing.delay = link_delay("7/8");
-        timing.retrigger_count = 8;
-    }
+    runner.layers[0].link.stamp_every_tile("7/8", 8);
     for x in 0..GRID_WIDTH {
         layer_event(&mut runner, 0, (x, 0), TileTriggerKind::Activate);
         layer_event(&mut runner, 0, (x, 0), TileTriggerKind::Deactivate);
@@ -174,12 +170,12 @@ fn the_delay_queue_is_empty_at_the_next_step() {
     assert!(runner.delayed_link_events[0].is_empty());
 }
 
-/// On Delay 1 on a Hold synth: a Root change while the press waits drains the layer before the
-/// press is due, so the old pitch never sounds and nothing sticks.
+/// Every tile stamped Delay 1/2 on a Hold synth: a Root change while the press waits drains the
+/// layer before the press is due, so the old pitch never sounds and nothing sticks.
 #[test]
 fn a_root_change_drops_a_delayed_press_of_the_old_pitch() {
     let mut runner = keys_layers(true);
-    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
+    runner.layers[0].link.stamp_every_tile("1/2", 0);
     runner.refresh_active_mapping_config();
     let step = runner.step_pulses_for_layer(0);
     play(&mut runner, 60, 96, false);
@@ -195,9 +191,9 @@ fn a_root_change_drops_a_delayed_press_of_the_old_pitch() {
     assert_eq!(runner.held_keys.held_count(), 0);
 }
 
-/// An X binding on the selected layer's Root, a Hold synth and On Delay 1: each step's tile
-/// moves the Root after the step's notes, so the next step drains before its queued press of the
-/// old pitch falls due, and no note is left behind once the tiles let go.
+/// An X binding on the selected layer's Root, a Hold synth and every tile stamped Delay 1/2: each
+/// step's tile moves the Root after the step's notes, so the next step drains before its queued
+/// press of the old pitch falls due, and no note is left behind once the tiles let go.
 pub(super) fn root_on_x(runner: &mut NativeRunner, layer: usize) {
     runner.layers[layer].param_mods.x[0] = Some(NativeParamBinding {
         key: format!("layers.{layer}.link.pitch.root"),
@@ -228,7 +224,7 @@ fn a_root_moved_by_the_selected_layers_x_binding_leaves_no_note_behind() {
             None,
         )
         .unwrap();
-    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
+    runner.layers[0].link.stamp_every_tile("1/2", 0);
     runner.layers[0].link.scale = "major".into();
     root_on_x(&mut runner, 0);
     runner.refresh_active_mapping_config();
@@ -248,9 +244,9 @@ fn a_root_moved_by_the_selected_layers_x_binding_leaves_no_note_behind() {
     assert_eq!(runner.held_keys.held_count(), 0);
 }
 
-/// On Delay 1/2, Keys stepping: (1, 2) lights as (5, 2), on the same row and pitch, goes dark,
-/// and (5, 2)'s Off plays at the next step. (1, 2)'s delayed On still lands before it and
-/// sounds, and the Off, coming after it, ends the key.
+/// Keys stepping, (1, 2) stamped Delay 1/2: (1, 2) lights as (5, 2), on the same row and pitch,
+/// goes dark, and (5, 2)'s Off plays at the next step. (1, 2)'s delayed On still lands before it
+/// and sounds, and the Off, coming after it, ends the key.
 #[test]
 fn another_tiles_off_never_drops_a_lit_tiles_delayed_on() {
     let mut runner = keys_layers(true);
@@ -263,7 +259,8 @@ fn another_tiles_off_never_drops_a_lit_tiles_delayed_on() {
             None,
         )
         .unwrap();
-    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
+    runner.layers[0].link.set_stamp(1, "1/2", 0);
+    runner.layers[0].link.paint_tile(1, 2, 1);
     runner.refresh_active_mapping_config();
     runner.refresh_active_interpretation_profile();
     let step = runner.step_pulses_for_layer(0);

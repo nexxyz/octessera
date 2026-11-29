@@ -33,7 +33,7 @@ fn values_show_their_unit_without_a_space_and_off_where_zero_switches_off() {
             "Off",
         ),
         ("layers.0.build.behaviorConfig.randomSeedCells", "0", "Off"),
-        ("layers.0.link.mapping.activate.retriggerCount", "0", "Off"),
+        ("layers.0.link.delayStamps.0.retriggerCount", "0", "Off"),
         ("play.xy.smoothingMs", "80", "80ms"),
         ("instruments.0.drum.voices.0.sweepSemis", "24", "24st"),
         ("instruments.0.drum.voices.0.tuneSemis", "-3", "-3st"),

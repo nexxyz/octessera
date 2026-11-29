@@ -195,6 +195,7 @@ impl NativeRunner {
             | PlatformAction::PlayFxMap
             | PlatformAction::FaderTileMap
             | PlatformAction::TriggerProbabilityAssign(_)
+            | PlatformAction::DelayStampAssign(_)
             | PlatformAction::Signal(_)
             | PlatformAction::SampleAssign { .. }
             | PlatformAction::SampleOpen { .. }

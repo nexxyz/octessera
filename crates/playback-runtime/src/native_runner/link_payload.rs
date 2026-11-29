@@ -19,6 +19,11 @@ pub(super) fn link_layer_payload(
         "triggerProbabilityNoteOffs": layer.trigger_probability_note_offs,
         "seeded": layer.seeded,
         "triggerProbabilityMap": &probability_map[..],
+        "delayStamps": layer.delay_stamps.map(|stamp| json!({
+            "delay": stamp.delay.wire_name(),
+            "retriggerCount": stamp.retrigger_count,
+        })),
+        "delayStampTiles": &layer.delay_stamp_tiles[..],
         "mapping": {
             "activate": mapping_payload(layer.activate),
             "stable": mapping_payload(layer.stable),
@@ -48,8 +53,6 @@ fn mapping_payload(event: NativeLinkEvent) -> Value {
     json!({
         "slot": slot_payload(event.slot),
         "action": event.action,
-        "delay": event.timing.delay.wire_name(),
-        "retriggerCount": event.timing.retrigger_count,
     })
 }
 

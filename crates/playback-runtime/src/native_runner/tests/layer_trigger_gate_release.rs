@@ -266,7 +266,7 @@ pub(crate) fn disabling_either_layer_releases_the_key_both_layers_share_once() {
 #[test]
 pub(crate) fn disabling_layer_cancels_delayed_note_without_note_off() {
     let mut runner = held_keys_runner();
-    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
+    runner.layers[0].link.stamp_every_tile("1/2", 0);
 
     let press = layer_event(
         &mut runner,

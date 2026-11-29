@@ -1,7 +1,7 @@
 use super::super::grid_assign::GridAssign;
 use super::super::midi_cc_in::MIDI_CC_SLOT_COUNT;
 use super::super::play_pages::{ActivePlayMode, PlayMode};
-use super::super::{NativeRunner, RuntimeTransportState, GRID_HEIGHT};
+use super::super::{NativeRunner, RuntimeTransportState, GRID_HEIGHT, LAYER_COUNT};
 use crate::native_menu::PlatformAction;
 use crate::protocol::RuntimePlatformEffect;
 
@@ -134,6 +134,12 @@ impl NativeRunner {
                 self.grid_assign = Some(GridAssign::TriggerProbability(
                     layer_index.min(GRID_HEIGHT - 1),
                 ));
+                self.show_toast(format!("L{}: press tiles to assign", layer_index + 1));
+                Ok(None)
+            }
+            PlatformAction::DelayStampAssign(layer_index) => {
+                let layer_index = layer_index.min(LAYER_COUNT - 1);
+                self.grid_assign = Some(GridAssign::DelayStamp(layer_index));
                 self.show_toast(format!("L{}: press tiles to assign", layer_index + 1));
                 Ok(None)
             }

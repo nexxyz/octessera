@@ -2,15 +2,16 @@
 
 use super::super::*;
 use super::changes::{
-    menu_bool, menu_number, menu_pick, menu_pick_value, place_layer, x_binding, CHANGED,
+    clear_stamps, menu_bool, menu_number, menu_pick, menu_pick_value, paint_stamp, place_layer,
+    x_binding, CHANGED,
 };
 use super::setup::{instrument, pinned, LOOPER, PLAIN_SLOT, SEQUENCER};
 use super::{Run, STEP};
 
 impl Run {
     /// Every seed meets the rarer events at fixed steps: a Notes In key on each slot, Notes Thru
-    /// turned off and on under them, their key-ups, a late Off Delay, a long Retrig, an X binding
-    /// on Lanes or Arp Mode, a chord, echoes of keys the slots hold, a new Root under the
+    /// turned off and on under them, their key-ups, a late Delay Stamp painted on tiles, a long
+    /// Retrig, an X binding on Lanes or Arp Mode, a chord, echoes of keys the slots hold, a new Root under the
     /// Sampler's lit tiles, a quantized tile tapped twice on a scan, layers 1 to 3 picked again
     /// as Keys, layers 2 and 3 alone on Hold Synths, straight swing, and once each a One-Shot
     /// press that lands on a slot gone Hold, a MIDI Stop, Clear Loop under a keyboard key and a
@@ -36,7 +37,7 @@ impl Run {
         }
         self.check_keys(&at, true);
         let layer = CHANGED[self.rng.below(CHANGED.len() as u64) as usize];
-        let prefix = format!("layers.{layer}.link.mapping");
+        let prefix = format!("layers.{layer}.link.delayStamps");
         match phase {
             // Each slot back on its own, unmuted instrument, the FM cutting at a note-off, the
             // Sequencer playing every tile with no Arp, then a key on each.
@@ -86,12 +87,13 @@ impl Run {
             }
             8 => self.alone_on_a_hold_synth(&at, step),
             10 if !pinned(self.seed, layer) => {
+                let mut stamp = 0;
+                while stamp == 0 {
+                    stamp = paint_stamp(&mut self.runner, &mut self.rng, layer);
+                }
                 let delay = 6 + self.rng.below(6);
-                menu_pick(
-                    &mut self.runner,
-                    &format!("{prefix}.deactivate.delay"),
-                    delay,
-                );
+                let key = format!("{prefix}.{}.delay", stamp - 1);
+                menu_pick(&mut self.runner, &key, delay);
             }
             // Prob Note Off on and every trigger dropped, so the Offs of keys still down are lost
             // too, until the layer is drained five steps later.
@@ -115,9 +117,8 @@ impl Run {
                 );
             }
             15 => {
-                let row = ["activate", "stable", "deactivate"][self.rng.below(3) as usize];
                 let retrig = 4 + self.rng.below(5) as i32;
-                let key = format!("{prefix}.{row}.retriggerCount");
+                let key = format!("{prefix}.{}.retriggerCount", self.rng.below(4));
                 menu_number(&mut self.runner, &key, retrig);
             }
             20 => {
@@ -178,8 +179,8 @@ impl Run {
         self.hear(at, &messages);
     }
 
-    /// A Sampler press that ignores note-offs as a One-Shot, still waiting for its On Delay when
-    /// the slot turns Hold, lands as a held key, which its tile's release must still end.
+    /// A Sampler press that ignores note-offs as a One-Shot, still waiting for its tile's Delay
+    /// when the slot turns Hold, lands as a held key, which its tile's release must still end.
     fn one_shot_turning_hold(&mut self, at: &str, step: usize) {
         let runner = &mut self.runner;
         place_layer(runner, 2, 3);
@@ -192,10 +193,12 @@ impl Run {
         menu_pick_value(runner, "instruments.2.type", "sampler");
         menu_pick_value(runner, "instruments.2.noteBehavior", "oneshot");
         menu_pick_value(runner, "instruments.2.noteOff", "ignore");
-        menu_pick_value(runner, "layers.2.link.mapping.activate.delay", "1/2");
-        menu_pick_value(runner, "layers.2.link.mapping.deactivate.delay", "0");
-        // A row the frames leave dark, so no other tile shares the key.
+        // A row the frames leave dark, so no other tile shares the key, its first tile on a
+        // Delay 1/2 stamp.
         let index = GRID_WIDTH * 6;
+        clear_stamps(runner, 2);
+        menu_pick_value(runner, "layers.2.link.delayStamps.0.delay", "1/2");
+        runner.layers[2].link.delay_stamp_tiles[index] = 1;
         self.darken_row(at, 2, 6, step);
         self.set_tile(at, 2, index, true, step);
         menu_pick_value(&mut self.runner, "instruments.2.noteBehavior", "hold");
@@ -209,10 +212,10 @@ impl Run {
         self.set_tile(at, 2, index, false, step);
     }
 
-    /// After the last step, two tiles of layer 3 on the Hold Sampler, with an On Delay of half a
-    /// step, pressed through an Up Arp at step quantize and let go a step later, so the release
-    /// comes at a layer step while their turns still fall due: once their Offs land, neither is
-    /// left in the pool to play another turn.
+    /// After the last step, two tiles of layer 3 on the Hold Sampler, on a Delay Stamp of half a
+    /// step while pressed and on none when let go, pressed through an Up Arp at step quantize and
+    /// let go a step later, so the release comes at a layer step while their turns still wait or
+    /// fall due: no turn may sound after its tile's release.
     pub(super) fn arp_tiles_let_go_a_step_later(&mut self, step: usize) {
         let at = "arp";
         if self.runner.transport.transport != RuntimeTransportState::Playing {
@@ -224,17 +227,10 @@ impl Run {
         // No X binding moves its Root, which would drain the pool at each step.
         runner.layers[2].param_mods.x = Default::default();
         place_layer(runner, 2, 3);
-        for row in ["activate", "stable", "deactivate"] {
-            menu_number(
-                runner,
-                &format!("layers.2.link.mapping.{row}.retriggerCount"),
-                0,
-            );
-        }
         menu_pick(runner, "layers.2.link.mapping.activate.action", 1);
         menu_pick(runner, "layers.2.link.mapping.stable.action", 0);
-        menu_pick_value(runner, "layers.2.link.mapping.activate.delay", "1/2");
-        menu_pick_value(runner, "layers.2.link.mapping.deactivate.delay", "0");
+        clear_stamps(runner, 2);
+        menu_pick_value(runner, "layers.2.link.delayStamps.0.delay", "1/2");
         for (field, value) in [
             ("link.scanMode", "none"),
             ("link.triggerProbabilityMode", "full"),
@@ -278,6 +274,7 @@ impl Run {
         // release: no turn of theirs is left.
         for lit in [true, false] {
             for index in tiles {
+                self.runner.layers[2].link.delay_stamp_tiles[index] = u8::from(lit);
                 self.set_tile(at, 2, index, lit, step);
             }
             for offset in 0..STEP {
@@ -315,11 +312,7 @@ impl Run {
         menu_pick_value(runner, "layers.0.build.behaviorConfig.quantize", "step");
         // No Delay or Retrig, so a finger-up's Off plays at once.
         place_layer(runner, 0, 1);
-        for row in ["activate", "stable", "deactivate"] {
-            let mapping = format!("layers.0.link.mapping.{row}");
-            menu_pick_value(runner, &format!("{mapping}.delay"), "0");
-            menu_number(runner, &format!("{mapping}.retriggerCount"), 0);
-        }
+        clear_stamps(runner, 0);
         menu_pick(runner, "layers.0.link.mapping.activate.action", 1);
         menu_pick_value(runner, "instruments.0.type", "synth");
         menu_pick_value(runner, "instruments.0.noteBehavior", "hold");
@@ -408,14 +401,20 @@ impl Run {
     fn root_under_a_held_tile(&mut self, at: &str, step: usize) {
         let index = GRID_WIDTH * 7;
         self.darken_row(at, 2, 7, step);
-        let retrig = "layers.2.link.mapping.activate.retriggerCount";
-        let before = self.runner.layers[2].link.activate.timing.retrigger_count;
+        let retrig = "layers.2.link.delayStamps.3.retriggerCount";
+        let link = &self.runner.layers[2].link;
+        let (before, stamp) = (
+            link.delay_stamps[3].retrigger_count,
+            link.delay_stamp_tiles[index],
+        );
         menu_number(&mut self.runner, retrig, 1);
+        self.runner.layers[2].link.delay_stamp_tiles[index] = 4;
         self.set_tile(at, 2, index, true, step);
         for offset in 0..12 {
             self.pulse(&format!("{at}{offset}"));
         }
         menu_number(&mut self.runner, retrig, i32::from(before));
+        self.runner.layers[2].link.delay_stamp_tiles[index] = stamp;
         let root = ["C", "D", "E", "F#", "A"][self.rng.below(5) as usize];
         menu_pick_value(&mut self.runner, "layers.2.link.pitch.root", root);
         for offset in 0..12 {

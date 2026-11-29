@@ -278,7 +278,7 @@ pub(crate) fn due_retrigger_and_fresh_identical_note_remain_two_events() {
 
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.layers[0].link.activate.timing.retrigger_count = 1;
+    runner.layers[0].link.stamp_every_tile("0", 1);
     let activate = intent(platform_core::TileTriggerKind::Activate);
     let immediate = runner
         .route_outside_step(

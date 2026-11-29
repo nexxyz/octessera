@@ -281,7 +281,7 @@ impl Run {
     }
 
     /// The slot `layer` plays alone as a plain Keys layer: every row on one padless Hold
-    /// instrument, On and Off only, every tile firing, no Retrig on its On, whose repeats have a
+    /// instrument, On and Off only, every tile firing, no Retrig on its tiles, whose repeats have a
     /// length, no scan, Arp or X binding, no other layer or Notes In key on the slot, and unmuted.
     pub(super) fn plays_alone(&self, layer: usize) -> Option<usize> {
         let runner = &self.runner;
@@ -305,7 +305,10 @@ impl Run {
                 TriggerAction::None,
                 TriggerAction::NoteOff,
             )
-            && link.activate.timing.retrigger_count == 0
+            && link
+                .delay_stamp_tiles
+                .iter()
+                .all(|stamp| link.stamp_timing(*stamp).retrigger_count == 0)
             && link.scan_mode == ScanMode::None
             && link.arp.mode == ArpMode::None
             && link.trigger_probability_mode == TriggerProbabilityMode::Full

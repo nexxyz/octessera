@@ -60,6 +60,7 @@ tile applies to the whole row and *Shift* + *Fn* + tile to the whole column.
 | Drum assignment | `Drum > Assign` | Stamps the selected voice plus the Tile values. The selected voice's tiles light bright white, other voices dim white. |
 | MIDI Drum assignment | `MIDI Drum > Assign` | Stamps Note and Tile Vel. Tiles with that exact stamp light bright white, other stamped tiles dim white. |
 | Trigger probability map | `Link > Lx > Trigger Prob. > Map Prob Grid` | Cycles the tile through zero, low, high and full (dark, magenta, yellow, green). |
+| Delay Stamps | `Link > Lx > Delay Stamps > Map Stamp Grid` | Cycles the tile through no stamp and stamps 1 to 4 (dark, blue, magenta, yellow, green). |
 | Play FX mapping | `Play > FX > Map to Grid` | Stores the current momentary effect on the tile. |
 
 When stamping, pressing a tile that already holds exactly that stamp clears it;

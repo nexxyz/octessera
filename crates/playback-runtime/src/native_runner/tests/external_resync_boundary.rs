@@ -277,7 +277,7 @@ fn external_resync_clears_old_link_and_arp_state_but_keeps_new_origin_delay() {
     let mut runner = scanning_runner("1/16", 0);
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
     runner.sync_engine_runtime_config();
-    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
+    runner.layers[0].link.stamp_every_tile("1/2", 0);
     runner.layers[0].link.arp.mode = ArpMode::Direct;
     queue_half_step(
         &mut runner,

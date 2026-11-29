@@ -1,4 +1,4 @@
-//! Presses and releases waiting for a row's Delay or Retrig on a Sampler: each On and each Off
+//! Presses and releases waiting for their tile's Delay Stamp on a Sampler: each On and each Off
 //! plays on its own once its Delay is up, and any Off of a key ends whatever holds it.
 
 use super::super::held_keys::KeyEvent;
@@ -16,17 +16,18 @@ fn at(x: usize, kind: TileTriggerKind) -> [Option<platform_core::TileTriggerInte
     [Some(intent(x, kind))]
 }
 
-/// Tile A's Off waits for its Delay while tile B strikes A's key: B's press drops nothing, and
-/// A's Off, once due, ends the key B struck.
+/// Tile A, stamped after its press, lets go: its Off waits for the Delay while tile B strikes
+/// A's key, B's press drops nothing, and A's Off, once due, ends the key B struck.
 #[test]
 fn a_waiting_off_is_never_dropped() {
     let mut runner = sampler_runner("hold");
-    runner.layers[0].link.deactivate.timing.delay = link_delay("1/2");
     route(
         &mut runner,
         vec![held_on()],
         &at(1, TileTriggerKind::Activate),
     );
+    runner.layers[0].link.set_stamp(1, "1/2", 0);
+    runner.layers[0].link.paint_tile(1, 0, 1);
     route(
         &mut runner,
         vec![off()],
@@ -56,12 +57,12 @@ fn a_waiting_off_is_never_dropped() {
 fn a_waiting_off_the_next_step_overtakes_still_plays() {
     let mut runner = sampler_runner("hold");
     runner.set_layer_step_rate_pulses(0, 12);
-    runner.layers[0].link.deactivate.timing.delay = link_delay("7/8");
     route(
         &mut runner,
         vec![held_on()],
         &at(1, TileTriggerKind::Activate),
     );
+    runner.layers[0].link.stamp_every_tile("7/8", 0);
     route(
         &mut runner,
         vec![off()],
@@ -87,7 +88,7 @@ fn a_waiting_off_the_next_step_overtakes_still_plays() {
 #[test]
 fn a_retrig_repeats_a_held_press() {
     let mut runner = sampler_runner("hold");
-    runner.layers[0].link.activate.timing.retrigger_count = 2;
+    runner.layers[0].link.stamp_every_tile("0", 2);
     route(
         &mut runner,
         vec![held_on()],
@@ -105,7 +106,7 @@ fn a_retrig_repeats_a_held_press() {
 #[test]
 fn a_restamp_drops_every_waiting_press_of_the_old_pad() {
     let mut runner = sampler_runner("hold");
-    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
+    runner.layers[0].link.stamp_every_tile("1/2", 0);
     let old_pad = runner.tile_pads(0)[1];
     assert_eq!(
         runner.tile_pads(0)[2],
@@ -134,13 +135,14 @@ fn a_restamp_drops_every_waiting_press_of_the_old_pad() {
         .all(|landed| landed.presses().count() == 0));
 }
 
-/// A One-Shot press that ignores note-offs, still waiting for its On Delay when the slot turns
-/// Hold, lands as a held key; the next Off of that key, from any tile, ends it.
+/// A One-Shot press that ignores note-offs, still waiting for its tile's Delay when the slot
+/// turns Hold, lands as a held key; the next Off of that key, from any tile, ends it.
 #[test]
 fn a_waiting_press_landing_on_a_slot_gone_hold_holds_its_key_until_the_next_off() {
     let mut runner = sampler_runner("oneshot");
     runner.instruments[0].note_off_cuts = false;
-    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
+    runner.layers[0].link.set_stamp(1, "1/2", 0);
+    runner.layers[0].link.paint_tile(1, 0, 1);
     route(
         &mut runner,
         vec![held_on()],
@@ -150,7 +152,6 @@ fn a_waiting_press_landing_on_a_slot_gone_hold_holds_its_key_until_the_next_off(
     runner.sync_engine_runtime_config();
     layer_steps(&mut runner, 2);
     assert_eq!(runner.held_keys.held_count(), 1, "it lands held");
-    runner.layers[0].link.activate.timing.delay = link_delay("0");
     route(
         &mut runner,
         vec![held_on()],

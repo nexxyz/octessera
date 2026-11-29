@@ -247,7 +247,7 @@ pub(crate) fn an_event_routed_while_paused_plays_at_once_and_a_single_step_finds
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Paused;
-    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
+    runner.layers[0].link.stamp_every_tile("1/2", 0);
     let queued = runner
         .route_outside_step(
             0,

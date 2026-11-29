@@ -14,7 +14,7 @@ fn retrig_windows_gate_the_key_inside_its_hits_and_the_last_hit_holds_it() {
         (1, 30, vec![12.0, 18.0, 21.0, 24.0, 27.0, 30.0, 33.0]),
     ] {
         let mut runner = arp_keys(ArpMode::Up, "1/32");
-        runner.layers[0].link.activate.timing.retrigger_count = retrig;
+        runner.layers[0].link.stamp_every_tile("0", retrig);
         runner.layers[0].link.arp.gate_pct = gate;
         press(&mut runner, 2);
         assert_eq!(
@@ -33,7 +33,7 @@ fn retrig_windows_gate_the_key_inside_its_hits_and_the_last_hit_holds_it() {
 fn windows_closing_as_their_keys_last_hits_land_keep_the_patterns_place() {
     let [a, b, c, _] = row_notes();
     let mut runner = arp_keys(ArpMode::Up, "1/32");
-    runner.layers[0].link.activate.timing.retrigger_count = 1;
+    runner.layers[0].link.stamp_every_tile("0", 1);
     runner.layers[0].link.arp.gate_pct = 100;
     for index in [1, 2, 3] {
         press(&mut runner, index);
@@ -41,7 +41,7 @@ fn windows_closing_as_their_keys_last_hits_land_keep_the_patterns_place() {
     assert_eq!(notes(&turns(&mut runner, 30)), [a, b, c, a, b, c, a]);
 }
 
-/// A finger held with an On Retrig splits the rest of the step from the press: its first hit's
+/// A finger held with a stamp Retrig splits the rest of the step from the press: its first hit's
 /// window ends before the turn at 3, its last hit at 6 keeps it in the pool until the finger lets
 /// go.
 #[test]
@@ -55,7 +55,7 @@ fn a_held_finger_with_retrig_stays_in_the_pool_until_it_lets_go() {
             None,
         )
         .unwrap();
-    runner.layers[0].link.activate.timing.retrigger_count = 1;
+    runner.layers[0].link.stamp_every_tile("0", 1);
     runner.layers[0].link.arp.gate_pct = 30;
     press(&mut runner, 2);
     let held = turns(&mut runner, 30);
@@ -76,7 +76,7 @@ fn several_hits_of_one_pulse_keep_the_patterns_place() {
     for external in [false, true] {
         let mut runner = arp_keys(ArpMode::Up, "1/64");
         runner.set_layer_step_rate_pulses(0, 3);
-        runner.layers[0].link.activate.timing.retrigger_count = 8;
+        runner.layers[0].link.stamp_every_tile("0", 8);
         runner.layers[0].link.arp.gate_pct = 100;
         if external {
             runner.test_set_midi_enabled(true);
@@ -115,7 +115,7 @@ fn a_closing_window_keeps_the_patterns_place() {
     press(&mut runner, 3);
     press(&mut runner, 4);
     assert_eq!(notes(&turns(&mut runner, 12)), [c]);
-    runner.layers[0].link.activate.timing.retrigger_count = 1;
+    runner.layers[0].link.stamp_every_tile("0", 1);
     press(&mut runner, 1);
     // a joins at 24 with its first hit, leaves as its window closes at 28.8 and comes back for
     // good with its last hit at 30; every turn keeps the order c, d, a, c, d...
@@ -131,7 +131,7 @@ fn a_closing_window_keeps_the_patterns_place() {
 #[test]
 fn flushed_retrig_copies_leave_a_held_key_in_the_pool() {
     let mut runner = arp_keys(ArpMode::Up, "1/32");
-    runner.layers[0].link.activate.timing.retrigger_count = 3;
+    runner.layers[0].link.stamp_every_tile("0", 3);
     press(&mut runner, 2);
     let mut played = turns(&mut runner, 14);
     runner.set_layer_step_rate_pulses(0, 6);
@@ -149,7 +149,7 @@ fn flushed_retrig_copies_leave_a_held_key_in_the_pool() {
 #[test]
 fn flushed_retrig_copies_bring_back_a_held_key_whose_window_closed() {
     let mut runner = arp_keys(ArpMode::Up, "1/32");
-    runner.layers[0].link.activate.timing.retrigger_count = 3;
+    runner.layers[0].link.stamp_every_tile("0", 3);
     runner.layers[0].link.arp.gate_pct = 30;
     press(&mut runner, 2);
     let mut played = turns(&mut runner, 14);
@@ -170,7 +170,7 @@ fn a_key_brought_back_into_an_empty_pool_starts_it_again() {
     ] {
         let mut runner = arp_keys(ArpMode::Up, "1/16T");
         runner.layers[0].link.arp.timing = timing;
-        runner.layers[0].link.activate.timing.retrigger_count = 3;
+        runner.layers[0].link.stamp_every_tile("0", 3);
         runner.layers[0].link.arp.gate_pct = 30;
         press(&mut runner, 2);
         let mut played = turns(&mut runner, 14);
@@ -196,7 +196,7 @@ fn hits_merged_into_a_press_keep_a_one_key_pool_going() {
         )
         .unwrap();
     runner.set_layer_step_rate_pulses(0, 3);
-    runner.layers[0].link.activate.timing.retrigger_count = 8;
+    runner.layers[0].link.stamp_every_tile("0", 8);
     runner.layers[0].link.arp.gate_pct = 100;
     runner.layers[0].link.arp.timing = ArpTiming::Free;
     turns(&mut runner, 1);

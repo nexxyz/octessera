@@ -28,15 +28,55 @@ pub(crate) fn link_spec_rows_include_probability_mapping_and_axis_controls() {
         .iter()
         .find(|item| item.label == "Events")
         .expect("events group");
-    for label in [
-        "On Delay",
-        "On Retrig",
-        "Hold Delay",
-        "Hold Retrig",
-        "Off Delay",
-        "Off Retrig",
-    ] {
-        assert!(events.children.iter().any(|item| item.label == label));
+    let labels = events
+        .children
+        .iter()
+        .map(|item| item.label.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        labels,
+        [
+            "Note Preview",
+            "Live Inst",
+            "On Inst",
+            "On Trig",
+            "Hold Inst",
+            "Hold Trig",
+            "Off Inst",
+            "Off Trig"
+        ]
+    );
+    let stamps = layer
+        .children
+        .iter()
+        .find(|item| item.label == "Delay Stamps")
+        .expect("delay stamps group");
+    let stamp_labels = stamps
+        .children
+        .iter()
+        .map(|item| item.label.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        stamp_labels,
+        [
+            "Stamp 1  d0",
+            "Stamp 2  d0",
+            "Stamp 3  d0",
+            "Stamp 4  d0",
+            "Map Stamp Grid"
+        ]
+    );
+    for (index, stamp) in stamps.children[..4].iter().enumerate() {
+        let rows = stamp
+            .children
+            .iter()
+            .map(|item| (item.label.as_str(), item.key.clone().unwrap()))
+            .collect::<Vec<_>>();
+        let key = |field| format!("layers.0.link.delayStamps.{index}.{field}");
+        assert_eq!(
+            rows,
+            [("Delay", key("delay")), ("Retrig", key("retriggerCount")),]
+        );
     }
     let note_mapping = layer
         .children
@@ -230,8 +270,6 @@ pub(crate) fn link_instrument_targets_show_the_full_name_only_on_the_selected_ro
         Some("  On Inst I1: An Instrument Name Longer Than One OLED Line")
     );
     assert!(selected.lines.len() <= 8);
-    let scroll = selected.scroll.expect("menu scroll metadata");
-    assert!(scroll.total_rows > scroll.visible_rows);
 
     menu.state.editing = true;
     let editing = menu.snapshot();
@@ -276,22 +314,19 @@ pub(crate) fn link_event_instrument_targets_keep_item_specific_headings() {
 }
 
 #[test]
-pub(crate) fn event_section_rows_and_boundary_selection_use_exact_budget() {
+pub(crate) fn event_section_rows_fit_one_page() {
     let mut menu = NativeMenuModel::new(config());
     assert!(menu.focus_item_key("layers.0.link.notePreview"));
     let events = menu.snapshot();
-    let scroll = events.scroll.expect("Events scroll metadata");
-    assert_eq!(scroll.total_rows, 14);
-    assert_eq!(scroll.visible_rows, 8);
     assert_eq!(events.lines.len(), 8);
+    assert!(events
+        .scroll
+        .is_none_or(|scroll| scroll.total_rows <= scroll.visible_rows));
 
     assert!(menu.focus_item_key("layers.0.link.mapping.deactivate.slot"));
     let selected = menu.snapshot();
     let row = selected.selected_row.expect("selected row");
-    let scroll = selected.scroll.expect("selected Events scroll metadata");
-    assert_eq!(scroll.total_rows, 14);
-    assert_eq!(scroll.visible_rows, 8);
-    assert_eq!(row, 4);
+    assert_eq!(row, 6);
     assert_eq!(
         selected.full_lines[row].as_deref(),
         Some("  Off Inst I1: Synth")

@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 const MS: Duration = Duration::from_millis(1);
 
-/// A free Keys layer stepping every 12 pulses with On Retrig 8 on a Hold synth, started through
+/// A free Keys layer stepping every 12 pulses with stamp Retrig 8 on a Hold synth, started through
 /// the runtime on a host whose clock follows it.
 fn playing_keys() -> (NativeRunner, PlaybackRuntime, FakeHost) {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
@@ -18,7 +18,7 @@ fn playing_keys() -> (NativeRunner, PlaybackRuntime, FakeHost) {
     .unwrap();
     runner.set_layer_step_rate_pulses(0, 12);
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
-    runner.layers[0].link.activate.timing.retrigger_count = 8;
+    runner.layers[0].link.stamp_every_tile("0", 8);
     let mut runtime = PlaybackRuntime::new(RuntimeConfig {
         bpm: runner.transport.bpm,
         ..RuntimeConfig::default()

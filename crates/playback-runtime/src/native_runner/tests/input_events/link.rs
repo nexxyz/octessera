@@ -1,37 +1,53 @@
 use super::*;
 
 #[test]
-pub(crate) fn link_event_timing_payload_round_trips_and_rejects_out_of_range() {
+pub(crate) fn delay_stamps_payload_round_trips_and_rejects_out_of_range() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let mapping = |activate_delay: &str, activate_retrigger: u8| {
-        json!({ "runtimeConfig": { "layers": [{ "link": { "mapping": {
-            "activate": { "slot": 0, "action": "note_on", "delay": activate_delay, "retriggerCount": activate_retrigger },
-            "stable": { "slot": 0, "action": "note_on", "delay": "1/3", "retriggerCount": 3 },
-            "deactivate": { "slot": 0, "action": "note_off", "delay": "1/8", "retriggerCount": 5 }
-        } } }] } })
+    let mut tiles = vec![0; GRID_WIDTH * GRID_HEIGHT];
+    tiles[3 * GRID_WIDTH + 2] = 4;
+    tiles[5] = 1;
+    let link = |first: Value, tiles: &[u64]| {
+        json!({ "runtimeConfig": { "layers": [{ "link": {
+            "delayStamps": [
+                first,
+                { "delay": "1/3", "retriggerCount": 3 },
+                { "delay": "0", "retriggerCount": 0 },
+                { "delay": "1/8", "retriggerCount": 5 }
+            ],
+            "delayStampTiles": tiles
+        } }] } })
     };
+    let full = json!({ "delay": "7/8", "retriggerCount": 8 });
     runner
-        .apply_config_payload(config_with(&runner, mapping("7/8", 8)))
+        .apply_config_payload(config_with(&runner, link(full.clone(), &tiles)))
         .unwrap();
 
     let layer = &runner.layers[0].link;
-    assert_eq!(layer.activate.timing.delay, link_delay("7/8"));
-    assert_eq!(layer.activate.timing.retrigger_count, 8);
-    assert_eq!(layer.stable.timing.delay, link_delay("1/3"));
-    assert_eq!(layer.deactivate.timing.retrigger_count, 5);
+    assert_eq!(layer.stamp_timing(1).delay, link_delay("7/8"));
+    assert_eq!(layer.stamp_timing(1).retrigger_count, 8);
+    assert_eq!(layer.stamp_timing(2).delay, link_delay("1/3"));
+    assert_eq!(layer.stamp_timing(4).retrigger_count, 5);
+    assert_eq!(
+        (layer.tile_delay_stamp(2, 3), layer.tile_delay_stamp(5, 0)),
+        (4, 1)
+    );
     let payload = runner.config_payload();
-    assert_eq!(
-        payload["runtimeConfig"]["layers"][0]["link"]["mapping"]["activate"]["delay"],
-        "7/8"
-    );
-    assert_eq!(
-        payload["runtimeConfig"]["layers"][0]["link"]["mapping"]["stable"]["retriggerCount"],
-        3
-    );
-    for (delay, retrigger) in [("1", 8), ("1/16", 8), ("7/8", 9)] {
-        let payload = config_with(&runner, mapping(delay, retrigger));
+    let saved = &payload["runtimeConfig"]["layers"][0]["link"];
+    assert_eq!(saved["delayStamps"][0], full);
+    assert_eq!(saved["delayStamps"][1]["retriggerCount"], 3);
+    assert_eq!(saved["delayStampTiles"], json!(tiles));
+    for stamp in [
+        json!({ "delay": "1", "retriggerCount": 8 }),
+        json!({ "delay": "1/16", "retriggerCount": 8 }),
+        json!({ "delay": "7/8", "retriggerCount": 9 }),
+    ] {
+        let payload = config_with(&runner, link(stamp, &tiles));
         assert_rejected_without_byte_changes(&mut runner, payload);
     }
+    let mut beyond = tiles.clone();
+    beyond[0] = 5;
+    let payload = config_with(&runner, link(full, &beyond));
+    assert_rejected_without_byte_changes(&mut runner, payload);
 }
 
 #[test]
@@ -42,27 +58,32 @@ pub(crate) fn link_event_zero_delay_preserves_immediate_original_with_retrigger(
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.layers[0].link.activate.timing.retrigger_count = 1;
+    runner.layers[0].link.stamp_every_tile("0", 1);
 
-    let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
-    assert_eq!(musical_note_ons(&press).len(), 1);
+    let on = layer_event(
+        &mut runner,
+        0,
+        (2, 3),
+        platform_core::TileTriggerKind::Activate,
+    );
+    assert_eq!(musical_note_ons(&on).len(), 1);
 
     let pulses = runner.layer_step_rate_pulses(runner.active_layer_index);
     let retrigger = internal_pulses(&mut runner, pulses);
     assert_eq!(musical_note_ons(&retrigger).len(), 1);
 }
 
-/// A live press skips the On Delay and plays the On Retrig while its key is down.
+/// A live press on a stamped tile plays at once, never waiting for the stamp's Delay, and its
+/// Retrig splits the rest of the step while the key is down; nothing repeats in the steps after.
 #[test]
-pub(crate) fn a_live_press_skips_the_on_delay_and_retriggers_while_held() {
+pub(crate) fn a_live_press_on_a_stamped_tile_plays_at_once_and_retriggers_its_step() {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "keys".into(),
         ..NativeRunnerConfig::default()
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
-    runner.layers[0].link.activate.timing.retrigger_count = 1;
+    runner.layers[0].link.stamp_every_tile("1/2", 1);
 
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     assert_eq!(musical_note_ons(&press).len(), 1);
@@ -75,9 +96,48 @@ pub(crate) fn a_live_press_skips_the_on_delay_and_retriggers_while_held() {
     assert!(musical_note_ons(&internal_pulses(&mut runner, pulses)).is_empty());
 }
 
-/// A live key-up skips the Off Delay: the key goes up with the finger.
+/// A Note Preview press on a generative world and a Looper press play live on Live Inst (I2 here,
+/// so the layer's own events stay apart) and ratchet by their tile's stamp Retrig through the rest
+/// of the step; a press on an unpainted tile plays no copies.
 #[test]
-pub(crate) fn a_live_key_up_skips_the_off_delay() {
+pub(crate) fn note_preview_and_looper_presses_ratchet_by_their_tiles_stamp() {
+    for behavior in ["life", "looper"] {
+        for (x, copies) in [(2, 2), (5, 0)] {
+            let mut runner = NativeRunner::new(NativeRunnerConfig {
+                behavior_id: behavior.into(),
+                ..NativeRunnerConfig::default()
+            })
+            .unwrap();
+            runner.transport.transport = RuntimeTransportState::Playing;
+            let link = &mut runner.layers[0].link;
+            link.note_preview = true;
+            link.live_slot = 1;
+            link.set_stamp(1, "1/2", 2);
+            link.paint_tile(2, 3, 1);
+            let live = |messages: &[RunnerMessage]| {
+                musical_note_ons(messages)
+                    .into_iter()
+                    .filter(|(channel, _)| *channel == 1)
+                    .count()
+            };
+            let pulses = runner.layer_step_rate_pulses(0);
+            internal_pulses(&mut runner, pulses);
+            let press = device_input(&mut runner, json!({ "type": "grid_press", "x": x, "y": 3 }));
+            let step = (1..pulses)
+                .map(|_| live(&internal_pulses(&mut runner, 1)))
+                .sum::<usize>();
+            assert_eq!(
+                (live(&press), step),
+                (1, copies),
+                "{behavior} tile ({x}, 3)"
+            );
+        }
+    }
+}
+
+/// A live key-up skips its tile's Delay Stamp: the key goes up with the finger.
+#[test]
+pub(crate) fn a_live_key_up_skips_its_tiles_delay_stamp() {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "keys".into(),
         ..NativeRunnerConfig::default()
@@ -85,9 +145,9 @@ pub(crate) fn a_live_key_up_skips_the_off_delay() {
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
-    runner.layers[0].link.deactivate.timing.delay = link_delay("1/2");
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     assert_eq!(musical_note_ons(&press).len(), 1);
+    runner.layers[0].link.stamp_every_tile("1/2", 0);
 
     let release = device_input(
         &mut runner,
@@ -106,16 +166,17 @@ pub(crate) fn a_live_key_up_skips_the_off_delay() {
     assert!(!note_off(&internal_pulses(&mut runner, pulses)));
 }
 
+/// An Off from an unstamped tile plays at once while an On from a stamped tile waits.
 #[test]
-pub(crate) fn mixed_note_off_and_note_on_use_their_own_link_timing() {
+pub(crate) fn note_off_and_note_on_use_the_stamps_of_their_own_tiles() {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "keys".into(),
         ..NativeRunnerConfig::default()
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.layers[0].link.deactivate.timing.delay = link_delay("0");
-    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
+    runner.layers[0].link.set_stamp(1, "1/2", 0);
+    runner.layers[0].link.paint_tile(3, 3, 1);
     let deactivate = platform_core::TileTriggerIntent {
         x: 2,
         y: 3,
@@ -170,7 +231,7 @@ pub(crate) fn events_without_mapped_intents_bypass_link_timing() {
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
+    runner.layers[0].link.stamp_every_tile("1/2", 0);
 
     let immediate = runner
         .routed_outside_step_messages(
@@ -217,16 +278,18 @@ pub(crate) fn link_routing_rejects_event_intent_length_mismatch() {
         .contains("event intent metadata length mismatch"));
 }
 
+/// Two Ons of one note from tiles with different stamps route apart, so dedupe never merges the
+/// waiting one into the one that plays now.
 #[test]
-pub(crate) fn same_note_events_with_distinct_link_timing_are_split_before_dedupe() {
+pub(crate) fn same_note_events_from_tiles_of_different_stamps_are_split_before_dedupe() {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "keys".into(),
         ..NativeRunnerConfig::default()
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.layers[0].link.activate.timing.delay = link_delay("0");
-    runner.layers[0].link.stable.timing.delay = link_delay("1/2");
+    runner.layers[0].link.set_stamp(1, "1/2", 0);
+    runner.layers[0].link.paint_tile(3, 3, 1);
     let activate = platform_core::TileTriggerIntent {
         x: 2,
         y: 3,
@@ -234,10 +297,10 @@ pub(crate) fn same_note_events_with_distinct_link_timing_are_split_before_dedupe
         kind: platform_core::TileTriggerKind::Activate,
     };
     let stable = platform_core::TileTriggerIntent {
-        x: 2,
+        x: 3,
         y: 3,
         degree: 0,
-        kind: platform_core::TileTriggerKind::Stable,
+        kind: platform_core::TileTriggerKind::Activate,
     };
 
     let immediate = runner
@@ -277,7 +340,7 @@ pub(crate) fn delayed_link_queue_clears_on_transport_reset() {
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
+    runner.layers[0].link.stamp_every_tile("1/2", 0);
     device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     runner.reset_transport_position();
 
@@ -297,16 +360,17 @@ pub(crate) fn a_retrig_chain_merges_its_first_hit_and_keeps_its_repeats() {
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.layers[0].link.stable.timing.retrigger_count = 2;
-    let intent = |kind| platform_core::TileTriggerIntent {
-        x: 2,
+    runner.layers[0].link.set_stamp(1, "0", 2);
+    runner.layers[0].link.paint_tile(3, 3, 1);
+    let intent = |x, kind| platform_core::TileTriggerIntent {
+        x,
         y: 3,
         degree: 0,
         kind,
     };
     let (activate, stable) = (
-        intent(platform_core::TileTriggerKind::Activate),
-        intent(platform_core::TileTriggerKind::Stable),
+        intent(2, platform_core::TileTriggerKind::Activate),
+        intent(3, platform_core::TileTriggerKind::Stable),
     );
     let hit = |velocity| platform_core::MusicalEvent::NoteOn {
         channel: 0,

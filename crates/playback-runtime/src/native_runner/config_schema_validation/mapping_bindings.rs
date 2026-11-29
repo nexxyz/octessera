@@ -4,7 +4,6 @@ use super::canonical::{
 };
 use super::Value;
 use crate::native_menu::PlatformAction;
-use crate::timing_units::LinkDelay;
 use platform_core::{RangeMode, TriggerAction, INSTRUMENT_COUNT, LAYER_COUNT};
 use serde_json::Map;
 
@@ -137,13 +136,6 @@ pub(super) fn validate_mapping(mapping: &Map<String, Value>, path: &str) -> Resu
             &event_path,
             &TriggerAction::ALL.map(TriggerAction::wire_name),
         )?;
-        enum_field(
-            event,
-            "delay",
-            &event_path,
-            &LinkDelay::ALL.map(LinkDelay::wire_name),
-        )?;
-        unsigned_field(event, "retriggerCount", &event_path, 0, 8)?;
     }
     Ok(())
 }

@@ -114,8 +114,10 @@ fn a_modulated_type_decides_whether_the_slot_holds_its_keys() {
 fn a_waiting_press_landing_on_a_slot_gone_one_shot_ignoring_offs_is_not_cut() {
     let mut runner = keys_runner();
     hold_synth(&mut runner, 0);
-    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
+    runner.layers[0].link.set_stamp(1, "1/2", 0);
+    runner.layers[0].link.paint_tile(0, 3, 1);
     layer_event(&mut runner, 0, (0, 3), TileTriggerKind::Activate);
+    runner.layers[0].link.paint_tile(0, 3, 0);
     runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
     runner.instruments[0].note_off_cuts = false;
     runner.sync_engine_runtime_config();

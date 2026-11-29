@@ -17,7 +17,6 @@ fn delayed_release_runner(midi: bool) -> NativeRunner {
         runner.test_set_midi_enabled(true);
     }
     runner.instruments[0] = instrument;
-    runner.layers[0].link.deactivate.timing.delay = link_delay("1/2");
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.sync_engine_runtime_config();
     runner
@@ -40,6 +39,8 @@ fn sound_and_queue_release(runner: &mut NativeRunner, midi: bool) -> (u8, u8) {
     let pressed = device_input(runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     let notes = note_events(&pressed, midi, true);
     assert_eq!(notes.len(), 1, "midi {midi}");
+    runner.layers[0].link.set_stamp(1, "1/2", 0);
+    runner.layers[0].link.paint_tile(2, 3, 1);
     let released = layer_event(
         runner,
         0,
@@ -116,6 +117,7 @@ pub(crate) fn external_resync_releases_a_step_note_whose_note_off_was_delayed() 
         let pressed = layer_event(&mut runner, 0, (2, 3), on);
         let notes = note_events(&pressed, midi, true);
         assert_eq!(notes.len(), 1, "midi {midi}");
+        runner.layers[0].link.stamp_every_tile("1/2", 0);
         let off = platform_core::TileTriggerKind::Deactivate;
         let released = layer_event(&mut runner, 0, (2, 3), off);
         assert!(

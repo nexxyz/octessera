@@ -3,9 +3,9 @@
 //! empties its Arp pools; another layer's live key it forgets leaves that layer's pool. Panic,
 //! a patch load and Stop release every key and empty every pool; Pause, Play from Stopped, an
 //! external Start and a resync keep only the live keys and their pool keys. Releases still
-//! waiting for a row's Delay land with the drain. A layer's drain lands before its next step: at
-//! once from an edit, and at that step, before the engine steps, from a pitch move or a step's own
-//! modulation.
+//! waiting for a tile's Delay Stamp land with the drain. A layer's drain lands before its next
+//! step: at once from an edit, and at that step, before the engine steps, from a pitch move or a
+//! step's own modulation.
 
 use super::held_keys::KeyEvent;
 use super::modulation::RoutedMusicalEvents;

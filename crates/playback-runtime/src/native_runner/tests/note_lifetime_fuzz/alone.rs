@@ -2,7 +2,9 @@
 //! a fresh row must hold their pitches.
 
 use super::super::*;
-use super::changes::{menu_bool, menu_number, menu_pick, menu_pick_value, place_layer};
+use super::changes::{
+    clear_stamps, menu_bool, menu_number, menu_pick, menu_pick_value, place_layer,
+};
 use super::setup::{KEYS_LAYERS, LOOPER};
 use super::{Run, STEP, TILES};
 
@@ -18,11 +20,7 @@ impl Run {
             place_layer(runner, layer, slot + 1);
             menu_pick(runner, &format!("{prefix}.mapping.activate.action"), 1);
             menu_pick(runner, &format!("{prefix}.mapping.stable.action"), 0);
-            for row in ["activate", "stable", "deactivate"] {
-                let mapping = format!("{prefix}.mapping.{row}");
-                menu_number(runner, &format!("{mapping}.retriggerCount"), 0);
-                menu_pick_value(runner, &format!("{mapping}.delay"), "0");
-            }
+            clear_stamps(runner, layer);
             for (field, value) in [
                 ("scanMode", "none"),
                 ("arp.mode", "none"),

@@ -204,7 +204,26 @@ fn pick_type(runner: &mut NativeRunner, slot: usize, pick: impl FnOnce(&mut Nati
     }
 }
 
-/// A Delay's place in its list or a Retrig, mostly short and now and then up to the row's limit.
+/// Paints a Delay Stamp on a tile, or with Shift on its row, as Map Stamp Grid does; returns the
+/// stamp the press painted.
+pub(super) fn paint_stamp(runner: &mut NativeRunner, rng: &mut Rng, layer: usize) -> u8 {
+    let (x, y) = (rng.below(8) as usize, rng.below(8) as usize);
+    runner.display.ui.shift_held = rng.chance(30);
+    runner.handle_delay_stamp_grid_press(layer, x, y);
+    runner.display.ui.shift_held = false;
+    runner.layers[layer].link.tile_delay_stamp(x, y)
+}
+
+/// Sets every Delay Stamp of `layer` to no Delay and no Retrig through the menu.
+pub(super) fn clear_stamps(runner: &mut NativeRunner, layer: usize) {
+    for stamp in 0..4 {
+        let key = format!("layers.{layer}.link.delayStamps.{stamp}");
+        menu_pick(runner, &format!("{key}.delay"), 0);
+        menu_number(runner, &format!("{key}.retriggerCount"), 0);
+    }
+}
+
+/// A Delay's place in its list or a Retrig, mostly short and now and then up to the stamp's limit.
 fn timing(rng: &mut Rng, short: u64, max: u64) -> i32 {
     let steps = if rng.chance(20) {
         short + rng.below(max - short + 1)
@@ -217,8 +236,8 @@ fn timing(rng: &mut Rng, short: u64, max: u64) -> i32 {
 impl Run {
     /// One random change on a changed layer or an instrument: Link, an Off row sent nowhere or
     /// elsewhere, instrument, gate, behavior, Play Transpose, an X binding, Step Rate, tempo,
-    /// Gate, a tile stamp or a mute. The poly layers
-    /// keep the rows, Axis and Sections that hold each lane to one pitch.
+    /// Gate, a tile stamp, a Delay Stamp or a mute. The poly layers keep the rows, Axis and
+    /// Sections that hold each lane to one pitch.
     pub(super) fn change(&mut self) {
         let (runner, rng) = (&mut self.runner, &mut self.rng);
         let layer = CHANGED[rng.below(CHANGED.len() as u64) as usize];
@@ -239,8 +258,8 @@ impl Run {
                     let key = format!("{prefix}.mapping.{row}.action");
                     pick_if_shown(runner, &key, rng.below(3));
                 }
-                let key = format!("{prefix}.mapping.{row}.delay");
-                pick_if_shown(runner, &key, timing(rng, 3, 11) as u64);
+                let key = format!("{prefix}.delayStamps.{}.delay", rng.below(4));
+                menu_pick(runner, &key, timing(rng, 3, 11) as u64);
                 // Now and then the Off goes nowhere or to another instrument, until the slots go
                 // back home.
                 let off = format!("{prefix}.mapping.deactivate");
@@ -381,10 +400,14 @@ impl Run {
                     assert_eq!(held, 0, "slot 4 keeps {held} keys after a channel change");
                 }
             }
+            // A Delay Stamp's Retrig, or a stamp painted on a tile or row.
             20 => {
-                let row = ["activate", "stable", "deactivate"][rng.below(3) as usize];
-                let key = format!("{prefix}.mapping.{row}.retriggerCount");
-                number_if_shown(runner, &key, timing(rng, 4, 8));
+                let key = format!("{prefix}.delayStamps.{}", rng.below(4));
+                if rng.chance(50) {
+                    menu_number(runner, &format!("{key}.retriggerCount"), timing(rng, 4, 8));
+                } else {
+                    paint_stamp(runner, rng, layer);
+                }
             }
             21 => {
                 let key = ["transport.swingA", "transport.swingB"][rng.below(2) as usize];

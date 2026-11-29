@@ -54,6 +54,9 @@ impl NativeRunner {
             {
                 self.menu.show_link_axis_rows(index, layer);
             }
+            if suffix.starts_with("link.delayStamps.") {
+                self.show_delay_stamp_values(index);
+            }
             if suffix == "link.seeded" {
                 self.restart_link_random_stream(index);
             }

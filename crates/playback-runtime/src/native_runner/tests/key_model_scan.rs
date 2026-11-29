@@ -253,15 +253,18 @@ fn a_cc_on_lanes_ends_the_mono_lanes_notes() {
     assert_eq!(ended, [played[0].replace('+', "-")]);
 }
 
-/// A poly column scan of a Hold Synth with no pitch steps, so every lane plays one key, On Delay 1
-/// and Off Delay 0, with `lit` lit.
+/// A poly column scan of a Hold Synth with no pitch steps, so every lane plays one key, with `lit`
+/// lit and stamped Delay 1/2: their Ons wait half a step, the dark tiles' Offs play at once.
 fn delayed_poly_scan(lit: &[(usize, usize)]) -> NativeRunner {
     let mut runner = scan_runner("hold", &[]);
     let link = &mut runner.layers[0].link;
     link.scan_lanes = ScanLanes::Poly;
     link.x.pitch_enabled = false;
     link.y.pitch_enabled = false;
-    link.activate.timing.delay = link_delay("1/2");
+    link.set_stamp(1, "1/2", 0);
+    for (x, y) in lit {
+        link.paint_tile(*x, *y, 1);
+    }
     set_actions(
         &mut runner,
         0,

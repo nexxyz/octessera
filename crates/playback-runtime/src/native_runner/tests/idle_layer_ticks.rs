@@ -23,19 +23,13 @@ fn mixed_patch_runner() -> NativeRunner {
         }
     }
     assert_eq!((runner.transport.swing_a, runner.transport.swing_b), (4, 3));
-    runner.layers[0].link.activate.timing = LinkEventTiming {
-        delay: link_delay("1/2"),
-        retrigger_count: 1,
-    };
+    runner.layers[0].link.stamp_every_tile("1/2", 1);
     runner.layers[0].link.trigger_probability_mode = TriggerProbabilityMode::Custom;
     runner.layers[0].link.trigger_probability_high_pct = 70;
     runner.layers[0].trigger_probability_map = [TileProbability::High; GRID_WIDTH * GRID_HEIGHT];
     runner.layers[1].link.arp.mode = ArpMode::Up;
     runner.layers[3].link.seeded = true;
-    runner.layers[3].link.stable.timing = LinkEventTiming {
-        delay: link_delay("3/8"),
-        retrigger_count: 0,
-    };
+    runner.layers[3].link.stamp_every_tile("3/8", 0);
     let scanning_none = &mut runner.layers[6].link;
     scanning_none.scan_mode = ScanMode::Scanning;
     scanning_none.scan_unit = "1/8".into();

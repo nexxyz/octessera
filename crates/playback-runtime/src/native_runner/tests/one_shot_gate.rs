@@ -190,8 +190,8 @@ fn the_gate_saves_with_the_patch() {
     assert_eq!(restored.instruments[0].gate, runner.instruments[0].gate);
 }
 
-/// A press waiting for its On Delay on a Hold Synth or MIDI Inst. that turns One-Shot lands as a
-/// One-Shot note, held for the slot's Gate. The tile struck, let go before its On landed, which
+/// A press waiting for its tile's Delay on a Hold Synth or MIDI Inst. that turns One-Shot lands as
+/// a One-Shot note, held for the slot's Gate. The tile struck, let go before its On landed, which
 /// drops it, and struck again plays the second press alone, and leaves no note sounding.
 #[test]
 fn a_waiting_press_landing_on_a_slot_gone_one_shot_plays_its_gate() {
@@ -203,12 +203,13 @@ fn a_waiting_press_landing_on_a_slot_gone_one_shot_plays_its_gate() {
         runner.instruments[0].note_behavior = NoteBehavior::Hold;
         runner.instruments[0].gate.ms = 300;
         runner.sync_engine_runtime_config();
+        runner.layers[0].link.paint_tile(0, 3, 1);
         for (kind, delay) in [
             (platform_core::TileTriggerKind::Activate, "1/2"),
             (platform_core::TileTriggerKind::Deactivate, "1/2"),
             (platform_core::TileTriggerKind::Activate, "3/4"),
         ] {
-            runner.layers[0].link.activate.timing.delay = link_delay(delay);
+            runner.layers[0].link.set_stamp(1, delay, 0);
             layer_event(&mut runner, 0, (0, 3), kind);
         }
         runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
@@ -239,21 +240,23 @@ fn a_waiting_press_landing_on_a_slot_gone_one_shot_plays_its_gate() {
     }
 }
 
-/// A press waiting for its On Delay on a One-Shot Synth that turns Hold lands as a held note, with
-/// no Gate, until its tile's release.
+/// A press waiting for its tile's Delay on a One-Shot Synth that turns Hold lands as a held note,
+/// with no Gate, until its tile's release.
 #[test]
 fn a_waiting_press_landing_on_a_slot_gone_hold_holds_until_its_release() {
     let mut runner = keys_runner();
     runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
     runner.instruments[0].gate.ms = 300;
     runner.sync_engine_runtime_config();
-    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
+    runner.layers[0].link.set_stamp(1, "1/2", 0);
+    runner.layers[0].link.paint_tile(0, 3, 1);
     layer_event(
         &mut runner,
         0,
         (0, 3),
         platform_core::TileTriggerKind::Activate,
     );
+    runner.layers[0].link.paint_tile(0, 3, 0);
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
     runner.sync_engine_runtime_config();
     let pulses = runner.step_pulses_for_layer(0);

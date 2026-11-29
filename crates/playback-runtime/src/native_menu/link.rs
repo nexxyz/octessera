@@ -1,6 +1,7 @@
 use crate::native_runner::{NativeLinkAxis, NativeLinkLayer};
 
 use super::link_axis::axis_group;
+use super::link_delay_stamps::delay_stamps_group;
 use super::link_sections::{
     arp_group, events_group, global_link_lfos_group, scanning_group, trigger_probability_group,
 };
@@ -21,6 +22,7 @@ pub(super) fn link_layer_group(
             scanning_group(&prefix, sense),
             events_group(&prefix, sense, &instrument_options),
             trigger_probability_group(index, &prefix, sense),
+            delay_stamps_group(index, &prefix, sense),
             note_mapping_group(index, &prefix, sense),
             axis_group_with_param_mods(
                 index,

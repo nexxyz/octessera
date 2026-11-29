@@ -1,6 +1,7 @@
-//! A MIDI keyboard on channel n (1-8) plays layer Ln live: its Live Inst, its Arp and its On
-//! Retrig while a key is down, at the key's own note and velocity, transposed only with Notes In
-//! Transpose on; channels 9-16 play nothing. Recording is in `midi_note_in_looper`.
+//! A MIDI keyboard on channel n (1-8) plays layer Ln live: its Live Inst, its Arp and the Retrig
+//! of the Delay Stamp on the tile its Looper records the key on while a key is down, at the key's
+//! own note and velocity, transposed only with Notes In Transpose on; channels 9-16 play nothing.
+//! Recording is in `midi_note_in_looper`.
 
 use super::midi_note_in::{audio, keyboard_runner, midi, send_note, MIDI_SLOT};
 use super::*;
@@ -55,7 +56,7 @@ fn channels_nine_to_sixteen_and_live_inst_none_play_nothing() {
 }
 
 #[test]
-fn a_held_key_plays_its_layers_arp_and_retrig_until_its_key_up() {
+fn a_held_key_plays_its_layers_arp_until_its_key_up() {
     let mut runner = keyboard_runner("keys");
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.layers[0].link.arp.mode = ArpMode::Up;
@@ -68,19 +69,70 @@ fn a_held_key_plays_its_layers_arp_and_retrig_until_its_key_up() {
     assert_eq!(down, [(0, 60, 90)]);
     assert_eq!(octave, [(0, 72, 90)]);
     assert!(after.is_empty(), "{after:?}");
+}
 
-    runner.layers[0].link.arp.mode = ArpMode::None;
-    runner.layers[0].link.activate.timing.retrigger_count = 2;
-    send_note(&mut runner, [0x90, 62, 90]);
+/// A key ratchets by the Retrig of the stamp on the tile its layer's Looper records it on, the
+/// tile its mapping plays the note on, never waiting for the stamp's Delay, through the rest of
+/// the step until its key-up; a key off the scale, on no tile, repeats never.
+#[test]
+fn a_held_key_retriggers_by_the_stamp_of_its_notes_tile_until_its_key_up() {
+    let mut runner = keyboard_runner("keys");
+    runner.transport.transport = RuntimeTransportState::Playing;
+    runner.layers[0].link.set_stamp(1, "1/2", 2);
+    let tile = runner.layers[0].engine.tile_for_note(62).unwrap();
+    runner.layers[0]
+        .link
+        .paint_tile(tile % GRID_WIDTH, tile / GRID_WIDTH, 1);
+    let at_once = ons(&send_note(&mut runner, [0x90, 62, 90]));
     let copy = ons(&step(&mut runner));
     send_note(&mut runner, [0x80, 62, 0]);
     let rest = ons(&step(&mut runner));
+    assert_eq!(at_once, [(0, 62, 90)]);
     assert_eq!(
         copy,
         [(0, 62, 90), (0, 62, 90)],
         "both copies of a key held all step"
     );
     assert!(rest.is_empty(), "{rest:?}");
+
+    runner.layers[0].link.stamp_every_tile("0", 2);
+    assert_eq!(runner.layers[0].engine.tile_for_note(61), None);
+    let off_scale = ons(&send_note(&mut runner, [0x90, 61, 90]));
+    let copies = ons(&step(&mut runner));
+    assert_eq!(off_scale, [(0, 61, 90)]);
+    assert!(copies.is_empty(), "{copies:?}");
+}
+
+/// A Drum key takes the stamp of the tile the Looper records it on, the lowest tile stamped with
+/// its voice: Retrig 2 painted there ratchets the hit through the rest of the step, painted on the
+/// voice's other tile it plays no copies.
+#[test]
+fn a_drum_key_retriggers_by_the_stamp_of_its_voices_lowest_tile() {
+    for (x, y, copies) in [(6, 0, 2), (4, 2, 0)] {
+        let mut runner = keyboard_runner("keys");
+        runner.transport.transport = RuntimeTransportState::Playing;
+        runner.instruments[0].kind = InstrumentType::Drum;
+        runner.instruments[0].drum_config["assignments"] = json!([
+            { "x": 4, "y": 2, "voice": 1 },
+            { "x": 6, "y": 0, "voice": 1 },
+        ]);
+        let gm_note = drum_config::drum_voice_midi_note(&runner.instruments[0].drum_config, 1);
+        runner.layers[0].link.set_stamp(1, "0", 2);
+        runner.layers[0].link.paint_tile(x, y, 1);
+        let hits = |messages: &[RunnerMessage]| {
+            messages
+                .iter()
+                .map(|message| match message {
+                    RunnerMessage::TileHits { hits } => hits.len(),
+                    _ => 0,
+                })
+                .sum::<usize>()
+        };
+        step(&mut runner);
+        let hit = hits(&send_note(&mut runner, [0x90, gm_note, 100]));
+        let rest = hits(&step(&mut runner));
+        assert_eq!((hit, rest), (1, copies), "stamp on ({x}, {y})");
+    }
 }
 
 #[test]
@@ -226,8 +278,8 @@ fn a_drain_forgets_every_key_it_releases_whichever_layer_holds_it() {
     let mut runner = keyboard_runner("keys");
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.layers[1].link.live_slot = 0;
-    runner.layers[1].link.activate.timing.retrigger_count = 2;
-    send_note(&mut runner, [0x91, 61, 77]);
+    runner.layers[1].link.stamp_every_tile("0", 2);
+    send_note(&mut runner, [0x91, 62, 77]);
     assert!(!runner.delayed_link_events[1].is_empty());
     runner.toggle_layer_trigger_gate(0);
     assert!(
@@ -239,11 +291,11 @@ fn a_drain_forgets_every_key_it_releases_whichever_layer_holds_it() {
         drained,
         [MusicalEvent::NoteOff {
             channel: 0,
-            note: 61
+            note: 62
         }]
     );
-    assert_eq!(ons(&send_note(&mut runner, [0x90, 61, 77])), [(0, 61, 77)]);
-    let up = audio(&send_note(&mut runner, [0x81, 61, 0]));
+    assert_eq!(ons(&send_note(&mut runner, [0x90, 62, 77])), [(0, 62, 77)]);
+    let up = audio(&send_note(&mut runner, [0x81, 62, 0]));
     assert!(up.is_empty(), "{up:?}");
     assert_eq!(runner.held_keys.held_count(), 1);
 }
@@ -257,14 +309,14 @@ fn a_key_pressed_after_a_root_change_takes_the_drain_and_holds_through_the_step(
     step(&mut runner);
     runner.layers[0].link.root = "G#".into();
     runner.refresh_active_mapping_config();
-    assert_eq!(ons(&send_note(&mut runner, [0x90, 61, 77])), [(0, 61, 77)]);
+    assert_eq!(ons(&send_note(&mut runner, [0x90, 62, 77])), [(0, 62, 77)]);
     let stepped = audio(&step(&mut runner));
     assert!(stepped.is_empty(), "{stepped:?}");
     assert_eq!(
-        audio(&send_note(&mut runner, [0x80, 61, 0])),
+        audio(&send_note(&mut runner, [0x80, 62, 0])),
         [MusicalEvent::NoteOff {
             channel: 0,
-            note: 61
+            note: 62
         }]
     );
     assert_eq!(runner.held_keys.held_count(), 0);

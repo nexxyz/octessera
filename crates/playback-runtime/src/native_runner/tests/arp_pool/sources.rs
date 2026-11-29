@@ -77,9 +77,9 @@ fn every_lit_tile_off_a_scan_is_in_the_pool() {
 #[test]
 fn a_step_flushing_a_waiting_off_takes_its_key_out_of_the_pool() {
     let mut runner = arp_keys(ArpMode::Up, "1/32");
-    runner.layers[0].link.deactivate.timing.delay = link_delay("1/2");
     press(&mut runner, 2);
     let mut played = turns(&mut runner, 13);
+    runner.layers[0].link.stamp_every_tile("1/2", 0);
     release(&mut runner, 2);
     played.extend(turns(&mut runner, 13));
     runner.set_layer_step_rate_pulses(0, 3);

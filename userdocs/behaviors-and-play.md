@@ -212,7 +212,7 @@ Want to finger-drum? Give a layer the `keys` behavior, leave its Quantize at
 `immediate` and point its Link **Live Inst** at a Drum instrument. Now the
 stamped tiles are your pads: each tap sounds the moment you hit it and plays
 its whole hit (Drum hits are always one-shot; letting go only cuts one short
-when the Drum's **Note Off** is `cut`), and the Arp, Retrig and Play FX join in while you hold. Your fingers are just one more
+when the Drum's **Note Off** is `cut`), and the Arp, the Retrig of each tile's Delay Stamp and Play FX join in while you hold. Your fingers are just one more
 little world in the mix.
 
 ## Play FX

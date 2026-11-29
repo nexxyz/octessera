@@ -199,13 +199,29 @@ pub(super) fn fuzz_runner(seed: u64) -> NativeRunner {
     (plain.lowest_note, plain.highest_note, plain.starting_note) = (0, 127, 36);
     (plain.x.pitch_steps, plain.y.pitch_steps) = (1, 8);
     let delays = crate::timing_units::LinkDelay::ALL;
-    plain.deactivate.timing.delay = delays[(seed_option(seed, 1, 4) * 3) as usize];
-    // On some seeds its On waits and repeats, so its Offs meet On hits still to come.
-    if seed_option(seed, 2, 3) == 2 {
-        plain.activate.timing.delay = delays[seed_option(seed, 3, 12) as usize];
-    }
-    if seed_option(seed, 4, 2) == 1 {
-        plain.activate.timing.retrigger_count = 1 + seed_option(seed, 5, 4) as u8;
+    let delay = delays[(seed_option(seed, 1, 4) * 3) as usize];
+    plain.stamp_every_tile(delay.wire_name(), 0);
+    // On some seeds some tiles carry a second stamp whose hits wait and repeat, so Offs meet
+    // hits still to come.
+    let waits = seed_option(seed, 2, 3) == 2;
+    let repeats = seed_option(seed, 4, 2) == 1;
+    if waits || repeats {
+        let delay = if waits {
+            delays[seed_option(seed, 3, 12) as usize]
+        } else {
+            delay
+        };
+        let retrigger_count = if repeats {
+            1 + seed_option(seed, 5, 4) as u8
+        } else {
+            0
+        };
+        plain.set_stamp(2, delay.wire_name(), retrigger_count);
+        for tile in 0..GRID_WIDTH * GRID_HEIGHT {
+            if (tile as u64 + seed).is_multiple_of(2) {
+                plain.paint_tile(tile % GRID_WIDTH, tile / GRID_WIDTH, 2);
+            }
+        }
     }
     runner.transpose.enabled[PLAIN] = false;
     runner.instruments[5].note_off_cuts = true;
@@ -216,7 +232,7 @@ pub(super) fn fuzz_runner(seed: u64) -> NativeRunner {
     } else {
         set_rows(link, 5, TriggerAction::NoteOn);
         if seed_option(seed, 7, 4) == 1 {
-            link.deactivate.timing.delay = link_delay("3/4");
+            link.stamp_every_tile("3/4", 0);
         }
     }
     for layer in (0..LAYER_COUNT).filter(|layer| pinned(seed, *layer)) {

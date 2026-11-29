@@ -70,11 +70,11 @@ def sequencer(layer, slot, tiles):
     link = layer["link"]
     link.update(notePreview=True, scanAxis="columns", scanDirection="forward",
                 scanMode="scanning", scanSections=1, scanUnit="1/8", triggerProbabilityMode="full",
-                triggerProbabilityMap=["full"] * 64)
+                triggerProbabilityMap=["full"] * 64, delayStampTiles=[0] * 64)
     # A scan plays the On, Hold and Off rows: dark to lit fires On, lit to lit Hold, so Hold = note on
     # sounds every lit step.
     actions = {"activate": "note_on", "deactivate": "note_off", "stable": "note_on"}
-    link["mapping"] = {event: {"action": action, "delay": "0", "retriggerCount": 0, "slot": slot}
+    link["mapping"] = {event: {"action": action, "slot": slot}
                        for event, action in actions.items()}
     # A keyboard on the layer's channel plays its Live Inst.
     link["liveInst"] = slot

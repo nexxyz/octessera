@@ -339,6 +339,8 @@ The `ms` rows use the curved time steps from
   for that layer: each press cycles `zero -> low -> high -> full -> zero`; Shift + press applies to a
   row and Shift+Fn + press to a column.
 - LEDs: black `0%`, magenta `low`, yellow `high`, green `100%`.
+- `Link > Lx > Delay Stamps > Map Stamp Grid` paints Delay Stamps the same way (see
+  [Link](link.md)); LEDs blue, magenta, yellow and green for stamps 1 to 4, black for none.
 
 ## Transpose
 

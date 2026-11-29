@@ -3,7 +3,7 @@
 
 use super::super::*;
 use super::changes::{
-    menu_bool, menu_number, menu_pick, menu_pick_value, menu_shown, number_if_shown,
+    clear_stamps, menu_bool, menu_pick, menu_pick_value, menu_shown, number_if_shown,
     pick_value_if_shown, place_layer,
 };
 use super::setup::LOOPER;
@@ -15,16 +15,18 @@ const PAD: u8 = 0;
 const PAD_NOTE: u8 = 36 + PAD;
 
 /// The Looper's Link rows the phase sets beyond its slots, restored after it.
-const LOOPER_ROWS: [&str; 13] = [
+const LOOPER_ROWS: [&str; 15] = [
     "mapping.activate.action",
     "mapping.stable.action",
     "mapping.deactivate.action",
-    "mapping.activate.delay",
-    "mapping.stable.delay",
-    "mapping.deactivate.delay",
-    "mapping.activate.retriggerCount",
-    "mapping.stable.retriggerCount",
-    "mapping.deactivate.retriggerCount",
+    "delayStamps.0.delay",
+    "delayStamps.1.delay",
+    "delayStamps.2.delay",
+    "delayStamps.3.delay",
+    "delayStamps.0.retriggerCount",
+    "delayStamps.1.retriggerCount",
+    "delayStamps.2.retriggerCount",
+    "delayStamps.3.retriggerCount",
     "triggerProbabilityNoteOffs",
     "scanMode",
     "triggerProbabilityMode",
@@ -132,6 +134,18 @@ impl Run {
             .x
             .iter_mut()
             .for_each(|x| *x = None);
+        // As unbinding does, the X sources go too, and the values they held return before the
+        // rows below are set.
+        for slot in 0..2 {
+            let source = crate::native_runner::modulation::source::ModulationSourceId::layer_axis(
+                LOOPER,
+                crate::native_runner::modulation::source::ModulationAxis::X,
+                slot,
+            )
+            .unwrap();
+            runner.clear_runtime_source_input(source);
+        }
+        runner.process_dirty_modulation_step(false).unwrap();
         menu_pick_value(runner, "instruments.2.type", "sampler");
         menu_pick_value(runner, "instruments.2.noteBehavior", "hold");
         if runner.instrument_muted(2) {
@@ -146,11 +160,7 @@ impl Run {
             &format!("{prefix}.mapping.deactivate.action"),
             "note_off",
         );
-        for row in ["activate", "stable", "deactivate"] {
-            let mapping = format!("{prefix}.mapping.{row}");
-            menu_pick_value(runner, &format!("{mapping}.delay"), "0");
-            menu_number(runner, &format!("{mapping}.retriggerCount"), 0);
-        }
+        clear_stamps(runner, LOOPER);
         menu_bool(
             runner,
             &format!("{prefix}.triggerProbabilityNoteOffs"),

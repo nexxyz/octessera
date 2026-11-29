@@ -77,7 +77,7 @@ fn with_duration_off_sends_no_note_off(mode: ArpMode, retrigger_count: u8) {
     let mut runner = midi_drum_runner();
     runner.instruments[MIDI_SLOT].midi_drum.settings.duration_ms = 0;
     runner.layers[0].link.arp.mode = mode;
-    runner.layers[0].link.activate.timing.retrigger_count = retrigger_count;
+    runner.layers[0].link.stamp_every_tile("0", retrigger_count);
     let mut events = midi(&layer_event(
         &mut runner,
         0,

@@ -1,6 +1,7 @@
 use super::canonical::{bool_value, number_value, unsigned_value_range};
 use super::Value;
 use crate::native_runner::system_scalars::system_scalar;
+use crate::native_runner::MAX_RETRIGGER_COUNT;
 
 pub(super) fn walk_scalars(value: &Value, path: &str) -> Result<(), String> {
     if is_opaque_scalar_subtree(path) {
@@ -49,7 +50,7 @@ fn validate_scalar(key: &str, value: &Value, path: &str) -> Result<(), String> {
         "smoothingMs" => unsigned_value(value, path)?,
         "bpm" => number_value(value, path, 40.0, 240.0)?,
         "scanSections" => unsigned_range(value, path, 1, 8)?,
-        "retriggerCount" => unsigned_range(value, path, 0, 8)?,
+        "retriggerCount" => unsigned_range(value, path, 0, u64::from(MAX_RETRIGGER_COUNT))?,
         "gainPct" if path.ends_with(".sample.amp.gainPct") => unsigned_range(
             value,
             path,

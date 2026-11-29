@@ -1,8 +1,9 @@
 //! Notes from a MIDI keyboard on channel n (1-8) play layer Ln live, through the same live keys a
-//! finger presses: on its Live Inst, with its Arp and On Retrig while the key is down, at the
-//! key's own note and velocity, and through the layer's Play Transpose only with Notes In
-//! Transpose on. The layer's Looper, while overdubbing, records them as tile presses. Channels
-//! 9-16 play nothing.
+//! finger presses: on its Live Inst, with its Arp and the Retrig of the Delay Stamp on the tile the
+//! layer's mapping plays the note on (the one its Looper records) while the key is down, at the
+//! key's own note and velocity, and through the layer's Play Transpose only with Notes In Transpose
+//! on. The layer's Looper, while overdubbing, records them as tile presses. Channels 9-16 play
+//! nothing.
 
 use super::held_keys::{KeyEvent, KeyPress};
 use super::live_keys::LiveFinger;
@@ -110,7 +111,8 @@ impl NativeRunner {
             engine.set_interpretation_profile(profile);
             engine.set_mapping_config(mapping);
         }
-        let (recorded_tile, waiting) = self.record_keyboard_press(layer, heard, stamped_tile)?;
+        let tile = self.keyboard_tile(layer, heard, stamped_tile);
+        let (recorded_tile, waiting) = self.record_keyboard_press(layer, tile)?;
         let mut played = self.take_layer_drain(layer);
         let release = KeyEvent::release(slot, note.note, sound.pad());
         // A drum key records as a tap: the Looper has its press and release at once.
@@ -154,7 +156,9 @@ impl NativeRunner {
             ..RoutedMusicalEvents::default()
         };
         let span = self.layer_rest_of_step(layer);
-        let finger = LiveFinger::Note(note.note);
+        let link = &self.layers[layer].link;
+        let stamp = tile.and_then(|tile| link.delay_stamp_tiles.get(tile).copied());
+        let finger = (LiveFinger::Note(note.note), stamp.unwrap_or(0));
         played.extend(self.hold_live_key(layer, finger, down, vec![release], span));
         Ok(played)
     }
@@ -234,27 +238,35 @@ impl NativeRunner {
         }
     }
 
-    /// The layer's overdubbing Looper records the key: a Drum, Sampler or MIDI Drum slot on its
-    /// lowest tile stamped with what the key played (`stamped_tile`), the other slots on the tile
-    /// the layer's mapping plays as the note `heard` under the Play Transpose it replays with.
-    /// Returns the tile with the Link Offs still waiting on it, which the press ends first.
-    fn record_keyboard_press(
+    /// The tile a key plays as on its layer: a Drum, Sampler or MIDI Drum slot's lowest tile
+    /// stamped with what the key played (`stamped_tile`), the other slots' tile the layer's
+    /// mapping plays as the note `heard` under the Play Transpose its Looper replays with.
+    fn keyboard_tile(
         &mut self,
         layer: usize,
         heard: u8,
         stamped_tile: Option<Option<usize>>,
+    ) -> Option<usize> {
+        if let Some(stamped) = stamped_tile {
+            return stamped;
+        }
+        let offset = self.play_transpose_offset_for_layer(layer);
+        let mapped = u8::try_from(i16::from(heard) - i16::from(offset)).ok()?;
+        self.layers[layer].engine.tile_for_note(mapped)
+    }
+
+    /// The layer's overdubbing Looper records the key on its `tile`. Returns the tile with the
+    /// Link Offs still waiting on it, which the press ends first.
+    fn record_keyboard_press(
+        &mut self,
+        layer: usize,
+        tile: Option<usize>,
     ) -> Result<(Option<u8>, WaitingOffs), String> {
         let phase = self.layer_step_phase(layer);
-        let offset = self.play_transpose_offset_for_layer(layer);
         let engine = &mut self.layers[layer].engine;
         if !engine.records_outside_notes() {
             return Ok(Default::default());
         }
-        let mapped = u8::try_from(i16::from(heard) - i16::from(offset)).ok();
-        let tile = match stamped_tile {
-            Some(stamped) => stamped,
-            None => mapped.and_then(|mapped| engine.tile_for_note(mapped)),
-        };
         let Some(tile) = tile else {
             return Ok(Default::default());
         };

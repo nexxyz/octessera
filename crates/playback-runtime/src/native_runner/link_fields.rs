@@ -1,3 +1,4 @@
+use super::delay_stamps::{DelayStamp, DELAY_STAMP_COUNT, MAX_RETRIGGER_COUNT};
 use super::modulation::target::TargetValueKind;
 use super::modulation::value::{
     apply_bool_value, apply_i32_value, apply_string_value, apply_u8_enum_value, apply_u8_value,
@@ -133,11 +134,14 @@ const EVENT_FIELDS: &[LinkField<NativeLinkEvent>] = &[
     saved_only("action", Choice, |e, v| {
         set_wire(&mut e.action, v, TriggerAction::from_wire_name)
     }),
-    saved_only("delay", Choice, |e, v| {
-        set_wire(&mut e.timing.delay, v, LinkDelay::from_wire_name)
+];
+
+const DELAY_STAMP_FIELDS: &[LinkField<DelayStamp>] = &[
+    saved_only("delay", Choice, |s, v| {
+        set_wire(&mut s.delay, v, LinkDelay::from_wire_name)
     }),
-    saved_only("retriggerCount", Number, |e, v| {
-        apply_u8_value(&mut e.timing.retrigger_count, v, 8)
+    saved_only("retriggerCount", Number, |s, v| {
+        apply_u8_value(&mut s.retrigger_count, v, MAX_RETRIGGER_COUNT)
     }),
 ];
 
@@ -172,6 +176,12 @@ const EVENT_GROUPS: [&str; 3] = [
     "mapping.stable.",
     "mapping.deactivate.",
 ];
+const DELAY_STAMP_GROUPS: [&str; DELAY_STAMP_COUNT] = [
+    "delayStamps.0.",
+    "delayStamps.1.",
+    "delayStamps.2.",
+    "delayStamps.3.",
+];
 const AXIS_GROUPS: [(&str, [&str; 3]); 2] = [
     (
         "x.",
@@ -183,8 +193,8 @@ const AXIS_GROUPS: [(&str, [&str; 3]); 2] = [
     ),
 ];
 
-/// Where a Link field lives under `link`: its group prefix (`""`, `"mapping.stable."`, `"x."`,
-/// `"x.velocity."`) and its name in that group.
+/// Where a Link field lives under `link`: its group prefix (`""`, `"mapping.stable."`,
+/// `"delayStamps.1."`, `"x."`, `"x.velocity."`) and its name in that group.
 #[derive(Clone, Copy)]
 pub(super) struct LinkFieldPath {
     group: &'static str,
@@ -204,7 +214,10 @@ impl LinkFieldPath {
         self.group
             .split_terminator('.')
             .chain(self.name.split('.'))
-            .try_fold(link, |value, key| value.get(key))
+            .try_fold(link, |value, key| match key.parse::<usize>() {
+                Ok(index) => value.get(index),
+                Err(_) => value.get(key),
+            })
     }
 }
 
@@ -221,6 +234,9 @@ pub(super) fn set_link_fields(
     ];
     for (event, group) in events.into_iter().zip(EVENT_GROUPS) {
         changed |= set_fields(event, group, EVENT_FIELDS, &mut value_for);
+    }
+    for (stamp, group) in layer.delay_stamps.iter_mut().zip(DELAY_STAMP_GROUPS) {
+        changed |= set_fields(stamp, group, DELAY_STAMP_FIELDS, &mut value_for);
     }
     for (axis, (group, lane_groups)) in [&mut layer.x, &mut layer.y].into_iter().zip(AXIS_GROUPS) {
         changed |= set_fields(axis, group, AXIS_FIELDS, &mut value_for);
@@ -276,6 +292,12 @@ pub(super) fn bindable_link_field_kind(field: &str) -> Option<TargetValueKind> {
             kind_in(EVENT_FIELDS, name)
         })
         .or_else(|| {
+            let name = DELAY_STAMP_GROUPS
+                .iter()
+                .find_map(|group| field.strip_prefix(group))?;
+            kind_in(DELAY_STAMP_FIELDS, name)
+        })
+        .or_else(|| {
             AXIS_GROUPS.iter().find_map(|(group, lane_groups)| {
                 kind_in(AXIS_FIELDS, field.strip_prefix(group)?).or_else(|| {
                     let name = lane_groups
@@ -300,7 +322,8 @@ fn kind_in<T>(fields: &[LinkField<T>], name: &str) -> Option<(LinkFieldKind, boo
         .map(|field| (field.kind, field.bindable))
 }
 
-/// Loads a saved Link block: every field it has, over an Arp that starts from its defaults.
+/// Loads a saved Link block: every field it has, over an Arp that starts from its defaults, and
+/// the tiles its Delay Stamps are painted on.
 pub(super) fn apply_link_payload(layer: &mut NativeLinkLayer, payload: &LinkDto) {
     let saved = serde_json::to_value(payload).expect("a Link block holds only plain values");
     layer.arp = NativeLinkArp::default();
@@ -312,6 +335,7 @@ pub(super) fn apply_link_payload(layer: &mut NativeLinkLayer, payload: &LinkDto)
             _ => value.clone(),
         })
     });
+    layer.apply_delay_stamp_tiles_payload(payload);
 }
 
 /// Writes a value-set value; a value outside the set changes nothing.

@@ -302,10 +302,11 @@ fn typed_layer_values(index: usize) -> Vec<(String, Value)> {
         ),
         ("/link/mapping/activate/slot".into(), slot),
         (
-            "/link/mapping/activate/delay".into(),
+            "/link/delayStamps/0/delay".into(),
             json!(crate::timing_units::LinkDelay::ALL[index % 12].wire_name()),
         ),
-        ("/link/mapping/stable/retriggerCount".into(), json!(i % 3)),
+        ("/link/delayStamps/2/retriggerCount".into(), json!(i % 3)),
+        ("/link/delayStampTiles/9".into(), json!(i % 5)),
         ("/link/pitch/lowestNote".into(), json!(30 + i)),
         ("/link/pitch/highestNote".into(), json!(90 + i)),
         ("/link/pitch/startingNote".into(), json!(50 + i)),
@@ -355,7 +356,10 @@ fn typed_instrument_and_layer_values_load_and_save_byte_identically() {
             *pointer
                 .split('/')
                 .skip(1)
-                .fold(layer, |value, key| &mut value[key]) = value;
+                .fold(layer, |value, key| match key.parse::<usize>() {
+                    Ok(index) if value.is_array() => &mut value[index],
+                    _ => &mut value[key],
+                }) = value;
         }
     }
     let (_, patch) = assert_load_save_is_byte_identical(full);

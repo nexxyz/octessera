@@ -61,7 +61,7 @@ pub(super) fn clock_pulse_times(runner: &mut NativeRunner, pulses: u32) -> Vec<u
 #[test]
 fn a_tiles_off_drops_its_retrig_copies_still_waiting() {
     let mut runner = quantized_keys();
-    runner.layers[0].link.activate.timing.retrigger_count = 3;
+    runner.layers[0].link.stamp_every_tile("0", 3);
     press(&mut runner);
     let mut times = note_on_times(&mut runner, 16);
     tile_off(&mut runner);
@@ -70,17 +70,17 @@ fn a_tiles_off_drops_its_retrig_copies_still_waiting() {
     assert_eq!(pulses, [12.0, 15.0]);
 }
 
-/// An Off routed to Inst 2, played at 16 or landing at 17.5 after an Off Delay of 1/8, leaves
+/// An Off routed to Inst 2, played at 16 or landing at 17.5 after its tile's Delay of 1/8, leaves
 /// the tile's On on Inst 1 alone: its Retrig copies at 15, 18 and 21 all play.
 #[test]
 fn an_off_on_another_instrument_keeps_the_ons_retrig_copies() {
     for off_delay in ["0", "1/8"] {
         let mut runner = quantized_keys();
-        runner.layers[0].link.activate.timing.retrigger_count = 3;
+        runner.layers[0].link.stamp_every_tile("0", 3);
         runner.layers[0].link.deactivate.slot = 1;
-        runner.layers[0].link.deactivate.timing.delay = link_delay(off_delay);
         press(&mut runner);
         let mut times = note_on_times(&mut runner, 16);
+        runner.layers[0].link.stamp_every_tile(off_delay, 0);
         tile_off(&mut runner);
         times.extend(note_on_times(&mut runner, 14));
         let pulses = times.iter().map(|(time, _)| *time).collect::<Vec<_>>();
@@ -135,16 +135,16 @@ fn a_later_off_on_another_instrument_keeps_a_press_routed_after_its_own_off() {
     assert_eq!(times, [(18.0, 60)]);
 }
 
-/// Under an external clock Retrig 7 hits every 1.5 pulses from 12; an Off at pulse 16 with an Off
-/// Delay of 1/6 waits until 17 1/3 and plays on pulse 18, where the copy due at 18 snaps too: that
-/// copy, landing with the Off at a later place, goes with the rest.
+/// Under an external clock Retrig 7 hits every 1.5 pulses from 12; an Off at pulse 16, its tile
+/// stamped Delay 1/6 by then, waits until 17 1/3 and plays on pulse 18, where the copy due at 18
+/// snaps too: that copy, landing with the Off at a later place, goes with the rest.
 #[test]
 fn an_off_drops_a_copy_that_lands_with_it_at_a_later_place() {
     let mut runner = externally_clocked_keys();
-    runner.layers[0].link.activate.timing.retrigger_count = 7;
-    runner.layers[0].link.deactivate.timing.delay = link_delay("1/6");
+    runner.layers[0].link.stamp_every_tile("0", 7);
     press(&mut runner);
     let mut times = clock_pulse_times(&mut runner, 16);
+    runner.layers[0].link.set_stamp(1, "1/6", 0);
     tile_off(&mut runner);
     times.extend(clock_pulse_times(&mut runner, 14));
     assert_eq!(times, [12, 14, 15, 17]);
@@ -158,8 +158,7 @@ fn hits_in_the_last_clock_pulse_before_a_step_play_on_that_pulse() {
     for retrig in [0, 2] {
         let mut runner = externally_clocked_keys();
         runner.set_layer_step_rate_pulses(0, 6);
-        runner.layers[0].link.activate.timing.delay = link_delay("7/8");
-        runner.layers[0].link.activate.timing.retrigger_count = retrig;
+        runner.layers[0].link.stamp_every_tile("7/8", retrig);
         press(&mut runner);
         assert_eq!(clock_pulse_times(&mut runner, 20), [11], "Retrig {retrig}");
     }
@@ -171,7 +170,7 @@ fn hits_in_the_last_clock_pulse_before_a_step_play_on_that_pulse() {
 fn a_batched_clock_read_across_a_step_still_plays_the_hits_before_it() {
     let mut runner = externally_clocked_keys();
     runner.set_layer_step_rate_pulses(0, 6);
-    runner.layers[0].link.activate.timing.delay = link_delay("7/8");
+    runner.layers[0].link.stamp_every_tile("7/8", 0);
     press(&mut runner);
     assert!(clock_pulse_times(&mut runner, 10).is_empty());
     let batched = runner
@@ -192,8 +191,7 @@ fn an_on_routed_before_the_first_external_clock_plays_at_once() {
     let mut runner = externally_clocked_keys();
     runner.transport.transport = RuntimeTransportState::Stopped;
     runner.midi.respond_to_start_stop = true;
-    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
-    runner.layers[0].link.activate.timing.retrigger_count = 2;
+    runner.layers[0].link.stamp_every_tile("1/2", 2);
     runner.send(HostMessage::MidiRealtimeStart).unwrap();
     assert!(runner.transport.awaiting_external_downbeat);
     let played = layer_event(&mut runner, 0, (2, 3), TileTriggerKind::Activate);
@@ -208,7 +206,7 @@ fn an_on_routed_before_the_first_external_clock_plays_at_once() {
 fn a_step_with_no_clock_pulse_after_its_start_queues_no_retrig_copies() {
     let mut runner = externally_clocked_keys();
     runner.set_layer_step_rate_pulses(0, 1);
-    runner.layers[0].link.activate.timing.retrigger_count = 2;
+    runner.layers[0].link.stamp_every_tile("0", 2);
     press(&mut runner);
     assert_eq!(clock_pulse_times(&mut runner, 1), [1]);
     assert!(runner.delayed_link_events[0].is_empty());
@@ -220,8 +218,7 @@ fn a_step_with_no_clock_pulse_after_its_start_queues_no_retrig_copies() {
 #[test]
 fn delay_and_retrig_hits_snap_to_external_clock_pulses() {
     let mut runner = externally_clocked_keys();
-    runner.layers[0].link.activate.timing.delay = link_delay("1/4");
-    runner.layers[0].link.activate.timing.retrigger_count = 3;
+    runner.layers[0].link.stamp_every_tile("1/4", 3);
     press(&mut runner);
     assert_eq!(clock_pulse_times(&mut runner, 30), [15, 18, 20, 22]);
 }
@@ -242,11 +239,12 @@ fn an_off_copy_on_the_steps_own_clock_pulse_does_not_end_a_press_of_its_pitch() 
     runner.set_layer_step_rate_pulses(0, 9);
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
     runner.layers[0].link.x.pitch_enabled = false;
-    runner.layers[0].link.deactivate.timing.retrigger_count = 8;
     let mapping = runner.mapping_config_for_layer(0);
     runner.layers[0].engine.set_mapping_config(mapping);
     press(&mut runner);
     assert_eq!(clock_pulse_times(&mut runner, 20), [3]);
+    runner.layers[0].link.set_stamp(1, "0", 8);
+    runner.layers[0].link.paint_tile(2, 3, 1);
     device_input(
         &mut runner,
         json!({ "type": "grid_release", "x": 2, "y": 3 }),

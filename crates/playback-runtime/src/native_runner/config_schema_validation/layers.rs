@@ -5,12 +5,14 @@ use super::canonical::{
 use super::mapping_bindings::{validate_mapping, validate_slot_field};
 use super::modulation::validate_layer_modulation;
 use super::Value;
+use crate::native_runner::delay_stamps::{DELAY_STAMP_COUNT, MAX_RETRIGGER_COUNT};
 use crate::native_runner::trigger_probability::TileProbability;
 use crate::native_runner::{
     ArpMode, ArpSpeed, ArpTiming, LaneCurve, ScanAxis, ScanDirection, ScanLanes, ScanMode,
     TriggerProbabilityMode,
 };
-use crate::timing_units::NOTE_UNIT_OPTIONS;
+use crate::native_runner::{GRID_HEIGHT, GRID_WIDTH};
+use crate::timing_units::{LinkDelay, NOTE_UNIT_OPTIONS};
 use platform_core::{note_set_ids, KeysQuantize, RangeMode, LAYER_COUNT, NOTE_SET_ROOTS};
 use serde_json::Map;
 
@@ -133,6 +135,7 @@ fn validate_link(link: &Map<String, Value>, path: &str) -> Result<(), String> {
             )?;
         }
     }
+    validate_delay_stamps(link, path)?;
     if let Some(arp) = object_field(link, "arp", path)? {
         enum_field(
             arp,
@@ -175,6 +178,32 @@ fn validate_link(link: &Map<String, Value>, path: &str) -> Result<(), String> {
     for axis in ["x", "y"] {
         if let Some(axis_value) = object_field(link, axis, path)? {
             validate_axis(axis_value, &format!("{path}.{axis}"))?;
+        }
+    }
+    Ok(())
+}
+
+fn validate_delay_stamps(link: &Map<String, Value>, path: &str) -> Result<(), String> {
+    if let Some(stamps) = array_field(link, "delayStamps", path, DELAY_STAMP_COUNT)? {
+        for (index, stamp) in stamps.iter().enumerate() {
+            let stamp_path = format!("{path}.delayStamps[{index}]");
+            let stamp = object_value(stamp, &stamp_path)?;
+            let delays = LinkDelay::ALL.map(LinkDelay::wire_name);
+            enum_field(stamp, "delay", &stamp_path, &delays)?;
+            let max_retrigger = u64::from(MAX_RETRIGGER_COUNT);
+            unsigned_field(stamp, "retriggerCount", &stamp_path, 0, max_retrigger)?;
+        }
+    }
+    if let Some(tiles) = array_field(link, "delayStampTiles", path, GRID_WIDTH * GRID_HEIGHT)? {
+        for (index, tile) in tiles.iter().enumerate() {
+            if tile
+                .as_u64()
+                .is_none_or(|stamp| stamp > DELAY_STAMP_COUNT as u64)
+            {
+                return Err(format!(
+                    "{path}.delayStampTiles[{index}] is outside the supported range"
+                ));
+            }
         }
     }
     Ok(())

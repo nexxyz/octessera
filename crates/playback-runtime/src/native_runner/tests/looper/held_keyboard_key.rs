@@ -137,12 +137,11 @@ fn punching_out_keeps_a_held_keyboard_key_lit_and_sounding_until_its_key_up() {
     );
 }
 
-/// A Looper with a half-step Delay on its Off row and Live Inst on `live_slot`, its tile 0 lit by
-/// the replay, then cleared by Clear Loop in the same step.
+/// A Looper with Live Inst on `live_slot`, its tile 0 lit by the replay, then stamped with a
+/// half-step Delay and cleared by Clear Loop in the same step.
 fn looper_cleared_on_a_replayed_tile(live_slot: usize) -> NativeRunner {
     let mut runner = playing_looper();
     runner.layers[0].link.live_slot = live_slot;
-    runner.layers[0].link.deactivate.timing.delay = super::super::step_landing::link_delay("1/2");
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     internal_pulses(&mut runner, 12);
     device_input(
@@ -151,6 +150,7 @@ fn looper_cleared_on_a_replayed_tile(live_slot: usize) -> NativeRunner {
     );
     let note = tile_notes()[0];
     assert!(words(&internal_pulses(&mut runner, 12), false).contains(&format!("+{note}")));
+    runner.layers[0].link.stamp_every_tile("1/2", 0);
     assert!(words(&menu_action(&mut runner, "Clear Loop"), false).is_empty());
     runner
 }
@@ -166,7 +166,7 @@ fn press_tile_zero(runner: &mut NativeRunner, pad: bool, down: bool) -> Vec<Runn
 }
 
 /// With Live Inst on another instrument than the Link, a pad or keyboard key pressed on the tile
-/// ends the replayed Link note at once, despite the Off row's Delay, and sounds once on Live Inst
+/// ends the replayed Link note at once, despite its tile's Delay Stamp, and sounds once on Live Inst
 /// until its release, instead of leaving the Link note held.
 #[test]
 fn a_key_on_a_tile_clear_loop_darkened_ends_its_replayed_link_note() {
@@ -252,7 +252,6 @@ fn a_sampler_key_after_clear_loop_ends_the_replayed_pad() {
         tune_cents: 0,
     }];
     runner.layers[0].link.live_slot = 0;
-    runner.layers[0].link.deactivate.timing.delay = super::super::step_landing::link_delay("1/2");
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     internal_pulses(&mut runner, 12);
     device_input(
@@ -263,6 +262,7 @@ fn a_sampler_key_after_clear_loop_ends_the_replayed_pad() {
     assert!(replayed
         .iter()
         .any(|&(tile, velocity)| tile == 0 && velocity > 0));
+    runner.layers[0].link.stamp_every_tile("1/2", 0);
     assert!(tile_hits(&menu_action(&mut runner, "Clear Loop")).is_empty());
     let down = send_note(&mut runner, [0x90, 36, 100]);
     assert_eq!(tile_hits(&down), [(0, 0)], "{down:?}");

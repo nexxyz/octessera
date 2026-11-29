@@ -39,7 +39,7 @@ fn ratcheting_runner(midi: bool, retrig: u8, gate_ms: u16) -> NativeRunner {
     layer.stable.slot = 0;
     scan_every_lit_step(layer);
     layer.note_preview = false;
-    layer.activate.timing.retrigger_count = retrig;
+    layer.stamp_every_tile("0", retrig);
     runner.refresh_active_mapping_config();
     runner.refresh_active_interpretation_profile();
     for x in 0..GRID_WIDTH {

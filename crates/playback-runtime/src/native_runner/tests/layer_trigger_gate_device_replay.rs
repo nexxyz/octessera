@@ -176,7 +176,7 @@ pub(crate) fn physical_layer_gate_replay_cancels_delayed_target_without_note_off
         (Route::Midi, Route::Synth),
     ] {
         let mut runner = runner_with_routes(target, other);
-        runner.layers[0].link.activate.timing.delay = link_delay("1/2");
+        runner.layers[0].link.stamp_every_tile("1/2", 0);
         let target_midi = matches!(target, Route::Midi);
         let other_midi = matches!(other, Route::Midi);
 

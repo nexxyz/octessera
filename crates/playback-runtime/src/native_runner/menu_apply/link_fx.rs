@@ -52,7 +52,7 @@ pub(super) fn apply_link_menu_group(
 }
 
 /// The Link menu's row groups an edit re-reads together: Arp, Scanning and Events, Probability
-/// and Note Mapping, X Axis, Y Axis.
+/// and Note Mapping, Delay Stamps, X Axis, Y Axis.
 fn link_menu_group(field: &str) -> Option<&'static str> {
     if field.starts_with("arp.") {
         Some("arp")
@@ -74,6 +74,8 @@ fn link_menu_group(field: &str) -> Option<&'static str> {
         || field == "seeded"
     {
         Some("pitch")
+    } else if field.starts_with("delayStamps.") {
+        Some("delayStamps")
     } else if field.starts_with("x.") {
         Some("x")
     } else if field.starts_with("y.") {

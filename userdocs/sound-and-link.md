@@ -30,23 +30,9 @@ Under **Events**, three moments in a tile's life can each trigger something:
 | **Hold** | A tile stays on through a step | Often `none`; `note on` for droning, insistent layers |
 | **Off** | A tile turns off | `note off`, so held notes stop |
 
-Each event has an **Inst** (instrument slot 1 to 8), a **Trig** (`none`,
-`note on` or `note off`), a **Delay** and a **Retrig**. Delay nudges the
-event later inside the layer's step, by a fraction of it: `1/8` through `7/8`,
-with triplet-friendly `1/6`, `1/3`, `2/3` and `5/6` in between. It follows the
-swing too, so `1/2` on an off-beat lands halfway through that swung step.
-Retrig (Off, or 1 to 8) chops whatever is left of the step after the Delay
-into even hits: Retrig 1 plays the event twice, Retrig 3 four times, a little
-ratchet. That's how a slow layer stepping in eighths can still sprinkle a
-hihat between its steps. Whatever you set, everything a tile plays lands
-before the layer's next step, so a tile never trips over the one after it.
-Think of each tile as a key: while it's down its copies keep coming, and the
-moment its Off lands, whatever it still had waiting is dropped. (Send the
-Off to a different instrument and the first one never hears about it: its
-copies carry on.) On an
-external MIDI clock the hits snap to the incoming clock pulses, a little
-coarser but always in order; a hit due in the very last pulse before the
-next step plays a touch early on that pulse instead of bumping into the step.
+Each event has an **Inst** (instrument slot 1 to 8) and a **Trig** (`none`,
+`note on` or `note off`). *When* it plays is up to the tile it comes from:
+see Delay Stamps below.
 
 Hold fires at every step for each tile that stays lit. The play behaviors
 (`keys`, `looper`, `sequencer`) and the games make their own events, so Hold
@@ -60,9 +46,11 @@ you hold it and stops when you let go, so a quick tap is exactly as long as
 your tap. A `oneshot` slot, which is most of the factory patch, plays the
 note like any other one-shot: its Gate, or the whole hit or sample, and
 letting go only stops it early when **Note Off** is `cut`. The events above
-don't get a say: no Inst, Trig, Delay or trigger probability. It still
+don't get a say: no Inst, Trig, stamp
+Delay or trigger probability. It still
 takes the layer's notes and pitch steps, Play's Transpose, velocity and X/Y
-moves, and the Arp and the On row's Retrig play along while you hold the key:
+moves, and the Arp and the Retrig of the tile's Delay
+Stamp play along while you hold the key:
 the Retrig chops the rest of the step after your press into even hits (any
 that would land in the clock pulse you pressed in are skipped), and
 letting go drops the copies still to come. While stopped there are no Retrig
@@ -155,7 +143,7 @@ chords.
 Flip **Scan Dir** whenever you like: nothing stops, the line just turns round
 where it is. **Scan Unit** only changes the speed. Switching the scan on or
 off, a new **Scan Axis**, **Sections** count or **Lanes** setting starts over
-with a clean slate: the layer lets go of its notes first. Delay and Retrig
+with a clean slate: the layer lets go of its notes first. Delay Stamps
 live inside one scan step. While a layer scans, its grid changes play nothing on their
 own; only the line does (and your presses, with Note Preview on).
 
@@ -196,6 +184,48 @@ has its own **Enabled** switch.
 
 A `boids` flock drifting right can open a filter while a `wave` on another
 layer makes the delay bloom.
+
+### Delay Stamps: a little echo, tile by tile
+
+**Delay Stamps** are four rubber stamps for time. Each one holds a **Delay**
+and a **Retrig**. Delay nudges an event later inside the layer's step, by a
+fraction of it: `1/8` through `7/8`, with triplet-friendly `1/6`, `1/3`, `2/3`
+and `5/6` in between. It follows the swing too, so `1/2` on an off-beat lands
+halfway through that swung step. Retrig (Off, or 1 to 8) chops whatever is
+left of the step after the Delay into even hits: Retrig 1 plays the event
+twice, Retrig 3 four times, a little ratchet. That's how a slow layer stepping
+in eighths can still sprinkle a hihat between its steps.
+
+Open **Map Stamp Grid** and press tiles to paint them: each press steps a tile
+through no stamp, then stamps 1 to 4 (blue, magenta, yellow, green), *Shift*
+paints a row and *Shift* + *Fn* a column, and *Back* gets you out. The stamp
+rows show their values, like `Stamp 2  d1/4 r3`, so you can tell them apart at
+a glance.
+
+Everything a painted tile plays, its On, its Hold and its Off, waits for its
+stamp and repeats with it. Unpainted tiles play right away. So one corner of a
+`life` colony can stutter in triplets while the rest plays straight, and a
+scanned row can drag its last two steps a little late, all without touching
+an effect. On a scan the tile under the line decides: the lit tile for an On,
+the dark tile for an Off. Copies keep their velocity, and they never roll the
+probability dice again: when a note makes it through, its echoes do too.
+
+Whatever you set, everything a tile plays lands before the layer's next step,
+so a tile never trips over the one after it. Think of each tile as a key:
+while it's down its copies keep coming, and the moment its Off lands, whatever
+it still had waiting is dropped. (Send the Off to a different instrument and
+the first one never hears about it: its copies carry on.) On an external MIDI
+clock the hits snap to the incoming clock pulses, a little coarser but always in order; a hit due in
+the very last pulse before the next step plays a touch early on that pulse
+instead of bumping into the step.
+
+Whatever you play live (a Keys or Looper press, Note Preview, a MIDI keyboard)
+never waits: it sounds the moment you press, painted tile or not. Its tile's
+Retrig chops the rest of the step after your press while you hold the key and
+stops when you let go, so a quick tap plays just itself. A MIDI key takes the
+stamp of the tile the layer's mapping plays the note on (the one its Looper
+records); a note off the scale,
+on no tile at all, never repeats.
 
 ### Trigger probability: not every time
 
@@ -250,8 +280,8 @@ turn instead; `none` leaves Link alone.
   higher. `octave spread` keeps each note with its octaves instead. Drum and
   Sampler pads and MIDI Drum notes get no copies: a kick an octave up is still
   a kick, and a sample stays the sample you hit.
-- Delay decides when a key joins. With the Arp on, Retrig strikes nothing by
-  itself: inside its step each hit lets its key into the Arp for the Gate of
+- A tile's Delay Stamp decides when its key joins. With the Arp on, the
+  stamp's Retrig strikes nothing by itself: inside its step each hit lets its key into the Arp for the Gate of
   the gap to the next hit, a little rhythmic gate on the pattern that shows at
   fast Speeds, and after the last hit the key simply stays in while it's
   down.
@@ -338,9 +368,10 @@ won't wander in by accident.
   never nudged onto a step. How hard you play comes through, and the slot's
   velocity sensitivity does the rest. The key you play is the note you hear:
   the layer's scale and pitch steps stay out of it.
-- The layer's Arp and its On Retrig join in while you hold a key, and stop
-  when you let go. Hold a chord over an Arp and off it goes, one key at a
-  time.
+- The layer's Arp joins in while you hold a key, and stops when you let go.
+  Delay Stamps never make your keys wait, but a key does repeat by the Retrig
+  of the stamp on the tile its note lands on, for as long as you hold it. Hold
+  a chord over an Arp and off it goes, one key at a time.
 - Play's Transpose leaves the keyboard alone, unless you turn on
   `System > MIDI > Transpose`; then a key moves with its layer like a
   finger on the grid does.

@@ -1,12 +1,13 @@
 //! The live avenue: a tile a behavior plays at once, or a key on a MIDI keyboard, puts a key down
 //! on its layer's Live Inst, and the tile played up, the finger let go or the keyboard's key-up
-//! lets it up. A live key plays the layer's Arp and the On event's Retrig as key expression while
-//! it is down; it skips the events' Inst, Trig, Delay and Trigger Prob, a closed trigger gate
-//! included. Its Retrig splits the rest of the layer's step after the press into even hits, while
-//! the transport plays; with the Arp on each hit keeps the key in its pool for the Arp Gate of the
-//! time to the next one. Its key-up drops the copies still to come and lets the key go from its
-//! Arp pool. A tile also keeps the layer's pitch mapping, Play Transpose, velocity and
-//! modulation; a keyboard key plays its own note and velocity.
+//! lets it up. A live key plays the layer's Arp, and the Retrig of the Delay Stamp on its tile, as
+//! key expression while it is down; it skips the events' Inst, Trig, Trigger Prob and the stamp's
+//! Delay, a closed trigger gate included, so it never waits. Its Retrig splits the rest of the
+//! layer's step after the press into even hits, while the transport plays; with the Arp on each
+//! hit keeps the key in its pool for the Arp Gate of the time to the next one. Its key-up drops
+//! the copies still to come and lets the key go from its Arp pool. A key on no tile plays no
+//! copies. A tile also keeps the layer's pitch mapping, Play Transpose, velocity and modulation;
+//! a keyboard key plays its own note and velocity.
 
 use super::held_keys::KeyEvent;
 use super::instrument_runtime::trigger_target;
@@ -172,15 +173,19 @@ impl NativeRunner {
             .into_iter()
             .filter(|event| matches!(event, KeyEvent::Release { .. }))
             .collect();
-        self.hold_live_key(layer_index, finger, down, releases, span)
+        let stamp = self
+            .layers
+            .get(layer_index)
+            .map_or(0, |layer| layer.link.tile_delay_stamp(intent.x, intent.y));
+        self.hold_live_key(layer_index, (finger, stamp), down, releases, span)
     }
 
-    /// Holds a live key down: `down` plays now through the layer's Arp, its On Retrig copies
-    /// split `span`, and `releases` let it up.
+    /// Holds a live key down: `down` plays now through the layer's Arp, its Retrig copies by Delay
+    /// Stamp `stamp` (0 for none) split `span`, and `releases` let it up.
     pub(super) fn hold_live_key(
         &mut self,
         layer_index: usize,
-        finger: LiveFinger,
+        (finger, stamp): (LiveFinger, u8),
         mut down: RoutedMusicalEvents,
         releases: Vec<KeyEvent>,
         span: Option<StepSpan>,
@@ -188,7 +193,7 @@ impl NativeRunner {
         let retrigger_count = self
             .layers
             .get(layer_index)
-            .map_or(0, |layer| layer.link.activate.timing.retrigger_count);
+            .map_or(0, |layer| layer.link.stamp_timing(stamp).retrigger_count);
         if let Some(span) = span.filter(|span| self.span_fits_later_hits(*span)) {
             let mut copies = span.hits(LinkDelay::default(), retrigger_count).peekable();
             let mut last = None;
@@ -198,7 +203,7 @@ impl NativeRunner {
             }
             if copies.peek().is_some() {
                 let sense = self.layers.get(layer_index).map(|layer| &layer.link);
-                let timing = super::LinkEventTiming {
+                let timing = super::delay_stamps::DelayStamp {
                     delay: LinkDelay::default(),
                     retrigger_count,
                 };

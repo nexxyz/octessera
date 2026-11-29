@@ -452,7 +452,9 @@ change; only the distance per detent does.
 - `System > MIDI > Notes In` (default on) lets incoming notes play the layers on every platform:
   channel 1..8 plays layer L1..L8 at once on its Live Inst, at the note's own pitch and velocity,
   through the same live keys as a Keys press (never step-quantized, no Delay, the layer's Arp and
-  On Retrig while the key is down, dropped at its key-up); channels 9..16 are ignored. With
+  the Retrig of the Delay Stamp on the tile the layer's mapping plays the note on (the one its
+  Looper records) while the key is down, dropped at its key-up; a note off the scale, on no tile,
+  repeats never); channels 9..16 are ignored. With
   `System > MIDI > Transpose` (default off) on, a key plays through its layer's Play
   Transpose as a finger does; off, untransposed. Internal slots sound
   through the audio engine (a Drum slot plays the voice whose Sound has that GM note, a Sampler
@@ -1079,8 +1081,8 @@ The grid is composed in this order; each step paints over the previous one.
    red muted) and each volume marker on rows `1..7`, dimmed while that instrument is muted; while
    Shift is held it shows the bus and master view instead (see play.md). Play
    Tempo's Tap tile pulses with the Play key's beat flash while playing.
-4. The active Sample, Drum, MIDI Drum or probability assignment (only one assignment mode is
-   active at a time). Each blacks out the grid first.
+4. The active Sample, Drum, MIDI Drum, probability or Delay Stamp assignment (only one
+   assignment mode is active at a time). Each blacks out the grid first.
    - Sample assignment: tiles of the selected sample slot light magenta (High), yellow (Medium),
      green (Low), or gray (Base); tiles of other sample slots light dim gray.
    - Drum assignment: the selected voice's tiles are bright white, other assigned tiles dim white,
@@ -1088,6 +1090,8 @@ The grid is composed in this order; each step paints over the previous one.
    - MIDI Drum assignment: tiles with the current Note and Tile Vel are bright white, other
      stamped tiles dim white, empty tiles dark.
    - Probability map: black `0%`, magenta `low`, yellow `high`, green `100%`.
+   - Delay Stamps (`Map Stamp Grid`): blue stamp 1, magenta stamp 2, yellow stamp 3, green
+     stamp 4, black none.
 5. Param-mod lanes, only while Shift is held without Fn, no Play page or assignment is active, and
    the highlighted row is a bindable parameter. Rows `y=0..1` and columns `x=0..1` show dim gray
    lanes; X slot 1/2 paint row 0/1 and Y slot 1/2 paint column 0/1, green (magenta when inverted),
@@ -1613,7 +1617,7 @@ Input events:
 ### Trigger types
 
 Link plays three trigger kinds: `activate` (On), `stable` (Hold) and `deactivate` (Off). They come
-from one of two sources, and everything after the source (probability, mapping, Delay and Retrig,
+from one of two sources, and everything after the source (probability, mapping, Delay Stamps,
 Note Mode) is the same for both. No switch gates either source; only the rows decide.
 
 | Kind | Direct source (scan mode `none`) | Scan source (scan mode `scanning`) |
@@ -1642,9 +1646,10 @@ fader tile maps) lets every held tile up at once on the layers that took it, as 
 lifted, and the finger-up after it does nothing. A modal, a held Shift or Fn, or Shift param
 mod leaves held tiles to their finger-ups, as do a Play FX, XY or fader tile held on a Play
 page across a page switch. A live key keeps the
-layer's pitch mapping, Play Transpose, velocity and modulation and plays the Arp and the On
-row's Retrig while it is down, skipping the rows' Inst, Trig, Delay and Trigger Prob (a closed
-trigger gate too; only Live Inst `none` keeps it silent). The key-up drops its Retrig copies still to come,
+layer's pitch mapping, Play Transpose, velocity and modulation and plays the Arp and its tile's
+Delay Stamp Retrig over the rest of the step after the press while it is down, skipping the rows'
+Inst and Trig, the stamp's Delay and Trigger Prob (a closed trigger gate too; only Live Inst
+`none` keeps it silent). The key-up drops its Retrig copies still to come,
 lets its key go from the Arp pool and repeats nothing. Whatever else a press changes, a tile it darkened among them, and with Note
 Preview off the press itself, a direct layer's next step plays as each changed tile's change
 since before the press, so a tile that ends where it started plays no On or Off; a scanning layer plays only its line. A
@@ -1727,7 +1732,7 @@ Keys (instruments in either Note Mode):
   already plays included) and Stop release every key, drop every queued note and forget every
   live key, so a finger still down ends nothing when it lets go; Pause, Play from Stopped, an
   external Start and a resync do the same but keep the live keys still down. A note-off still
-  waiting for its row's Delay lands with the drain, and a drain ends every sound, whatever the
+  waiting for its tile's Delay Stamp lands with the drain, and a drain ends every sound, whatever the
   instrument's Note Off says, except that one keeping the live keys sends plain note-offs, so a
   One-Shot whose Note Off is `ignore` plays out. Changing an instrument's type, resetting it or changing its MIDI
   route, from the menu or a binding alike, releases its keys, from any source, and drains every
@@ -1740,16 +1745,19 @@ Keys (instruments in either Note Mode):
   selected. After scheduling, presses of one key, or of one sound, that land on one step merge
   into the loudest, whole, and the first of equals in layer order wins. Drum hits never merge,
   Sampler tiles only when they play one sample at one pitch. Note-ons and note-offs are plain
-  events: each plays on its own when its Delay and Retrig are up, no note-off is aimed at an
+  events: each plays on its own when its tile's Delay Stamp is up, no note-off is aimed at an
   earlier note-on, and any note-off of a key ends whatever holds that key, whoever struck it. A
   note-off that nothing holds is a harmless no-op. A tile plays like a key: while it is down its
   Retrig copies play and its key is in its instrument's Arp pool, and its Off (on a scan, its
-  lane's Off), when it lands after its own Off Delay, drops what the tile still has waiting in the
+  lane's Off), when it lands after its own Delay, drops what the tile still has waiting in the
   step on the instrument the Off goes to, a delayed On and its Retrig copies, as a key-up cuts a
   live key's copies, and takes its key out of that instrument's pool. An Off routed to another
   instrument leaves the On's instrument playing as if no Off came. The Arp decides only which
   keys play and how (Mode, Speed, Timing, Octaves, Gate).
-- Delay and Retrig stay inside the layer's step (the scan step on a scanning layer). `Delay` is a
+- Every event a tile plays (On, Hold, Off) takes the Delay and Retrig of the Delay Stamp on its
+  tile (on a scan, the tile under the line, so an Off follows the dark tile); a tile with no
+  stamp, or an event from no tile, plays at once. Delay and Retrig stay inside the layer's step
+  (the scan step on a scanning layer). `Delay` is a
   fraction of the swung step: `0`, `1/8`, `1/6`, `1/4`, `1/3`, `3/8`, `1/2`, `5/8`, `2/3`, `3/4`,
   `5/6` or `7/8`. `Retrig` N (0..8, `Off` at 0) splits the rest of the step after the Delay into
   N+1 even hits, the event and N copies, each with the event's rolled probability and velocity.
@@ -1774,13 +1782,15 @@ Keys (instruments in either Note Mode):
   falls in the pulse already sent is never queued to land late: the event's own hit there, after
   its Delay, plays at once, and a copy there sounds with it as one hit, so it goes; later copies
   keep their places.
-  Everything a tile plays lands before the layer's next step, so an earlier tile never plays
-  after a later one; what is still waiting when a Step Rate or Scan Unit change brings the
-  next step sooner goes at that step, its releases played and its presses dropped. While the
-  transport is not playing, or before an external clock's first pulse after Start, an event plays
-  at once with no copies. A live key takes no Delay; its press plays at once and its On Retrig
-  splits the rest of the step from the press, its copies in the pulse already sent dropped,
-  until its key-up or the layer's next step.
+  Everything a tile plays lands before the layer's next step, so an earlier tile never plays after a
+  later one; what is still waiting when a Step Rate or Scan Unit change brings the next step sooner
+  goes at that step, its releases played and its presses dropped. While the transport is not
+  playing, or before an external clock's first pulse after Start, an event plays at once with no
+  copies. A live key (Keys at immediate Quantize, Note Preview, the Looper, a Notes In key) takes no
+  Delay; its press plays at once and the Retrig of its tile's stamp splits the rest of the step from
+  the press, its copies in the pulse already sent dropped, until its key-up or the layer's next
+  step. A Notes In key takes the stamp of the tile the layer's mapping plays its note on (the one
+  its Looper records); a key off the scale, on no tile, plays no copies.
 - On a Sampler a note-off ends the samples of its pitch, whatever tile picked them; on a `hold`
   Sampler a second tile on a held pitch strikes the key again with its own sample. Every One-Shot
   instrument's `Note Off` (default `ignore`, hidden in Note Mode `hold`) decides whether a note-off
@@ -1793,7 +1803,7 @@ Keys (instruments in either Note Mode):
   decay and sustain, then its release at the end of the Gate (MIDI out sends the note-off then).
   `Gate Mode` `ms` (default) uses `Gate`, 10..2000 ms, default 150; `note` uses `Gate Note`,
   `1/32T`..`1/1`, default `1/16`, taken from the tempo (under external sync the incoming clock's measured tempo) when the note
-  lands, as the slot is then: a note still waiting for a row's Delay or Retrig when the slot turns
+  lands, as the slot is then: a note still waiting for its tile's Delay Stamp when the slot turns
   `oneshot` takes the Gate, and one waiting when it turns `hold` holds until its release. The
   three rows show only in Note Mode `oneshot`, with only the row their mode uses. A MIDI Drum
   keeps its own Duration and a pitched Arp turn its Gate of the Arp Speed. A Notes In key plays a One-Shot slot the same way, its key-up a note-off that ends

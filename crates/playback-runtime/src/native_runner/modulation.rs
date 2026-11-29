@@ -191,6 +191,9 @@ impl NativeRunner {
         let changed = apply_link_binding_value(link, field, value);
         if changed {
             self.apply_link_change(index, before);
+            if field.starts_with("delayStamps.") {
+                self.show_delay_stamp_values(index);
+            }
         }
         changed
     }

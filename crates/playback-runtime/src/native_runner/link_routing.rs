@@ -1,8 +1,9 @@
+use super::delay_stamps::DelayStamp;
 use super::held_keys::KeyEvent;
 use super::link_step_span::StepSpan;
 use super::modulation::sampler::event_channel;
 use super::modulation::{apply_sampler_assignments_for_instruments_routed, RoutedMusicalEvents};
-use super::{LinkEventTiming, NativeRunner};
+use super::NativeRunner;
 use platform_core::{MusicalEvent, TileTriggerIntent, WaitingOffs};
 
 pub(super) struct LinkRoutingInput<'a> {
@@ -13,7 +14,7 @@ pub(super) struct LinkRoutingInput<'a> {
 
 impl NativeRunner {
     /// Drops the layer's pending notes, all but their releases, which it returns: a release that
-    /// waits for its row's Delay still lands when its queue goes.
+    /// waits for its tile's Delay Stamp still lands when its queue goes.
     pub(super) fn clear_delayed_link_events_for_layer(
         &mut self,
         layer_index: usize,
@@ -28,19 +29,25 @@ impl NativeRunner {
             .collect()
     }
 
+    /// Plays a group of one stamp's tile events at once or queues them for its Delay and Retrig
+    /// hits in the step; copies are the routed events as they are, so they never roll
+    /// probability again.
     fn apply_link_timing_with_sense(
         &mut self,
         context: &GroupRouting<'_>,
-        intents: &[TileTriggerIntent],
+        stamp: u8,
         mut routed: RoutedMusicalEvents,
     ) -> RoutedMusicalEvents {
         if routed.is_empty() {
             return routed;
         }
-        let timing = link_timing_for_intents(context.sense, intents);
+        let timing = context
+            .sense
+            .map(|link| link.stamp_timing(stamp))
+            .unwrap_or_default();
         let span = context
             .span
-            .filter(|_| timing != LinkEventTiming::default())
+            .filter(|_| timing != DelayStamp::default())
             .filter(|span| self.span_fits_later_hits(*span));
         let now = span.is_none_or(|span| {
             let mut hits = span.hits(timing.delay, timing.retrigger_count).peekable();
@@ -63,7 +70,7 @@ impl NativeRunner {
         routed
     }
 
-    /// Ends at once, whatever the Off row's Delay, the Link notes whose Offs still waited on a
+    /// Ends at once, whatever its tile's Delay Stamp, the Link notes whose Offs still waited on a
     /// Looper tile a key went down on, dropping the tile's Retrig copies and Arp key. They end
     /// before the key's own press sounds, so on its Live Inst they never cut the key itself.
     pub(super) fn end_waiting_link_offs(
@@ -97,17 +104,28 @@ impl NativeRunner {
     ) -> Result<RoutedMusicalEvents, String> {
         self.start_link_routing();
         let mono_intents;
-        let input = match self.mono_lane_events(layer_index, &input.events, input.event_intents) {
-            Some((events, event_intents)) => {
-                mono_intents = event_intents;
-                LinkRoutingInput {
-                    events,
-                    event_intents: &mono_intents,
-                    transpose_offset: input.transpose_offset,
+        let (input, stamps) =
+            match self.mono_lane_events(layer_index, &input.events, input.event_intents) {
+                Some((events, event_intents, stamps)) => {
+                    mono_intents = event_intents;
+                    let input = LinkRoutingInput {
+                        events,
+                        event_intents: &mono_intents,
+                        transpose_offset: input.transpose_offset,
+                    };
+                    (input, stamps)
                 }
-            }
-            None => input,
-        };
+                None => {
+                    let stamps = self.layers.get(layer_index).map_or_else(Vec::new, |layer| {
+                        input
+                            .event_intents
+                            .iter()
+                            .map(|intent| layer.link.intent_stamp(intent.as_ref()))
+                            .collect()
+                    });
+                    (input, stamps)
+                }
+            };
         let instruments = std::mem::take(&mut self.instruments);
         let layers = std::mem::take(&mut self.layers);
         let context = GroupRouting {
@@ -116,6 +134,7 @@ impl NativeRunner {
             sense: layers.get(layer_index).map(|layer| &layer.link),
             transpose_offset: input.transpose_offset,
             span,
+            stamps: &stamps,
         };
         let routed = self.route_with_instruments(input, &context);
         self.instruments = instruments;
@@ -123,6 +142,7 @@ impl NativeRunner {
         routed
     }
 
+    /// Routes the step's events in groups of one kind, instrument and Delay Stamp.
     fn route_with_instruments(
         &mut self,
         input: LinkRoutingInput<'_>,
@@ -133,6 +153,7 @@ impl NativeRunner {
             event_intents,
             ..
         } = input;
+        let stamp_of = |index: usize| context.stamps.get(index).copied().unwrap_or(0);
         if events.len() != event_intents.len() {
             return Err(format!(
                 "event intent metadata length mismatch before Link routing: events={}, intents={}",
@@ -145,18 +166,21 @@ impl NativeRunner {
         while event_index < events.len() {
             let Some(Some(intent)) = event_intents.get(event_index) else {
                 let event = vec![events[event_index].clone()];
-                out.extend(self.route_group(context, event, &[]));
+                out.extend(self.route_group(context, event, &[], 0));
                 event_index += 1;
                 continue;
             };
             let mapping_context = event_channel(&events[event_index]);
+            let stamp = stamp_of(event_index);
             let mut end = event_index + 1;
             while end < events.len()
                 && event_intents
                     .get(end)
                     .and_then(Clone::clone)
                     .is_some_and(|next| {
-                        next.kind == intent.kind && event_channel(&events[end]) == mapping_context
+                        next.kind == intent.kind
+                            && event_channel(&events[end]) == mapping_context
+                            && stamp_of(end) == stamp
                     })
             {
                 end += 1;
@@ -166,19 +190,20 @@ impl NativeRunner {
                 .filter_map(Clone::clone)
                 .collect();
             let grouped_events = events[event_index..end].to_vec();
-            out.extend(self.route_group(context, grouped_events, &grouped_intents));
+            out.extend(self.route_group(context, grouped_events, &grouped_intents, stamp));
             event_index = end;
         }
         Ok(out)
     }
 
-    /// Routes one group of a step's events: one kind on one instrument, or one event that
-    /// carries no tile.
+    /// Routes one group of a step's events: one kind on one instrument from tiles of one Delay
+    /// Stamp, or one event that carries no tile.
     fn route_group(
         &mut self,
         context: &GroupRouting<'_>,
         events: Vec<MusicalEvent>,
         intents: &[TileTriggerIntent],
+        stamp: u8,
     ) -> RoutedMusicalEvents {
         let routed = apply_sampler_assignments_for_instruments_routed(
             events,
@@ -193,7 +218,7 @@ impl NativeRunner {
         if intents.is_empty() {
             return routed;
         }
-        self.apply_link_timing_with_sense(context, intents, routed)
+        self.apply_link_timing_with_sense(context, stamp, routed)
     }
 }
 
@@ -203,6 +228,8 @@ struct GroupRouting<'a> {
     sense: Option<&'a super::NativeLinkLayer>,
     transpose_offset: i8,
     span: Option<StepSpan>,
+    /// Each event's Delay Stamp.
+    stamps: &'a [u8],
 }
 
 /// Marks each press in `routed` with where its hits under `timing` start in `span` and the time
@@ -213,7 +240,7 @@ pub(super) fn mark_arp_gaps(
     routed: &mut RoutedMusicalEvents,
     sense: Option<&super::NativeLinkLayer>,
     span: StepSpan,
-    timing: LinkEventTiming,
+    timing: DelayStamp,
     at: Option<u64>,
 ) {
     if sense.is_none_or(|sense| sense.arp.mode == super::ArpMode::None) {
@@ -234,18 +261,4 @@ pub(super) fn mark_arp_gaps(
             press.arp_gap = Some(hit);
         }
     }
-}
-
-fn link_timing_for_intents(
-    layer: Option<&super::NativeLinkLayer>,
-    intents: &[TileTriggerIntent],
-) -> LinkEventTiming {
-    let Some(layer) = layer else {
-        return LinkEventTiming::default();
-    };
-    intents
-        .first()
-        .map_or_else(LinkEventTiming::default, |intent| {
-            layer.event(intent.kind).timing
-        })
 }

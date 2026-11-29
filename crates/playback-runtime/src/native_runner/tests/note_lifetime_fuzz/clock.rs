@@ -76,7 +76,13 @@ impl Run {
             .for_each(|x| *x = None);
         place_layer(runner, 1, 5);
         menu_pick(runner, "layers.1.link.mapping.activate.action", 1);
-        menu_pick_value(runner, "layers.1.link.mapping.activate.delay", "0");
+        for stamp in 0..4 {
+            menu_pick_value(
+                runner,
+                &format!("layers.1.link.delayStamps.{stamp}.delay"),
+                "0",
+            );
+        }
         // A step of 1/16 stays under the shortest catch-up, 13 pulses, however far swing moves it.
         menu_pick_value(runner, "layers.1.algorithmStep", "1/16");
         for (field, value) in [

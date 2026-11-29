@@ -1,3 +1,4 @@
+use super::binding_tree::delay_stamp_label;
 use super::{NativeMenuItem, NativeMenuValue, NativeParamBindingSpec};
 
 pub(super) fn param_binding_from_item_key(
@@ -7,7 +8,7 @@ pub(super) fn param_binding_from_item_key(
     match &item.value {
         NativeMenuValue::Number { min, max, step, .. } => Some(NativeParamBindingSpec {
             key,
-            label: Some(item.label.clone()),
+            label: Some(delay_stamp_label(item)),
             kind: "number".into(),
             min: Some(*min),
             max: Some(*max),
@@ -19,7 +20,7 @@ pub(super) fn param_binding_from_item_key(
         }),
         NativeMenuValue::Enum { options, .. } => Some(NativeParamBindingSpec {
             key,
-            label: Some(item.label.clone()),
+            label: Some(delay_stamp_label(item)),
             kind: "enum".into(),
             min: None,
             max: None,

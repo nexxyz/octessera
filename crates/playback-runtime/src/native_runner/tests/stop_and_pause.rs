@@ -167,7 +167,7 @@ fn pause_ends_a_steps_sample_as_its_note_off_does_and_stop_cuts_it() {
     }
 }
 
-/// A step's press waiting for its On row's Delay never sounds after Pause or Stop, nor once the
+/// A step's press waiting for its tile's Delay Stamp never sounds after Pause or Stop, nor once the
 /// transport plays again.
 #[test]
 fn pause_and_stop_drop_a_press_waiting_for_its_delay() {
@@ -177,7 +177,7 @@ fn pause_and_stop_drop_a_press_waiting_for_its_delay() {
             ..NativeRunnerConfig::default()
         })
         .unwrap();
-        runner.layers[0].link.activate.timing.delay = link_delay("1/2");
+        runner.layers[0].link.stamp_every_tile("1/2", 0);
         runner.transport.transport = RuntimeTransportState::Playing;
         runner.sync_engine_runtime_config();
         let on = platform_core::TileTriggerKind::Activate;

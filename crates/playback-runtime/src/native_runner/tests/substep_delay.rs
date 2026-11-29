@@ -81,7 +81,7 @@ fn set_swing(runner: &mut NativeRunner, a: i32, b: i32) {
 fn a_half_step_delay_lands_half_a_straight_step_late() {
     for (delay, expected) in [("0", 12.0), ("1/2", 18.0), ("1/3", 16.0), ("7/8", 22.5)] {
         let mut runner = quantized_keys();
-        runner.layers[0].link.activate.timing.delay = link_delay(delay);
+        runner.layers[0].link.stamp_every_tile(delay, 0);
         press(&mut runner, 2);
         assert_eq!(
             at(&note_on_times(&mut runner, 30)),
@@ -98,7 +98,7 @@ fn a_half_step_delay_lands_half_a_swung_step_late() {
     for (delay, expected) in [("0", 15.0), ("1/2", 19.5)] {
         let mut runner = quantized_keys();
         set_swing(&mut runner, 5, 3);
-        runner.layers[0].link.activate.timing.delay = link_delay(delay);
+        runner.layers[0].link.stamp_every_tile(delay, 0);
         press(&mut runner, 2);
         assert_eq!(
             at(&note_on_times(&mut runner, 30)),
@@ -123,7 +123,7 @@ fn a_half_step_delay_on_a_scan_lands_half_a_scan_step_late() {
                 TriggerAction::None,
             ],
         );
-        runner.layers[0].link.activate.timing.delay = link_delay(delay);
+        runner.layers[0].link.stamp_every_tile(delay, 0);
         at(&note_on_times(&mut runner, 48))
     });
     assert!(!times[0].is_empty());
@@ -136,8 +136,7 @@ fn a_half_step_delay_on_a_scan_lands_half_a_scan_step_late() {
 #[test]
 fn a_retrig_splits_the_rest_of_the_step_into_even_hits() {
     let mut runner = quantized_keys();
-    runner.layers[0].link.activate.timing.delay = link_delay("1/4");
-    runner.layers[0].link.activate.timing.retrigger_count = 3;
+    runner.layers[0].link.stamp_every_tile("1/4", 3);
     press(&mut runner, 2);
     assert_eq!(
         at(&note_on_times(&mut runner, 30)),
@@ -150,8 +149,7 @@ fn a_retrig_splits_the_rest_of_the_step_into_even_hits() {
 #[test]
 fn nothing_a_tile_plays_lands_after_the_next_step_when_the_step_rate_changes() {
     let mut runner = quantized_keys();
-    runner.layers[0].link.activate.timing.delay = link_delay("7/8");
-    runner.layers[0].link.activate.timing.retrigger_count = 8;
+    runner.layers[0].link.stamp_every_tile("7/8", 8);
     press(&mut runner, 2);
     let before = note_on_times(&mut runner, 18);
     runner.set_layer_step_rate_pulses(0, 4);
@@ -163,9 +161,10 @@ fn nothing_a_tile_plays_lands_after_the_next_step_when_the_step_rate_changes() {
     assert!(runner.delayed_link_events[0].is_empty());
 }
 
-/// A live key pressed halfway through a step with On Retrig 2, after pulse 18 went out, splits
-/// the rest of that step from its own place, six pulses, into its press and two copies; let up
-/// after the first copy, the second never comes.
+/// A live key pressed halfway through a step on a tile stamped Delay 1/2 and Retrig 2, after
+/// pulse 18 went out, plays at once, never waiting for the Delay, and splits the rest of that step
+/// from its own place, six pulses, into its press and two copies; let up after the first copy, the
+/// second never comes.
 #[test]
 fn a_live_key_retrigs_the_rest_of_its_step_until_its_key_up_or_the_next_step() {
     for (key_up, expected) in [(None, vec![18.0, 20.0, 22.0]), (Some(3), vec![18.0, 20.0])] {
@@ -174,7 +173,7 @@ fn a_live_key_retrigs_the_rest_of_its_step_until_its_key_up_or_the_next_step() {
             .replace_layer_engine_with_config(0, NativeBehavior::Keys, Value::Null, None)
             .unwrap();
         runner.set_layer_step_rate_pulses(0, 12);
-        runner.layers[0].link.activate.timing.retrigger_count = 2;
+        runner.layers[0].link.stamp_every_tile("1/2", 2);
         let mut times = note_on_times(&mut runner, 18);
         let pressed = runner.transport.current_ppqn_pulse as f64;
         press(&mut runner, 2);
@@ -191,9 +190,9 @@ fn a_live_key_retrigs_the_rest_of_its_step_until_its_key_up_or_the_next_step() {
     }
 }
 
-/// A live key pressed after pulse 18 went out with On Retrig 8 splits the rest of its step from
-/// its own place into nine hits 2/3 of a pulse apart; the copy at 18 2/3 falls in the pulse
-/// already sent, so it is dropped rather than played late on pulse 19.
+/// A live key pressed after pulse 18 went out on a tile stamped Retrig 8 splits the rest of its
+/// step from its own place into nine hits 2/3 of a pulse apart; the copy at 18 2/3 falls in the
+/// pulse already sent, so it is dropped rather than played late on pulse 19.
 #[test]
 fn a_live_key_drops_a_retrig_copy_that_falls_in_a_pulse_already_sent() {
     let mut runner = quantized_keys();
@@ -201,7 +200,7 @@ fn a_live_key_drops_a_retrig_copy_that_falls_in_a_pulse_already_sent() {
         .replace_layer_engine_with_config(0, NativeBehavior::Keys, Value::Null, None)
         .unwrap();
     runner.set_layer_step_rate_pulses(0, 12);
-    runner.layers[0].link.activate.timing.retrigger_count = 8;
+    runner.layers[0].link.stamp_every_tile("0", 8);
     let mut times = note_on_times(&mut runner, 18);
     let pressed = runner.transport.current_ppqn_pulse as f64;
     press(&mut runner, 2);
@@ -215,13 +214,12 @@ fn a_live_key_drops_a_retrig_copy_that_falls_in_a_pulse_already_sent() {
 
 /// After pulse 18 of a 12-pulse step went out, a Delay of 1/8 of the rest of the step falls at
 /// 18 3/4, in the pulse already sent: a tile's On routed there plays at once, its two Retrig
-/// copies keeping their places at 20 1/2 and 22 1/4, and its Off plays at once too.
+/// copies keeping their places at 20 1/2 and 22 1/4, and its Off, its stamp's Retrig gone by
+/// then, plays at once too.
 #[test]
 fn an_event_whose_delay_falls_in_a_pulse_already_sent_plays_at_once() {
     let mut runner = quantized_keys();
-    runner.layers[0].link.activate.timing.delay = link_delay("1/8");
-    runner.layers[0].link.activate.timing.retrigger_count = 2;
-    runner.layers[0].link.deactivate.timing.delay = link_delay("1/8");
+    runner.layers[0].link.stamp_every_tile("1/8", 2);
     internal_pulses(&mut runner, 18);
     let route = |runner: &mut NativeRunner, event: MusicalEvent, kind: TileTriggerKind| {
         runner
@@ -258,6 +256,7 @@ fn an_event_whose_delay_falls_in_a_pulse_already_sent_plays_at_once() {
         .map(|entry| entry.due as f64 / super::super::link_step_span::POSITIONS_PER_PULSE as f64)
         .collect::<Vec<_>>();
     assert_eq!(copies, [20.5, 22.25]);
+    runner.layers[0].link.set_stamp(1, "1/8", 0);
     let released = route(&mut runner, off, TileTriggerKind::Deactivate);
     assert!(matches!(released[..], [KeyEvent::Release { .. }]));
     assert!(runner.delayed_link_events[0].is_empty());
@@ -283,7 +282,7 @@ fn a_live_key_pressed_in_a_steps_last_sent_pulse_queues_no_late_copies() {
         tune_semis: 0,
         tune_cents: 0,
     }];
-    runner.layers[0].link.activate.timing.retrigger_count = 2;
+    runner.layers[0].link.stamp_every_tile("0", 2);
     internal_pulses(&mut runner, 5);
     let pressed = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     let hits = |messages: &[RunnerMessage]| {
@@ -303,11 +302,11 @@ fn a_live_key_pressed_in_a_steps_last_sent_pulse_queues_no_late_copies() {
 
 /// A tile a behavior plays live from its step, here the step at 12 caught up with in a pulse
 /// step that reached 18 and is still stepping its layers, splits that step from its start like
-/// the step's own notes: On Retrig 2 queues its copies at 16 and 20, not from 18.
+/// the step's own notes: stamp Retrig 2 queues its copies at 16 and 20, not from 18.
 #[test]
 fn a_live_tile_played_from_a_step_splits_the_step_from_its_start() {
     let mut runner = quantized_keys();
-    runner.layers[0].link.activate.timing.retrigger_count = 2;
+    runner.layers[0].link.stamp_every_tile("0", 2);
     internal_pulses(&mut runner, 18);
     let tile = TileTriggerIntent {
         x: 2,
@@ -333,7 +332,7 @@ fn a_live_key_plays_no_retrig_copies_while_stopped() {
         .replace_layer_engine_with_config(0, NativeBehavior::Keys, Value::Null, None)
         .unwrap();
     runner.transport.transport = RuntimeTransportState::Stopped;
-    runner.layers[0].link.activate.timing.retrigger_count = 2;
+    runner.layers[0].link.stamp_every_tile("0", 2);
     press(&mut runner, 2);
     assert!(runner.delayed_link_events[0].is_empty());
 }

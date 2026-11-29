@@ -127,6 +127,9 @@ impl NativeRunner {
             Some(GridAssign::TriggerProbability(layer)) => {
                 self.apply_trigger_probability_overlay(layer, &mut leds);
             }
+            Some(GridAssign::DelayStamp(layer)) => {
+                self.apply_delay_stamp_overlay(layer, &mut leds);
+            }
             _ => {}
         }
         self.apply_param_mod_overlay(&mut leds);

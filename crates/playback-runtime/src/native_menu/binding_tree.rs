@@ -56,7 +56,7 @@ pub(super) fn binding_spec_from_leaf(
     } else if key.contains(".fm.") {
         format!("FM {}", item.label)
     } else {
-        item.label.clone()
+        delay_stamp_label(item)
     };
     match &item.value {
         NativeMenuValue::Number { min, max, step, .. } => Some(NativeParamBindingSpec {
@@ -133,6 +133,19 @@ pub(super) fn is_excluded_binding_key(key: &str) -> bool {
         || key.contains(".mapping.")
         || key.ends_with(".liveInst")
         || key.ends_with(".triggerProbability.map")
+        || key.ends_with(".delayStamps.map")
+}
+
+/// A Delay Stamp row's label with its stamp, `S2 Delay`, so the stamps' bindings tell apart.
+pub(super) fn delay_stamp_label(item: &NativeMenuItem) -> String {
+    item.key
+        .as_deref()
+        .and_then(|key| key.split_once(".delayStamps.")?.1.split_once('.'))
+        .and_then(|(stamp, _)| stamp.parse::<u8>().ok())
+        .map_or_else(
+            || item.label.clone(),
+            |stamp| format!("S{} {}", stamp + 1, item.label),
+        )
 }
 
 fn drum_voice_field(key: &str) -> Option<(u8, &str)> {

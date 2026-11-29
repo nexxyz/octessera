@@ -69,6 +69,10 @@ pub struct LinkDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) trigger_probability_map: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) delay_stamps: Option<Vec<DelayStampDto>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) delay_stamp_tiles: Option<Vec<u8>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) mapping: Option<MappingDto>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) pitch: Option<PitchDto>,
@@ -97,6 +101,11 @@ pub struct MappingEventDto {
     pub(in crate::native_runner) slot: Option<SlotDto>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) action: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DelayStampDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) delay: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

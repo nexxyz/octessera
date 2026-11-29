@@ -23,6 +23,7 @@ mod instrument_menu_config;
 mod item_builders;
 mod link;
 mod link_axis;
+mod link_delay_stamps;
 mod link_midi_cc;
 mod link_sections;
 mod model;
@@ -80,6 +81,7 @@ pub(crate) use fx::{
 pub(crate) use fx_params::{delay_time_field, delay_time_row_item};
 pub(crate) use item_builders::mark_active;
 pub(in crate::native_menu) use item_builders::*;
+pub(crate) use link_delay_stamps::delay_stamp_group_label;
 pub use model_input::NativeMenuPressResult;
 pub(crate) use options::{is_valid_fx_bus_slot_type, is_valid_global_fx_slot_type};
 pub(crate) use play_faders::{FADER_TILE_TARGET, FADER_TILE_TYPES};

@@ -12,7 +12,7 @@ use super::*;
 fn striking_runner() -> NativeRunner {
     let mut runner = scan_runner("hold", &[0, 2, 4, 6]);
     set_actions(&mut runner, 0, ON_OFF);
-    runner.layers[0].link.activate.timing.retrigger_count = 3;
+    runner.layers[0].link.stamp_every_tile("0", 3);
     runner
 }
 

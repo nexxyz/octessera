@@ -79,6 +79,7 @@ mod construction;
 mod defaults;
 mod deferred_flush;
 mod delay_fx_timing;
+mod delay_stamps;
 mod device_config_apply;
 mod device_input;
 mod display_animations;
@@ -225,6 +226,7 @@ pub use config_documents::{
 };
 pub use config_schema_validation::is_valid_fx_string_param;
 pub use config_snapshot::NativeConfigSnapshot;
+pub(crate) use delay_stamps::{DelayStamp, MAX_RETRIGGER_COUNT};
 pub use instrument_type::InstrumentType;
 pub(crate) use link_arp_mode::{ArpMode, ArpSpeed, ArpTiming};
 pub(crate) use link_scan::{scan_line_strategy, ScanAxis, ScanDirection, ScanLanes, ScanMode};
@@ -239,8 +241,7 @@ pub use snapshot::scene::{
 };
 pub(crate) use state_instrument_types::{NativeInstrumentSlot, NativeSampleBrowser};
 pub(crate) use state_link::{
-    LaneCurve, LinkEventTiming, NativeLinkArp, NativeLinkAxis, NativeLinkEvent, NativeLinkLayer,
-    NativeValueLane,
+    LaneCurve, NativeLinkArp, NativeLinkAxis, NativeLinkEvent, NativeLinkLayer, NativeValueLane,
 };
 pub(crate) use state_types::NativeFxBus;
 pub(crate) use synth_config::cutoff_hz_to_display;

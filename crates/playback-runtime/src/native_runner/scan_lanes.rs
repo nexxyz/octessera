@@ -56,15 +56,20 @@ pub(super) fn scan_lane(link: &NativeLinkLayer, intent: &TileTriggerIntent) -> u
     platform_core::scan_bar_position(GRID_WIDTH, GRID_HEIGHT, intent.x, intent.y, &strategy)
 }
 
+/// A mono scan's events with their intents and Delay Stamps.
+type MonoLaneEvents = (Vec<MusicalEvent>, Vec<Option<TileTriggerIntent>>, Vec<u8>);
+
 impl NativeRunner {
     /// The step's events as a mono scan plays them, each with its intent; None when the layer
-    /// plays poly lanes or does not scan.
+    /// plays poly lanes or does not scan. Every event keeps the Delay Stamp of the tile under the
+    /// line, so the note-off that ends a lane's note waits for the dark tile's stamp, or for the
+    /// lit tile's when the next note-on replaces it, not for the stamp of the tile that started it.
     pub(super) fn mono_lane_events(
         &mut self,
         layer_index: usize,
         events: &[MusicalEvent],
         intents: &[Option<TileTriggerIntent>],
-    ) -> Option<(Vec<MusicalEvent>, Vec<Option<TileTriggerIntent>>)> {
+    ) -> Option<MonoLaneEvents> {
         let layer = self.layers.get_mut(layer_index)?;
         let link = &layer.link;
         if link.scan_mode != ScanMode::Scanning || link.scan_lanes != ScanLanes::Mono {
@@ -72,7 +77,9 @@ impl NativeRunner {
         }
         let mut out_events = Vec::with_capacity(events.len() + 4);
         let mut out_intents = Vec::with_capacity(events.len() + 4);
+        let mut out_stamps = Vec::with_capacity(events.len() + 4);
         for (event, intent) in events.iter().zip(intents) {
+            let stamp = link.intent_stamp(intent.as_ref());
             let lane_slot = intent.as_ref().and_then(|intent| {
                 let lane = scan_lane(link, intent);
                 let slot = match *event {
@@ -85,6 +92,7 @@ impl NativeRunner {
             let Some((lane, slot)) = lane_slot else {
                 out_events.push(event.clone());
                 out_intents.push(intent.clone());
+                out_stamps.push(stamp);
                 continue;
             };
             let last = &mut layer.mono_lanes.last[lane][slot];
@@ -105,12 +113,14 @@ impl NativeRunner {
                     (intent.x, intent.y) = (previous.x, previous.y);
                     intent
                 }));
+                out_stamps.push(stamp);
             }
             if matches!(event, MusicalEvent::NoteOn { .. }) {
                 out_events.push(event.clone());
                 out_intents.push(intent.clone());
+                out_stamps.push(stamp);
             }
         }
-        Some((out_events, out_intents))
+        Some((out_events, out_intents, out_stamps))
     }
 }

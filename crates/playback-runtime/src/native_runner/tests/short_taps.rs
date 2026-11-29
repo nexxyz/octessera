@@ -1,6 +1,6 @@
 //! A tap shorter than one layer step plays live, with its real length: the key goes down at the
-//! press and up at the release, whatever the On and Off Delays say, and the steps after it play
-//! no copies of it.
+//! press and up at the release, whatever its tile's Delay Stamp says, and the steps after it
+//! play no copies of it.
 
 use super::scan_events::{scan_runner, set_actions};
 use super::*;
@@ -8,9 +8,7 @@ use super::*;
 const DELAYS: [&str; 2] = ["1/2", "7/8"];
 
 fn set_delays(runner: &mut NativeRunner, delay: &str) {
-    let link = &mut runner.layers[0].link;
-    link.activate.timing.delay = link_delay(delay);
-    link.deactivate.timing.delay = link_delay(delay);
+    runner.layers[0].link.stamp_every_tile(delay, 0);
 }
 
 fn keys_runner(behavior: &str, delay: &str) -> NativeRunner {
@@ -155,24 +153,25 @@ fn a_short_arp_tile_tap_plays_its_real_length_at_once() {
     }
 }
 
-/// With On Retrig 2, a tap shorter than a step plays no copies: its key-up drops them.
+/// On a Delay Stamp with Retrig 2, a tap shorter than a step plays no copies: its key-up drops
+/// them.
 #[test]
 fn a_short_tap_plays_no_retrig_copies() {
     let mut runner = keys_runner("keys", "0");
-    runner.layers[0].link.activate.timing.retrigger_count = 2;
+    runner.layers[0].link.stamp_every_tile("0", 2);
     let played = tap_inside_a_step(&mut runner, (2, 3));
     assert_plays_its_real_length(&runner, &played, "retrig 2");
 }
 
-/// With On Retrig 2, a key pressed at a step and held past a third of it plays the copy there,
-/// and its key-up halfway drops the copy still to come at two thirds; the Off Retrig never
-/// repeats a live key-up.
+/// On a Delay Stamp with Delay 1/2 and Retrig 2, a key pressed at a step plays at once, never
+/// waiting for the Delay, and held past a third of the step it plays the copy there, and its
+/// key-up halfway drops the copy still to come at two thirds; the Retrig never repeats a live
+/// key-up.
 #[test]
-fn a_held_key_retriggers_until_its_key_up() {
+fn a_held_key_retriggers_by_its_tiles_stamp_until_its_key_up() {
     let mut runner = keys_runner("keys", "0");
     runner.set_layer_step_rate_pulses(0, 12);
-    runner.layers[0].link.activate.timing.retrigger_count = 2;
-    runner.layers[0].link.deactivate.timing.retrigger_count = 2;
+    runner.layers[0].link.stamp_every_tile("1/2", 2);
     step(&mut runner);
     let press = notes(&device_input(
         &mut runner,

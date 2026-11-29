@@ -45,16 +45,22 @@ Link
 │   ├── Events (group)
 │   │   ├── Note Preview: [on | off]              default on; a behavior pick sets it from the behavior's play style
 │   │   ├── Live Inst: [none | I1: <name> .. I8: <name>]  default the layer's own slot (L1 I1 .. L8 I8)
-│   │   ├── On Inst / On Trig / On Delay / On Retrig          ← activate
-│   │   ├── Hold Inst / Hold Trig / Hold Delay / Hold Retrig  ← stable
-│   │   └── Off Inst / Off Trig / Off Delay / Off Retrig      ← deactivate
-│   │       (Inst: [none | I1: <name> .. I8: <name>]; Trig: [none | note on | note off]; Delay: [0 | 1/8 | 1/6 | 1/4 | 1/3 | 3/8 | 1/2 | 5/8 | 2/3 | 3/4 | 5/6 | 7/8]; Retrig: [Off | 1..8])
+│   │   ├── On Inst / On Trig                     ← activate
+│   │   ├── Hold Inst / Hold Trig                 ← stable
+│   │   └── Off Inst / Off Trig                   ← deactivate
+│   │       (Inst: [none | I1: <name> .. I8: <name>]; Trig: [none | note on | note off])
 │   ├── Trigger Prob. (group)
 │   │   ├── Mode: [0% | custom | 100%]           default 100%; stored as zero, custom, full
 │   │   ├── Low Prob: [0..100] step 1             default 0
 │   │   ├── High Prob: [0..100] step 1            default 100
 │   │   ├── Prob Note Off: [on | off]             default off; off lets note-offs past probability and the Trigger Gate
 │   │   └── Map Prob Grid (action)
+│   ├── Delay Stamps (group)
+│   │   ├── Stamp 1  d<delay> r<retrig> (group)  ← the row shows the stamp's values
+│   │   │   ├── Delay: [0 | 1/8 | 1/6 | 1/4 | 1/3 | 3/8 | 1/2 | 5/8 | 2/3 | 3/4 | 5/6 | 7/8]  default 0; of the swung step
+│   │   │   └── Retrig: [0..8] step 1             default 0 (Off); splits the rest of the step into even hits
+│   │   ├── Stamp 2 .. Stamp 4 (group)
+│   │   └── Map Stamp Grid (action)
 │   ├── Note Mapping (group)
 │   │   ├── Low Note: [0..127] step 1             default 24; shown as note name + MIDI number, e.g. C1 (24)
 │   │   ├── High Note: [0..127] step 1            default 84
@@ -131,11 +137,11 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   every grid sequencer and generative world (never a game). A live press puts its tile's key
   down on `Live Inst` and its finger-up lets it up, playing or not, paused or stopped. It keeps
   the layer's Note Mapping, Play Transpose, velocity and X/Y modulation and a Sampler's or Drum's
-  tile pads, and plays the Arp and the On row's Retrig while the key is down; it skips the rows'
-  Inst, Trig and Delay and Trigger Prob, a closed trigger gate included: only `Live Inst` at
-  `none` keeps a press silent. While the transport plays, the press sounds at once and its Retrig
-  splits the rest of the layer's step from the press into even hits, the press and its copies,
-  a copy that falls in the pulse already sent dropped; its key-up drops the
+  tile pads, and plays the Arp and its tile's Delay Stamp Retrig while the key is down; it skips
+  the rows' Inst and Trig, the stamp's Delay and Trigger Prob, a closed trigger gate included:
+  only `Live Inst` at `none` keeps a press silent. While the transport plays, the press sounds at
+  once and its Retrig splits the rest of the layer's step from the press into even hits, the
+  press and its copies, a copy that falls in the pulse already sent dropped; its key-up drops the
   copies still to come, lets its key go from the Arp pool and plays no Retrig of its own. A layer switch, a Play
   page or a grid assignment taking the grid lets a held tile's key up at once, and its finger-up
   then does nothing. A behavior may also play a
@@ -194,16 +200,32 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   Arp's pools going.
 - `Steps` on Pitch Steps counts notes of the set (scale degrees), not semitones; negative steps go
   down.
-- Event mappings (`activate`, `stable`, `deactivate`) each have Delay and Retrig, inside the
-  layer's step, which on a scanning layer is its scan step (`Scan Unit`). Delay is a fraction of
-  the swung step (`layers.N.link.mapping.<event>.delay`, default `0`); Retrig N splits the rest
-  of the step after the Delay into N+1 even hits: on a 1/16 scan an On with Delay `1/2` and
-  Retrig 1 sounds half and three quarters of a scan step after the line reaches the tile.
-  Everything lands before the layer's next step; what still waits when a Step Rate or Scan Unit
-  change brings that step sooner goes there, its releases played and its presses dropped.
-  Trigger probability is rolled once before scheduling; delayed repeats do not re-roll. While
-  the transport is not playing, or before an external clock's first pulse after Start, an event
-  plays at once with no copies.
+- Delay Stamps: each layer has four stamps, each a Delay and a Retrig, and every tile carries one of
+  them or none. Every event a tile plays (On, Hold and Off alike) takes its tile's stamp; an event
+  that comes from no tile plays at once. Live play (Keys at immediate Quantize, the Looper, Note
+  Preview and MIDI Notes In on the layer's Live Inst) never waits for a stamp's Delay: it plays at
+  once and ratchets by its tile's stamp Retrig while the key is down, a MIDI key by the stamp on the
+  tile the layer's mapping plays the note on (the one its Looper records); a MIDI key off the scale,
+  on no tile, plays no copies. On a scan an event takes the stamp of the tile under the line: the
+  lit tile for On and Hold, the dark tile for Off; in mono lanes the lane's note-off waits for the
+  dark tile's stamp, and the note-off a new note-on sends waits with that note-on.
+- Delay and Retrig stay inside the layer's step, which on a scanning layer is its scan step
+  (`Scan Unit`). Delay is a fraction of the swung step (`layers.N.link.delayStamps.<n>.delay`,
+  default `0`); Retrig N splits the rest of the step after the Delay into N+1 even hits: on a
+  1/16 scan an On with Delay `1/2` and Retrig 1 sounds half and three quarters of a scan step
+  after the line reaches the tile. Everything lands before the layer's next step; what still
+  waits when a Step Rate or Scan Unit change brings that step sooner goes there, its releases
+  played and its presses dropped. Trigger probability is rolled once before scheduling; copies
+  never re-roll. While the transport is not playing, or before an external clock's first pulse
+  after Start, an event plays at once with no copies. A stamp's Delay moves when a tile's key
+  joins the Arp pool, and with the Arp on its Retrig gates the key in the pool (see Arp).
+- `Map Stamp Grid` paints the stamps as `Map Prob Grid` paints probability: each press cycles the
+  tile `none -> 1 -> 2 -> 3 -> 4 -> none`, Shift + press gives its row and Shift+Fn + press its
+  column the pressed tile's next stamp, and Back leaves. Changing a stamp or a tile's stamp only
+  times later events; queued ones keep their time.
+- A stamp's group row shows its values as `Stamp N  d<delay> r<retrig>`, the `r` part left out at
+  Retrig 0 (`Stamp 1  d0`), and follows bindings: a bound stamp's label shows the value the
+  binding sets, while its Delay and Retrig rows keep their base value like other bound rows.
 - Within one layer step every release of a key plays before any press of it, whatever layer,
   source or Delay produced them, and the layers' events sound in layer order, whichever layer is
   selected: a tile going dark never silences a note another tile starts on the same step. After
@@ -369,12 +391,12 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   length, and its key's release still goes on and ends its hit (on a Sampler an Off names no pad,
   so it ends its pitch on any pad); a MIDI Drum turn plays the slot's Duration.
 - With the Arp on a Retrig strikes nothing of its own: each of an event's hits but the last, the
-  event and its copies, puts its key in the pool for `gatePct` percent of the time from that hit
+  event and its copies by its tile's Delay Stamp, puts its key in the pool for `gatePct` percent of the time from that hit
   to the next, a rhythmic gate on the pool inside the span the hits cover that matters at Speeds
   faster than the hits; the last hit keeps the key until its Off, so a key held down never drops
   out. When a Step Rate, Scan Unit or swing change brings the next step before the hits still to
   come, they go and the key stays in the pool, or comes back, until its Off; coming back into an
-  empty pool starts it as any key joining one does. A live key's On Retrig does the same inside
+  empty pool starts it as any key joining one does. A live key's stamp Retrig does the same inside
   the step of its press. A Delay moves when a key joins.
 - Each turn strikes its key from a tile anew, as its instrument plays the tile then: a pad's Tune
   and Level, a MIDI Drum's note, and the layer's X/Y Velocity and filter lanes at its tile, its

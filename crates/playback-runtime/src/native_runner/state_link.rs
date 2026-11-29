@@ -1,3 +1,4 @@
+use super::delay_stamps::{DelayStamp, DelayStampTiles, DELAY_STAMP_COUNT, NO_DELAY_STAMP_TILES};
 use super::*;
 
 impl Default for NativeLinkLayer {
@@ -14,6 +15,8 @@ impl Default for NativeLinkLayer {
             activate: NativeLinkEvent::new(TriggerAction::NoteOn),
             stable: NativeLinkEvent::new(TriggerAction::None),
             deactivate: NativeLinkEvent::new(TriggerAction::NoteOff),
+            delay_stamps: [DelayStamp::default(); DELAY_STAMP_COUNT],
+            delay_stamp_tiles: NO_DELAY_STAMP_TILES,
             trigger_probability_mode: TriggerProbabilityMode::Full,
             trigger_probability_low_pct: 25,
             trigger_probability_high_pct: 75,
@@ -46,6 +49,8 @@ pub(crate) struct NativeLinkLayer {
     pub(crate) activate: NativeLinkEvent,
     pub(crate) stable: NativeLinkEvent,
     pub(crate) deactivate: NativeLinkEvent,
+    pub(crate) delay_stamps: [DelayStamp; DELAY_STAMP_COUNT],
+    pub(crate) delay_stamp_tiles: DelayStampTiles,
     pub(crate) trigger_probability_mode: TriggerProbabilityMode,
     pub(crate) trigger_probability_low_pct: u8,
     pub(crate) trigger_probability_high_pct: u8,
@@ -62,12 +67,11 @@ pub(crate) struct NativeLinkLayer {
     pub(crate) arp: NativeLinkArp,
 }
 
-/// What a tile's Activate, Stable or Deactivate event plays: on which instrument, and when.
+/// What a tile's Activate, Stable or Deactivate event plays: on which instrument.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct NativeLinkEvent {
     pub(crate) slot: usize,
     pub(crate) action: TriggerAction,
-    pub(crate) timing: LinkEventTiming,
 }
 
 /// How a tile's column (X) or row (Y) shapes its pitch, velocity and filter.
@@ -99,12 +103,6 @@ pub(super) struct NativeLinkLfo {
     pub(super) period: String,
     pub(super) depth_pct: u8,
     pub(super) phase_pulses: u32,
-}
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct LinkEventTiming {
-    pub(crate) delay: crate::timing_units::LinkDelay,
-    pub(crate) retrigger_count: u8,
 }
 
 #[derive(Clone, Debug)]
@@ -192,11 +190,7 @@ impl NativeLinkLayer {
 
 impl NativeLinkEvent {
     fn new(action: TriggerAction) -> Self {
-        Self {
-            slot: 0,
-            action,
-            timing: LinkEventTiming::default(),
-        }
+        Self { slot: 0, action }
     }
 }
 
