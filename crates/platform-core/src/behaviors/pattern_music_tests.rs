@@ -235,3 +235,40 @@ fn every_density_and_variation_step_changes_the_pattern() {
         assert_eq!(patterns.len(), steps, "{id} {key}");
     }
 }
+
+/// With Cycle 8 on an 8-column scan, each lap of the bar plays one page: column by column the
+/// grid the lap starts on, the page turning on the lap wrap.
+#[test]
+fn a_cycle_8_page_turns_on_the_scan_lap_wrap() {
+    for id in [
+        "weave",
+        "polyrhythm",
+        "breaks",
+        "groove",
+        "euclid",
+        "ostinato",
+        "motif",
+        "chords",
+    ] {
+        let behavior = get_native_behavior(id).unwrap();
+        let mut context = BehaviorContext::new(120.0);
+        let mut state = behavior
+            .init(serde_json::json!({ "cycleLength": 8 }))
+            .unwrap();
+        let mut pages = HashSet::new();
+        for lap in 0..4 {
+            let mut page = None;
+            for x in 0..GRID_WIDTH {
+                state = behavior.on_tick(state, &mut context).unwrap();
+                let tiles = behavior.render_model(&state).unwrap().tiles;
+                let page = page.get_or_insert_with(|| tiles.clone());
+                for y in 0..GRID_HEIGHT {
+                    let index = grid_index(x, y);
+                    assert_eq!(tiles[index], page[index], "{id} lap {lap} at {x}, {y}");
+                }
+            }
+            pages.insert(page);
+        }
+        assert!(pages.len() > 1, "{id} turns its page");
+    }
+}

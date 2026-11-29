@@ -142,8 +142,8 @@ pub fn pattern_on_tick(
     _context: &mut BehaviorContext,
 ) -> PatternBehaviorState {
     let previous = state.tiles.clone();
-    state.phase = state.phase.wrapping_add(1);
     recompute_tiles(&mut state);
+    state.phase = state.phase.wrapping_add(1);
     state.trigger_types = trigger_types(&previous, &state.tiles);
     state
 }

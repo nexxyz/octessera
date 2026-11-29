@@ -1,4 +1,4 @@
-use super::{get_native_behavior, list_native_behavior_ids, NativeBehavior};
+use super::{get_native_behavior, list_native_behavior_ids, NativeBehavior, NativeBehaviorState};
 use crate::behavior::BehaviorContext;
 use serde_json::Value;
 use std::collections::HashSet;
@@ -30,6 +30,8 @@ struct BehaviorLivenessMetrics {
     trailing_state: &'static str,
     trailing_period: Option<usize>,
     trailing_period_live_cycle: bool,
+    /// How many equal frames may end the run: a pattern sequencer holds its grid for a page.
+    static_frames_allowed: usize,
     classification: &'static str,
 }
 
@@ -148,7 +150,7 @@ fn classify_behavior(metrics: &BehaviorLivenessMetrics) -> &'static str {
         "fail_final_static"
     } else if metrics.final_changed_tiles == 0 {
         "fail_final_unchanged"
-    } else if metrics.terminal_same_suffix > 2
+    } else if metrics.terminal_same_suffix > metrics.static_frames_allowed
         && metrics.final_unique_signatures <= 2
         && !metrics.trailing_period_live_cycle
     {
@@ -168,6 +170,10 @@ fn collect_behavior_liveness(behavior: NativeBehavior, ticks: usize) -> Behavior
     let mut frames = Vec::new();
     let mut metrics = BehaviorLivenessMetrics {
         min_visible: usize::MAX,
+        static_frames_allowed: match &state {
+            NativeBehaviorState::Pattern(pattern) => usize::from(pattern.cycle_length),
+            _ => 2,
+        },
         ..Default::default()
     };
 
