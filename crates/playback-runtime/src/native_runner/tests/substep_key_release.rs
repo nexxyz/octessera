@@ -145,6 +145,24 @@ fn a_batched_clock_read_across_a_step_still_plays_the_hits_before_it() {
     assert!(clock_pulse_times(&mut runner, 12).is_empty());
 }
 
+/// Between an external Start and its first clock no step has begun and no clock pulse is free
+/// for a hit: a tile's On with a Delay of 1/2 and Retrig 2 routed then plays at once, alone, as
+/// while stopped, instead of waiting for a place the downbeat drops it from.
+#[test]
+fn an_on_routed_before_the_first_external_clock_plays_at_once() {
+    let mut runner = externally_clocked_keys();
+    runner.transport.transport = RuntimeTransportState::Stopped;
+    runner.midi.respond_to_start_stop = true;
+    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
+    runner.layers[0].link.activate_timing.retrigger_count = 2;
+    runner.send(HostMessage::MidiRealtimeStart).unwrap();
+    assert!(runner.transport.awaiting_external_downbeat);
+    let played = layer_event(&mut runner, 0, (2, 3), TileTriggerKind::Activate);
+    assert_eq!(musical_note_ons(&played).len(), 1);
+    assert!(runner.delayed_link_events[0].is_empty());
+    assert!(clock_pulse_times(&mut runner, 24).is_empty());
+}
+
 /// On a 1-pulse step under an external clock no hit fits after the press on the clock: Retrig
 /// queues no copy to strike the key again on the same pulse.
 #[test]

@@ -53,9 +53,11 @@ impl NativeRunner {
     }
 
     /// Now, and where layer `index`'s step starts and ends, in warped pulses, while the transport
-    /// plays.
+    /// plays; before an external clock's first pulse after Start no step has begun.
     fn layer_step_bounds(&self, index: usize) -> Option<(u64, u64, u64)> {
-        if self.transport.transport != RuntimeTransportState::Playing {
+        if self.transport.transport != RuntimeTransportState::Playing
+            || self.transport.awaiting_external_downbeat
+        {
             return None;
         }
         let now = self.transport.swung_ppqn_pulse;

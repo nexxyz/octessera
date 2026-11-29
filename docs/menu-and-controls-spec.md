@@ -1679,9 +1679,10 @@ Keys (instruments in either Note Mode):
   Everything a tile plays lands before the layer's next step, so an earlier tile never plays
   after a later one; what is still waiting when a Step Rate or Scan Unit change brings the
   next step sooner goes at that step, its releases played and its presses dropped. While the
-  transport is not playing an event plays at once with no copies. A live key takes no Delay; its
-  press plays at once and its On Retrig splits the rest of the step from the press, its copies
-  in the pulse already sent dropped, until its key-up or the layer's next step.
+  transport is not playing, or before an external clock's first pulse after Start, an event plays
+  at once with no copies. A live key takes no Delay; its press plays at once and its On Retrig
+  splits the rest of the step from the press, its copies in the pulse already sent dropped,
+  until its key-up or the layer's next step.
 - On a Sampler a note-off ends the samples of its pitch, whatever tile picked them; on a `hold`
   Sampler a second tile on a held pitch strikes the key again with its own sample. Every One-Shot
   instrument's `Note Off` (default `ignore`, hidden in Note Mode `hold`) decides whether a note-off

@@ -201,7 +201,8 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   Everything lands before the layer's next step; what still waits when a Step Rate or Scan Unit
   change brings that step sooner goes there, its releases played and its presses dropped.
   Trigger probability is rolled once before scheduling; delayed repeats do not re-roll. While
-  the transport is not playing an event plays at once with no copies.
+  the transport is not playing, or before an external clock's first pulse after Start, an event
+  plays at once with no copies.
 - Within one layer step every release of a key plays before any press of it, whatever layer,
   source or Delay produced them, and the layers' events sound in layer order, whichever layer is
   selected: a tile going dark never silences a note another tile starts on the same step. After
