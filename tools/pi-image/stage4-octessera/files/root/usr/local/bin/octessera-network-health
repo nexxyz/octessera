@@ -28,6 +28,16 @@ saved_network_in_range() {
     }
 }
 
+# A bare device connect needs an AP in the scan list, so bring a saved profile up by name instead.
+reconnect_saved_wifi() {
+    nmcli -t -f NAME,TYPE,AUTOCONNECT connection show 2>/dev/null | sed -n 's/:802-11-wireless:yes$//p' | {
+        while IFS= read -r name; do
+            nmcli connection up "$name" ifname wlan0 >/dev/null 2>&1 && break
+        done
+        true
+    }
+}
+
 mkdir -p "$LOG_DIR" "$STATE_DIR"
 
 timestamp=$(date -Is)
@@ -87,7 +97,7 @@ if [ "$fail_count" -eq 2 ]; then
     printf '%s recovery=wifi_reconnect fail_count=%s gateway=%s\n' "$timestamp" "$fail_count" "${gateway:-none}" >> "$LOG_FILE"
     iw dev wlan0 set power_save off >/dev/null 2>&1 || true
     nmcli radio wifi on >/dev/null 2>&1 || true
-    nmcli device connect wlan0 >/dev/null 2>&1 || true
+    reconnect_saved_wifi
     exit 0
 fi
 
@@ -111,5 +121,5 @@ if [ "$fail_count" -ge 3 ] && [ $((now_epoch - last_recovery)) -ge 600 ]; then
     systemctl start wpa_supplicant NetworkManager >/dev/null 2>&1 || true
     iw dev wlan0 set power_save off >/dev/null 2>&1 || true
     nmcli radio wifi on >/dev/null 2>&1 || true
-    nmcli device connect wlan0 >/dev/null 2>&1 || true
+    reconnect_saved_wifi
 fi
