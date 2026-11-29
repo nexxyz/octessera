@@ -429,3 +429,23 @@ fn a_rate_resync_primes_only_what_play_primes() {
     let [sequencer, euclid] = scan_columns(&runner);
     assert_eq!(euclid, sequencer);
 }
+
+/// Scan Mode off and on between an external Start and its first clock leaves the Sequencer on
+/// its origin step: the first clock still scans column 1.
+#[test]
+fn scan_mode_off_and_on_before_the_first_external_clock_keeps_the_origin() {
+    let mut runner = scanning_runner(1, "1/16");
+    add_tile(&mut runner, 0, 0);
+    runner.transport.sync_source = SyncSource::External;
+    runner.midi.clock_in_enabled = true;
+    runner.midi.respond_to_start_stop = true;
+    start(&mut runner);
+    runner.edit_menu_key("layers.0.link.scanMode", -1).unwrap();
+    runner.edit_menu_key("layers.0.link.scanMode", 1).unwrap();
+    assert_eq!(runner.layers[0].link.scan_mode, ScanMode::Scanning);
+    let first = runner
+        .send(HostMessage::MidiRealtimeClock { pulses: 1 })
+        .unwrap();
+    assert_eq!(musical_note_ons(&first).len(), 1, "the origin step");
+    assert_eq!(runner.layers[0].engine.interpretation_tick(), 1);
+}

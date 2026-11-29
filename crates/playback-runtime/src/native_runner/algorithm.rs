@@ -115,10 +115,22 @@ impl NativeRunner {
 
     /// Layer `index` starts or stops being a layer Play primes, by a behavior pick or a Scan Mode
     /// edit, after being `primed_before`: its step count gains or gives back Play's first step,
-    /// so its line runs with the layers that started that way at Play.
+    /// so its line runs with the layers that started that way at Play. Before an external Start's
+    /// first clock that step has not played yet, so it is due or not instead.
     pub(super) fn follow_play_origin(&mut self, index: usize, primed_before: bool) {
         let primed = self.layer_primed_at_play(index);
         if primed == primed_before {
+            return;
+        }
+        if self.transport.awaiting_external_downbeat {
+            let origin = if primed {
+                self.step_pulses_for_layer(index)
+            } else {
+                0
+            };
+            if let Some(accumulator) = self.transport.layer_pulse_accumulators.get_mut(index) {
+                *accumulator = origin;
+            }
             return;
         }
         let (Some(layer), Some(tick)) = (
