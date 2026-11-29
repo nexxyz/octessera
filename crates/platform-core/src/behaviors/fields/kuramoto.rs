@@ -6,6 +6,7 @@ use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use rand::Rng;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -21,8 +22,6 @@ pub struct KuramotoState {
     pub frequency_spread: u8,
     #[serde(rename = "jitterPct")]
     pub jitter_pct: u8,
-    #[serde(rename = "jitterState")]
-    pub jitter_state: u32,
 }
 
 #[derive(Default, Deserialize)]
@@ -37,8 +36,6 @@ struct Config {
     frequency_spread: Option<Value>,
     #[serde(rename = "jitterPct")]
     jitter_pct: Option<Value>,
-    #[serde(rename = "jitterState")]
-    jitter_state: Option<Value>,
 }
 
 pub fn kuramoto_init(config: Value) -> Result<KuramotoState, String> {
@@ -92,7 +89,7 @@ pub fn kuramoto_on_tick(mut state: KuramotoState, _context: &mut BehaviorContext
         for x in 0..GRID_WIDTH {
             let index = grid_index(x, y);
             let correction = neighbor_correction(&old, x, y) * i16::from(state.coupling_pct) / 100;
-            let jitter = jitter(&mut state, index);
+            let jitter = jitter(&state);
             let advance = (i16::from(state.frequencies[index]) + correction + jitter).clamp(0, 255);
             next[index] = old[index].wrapping_add(advance as u8);
         }
@@ -143,15 +140,10 @@ fn state_from_config(config: Value) -> KuramotoState {
         coupling_pct: number(config.coupling_pct, 10, 100),
         frequency_spread,
         jitter_pct: number(config.jitter_pct, 20, 100),
-        jitter_state: config
-            .jitter_state
-            .and_then(|value| value.as_u64())
-            .unwrap_or(1) as u32,
     };
     if state.phases.iter().all(|phase| *phase == 0) {
-        for index in 0..TILE_COUNT {
-            state.phases[index] = ((index * 37) % 256) as u8;
-        }
+        let mut rng = crate::behavior_random::rng();
+        state.phases.iter_mut().for_each(|phase| *phase = rng.gen());
     }
     if state.frequencies.iter().all(|frequency| *frequency == 4) {
         seed_frequencies(&mut state, frequency_spread);
@@ -181,9 +173,6 @@ fn normalize(state: &mut KuramotoState) {
     state.coupling_pct = state.coupling_pct.min(100);
     state.frequency_spread = state.frequency_spread.min(32);
     state.jitter_pct = state.jitter_pct.min(100);
-    if state.jitter_state == 0 {
-        state.jitter_state = 1;
-    }
 }
 
 fn normalize_values(values: Vec<Value>, default: u8) -> Vec<u8> {
@@ -238,16 +227,13 @@ fn circular_diff(from: u8, to: u8) -> i16 {
     }
 }
 
-fn jitter(state: &mut KuramotoState, index: usize) -> i16 {
+fn jitter(state: &KuramotoState) -> i16 {
     if state.jitter_pct == 0 {
         return 0;
     }
-    state.jitter_state = state
-        .jitter_state
-        .wrapping_mul(1_664_525)
-        .wrapping_add(1_013_904_223 + index as u32);
-    if (state.jitter_state % 100) < u32::from(state.jitter_pct) {
-        ((state.jitter_state >> 8) % 5) as i16 - 2
+    let mut rng = crate::behavior_random::rng();
+    if rng.gen_range(0..100) < state.jitter_pct {
+        rng.gen_range(-2..=2)
     } else {
         0
     }
@@ -257,7 +243,6 @@ fn desync(state: &mut KuramotoState) {
     for index in 0..TILE_COUNT {
         state.phases[index] = state.phases[index].wrapping_add(((index * 29 + 17) % 97) as u8);
     }
-    state.jitter_state = state.jitter_state.wrapping_add(0x9e37_79b9);
 }
 
 fn visible_tiles(phases: &[u8]) -> Vec<bool> {

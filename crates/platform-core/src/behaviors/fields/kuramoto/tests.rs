@@ -67,7 +67,6 @@ fn menu_palette_and_normalization_contract() {
         "couplingPct": 999,
         "frequencySpread": 999,
         "jitterPct": 999,
-        "jitterState": 0,
         "triggerTypes": ["activate"]
     }))
     .unwrap();
@@ -76,7 +75,6 @@ fn menu_palette_and_normalization_contract() {
     assert_eq!(state.coupling_pct, 100);
     assert_eq!(state.frequency_spread, 32);
     assert_eq!(state.jitter_pct, 100);
-    assert_eq!(state.jitter_state, 1);
     assert!(!state.trigger_types.contains(&TileTriggerType::Activate));
 
     let model = kuramoto_render_model(&state);

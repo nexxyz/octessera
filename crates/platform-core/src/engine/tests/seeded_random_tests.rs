@@ -152,3 +152,30 @@ fn unseeded_patterns_follow_only_their_own_seed_option() {
         );
     }
 }
+
+/// Kuramoto's starting phases and jitter come from the layer's stream: Seed replays them, and
+/// two layers at the same settings, or two unseeded starts, do not flash in unison.
+#[test]
+fn kuramoto_follows_seed_and_the_unseeded_stream() {
+    let kuramoto = |random_seed| {
+        let mut engine = NativeLayerEngine::new(NativeLayerEngineConfig {
+            behavior: NativeBehavior::Kuramoto,
+            random_seed: Some(random_seed),
+            ..base_config()
+        })
+        .unwrap();
+        run(&mut engine, 48)
+    };
+    assert_eq!(
+        kuramoto(RandomSeed::Seeded(7)),
+        kuramoto(RandomSeed::Seeded(7))
+    );
+    assert_ne!(
+        kuramoto(RandomSeed::Seeded(7)),
+        kuramoto(RandomSeed::Seeded(8))
+    );
+    assert_ne!(
+        kuramoto(RandomSeed::Unseeded(10)),
+        kuramoto(RandomSeed::Unseeded(20))
+    );
+}
