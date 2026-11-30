@@ -1629,7 +1629,8 @@ Keys (instruments in either Note Mode):
 - Two keys that sound alike share one voice: with C4 held, an A#3 pressed under +2 also sounds
   C4 and strikes it again, and so do two keys clamped to 127. The first note-off of either ends
   the sound, and the other key is then no longer held. MIDI out and Send MIDI copies follow the
-  same rule, one note per channel and pitch.
+  same rule, one note per channel and pitch. A MIDI Inst strike on a key a held internal note's
+  Send MIDI copy sounds takes the key over, so the internal note's release sends no note-off.
 - Nothing releases a key implicitly: a key no note-off reaches keeps sounding. The default On =
   `note on` and Off = `note off` covers the usual case. An Off mapped to `none` or to another
   instrument, or Hold Trig playing a `hold` instrument with no note-off on that pitch, leaves the

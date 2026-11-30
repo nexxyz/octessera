@@ -557,7 +557,7 @@ Sample-bank preparation is atomic on both hosts: every configured sample path mu
 
 ### MIDI copies of internal notes
 
-`PlaybackRuntime` copies internal instruments' notes to MIDI out only for the channels in `RuntimeConfig::midi_out_internal_channels`: every unmuted slot under System > MIDI > Send MIDI `all`, none under `midi`; their CCs always go out. It remembers the held copies and sends their note-offs when their channel stops being copied (Send MIDI switch or Play Mix mute). Drum and Sampler `TileHit`s carry the GM note the runner picked (`midi_note`), and the runtime copies a struck hit as a fixed 100 ms note.
+`PlaybackRuntime` copies internal instruments' notes to MIDI out only for the channels in `RuntimeConfig::midi_out_internal_channels`: every unmuted slot under System > MIDI > Send MIDI `all`, none under `midi`; their CCs always go out. It remembers the held copies and sends their note-offs when their channel stops being copied (Send MIDI switch or Play Mix mute). A MIDI Inst strike on a key a held copy sounds takes the key over, so the internal note's release sends no note-off. Drum and Sampler `TileHit`s carry the GM note the runner picked (`midi_note`), and the runtime copies a struck hit as a fixed 100 ms note.
 
 ### Perf. Mode buffers
 
