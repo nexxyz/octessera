@@ -3,10 +3,12 @@
 //! stamp, mute, behavior and transport changes made through the menu, bindings, the gate page
 //! and shortcut, Panic and Notes In, with every fourth seed paced by an external MIDI clock whose
 //! reads now and then carry several pulses, plus instrument, Play Transpose, tempo, Step Rate
-//! and patch-load changes, some fingers through the real grid input, a Looper finger held across
-//! steps, a fixed schedule of the rarer events, and a last layer running a self-animating behavior
-//! on a slot of its own. While it plays every held key must have something behind it that can
-//! still end it: its own tile or lane lit, a queued release or a Notes In key; every settled tile
+//! and patch-load changes, some fingers through the real grid input with one Fn layer switch per
+//! seed that lets them all up at once, a Looper finger held across steps, a fixed schedule of the
+//! rarer events, and a last layer running a self-animating behavior on a slot of its own. While it
+//! plays every held key must have something behind it that can still end it: its own tile or lane
+//! lit, a queued release or a Notes In key; every live key a lit tile, finger or key held down by
+//! the script; every settled tile
 //! of a Keys layer alone on its Hold instrument must hold its key; the plain layer, whose On waits
 //! and repeats on some seeds, must hold exactly the keys of the tiles it lit, at each of its
 //! steps; and no note may be longer than any Gate, Duration or Arp turn allows. At the end every
@@ -32,6 +34,7 @@
 mod alone;
 mod bounds;
 mod changes;
+mod fingers;
 mod live;
 mod pools;
 mod schedule;
@@ -96,10 +99,12 @@ struct Run {
     step: usize,
     /// The tiles a finger holds through the real grid input, each with the layer that took it.
     fingers: BTreeMap<usize, usize>,
-    /// Whether this seed's one finger-up with another layer selected has come.
+    /// Whether this seed's one Fn layer switch over held fingers has come.
     switched: bool,
     /// The Looper tile a finger holds down across steps.
     looper_held: Option<(usize, usize)>,
+    /// The keyboard keys down, as (channel, note).
+    keyboard: BTreeSet<(u8, u8)>,
     /// How often the phases the floors count got through.
     counts: Counts,
     clock: std::time::Instant,
@@ -156,9 +161,10 @@ impl Run {
         self.runner.held_keys.trace.struck.clear();
         let drains = self.runner.test_layer_drains.len();
         let shared = sinks::holders(&self.runner);
-        // A finger-up lets the tile's live keys up as the grid does, whatever the layer plays now.
+        // A finger-up lets the tile's live keys up on the layer that took the press, as the grid
+        // does, whatever the layer plays now.
         if let DeviceInput::GridRelease { x, y } = input {
-            self.runner.let_up_live_tile(x, y);
+            self.runner.let_up_live_tile(x, y, &[layer]);
         }
         let result = self.runner.layer_engine_input_result(layer, input).unwrap();
         let messages = self
@@ -167,49 +173,6 @@ impl Run {
             .unwrap();
         self.watch_births(drains, shared);
         self.hear(at, &messages);
-    }
-
-    /// A finger on tile `index` through the real grid input, with `layer` selected as a player
-    /// selects it and the run's own selection back after. Once per seed another Keys layer is
-    /// selected for the finger-up, which must still reach the layer that took the press.
-    fn finger(&mut self, at: &str, layer: usize, index: usize, down: bool) {
-        let mut selected = layer;
-        if !down && !self.switched {
-            self.switched = true;
-            selected = (1..KEYS_LAYERS)
-                .map(|step| (layer + step) % KEYS_LAYERS)
-                .find(|other| !self.lit[*other][index])
-                .unwrap_or(layer);
-        }
-        self.runner.held_keys.trace.struck.clear();
-        let drains = self.runner.test_layer_drains.len();
-        let shared = sinks::holders(&self.runner);
-        self.runner.select_active_layer(selected).unwrap();
-        let kind = if down { "grid_press" } else { "grid_release" };
-        let (x, y) = (index % GRID_WIDTH, index / GRID_WIDTH);
-        let messages = device_input(&mut self.runner, json!({ "type": kind, "x": x, "y": y }));
-        self.runner.select_active_layer(self.selected).unwrap();
-        self.watch_births(drains, shared);
-        self.hear(at, &messages);
-        if down {
-            self.fingers.insert(index, layer);
-        } else {
-            self.fingers.remove(&index);
-        }
-    }
-
-    /// Lets go, through the real grid input, of every finger on a tile the script already counts
-    /// dark, as after a behavior pick.
-    fn lift_fingers(&mut self, at: &str) {
-        let dark = self
-            .fingers
-            .iter()
-            .filter(|(index, layer)| !self.lit[**layer][**index])
-            .map(|(index, layer)| (*index, *layer))
-            .collect::<Vec<_>>();
-        for (index, layer) in dark {
-            self.finger(at, layer, index, false);
-        }
     }
 
     /// One pulse.
@@ -302,6 +265,11 @@ impl Run {
             })
             .unwrap();
         self.hear(at, &messages);
+        if velocity > 0 {
+            self.keyboard.insert((channel, note));
+        } else {
+            self.keyboard.remove(&(channel, note));
+        }
     }
 
     /// A keyboard key on its layer's Live Inst, which releases its pitch on that slot for every

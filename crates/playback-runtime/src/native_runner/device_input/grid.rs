@@ -1,6 +1,7 @@
 //! Grid presses and releases outside the modals: assign modes, Play pages, layer and page
-//! selection, and the active layer's engine. Each press the grid takes is remembered until its
-//! release, so the release reaches the grid even when a modal opened in between.
+//! selection, and the active layer's engine. Each press a layer takes is remembered until its
+//! release, so the release reaches that layer even when a modal opened in between; a layer
+//! switch, a Play page or a grid assignment lets the held presses up at once instead.
 
 use super::super::grid_assign::GridAssign;
 use super::super::play_pages::{ActivePlayMode, PlayBank, PlayMode};
@@ -103,44 +104,69 @@ impl NativeRunner {
                 self.handle_play_xy_release();
             }
         }
-        // The release's own bookkeeping is done, so the tile's live keys end last.
-        self.let_up_live_tile(x, y);
-        let reaches_engine = !(layer_select || assigning || on_play_page);
-        // A layer that took the press gets the finger-up even when another layer or a page takes
-        // it now, so its behavior lets the tile up too.
+        // The release's own bookkeeping is done, so the layers that took the press let it up last.
+        let mut messages = self.release_taken_tile(x, y)?;
+        messages.extend(
+            if layer_select
+                && self.pending.presentation_deferred
+                && self.transport.transport == RuntimeTransportState::Playing
+            {
+                self.messages_without_presentation()?
+            } else if let Some(effects) = fx_effects.filter(|effects| !effects.is_empty()) {
+                self.messages_with_effects(effects)?
+            } else {
+                self.messages_with_snapshot()?
+            },
+        );
+        Ok(messages)
+    }
+
+    /// Who has the grid: the active layer, its Play page, and whether a grid assignment is on.
+    pub(in crate::native_runner) fn grid_owner(&self) -> (usize, ActivePlayMode, bool) {
+        (
+            self.active_layer_index,
+            self.active_play_mode,
+            self.grid_assign.is_some(),
+        )
+    }
+
+    /// Lets every held tile up on the layers that took its press, as its finger would, once a
+    /// layer switch, a Play page or a grid assignment has taken the grid; its finger-up then ends
+    /// nothing.
+    pub(in crate::native_runner) fn release_taken_tiles(
+        &mut self,
+    ) -> Result<Vec<RunnerMessage>, String> {
+        let taken = self
+            .display
+            .ui
+            .grid_taken
+            .iter()
+            .fold(0, |all, layer| all | layer);
         let mut messages = Vec::new();
-        for layer in 0..LAYER_COUNT {
-            let taken = &mut self.display.ui.grid_taken[layer];
-            let took = *taken & grid_bit(x, y) != 0;
-            *taken &= !grid_bit(x, y);
-            if !took || (reaches_engine && layer == self.active_layer_index) {
-                continue;
-            }
+        for tile in (0..GRID_WIDTH * GRID_HEIGHT).filter(|tile| taken >> tile & 1 == 1) {
+            messages.extend(self.release_taken_tile(tile % GRID_WIDTH, tile / GRID_WIDTH)?);
+        }
+        Ok(messages)
+    }
+
+    /// Lets tile `x`, `y` up on only the layers that took its press, whichever layer or page has
+    /// the grid now: their live keys of the tile end, then their behaviors get the finger-up.
+    fn release_taken_tile(&mut self, x: usize, y: usize) -> Result<Vec<RunnerMessage>, String> {
+        let bit = grid_bit(x, y);
+        let layers = (0..LAYER_COUNT)
+            .filter(|layer| self.display.ui.grid_taken[*layer] & bit != 0)
+            .collect::<Vec<_>>();
+        for taken in &mut self.display.ui.grid_taken {
+            *taken &= !bit;
+        }
+        self.let_up_live_tile(x, y, &layers);
+        let mut messages = Vec::new();
+        for layer in layers {
             self.mark_grid_input_dirty(layer);
             let result =
                 self.layer_engine_input_result(layer, DeviceInput::GridRelease { x, y })?;
             messages.extend(self.layer_input_result_messages(layer, result)?);
         }
-        messages.extend(if layer_select {
-            if self.pending.presentation_deferred
-                && self.transport.transport == RuntimeTransportState::Playing
-            {
-                self.messages_without_presentation()?
-            } else {
-                self.messages_with_snapshot()?
-            }
-        } else if assigning {
-            self.messages_with_snapshot()?
-        } else if on_play_page {
-            match fx_effects.filter(|effects| !effects.is_empty()) {
-                Some(effects) => self.messages_with_effects(effects)?,
-                None => self.messages_with_snapshot()?,
-            }
-        } else {
-            self.mark_grid_input_dirty(self.active_layer_index);
-            let result = self.active_engine_input_result(DeviceInput::GridRelease { x, y })?;
-            self.messages_with_input_result(result)?
-        });
         Ok(messages)
     }
 

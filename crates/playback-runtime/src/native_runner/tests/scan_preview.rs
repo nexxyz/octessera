@@ -164,37 +164,39 @@ fn held_preview() -> (NativeRunner, String) {
     (runner, on[0].replace('+', "-"))
 }
 
-/// Picking another layer while the finger is down: letting go still ends the previewed note of
-/// the layer that took the press.
+/// Picking another layer while the finger is down ends the previewed note at once; letting go
+/// after it ends nothing.
 #[test]
-fn a_finger_up_after_a_layer_switch_ends_the_preview() {
+fn a_layer_switch_ends_the_preview() {
     let (mut runner, off) = held_preview();
-    fn_grid_tap(&mut runner, 0, display_layer_index_from_y(1));
+    let switch = fn_grid_tap(&mut runner, 0, display_layer_index_from_y(1));
     assert_eq!(runner.active_layer_index, 1);
+    assert_eq!(words(&switch, false), [off]);
+    assert_eq!(runner.held_keys.held_count(), 0);
     let release = device_input(
         &mut runner,
         json!({ "type": "grid_release", "x": 3, "y": 2 }),
     );
-    assert_eq!(words(&release, false), [off]);
-    assert_eq!(runner.held_keys.held_count(), 0);
+    assert!(words(&release, false).is_empty());
 }
 
-/// Opening a Play page while the finger is down: the page takes the release, and the previewed
-/// note still ends.
+/// Opening a Play page while the finger is down ends the previewed note at once; letting go
+/// after it ends nothing.
 #[test]
-fn a_finger_up_on_an_opened_play_page_ends_the_preview() {
+fn an_opened_play_page_ends_the_preview() {
     let (mut runner, off) = held_preview();
     let row = (0..GRID_HEIGHT)
         .find(|row| play_page_at(PlayBank::Technical, *row).is_some())
         .unwrap();
-    fn_grid_tap(&mut runner, GRID_WIDTH - 1, row);
+    let switch = fn_grid_tap(&mut runner, GRID_WIDTH - 1, row);
     assert_ne!(runner.active_play_mode, ActivePlayMode::None);
+    assert_eq!(words(&switch, false), [off]);
+    assert_eq!(runner.held_keys.held_count(), 0);
     let release = device_input(
         &mut runner,
         json!({ "type": "grid_release", "x": 3, "y": 2 }),
     );
-    assert_eq!(words(&release, false), [off]);
-    assert_eq!(runner.held_keys.held_count(), 0);
+    assert!(words(&release, false).is_empty());
 }
 
 /// Opening Drum or MIDI Drum assign while the finger is down: the assign mode takes the
@@ -220,11 +222,16 @@ fn a_finger_up_in_drum_assign_ends_the_preview() {
 }
 
 /// Holds Fn and taps tile `x`, `y` through device input, as picking a layer or a Play page does.
-fn fn_grid_tap(runner: &mut NativeRunner, x: usize, y: usize) {
-    device_input(runner, json!({ "type": "button_fn", "pressed": true }));
-    device_input(runner, json!({ "type": "grid_press", "x": x, "y": y }));
-    device_input(runner, json!({ "type": "grid_release", "x": x, "y": y }));
-    device_input(runner, json!({ "type": "button_fn", "pressed": false }));
+fn fn_grid_tap(runner: &mut NativeRunner, x: usize, y: usize) -> Vec<RunnerMessage> {
+    [
+        json!({ "type": "button_fn", "pressed": true }),
+        json!({ "type": "grid_press", "x": x, "y": y }),
+        json!({ "type": "grid_release", "x": x, "y": y }),
+        json!({ "type": "button_fn", "pressed": false }),
+    ]
+    .into_iter()
+    .flat_map(|input| device_input(runner, input))
+    .collect()
 }
 
 /// In mono lanes a line note in another lane leaves the preview's lane alone: letting go of

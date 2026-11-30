@@ -48,10 +48,10 @@ fn configure_route(runner: &mut NativeRunner, layer: usize, route: Route) {
     runner.layers[layer].link.note_preview = true;
 }
 
+/// Picks `layer` directly: a Fn layer select would let the other layer's held tile go, and these
+/// replays hold a tile on each layer at once.
 fn select_layer(runner: &mut NativeRunner, layer: usize) {
-    let _ = device_input(runner, json!({ "type": "button_fn", "pressed": true }));
-    let _ = device_input(runner, json!({ "type": "grid_press", "x": 0, "y": layer }));
-    let _ = device_input(runner, json!({ "type": "button_fn", "pressed": false }));
+    runner.select_active_layer(layer).unwrap();
 }
 
 fn press_note(runner: &mut NativeRunner, x: usize, y: usize) -> Vec<RunnerMessage> {

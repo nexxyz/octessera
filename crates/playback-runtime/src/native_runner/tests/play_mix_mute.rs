@@ -318,7 +318,8 @@ pub(crate) fn muting_a_midi_slot_releases_held_notes_and_blocks_new_ones() {
         .expect("held MIDI note");
     assert_eq!(held_note.0, 2);
 
-    open_mix_page(&mut runner);
+    // Opening the page through Fn would let the held tile go, so the note under test stays held.
+    runner.active_play_mode = ActivePlayMode::Page(PlayMode::Mix);
     let muted = press(&mut runner, 0, 0);
     assert_eq!(
         midi_events(&muted),

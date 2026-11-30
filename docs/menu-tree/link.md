@@ -136,8 +136,9 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   `none` keeps a press silent. While the transport plays, the press sounds at once and its Retrig
   splits the rest of the layer's step from the press into even hits, the press and its copies,
   a copy that falls in the pulse already sent dropped; its key-up drops the
-  copies still to come, lets its key go from the Arp pool and plays no Retrig of its own. A press on a tile
-  whose finger-up another layer or page takes still lets its key up. A behavior may also play a
+  copies still to come, lets its key go from the Arp pool and plays no Retrig of its own. A layer switch, a Play
+  page or a grid assignment taking the grid lets a held tile's key up at once, and its finger-up
+  then does nothing. A behavior may also play a
   tile live from its own step, down and up as it says, the same way; no shipped one does.
 - `Live Inst` (`layers.N.link.liveInst`, saved with the patch, default the layer's own slot):
   the instrument live presses play, shown as `I1: synth`; `none` keeps them silent and lets them

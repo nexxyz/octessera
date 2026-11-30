@@ -6,7 +6,7 @@ use super::setup::{fuzz_runner, Rng, KEYS_LAYERS, LIFE, LOOPER, SEQUENCER, WANDE
 use super::sinks::Sinks;
 use super::{Counts, Run, STEP};
 use platform_core::DeviceInput;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 const STEPS: usize = 160;
 /// The fewest tiles of the alone phase's row a seed checks on each of layers 2 and 3.
@@ -41,6 +41,7 @@ fn play(seed: u64, selected: usize) -> (Sinks, usize) {
         fingers: BTreeMap::new(),
         switched: false,
         looper_held: None,
+        keyboard: BTreeSet::new(),
         counts: Default::default(),
         clock: std::time::Instant::now(),
         seed,

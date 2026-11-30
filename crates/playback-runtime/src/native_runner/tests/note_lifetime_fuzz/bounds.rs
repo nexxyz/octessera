@@ -1,9 +1,10 @@
 //! What every held key needs while the fuzz plays: something behind it that can still end it.
 
 use super::super::*;
-use super::setup::LOOPER;
+use super::setup::{KEYS_LAYERS, LOOPER};
 use super::{remembered_voices, Pitches, Run, CHECK_PULSES, TILES};
 use crate::native_runner::held_keys::KeyEvent;
+use crate::native_runner::live_keys::LiveFinger;
 use platform_core::{TileTriggerIntent, TileTriggerKind};
 use std::collections::BTreeSet;
 
@@ -80,6 +81,30 @@ impl Run {
         self.unbacked.retain(|key, _| still.contains(key));
         self.check_arp_pools(at, strict, &shown, &keyboard);
         self.check_live_keys_pooled(at);
+        self.check_live_keys_held(at);
+    }
+
+    /// Every live key down has something the script holds down behind it: a lit tile of its
+    /// Keys layer, a finger on the real grid input, the Looper's held finger, or a keyboard key.
+    fn check_live_keys_held(&self, at: &str) {
+        for (layer, finger) in self.runner.live_key_fingers() {
+            let held = match finger {
+                LiveFinger::Tile(tile) => {
+                    let tile = usize::from(tile);
+                    layer < KEYS_LAYERS && self.lit[layer][tile]
+                        || self.fingers.get(&tile) == Some(&layer)
+                        || layer == LOOPER
+                            && self
+                                .looper_held
+                                .is_some_and(|(x, y)| y * GRID_WIDTH + x == tile)
+                }
+                LiveFinger::Note(note) => self.keyboard.contains(&(layer as u8, note)),
+            };
+            assert!(
+                held,
+                "{at}: layer {layer}'s live key {finger:?} has nothing held behind it"
+            );
+        }
     }
 
     fn shown(&self, layer: usize) -> Shown {

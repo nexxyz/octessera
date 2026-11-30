@@ -1,36 +1,74 @@
-//! A finger-up another layer or a Play page takes still lets the Looper's pad up.
+//! A layer switch or a Play page lets a held Looper pad up at once, and a finger-up reaches only
+//! the layers that took the press.
 
 use super::super::super::play_pages::{play_page_at, PlayBank};
 use super::taps::hold_looper;
 use super::*;
 
-fn fn_grid_tap(runner: &mut NativeRunner, x: usize, y: usize) {
-    device_input(runner, json!({ "type": "button_fn", "pressed": true }));
-    device_input(runner, json!({ "type": "grid_press", "x": x, "y": y }));
-    device_input(runner, json!({ "type": "grid_release", "x": x, "y": y }));
-    device_input(runner, json!({ "type": "button_fn", "pressed": false }));
+fn fn_grid_tap(runner: &mut NativeRunner, x: usize, y: usize) -> Vec<RunnerMessage> {
+    [
+        json!({ "type": "button_fn", "pressed": true }),
+        json!({ "type": "grid_press", "x": x, "y": y }),
+        json!({ "type": "grid_release", "x": x, "y": y }),
+        json!({ "type": "button_fn", "pressed": false }),
+    ]
+    .into_iter()
+    .flat_map(|input| device_input(runner, input))
+    .collect()
 }
 
-/// Hold a Looper pad, pick another layer or open a Play page, let go: the sound ends, the pad
-/// goes dark and the overdub records the release.
+fn recorded(runner: &NativeRunner, layer: usize) -> Value {
+    runner.layers[layer].engine.serialized_state().unwrap()["steps"].clone()
+}
+
+fn nothing_recorded(runner: &NativeRunner, layer: usize) -> bool {
+    recorded(runner, layer)
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|step| step.as_array().is_some_and(Vec::is_empty))
+}
+
+/// Hold a Looper pad, pick another layer or open a Play page: the sound ends, the pad goes dark
+/// and the overdub records the release at the switch; the finger-up after it plays and records
+/// nothing.
 #[test]
-fn a_finger_up_taken_elsewhere_lets_the_looper_pad_up() {
+fn a_switch_lets_a_held_looper_pad_up_at_once() {
     let tile = platform_core::grid_index(2, 3);
     for play_page in [false, true] {
         let mut runner = hold_looper(4);
         let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
         let on = words(&press, false);
         assert_eq!(on.len(), 1, "play page {play_page}: {on:?}");
-        if play_page {
+        pulse_step(&mut runner);
+        let switch = if play_page {
             let row = (0..GRID_HEIGHT)
                 .find(|row| play_page_at(PlayBank::Technical, *row).is_some())
                 .unwrap();
-            fn_grid_tap(&mut runner, GRID_WIDTH - 1, row);
+            let switch = fn_grid_tap(&mut runner, GRID_WIDTH - 1, row);
             assert_ne!(runner.active_play_mode, ActivePlayMode::None);
+            switch
         } else {
-            fn_grid_tap(&mut runner, 0, display_layer_index_from_y(1));
+            let switch = fn_grid_tap(&mut runner, 0, display_layer_index_from_y(1));
             assert_eq!(runner.active_layer_index, 1);
-        }
+            switch
+        };
+        assert_eq!(
+            words(&switch, false),
+            [on[0].replace('+', "-")],
+            "play page {play_page}"
+        );
+        let engine = &runner.layers[0].engine;
+        assert!(
+            !engine.model().unwrap().tiles[tile],
+            "play page {play_page}"
+        );
+        let steps = recorded(&runner, 0);
+        assert_eq!(
+            steps[1],
+            json!([{ "tile": tile, "kind": "release" }]),
+            "play page {play_page}"
+        );
         pulse_step(&mut runner);
 
         let release = device_input(
@@ -38,23 +76,42 @@ fn a_finger_up_taken_elsewhere_lets_the_looper_pad_up() {
             json!({ "type": "grid_release", "x": 2, "y": 3 }),
         );
 
-        assert_eq!(
-            words(&release, false),
-            [on[0].replace('+', "-")],
-            "play page {play_page}"
-        );
+        assert!(words(&release, false).is_empty(), "play page {play_page}");
         assert_eq!(snapshots(&release), 1, "play page {play_page}");
-        let engine = &runner.layers[0].engine;
-        assert!(
-            !engine.model().unwrap().tiles[tile],
-            "play page {play_page}"
-        );
-        assert_eq!(
-            engine.serialized_state().unwrap()["steps"][1],
-            json!([{ "tile": tile, "kind": "release" }]),
-            "play page {play_page}"
-        );
+        assert_eq!(recorded(&runner, 0), steps, "play page {play_page}");
     }
+}
+
+/// Hold a tile on a Keys layer, switch to a Looper in Overdub, let go: the switch ends the Keys
+/// note, and the Looper, which never took the press, records no lone release to cut that tile's
+/// note on every pass.
+#[test]
+fn a_finger_up_after_a_switch_to_a_looper_records_nothing() {
+    let mut runner = hold_looper(4);
+    runner
+        .replace_layer_engine_with_config(1, NativeBehavior::Keys, Value::Null, None)
+        .unwrap();
+    runner.layers[1].link.live_slot = 0;
+    fn_grid_tap(&mut runner, 0, display_layer_index_from_y(1));
+    let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+    let on = words(&press, false);
+    assert_eq!(on.len(), 1, "{on:?}");
+
+    let switch = fn_grid_tap(&mut runner, 0, display_layer_index_from_y(0));
+    assert_eq!(runner.active_layer_index, 0);
+    assert_eq!(words(&switch, false), [on[0].replace('+', "-")]);
+    assert!(!runner.layers[1].engine.model().unwrap().tiles[platform_core::grid_index(2, 3)]);
+    pulse_step(&mut runner);
+
+    let release = device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 3 }),
+    );
+
+    assert!(words(&release, false).is_empty());
+    assert!(nothing_recorded(&runner, 0), "{}", recorded(&runner, 0));
+    let pass = words(&internal_pulses(&mut runner, 12 * 8), false);
+    assert!(pass.is_empty(), "{pass:?}");
 }
 
 fn snapshots(messages: &[RunnerMessage]) -> usize {
@@ -64,10 +121,10 @@ fn snapshots(messages: &[RunnerMessage]) -> usize {
         .count()
 }
 
-/// The finger-up reaches the Looper that took the press even when no live key was kept for it:
+/// A switch lets up a Looper pad that took the press even when no live key was kept for it:
 /// with Live Inst none, or after a Root turn's drain let the key go mid-hold.
 #[test]
-fn a_finger_up_reaches_the_looper_without_a_live_key() {
+fn a_switch_lets_the_looper_pad_up_without_a_live_key() {
     let tile = platform_core::grid_index(2, 3);
     for drained in [false, true] {
         let mut runner = hold_looper(4);
@@ -82,16 +139,10 @@ fn a_finger_up_reaches_the_looper_without_a_live_key() {
         fn_grid_tap(&mut runner, 0, display_layer_index_from_y(1));
         assert_eq!(runner.active_layer_index, 1);
 
-        let release = device_input(
-            &mut runner,
-            json!({ "type": "grid_release", "x": 2, "y": 3 }),
-        );
-
-        assert_eq!(snapshots(&release), 1, "drained {drained}");
         let engine = &runner.layers[0].engine;
         assert!(!engine.model().unwrap().tiles[tile], "drained {drained}");
         assert_eq!(
-            engine.serialized_state().unwrap()["steps"][1],
+            recorded(&runner, 0)[1],
             json!([{ "tile": tile, "kind": "release" }]),
             "drained {drained}"
         );

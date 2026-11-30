@@ -74,19 +74,13 @@ impl NativeRunner {
         out
     }
 
-    /// Lets up every live key tile `x`, `y` holds, on any layer, as its finger lets go, whichever
-    /// layer or page takes the finger-up now; their releases go out with the next messages.
-    pub(super) fn let_up_live_tile(&mut self, x: usize, y: usize) {
+    /// Lets up the live keys tile `x`, `y` holds on `layers`, the layers that took its press, as
+    /// its finger lets go; their releases go out with the next messages.
+    pub(super) fn let_up_live_tile(&mut self, x: usize, y: usize, layers: &[usize]) {
         let finger = LiveFinger::Tile((y * GRID_WIDTH + x) as u8);
-        let layers = self
-            .live_keys
-            .iter()
-            .filter(|key| key.finger == finger)
-            .map(|key| key.layer)
-            .collect::<Vec<_>>();
         let mut released = RoutedMusicalEvents::default();
         for layer_index in layers {
-            released.extend(self.let_up_live_key(layer_index, finger));
+            released.extend(self.let_up_live_key(*layer_index, finger));
         }
         self.sound_keys(&mut released);
         self.pending_note_offs.extend(released);
@@ -275,6 +269,12 @@ impl NativeRunner {
         self.live_keys
             .iter()
             .map(|key| (key.layer, key.releases.as_slice()))
+    }
+
+    /// The live keys down, as their layer and the finger that holds them.
+    #[cfg(test)]
+    pub(super) fn live_key_fingers(&self) -> impl Iterator<Item = (usize, LiveFinger)> + '_ {
+        self.live_keys.iter().map(|key| (key.layer, key.finger))
     }
 
     /// Keeps of every Arp pool only the keys a live key of its layer holds, as Play from Stopped

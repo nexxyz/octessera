@@ -174,6 +174,7 @@ mod hardware_test;
 mod hdmi;
 mod held_note_copies;
 mod held_source_rows;
+mod held_tiles_switch;
 mod idle_layer_ticks;
 mod in_place_menu_actions;
 mod in_place_menu_identity;

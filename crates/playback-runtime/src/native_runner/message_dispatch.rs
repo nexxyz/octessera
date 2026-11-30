@@ -227,6 +227,7 @@ impl super::CoreRunner for NativeRunner {
         self.advance_xy_smoothing_at(flush_time)?;
         let presented_error_input =
             matches!(&message, HostMessage::PresentedRuntimeErrorInput { .. });
+        let grid_owner = self.grid_owner();
         let mut messages = match message {
             HostMessage::TransportPulseStep {
                 pulses,
@@ -291,6 +292,9 @@ impl super::CoreRunner for NativeRunner {
             messages.extend(self.flush_deferred_menu_apply_music_first(flush_time)?);
         } else {
             messages.extend(self.flush_deferred_menu_apply_at(flush_time)?);
+        }
+        if self.grid_owner() != grid_owner {
+            messages.extend(self.release_taken_tiles()?);
         }
         self.append_runtime_config_if_changed(&mut messages);
         Ok(messages)

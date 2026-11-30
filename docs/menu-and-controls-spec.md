@@ -55,7 +55,7 @@ Data sources the spec relies on:
 | Aux1–3 numeric turn | Coarse/fine bound value change | In the normal custom/auto-map target, a plain turn is coarse and an Fn turn is fine. In the shifted custom/auto-map target, Shift is coarse and Shift+Fn is fine. |
 | Fn + Space | Reset stop | Stops/resets, silences internal audio, and clears held MIDI notes without broad panic. Takes priority over sample preview. |
 | Combined modifier + Space | Reserved | No-op. |
-| Fn + leftmost grid column | Select layer (1..8) | Makes that layer active and leaves any Play overlay. The menu position does not change. |
+| Fn + leftmost grid column | Select layer (1..8) | Makes that layer active and leaves any Play overlay. The menu position does not change. Tiles held on the old layer let go at once ([live presses](#trigger-types)). |
 | Combined modifier + leftmost grid column | Layer trigger gate toggle | Toggles that layer between `0%` and its previous trigger mode without changing the active layer. Turning a layer to `0%` releases every key held on the instruments its note-on rows and Live Inst play, whoever pressed it (other layers, Keys, Notes In and the Looper too), lets go of its Arp's keys and stops its pattern; the key or tile that played a released note sends no second note-off when it lets go; a One-Shot sound still playing ends too, whatever its Note Off says. The Play Trigger Gate page and `Link > Trigger Prob. > Mode` do the same when they set a layer to `0%`. While the gate is closed, triggers mapped to `note off` still pass unless the layer's `Link > Trigger Prob. > Prob Note Off` is on. Other layers are unaffected, and re-enabling does not resurrect released notes. |
 | Fn held | Navigation LEDs | Left column: blue = active layer (or, while a Play page is active, every configured layer), green = configured layer, dim gray = `none` layer. A layer whose trigger mode is `0%` shows magenta instead of blue and dim magenta instead of green. See [Grid overlays](#overlays-and-priority). |
 | Fn + rightmost grid column | Select technical Play page | Selects and activates the technical-bank page on that row and moves the menu to it ([banks](menu-tree/play.md#pages-and-navigation)); in the performance view the menu stays at root. Free rows do nothing. It never exits Play; Back or Fn + leftmost column leaves the Play overlay. |
@@ -1559,9 +1559,14 @@ an On, and the old page's Offs still play.
 A press plays live, at once, on the layer's `Live Inst`: Keys at `immediate` quantize and the
 Looper always, a grid sequencer or generative world with `Note Preview` (default on) on, a game
 never. Its key goes down at the press and up when the finger lets go, playing, paused or
-stopped, whatever the tile shows, whichever layer or page takes the finger-up, and the layer that
-took the press gets the finger-up too, so its Looper or Keys lets the tile up and an overdub
-records the release; it keeps the
+stopped, whatever the tile shows. A finger-up goes only to the layer that took the press, so its
+Looper or Keys lets the tile up and an overdub records the release, and never to a layer that
+did not. A layer switch (Fn layer select or entering a layer's menu group), opening or switching a
+Play page, or entering a grid assignment (Map Prob Grid, sample, drum, MIDI Drum, Play FX or
+fader tile maps) lets every held tile up at once on the layers that took it, as if the fingers
+lifted, and the finger-up after it does nothing. A modal, a held Shift or Fn, or Shift param
+mod leaves held tiles to their finger-ups, as do a Play FX, XY or fader tile held on a Play
+page across a page switch. A live key keeps the
 layer's pitch mapping, Play Transpose, velocity and modulation and plays the Arp and the On
 row's Retrig while it is down, skipping the rows' Inst, Trig, Delay and Trigger Prob (a closed
 trigger gate too; only Live Inst `none` keeps it silent). The key-up drops its Retrig copies still to come,
