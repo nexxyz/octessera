@@ -200,11 +200,23 @@ pub fn looper_on_tick(mut state: LooperState, _context: &mut BehaviorContext) ->
     }
 }
 
-/// Sets the loop window; the steps past it stay recorded, and the playhead wraps into it.
+/// Sets the loop window; the steps past it stay recorded, and the playhead wraps into it. A key
+/// down whose press a shrink may have left outside the window records no release, which would
+/// end the tile's note inside it early.
 pub(crate) fn set_length(state: &mut LooperState, length_steps: usize) {
+    let previous = state.length_steps;
     state.length_steps = normalize_length(length_steps);
     resize_steps(&mut state.steps, state.length_steps);
     state.step_index %= state.length_steps;
+    for events in state.steps.iter().take(previous).skip(state.length_steps) {
+        let pressed_last = events
+            .iter()
+            .fold(0_u64, |pressed, event| match event.kind {
+                LooperEventKind::Press => pressed | 1 << event.tile,
+                LooperEventKind::Release => pressed & !(1 << event.tile),
+            });
+        state.recorded_presses &= !pressed_last;
+    }
 }
 
 pub(crate) fn reset_transport_phase(state: &mut LooperState) {

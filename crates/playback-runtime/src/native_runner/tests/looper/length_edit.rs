@@ -72,6 +72,39 @@ fn a_length_shrink_below_the_playhead_wraps_it() {
     assert_eq!(state["steps"][3].as_array().unwrap().len(), 1);
 }
 
+/// A key held from step 3 of a 4-step loop through a shrink to 3 steps: its press lies outside
+/// the new window, so its release records nothing and the tile's in-window note, pressed at
+/// step 0 and released at step 2, keeps its length.
+#[test]
+fn a_release_whose_press_a_length_shrink_left_outside_records_nothing() {
+    let mut runner = hold_looper(4);
+    let press = json!({ "type": "grid_press", "x": 2, "y": 3 });
+    let release = json!({ "type": "grid_release", "x": 2, "y": 3 });
+    device_input(&mut runner, press.clone());
+    pulse_step(&mut runner);
+    pulse_step(&mut runner);
+    device_input(&mut runner, release.clone());
+    pulse_step(&mut runner);
+    device_input(&mut runner, press);
+    edit_length(&mut runner, -1);
+    assert_eq!(runner.active_layer().behavior_config["lengthSteps"], 3);
+    pulse_step(&mut runner);
+    pulse_step(&mut runner);
+    device_input(&mut runner, release);
+
+    let tile = platform_core::grid_index(2, 3);
+    let state = runner.active_engine().serialized_state().unwrap();
+    assert_eq!(
+        state["steps"],
+        json!([
+            [{ "tile": tile, "kind": "press" }],
+            [],
+            [{ "tile": tile, "kind": "release" }],
+            [{ "tile": tile, "kind": "press" }],
+        ])
+    );
+}
+
 /// Clear Loop keeps the loop's place, so what is recorded next lands on the bar.
 #[test]
 fn clear_loop_keeps_the_loops_place() {
