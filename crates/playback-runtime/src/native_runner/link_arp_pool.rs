@@ -56,8 +56,9 @@ pub(super) struct ArpPool {
     pub(super) dropped_log: Vec<(u8, Option<u8>)>,
 }
 
-/// The note a pool plays next before keys join or leave, or None once its pass is over.
-pub(super) type Upcoming = Option<NoteId>;
+/// The notes a pool's pass still plays before keys join or leave, the next one first; empty once
+/// its pass is over.
+pub(super) type Upcoming = Vec<NoteId>;
 
 impl ArpPool {
     /// The pool's pattern for its current pass under `arp`; hand it back with `put_back`.
@@ -79,7 +80,7 @@ impl ArpPool {
         self.scratch = pattern.into_buffer();
     }
 
-    /// The note the pool plays next; None for an empty pool.
+    /// The notes the pool's pass still plays; None for an empty pool.
     pub(super) fn upcoming(
         &mut self,
         arp: &NativeLinkArp,
@@ -89,14 +90,16 @@ impl ArpPool {
             return None;
         }
         let pattern = self.pattern(arp, struck);
-        let id = pattern.id_at(&self.keys, self.place);
+        let ids = (self.place..pattern.turns())
+            .filter_map(|place| pattern.id_at(&self.keys, place))
+            .collect();
         self.put_back(pattern);
-        Some(id)
+        Some(ids)
     }
 
-    /// Goes on after keys joined or left from note `upcoming`, if it is still in the pattern,
-    /// else from the pattern's place; a pass that was over stays over, so the next turn starts a
-    /// new one.
+    /// Goes on after keys joined or left from the first note of `upcoming` still in the
+    /// pattern, so keys leaving before it skip nothing; a pass that was over, or whose notes
+    /// still to play all left, is over, so the next turn starts a new one.
     pub(super) fn follow(
         &mut self,
         upcoming: Upcoming,
@@ -107,14 +110,11 @@ impl ArpPool {
             return;
         }
         let pattern = self.pattern(arp, struck);
-        let place = match upcoming {
-            Some(id) => pattern.place_of(&self.keys, id, self.place),
-            None => Some(pattern.turns()),
-        };
+        self.place = upcoming
+            .into_iter()
+            .find_map(|id| pattern.place_of(&self.keys, id, self.place))
+            .unwrap_or(pattern.turns());
         self.put_back(pattern);
-        if let Some(place) = place {
-            self.place = place;
-        }
     }
 
     /// Lets go of the pool's key `pitch` on `pad`, or with no pad on every pad.

@@ -147,6 +147,22 @@ fn a_key_joining_or_leaving_keeps_the_patterns_place() {
     assert_eq!(notes(&played), [a, c, a, b, c, a, b, c, d]);
 }
 
+/// The key due next and an earlier one let go together at a step: the pattern goes on from the
+/// next key still down, d, rather than starting a new pass that plays b again.
+#[test]
+fn the_next_key_leaving_with_an_earlier_one_plays_the_next_key_still_down() {
+    let [a, b, _, d] = row_notes();
+    let mut runner = arp_keys(ArpMode::Up, "1/16");
+    for x in [1, 2, 3, 4] {
+        press(&mut runner, x);
+    }
+    let mut played = turns(&mut runner, 23);
+    release(&mut runner, 1);
+    release(&mut runner, 3);
+    played.extend(turns(&mut runner, 13));
+    assert_eq!(notes(&played), [a, b, d, b, d]);
+}
+
 /// A pool that emptied starts its pattern again from its first note.
 #[test]
 fn an_empty_pool_starts_its_pattern_again() {
