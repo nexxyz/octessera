@@ -359,8 +359,10 @@ impl NativeRunner {
         );
     }
 
+    /// The tempo note-mode delay times follow: the measured clock under an external one, as
+    /// tempo-synced Play FX do, else the set tempo.
     pub(in crate::native_runner) fn current_menu_bpm(&self) -> u16 {
-        crate::delay_timing::visible_bpm_u16(self.transport.bpm)
+        crate::delay_timing::visible_bpm_u16(self.play_fx_tempo_bpm())
     }
 }
 

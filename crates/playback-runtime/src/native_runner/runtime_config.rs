@@ -5,8 +5,15 @@ use super::{NativeRunner, INSTRUMENT_COUNT};
 
 impl NativeRunner {
     fn runtime_config(&self) -> RuntimeConfig {
+        // The runtime's own clock does not run under an external one, so the measured tempo,
+        // which wanders in its low bits from bar to bar, would only send a new config each bar.
+        let bpm = if self.transport.sync_source == super::SyncSource::External {
+            self.transport.bpm
+        } else {
+            self.clock_bpm()
+        };
         RuntimeConfig {
-            bpm: self.clock_bpm(),
+            bpm,
             sync_source: self.transport.sync_source.clone(),
             midi_clock_out_enabled: self.midi.clock_out_enabled,
             midi_out_enabled: self.midi.enabled

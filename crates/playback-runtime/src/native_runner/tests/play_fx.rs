@@ -239,9 +239,9 @@ pub(crate) fn a_slow_clock_drift_retimes_a_held_dub_throw_once_it_adds_up() {
     });
     let mut at = std::time::Instant::now();
     runner.observe_external_clock_tempo_at(1, at);
-    let mut bar = |runner: &mut NativeRunner, bpm: f64| {
+    let mut clocks = |runner: &mut NativeRunner, bpm: f64, pulses: u32| {
         let pulse = std::time::Duration::from_secs_f64(60.0 / bpm / 24.0);
-        for _ in 0..96 {
+        for _ in 0..pulses {
             at += pulse;
             runner.observe_external_clock_tempo_at(1, at);
         }
@@ -252,12 +252,21 @@ pub(crate) fn a_slow_clock_drift_retimes_a_held_dub_throw_once_it_adds_up() {
             .filter(|command| matches!(command, RuntimeAudioCommand::MomentaryFxUpdate { .. }))
             .count()
     };
-    assert_eq!(bar(&mut runner, 120.0), 0);
+    // The first beat after the clock starts sets the tempo; whole bars measure it after that.
+    assert_eq!(clocks(&mut runner, 120.0, 24 + 96), 0);
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
 
-    assert_eq!(bar(&mut runner, 120.7), 0, "0.6 % is jitter");
-    assert_eq!(bar(&mut runner, 121.4), 1, "1.2 % off the timed tempo");
-    assert_eq!(bar(&mut runner, 122.1), 0, "0.6 % off the retimed tempo");
+    assert_eq!(clocks(&mut runner, 120.7, 96), 0, "0.6 % is jitter");
+    assert_eq!(
+        clocks(&mut runner, 121.4, 96),
+        1,
+        "1.2 % off the timed tempo"
+    );
+    assert_eq!(
+        clocks(&mut runner, 122.1, 96),
+        0,
+        "0.6 % off the retimed tempo"
+    );
 }
 
 #[test]

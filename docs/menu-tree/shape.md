@@ -423,8 +423,9 @@ Instrument rows offered as modulation, XY, and Aux targets:
   time in seconds (for example `3.1s`) in menu rows and Aux toasts.
 - Delay: `Time Mode` is the only mode switch, and only the row of the active mode shows: `Time`
   in ms mode, `Time Note` in note mode. Changing `Time Mode` swaps that row in place. In note mode
-  `timeMs` is materialized from `Time Note` and the current BPM, and later BPM edits retime it; ms
-  mode stays manual. Runtime/audio commands carry `timeMs` only; `timeMode` and `timeNote` persist
+  `timeMs` is materialized from `Time Note` and the current BPM, under external sync the incoming
+  clock's measured tempo, and later BPM edits, or a measured tempo moving to another whole BPM,
+  retime it; ms mode stays manual. Runtime/audio commands carry `timeMs` only; `timeMode` and `timeNote` persist
   as patch metadata and are not modulation, Aux binding, or XY targets (auto-map Aux 3 still turns
   `Time Note` in note mode). An Aux binding to `Time` keeps working in note mode: its toast
   shows the note-synced time, which the turn cannot change. `Spread` (`0..100`) widens only the final bus
