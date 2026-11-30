@@ -166,10 +166,18 @@ pub fn looper_on_tick(mut state: LooperState, _context: &mut BehaviorContext) ->
     let mut pressed = 0_u64;
     state.released_after_press = 0;
     for event in state.steps.get(step).into_iter().flatten() {
-        if event.tile >= TILE_COUNT || take_skip_once(&mut state.skip_once, step, event) {
+        if event.tile >= TILE_COUNT {
             continue;
         }
         let bit = 1_u64 << event.tile;
+        if take_skip_once(&mut state.skip_once, step, event) {
+            // A release that already sounded live still ends what the loop lit of its tile, as a
+            // press it played again while the pad stayed down a pass and more.
+            if event.kind == LooperEventKind::Release && pressed & bit == 0 {
+                playback_tiles[event.tile] = false;
+            }
+            continue;
+        }
         if event.kind == LooperEventKind::Press {
             playback_tiles[event.tile] = true;
             pressed |= bit;
@@ -187,11 +195,23 @@ pub fn looper_on_tick(mut state: LooperState, _context: &mut BehaviorContext) ->
             *slot = None;
         }
     }
-    let tiles = combined_tiles(&state.held_tiles, &playback_tiles);
+    // A key recorded from outside the grid, such as on a MIDI keyboard, stays down as a pad held
+    // down does until its release, without striking: it sounded where it was played.
+    let mut down = state.held_tiles.clone();
+    let mut outside_down = 0_u64;
+    for (tile, down) in down.iter_mut().enumerate() {
+        if state.recorded_presses & (1 << tile) != 0 && !*down {
+            *down = true;
+            outside_down |= 1 << tile;
+        }
+    }
+    let tiles = combined_tiles(&down, &playback_tiles);
     let mut trigger_types = trigger_types_from_tiles(&state.tiles, &tiles);
     // A press on a tile still lit from the step before strikes it again.
     for (tile, trigger) in trigger_types.iter_mut().enumerate() {
-        if pressed & (1 << tile) != 0 && !state.held_tiles[tile] {
+        if outside_down & (1 << tile) != 0 {
+            *trigger = TileTriggerType::None;
+        } else if pressed & (1 << tile) != 0 && !down[tile] {
             *trigger = TileTriggerType::Activate;
         }
     }
