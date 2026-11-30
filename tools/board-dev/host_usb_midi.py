@@ -137,14 +137,16 @@ def drive(name, segments, sends=(), react=None, clock=True):
             "longest_poll_gap_s": longest_gap}
 
 
-def coarse_verdict(problems, *runs):
+def coarse_verdict(problems, *runs, kept=()):
     """A coarse case leaves a short host stall alone, but a host that went COARSE_STALL_S or more between
-    two polls may have made its misses itself: the run is VOID, with its problems kept as unjudged."""
+    two polls may have made its misses itself: the run is VOID, with its problems kept as unjudged. The
+    kept problems, counts and notes that never ended, fail either way: a stall delays stamps, it does
+    not drop or hold a note."""
     gap = max(run["longest_poll_gap_s"] for run in runs)
     if gap < COARSE_STALL_S:
-        return problems, None
-    return [], (f"the host went {gap * 1000:.0f} ms between two polls: too busy to judge the board"
-                + (f" (unjudged: {'; '.join(problems)})" if problems else ""))
+        return [*kept, *problems], None
+    return list(kept), (f"the host went {gap * 1000:.0f} ms between two polls: too busy to judge the board"
+                        + (f" (unjudged: {'; '.join(problems)})" if problems else ""))
 
 
 def notes(received):
@@ -206,12 +208,18 @@ def echo_notes(offset, message):
 
 def analyze_looper(run):
     """Each tap sounds once live, lands on its step and replays once a pass, within half a step of its
-    press time plus whole loops; the tap after Stop only sounds live."""
+    press time plus whole loops; the tap after Stop only sounds live. A tap that never sounded and a
+    note that never ended are kept: no host stall explains them."""
     problems, metrics = [], {}
     found = [n for n in notes(run["received"]) if n[0] == DRUM]
+    hanging = sum(1 for n in found if n[3] is None)
+    kept = [f"{hanging} Drum notes never ended"] if hanging else []
     for at, note, step in LOOPER_TAPS:
         pressed = run["start"] + at
         ons = [n[2] - run["start"] for n in found if n[1] == note]
+        if not ons:
+            kept.append(f"note {note} at {at} s never sounded")
+            continue
         live = [t for t in ons if at <= t <= at + 0.1]
         replays = [t for t in ons if t > at + 0.1]
         expected = [at + k * LOOP_S for k in range(1, 5) if at + k * LOOP_S < LOOPER_PLAYED_S]
@@ -224,19 +232,27 @@ def analyze_looper(run):
             problems.append(f"note {note} at {at} s sounded {len(live)} times live")
         if misses or len(replays) != len(expected):
             problems.append(f"note {note}: replays at {metrics[str(note)]['replays']}, expected one within half a step of each of {expected}")
-    return problems, metrics
+    return problems, metrics, kept
 
 
 def analyze_notes_in(run):
-    problems, metrics = [], {}
+    """Keys that never came back, mirrored notes that never ended and an echo that keeps feeding back
+    are kept: no host stall explains them."""
+    problems, metrics, kept = [], {}, []
     found = [n for n in notes(run["received"]) if n[0] == DRUM]
+    hanging = sum(1 for n in found if n[3] is None)
+    if hanging:
+        kept.append(f"{hanging} mirrored notes never ended")
     # Keys go out at their offsets from the origin the sends are scheduled on, which Start follows by up
     # to a millisecond; the Orange mirrors a key in less than that.
     origin = run["origin"]
     open_keys = [k for k in NOTES_PLAIN if not any(n[1] == k[1] and k[0] <= n[2] - origin <= k[0] + 0.1
                                                    and n[3] is not None and n[3] - origin <= k[0] + 0.15 + 1.0 for n in found)]
     metrics["plain_unreleased"] = len(open_keys)
-    if open_keys:
+    lost = [k for k in open_keys if not any(n[1] == k[1] and k[0] <= n[2] - origin <= k[0] + 1.0 for n in found)]
+    if lost:
+        kept.append(f"{len(lost)} of 20 keys had no mirrored note-on within 1 s: {lost[:4]}")
+    elif open_keys:
         problems.append(f"{len(open_keys)} of 20 keys had no mirrored note-on and note-off within 1 s: {open_keys[:4]}")
     for label, taps in (("echo_5ms", NOTES_ECHO_5), ("echo_80ms", NOTES_ECHO_80)):
         counts = [sum(1 for n in found if n[1] == note and at <= n[2] - origin < at + 0.3) for at, note in taps]
@@ -246,7 +262,7 @@ def analyze_notes_in(run):
     after = [t - run["stop"] for t, message in run["received"] if t > run["stop"] + 1.0 and message[0] & 0xE0 == 0x80]
     metrics["notes_from_1s_after_stop"] = len(after)
     if after:
-        problems.append(f"{len(after)} notes from 1 s after Stop on: the echo keeps feeding back")
+        kept.append(f"{len(after)} notes from 1 s after Stop on: the echo keeps feeding back")
     window = (SEQUENCED_OFF_S[0], SEQUENCED_OFF_S[1] + 0.01)
     released = [t for t, message in run["sent"] if message == [0x80, 60, 0] and window[0] <= t - origin <= window[1]]
     offs = [t for t, message in run["received"] if message[0] == 0x80 and message[1] == 60 and released
@@ -255,8 +271,8 @@ def analyze_notes_in(run):
     if len(released) != 1:
         problems.append("the sequenced note-off of the held key's note never came, so the key was not released")
     elif not offs:
-        problems.append("the held key's mirrored note-off did not follow its release within 1 s")
-    return problems, metrics
+        kept.append("the held key's mirrored note-off did not follow its release within 1 s")
+    return problems, metrics, kept
 
 
 def tempo_sweeps():
@@ -318,8 +334,6 @@ def analyze(run, phase):
         return analyze_hold_trig(run)
     if phase == "cc":
         return analyze_cc(run)
-    if phase in ("looper", "notes_in"):
-        return {"looper": analyze_looper, "notes_in": analyze_notes_in}[phase](run)
     problems, metrics = [], {}
     found = notes(run["received"])
     drum = [n for n in found if n[0] == DRUM]
@@ -395,14 +409,15 @@ def main():
              "notes_in": keys(NOTES_PLAIN + NOTES_ECHO_5 + NOTES_ECHO_80) + [(HELD_KEY_S, [0x90, 60, 100])],
              "tempo_mod": tempo_sweeps()}.get(phase, ())
     run = drive(name, segments, sends, echo_notes if phase == "notes_in" else None, clock=phase != "tempo_mod")
-    problems, metrics = analyze(run, phase)
     if phase in ("looper", "notes_in"):
-        problems, void = coarse_verdict(problems, run)
+        problems, metrics, kept = {"looper": analyze_looper, "notes_in": analyze_notes_in}[phase](run)
+        problems, void = coarse_verdict(problems, run, kept=kept)
     else:
+        problems, metrics = analyze(run, phase)
         void = None if problems else metrics.get("void")
     with open(result, "w") as out:
         json.dump({"phase": phase, "problems": problems, "void": void, "metrics": metrics, "run": run}, out)
-    print(f"{'VOID' if void else 'FAIL' if problems else 'PASS'} usb_midi {phase}: {json.dumps(metrics)}")
+    print(f"{'FAIL' if problems else 'VOID' if void else 'PASS'} usb_midi {phase}: {json.dumps(metrics)}")
     for problem in problems:
         print(f"  - {problem}")
 

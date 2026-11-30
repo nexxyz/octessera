@@ -353,7 +353,9 @@ EXPECTED_FAIL = {}
 
 
 def main():
+    """Ends with a totals line; any FAIL or VOID exits non-zero, since a VOID run judged nothing."""
     board, out, scenarios = sys.argv[1], Path(sys.argv[2]), sys.argv[3:]
+    verdicts = []
     for name in scenarios:
         try:
             problems, evidence = globals()[name](board, out)
@@ -363,9 +365,12 @@ def main():
         if name in EXPECTED_FAIL:
             verdict = "XFAIL" if problems else "XPASS"
             evidence = f"{evidence} (expected to fail: {EXPECTED_FAIL[name]})"
+        verdicts.append(verdict)
         print(f"{verdict} {name}: {evidence}")
         for problem in problems:
             print(f"  - {problem}")
+    print(" / ".join(f"{label} {verdicts.count(label)}" for label in ("PASS", "VOID", "FAIL", "XFAIL", "XPASS")))
+    sys.exit(1 if {"FAIL", "VOID"} & set(verdicts) else 0)
 
 
 main()

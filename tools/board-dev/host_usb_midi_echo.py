@@ -106,17 +106,17 @@ def main():
     port, kind, result = sys.argv[1:4]
     run = drive(port, [(120, 4)], react=echo_all)
     problems, metrics = echoed_steps(run)
-    runs = [run]
+    runs, kept = [run], []
     if kind == "midi":
         for part in (pads, own_note, held_key):
             more, facts, part_run = part(port)
-            problems += more
+            kept += more
             metrics.update(facts)
             runs.append(part_run)
-    problems, void = coarse_verdict(problems, *runs)
+    problems, void = coarse_verdict(problems, *runs, kept=kept)
     with open(result, "w") as out:
         json.dump({"phase": f"echo_{kind}", "problems": problems, "void": void, "metrics": metrics, "run": run}, out)
-    print(f"{'VOID' if void else 'FAIL' if problems else 'PASS'} usb_echo_repeat {kind}: {json.dumps(metrics)}")
+    print(f"{'FAIL' if problems else 'VOID' if void else 'PASS'} usb_echo_repeat {kind}: {json.dumps(metrics)}")
     for problem in problems:
         print(f"  - {problem}")
 

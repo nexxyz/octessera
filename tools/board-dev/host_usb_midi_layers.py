@@ -25,7 +25,7 @@ def analyze(run):
     events = key_events(run)
     first = next((t for t, kind in events if kind == "on"), None)
     if first is None:
-        return ["no note 60 came back: the layers did not play"], {}
+        return [], ["no note 60 came back: the layers did not play"], {}
     problems, patterns, held_at_end = [], [], []
     for index in range(1, PASSES - 1):
         start = first + index * PASS_STEPS * STEP_S - STEP_S / 2
@@ -40,20 +40,21 @@ def analyze(run):
         problems.append(f"the passes differ: {patterns}")
     after = [t for t, kind in events if kind == "on" and t > run["stop"] + 0.05]
     balance = sum(1 if kind == "on" else -1 for _, kind in events)
-    if after or balance > 0:
-        problems.append(f"after Stop: {len(after)} note-ons, {balance} notes never ended")
-    return problems, {"pattern": patterns[0], "held_at_last_step": held_at_end, "notes_after_stop": len(after),
+    if after:
+        problems.append(f"after Stop: {len(after)} note-ons")
+    kept = [f"{balance} notes never ended"] if balance > 0 else []
+    return problems, kept, {"pattern": patterns[0], "held_at_last_step": held_at_end, "notes_after_stop": len(after),
                       "unended": balance}
 
 
 def main():
     port, selected, result = sys.argv[1:4]
     run = drive(port, [(100, PASSES * PASS_STEPS * STEP_S)])
-    problems, metrics = analyze(run)
-    problems, void = coarse_verdict(problems, run)
+    problems, kept, metrics = analyze(run)
+    problems, void = coarse_verdict(problems, run, kept=kept)
     with open(result, "w") as out:
         json.dump({"phase": f"two_layers_{selected}", "problems": problems, "void": void, "metrics": metrics, "run": run}, out)
-    print(f"{'VOID' if void else 'FAIL' if problems else 'PASS'} usb_two_layers {selected}: {json.dumps(metrics)}")
+    print(f"{'FAIL' if problems else 'VOID' if void else 'PASS'} usb_two_layers {selected}: {json.dumps(metrics)}")
     for problem in problems:
         print(f"  - {problem}")
 

@@ -13,7 +13,8 @@
 # and tempo_mod are driven from this host over the board's USB connection (host_usb_midi.py,
 # host_usb_midi_echo.py, host_usb_midi_layers.py, host_usb_audio.py) and use SSH only between their
 # measurements; the rest use none until they end.
-# Results and evidence land in target/board-scenarios/<board>-<stamp>/, PASS/FAIL lines in summary.txt.
+# Results and evidence land in target/board-scenarios/<board>-<stamp>/, PASS/VOID/FAIL lines and their
+# totals in summary.txt.
 set -euo pipefail
 board=${1:?board: rpi or opi} target=${2:?target: user@host}
 shift 2
@@ -163,5 +164,5 @@ done
 # Every payload run ends with a restore line; the restore check reads them all.
 checks=("${scenarios[@]}")
 [[ " ${scenarios[*]} " == " boot " ]] || checks+=(restore)
+# Exits non-zero on any FAIL or VOID: a VOID run judged nothing, so rerun it.
 python tools/board-dev/board-scenarios-check.py "$board" "$out" "${checks[@]}" | tee "$out/summary.txt"
-! grep -q '^FAIL' "$out/summary.txt"

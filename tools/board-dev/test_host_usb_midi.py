@@ -183,6 +183,26 @@ class CoarseCases(unittest.TestCase):
         self.assertIn("200 ms", void)
         self.assertIn("a miss", void)
 
+    def test_count_and_hanging_problems_still_fail_through_a_long_host_stall(self):
+        problems, void = host.coarse_verdict(["a late note"], {"longest_poll_gap_s": 0.2},
+                                             kept=["0 of 10 quick key 60 presses forwarded"])
+        self.assertEqual(problems, ["0 of 10 quick key 60 presses forwarded"])
+        self.assertIn("a late note", void)
+
+    def test_a_looper_tap_that_never_sounded_is_kept_as_a_count_problem(self):
+        received = []
+        for at, note, step in host.LOOPER_TAPS[1:3]:
+            received += [(at, [0x90, note, 100]), (at + 0.1, [0x80, note, 0])]
+        run = {"start": 0.0, "stop": host.LOOPER_PLAYED_S, "received": received}
+        problems, _, kept = host.analyze_looper(run)
+        self.assertEqual(kept, ["note 60 at 0.01 s never sounded", "note 63 at 10.6 s never sounded"])
+        self.assertFalse(any(problem.startswith(("note 60", "note 63")) for problem in problems))
+
+    def test_a_looper_note_that_never_ended_is_kept_as_hanging(self):
+        run = {"start": 0.0, "stop": host.LOOPER_PLAYED_S, "received": [(0.01, [0x90, 60, 100])]}
+        _, _, kept = host.analyze_looper(run)
+        self.assertIn("1 Drum notes never ended", kept)
+
 
 if __name__ == "__main__":
     unittest.main()

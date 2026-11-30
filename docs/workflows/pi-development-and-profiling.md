@@ -592,8 +592,10 @@ on the Orange, `Octessera Line In` on the Raspberry).
   one by one), stop within that window and stay below -60 dBFS for its last
   6 s, with no underruns.
 
-Each run writes its evidence and a `summary.txt` of PASS/FAIL lines (a `VOID` line marks a host-timed run the busy PC could not judge; rerun it) to
-`target/board-scenarios/<board>-<stamp>/`. Afterwards the payload stops any
+Each run writes its evidence and a `summary.txt` of PASS/FAIL lines (a `VOID` line marks a host-timed run the busy PC could not judge; rerun it) and their totals to
+`target/board-scenarios/<board>-<stamp>/`, and exits non-zero on any FAIL or VOID. A busy host voids only
+timing judgments: a key that never came back, a wrong note count over the run
+and a note that never ended still fail. Afterwards the payload stops any
 `board-keys.py` or updater switch it started, restores the service, removes
 the drop-in, clone and recordings, and checks the live store (every file in
 it, `patches/` and `backups/` included). Every run also gets a `restore`
