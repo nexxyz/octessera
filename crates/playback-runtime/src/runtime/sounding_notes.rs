@@ -3,16 +3,20 @@ use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
 /// Notes started on each output lane, keyed by `(audio, channel, note)`, with the runtime time
-/// they stop sounding on their own, held notes never, and when the latest of them sounds.
+/// they stop sounding on their own, held notes never; and per key when its latest note-on and
+/// note-off sound.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(super) struct SoundingNotes {
-    until: BTreeMap<(bool, u8, u8), (Duration, Instant)>,
+    until: BTreeMap<(bool, u8, u8), Duration>,
+    latest: BTreeMap<(bool, u8, u8), (Instant, Instant)>,
 }
 
 impl SoundingNotes {
     /// Records note-ons and returns false for a note-off whose note is not sounding. A note-on
-    /// or note-off without a stamp `at` sounds at `host_now`; a note-off that would sound before
-    /// the latest note-on of its note, one sent ahead of its pulse, is stamped with it instead.
+    /// or note-off without a stamp `at` sounds at `host_now`. A note-off that would sound before
+    /// the latest note-on of its key, one sent ahead of its pulse, is stamped with it instead,
+    /// and a note-on that would sound before the latest note-off of its key is stamped with that,
+    /// so a release and a press of one key never overtake each other.
     pub(super) fn admit(
         &mut self,
         audio: bool,
@@ -21,8 +25,7 @@ impl SoundingNotes {
         at: &mut Option<Instant>,
         host_now: Instant,
     ) -> bool {
-        let sounds_at = at.unwrap_or(host_now);
-        match *event {
+        let (key, admitted) = match *event {
             MusicalEvent::NoteOn {
                 channel,
                 note,
@@ -32,28 +35,45 @@ impl SoundingNotes {
                 let until = duration_ms.map_or(Duration::MAX, |duration_ms| {
                     now.saturating_add(Duration::from_millis(u64::from(duration_ms)))
                 });
-                let sounding = self
-                    .until
-                    .entry((audio, channel, note))
-                    .or_insert((until, sounds_at));
-                *sounding = (sounding.0.max(until), sounding.1.max(sounds_at));
-                true
+                let sounding = self.until.entry((audio, channel, note)).or_insert(until);
+                *sounding = (*sounding).max(until);
+                ((audio, channel, note), true)
             }
             MusicalEvent::NoteOff { channel, note } => {
-                let Some((until, struck)) = self.until.remove(&(audio, channel, note)) else {
-                    return false;
-                };
-                if struck > sounds_at {
-                    *at = Some(struck);
+                let key = (audio, channel, note);
+                match self.until.remove(&key) {
+                    Some(until) => (key, until > now),
+                    None => return false,
                 }
-                until > now
             }
-            MusicalEvent::Cc { .. } => true,
+            MusicalEvent::Cc { .. } => return true,
+        };
+        if !admitted {
+            return false;
         }
+        let pressing = matches!(event, MusicalEvent::NoteOn { .. });
+        let sounds_at = at.unwrap_or(host_now);
+        let latest = self.latest.entry(key).or_insert((host_now, host_now));
+        let floor = if pressing { latest.1 } else { latest.0 };
+        if floor > sounds_at {
+            *at = Some(floor);
+        }
+        let sounds_at = floor.max(sounds_at);
+        if pressing {
+            latest.0 = latest.0.max(sounds_at);
+        } else {
+            latest.1 = latest.1.max(sounds_at);
+        }
+        // A key whose notes all sounded already orders nothing to come.
+        if latest.0.max(latest.1) <= host_now {
+            self.latest.remove(&key);
+        }
+        true
     }
 
     pub(super) fn clear(&mut self) {
         self.until.clear();
+        self.latest.clear();
     }
 }
 
@@ -139,5 +159,34 @@ mod tests {
             at, None,
             "a note-on already sounding leaves the note-off unstamped"
         );
+    }
+
+    /// A note-off moved to a note-on sent ahead holds back the next press of its key too, so it
+    /// cannot cut the new note; another key is not held back.
+    #[test]
+    fn a_press_never_sounds_before_its_keys_latest_note_off() {
+        let host_now = Instant::now();
+        let struck = host_now + MS * 15;
+        let mut notes = SoundingNotes::default();
+        notes.admit(
+            true,
+            &note_on(None),
+            Duration::ZERO,
+            &mut Some(struck),
+            host_now,
+        );
+        notes.admit(true, &NOTE_OFF, Duration::ZERO, &mut None, host_now);
+        let mut at = None;
+        notes.admit(true, &note_on(None), Duration::ZERO, &mut at, host_now);
+        assert_eq!(at, Some(struck));
+        let other = MusicalEvent::NoteOn {
+            channel: 1,
+            note: 61,
+            velocity: 100,
+            duration_ms: None,
+        };
+        let mut at = None;
+        notes.admit(true, &other, Duration::ZERO, &mut at, host_now);
+        assert_eq!(at, None);
     }
 }

@@ -113,3 +113,26 @@ fn a_key_up_between_pulses_sounds_after_the_copy_already_sent() {
     let key_up = times.last().filter(|(on, _)| !on).map(|(_, at)| *at);
     assert!(key_up >= last_on, "{times:?}");
 }
+
+/// The same key let up and pressed again before pulse 20: its note-off waits for the copy sent
+/// ahead, and the new press sounds no earlier than that note-off, so the note-off cannot cut the
+/// new note as it starts and the key keeps sounding.
+#[test]
+fn a_press_again_after_a_moved_key_up_sounds_after_it() {
+    let (mut runner, mut runtime, mut host) = playing_keys();
+    run_until(&mut runtime, &mut runner, &mut host, 18);
+    let mut sent_at = vec![host.now(); host.musical_events.len()];
+    let tile = |kind: &str| json!({ "type": kind, "x": 2, "y": 3 });
+    input(&mut runtime, &mut runner, &mut host, tile("grid_press"));
+    sent_at.resize(host.musical_events.len(), host.now());
+    run_until(&mut runtime, &mut runner, &mut host, 19);
+    sent_at.resize(host.musical_events.len(), host.now());
+    input(&mut runtime, &mut runner, &mut host, tile("grid_release"));
+    input(&mut runtime, &mut runner, &mut host, tile("grid_press"));
+    sent_at.resize(host.musical_events.len(), host.now());
+
+    let times = sounding_times(&host, &sent_at);
+    let (pressed, at) = *times.last().unwrap();
+    assert!(pressed, "{times:?}");
+    assert!(times.iter().all(|(_, earlier)| *earlier <= at), "{times:?}");
+}
