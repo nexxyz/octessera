@@ -63,12 +63,15 @@ pub(crate) fn save_pending_persistence_for_exit_within(
         eprintln!("pi exit save is queued behind unfinished store jobs: {error}");
     }
     read_back_finished_store_jobs(playback, runner, adapter);
-    let result = settle_deferred_work_for_exit(playback, runner, adapter).and_then(|()| {
-        for message in adapter.flush_native_persistence_at(playback, runner, Instant::now(), true) {
-            dispatch_runtime_message(playback, runner, adapter, message)?;
-        }
-        adapter.wait_for_queued_store_jobs(barrier_timeout)
-    });
+    if let Err(error) = settle_deferred_work_for_exit(playback, runner, adapter) {
+        eprintln!("pi exit could not settle deferred menu work: {error}");
+        runner.make_deferred_work_due_now();
+    }
+    let result = adapter
+        .flush_native_persistence_at(playback, runner, Instant::now(), true)
+        .into_iter()
+        .try_for_each(|message| dispatch_runtime_message(playback, runner, adapter, message))
+        .and_then(|()| adapter.wait_for_queued_store_jobs(barrier_timeout));
     if let Err(error) = result {
         eprintln!("pi exit save failed: {error}");
     }
