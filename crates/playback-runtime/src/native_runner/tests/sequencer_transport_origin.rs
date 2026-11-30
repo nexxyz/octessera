@@ -430,6 +430,20 @@ fn a_rate_resync_primes_only_what_play_primes() {
     assert_eq!(euclid, sequencer);
 }
 
+/// A pattern picked while stopped shows the column the playhead waits on, as the Sequencer
+/// beside it does, rather than one column ahead until Play.
+#[test]
+fn a_pattern_picked_while_stopped_waits_on_the_same_column() {
+    let mut runner = scanning_life_beside_a_sequencer();
+    assert_eq!(runner.transport.transport, RuntimeTransportState::Stopped);
+    runner.select_layer_behavior(1, "euclid").unwrap();
+    assert_eq!(scan_columns(&runner), [0, 0]);
+    start(&mut runner);
+    internal_pulses(&mut runner, 18);
+    let [sequencer, euclid] = scan_columns(&runner);
+    assert_eq!(euclid, sequencer);
+}
+
 /// Scan Mode off and on between an external Start and its first clock leaves the Sequencer on
 /// its origin step: the first clock still scans column 1.
 #[test]
