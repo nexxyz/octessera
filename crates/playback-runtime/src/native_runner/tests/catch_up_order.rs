@@ -3,7 +3,7 @@
 
 use super::scan_events::{scan_layer, scan_runner, set_actions};
 use super::step_drains::layer_link_on_x;
-use super::step_landing::pulse_by_pulse;
+use super::step_landing::{link_delay, pulse_by_pulse};
 use super::*;
 
 const ON_OFF: [TriggerAction; 3] = [
@@ -95,4 +95,70 @@ fn a_later_steps_release_in_one_batch_ends_an_earlier_steps_press() {
     assert!(one_at_a_time.0.contains("NoteOff"), "{}", one_at_a_time.0);
     assert_eq!(one_at_a_time.1, 0, "{}", one_at_a_time.0);
     assert_eq!(played(true), one_at_a_time);
+}
+
+/// `pulses` pulses, one at a time or in one read, on the internal clock or an external one.
+fn read_pulses(runner: &mut NativeRunner, pulses: u32, batched: bool) -> Vec<RunnerMessage> {
+    let reads = if batched {
+        vec![pulses]
+    } else {
+        vec![1; pulses as usize]
+    };
+    let external = runner.transport.sync_source == SyncSource::External;
+    reads
+        .into_iter()
+        .flat_map(|pulses| {
+            if external {
+                runner
+                    .send(HostMessage::MidiRealtimeClock { pulses })
+                    .unwrap()
+            } else {
+                internal_pulses(runner, pulses)
+            }
+        })
+        .collect()
+}
+
+/// Layer 0, stepping at 1/4, strikes a Hold note at a step with a Link Delay of 1/2, due at the
+/// third 1/16 after it, and layer 1 ends it with a note-off at the fourth, before layer 0 steps
+/// again: read in one batch, on the internal clock or an external one, the delayed strike still
+/// comes before the note-off, as one pulse at a time, so the note ends.
+#[test]
+fn a_delayed_press_due_before_another_layers_release_in_one_batch_still_ends() {
+    let played = |external: bool, batched: bool| {
+        let off = [
+            TriggerAction::NoteOff,
+            TriggerAction::None,
+            TriggerAction::None,
+        ];
+        let mut runner = two_scans(&[0, 1, 2, 3, 4, 5, 6, 7], &[6], off);
+        runner.layers[0].link.scan_unit = "1/4".into();
+        runner.layers[0].link.activate_timing.delay = link_delay("1/2");
+        if external {
+            runner.test_set_midi_enabled(true);
+            runner.midi.clock_in_enabled = true;
+            runner.transport.sync_source = SyncSource::External;
+        }
+        let pulses = runner.step_pulses_for_layer(0);
+        assert_eq!(pulses, 4 * runner.step_pulses_for_layer(1));
+        let mut played = Vec::new();
+        for _ in 0..3 {
+            let messages = read_pulses(&mut runner, pulses, batched);
+            played.push((
+                routed_events(&messages, false),
+                runner.held_keys.held_count(),
+            ));
+        }
+        format!("{played:?}")
+    };
+    for external in [false, true] {
+        let one_at_a_time = played(external, false);
+        assert!(one_at_a_time.contains("NoteOff"), "{one_at_a_time}");
+        assert!(one_at_a_time.ends_with("], 0)]"), "{one_at_a_time}");
+        assert_eq!(
+            played(external, true),
+            one_at_a_time,
+            "external: {external}"
+        );
+    }
 }

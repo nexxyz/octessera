@@ -7,8 +7,9 @@ pub(in crate::native_runner) type ModulationUpdates = Vec<(usize, Vec<TileTrigge
 
 impl NativeRunner {
     /// Steps every due layer into `layer_ticks` one step time at a time, earliest first, as the
-    /// pulses would one at a time: at each, every layer due there lands its waiting drain before
-    /// any of them steps in layer order, so a drain that reaches another layer's keys ends them
+    /// pulses would one at a time: before each later one, every other layer lands what its queue
+    /// holds before it; at each, every layer due there lands its waiting drain before any of them
+    /// steps in layer order, so a drain that reaches another layer's keys ends them
     /// before that layer strikes them again at the step they share. A step time's modulation
     /// lands before the next one; the last one's intents are returned for runtime modulation.
     pub(super) fn advance_layers(
@@ -30,6 +31,8 @@ impl NativeRunner {
             for (index, ticks) in layer_ticks.iter_mut().enumerate() {
                 if self.rest_after_next_step(index) == Some(rest) {
                     self.drain_before_step(index, rest, round, ticks);
+                } else if round > 0 {
+                    self.land_before_step_time(index, rest, round - 1, ticks);
                 }
             }
             for (index, ticks) in layer_ticks.iter_mut().enumerate() {
@@ -38,11 +41,11 @@ impl NativeRunner {
                     modulation_updates.push((index, intents));
                 }
             }
-            round += 1;
+            round += 2;
         }
         // What lands by the pulse plays with the last step time's ticks, as on a pulse that
         // stepped once.
-        let last_round = round.saturating_sub(1);
+        let last_round = round.saturating_sub(2);
         for (index, ticks) in layer_ticks.iter_mut().enumerate() {
             self.land_link_events(index, self.pulse_landing_limit(index), last_round, ticks);
             self.close_arp_windows(index);
@@ -54,6 +57,23 @@ impl NativeRunner {
     fn rest_after_next_step(&self, index: usize) -> Option<u32> {
         self.transport.layer_pulse_accumulators[index]
             .checked_sub(self.step_pulses_for_layer(index))
+    }
+
+    /// Before a later step time, `rest` pulses ago, at which layer `index` does not step: what its
+    /// queue holds before it lands in `round`, between the earlier step time's ticks and this
+    /// one's, as on the pulses between them one at a time.
+    fn land_before_step_time(
+        &mut self,
+        index: usize,
+        rest: u32,
+        round: usize,
+        ticks: &mut LayerTicks,
+    ) {
+        let step_time = self
+            .transport
+            .swung_ppqn_pulse
+            .saturating_sub(u64::from(rest));
+        self.land_link_events(index, Self::step_landing_limit(step_time), round, ticks);
     }
 
     /// Before a due step of layer `index`, `rest` pulses ago: what its queue holds before that
