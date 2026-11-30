@@ -4,10 +4,10 @@
 //! one until the key's Off. The pool plays one turn at a time in Mode order every Arp Speed (see
 //! `link_arp_clock`). Keys joining or leaving keep the pattern's place; it starts again from its
 //! first note only from a pool empty before what lands. A pitched turn lasts the Gate of a turn;
-//! a struck one (Drum, Sampler, MIDI Drum) keeps its own length, and its key's release still ends
-//! its hit. Each turn presses its key again at the layer's X/Y lanes as they are then.
+//! a struck one (Drum, Sampler, MIDI Drum, or a MIDI Inst. on a MIDI Drum's channel) keeps its
+//! own length, and its key's release still ends its hit. Each turn presses its key again at the layer's X/Y lanes as they are then.
 
-use super::held_keys::{KeyEvent, KeyPress, Sound};
+use super::held_keys::{KeyEvent, KeyPress};
 use super::link_arp_clock::{first_turn, is_due, turn_after, ArpTime};
 use super::link_arp_order::octave_up;
 use super::link_arp_pool::{LinkArpState, Upcoming};
@@ -108,6 +108,7 @@ impl NativeRunner {
         now: Option<ArpTime>,
     ) -> Vec<KeyEvent> {
         let struck = self.struck_keys();
+        let struck_slots = self.struck_slots();
         if let Some(now) = now {
             for pool in &mut self.link_arp.pools[layer_index] {
                 pool.close_windows(now, arp, struck);
@@ -152,7 +153,7 @@ impl NativeRunner {
                     if let Some(pool) = pools.get_mut(usize::from(slot)) {
                         pool.let_go(pitch, pad);
                     }
-                    if struck_slot(&self.instruments, slot) {
+                    if struck_slots >> slot & 1 == 1 {
                         keys.push(event);
                     }
                 }
@@ -283,28 +284,28 @@ impl NativeRunner {
         self.link_arp.pools[layer_index][slot].put_back(pattern);
     }
 
-    /// What the Arp strikes, never re-pitching it: a key on a Drum, Sampler or MIDI Drum slot,
-    /// or a MIDI Drum's channel.
+    /// What the Arp strikes, never re-pitching it: a key on a struck slot.
     pub(super) fn struck_keys(&self) -> impl Fn(&KeyPress) -> bool + Copy {
-        let slots = (0..INSTRUMENT_COUNT as u8)
-            .filter(|slot| struck_slot(&self.instruments, *slot))
-            .fold(0_u16, |slots, slot| slots | 1 << slot);
-        let channels = super::midi_drum::midi_drum_channels(&self.instruments);
-        move |press: &KeyPress| {
-            slots & 1 << press.slot != 0
-                || matches!(press.sound, Sound::Midi { channel, .. } if channels & 1 << channel != 0)
-        }
+        let slots = self.struck_slots();
+        move |press: &KeyPress| slots & 1 << press.slot != 0
     }
-}
 
-/// Whether `slot` plays struck keys: a Drum, Sampler or MIDI Drum.
-fn struck_slot(instruments: &[super::NativeInstrumentSlot], slot: u8) -> bool {
-    instruments
-        .get(usize::from(slot))
-        .is_some_and(|instrument| {
-            matches!(
-                instrument.kind,
-                InstrumentType::Drum | InstrumentType::Sampler | InstrumentType::MidiDrum
-            )
-        })
+    /// The slots whose keys the Arp strikes, one bit each: a Drum, Sampler or MIDI Drum, or a
+    /// MIDI Inst. sending on a MIDI Drum's channel.
+    fn struck_slots(&self) -> u16 {
+        let channels = super::midi_drum::midi_drum_channels(&self.instruments);
+        self.instruments
+            .iter()
+            .take(INSTRUMENT_COUNT)
+            .enumerate()
+            .filter(|(_, instrument)| {
+                matches!(
+                    instrument.kind,
+                    InstrumentType::Drum | InstrumentType::Sampler | InstrumentType::MidiDrum
+                ) || instrument
+                    .midi_output_channel()
+                    .is_some_and(|channel| channels & 1 << channel != 0)
+            })
+            .fold(0_u16, |slots, (slot, _)| slots | 1 << slot)
+    }
 }

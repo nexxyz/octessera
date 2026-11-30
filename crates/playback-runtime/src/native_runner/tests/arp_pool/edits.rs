@@ -191,6 +191,37 @@ fn sampler_tiles_let_go_leave_nothing_ringing() {
     }
 }
 
+/// A MIDI Inst. sending on a MIDI Drum's channel goes round as struck keys do, with no length
+/// of its own, so its tile's release ends the turn still sounding: nothing is left held.
+#[test]
+fn a_midi_inst_on_a_midi_drums_channel_ends_its_turn_at_its_release() {
+    let mut runner = arp_keys(ArpMode::Up, "1/8");
+    runner.test_set_midi_enabled(true);
+    let inst = &mut runner.instruments[0];
+    inst.kind = InstrumentType::Midi;
+    inst.note_behavior = NoteBehavior::Hold;
+    inst.midi_enabled = true;
+    inst.midi_channel = 10;
+    let drum = &mut runner.instruments[1];
+    drum.kind = InstrumentType::MidiDrum;
+    drum.midi_drum.settings.enabled = true;
+    drum.midi_drum.settings.channel = 10;
+    runner.menu.rebuild(runner.menu_config());
+    press(&mut runner, 1);
+    let mut played = routed_events(&pulse_by_pulse(&mut runner, 36), true);
+    release(&mut runner, 1);
+    played.extend(routed_events(&pulse_by_pulse(&mut runner, 36), true));
+    let (ons, offs) = played
+        .iter()
+        .fold((0, 0), |(ons, offs), event| match event {
+            MusicalEvent::NoteOn { .. } => (ons + 1, offs),
+            MusicalEvent::NoteOff { .. } => (ons, offs + 1),
+            MusicalEvent::Cc { .. } => (ons, offs),
+        });
+    assert!(ons > 1 && ons == offs, "{played:?}");
+    assert_eq!(runner.held_keys.held_count(), 0, "{played:?}");
+}
+
 /// A MIDI Drum held through the Arp: each turn plays the slot's Duration as it is then, Off
 /// included, and a tile cleared meanwhile sits its turns out while it stays down.
 #[test]
