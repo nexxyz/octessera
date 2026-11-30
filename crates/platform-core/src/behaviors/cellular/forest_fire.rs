@@ -17,13 +17,13 @@ const BURNING: u8 = 2;
 /// fills and rests.
 const FULL_FOREST_GAPS: usize = 4;
 
-/// The percent odds a tree beside a fire catches. Below about 27 fire burns out before it clears a gap
-/// on most streams and the forest stays full, so Spread Chance 1 starts at 27 and 100 still always
-/// catches.
-fn spread_odds(pct: u8) -> u8 {
+/// The odds in thousandths a tree beside a fire catches. Below about a quarter fire burns out
+/// before it clears a gap on most streams and the forest stays full, so Spread Chance 1 starts at
+/// 25.8 %, 60 is 70 % and 100 still always catches, each step a little more.
+fn spread_odds(pct: u8) -> u32 {
     match pct {
         0 => 0,
-        pct => 27 + ((u16::from(pct) - 1) * 73 / 99) as u8,
+        pct => 258 + (u32::from(pct) - 1) * 742 / 99,
     }
 }
 
@@ -176,7 +176,7 @@ pub fn forest_fire_on_tick(
                 BURNING => EMPTY,
                 TREE => {
                     let catches = burning_neighbors(&state.cells, x, y) > 0
-                        && rng.gen_range(0..100) < spread_odds(state.spread_chance_pct);
+                        && rng.gen_range(0..1000_u32) < spread_odds(state.spread_chance_pct);
                     let lightning =
                         rng.gen_range(0..1000) < u16::from(state.lightning_chance_per_thousand);
                     if catches || lightning {

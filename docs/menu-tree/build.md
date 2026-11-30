@@ -184,7 +184,7 @@ The pattern behaviors (weave, Rhythm, Musical) label their rows in lowercase. Th
 | cyclic | !Seed Cycle | action |
 | forest_fire | Tree Density: [0..100] | number, step 1 (default 34) |
 | forest_fire | Grow Chance: [0..100] | number, step 1 (default 5) |
-| forest_fire | Spread Chance: [0..100] | number, step 1 (default 60); 0 never spreads; 1 to 100 give a 27 to 100 % chance a tree beside a fire catches |
+| forest_fire | Spread Chance: [0..100] | number, step 1 (default 60); 0 never spreads; 1 to 100 give a 25.8 to 100 % chance a tree beside a fire catches |
 | forest_fire | Reseed Thresh.: [0..100] | number, step 1 (default 10); 0 never replants; 1 to 100 replant up to the Tree Density target once the forest falls below 40 to 100 % of it, the floor's fraction of a tree rolled each tick |
 | forest_fire | Lightning: [0..20] | number, step 1 (default 1; per-thousand chance) |
 | forest_fire | !Ignite Random | action |
@@ -195,7 +195,7 @@ The pattern behaviors (weave, Rhythm, Musical) label their rows in lowercase. Th
 | predator_prey | !Reseed Ecosystem | action |
 | twinkle | Density: [1..5] | number, step 1 (default 3; hard star cap) |
 | twinkle | Birth Chance: [0..100] | number, step 1 (default 70) |
-| twinkle | Fade Chance: [0..100] | number, step 1 (default 26); 0 never fades; 1 to 100 give a 14 to 100 % chance an old star fades each tick |
+| twinkle | Fade Chance: [0..100] | number, step 1 (default 26); 0 never fades; 1 to 100 give a 13.1 to 100 % chance an old star fades each tick |
 | twinkle | Star Life: [1..32] | number, step 1 (default 8; minimum fade age) |
 | twinkle | Cluster Bias: [0..100] | number, step 1 (default 40; clipped neighborhood preference) |
 | twinkle | Seed: [0..65535] | number, step 1 (default 1) |
@@ -274,7 +274,7 @@ The pattern behaviors (weave, Rhythm, Musical) label their rows in lowercase. Th
 | ink | Spawn Step: [0..63] | number, step 1 (default 5) |
 | ink | !Drop Ink | action |
 | ink | !Clear Ink | action |
-| ising | Temperature: [0..100] | number, step 1 (default 24) |
+| ising | Temperature: [0..100] | number, step 1 (default 24); 0 is absolute zero, where only Noise flips spins; 1 to 100 run from just over one to about 6.5 neighbors hot |
 | ising | Field Strength: [0..100] | number, step 1 (default 5) |
 | ising | Noise: [0..100] | number, step 1 (default 8) |
 | ising | !Heat Pulse | action |

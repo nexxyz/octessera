@@ -117,8 +117,8 @@ pub fn twinkle_on_tick(mut state: TwinkleState, _context: &mut BehaviorContext) 
     let eligible_deaths = (0..TILE_COUNT)
         .filter(|index| state.tiles[*index] && state.ages[*index] >= state.star_life)
         .collect::<Vec<_>>();
-    let fade_chance_pct = fade_odds(state.fade_chance_pct);
-    if !eligible_deaths.is_empty() && chance(&mut state, fade_chance_pct) {
+    let fade_odds = fade_odds(state.fade_chance_pct);
+    if !eligible_deaths.is_empty() && next_random(&mut state) % 1000 < fade_odds {
         let index = choose_index(&mut state, &eligible_deaths);
         state.tiles[index] = false;
         state.ages[index] = 0;
@@ -421,12 +421,13 @@ fn choose_index(state: &mut TwinkleState, values: &[usize]) -> usize {
     values[offset]
 }
 
-/// The percent odds an old star fades on a tick. Below 14 the two or three lit stars barely
-/// change, so Fade Chance 1 starts there and 100 still fades one every tick.
-fn fade_odds(pct: u8) -> u8 {
+/// The odds in thousandths an old star fades on a tick. Below about 13 % the two or three lit
+/// stars barely change, so Fade Chance 1 starts at 13.1 %, 26 is 35 % and 100 still fades one
+/// every tick, each step a little more.
+fn fade_odds(pct: u8) -> u64 {
     match pct {
         0 => 0,
-        pct => 14 + ((u16::from(pct) - 1) * 86 / 99) as u8,
+        pct => 131 + u64::from(pct - 1) * 869 / 99,
     }
 }
 

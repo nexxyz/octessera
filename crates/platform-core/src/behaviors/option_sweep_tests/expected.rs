@@ -197,6 +197,7 @@ pub(super) const EXPECTED: &[(&str, &[&str])] = &[
     (
         SLOWEST,
         &[
+            "twinkle: starLife=32 untouched barely moves",
             "twinkle: starLife=32 pressed barely moves",
             "coral: growthPct=1 pressed barely moves",
             "coral: growthPct=1 untouched barely moves",
