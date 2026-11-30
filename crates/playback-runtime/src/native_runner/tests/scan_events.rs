@@ -26,7 +26,7 @@ pub(super) fn scan_runner(note_mode: &str, lit: &[usize]) -> NativeRunner {
     runner
 }
 
-fn scan_layer(runner: &mut NativeRunner, layer: usize) {
+pub(super) fn scan_layer(runner: &mut NativeRunner, layer: usize) {
     let link = &mut runner.layers[layer].link;
     link.scan_mode = ScanMode::Scanning;
     link.scan_axis = ScanAxis::Columns;

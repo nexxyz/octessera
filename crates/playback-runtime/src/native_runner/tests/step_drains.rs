@@ -4,7 +4,7 @@
 
 use super::super::held_keys::{KeyEvent, KeyPress, Sound};
 use super::key_model::{keys_layers, tile};
-use super::scan_events::{scan_runner, set_actions, step};
+use super::scan_events::{scan_layer, scan_runner, set_actions, step};
 use super::*;
 
 const ON_OFF: [TriggerAction; 3] = [
@@ -119,10 +119,21 @@ fn an_instrument_change_on_a_mono_layer_ends_its_other_instruments_lane_notes() 
     assert_eq!(runner.held_keys.held(0), Vec::<u8>::new());
 }
 
-/// Binds layer 0's X to Link `field`, choosing among `options` across the grid's width.
+/// Binds layer 0's X to its Link `field`, choosing among `options` across the grid's width.
 fn link_on_x(runner: &mut NativeRunner, field: &str, options: &[&str]) {
-    runner.layers[0].param_mods.x[0] = Some(NativeParamBinding {
-        key: format!("layers.0.link.{field}"),
+    layer_link_on_x(runner, 0, 0, field, options);
+}
+
+/// Binds layer `from`'s X to layer `to`'s Link `field`, choosing among `options`.
+fn layer_link_on_x(
+    runner: &mut NativeRunner,
+    from: usize,
+    to: usize,
+    field: &str,
+    options: &[&str],
+) {
+    runner.layers[from].param_mods.x[0] = Some(NativeParamBinding {
+        key: format!("layers.{to}.link.{field}"),
         label: Some(field.into()),
         kind: "enum".into(),
         min: None,
@@ -183,6 +194,67 @@ fn two_steps_in_one_pulse_step_play_as_one_step_at_a_time() {
         }
         played.extend((0..3).flat_map(|_| step(&mut runner)));
         played
+    };
+    assert_eq!(played(true), played(false));
+}
+
+/// Two scans on their own instruments, each moving the other layer's Root from its X: steps of
+/// both layers in one pulse step play on each instrument what they play one pulse at a time, each
+/// step's Root move landing before the other layer's next step and not before its step at the
+/// same pulse, whichever layer moves which.
+#[test]
+fn steps_of_two_layers_in_one_pulse_step_play_as_one_pulse_at_a_time() {
+    let played = |batched: bool| {
+        let mut runner = scan_runner("hold", &[3, 5, 6, 7]);
+        set_actions(&mut runner, 0, ON_OFF);
+        runner.select_active_layer(1).unwrap();
+        runner
+            .replace_layer_engine_with_config(1, NativeBehavior::Sequencer, Value::Null, None)
+            .unwrap();
+        scan_layer(&mut runner, 1);
+        let link = &mut runner.layers[1].link;
+        (link.activate_slot, link.stable_slot, link.deactivate_slot) = (1, 1, 1);
+        set_actions(&mut runner, 1, ON_OFF);
+        for x in [2, 4, 5, 6] {
+            grid_tap(&mut runner, x, 2);
+        }
+        runner.select_active_layer(0).unwrap();
+        let roots = ["C", "D", "E", "F", "G", "A", "B", "C#"];
+        layer_link_on_x(&mut runner, 0, 1, "pitch.root", &roots);
+        layer_link_on_x(&mut runner, 1, 0, "pitch.root", &roots);
+        let step_pulses = runner.step_pulses_for_layer(0);
+        let mut played = Vec::new();
+        for _ in 0..4 {
+            if batched {
+                played.extend(routed_events(
+                    &internal_pulses(&mut runner, 2 * step_pulses),
+                    false,
+                ));
+            } else {
+                for _ in 0..2 {
+                    played.extend(routed_events(
+                        &internal_pulses(&mut runner, step_pulses),
+                        false,
+                    ));
+                }
+            }
+        }
+        for _ in 0..3 {
+            played.extend(routed_events(
+                &internal_pulses(&mut runner, step_pulses),
+                false,
+            ));
+        }
+        let on_channel = |wanted: u8| {
+            let on = |event: &&MusicalEvent| match event {
+                MusicalEvent::NoteOn { channel, .. } | MusicalEvent::NoteOff { channel, .. } => {
+                    *channel == wanted
+                }
+                MusicalEvent::Cc { .. } => false,
+            };
+            format!("{:?}", played.iter().filter(on).collect::<Vec<_>>())
+        };
+        [on_channel(0), on_channel(1)]
     };
     assert_eq!(played(true), played(false));
 }
