@@ -235,4 +235,6 @@ struct ScheduledMidiMessage {
     due_at: Duration,
     at: Option<Instant>,
     bytes: [u8; 3],
+    /// Ends a Send MIDI copy of an internal note rather than a MIDI note.
+    mirrored: bool,
 }

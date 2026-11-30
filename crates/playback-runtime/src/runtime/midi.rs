@@ -73,7 +73,7 @@ impl PlaybackRuntime {
                 continue;
             }
             self.sequenced_at = at;
-            result = self.send_musical_event_midi(event, host);
+            result = self.send_musical_event_midi(event, false, host);
             if result.is_err() {
                 break;
             }
@@ -82,9 +82,12 @@ impl PlaybackRuntime {
         result
     }
 
+    /// Sends `event` to MIDI out; a timed note's scheduled note-off notes whether it ends a
+    /// `mirrored` Send MIDI copy.
     pub(super) fn send_musical_event_midi<H: HostAdapter>(
         &mut self,
         event: MusicalEvent,
+        mirrored: bool,
         host: &mut H,
     ) -> Result<(), RuntimeAdapterError> {
         match event {
@@ -122,6 +125,7 @@ impl PlaybackRuntime {
                         due_at: self.now + duration,
                         at: self.sequenced_at.and_then(|at| at.checked_add(duration)),
                         bytes: note_off,
+                        mirrored,
                     });
                     self.scheduled_note_offs_dirty = true;
                 }

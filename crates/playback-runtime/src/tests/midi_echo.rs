@@ -204,3 +204,45 @@ fn a_cut_one_shot_note_cuts_its_send_midi_copy() {
     assert_eq!(host.midi_messages, [vec![0x91, 64, 90], vec![0x81, 64, 0]]);
     assert!(!runtime.has_scheduled_midi());
 }
+
+/// A MIDI Inst on a copied internal channel strikes the note a One-Shot copy sounds: the strike
+/// takes the note over, so the internal note's later cut leaves the MIDI Inst's note and its
+/// scheduled end alone.
+#[test]
+fn a_cut_one_shot_note_leaves_a_midi_inst_note_on_its_channel() {
+    let mut runtime = midi_out_runtime();
+    let mut host = FakeHost::default();
+    let note_on = |duration_ms| MusicalEvent::NoteOn {
+        channel: 1,
+        note: 64,
+        velocity: 90,
+        duration_ms: Some(duration_ms),
+    };
+    let internal = |event| {
+        vec![RunnerMessage::MusicalEvents {
+            events: vec![event],
+        }]
+    };
+    let midi = |event| {
+        vec![RunnerMessage::MidiEvents {
+            events: vec![event],
+        }]
+    };
+    runtime
+        .ingest_runner_messages(internal(note_on(500)), &mut host)
+        .unwrap();
+    runtime
+        .ingest_runner_messages(midi(note_on(400)), &mut host)
+        .unwrap();
+    host.midi_messages.clear();
+    let cut = MusicalEvent::NoteOff {
+        channel: 1,
+        note: 64,
+    };
+    runtime
+        .ingest_runner_messages(internal(cut), &mut host)
+        .unwrap();
+
+    assert!(host.midi_messages.is_empty(), "{:?}", host.midi_messages);
+    assert!(runtime.has_scheduled_midi());
+}

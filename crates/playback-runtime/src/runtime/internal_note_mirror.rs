@@ -13,7 +13,7 @@ const MIRRORED_TILE_HIT_MS: u32 = 100;
 impl PlaybackRuntime {
     /// Copies an internal instrument's event to MIDI out; notes only for the channels Send MIDI
     /// all inst. copies, and a note-off only for a note it copied that still sounds: a held one,
-    /// or a One-Shot one before its Gate ends.
+    /// or a One-Shot one before its Gate ends that no MIDI note on its channel struck since.
     pub(super) fn mirror_internal_event<H: HostAdapter>(
         &mut self,
         event: MusicalEvent,
@@ -26,7 +26,7 @@ impl PlaybackRuntime {
                 let timed = self
                     .scheduled_note_offs
                     .iter()
-                    .any(|message| message.bytes == timed_copy);
+                    .any(|message| message.mirrored && message.bytes == timed_copy);
                 if !self.mirrored_held_notes.remove(&(channel, note)) && !timed {
                     return Ok(());
                 }
@@ -44,7 +44,7 @@ impl PlaybackRuntime {
             }
             MusicalEvent::NoteOn { .. } => {}
         }
-        self.send_musical_event_midi(event, host)
+        self.send_musical_event_midi(event, true, host)
     }
 
     /// Plays a Drum or Sampler tile hit and, when Send MIDI is all, copies a struck hit to MIDI
@@ -65,6 +65,7 @@ impl PlaybackRuntime {
                 velocity: hit.velocity,
                 duration_ms: Some(MIRRORED_TILE_HIT_MS),
             },
+            true,
             host,
         )
     }
@@ -80,7 +81,7 @@ impl PlaybackRuntime {
             .partition(|(channel, _)| copies_channel(next, *channel));
         self.mirrored_held_notes = kept;
         for (channel, note) in ended {
-            self.send_musical_event_midi(MusicalEvent::NoteOff { channel, note }, host)?;
+            self.send_musical_event_midi(MusicalEvent::NoteOff { channel, note }, true, host)?;
         }
         Ok(())
     }
