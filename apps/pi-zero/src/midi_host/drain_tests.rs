@@ -6,16 +6,18 @@ use playback_runtime::{
 };
 
 #[derive(Default)]
-struct TestHost {
+pub(super) struct TestHost {
     outputs: usize,
+    pub(super) events: Vec<MusicalEvent>,
 }
 
 impl HostAdapter for TestHost {
     fn handle_musical_event(
         &mut self,
-        _event: &MusicalEvent,
+        event: &MusicalEvent,
         _at: Option<std::time::Instant>,
     ) -> Result<(), RuntimeAdapterError> {
+        self.events.push(event.clone());
         Ok(())
     }
 

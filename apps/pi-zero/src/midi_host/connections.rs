@@ -212,12 +212,18 @@ impl MidiConnections {
         }
     }
 
+    /// Connects Notes In to `requested`. A replaced or lost input sends the runtime All Notes Off
+    /// (CC 123) on every channel once its connection is closed, so keys it held go up.
     pub(super) fn select_input(&mut self, requested: Option<String>) -> Result<(), String> {
         self.midi_in = None;
+        if std::mem::take(&mut self.midi_input_connected) {
+            for channel in 0..16 {
+                (self.midi_in_handler)(vec![0xB0 | channel, 123, 0]);
+            }
+        }
         self.host_midi_input_id = requested.clone();
         self.midi_input_error = None;
         self.midi_input_attempted = true;
-        self.midi_input_connected = false;
         if !self.usb_midi_out_enabled && requested.is_none() {
             return Ok(());
         }

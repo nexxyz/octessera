@@ -202,11 +202,7 @@ impl DesktopPlaybackHostAdapter {
                 Ok(vec![self.midi_selection_status(result)])
             }
             RuntimePlatformEffect::MidiSelectInput { id } => {
-                let handler = self.midi_in_handler.clone();
-                let result =
-                    midi::select_input_with_handler(id.clone(), &self.midi_in, move |bytes| {
-                        handler(bytes);
-                    });
+                let result = midi::select_input(id.clone(), &self.midi_in, &self.midi_in_handler);
                 self.selected_midi_input_id = id.clone();
                 self.midi_input_missing = result == Ok(false);
                 Ok(vec![self.midi_selection_status(result)])

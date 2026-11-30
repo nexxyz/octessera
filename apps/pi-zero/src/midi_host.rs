@@ -223,6 +223,8 @@ fn place_midi_thread(_role: &str) {
 mod connections;
 #[cfg(test)]
 mod drain_tests;
+#[cfg(test)]
+mod input_loss_tests;
 mod port_identity;
 mod port_watch;
 #[cfg(test)]

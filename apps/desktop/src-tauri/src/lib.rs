@@ -132,6 +132,10 @@ pub fn run() {
                 },
             );
             let (native_midi_tx, native_midi_rx) = mpsc::channel::<(Vec<u8>, Instant)>();
+            let midi_in_handler: midi::MidiInputHandler = Arc::new(move |bytes| {
+                let _ = native_midi_tx.send((bytes, Instant::now()));
+            });
+            midi::spawn_input_watch(midi_in.clone(), midi_in_handler.clone());
             let worker_tx = RuntimeWorker::spawn(
                 app_handle.clone(),
                 runtime_outbox.clone(),
@@ -146,9 +150,7 @@ pub fn run() {
                         output_reopen_tx,
                     },
                     midi_in.clone(),
-                    Arc::new(move |bytes| {
-                        let _ = native_midi_tx.send((bytes, Instant::now()));
-                    }),
+                    midi_in_handler,
                     store_dir.clone(),
                     platform_service.request_tx,
                 ),

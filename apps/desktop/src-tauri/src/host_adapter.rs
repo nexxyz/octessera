@@ -9,9 +9,9 @@ use crate::audio_prep_service::DesktopAudioControl;
 use crate::desktop_platform_service::{
     admit_platform_service_request, DesktopPlatformServiceKind, DesktopPlatformServiceRequest,
 };
+use crate::midi::{MidiInputHandler, MidiInputSlot};
 use crate::recording::DesktopRecording;
 use host_adapter_audio::audio_queue_error;
-use midir::MidiInputConnection;
 use playback_runtime::{
     DeferredDefaultSave, HostAdapter, HostMessage, MomentaryFxTypes,
     MusicalEvent as RuntimeMusicalEvent, RuntimeAdapterError, RuntimeAudioCommand,
@@ -20,14 +20,13 @@ use playback_runtime::{
 use rodio_engine_source::{EngineEvent, EngineEventSender, QueueKind, QueueSendError};
 use std::path::PathBuf;
 use std::sync::mpsc::{Sender, SyncSender};
-use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 pub(crate) struct DesktopPlaybackHostAdapter {
     pub(crate) audio: DesktopHostAudioState,
     pub(crate) midi_out: TimedMidiSender,
-    pub(crate) midi_in: Arc<Mutex<Option<MidiInputConnection<()>>>>,
-    pub(crate) midi_in_handler: Arc<dyn Fn(Vec<u8>) + Send + Sync>,
+    pub(crate) midi_in: MidiInputSlot,
+    pub(crate) midi_in_handler: MidiInputHandler,
     pub(crate) store_dir: PathBuf,
     pending_default_save: DeferredDefaultSave,
     platform_service_tx: SyncSender<DesktopPlatformServiceRequest>,
@@ -57,8 +56,8 @@ impl DesktopHostAudioState {
 impl DesktopPlaybackHostAdapter {
     pub(crate) fn new(
         audio: DesktopHostAudioState,
-        midi_in: Arc<Mutex<Option<MidiInputConnection<()>>>>,
-        midi_in_handler: Arc<dyn Fn(Vec<u8>) + Send + Sync>,
+        midi_in: MidiInputSlot,
+        midi_in_handler: MidiInputHandler,
         store_dir: PathBuf,
         platform_service_tx: SyncSender<DesktopPlatformServiceRequest>,
     ) -> Self {

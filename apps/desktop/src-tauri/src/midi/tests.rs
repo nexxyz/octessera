@@ -1,4 +1,5 @@
-use super::{port_ids, port_position};
+use super::{close_input, close_unlisted_input, port_ids, port_position};
+use std::cell::RefCell;
 
 fn names(names: &[&str]) -> Vec<String> {
     names.iter().map(|name| name.to_string()).collect()
@@ -29,4 +30,40 @@ fn a_missing_or_list_position_id_finds_no_port() {
 
     assert_eq!(port_position("name:Keys", &ports), None);
     assert_eq!(port_position("0", &ports), None);
+}
+
+fn all_notes_off() -> Vec<Vec<u8>> {
+    (0..16)
+        .map(|channel| vec![0xB0 | channel, 123, 0])
+        .collect()
+}
+
+#[test]
+fn an_unplugged_notes_in_port_closes_and_lets_its_keys_up() {
+    let sent = RefCell::new(Vec::new());
+    let handler = |bytes| sent.borrow_mut().push(bytes);
+    let mut slot = Some(("name:Keys".to_string(), ()));
+
+    close_unlisted_input(&mut slot, &names(&["name:Keys", "name:Pads"]), &handler);
+    assert!(slot.is_some());
+    assert!(sent.borrow().is_empty());
+
+    close_unlisted_input(&mut slot, &names(&["name:Pads"]), &handler);
+    assert!(slot.is_none());
+    assert_eq!(*sent.borrow(), all_notes_off());
+}
+
+#[test]
+fn a_replaced_notes_in_port_lets_its_keys_up_and_none_sends_nothing() {
+    let sent = RefCell::new(Vec::new());
+    let handler = |bytes| sent.borrow_mut().push(bytes);
+    let mut slot: Option<(String, ())> = None;
+
+    close_input(&mut slot, &handler);
+    assert!(sent.borrow().is_empty());
+
+    slot = Some(("name:Keys".to_string(), ()));
+    close_input(&mut slot, &handler);
+    assert!(slot.is_none());
+    assert_eq!(*sent.borrow(), all_notes_off());
 }

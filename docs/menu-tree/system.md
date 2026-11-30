@@ -305,8 +305,10 @@ A One-Shot note's length is its instrument's Gate (`Shape > Instruments`).
   Octessera itself played that channel and key less than 250 ms before. Stop, Pause,
   Panic, a patch load, MIDI Active off and Notes In off release every held keyboard note, forwarded
   ones too; a keyboard's All Notes Off (CC 123) releases the keys still down on its channel. The
-  sustain pedal (CC 64) does nothing to Notes In keys, and a keyboard unplugged with a key down
-  leaves that key sounding until it is pressed and let up again, or Stop. The key's layer, while its Looper overdubs, records the note as a press and release of
+  sustain pedal (CC 64) does nothing to Notes In keys. When the MIDI In port goes away or is
+  replaced (its keyboard unplugged, another port picked, or USB MIDI switched between the gadget
+  and MIDI Host), the host sends that All Notes Off on all 16 channels, so a key held there is
+  let up as if its finger lifted. The key's layer, while its Looper overdubs, records the note as a press and release of
   the lowest-index tile its current Link mapping plays as that note (after Play Transpose), when
   the key sounds; a Drum, Sampler or MIDI Drum slot uses its lowest-index tile stamped with the voice, sample
   slot or note the key played, and records a drum hit's release at once. The press lands on the step a

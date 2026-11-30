@@ -389,7 +389,10 @@ change; only the distance per detent does.
   watch reconnects the USB MIDI gadget port after a live gadget rebuild. A remembered port that
   fails to connect stays selected and saved too, and its connect error shows as a MIDI error. The
   desktop has no such watch: its remembered ports connect at the next launch or when they are
-  picked again. Every platform remembers a port by its name (a repeated name adds `#1`, `#2`, ...),
+  picked again; while a MIDI In port is connected it lists its inputs once a second to notice
+  that port's device unplugged. On every platform a MIDI In port that goes away or is replaced
+  makes the host send All Notes Off (CC 123) on all 16 channels, which lets its held Notes In
+  keys up; CC 123 is handled ahead of Learn and the CC bindings. Every platform remembers a port by its name (a repeated name adds `#1`, `#2`, ...),
   so it finds its device again after the port list reorders.
 - `System > MIDI > Send MIDI` gates only the copy of internal instruments' notes to MIDI out.
   With `MIDI inst.` (the default) internal notes never reach the MIDI sender; `all inst.` sends
