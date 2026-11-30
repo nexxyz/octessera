@@ -306,7 +306,8 @@ def install_root_files(version: str, leaving: str) -> None:
     aside = ROOT / "releases" / leaving / "root-replaced"
     added = ROOT / "releases" / leaving / "root-added"
     files = root_files(source)
-    dropped = [Path(line) for line in (ROOT / "releases" / version / "root-retired").read_text(encoding="utf-8").split() if os.path.lexists(SYSTEM_ROOT / line)] if files else []
+    retired = (ROOT / "releases" / version / "root-retired").read_text(encoding="utf-8").split() if files else []
+    dropped = [Path(line) for line in retired if not {"", ".", ".."} & set(line.split("/")) and (os.path.islink(SYSTEM_ROOT / line) or os.path.isfile(SYSTEM_ROOT / line))]
     (ROOT / "releases" / version / "root-added").unlink(missing_ok=True)
     shutil.rmtree(ROOT / "releases" / version / "root-replaced", ignore_errors=True)
     if files and not added.exists():
@@ -315,7 +316,7 @@ def install_root_files(version: str, leaving: str) -> None:
             if os.path.lexists(SYSTEM_ROOT / relative):
                 copy_file(SYSTEM_ROOT / relative, aside / relative)
         temporary = added.with_suffix(".tmp")
-        temporary.write_text("".join(f"{path.as_posix()}\n" for path in files if not (aside / path).is_file()), encoding="utf-8")
+        temporary.write_text("".join(f"{path.as_posix()}\n" for path in files if not os.path.lexists(aside / path)), encoding="utf-8")
         os.sync()
         os.replace(temporary, added)
         fsync_directory(added.parent)

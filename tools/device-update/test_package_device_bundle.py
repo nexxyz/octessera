@@ -36,12 +36,11 @@ class DeviceBundle(unittest.TestCase):
 
     def test_no_bundle_still_ships_a_retired_file(self):
         """An update removes the retired files, so neither board may still own one."""
+        retired = {f"root/{relative}" for relative in (HERE.parents[1] / RETIRED_LIST).read_text(encoding="utf-8").split()}
+        self.assertTrue(retired)
         for profile in PROFILES:
             owned = {name for name, _, _ in root_files(HERE.parents[1], profile)}
-            retired = (HERE.parents[1] / RETIRED_LIST).read_text(encoding="utf-8").split()
-            self.assertTrue(retired)
-            self.assertFalse(owned & {f"root/{relative}" for relative in retired}, profile)
-
+            self.assertFalse(owned & retired, profile)
 
     def test_packager_rejects_a_retired_path_that_leaves_the_root(self):
         repo = self.work / "repo"
