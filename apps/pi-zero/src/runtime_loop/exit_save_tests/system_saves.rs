@@ -11,12 +11,19 @@ use std::time::{Duration, Instant};
 fn finished_system_save(name: &str) -> EditedStore {
     let mut store = edited_store(name);
     put_back_the_factory_store(&store.default_path);
+    save_perf_mode(&mut store);
+    crate::pi_store_test_support::wait_for_store_worker(&store.adapter.core.platform_service);
+    store
+}
+
+/// Edits Perf. Mode, which sends its System save to the store worker.
+fn save_perf_mode(store: &mut EditedStore) {
     let EditedStore {
         playback,
         runner,
         adapter,
         ..
-    } = &mut store;
+    } = store;
     runner.test_focus_menu_item("sound.optimizeFor").unwrap();
     for input in [
         json!({"type":"encoder_press","id":"main"}),
@@ -40,8 +47,6 @@ fn finished_system_save(name: &str) -> EditedStore {
         .dispatch_runner_messages(runner.messages_with_snapshot().unwrap(), runner, adapter)
         .unwrap();
     process_runtime_output(playback, runner, adapter, output).unwrap();
-    crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
-    store
 }
 
 fn assert_exit_saved_both(store: EditedStore) {
@@ -77,6 +82,36 @@ fn assert_exit_saved_both(store: EditedStore) {
 #[test]
 fn the_exit_save_writes_the_last_edit_behind_a_finished_system_save() {
     assert_exit_saved_both(finished_system_save("octessera-exit-save-behind-system"));
+}
+
+/// A System save the store worker has not started when the exit's wait runs out still holds
+/// the runner's one pending write; the patch edit queues behind it anyway and is saved.
+#[test]
+fn the_exit_save_writes_the_last_edit_behind_an_unfinished_system_save() {
+    let mut store = edited_store("octessera-exit-save-behind-unfinished-system");
+    put_back_the_factory_store(&store.default_path);
+    let release_tx = super::hold_store_worker(&store.adapter);
+    save_perf_mode(&mut store);
+    let EditedStore {
+        root,
+        default_path,
+        edited,
+        mut playback,
+        mut runner,
+        mut adapter,
+    } = store;
+
+    super::save_for_exit_releasing_after(&mut playback, &mut runner, &mut adapter, release_tx, 2);
+
+    let system_path = default_path.with_file_name("system.json");
+    let system: Value = serde_json::from_slice(&std::fs::read(system_path).unwrap()).unwrap();
+    assert_eq!(
+        system["runtimeConfig"]["sound"]["optimizeFor"],
+        json!("capacity")
+    );
+    let saved: Value = serde_json::from_slice(&std::fs::read(&default_path).unwrap()).unwrap();
+    assert_eq!(saved, edited);
+    let _ = std::fs::remove_dir_all(root);
 }
 
 /// A System edit moves the config revision on while the patch still waits for its autosave;
