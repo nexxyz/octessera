@@ -18,6 +18,8 @@ pub(super) struct Sinks {
     born_cut: Vec<String>,
     /// Every note with no length that a One-Shot Synth, FM, Plucked or MIDI Inst. sounded.
     lengthless: Vec<String>,
+    /// Every note whose length is longer than any Gate, MIDI Drum Duration or Arp turn allows.
+    too_long: Vec<String>,
     /// When the next call's births are watched, the voices held keys shared before it.
     pub(super) watch_births: Option<Holders>,
 }
@@ -78,6 +80,7 @@ impl Sinks {
             cut: BTreeSet::new(),
         };
         let mut words = Vec::new();
+        let longest = longest_note_ms(runner);
         for message in messages {
             let (midi, events) = match message {
                 RunnerMessage::MusicalEvents { events } => (false, &events[..]),
@@ -85,18 +88,26 @@ impl Sinks {
                 _ => (false, &[][..]),
             };
             for event in events {
-                if let MusicalEvent::NoteOn {
+                let MusicalEvent::NoteOn {
                     channel,
                     note,
-                    duration_ms: None,
+                    duration_ms,
                     ..
                 } = *event
-                {
-                    if plays_one_shot(runner, midi, channel) {
-                        let lane = if midi { "m" } else { "a" };
+                else {
+                    continue;
+                };
+                let lane = if midi { "m" } else { "a" };
+                match duration_ms {
+                    None if plays_one_shot(runner, midi, channel) => {
                         self.lengthless
                             .push(format!("{at}: {lane}{channel}.{note}"));
                     }
+                    Some(ms) if ms > longest => {
+                        self.too_long
+                            .push(format!("{at}: {lane}{channel}.{note} {ms} ms"));
+                    }
+                    _ => {}
                 }
             }
             match message {
@@ -112,8 +123,8 @@ impl Sinks {
                     }
                 }
                 RunnerMessage::MidiEvents { events } => {
-                    let sound = (Some(InstrumentType::Midi), true);
                     for event in events {
+                        let sound = (Some(midi_kind(runner, event)), true);
                         words.push(self.note(event, "m", sound, at, &mut born));
                     }
                 }
@@ -257,6 +268,11 @@ impl Sinks {
             self.lengthless
         );
         assert!(
+            self.too_long.is_empty(),
+            "seed {seed}: notes longer than any Gate, Duration or Arp turn: {:?}",
+            self.too_long
+        );
+        assert!(
             self.extra_ends.is_empty(),
             "seed {seed}: ends of nothing sounding: {:?}",
             self.extra_ends
@@ -294,6 +310,48 @@ fn plays_one_shot(runner: &NativeRunner, midi: bool, channel: u8) -> bool {
         && slots.iter().all(|instrument| {
             pitched(instrument.kind) && instrument.note_behavior == NoteBehavior::Oneshot
         })
+}
+
+/// The longest note a Link note may be given now: a slot's Gate, a MIDI Drum's Duration, or an
+/// Arp turn's Gate of its Speed, at the set tempo or the clock's.
+fn longest_note_ms(runner: &NativeRunner) -> u32 {
+    let tempos = [runner.clock_bpm(), runner.transport.bpm];
+    let gates = runner.instruments.iter().flat_map(|instrument| {
+        let duration = u32::from(instrument.midi_drum.settings.duration_ms);
+        tempos
+            .map(|bpm| instrument.gate_length_ms(bpm).unwrap_or(0))
+            .into_iter()
+            .chain([duration])
+    });
+    let turns = runner.layers.iter().flat_map(|layer| {
+        let arp = &layer.link.arp;
+        tempos.map(|bpm| {
+            (arp.speed.duration(bpm).as_secs_f64() * 1000.0 * f64::from(arp.gate_pct) / 100.0)
+                as u32
+        })
+    });
+    gates
+        .chain(turns)
+        .max()
+        .unwrap_or(0)
+        .max(crate::protocol::MIN_NOTE_DURATION_MS)
+}
+
+/// A MIDI out note-on's instrument type: MIDI Drum when a MIDI Drum sends on its channel.
+fn midi_kind(runner: &NativeRunner, event: &MusicalEvent) -> InstrumentType {
+    let channel = match event {
+        MusicalEvent::NoteOn { channel, .. } | MusicalEvent::NoteOff { channel, .. } => *channel,
+        MusicalEvent::Cc { channel, .. } => *channel,
+    };
+    let drum = runner.instruments.iter().any(|instrument| {
+        instrument.kind == InstrumentType::MidiDrum
+            && instrument.midi_output_channel() == Some(channel)
+    });
+    if drum {
+        InstrumentType::MidiDrum
+    } else {
+        InstrumentType::Midi
+    }
 }
 
 fn kind_of(runner: &NativeRunner, slot: u8) -> Option<InstrumentType> {

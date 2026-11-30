@@ -23,10 +23,12 @@ impl Run {
     /// backed by its own layer, when that layer still plays its slot: the tile that pressed it
     /// lit at the key's pitch or, on a scan, the key's lane lit under the bar or, on Keys, a
     /// finger down in that lane; by any lit tile of a direct layer on its slot whose release
-    /// names it; by a queued release that names it; or by its Notes In key still down. Each key
-    /// in an Arp pool needs the same behind it. Runs every 1/16 step and, `strict`, just before anything that drains, where a key
-    /// unbacked for more than one step of its own layer already counts as hung, so a drain cannot
-    /// hide it.
+    /// names it; by a queued release that names it; by its Notes In key or a live key down that
+    /// holds it, whose key-up ends it, and a live key left down fails the dark ending; or by its
+    /// own layer's Off not reaching it, which leaves it sounding by design until the drain that
+    /// puts the Off back. Each key in an Arp pool needs the same behind it. Runs every 1/16 step
+    /// and, `strict`, just before anything that drains, where a key unbacked for more than one
+    /// step of its own layer already counts as hung, so a drain cannot hide it.
     pub(super) fn check_keys(&mut self, at: &str, strict: bool) {
         self.forget_pitches();
         self.take_drains();
@@ -127,6 +129,12 @@ impl Run {
             .flat_map(|entry| &entry.events.keys)
             .any(names);
         let keyboard = layer.is_none() && keyboard.contains(&(slot, pitch));
+        let live = runner
+            .live_keys
+            .iter()
+            .any(|key| key.holds(slot, pitch, pad));
+        let off_left =
+            !live && layer.is_some_and(|layer| !self.offs_reach(layer, usize::from(slot)));
         let own = match (layer, origin) {
             (Some(layer), Some(origin)) => {
                 self.plays(layer, usize::from(slot))
@@ -145,7 +153,16 @@ impl Run {
                         && self.pitch_of(layer, tile) == Some(pitch)
                 })
             });
-        queued || keyboard || own || named
+        queued || keyboard || live || own || named || off_left
+    }
+
+    /// Whether `layer`'s Off ends its keys on `slot`: its Off row plays a note-off there and
+    /// no Prob Note Off can drop it.
+    fn offs_reach(&self, layer: usize, slot: usize) -> bool {
+        let link = &self.runner.layers[layer].link;
+        link.deactivate_action == TriggerAction::NoteOff
+            && link.deactivate_slot == slot
+            && !link.trigger_probability_note_offs
     }
 
     /// Whether `layer` still has `origin` lit for a key of `pitch`: its tile at that pitch, or on

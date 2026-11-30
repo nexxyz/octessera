@@ -148,10 +148,24 @@ impl Run {
         for note in 30..100 {
             self.notes_in(at, channel, note, 0);
         }
+        self.counts.chords += 1;
+    }
+
+    /// Loads another patch: two layers trade their rows and one turns its scan on or off.
+    pub(super) fn load_other_patch(&mut self, at: &str) {
+        self.patch_load(at, Load::Other);
     }
 
     /// Loads a patch as `load` says; either way the load drains every key, so none stays held.
+    /// The fingers on the real grid input let go first.
     fn patch_load(&mut self, at: &str, load: Load) {
+        let fingers = self.fingers.clone();
+        for (index, layer) in fingers {
+            self.set_tile(at, layer, index, false, self.step);
+        }
+        if load == Load::Other {
+            self.counts.other_loads += 1;
+        }
         let mut payload = self.runner.config_payload();
         if self.rng.chance(30) {
             payload["runtimeConfig"]["transport"]["bpm"] = json!(60 + self.rng.below(120));

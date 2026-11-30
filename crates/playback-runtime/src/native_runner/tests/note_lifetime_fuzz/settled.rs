@@ -206,6 +206,18 @@ impl Run {
                 );
             }
         }
+        self.check_plain(step);
+    }
+
+    /// The plain layer holds exactly the pitches of its settled tiles, and of its other lit tiles
+    /// and those let go this step or still waiting for their Off, nothing else: after each fuzz
+    /// step and at each step of its own, while its On Delay and Retrig hits land.
+    pub(super) fn check_plain(&mut self, step: usize) {
+        if !self.checks || self.runner.transport.transport != RuntimeTransportState::Playing {
+            return;
+        }
+        self.forget_pitches();
+        self.take_drains();
         let held = self
             .runner
             .held_keys

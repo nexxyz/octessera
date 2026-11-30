@@ -139,15 +139,16 @@ fn timing(rng: &mut Rng, short: u64, max: u64) -> i32 {
 }
 
 impl Run {
-    /// One random change on a changed layer or an instrument: Link, instrument, gate, behavior,
-    /// Play Transpose, an X binding, tempo, Gate, a tile stamp or a mute. The poly layers
+    /// One random change on a changed layer or an instrument: Link, an Off row sent nowhere or
+    /// elsewhere, instrument, gate, behavior, Play Transpose, an X binding, Step Rate, tempo,
+    /// Gate, a tile stamp or a mute. The poly layers
     /// keep the rows, Axis and Sections that hold each lane to one pitch.
     pub(super) fn change(&mut self) {
         let (runner, rng) = (&mut self.runner, &mut self.rng);
         let layer = CHANGED[rng.below(CHANGED.len() as u64) as usize];
         let pinned = pinned(self.seed, layer);
         let prefix = format!("layers.{layer}.link");
-        match rng.below(27) {
+        match rng.below(28) {
             0 if pinned => {}
             0 => {
                 let row = ["activate", "stable", "deactivate"][rng.below(3) as usize];
@@ -164,6 +165,14 @@ impl Run {
                 }
                 let key = format!("{prefix}.mapping.{row}.delay");
                 menu_pick(runner, &key, timing(rng, 3, 11) as u64);
+                // Now and then the Off goes nowhere or to another instrument, until the slots go
+                // back home.
+                let off = format!("{prefix}.mapping.deactivate");
+                match rng.below(4) {
+                    0 => menu_pick_value(runner, &format!("{off}.action"), "none"),
+                    1 => menu_pick(runner, &format!("{off}.slot"), (slot + 1) % 6 + 1),
+                    _ => {}
+                }
             }
             1 => link_setting(
                 runner,
@@ -246,6 +255,7 @@ impl Run {
                 runner.select_layer_behavior(layer, "sequencer").unwrap();
                 runner.select_layer_behavior(layer, "keys").unwrap();
                 self.lit[layer] = [false; GRID_WIDTH * GRID_HEIGHT];
+                self.lift_fingers(&format!("{}*", self.step));
             }
             // An X binding moving the layer's Root, Arp Mode or, on a poly layer, Lanes with
             // each step's tiles, or none.
@@ -326,6 +336,23 @@ impl Run {
                 }
             }
             25 => runner.toggle_instrument_mute(rng.below(6) as usize),
+            // A new Build Step Rate, on the Build page with the layer selected or by a binding,
+            // whose steps then carry the layer's presses and releases.
+            26 => {
+                let rates = ["1/16", "1/8", "1/32", "1/16T", "1/8T"];
+                let rate = rates[rng.below(rates.len() as u64) as usize];
+                if rng.chance(50) {
+                    runner.select_active_layer(layer).unwrap();
+                    menu_pick_value(runner, "algorithmStep", rate);
+                    runner.select_active_layer(self.selected).unwrap();
+                } else {
+                    bind(
+                        runner,
+                        &format!("layers.{layer}.algorithmStep"),
+                        json!(rate),
+                    );
+                }
+            }
             // A new tempo or Gate while One-Shot notes sound.
             _ => {
                 if rng.chance(50) {

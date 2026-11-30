@@ -2,8 +2,8 @@
 
 use super::super::*;
 use super::changes::{menu_number, menu_pick, menu_pick_value, place_layer, x_binding, CHANGED};
-use super::setup::{instrument, pinned, KEYS_LAYERS, LOOPER, PLAIN_SLOT, SEQUENCER};
-use super::{Run, STEP, TILES};
+use super::setup::{instrument, pinned, LOOPER, PLAIN_SLOT, SEQUENCER};
+use super::{Run, STEP};
 
 impl Run {
     /// Every seed meets the rarer events at fixed steps: a Notes In key on each slot, Notes Thru
@@ -11,7 +11,8 @@ impl Run {
     /// on Lanes or Arp Mode, a chord, echoes of keys the slots hold, a new Root under the
     /// Sampler's lit tiles, a quantized tile tapped twice on a scan, layers 1 to 3 picked again
     /// as Keys, layers 2 and 3 alone on Hold Synths, straight swing, and once a One-Shot press that
-    /// lands on a slot gone Hold.
+    /// lands on a slot gone Hold; and Prob Note Off on with every trigger dropped until the Off
+    /// rows go back, another patch loaded, and the Drum turned MIDI Drum until the slots go home.
     pub(super) fn scheduled(&mut self, step: usize) {
         let at = format!("{step}#");
         if step == 20 {
@@ -19,7 +20,7 @@ impl Run {
             self.one_shot_turning_hold(&at, step);
         }
         let phase = (step + self.seed as usize * 7) % 40;
-        if ![3, 4, 5, 8, 10, 15, 20, 25, 28, 30, 33, 36, 38].contains(&phase) {
+        if ![3, 4, 5, 8, 10, 13, 15, 18, 20, 23, 25, 28, 30, 33, 36, 38].contains(&phase) {
             return;
         }
         self.check_keys(&at, true);
@@ -43,6 +44,7 @@ impl Run {
                     }
                 }
                 menu_pick_value(&mut self.runner, "instruments.5.noteOff", "cut");
+                self.restore_offs(&at);
                 // A channel is its layer; the plain layer's stays its own. The Looper's plays the
                 // Drum, a kick among its keys.
                 menu_pick(
@@ -81,6 +83,25 @@ impl Run {
                     delay,
                 );
             }
+            // Prob Note Off on and every trigger dropped, so the Offs of keys still down are lost
+            // too, until the layer is drained five steps later.
+            13 if !pinned(self.seed, layer) => {
+                let runner = &mut self.runner;
+                let key = format!("layers.{layer}.link.triggerProbabilityNoteOffs");
+                runner.menu.rebuild(runner.menu_config());
+                if runner.menu.set_bool_value_for_key(&key, true) {
+                    runner.apply_or_schedule_menu_key(&key).unwrap();
+                }
+                let key = format!("layers.{layer}.link.triggerProbabilityMode");
+                menu_pick_value(runner, &key, "zero");
+            }
+            18 => self.restore_offs(&at),
+            // Another patch, then the Drum turned MIDI Drum until the slots go back home, so the
+            // Looper's live presses there send MIDI notes.
+            23 => {
+                self.load_other_patch(&at);
+                menu_pick_value(&mut self.runner, "instruments.3.type", "midi_drum");
+            }
             15 => {
                 let row = ["activate", "stable", "deactivate"][self.rng.below(3) as usize];
                 let retrig = 4 + self.rng.below(5) as i32;
@@ -118,6 +139,35 @@ impl Run {
         self.hear(&at, &messages);
     }
 
+    /// Every changed layer's Off row back to note off on its On row's instrument, and Prob Note
+    /// Off off, through the menu. Until then such a layer leaves its keys sounding by design; a
+    /// row put back drains the layer, which ends them, and with Prob Note Off on the Off row is
+    /// turned off and on again for that drain.
+    pub(super) fn restore_offs(&mut self, at: &str) {
+        for layer in CHANGED
+            .into_iter()
+            .filter(|layer| !pinned(self.seed, *layer))
+        {
+            let runner = &mut self.runner;
+            let prefix = format!("layers.{layer}.link");
+            let row = format!("{prefix}.mapping.deactivate");
+            let key = format!("{prefix}.triggerProbabilityNoteOffs");
+            runner.menu.rebuild(runner.menu_config());
+            if runner.menu.set_bool_value_for_key(&key, false) {
+                runner.apply_or_schedule_menu_key(&key).unwrap();
+                menu_pick_value(runner, &format!("{row}.action"), "none");
+            }
+            menu_pick_value(runner, &format!("{row}.action"), "note_off");
+            let link = &runner.layers[layer].link;
+            if link.deactivate_slot != link.activate_slot && link.activate_slot < INSTRUMENT_COUNT {
+                let slot = link.activate_slot as u64;
+                menu_pick(runner, &format!("{row}.slot"), slot + 1);
+            }
+        }
+        let messages = self.runner.messages_without_snapshot().unwrap();
+        self.hear(at, &messages);
+    }
+
     /// A Sampler press that ignores note-offs as a One-Shot, still waiting for its On Delay when
     /// the slot turns Hold, lands as a held key, which its tile's release must still end.
     fn one_shot_turning_hold(&mut self, at: &str, step: usize) {
@@ -151,13 +201,15 @@ impl Run {
 
     /// After the last step, two tiles of layer 3 on the Hold Sampler, with an On Delay of half a
     /// step, pressed through an Up Arp at step quantize and let go a step later, so the release
-    /// comes at a layer step while their turns still wait or fall due: no turn may sound after its
-    /// tile's release.
+    /// comes at a layer step while their turns still fall due: once their Offs land, neither is
+    /// left in the pool to play another turn.
     pub(super) fn arp_tiles_let_go_a_step_later(&mut self, step: usize) {
         let at = "arp";
         if self.runner.transport.transport != RuntimeTransportState::Playing {
             self.input(at, json!({ "type": "button_s", "pressed": true }));
         }
+        // Its Off ends its keys.
+        self.restore_offs(at);
         let runner = &mut self.runner;
         place_layer(runner, 2, 3);
         for row in ["activate", "stable", "deactivate"] {
@@ -194,6 +246,20 @@ impl Run {
                 self.pulse(&format!("{at}{offset}"));
             }
         }
+        // Their Offs landed at the layer's first step after the release: no turn of theirs is
+        // left to play.
+        let left = self.runner.link_arp.pools[2]
+            .iter()
+            .flat_map(|pool| &pool.keys)
+            .filter(|key| {
+                key.press.layer == Some(2)
+                    && key
+                        .press
+                        .origin
+                        .is_some_and(|origin| tiles.contains(&usize::from(origin)))
+            })
+            .count();
+        assert_eq!(left, 0, "{at}: the let-go tiles stay in layer 3's Arp pool");
         for offset in 0..STEP * 3 {
             self.pulse(&format!("{at}{offset}"));
         }
@@ -351,145 +417,6 @@ impl Run {
             runner.select_layer_behavior(layer, "keys").unwrap();
             self.lit[layer] = [false; GRID_WIDTH * GRID_HEIGHT];
         }
-    }
-
-    /// Layers 2 and 3 each plainly alone on a Hold Synth no other layer plays from the start, slots
-    /// 2 and 4, with no Delay or Retrig and X Pitch on, layer 1 and the Looper sent back to their
-    /// own slots if they moved there, the lit tiles let go for a step and pressed again, so the
-    /// settled ones must hold their pitches.
-    fn alone_on_a_hold_synth(&mut self, at: &str, step: usize) {
-        for (layer, slot) in [(1, 1), (2, 3)] {
-            let runner = &mut self.runner;
-            let prefix = format!("layers.{layer}.link");
-            place_layer(runner, layer, slot + 1);
-            menu_pick(runner, &format!("{prefix}.mapping.activate.action"), 1);
-            menu_pick(runner, &format!("{prefix}.mapping.stable.action"), 0);
-            for row in ["activate", "stable", "deactivate"] {
-                let mapping = format!("{prefix}.mapping.{row}");
-                menu_number(runner, &format!("{mapping}.retriggerCount"), 0);
-                menu_pick_value(runner, &format!("{mapping}.delay"), "0");
-            }
-            for (field, value) in [
-                ("scanMode", "none"),
-                ("arp.mode", "none"),
-                ("triggerProbabilityMode", "full"),
-            ] {
-                menu_pick_value(runner, &format!("{prefix}.{field}"), value);
-            }
-            menu_pick_value(runner, &format!("instruments.{slot}.type"), "synth");
-            menu_pick_value(runner, &format!("instruments.{slot}.noteBehavior"), "hold");
-            if runner.instrument_muted(slot as usize) {
-                runner.toggle_instrument_mute(slot as usize);
-            }
-            let mods = &mut runner.layers[layer].param_mods;
-            mods.x
-                .iter_mut()
-                .chain(&mut mods.y)
-                .for_each(|binding| *binding = None);
-        }
-        // Layer 1 and the Looper back on their own slots if they moved onto these.
-        for (layer, home) in [(0, 0), (LOOPER, 4)] {
-            if [1, 3].iter().any(|slot| self.plays(layer, *slot)) {
-                place_layer(&mut self.runner, layer, home + 1);
-            }
-        }
-        // X Pitch on, so each tile of a row plays its own pitch.
-        for layer in [1, 2] {
-            let runner = &mut self.runner;
-            let key = format!("layers.{layer}.link.x.pitch.enabled");
-            runner.menu.rebuild(runner.menu_config());
-            if runner.menu.set_bool_value_for_key(&key, true) {
-                runner.apply_or_schedule_menu_key(&key).unwrap();
-            }
-            menu_number(runner, &format!("layers.{layer}.link.x.pitch.steps"), 1);
-        }
-        let messages = self.runner.messages_without_snapshot().unwrap();
-        self.hear(at, &messages);
-        let lit = [1, 2].map(|layer| {
-            (0..TILES)
-                .filter(|index| self.lit[layer][*index])
-                .collect::<Vec<_>>()
-        });
-        for (layer, tiles) in [1, 2].into_iter().zip(&lit) {
-            for index in tiles {
-                self.set_tile(at, layer, *index, false, step);
-            }
-        }
-        // A step of each, so the drains the changes leave for their next steps land first.
-        let steps = [1, 2].map(|layer| self.runner.step_pulses_for_layer(layer));
-        for offset in 0..steps.into_iter().max().unwrap_or(STEP) {
-            self.pulse(&format!("{at}{offset}"));
-        }
-        for (layer, tiles) in [1, 2].into_iter().zip(&lit) {
-            for index in tiles {
-                self.set_tile(at, layer, *index, true, step);
-            }
-        }
-        self.row_alone(at, step);
-    }
-
-    /// Layers 2 and 3, alone on their Hold Synths, also light the dark tiles of a row the frames
-    /// leave dark, and once their On Delay is out, with nothing else of theirs still waiting, every
-    /// one of those tiles holds its key.
-    fn row_alone(&mut self, at: &str, step: usize) {
-        // Their Notes In keys let up and their waiting events played out first, so both play alone
-        // with nothing of theirs still waiting.
-        for (channel, note) in self.runner.keyboard_keys() {
-            if [1, 3].contains(&channel) {
-                self.notes_in(at, channel, note, 0);
-            }
-        }
-        for offset in 0..32 * STEP {
-            if [1, 2]
-                .iter()
-                .all(|layer| self.runner.delayed_link_events[*layer].is_empty())
-            {
-                break;
-            }
-            self.pulse(&format!("{at}wait{offset}"));
-        }
-        let mut wait = 0;
-        // One row each, on tiles no Keys layer holds, as one finger holds a tile.
-        let fresh = [1, 2].map(|layer| {
-            let shown = self.runner.layers[layer].engine.model().unwrap().tiles;
-            (GRID_WIDTH * (5 + layer)..GRID_WIDTH * (6 + layer))
-                .filter(|index| {
-                    (0..KEYS_LAYERS).all(|keys| !self.lit[keys][*index]) && !shown[*index]
-                })
-                .collect::<Vec<_>>()
-        });
-        for (layer, tiles) in [1, 2].into_iter().zip(&fresh) {
-            for index in tiles {
-                self.set_tile(at, layer, *index, true, step);
-            }
-            wait = wait.max(2 * self.runner.step_pulses_for_layer(layer));
-        }
-        for offset in 0..wait {
-            self.pulse(&format!("{at}row{offset}"));
-        }
-        self.forget_pitches();
-        for (layer, tiles) in [1, 2].into_iter().zip(fresh) {
-            let Some(slot) = self.plays_alone(layer) else {
-                continue;
-            };
-            // A Retrig repeat or Off Delay still waiting may yet strike or end a key the row shares.
-            if !self.checks
-                || self.transposed_otherwise(layer, slot)
-                || !self.runner.delayed_link_events[layer].is_empty()
-            {
-                continue;
-            }
-            let held = self.runner.held_keys.held(slot as u8);
-            self.row_checks[layer] += tiles.len();
-            for index in tiles {
-                let pitch = self.pitch_of(layer, index);
-                assert!(
-                    pitch.is_some_and(|pitch| held.contains(&pitch)),
-                    "{at}: layer {}'s lit tile {index} plays {pitch:?}, but slot {slot} holds \
-                     {held:?}",
-                    layer + 1
-                );
-            }
-        }
+        self.lift_fingers(at);
     }
 }

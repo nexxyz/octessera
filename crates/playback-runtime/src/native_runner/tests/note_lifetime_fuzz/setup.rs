@@ -81,15 +81,17 @@ const WANDERERS: [NativeBehavior; 12] = [
 
 /// Slots as `instrument` lists them: the Sampler and Drum stamp most tiles with one of four pads
 /// and leave the rightmost column unstamped, the MIDI Inst. plays channel 6, the FM cuts at a
-/// note-off, slot 7 is the wanderer's and slot 8 the plain layer's. Layers 2 and 3 play Keys on
-/// slots 2 and 3, layer 4 the plain Keys layer, 5 an overdubbing Looper on the MIDI Inst., 6 a
-/// two-page Sequencer scanning slot 1 in poly lanes, 7 a dark, unspawning Life on the FM with Note
-/// Preview off, so its next step plays what a press changed, and 8 a seed's self-animating
-/// behavior on slot 7. Layer 2 is the only layer on its Hold Synth. Layer 1 scans slot 1 with Note
-/// Preview at step quantize, in poly lanes on poly seeds, else in mono lanes with a seed's Sections
-/// on even seeds; on the other seeds it plays Keys on the FM, whose Off waits three quarters of a
-/// step on seeds 1 and 5. The poly lanes scan the columns with their pitch varying only from lane to lane, so a
-/// scan's Off, from another tile of its lane, names the note the lane started. Notes In starts
+/// note-off, slot 7 is the wanderer's and slot 8 the plain layer's, whose On waits and repeats on
+/// some seeds; the Drum also has MIDI Drum notes stamped for when it turns one. Layers 2 and 3
+/// play Keys on slots 2 and 3, layer 4 the plain Keys layer, 5 an overdubbing Looper on the MIDI
+/// Inst., 6 a two-page Sequencer scanning slot 1 in poly lanes, 7 a dark, unspawning Life on the
+/// FM with Note Preview off, so its next step plays what a press changed, and 8 a seed's
+/// self-animating behavior on slot 7. Layer 2 is the only layer on its Hold Synth. Layer 1 scans
+/// slot 1 with Note Preview at step quantize, in poly lanes on poly seeds, else in mono lanes with
+/// a seed's Sections on even seeds; on the other seeds it plays Keys on the FM, whose Off waits
+/// three quarters of a step on seeds 1 and 5. The poly lanes scan the columns with their pitch
+/// varying only from lane to lane, so a scan's Off, from another tile of its lane, names the note
+/// the lane started. Notes In starts
 /// with Notes Thru on, so keyboard keys reach the MIDI Inst. too, and the schedule turns it off
 /// and on again while keys are down. Every layer is seeded, so each draws its own random stream
 /// whichever layer is selected.
@@ -125,6 +127,11 @@ pub(super) fn fuzz_runner(seed: u64) -> NativeRunner {
         instruments[2]["sample"]["slots"][pad]["loop"] = json!("forward");
     }
     instruments[3]["drum"]["assignments"] = json!(stamps("voice"));
+    let notes = (0..GRID_HEIGHT)
+        .flat_map(|y| (0..GRID_WIDTH - 1).map(move |x| (x, y)))
+        .map(|(x, y)| json!({ "x": x, "y": y, "note": 36 + (x + y) % 4, "velocity": 100 }))
+        .collect::<Vec<_>>();
+    instruments[3]["midiDrum"] = json!({ "enabled": true, "channel": 9, "assignments": notes });
     instruments[4]["midi"] = json!({ "channel": 5, "enabled": true, "velocity": 100 });
     runner.apply_config_payload(payload).unwrap();
     for layer in &mut runner.layers {
@@ -166,7 +173,15 @@ pub(super) fn fuzz_runner(seed: u64) -> NativeRunner {
     plain.scale = "chromatic".into();
     (plain.lowest_note, plain.highest_note, plain.starting_note) = (0, 127, 36);
     (plain.x_pitch_steps, plain.y_pitch_steps) = (1, 8);
-    plain.deactivate_timing.delay = crate::timing_units::LinkDelay::ALL[(seed % 4 * 3) as usize];
+    let delays = crate::timing_units::LinkDelay::ALL;
+    plain.deactivate_timing.delay = delays[(seed % 4 * 3) as usize];
+    // On some seeds its On waits and repeats, so its Offs meet On hits still to come.
+    if seed % 3 == 2 {
+        plain.activate_timing.delay = delays[(seed / 3 % 12) as usize];
+    }
+    if seed % 4 >= 2 {
+        plain.activate_timing.retrigger_count = 1 + (seed / 4 % 4) as u8;
+    }
     runner.transpose.enabled[PLAIN] = false;
     runner.instruments[5].note_off_cuts = true;
     let link = &mut runner.layers[0].link;

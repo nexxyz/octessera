@@ -116,5 +116,25 @@ impl Run {
             self.arp_let_go.remove(&(layer, slot, pitch, None));
             self.arp_restamped.remove(&(layer, slot, pitch, pad));
         }
+        // An excuse lasts only while a live key it names is down, so a later press of that key
+        // that fails to join its pool is not excused by an old release.
+        let down = runner
+            .live_key_releases()
+            .flat_map(|(layer, releases)| releases.iter().map(move |release| (layer, release)))
+            .filter_map(|(layer, release)| match *release {
+                KeyEvent::Release {
+                    slot, pitch, pad, ..
+                } => Some((layer, slot, pitch, pad)),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        let held = |(layer, slot, pitch, pad): &(usize, u8, u8, Option<u8>)| {
+            down.iter().any(|key| {
+                (key.0, key.1, key.2) == (*layer, *slot, *pitch)
+                    && (pad.is_none() || key.3.is_none() || key.3 == *pad)
+            })
+        };
+        self.arp_let_go.retain(held);
+        self.arp_restamped.retain(held);
     }
 }

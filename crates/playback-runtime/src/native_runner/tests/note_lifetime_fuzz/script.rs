@@ -4,7 +4,7 @@
 use super::super::*;
 use super::setup::{fuzz_runner, Rng, KEYS_LAYERS, LIFE, LOOPER, SEQUENCER, WANDERER};
 use super::sinks::Sinks;
-use super::{Run, STEP};
+use super::{Counts, Run, STEP};
 use platform_core::DeviceInput;
 use std::collections::BTreeMap;
 
@@ -37,6 +37,11 @@ fn play(seed: u64, selected: usize) -> (Sinks, usize) {
         pulses: 0,
         checks: selected == 0,
         external: seed % 4 == 1,
+        step: 0,
+        fingers: BTreeMap::new(),
+        switched: false,
+        looper_held: None,
+        counts: Default::default(),
         clock: std::time::Instant::now(),
         seed,
         selected,
@@ -50,6 +55,7 @@ fn play(seed: u64, selected: usize) -> (Sinks, usize) {
     run.runner.select_active_layer(selected).unwrap();
     run.input("play", json!({ "type": "button_s", "pressed": true }));
     for step in 0..STEPS {
+        run.step = step;
         run.stage = format!("step {step}");
         run.frames(step);
         let before = run.fingerprints();
@@ -70,8 +76,9 @@ fn play(seed: u64, selected: usize) -> (Sinks, usize) {
         }
         let waiting = run.runner.transport.transport == RuntimeTransportState::Playing
             && run.runner.layers[LIFE].engine.has_unplayed_presses();
-        for offset in 0..STEP {
-            run.pulse(&format!("{step}+{offset}"));
+        let mut offset = 0;
+        while offset < STEP {
+            offset += run.step_pulses(&format!("{step}+{offset}"), STEP - offset);
         }
         if waiting && !run.runner.layers[LIFE].engine.has_unplayed_presses() {
             folds += 1;
@@ -91,11 +98,43 @@ fn play(seed: u64, selected: usize) -> (Sinks, usize) {
         );
     }
     run.stage = "arp tiles".into();
+    run.step = STEPS;
+    let turns = run.counts.arp_turns;
     run.arp_tiles_let_go_a_step_later(STEPS);
+    if run.checks {
+        let Counts {
+            chords,
+            other_loads,
+            arp_turns,
+        } = run.counts;
+        let midi_drums = run.sinks.starts.get("MidiDrum").copied().unwrap_or(0);
+        assert!(
+            chords > 0 && other_loads > 0 && arp_turns > turns && midi_drums > 0,
+            "seed {seed}: {chords} full chords, {other_loads} loads of another patch, {} Arp \
+             turns in the Arp phase, {midi_drums} MIDI Drum starts",
+            arp_turns - turns
+        );
+    }
     run.stage = "finish".into();
     finish(&mut run);
-    // Every key is released.
     run.check_keys("dark", true);
+    assert_dark(&run);
+    // A silent tail: with every tile dark and nothing left waiting, nothing sounds.
+    let lines = run.sinks.lines.len();
+    for offset in 0..8 * STEP {
+        run.pulse(&format!("tail+{offset}"));
+    }
+    assert!(
+        run.sinks.lines.len() == lines,
+        "the dark tail sounds {:?}",
+        &run.sinks.lines[lines..]
+    );
+    assert_dark(&run);
+    (std::mem::take(&mut run.sinks), folds)
+}
+
+/// Every key is released, and no Arp pool, live key or Delay queue keeps anything.
+fn assert_dark(run: &Run) {
     let mut left = Vec::new();
     for slot in 0..INSTRUMENT_COUNT as u8 {
         for (pitch, _, holds, ..) in run.runner.held_keys.keys_of(slot) {
@@ -115,14 +154,27 @@ fn play(seed: u64, selected: usize) -> (Sinks, usize) {
         pooled.iter().all(Vec::is_empty),
         "keys still in the Arp pools, as (slot, pitch) per layer: {pooled:?}"
     );
-    (std::mem::take(&mut run.sinks), folds)
+    let live = run.runner.live_key_releases().collect::<Vec<_>>();
+    assert!(live.is_empty(), "live keys still down: {live:?}");
+    let queued = run
+        .runner
+        .delayed_link_events
+        .iter()
+        .map(Vec::len)
+        .collect::<Vec<_>>();
+    assert!(
+        queued.iter().all(|count| *count == 0),
+        "Delay queue entries still waiting per layer: {queued:?}"
+    );
 }
 
-/// Every tile goes dark without a drain: the Keys layers let go, the keyboard lets up, the Looper
-/// clears its loop, Life's cells are pressed out, the Sequencer, playing every tile again for a
-/// lap, has its pages cleared as they come round, the wanderer's layer turns dark Keys, and the
-/// queues run out.
+/// Every tile goes dark: the Looper's finger lets go, the Off rows and Prob Note Off go back to
+/// ending every key, the Keys layers let go, the keyboard lets up, the Looper clears its loop, Life's cells are pressed out, the
+/// Sequencer, playing every tile again for a lap, has its pages cleared as they come round, the
+/// wanderer's layer turns dark Keys, which drains it, and the queues run out.
 fn finish(run: &mut Run) {
+    run.let_go_of_looper("dark");
+    run.restore_offs("dark");
     let key = format!("layers.{SEQUENCER}.link.triggerProbabilityMode");
     super::changes::menu_pick_value(&mut run.runner, &key, "full");
     let lap = GRID_WIDTH as u32 * run.runner.step_pulses_for_layer(SEQUENCER);
@@ -136,6 +188,7 @@ fn finish(run: &mut Run) {
             }
         }
     }
+    run.lift_fingers("dark");
     for (channel, note) in run.runner.keyboard_keys() {
         run.midi_note("dark", channel, note, 0);
     }

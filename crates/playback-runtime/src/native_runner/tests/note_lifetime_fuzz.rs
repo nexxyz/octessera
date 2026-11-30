@@ -1,17 +1,23 @@
 //! Seeded note lifetimes: random tile frames on three Keys layers and a plain one, a Looper, a
 //! paged Sequencer and a Life whose presses play at its next step, with sparse Link, instrument,
 //! stamp, mute, behavior and transport changes made through the menu, bindings, the gate page
-//! and shortcut, Panic and Notes In, with every fourth seed paced by an external MIDI clock,
-//! plus instrument, Play Transpose, tempo and patch-load changes, a fixed schedule of the rarer
-//! events, and a last layer running a self-animating behavior on a slot of its own. While it
-//! plays every held key must have something behind it that can still end it: its own tile or
-//! lane lit, a queued release or a Notes In key; every settled tile of a Keys layer
-//! alone on its Hold instrument must hold its key; and the plain layer must hold exactly the keys
-//! of the tiles it lit. At the end every tile goes dark and the queues run out, every key is
-//! released, every held note ended once per start, and none of it depends on which layer is
-//! selected. Every layer keeps its Off row on note off, on the instrument its other rows play, and
-//! scans in mono lanes, or on every third seed layer 1 and the Sequencer in poly lanes whose pitch
-//! varies only from lane to lane, so no note hangs by design.
+//! and shortcut, Panic and Notes In, with every fourth seed paced by an external MIDI clock whose
+//! reads now and then carry several pulses, plus instrument, Play Transpose, tempo, Step Rate
+//! and patch-load changes, some fingers through the real grid input, a Looper finger held across
+//! steps, a fixed schedule of the rarer events, and a last layer running a self-animating behavior
+//! on a slot of its own. While it plays every held key must have something behind it that can
+//! still end it: its own tile or lane lit, a queued release or a Notes In key; every settled tile
+//! of a Keys layer alone on its Hold instrument must hold its key; the plain layer, whose On waits
+//! and repeats on some seeds, must hold exactly the keys of the tiles it lit, at each of its
+//! steps; and no note may be longer than any Gate, Duration or Arp turn allows. At the end every
+//! tile goes dark and the queues run out, every key is released, no Arp pool, live key or Delay
+//! queue keeps anything, a tail of eight steps sounds nothing, every held note ended once per
+//! start, the phases that may return early got through, and none of it depends on which layer is
+//! selected. An Off row sent nowhere or to another instrument, and Prob Note Off with every
+//! trigger dropped, leave keys sounding by design until the drain that puts them back; otherwise
+//! every layer keeps its Off row on note off, on the instrument its other rows play, and scans in
+//! mono lanes, or on every third seed layer 1 and the Sequencer in poly lanes whose pitch varies
+//! only from lane to lane, so no note hangs by design.
 //!
 //! Poly stacking is left out on purpose: a poly scan's Off releases the key of the tile it fires
 //! on, so along a lane whose pitch or pad changes from tile to tile an earlier note keeps sounding
@@ -23,6 +29,7 @@
 //! `OCTESSERA_FUZZ_SEEDS` runs one seed (`7`) or a range of them (`1-200`) instead of seeds
 //! 1-12.
 
+mod alone;
 mod bounds;
 mod changes;
 mod live;
@@ -85,11 +92,30 @@ struct Run {
     checks: bool,
     /// Whether the pulses come from an external MIDI clock.
     external: bool,
+    /// The step the script plays, for the plain layer's checks at its own steps.
+    step: usize,
+    /// The tiles a finger holds through the real grid input, each with the layer that took it.
+    fingers: BTreeMap<usize, usize>,
+    /// Whether this seed's one finger-up with another layer selected has come.
+    switched: bool,
+    /// The Looper tile a finger holds down across steps.
+    looper_held: Option<(usize, usize)>,
+    /// How often the phases the floors count got through.
+    counts: Counts,
     clock: std::time::Instant,
     seed: u64,
     selected: usize,
     /// Where the script is, for a failure's report.
     stage: String,
+}
+
+/// How often each phase that may return early got through: full chords, loads of another patch
+/// and Arp turns in the Arp phase.
+#[derive(Default)]
+struct Counts {
+    chords: usize,
+    other_loads: usize,
+    arp_turns: usize,
 }
 
 /// A failure names the seed, the selected layer, where the script was and the last sink lines.
@@ -143,18 +169,79 @@ impl Run {
         self.hear(at, &messages);
     }
 
-    /// One pulse, with the held keys checked at every step of 1/16. A pulse that plays two
-    /// steps of one layer may end on its second what it started on its first, so its births go
-    /// unwatched.
+    /// A finger on tile `index` through the real grid input, with `layer` selected as a player
+    /// selects it and the run's own selection back after. Once per seed another Keys layer is
+    /// selected for the finger-up, which must still reach the layer that took the press.
+    fn finger(&mut self, at: &str, layer: usize, index: usize, down: bool) {
+        let mut selected = layer;
+        if !down && !self.switched {
+            self.switched = true;
+            selected = (1..KEYS_LAYERS)
+                .map(|step| (layer + step) % KEYS_LAYERS)
+                .find(|other| !self.lit[*other][index])
+                .unwrap_or(layer);
+        }
+        self.runner.held_keys.trace.struck.clear();
+        let drains = self.runner.test_layer_drains.len();
+        let shared = sinks::holders(&self.runner);
+        self.runner.select_active_layer(selected).unwrap();
+        let kind = if down { "grid_press" } else { "grid_release" };
+        let (x, y) = (index % GRID_WIDTH, index / GRID_WIDTH);
+        let messages = device_input(&mut self.runner, json!({ "type": kind, "x": x, "y": y }));
+        self.runner.select_active_layer(self.selected).unwrap();
+        self.watch_births(drains, shared);
+        self.hear(at, &messages);
+        if down {
+            self.fingers.insert(index, layer);
+        } else {
+            self.fingers.remove(&index);
+        }
+    }
+
+    /// Lets go, through the real grid input, of every finger on a tile the script already counts
+    /// dark, as after a behavior pick.
+    fn lift_fingers(&mut self, at: &str) {
+        let dark = self
+            .fingers
+            .iter()
+            .filter(|(index, layer)| !self.lit[**layer][**index])
+            .map(|(index, layer)| (*index, *layer))
+            .collect::<Vec<_>>();
+        for (index, layer) in dark {
+            self.finger(at, layer, index, false);
+        }
+    }
+
+    /// One pulse.
     fn pulse(&mut self, at: &str) {
-        self.clock += std::time::Duration::from_micros(20_833);
-        self.pulses += 1;
+        self.clock_read(at, 1);
+    }
+
+    /// The next of `left` pulses still to play this step: one, or on an external clock now and
+    /// then a read of a few at once. Returns how many it played.
+    fn step_pulses(&mut self, at: &str, left: u32) -> u32 {
+        let pulses = if self.external && self.rng.chance(10) {
+            (2 + self.rng.below(3) as u32).min(left)
+        } else {
+            1
+        };
+        self.clock_read(at, pulses);
+        pulses
+    }
+
+    /// `pulses` pulses in one message, with the held keys checked at every step of 1/16 and the
+    /// plain layer at each of its own steps. A message of several pulses, or that plays two steps
+    /// of one layer, may end what it started, so its births go unwatched.
+    fn clock_read(&mut self, at: &str, pulses: u32) {
+        self.clock += std::time::Duration::from_micros(20_833) * pulses;
+        let checks_before = self.pulses / CHECK_PULSES;
+        self.pulses += u64::from(pulses);
         self.runner.test_set_display_time(self.clock);
         let message = if self.external {
-            HostMessage::MidiRealtimeClock { pulses: 1 }
+            HostMessage::MidiRealtimeClock { pulses }
         } else {
             HostMessage::TransportPulseStep {
-                pulses: 1,
+                pulses,
                 source: SyncSource::Internal,
                 at_ppqn_pulse: None,
                 request_snapshot: Some(false),
@@ -163,20 +250,46 @@ impl Run {
         let ticks = self.runner.transport.layer_ticks.clone();
         let drains = self.runner.test_layer_drains.len();
         let shared = sinks::holders(&self.runner);
+        let turns = self.arp_turn_places();
         self.runner.held_keys.trace.struck.clear();
         let messages = self.runner.send(message).unwrap();
-        let steps_twice = ticks
-            .iter()
-            .zip(&self.runner.transport.layer_ticks)
-            .any(|(before, after)| after.saturating_sub(*before) > 1);
+        let after = &self.runner.transport.layer_ticks;
+        // A read of several pulses plays at once what fell due across them, so a note may start
+        // and end in it.
+        let steps_twice = pulses > 1
+            || ticks
+                .iter()
+                .zip(after)
+                .any(|(before, after)| after.saturating_sub(*before) > 1);
+        let plain_stepped = ticks.get(PLAIN) != after.get(PLAIN);
         self.watch_births(drains, shared);
         if steps_twice {
             self.sinks.watch_births = None;
         }
         self.hear(at, &messages);
-        if self.pulses.is_multiple_of(CHECK_PULSES) {
+        let moved = turns
+            .iter()
+            .zip(self.arp_turn_places())
+            .filter(|(before, after)| **before != *after)
+            .count();
+        self.counts.arp_turns += moved;
+        if self.pulses / CHECK_PULSES != checks_before {
             self.check_keys(at, false);
         }
+        if plain_stepped {
+            self.check_plain(self.step);
+        }
+    }
+
+    /// Where each pool with keys in it plays its next turn, which each turn moves on.
+    fn arp_turn_places(&self) -> Vec<Option<crate::native_runner::link_arp_clock::ArpTime>> {
+        self.runner
+            .link_arp
+            .pools
+            .iter()
+            .flatten()
+            .map(|pool| pool.next.filter(|_| !pool.keys.is_empty()))
+            .collect()
     }
 
     fn midi_note(&mut self, at: &str, channel: u8, note: u8, velocity: u8) {
@@ -243,6 +356,16 @@ impl Run {
                 }
             }
         }
+        // Now and then a finger goes down through the real grid input, and comes up through it.
+        let real = if lit {
+            self.rng.chance(8)
+        } else {
+            self.fingers.get(&index) == Some(&layer)
+        };
+        if real {
+            self.finger(at, layer, index, lit);
+            return;
+        }
         let (x, y) = (index % GRID_WIDTH, index / GRID_WIDTH);
         let input = if lit {
             DeviceInput::GridPress { x, y }
@@ -255,10 +378,23 @@ impl Run {
     /// One finger holds a tile: before tile `index` goes down on `layer`, or on another layer
     /// with `layer` none, every other Keys layer holding it lets it go.
     fn lift_elsewhere(&mut self, at: &str, layer: Option<usize>, index: usize, step: usize) {
+        if self
+            .looper_held
+            .is_some_and(|(x, y)| y * GRID_WIDTH + x == index)
+        {
+            self.let_go_of_looper(at);
+        }
         for other in (0..KEYS_LAYERS).filter(|other| Some(*other) != layer) {
             if self.lit[other][index] {
                 self.set_tile(at, other, index, false, step);
             }
+        }
+    }
+
+    /// Lets go of the Looper tile a finger held across steps.
+    fn let_go_of_looper(&mut self, at: &str) {
+        if let Some((x, y)) = self.looper_held.take() {
+            self.press(at, LOOPER, DeviceInput::GridRelease { x, y });
         }
     }
 
@@ -277,6 +413,7 @@ impl Run {
     /// Moves each Keys layer's held tiles to a new frame now and then, fully dark a third of
     /// the time, on a few columns and rows only, so pitches and pads collide.
     fn frames(&mut self, step: usize) {
+        self.let_go_of_looper(&format!("{step}.{LOOPER}"));
         for layer in 0..KEYS_LAYERS {
             if !self.rng.chance(50) {
                 continue;
@@ -297,7 +434,12 @@ impl Run {
                 let at = format!("{step}.{layer}");
                 self.lift_elsewhere(&at, None, y * GRID_WIDTH + x, step);
                 self.press(&at, layer, DeviceInput::GridPress { x, y });
-                self.press(&at, layer, DeviceInput::GridRelease { x, y });
+                // Now and then the Looper's finger stays down into the next step.
+                if layer == LOOPER && self.rng.chance(30) {
+                    self.looper_held = Some((x, y));
+                } else {
+                    self.press(&at, layer, DeviceInput::GridRelease { x, y });
+                }
             }
         }
         // Presses in one corner of Life, so some grow into blocks and blinkers.
