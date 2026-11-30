@@ -352,8 +352,8 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
 - Modes over the pool: `up` and `down` by pitch, `bounce` up and back, `outside in`, `rotating`,
   `random`, `octave spread`, `strum` (one key a turn, in joining order, with its Octaves copies),
   and `direct` and `chord strike` (the whole pool every turn, in joining or pitch order).
-- Octaves (`octaveSpread`) adds each key's copies 12, 24 and 36 semitones up before the mode
-  orders the pool, as a classic arpeggiator's range: with Octaves 1 `up` plays C E G C+12 E+12
+- Octaves (`octaveSpread`) adds each key's copies 12, 24 and 36 semitones up, those that stay at
+  or below note 127, before the mode orders the pool, as a classic arpeggiator's range: with Octaves 1 `up` plays C E G C+12 E+12
   G+12 and `down` G+12 E+12 C+12 G E C; `octave spread` keeps each key with its octaves (C C+12
   E E+12 G G+12). A Drum or Sampler key, tile or keyboard note alike, and a MIDI Drum note get no
   copies, so a Sampler key never moves off its sample; pads sort by pad, then pitch.

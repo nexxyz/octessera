@@ -1,6 +1,6 @@
-//! The order an Arp pool plays its keys in: each key with its Octaves copies, as the Arp Mode
-//! orders them, one turn at a time. A struck key (Drum, Sampler, MIDI Drum) takes no Octaves
-//! copies, and its pads order by pad, then pitch.
+//! The order an Arp pool plays its keys in: each key with its Octaves copies up to note 127, as
+//! the Arp Mode orders them, one turn at a time. A struck key (Drum, Sampler, MIDI Drum) takes no
+//! Octaves copies, and its pads order by pad, then pitch.
 
 use super::held_keys::{KeyPress, Sound};
 use super::link_arp_pool::PoolKey;
@@ -50,7 +50,11 @@ impl Pattern {
             } else {
                 pass.octaves
             };
-            (0..=octaves).map(move |octave| PatternNote { key, octave })
+            // A copy that would rise above the top note is left out.
+            let top = order_of(&pooled.press).max(u16::from(pooled.press.pitch));
+            (0..=octaves)
+                .take_while(move |octave| *octave == 0 || top + 12 * u16::from(*octave) <= 127)
+                .map(move |octave| PatternNote { key, octave })
         }));
         let order = |note: &PatternNote| order_of(&keys[note.key].press);
         match pass.mode {

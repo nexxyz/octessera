@@ -126,6 +126,24 @@ fn play_key(runner: &mut NativeRunner) {
     }
 }
 
+/// An Octaves copy that would rise above note 127 is left out of the pattern rather than played
+/// as 127: a key at 120 with Octaves 1 plays alone, and one at 110 with its copy at 122.
+#[test]
+fn octaves_copies_above_the_top_note_are_left_out() {
+    for (note, expected) in [(120, vec![120, 120, 120]), (110, vec![110, 122, 110])] {
+        let start = Instant::now();
+        let mut runner = stopped_keyboard(start);
+        runner.layers[0].link.arp.octave_spread = 1;
+        let step = sixteenth(&runner);
+        let mut played = down(&mut runner, note);
+        for turn in 1..3 {
+            runner.display.transients.set_test_now(start + step * turn);
+            played.extend(tick(&mut runner));
+        }
+        assert_eq!(played, expected, "{note}");
+    }
+}
+
 /// A key held from Stopped through Play keeps arpeggiating: Play puts its pool on the warped
 /// clock, Synced on the Speed's grid from the downbeat.
 #[test]
