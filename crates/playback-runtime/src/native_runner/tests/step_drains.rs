@@ -198,6 +198,42 @@ fn two_steps_in_one_pulse_step_play_as_one_step_at_a_time() {
     assert_eq!(played(true), played(false));
 }
 
+/// Note-offs a drain left waiting go out before the notes of the next pulse step's steps, on the
+/// internal clock and an external one alike, so a key struck again there sounds.
+#[test]
+fn note_offs_left_waiting_go_out_before_a_pulse_steps_notes_on_either_clock() {
+    for external in [false, true] {
+        let mut runner = scan_runner("hold", &[0]);
+        set_actions(&mut runner, 0, ON_OFF);
+        if external {
+            runner.test_set_midi_enabled(true);
+            runner.midi.clock_in_enabled = true;
+            runner.transport.sync_source = SyncSource::External;
+        }
+        runner.pending_note_offs.audio.push(MusicalEvent::NoteOff {
+            channel: 0,
+            note: 64,
+        });
+        let pulses = runner.step_pulses_for_layer(0);
+        let messages = if external {
+            runner
+                .send(HostMessage::MidiRealtimeClock { pulses })
+                .unwrap()
+        } else {
+            internal_pulses(&mut runner, pulses)
+        };
+        let played: Vec<String> = routed_events(&messages, false)
+            .into_iter()
+            .map(|event| format!("{event:?}"))
+            .collect();
+        assert_eq!(played.len(), 2, "external: {external}: {played:?}");
+        assert!(
+            played[0].starts_with("NoteOff"),
+            "external: {external}: {played:?}"
+        );
+    }
+}
+
 /// Keys on a Hold synth whose X turns the Arp on: the press at column 6 sounds under the old
 /// Link, and its release, which the Arp now takes, still ends it.
 #[test]

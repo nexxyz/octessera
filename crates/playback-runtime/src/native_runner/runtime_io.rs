@@ -138,6 +138,7 @@ impl NativeRunner {
             self.prime_layer_origins();
             let events = self.advance_due_layer_ticks(1)?;
             self.append_music_first_audio_commands(&mut out);
+            self.append_pending_transpose_note_offs(&mut out);
             self.push_routed_events(&mut out, events);
             out.extend(self.clock_status_messages()?);
         }
@@ -155,6 +156,7 @@ impl NativeRunner {
                         .saturating_add(u64::from(before_boundary));
                     let events = self.advance_algorithm(before_boundary)?;
                     self.append_music_first_audio_commands(&mut out);
+                    self.append_pending_transpose_note_offs(&mut out);
                     self.push_routed_events(&mut out, events);
                     out.extend(self.clock_status_messages()?);
                     remaining -= before_boundary;
@@ -179,6 +181,7 @@ impl NativeRunner {
                 .saturating_add(u64::from(chunk));
             let events = self.advance_algorithm(chunk)?;
             self.append_music_first_audio_commands(&mut out);
+            self.append_pending_transpose_note_offs(&mut out);
             self.push_routed_events(&mut out, events);
             out.extend(self.clock_status_messages()?);
             remaining -= chunk;
