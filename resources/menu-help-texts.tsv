@@ -704,7 +704,7 @@ native_sampler_follow_pitch	*	key:instruments.*.sample.followPitch	bool	Follow P
 native_note_off	*	key:instruments.*.noteOff	enum	Note Off	cut lets a note-off end a One-Shot note whenever it comes; ignore lets it play out.	Hold notes always end on a note-off; drains always end both.
 native_gate_mode	*	key:instruments.*.gateMode	enum	Gate Mode	How a One-Shot note's Gate is set: ms is a fixed time; note follows the tempo.	Only the matching Gate row shows.
 native_gate_ms	*	key:instruments.*.gateMs	number	Gate	How long each One-Shot note holds before it releases, 10 to 2000 ms.	A note-off ends it sooner when Note Off is cut.
-native_gate_note	*	key:instruments.*.gateNote	enum	Gate Note	How long each One-Shot note holds, as a note from 1/32T to 1/1 (T means triplet).	Taken from the tempo when the note starts.
+native_gate_note	*	key:instruments.*.gateNote	enum	Gate Note	How long each One-Shot note holds, as a note from 1/32T to 1/1 (T means triplet).	Taken from the tempo when the note starts, or from the incoming clock under external sync.
 native_drum_follow_pitch	*	key:instruments.*.drum.followPitch	bool	Follow Pitch	When on, drum tiles play the Link note, with C4 at the stamped pitch.	Off keeps each tile at its stamped pitch whatever note Link sends.
 native_drum_follow_transpose	*	key:instruments.*.drum.followTranspose	bool	Follow Transpose	When on, Play Transpose also shifts this drum kit's assigned tiles.	Off keeps drum tiles at their stamped pitch whatever the transpose.
 native_drum_level_high	*	key:instruments.*.drum.velocityLevels.high	number	Level High	Velocity played by drum tiles stamped with Tile Level High.	Final velocity is still scaled by Link/global velocity shaping.

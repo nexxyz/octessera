@@ -1696,7 +1696,7 @@ Keys (instruments in either Note Mode):
   holds each note for its `Gate`, as if its key were held that long: the amp envelope runs attack,
   decay and sustain, then its release at the end of the Gate (MIDI out sends the note-off then).
   `Gate Mode` `ms` (default) uses `Gate`, 10..2000 ms, default 150; `note` uses `Gate Note`,
-  `1/32T`..`1/1`, default `1/16`, taken from the tempo (external clock included) when the note
+  `1/32T`..`1/1`, default `1/16`, taken from the tempo (under external sync the incoming clock's measured tempo) when the note
   lands, as the slot is then: a note still waiting for a row's Delay or Retrig when the slot turns
   `oneshot` takes the Gate, and one waiting when it turns `hold` holds until its release. The
   three rows show only in Note Mode `oneshot`, with only the row their mode uses. A MIDI Drum

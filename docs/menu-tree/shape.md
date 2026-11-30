@@ -144,8 +144,8 @@ Shape
 - `Gate Mode` (`instruments.N.gateMode`), `Gate` (`instruments.N.gateMs`, 10..2000 ms) and
   `Gate Note` (`instruments.N.gateNote`, the delay's `1/32T`..`1/1` note values) are saved with
   the patch; defaults `ms`, 150 ms and `1/16`. Only the row the mode uses shows, and changing the
-  mode swaps it in place. In note mode the length is taken from the tempo, external clock
-  included, when the note lands, and the note plays as the slot's Note Mode is then: one still
+  mode swaps it in place. In note mode the length is taken from the tempo, under external sync the
+  incoming clock's measured tempo, when the note lands, and the note plays as the slot's Note Mode is then: one still
   waiting for a row's Delay or Retrig when the slot turns `oneshot` takes the Gate, and one
   waiting when it turns `hold` holds until its release. They are
   not binding targets. A MIDI Drum keeps its Duration
