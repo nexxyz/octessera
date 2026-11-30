@@ -21,22 +21,30 @@ pub(super) enum LandingLimit {
     Reached(u64),
 }
 
-/// The instrument and the tile, or scan lane, of the Off `event` is.
-fn released_tile(event: &KeyEvent) -> Option<(u8, u8)> {
+/// The tile, or scan lane, and the instrument of the Off `event` is, as a tile index and a slot
+/// bit.
+fn released_tile(event: &KeyEvent) -> Option<(usize, u16)> {
     match event {
         KeyEvent::Release {
             slot,
             tile: Some(tile),
             ..
-        } => Some((*slot, *tile)),
+        } => Some((usize::from(*tile), 1_u16.checked_shl(u32::from(*slot))?))
+            .filter(|(tile, _)| *tile < 64),
         _ => None,
     }
 }
 
-/// Whether `event` is a press whose instrument and tile `released` names.
-fn press_released(event: &KeyEvent, released: impl Fn((u8, u8)) -> bool) -> bool {
-    matches!(event, KeyEvent::Press(press)
-        if press.origin.is_some_and(|tile| released((press.slot, tile))))
+/// The press of a tile `event` is, as a tile index and a slot bit.
+fn pressed_tile(event: &KeyEvent) -> Option<(usize, u16)> {
+    match event {
+        KeyEvent::Press(press) => {
+            let tile = usize::from(press.origin?);
+            let slot = 1_u16.checked_shl(u32::from(press.slot))?;
+            (tile < 64).then_some((tile, slot))
+        }
+        _ => None,
+    }
 }
 
 impl NativeRunner {
@@ -155,9 +163,12 @@ impl NativeRunner {
     /// Drops what layer `index` has waiting of the tiles whose Offs among `keys` play now, sent by
     /// the current routing: the presses those tiles queued before it on the Offs' instruments.
     pub(super) fn drop_released_tiles(&mut self, index: usize, keys: &[KeyEvent]) {
-        let released = keys.iter().filter_map(released_tile).collect::<Vec<_>>();
+        let mut released = [0_u16; 64];
+        for (tile, slot) in keys.iter().filter_map(released_tile) {
+            released[tile] |= slot;
+        }
         let routing = self.link_routings;
-        if released.is_empty() {
+        if released == [0; 64] {
             return;
         }
         let Some(queue) = self.delayed_link_events.get_mut(index) else {
@@ -165,8 +176,9 @@ impl NativeRunner {
         };
         queue.retain_mut(|entry| {
             if entry.routing < routing {
-                let keys = &mut entry.events.keys;
-                keys.retain(|event| !press_released(event, |key| released.contains(&key)));
+                entry.events.keys.retain(|event| {
+                    !pressed_tile(event).is_some_and(|(tile, slot)| released[tile] & slot != 0)
+                });
             }
             !entry.events.is_empty()
         });
@@ -266,20 +278,22 @@ impl NativeRunner {
         let Some(queue) = self.delayed_link_events.get_mut(index) else {
             return StepOffset::default();
         };
-        let mut released = Vec::new();
+        let mut released = [(0_u16, 0_u64); 64];
         for entry in queue.iter().filter(|entry| group.contains(&entry.due)) {
-            let offs = entry.events.keys.iter().filter_map(released_tile);
-            released.extend(offs.map(|key| (key, entry.routing)));
+            for (tile, slot) in entry.events.keys.iter().filter_map(released_tile) {
+                let (slots, by) = &mut released[tile];
+                *slots |= slot;
+                *by = (*by).max(entry.routing);
+            }
         }
         let first = *group.start();
         let mut offset = StepOffset::default();
         queue.retain_mut(|entry| {
             let routing = entry.routing;
             entry.events.keys.retain(|event| {
-                !press_released(event, |key| {
-                    released
-                        .iter()
-                        .any(|(off, by)| *off == key && routing < *by)
+                !pressed_tile(event).is_some_and(|(tile, slot)| {
+                    let (slots, by) = released[tile];
+                    slots & slot != 0 && routing < by
                 })
             });
             if !group.contains(&entry.due) {
