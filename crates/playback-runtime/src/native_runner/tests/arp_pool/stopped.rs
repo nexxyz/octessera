@@ -110,3 +110,47 @@ fn a_key_held_through_an_external_start_plays_on_the_downbeat_alone() {
         .unwrap();
     assert_eq!(musical_note_ons(&downbeat), [(0, 60)]);
 }
+
+/// A stopped Keys press whose X binding turns the Arp on leaves its layer's drain waiting for
+/// the next step or press; Play lands that drain as it starts, so the finger's key, pressed with
+/// the Arp off and never in a pool, ends there rather than sounding on outside the Arp.
+#[test]
+fn a_drain_waiting_at_play_lets_its_live_keys_go() {
+    let mut runner = arp_keys(ArpMode::None, "1/16");
+    runner
+        .replace_layer_engine_with_config(
+            0,
+            NativeBehavior::Keys,
+            json!({ "quantize": "immediate" }),
+            None,
+        )
+        .unwrap();
+    runner.layers[0].param_mods.x[0] = Some(NativeParamBinding {
+        key: "layers.0.link.arp.mode".into(),
+        label: None,
+        kind: "enum".into(),
+        min: None,
+        max: None,
+        step: None,
+        user_min: None,
+        user_max: None,
+        options: vec!["up".into(); 8],
+        invert: false,
+    });
+    runner.transport.transport = RuntimeTransportState::Stopped;
+    press(&mut runner, 1);
+    assert_eq!(runner.layers[0].link.arp.mode, ArpMode::Up);
+    assert!(runner.layers[0].pending_drain.is_some());
+    device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
+    assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
+    let down = runner.live_key_releases().count();
+    assert_eq!(
+        (
+            down,
+            arp_pool_keys(&runner, 0).len(),
+            runner.held_keys.held_count()
+        ),
+        (0, 0, 0),
+        "Play lands the waiting drain"
+    );
+}

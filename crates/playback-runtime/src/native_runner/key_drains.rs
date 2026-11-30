@@ -109,8 +109,15 @@ impl NativeRunner {
     }
 
     /// Drains every layer as Stop does but keeps the live keys down, a finger's or a keyboard's,
-    /// what they hold and their keys in the Arp pools.
+    /// what they hold and their keys in the Arp pools, except those a layer's drain still waiting
+    /// for its next step or press lets go, as it would have.
     pub(super) fn drain_all_but_live_keys(&mut self) {
+        for layer_index in 0..self.layers.len() {
+            if let Some(slots) = self.layers[layer_index].pending_drain {
+                self.forget_live_keys(layer_index, slots);
+                self.forget_keyboard_notes(Some(layer_index), slots);
+            }
+        }
         self.drain_layers_and_their_queues();
         self.keep_live_arp_keys();
         let mut released = RoutedMusicalEvents::default();
