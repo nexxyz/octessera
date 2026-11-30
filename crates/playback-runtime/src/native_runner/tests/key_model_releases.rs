@@ -178,10 +178,10 @@ fn a_live_inst_change_leaves_the_layers_event_notes_and_arp_runs_playing() {
         (0, 4),
         platform_core::TileTriggerKind::Activate,
     );
-    assert!(!runner.link_arp.runs[0].is_empty());
+    assert!(!arp_pool_keys(&runner, 0).is_empty());
     runner.edit_menu_key("layers.0.link.liveInst", -1).unwrap();
     assert_eq!(runner.layers[0].link.live_slot, 0);
-    assert!(!runner.link_arp.runs[0].is_empty());
+    assert!(!arp_pool_keys(&runner, 0).is_empty());
     assert_eq!(runner.held_keys.held(0).len(), 1);
 }
 

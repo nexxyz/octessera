@@ -65,7 +65,8 @@ takes the layer's notes and pitch steps, Play's Transpose, velocity and X/Y
 moves, and the Arp and the On row's Retrig play along while you hold the key:
 the Retrig chops the rest of the step after your press into even hits (any
 that would land in the clock pulse you pressed in are skipped), and
-letting go drops the copies still to come. A closed trigger gate quiets
+letting go drops the copies still to come. While stopped there are no Retrig
+copies, but the Arp keeps playing what you hold. A closed trigger gate quiets
 the layer's own events but never your fingers.
 
 Keys and the Looper always play your presses live (Keys at Quantize `step`
@@ -215,37 +216,51 @@ saves whatever it was left on.
 
 ### Arp: notes in a line instead of a lump
 
-When several notes arrive together, **Arp > Mode** can spread them out: `up`,
-`down`, `bounce`, `outside in`, `rotating`, `random`, `octave spread` or
-`strum`. `direct` and `chord strike` keep them together; `none` leaves Link
-alone.
+**Arp > Mode** takes the keys a layer holds down and plays them one at a time:
+`up`, `down`, `bounce`, `outside in`, `rotating`, `random`, `octave spread` or
+`strum`. `direct` and `chord strike` strike the whole bunch together on every
+turn instead; `none` leaves Link alone.
 
 - The Arp sits between the layer and its instruments, like an arpeggiator
   box between a keyboard and a synth: while it's on, the layer's notes go to
-  the Arp, and the Arp plays the instrument. It only ever hears its own layer.
-- A run is whatever lands together on one instrument in one step. Delay comes
-  first: an On with Delay `1/2` lands halfway into its step, the run starts
-  there, and every later note of the run keeps that halfway spot.
-- A run goes round and round, one note every **Step**, for as long as its keys
-  are down, just like holding a chord on an arpeggiator. Let a key up (its
-  tile goes dark, or you lift your finger) and it drops out; when the last one
-  is up the run stops.
-- A key that is pressed again starts its run over, so a Hold Trig, which
-  presses every lit tile at every step, keeps restarting the pattern.
-- A run that no Off ever reaches goes round until you press Stop (or the
+  the Arp, and the Arp plays the instrument. Each instrument a layer plays
+  gets its own Arp, and it only ever hears its own layer.
+- It plays whatever is down right now. A tile is down from its On to its Off,
+  a finger while you hold it, a MIDI key while you keep it pressed. Hold a
+  chord and off it goes; add a finger or lift one and the pattern changes on
+  the fly, without losing its place. A single key just repeats, or climbs
+  with **Octaves**. Only when everything has let go does the pattern start
+  over from its first note.
+- On a layer that doesn't scan, every lit tile joins in, so a busy Life world
+  makes a long sweep. A scanning layer hands the Arp the column under the
+  line: with a **Speed** faster than the Scan Unit, each column ripples
+  through its notes inside its own step. If it gets too busy, slow the Speed
+  down or calm the world; there's no cap.
+- **Speed** is a note value, from `1/64` up to a whole `1/1`, triplets
+  included; the factory setting is `1/16`. **Timing** `synced` keeps the
+  turns on the beat grid, swung like the layer; `free` starts the grid the
+  moment the first key goes down, which feels nice for playing by hand.
+- Stopped or paused? The Arp still plays what you hold, at the patch's
+  tempo, and once you press Play a synced Arp falls into the beat.
+- **Gate** sets how long each turn sounds, as a share of the Speed. Drum and
+  Sampler pads keep their own length (a hit is a hit), and a MIDI Drum plays
+  its Duration.
+- **Octaves** stacks copies an octave, two or three up before the mode orders
+  the keys: `up` with Octaves 1 climbs C E G and then the same an octave
+  higher. `octave spread` keeps each note with its octaves instead. Drum and
+  Sampler pads and MIDI Drum notes get no copies: a kick an octave up is still
+  a kick, and a sample stays the sample you hit.
+- Delay decides when a key joins. With the Arp on, Retrig strikes nothing by
+  itself: each hit lets its key into the Arp for the Gate of the gap to the
+  next hit, a little rhythmic gate on the pattern. It shows at fast Speeds.
+- A key that no Off ever reaches stays down until you press Stop (or the
   layer drains), just as a held note with no Off keeps sounding: a `oneshot`
   note with its Off at `none` loops forever. Lovely as a drone, startling by
   accident.
-- **Octaves** stacks copies an octave, two or three up onto the run before
-  the mode orders it: `up` with Octaves 1 climbs C E G and then the same an
-  octave higher. `octave spread` keeps each note with its octaves instead.
-  Drum and Sampler pads and MIDI Drum notes get no copies: a kick an octave
-  up is still a kick, and a sample stays the sample you hit.
-- **Step**, **Length** and **Gate** shape the rest.
 - Turn any of these while you hold a chord, by hand or from a CC, an LFO or
-  the X/Y pad, and the run carries on, playing the new settings from its next
-  round, the way an arpeggiator's knobs do. The X/Y velocity and filter lanes
-  follow along too.
+  the X/Y pad, and the Arp plays the new settings from its next turn, the way
+  an arpeggiator's knobs do. The X/Y velocity and filter lanes follow along
+  too.
 
 ### Tempo and swing
 
@@ -322,7 +337,8 @@ won't wander in by accident.
   velocity sensitivity does the rest. The key you play is the note you hear:
   the layer's scale and pitch steps stay out of it.
 - The layer's Arp and its On Retrig join in while you hold a key, and stop
-  when you let go. Hold a chord over an Arp and off it goes.
+  when you let go. Hold a chord over an Arp and off it goes, one key at a
+  time.
 - Play's Transpose leaves the keyboard alone, unless you turn on
   `System > MIDI > Transpose`; then a key moves with its layer like a
   finger on the grid does.

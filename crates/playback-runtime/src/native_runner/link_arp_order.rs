@@ -1,0 +1,162 @@
+//! The order an Arp pool plays its keys in: each key with its Octaves copies, as the Arp Mode
+//! orders them, one turn at a time. A struck key (Drum, Sampler, MIDI Drum) takes no Octaves
+//! copies, and its pads order by pad, then pitch.
+
+use super::held_keys::{KeyPress, Sound};
+use super::link_arp::PoolKey;
+use super::ArpMode;
+
+/// A note of a pool's pattern: the pool key it plays, so many octaves up.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct PatternNote {
+    pub(super) key: usize,
+    pub(super) octave: u8,
+}
+
+/// A note as it stays the same while keys join and leave: its key's pitch and pad, and octave.
+pub(super) type NoteId = (u8, Option<u8>, u8);
+
+/// How one pass of a pool's pattern goes: the Mode, Octaves, the pass's Rotating step and its
+/// Random draw.
+#[derive(Clone, Copy)]
+pub(super) struct Pass {
+    pub(super) mode: ArpMode,
+    pub(super) octaves: u8,
+    pub(super) rotation: usize,
+    pub(super) seed: u32,
+}
+
+/// One pass of a pool's pattern: its notes in the order they play. Direct and Chord Strike play
+/// every note each turn and Strum one key's notes; the other modes one note a turn.
+pub(super) struct Pattern {
+    notes: Vec<PatternNote>,
+    mode: ArpMode,
+    keys: usize,
+}
+
+impl Pattern {
+    /// The pattern of `keys`, of which `struck` names the ones that take no Octaves copies.
+    pub(super) fn of(keys: &[PoolKey], struck: impl Fn(&KeyPress) -> bool, pass: Pass) -> Self {
+        let mut notes = keys
+            .iter()
+            .enumerate()
+            .flat_map(|(key, pooled)| {
+                let octaves = if struck(&pooled.press) {
+                    0
+                } else {
+                    pass.octaves
+                };
+                (0..=octaves).map(move |octave| PatternNote { key, octave })
+            })
+            .collect::<Vec<_>>();
+        let order = |note: &PatternNote| order_of(&keys[note.key].press);
+        match pass.mode {
+            ArpMode::None | ArpMode::Direct | ArpMode::Strum => {}
+            ArpMode::OctaveSpread => notes.sort_by_key(|note| (order(note), note.octave)),
+            _ => notes.sort_by_key(|note| order(note) + 12 * u16::from(note.octave)),
+        }
+        match pass.mode {
+            ArpMode::Down => notes.reverse(),
+            ArpMode::Bounce => bounce(&mut notes),
+            ArpMode::OutsideIn => notes = outside_in(notes),
+            ArpMode::Rotating => {
+                let len = notes.len().max(1);
+                notes.rotate_left(pass.rotation % len);
+            }
+            ArpMode::Random => shuffle(&mut notes, pass.seed),
+            _ => {}
+        }
+        Self {
+            notes,
+            mode: pass.mode,
+            keys: keys.len(),
+        }
+    }
+
+    /// How many turns one pass takes.
+    pub(super) fn turns(&self) -> usize {
+        match self.mode {
+            ArpMode::Direct | ArpMode::ChordStrike => 1,
+            ArpMode::Strum => self.keys,
+            _ => self.notes.len(),
+        }
+    }
+
+    /// The notes turn `place` plays.
+    pub(super) fn turn(&self, place: usize) -> &[PatternNote] {
+        match self.mode {
+            ArpMode::Direct | ArpMode::ChordStrike => &self.notes,
+            ArpMode::Strum => {
+                let start = self.notes.iter().position(|note| note.key == place);
+                let start = start.unwrap_or(self.notes.len());
+                let len = self.notes[start..]
+                    .iter()
+                    .take_while(|note| note.key == place)
+                    .count();
+                &self.notes[start..start + len]
+            }
+            _ => self.notes.get(place..=place).unwrap_or_default(),
+        }
+    }
+
+    /// The note turn `place` starts with, as it stays while keys join and leave.
+    pub(super) fn id_at(&self, keys: &[PoolKey], place: usize) -> Option<NoteId> {
+        let note = self.turn(place).first()?;
+        let press = &keys[note.key].press;
+        Some((press.pitch, press.sound.pad(), note.octave))
+    }
+
+    /// The first turn from `from` on, else the first one, that starts with note `id`.
+    pub(super) fn place_of(&self, keys: &[PoolKey], id: NoteId, from: usize) -> Option<usize> {
+        let turns = self.turns();
+        (from..turns)
+            .chain(0..from.min(turns))
+            .find(|place| self.id_at(keys, *place) == Some(id))
+    }
+}
+
+/// Where a key sorts: a pitched one by its note, a pad by pad, then pitch, above every note.
+fn order_of(press: &KeyPress) -> u16 {
+    match &press.sound {
+        Sound::Audio { note, .. } | Sound::Midi { note, .. } => u16::from(*note),
+        Sound::Drum(hit) | Sound::Sample(hit) => {
+            (u16::from(hit.voice) + 2) * 128 + u16::from(press.pitch)
+        }
+    }
+}
+
+/// `press` `octave` octaves up, as a key of that pitch.
+pub(super) fn octave_up(mut press: KeyPress, octave: u8) -> KeyPress {
+    press.pitch = press.pitch.saturating_add(12 * octave).min(127);
+    if let Some(note) = press.sound.note_mut() {
+        *note = note.saturating_add(12 * octave).min(127);
+    }
+    press
+}
+
+fn bounce(notes: &mut Vec<PatternNote>) {
+    let len = notes.len();
+    if len > 2 {
+        let back = notes[1..len - 1].iter().rev().copied().collect::<Vec<_>>();
+        notes.extend(back);
+    }
+}
+
+fn outside_in(notes: Vec<PatternNote>) -> Vec<PatternNote> {
+    let mut low = std::collections::VecDeque::from(notes);
+    let mut out = Vec::with_capacity(low.len());
+    while let Some(first) = low.pop_front() {
+        out.push(first);
+        if let Some(last) = low.pop_back() {
+            out.push(last);
+        }
+    }
+    out
+}
+
+fn shuffle(notes: &mut [PatternNote], mut state: u32) {
+    for index in (1..notes.len()).rev() {
+        state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        notes.swap(index, (state >> 16) as usize % (index + 1));
+    }
+}

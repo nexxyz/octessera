@@ -1,6 +1,6 @@
 use super::super::{
-    ArpMode, LaneCurve, NativeLinkLayer, NativeValueLane, RangeMode, ScanAxis, ScanDirection,
-    ScanLanes, ScanMode, TriggerProbabilityMode, Value,
+    ArpMode, ArpSpeed, ArpTiming, LaneCurve, NativeLinkLayer, NativeValueLane, RangeMode, ScanAxis,
+    ScanDirection, ScanLanes, ScanMode, TriggerProbabilityMode, Value,
 };
 use super::value::{
     apply_bool_value, apply_i32_value, apply_string_value, apply_u8_enum_value, apply_u8_value,
@@ -60,10 +60,8 @@ pub(in crate::native_runner) fn apply_link_binding_value(
             apply_bool_value(&mut layer.y_pitch_restart_each_section, value)
         }
         "arp.mode" => apply_wire_value(&mut layer.arp.mode, value, ArpMode::from_wire_name),
-        "arp.stepIntervalSteps" => {
-            apply_ranged_value(&mut layer.arp.step_interval_steps, value, 1, 16)
-        }
-        "arp.noteLengthMs" => apply_ranged_value(&mut layer.arp.note_length_ms, value, 10, 2000),
+        "arp.speed" => apply_wire_value(&mut layer.arp.speed, value, ArpSpeed::from_wire_name),
+        "arp.timing" => apply_wire_value(&mut layer.arp.timing, value, ArpTiming::from_wire_name),
         "arp.gatePct" => apply_ranged_value(&mut layer.arp.gate_pct, value, 1, 100),
         "arp.octaveSpread" => apply_ranged_value(&mut layer.arp.octave_spread, value, 0, 3),
         _ if field.starts_with("x.velocity.") => {

@@ -1,0 +1,286 @@
+//! The pool Arp heard at the time each note-on sounds: one turn at a time of the keys down right
+//! now, in Mode order at the Arp Speed, Synced to the warped clock or Free from the first key.
+
+use super::substep_delay::{note_on_times, quantized_keys};
+use super::*;
+use crate::native_runner::{ArpSpeed, ArpTiming};
+
+mod lanes;
+mod lifetimes;
+mod sources;
+mod stopped;
+
+/// A Keys layer at step quantize stepping every 12 pulses, its Arp in `mode` at `speed`.
+fn arp_keys(mode: ArpMode, speed: &str) -> NativeRunner {
+    let mut runner = quantized_keys();
+    let arp = &mut runner.layers[0].link.arp;
+    arp.mode = mode;
+    arp.speed = ArpSpeed::from_wire_name(speed).unwrap();
+    runner
+}
+
+/// Four tiles whose notes rise in this order.
+const TILES: [(usize, usize); 4] = [(1, 1), (2, 2), (4, 3), (6, 5)];
+
+/// Presses the `index`th of `TILES`.
+fn press(runner: &mut NativeRunner, index: usize) {
+    let (x, y) = TILES[index - 1];
+    device_input(runner, json!({ "type": "grid_press", "x": x, "y": y }));
+}
+
+fn release(runner: &mut NativeRunner, index: usize) {
+    let (x, y) = TILES[index - 1];
+    device_input(runner, json!({ "type": "grid_release", "x": x, "y": y }));
+}
+
+/// The notes `TILES` play, low to high.
+fn row_notes() -> [u8; 4] {
+    let mut runner = arp_keys(ArpMode::None, "1/16");
+    let notes = [1, 2, 3, 4].map(|index| {
+        press(&mut runner, index);
+        let note = note_on_times(&mut runner, 12)[0].1;
+        release(&mut runner, index);
+        note_on_times(&mut runner, 12);
+        note
+    });
+    assert!(notes.is_sorted() && notes[0] < notes[3], "{notes:?}");
+    notes
+}
+
+/// When each of the next `pulses` pulses' note-ons sounds, rounded to a thousandth of a pulse.
+fn turns(runner: &mut NativeRunner, pulses: u32) -> Vec<(f64, u8)> {
+    note_on_times(runner, pulses)
+        .into_iter()
+        .map(|(time, note)| ((time * 1000.0).round() / 1000.0, note))
+        .collect()
+}
+
+fn notes(turns: &[(f64, u8)]) -> Vec<u8> {
+    turns.iter().map(|(_, note)| *note).collect()
+}
+
+fn times(turns: &[(f64, u8)]) -> Vec<f64> {
+    turns.iter().map(|(time, _)| *time).collect()
+}
+
+/// A chord held down from the step at pulse 12 plays one key a turn every 1/16, in Mode order.
+#[test]
+fn a_held_chord_plays_one_key_a_turn_in_mode_order() {
+    let [a, b, c, _] = row_notes();
+    for (mode, expected) in [
+        (ArpMode::Up, vec![a, b, c, a, b, c]),
+        (ArpMode::Down, vec![c, b, a, c, b, a]),
+        (ArpMode::Bounce, vec![a, b, c, b, a, b]),
+        (ArpMode::OutsideIn, vec![a, c, b, a, c, b]),
+        (ArpMode::Strum, vec![a, b, c, a, b, c]),
+    ] {
+        let mut runner = arp_keys(mode, "1/16");
+        for x in [2, 3, 1] {
+            press(&mut runner, x);
+        }
+        let played = turns(&mut runner, 42);
+        assert_eq!(notes(&played), expected, "{mode:?}");
+        assert_eq!(
+            times(&played),
+            [12.0, 18.0, 24.0, 30.0, 36.0, 42.0],
+            "{mode:?}"
+        );
+    }
+}
+
+/// Direct and Chord Strike strike every key down on each turn; keys a step presses together join
+/// in the order the behavior plays them.
+#[test]
+fn direct_and_chord_strike_strike_the_whole_pool_each_turn() {
+    let [a, b, c, _] = row_notes();
+    for mode in [ArpMode::Direct, ArpMode::ChordStrike] {
+        let chord = [a, b, c];
+        let mut runner = arp_keys(mode, "1/8");
+        for x in [2, 3, 1] {
+            press(&mut runner, x);
+        }
+        let played = turns(&mut runner, 24);
+        assert_eq!(notes(&played), [chord, chord].concat(), "{mode:?}");
+        assert_eq!(
+            times(&played),
+            [12.0, 12.0, 12.0, 24.0, 24.0, 24.0],
+            "{mode:?}"
+        );
+    }
+}
+
+/// Octaves adds each key's octaves before the Mode orders the pool; Octave Spread keeps each
+/// key with its own.
+#[test]
+fn octaves_extend_the_pool_before_the_mode_orders_it() {
+    let [a, b, ..] = row_notes();
+    for (mode, expected) in [
+        (ArpMode::Up, [a, b, a + 12, b + 12]),
+        (ArpMode::OctaveSpread, [a, a + 12, b, b + 12]),
+    ] {
+        let mut runner = arp_keys(mode, "1/16");
+        runner.layers[0].link.arp.octave_spread = 1;
+        press(&mut runner, 2);
+        press(&mut runner, 1);
+        assert_eq!(notes(&turns(&mut runner, 30)), expected, "{mode:?}");
+    }
+}
+
+/// A key joining mid-pattern takes its place in the order and the pattern goes on from where it
+/// was; a key leaving does the same, and nothing starts over.
+#[test]
+fn a_key_joining_or_leaving_keeps_the_patterns_place() {
+    let [a, b, c, d] = row_notes();
+    let mut runner = arp_keys(ArpMode::Up, "1/16");
+    press(&mut runner, 1);
+    press(&mut runner, 3);
+    let mut played = turns(&mut runner, 18);
+    press(&mut runner, 2);
+    played.extend(turns(&mut runner, 18));
+    release(&mut runner, 1);
+    press(&mut runner, 4);
+    played.extend(turns(&mut runner, 24));
+    // 12 a, 18 c ends the pass; b joins at 24, where a new pass plays a b c and starts again at
+    // 42 with a. At 48 a leaves and d joins: the pass goes on from b, its next note.
+    assert_eq!(notes(&played), [a, c, a, b, c, a, b, c, d]);
+}
+
+/// A pool that emptied starts its pattern again from its first note.
+#[test]
+fn an_empty_pool_starts_its_pattern_again() {
+    let [a, b, c, _] = row_notes();
+    let mut runner = arp_keys(ArpMode::Up, "1/16");
+    for x in [1, 2, 3] {
+        press(&mut runner, x);
+    }
+    let mut played = turns(&mut runner, 18);
+    for x in [1, 2, 3] {
+        release(&mut runner, x);
+    }
+    played.extend(turns(&mut runner, 12));
+    for x in [1, 2, 3] {
+        press(&mut runner, x);
+    }
+    played.extend(turns(&mut runner, 12));
+    assert_eq!(notes(&played), [a, b, a, b]);
+    let _ = c;
+}
+
+/// Synced turns fall on the Speed's grid from Play, swung like the layer; Free ones start with
+/// the first key into an empty pool.
+#[test]
+fn synced_turns_keep_the_grid_and_free_ones_start_with_the_first_key() {
+    for (timing, expected) in [
+        (ArpTiming::Synced, [16.0, 24.0, 32.0, 40.0]),
+        (ArpTiming::Free, [12.0, 20.0, 28.0, 36.0]),
+    ] {
+        let mut runner = arp_keys(ArpMode::Up, "1/8T");
+        runner.layers[0].link.arp.timing = timing;
+        press(&mut runner, 2);
+        assert_eq!(times(&turns(&mut runner, 41)), expected, "{timing:?}");
+    }
+}
+
+/// Every Speed plays a turn each note value, triplets and turns shorter than a step included.
+#[test]
+fn every_speed_plays_a_turn_each_note_value() {
+    for speed in ArpSpeed::ALL {
+        let mut runner = arp_keys(ArpMode::Up, speed.wire_name());
+        runner.layers[0].link.arp.timing = ArpTiming::Free;
+        press(&mut runner, 2);
+        let pulses = 96;
+        let period = speed.positions() as f64 / link_step_span::POSITIONS_PER_PULSE as f64;
+        let expected = (0..)
+            .map(|turn| 12.0 + turn as f64 * period)
+            .take_while(|time| *time <= f64::from(pulses))
+            .collect::<Vec<_>>();
+        assert_eq!(
+            times(&turns(&mut runner, pulses)),
+            expected,
+            "{}",
+            speed.wire_name()
+        );
+    }
+}
+
+/// Each turn of a pitched key lasts the Gate of a turn at the tempo.
+#[test]
+fn a_pitched_turn_lasts_the_gate_of_its_speed() {
+    let mut runner = arp_keys(ArpMode::Up, "1/8");
+    runner.layers[0].link.arp.gate_pct = 50;
+    press(&mut runner, 2);
+    let messages = pulse_by_pulse(&mut runner, 13);
+    let lengths = routed_events(&messages, false)
+        .into_iter()
+        .filter_map(|event| match event {
+            MusicalEvent::NoteOn { duration_ms, .. } => Some(duration_ms),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    let eighth_ms = 60_000.0 / runner.clock_bpm() / 2.0;
+    assert_eq!(lengths, [Some((eighth_ms / 2.0) as u32)]);
+}
+
+/// With the Arp on, an On's Retrig keeps the key in the pool for the Gate of the time to its
+/// next hit, a rhythmic gate on the pool, and strikes nothing of its own.
+#[test]
+fn retrig_hits_keep_the_key_in_the_pool_for_the_gate_of_each_gap() {
+    for (retrig, expected) in [
+        (0, vec![12.0, 15.0, 18.0, 21.0, 24.0, 27.0, 30.0, 33.0]),
+        (1, vec![12.0, 15.0, 18.0, 21.0]),
+    ] {
+        let mut runner = arp_keys(ArpMode::Up, "1/32");
+        runner.layers[0].link.activate_timing.retrigger_count = retrig;
+        press(&mut runner, 2);
+        assert_eq!(times(&turns(&mut runner, 35)), expected, "Retrig {retrig}");
+    }
+    let mut runner = arp_keys(ArpMode::Up, "1/32");
+    runner.layers[0].link.activate_timing.retrigger_count = 1;
+    runner.layers[0].link.arp.gate_pct = 30;
+    press(&mut runner, 2);
+    assert_eq!(
+        times(&turns(&mut runner, 35)),
+        [12.0, 18.0],
+        "a 30% Gate of each 6-pulse gap"
+    );
+}
+
+/// Rotating starts each pass one place on; Random plays every key once a pass in an order of its
+/// own each pass, drawn from the layer's seeded or unseeded stream as Seeded says.
+#[test]
+fn rotating_and_random_turn_each_pass_anew() {
+    let [a, b, c, _] = row_notes();
+    let mut runner = arp_keys(ArpMode::Rotating, "1/32");
+    for index in [1, 2, 3] {
+        press(&mut runner, index);
+    }
+    assert_eq!(notes(&turns(&mut runner, 36)), [a, b, c, b, c, a, c, a, b]);
+
+    for seeded in [false, true] {
+        let mut runner = arp_keys(ArpMode::Random, "1/32");
+        runner.layers[0].link.seeded = seeded;
+        let streams = |runner: &mut NativeRunner| {
+            [
+                *runner.arp_random_state_mut(0, false),
+                *runner.arp_random_state_mut(0, true),
+            ]
+        };
+        let before = streams(&mut runner);
+        for index in [1, 2, 3] {
+            press(&mut runner, index);
+        }
+        let played = notes(&turns(&mut runner, 12 + 3 * 3 * 20 - 3));
+        let passes = played.chunks(3).collect::<Vec<_>>();
+        assert_eq!(passes.len(), 20);
+        for pass in &passes {
+            let mut keys = pass.to_vec();
+            keys.sort_unstable();
+            assert_eq!(keys, [a, b, c], "every key once a pass: {pass:?}");
+        }
+        let orders = passes.iter().collect::<std::collections::BTreeSet<_>>();
+        assert!(orders.len() > 2, "{orders:?}");
+        let after = streams(&mut runner);
+        assert_eq!(before[0] != after[0], !seeded, "seeded {seeded}");
+        assert_eq!(before[1] != after[1], seeded, "seeded {seeded}");
+    }
+}

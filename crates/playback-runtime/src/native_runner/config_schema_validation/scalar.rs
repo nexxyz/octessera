@@ -1,4 +1,4 @@
-use super::canonical::{bool_value, number_value, signed_value, unsigned_value_range};
+use super::canonical::{bool_value, number_value, unsigned_value_range};
 use super::Value;
 use crate::native_runner::system_scalars::system_scalar;
 
@@ -48,7 +48,6 @@ fn validate_scalar(key: &str, value: &Value, path: &str) -> Result<(), String> {
         "swingA" | "swingB" => unsigned_range(value, path, 1, 7)?,
         "smoothingMs" => unsigned_value(value, path)?,
         "bpm" => number_value(value, path, 40.0, 240.0)?,
-        "noteLengthMs" => signed_value(value, path, 10, 2000)?,
         "scanSections" => unsigned_range(value, path, 1, 8)?,
         "retriggerCount" => unsigned_range(value, path, 0, 8)?,
         "gainPct" if path.ends_with(".sample.amp.gainPct") => unsigned_range(

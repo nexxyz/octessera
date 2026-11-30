@@ -29,6 +29,7 @@ fn play(seed: u64, selected: usize) -> (Sinks, usize) {
         row_checks: [0; KEYS_LAYERS],
         released: [None; GRID_WIDTH * GRID_HEIGHT],
         unbacked: BTreeMap::new(),
+        unbacked_arp: BTreeMap::new(),
         rows: [0; LAYER_COUNT],
         pitches: Default::default(),
         pulses: 0,
@@ -104,6 +105,13 @@ fn play(seed: u64, selected: usize) -> (Sinks, usize) {
     assert!(
         left.is_empty(),
         "keys still held, as (slot, pitch): {left:?}"
+    );
+    let pooled = (0..LAYER_COUNT)
+        .map(|layer| arp_pool_keys(&run.runner, layer))
+        .collect::<Vec<_>>();
+    assert!(
+        pooled.iter().all(Vec::is_empty),
+        "keys still in the Arp pools, as (slot, pitch) per layer: {pooled:?}"
     );
     (std::mem::take(&mut run.sinks), folds)
 }

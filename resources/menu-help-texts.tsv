@@ -261,10 +261,10 @@ link_midi_cc_channel	Menu > Link > MIDI CC In > CC* > Channel	key:midiCc.*.chann
 link_midi_cc_learn	Menu > Link > MIDI CC In > CC* > Learn	action:midiCc.learn:*	action	Learn CC	Waits for the next incoming Control Change and sets this slot's CC and Channel from it.	Back or 10 s without a CC cancels it. Needs System > MIDI > MIDI Active on.
 link_midi_cc_target	Menu > Link > MIDI CC In > CC* > Target	key:midiCc.*.target	group	Target	The setting this CC moves; CC 0 to 127 sweeps Range Min to Range Max.	A setting another control already owns cannot be taken; you get a toast.
 link_midi_cc_invert	Menu > Link > MIDI CC In > CC* > Invert	key:midiCc.*.invert	bool	CC Invert	When On, CC 0 gives the top of the range and CC 127 the bottom.	Needs a Target; the held value flips at once.
-link_arp_mode	Menu > Link > L*: * > Arp > Mode	key:layers.*.link.arp.mode	enum	Mode	How the arp plays its notes: stepped (up, bounce, random...), chord strike or strum.	none and direct play them as they come.
-link_arp_step	Menu > Link > L*: * > Arp > Step	key:layers.*.link.arp.stepIntervalSteps	number	Arp Step	Sets the Link-step spacing between arpeggiated notes and rounds.	Direct and chord strike strike the whole run together every Step.
-link_arp_length	Menu > Link > L*: * > Arp > Length	key:layers.*.link.arp.noteLengthMs	number	Arp Length	Sets the finite note length for arpeggiated notes.	Pitched arp notes end by themselves after it; Drum and Sampler tiles hold until their release.
-link_arp_gate	Menu > Link > L*: * > Arp > Gate	key:layers.*.link.arp.gatePct	number	Arp Gate	Scales the configured note length for shorter or fuller plucks.	The range is 1 to 100 percent.
+link_arp_mode	Menu > Link > L*: * > Arp > Mode	key:layers.*.link.arp.mode	enum	Mode	How the arp plays the keys down: stepped (up, bounce, random...), chord strike or strum.	none plays them as they come; direct and chord strike strike them all every turn.
+link_arp_speed	Menu > Link > L*: * > Arp > Speed	key:layers.*.link.arp.speed	enum	Arp Speed	Sets how often the arp plays its next turn, as a note value from 1/64 to 1/1.	Faster than the layer's Step Rate, it arpeggiates inside each step.
+link_arp_timing	Menu > Link > L*: * > Arp > Timing	key:layers.*.link.arp.timing	enum	Arp Timing	Synced plays turns on the beat grid, swung like the layer; free starts it with the first key.	Stopped or paused, both play the keys held at the set tempo.
+link_arp_gate	Menu > Link > L*: * > Arp > Gate	key:layers.*.link.arp.gatePct	number	Arp Gate	Sets how long each pitched turn sounds, as a share of the arp Speed.	Drum, Sampler and MIDI Drum turns keep their own length.
 note_set_category_scales	*	key:note_set.category.scales	group	Note Set Folder	Opens the Scales folder for selecting an allowed pitch set.	Choose a leaf to set the layer's allowed pitch classes.
 note_set_category_chord_tones	*	key:note_set.category.chord_tones	group	Note Set Folder	Opens the Chord Tones folder for selecting an allowed pitch set.	Choose a leaf to set the layer's allowed pitch classes.
 note_set_category_pentatonic	*	key:note_set.category.pentatonic	group	Note Set Folder	Opens the Pentatonic folder for selecting an allowed pitch set.	Choose a leaf to set the layer's allowed pitch classes.
@@ -294,7 +294,7 @@ note_set_select_iwato_like	*	action:note_set_select:iwato_like	action	Iwato-like
 note_set_select_whole_tone	*	action:note_set_select:whole_tone	action	Whole Tone	Six notes, all a whole step apart, with no home note. Dream sequences, Debussy.	The layer plays only these notes. It picks notes, not chords.
 note_set_select_octatonic_half_whole	*	action:note_set_select:octatonic_half_whole	action	Octatonic H-W	Eight notes, half step then whole step: tense and slippery. Jazz over dominant chords, film suspense.	The layer plays only these notes. It picks notes, not chords.
 note_set_select_octatonic_whole_half	*	action:note_set_select:octatonic_whole_half	action	Octatonic W-H	Eight notes, whole step then half step: stacked diminished chords. Sci-fi tension, jazz runs.	The layer plays only these notes. It picks notes, not chords.
-link_arp_octaves	Menu > Link > L*: * > Arp > Octaves	key:layers.*.link.arp.octaveSpread	number	Octaves	Adds each note an octave, two or three up before the mode orders the run.	Octave spread keeps each note with its octaves; notes stay inside the playable range. Drum and Sampler pads get none.
+link_arp_octaves	Menu > Link > L*: * > Arp > Octaves	key:layers.*.link.arp.octaveSpread	number	Octaves	Adds each key an octave, two or three up before the mode orders the keys.	Octave spread keeps each note with its octaves; notes stay inside the playable range. Drum and Sampler pads get none.
 link_mappings_group	Menu > Link > L*: * > Mappings		group	Mappings	Points this layer's X and Y position at settings to play.	The pickers list the same settings as Play X/Y.
 link_mappings_x_group	Menu > Link > L*: * > Mappings > X Axis		group	X Axis	Two settings that follow where tiles light up, left to right.	Pick them in Slot 1 and Slot 2; Invert flips the direction.
 link_mappings_y_group	Menu > Link > L*: * > Mappings > Y Axis		group	Y Axis	Two settings that follow where tiles light up, bottom to top.	Pick them in Slot 1 and Slot 2; Invert flips the direction.
@@ -893,7 +893,7 @@ layer_shapes_spawn_interval	*	key:layers.*.build.behaviorConfig.autoPulseInterva
 layer_raindrops_splash_radius	*	key:layers.*.build.behaviorConfig.splashRadius	number	Splash Radius	How far a raindrop's ripple travels.	Off keeps splashes to the tile they land on.
 link_axis_slot_x	*	key:param:*:x:*	group	X Slot	Picks a setting that follows a tile's left-right position.	Pick (none) to clear it.
 link_axis_slot_y	*	key:param:*:y:*	group	Y Slot	Picks a setting that follows a tile's bottom-top position.	Pick (none) to clear it.
-link_arp_group	Menu > Link > L*: * > Arp		group	Arp	Turns this layer's notes into arpeggios that go round while their keys are down.	Pick a Mode, then shape it with Step, Length and Gate.
+link_arp_group	Menu > Link > L*: * > Arp		group	Arp	Plays this layer's keys that are down one at a time, in Mode order, while they stay down.	Pick a Mode, then shape it with Speed, Timing and Gate.
 binding_link_filter_cutoff	Link > L*: * > Filter Cutoff		group	Filter Cutoff	This layer's X and Y filter cutoff lanes.	
 binding_link_filter_res	Link > L*: * > Filter Res		group	Filter Res	This layer's X and Y filter resonance lanes.	
 binding_link_velocity	Link > L*: * > Velocity		group	Velocity	This layer's X and Y velocity lanes.	

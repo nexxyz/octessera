@@ -1,6 +1,6 @@
-//! A tile's press at its layer's X/Y lanes: routing presses it here as the tile lights, and an
-//! Arp run presses it here again at each round, so X/Y Velocity and the X/Y filter lanes follow
-//! live while its keys are down.
+//! A tile's press at its layer's X/Y lanes: routing presses it here as the tile lights, and each
+//! Arp turn presses it here again, so X/Y Velocity and the X/Y filter lanes follow live while its
+//! key is down.
 
 use super::{
     cc_events_from_intent, instrument_route, midi_event_channel, press_for_intent, push_control,

@@ -1,6 +1,8 @@
 //! Drains end held keys outside a source's own note-offs: a layer's gate closing, behavior change,
 //! scan change or pitch move releases every key its target instruments hold, from any source, and
-//! stops its Arp; Stop and a patch load release every key. Releases still waiting for a row's
+//! empties its Arp pools; another layer's live key it forgets leaves that layer's pool. Stop,
+//! Pause, Panic and a patch load release every key and empty every pool, and Play from Stopped
+//! keeps only the live keys and their pool keys. Releases still waiting for a row's
 //! Delay land with the drain. A layer's drain lands before its next step: at once from an edit,
 //! and at that step, before the engine steps, from a pitch move or a step's own modulation.
 
@@ -70,7 +72,7 @@ impl NativeRunner {
         }
     }
 
-    /// What draining `layer_index` plays: its Arp lets go, its live keys and queued presses go,
+    /// What draining `layer_index` plays: its Arp pools empty, its live keys and queued presses go,
     /// their releases land, its mono lanes and its scan line forget what they saw, and every key the
     /// `slots` bit mask holds is released, with those of a drain still waiting for its step.
     pub(super) fn layer_drain(
@@ -98,6 +100,7 @@ impl NativeRunner {
 
     pub(super) fn drain_all_layer_notes(&mut self) {
         self.drain_layers_and_their_queues();
+        self.clear_all_link_arp_state();
         self.live_keys.clear();
         self.forget_keyboard_notes(None, 0);
         let mut released = RoutedMusicalEvents::default();
@@ -106,9 +109,10 @@ impl NativeRunner {
     }
 
     /// Drains every layer as Stop does but keeps the live keys down, a finger's or a keyboard's,
-    /// and what they hold.
+    /// what they hold and their keys in the Arp pools.
     pub(super) fn drain_all_but_live_keys(&mut self) {
         self.drain_layers_and_their_queues();
+        self.keep_live_arp_keys();
         let mut released = RoutedMusicalEvents::default();
         let live_keys = std::mem::take(&mut self.live_keys);
         let held_live = |slot, pitch, pad| live_keys.iter().any(|key| key.holds(slot, pitch, pad));
@@ -121,7 +125,6 @@ impl NativeRunner {
         for layer_index in 0..self.delayed_link_events.len() {
             self.clear_delayed_link_events_for_layer(layer_index);
         }
-        self.clear_all_link_arp_state();
         for layer in &mut self.layers {
             layer.pending_drain = None;
             layer.mono_lanes.forget();

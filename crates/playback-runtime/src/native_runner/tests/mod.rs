@@ -9,6 +9,8 @@ mod runner_messages;
 pub(crate) use runner_messages::*;
 mod step_landing;
 use step_landing::*;
+mod arp_fixtures;
+pub(crate) use arp_fixtures::*;
 
 pub(super) fn pi_audio_command_rejection(command: &RuntimeAudioCommand) -> Option<String> {
     use realtime_engine::synth::{
@@ -26,25 +28,6 @@ pub(super) fn pi_audio_command_rejection(command: &RuntimeAudioCommand) -> Optio
             .is_none()
             .then(|| format!("unsupported drum parameter path `{path}`")),
         _ => None,
-    }
-}
-
-/// A key `pitch` on Synth `slot`, as a layer's press puts it on its Arp's list.
-pub(super) fn arp_key(slot: u8, pitch: u8) -> crate::native_runner::held_keys::KeyPress {
-    crate::native_runner::held_keys::KeyPress {
-        slot,
-        pitch,
-        sound: crate::native_runner::held_keys::Sound::Audio {
-            channel: slot,
-            note: pitch,
-            velocity: 100,
-        },
-        length_ms: None,
-        holds: true,
-        cuts: true,
-        lane_source: None,
-        origin: None,
-        layer: None,
     }
 }
 
@@ -79,27 +62,6 @@ pub(super) fn layer_event(
             },
         )
         .unwrap()
-}
-
-/// An Arp run of Synth `slot`'s key `pitch` alone, going round on every step.
-pub(super) fn arp_run(slot: u8, pitch: u8) -> crate::native_runner::link_arp::ArpRun {
-    let press = arp_key(slot, pitch);
-    let note = crate::native_runner::link_arp_round::RunNote {
-        source: 0,
-        base: pitch,
-        struck: false,
-        key: (press.slot, press.pitch, press.sound.pad()),
-        controls: Vec::new(),
-        press: press.clone(),
-    };
-    crate::native_runner::link_arp::ArpRun {
-        presses: vec![press],
-        round: vec![(0, note)],
-        length: 1,
-        elapsed: 0,
-        landed: Default::default(),
-        waiting: None,
-    }
 }
 
 /// Holds Synth `slot`'s key `pitch` on the runner's keyboards, as a press from another source has.
@@ -147,7 +109,7 @@ impl NativeRunner {
 }
 
 mod apply_payload_documents;
-mod arp_tile_releases;
+mod arp_pool;
 mod audio_menu;
 mod audio_menu_direct;
 mod audio_menu_naming;
@@ -223,7 +185,6 @@ mod instrument_fast_bindings;
 mod instrument_option_sweep;
 mod instruments;
 mod key_model;
-mod key_model_arp;
 mod key_model_note_off;
 mod key_model_releases;
 mod key_model_retarget;

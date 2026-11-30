@@ -7,7 +7,7 @@
 
 use super::algorithm::LayerTicks;
 use super::held_keys::KeyEvent;
-use super::link_step_span::{StepOffset, StepSpan, POSITIONS_PER_PULSE};
+use super::link_step_span::{StepSpan, POSITIONS_PER_PULSE};
 use super::live_keys::LiveFinger;
 use super::modulation::RoutedMusicalEvents;
 use super::{
@@ -51,13 +51,13 @@ impl NativeRunner {
     /// The span of layer `index`'s step from its start, while the transport plays.
     pub(super) fn layer_step_span(&self, index: usize) -> Option<StepSpan> {
         let (_, step_start, end) = self.layer_step_bounds(index)?;
-        (step_start < end).then(|| StepSpan::of_pulses(step_start, step_start, end))
+        (step_start < end).then(|| StepSpan::of_pulses(step_start, end))
     }
 
     /// The rest of layer `index`'s step from now, while the transport plays.
     pub(super) fn layer_rest_of_step(&self, index: usize) -> Option<StepSpan> {
-        let (now, step_start, end) = self.layer_step_bounds(index)?;
-        (now < end).then(|| StepSpan::of_pulses(now, step_start, end))
+        let (now, _, end) = self.layer_step_bounds(index)?;
+        (now < end).then(|| StepSpan::of_pulses(now, end))
     }
 
     /// Now, and where layer `index`'s step starts and ends, in warped pulses, while the transport
@@ -142,7 +142,6 @@ impl NativeRunner {
     pub(super) fn queue_link_events(
         &mut self,
         index: usize,
-        span: StepSpan,
         places: impl Iterator<Item = u64>,
         events: &RoutedMusicalEvents,
         live_finger: Option<LiveFinger>,
@@ -153,7 +152,6 @@ impl NativeRunner {
         };
         queue.extend(places.map(|due| DelayedRoutedEvents {
             due,
-            span,
             routing,
             events: events.clone(),
             live_finger,
@@ -186,8 +184,8 @@ impl NativeRunner {
 
     /// Lands what layer `index` has waiting before `limit` in time order, into `ticks` at its
     /// offset: what sounds at one time, places already past included, lands together through its
-    /// Arp with the Arp turns due there. A drain a step's modulation left for the layer goes first
-    /// and drops what waits.
+    /// Arp, which plays its turns due by then. A drain a step's modulation left for the layer goes
+    /// first and drops what waits.
     pub(super) fn land_link_events(
         &mut self,
         index: usize,
@@ -206,9 +204,8 @@ impl NativeRunner {
             let offset = self.landing_offset_nanos(next);
             let last = self.last_landing_at(index, limit, next, offset);
             let mut landed = RoutedMusicalEvents::default();
-            let landed_at = self.take_landed(index, next..=last, &mut landed);
-            let turns = self.take_arp_turns_through(index, last);
-            let played = self.play_through_arp(index, landed, turns, landed_at);
+            self.take_landed(index, next..=last, &mut landed);
+            let played = self.play_through_arp(index, landed, Some(last));
             ticks.push((offset, played));
             let Some(due) = self.next_landing(index, limit) else {
                 return;
@@ -218,9 +215,8 @@ impl NativeRunner {
     }
 
     /// What is left of layer `index`'s queue as its next step starts: its releases, which play
-    /// now; its presses and the Arp turns still waiting go.
+    /// now; its presses go.
     pub(super) fn flush_link_events(&mut self, index: usize) -> Vec<KeyEvent> {
-        self.drop_waiting_arp_turns(index);
         self.clear_delayed_link_events_for_layer(index)
     }
 
@@ -267,16 +263,16 @@ impl NativeRunner {
     }
 
     /// Moves what layer `index` has waiting at the places `group` into `landed`, which sound
-    /// together, and returns how far into its step the first one is. Each Off there first drops
-    /// the presses its tile queued before it on its instrument, there and later in the step.
+    /// together. Each Off there first drops the presses its tile queued before it on its
+    /// instrument, there and later in the step.
     fn take_landed(
         &mut self,
         index: usize,
         group: std::ops::RangeInclusive<u64>,
         landed: &mut RoutedMusicalEvents,
-    ) -> StepOffset {
+    ) {
         let Some(queue) = self.delayed_link_events.get_mut(index) else {
-            return StepOffset::default();
+            return;
         };
         let mut released = [[0_u64; INSTRUMENT_COUNT]; 64];
         for entry in queue.iter().filter(|entry| group.contains(&entry.due)) {
@@ -285,8 +281,6 @@ impl NativeRunner {
                 *by = (*by).max(entry.routing);
             }
         }
-        let first = *group.start();
-        let mut offset = StepOffset::default();
         queue.retain_mut(|entry| {
             let routing = entry.routing;
             entry.events.keys.retain(|event| {
@@ -295,13 +289,9 @@ impl NativeRunner {
             if !group.contains(&entry.due) {
                 return !entry.events.is_empty();
             }
-            if entry.due == first {
-                offset = entry.span.offset_of(first);
-            }
             landed.extend(std::mem::take(&mut entry.events));
             false
         });
-        offset
     }
 
     /// How long after this pulse step's stamp queue position `due` sounds: nothing on an

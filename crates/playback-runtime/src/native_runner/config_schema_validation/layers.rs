@@ -7,7 +7,8 @@ use super::modulation::validate_layer_modulation;
 use super::Value;
 use crate::native_runner::trigger_probability::TileProbability;
 use crate::native_runner::{
-    ArpMode, LaneCurve, ScanAxis, ScanDirection, ScanLanes, ScanMode, TriggerProbabilityMode,
+    ArpMode, ArpSpeed, ArpTiming, LaneCurve, ScanAxis, ScanDirection, ScanLanes, ScanMode,
+    TriggerProbabilityMode,
 };
 use crate::timing_units::NOTE_UNIT_OPTIONS;
 use platform_core::{note_set_ids, KeysQuantize, RangeMode, LAYER_COUNT, NOTE_SET_ROOTS};
@@ -139,8 +140,18 @@ fn validate_link(link: &Map<String, Value>, path: &str) -> Result<(), String> {
             &format!("{path}.arp"),
             &ArpMode::ALL.map(ArpMode::wire_name),
         )?;
-        signed_field(arp, "stepIntervalSteps", &format!("{path}.arp"), 1, 16)?;
-        signed_field(arp, "noteLengthMs", &format!("{path}.arp"), 10, 2000)?;
+        enum_field(
+            arp,
+            "speed",
+            &format!("{path}.arp"),
+            &ArpSpeed::ALL.map(ArpSpeed::wire_name),
+        )?;
+        enum_field(
+            arp,
+            "timing",
+            &format!("{path}.arp"),
+            &ArpTiming::ALL.map(ArpTiming::wire_name),
+        )?;
         signed_field(arp, "gatePct", &format!("{path}.arp"), 1, 100)?;
         signed_field(arp, "octaveSpread", &format!("{path}.arp"), 0, 3)?;
     }

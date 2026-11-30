@@ -1,11 +1,9 @@
 //! A binding that changes an instrument's type or MIDI route does what the menu edit does: it
-//! releases the instrument's keys, ending the Arp runs that play it, and a type change ends an
+//! releases the instrument's keys, emptying the Arp pools that play it, and a type change ends an
 //! assign mode on the slot, renames an auto-named slot and shows the slot's new rows.
 
 use super::super::binding_fixtures::number_binding;
-use super::arp_edits::bind;
-use super::arp_runs::arp_runner;
-use super::link_arp::{note_off, note_on};
+use super::link_arp::{arp_runner, bind, note_off, note_on};
 use super::*;
 use crate::native_runner::derive_instrument_name;
 
@@ -21,9 +19,13 @@ fn midi_ons(events: &RoutedMusicalEvents) -> Vec<(u8, u8)> {
         .collect()
 }
 
-/// Layer 1's Arp, Up, on a MIDI Inst. on channel 1.
+/// Layer 1's Arp, Up, on a MIDI Inst. on channel 1, its clock held still.
 fn midi_inst_arp() -> NativeRunner {
     let mut runner = arp_runner(ArpMode::Up, 0);
+    runner
+        .display
+        .transients
+        .set_test_now(std::time::Instant::now());
     let midi = &mut runner.instruments[0];
     midi.kind = InstrumentType::Midi;
     midi.midi_enabled = true;
@@ -101,14 +103,14 @@ fn a_binding_on_an_instruments_channel_or_type_releases_its_keys_like_the_menu()
         assert_eq!(midi_ons(&landed), [(0, 60)], "{field}");
         let nothing = RoutedMusicalEvents::default();
         assert_eq!(midi_offs(&nothing, &released), [(0, 60)], "{field}");
-        assert!(runner.link_arp.runs[0].is_empty(), "{field}");
+        assert!(arp_pool_keys(&runner, 0).is_empty(), "{field}");
         assert!(midi_offs(&up, &after_up).is_empty(), "{field}");
     }
 }
 
 /// The same binding moved by a step's X lane waits for the layer's next event, so the step's own
-/// notes, which sound after its modulation, end too: nothing ends at the step, and the landed key
-/// and the step's own key each end once at the next event.
+/// keys, which join after its modulation, go too: nothing ends at the step, the struck key ends
+/// once at the next event and the pool is empty.
 #[test]
 fn a_binding_from_a_steps_modulation_ends_the_key_at_the_layers_next_event() {
     let mut runner = midi_inst_arp();
@@ -134,13 +136,14 @@ fn a_binding_from_a_steps_modulation_ends_the_key_at_the_layers_next_event() {
     let next_event = play_held(&mut runner, Vec::new());
 
     assert_eq!(midi_ons(&landed), [(0, 60)]);
-    assert_eq!(midi_ons(&step_notes), [(0, 62)]);
+    assert!(
+        midi_ons(&step_notes).is_empty(),
+        "62 waits for the next turn"
+    );
     assert_eq!(runner.instruments[0].midi_channel, 16);
     assert!(midi_offs(&step_notes, &released).is_empty(), "{released:?}");
-    let mut ended = midi_offs(&next_event, &[]);
-    ended.sort_unstable();
-    assert_eq!(ended, [(0, 60), (0, 62)]);
-    assert!(runner.link_arp.runs[0].is_empty());
+    assert_eq!(midi_offs(&next_event, &[]), [(0, 60)]);
+    assert!(arp_pool_keys(&runner, 0).is_empty());
 }
 
 /// A binding that switches an instrument's type takes the menu edit's path: a Drum or MIDI Drum

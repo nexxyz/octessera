@@ -211,38 +211,40 @@ fn unknown_link_values_are_rejected() {
 }
 
 #[test]
-fn link_arp_bindings_write_the_arp_and_end_its_runs_only_turning_it_on_or_off() {
+fn link_arp_bindings_write_the_arp_and_empty_its_pools_only_turning_it_on_or_off() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     assert!(!write(&mut runner, "layers.0.link.arp.mode", "sideways"));
     for mode in ArpMode::ALL {
-        runner.link_arp.runs[0].push(arp_run(0, 60));
+        put_arp_key(&mut runner, 0, 0, 60);
         let turns_on_or_off =
             (runner.layers[0].link.arp.mode == ArpMode::None) != (mode == ArpMode::None);
         write(&mut runner, "layers.0.link.arp.mode", mode.wire_name());
         assert_eq!(runner.layers[0].link.arp.mode, mode);
         assert_eq!(
-            runner.link_arp.runs[0].is_empty(),
+            arp_pool_keys(&runner, 0).is_empty(),
             turns_on_or_off,
             "{mode:?}"
         );
-        runner.link_arp.runs[0].clear();
+        runner.clear_link_arp_state_for_layer(0);
     }
 
+    assert!(!write(&mut runner, "layers.0.link.arp.speed", "1/3"));
+    assert!(!write(&mut runner, "layers.0.link.arp.timing", "loose"));
+    assert!(write(&mut runner, "layers.0.link.arp.speed", "1/16T"));
+    assert!(write(&mut runner, "layers.0.link.arp.timing", "free"));
     let mut number = |key: &str, value: i64| {
         runner.apply_param_binding_value(key, json!(value), &mut BTreeMap::new());
     };
-    number("layers.0.link.arp.stepIntervalSteps", 0);
-    number("layers.0.link.arp.noteLengthMs", 5000);
     number("layers.0.link.arp.gatePct", 0);
     number("layers.0.link.arp.octaveSpread", 9);
     let arp = runner.layers[0].link.arp;
     assert_eq!(
         (
-            arp.step_interval_steps,
-            arp.note_length_ms,
+            arp.speed.wire_name(),
+            arp.timing,
             arp.gate_pct,
             arp.octave_spread
         ),
-        (1, 2000, 1, 3)
+        ("1/16T", crate::native_runner::ArpTiming::Free, 1, 3)
     );
 }

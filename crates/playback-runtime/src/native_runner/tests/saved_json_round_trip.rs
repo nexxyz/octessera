@@ -316,8 +316,14 @@ fn typed_layer_values(index: usize) -> Vec<(String, Value)> {
             "/link/pitch/root".into(),
             json!(["C", "F#", "A"][index % 3]),
         ),
-        ("/link/arp/stepIntervalSteps".into(), json!(1 + i)),
-        ("/link/arp/noteLengthMs".into(), json!(100 + i * 10)),
+        (
+            "/link/arp/speed".into(),
+            json!(crate::native_runner::ArpSpeed::ALL[index % 11].wire_name()),
+        ),
+        (
+            "/link/arp/timing".into(),
+            json!(crate::native_runner::ArpTiming::ALL[index % 2].wire_name()),
+        ),
         ("/link/arp/gatePct".into(), json!(40 + i)),
         ("/link/arp/octaveSpread".into(), json!(i % 4)),
         ("/link/x/pitch/steps".into(), json!(i - 4)),

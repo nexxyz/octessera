@@ -286,8 +286,8 @@ fn external_resync_clears_old_link_and_arp_state_but_keeps_new_origin_delay() {
             ..RoutedMusicalEvents::default()
         },
     );
-    runner.link_arp.runs[0].push(arp_run(0, 99));
     add_tile(&mut runner, 0, 0);
+    put_arp_key(&mut runner, 0, 0, 99);
     arm_boundary(&mut runner, 95);
     runner.prime_layer_origins();
 
@@ -302,9 +302,9 @@ fn external_resync_clears_old_link_and_arp_state_but_keeps_new_origin_delay() {
         .events
         .presses()
         .any(|press| press.pitch == 99));
-    assert!(runner.link_arp.runs[0]
+    assert!(arp_pool_keys(&runner, 0)
         .iter()
-        .all(|run| run.presses.iter().all(|press| press.pitch != 99)));
+        .all(|(_, pitch)| *pitch != 99));
 }
 
 /// Play and a resync prime a pattern like a Sequencer: its origin step plays the grid of the

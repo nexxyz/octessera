@@ -1,7 +1,8 @@
 use super::{
-    ArpDto, ArpMode, AxisDto, LaneCurve, LinkDto, LinkEventTiming, MappingEventDto, NativeLinkArp,
-    NativeLinkLayer, NativeValueLane, PitchDto, RangeMode, ScanAxis, ScanDirection, ScanLanes,
-    ScanMode, SlotDto, TriggerAction, TriggerProbabilityMode, ValueLaneDto, INSTRUMENT_COUNT,
+    ArpDto, ArpMode, ArpSpeed, ArpTiming, AxisDto, LaneCurve, LinkDto, LinkEventTiming,
+    MappingEventDto, NativeLinkArp, NativeLinkLayer, NativeValueLane, PitchDto, RangeMode,
+    ScanAxis, ScanDirection, ScanLanes, ScanMode, SlotDto, TriggerAction, TriggerProbabilityMode,
+    ValueLaneDto, INSTRUMENT_COUNT,
 };
 use crate::timing_units::LinkDelay;
 
@@ -89,12 +90,8 @@ fn assign<T: Copy>(value: Option<T>, target: &mut T) {
 fn arp_from_payload(arp: &ArpDto) -> NativeLinkArp {
     let mut next = NativeLinkArp::default();
     assign_wire(&arp.mode, &mut next.mode, ArpMode::from_wire_name);
-    if let Some(value) = arp.step_interval_steps {
-        next.step_interval_steps = value.clamp(1, 16) as u8;
-    }
-    if let Some(value) = arp.note_length_ms {
-        next.note_length_ms = value.clamp(10, 2000) as u16;
-    }
+    assign_wire(&arp.speed, &mut next.speed, ArpSpeed::from_wire_name);
+    assign_wire(&arp.timing, &mut next.timing, ArpTiming::from_wire_name);
     if let Some(value) = arp.gate_pct {
         next.gate_pct = value.clamp(1, 100) as u8;
     }

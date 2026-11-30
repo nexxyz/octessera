@@ -5,7 +5,8 @@ use super::{
     NativeMenuConfig, NativeMenuItem, PlatformAction,
 };
 use crate::native_runner::{
-    ArpMode, ScanAxis, ScanDirection, ScanLanes, ScanMode, TriggerProbabilityMode,
+    ArpMode, ArpSpeed, ArpTiming, ScanAxis, ScanDirection, ScanLanes, ScanMode,
+    TriggerProbabilityMode,
 };
 use crate::timing_units::LinkDelay;
 use platform_core::TriggerAction;
@@ -21,21 +22,19 @@ pub(super) fn arp_group(prefix: &str, arp: &NativeLinkArpConfig) -> NativeMenuIt
                 ArpMode::wire_name,
                 arp.mode,
             ),
-            number_item(
-                "Step",
-                format!("{prefix}.stepIntervalSteps"),
-                i32::from(arp.step_interval_steps),
-                1,
-                16,
-                1,
+            wire_enum_item(
+                "Speed",
+                format!("{prefix}.speed"),
+                ArpSpeed::ALL,
+                ArpSpeed::wire_name,
+                arp.speed,
             ),
-            number_item(
-                "Length",
-                format!("{prefix}.noteLengthMs"),
-                i32::from(arp.note_length_ms),
-                10,
-                2000,
-                10,
+            wire_enum_item(
+                "Timing",
+                format!("{prefix}.timing"),
+                ArpTiming::ALL,
+                ArpTiming::wire_name,
+                arp.timing,
             ),
             number_item(
                 "Gate",

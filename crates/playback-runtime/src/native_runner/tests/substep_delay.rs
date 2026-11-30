@@ -337,18 +337,3 @@ fn a_live_key_plays_no_retrig_copies_while_stopped() {
     press(&mut runner, 2);
     assert!(runner.delayed_link_events[0].is_empty());
 }
-
-/// A run landing halfway into its step through an Up Arp with Octaves 1 plays each later turn
-/// halfway into its step too.
-#[test]
-fn an_arp_run_keeps_its_landing_offset_for_every_turn() {
-    let mut runner = quantized_keys();
-    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
-    runner.layers[0].link.arp.mode = ArpMode::Up;
-    runner.layers[0].link.arp.octave_spread = 1;
-    runner.layers[0].link.arp.step_interval_steps = 1;
-    press(&mut runner, 2);
-    let times = note_on_times(&mut runner, 46);
-    assert_eq!(at(&times), [18.0, 30.0, 42.0]);
-    assert_eq!(times[0].1 + 12, times[1].1);
-}

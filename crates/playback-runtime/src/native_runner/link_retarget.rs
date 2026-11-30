@@ -3,7 +3,7 @@
 //! instrument or action, Scan Mode, Axis, Sections or Lanes, the Arp turned on or off, the gate
 //! closing) drains the instruments the old note-on rows and Live Inst played; a Live Inst change
 //! lets up only the layer's live keys; a Scan Dir flip turns the line round. Other Arp edits
-//! leave its runs going: each round plays the Arp as it is when it starts.
+//! leave its pools going: each turn plays the Arp as it is then.
 
 use super::{
     link_layer_config, scan_line_strategy, ArpMode, NativeLinkLayer, NativeRunner, ScanAxis,

@@ -82,8 +82,8 @@ Link
 │   ├── Y Axis (group)                            ← same structure; picker targets param:N:y:slot, config keys y.*
 │   ├── Arp (group)
 │   │   ├── Mode: [none | direct | up | down | bounce | outside in | rotating | random | octave spread | chord strike | strum]  default none; stored with `_`
-│   │   ├── Step: [1..16] step 1                  default 1
-│   │   ├── Length: [10..2000]                 default 120
+│   │   ├── Speed: [1/64 | 1/32T | 1/32 | 1/16T | 1/16 | 1/8T | 1/8 | 1/4T | 1/4 | 1/2 | 1/1]  default 1/16
+│   │   ├── Timing: [synced | free]               default synced
 │   │   ├── Gate: [1..100] step 1               default 80
 │   │   └── Octaves: [0..3] step 1                default 0
 │   └── Seeded: [on | off]                        default off
@@ -136,14 +136,14 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   `none` keeps a press silent. While the transport plays, the press sounds at once and its Retrig
   splits the rest of the layer's step from the press into even hits, the press and its copies,
   a copy that falls in the pulse already sent dropped; its key-up drops the
-  copies and Arp turns still to come, and plays no Retrig of its own. A press on a tile
+  copies still to come, lets its key go from the Arp pool and plays no Retrig of its own. A press on a tile
   whose finger-up another layer or page takes still lets its key up. A behavior may also play a
   tile live from its own step, down and up as it says, the same way; no shipped one does.
 - `Live Inst` (`layers.N.link.liveInst`, saved with the patch, default the layer's own slot):
   the instrument live presses play, shown as `I1: synth`; `none` keeps them silent and lets them
   modulate nothing. Changing it lets up the layer's live keys, a finger's or a MIDI keyboard's,
-  on the old instrument at once and cuts their Arp turns and Retrig copies still to come; the On,
-  Hold and Off events and their Arp runs play on untouched. A layer saved without it takes its
+  on the old instrument at once, takes them out of the Arp pool and cuts their Retrig copies
+  still to come; the On, Hold and Off events and their keys in the pool play on untouched. A layer saved without it takes its
   On row's instrument when its On plays a note on, else `none`.
 - `Note Preview` (`layers.N.link.notePreview`, saved with the patch, default on): on, a press on
   a grid sequencer or a generative world plays its tile live; whatever else the press changes on
@@ -184,13 +184,13 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   change: a row's Inst or Trig, Scan Mode on or off, Scan Axis, Sections, Lanes, the
   Arp turned on or off (Mode leaving or entering `none`) and the trigger gate closing. A drain
   releases every key on those instruments, drops the layer's queued presses (their releases still
-  land) and the Arp's turns still to come, forgets its live keys, so a finger let up later ends
+  land), empties its Arp pools, forgets its live keys, so a finger let up later ends
   nothing struck since, and clears the mono lanes and the line's memory, so the next step
   compares with dark tiles. A drain that an X/Y binding makes from a step or press, on its
   own layer or another, lands at the drained layer's next step or event, so that step's notes end
   too. Scan Dir turns the line round where it is and keeps every note;
   Scan Unit only changes the tempo. Every other edit, of the Arp included, keeps the notes and the
-  Arp's runs going.
+  Arp's pools going.
 - `Steps` on Pitch Steps counts notes of the set (scale degrees), not semitones; negative steps go
   down.
 - Event mappings (`activate`, `stable`, `deactivate`) each have Delay and Retrig, inside the
@@ -212,7 +212,8 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   of the key finds nothing left to end. Every On and Off plays on its own once its Delay is up
   and no Off is aimed at an earlier On: any Off of a key ends whatever holds it. A tile plays like
   a key: its Off (a scan lane's Off on a scan), when it lands, drops the tile's delayed On and
-  Retrig copies still waiting in the step on the Off's instrument and stops its Arp run; an Off
+  Retrig copies still waiting in the step on the Off's instrument and takes its key out of that
+  instrument's Arp pool; an Off
   routed to another instrument leaves the On's instrument playing. A Retrig repeats held notes too,
   and repeats a note-off as well. On an external clock every hit plays on the first clock pulse
   at or after its time, except that one due in the last pulse before the next step plays on that
@@ -314,59 +315,62 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
 
 ## Arp
 
-- Stored as `layers.N.link.arp` with `mode`, `stepIntervalSteps`, `noteLengthMs`, `gatePct`, and
-  `octaveSpread`.
-- The Arp sits between the layer and its instruments like a hardware arpeggiator: while its mode
-  is not `none`, the layer's note-ons and note-offs reach the instruments through it. It only
-  hears its own layer; other layers and its own notes never reach it. A live press is a run of
-  its own from its press, its keys down until the finger lets go, and its later turns play as far
-  into each step as the press came.
-- A run is the notes the layer's Link delivers together on one instrument in one step, after
-  their Delay, with their Octaves copies: an On with Delay `1/2` lands halfway into the step its
-  tile lit and its run starts there, and each later turn plays as far into its own step. It
-  plays round after round, in Mode order every `Step`, for as long
-  as its keys are down: a key goes down when its note-on lands and up when a note-off of that key
-  lands (any Off of it, whoever sends it). A key let up leaves its run: its turns still to come
-  in this round are cut and the next round goes without it; the last key up ends the run. A key
-  landing again leaves its old run and starts the new one, so Retrig copies and a Hold Trig (which
-  presses every lit tile again at each step) start their runs over. Nothing waiting for its Delay
-  belongs to the Arp, so a new run never drops a press still on its way. A run that no Off
-  reaches goes round until Stop, a drain or a patch load, the same as a held note that no Off
-  reaches keeps sounding: a One-Shot note whose Off row is at `none` keeps its run going.
-- A run keeps going through every edit that does not drain the layer, like a hardware
-  arpeggiator whose knobs turn while a chord is held: each round plays its keys at the Arp's Mode,
-  Step, Length, Gate and Octaves and the layer's X/Y Velocity and X/Y filter lanes as they are
-  when the round starts, whether the menu, an Aux, a Fader, a CC, an LFO or an X/Y binding moved
-  them. Each turn strikes a key from a tile anew, as its instrument plays the tile then: a pad's
-  Tune and Level, a MIDI Drum's note and Duration, and the lanes at its tile, its filter controls
-  going out right before it. A tile its instrument plays nothing for at that round, such as a
-  MIDI Drum tile cleared or a MIDI Drum turned off, sits the round out. A key from no tile, such
-  as a MIDI keyboard's, plays as it landed. Turning the Arp on or off drains the layer, and so
-  does changing an instrument's type or MIDI route, from the menu or a binding alike.
-- Octaves (`octaveSpread`) adds each note's copies 12, 24 and 36 semitones up to the run before
-  the mode orders it, as a classic arpeggiator's range: with Octaves 1 `up` plays C E G C+12 E+12
-  G+12 and `down` G+12 E+12 C+12 G E C; `octave spread` keeps each note with its octaves (C C+12
-  E E+12 G G+12); `direct`, `chord strike` and `strum` strike the copies with their notes.
-  A Drum or Sampler key, tile or keyboard note alike, and a MIDI Drum note get no copies, so a
-  Sampler key never moves off its sample.
-- A note-off that lands cuts the turns of its key the Arp still has to play, those due on that
-  step too. A pitched turn plays its Arp Length, so the Off goes no further; a Drum or Sampler
-  tile's turn holds like its tile, so the tile's Off goes on and ends it (on a Sampler an Off
-  names no pad, so it cuts and ends its pitch on any pad).
-- `rotating` starts each round one note further along than the round before, and `random` deals
-  each round anew.
-- `none` keeps the normal Link path. Other modes press the layer's target instruments' keys with
-  finite notes lasting `noteLengthMs * gatePct / 100`, never shorter than 10 ms, as ordinary
-  presses (a `hold` instrument ends a still-sounding one before striking it again); stepped modes
-  and `strum` space notes by `Step` Link ticks. Drum and Sampler tiles and MIDI Drum notes keep
-  their own length.
-- Stop, a layer trigger gate turned off (from any page or menu), a behavior change, a scan
-  setting change, a mapping change that moves the layer's pitches, the Arp turned on or off, a
-  patch load and Reset Behavior end every run of the layer, and Clone or Reset Instrument ends
-  every run of every layer. Stamping a Drum or Sampler tile with another pad takes that tile's
-  notes out of the runs, and a run left with none ends.
-- Clamps: `stepIntervalSteps` 1..16, `noteLengthMs` 10..2000, `gatePct` 1..100, `octaveSpread`
-  0..3.
+- Stored as `layers.N.link.arp` with `mode`, `speed`, `timing`, `gatePct` and `octaveSpread`.
+- One Arp per layer and instrument, between the layer and its instruments like a hardware
+  arpeggiator: while Mode is not `none`, the layer's note-ons and note-offs reach its instruments
+  through it, and it plays the keys that are down right now one turn at a time, in Mode order,
+  every `Speed`. It hears only its own layer: each tile from its On to its Off, as they land after
+  their Delays, each live press while its finger is down and each MIDI Notes In key on the
+  layer's channel while it is held. A key's note-off, from any source, takes it out of its
+  instrument's pool at once; an Off routed to another instrument leaves this one's pool alone.
+  Keys a step presses together join in the order the layer plays them. A pool has no cap: a dense
+  world gives a long sweep, so tame it with the Speed or the behavior.
+- Off a scan every lit tile of the layer is in the pool. On a scan the column (or row) under the
+  line is the pool for as long as its tiles are down, so a Speed faster than the Scan Unit
+  arpeggiates the column inside its step, and the line moving on empties it.
+- `Speed` is a note value, `1/64` to `1/1` with the triplets `1/32T`, `1/16T`, `1/8T` and
+  `1/4T`, default `1/16`; faster than the layer's Step Rate it plays several turns a step.
+  `Timing` `synced` (default) plays turns on the Speed's grid from Play, on the layer's warped
+  clock, so swung like the layer; `free` starts the grid with the first key into an empty pool,
+  which plays at once. On an external clock a turn plays on the first clock pulse at or after
+  its time. Stopped or paused, both play the keys held at the patch's BPM from the first key
+  (the host wakes the runner for each turn), and Play puts a pool still held back on the warped
+  clock, `synced` from the downbeat.
+- A key joining or leaving keeps the pattern's place: the next turn plays the note that was due
+  next, or, if its key left, what now stands at that place. The pattern starts again from its
+  first note only after the pool was empty. A pass ends after its last turn and the next one
+  starts afresh: `rotating` one place further along, `random` in a new order with every key once
+  a pass.
+- Modes over the pool: `up` and `down` by pitch, `bounce` up and back, `outside in`, `rotating`,
+  `random`, `octave spread`, `strum` (one key a turn, in joining order, with its Octaves copies),
+  and `direct` and `chord strike` (the whole pool every turn, in joining or pitch order).
+- Octaves (`octaveSpread`) adds each key's copies 12, 24 and 36 semitones up before the mode
+  orders the pool, as a classic arpeggiator's range: with Octaves 1 `up` plays C E G C+12 E+12
+  G+12 and `down` G+12 E+12 C+12 G E C; `octave spread` keeps each key with its octaves (C C+12
+  E E+12 G G+12). A Drum or Sampler key, tile or keyboard note alike, and a MIDI Drum note get no
+  copies, so a Sampler key never moves off its sample; pads sort by pad, then pitch.
+- A pitched turn plays `gatePct` percent of one Speed at the tempo, never shorter than 10 ms, as
+  an ordinary press (a `hold` instrument ends a still-sounding one before striking it again), so
+  a pitched key's Off goes no further than the pool. A Drum or Sampler turn keeps its own
+  length, and its key's release still goes on and ends its hit (on a Sampler an Off names no pad,
+  so it ends its pitch on any pad); a MIDI Drum turn plays the slot's Duration.
+- With the Arp on a Retrig strikes nothing of its own: each of an event's hits, the event and its
+  copies, puts its key in the pool for `gatePct` percent of the time to the next hit, a rhythmic
+  gate on the pool that matters at Speeds faster than the hits. A live key's On Retrig does the
+  same until the layer's next step. A Delay moves when a key joins.
+- Each turn strikes its key from a tile anew, as its instrument plays the tile then: a pad's Tune
+  and Level, a MIDI Drum's note, and the layer's X/Y Velocity and filter lanes at its tile, its
+  filter controls going out right before it, once for Octaves copies struck together. A tile its
+  instrument plays nothing for at that turn, such as a MIDI Drum tile cleared, sits the turn out.
+  A key from no tile, such as a MIDI keyboard's, plays as it was pressed. Every edit that does
+  not drain the layer (Speed, Timing, Gate, Octaves, Mode between modes, the lanes, from the menu
+  or any binding) plays from the next turn.
+- Turning the Arp on or off drains the layer, and so does changing an instrument's type or MIDI
+  route. Stop, Pause, Panic, a patch load, a drain of the layer (its trigger gate closing, a
+  behavior change, a scan or mapping change that moves its keys, Reset Behavior) and Clone or
+  Reset Instrument empty the pools; Play from Stopped keeps only the live keys' places in them.
+  Stamping a Drum or Sampler tile with another pad takes that tile's keys on the old pad out.
+- Clamps: `speed` and `timing` one of their values, `gatePct` 1..100, `octaveSpread` 0..3.
 
 ## Aux Mappings
 

@@ -211,15 +211,17 @@ fn a_live_arp_run_stops_at_key_up() {
     let later = notes(&step(&mut runner));
     assert_eq!(press.len(), 1, "{press:?}");
     assert!(later.is_empty(), "{later:?}");
-    assert!(runner.link_arp.runs[0].is_empty());
+    assert!(arp_pool_keys(&runner, 0).is_empty());
 }
 
-/// Held across steps, the key's octave comes on the next step and the run goes round again.
+/// Held across steps at one turn a step, the key's octave comes on the next step and the
+/// pattern goes round again.
 #[test]
-fn a_held_live_arp_run_plays_on() {
+fn a_held_live_arp_key_plays_on() {
     let mut runner = keys_runner("keys", "0");
     runner.layers[0].link.arp.mode = ArpMode::Up;
     runner.layers[0].link.arp.octave_spread = 1;
+    arp_turn_per_step(&mut runner, 0);
     step(&mut runner);
     let press = notes(&device_input(
         &mut runner,

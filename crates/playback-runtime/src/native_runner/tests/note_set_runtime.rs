@@ -99,8 +99,7 @@ pub(crate) fn changed_note_set_drops_held_modulation_clears_link_state_and_delay
     runner.transport.transport = RuntimeTransportState::Playing;
     let pulses = runner.step_pulses_for_layer(0);
     internal_pulses(&mut runner, pulses);
-    runner.link_arp.runs[0].push(arp_run(0, 60));
-    runner.link_arp.rotating_phase[0] = 7;
+    put_arp_key(&mut runner, 0, 0, 60);
     *runner.arp_random_state_mut(0, false) = 123;
     runner.config_dirty = false;
     runner.dirty_revision = None;
@@ -129,15 +128,14 @@ pub(crate) fn changed_note_set_drops_held_modulation_clears_link_state_and_delay
     assert_eq!(runner.pending.pending_save_revision, None);
     assert_eq!(runner.fast_autosave_marks, 1);
 
-    // The moved mapping drains the layer at its next step, its Arp runs with it.
+    // The moved mapping drains the layer at its next step, its Arp pools with it.
     let drains_before = runner.test_layer_drains.len();
     let pulses = runner.step_pulses_for_layer(0);
     internal_pulses(&mut runner, pulses);
     assert!(runner.test_layer_drains[drains_before..]
         .iter()
         .any(|(layer, _)| *layer == 0));
-    assert!(runner.link_arp.runs[0].is_empty());
-    assert_eq!(runner.link_arp.rotating_phase[0], 0);
+    assert!(arp_pool_keys(&runner, 0).is_empty());
     assert_eq!(*runner.arp_random_state_mut(0, false), 123);
 }
 

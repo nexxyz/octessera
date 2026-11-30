@@ -340,7 +340,7 @@ fn an_octave_spread_arp_never_re_pitches_or_re_lengthens_a_midi_drum_note() {
     let arp = &mut rig.runner.layers[0].link.arp;
     arp.mode = ArpMode::OctaveSpread;
     arp.octave_spread = 2;
-    arp.note_length_ms = 400;
+    arp.speed = crate::native_runner::ArpSpeed::from_wire_name("1/4").unwrap();
 
     rig.press(2, 3);
     for _ in 0..40 {

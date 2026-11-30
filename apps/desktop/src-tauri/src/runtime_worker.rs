@@ -210,12 +210,20 @@ impl RuntimeWorker {
         self.maybe_dispatch_xy_glide(Instant::now())
     }
 
+    /// Ticks the runner between clock pulses for an XY glide, or for an Arp turn due while the
+    /// transport does not play.
     fn maybe_dispatch_xy_glide(&mut self, now: Instant) -> Result<(), String> {
-        if !xy_glide_tick_due(
-            now,
-            self.last_xy_glide_tick_at,
-            self.runner.next_xy_glide_deadline(),
-        ) {
+        let arp_due = self
+            .runner
+            .next_arp_deadline()
+            .is_some_and(|due| due <= now);
+        if !arp_due
+            && !xy_glide_tick_due(
+                now,
+                self.last_xy_glide_tick_at,
+                self.runner.next_xy_glide_deadline(),
+            )
+        {
             return Ok(());
         }
         self.last_xy_glide_tick_at = now;

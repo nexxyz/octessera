@@ -60,6 +60,7 @@ fn a_held_key_plays_its_layers_arp_and_retrig_until_its_key_up() {
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.layers[0].link.arp.mode = ArpMode::Up;
     runner.layers[0].link.arp.octave_spread = 1;
+    arp_turn_per_step(&mut runner, 0);
     let down = ons(&send_note(&mut runner, [0x90, 60, 90]));
     let octave = ons(&step(&mut runner));
     send_note(&mut runner, [0x80, 60, 0]);
@@ -102,8 +103,10 @@ fn notes_in_transpose_moves_a_key_by_its_layers_play_transpose() {
     }
 }
 
+/// An Arp turn on a MIDI Drum plays the slot's Duration, as a Link hit does, so the key-up has
+/// nothing left to end.
 #[test]
-fn a_key_on_a_midi_drum_with_the_arp_on_ends_its_hit_at_its_key_up() {
+fn a_key_on_a_midi_drum_with_the_arp_on_strikes_for_its_duration() {
     let mut runner = keyboard_runner("keys");
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.instruments[MIDI_SLOT].kind = InstrumentType::MidiDrum;
@@ -111,6 +114,7 @@ fn a_key_on_a_midi_drum_with_the_arp_on_ends_its_hit_at_its_key_up() {
     runner.instruments[MIDI_SLOT].midi_drum.settings.channel = 10;
     runner.layers[0].link.live_slot = MIDI_SLOT;
     runner.layers[0].link.arp.mode = ArpMode::Up;
+    let duration = u32::from(runner.instruments[MIDI_SLOT].midi_drum.settings.duration_ms);
     let down = midi(&send_note(&mut runner, [0x90, 38, 90]));
     let up = midi(&send_note(&mut runner, [0x80, 38, 0]));
     assert!(
@@ -119,18 +123,13 @@ fn a_key_on_a_midi_drum_with_the_arp_on_ends_its_hit_at_its_key_up() {
             [MusicalEvent::NoteOn {
                 channel: 9,
                 note: 38,
+                duration_ms: Some(ms),
                 ..
-            }]
+            }] if ms == duration
         ),
         "{down:?}"
     );
-    assert_eq!(
-        up,
-        [MusicalEvent::NoteOff {
-            channel: 9,
-            note: 38
-        }]
-    );
+    assert!(up.is_empty(), "{up:?}");
 }
 
 /// The Arp strikes a Sampler key as it does a pad: its Octaves copies never move it off its

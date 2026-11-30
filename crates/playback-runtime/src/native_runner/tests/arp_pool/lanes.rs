@@ -1,0 +1,71 @@
+//! Each turn presses its key again at the layer's X/Y lanes as they are then: its tile's filter
+//! goes out right before its notes, once for Octaves copies struck together.
+
+use super::*;
+
+/// The X filter cutoffs and note-ons the next `pulses` pulses send, in order.
+fn cutoffs_and_notes(runner: &mut NativeRunner, pulses: u32) -> Vec<String> {
+    routed_events(&pulse_by_pulse(runner, pulses), false)
+        .into_iter()
+        .filter_map(|event| match event {
+            MusicalEvent::Cc {
+                controller: 74,
+                value,
+                ..
+            } => Some(format!("cc{value}")),
+            MusicalEvent::NoteOn { note, .. } => Some(format!("+{note}")),
+            _ => None,
+        })
+        .collect()
+}
+
+/// A Keys layer whose X lane sets the filter cutoff from `from` at column 0 to `to` at 7.
+fn filtered(mode: ArpMode, speed: &str, (from, to): (u8, u8)) -> NativeRunner {
+    let mut runner = arp_keys(mode, speed);
+    let lane = &mut runner.layers[0].link.x_filter_cutoff;
+    lane.enabled = true;
+    (lane.from, lane.to) = (from, to);
+    runner
+}
+
+/// Every turn sends its own tile's filter right before its note.
+#[test]
+fn every_turn_sends_its_own_tiles_x_filter_right_before_its_note() {
+    let [a, .., d] = row_notes();
+    let mut runner = filtered(ArpMode::Up, "1/16", (0, 70));
+    press(&mut runner, 1);
+    press(&mut runner, 4);
+    let cutoff = |x: u8| format!("cc{}", u32::from(x) * 10);
+    assert_eq!(
+        cutoffs_and_notes(&mut runner, 18),
+        [cutoff(1), format!("+{a}"), cutoff(6), format!("+{d}")]
+    );
+}
+
+/// A key's Octaves copies struck together send its tile's filter once.
+#[test]
+fn octaves_copies_struck_together_send_their_tiles_filter_once() {
+    let [a, ..] = row_notes();
+    let mut runner = filtered(ArpMode::ChordStrike, "1/8", (30, 30));
+    runner.layers[0].link.arp.octave_spread = 1;
+    press(&mut runner, 1);
+    let turn = ["cc30".to_string(), format!("+{a}"), format!("+{}", a + 12)];
+    assert_eq!(
+        cutoffs_and_notes(&mut runner, 24),
+        [turn.clone(), turn].concat()
+    );
+}
+
+/// A lane edited while a key is down sounds from its next turn.
+#[test]
+fn a_held_keys_turns_play_the_lanes_as_they_are_then() {
+    let [a, ..] = row_notes();
+    let mut runner = filtered(ArpMode::Up, "1/8", (10, 10));
+    press(&mut runner, 1);
+    let mut played = cutoffs_and_notes(&mut runner, 12);
+    runner.layers[0].link.x_filter_cutoff.from = 90;
+    runner.layers[0].link.x_filter_cutoff.to = 90;
+    played.extend(cutoffs_and_notes(&mut runner, 12));
+    let note = format!("+{a}");
+    assert_eq!(played, ["cc10", &note, "cc90", &note]);
+}

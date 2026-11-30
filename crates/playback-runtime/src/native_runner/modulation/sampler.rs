@@ -234,6 +234,7 @@ fn press_for_intent(
         cuts: note_off_cuts(instrument),
         lane_source: None,
         origin: None,
+        arp_gap: None,
         #[cfg(test)]
         layer: None,
     })
@@ -388,6 +389,7 @@ fn route_event_without_intent(
                 cuts: instrument.is_none_or(note_off_cuts),
                 lane_source: None,
                 origin: None,
+                arp_gap: None,
                 #[cfg(test)]
                 layer: None,
             }));

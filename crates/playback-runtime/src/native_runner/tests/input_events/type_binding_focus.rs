@@ -3,8 +3,7 @@
 //! Type row, inside an open binding picker on the picker's own Type entry; focus anywhere else is
 //! left alone.
 
-use super::arp_edits::bind;
-use super::arp_runs::arp_runner;
+use super::link_arp::{arp_runner, bind};
 use super::*;
 
 /// A runner whose I1 is a Synth, its menu built for it, focused on `key`, editing it or not.

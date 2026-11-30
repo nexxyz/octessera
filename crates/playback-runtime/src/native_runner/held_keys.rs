@@ -95,8 +95,8 @@ pub(in crate::native_runner) struct KeyPress {
     pub(in crate::native_runner) slot: u8,
     pub(in crate::native_runner) pitch: u8,
     pub(in crate::native_runner) sound: Sound,
-    /// How long the note sounds on its own: a One-Shot instrument's Gate, an Arp's Length or a
-    /// MIDI Drum's Duration; None while it sounds until a release or plays its sample out.
+    /// How long the note sounds on its own: a One-Shot instrument's Gate, an Arp turn's Gate or
+    /// a MIDI Drum's Duration; None while it sounds until a release or plays its sample out.
     pub(in crate::native_runner) length_ms: Option<u32>,
     /// Down until a release: as its slot holds keys when the press lands, or always for a Notes
     /// In key on a MIDI Drum, held until its key-up.
@@ -104,12 +104,15 @@ pub(in crate::native_runner) struct KeyPress {
     /// False for a One-Shot instrument set to ignore note-offs: its release ends the key but
     /// leaves the sound to play out.
     pub(in crate::native_runner) cuts: bool,
-    /// The tile it was pressed from, for an Arp run to play it at the X/Y lanes of each round;
-    /// None for a key from no tile.
+    /// The tile it was pressed from, for each Arp turn to play it at the X/Y lanes as they are
+    /// then; None for a key from no tile.
     pub(in crate::native_runner) lane_source: Option<super::modulation::sampler::LaneSource>,
     /// The tile its On came from, or on a scan the lane, whose Off drops it while it waits for
     /// its Delay or Retrig; None for Notes In and events with no tile.
     pub(in crate::native_runner) origin: Option<u8>,
+    /// While its layer's Arp is on, the time between its Retrig hits in queue positions: each hit
+    /// keeps the key in its Arp pool for the Arp Gate of it. None for a press with no Retrig.
+    pub(in crate::native_runner) arp_gap: Option<u64>,
     /// The layer whose Link routed it, for tests that trace a held key back to its tile.
     #[cfg(test)]
     pub(in crate::native_runner) layer: Option<usize>,

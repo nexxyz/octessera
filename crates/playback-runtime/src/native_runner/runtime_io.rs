@@ -17,7 +17,8 @@ impl NativeRunner {
         if pulses == 0 {
             self.advance_lfo_sub_pulse()?;
         }
-        let events = self.advance_algorithm(pulses)?;
+        let mut events = self.advance_algorithm(pulses)?;
+        events.extend(self.play_stopped_arp_turns());
         self.append_music_first_audio_commands(&mut out);
         // A drain during the step (a binding changing a scan setting) ends its notes before the
         // step's own notes start.

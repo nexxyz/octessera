@@ -305,8 +305,8 @@ fn restamping_drops_a_waiting_one_shot_press_that_would_land_on_a_hold_slot() {
     assert_eq!(runner.held_keys.held_count(), 0, "{:?}", due.tiles);
 }
 
-/// Restamping a tile drops the Arp turns still to come on its old pad: the tile's release names
-/// the new pad, so a turn on the old one could not be ended.
+/// Restamping a tile drops its keys on the old pad from the Arp pool: the tile's release names
+/// the new pad, so a key on the old one could never leave.
 #[test]
 fn restamping_a_tile_drops_its_arp_turns_on_the_old_pad() {
     let mut runner = sampler_runner("hold");
@@ -320,8 +320,8 @@ fn restamping_a_tile_drops_its_arp_turns_on_the_old_pad() {
         Some(intent(2, TileTriggerKind::Activate)),
     ];
     route(&mut runner, vec![held_on(), second], &on);
-    assert_eq!(runner.link_arp.runs[0].len(), 1);
+    assert_eq!(arp_pool_keys(&runner, 0).len(), 2);
 
     runner.handle_sample_assignment_grid_press(0, 5, 2, 0);
-    assert!(runner.link_arp.runs[0].is_empty());
+    assert!(arp_pool_keys(&runner, 0).is_empty());
 }

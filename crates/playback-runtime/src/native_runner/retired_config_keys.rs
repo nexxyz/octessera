@@ -15,7 +15,7 @@ type RetiredKey = (
     fn(&Value) -> bool,
 );
 
-const RETIRED_RUNTIME_KEYS: [RetiredKey; 20] = [
+const RETIRED_RUNTIME_KEYS: [RetiredKey; 22] = [
     (SYSTEM_DOCUMENT, &["auxBindings"], holds_no_binding),
     (SYSTEM_DOCUMENT, &["shiftAuxBindings"], holds_no_binding),
     (SYSTEM_DOCUMENTS, &[PAUSED_EVENTS], |_| true),
@@ -96,6 +96,16 @@ const RETIRED_RUNTIME_KEYS: [RetiredKey; 20] = [
         &["layers", "*", "link", "mapping", "deactivate", "delaySteps"],
         |_| true,
     ),
+    (
+        PATCH_DOCUMENTS,
+        &["layers", "*", "link", "arp", "stepIntervalSteps"],
+        |_| true,
+    ),
+    (
+        PATCH_DOCUMENTS,
+        &["layers", "*", "link", "arp", "noteLengthMs"],
+        |_| true,
+    ),
 ];
 
 /// Loading drops each runtime key in `RETIRED_RUNTIME_KEYS` from documents of the listed kinds
@@ -109,7 +119,9 @@ const RETIRED_RUNTIME_KEYS: [RetiredKey; 20] = [
 /// Drum's Note Off went when every One-Shot instrument got its own, and each layer's One-Shot Len
 /// went when a One-Shot note took its length from its instrument's Gate, and each layer's Arp
 /// Source went when every Arp run became the notes its layer delivers together, and each Link
-/// event's whole-step Delay went when Delay became a fraction of the step. Use an entry
+/// event's whole-step Delay went when Delay became a fraction of the step, and the Arp's
+/// whole-step Step and its Length in ms went when the Arp became a pool of the keys down, played
+/// at a note-value Speed for a Gate of each turn. Use an entry
 /// only for a value that can go; anything a save still needs means normalizing the existing
 /// stores. A patch's `mappingConfig` rows also drop the `durationMs` that went with One-Shot Len.
 pub(crate) fn without_retired_keys(document: &Value) -> Value {

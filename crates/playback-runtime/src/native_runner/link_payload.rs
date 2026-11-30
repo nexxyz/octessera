@@ -54,8 +54,8 @@ pub(super) fn link_layer_payload(
         },
         "arp": {
             "mode": layer.arp.mode,
-            "stepIntervalSteps": layer.arp.step_interval_steps,
-            "noteLengthMs": layer.arp.note_length_ms,
+            "speed": layer.arp.speed,
+            "timing": layer.arp.timing,
             "gatePct": layer.arp.gate_pct,
             "octaveSpread": layer.arp.octave_spread
         }

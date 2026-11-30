@@ -16,17 +16,24 @@ pub(super) fn queue_half_step(
 ) {
     let pulses = u64::from(runner.step_pulses_for_layer(layer));
     let span = runner.layer_step_span(layer).unwrap_or(
-        crate::native_runner::link_step_span::StepSpan::of_pulses(0, 0, pulses),
+        crate::native_runner::link_step_span::StepSpan::of_pulses(0, pulses),
     );
     let places = span.hits(link_delay("1/2"), 0);
-    runner.queue_link_events(layer, span, places, &events, None);
+    runner.queue_link_events(layer, places, &events, None);
 }
 
 /// Everything `layer` has waiting in its step, landed now through its Arp, one group per place
-/// in time order.
+/// in time order, with the Arp turns due up to the last of them.
 pub(super) fn land_waiting(runner: &mut NativeRunner, layer: usize) -> Vec<RoutedMusicalEvents> {
     let mut ticks = Vec::new();
-    let limit = crate::native_runner::link_delay_queue::LandingLimit::Step(u64::MAX);
+    let last = runner.delayed_link_events[layer]
+        .iter()
+        .map(|entry| entry.due)
+        .max();
+    let Some(last) = last else {
+        return Vec::new();
+    };
+    let limit = crate::native_runner::link_delay_queue::LandingLimit::Step(last + 1);
     runner.land_link_events(layer, limit, &mut ticks);
     ticks.into_iter().map(|(_, events)| events).collect()
 }
@@ -38,16 +45,6 @@ pub(super) fn land_all(runner: &mut NativeRunner, layer: usize) -> RoutedMusical
         all.extend(landed);
     }
     all
-}
-
-/// What `layer` plays up to and at its next step with nothing else stepping: what waits in its
-/// step lands, then its Arp plays its turns.
-pub(super) fn next_step(runner: &mut NativeRunner, layer: usize) -> RoutedMusicalEvents {
-    let mut played = land_all(runner, layer);
-    let turns = runner.take_due_arp_turns(layer, None);
-    let landed = RoutedMusicalEvents::default();
-    played.extend(runner.play_through_arp(layer, landed, turns, Default::default()));
-    played
 }
 
 /// `pulses` internal pulses one at a time, as the clock sends them, so each Delay and Retrig hit

@@ -59,10 +59,10 @@ impl HardwareRuntimeScheduler {
         &mut self,
         now: Instant,
         playback: &PlaybackRuntime,
-        xy_glide_deadline: Option<Instant>,
+        runner_deadline: Option<Instant>,
     ) -> Option<RuntimeAdvance> {
         self.observe_snapshot(now, playback);
-        let realtime_active = runtime_tick_needed(playback, xy_glide_deadline);
+        let realtime_active = runtime_tick_needed(playback, runner_deadline);
         if realtime_active != self.realtime_active {
             self.realtime_active = realtime_active;
             self.last_tick_at = playback
@@ -168,9 +168,9 @@ impl HardwareRuntimeScheduler {
         &mut self,
         now: Instant,
         playback: &PlaybackRuntime,
-        xy_glide_deadline: Option<Instant>,
+        runner_deadline: Option<Instant>,
     ) {
-        let realtime_active = runtime_tick_needed(playback, xy_glide_deadline);
+        let realtime_active = runtime_tick_needed(playback, runner_deadline);
         if realtime_active != self.realtime_active {
             self.realtime_active = realtime_active;
             self.last_tick_at = now;
@@ -194,7 +194,7 @@ impl HardwareRuntimeScheduler {
         playback: &PlaybackRuntime,
         runner: &NativeRunner,
     ) -> Duration {
-        let realtime_active = runtime_tick_needed(playback, runner.next_xy_glide_deadline());
+        let realtime_active = runtime_tick_needed(playback, runner_tick_deadline(runner));
         let next_runtime_due = self.with_next_pulse(
             self.last_tick_at
                 + if realtime_active {
@@ -285,11 +285,19 @@ impl HardwareRuntimeScheduler {
     }
 }
 
+/// When the runner next needs a tick of its own between clock pulses: an XY glide, or an Arp
+/// turn due while the transport does not play.
+pub(crate) fn runner_tick_deadline(runner: &NativeRunner) -> Option<Instant> {
+    runner
+        .next_xy_glide_deadline()
+        .or_else(|| runner.next_arp_deadline())
+}
+
 pub(crate) fn runtime_tick_needed(
     playback: &PlaybackRuntime,
-    xy_glide_deadline: Option<Instant>,
+    runner_deadline: Option<Instant>,
 ) -> bool {
-    playback.has_scheduled_midi() || is_internal_playing(playback) || xy_glide_deadline.is_some()
+    playback.has_scheduled_midi() || is_internal_playing(playback) || runner_deadline.is_some()
 }
 
 pub(crate) fn is_internal_playing(playback: &PlaybackRuntime) -> bool {

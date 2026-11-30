@@ -44,8 +44,8 @@ pub(super) fn link_layer_config(layer: &NativeLinkLayer) -> NativeLinkLayerConfi
         y_filter_resonance: value_lane_config(&layer.y_filter_resonance),
         arp: crate::native_menu::NativeLinkArpConfig {
             mode: layer.arp.mode,
-            step_interval_steps: layer.arp.step_interval_steps,
-            note_length_ms: layer.arp.note_length_ms,
+            speed: layer.arp.speed,
+            timing: layer.arp.timing,
             gate_pct: layer.arp.gate_pct,
             octave_spread: layer.arp.octave_spread,
         },

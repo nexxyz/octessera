@@ -1,8 +1,8 @@
 use crate::native_runner::play_pages::PlayMode;
 use crate::native_runner::{
-    ArpMode, AudioOptimization, AudioOutputSet, AuxPriority, InstrumentType, LaneCurve,
-    MidiSendInstruments, ScanAxis, ScanDirection, ScanLanes, ScanMode, TriggerProbabilityMode,
-    UsbDataRole,
+    ArpMode, ArpSpeed, ArpTiming, AudioOptimization, AudioOutputSet, AuxPriority, InstrumentType,
+    LaneCurve, MidiSendInstruments, ScanAxis, ScanDirection, ScanLanes, ScanMode,
+    TriggerProbabilityMode, UsbDataRole,
 };
 use crate::protocol::SyncSource;
 use platform_core::{NoteBehavior, RangeMode, TriggerAction};
@@ -225,8 +225,8 @@ pub struct NativeLinkLayerConfig {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NativeLinkArpConfig {
     pub mode: ArpMode,
-    pub step_interval_steps: u8,
-    pub note_length_ms: u16,
+    pub speed: ArpSpeed,
+    pub timing: ArpTiming,
     pub gate_pct: u8,
     pub octave_spread: u8,
 }

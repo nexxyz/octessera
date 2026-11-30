@@ -1558,9 +1558,9 @@
           "arp": {
             "gatePct": 80,
             "mode": "none",
-            "noteLengthMs": 120,
             "octaveSpread": 0,
-            "stepIntervalSteps": 1
+            "speed": "1/16",
+            "timing": "synced"
           },
           "mapping": {
             "activate": {
@@ -1895,9 +1895,9 @@
           "arp": {
             "gatePct": 80,
             "mode": "none",
-            "noteLengthMs": 120,
             "octaveSpread": 0,
-            "stepIntervalSteps": 1
+            "speed": "1/16",
+            "timing": "synced"
           },
           "mapping": {
             "activate": {
@@ -2155,9 +2155,9 @@
           "arp": {
             "gatePct": 80,
             "mode": "none",
-            "noteLengthMs": 120,
             "octaveSpread": 0,
-            "stepIntervalSteps": 1
+            "speed": "1/16",
+            "timing": "synced"
           },
           "mapping": {
             "activate": {
@@ -2465,9 +2465,9 @@
           "arp": {
             "gatePct": 80,
             "mode": "none",
-            "noteLengthMs": 120,
             "octaveSpread": 0,
-            "stepIntervalSteps": 1
+            "speed": "1/16",
+            "timing": "synced"
           },
           "mapping": {
             "activate": {
@@ -2725,9 +2725,9 @@
           "arp": {
             "gatePct": 80,
             "mode": "none",
-            "noteLengthMs": 120,
             "octaveSpread": 0,
-            "stepIntervalSteps": 1
+            "speed": "1/16",
+            "timing": "synced"
           },
           "mapping": {
             "activate": {
@@ -2914,9 +2914,9 @@
           "arp": {
             "gatePct": 80,
             "mode": "none",
-            "noteLengthMs": 120,
             "octaveSpread": 0,
-            "stepIntervalSteps": 1
+            "speed": "1/16",
+            "timing": "synced"
           },
           "mapping": {
             "activate": {
@@ -3103,9 +3103,9 @@
           "arp": {
             "gatePct": 80,
             "mode": "none",
-            "noteLengthMs": 120,
             "octaveSpread": 0,
-            "stepIntervalSteps": 1
+            "speed": "1/16",
+            "timing": "synced"
           },
           "mapping": {
             "activate": {
@@ -3292,9 +3292,9 @@
           "arp": {
             "gatePct": 80,
             "mode": "none",
-            "noteLengthMs": 120,
             "octaveSpread": 0,
-            "stepIntervalSteps": 1
+            "speed": "1/16",
+            "timing": "synced"
           },
           "mapping": {
             "activate": {

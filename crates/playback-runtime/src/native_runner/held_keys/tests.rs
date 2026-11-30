@@ -16,6 +16,7 @@ fn press(pitch: u8, note: u8, length_ms: Option<u32>) -> KeyEvent {
         cuts: true,
         lane_source: None,
         origin: None,
+        arp_gap: None,
         layer: None,
     })
 }
@@ -159,6 +160,7 @@ fn a_drain_of_a_remembered_key_leaves_a_shared_voice_held_by_another_slot() {
             cuts: holds,
             lane_source: None,
             origin: None,
+            arp_gap: None,
             layer: None,
         })
     };

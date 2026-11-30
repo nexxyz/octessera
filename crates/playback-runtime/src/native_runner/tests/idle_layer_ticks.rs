@@ -96,7 +96,7 @@ fn eight_bar_trace(mut runner: NativeRunner) -> String {
         ..RoutedMusicalEvents::default()
     };
     let places = span.hits(link_delay("2/3"), 0);
-    runner.queue_link_events(5, span, places, &waiting, None);
+    runner.queue_link_events(5, places, &waiting, None);
     let mut pulse = 0_u32;
     let mut late_scanner_started = false;
     for step in [1_u32, 1, 2, 1, 3, 6, 1, 1, 24, 2, 4, 2].iter().cycle() {

@@ -185,11 +185,21 @@ impl Run {
                 "arp.mode",
                 &["none", "up", "down", "random"],
             ),
-            7 => menu_number(
-                runner,
-                &format!("{prefix}.arp.octaveSpread"),
-                rng.below(4) as i32,
-            ),
+            7 => match rng.below(3) {
+                0 => menu_number(
+                    runner,
+                    &format!("{prefix}.arp.octaveSpread"),
+                    rng.below(4) as i32,
+                ),
+                1 => link_setting(
+                    runner,
+                    rng,
+                    layer,
+                    "arp.speed",
+                    &["1/64", "1/32T", "1/16", "1/8T", "1/4"],
+                ),
+                _ => link_setting(runner, rng, layer, "arp.timing", &["synced", "free"]),
+            },
             8 => match rng.below(3) {
                 0 => runner.toggle_layer_trigger_gate(layer),
                 1 => runner.handle_trigger_gate_grid_press(rng.below(3) as usize, layer),

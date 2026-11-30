@@ -1,5 +1,5 @@
 use super::held_keys::KeyEvent;
-use super::link_step_span::{StepOffset, StepSpan};
+use super::link_step_span::StepSpan;
 use super::modulation::sampler::event_channel;
 use super::modulation::{apply_sampler_assignments_for_instruments_routed, RoutedMusicalEvents};
 use super::{LinkEventTiming, NativeRunner};
@@ -32,7 +32,7 @@ impl NativeRunner {
         &mut self,
         context: &GroupRouting<'_>,
         intents: &[TileTriggerIntent],
-        routed: RoutedMusicalEvents,
+        mut routed: RoutedMusicalEvents,
     ) -> RoutedMusicalEvents {
         if routed.is_empty() {
             return routed;
@@ -43,6 +43,10 @@ impl NativeRunner {
             .filter(|_| timing != LinkEventTiming::default())
             .filter(|span| self.span_fits_later_hits(*span));
         let now = span.is_none_or(|span| {
+            if timing.retrigger_count > 0 {
+                let gap = span.hit_gap(timing.delay, timing.retrigger_count);
+                mark_arp_gaps(&mut routed, context.sense, gap);
+            }
             let mut hits = span.hits(timing.delay, timing.retrigger_count).peekable();
             let mut now = false;
             while hits
@@ -51,7 +55,7 @@ impl NativeRunner {
             {
                 now = true;
             }
-            self.queue_link_events(context.layer_index, span, hits, &routed, None);
+            self.queue_link_events(context.layer_index, hits, &routed, None);
             now
         });
         if !now {
@@ -70,8 +74,7 @@ impl NativeRunner {
     ) -> Result<RoutedMusicalEvents, String> {
         let span = self.layer_rest_of_step(layer_index);
         let landed = self.route_events_before_arp(layer_index, input, span)?;
-        let at = span.map_or_else(StepOffset::default, StepSpan::start_offset);
-        Ok(self.play_through_arp(layer_index, landed, Vec::new(), at))
+        Ok(self.play_through_arp(layer_index, landed, self.arp_now()))
     }
 
     /// Routes with the runner's instrument slots and layers lent out for the call instead of
@@ -196,6 +199,23 @@ struct GroupRouting<'a> {
     sense: Option<&'a super::NativeLinkLayer>,
     transpose_offset: i8,
     span: Option<StepSpan>,
+}
+
+/// Marks each press in `routed` with the time `gap` between its Retrig hits when `sense`'s Arp is
+/// on, so each hit keeps its key in the pool for the Arp Gate of it.
+pub(super) fn mark_arp_gaps(
+    routed: &mut RoutedMusicalEvents,
+    sense: Option<&super::NativeLinkLayer>,
+    gap: u64,
+) {
+    if sense.is_none_or(|sense| sense.arp.mode == super::ArpMode::None) {
+        return;
+    }
+    for event in &mut routed.keys {
+        if let KeyEvent::Press(press) = event {
+            press.arp_gap = Some(gap);
+        }
+    }
 }
 
 fn link_timing_for_intents(

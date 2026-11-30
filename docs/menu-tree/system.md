@@ -285,8 +285,8 @@ A One-Shot note's length is its instrument's Gate (`Shape > Instruments`).
   play the layers live: channel 1..8 plays layer L1..L8 on its `Live Inst`, channels 9..16 are
   ignored, and Live Inst `none` keeps a channel silent. A key goes through the same live keys as a
   finger on the grid: it sounds at once with its own note and velocity, not quantized to a step
-  and with no Delay, and plays its layer's Arp and On Retrig while it is down; its key-up drops
-  what is still to come. It skips the layer's note mapping and set: the key is the note. Synth, FM,
+  and with no Delay, and is in its layer's Arp pool and plays its On Retrig while it is down;
+  its key-up takes it out of the pool and drops the copies still to come. It skips the layer's note mapping and set: the key is the note. Synth, FM,
   Plucked and Sampler slots get the note itself (a Sampler plays slot 1..8 for notes 36..43 and ignores other notes); a
   note on a `hold` slot lasts while the key is held: the key's note-off ends it, and the
   instrument's own decay or sample end can end it sooner. A `oneshot` slot plays the key like any

@@ -149,7 +149,7 @@ Shape
   waiting for a row's Delay or Retrig when the slot turns `oneshot` takes the Gate, and one
   waiting when it turns `hold` holds until its release. They are
   not binding targets. A MIDI Drum keeps its Duration
-  and an Arp its Length.
+  and a pitched Arp turn its Gate of the Arp Speed.
 
 ### Loading presets and kits
 
@@ -362,12 +362,13 @@ Instrument rows offered as modulation, XY, and Aux targets:
   note and velocity on its Channel and the note-off after Duration, as Duration is when the hit
   lands after its Delay. Link's own pitch and velocity
   do not change it, and unstamped tiles send nothing. Note-offs from Link are ignored. A Link Arp
-  re-times these notes like Drum hits and never re-pitches or re-lengthens them.
+  re-times these notes like Drum hits and never re-pitches them; each turn plays the slot's
+  Duration, a Notes In key's turns included.
 - Duration `Off` (saved as `durationMs` 0; nothing between 0 and 10 turns, binds or loads) sends
   a Link hit, its Arp turns and its Retrig copies as note-ons alone, with no note-off of their
   own, for gear that ignores or dislikes note-offs. The slot still remembers the notes, so a drain,
   Stop or Panic sends their note-offs as for any other note it never held down. A Notes In key on
-  the slot ignores Duration either way: it is held and ends at its key-up.
+  the slot ignores Duration with the Arp off: it is held and ends at its key-up.
 - It is a MIDI instrument: no audio, no audio FX, no Mixer or Signal rows. It follows MIDI Active,
   the MIDI output, Play Mix mute, the trigger gate and trigger probability; Send MIDI does not
   touch it. Link CC lanes go out on its Channel.

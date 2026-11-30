@@ -18,7 +18,7 @@ fn press(runner: &mut NativeRunner) {
 }
 
 /// A Keys layer at step quantize paced by an external clock whose tempo is not the patch's.
-fn externally_clocked_keys() -> NativeRunner {
+pub(super) fn externally_clocked_keys() -> NativeRunner {
     let mut runner = quantized_keys();
     runner.test_set_midi_enabled(true);
     runner.transport.sync_source = SyncSource::External;
@@ -29,7 +29,7 @@ fn externally_clocked_keys() -> NativeRunner {
 
 /// The clock pulse each note-on of the next `pulses` clock pulses plays on, failing on any offset
 /// after a pulse.
-fn clock_pulse_times(runner: &mut NativeRunner, pulses: u32) -> Vec<u64> {
+pub(super) fn clock_pulse_times(runner: &mut NativeRunner, pulses: u32) -> Vec<u64> {
     let mut times = Vec::new();
     for _ in 0..pulses {
         let messages = runner
@@ -94,7 +94,6 @@ fn a_later_off_on_another_instrument_keeps_a_press_routed_after_its_own_off() {
     use crate::native_runner::link_step_span::POSITIONS_PER_PULSE;
     let mut runner = quantized_keys();
     note_on_times(&mut runner, 12);
-    let span = runner.layer_step_span(0).unwrap();
     let off = |slot| KeyEvent::Release {
         slot,
         pitch: 60,
@@ -114,12 +113,12 @@ fn a_later_off_on_another_instrument_keeps_a_press_routed_after_its_own_off() {
         cuts: true,
         lane_source: None,
         origin: Some(26),
+        arp_gap: None,
         layer: None,
     });
     for (routing, event) in [(1, off(0)), (2, press), (3, off(1))] {
         runner.delayed_link_events[0].push(crate::native_runner::DelayedRoutedEvents {
             due: 18 * POSITIONS_PER_PULSE,
-            span,
             routing,
             events: RoutedMusicalEvents {
                 keys: vec![event],
@@ -145,23 +144,6 @@ fn an_off_drops_a_copy_that_lands_with_it_at_a_later_place() {
     tile_off(&mut runner);
     times.extend(clock_pulse_times(&mut runner, 14));
     assert_eq!(times, [12, 14, 15, 17]);
-}
-
-/// An Arp run goes round while its tile is down and stops when the tile's Off lands.
-#[test]
-fn an_arp_run_stops_when_its_tiles_off_lands() {
-    let mut runner = quantized_keys();
-    runner.layers[0].link.arp.mode = ArpMode::Up;
-    runner.layers[0].link.arp.octave_spread = 1;
-    runner.layers[0].link.arp.step_interval_steps = 1;
-    runner.layers[0].link.deactivate_timing.delay = link_delay("1/2");
-    press(&mut runner);
-    let mut times = note_on_times(&mut runner, 26);
-    tile_off(&mut runner);
-    times.extend(note_on_times(&mut runner, 30));
-    let pulses = times.iter().map(|(time, _)| *time).collect::<Vec<_>>();
-    assert_eq!(pulses, [12.0, 24.0]);
-    assert!(runner.link_arp.runs[0].is_empty());
 }
 
 /// On a 1/16 layer under an external clock a Delay of 7/8 falls at 11.25, in the last clock pulse

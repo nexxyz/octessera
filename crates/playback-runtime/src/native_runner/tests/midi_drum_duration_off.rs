@@ -68,10 +68,16 @@ fn duration_turns_from_ten_ms_down_to_off_and_from_off_up_to_ten_ms() {
 
 #[test]
 fn with_duration_off_a_link_hit_its_arp_turns_and_its_retrig_copies_send_no_note_off() {
+    for (mode, retrigger_count) in [(ArpMode::Up, 0), (ArpMode::None, 2)] {
+        with_duration_off_sends_no_note_off(mode, retrigger_count);
+    }
+}
+
+fn with_duration_off_sends_no_note_off(mode: ArpMode, retrigger_count: u8) {
     let mut runner = midi_drum_runner();
     runner.instruments[MIDI_SLOT].midi_drum.settings.duration_ms = 0;
-    runner.layers[0].link.arp.mode = ArpMode::Up;
-    runner.layers[0].link.activate_timing.retrigger_count = 2;
+    runner.layers[0].link.arp.mode = mode;
+    runner.layers[0].link.activate_timing.retrigger_count = retrigger_count;
     let mut events = midi(&layer_event(
         &mut runner,
         0,

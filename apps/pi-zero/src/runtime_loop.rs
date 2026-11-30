@@ -3,7 +3,9 @@
 
 use crate::audio::LateTimedEventLog;
 use crate::encoder_queue::PendingEncoderTurns;
-use crate::hardware_runtime_scheduler::{is_playing, DisplaySnapshotDue, HardwareRuntimeScheduler};
+use crate::hardware_runtime_scheduler::{
+    is_playing, runner_tick_deadline, DisplaySnapshotDue, HardwareRuntimeScheduler,
+};
 use crate::host_adapter::PiHostAdapter;
 use crate::input::MidiMessage;
 use crate::native_scene_pump::NativeScenePump;
@@ -268,7 +270,7 @@ pub(crate) fn maybe_advance_runtime(
     }
     let now = Instant::now();
     let runtime_snapshot_requested = if let Some(advance) =
-        scheduler.next_runtime_advance(now, playback, runner.next_xy_glide_deadline())
+        scheduler.next_runtime_advance(now, playback, runner_tick_deadline(runner))
     {
         let request_snapshot = advance.request_snapshot;
         let revision_before = playback.last_snapshot_revision();
@@ -281,7 +283,7 @@ pub(crate) fn maybe_advance_runtime(
             adapter,
             ui_profiler,
         );
-        service_xy_glide_tick(playback, runner, adapter);
+        service_runner_tick(playback, runner, adapter);
         let revision_after = playback.last_snapshot_revision();
         let completed_at = Instant::now();
         if request_snapshot {
@@ -297,7 +299,7 @@ pub(crate) fn maybe_advance_runtime(
         scheduler.record_runtime_advance_complete(
             completed_at,
             playback,
-            runner.next_xy_glide_deadline(),
+            runner_tick_deadline(runner),
         );
         if adapter.shutdown_pending() {
             return board.handle_power_request(playback, runner, adapter, render_worker);
@@ -335,12 +337,17 @@ pub(crate) fn maybe_advance_runtime(
         && board.handle_power_request(playback, runner, adapter, render_worker)
 }
 
-fn service_xy_glide_tick(
+/// Ticks the runner between clock pulses while an XY glide moves, and when an Arp turn is due
+/// while the transport does not play.
+fn service_runner_tick(
     playback: &mut PlaybackRuntime,
     runner: &mut NativeRunner,
     adapter: &mut PiHostAdapter,
 ) {
-    if runner.next_xy_glide_deadline().is_none() {
+    let arp_due = runner
+        .next_arp_deadline()
+        .is_some_and(|due| due <= Instant::now());
+    if runner.next_xy_glide_deadline().is_none() && !arp_due {
         return;
     }
     let message = HostMessage::TransportPulseStep {
@@ -354,13 +361,13 @@ fn service_xy_glide_tick(
     match playback.dispatch_host_message_music_first(message, runner, adapter) {
         Ok(output) => {
             if let Err(error) = process_runtime_output(playback, runner, adapter, output) {
-                report_runtime_failure(adapter, "pi XY glide output processing failed", error);
+                report_runtime_failure(adapter, "pi runner tick output processing failed", error);
             }
         }
-        Err(error) => report_runtime_failure(adapter, "pi XY glide runtime tick failed", error),
+        Err(error) => report_runtime_failure(adapter, "pi runner tick failed", error),
     }
     if let Err(error) = handle_deferred_host_work(playback, runner, adapter) {
-        report_runtime_failure(adapter, "pi XY glide deferred host work failed", error);
+        report_runtime_failure(adapter, "pi runner tick deferred host work failed", error);
     }
 }
 

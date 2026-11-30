@@ -23,8 +23,8 @@ impl Run {
     /// backed by its own layer, when that layer still plays its slot: the tile that pressed it
     /// lit at the key's pitch or, on a scan, the key's lane lit under the bar or, on Keys, a
     /// finger down in that lane; by any lit tile of a direct layer on its slot whose release
-    /// names it; by a queued release that names it; by its Notes In key still down; or by an Arp
-    /// key. Runs every 1/16 step and, `strict`, just before anything that drains, where a key
+    /// names it; by a queued release that names it; or by its Notes In key still down. Each key
+    /// in an Arp pool needs the same behind it. Runs every 1/16 step and, `strict`, just before anything that drains, where a key
     /// unbacked for more than one step of its own layer already counts as hung, so a drain cannot
     /// hide it.
     pub(super) fn check_keys(&mut self, at: &str, strict: bool) {
@@ -76,6 +76,43 @@ impl Run {
             }
         }
         self.unbacked.retain(|key, _| still.contains(key));
+        self.check_arp_pools(at, strict, &shown, &keyboard);
+    }
+
+    /// Fails once a key in a layer's Arp pool has had nothing down behind it, a lit tile, a
+    /// queued release, a finger or a Notes In key, for longer than a held key's grace; a Retrig
+    /// hit's key is down for its window.
+    fn check_arp_pools(&mut self, at: &str, strict: bool, shown: &[Shown], keyboard: &[(u8, u8)]) {
+        let pooled = (0..LAYER_COUNT)
+            .flat_map(|layer| {
+                self.runner.link_arp.pools[layer]
+                    .iter()
+                    .flat_map(|pool| &pool.keys)
+                    .filter(|key| key.until.is_none())
+                    .map(move |key| (layer, key.press.clone()))
+            })
+            .collect::<Vec<_>>();
+        let mut still = BTreeSet::new();
+        for (layer, press) in pooled {
+            let key = (press.slot, press.pitch, press.sound.pad());
+            if self.backs(key, (press.layer, press.origin), shown, keyboard) {
+                continue;
+            }
+            let entry = (layer, key.0, key.1, key.2);
+            still.insert(entry);
+            let since = *self.unbacked_arp.entry(entry).or_insert(self.pulses);
+            let grace = self.grace_pulses(usize::from(press.slot), press.layer, strict);
+            assert!(
+                self.pulses - since <= grace,
+                "{at}: layer {layer}'s Arp pool keeps slot {} pitch {} from {:?} with nothing \
+                 down behind it for {} pulses, more than its grace of {grace}",
+                key.0,
+                key.1,
+                (press.layer, press.origin),
+                self.pulses - since,
+            );
+        }
+        self.unbacked_arp.retain(|key, _| still.contains(key));
     }
 
     fn shown(&self, layer: usize) -> Shown {

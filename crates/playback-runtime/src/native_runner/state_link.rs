@@ -99,8 +99,8 @@ pub(super) const GLOBAL_LFO_COUNT: usize = 8;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct NativeLinkArp {
     pub(super) mode: ArpMode,
-    pub(super) step_interval_steps: u8,
-    pub(super) note_length_ms: u16,
+    pub(super) speed: ArpSpeed,
+    pub(super) timing: ArpTiming,
     pub(super) gate_pct: u8,
     pub(super) octave_spread: u8,
 }
@@ -122,9 +122,8 @@ pub(super) struct LinkEventTiming {
 
 #[derive(Clone, Debug)]
 pub(super) struct DelayedRoutedEvents {
-    /// Where on the layer's warped clock it lands, and the span of the step that queued it.
+    /// Where on the layer's warped clock it lands.
     pub(super) due: u64,
-    pub(super) span: super::link_step_span::StepSpan,
     /// The routing that queued it, for a later Off of its tile to drop it.
     pub(super) routing: u64,
     pub(super) events: RoutedMusicalEvents,
@@ -195,8 +194,8 @@ impl Default for NativeLinkArp {
     fn default() -> Self {
         Self {
             mode: ArpMode::None,
-            step_interval_steps: 1,
-            note_length_ms: 120,
+            speed: ArpSpeed::default(),
+            timing: ArpTiming::default(),
             gate_pct: 80,
             octave_spread: 0,
         }

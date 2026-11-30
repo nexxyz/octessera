@@ -3,14 +3,14 @@
 //! lets it up. A live key plays the layer's Arp and the On event's Retrig as key expression while
 //! it is down; it skips the events' Inst, Trig, Delay and Trigger Prob, a closed trigger gate
 //! included. Its Retrig splits the rest of the layer's step after the press into even hits, while
-//! the transport plays; its key-up drops the copies and Arp turns still to come, and its Arp
-//! turns play as far into each step as the press came. A tile also keeps the layer's pitch
-//! mapping, Play Transpose, velocity and modulation; a keyboard key plays its own note and
-//! velocity.
+//! the transport plays; with the Arp on each hit keeps the key in its pool for the Arp Gate of the
+//! time to the next one. Its key-up drops the copies still to come and lets the key go from its
+//! Arp pool. A tile also keeps the layer's pitch mapping, Play Transpose, velocity and
+//! modulation; a keyboard key plays its own note and velocity.
 
 use super::held_keys::KeyEvent;
 use super::instrument_runtime::trigger_target;
-use super::link_step_span::{StepOffset, StepSpan};
+use super::link_step_span::StepSpan;
 use super::modulation::{apply_sampler_assignments_for_instruments_routed, RoutedMusicalEvents};
 use super::{NativeLinkLayer, NativeRunner, GRID_WIDTH, INSTRUMENT_COUNT};
 use crate::timing_units::LinkDelay;
@@ -111,8 +111,8 @@ impl NativeRunner {
     /// Forgets `layer_index`'s live keys and every other layer's on a slot in the `slots` bit
     /// mask, as a drain that released their sound does, so a late finger-up ends nothing struck
     /// since.
-    /// Another layer's key forgotten also drops its Retrig copies still waiting in its queue,
-    /// which its finger-up would have dropped.
+    /// Another layer's key forgotten also drops its Retrig copies still waiting in its queue and
+    /// leaves that layer's Arp pool, as its finger-up would have.
     pub(super) fn forget_live_keys(&mut self, layer_index: usize, slots: u16) {
         let (forgotten, kept) = std::mem::take(&mut self.live_keys)
             .into_iter()
@@ -127,6 +127,7 @@ impl NativeRunner {
             if let Some(queue) = self.delayed_link_events.get_mut(key.layer) {
                 queue.retain(|entry| entry.live_finger != Some(key.finger));
             }
+            self.let_go_of_arp_keys(key.layer, &key.releases);
         }
     }
 
@@ -182,7 +183,7 @@ impl NativeRunner {
         &mut self,
         layer_index: usize,
         finger: LiveFinger,
-        down: RoutedMusicalEvents,
+        mut down: RoutedMusicalEvents,
         releases: Vec<KeyEvent>,
         span: Option<StepSpan>,
     ) -> RoutedMusicalEvents {
@@ -191,20 +192,24 @@ impl NativeRunner {
             .get(layer_index)
             .map_or(0, |layer| layer.link.activate_timing.retrigger_count);
         if let Some(span) = span.filter(|span| self.span_fits_later_hits(*span)) {
+            if retrigger_count > 0 {
+                let gap = span.hit_gap(LinkDelay::default(), retrigger_count);
+                let sense = self.layers.get(layer_index).map(|layer| &layer.link);
+                super::link_routing::mark_arp_gaps(&mut down, sense, gap);
+            }
             let mut copies = span.hits(LinkDelay::default(), retrigger_count).peekable();
             while copies
                 .next_if(|due| self.sounds_at_once(layer_index, span, *due))
                 .is_some()
             {}
-            self.queue_link_events(layer_index, span, copies, &down, Some(finger));
+            self.queue_link_events(layer_index, copies, &down, Some(finger));
         }
         self.live_keys.push(LiveKey {
             layer: layer_index,
             finger,
             releases,
         });
-        let at = span.map_or_else(StepOffset::default, StepSpan::start_offset);
-        self.play_through_arp(layer_index, down, Vec::new(), at)
+        self.play_through_arp(layer_index, down, self.arp_now())
     }
 
     /// Lets up `layer_index`'s live key `finger` holds, if it is down: its Retrig copies still
@@ -234,6 +239,18 @@ impl NativeRunner {
             keys: releases,
             ..RoutedMusicalEvents::default()
         };
-        self.play_through_arp(layer_index, released, Vec::new(), StepOffset::default())
+        self.play_through_arp(layer_index, released, self.arp_now())
+    }
+
+    /// Keeps of every Arp pool only the keys a live key of its layer holds, as Play from Stopped
+    /// keeps the live keys down.
+    pub(super) fn keep_live_arp_keys(&mut self) {
+        let live_keys = std::mem::take(&mut self.live_keys);
+        self.keep_arp_keys(|layer, press| {
+            live_keys.iter().any(|key| {
+                key.layer == layer && key.holds(press.slot, press.pitch, press.sound.pad())
+            })
+        });
+        self.live_keys = live_keys;
     }
 }

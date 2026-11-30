@@ -344,20 +344,16 @@ pub(crate) fn trigger_prob_mode_menu_zero_releases_held_notes() {
 pub(crate) fn disabling_layer_clears_only_target_arp_state_and_preserves_random_phase() {
     let mut runner = held_keys_runner();
     *runner.arp_random_state_mut(0, false) = 123;
-    runner.link_arp.runs[0].push(arp_run(0, 60));
-    runner.link_arp.runs[1].push(arp_run(0, 64));
-    runner.link_arp.rotating_phase[0] = 3;
-    runner.link_arp.rotating_phase[1] = 7;
+    put_arp_key(&mut runner, 0, 0, 60);
+    put_arp_key(&mut runner, 1, 0, 64);
     queue_half_step(&mut runner, 0, RoutedMusicalEvents::default());
     queue_half_step(&mut runner, 1, RoutedMusicalEvents::default());
 
     let _ = disable_layer(&mut runner, 0);
 
     assert_eq!(*runner.arp_random_state_mut(0, false), 123);
-    assert!(runner.link_arp.runs[0].is_empty());
-    assert_eq!(runner.link_arp.rotating_phase[0], 0);
+    assert!(arp_pool_keys(&runner, 0).is_empty());
     assert!(runner.delayed_link_events[0].is_empty());
-    assert_eq!(runner.link_arp.runs[1].len(), 1);
-    assert_eq!(runner.link_arp.rotating_phase[1], 7);
+    assert_eq!(arp_pool_keys(&runner, 1), [(0, 64)]);
     assert_eq!(runner.delayed_link_events[1].len(), 1);
 }

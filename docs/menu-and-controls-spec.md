@@ -342,7 +342,7 @@ change; only the distance per detent does.
 - Time steps snap to the step size; frequency steps always move at least one stored unit. Curved
   rows ignore the row's linear `step`.
 - Time rows include envelope Attack/Decay/Release on every instrument; Plucked Decay; Drum Decay,
-  Attack, and Sweep Time; `Note Length`, Arp `Length`, MIDI `Duration`, bus FX delay/slice/
+  Attack, and Sweep Time; `Note Length`, MIDI `Duration`, bus FX delay/slice/
   compressor/duck times, mod-delay `Base` and `Depth` (stored in tenths), and the Play FX
   times (Freeze `Release`, Filter Sweep `Sweep In`/`Sweep Out`, Pitch Shift `Slide In`/
   `Slide Out`).
@@ -1562,8 +1562,8 @@ took the press gets the finger-up too, so its Looper or Keys lets the tile up an
 records the release; it keeps the
 layer's pitch mapping, Play Transpose, velocity and modulation and plays the Arp and the On
 row's Retrig while it is down, skipping the rows' Inst, Trig, Delay and Trigger Prob (a closed
-trigger gate too; only Live Inst `none` keeps it silent). The key-up drops its Retrig copies and Arp turns still to come
-and repeats nothing. Whatever else a press changes, a tile it darkened among them, and with Note
+trigger gate too; only Live Inst `none` keeps it silent). The key-up drops its Retrig copies still to come,
+lets its key go from the Arp pool and repeats nothing. Whatever else a press changes, a tile it darkened among them, and with Note
 Preview off the press itself, a direct layer's next step plays as each changed tile's change
 since before the press, so a tile that ends where it started plays no On or Off; a scanning layer plays only its line. A
 step's or press's modulation lands after its notes, on every layer alike. Picking a behavior
@@ -1576,21 +1576,21 @@ Keys (instruments in either Note Mode):
   and an Arp send a note-on, which presses its instrument's key for the note as played, before
   Play Transpose, and a note-off, which releases that key. Once the event is sent, no tile, lane
   or layer is tied to the note. A source keeps only what it needs to make its events: the direct
-  layer's previous grid, the scan's previous line and mono lane notes, the Arp's turns still to
-  come, and Notes In's list of keyboard keys down with the tiles its Loopers recorded them on.
+  layer's previous grid, the scan's previous line and mono lane notes, the Arp's pools of keys
+  down, and Notes In's list of keyboard keys down with the tiles its Loopers recorded them on.
 - On Drum and Sampler slots a key is its pitch on one sample pad (the Sampler sample slot or Drum
   kit voice the tile plays, picked when the note-on is sent). Tiles on different pads are
   different keys and never cut each other; the same pad again strikes its key again. A note-off
   from a tile releases its pitch on that tile's pad; an unstamped tile releases nothing. Restamping a tile
   to another pad, or clearing it, ends the keys held on its old pad at once, and every press of
-  that old pad still waiting for a Delay and every Arp turn on it go, whatever tile queued
-  them.
+  that old pad still waiting for a Delay and every key on it in an Arp pool go, whatever tile
+  queued them.
 - Each instrument keeps one table of its held keys with what each sounds as (internal voice, MIDI
   channel and note, or Sampler and Drum tile). A key on a `oneshot` instrument, a pitched Arp
-  note, which plays its Arp Length, and a Link MIDI Drum hit are never held down; a Drum or
-  Sampler tile through the Arp holds like the tile until its release, and a release that lands
-  lets its key out of that layer's Arp runs, cutting its turns still to come, those due on that
-  step too (on a Sampler an Off names no pad, so its pitch on any pad). For keys never held down the table only
+  turn, which plays its Gate of the Arp Speed, and a Link MIDI Drum hit are never held down; a
+  Drum or Sampler tile through the Arp holds like the tile until its release, and a release that
+  lands takes its key out of that layer's Arp pool (on a Sampler an Off names no pad, so its
+  pitch on any pad). For keys never held down the table only
   remembers what they sound, so a note-off (with `Note Off` at `cut`) or a drain can still end
   that sound whenever it comes; a Link MIDI Drum hit at Duration `Off` sends no note-off of its own,
   so only a drain, Stop or Panic ends it. A note-off it ignores
@@ -1626,13 +1626,14 @@ Keys (instruments in either Note Mode):
   nothing, such as a modulation landing on the same Root or a Root change on the chromatic set,
   releases nothing.
 - A Live Inst change is no drain: it lets up only the layer's live keys, fingers' and MIDI
-  keyboard keys, on the old Live Inst at once and cuts their Arp turns and Retrig copies still
-  to come; the layer's events, their Arp runs and its mono lanes play on.
+  keyboard keys, on the old Live Inst at once, takes them out of the Arp pool and cuts their
+  Retrig copies still to come; the layer's events, their keys in the pool and its mono lanes play
+  on.
 - Drains: a behavior change and any change to where a layer's presses and releases go (a row's
   Inst or Trig, Scan Mode on or off, Scan Axis, Sections, Lanes, the Arp turning on
   or off, the trigger gate closing, from the menu or a binding) release every key on the
-  instruments the layer's note-on rows and Live Inst played before the change, drop its Arp's
-  turns and queued presses and forget its live keys, mono lanes and scan line. A drain from an edit lands at once; a drain
+  instruments the layer's note-on rows and Live Inst played before the change, empty its Arp
+  pools, drop its queued presses and forget its live keys, mono lanes and scan line. A drain from an edit lands at once; a drain
   that an X/Y binding makes from a step or press, on its own layer or another, lands at the
   drained layer's next step or event, so the notes of the step or press that moved the setting
   end too. A behavior pick also sets Scan Dir forward. Stop, Pause, Panic, a patch load (the patch
@@ -1643,8 +1644,8 @@ Keys (instruments in either Note Mode):
   route, from the menu or a binding alike, releases its keys, from any source, and drains every
   layer whose note-on rows or Live Inst play it, so no queued press sounds the old instrument and
   a scan strikes its lit tiles again on the new one; from a step's modulation the keys end with
-  those drains, at the layers' next step or event; muting a MIDI slot in Play Mix releases its MIDI keys. A layer's Arp holds
-  at most 64 runs and starts no new one past that.
+  those drains, at the layers' next step or event; muting a MIDI slot in Play Mix releases its MIDI keys. Stop, Pause,
+  Panic and a patch load empty every Arp pool; Play from Stopped keeps the live keys in theirs.
 - Within one layer step every release of a key plays before any press of it, whatever layer,
   source or Delay produced them, and the layers sound in layer order, whichever layer is
   selected. After scheduling, presses of one key, or of one sound, that land on one step merge
@@ -1653,12 +1654,12 @@ Keys (instruments in either Note Mode):
   events: each plays on its own when its Delay and Retrig are up, no note-off is aimed at an
   earlier note-on, and any note-off of a key ends whatever holds that key, whoever struck it. A
   note-off that nothing holds is a harmless no-op. A tile plays like a key: while it is down its
-  Retrig copies and Arp turns play, and its Off (on a scan, its lane's Off), when it lands after
-  its own Off Delay, drops what the tile still has waiting in the step on the instrument the Off
-  goes to, a delayed On and its Retrig copies, as a key-up cuts a live key's copies; an Arp run
-  stops there, its turns still to come cut. An Off routed to another instrument leaves the On's
-  instrument playing as if no Off came. The Arp decides only which notes play and how (Mode,
-  Step, Octaves, Length, Gate).
+  Retrig copies play and its key is in its instrument's Arp pool, and its Off (on a scan, its
+  lane's Off), when it lands after its own Off Delay, drops what the tile still has waiting in the
+  step on the instrument the Off goes to, a delayed On and its Retrig copies, as a key-up cuts a
+  live key's copies, and takes its key out of that instrument's pool. An Off routed to another
+  instrument leaves the On's instrument playing as if no Off came. The Arp decides only which
+  keys play and how (Mode, Speed, Timing, Octaves, Gate).
 - Delay and Retrig stay inside the layer's step (the scan step on a scanning layer). `Delay` is a
   fraction of the swung step: `0`, `1/8`, `1/6`, `1/4`, `1/3`, `3/8`, `1/2`, `5/8`, `2/3`, `3/4`,
   `5/6` or `7/8`. `Retrig` N (0..8, `Off` at 0) splits the rest of the step after the Delay into
@@ -1674,7 +1675,7 @@ Keys (instruments in either Note Mode):
   When no clock pulse falls between the pulse an event plays on and the next step's, as on a
   1-pulse step, the event plays at once with no Delay and no Retrig copies. An event a press
   routes between steps takes the rest of the step from the press's own place, its hits evenly
-  split from there, and an Arp run it starts keeps that place in its later steps. A hit that
+  split from there. A hit that
   falls in the pulse already sent is never queued to land late: the event's own hit there, after
   its Delay, plays at once, and a copy there sounds with it as one hit, so it goes; later copies
   keep their places.
@@ -1700,7 +1701,7 @@ Keys (instruments in either Note Mode):
   lands, as the slot is then: a note still waiting for a row's Delay or Retrig when the slot turns
   `oneshot` takes the Gate, and one waiting when it turns `hold` holds until its release. The
   three rows show only in Note Mode `oneshot`, with only the row their mode uses. A MIDI Drum
-  keeps its own Duration and an Arp its own Length. A Notes In key plays a One-Shot slot the same way, its key-up a note-off that ends
+  keeps its own Duration and a pitched Arp turn its Gate of the Arp Speed. A Notes In key plays a One-Shot slot the same way, its key-up a note-off that ends
   the note early only with `Note Off` at `cut`.
 - The runtime still passes a note-off to the engine and MIDI out only while its note sounds on
   that lane (held, or inside its Gate), so a note-off after a One-Shot note ended on its own sends
@@ -1714,13 +1715,14 @@ Keys (instruments in either Note Mode):
   each scan setting change releases; a CC, Aux or Fader change acts exactly as the menu edit.
 - An Off acts only on its own Off Inst, so a Hold Inst note ends when Off Inst names the same
   instrument.
-- An Arp run is what a layer's Link delivers together on one instrument in one step, after its
-  Delay; it goes round while its keys are down, and a run that no Off reaches goes round until
-  Stop, a drain, a patch load, Reset Behavior of its layer, Clone Instrument or Reset
-  Instrument, as a held note that no Off reaches sounds on; stamping a tile with another pad
-  takes that tile's notes out of every run. An edit that does
-  not drain the layer never ends a run: each round plays the Arp settings and the X/Y Velocity
-  and filter lanes as they are when it starts, from the menu or any binding alike: see
+- A layer's Arp keeps one pool per instrument of the keys down right now (its tiles from On to
+  Off, its live keys and its Notes In keys) and plays them one turn at a time in Mode order every
+  Arp Speed, Synced on the layer's warped clock or Free from the first key, at the patch's BPM
+  while stopped or paused. Keys joining or leaving keep the pattern's place; an empty pool starts
+  it again. A key that no Off reaches stays in the pool until Stop, a drain, a patch load, Reset
+  Behavior of its layer, Clone Instrument or Reset Instrument, as a held note that no Off reaches
+  sounds on; stamping a tile with another pad takes that tile's keys on the old pad out. An edit
+  that does not drain the layer plays from the next turn: see
   [Link > Arp](menu-tree/link.md#arp).
 - So on a scanning layer whose pitch stays put along the lane, lit steps in a row play one long
   note from On to Off, and the next lap plays the same notes again. Instruments of either Note Mode play only what the mappings say:

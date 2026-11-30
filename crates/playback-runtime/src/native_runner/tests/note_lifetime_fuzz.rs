@@ -67,6 +67,9 @@ struct Run {
     /// The pulse since which each held key, as (slot, pitch, pad), has had nothing behind it, with
     /// the press that last struck it.
     unbacked: BTreeMap<(u8, u8, Option<u8>), (u64, u64)>,
+    /// The pulse since which each key in a layer's Arp pool, as (layer, slot, pitch, pad), has
+    /// had nothing down behind it.
+    unbacked_arp: BTreeMap<(usize, u8, u8, Option<u8>), u64>,
     /// The instruments each layer's rows played when the drains were last taken.
     rows: [u16; LAYER_COUNT],
     /// Each layer's pitch table, built at most once per check.

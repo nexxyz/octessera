@@ -127,6 +127,7 @@ impl NativeRunner {
             cuts,
             lane_source: None,
             origin: None,
+            arp_gap: None,
             #[cfg(test)]
             layer: None,
         });

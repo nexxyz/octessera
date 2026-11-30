@@ -2,8 +2,8 @@ use super::super::play_fx::config::{play_fx_param_specs, PlayFxConfig};
 use super::super::{
     apply_value_lane_menu_state, set_bool_from_menu, set_i32_from_menu, set_string_from_menu,
     set_target_slot_from_menu, set_u8_enum_from_menu, set_u8_from_menu, set_wire_from_menu,
-    ArpMode, NativeLinkLayer, NativeRunner, RangeMode, ScanAxis, ScanDirection, ScanLanes,
-    ScanMode, TriggerAction, TriggerProbabilityMode,
+    ArpMode, ArpSpeed, ArpTiming, NativeLinkLayer, NativeRunner, RangeMode, ScanAxis,
+    ScanDirection, ScanLanes, ScanMode, TriggerAction, TriggerProbabilityMode,
 };
 use crate::timing_units::LinkDelay;
 impl NativeRunner {
@@ -50,19 +50,17 @@ pub(super) fn apply_link_arp_menu_state(
         &format!("{prefix}.mode"),
         ArpMode::from_wire_name,
     );
-    changed_set_u8(
+    set_wire_from_menu(
         menu,
-        &mut layer.arp.step_interval_steps,
-        &format!("{prefix}.stepIntervalSteps"),
-        1,
-        16,
+        &mut layer.arp.speed,
+        &format!("{prefix}.speed"),
+        ArpSpeed::from_wire_name,
     );
-    changed_set_u16(
+    set_wire_from_menu(
         menu,
-        &mut layer.arp.note_length_ms,
-        &format!("{prefix}.noteLengthMs"),
-        10,
-        2000,
+        &mut layer.arp.timing,
+        &format!("{prefix}.timing"),
+        ArpTiming::from_wire_name,
     );
     changed_set_u8(
         menu,
@@ -90,18 +88,6 @@ fn changed_set_u8(
 ) {
     if let Some(value) = menu.number_for_key(key) {
         *target = value.clamp(min, max) as u8;
-    }
-}
-
-fn changed_set_u16(
-    menu: &crate::native_menu::NativeMenuModel,
-    target: &mut u16,
-    key: &str,
-    min: i32,
-    max: i32,
-) {
-    if let Some(value) = menu.number_for_key(key) {
-        *target = value.clamp(min, max) as u16;
     }
 }
 
