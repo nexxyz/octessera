@@ -97,25 +97,27 @@ pub fn report_runtime_failure(adapter: &PiHostAdapter, prefix: &str, error: Stri
 }
 
 /// Reports a failure the loop meets again at every wake, as a runner tick that keeps failing is
-/// retried at once, at most once a second.
+/// retried at once, at most once a second for each failure site.
 #[derive(Default)]
 pub(crate) struct RepeatedFailureLog {
-    last: Option<Instant>,
+    last: Vec<(&'static str, Instant)>,
 }
 
 impl RepeatedFailureLog {
-    pub(crate) fn report(&mut self, adapter: &PiHostAdapter, prefix: &str, error: String) {
-        if self.due(Instant::now()) {
+    pub(crate) fn report(&mut self, adapter: &PiHostAdapter, prefix: &'static str, error: String) {
+        if self.due(prefix, Instant::now()) {
             report_runtime_failure(adapter, prefix, error);
         }
     }
 
-    fn due(&mut self, now: Instant) -> bool {
-        let quiet = self
-            .last
-            .is_some_and(|last| now.duration_since(last) < std::time::Duration::from_secs(1));
+    fn due(&mut self, prefix: &'static str, now: Instant) -> bool {
+        let Some(index) = self.last.iter().position(|(site, _)| *site == prefix) else {
+            self.last.push((prefix, now));
+            return true;
+        };
+        let quiet = now.duration_since(self.last[index].1) < std::time::Duration::from_secs(1);
         if !quiet {
-            self.last = Some(now);
+            self.last[index].1 = now;
         }
         !quiet
     }
