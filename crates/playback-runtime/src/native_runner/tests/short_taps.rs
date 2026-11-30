@@ -127,7 +127,7 @@ fn a_tap_while_paused_plays_its_real_length_and_nothing_waits_for_continue() {
     }
 }
 
-/// A Hold Sampler tile tapped through an Up Arp: its run of one strikes at once and the tile's
+/// A Hold Sampler tile tapped through an Up Arp: its key's turn strikes at once and the tile's
 /// release ends it.
 #[test]
 fn a_short_arp_tile_tap_plays_its_real_length_at_once() {
@@ -195,7 +195,7 @@ fn a_held_key_retriggers_until_its_key_up() {
 /// A live key through an Up Arp with Octaves 1 plays its note at once; let up before the next
 /// step, its octave never comes.
 #[test]
-fn a_live_arp_run_stops_at_key_up() {
+fn a_live_keys_arp_turns_stop_at_key_up() {
     let mut runner = keys_runner("keys", "0");
     runner.layers[0].link.arp.mode = ArpMode::Up;
     runner.layers[0].link.arp.octave_spread = 1;

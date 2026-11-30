@@ -339,7 +339,6 @@ fn should_use_number_bar(key: &str) -> bool {
         || key_lower.ends_with("decayms")
         || key_lower.ends_with("sustainpct")
         || key_lower.ends_with("releasems")
-        || key_lower.ends_with("notelengthms")
         || key_lower.ends_with("velocityscalepct")
         || key_lower.ends_with("steps")
         || key_lower.ends_with("from")

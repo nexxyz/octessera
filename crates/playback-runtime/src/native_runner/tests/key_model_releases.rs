@@ -145,10 +145,10 @@ fn a_live_inst_change_under_a_held_finger_leaves_no_note_hanging() {
     assert_eq!(runner.held_keys.held_count(), 0);
 }
 
-/// A Live Inst change leaves the event avenue alone: a Hold note the layer's On struck and an Arp
-/// run of its events keep going.
+/// A Live Inst change leaves the event avenue alone: a Hold note the layer's On struck and its
+/// key in the layer's Arp pool keep going.
 #[test]
-fn a_live_inst_change_leaves_the_layers_event_notes_and_arp_runs_playing() {
+fn a_live_inst_change_leaves_the_layers_event_notes_and_arp_pool_playing() {
     let mut runner = keys_layers(true);
     runner.instruments[1].kind = InstrumentType::Synth;
     runner.menu.rebuild(runner.menu_config());

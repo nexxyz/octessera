@@ -1,5 +1,6 @@
 //! A One-Shot Synth, FM, Plucked or MIDI Inst. holds each Link note for its Gate, in ms or as a
-//! note value at the tempo the note starts at; an Arp note keeps its own Length.
+//! note value at the tempo the note starts at; an Arp turn keeps its own length, its Gate of the
+//! Arp Speed.
 
 use super::*;
 use platform_core::MusicalEvent;
