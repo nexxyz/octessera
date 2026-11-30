@@ -8,7 +8,7 @@
 //! own length, and its key's release still ends its hit. Each turn presses its key again at the layer's X/Y lanes as they are then.
 
 use super::held_keys::{KeyEvent, KeyPress};
-use super::link_arp_clock::{first_turn, is_due, turn_after, ArpTime};
+use super::link_arp_clock::{first_turn, is_due, turn_after, turn_length, ArpTime};
 use super::link_arp_order::octave_up;
 use super::link_arp_pool::{LinkArpState, Upcoming};
 use super::modulation::sampler::{lane_controls, press_at_lanes};
@@ -274,8 +274,8 @@ impl NativeRunner {
         let pool = &mut self.link_arp.pools[layer_index][slot];
         let place = pool.place;
         pool.place += 1;
-        let length_ms = (arp.speed.duration(bpm).as_secs_f64() * 1000.0 * f64::from(arp.gate_pct)
-            / 100.0) as u32;
+        let turn = turn_length(arp, due, self.transport.applied_swing, bpm);
+        let length_ms = (turn.as_secs_f64() * 1000.0 * f64::from(arp.gate_pct) / 100.0) as u32;
         let sense = &self.layers[layer_index].link;
         let keys = &self.link_arp.pools[layer_index][slot].keys;
         let notes = pattern.turn(place);

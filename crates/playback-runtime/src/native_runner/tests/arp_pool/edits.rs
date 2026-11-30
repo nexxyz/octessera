@@ -23,6 +23,29 @@ fn set_number(runner: &mut NativeRunner, key: &str, value: i32) {
     runner.apply_or_schedule_menu_key(key).unwrap();
 }
 
+/// Under 2:1 swing a Synced 1/16 turn in a beat's first eighth lasts 8 pulses and one in its
+/// second 4, so at a Gate of 100% each pitched turn lasts until the next: 166 or 83 ms at 120 BPM.
+#[test]
+fn a_turns_gate_follows_the_swung_length_of_its_turn() {
+    let mut runner = arp_keys(ArpMode::Up, "1/16");
+    runner.layers[0].link.arp.gate_pct = 100;
+    (runner.transport.swing_a, runner.transport.swing_b) = (2, 1);
+    pulse_by_pulse(&mut runner, 24);
+    press(&mut runner, 2);
+    let lengths: Vec<_> = struck(&mut runner, 48)
+        .into_iter()
+        .filter_map(|(_, length)| length)
+        .collect();
+    assert!(
+        lengths.contains(&166) && lengths.contains(&83),
+        "{lengths:?}"
+    );
+    assert!(
+        lengths.iter().all(|length| [166, 83].contains(length)),
+        "{lengths:?}"
+    );
+}
+
 /// Octaves and Mode from the menu and Gate from a binding, each turned while a chord is held,
 /// play from the next turn and leave the keys down.
 #[test]

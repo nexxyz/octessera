@@ -5,12 +5,13 @@
 //! one placed under another Speed or Timing plays the new one's next turn when that is sooner.
 //! While an external Start waits for its first clock pulse, no turn plays.
 
+use super::algorithm::swing::Swing;
 use super::link_arp_pool::ArpPool;
 use super::link_step_span::POSITIONS_PER_PULSE;
 use super::modulation::RoutedMusicalEvents;
 use super::{ArpMode, ArpTiming, NativeLinkArp, NativeRunner, RuntimeTransportState};
 use platform_core::LAYER_COUNT;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 /// A time on a pool's clock: a place on the warped clock while the transport plays, an instant
 /// while it does not.
@@ -18,6 +19,18 @@ use std::time::Instant;
 pub(super) enum ArpTime {
     At(u64),
     Stopped(Instant),
+}
+
+/// How long one Speed from a turn at `due` lasts: on the warped clock as swing stretches or
+/// squeezes it there, else at `bpm`.
+pub(super) fn turn_length(arp: &NativeLinkArp, due: ArpTime, swing: Swing, bpm: f64) -> Duration {
+    match due {
+        ArpTime::At(due) => {
+            let at = |place| swing.position_offset_nanos(place, POSITIONS_PER_PULSE, 0, bpm);
+            Duration::from_nanos(at(due + arp.speed.positions()).saturating_sub(at(due)))
+        }
+        ArpTime::Stopped(_) => arp.speed.duration(bpm),
+    }
 }
 
 /// Where the next turn of a pool woken at `at` falls: on the Speed's grid from Play when Synced,

@@ -357,9 +357,10 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   G+12 and `down` G+12 E+12 C+12 G E C; `octave spread` keeps each key with its octaves (C C+12
   E E+12 G G+12). A Drum or Sampler key, tile or keyboard note alike, and a MIDI Drum note get no
   copies, so a Sampler key never moves off its sample; pads sort by pad, then pitch.
-- A pitched turn plays `gatePct` percent of one Speed at the tempo, never shorter than 10 ms, as
-  an ordinary press (a `hold` instrument ends a still-sounding one before striking it again), so
-  a pitched key's Off goes no further than the pool. A Drum or Sampler turn keeps its own
+- A pitched turn plays `gatePct` percent of one Speed at the tempo, as swing stretches or
+  squeezes that turn, never shorter than 10 ms, as a press of its own length: a turn of a key
+  whose last turn still sounds strikes it again over that one, so a pitched key's Off goes no
+  further than the pool. A Drum or Sampler turn keeps its own
   length, and its key's release still goes on and ends its hit (on a Sampler an Off names no pad,
   so it ends its pitch on any pad); a MIDI Drum turn plays the slot's Duration.
 - With the Arp on a Retrig strikes nothing of its own: each of an event's hits but the last, the
