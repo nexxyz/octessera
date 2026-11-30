@@ -313,9 +313,17 @@ fn plays_one_shot(runner: &NativeRunner, midi: bool, channel: u8) -> bool {
 }
 
 /// The longest note a Link note may be given now: a slot's Gate, a MIDI Drum's Duration, or an
-/// Arp turn's Gate of its Speed, at the set tempo or the clock's.
+/// Arp turn's Gate of its Speed as swing stretches it at most, at the set tempo or the clock's.
 fn longest_note_ms(runner: &NativeRunner) -> u32 {
     let tempos = [runner.clock_bpm(), runner.transport.bpm];
+    let (a, b) = runner.clock_swing();
+    let stretch = [(a, b), (runner.transport.swing_a, runner.transport.swing_b)]
+        .map(|(a, b)| 2.0 * f64::from(a.max(b)) / f64::from(a + b))
+        .into_iter()
+        .fold(1.0, f64::max);
+    // The swing the clock runs on until the next beat: its first half beat's share of a beat.
+    let first_half = runner.transport.applied_swing.offset_nanos(12, 0, 120.0) as f64 / 250e6;
+    let stretch = stretch.max(first_half).max(2.0 - first_half);
     let gates = runner.instruments.iter().flat_map(|instrument| {
         let duration = u32::from(instrument.midi_drum.settings.duration_ms);
         tempos
@@ -326,8 +334,9 @@ fn longest_note_ms(runner: &NativeRunner) -> u32 {
     let turns = runner.layers.iter().flat_map(|layer| {
         let arp = &layer.link.arp;
         tempos.map(|bpm| {
-            (arp.speed.duration(bpm).as_secs_f64() * 1000.0 * f64::from(arp.gate_pct) / 100.0)
-                as u32
+            (arp.speed.duration(bpm).as_secs_f64() * stretch * 1000.0 * f64::from(arp.gate_pct)
+                / 100.0)
+                .ceil() as u32
         })
     });
     gates
