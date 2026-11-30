@@ -246,3 +246,44 @@ fn a_cut_one_shot_note_leaves_a_midi_inst_note_on_its_channel() {
     assert!(host.midi_messages.is_empty(), "{:?}", host.midi_messages);
     assert!(runtime.has_scheduled_midi());
 }
+
+/// A MIDI Inst on a copied internal channel strikes the note a held internal note's copy
+/// sounds: the strike takes the note over, so the internal note's release leaves the MIDI Inst's
+/// held note sounding.
+#[test]
+fn a_released_held_internal_note_leaves_a_midi_inst_note_on_its_channel() {
+    let mut runtime = midi_out_runtime();
+    let mut host = FakeHost::default();
+    let held = MusicalEvent::NoteOn {
+        channel: 1,
+        note: 64,
+        velocity: 90,
+        duration_ms: None,
+    };
+    let internal = |event| {
+        vec![RunnerMessage::MusicalEvents {
+            events: vec![event],
+        }]
+    };
+    let midi = |event| {
+        vec![RunnerMessage::MidiEvents {
+            events: vec![event],
+        }]
+    };
+    runtime
+        .ingest_runner_messages(internal(held.clone()), &mut host)
+        .unwrap();
+    runtime
+        .ingest_runner_messages(midi(held), &mut host)
+        .unwrap();
+    host.midi_messages.clear();
+    let release = MusicalEvent::NoteOff {
+        channel: 1,
+        note: 64,
+    };
+    runtime
+        .ingest_runner_messages(internal(release), &mut host)
+        .unwrap();
+
+    assert!(host.midi_messages.is_empty(), "{:?}", host.midi_messages);
+}

@@ -83,7 +83,7 @@ impl PlaybackRuntime {
     }
 
     /// Sends `event` to MIDI out; a timed note's scheduled note-off notes whether it ends a
-    /// `mirrored` Send MIDI copy.
+    /// `mirrored` Send MIDI copy, and a MIDI note takes its key over from a held copy.
     pub(super) fn send_musical_event_midi<H: HostAdapter>(
         &mut self,
         event: MusicalEvent,
@@ -98,6 +98,9 @@ impl PlaybackRuntime {
                 duration_ms,
             } => {
                 let note_off = [0x80 | (channel & 0x0F), note.min(127), 0];
+                if !mirrored {
+                    self.mirrored_held_notes.remove(&(channel, note));
+                }
                 let pending = self.scheduled_note_offs.len();
                 self.scheduled_note_offs
                     .retain(|message| message.bytes != note_off);
