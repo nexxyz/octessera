@@ -110,9 +110,10 @@ pub(in crate::native_runner) struct KeyPress {
     /// The tile its On came from, or on a scan the lane, whose Off drops it while it waits for
     /// its Delay or Retrig; None for Notes In and events with no tile.
     pub(in crate::native_runner) origin: Option<u8>,
-    /// While its layer's Arp is on, the time between its Retrig hits in queue positions: each hit
-    /// keeps the key in its Arp pool for the Arp Gate of it. None for a press with no Retrig.
-    pub(in crate::native_runner) arp_gap: Option<u64>,
+    /// While its layer's Arp is on, its place among its event's Retrig hits: each earlier hit
+    /// keeps the key in its Arp pool for the Arp Gate of the gap, the last until its Off. None
+    /// for a press with no Retrig copies.
+    pub(in crate::native_runner) arp_gap: Option<super::link_arp_pool::ArpGap>,
     /// The layer whose Link routed it, for tests that trace a held key back to its tile.
     #[cfg(test)]
     pub(in crate::native_runner) layer: Option<usize>,

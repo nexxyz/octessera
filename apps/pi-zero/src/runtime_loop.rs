@@ -307,6 +307,10 @@ pub(crate) fn maybe_advance_runtime(
         request_snapshot
     } else {
         scheduler.observe_snapshot(Instant::now(), playback);
+        // The loop woke for an Arp turn due between runtime ticks.
+        if runner.next_arp_deadline().is_some_and(|due| due <= now) {
+            service_runner_tick(playback, runner, adapter);
+        }
         false
     };
     if !runtime_snapshot_requested {

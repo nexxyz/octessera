@@ -86,3 +86,27 @@ fn play_puts_a_held_pool_on_the_warped_clock() {
     assert_eq!(runner.next_arp_deadline(), None);
     assert_eq!(times(&turns(&mut runner, 18)), [6.0, 12.0, 18.0]);
 }
+
+/// A key held through an external Start waits for the clock's first pulse: nothing plays while
+/// the Start waits, and the downbeat plays its turn once.
+#[test]
+fn a_key_held_through_an_external_start_plays_on_the_downbeat_alone() {
+    let start = Instant::now();
+    let mut runner = stopped_keyboard(start);
+    runner.transport.sync_source = SyncSource::External;
+    runner.midi.clock_in_enabled = true;
+    assert_eq!(down(&mut runner, 60), [60]);
+    runner.send(HostMessage::MidiRealtimeStart).unwrap();
+    assert!(runner.transport.awaiting_external_downbeat);
+    assert_eq!(runner.next_arp_deadline(), None);
+    let step = sixteenth(&runner);
+    runner.display.transients.set_test_now(start + step * 3);
+    assert!(
+        tick(&mut runner).is_empty(),
+        "no turn while the Start waits"
+    );
+    let downbeat = runner
+        .send(HostMessage::MidiRealtimeClock { pulses: 1 })
+        .unwrap();
+    assert_eq!(musical_note_ons(&downbeat), [(0, 60)]);
+}

@@ -3,7 +3,7 @@
 //! copies, and its pads order by pad, then pitch.
 
 use super::held_keys::{KeyPress, Sound};
-use super::link_arp::PoolKey;
+use super::link_arp_pool::PoolKey;
 use super::ArpMode;
 
 /// A note of a pool's pattern: the pool key it plays, so many octaves up.
@@ -35,20 +35,23 @@ pub(super) struct Pattern {
 }
 
 impl Pattern {
-    /// The pattern of `keys`, of which `struck` names the ones that take no Octaves copies.
-    pub(super) fn of(keys: &[PoolKey], struck: impl Fn(&KeyPress) -> bool, pass: Pass) -> Self {
-        let mut notes = keys
-            .iter()
-            .enumerate()
-            .flat_map(|(key, pooled)| {
-                let octaves = if struck(&pooled.press) {
-                    0
-                } else {
-                    pass.octaves
-                };
-                (0..=octaves).map(move |octave| PatternNote { key, octave })
-            })
-            .collect::<Vec<_>>();
+    /// The pattern of `keys`, of which `struck` names the ones that take no Octaves copies, built
+    /// in `notes`, a buffer `into_buffer` hands back for the next one.
+    pub(super) fn of(
+        keys: &[PoolKey],
+        struck: impl Fn(&KeyPress) -> bool,
+        pass: Pass,
+        mut notes: Vec<PatternNote>,
+    ) -> Self {
+        notes.clear();
+        notes.extend(keys.iter().enumerate().flat_map(|(key, pooled)| {
+            let octaves = if struck(&pooled.press) {
+                0
+            } else {
+                pass.octaves
+            };
+            (0..=octaves).map(move |octave| PatternNote { key, octave })
+        }));
         let order = |note: &PatternNote| order_of(&keys[note.key].press);
         match pass.mode {
             ArpMode::None | ArpMode::Direct | ArpMode::Strum => {}
@@ -58,7 +61,7 @@ impl Pattern {
         match pass.mode {
             ArpMode::Down => notes.reverse(),
             ArpMode::Bounce => bounce(&mut notes),
-            ArpMode::OutsideIn => notes = outside_in(notes),
+            ArpMode::OutsideIn => outside_in(&mut notes),
             ArpMode::Rotating => {
                 let len = notes.len().max(1);
                 notes.rotate_left(pass.rotation % len);
@@ -71,6 +74,11 @@ impl Pattern {
             mode: pass.mode,
             keys: keys.len(),
         }
+    }
+
+    /// The buffer the pattern was built in.
+    pub(super) fn into_buffer(self) -> Vec<PatternNote> {
+        self.notes
     }
 
     /// How many turns one pass takes.
@@ -136,22 +144,23 @@ pub(super) fn octave_up(mut press: KeyPress, octave: u8) -> KeyPress {
 
 fn bounce(notes: &mut Vec<PatternNote>) {
     let len = notes.len();
-    if len > 2 {
-        let back = notes[1..len - 1].iter().rev().copied().collect::<Vec<_>>();
-        notes.extend(back);
+    for index in (1..len.saturating_sub(1)).rev() {
+        notes.push(notes[index]);
     }
 }
 
-fn outside_in(notes: Vec<PatternNote>) -> Vec<PatternNote> {
-    let mut low = std::collections::VecDeque::from(notes);
-    let mut out = Vec::with_capacity(low.len());
-    while let Some(first) = low.pop_front() {
-        out.push(first);
-        if let Some(last) = low.pop_back() {
-            out.push(last);
-        }
+/// Orders sorted `notes` lowest, highest, second lowest, second highest and so on, in place.
+fn outside_in(notes: &mut Vec<PatternNote>) {
+    let len = notes.len();
+    for index in 0..len {
+        let from = if index % 2 == 0 {
+            index / 2
+        } else {
+            len - 1 - index / 2
+        };
+        notes.push(notes[from]);
     }
-    out
+    notes.drain(..len);
 }
 
 fn shuffle(notes: &mut [PatternNote], mut state: u32) {

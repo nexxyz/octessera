@@ -43,6 +43,10 @@ impl StepSpan {
         self.start
     }
 
+    pub(super) fn end(self) -> u64 {
+        self.end
+    }
+
     /// The warped pulses the span starts and ends on.
     pub(super) fn pulses(self) -> (u64, u64) {
         (

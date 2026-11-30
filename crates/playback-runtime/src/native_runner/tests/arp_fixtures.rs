@@ -25,7 +25,7 @@ pub(crate) fn arp_key(slot: u8, pitch: u8) -> crate::native_runner::held_keys::K
 /// Puts Synth `slot`'s key `pitch` down in `layer`'s Arp pool, as a press of that layer does.
 pub(crate) fn put_arp_key(runner: &mut NativeRunner, layer: usize, slot: u8, pitch: u8) {
     runner.link_arp.pools[layer][usize::from(slot)].keys.push(
-        crate::native_runner::link_arp::PoolKey {
+        crate::native_runner::link_arp_pool::PoolKey {
             press: arp_key(slot, pitch),
             until: None,
         },

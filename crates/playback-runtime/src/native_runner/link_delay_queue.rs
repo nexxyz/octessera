@@ -6,7 +6,7 @@
 //! goes, its releases played and its presses dropped, so a tile never plays after a later one.
 
 use super::algorithm::LayerTicks;
-use super::held_keys::KeyEvent;
+use super::held_keys::{KeyEvent, KeyPress};
 use super::link_step_span::{StepSpan, POSITIONS_PER_PULSE};
 use super::live_keys::LiveFinger;
 use super::modulation::RoutedMusicalEvents;
@@ -138,7 +138,7 @@ impl NativeRunner {
     }
 
     /// Queues `events` on layer `index` for each place in `places`, as a Retrig copy of the live
-    /// key `live_finger` holds when one pressed them.
+    /// key `live_finger` holds when one pressed them; each Retrig hit for the Arp learns its place.
     pub(super) fn queue_link_events(
         &mut self,
         index: usize,
@@ -150,11 +150,22 @@ impl NativeRunner {
         let Some(queue) = self.delayed_link_events.get_mut(index) else {
             return;
         };
-        queue.extend(places.map(|due| DelayedRoutedEvents {
-            due,
-            routing,
-            events: events.clone(),
-            live_finger,
+        queue.extend(places.map(|due| {
+            let mut events = events.clone();
+            for event in &mut events.keys {
+                if let KeyEvent::Press(KeyPress {
+                    arp_gap: Some(hit), ..
+                }) = event
+                {
+                    hit.at = Some(due);
+                }
+            }
+            DelayedRoutedEvents {
+                due,
+                routing,
+                events,
+                live_finger,
+            }
         }));
     }
 

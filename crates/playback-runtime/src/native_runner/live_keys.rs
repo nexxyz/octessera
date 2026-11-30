@@ -192,16 +192,16 @@ impl NativeRunner {
             .get(layer_index)
             .map_or(0, |layer| layer.link.activate_timing.retrigger_count);
         if let Some(span) = span.filter(|span| self.span_fits_later_hits(*span)) {
-            if retrigger_count > 0 {
-                let gap = span.hit_gap(LinkDelay::default(), retrigger_count);
-                let sense = self.layers.get(layer_index).map(|layer| &layer.link);
-                super::link_routing::mark_arp_gaps(&mut down, sense, gap);
-            }
             let mut copies = span.hits(LinkDelay::default(), retrigger_count).peekable();
             while copies
                 .next_if(|due| self.sounds_at_once(layer_index, span, *due))
                 .is_some()
             {}
+            if copies.peek().is_some() {
+                let gap = span.hit_gap(LinkDelay::default(), retrigger_count);
+                let sense = self.layers.get(layer_index).map(|layer| &layer.link);
+                super::link_routing::mark_arp_gaps(&mut down, sense, gap, span.end());
+            }
             self.queue_link_events(layer_index, copies, &down, Some(finger));
         }
         self.live_keys.push(LiveKey {
@@ -240,6 +240,14 @@ impl NativeRunner {
             ..RoutedMusicalEvents::default()
         };
         self.play_through_arp(layer_index, released, self.arp_now())
+    }
+
+    /// The live keys down, as their layer and the releases that let them up.
+    #[cfg(test)]
+    pub(super) fn live_key_releases(&self) -> impl Iterator<Item = (usize, &[KeyEvent])> {
+        self.live_keys
+            .iter()
+            .map(|key| (key.layer, key.releases.as_slice()))
     }
 
     /// Keeps of every Arp pool only the keys a live key of its layer holds, as Play from Stopped

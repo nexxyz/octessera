@@ -1588,8 +1588,8 @@ Keys (instruments in either Note Mode):
 - Each instrument keeps one table of its held keys with what each sounds as (internal voice, MIDI
   channel and note, or Sampler and Drum tile). A key on a `oneshot` instrument, a pitched Arp
   turn, which plays its Gate of the Arp Speed, and a Link MIDI Drum hit are never held down; a
-  Drum or Sampler tile through the Arp holds like the tile until its release, and a release that
-  lands takes its key out of that layer's Arp pool (on a Sampler an Off names no pad, so its
+  Drum or Sampler turn is a fresh strike that a `hold` slot holds until the tile's release, and a
+  release that lands takes its key out of that layer's Arp pool (on a Sampler an Off names no pad, so its
   pitch on any pad). For keys never held down the table only
   remembers what they sound, so a note-off (with `Note Off` at `cut`) or a drain can still end
   that sound whenever it comes; a Link MIDI Drum hit at Duration `Off` sends no note-off of its own,
@@ -1720,8 +1720,8 @@ Keys (instruments in either Note Mode):
   Arp Speed, Synced on the layer's warped clock or Free from the first key, at the patch's BPM
   while stopped or paused. Keys joining or leaving keep the pattern's place; an empty pool starts
   it again. A key that no Off reaches stays in the pool until Stop, a drain, a patch load, Reset
-  Behavior of its layer, Clone Instrument or Reset Instrument, as a held note that no Off reaches
-  sounds on; stamping a tile with another pad takes that tile's keys on the old pad out. An edit
+  Behavior of its layer or a Reset of its instrument, as a held note that no Off reaches sounds
+  on; stamping a tile with another pad takes that tile's keys on the old pad out. An edit
   that does not drain the layer plays from the next turn: see
   [Link > Arp](menu-tree/link.md#arp).
 - So on a scanning layer whose pitch stays put along the lane, lit steps in a row play one long

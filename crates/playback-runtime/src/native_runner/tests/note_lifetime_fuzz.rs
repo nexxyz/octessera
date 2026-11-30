@@ -26,6 +26,7 @@
 mod bounds;
 mod changes;
 mod live;
+mod pools;
 mod schedule;
 mod script;
 mod settled;

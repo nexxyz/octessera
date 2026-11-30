@@ -111,6 +111,7 @@ mod link_arp;
 mod link_arp_clock;
 mod link_arp_mode;
 mod link_arp_order;
+mod link_arp_pool;
 mod link_delay_queue;
 mod link_retarget;
 mod link_routing;
@@ -323,7 +324,7 @@ pub struct NativeRunner {
     delayed_link_events: Vec<Vec<DelayedRoutedEvents>>,
     /// Counts the routings, so a tile's Off drops only what its tile queued before it.
     link_routings: u64,
-    link_arp: link_arp::LinkArpState,
+    link_arp: link_arp_pool::LinkArpState,
     display: NativeDisplayState,
     midi: midi_settings::NativeMidiSettings,
     patch_store: patch_store::NativePatchStore,

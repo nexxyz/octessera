@@ -205,6 +205,10 @@ impl HardwareRuntimeScheduler {
             playback,
         );
         let mut next_due = next_runtime_due;
+        // An Arp turn due while the transport rests wakes the loop on time, not on the next tick.
+        if let Some(arp_due) = runner.next_arp_deadline() {
+            next_due = next_due.min(arp_due.max(now));
+        }
         if is_internal_playing(playback) {
             next_due =
                 next_due.min((self.last_snapshot_attempt_at + SNAPSHOT_TICK).max(next_runtime_due));

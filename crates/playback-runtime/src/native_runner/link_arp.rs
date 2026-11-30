@@ -1,113 +1,21 @@
 //! The Link Arp: one pool per layer and instrument of the keys down right now, the layer's tiles
-//! from their On to their Off, its live keys and its MIDI Notes In keys, and a key a Retrig hit
-//! brings for the Arp Gate of the time to its next hit. The pool plays one turn at a time in Mode
-//! order every Arp Speed: on the warped clock while the transport plays, Synced on the Speed's
-//! grid from Play or Free from the first key into an empty pool, and at the internal tempo from
-//! that key while it does not. Keys joining or leaving keep the pattern's place; it starts again
-//! from its first note only from an empty pool. A pitched turn lasts the Gate of a turn; a struck
-//! one (Drum, Sampler, MIDI Drum) keeps its own length, and its key's release still ends its hit.
-//! Each turn presses its key again at the layer's X/Y lanes as they are then.
+//! from their On to their Off, its live keys and its MIDI Notes In keys. With a Retrig each of an
+//! event's earlier hits brings its key for the Arp Gate of the time to the next hit, and the last
+//! one until the key's Off. The pool plays one turn at a time in Mode order every Arp Speed (see
+//! `link_arp_clock`). Keys joining or leaving keep the pattern's place; it starts again from its
+//! first note only from a pool empty before what lands. A pitched turn lasts the Gate of a turn;
+//! a struck one (Drum, Sampler, MIDI Drum) keeps its own length, and its key's release still ends
+//! its hit. Each turn presses its key again at the layer's X/Y lanes as they are then.
 
 use super::held_keys::{KeyEvent, KeyPress, Sound};
 use super::link_arp_clock::{first_turn, is_due, turn_after, ArpTime};
-use super::link_arp_order::{octave_up, NoteId, Pass, Pattern};
+use super::link_arp_order::octave_up;
+use super::link_arp_pool::{LinkArpState, Upcoming};
 use super::modulation::sampler::{lane_controls, press_at_lanes};
 use super::modulation::RoutedMusicalEvents;
 use super::{ArpMode, InstrumentType, NativeLinkArp, NativeRunner};
 use crate::protocol::MIN_NOTE_DURATION_MS;
-use platform_core::{INSTRUMENT_COUNT, LAYER_COUNT};
-
-/// A key down in a pool: its press, and for a Retrig hit's key the place its presence ends.
-#[derive(Clone, Debug)]
-pub(super) struct PoolKey {
-    pub(super) press: KeyPress,
-    pub(super) until: Option<u64>,
-}
-
-/// One instrument's keys down on one layer, in the order they joined, with where its pattern is:
-/// the turn it plays next, the pass's Rotating step and Random draw, and when that turn falls.
-#[derive(Clone, Debug, Default)]
-pub(super) struct ArpPool {
-    pub(super) keys: Vec<PoolKey>,
-    place: usize,
-    rotation: usize,
-    seed: u32,
-    pub(super) next: Option<ArpTime>,
-}
-
-impl ArpPool {
-    /// Lets go of the pool's key `pitch` on `pad`, or with no pad on every pad.
-    fn let_go(&mut self, pitch: u8, pad: Option<u8>) {
-        self.keys.retain(|key| {
-            key.press.pitch != pitch || pad.is_some_and(|pad| key.press.sound.pad() != Some(pad))
-        });
-    }
-
-    /// The note the pool plays next, or None once its pass is over.
-    fn upcoming(
-        &self,
-        arp: &NativeLinkArp,
-        struck: impl Fn(&KeyPress) -> bool,
-    ) -> Option<Option<NoteId>> {
-        if self.keys.is_empty() {
-            return None;
-        }
-        Some(Pattern::of(&self.keys, struck, self.pass(arp)).id_at(&self.keys, self.place))
-    }
-
-    /// Goes on after keys joined or left from note `id`, if it is still in the pattern, else from
-    /// the pattern's place; a pass that was over stays over, so the next turn starts a new one.
-    fn follow(
-        &mut self,
-        id: Option<NoteId>,
-        arp: &NativeLinkArp,
-        struck: impl Fn(&KeyPress) -> bool,
-    ) {
-        if self.keys.is_empty() {
-            return;
-        }
-        let pattern = Pattern::of(&self.keys, struck, self.pass(arp));
-        let place = match id {
-            Some(id) => pattern.place_of(&self.keys, id, self.place),
-            None => Some(pattern.turns()),
-        };
-        if let Some(place) = place {
-            self.place = place;
-        }
-    }
-
-    /// How the pool's current pass goes under `arp`.
-    fn pass(&self, arp: &NativeLinkArp) -> Pass {
-        Pass {
-            mode: arp.mode,
-            octaves: arp.octave_spread,
-            rotation: self.rotation,
-            seed: self.seed,
-        }
-    }
-
-    /// Drops the Retrig hits' keys whose presence ended by `at`.
-    pub(super) fn close_windows(&mut self, at: ArpTime) {
-        if let ArpTime::At(at) = at {
-            self.keys
-                .retain(|key| key.until.is_none_or(|until| until > at));
-        }
-    }
-}
-
-/// The Link Arp's pools, per layer and instrument.
-#[derive(Debug)]
-pub(super) struct LinkArpState {
-    pub(super) pools: [[ArpPool; INSTRUMENT_COUNT]; LAYER_COUNT],
-}
-
-impl Default for LinkArpState {
-    fn default() -> Self {
-        Self {
-            pools: std::array::from_fn(|_| std::array::from_fn(|_| ArpPool::default())),
-        }
-    }
-}
+use platform_core::INSTRUMENT_COUNT;
 
 impl NativeRunner {
     pub(super) fn clear_all_link_arp_state(&mut self) {
@@ -123,13 +31,19 @@ impl NativeRunner {
     /// Lets the layer's pools go of the keys `releases` name, playing nothing, as a drain that
     /// forgets another layer's live key does.
     pub(super) fn let_go_of_arp_keys(&mut self, layer_index: usize, releases: &[KeyEvent]) {
+        let arp = self.layers[layer_index].link.arp;
+        let struck = self.struck_keys();
         for release in releases {
             if let KeyEvent::Release {
                 slot, pitch, pad, ..
             } = release
             {
                 if let Some(pool) = self.link_arp.pools[layer_index].get_mut(usize::from(*slot)) {
+                    let upcoming = pool.upcoming(&arp, struck);
                     pool.let_go(*pitch, *pad);
+                    if let Some(upcoming) = upcoming {
+                        pool.follow(upcoming, &arp, struck);
+                    }
                 }
             }
         }
@@ -153,10 +67,10 @@ impl NativeRunner {
         }
     }
 
-    /// What the layer plays of the presses and releases `landed` at `now` (None while the
-    /// transport does not play), with its pools' turns due by then. While its Arp is on, each
-    /// release lets its key go from its instrument's pool first, a struck key's release going on
-    /// to end its hit, then each press joins its pool, and the pools play their turns due.
+    /// What the layer plays of the presses and releases `landed` at `now` (None off the warped
+    /// clock), with its pools' turns due by then. While its Arp is on, each release lets its key
+    /// go from its instrument's pool first, a struck key's release going on to end its hit, then
+    /// each press joins its pool, and the pools play their turns due.
     pub(super) fn play_through_arp(
         &mut self,
         layer_index: usize,
@@ -176,28 +90,47 @@ impl NativeRunner {
         layer_index: usize,
         landed: Vec<KeyEvent>,
         arp: &NativeLinkArp,
-        now: ArpTime,
+        now: Option<ArpTime>,
     ) -> Vec<KeyEvent> {
         let struck = self.struck_keys();
+        if let Some(now) = now {
+            for pool in &mut self.link_arp.pools[layer_index] {
+                pool.close_windows(now, arp, struck);
+            }
+        }
         let touched = landed.iter().fold(0_u16, |touched, event| match event {
             KeyEvent::Press(KeyPress { slot, .. }) | KeyEvent::Release { slot, .. } => {
                 touched | 1 << slot
             }
             _ => touched,
         });
-        // Where each touched pool's pattern is before keys join or leave, to go on from there.
-        let upcoming: [Option<Option<NoteId>>; INSTRUMENT_COUNT] = std::array::from_fn(|slot| {
-            let pool = &self.link_arp.pools[layer_index][slot];
+        let pools = &mut self.link_arp.pools[layer_index];
+        // Only a pool empty before what lands starts again; one emptied and filled at one instant
+        // keeps its place.
+        let empty = (0..INSTRUMENT_COUNT)
+            .filter(|slot| pools[*slot].keys.is_empty())
+            .fold(0_u16, |empty, slot| empty | 1 << slot);
+        let upcoming: [Option<Upcoming>; INSTRUMENT_COUNT] = std::array::from_fn(|slot| {
             (touched >> slot & 1 == 1)
-                .then(|| pool.upcoming(arp, struck))
+                .then(|| pools[slot].upcoming(arp, struck))
                 .flatten()
         });
         let mut keys = Vec::with_capacity(landed.len());
-        let mut presses = Vec::new();
+        let mut started = 0_u16;
         for event in landed {
             let pools = &mut self.link_arp.pools[layer_index];
             match event {
-                KeyEvent::Press(press) => presses.push(press),
+                KeyEvent::Press(press) => {
+                    let slot = usize::from(press.slot);
+                    let Some(pool) = pools.get_mut(slot) else {
+                        continue;
+                    };
+                    pool.join(press, arp, now);
+                    if empty >> slot & 1 == 1 && started >> slot & 1 == 0 {
+                        started |= 1 << slot;
+                        self.start_arp_pool(layer_index, slot, arp, now);
+                    }
+                }
                 KeyEvent::Release {
                     slot, pitch, pad, ..
                 } => {
@@ -219,58 +152,36 @@ impl NativeRunner {
                 other => keys.push(other),
             }
         }
-        let mut started = 0_u16;
-        for press in presses {
-            let slot = press.slot;
-            if self.join_arp_pool(layer_index, press, arp, now) {
-                started |= 1 << slot;
+        for (slot, upcoming) in upcoming.into_iter().enumerate() {
+            if let Some(upcoming) = upcoming.filter(|_| started >> slot & 1 == 0) {
+                self.link_arp.pools[layer_index][slot].follow(upcoming, arp, struck);
             }
         }
-        for (slot, id) in upcoming.into_iter().enumerate() {
-            if let Some(id) = id.filter(|_| started >> slot & 1 == 0) {
-                self.link_arp.pools[layer_index][slot].follow(id, arp, struck);
+        if let Some(now) = now {
+            for slot in 0..INSTRUMENT_COUNT {
+                self.play_arp_turn(layer_index, slot, arp, now, struck, &mut keys);
             }
-        }
-        for slot in 0..INSTRUMENT_COUNT {
-            self.play_arp_turn(layer_index, slot, arp, now, &mut keys);
         }
         keys
     }
 
-    /// Puts `press`'s key down in its instrument's pool at `now`, or presses a key already down
-    /// there again in its place; true when it is the first key into an empty pool, which starts
-    /// its pattern and clock.
-    fn join_arp_pool(
+    /// Starts the pattern and clock of a pool its first key went into at `now`; while an external
+    /// Start waits, the clock starts at its first pulse.
+    fn start_arp_pool(
         &mut self,
         layer_index: usize,
-        press: KeyPress,
+        slot: usize,
         arp: &NativeLinkArp,
-        now: ArpTime,
-    ) -> bool {
-        let slot = usize::from(press.slot);
-        let Some(pool) = self.link_arp.pools[layer_index].get_mut(slot) else {
-            return false;
-        };
-        pool.close_windows(now);
-        let until = match (now, press.arp_gap) {
-            (ArpTime::At(at), Some(gap)) => Some(at + gap * u64::from(arp.gate_pct) / 100),
-            _ => None,
-        };
-        let starts = pool.keys.is_empty();
-        let same = |key: &PoolKey| {
-            (key.press.pitch, key.press.sound.pad()) == (press.pitch, press.sound.pad())
-        };
-        match pool.keys.iter_mut().find(|key| same(key)) {
-            Some(key) => *key = PoolKey { press, until },
-            None => pool.keys.push(PoolKey { press, until }),
+        now: Option<ArpTime>,
+    ) {
+        let pool = &mut self.link_arp.pools[layer_index][slot];
+        pool.place = 0;
+        pool.rotation = 0;
+        match now {
+            Some(now) => pool.clock(arp, first_turn(arp, now)),
+            None => pool.next = None,
         }
-        if starts {
-            pool.place = 0;
-            pool.rotation = 0;
-            pool.next = Some(first_turn(arp, now));
-            self.start_arp_pass(layer_index, slot, arp.mode, 0);
-        }
-        starts
+        self.start_arp_pass(layer_index, slot, arp.mode, 0);
     }
 
     /// Starts a new pass of the pool's pattern `steps` Rotating places on, Random drawing anew.
@@ -296,37 +207,39 @@ impl NativeRunner {
         slot: usize,
         arp: &NativeLinkArp,
         now: ArpTime,
+        struck: impl Fn(&KeyPress) -> bool + Copy,
         out: &mut Vec<KeyEvent>,
     ) {
         if self.link_arp.pools[layer_index][slot].keys.is_empty() {
             return;
         }
-        let bpm = match now {
-            ArpTime::At(_) => self.clock_bpm(),
-            ArpTime::Stopped(_) => self.transport.bpm,
-        };
-        let struck = self.struck_keys();
+        let bpm = self.arp_bpm(now);
         let pool = &mut self.link_arp.pools[layer_index][slot];
+        pool.retime(arp, now, bpm);
         // A pool on the other clock, as the transport started or stopped, starts on this one.
         let due = match pool.next.filter(|due| is_due(*due, now).is_some()) {
             Some(due) => due,
-            None => *pool.next.insert(first_turn(arp, now)),
+            None => {
+                pool.clock(arp, first_turn(arp, now));
+                first_turn(arp, now)
+            }
         };
         if is_due(due, now) != Some(true) {
             return;
         }
-        pool.close_windows(due);
+        pool.close_windows(due, arp, struck);
         if pool.keys.is_empty() {
             return;
         }
-        pool.next = Some(turn_after(arp, due, now, bpm));
-        let mut pattern = Pattern::of(&pool.keys, struck, pool.pass(arp));
+        pool.clock(arp, turn_after(arp, due, now, bpm));
+        let mut pattern = pool.pattern(arp, struck);
         // A pass that played its last turn, or that keys leaving made shorter, starts anew.
         if pool.place >= pattern.turns() {
+            pool.put_back(pattern);
             self.start_arp_pass(layer_index, slot, arp.mode, 1);
             let pool = &mut self.link_arp.pools[layer_index][slot];
             pool.place = 0;
-            pattern = Pattern::of(&pool.keys, struck, pool.pass(arp));
+            pattern = pool.pattern(arp, struck);
         }
         let pool = &mut self.link_arp.pools[layer_index][slot];
         let place = pool.place;
@@ -335,14 +248,14 @@ impl NativeRunner {
             / 100.0) as u32;
         let sense = &self.layers[layer_index].link;
         let keys = &self.link_arp.pools[layer_index][slot].keys;
-        let mut controlled = Vec::new();
-        for note in pattern.turn(place) {
+        let notes = pattern.turn(place);
+        for (index, note) in notes.iter().enumerate() {
             let key = &keys[note.key];
             let Some(mut press) = press_at_lanes(&key.press, &self.instruments, sense) else {
                 continue;
             };
-            if !controlled.contains(&note.key) {
-                controlled.push(note.key);
+            // A key's Octaves copies struck together send its tile's filter once.
+            if !notes[..index].iter().any(|before| before.key == note.key) {
                 out.extend(lane_controls(&key.press, &self.instruments, sense));
             }
             press.holds = false;
@@ -352,11 +265,12 @@ impl NativeRunner {
             }
             out.push(KeyEvent::Press(press));
         }
+        self.link_arp.pools[layer_index][slot].put_back(pattern);
     }
 
     /// What the Arp strikes, never re-pitching it: a key on a Drum, Sampler or MIDI Drum slot,
     /// or a MIDI Drum's channel.
-    fn struck_keys(&self) -> impl Fn(&KeyPress) -> bool + Copy {
+    pub(super) fn struck_keys(&self) -> impl Fn(&KeyPress) -> bool + Copy {
         let slots = (0..INSTRUMENT_COUNT as u8)
             .filter(|slot| struck_slot(&self.instruments, *slot))
             .fold(0_u16, |slots, slot| slots | 1 << slot);

@@ -159,7 +159,14 @@ impl RuntimeWorker {
             let wait = if self.is_internal_playing() {
                 Duration::from_millis(1)
             } else {
-                Duration::from_millis(4)
+                // An Arp turn due while the transport rests wakes the worker on time.
+                let arp_due = self.runner.next_arp_deadline().map(|due| {
+                    due.checked_duration_since(Instant::now())
+                        .unwrap_or_default()
+                });
+                arp_due.map_or(Duration::from_millis(4), |due| {
+                    due.min(Duration::from_millis(4))
+                })
             };
             match rx.recv_timeout(wait) {
                 Ok(command) => self.handle_command_batch(command, &rx),

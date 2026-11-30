@@ -1,0 +1,169 @@
+//! One Arp pool: an instrument's keys down on one layer, in the order they joined, and where its
+//! pattern is. A key joining or leaving, a release or a Retrig window closing alike, keeps the
+//! pattern's place: it goes on from the note due next.
+
+use super::held_keys::KeyPress;
+use super::link_arp_clock::ArpTime;
+use super::link_arp_order::{NoteId, Pass, Pattern, PatternNote};
+use super::{ArpSpeed, ArpTiming, NativeLinkArp};
+use platform_core::{INSTRUMENT_COUNT, LAYER_COUNT};
+
+/// A Retrig hit's place among its event's hits, for its key's place in the Arp pool: the time
+/// between the hits and where they end, and once queued the hit's own place.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::native_runner) struct ArpGap {
+    pub(super) gap: u64,
+    pub(super) end: u64,
+    pub(super) at: Option<u64>,
+}
+
+impl ArpGap {
+    /// Where the presence ends of a key this hit brings `now`: an earlier hit's after the Gate of
+    /// the gap, the last hit's at the key's Off.
+    fn until(self, now: u64, gate_pct: u8) -> Option<u64> {
+        let at = self.at.unwrap_or(now);
+        (at + self.gap + self.gap / 2 < self.end).then(|| at + self.gap * u64::from(gate_pct) / 100)
+    }
+}
+
+/// A key down in a pool: its press, and for an earlier Retrig hit's key the place its presence
+/// ends.
+#[derive(Clone, Debug)]
+pub(super) struct PoolKey {
+    pub(super) press: KeyPress,
+    pub(super) until: Option<u64>,
+}
+
+/// One instrument's keys down on one layer, in the order they joined, with where its pattern is:
+/// the turn it plays next, the pass's Rotating step and Random draw, when that turn falls and the
+/// Speed and Timing that placed it, and a buffer to build the pattern in.
+#[derive(Clone, Debug, Default)]
+pub(super) struct ArpPool {
+    pub(super) keys: Vec<PoolKey>,
+    pub(super) place: usize,
+    pub(super) rotation: usize,
+    pub(super) seed: u32,
+    pub(super) next: Option<ArpTime>,
+    pub(super) clocked: Option<(ArpSpeed, ArpTiming)>,
+    scratch: Vec<PatternNote>,
+}
+
+/// The note a pool plays next before keys join or leave, or None once its pass is over.
+pub(super) type Upcoming = Option<NoteId>;
+
+impl ArpPool {
+    /// The pool's pattern for its current pass under `arp`; hand it back with `put_back`.
+    pub(super) fn pattern(
+        &mut self,
+        arp: &NativeLinkArp,
+        struck: impl Fn(&KeyPress) -> bool,
+    ) -> Pattern {
+        let pass = Pass {
+            mode: arp.mode,
+            octaves: arp.octave_spread,
+            rotation: self.rotation,
+            seed: self.seed,
+        };
+        Pattern::of(&self.keys, struck, pass, std::mem::take(&mut self.scratch))
+    }
+
+    pub(super) fn put_back(&mut self, pattern: Pattern) {
+        self.scratch = pattern.into_buffer();
+    }
+
+    /// The note the pool plays next; None for an empty pool.
+    pub(super) fn upcoming(
+        &mut self,
+        arp: &NativeLinkArp,
+        struck: impl Fn(&KeyPress) -> bool,
+    ) -> Option<Upcoming> {
+        if self.keys.is_empty() {
+            return None;
+        }
+        let pattern = self.pattern(arp, struck);
+        let id = pattern.id_at(&self.keys, self.place);
+        self.put_back(pattern);
+        Some(id)
+    }
+
+    /// Goes on after keys joined or left from note `upcoming`, if it is still in the pattern,
+    /// else from the pattern's place; a pass that was over stays over, so the next turn starts a
+    /// new one.
+    pub(super) fn follow(
+        &mut self,
+        upcoming: Upcoming,
+        arp: &NativeLinkArp,
+        struck: impl Fn(&KeyPress) -> bool,
+    ) {
+        if self.keys.is_empty() {
+            return;
+        }
+        let pattern = self.pattern(arp, struck);
+        let place = match upcoming {
+            Some(id) => pattern.place_of(&self.keys, id, self.place),
+            None => Some(pattern.turns()),
+        };
+        self.put_back(pattern);
+        if let Some(place) = place {
+            self.place = place;
+        }
+    }
+
+    /// Lets go of the pool's key `pitch` on `pad`, or with no pad on every pad.
+    pub(super) fn let_go(&mut self, pitch: u8, pad: Option<u8>) {
+        self.keys.retain(|key| {
+            key.press.pitch != pitch || pad.is_some_and(|pad| key.press.sound.pad() != Some(pad))
+        });
+    }
+
+    /// Takes out the Retrig hits' keys whose presence ended by `at`, as releases do.
+    pub(super) fn close_windows(
+        &mut self,
+        at: ArpTime,
+        arp: &NativeLinkArp,
+        struck: impl Fn(&KeyPress) -> bool + Copy,
+    ) {
+        let ArpTime::At(at) = at else {
+            return;
+        };
+        let closes = |key: &PoolKey| key.until.is_some_and(|until| until <= at);
+        if !self.keys.iter().any(closes) {
+            return;
+        }
+        let upcoming = self.upcoming(arp, struck);
+        self.keys.retain(|key| !closes(key));
+        if let Some(upcoming) = upcoming {
+            self.follow(upcoming, arp, struck);
+        }
+    }
+
+    /// Puts `press`'s key down at `now`, or presses a key already down again in its place; its
+    /// Retrig hit, if it is an earlier one, keeps it only for the Gate of its gap.
+    pub(super) fn join(&mut self, press: KeyPress, arp: &NativeLinkArp, now: Option<ArpTime>) {
+        let until = match (now, press.arp_gap) {
+            (Some(ArpTime::At(now)), Some(hit)) => hit.until(now, arp.gate_pct),
+            _ => None,
+        };
+        let same = |key: &PoolKey| {
+            (key.press.pitch, key.press.sound.pad()) == (press.pitch, press.sound.pad())
+        };
+        match self.keys.iter_mut().find(|key| same(key)) {
+            Some(key) => *key = PoolKey { press, until },
+            None => self.keys.push(PoolKey { press, until }),
+        }
+    }
+}
+
+/// The Link Arp's pools, per layer and instrument.
+#[derive(Debug)]
+pub(super) struct LinkArpState {
+    pub(super) pools: [[ArpPool; INSTRUMENT_COUNT]; LAYER_COUNT],
+}
+
+impl Default for LinkArpState {
+    fn default() -> Self {
+        Self {
+            pools: std::array::from_fn(|_| std::array::from_fn(|_| ArpPool::default())),
+        }
+    }
+}

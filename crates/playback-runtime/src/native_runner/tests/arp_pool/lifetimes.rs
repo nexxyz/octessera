@@ -134,3 +134,24 @@ fn every_key_up_takes_its_key_out_of_the_pool() {
     release(&mut runner, 1);
     assert!(arp_pool_keys(&runner, 0).is_empty(), "its finger-up");
 }
+
+/// Cloning an instrument leaves every pool alone; resetting one takes only its own keys out.
+#[test]
+fn clone_keeps_the_pools_and_reset_drops_only_its_slots_keys() {
+    let mut runner = held_pool();
+    put_arp_key(&mut runner, 0, 1, 70);
+    runner.instruments[5] = NativeInstrumentSlot::reset(5);
+    runner.instruments[5].kind = InstrumentType::None;
+    let _ = runner
+        .execute_menu_action(crate::native_menu::NativeMenuAction::CloneInstrument { index: 3 });
+    confirm_current_dialog(&mut runner);
+    assert_eq!(arp_pool_keys(&runner, 0).len(), 3, "a clone ends nothing");
+    assert!(!turns(&mut runner, 12).is_empty());
+
+    let _ = runner
+        .execute_menu_action(crate::native_menu::NativeMenuAction::ResetInstrument { index: 1 });
+    confirm_current_dialog(&mut runner);
+    let left = arp_pool_keys(&runner, 0);
+    assert_eq!(left.len(), 2, "{left:?}");
+    assert!(left.iter().all(|(slot, _)| *slot == 0), "{left:?}");
+}

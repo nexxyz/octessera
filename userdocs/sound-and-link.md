@@ -251,8 +251,10 @@ turn instead; `none` leaves Link alone.
   Sampler pads and MIDI Drum notes get no copies: a kick an octave up is still
   a kick, and a sample stays the sample you hit.
 - Delay decides when a key joins. With the Arp on, Retrig strikes nothing by
-  itself: each hit lets its key into the Arp for the Gate of the gap to the
-  next hit, a little rhythmic gate on the pattern. It shows at fast Speeds.
+  itself: inside its step each hit lets its key into the Arp for the Gate of
+  the gap to the next hit, a little rhythmic gate on the pattern that shows at
+  fast Speeds, and after the last hit the key simply stays in while it's
+  down.
 - A key that no Off ever reaches stays down until you press Stop (or the
   layer drains), just as a held note with no Off keeps sounding: a `oneshot`
   note with its Off at `none` loops forever. Lovely as a drone, startling by

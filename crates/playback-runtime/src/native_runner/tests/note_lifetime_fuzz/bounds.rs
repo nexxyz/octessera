@@ -8,7 +8,7 @@ use platform_core::{TileTriggerIntent, TileTriggerKind};
 use std::collections::BTreeSet;
 
 /// What a held key's origin layer shows at one check.
-struct Shown {
+pub(super) struct Shown {
     tiles: [bool; TILES],
     scans: bool,
     line: Vec<usize>,
@@ -77,42 +77,7 @@ impl Run {
         }
         self.unbacked.retain(|key, _| still.contains(key));
         self.check_arp_pools(at, strict, &shown, &keyboard);
-    }
-
-    /// Fails once a key in a layer's Arp pool has had nothing down behind it, a lit tile, a
-    /// queued release, a finger or a Notes In key, for longer than a held key's grace; a Retrig
-    /// hit's key is down for its window.
-    fn check_arp_pools(&mut self, at: &str, strict: bool, shown: &[Shown], keyboard: &[(u8, u8)]) {
-        let pooled = (0..LAYER_COUNT)
-            .flat_map(|layer| {
-                self.runner.link_arp.pools[layer]
-                    .iter()
-                    .flat_map(|pool| &pool.keys)
-                    .filter(|key| key.until.is_none())
-                    .map(move |key| (layer, key.press.clone()))
-            })
-            .collect::<Vec<_>>();
-        let mut still = BTreeSet::new();
-        for (layer, press) in pooled {
-            let key = (press.slot, press.pitch, press.sound.pad());
-            if self.backs(key, (press.layer, press.origin), shown, keyboard) {
-                continue;
-            }
-            let entry = (layer, key.0, key.1, key.2);
-            still.insert(entry);
-            let since = *self.unbacked_arp.entry(entry).or_insert(self.pulses);
-            let grace = self.grace_pulses(usize::from(press.slot), press.layer, strict);
-            assert!(
-                self.pulses - since <= grace,
-                "{at}: layer {layer}'s Arp pool keeps slot {} pitch {} from {:?} with nothing \
-                 down behind it for {} pulses, more than its grace of {grace}",
-                key.0,
-                key.1,
-                (press.layer, press.origin),
-                self.pulses - since,
-            );
-        }
-        self.unbacked_arp.retain(|key, _| still.contains(key));
+        self.check_live_keys_pooled(at);
     }
 
     fn shown(&self, layer: usize) -> Shown {
@@ -138,7 +103,7 @@ impl Run {
         .contains(&slot)
     }
 
-    fn backs(
+    pub(super) fn backs(
         &self,
         (slot, pitch, pad): (u8, u8, Option<u8>),
         (layer, origin): (Option<usize>, Option<u8>),
@@ -220,7 +185,7 @@ impl Run {
     /// lands. A key no layer pressed takes the slowest layer on its slot. A Looper's key ends at
     /// its recorded release, which may come a whole loop later, and its tile shows only as the
     /// loop plays it, so it has a loop on top.
-    fn grace_pulses(&self, slot: usize, layer: Option<usize>, strict: bool) -> u64 {
+    pub(super) fn grace_pulses(&self, slot: usize, layer: Option<usize>, strict: bool) -> u64 {
         let step = match layer {
             Some(LOOPER) => {
                 let step = u64::from(self.runner.step_pulses_for_layer(LOOPER));

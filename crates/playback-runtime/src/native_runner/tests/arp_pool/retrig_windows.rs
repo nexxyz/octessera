@@ -1,0 +1,72 @@
+//! With the Arp on a Retrig strikes nothing of its own: each of an event's hits but the last keeps
+//! its key in the pool for the Gate of the gap to the next hit, and the last one until the key's
+//! Off, so a key held down never drops out of its pool.
+
+use super::*;
+
+/// Retrig 1 on a 12-pulse step hits at 12 and 18: at a Gate of 80% the first hit's window covers
+/// the turn at 15, at 30% it does not; from the last hit on the key stays until its Off.
+#[test]
+fn retrig_windows_gate_the_key_inside_its_hits_and_the_last_hit_holds_it() {
+    for (retrig, gate, expected) in [
+        (0, 80, vec![12.0, 15.0, 18.0, 21.0, 24.0, 27.0, 30.0, 33.0]),
+        (1, 80, vec![12.0, 15.0, 18.0, 21.0, 24.0, 27.0, 30.0, 33.0]),
+        (1, 30, vec![12.0, 18.0, 21.0, 24.0, 27.0, 30.0, 33.0]),
+    ] {
+        let mut runner = arp_keys(ArpMode::Up, "1/32");
+        runner.layers[0].link.activate_timing.retrigger_count = retrig;
+        runner.layers[0].link.arp.gate_pct = gate;
+        press(&mut runner, 2);
+        assert_eq!(
+            times(&turns(&mut runner, 35)),
+            expected,
+            "Retrig {retrig} at a {gate}% Gate"
+        );
+        assert_eq!(arp_pool_keys(&runner, 0).len(), 1, "still down");
+    }
+}
+
+/// A finger held with an On Retrig splits the rest of the step from the press: its first hit's
+/// window ends before the turn at 3, its last hit at 6 keeps it in the pool until the finger lets
+/// go.
+#[test]
+fn a_held_finger_with_retrig_stays_in_the_pool_until_it_lets_go() {
+    let mut runner = arp_keys(ArpMode::Up, "1/32");
+    runner
+        .replace_layer_engine_with_config(
+            0,
+            NativeBehavior::Keys,
+            json!({ "quantize": "immediate" }),
+            None,
+        )
+        .unwrap();
+    runner.layers[0].link.activate_timing.retrigger_count = 1;
+    runner.layers[0].link.arp.gate_pct = 30;
+    press(&mut runner, 2);
+    let held = turns(&mut runner, 30);
+    release(&mut runner, 2);
+    assert_eq!(
+        times(&held),
+        [6.0, 9.0, 12.0, 15.0, 18.0, 21.0, 24.0, 27.0, 30.0]
+    );
+    assert!(arp_pool_keys(&runner, 0).is_empty());
+}
+
+/// A Retrig window closing takes its key out the way a release does: the pattern goes on from the
+/// note due next, so no key held is skipped.
+#[test]
+fn a_closing_window_keeps_the_patterns_place() {
+    let [a, _, c, d] = row_notes();
+    let mut runner = arp_keys(ArpMode::Up, "1/32");
+    press(&mut runner, 3);
+    press(&mut runner, 4);
+    assert_eq!(notes(&turns(&mut runner, 12)), [c]);
+    runner.layers[0].link.activate_timing.retrigger_count = 1;
+    press(&mut runner, 1);
+    // a joins at 24 with its first hit, leaves as its window closes at 28.8 and comes back for
+    // good with its last hit at 30; every turn keeps the order c, d, a, c, d...
+    assert_eq!(
+        notes(&turns(&mut runner, 48)),
+        [d, c, d, a, c, d, a, c, d, a, c, d, a, c, d, a]
+    );
+}

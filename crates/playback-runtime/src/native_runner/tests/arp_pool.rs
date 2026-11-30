@@ -5,8 +5,10 @@ use super::substep_delay::{note_on_times, quantized_keys};
 use super::*;
 use crate::native_runner::{ArpSpeed, ArpTiming};
 
+mod edits;
 mod lanes;
 mod lifetimes;
+mod retrig_windows;
 mod sources;
 mod stopped;
 
@@ -221,30 +223,6 @@ fn a_pitched_turn_lasts_the_gate_of_its_speed() {
     assert_eq!(lengths, [Some((eighth_ms / 2.0) as u32)]);
 }
 
-/// With the Arp on, an On's Retrig keeps the key in the pool for the Gate of the time to its
-/// next hit, a rhythmic gate on the pool, and strikes nothing of its own.
-#[test]
-fn retrig_hits_keep_the_key_in_the_pool_for_the_gate_of_each_gap() {
-    for (retrig, expected) in [
-        (0, vec![12.0, 15.0, 18.0, 21.0, 24.0, 27.0, 30.0, 33.0]),
-        (1, vec![12.0, 15.0, 18.0, 21.0]),
-    ] {
-        let mut runner = arp_keys(ArpMode::Up, "1/32");
-        runner.layers[0].link.activate_timing.retrigger_count = retrig;
-        press(&mut runner, 2);
-        assert_eq!(times(&turns(&mut runner, 35)), expected, "Retrig {retrig}");
-    }
-    let mut runner = arp_keys(ArpMode::Up, "1/32");
-    runner.layers[0].link.activate_timing.retrigger_count = 1;
-    runner.layers[0].link.arp.gate_pct = 30;
-    press(&mut runner, 2);
-    assert_eq!(
-        times(&turns(&mut runner, 35)),
-        [12.0, 18.0],
-        "a 30% Gate of each 6-pulse gap"
-    );
-}
-
 /// Rotating starts each pass one place on; Random plays every key once a pass in an order of its
 /// own each pass, drawn from the layer's seeded or unseeded stream as Seeded says.
 #[test]
@@ -283,4 +261,34 @@ fn rotating_and_random_turn_each_pass_anew() {
         assert_eq!(before[0] != after[0], !seeded, "seeded {seeded}");
         assert_eq!(before[1] != after[1], seeded, "seeded {seeded}");
     }
+}
+
+/// An Off and an On landing at one instant leave the pool full the whole time: the pattern keeps
+/// its place and a Free grid keeps going, as only an empty pool starts them again.
+#[test]
+fn a_key_swapped_for_another_at_one_instant_keeps_the_free_grid() {
+    let [a, b, ..] = row_notes();
+    let mut runner = arp_keys(ArpMode::Up, "1/8T");
+    runner.layers[0].link.arp.timing = ArpTiming::Free;
+    press(&mut runner, 1);
+    let mut played = turns(&mut runner, 13);
+    release(&mut runner, 1);
+    press(&mut runner, 2);
+    played.extend(turns(&mut runner, 30));
+    assert_eq!(played, [(12.0, a), (20.0, a), (28.0, b), (36.0, b)]);
+}
+
+/// A Speed edit while keys are down plays from the next turn of the new Speed, not after the one
+/// the old Speed had waiting.
+#[test]
+fn a_speed_edit_retimes_the_next_turn() {
+    let mut runner = arp_keys(ArpMode::Up, "1/1");
+    press(&mut runner, 2);
+    assert!(turns(&mut runner, 13).is_empty(), "the next 1/1 is at 96");
+    assert!(runner.apply_param_binding_value(
+        "layers.0.link.arp.speed",
+        json!("1/16"),
+        &mut Default::default()
+    ));
+    assert_eq!(times(&turns(&mut runner, 24)), [18.0, 24.0, 30.0, 36.0]);
 }

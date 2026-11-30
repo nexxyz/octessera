@@ -335,10 +335,14 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   which plays at once. On an external clock a turn plays on the first clock pulse at or after
   its time. Stopped or paused, both play the keys held at the patch's BPM from the first key
   (the host wakes the runner for each turn), and Play puts a pool still held back on the warped
-  clock, `synced` from the downbeat.
+  clock, `synced` from the downbeat; while an external Start waits for its first clock pulse no
+  turn plays, so a key held through it plays on the downbeat alone. A Speed or Timing edit
+  plays the new Speed's next turn when that comes sooner than the one waiting.
 - A key joining or leaving keeps the pattern's place: the next turn plays the note that was due
   next, or, if its key left, what now stands at that place. The pattern starts again from its
-  first note only after the pool was empty. A pass ends after its last turn and the next one
+  first note, and `free` its grid, only when a key goes into a pool that was empty before: keys
+  leaving and joining at one instant, as a scan line moving on or a tile handing its pitch to
+  another, keep the place and the grid. A pass ends after its last turn and the next one
   starts afresh: `rotating` one place further along, `random` in a new order with every key once
   a pass.
 - Modes over the pool: `up` and `down` by pitch, `bounce` up and back, `outside in`, `rotating`,
@@ -354,10 +358,12 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   a pitched key's Off goes no further than the pool. A Drum or Sampler turn keeps its own
   length, and its key's release still goes on and ends its hit (on a Sampler an Off names no pad,
   so it ends its pitch on any pad); a MIDI Drum turn plays the slot's Duration.
-- With the Arp on a Retrig strikes nothing of its own: each of an event's hits, the event and its
-  copies, puts its key in the pool for `gatePct` percent of the time to the next hit, a rhythmic
-  gate on the pool that matters at Speeds faster than the hits. A live key's On Retrig does the
-  same until the layer's next step. A Delay moves when a key joins.
+- With the Arp on a Retrig strikes nothing of its own: each of an event's hits but the last, the
+  event and its copies, puts its key in the pool for `gatePct` percent of the time from that hit
+  to the next, a rhythmic gate on the pool inside the span the hits cover that matters at Speeds
+  faster than the hits; the last hit keeps the key until its Off, so a key held down never drops
+  out. A live key's On Retrig does the same inside the step of its press. A Delay moves when a
+  key joins.
 - Each turn strikes its key from a tile anew, as its instrument plays the tile then: a pad's Tune
   and Level, a MIDI Drum's note, and the layer's X/Y Velocity and filter lanes at its tile, its
   filter controls going out right before it, once for Octaves copies struck together. A tile its
@@ -367,8 +373,9 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   or any binding) plays from the next turn.
 - Turning the Arp on or off drains the layer, and so does changing an instrument's type or MIDI
   route. Stop, Pause, Panic, a patch load, a drain of the layer (its trigger gate closing, a
-  behavior change, a scan or mapping change that moves its keys, Reset Behavior) and Clone or
-  Reset Instrument empty the pools; Play from Stopped keeps only the live keys' places in them.
+  behavior change, a scan or mapping change that moves its keys, Reset Behavior) empty the
+  pools, and Reset Instrument takes that instrument's keys out of every pool; Clone Instrument
+  leaves them alone. Play from Stopped keeps only the live keys' places in them.
   Stamping a Drum or Sampler tile with another pad takes that tile's keys on the old pad out.
 - Clamps: `speed` and `timing` one of their values, `gatePct` 1..100, `octaveSpread` 0..3.
 
