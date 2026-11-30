@@ -282,9 +282,12 @@ fn sweep_options(id: &str, overrides: &[(&str, i64)], only: &[&str], tag: &str) 
     let pressed = |tile| run(behavior, base.clone(), Some(tile), seeds()[0]);
     if !play
         && overrides.is_empty()
-        && PRESS_TILES
-            .into_iter()
-            .all(|tile| pressed(tile) == untouched)
+        && PRESS_TILES.into_iter().all(|tile| {
+            pressed(tile)
+                .iter()
+                .zip(&untouched)
+                .all(|(a, b)| sounds_alike(a, b))
+        })
     {
         find("a press changes nothing".into());
     }
