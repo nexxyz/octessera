@@ -45,11 +45,37 @@ fn a_picked_notes_in_port_is_picked_again_when_its_device_is_unplugged_or_comes_
     let both = names(&["name:Keys", "name:Pads"]);
     let pads = names(&["name:Pads"]);
 
-    assert_eq!(plug_changed(&connected, &both), None);
-    assert_eq!(plug_changed(&connected, &pads), Some("name:Keys".into()));
-    assert_eq!(plug_changed(&missing, &pads), None);
-    assert_eq!(plug_changed(&missing, &both), Some("name:Keys".into()));
-    assert_eq!(plug_changed::<()>(&None, &pads), None);
+    let keys_connected = ("name:Keys".to_string(), true);
+    let keys_missing = ("name:Keys".to_string(), false);
+
+    assert_eq!(plug_changed(&connected, &keys_connected, &both), None);
+    assert_eq!(
+        plug_changed(&connected, &keys_connected, &pads),
+        Some("name:Keys".into())
+    );
+    assert_eq!(plug_changed(&missing, &keys_missing, &pads), None);
+    assert_eq!(
+        plug_changed(&missing, &keys_missing, &both),
+        Some("name:Keys".into())
+    );
+    assert_eq!(plug_changed::<()>(&None, &keys_missing, &pads), None);
+}
+
+/// A port picked and plugged in while the inputs were being listed is left alone.
+#[test]
+fn a_port_picked_during_the_listing_is_not_picked_again() {
+    let connected = Some(("name:Keys".to_string(), Some(())));
+    let pads_connected = Some(("name:Pads".to_string(), Some(())));
+    let listed = names(&["name:Keys", "name:Pads"]);
+
+    assert_eq!(
+        plug_changed(&connected, &("name:Keys".into(), false), &listed),
+        None
+    );
+    assert_eq!(
+        plug_changed(&pads_connected, &("name:Keys".into(), false), &listed),
+        None
+    );
 }
 
 #[test]

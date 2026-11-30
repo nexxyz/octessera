@@ -99,9 +99,9 @@ pub(crate) fn spawn_input_watch(
 ) {
     let watch = move || loop {
         std::thread::sleep(INPUT_CHECK_INTERVAL);
-        if !midi_in.lock().is_ok_and(|guard| guard.is_some()) {
+        let Some(before) = midi_in.lock().ok().and_then(|guard| picked_port(&guard)) else {
             continue;
-        }
+        };
         let Ok(inputs) = list_inputs() else {
             continue;
         };
@@ -109,7 +109,7 @@ pub(crate) fn spawn_input_watch(
         let changed = midi_in
             .lock()
             .ok()
-            .and_then(|guard| plug_changed(&guard, &listed));
+            .and_then(|guard| plug_changed(&guard, &before, &listed));
         if let Some(id) = changed {
             plug_change(id);
         }
@@ -122,11 +122,22 @@ pub(crate) fn spawn_input_watch(
     }
 }
 
-/// The picked port, when its device was unplugged while connected or is `listed` again.
-fn plug_changed<C>(slot: &Option<(String, Option<C>)>, listed: &[String]) -> Option<String> {
+/// The picked port and whether it is connected.
+fn picked_port<C>(slot: &Option<(String, Option<C>)>) -> Option<(String, bool)> {
     slot.as_ref()
-        .filter(|(id, connection)| listed.contains(id) != connection.is_some())
-        .map(|(id, _)| id.clone())
+        .map(|(id, connection)| (id.clone(), connection.is_some()))
+}
+
+/// The picked port, when it is still as it was `before` the inputs were listed and its device
+/// was unplugged while connected or is `listed` again.
+fn plug_changed<C>(
+    slot: &Option<(String, Option<C>)>,
+    before: &(String, bool),
+    listed: &[String],
+) -> Option<String> {
+    picked_port(slot)
+        .filter(|now| now == before && listed.contains(&now.0) != now.1)
+        .map(|(id, _)| id)
 }
 
 /// Closes the Notes In connection, then sends the runtime All Notes Off (CC 123) on every
