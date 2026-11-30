@@ -12,8 +12,9 @@ const MIRRORED_TILE_HIT_MS: u32 = 100;
 
 impl PlaybackRuntime {
     /// Copies an internal instrument's event to MIDI out; notes only for the channels Send MIDI
-    /// all inst. copies, and a note-off only for a note it copied that still sounds: a held one,
-    /// or a One-Shot one before its Gate ends that no MIDI note on its channel struck since.
+    /// all inst. copies, and a note-off only for a note it copied that still sounds and that no
+    /// MIDI note on its channel and key struck since: a held one, or a One-Shot one before its
+    /// Gate ends.
     pub(super) fn mirror_internal_event<H: HostAdapter>(
         &mut self,
         event: MusicalEvent,
