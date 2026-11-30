@@ -117,6 +117,7 @@ probe=usr/local/sbin/octessera-probe
 fake_release() {
   sudo -n install -d -m 0755 "$update_root/releases/$1" "$update_root/releases/$1/root/${probe%/*}"
   echo "$1" | sudo -n tee "$update_root/releases/$1/root/$probe" >/dev/null
+  sudo -n touch "$update_root/releases/$1/root-retired"
   [ "$1" != 0.9.91 ] || echo extra | sudo -n tee "$update_root/releases/$1/root/$probe-extra" >/dev/null
   if [ "${2:0:1}" = / ]; then
     sudo -n ln -s "$2" "$update_root/releases/$1/octessera-pi"

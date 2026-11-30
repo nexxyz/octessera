@@ -33,7 +33,7 @@ STOP_SECONDS = float(os.environ.get("OCTESSERA_UPDATE_STOP_SECONDS", "20"))
 SERVICE = "octessera.service"
 PROFILES = ("raspberry-pi-zero-2w", "orange-pi-zero-2w")
 BINARY = "octessera-pi"
-ENTRIES = sorted([BINARY, "octessera-runtime.json", "SHA256SUMS", "LICENSE", "NOTICE"])
+ENTRIES = sorted([BINARY, "octessera-runtime.json", "SHA256SUMS", "LICENSE", "NOTICE", "root-retired"])
 STORE_FILES = ("system.json", "default.patch.json")
 RESTORED_MARK = ROOT / "store-restored.json"
 VERSION_RE = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
@@ -191,16 +191,16 @@ def stage(profile: str, version: str) -> None:
         shutil.rmtree(work, ignore_errors=True)
 
 
-def systemctl(*arguments: str) -> int:
+def systemctl(*arguments: str) -> subprocess.CompletedProcess:
     seconds = STOP_SECONDS if arguments[0] == "stop" else SYSTEMCTL_SECONDS
     try:
-        return subprocess.run([SYSTEMCTL, *arguments], timeout=seconds, capture_output=True).returncode
+        return subprocess.run([SYSTEMCTL, *arguments], timeout=seconds, capture_output=True, text=True, errors="replace")
     except (OSError, subprocess.TimeoutExpired) as error:
         raise UpdateError(f"systemctl {arguments[0]} failed") from error
 
 
 def start_switch(version: str) -> None:
-    if systemctl("start", "--no-block", f"octessera-update-switch@{version}.service") != 0:
+    if systemctl("start", "--no-block", f"octessera-update-switch@{version}.service").returncode != 0:
         raise UpdateError("Could not start the release switch")
 
 
@@ -225,28 +225,26 @@ def restart_and_wait() -> bool:
     systemctl("restart", "--no-block", SERVICE)
     deadline = time.monotonic() + READY_SECONDS
     while time.monotonic() < deadline:
-        if MARKER.exists() and systemctl("is-active", "--quiet", SERVICE) == 0:
+        if MARKER.exists() and systemctl("is-active", "--quiet", SERVICE).returncode == 0:
             time.sleep(SETTLE_SECONDS)
-            return MARKER.exists() and systemctl("is-active", "--quiet", SERVICE) == 0
+            return MARKER.exists() and systemctl("is-active", "--quiet", SERVICE).returncode == 0
         time.sleep(0.5)
     return False
 
 
 def store_dir() -> Path:
-    try:
-        result = subprocess.run([SYSTEMCTL, "show", "--property=Environment", "--value", SERVICE], timeout=SYSTEMCTL_SECONDS, capture_output=True, text=True)
-    except (OSError, subprocess.TimeoutExpired) as error:
-        raise UpdateError("systemctl show failed") from error
-    for assignment in result.stdout.split():
+    for assignment in systemctl("show", "--property=Environment", "--value", SERVICE).stdout.split():
         if assignment.startswith("OCTESSERA_PI_STORE_DIR="):
             return Path(assignment.split("=", 1)[1])
     raise UpdateError("The runtime store location is unknown")
 
 
 def copy_file(source: Path, target: Path) -> None:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if source.is_symlink():
+        return replace_link(target, os.readlink(source))
     status = source.stat()
     temporary = target.with_name(f".{target.name}.tmp")
-    target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(source, temporary)
     os.chown(temporary, status.st_uid, status.st_gid)
     os.chmod(temporary, stat.S_IMODE(status.st_mode))
@@ -300,7 +298,7 @@ def mark_restored(store: Path) -> None:
 
 
 def root_files(directory: Path) -> list[Path]:
-    return sorted(path.relative_to(directory) for path in directory.rglob("*") if path.is_file()) if directory.is_dir() else []
+    return sorted(path.relative_to(directory) for path in directory.rglob("*") if path.is_file() or path.is_symlink()) if directory.is_dir() else []
 
 
 def install_root_files(version: str, leaving: str) -> None:
@@ -308,12 +306,13 @@ def install_root_files(version: str, leaving: str) -> None:
     aside = ROOT / "releases" / leaving / "root-replaced"
     added = ROOT / "releases" / leaving / "root-added"
     files = root_files(source)
+    dropped = [Path(line) for line in (ROOT / "releases" / version / "root-retired").read_text(encoding="utf-8").split() if os.path.lexists(SYSTEM_ROOT / line)] if files else []
     (ROOT / "releases" / version / "root-added").unlink(missing_ok=True)
     shutil.rmtree(ROOT / "releases" / version / "root-replaced", ignore_errors=True)
     if files and not added.exists():
         shutil.rmtree(aside, ignore_errors=True)
-        for relative in files:
-            if (SYSTEM_ROOT / relative).is_file():
+        for relative in files + dropped:
+            if os.path.lexists(SYSTEM_ROOT / relative):
                 copy_file(SYSTEM_ROOT / relative, aside / relative)
         temporary = added.with_suffix(".tmp")
         temporary.write_text("".join(f"{path.as_posix()}\n" for path in files if not (aside / path).is_file()), encoding="utf-8")
@@ -322,6 +321,8 @@ def install_root_files(version: str, leaving: str) -> None:
         fsync_directory(added.parent)
     for relative in files:
         copy_file(source / relative, SYSTEM_ROOT / relative)
+    for relative in dropped:
+        (SYSTEM_ROOT / relative).unlink(missing_ok=True)
     os.sync()
 
 
@@ -416,7 +417,7 @@ def switch(version: str) -> str:
         going_back = is_newer(old_version, version)
         returning = going_back and (target / "root-added").exists()
         try:
-            if systemctl("stop", SERVICE) != 0:
+            if systemctl("stop", SERVICE).returncode != 0:
                 raise UpdateError("Could not stop Octessera")
             snapshot_store(store, old_version)
         except (UpdateError, OSError) as error:

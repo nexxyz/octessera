@@ -392,7 +392,7 @@ usb_audio_fx usb_audio_hold`.
   be byte-identical, and the message must name the version it ended on. A
   last restart on the release it ended on must load the clone. Each fake
   release also carries `root/usr/local/sbin/octessera-probe` holding its
-  version (0.9.91 one extra file), installed into a scratch system root
+  version (0.9.91 one extra file) and an empty `root-retired`, installed into a scratch system root
   (`OCTESSERA_UPDATE_SYSTEM_ROOT`, never `/`) that starts with 0.9.90's probe:
   after `good` the probe reads 0.9.91 and 0.9.90 keeps its probe in
   `root-replaced/` and lists the extra file in `root-added`; after `back`

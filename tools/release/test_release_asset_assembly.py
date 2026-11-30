@@ -50,6 +50,7 @@ class ReleaseAssetAssemblyTests(unittest.TestCase):
                 "userpatches/overlay/usr/local/sbin/octessera-example",
                 "userpatches/overlay/etc/hostname",
                 "tools/device-update/octessera-update",
+                "tools/device-update/root-retired",
                 "tools/pi-image/stage4-octessera/files/root/usr/local/lib/octessera/device_config.py",
                 "tools/pi-image/stage4-octessera/files/root/etc/profile.d/octessera-welcome.sh",
                 "tools/storage/octessera-sd-card",

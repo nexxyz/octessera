@@ -123,8 +123,9 @@ Orange Check/Apply/Rollback goes through the root-owned update socket to
 
 Apply verifies the checksum, unpacks the release to
 `/opt/octessera/releases/<version>`, installs the Octessera-owned root files the
-ZIP carries (units, drop-ins, helper scripts, setup portal; the replaced ones
-stay with the old release), and switches `current` with a restart. If the
+ZIP carries (units, drop-ins, helper scripts, setup portal), deletes the
+retired ones it lists (the replaced and deleted files stay with the old release
+for Rollback), and switches `current` with a restart. If the
 runtime is not up and ready within 60 seconds, it switches both back. It never
 replaces sudoers, the initramfs, the Armbian image, kernel, or device tree;
 those need a reflash.

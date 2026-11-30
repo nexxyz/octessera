@@ -39,7 +39,8 @@ The current contract contains exactly thirteen custom root files:
 - `SHA256SUMS.txt`, lowercase and sorted
 
 Each board's device ZIP is that board's runtime bundle (`octessera-pi`,
-`octessera-runtime.json`, `SHA256SUMS`) plus `LICENSE` and `NOTICE`, built by
+`octessera-runtime.json`, `SHA256SUMS`) plus `LICENSE`, `NOTICE` and
+`root-retired` (a copy of `tools/device-update/root-retired`), built by
 `tools/device-update/package_device_bundle.py`. The on-device updater downloads
 it and checks it against the matching `SHA256SUMS-<profile>-device.txt`.
 
@@ -54,7 +55,16 @@ update-switch units, and the Orange welcome and `device_config.py`).
 `etc/initramfs-tools/`, `usr/local/share/octessera/`, and the Orange image
 build helpers. Files under `usr/local/sbin/`, `usr/local/bin/` and
 `usr/lib/systemd/system-shutdown/` are `0755` (except `*.py`), the rest
-`0644`, as the images install them. An updater older than this format rejects
+`0644`, as the images install them.
+
+`root-retired` lists the root paths, files and unit enable links alike, that an
+earlier image or release put on a board and no release ships any more. When a
+change drops a file from either image tree or from `STAGED_FILES`, add its path
+to `tools/device-update/root-retired`, and for a unit also the links its
+`[Install]` section made (for example
+`etc/systemd/system/sleep.target.requires/<unit>`). Keep a path listed while a
+board flashed with it may still update. The packager refuses a listed path that
+is back in an image tree, or one that is not a plain relative path. An updater older than this format rejects
 the ZIP, so boards flashed before it need one reflash.
 
 GitHub's automatic source archives are not custom assets and are not in
@@ -87,12 +97,11 @@ unpacks it to `/opt/octessera/releases/<version>`, and starts
 `octessera-update-switch@<version>.service`. The switch moves `current` (and
 `previous`), installs the release's `root/` files (the ones they replace go to
 `releases/<old>/root-replaced/`, new paths to `releases/<old>/root-added`),
-runs `systemctl daemon-reload`, restarts `octessera.service`, and swaps
+moves each path `root-retired` lists that exists into `root-replaced/` as well
+and deletes it, runs `systemctl daemon-reload`, restarts `octessera.service`, and swaps
 everything back if the runtime is not active with its readiness marker within
 60 seconds. Rollback to the previous release puts its saved files back the same
-way. Newly added units are installed but not enabled. Changed timer, path, udev and tmpfiles files take effect at the next reboot. A file a later release
-drops from its set stays on the board, so a release that needs one gone ships
-an empty or neutral replacement instead. A power cut during the switch can
+way. Newly added units are installed but not enabled. Changed timer, path, udev and tmpfiles files take effect at the next reboot. A removed unit that is running keeps running until the next reboot. A power cut during the switch can
 leave the new release running with the old root files; Rollback puts the board
 back, and the next Apply installs the new release's files. Sudoers, initramfs,
 Armbian, kernel, device-tree, and image changes still need a reflash.

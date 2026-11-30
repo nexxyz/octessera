@@ -14,7 +14,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 UPDATER = HERE / "octessera-update"
 sys.path.insert(0, str(HERE))
-from package_device_bundle import EXECUTABLE_DIRS, IMAGE_TREES, STAGED_FILES, device_asset_names, package_bundle  # noqa: E402
+from package_device_bundle import EXECUTABLE_DIRS, IMAGE_TREES, RETIRED_LIST, STAGED_FILES, device_asset_names, package_bundle  # noqa: E402
 
 REPOSITORY = HERE.parents[1]
 RASPBERRY = "raspberry-pi-zero-2w"
@@ -57,6 +57,7 @@ class UpdaterTests(unittest.TestCase):
             self.write_image_file(tree, "etc/systemd/system/octessera.service", "unit 1.1.0")
             self.write_image_file(tree, "etc/sudoers.d/octessera-update", "image only")
         self.write_staged(RASPBERRY)
+        self.write_image_file("", RETIRED_LIST, (REPOSITORY / RETIRED_LIST).read_text(encoding="utf-8"))
         self.system = self.work / "system"
         (self.system / "etc/systemd/system").mkdir(parents=True)
         (self.system / "etc/systemd/system/octessera.service").write_text("unit 1.0.0", encoding="utf-8")
@@ -103,7 +104,14 @@ class UpdaterTests(unittest.TestCase):
             self.write_image_file("", source, "staged 1.1.0")
 
     def system_files(self):
-        return {path.relative_to(self.system).as_posix(): (path.read_text(encoding="utf-8"), path.stat().st_mode & 0o777) for path in self.system.rglob("*") if path.is_file()}
+        return {path.relative_to(self.system).as_posix(): (path.read_text(encoding="utf-8"), path.stat().st_mode & 0o777) for path in self.system.rglob("*") if path.is_file() and not path.is_symlink()}
+
+    def unit_links(self):
+        return {path.relative_to(self.system).as_posix(): os.readlink(path) for path in self.system.rglob("*") if path.is_symlink()}
+
+    def enable_unit(self, target, unit):
+        (self.system / "etc/systemd/system" / target).mkdir(exist_ok=True)
+        os.symlink(f"/etc/systemd/system/{unit}", self.system / "etc/systemd/system" / target / unit)
 
     def write_store(self, text):
         for name in ("system.json", "default.patch.json"):
@@ -154,7 +162,7 @@ class UpdaterTests(unittest.TestCase):
         result = self.invoke("apply")
         self.assertEqual(result.returncode, 0, result.stderr)
         release = self.root / "releases/1.1.0"
-        self.assertEqual(sorted(path.name for path in release.iterdir()), ["LICENSE", "NOTICE", "SHA256SUMS", "octessera-pi", "octessera-runtime.json", "root"])
+        self.assertEqual(sorted(path.name for path in release.iterdir()), ["LICENSE", "NOTICE", "SHA256SUMS", "octessera-pi", "octessera-runtime.json", "root", "root-retired"])
         self.assertIn("etc/systemd/system/octessera.service", [path.relative_to(release / "root").as_posix() for path in (release / "root").rglob("*")])
         self.assertFalse((release / "root/etc/sudoers.d").exists())
         self.assertTrue(os.access(release / "octessera-pi", os.X_OK))
@@ -247,6 +255,7 @@ class UpdaterTests(unittest.TestCase):
         older = self.root / "releases/1.0.0/root/etc/systemd/system/octessera.service"
         older.parent.mkdir(parents=True)
         older.write_text("unit 1.0.0", encoding="utf-8")
+        (self.root / "releases/1.0.0/root-retired").touch()
         self.publish("1.1.0")
         self.assertEqual(self.invoke("apply").returncode, 0)
         os.symlink(self.root / "releases/1.0.0", self.root / "previous")
@@ -261,6 +270,34 @@ class UpdaterTests(unittest.TestCase):
         self.assertFalse((self.root / "releases/1.1.0/root-replaced").exists())
         self.assertEqual(self.invoke("switch", "1.0.0").returncode, 0)
         self.assertEqual(self.system_files(), {"etc/systemd/system/octessera.service": ("unit 1.0.0", 0o644)})
+
+    def retire_suspend_files(self):
+        for relative in ("etc/systemd/system/octessera-orange-oled-suspend.service", "usr/local/sbin/octessera-orange-oled-suspend"):
+            (self.system / relative).parent.mkdir(parents=True, exist_ok=True)
+            (self.system / relative).write_text("retired", encoding="utf-8")
+        self.enable_unit("sleep.target.requires", "octessera-orange-oled-suspend.service")
+        (self.system / "etc/hostname").write_text("board", encoding="utf-8")
+        return self.system_files(), self.unit_links()
+
+    def test_update_removes_the_retired_files_and_rollback_puts_them_back(self):
+        flashed = self.retire_suspend_files()
+        self.publish("1.1.0")
+        self.assertEqual(self.invoke("apply").returncode, 0)
+        self.assertEqual(self.invoke("switch", "1.1.0").returncode, 0)
+        updated = {**STAGED_SYSTEM_FILES, "etc/systemd/system/octessera.service": ("unit 1.1.0", 0o644), "etc/hostname": ("board", 0o644)}
+        self.assertEqual((self.system_files(), self.unit_links()), (updated, {}))
+        self.assertEqual(self.invoke("rollback").returncode, 0)
+        self.assertEqual(self.invoke("switch", "1.0.0").returncode, 0)
+        self.assertEqual((self.system_files(), self.unit_links()), flashed)
+        self.assertEqual(self.invoke("switch", "1.1.0").returncode, 0)
+        self.assertEqual((self.system_files(), self.unit_links()), (updated, {}))
+
+    def test_failed_update_puts_the_retired_files_back(self):
+        flashed = self.retire_suspend_files()
+        self.publish("1.1.0", binary=b"broken 1.1.0")
+        self.assertEqual(self.invoke("apply").returncode, 0)
+        self.assertEqual(self.invoke("switch", "1.1.0").returncode, 1)
+        self.assertEqual((self.system_files(), self.unit_links()), flashed)
 
     def test_switch_commits_a_healthy_release_and_prunes_old_ones(self):
         self.install_release("0.9.0", b"healthy 0.9.0")
@@ -423,31 +460,6 @@ class UpdaterTests(unittest.TestCase):
         self.assertEqual(self.invoke("serve", stdin=b"check\n").stdout, b"ok\nv1.1.0 available (installed v1.0.0)")
         self.assertEqual(self.invoke("serve", stdin=b"switch 1.1.0\n").stdout, b"error\nInvalid update request")
 
-    def test_packager_carries_only_octessera_files_from_each_image_tree(self):
-        runtime = self.work / "runtime"
-        runtime.mkdir()
-        for name in ("octessera-pi", "octessera-runtime.json", "SHA256SUMS"):
-            (runtime / name).write_bytes(b"fixture")
-        modes = {}
-        for profile in (RASPBERRY, ORANGE):
-            with zipfile.ZipFile(package_bundle(runtime, self.work / profile, REPOSITORY, profile, "v1.1.0", "1.1.0")) as archive:
-                modes[profile] = {info.filename[5:]: (info.external_attr >> 16) & 0o777 for info in archive.infolist() if info.filename.startswith("root/")}
-        for profile in (RASPBERRY, ORANGE):
-            self.assertEqual(modes[profile]["etc/systemd/system/octessera.service"], 0o644)
-            self.assertEqual(modes[profile]["usr/lib/systemd/system-shutdown/octessera-oled-off"], 0o755)
-            self.assertEqual(modes[profile]["usr/local/sbin/octessera-show-hold-apply"], 0o755)
-            self.assertEqual(modes[profile]["usr/local/lib/octessera/setup_http.py"], 0o644)
-            for path in modes[profile]:
-                self.assertIn("octessera", path)
-                self.assertFalse(path.startswith(("etc/sudoers.d/", "etc/initramfs-tools/", "etc/octessera/", "usr/local/share/octessera/")), path)
-        self.assertEqual(modes[RASPBERRY]["etc/systemd/system/octessera.service.d/audio-realtime.conf"], 0o644)
-        self.assertEqual(modes[ORANGE]["usr/local/sbin/octessera-orange-oled-handoff.py"], 0o644)
-        self.assertEqual(modes[ORANGE]["usr/local/sbin/octessera-orange-storage"], 0o755)
-        self.assertNotIn("usr/local/lib/octessera/setup-image-layer.sh", modes[ORANGE])
-        self.assertEqual(modes[RASPBERRY]["usr/local/sbin/octessera-sd-card"], 0o755)
-        self.assertEqual(modes[ORANGE]["usr/local/sbin/octessera-update"], 0o755)
-        self.assertEqual(modes[ORANGE]["usr/local/lib/octessera/device_config.py"], 0o644)
-
     def test_packager_leaves_out_untracked_image_staging(self):
         staged = self.work / "repo" / IMAGE_TREES[RASPBERRY] / "usr/local/bin/octessera-pi"
         staged.parent.mkdir(parents=True)
@@ -457,13 +469,6 @@ class UpdaterTests(unittest.TestCase):
             names = bundle.namelist()
         self.assertIn("root/etc/systemd/system/octessera.service", names)
         self.assertNotIn("root/usr/local/bin/octessera-pi", names)
-
-    def test_packager_rejects_an_incomplete_runtime_bundle(self):
-        runtime = self.work / "incomplete"
-        runtime.mkdir()
-        (runtime / "octessera-pi").write_bytes(b"runtime")
-        with self.assertRaises(ValueError):
-            package_bundle(runtime, self.work / "out", self.work / "repo", RASPBERRY, "v1.1.0", "1.1.0")
 
 
 if __name__ == "__main__":

@@ -61,6 +61,7 @@ STAGED_FILES = {
         "usr/local/lib/octessera/device_config.py": f"{IMAGE_TREES['raspberry-pi-zero-2w']}/usr/local/lib/octessera/device_config.py",
     },
 }
+RETIRED_LIST = "tools/device-update/root-retired"
 EXECUTABLE_DIRS = ("usr/local/sbin/", "usr/local/bin/", "usr/lib/systemd/system-shutdown/")
 
 
@@ -97,12 +98,18 @@ def package_bundle(runtime_bundle: Path, output_dir: Path, repository_root: Path
         raise ValueError("Release version and tag are not an exact semver pair")
     if sorted(path.name for path in runtime_bundle.iterdir()) != sorted(RUNTIME_FILES):
         raise ValueError(f"Runtime bundle entries are not exact: {runtime_bundle}")
-    sources = [runtime_bundle / name for name in RUNTIME_FILES] + [repository_root / name for name in LEGAL_FILES]
+    sources = [runtime_bundle / name for name in RUNTIME_FILES] + [repository_root / name for name in (*LEGAL_FILES, RETIRED_LIST)]
     for source in sources:
         if source.is_symlink() or not source.is_file():
             raise ValueError(f"Device archive input is not a regular file: {source}")
     entries = [(source.name, source, 0o755 if source.name == "octessera-pi" else 0o644) for source in sources]
-    entries += root_files(repository_root, profile)
+    owned = root_files(repository_root, profile)
+    entries += owned
+    retired = (repository_root / RETIRED_LIST).read_text(encoding="utf-8").split()
+    if any("\\" in relative or {"", ".", ".."} & set(relative.split("/")) for relative in retired):
+        raise ValueError("A retired root file is not a plain relative path")
+    if {name for name, _, _ in owned} & {f"root/{relative}" for relative in retired}:
+        raise ValueError("A retired root file is still in the image tree")
     archive_name, sums_name = device_asset_names(profile, version)
     output_dir.mkdir(parents=True, exist_ok=True)
     archive = output_dir / archive_name

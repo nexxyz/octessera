@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT / "tools" / "device-update"))
 
 from package_notice_zip import package_notice_zip  # type: ignore[import-not-found]
 from verify_notice_archive import verify_notice_archive  # type: ignore[import-not-found]
-from package_device_bundle import device_asset_names, root_files  # type: ignore[import-not-found]
+from package_device_bundle import RETIRED_LIST, device_asset_names, root_files  # type: ignore[import-not-found]
 CHECKSUM_LINE = re.compile(r"^([0-9a-f]{64})  (.+)$")
 RUNTIME_FILES = ("octessera-pi", "octessera-runtime.json", "SHA256SUMS")
 
@@ -142,6 +142,7 @@ def _zip_entries(archive: zipfile.ZipFile, label: str) -> list[zipfile.ZipInfo]:
 def _verify_device_zip(root: Path, bundle: Path, zip_path: Path, profile: str) -> None:
     sources = {name: (bundle / name, 0o755 if name == "octessera-pi" else 0o644) for name in RUNTIME_FILES}
     sources |= {name: (root / name, 0o644) for name in ("LICENSE", "NOTICE")}
+    sources["root-retired"] = (root / RETIRED_LIST, 0o644)
     sources |= {name: (source, mode) for name, source, mode in root_files(root, profile)}
     _regular_file(zip_path, "device archive")
     try:
