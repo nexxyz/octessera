@@ -326,7 +326,10 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   instrument's pool at once; an Off routed to another instrument leaves this one's pool alone.
   Keys a step presses together join in the order the layer plays them. A pool has no cap: a dense
   world gives a long sweep, so tame it with the Speed or the behavior.
-- Off a scan every lit tile of the layer is in the pool. On a scan the column (or row) under the
+- A pool holds one key per pitch (and pad), as a plain `hold` instrument does: two lit tiles, or a
+  tile and a finger or a Notes In key, on one pitch are one key, and the first of them to let go
+  takes it out of the pool while the others stay down.
+- Off a scan the lit tiles of the layer are in the pool. On a scan the column (or row) under the
   line is the pool for as long as its tiles are down, so a Speed faster than the Scan Unit
   arpeggiates the column inside its step, and the line moving on empties it.
 - `Speed` is a note value, `1/64` to `1/1` with the triplets `1/32T`, `1/16T`, `1/8T` and
