@@ -4,6 +4,7 @@
 
 use super::substep_delay::{note_on_times, quantized_keys};
 use super::*;
+use crate::native_runner::held_keys::KeyEvent;
 use platform_core::TileTriggerKind;
 
 mod stamps;
@@ -82,6 +83,53 @@ fn an_off_on_another_instrument_keeps_the_ons_retrig_copies() {
         let pulses = times.iter().map(|(time, _)| *time).collect::<Vec<_>>();
         assert_eq!(pulses, [12.0, 15.0, 18.0, 21.0], "Off Delay {off_delay}");
     }
+}
+
+/// Three hits of one tile wait for pulse 18 in routing order: its Off to Inst 1, a press on
+/// Inst 1 routed after that Off, and an Off to Inst 2. Landing together, the Inst 1 press still
+/// sounds: only an Off on its own instrument routed after it drops it.
+#[test]
+fn a_later_off_on_another_instrument_keeps_a_press_routed_after_its_own_off() {
+    use crate::native_runner::held_keys::{KeyPress, Sound};
+    use crate::native_runner::link_step_span::POSITIONS_PER_PULSE;
+    let mut runner = quantized_keys();
+    note_on_times(&mut runner, 12);
+    let span = runner.layer_step_span(0).unwrap();
+    let off = |slot| KeyEvent::Release {
+        slot,
+        pitch: 60,
+        pad: None,
+        tile: Some(26),
+    };
+    let press = KeyEvent::Press(KeyPress {
+        slot: 0,
+        pitch: 60,
+        sound: Sound::Audio {
+            channel: 0,
+            note: 60,
+            velocity: 100,
+        },
+        length_ms: None,
+        holds: true,
+        cuts: true,
+        lane_source: None,
+        origin: Some(26),
+        layer: None,
+    });
+    for (routing, event) in [(1, off(0)), (2, press), (3, off(1))] {
+        runner.delayed_link_events[0].push(crate::native_runner::DelayedRoutedEvents {
+            due: 18 * POSITIONS_PER_PULSE,
+            span,
+            routing,
+            events: RoutedMusicalEvents {
+                keys: vec![event],
+                ..RoutedMusicalEvents::default()
+            },
+            live_finger: None,
+        });
+    }
+    let times = note_on_times(&mut runner, 8);
+    assert_eq!(times, [(18.0, 60)]);
 }
 
 /// Under an external clock Retrig 7 hits every 1.5 pulses from 12; an Off at pulse 16 with an Off

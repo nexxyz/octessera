@@ -10,7 +10,9 @@ use super::held_keys::KeyEvent;
 use super::link_step_span::{StepOffset, StepSpan, POSITIONS_PER_PULSE};
 use super::live_keys::LiveFinger;
 use super::modulation::RoutedMusicalEvents;
-use super::{DelayedRoutedEvents, NativeRunner, RuntimeTransportState, SyncSource};
+use super::{
+    DelayedRoutedEvents, NativeRunner, RuntimeTransportState, SyncSource, INSTRUMENT_COUNT,
+};
 
 /// How far landing reaches: what falls before a layer's step starting at this queue position,
 /// what falls before this straight pulse, or what this external clock pulse has reached.
@@ -21,30 +23,28 @@ pub(super) enum LandingLimit {
     Reached(u64),
 }
 
-/// The tile, or scan lane, and the instrument of the Off `event` is, as a tile index and a slot
-/// bit.
-fn released_tile(event: &KeyEvent) -> Option<(usize, u16)> {
+/// The tile, or scan lane, and the instrument slot of the Off `event` is.
+fn released_tile(event: &KeyEvent) -> Option<(usize, usize)> {
     match event {
         KeyEvent::Release {
             slot,
             tile: Some(tile),
             ..
-        } => Some((usize::from(*tile), 1_u16.checked_shl(u32::from(*slot))?))
-            .filter(|(tile, _)| *tile < 64),
+        } => in_tables(usize::from(*tile), usize::from(*slot)),
         _ => None,
     }
 }
 
-/// The press of a tile `event` is, as a tile index and a slot bit.
-fn pressed_tile(event: &KeyEvent) -> Option<(usize, u16)> {
+/// The tile and the instrument slot of the press of a tile `event` is.
+fn pressed_tile(event: &KeyEvent) -> Option<(usize, usize)> {
     match event {
-        KeyEvent::Press(press) => {
-            let tile = usize::from(press.origin?);
-            let slot = 1_u16.checked_shl(u32::from(press.slot))?;
-            (tile < 64).then_some((tile, slot))
-        }
+        KeyEvent::Press(press) => in_tables(usize::from(press.origin?), usize::from(press.slot)),
         _ => None,
     }
+}
+
+fn in_tables(tile: usize, slot: usize) -> Option<(usize, usize)> {
+    (tile < 64 && slot < INSTRUMENT_COUNT).then_some((tile, slot))
 }
 
 impl NativeRunner {
@@ -165,7 +165,7 @@ impl NativeRunner {
     pub(super) fn drop_released_tiles(&mut self, index: usize, keys: &[KeyEvent]) {
         let mut released = [0_u16; 64];
         for (tile, slot) in keys.iter().filter_map(released_tile) {
-            released[tile] |= slot;
+            released[tile] |= 1 << slot;
         }
         let routing = self.link_routings;
         if released == [0; 64] {
@@ -177,7 +177,7 @@ impl NativeRunner {
         queue.retain_mut(|entry| {
             if entry.routing < routing {
                 entry.events.keys.retain(|event| {
-                    !pressed_tile(event).is_some_and(|(tile, slot)| released[tile] & slot != 0)
+                    !pressed_tile(event).is_some_and(|(tile, slot)| released[tile] >> slot & 1 == 1)
                 });
             }
             !entry.events.is_empty()
@@ -278,11 +278,10 @@ impl NativeRunner {
         let Some(queue) = self.delayed_link_events.get_mut(index) else {
             return StepOffset::default();
         };
-        let mut released = [(0_u16, 0_u64); 64];
+        let mut released = [[0_u64; INSTRUMENT_COUNT]; 64];
         for entry in queue.iter().filter(|entry| group.contains(&entry.due)) {
             for (tile, slot) in entry.events.keys.iter().filter_map(released_tile) {
-                let (slots, by) = &mut released[tile];
-                *slots |= slot;
+                let by = &mut released[tile][slot];
                 *by = (*by).max(entry.routing);
             }
         }
@@ -291,10 +290,7 @@ impl NativeRunner {
         queue.retain_mut(|entry| {
             let routing = entry.routing;
             entry.events.keys.retain(|event| {
-                !pressed_tile(event).is_some_and(|(tile, slot)| {
-                    let (slots, by) = released[tile];
-                    slots & slot != 0 && routing < by
-                })
+                !pressed_tile(event).is_some_and(|(tile, slot)| routing < released[tile][slot])
             });
             if !group.contains(&entry.due) {
                 return !entry.events.is_empty();
