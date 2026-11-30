@@ -48,8 +48,9 @@ fn configure_route(runner: &mut NativeRunner, layer: usize, route: Route) {
     runner.layers[layer].link.note_preview = true;
 }
 
-/// Picks `layer` directly: a Fn layer select would let the other layer's held tile go, and these
-/// replays hold a tile on each layer at once.
+/// Picks `layer` through an internal call, not device input: these replays hold a tile on each
+/// layer at once, a state the device reaches no other way, since a Fn layer select would let the
+/// other layer's held tile go.
 fn select_layer(runner: &mut NativeRunner, layer: usize) {
     runner.select_active_layer(layer).unwrap();
 }

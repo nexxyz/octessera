@@ -149,6 +149,10 @@ musical ones (FX, XY, Transpose, Rate, Trigger Gate), then press a tile
 in that column. Unlit tiles are free. *Back*, or *Fn* plus a layer in the left
 column, leaves the page.
 
+Still holding a tile when you switch layers or open a Play page? Octessera lets
+it go for you, right then, as if you had lifted your finger. Lifting it later
+does nothing, so no stray note-off sneaks into another layer's Looper.
+
 | Page | What the grid becomes | Use it for |
 |---|---|---|
 | Mix | One column per instrument. The bottom tile mutes and unmutes it (green is live, red is muted); the rows above set the volume, top row 100%. | Setting each instrument's volume, and dropping parts in and out. Hold *Shift* for the four FX buses (volume and mute, in their Pan colors) and the master volume in the sixth column. Mutes are never saved. |

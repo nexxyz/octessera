@@ -293,9 +293,7 @@ impl super::CoreRunner for NativeRunner {
         } else {
             messages.extend(self.flush_deferred_menu_apply_at(flush_time)?);
         }
-        if self.grid_owner() != grid_owner {
-            messages.extend(self.release_taken_tiles()?);
-        }
+        messages.extend(self.release_taken_tiles_since(grid_owner)?);
         self.append_runtime_config_if_changed(&mut messages);
         Ok(messages)
     }
@@ -309,11 +307,13 @@ impl super::CoreRunner for NativeRunner {
         };
         let had_runtime_error = self.display.runtime_error_presentation.is_some();
         let save_flash_serial = self.display.auto_save_flash_serial;
+        let grid_owner = self.grid_owner();
         let accepted = self.apply_system_store_result(result)?;
         let Some(accepted) = accepted else {
             return Ok((Vec::new(), None));
         };
-        let messages = self.store_result_handoff_messages(had_runtime_error, save_flash_serial)?;
+        let messages =
+            self.store_result_handoff_messages(had_runtime_error, save_flash_serial, grid_owner)?;
         Ok((messages, Some(accepted)))
     }
 
@@ -341,6 +341,7 @@ impl super::CoreRunner for NativeRunner {
 
         let had_runtime_error = self.display.runtime_error_presentation.is_some();
         let save_flash_serial = self.display.auto_save_flash_serial;
+        let grid_owner = self.grid_owner();
         let restore_patch_result = self.routes_restore_patch_result(
             restore_result_request_id(&result),
             restore_result_revision(&result),
@@ -351,8 +352,11 @@ impl super::CoreRunner for NativeRunner {
             else {
                 return Ok((Vec::new(), None, false));
             };
-            let messages =
-                self.store_result_handoff_messages(had_runtime_error, save_flash_serial)?;
+            let messages = self.store_result_handoff_messages(
+                had_runtime_error,
+                save_flash_serial,
+                grid_owner,
+            )?;
             return Ok((messages, Some(accepted), rehydration_accepted));
         };
         let request_id = restore_result_request_id(&result).map(str::to_owned);
@@ -369,7 +373,8 @@ impl super::CoreRunner for NativeRunner {
         {
             self.pending.pending_default_load_request = None;
         }
-        let messages = self.store_result_handoff_messages(had_runtime_error, save_flash_serial)?;
+        let messages =
+            self.store_result_handoff_messages(had_runtime_error, save_flash_serial, grid_owner)?;
         Ok((messages, Some(accepted), false))
     }
 }
@@ -379,6 +384,7 @@ impl NativeRunner {
         &mut self,
         had_runtime_error: bool,
         save_flash_serial: u64,
+        grid_owner: (usize, super::play_pages::ActivePlayMode, bool),
     ) -> Result<Vec<RunnerMessage>, String> {
         let mut messages = if self.pending.presentation_deferred {
             if !had_runtime_error && self.display.runtime_error_presentation.is_some() {
@@ -398,6 +404,7 @@ impl NativeRunner {
         } else {
             messages.extend(self.flush_deferred_menu_apply_at(Instant::now())?);
         }
+        messages.extend(self.release_taken_tiles_since(grid_owner)?);
         self.append_runtime_config_if_changed(&mut messages);
         Ok(messages)
     }

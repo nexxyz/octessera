@@ -131,10 +131,11 @@ impl NativeRunner {
     }
 
     /// Lets every held tile up on the layers that took its press, as its finger would, once a
-    /// layer switch, a Play page or a grid assignment has taken the grid; its finger-up then ends
-    /// nothing.
-    pub(in crate::native_runner) fn release_taken_tiles(
+    /// layer switch, a Play page or a grid assignment has taken the grid since it was `before`,
+    /// with a snapshot that shows them let go; their finger-ups then end nothing.
+    pub(in crate::native_runner) fn release_taken_tiles_since(
         &mut self,
+        before: (usize, ActivePlayMode, bool),
     ) -> Result<Vec<RunnerMessage>, String> {
         let taken = self
             .display
@@ -142,10 +143,14 @@ impl NativeRunner {
             .grid_taken
             .iter()
             .fold(0, |all, layer| all | layer);
+        if taken == 0 || self.grid_owner() == before {
+            return Ok(Vec::new());
+        }
         let mut messages = Vec::new();
         for tile in (0..GRID_WIDTH * GRID_HEIGHT).filter(|tile| taken >> tile & 1 == 1) {
             messages.extend(self.release_taken_tile(tile % GRID_WIDTH, tile / GRID_WIDTH)?);
         }
+        messages.extend(self.messages_with_snapshot()?);
         Ok(messages)
     }
 

@@ -199,25 +199,30 @@ fn an_opened_play_page_ends_the_preview() {
     assert!(words(&release, false).is_empty());
 }
 
-/// Opening Drum or MIDI Drum assign while the finger is down: the assign mode takes the
-/// release, and the previewed note still ends.
+/// Entering Drum or MIDI Drum assign from its menu row while the finger is down ends the
+/// previewed note at once; letting go after it ends nothing.
 #[test]
-fn a_finger_up_in_drum_assign_ends_the_preview() {
-    for kind in [InstrumentType::Drum, InstrumentType::MidiDrum] {
+fn entering_drum_assign_ends_the_preview() {
+    for (kind, key) in [
+        (InstrumentType::Drum, "drum.assign.1.0"),
+        (InstrumentType::MidiDrum, "midiDrum.assign.1"),
+    ] {
         let (mut runner, off) = held_preview();
         runner.instruments[1].kind = kind;
-        if kind == InstrumentType::Drum {
-            runner.enter_drum_assign(1, 0);
-        } else {
-            runner.enter_midi_drum_assign(1);
-        }
+        runner.menu.rebuild(runner.menu_config());
+        assert!(runner.menu.focus_item_key(key), "{key}");
+        let enter = device_input(
+            &mut runner,
+            json!({ "type": "encoder_press", "id": "main" }),
+        );
         assert!(runner.grid_assign.is_some(), "{kind:?}");
+        assert_eq!(words(&enter, false), std::slice::from_ref(&off), "{kind:?}");
+        assert_eq!(runner.held_keys.held_count(), 0, "{kind:?}");
         let release = device_input(
             &mut runner,
             json!({ "type": "grid_release", "x": 3, "y": 2 }),
         );
-        assert_eq!(words(&release, false), std::slice::from_ref(&off));
-        assert_eq!(runner.held_keys.held_count(), 0);
+        assert!(words(&release, false).is_empty(), "{kind:?}");
     }
 }
 

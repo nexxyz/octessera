@@ -29,8 +29,27 @@ fn held_note() -> (NativeRunner, String) {
 
 fn assert_switch_ends_the_note(switch: &[Value], label: &str) -> NativeRunner {
     let (mut runner, off) = held_note();
-    assert_eq!(input(&mut runner, switch), [off], "{label}");
+    let batches = switch
+        .iter()
+        .map(|input| device_input(&mut runner, input.clone()))
+        .collect::<Vec<_>>();
+    let played = batches
+        .iter()
+        .flat_map(|batch| words(batch, false))
+        .collect::<Vec<_>>();
+    assert_eq!(played, [off], "{label}");
     assert_eq!(runner.held_keys.held_count(), 0, "{label}");
+    // The batch that lets the tile go shows it let go: a snapshot follows its note-off.
+    let batch = batches
+        .iter()
+        .find(|batch| !words(batch, false).is_empty())
+        .unwrap();
+    let last = |matches: fn(&RunnerMessage) -> bool| batch.iter().rposition(matches);
+    assert!(
+        last(|message| matches!(message, RunnerMessage::Snapshot { .. }))
+            > last(|message| matches!(message, RunnerMessage::MusicalEvents { .. })),
+        "{label}: {batch:?}"
+    );
     let release = input(&mut runner, &[grid("grid_release", 2, 3)]);
     assert!(release.is_empty(), "{label}: {release:?}");
     runner
@@ -84,6 +103,40 @@ fn a_grid_assignment_entered_over_a_held_tile_ends_its_note_at_once() {
     assert!(runner.grid_assign.is_some());
     assert_eq!(enter, [off]);
     assert!(input(&mut runner, &[grid("grid_release", 2, 3)]).is_empty());
+}
+
+/// A patch load that picks another layer, from the default store as from a preset, lets the held
+/// tile go with it, so its finger-up ends nothing.
+#[test]
+fn a_patch_load_that_switches_layers_lets_the_held_tile_go() {
+    for default in [true, false] {
+        let (mut runner, _) = held_note();
+        let payload = runner.config_payload();
+        let mut patch = if default {
+            split_local_system_patch_documents(&payload).unwrap().patch
+        } else {
+            portable_patch_payload_for_save(&payload).unwrap()
+        };
+        patch["runtimeConfig"]["activeLayerIndex"] = json!(1);
+        let result = if default {
+            RuntimeStoreResult::LoadDefaultResult {
+                payload: Some(patch),
+            }
+        } else {
+            RuntimeStoreResult::LoadPresetResult {
+                name: "Other layer".into(),
+                payload: Some(patch),
+            }
+        };
+        runner.send(HostMessage::RuntimeResult { result }).unwrap();
+        assert_eq!(runner.active_layer_index, 1, "default {default}");
+        assert_eq!(
+            runner.display.ui.grid_taken, [0; LAYER_COUNT],
+            "default {default}"
+        );
+        let release = input(&mut runner, &[grid("grid_release", 2, 3)]);
+        assert!(release.is_empty(), "default {default}: {release:?}");
+    }
 }
 
 #[test]
