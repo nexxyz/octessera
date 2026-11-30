@@ -6,12 +6,17 @@ use platform_core::{NativeBehaviorState, TileTriggerIntent};
 pub(in crate::native_runner) type ModulationUpdates = Vec<(usize, Vec<TileTriggerIntent>)>;
 
 impl NativeRunner {
-    /// Steps every due layer into `layer_ticks`, in layer order, and returns each step's intents
-    /// for runtime modulation.
+    /// Steps every due layer into `layer_ticks`, in layer order, after every due layer's waiting
+    /// drain has landed, so a drain that reaches another layer's keys ends them before that layer
+    /// strikes them again at the step they share. Returns each step's intents for runtime
+    /// modulation.
     pub(super) fn advance_layers(
         &mut self,
         layer_ticks: &mut [LayerTicks],
     ) -> Result<ModulationUpdates, String> {
+        for (index, ticks) in layer_ticks.iter_mut().enumerate() {
+            self.drain_before_step(index, ticks);
+        }
         let mut modulation_updates = Vec::new();
         for (index, ticks) in layer_ticks.iter_mut().enumerate() {
             self.advance_layer(index, ticks, &mut modulation_updates)?;
@@ -35,6 +40,36 @@ impl NativeRunner {
         Ok(())
     }
 
+    /// Before a due step of layer `index`: what its queue holds before that step lands, its
+    /// engine takes its Link and sound, and the drain waiting for the step lands.
+    fn drain_before_step(&mut self, index: usize, ticks: &mut LayerTicks) {
+        let step_pulses = self.step_pulses_for_layer(index);
+        let into = self.transport.layer_pulse_accumulators[index];
+        if into < step_pulses {
+            return;
+        }
+        let rest = into - step_pulses;
+        let step_start = self
+            .transport
+            .swung_ppqn_pulse
+            .saturating_sub(u64::from(rest));
+        self.land_link_events(index, Self::step_landing_limit(step_start), ticks);
+        // The selected layer's engine follows every edit at once; another one takes its Link and
+        // sound at its own steps.
+        if index != self.active_layer_index && !self.inactive_layer_is_idle(index) {
+            let profile = self.interpretation_profile_for_layer(index);
+            let mapping = self.mapping_config_for_layer(index);
+            let engine = &mut self.layers[index].engine;
+            engine.set_global_sound(self.global_sound.clone());
+            engine.set_interpretation_profile(profile);
+            engine.set_mapping_config(mapping);
+        }
+        let drained = self.take_layer_drain(index);
+        if !drained.is_empty() {
+            ticks.push((self.swing_offset_nanos(rest), drained));
+        }
+    }
+
     /// Plays each step layer `index` has due, after what its queue holds before that step; a
     /// step's modulation lands before the layer's next step in the same pulse step, the last
     /// one's with the other layers'.
@@ -45,17 +80,7 @@ impl NativeRunner {
         modulation_updates: &mut ModulationUpdates,
     ) -> Result<(), String> {
         let step_pulses = self.step_pulses_for_layer(index);
-        // The selected layer's engine follows every edit at once; another one takes its Link and
-        // sound at its own steps.
         let idle = index != self.active_layer_index && self.inactive_layer_is_idle(index);
-        if !idle && index != self.active_layer_index {
-            let profile = self.interpretation_profile_for_layer(index);
-            let mapping = self.mapping_config_for_layer(index);
-            let engine = &mut self.layers[index].engine;
-            engine.set_global_sound(self.global_sound.clone());
-            engine.set_interpretation_profile(profile);
-            engine.set_mapping_config(mapping);
-        }
         let transpose_offset = self.play_transpose_offset_for_layer(index);
         let mut earlier = None;
         while self.transport.layer_pulse_accumulators[index] >= step_pulses {

@@ -191,6 +191,51 @@ fn sampler_tiles_let_go_leave_nothing_ringing() {
     }
 }
 
+/// A finger held on a Hold Sampler tile through the Arp, while another layer on the same
+/// Sampler moves its pitches: that layer's drain at the step both share releases the Sampler and
+/// forgets the finger's key, and the turn struck at that step is gone with it, so the finger-up
+/// leaves nothing ringing.
+#[test]
+fn a_drain_at_a_shared_step_takes_the_turn_struck_there() {
+    let mut runner = sampler_keys("hold");
+    runner
+        .replace_layer_engine_with_config(
+            0,
+            NativeBehavior::Keys,
+            json!({ "quantize": "immediate" }),
+            None,
+        )
+        .unwrap();
+    runner
+        .replace_layer_engine_with_config(1, NativeBehavior::Keys, json!({}), None)
+        .unwrap();
+    runner.set_layer_step_rate_pulses(1, 12);
+    let link = &mut runner.layers[1].link;
+    (
+        link.activate_slot,
+        link.stable_slot,
+        link.deactivate_slot,
+        link.live_slot,
+    ) = (0, 0, 0, 0);
+    pulse_by_pulse(&mut runner, 24);
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 1, "y": 0 }));
+    let mut hits = tile_hits(&mut runner, 6);
+    let mut deltas = std::collections::BTreeMap::new();
+    assert!(runner.apply_param_binding_value("layers.1.link.pitch.root", json!("F#"), &mut deltas));
+    hits.extend(tile_hits(&mut runner, 12));
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 1, "y": 0 }),
+    );
+    hits.extend(tile_hits(&mut runner, 24));
+    let ringing = hits
+        .iter()
+        .map(|hit| if hit.velocity > 0 { 1 } else { -1 })
+        .sum::<i32>();
+    assert!(ringing <= 0, "{hits:?}");
+    assert_eq!(runner.held_keys.held_count(), 0, "{hits:?}");
+}
+
 /// A MIDI Inst. sending on a MIDI Drum's channel goes round as struck keys do, with no length
 /// of its own, so its tile's release ends the turn still sounding: nothing is left held.
 #[test]
