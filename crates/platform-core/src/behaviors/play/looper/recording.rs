@@ -66,6 +66,7 @@ pub(super) fn record_event(state: &mut LooperState, event: LooperEvent, phase: S
     events.push(event);
     if event.kind == LooperEventKind::Press {
         state.recorded_presses |= bit;
+        state.recorded_press_steps[event.tile] = u16::try_from(step).unwrap_or(u16::MAX);
     } else {
         state.recorded_presses &= !bit;
     }

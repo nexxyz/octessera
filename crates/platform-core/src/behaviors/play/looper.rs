@@ -39,6 +39,9 @@ pub struct LooperState {
     /// The tiles whose press was recorded and whose release is still to come.
     #[serde(skip)]
     recorded_presses: u64,
+    /// The step each recorded press still waiting for its release lies on.
+    #[serde(skip, default = "no_recorded_press_steps")]
+    recorded_press_steps: [u16; TILE_COUNT],
     /// The tiles a step pressed and then released, which go dark at the next step.
     #[serde(skip)]
     released_after_press: u64,
@@ -105,6 +108,7 @@ pub fn looper_init(config: Value) -> Result<LooperState, String> {
         mode: normalize_mode(config.mode.as_deref()),
         skip_once: Default::default(),
         recorded_presses: 0,
+        recorded_press_steps: [0; TILE_COUNT],
         released_after_press: 0,
     })
 }
@@ -201,22 +205,21 @@ pub fn looper_on_tick(mut state: LooperState, _context: &mut BehaviorContext) ->
 }
 
 /// Sets the loop window; the steps past it stay recorded, and the playhead wraps into it. A key
-/// down whose press a shrink may have left outside the window records no release, which would
-/// end the tile's note inside it early.
+/// down whose press a shrink left outside the window records no release, which would end the
+/// tile's note inside it early.
 pub(crate) fn set_length(state: &mut LooperState, length_steps: usize) {
-    let previous = state.length_steps;
     state.length_steps = normalize_length(length_steps);
     resize_steps(&mut state.steps, state.length_steps);
     state.step_index %= state.length_steps;
-    for events in state.steps.iter().take(previous).skip(state.length_steps) {
-        let pressed_last = events
-            .iter()
-            .fold(0_u64, |pressed, event| match event.kind {
-                LooperEventKind::Press => pressed | 1 << event.tile,
-                LooperEventKind::Release => pressed & !(1 << event.tile),
-            });
-        state.recorded_presses &= !pressed_last;
+    for (tile, step) in state.recorded_press_steps.iter().enumerate() {
+        if usize::from(*step) >= state.length_steps {
+            state.recorded_presses &= !(1 << tile);
+        }
     }
+}
+
+fn no_recorded_press_steps() -> [u16; TILE_COUNT] {
+    [0; TILE_COUNT]
 }
 
 pub(crate) fn reset_transport_phase(state: &mut LooperState) {
@@ -288,6 +291,7 @@ pub fn looper_deserialize(data: Value) -> Result<LooperState, String> {
         mode: normalize_mode(saved.mode.as_deref()),
         skip_once: Default::default(),
         recorded_presses: 0,
+        recorded_press_steps: [0; TILE_COUNT],
         released_after_press: 0,
     })
 }

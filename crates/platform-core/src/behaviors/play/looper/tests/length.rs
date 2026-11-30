@@ -109,3 +109,46 @@ fn a_step_that_releases_and_presses_a_tile_again_counts_as_no_release() {
     state = looper_on_input(state, DeviceInput::GridRelease { x: 0, y: 0 }, &mut context);
     assert_eq!(lit_steps_at_length(state, 3, 9, &mut context), 6);
 }
+
+/// A tile with an older note at steps 12-13 of 16, held again from step 2 through a shrink to
+/// 8 steps: its press lies inside the window, so its release records at step 5 and the tile
+/// plays steps 2-4 each pass instead of staying lit.
+#[test]
+fn a_key_held_through_a_shrink_from_inside_the_window_records_its_release() {
+    let mut context = context();
+    let mut state =
+        looper_init(serde_json::json!({ "mode": "overdub", "lengthSteps": 16 })).unwrap();
+    let (grid_press, grid_release) = (
+        DeviceInput::GridPress { x: 0, y: 0 },
+        DeviceInput::GridRelease { x: 0, y: 0 },
+    );
+    for _ in 0..12 {
+        state = looper_on_tick(state, &mut context);
+    }
+    state = looper_on_input(state, grid_press.clone(), &mut context);
+    state = looper_on_tick(state, &mut context);
+    state = looper_on_input(state, grid_release.clone(), &mut context);
+    for _ in 0..5 {
+        state = looper_on_tick(state, &mut context);
+    }
+    assert_eq!(state.step_index, 2);
+    state = looper_on_input(state, grid_press, &mut context);
+    for _ in 0..3 {
+        state = looper_on_tick(state, &mut context);
+    }
+    set_length(&mut state, 8);
+    state = looper_on_input(state, grid_release, &mut context);
+
+    assert_eq!(state.steps[5], [release(0)]);
+    state.mode = LooperMode::Play;
+    let lit: Vec<bool> = (0..16)
+        .map(|_| {
+            state = looper_on_tick(state.clone(), &mut context);
+            state.tiles[0]
+        })
+        .collect();
+    let expected: Vec<bool> = (0..16)
+        .map(|tick| matches!((5 + tick) % 8, 2..=4))
+        .collect();
+    assert_eq!(lit, expected);
+}
