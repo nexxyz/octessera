@@ -25,6 +25,7 @@ const SLOWEST: &str =
 const ROW_ACCENT: &str =
     "changes only the trigger a cleared row sends; few rows clear in 300 ticks";
 const UNDRAWN: &str = "sequencer pages only differ once they are drawn on";
+const LOOK: &str = "a color scheme: it changes only how the grid looks, not what it plays";
 const LIFE_AT_REST: &str =
     "with no spawning, Life settles into still lifes and blinkers or dies out, and rests until pressed";
 
@@ -250,6 +251,13 @@ pub(super) const EXPECTED: &[(&str, &[&str])] = &[
         &[
             "forest_fire: spreadChancePct=0 untouched saturates",
             "forest_fire: spreadChancePct=0 pressed saturates",
+        ],
+    ),
+    (
+        LOOK,
+        &[
+            "pong: colorScheme=\"classic\" and \"lawn\" play the same",
+            "pong: colorScheme=\"lawn\" and \"sandcourt\" play the same",
         ],
     ),
 ];

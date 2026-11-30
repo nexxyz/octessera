@@ -147,10 +147,15 @@ fn mostly_full(frames: &[Frame]) -> bool {
         > frames.len()
 }
 
-/// Two runs differ when their lit counts or a fair share of their frames differ.
+/// What a frame plays: its lit tiles and triggers, not its display-only colors.
+fn sounds_alike(a: &Frame, b: &Frame) -> bool {
+    a.tiles == b.tiles && a.triggers == b.triggers
+}
+
+/// Two runs differ when their lit counts or a fair share of their frames sound different.
 fn differ(a: &Frames, b: &Frames) -> bool {
     let total = |frames: &Frames| frames.iter().map(lit).sum::<usize>();
-    let changed = a.iter().zip(b).filter(|(a, b)| a != b).count();
+    let changed = a.iter().zip(b).filter(|(a, b)| !sounds_alike(a, b)).count();
     total(a).abs_diff(total(b)) >= a.len() || changed * FAIR_SHARE >= a.len()
 }
 
@@ -337,7 +342,7 @@ fn sweep_options(id: &str, overrides: &[(&str, i64)], only: &[&str], tag: &str) 
                 unreachable!()
             };
             let same = |a: &Frames, b: &Frames| match play {
-                true => a == b,
+                true => a.iter().zip(b).all(|(a, b)| sounds_alike(a, b)),
                 false => !differ(a, b),
             };
             let all_same = runs
