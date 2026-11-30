@@ -9,10 +9,12 @@ use super::{ArpSpeed, ArpTiming, NativeLinkArp};
 use platform_core::{INSTRUMENT_COUNT, LAYER_COUNT};
 
 /// A Retrig hit's place among its event's hits, for its key's place in the Arp pool: the time
-/// between the hits and where they end, and once queued the hit's own place.
+/// between the hits, where the first falls and where they end, and once queued the hit's own
+/// place.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::native_runner) struct ArpGap {
     pub(super) gap: u64,
+    pub(super) first: u64,
     pub(super) end: u64,
     pub(super) at: Option<u64>,
 }

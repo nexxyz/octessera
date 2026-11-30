@@ -242,14 +242,30 @@ impl NativeRunner {
 
     /// What is left of layer `index`'s queue as its next step starts: its releases, which play
     /// now; its presses go, so a key whose later Retrig hits go with them stays in its Arp pool
-    /// until its Off.
+    /// until its Off, or comes back into it if the window of its last hit landed closed already.
     pub(super) fn flush_link_events(&mut self, index: usize) -> Vec<KeyEvent> {
         let drops_presses = self.delayed_link_events[index]
             .iter()
             .flat_map(|entry| &entry.events.keys)
             .any(|event| matches!(event, KeyEvent::Press(_)));
         if drops_presses {
-            self.hold_arp_windows(index);
+            let landed_before = self.layer_step_span(index).map(StepSpan::start);
+            let returning: Vec<KeyPress> = self.delayed_link_events[index]
+                .iter()
+                .flat_map(|entry| &entry.events.keys)
+                .filter_map(|event| match event {
+                    KeyEvent::Press(press)
+                        if press
+                            .arp_gap
+                            .zip(landed_before)
+                            .is_some_and(|(hit, landed_before)| hit.first < landed_before) =>
+                    {
+                        Some(press.clone())
+                    }
+                    _ => None,
+                })
+                .collect();
+            self.hold_arp_windows(index, returning);
         }
         self.clear_delayed_link_events_for_layer(index)
     }

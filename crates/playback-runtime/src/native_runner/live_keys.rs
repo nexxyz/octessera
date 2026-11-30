@@ -195,9 +195,12 @@ impl NativeRunner {
                 .is_some()
             {}
             if copies.peek().is_some() {
-                let gap = span.hit_gap(LinkDelay::default(), retrigger_count);
                 let sense = self.layers.get(layer_index).map(|layer| &layer.link);
-                super::link_routing::mark_arp_gaps(&mut down, sense, gap, span.end());
+                let timing = super::LinkEventTiming {
+                    delay: LinkDelay::default(),
+                    retrigger_count,
+                };
+                super::link_routing::mark_arp_gaps(&mut down, sense, span, timing);
             }
             self.queue_link_events(layer_index, copies, &down, Some(finger));
         }

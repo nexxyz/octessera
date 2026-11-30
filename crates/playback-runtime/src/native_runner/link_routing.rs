@@ -52,8 +52,7 @@ impl NativeRunner {
                 now = true;
             }
             if hits.peek().is_some() {
-                let gap = span.hit_gap(timing.delay, timing.retrigger_count);
-                mark_arp_gaps(&mut routed, context.sense, gap, span.end());
+                mark_arp_gaps(&mut routed, context.sense, span, timing);
             }
             self.queue_link_events(context.layer_index, hits, &routed, None);
             now
@@ -201,21 +200,31 @@ struct GroupRouting<'a> {
     span: Option<StepSpan>,
 }
 
-/// Marks each press in `routed` with the time `gap` between its Retrig hits, which end at `end`,
-/// when `sense`'s Arp is on and copies of it wait to land, so each earlier hit keeps its key in
-/// the pool for the Arp Gate of the gap and the last one until its Off.
+/// Marks each press in `routed` with where its hits under `timing` start in `span` and the time
+/// between them, when `sense`'s Arp is on and copies of it wait to land, so each earlier hit keeps
+/// its key in the pool for the Arp Gate of the gap and the last one until its Off.
 pub(super) fn mark_arp_gaps(
     routed: &mut RoutedMusicalEvents,
     sense: Option<&super::NativeLinkLayer>,
-    gap: u64,
-    end: u64,
+    span: StepSpan,
+    timing: LinkEventTiming,
 ) {
     if sense.is_none_or(|sense| sense.arp.mode == super::ArpMode::None) {
         return;
     }
+    let first = span
+        .hits(timing.delay, timing.retrigger_count)
+        .next()
+        .unwrap_or(span.start());
+    let hit = super::link_arp_pool::ArpGap {
+        gap: span.hit_gap(timing.delay, timing.retrigger_count),
+        first,
+        end: span.end(),
+        at: None,
+    };
     for event in &mut routed.keys {
         if let KeyEvent::Press(press) = event {
-            press.arp_gap = Some(super::link_arp_pool::ArpGap { gap, end, at: None });
+            press.arp_gap = Some(hit);
         }
     }
 }

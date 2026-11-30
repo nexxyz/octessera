@@ -103,3 +103,19 @@ fn flushed_retrig_copies_leave_a_held_key_in_the_pool() {
     assert_eq!(times(&played), expected);
     assert_eq!(arp_pool_keys(&runner, 0).len(), 1);
 }
+
+/// The same at a Gate of 30%, where the window of the hit at 15 closes at 15.9, before the moved
+/// step at 18 drops the hits still to come: the key, still down, comes back into its pool there
+/// and plays on until its Off.
+#[test]
+fn flushed_retrig_copies_bring_back_a_held_key_whose_window_closed() {
+    let mut runner = arp_keys(ArpMode::Up, "1/32");
+    runner.layers[0].link.activate_timing.retrigger_count = 3;
+    runner.layers[0].link.arp.gate_pct = 30;
+    press(&mut runner, 2);
+    let mut played = turns(&mut runner, 14);
+    runner.set_layer_step_rate_pulses(0, 6);
+    played.extend(turns(&mut runner, 30));
+    assert_eq!(arp_pool_keys(&runner, 0).len(), 1, "{played:?}");
+    assert_eq!(times(&played).last(), Some(&42.0), "{played:?}");
+}
