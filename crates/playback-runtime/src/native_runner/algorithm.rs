@@ -283,8 +283,9 @@ pub(super) fn primed_at_play(behavior: platform_core::NativeBehavior, scan_mode:
             && behavior.play_style() == platform_core::PlayStyle::GridSequencer
 }
 
-/// One layer's steps and landings in a pulse step, each with its offset after the pulse's stamp.
-pub(super) type LayerTicks = Vec<(u64, RoutedMusicalEvents)>;
+/// One layer's steps and landings in a pulse step, each with its offset after the pulse's stamp
+/// and its round: the step time it plays at among those the pulse step caught up.
+pub(super) type LayerTicks = Vec<(u64, usize, RoutedMusicalEvents)>;
 
 fn crossed_ppqn_boundary(previous: u64, current: u64, boundary: u64) -> bool {
     boundary > 0 && current >= boundary && previous / boundary != current / boundary

@@ -34,8 +34,8 @@ pub(super) fn land_waiting(runner: &mut NativeRunner, layer: usize) -> Vec<Route
         return Vec::new();
     };
     let limit = crate::native_runner::link_delay_queue::LandingLimit::Step(last + 1);
-    runner.land_link_events(layer, limit, &mut ticks);
-    ticks.into_iter().map(|(_, events)| events).collect()
+    runner.land_link_events(layer, limit, 0, &mut ticks);
+    ticks.into_iter().map(|(.., events)| events).collect()
 }
 
 /// Everything `layer` has waiting in its step, landed now through its Arp, as one list.

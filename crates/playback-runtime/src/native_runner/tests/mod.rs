@@ -131,6 +131,7 @@ mod bluetooth;
 mod bound_behavior_actions;
 mod browser_and_help;
 mod canonical_defaults;
+mod catch_up_order;
 mod config_dto;
 mod config_field_partition;
 mod config_persistence;

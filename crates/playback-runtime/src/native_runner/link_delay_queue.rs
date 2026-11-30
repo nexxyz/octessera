@@ -196,11 +196,12 @@ impl NativeRunner {
     /// Lands what layer `index` has waiting before `limit` in time order, into `ticks` at its
     /// offset: what sounds at one time, places already past included, lands together through its
     /// Arp, which plays its turns due by then. A drain a step's modulation left for the layer goes
-    /// first and drops what waits.
+    /// first and drops what waits. Each tick carries `round`.
     pub(super) fn land_link_events(
         &mut self,
         index: usize,
         limit: LandingLimit,
+        round: usize,
         ticks: &mut LayerTicks,
     ) {
         let Some(mut next) = self.next_landing(index, limit) else {
@@ -208,7 +209,7 @@ impl NativeRunner {
         };
         let drained = self.take_pending_layer_drain(index);
         if !drained.is_empty() {
-            ticks.push((0, drained));
+            ticks.push((0, round, drained));
             return;
         }
         loop {
@@ -217,7 +218,7 @@ impl NativeRunner {
             let mut landed = RoutedMusicalEvents::default();
             self.take_landed(index, next..=last, &mut landed);
             let played = self.play_through_arp(index, landed, Some(last));
-            ticks.push((offset, played));
+            ticks.push((offset, round, played));
             let Some(due) = self.next_landing(index, limit) else {
                 return;
             };
