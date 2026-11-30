@@ -96,6 +96,31 @@ pub fn report_runtime_failure(adapter: &PiHostAdapter, prefix: &str, error: Stri
     eprintln!("{prefix}: {error}");
 }
 
+/// Reports a failure the loop meets again at every wake, as a runner tick that keeps failing is
+/// retried at once, at most once a second.
+#[derive(Default)]
+pub(crate) struct RepeatedFailureLog {
+    last: Option<Instant>,
+}
+
+impl RepeatedFailureLog {
+    pub(crate) fn report(&mut self, adapter: &PiHostAdapter, prefix: &str, error: String) {
+        if self.due(Instant::now()) {
+            report_runtime_failure(adapter, prefix, error);
+        }
+    }
+
+    fn due(&mut self, now: Instant) -> bool {
+        let quiet = self
+            .last
+            .is_some_and(|last| now.duration_since(last) < std::time::Duration::from_secs(1));
+        if !quiet {
+            self.last = Some(now);
+        }
+        !quiet
+    }
+}
+
 pub fn handle_deferred_host_work(
     playback: &mut PlaybackRuntime,
     runner: &mut NativeRunner,
@@ -139,6 +164,8 @@ mod duck_slot_tests;
 mod native_autosave_tests;
 #[cfg(all(test, board_not_orange))]
 mod patch_load_repeat_tests;
+#[cfg(test)]
+mod repeated_failure_tests;
 
 #[cfg(all(test, board_not_orange))]
 fn dispatch_and_ingest<R: CoreRunner, H: HostAdapter>(

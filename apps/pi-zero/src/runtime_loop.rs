@@ -11,7 +11,7 @@ use crate::input::MidiMessage;
 use crate::native_scene_pump::NativeScenePump;
 use crate::render_loop::RenderWorker;
 use crate::runtime_dispatch::{
-    handle_deferred_host_work, process_runtime_output, report_runtime_failure,
+    handle_deferred_host_work, process_runtime_output, report_runtime_failure, RepeatedFailureLog,
 };
 use crate::timing_input::{fail_study, TimingInput};
 #[cfg(feature = "profiling")]
@@ -59,6 +59,7 @@ pub(crate) struct LoopState {
     pub(crate) native_scenes: NativeScenePump,
     pub(crate) timing: Option<TimingInput>,
     late_timed_events: LateTimedEventLog,
+    tick_failures: RepeatedFailureLog,
     #[cfg(feature = "profiling")]
     load: Option<TimingLoad>,
 }
@@ -78,6 +79,7 @@ impl LoopState {
             native_scenes,
             timing,
             late_timed_events: LateTimedEventLog::new(Instant::now()),
+            tick_failures: RepeatedFailureLog::default(),
             #[cfg(feature = "profiling")]
             load: TimingLoad::from_env(Instant::now())
                 .unwrap_or_else(|error| fail_study::<PiHostAdapter>(error)),
@@ -263,6 +265,7 @@ pub(crate) fn maybe_advance_runtime(
         scheduler,
         ui_profiler,
         native_scenes,
+        tick_failures,
         ..
     } = state;
     if adapter.shutdown_pending() {
@@ -283,7 +286,7 @@ pub(crate) fn maybe_advance_runtime(
             adapter,
             ui_profiler,
         );
-        service_runner_tick(playback, runner, adapter);
+        service_runner_tick(playback, runner, adapter, tick_failures);
         let revision_after = playback.last_snapshot_revision();
         let completed_at = Instant::now();
         if request_snapshot {
@@ -309,7 +312,7 @@ pub(crate) fn maybe_advance_runtime(
         scheduler.observe_snapshot(Instant::now(), playback);
         // The loop woke for an Arp turn due between runtime ticks.
         if runner.next_arp_deadline().is_some_and(|due| due <= now) {
-            service_runner_tick(playback, runner, adapter);
+            service_runner_tick(playback, runner, adapter, tick_failures);
         }
         false
     };
@@ -342,11 +345,13 @@ pub(crate) fn maybe_advance_runtime(
 }
 
 /// Ticks the runner between clock pulses while an XY glide moves, and when an Arp turn is due
-/// while the transport does not play.
+/// while the transport does not play. A tick that keeps failing is retried at every wake, so its
+/// failures are reported once a second.
 fn service_runner_tick(
     playback: &mut PlaybackRuntime,
     runner: &mut NativeRunner,
     adapter: &mut PiHostAdapter,
+    failures: &mut RepeatedFailureLog,
 ) {
     let arp_due = runner
         .next_arp_deadline()
@@ -365,13 +370,13 @@ fn service_runner_tick(
     match playback.dispatch_host_message_music_first(message, runner, adapter) {
         Ok(output) => {
             if let Err(error) = process_runtime_output(playback, runner, adapter, output) {
-                report_runtime_failure(adapter, "pi runner tick output processing failed", error);
+                failures.report(adapter, "pi runner tick output processing failed", error);
             }
         }
-        Err(error) => report_runtime_failure(adapter, "pi runner tick failed", error),
+        Err(error) => failures.report(adapter, "pi runner tick failed", error),
     }
     if let Err(error) = handle_deferred_host_work(playback, runner, adapter) {
-        report_runtime_failure(adapter, "pi runner tick deferred host work failed", error);
+        failures.report(adapter, "pi runner tick deferred host work failed", error);
     }
 }
 
