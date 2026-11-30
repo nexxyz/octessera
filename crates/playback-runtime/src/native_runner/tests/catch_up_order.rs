@@ -6,7 +6,7 @@ use super::step_drains::layer_link_on_x;
 use super::step_landing::{link_delay, pulse_by_pulse};
 use super::*;
 
-const ON_OFF: [TriggerAction; 3] = [
+pub(super) const ON_OFF: [TriggerAction; 3] = [
     TriggerAction::NoteOn,
     TriggerAction::None,
     TriggerAction::NoteOff,
@@ -14,7 +14,11 @@ const ON_OFF: [TriggerAction; 3] = [
 
 /// Layer 0 as `scan_runner` sets it up with `lit` and `ON_OFF`, and layer 1 a Sequencer scanning
 /// `lit_one` with `actions`.
-fn two_scans(lit: &[usize], lit_one: &[usize], actions: [TriggerAction; 3]) -> NativeRunner {
+pub(super) fn two_scans(
+    lit: &[usize],
+    lit_one: &[usize],
+    actions: [TriggerAction; 3],
+) -> NativeRunner {
     let mut runner = scan_runner("hold", lit);
     set_actions(&mut runner, 0, ON_OFF);
     runner.select_active_layer(1).unwrap();

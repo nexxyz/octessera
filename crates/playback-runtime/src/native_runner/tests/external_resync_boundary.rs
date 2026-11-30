@@ -158,7 +158,7 @@ fn active_and_inactive_sequencer_ticks_follow_their_own_trigger_probability_maps
             runner.layers[layer].trigger_probability_map.fill(state);
         }
         runner.prime_layer_origins();
-        let mut events = runner.advance_due_layer_ticks().unwrap();
+        let mut events = runner.advance_due_layer_ticks(1).unwrap();
         runner.sound_keys(&mut events);
         let note_ons = |lane: &[platform_core::MusicalEvent]| {
             lane.iter()
@@ -182,7 +182,7 @@ fn active_and_inactive_sequencer_ticks_follow_their_own_trigger_probability_maps
 fn active_and_inactive_sequencers_emit_origin_ticks_after_releasing_their_held_keys() {
     let mut runner = dual_scanning_runner();
     runner.prime_layer_origins();
-    let mut old_events = runner.advance_due_layer_ticks().unwrap();
+    let mut old_events = runner.advance_due_layer_ticks(1).unwrap();
     runner.sound_keys(&mut old_events);
     assert_eq!(
         old_events

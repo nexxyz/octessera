@@ -1,0 +1,126 @@
+//! What layers play at one step time goes out in phases: what landed before it, the drains of
+//! the layers due there, then every layer's step with what lands at its step time, one tick.
+
+use super::catch_up_order::{two_scans, ON_OFF};
+use super::step_drains::layer_link_on_x;
+use super::step_landing::{link_delay, pulse_by_pulse};
+use super::*;
+use crate::native_runner::algorithm::LandingRounds;
+use crate::native_runner::held_keys::KeyEvent;
+use crate::native_runner::link_step_span::POSITIONS_PER_PULSE;
+
+/// What `reads` reads of `pulses` pulses each play, one at a time or each in one batch, with the
+/// keys still held after each.
+fn played_in_reads(runner: &mut NativeRunner, pulses: u32, reads: usize, batched: bool) -> String {
+    let mut played = Vec::new();
+    for _ in 0..reads {
+        let messages = if batched {
+            internal_pulses(runner, pulses)
+        } else {
+            pulse_by_pulse(runner, pulses)
+        };
+        played.push((
+            routed_events(&messages, false),
+            runner.held_keys.held_count(),
+        ));
+    }
+    format!("{played:?}")
+}
+
+/// Layer 0, stepping at 1/8T on alternate lit columns, strikes and ends a Hold note on its steps,
+/// and layer 1, stepping at 1/8, strikes the same key with a Link Delay of 2/3, which lands on
+/// layer 0's step times: read in one batch, a strike landing with layer 0's strike is one strike,
+/// and one landing with layer 0's note-off still sounds, as one pulse at a time.
+#[test]
+fn a_delayed_hit_landing_on_another_layers_step_time_plays_with_that_step() {
+    let played = |batched: bool| {
+        let mut runner = two_scans(&[0, 2, 4, 6], &[1, 3, 5, 7], ON_OFF);
+        runner.layers[0].link.scan_unit = "1/8T".into();
+        runner.layers[1].link.scan_unit = "1/8".into();
+        runner.layers[1].link.activate_timing.delay = link_delay("2/3");
+        played_in_reads(&mut runner, 24, 4, batched)
+    };
+    let one_at_a_time = played(false);
+    assert_eq!(played(true), one_at_a_time);
+}
+
+/// Layer 0's X binding moves its own Root, so it drains before its steps, and layer 1 strikes the
+/// same key on the same Hold instrument at alternate steps: the draining layer's step plays in
+/// one tick with layer 1's, so the shared key is struck once a step.
+#[test]
+fn a_draining_layers_step_plays_in_one_tick_with_the_other_layers_steps() {
+    let mut runner = two_scans(&[0, 1, 2, 3, 4, 5, 6, 7], &[0, 2, 4, 6], ON_OFF);
+    let roots = ["C", "D", "C", "D", "C", "D", "C", "D"];
+    layer_link_on_x(&mut runner, 0, 0, "pitch.root", &roots);
+    let pulses = runner.step_pulses_for_layer(0);
+    let played: Vec<_> = (0..16)
+        .map(|_| routed_events(&internal_pulses(&mut runner, pulses), false))
+        .collect();
+    let drains = runner
+        .test_layer_drains
+        .iter()
+        .filter(|(layer, _)| *layer == 0);
+    assert!(drains.count() > 8, "{:?}", runner.test_layer_drains);
+    for step in &played {
+        let strikes = step
+            .iter()
+            .filter(|event| matches!(event, MusicalEvent::NoteOn { .. }))
+            .count();
+        assert!(strikes <= 1, "{played:?}");
+    }
+}
+
+/// Layer 0 strikes a Hold note at a step with Retrig 3, and layer 1 ends that key at the same
+/// step with a note-off Delay of 3/8, between two of the strikes: read in batches of one step or
+/// two, each strike lands at its own place, so the note-off ends the strike before it and the
+/// later strikes sound, as one pulse at a time.
+#[test]
+fn a_catch_up_lands_each_queued_place_in_its_own_tick() {
+    for steps in [1, 2] {
+        let played = |batched: bool| {
+            let off = [
+                TriggerAction::NoteOff,
+                TriggerAction::None,
+                TriggerAction::None,
+            ];
+            let mut runner = two_scans(&[0, 2, 4, 6], &[0, 1, 2, 3, 4, 5, 6, 7], off);
+            runner.layers[0].link.activate_timing.retrigger_count = 3;
+            runner.layers[1].link.activate_timing.delay = link_delay("3/8");
+            let pulses = steps * runner.step_pulses_for_layer(0);
+            played_in_reads(&mut runner, pulses, 8 / steps as usize, batched)
+        };
+        let one_at_a_time = played(false);
+        assert!(one_at_a_time.ends_with(", 0)]"), "{one_at_a_time}");
+        assert_eq!(played(true), one_at_a_time, "steps: {steps}");
+    }
+}
+
+/// A drain a step's modulation left for a layer lands with the first hit its queue lands, at that
+/// hit's own time: at offset 0 it would go before a step earlier in the same pulse, at a later
+/// offset under swing, whose notes it must end.
+#[test]
+fn a_drain_a_step_left_lands_at_the_time_of_the_hit_it_lands_with() {
+    let mut runner = two_scans(&[0], &[0], ON_OFF);
+    let place = 3 * POSITIONS_PER_PULSE + POSITIONS_PER_PULSE / 2;
+    let released = RoutedMusicalEvents {
+        keys: vec![KeyEvent::Release {
+            slot: 0,
+            pitch: 64,
+            pad: None,
+            tile: None,
+        }],
+        ..RoutedMusicalEvents::default()
+    };
+    runner.queue_link_events(0, std::iter::once(place), &released, None);
+    runner.layers[0].pending_drain = Some(1);
+    let mut ticks = Vec::new();
+    let limit = crate::native_runner::link_delay_queue::LandingLimit::Step(place + 1);
+    runner.land_link_events(0, limit, LandingRounds::With(0), &mut ticks);
+    assert_eq!(ticks.len(), 1, "{ticks:?}");
+    assert!(ticks[0].offset > 0, "{ticks:?}");
+    assert!(ticks[0]
+        .events
+        .keys
+        .iter()
+        .any(|key| matches!(key, KeyEvent::ReleaseAll { .. })));
+}

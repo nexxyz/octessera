@@ -82,7 +82,7 @@ impl NativeRunner {
     /// Play from stop is pulse 0: the primed sequencer steps sound now, not on the first tick,
     /// after the notes the rewind ended.
     fn play_origin_steps_now(&mut self) -> Result<Vec<RunnerMessage>, String> {
-        let events = self.advance_due_layer_ticks()?;
+        let events = self.advance_due_layer_ticks(1)?;
         let mut out = Vec::new();
         self.append_music_first_audio_commands(&mut out);
         self.append_pending_transpose_note_offs(&mut out);
@@ -136,7 +136,7 @@ impl NativeRunner {
             remaining -= 1;
             // A Step Rate or Scan Unit set while Start waited sets the length of the first step.
             self.prime_layer_origins();
-            let events = self.advance_due_layer_ticks()?;
+            let events = self.advance_due_layer_ticks(1)?;
             self.append_music_first_audio_commands(&mut out);
             self.push_routed_events(&mut out, events);
             out.extend(self.clock_status_messages()?);
@@ -165,7 +165,7 @@ impl NativeRunner {
                 self.reset_transport_position();
                 self.prime_layer_origins();
                 self.append_pending_transpose_note_offs(&mut out);
-                let events = self.advance_due_layer_ticks()?;
+                let events = self.advance_due_layer_ticks(1)?;
                 self.append_music_first_audio_commands(&mut out);
                 self.push_routed_events(&mut out, events);
                 out.extend(self.clock_status_messages()?);

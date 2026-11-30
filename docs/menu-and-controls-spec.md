@@ -1687,7 +1687,9 @@ Keys (instruments in either Note Mode):
   after its exact time, as swing does there, but never on the next step's pulse: a hit that would
   snap onto it plays on the last pulse before the step instead, slightly early and in order,
   together with whatever else lands there (one hit per key, as at any one time); a clock read
-  of several pulses at once lands them ahead of the step too. A hit that snaps onto the pulse its
+  of several pulses at once lands them ahead of the step too. A late catch-up or a clock read of
+  several pulses lands each hit on its own, at its place among the steps it plays, and one on a
+  step's time with that step, as the pulses would one at a time. A hit that snaps onto the pulse its
   event plays on, as swing can crowd several warped pulses into one, sounds with the event as one
   hit, its release before any press there, so it never ends a note that starts on that pulse.
   When no clock pulse falls between the pulse an event plays on and the next step's, as on a

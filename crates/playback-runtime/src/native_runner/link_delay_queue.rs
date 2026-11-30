@@ -5,7 +5,7 @@
 //! Retrig copies and a delayed On. Nothing waits past the layer's next step: what is left then
 //! goes, its releases played and its presses dropped, so a tile never plays after a later one.
 
-use super::algorithm::LayerTicks;
+use super::algorithm::{LandingRounds, LayerTick, LayerTicks};
 use super::held_keys::{KeyEvent, KeyPress};
 use super::link_step_span::{StepSpan, POSITIONS_PER_PULSE};
 use super::live_keys::LiveFinger;
@@ -195,24 +195,29 @@ impl NativeRunner {
     }
 
     /// Lands what layer `index` has waiting before `limit` in time order, into `ticks` at its
-    /// offset: what sounds at one time, places already past included, lands together through its
-    /// Arp, which plays its turns due by then. A drain a step's modulation left for the layer goes
-    /// first and drops what waits. Each tick carries the round of its place, one more than twice
-    /// it, kept within `rounds`.
+    /// offset and in the round `rounds` gives its place: what sounds at one time, places already
+    /// past included, lands together through its Arp, which plays its turns due by then, except
+    /// in a catch-up, where each place lands on its own. A drain a step's modulation left for the
+    /// layer goes first, at the first place's time, and drops what waits.
     pub(super) fn land_link_events(
         &mut self,
         index: usize,
         limit: LandingLimit,
-        rounds: (u64, u64),
+        rounds: LandingRounds,
         ticks: &mut LayerTicks,
     ) {
-        let round = |place: u64| (2 * place + 1).max(rounds.0).min(rounds.1);
         let Some(mut next) = self.next_landing(index, limit) else {
             return;
         };
         let drained = self.take_pending_layer_drain(index);
         if !drained.is_empty() {
-            ticks.push((0, round(next), drained));
+            let (round, phase) = rounds.of(next);
+            ticks.push(LayerTick {
+                offset: self.landing_offset_nanos(next),
+                round,
+                phase,
+                events: drained,
+            });
             return;
         }
         loop {
@@ -220,8 +225,14 @@ impl NativeRunner {
             let last = self.last_landing_at(index, limit, next, offset);
             let mut landed = RoutedMusicalEvents::default();
             self.take_landed(index, next..=last, &mut landed);
-            let played = self.play_through_arp(index, landed, Some(last));
-            ticks.push((offset, round(last), played));
+            let events = self.play_through_arp(index, landed, Some(last));
+            let (round, phase) = rounds.of(last);
+            ticks.push(LayerTick {
+                offset,
+                round,
+                phase,
+                events,
+            });
             let Some(due) = self.next_landing(index, limit) else {
                 return;
             };
@@ -265,10 +276,10 @@ impl NativeRunner {
     }
 
     /// The last place of the group that starts at `next` and sounds `offset` after this pulse
-    /// step's stamp: a place still to come sounds alone, while every place already reached
-    /// sounds now, together.
+    /// step's stamp: a place still to come, or any in a catch-up, sounds alone, while every place
+    /// already reached sounds now, together.
     fn last_landing_at(&self, index: usize, limit: LandingLimit, next: u64, offset: u64) -> u64 {
-        if offset != 0 {
+        if offset != 0 || self.transport.catching_up {
             return next;
         }
         let external = self.transport.sync_source == SyncSource::External;

@@ -1,53 +1,97 @@
 //! How a pulse step's layer ticks reach the output: each at its offset after the pulse's stamp,
-//! in time order, and at one offset in the order of the step times a catch-up played them in.
-//! What every layer plays at one step time and offset is one tick, so its releases go before its
-//! presses whichever layer played them; a layer's own ticks there stay apart in their order.
+//! in time order; at one offset in the order of the rounds a catch-up played them in, and within
+//! a round by phase: what landed before its step time, the drains the due layers take, then the
+//! steps with what lands at their step time. What every layer plays at one offset, round and
+//! phase is one tick, so its releases go before its presses whichever layer played them.
 
-use super::LayerTicks;
 use crate::native_runner::held_keys::KeyEvent;
 use crate::native_runner::modulation::RoutedMusicalEvents;
 
-/// A tick on its way out: its offset, its round, its layer, its place among the layer's ticks,
-/// its turn among the layer's ticks at that offset and round, and what it plays.
+/// Where a tick plays among what its round plays at one offset.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(in crate::native_runner) enum TickPhase {
+    /// What a Delay queue lands before the round's step time.
+    Landed,
+    /// The drains the layers due at the step time land before any of them steps.
+    Drain,
+    /// The steps, with what lands at their step time.
+    Step,
+}
+
+/// What one layer plays at an offset after the pulse's stamp, in a round and a phase: a round is
+/// twice the position of the step time it plays at among those the pulse step caught up, or,
+/// landed between two of them, one more than twice its own place.
+#[derive(Clone, Debug, PartialEq)]
+pub(in crate::native_runner) struct LayerTick {
+    pub(in crate::native_runner) offset: u64,
+    pub(in crate::native_runner) round: u64,
+    pub(in crate::native_runner) phase: TickPhase,
+    pub(in crate::native_runner) events: RoutedMusicalEvents,
+}
+
+/// The rounds what a Delay queue lands takes among a pulse step's step times.
+#[derive(Clone, Copy, Debug)]
+pub(in crate::native_runner) enum LandingRounds {
+    /// Before the one step time a pulse step of one pulse plays, in its round.
+    Before(u64),
+    /// With the step at the one step time a pulse step of one pulse played, in its round.
+    With(u64),
+    /// Between two rounds of a catch-up, each place in its own round, and one at the earlier
+    /// round's step time with its step.
+    Between { after: Option<u64>, before: u64 },
+}
+
+impl LandingRounds {
+    /// The round and phase what lands at queue position `place` plays in.
+    pub(in crate::native_runner) fn of(self, place: u64) -> (u64, TickPhase) {
+        match self {
+            Self::Before(round) => (round, TickPhase::Landed),
+            Self::With(round) => (round, TickPhase::Step),
+            Self::Between { after, before } => {
+                let own = 2 * place;
+                if after == Some(own) {
+                    return (own, TickPhase::Step);
+                }
+                let first = after.map_or(0, |after| after + 1);
+                let round = (own + 1).max(first).min(before.saturating_sub(1));
+                (round, TickPhase::Landed)
+            }
+        }
+    }
+}
+
+/// A tick on its way out: its offset, round and phase, its layer, its place among the layer's
+/// ticks, and what it plays.
 pub(in crate::native_runner) type OrderedTick =
-    (u64, u64, usize, usize, usize, RoutedMusicalEvents);
+    (u64, u64, TickPhase, usize, usize, RoutedMusicalEvents);
 
 /// Moves every layer's ticks, through `order`, into `now`, what plays at the pulse's stamp, and
 /// `later`, a group per offset after it in time order.
 pub(super) fn group_layer_ticks(
-    layer_ticks: &mut [LayerTicks],
+    layer_ticks: &mut [Vec<LayerTick>],
     order: &mut Vec<OrderedTick>,
     now: &mut RoutedMusicalEvents,
     later: &mut Vec<(u64, RoutedMusicalEvents)>,
 ) {
     for (layer, ticks) in layer_ticks.iter_mut().enumerate() {
-        let filled = ticks.drain(..).filter(|(.., events)| !events.is_empty());
-        order.extend(
-            filled
-                .enumerate()
-                .map(|(place, (offset, round, events))| (offset, round, layer, place, 0, events)),
-        );
+        let filled = ticks.drain(..).filter(|tick| !tick.events.is_empty());
+        order.extend(filled.enumerate().map(|(place, tick)| {
+            (
+                tick.offset,
+                tick.round,
+                tick.phase,
+                layer,
+                place,
+                tick.events,
+            )
+        }));
     }
-    order.sort_unstable_by_key(|(offset, round, layer, place, ..)| {
-        (*offset, *round, *layer, *place)
-    });
-    let mut previous = None;
-    let mut turn = 0;
-    for (offset, round, layer, _, tick_turn, _) in order.iter_mut() {
-        turn = if previous == Some((*offset, *round, *layer)) {
-            turn + 1
-        } else {
-            0
-        };
-        *tick_turn = turn;
-        previous = Some((*offset, *round, *layer));
-    }
-    order.sort_unstable_by_key(|(offset, round, layer, _, turn, _)| {
-        (*offset, *round, *turn, *layer)
+    order.sort_unstable_by_key(|(offset, round, phase, layer, place, _)| {
+        (*offset, *round, *phase, *layer, *place)
     });
     let mut last = None;
-    for (offset, round, _, _, turn, mut events) in order.drain(..) {
-        if last.is_some_and(|(at, last_tick)| at == offset && last_tick != (round, turn)) {
+    for (offset, round, phase, _, _, mut events) in order.drain(..) {
+        if last.is_some_and(|(at, last_tick)| at == offset && last_tick != (round, phase)) {
             events.keys.insert(0, KeyEvent::NextTick);
         }
         if offset == 0 {
@@ -58,6 +102,6 @@ pub(super) fn group_layer_ticks(
                 _ => later.push((offset, events)),
             }
         }
-        last = Some((offset, (round, turn)));
+        last = Some((offset, (round, phase)));
     }
 }

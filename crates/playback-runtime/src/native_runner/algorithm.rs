@@ -12,7 +12,7 @@ pub(super) use super::link_routing::LinkRoutingInput;
 mod layer_steps;
 pub(super) mod swing;
 mod tick_groups;
-pub(super) use tick_groups::OrderedTick;
+pub(super) use tick_groups::{LandingRounds, LayerTick, OrderedTick, TickPhase};
 
 impl NativeRunner {
     pub(super) fn active_engine_input_result(
@@ -59,15 +59,19 @@ impl NativeRunner {
         let swung_pulses = self.consume_swung_pulses();
         self.accumulate_layer_pulses(swung_pulses);
         self.apply_due_rate_resyncs(pulses);
-        self.advance_due_layer_ticks()
+        self.advance_due_layer_ticks(pulses)
     }
 
-    pub(super) fn advance_due_layer_ticks(&mut self) -> Result<RoutedMusicalEvents, String> {
+    /// Steps the due layers over the `pulses` this pulse step plays.
+    pub(super) fn advance_due_layer_ticks(
+        &mut self,
+        pulses: u32,
+    ) -> Result<RoutedMusicalEvents, String> {
         let mut layer_ticks = std::mem::take(&mut self.transport.layer_tick_buffers);
         layer_ticks.resize_with(self.layers.len(), Vec::new);
         layer_ticks.iter_mut().for_each(Vec::clear);
         self.transport.advancing_layers = true;
-        let advanced = self.advance_layers(&mut layer_ticks);
+        let advanced = self.advance_layers(&mut layer_ticks, pulses);
         (self.transport.advancing_layers, self.transport.catching_up) = (false, false);
         // Every layer's step modulation lands after all the layers stepped, in layer order, so
         // the selected layer modulates exactly as the others do.
@@ -283,10 +287,8 @@ pub(super) fn primed_at_play(behavior: platform_core::NativeBehavior, scan_mode:
             && behavior.play_style() == platform_core::PlayStyle::GridSequencer
 }
 
-/// One layer's steps and landings in a pulse step, each with its offset after the pulse's stamp
-/// and its round: twice the position of the step time it plays at among those the pulse step
-/// caught up, or, landed between two of them, one more than twice its own.
-pub(super) type LayerTicks = Vec<(u64, u64, RoutedMusicalEvents)>;
+/// One layer's steps and landings in a pulse step.
+pub(super) type LayerTicks = Vec<LayerTick>;
 
 fn crossed_ppqn_boundary(previous: u64, current: u64, boundary: u64) -> bool {
     boundary > 0 && current >= boundary && previous / boundary != current / boundary

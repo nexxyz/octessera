@@ -1,4 +1,7 @@
-use super::{trigger_probability_allows, LayerTicks, LinkRoutingInput, NativeRunner, ScanMode};
+use super::{
+    trigger_probability_allows, LandingRounds, LayerTick, LayerTicks, LinkRoutingInput,
+    NativeRunner, ScanMode, TickPhase,
+};
 use crate::native_runner::link_step_span::{StepSpan, POSITIONS_PER_PULSE};
 use crate::native_runner::RoutedMusicalEvents;
 use platform_core::{NativeBehaviorState, TileTriggerIntent};
@@ -8,20 +11,21 @@ pub(in crate::native_runner) type ModulationUpdates = Vec<(usize, Vec<TileTrigge
 impl NativeRunner {
     /// Steps every due layer into `layer_ticks` one step time at a time, earliest first, as the
     /// pulses would one at a time. Before each, the layers due there, and in a catch-up of several
-    /// step times every layer, land what their queues hold before it, each place in its own round
-    /// between the step times; then the due layers land their waiting drains before any of them
-    /// steps, in layer order, so a drain reaching another layer's keys ends them before that layer
+    /// step times or `pulses`, every layer, land what their queues hold before it, each place in
+    /// its own round between the step times; then the due layers land their waiting drains before
+    /// any of them steps, so a drain reaching another layer's keys ends them before that layer
     /// strikes them again. A step time's modulation lands before the next; the last one's intents
     /// are returned for runtime modulation.
     pub(super) fn advance_layers(
         &mut self,
         layer_ticks: &mut [LayerTicks],
+        pulses: u32,
     ) -> Result<ModulationUpdates, String> {
         for index in 0..layer_ticks.len() {
             self.start_arp_clocks(index);
         }
         let mut modulation_updates = Vec::new();
-        let several = self.catches_up_several_step_times(layer_ticks.len());
+        let several = pulses > 1 || self.catches_up_several_step_times(layer_ticks.len());
         self.transport.catching_up = several;
         let mut earlier = None;
         while let Some(rest) = (0..layer_ticks.len())
@@ -33,10 +37,13 @@ impl NativeRunner {
             }
             let step_time = self.step_time(rest);
             let round = (2 * step_time * POSITIONS_PER_PULSE).max(earlier.map_or(0, |e| e + 2));
-            let landing = match earlier {
-                Some(earlier) => (earlier + 1, round - 1),
-                None if several => (0, round.saturating_sub(1)),
-                None => (round, round),
+            let landing = if several {
+                LandingRounds::Between {
+                    after: earlier,
+                    before: round,
+                }
+            } else {
+                LandingRounds::Before(round)
             };
             for (index, ticks) in layer_ticks.iter_mut().enumerate() {
                 let due = self.rest_after_next_step(index) == Some(rest);
@@ -56,13 +63,15 @@ impl NativeRunner {
             }
             earlier = Some(round);
         }
-        // What lands by the pulse plays with the last step time's ticks, as on a pulse that
-        // stepped once, or after them at its place in a catch-up of several step times.
-        let last = earlier.unwrap_or(0);
+        // What lands by the pulse plays with the last step time's step, as on a pulse that
+        // stepped once, or after it at its place in a catch-up.
         let landing = if several {
-            (last + 1, u64::MAX)
+            LandingRounds::Between {
+                after: earlier,
+                before: u64::MAX,
+            }
         } else {
-            (last, last)
+            LandingRounds::With(earlier.unwrap_or(0))
         };
         for (index, ticks) in layer_ticks.iter_mut().enumerate() {
             self.land_link_events(index, self.pulse_landing_limit(index), landing, ticks);
@@ -114,14 +123,17 @@ impl NativeRunner {
             engine.set_interpretation_profile(profile);
             engine.set_mapping_config(mapping);
         }
-        let drained = self.take_layer_drain(index);
-        if !drained.is_empty() {
-            ticks.push((self.swing_offset_nanos(rest), round, drained));
-        }
+        let events = self.take_layer_drain(index);
+        ticks.push(LayerTick {
+            offset: self.swing_offset_nanos(rest),
+            round,
+            phase: TickPhase::Drain,
+            events,
+        });
     }
 
-    /// Plays the next due step of layer `index`, after what its queue holds before that step,
-    /// in step time `round`. Returns the step's intents for runtime modulation.
+    /// Plays the next due step of layer `index`, in step time `round`. Returns the step's intents
+    /// for runtime modulation.
     fn step_layer(
         &mut self,
         index: usize,
@@ -130,8 +142,6 @@ impl NativeRunner {
     ) -> Result<Vec<TileTriggerIntent>, String> {
         self.transport.layer_pulse_accumulators[index] -= self.step_pulses_for_layer(index);
         let rest = self.transport.layer_pulse_accumulators[index];
-        let limit = Self::step_landing_limit(self.step_time(rest));
-        self.land_link_events(index, limit, (round, round), ticks);
         let offset = self.swing_offset_nanos(rest);
         let (events, intents) =
             if index != self.active_layer_index && self.inactive_layer_is_idle(index) {
@@ -140,7 +150,12 @@ impl NativeRunner {
                 let transpose_offset = self.play_transpose_offset_for_layer(index);
                 self.layer_step(index, transpose_offset)?
             };
-        ticks.push((offset, round, events));
+        ticks.push(LayerTick {
+            offset,
+            round,
+            phase: TickPhase::Step,
+            events,
+        });
         Ok(intents)
     }
 
