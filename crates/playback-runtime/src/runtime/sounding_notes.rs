@@ -77,6 +77,16 @@ impl SoundingNotes {
         );
     }
 
+    /// Records that a note's scheduled note-off went out stamped `at`, so a later press of its key
+    /// sounds no earlier.
+    pub(super) fn note_off_sent(&mut self, audio: bool, channel: u8, note: u8, at: Instant) {
+        if let Some(times) = self.latest.get_mut(&(audio, channel, note)) {
+            times.1 = times.1.max(at);
+        } else {
+            self.latest.insert((audio, channel, note), (at, at));
+        }
+    }
+
     pub(super) fn clear(&mut self) {
         self.until.clear();
         self.latest.clear();

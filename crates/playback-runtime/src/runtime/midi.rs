@@ -360,13 +360,18 @@ impl PlaybackRuntime {
             .front()
             .is_some_and(|message| message.due_at <= self.now)
         {
-            let (bytes, at) = self
+            let (bytes, at, mirrored) = self
                 .scheduled_note_offs
                 .front()
-                .map(|message| (message.bytes, message.at))
+                .map(|message| (message.bytes, message.at, message.mirrored))
                 .expect("front checked");
             self.send_midi_message(&bytes, at, RuntimeOperation::MidiMessage, host)?;
             self.scheduled_note_offs.pop_front();
+            // A press of the key sent after this, stamped before it, would be cut by it.
+            if let Some(at) = at {
+                self.sounding_notes
+                    .note_off_sent(mirrored, bytes[0] & 0x0F, bytes[1], at);
+            }
         }
         Ok(())
     }
