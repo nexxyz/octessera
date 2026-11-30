@@ -10,7 +10,7 @@ use crate::native_runner::modulation::RoutedMusicalEvents;
 /// A tick on its way out: its offset, its round, its layer, its place among the layer's ticks,
 /// its turn among the layer's ticks at that offset and round, and what it plays.
 pub(in crate::native_runner) type OrderedTick =
-    (u64, usize, usize, usize, usize, RoutedMusicalEvents);
+    (u64, u64, usize, usize, usize, RoutedMusicalEvents);
 
 /// Moves every layer's ticks, through `order`, into `now`, what plays at the pulse's stamp, and
 /// `later`, a group per offset after it in time order.

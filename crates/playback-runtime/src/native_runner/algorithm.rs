@@ -68,7 +68,7 @@ impl NativeRunner {
         layer_ticks.iter_mut().for_each(Vec::clear);
         self.transport.advancing_layers = true;
         let advanced = self.advance_layers(&mut layer_ticks);
-        self.transport.advancing_layers = false;
+        (self.transport.advancing_layers, self.transport.catching_up) = (false, false);
         // Every layer's step modulation lands after all the layers stepped, in layer order, so
         // the selected layer modulates exactly as the others do.
         self.apply_step_modulation(advanced?);
@@ -284,8 +284,9 @@ pub(super) fn primed_at_play(behavior: platform_core::NativeBehavior, scan_mode:
 }
 
 /// One layer's steps and landings in a pulse step, each with its offset after the pulse's stamp
-/// and its round: the step time it plays at among those the pulse step caught up.
-pub(super) type LayerTicks = Vec<(u64, usize, RoutedMusicalEvents)>;
+/// and its round: twice the position of the step time it plays at among those the pulse step
+/// caught up, or, landed between two of them, one more than twice its own.
+pub(super) type LayerTicks = Vec<(u64, u64, RoutedMusicalEvents)>;
 
 fn crossed_ppqn_boundary(previous: u64, current: u64, boundary: u64) -> bool {
     boundary > 0 && current >= boundary && previous / boundary != current / boundary

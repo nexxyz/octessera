@@ -162,3 +162,46 @@ fn a_delayed_press_due_before_another_layers_release_in_one_batch_still_ends() {
         );
     }
 }
+
+/// Layer 0 strikes a Hold note at a step with a Link Delay of 1/4, and layer 1, at the same step,
+/// ends it with a note-off with a Link Delay of 1/2: both land before the layers' next step, and
+/// read in one batch, on the internal clock or an external one, the strike still comes before
+/// the later note-off, as one pulse at a time, so the note ends.
+#[test]
+fn a_delayed_release_due_after_another_layers_delayed_press_in_one_batch_still_ends() {
+    let played = |external: bool, batched: bool| {
+        let off = [
+            TriggerAction::NoteOff,
+            TriggerAction::None,
+            TriggerAction::None,
+        ];
+        let mut runner = two_scans(&[0, 1, 2, 3, 4, 5, 6, 7], &[0], off);
+        runner.layers[0].link.activate_timing.delay = link_delay("1/4");
+        runner.layers[1].link.activate_timing.delay = link_delay("1/2");
+        if external {
+            runner.test_set_midi_enabled(true);
+            runner.midi.clock_in_enabled = true;
+            runner.transport.sync_source = SyncSource::External;
+        }
+        let pulses = 2 * runner.step_pulses_for_layer(0);
+        let mut played = Vec::new();
+        for _ in 0..3 {
+            let messages = read_pulses(&mut runner, pulses, batched);
+            played.push((
+                routed_events(&messages, false),
+                runner.held_keys.held_count(),
+            ));
+        }
+        format!("{played:?}")
+    };
+    for external in [false, true] {
+        let one_at_a_time = played(external, false);
+        assert!(one_at_a_time.contains("NoteOff"), "{one_at_a_time}");
+        assert!(one_at_a_time.ends_with("], 0)]"), "{one_at_a_time}");
+        assert_eq!(
+            played(external, true),
+            one_at_a_time,
+            "external: {external}"
+        );
+    }
+}

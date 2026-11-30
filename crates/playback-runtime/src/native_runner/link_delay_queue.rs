@@ -124,10 +124,11 @@ impl NativeRunner {
     /// Whether a hit at `due` of an event routed into `span` on layer `index` sounds at once, with
     /// the event: at the span's start, and anywhere this clock pulse lands on an external clock or
     /// for an event routed between pulses, whose pulse is already sent, so it plays as one hit with
-    /// the event instead of landing late, its releases before any press.
+    /// the event instead of landing late, its releases before any press. In a catch-up of several
+    /// step times it waits to land at its place among them.
     pub(super) fn sounds_at_once(&self, index: usize, span: StepSpan, due: u64) -> bool {
         due == span.start()
-            || (self.transport.sync_source == SyncSource::External
+            || (self.transport.sync_source == SyncSource::External && !self.transport.catching_up
                 || !self.transport.advancing_layers)
                 && self.lands_before(due, self.pulse_landing_limit(index))
     }
@@ -196,20 +197,22 @@ impl NativeRunner {
     /// Lands what layer `index` has waiting before `limit` in time order, into `ticks` at its
     /// offset: what sounds at one time, places already past included, lands together through its
     /// Arp, which plays its turns due by then. A drain a step's modulation left for the layer goes
-    /// first and drops what waits. Each tick carries `round`.
+    /// first and drops what waits. Each tick carries the round of its place, one more than twice
+    /// it, kept within `rounds`.
     pub(super) fn land_link_events(
         &mut self,
         index: usize,
         limit: LandingLimit,
-        round: usize,
+        rounds: (u64, u64),
         ticks: &mut LayerTicks,
     ) {
+        let round = |place: u64| (2 * place + 1).clamp(rounds.0, rounds.1);
         let Some(mut next) = self.next_landing(index, limit) else {
             return;
         };
         let drained = self.take_pending_layer_drain(index);
         if !drained.is_empty() {
-            ticks.push((0, round, drained));
+            ticks.push((0, round(next), drained));
             return;
         }
         loop {
@@ -218,7 +221,7 @@ impl NativeRunner {
             let mut landed = RoutedMusicalEvents::default();
             self.take_landed(index, next..=last, &mut landed);
             let played = self.play_through_arp(index, landed, Some(last));
-            ticks.push((offset, round, played));
+            ticks.push((offset, round(last), played));
             let Some(due) = self.next_landing(index, limit) else {
                 return;
             };

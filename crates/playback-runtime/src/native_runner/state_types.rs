@@ -219,6 +219,9 @@ pub(super) struct NativeTransportState {
     pub(super) step_modulation: bool,
     /// While a pulse step steps and lands the layers: its pulse is not sent yet.
     pub(super) advancing_layers: bool,
+    /// While a pulse step catches up several step times: a hit already reached on an external
+    /// clock waits in its layer's queue, to land at its place among them.
+    pub(super) catching_up: bool,
 }
 
 impl NativeTransportState {
@@ -252,6 +255,7 @@ impl NativeTransportState {
             midi_channels_sounded: 0,
             step_modulation: false,
             advancing_layers: false,
+            catching_up: false,
         }
     }
 }
