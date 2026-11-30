@@ -122,3 +122,32 @@ pub(crate) fn layer_mapping_derives_from_stable_base_config_and_layer_slot_defau
     assert_eq!(layer_two_mapping.activate.channel, 1);
     assert_eq!(layer_two_mapping.stable.channel, 1);
 }
+
+/// A Looper, which Play primes to step on its first clock, keeps its grid from that step when its
+/// Step Rate changes while an external Start waits for that clock: 1/16T at Play, 1/32 before the
+/// first clock, steps on clocks 0, 3, 6 and 9, not one clock early from the second on.
+#[test]
+pub(crate) fn a_step_rate_set_before_an_external_starts_first_clock_keeps_its_grid() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig {
+        behavior_id: "looper".into(),
+        ..NativeRunnerConfig::default()
+    })
+    .unwrap();
+    runner.skip_startup_splash();
+    runner.test_set_midi_enabled(true);
+    runner.transport.sync_source = SyncSource::External;
+    runner.midi.clock_in_enabled = true;
+    runner.set_layer_step_rate_pulses(0, 4);
+    device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
+    runner.set_layer_step_rate_pulses(0, 3);
+    let steps = (0..12)
+        .filter(|_| {
+            let before = runner.transport.layer_ticks[0];
+            runner
+                .send(HostMessage::MidiRealtimeClock { pulses: 1 })
+                .unwrap();
+            runner.transport.layer_ticks[0] != before
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(steps, [0, 3, 6, 9]);
+}

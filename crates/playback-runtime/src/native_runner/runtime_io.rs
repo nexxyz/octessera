@@ -134,6 +134,8 @@ impl NativeRunner {
         if self.transport.awaiting_external_downbeat {
             self.transport.awaiting_external_downbeat = false;
             remaining -= 1;
+            // A Step Rate or Scan Unit set while Start waited sets the length of the first step.
+            self.prime_layer_origins();
             let events = self.advance_due_layer_ticks()?;
             self.append_music_first_audio_commands(&mut out);
             self.push_routed_events(&mut out, events);
