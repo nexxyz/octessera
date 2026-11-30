@@ -168,7 +168,7 @@ fn the_gadget_port_reconnects_after_a_gadget_rebuild() {
     host.reconnect_if_ports_changed(Instant::now());
 
     assert!(host.midi_output_connected);
-    assert!(host.midi_input_connected);
+    assert!(host.midi_input_connected());
     assert_eq!(host.selection_status(Ok(())), Some((true, None)));
 }
 
@@ -188,12 +188,12 @@ fn the_gadget_port_reconnects_when_it_returns_after_a_teardown() {
     host.set_test_backend(backend(Vec::new(), Vec::new(), []));
     host.port_watch.assume_known(vec![("midiC1D0".into(), 1)]);
     host.reconnect_if_ports_changed(start);
-    assert!(!host.midi_output_connected && !host.midi_input_connected);
+    assert!(!host.midi_output_connected && !host.midi_input_connected());
 
     host.set_test_backend(backend(output_names, input_names, [Ok(()), Ok(())]));
     host.port_watch.assume_known(vec![("midiC1D0".into(), 1)]);
     host.reconnect_if_ports_changed(start + Duration::from_secs(1));
-    assert!(host.midi_output_connected && host.midi_input_connected);
+    assert!(host.midi_output_connected && host.midi_input_connected());
     assert_eq!(host.selection_status(Ok(())), Some((true, None)));
 }
 
@@ -210,7 +210,7 @@ fn a_gadget_port_listed_after_its_device_node_still_connects() {
     let (output_names, input_names) = test_gadget_port_names();
     host.set_test_backend(backend(output_names, input_names, [Ok(()), Ok(())]));
     host.reconnect_if_ports_changed(start + Duration::from_secs(1));
-    assert!(host.midi_output_connected && host.midi_input_connected);
+    assert!(host.midi_output_connected && host.midi_input_connected());
 }
 
 #[test]
@@ -227,7 +227,7 @@ fn gadget_retries_reconnect_only_the_missing_input_and_keep_the_output_sink() {
         [Ok(()), Err("input failed".into())],
     ));
     host.reconnect_if_ports_changed(start);
-    assert!(host.midi_output_connected && !host.midi_input_connected);
+    assert!(host.midi_output_connected && !host.midi_input_connected());
     let outputs_sent = sent.try_iter().count();
 
     host.set_test_backend(backend(
@@ -239,7 +239,7 @@ fn gadget_retries_reconnect_only_the_missing_input_and_keep_the_output_sink() {
     host.set_test_backend(backend(output_names, input_names, [Ok(())]));
     host.reconnect_if_ports_changed(start + Duration::from_secs(2));
 
-    assert!(host.midi_output_connected && host.midi_input_connected);
+    assert!(host.midi_output_connected && host.midi_input_connected());
     assert!(outputs_sent > 0);
     assert_eq!(sent.try_iter().count(), 0);
     assert_eq!(host.selection_status(Ok(())), Some((true, None)));
@@ -281,13 +281,13 @@ fn usb_midi_switches_live_between_the_gadget_and_remembered_host_ports() {
         [Ok(()), Ok(())],
     ));
     host.set_usb_midi_out_enabled(true);
-    assert!(host.midi_output_connected && host.midi_input_connected);
+    assert!(host.midi_output_connected && host.midi_input_connected());
     assert_eq!(host.selection_status(Ok(())), Some((true, None)));
     assert_eq!(host.host_midi_output_id.as_deref(), Some("name:Keyboard"));
 
     host.set_test_backend(backend(output_names, input_names, [Ok(()), Ok(())]));
     host.set_usb_midi_out_enabled(false);
-    assert!(host.midi_output_connected && host.midi_input_connected);
+    assert!(host.midi_output_connected && host.midi_input_connected());
     assert_eq!(host.host_midi_input_id.as_deref(), Some("name:Keyboard"));
 }
 

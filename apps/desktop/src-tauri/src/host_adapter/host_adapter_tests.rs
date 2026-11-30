@@ -101,3 +101,11 @@ mod startup_menu;
 mod store;
 mod store_load_admission;
 mod store_split;
+
+#[test]
+fn a_plug_change_of_a_port_no_longer_picked_is_ignored() {
+    let (mut adapter, _) = test_adapter();
+    adapter.selected_midi_input_id = Some("name:Pads".into());
+
+    assert!(adapter.reconnect_midi_input("name:Keys").is_none());
+}

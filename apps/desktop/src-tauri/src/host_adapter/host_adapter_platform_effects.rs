@@ -202,10 +202,8 @@ impl DesktopPlaybackHostAdapter {
                 Ok(vec![self.midi_selection_status(result)])
             }
             RuntimePlatformEffect::MidiSelectInput { id } => {
-                let result = midi::select_input(id.clone(), &self.midi_in, &self.midi_in_handler);
                 self.selected_midi_input_id = id.clone();
-                self.midi_input_missing = result == Ok(false);
-                Ok(vec![self.midi_selection_status(result)])
+                Ok(vec![self.connect_selected_midi_input()])
             }
             RuntimePlatformEffect::MidiPanic => {
                 let audio_error = self.silence_internal_audio().err();
@@ -296,6 +294,23 @@ impl DesktopPlaybackHostAdapter {
             });
         }
         Ok(results)
+    }
+
+    /// Picks the Notes In port `id` again after its device was unplugged or plugged back in,
+    /// unless another port was picked since.
+    pub(crate) fn reconnect_midi_input(&mut self, id: &str) -> Option<HostMessage> {
+        (self.selected_midi_input_id.as_deref() == Some(id))
+            .then(|| self.connect_selected_midi_input())
+    }
+
+    fn connect_selected_midi_input(&mut self) -> HostMessage {
+        let result = midi::select_input(
+            self.selected_midi_input_id.clone(),
+            &self.midi_in,
+            &self.midi_in_handler,
+        );
+        self.midi_input_missing = result == Ok(false);
+        self.midi_selection_status(result)
     }
 
     /// Like the boards: a remembered port that is not plugged in stays selected, reported as

@@ -387,12 +387,16 @@ change; only the distance per detent does.
   second and reconnects the remembered ports. An output that stops taking messages (unplugged, or a
   computer that is not reading the USB MIDI gadget) is logged, not shown as an error. The same
   watch reconnects the USB MIDI gadget port after a live gadget rebuild. A remembered port that
-  fails to connect stays selected and saved too, and its connect error shows as a MIDI error. The
-  desktop has no such watch: its remembered ports connect at the next launch or when they are
-  picked again; while a MIDI In port is connected it lists its inputs once a second to notice
-  that port's device unplugged. On every platform a MIDI In port that goes away or is replaced
-  makes the host send All Notes Off (CC 123) on all 16 channels, which lets its held Notes In
-  keys up; CC 123 is handled ahead of Learn and the CC bindings. Every platform remembers a port by its name (a repeated name adds `#1`, `#2`, ...),
+  fails to connect stays selected and saved too, and its connect error shows as a MIDI error. A
+  board reconnects a connected MIDI In port only when its own device node was replaced, so
+  replugging another device leaves its keys down. The desktop watches only its MIDI In port: while
+  one is picked it lists its inputs once a second, so it notices that port's device unplugged
+  (its status then reads `not connected`) or back (it reconnects) up to a second late; its MIDI
+  out port connects at the next launch or when it is picked again. On every platform a MIDI In
+  port that goes away or is replaced makes the host send All Notes Off (CC 123) on all 16
+  channels, which lets its held Notes In keys up; CC 123 is handled ahead of Learn and the CC
+  bindings, and in arrival order with the keys, so a key struck on the next port right after
+  it stays down. Every platform remembers a port by its name (a repeated name adds `#1`, `#2`, ...),
   so it finds its device again after the port list reorders.
 - `System > MIDI > Send MIDI` gates only the copy of internal instruments' notes to MIDI out.
   With `MIDI inst.` (the default) internal notes never reach the MIDI sender; `all inst.` sends

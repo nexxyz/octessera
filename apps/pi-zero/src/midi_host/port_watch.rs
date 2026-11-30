@@ -6,12 +6,19 @@ const CHECK_INTERVAL: Duration = Duration::from_secs(1);
 /// gets the same name back, but a new node.
 type DeviceNode = (String, u64);
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// The ALSA sequencer clients of sound cards: from 16, four per card, below the
+/// applications' clients.
+const FIRST_CARD_CLIENT: u32 = 16;
+const CLIENTS_PER_CARD: u32 = 4;
+const FIRST_APP_CLIENT: u32 = 128;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum NodeChange {
     Unchanged,
     AddedOrRemoved,
-    /// A node came back under its old name between two listings, so its device was replaced.
-    Recreated,
+    /// Nodes came back under their old names between two listings, so their devices were
+    /// replaced; holds those names.
+    Recreated(Vec<String>),
 }
 
 /// Notices MIDI devices being plugged in or unplugged by listing the ALSA MIDI
@@ -44,14 +51,19 @@ impl PortWatch {
     fn observe(&mut self, nodes: Vec<DeviceNode>) -> NodeChange {
         let change = match &self.nodes {
             Some(known) if *known != nodes => {
-                if known.iter().any(|(name, inode)| {
-                    nodes
-                        .iter()
-                        .any(|(other, other_inode)| other == name && other_inode != inode)
-                }) {
-                    NodeChange::Recreated
-                } else {
+                let recreated: Vec<String> = known
+                    .iter()
+                    .filter(|(name, inode)| {
+                        nodes
+                            .iter()
+                            .any(|(other, other_inode)| other == name && other_inode != inode)
+                    })
+                    .map(|(name, _)| name.clone())
+                    .collect();
+                if recreated.is_empty() {
                     NodeChange::AddedOrRemoved
+                } else {
+                    NodeChange::Recreated(recreated)
                 }
             }
             _ => NodeChange::Unchanged,
@@ -59,6 +71,33 @@ impl PortWatch {
         self.nodes = Some(nodes);
         change
     }
+}
+
+/// Whether the ALSA port `port_id` (`name:<client name>:<port name> <client>:<port>`, maybe with
+/// a `#n` repeat) belongs to a sound card with one of the `nodes` (`midiC<card>D<device>`). A
+/// port whose client cannot be read counts as on them; a client that is no card's, such as
+/// MIDI Through, does not.
+pub(super) fn port_on_nodes(port_id: &str, nodes: &[String]) -> bool {
+    let name = port_id.rsplit_once('#').map_or(port_id, |(name, _)| name);
+    let Some(client) = name
+        .rsplit_once(' ')
+        .and_then(|(_, address)| address.split_once(':'))
+        .and_then(|(client, _)| client.parse::<u32>().ok())
+    else {
+        return true;
+    };
+    let Some(card) = client
+        .checked_sub(FIRST_CARD_CLIENT)
+        .filter(|_| client < FIRST_APP_CLIENT)
+        .map(|index| index / CLIENTS_PER_CARD)
+    else {
+        return false;
+    };
+    nodes.iter().any(|node| {
+        node.strip_prefix("midiC")
+            .and_then(|rest| rest.split_once('D'))
+            .is_some_and(|(node_card, _)| node_card.parse() == Ok(card))
+    })
 }
 
 fn midi_device_nodes() -> Vec<DeviceNode> {
@@ -102,7 +141,23 @@ mod tests {
             watch.observe(vec![("midiC1D0".into(), 7), ("midiC2D0".into(), 9)]),
             NodeChange::AddedOrRemoved
         );
-        assert_eq!(watch.observe(one(8)), NodeChange::Recreated);
+        assert_eq!(
+            watch.observe(one(8)),
+            NodeChange::Recreated(vec!["midiC1D0".into()])
+        );
+    }
+
+    #[test]
+    fn a_port_is_on_the_nodes_of_its_sound_card() {
+        let nodes = ["midiC2D0".to_string()];
+        assert!(port_on_nodes("name:Keys:Keys MIDI 1 24:0", &nodes));
+        assert!(port_on_nodes("name:Keys:Keys MIDI 1 27:1#1", &nodes));
+        assert!(!port_on_nodes("name:Pads:Pads MIDI 1 20:0", &nodes));
+        assert!(!port_on_nodes(
+            "name:Midi Through:Midi Through Port-0 14:0",
+            &nodes
+        ));
+        assert!(port_on_nodes("name:Keys", &nodes));
     }
 
     #[test]

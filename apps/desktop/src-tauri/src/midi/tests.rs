@@ -1,4 +1,4 @@
-use super::{close_input, close_unlisted_input, port_ids, port_position};
+use super::{close_input, plug_changed, port_ids, port_position};
 use std::cell::RefCell;
 
 fn names(names: &[&str]) -> Vec<String> {
@@ -39,30 +39,29 @@ fn all_notes_off() -> Vec<Vec<u8>> {
 }
 
 #[test]
-fn an_unplugged_notes_in_port_closes_and_lets_its_keys_up() {
-    let sent = RefCell::new(Vec::new());
-    let handler = |bytes| sent.borrow_mut().push(bytes);
-    let mut slot = Some(("name:Keys".to_string(), ()));
+fn a_picked_notes_in_port_is_picked_again_when_its_device_is_unplugged_or_comes_back() {
+    let connected = Some(("name:Keys".to_string(), Some(())));
+    let missing = Some(("name:Keys".to_string(), None::<()>));
+    let both = names(&["name:Keys", "name:Pads"]);
+    let pads = names(&["name:Pads"]);
 
-    close_unlisted_input(&mut slot, &names(&["name:Keys", "name:Pads"]), &handler);
-    assert!(slot.is_some());
-    assert!(sent.borrow().is_empty());
-
-    close_unlisted_input(&mut slot, &names(&["name:Pads"]), &handler);
-    assert!(slot.is_none());
-    assert_eq!(*sent.borrow(), all_notes_off());
+    assert_eq!(plug_changed(&connected, &both), None);
+    assert_eq!(plug_changed(&connected, &pads), Some("name:Keys".into()));
+    assert_eq!(plug_changed(&missing, &pads), None);
+    assert_eq!(plug_changed(&missing, &both), Some("name:Keys".into()));
+    assert_eq!(plug_changed::<()>(&None, &pads), None);
 }
 
 #[test]
 fn a_replaced_notes_in_port_lets_its_keys_up_and_none_sends_nothing() {
     let sent = RefCell::new(Vec::new());
     let handler = |bytes| sent.borrow_mut().push(bytes);
-    let mut slot: Option<(String, ())> = None;
+    let mut slot = Some(("name:Keys".to_string(), None::<()>));
 
     close_input(&mut slot, &handler);
     assert!(sent.borrow().is_empty());
 
-    slot = Some(("name:Keys".to_string(), ()));
+    slot = Some(("name:Keys".to_string(), Some(())));
     close_input(&mut slot, &handler);
     assert!(slot.is_none());
     assert_eq!(*sent.borrow(), all_notes_off());

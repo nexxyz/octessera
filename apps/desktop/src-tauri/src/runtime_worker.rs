@@ -53,6 +53,8 @@ pub(crate) enum WorkerCommand {
     NativeMidiRealtime(Vec<u8>, Instant),
     NativeMidiControlChange(playback_runtime::MidiControlChange),
     NativeMidiNote(playback_runtime::MidiNote),
+    /// The picked Notes In port's device was unplugged or plugged back in.
+    MidiInputPlugChanged(String),
     PresentationMetrics(RuntimePresentationMetrics),
     PrepareExit(Sender<()>),
 }

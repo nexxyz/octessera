@@ -49,7 +49,8 @@ pub(super) struct MidiConnections {
     midi_output_attempted: bool,
     midi_input_attempted: bool,
     pub(super) midi_output_connected: bool,
-    pub(super) midi_input_connected: bool,
+    /// The ID of the port the input is connected to.
+    midi_input_port: Option<String>,
     usb_midi_out_enabled: bool,
     pub(super) port_watch: PortWatch,
     pub(super) gadget_appear_checks: u8,
@@ -74,7 +75,7 @@ impl MidiConnections {
             midi_output_attempted: false,
             midi_input_attempted: false,
             midi_output_connected: false,
-            midi_input_connected: false,
+            midi_input_port: None,
             usb_midi_out_enabled,
             port_watch: PortWatch::default(),
             gadget_appear_checks: 0,
@@ -216,7 +217,7 @@ impl MidiConnections {
     /// (CC 123) on every channel once its connection is closed, so keys it held go up.
     pub(super) fn select_input(&mut self, requested: Option<String>) -> Result<(), String> {
         self.midi_in = None;
-        if std::mem::take(&mut self.midi_input_connected) {
+        if self.midi_input_port.take().is_some() {
             for channel in 0..16 {
                 (self.midi_in_handler)(vec![0xB0 | channel, 123, 0]);
             }
@@ -230,14 +231,24 @@ impl MidiConnections {
         let result = self
             .take_test_selection_result(requested.as_deref(), "input")
             .unwrap_or_else(|| self.select_input_native(requested.as_deref()));
-        self.midi_input_connected = result == Ok(true);
-        if result == Ok(false) {
-            log_unplugged_port("input", requested.as_deref());
-        }
-        if let Err(error) = &result {
-            self.midi_input_error = Some(error.clone());
+        match &result {
+            Ok(None) => log_unplugged_port("input", requested.as_deref()),
+            Ok(port) => self.midi_input_port.clone_from(port),
+            Err(error) => self.midi_input_error = Some(error.clone()),
         }
         result.map(|_| ())
+    }
+
+    pub(super) fn midi_input_connected(&self) -> bool {
+        self.midi_input_port.is_some()
+    }
+
+    /// Whether the input's port belongs to one of the `recreated` device nodes. A port whose
+    /// sound card is unknown counts as on them.
+    pub(super) fn input_on_nodes(&self, recreated: &[String]) -> bool {
+        self.midi_input_port
+            .as_deref()
+            .is_some_and(|port| super::port_watch::port_on_nodes(port, recreated))
     }
 
     /// A remembered MIDI Host port that is not plugged in, so it stays selected but unconnected.
@@ -251,7 +262,7 @@ impl MidiConnections {
             &self.midi_output_error,
         ) || missing(
             &self.host_midi_input_id,
-            self.midi_input_connected,
+            self.midi_input_connected(),
             &self.midi_input_error,
         )
     }
@@ -283,7 +294,7 @@ impl MidiConnections {
         }
         let message = usb_midi_route_error(
             self.midi_output_connected,
-            self.midi_input_connected,
+            self.midi_input_connected(),
             None,
             None,
         );
@@ -293,7 +304,7 @@ impl MidiConnections {
     fn connect_output(&mut self, requested: Option<&str>) -> Result<Option<MidiSink>, String> {
         #[cfg(test)]
         if let Some(result) = self.take_test_selection_result(requested, "output") {
-            return result.map(|connected| connected.then(super::test_backend::test_sink));
+            return result.map(|port| port.map(|_| super::test_backend::test_sink()));
         }
         self.connect_output_native(requested)
     }
@@ -325,7 +336,7 @@ impl MidiConnections {
         })))
     }
 
-    fn select_input_native(&mut self, requested: Option<&str>) -> Result<bool, String> {
+    fn select_input_native(&mut self, requested: Option<&str>) -> Result<Option<String>, String> {
         let (mut input, ports) = midi_inputs()?;
         input.ignore(midir::Ignore::None);
         let names = port_names(&input, &ports);
@@ -333,7 +344,7 @@ impl MidiConnections {
         let Some(id) =
             resolve_selected_port_id(requested, &names, &ids, self.usb_midi_out_enabled, "input")?
         else {
-            return Ok(false);
+            return Ok(None);
         };
         let index = ids
             .iter()
@@ -352,14 +363,14 @@ impl MidiConnections {
                 )
                 .map_err(|error| error.to_string())?,
         );
-        Ok(true)
+        Ok(Some(id))
     }
 
     fn take_test_selection_result(
         &mut self,
         requested: Option<&str>,
         direction: &str,
-    ) -> Option<Result<bool, String>> {
+    ) -> Option<Result<Option<String>, String>> {
         #[cfg(test)]
         {
             let usb_midi_out_enabled = self.usb_midi_out_enabled;

@@ -15,12 +15,22 @@ impl MidiConnections {
     /// gadget direction is retried on the next checks, because the gadget is
     /// torn down before it is rebuilt; a retry keeps the connected direction.
     pub(in crate::midi_host) fn reconnect_if_ports_changed(&mut self, now: Instant) {
-        match self.port_watch.check(now) {
-            Some(NodeChange::Recreated) => {
+        if let Some(change) = self.port_watch.check(now) {
+            self.reconnect_for(change);
+        }
+    }
+
+    /// A replaced device node reconnects the output, and the input only when it was not
+    /// connected or reads from that node's device, so its keys stay down when another device
+    /// is replugged.
+    pub(in crate::midi_host) fn reconnect_for(&mut self, change: NodeChange) {
+        match change {
+            NodeChange::Recreated(nodes) => {
                 self.gadget_appear_checks = GADGET_APPEAR_CHECKS;
-                self.reconnect(true, true);
+                let input = !self.midi_input_connected() || self.input_on_nodes(&nodes);
+                self.reconnect(true, input);
             }
-            Some(NodeChange::AddedOrRemoved) => {
+            NodeChange::AddedOrRemoved => {
                 self.gadget_appear_checks = GADGET_APPEAR_CHECKS;
                 let output = self.port_needs_reconnect(
                     self.midi_output_connected,
@@ -28,7 +38,7 @@ impl MidiConnections {
                     || self.output_port_names(),
                 );
                 let input = self.port_needs_reconnect(
-                    self.midi_input_connected,
+                    self.midi_input_connected(),
                     &self.host_midi_input_id,
                     || self.input_port_names(),
                 );
@@ -38,11 +48,11 @@ impl MidiConnections {
                     self.gadget_appear_checks = 0;
                 }
             }
-            Some(NodeChange::Unchanged) if self.gadget_appear_checks > 0 => {
+            NodeChange::Unchanged if self.gadget_appear_checks > 0 => {
                 self.gadget_appear_checks -= 1;
-                self.reconnect(!self.midi_output_connected, !self.midi_input_connected);
+                self.reconnect(!self.midi_output_connected, !self.midi_input_connected());
             }
-            _ => {}
+            NodeChange::Unchanged => {}
         }
     }
 

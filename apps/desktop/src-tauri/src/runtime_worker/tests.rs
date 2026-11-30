@@ -395,3 +395,32 @@ fn worker_rejects_non_object_snapshot_without_panic_or_raw_output() {
     assert_eq!(host.midi_messages.len(), 33);
     assert!(playback.last_good_snapshot().is_none());
 }
+
+/// A lost Notes In port's All Notes Off runs in arrival order with the keys, so a key struck on
+/// the next port right after it stays down.
+#[test]
+fn all_notes_off_runs_in_arrival_order_with_the_keys() {
+    let (tx, rx) = mpsc::channel();
+    tx.send(WorkerCommand::NativeMidiNote(
+        playback_runtime::MidiNote::parse(&[0x90, 62, 100]).unwrap(),
+    ))
+    .unwrap();
+    let mut steps = Vec::new();
+
+    run_command_batch(
+        WorkerCommand::NativeMidiControlChange(
+            playback_runtime::MidiControlChange::parse(&[0xB0, 123, 0]).unwrap(),
+        ),
+        &rx,
+        |step| {
+            match step {
+                BatchStep::Command(WorkerCommand::NativeMidiControlChange(_)) => steps.push("off"),
+                BatchStep::Command(WorkerCommand::NativeMidiNote(_)) => steps.push("key"),
+                _ => {}
+            }
+            Ok(())
+        },
+    );
+
+    assert_eq!(steps, ["off", "key"]);
+}

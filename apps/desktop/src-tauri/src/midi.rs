@@ -7,8 +7,8 @@ use std::time::Duration;
 
 const INPUT_CHECK_INTERVAL: Duration = Duration::from_secs(1);
 
-/// The Notes In connection and the port ID it reads from.
-pub(crate) type MidiInputSlot = Arc<Mutex<Option<(String, MidiInputConnection<()>)>>>;
+/// The picked Notes In port ID, with its connection while its device is plugged in.
+pub(crate) type MidiInputSlot = Arc<Mutex<Option<(String, Option<MidiInputConnection<()>>)>>>;
 pub(crate) type MidiInputHandler = Arc<dyn Fn(Vec<u8>) + Send + Sync>;
 
 #[derive(Clone, serde::Serialize)]
@@ -72,6 +72,7 @@ pub(crate) fn select_input(
     let ports = input.ports();
     let names = port_names(&ports, |port| input.port_name(port));
     let Some(port) = port_position(&id, &names).map(|index| &ports[index]) else {
+        *guard = Some((id, None));
         return Ok(false);
     };
     let handler = handler.clone();
@@ -85,25 +86,32 @@ pub(crate) fn select_input(
             (),
         )
         .map_err(|e| e.to_string())?;
-    *guard = Some((id, conn));
+    *guard = Some((id, Some(conn)));
     Ok(true)
 }
 
-/// Notices an unplugged Notes In device by listing the inputs once a second, as the boards
-/// watch their MIDI devices: midir reports no disconnects.
-pub(crate) fn spawn_input_watch(midi_in: MidiInputSlot, handler: MidiInputHandler) {
+/// Lists the inputs once a second while a Notes In port is picked, as the boards watch their
+/// MIDI devices (midir reports no disconnects), and hands `plug_change` that port when its
+/// device was unplugged or is plugged back in.
+pub(crate) fn spawn_input_watch(
+    midi_in: MidiInputSlot,
+    plug_change: impl Fn(String) + Send + 'static,
+) {
     let watch = move || loop {
         std::thread::sleep(INPUT_CHECK_INTERVAL);
-        let connected = midi_in.lock().is_ok_and(|guard| guard.is_some());
-        if !connected {
+        if !midi_in.lock().is_ok_and(|guard| guard.is_some()) {
             continue;
         }
         let Ok(inputs) = list_inputs() else {
             continue;
         };
         let listed: Vec<String> = inputs.into_iter().map(|port| port.id).collect();
-        if let Ok(mut guard) = midi_in.lock() {
-            close_unlisted_input(&mut guard, &listed, handler.as_ref());
+        let changed = midi_in
+            .lock()
+            .ok()
+            .and_then(|guard| plug_changed(&guard, &listed));
+        if let Some(id) = changed {
+            plug_change(id);
         }
     };
     if let Err(error) = std::thread::Builder::new()
@@ -114,20 +122,17 @@ pub(crate) fn spawn_input_watch(midi_in: MidiInputSlot, handler: MidiInputHandle
     }
 }
 
-fn close_unlisted_input<C>(
-    slot: &mut Option<(String, C)>,
-    listed: &[String],
-    handler: &dyn Fn(Vec<u8>),
-) {
-    if slot.as_ref().is_some_and(|(id, _)| !listed.contains(id)) {
-        close_input(slot, handler);
-    }
+/// The picked port, when its device was unplugged while connected or is `listed` again.
+fn plug_changed<C>(slot: &Option<(String, Option<C>)>, listed: &[String]) -> Option<String> {
+    slot.as_ref()
+        .filter(|(id, connection)| listed.contains(id) != connection.is_some())
+        .map(|(id, _)| id.clone())
 }
 
 /// Closes the Notes In connection, then sends the runtime All Notes Off (CC 123) on every
 /// channel, so the keys its device held go up.
-fn close_input<C>(slot: &mut Option<(String, C)>, handler: &dyn Fn(Vec<u8>)) {
-    if let Some(connection) = slot.take() {
+fn close_input<C>(slot: &mut Option<(String, Option<C>)>, handler: &dyn Fn(Vec<u8>)) {
+    if let Some((_, Some(connection))) = slot.take() {
         drop(connection);
         for channel in 0..16 {
             handler(vec![0xB0 | channel, 123, 0]);

@@ -17,7 +17,7 @@ impl TestMidiBackend {
         requested: Option<&str>,
         direction: &str,
         usb_midi_out_enabled: bool,
-    ) -> Result<bool, String> {
+    ) -> Result<Option<String>, String> {
         let names = if direction == "output" {
             &self.output_names
         } else {
@@ -25,12 +25,12 @@ impl TestMidiBackend {
         };
         let ids = stable_port_ids(names);
         match resolve_selected_port_id(requested, names, &ids, usb_midi_out_enabled, direction)? {
-            None => Ok(false),
-            Some(_) => self
+            None => Ok(None),
+            Some(id) => self
                 .selection_results
                 .pop_front()
                 .unwrap_or_else(|| Err("test MIDI connection result missing".into()))
-                .map(|()| true),
+                .map(|()| Some(id)),
         }
     }
 }

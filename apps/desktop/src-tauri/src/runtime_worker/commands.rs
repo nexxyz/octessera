@@ -83,6 +83,16 @@ impl RuntimeWorker {
                 )?;
                 self.emit_runtime_output(output)?;
             }
+            WorkerCommand::MidiInputPlugChanged(id) => {
+                if let Some(status) = self.adapter.reconnect_midi_input(&id) {
+                    let output = self.playback.dispatch(
+                        playback_runtime::RuntimeDispatchInput::HostMessage(status),
+                        &mut self.runner,
+                        &mut self.adapter,
+                    )?;
+                    self.emit_runtime_output(output)?;
+                }
+            }
             WorkerCommand::PresentationMetrics(metrics) => {
                 let output = self
                     .playback
