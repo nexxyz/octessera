@@ -296,11 +296,18 @@ impl DesktopPlaybackHostAdapter {
         Ok(results)
     }
 
-    /// Picks the Notes In port `id` again after its device was unplugged or plugged back in,
-    /// unless another port was picked since.
-    pub(crate) fn reconnect_midi_input(&mut self, id: &str) -> Option<HostMessage> {
-        (self.selected_midi_input_id.as_deref() == Some(id))
-            .then(|| self.connect_selected_midi_input())
+    /// The status of Notes In port `id`, which the input watch opened again after its device was
+    /// unplugged or plugged back in, unless another port was picked since.
+    pub(crate) fn midi_input_reconnected(
+        &mut self,
+        id: &str,
+        connected: Result<bool, String>,
+    ) -> Option<HostMessage> {
+        if self.selected_midi_input_id.as_deref() != Some(id) {
+            return None;
+        }
+        self.midi_input_missing = connected == Ok(false);
+        Some(self.midi_selection_status(connected))
     }
 
     fn connect_selected_midi_input(&mut self) -> HostMessage {

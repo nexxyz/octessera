@@ -107,5 +107,25 @@ fn a_plug_change_of_a_port_no_longer_picked_is_ignored() {
     let (mut adapter, _) = test_adapter();
     adapter.selected_midi_input_id = Some("name:Pads".into());
 
-    assert!(adapter.reconnect_midi_input("name:Keys").is_none());
+    assert!(adapter
+        .midi_input_reconnected("name:Keys", Ok(true))
+        .is_none());
+}
+
+/// The input watch opens the port again off the runtime's thread; the runtime only reports what
+/// it found, here a port still unplugged, and touches no port itself.
+#[test]
+fn a_reconnect_the_input_watch_made_reports_its_status_without_opening_a_port() {
+    let (mut adapter, _) = test_adapter();
+    adapter.selected_midi_input_id = Some("name:Keys".into());
+
+    let status = adapter.midi_input_reconnected("name:Keys", Ok(false));
+
+    assert!(matches!(
+        status,
+        Some(playback_runtime::HostMessage::RuntimeResult {
+            result: playback_runtime::RuntimeStoreResult::MidiStatus { ok: true, message: Some(ref message), .. }
+        }) if message == "not connected"
+    ));
+    assert!(adapter.midi_in.lock().unwrap().is_none());
 }

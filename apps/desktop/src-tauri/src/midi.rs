@@ -67,12 +67,36 @@ pub(crate) fn select_input(
     let Some(id) = id else {
         return Ok(true);
     };
+    connect_input(&mut guard, id, handler)
+}
+
+/// Opens Notes In port `id` again into the slot, if it is still the one picked there, after its
+/// device was unplugged or plugged back in; None when another port was picked since.
+fn reconnect_input(
+    id: &str,
+    midi_in: &MidiInputSlot,
+    handler: &MidiInputHandler,
+) -> Option<Result<bool, String>> {
+    let mut guard = midi_in.lock().ok()?;
+    if guard.as_ref().map(|(picked, _)| picked.as_str()) != Some(id) {
+        return None;
+    }
+    close_input(&mut guard, handler.as_ref());
+    Some(connect_input(&mut guard, id.to_string(), handler))
+}
+
+/// Connects port `id` into `slot`, which keeps it picked while it is not plugged in.
+fn connect_input(
+    slot: &mut Option<(String, Option<MidiInputConnection<()>>)>,
+    id: String,
+    handler: &MidiInputHandler,
+) -> Result<bool, String> {
     let mut input = MidiInput::new("octessera-midi-in").map_err(|e| e.to_string())?;
     input.ignore(Ignore::None);
     let ports = input.ports();
     let names = port_names(&ports, |port| input.port_name(port));
     let Some(port) = port_position(&id, &names).map(|index| &ports[index]) else {
-        *guard = Some((id, None));
+        *slot = Some((id, None));
         return Ok(false);
     };
     let handler = handler.clone();
@@ -86,16 +110,18 @@ pub(crate) fn select_input(
             (),
         )
         .map_err(|e| e.to_string())?;
-    *guard = Some((id, Some(conn)));
+    *slot = Some((id, Some(conn)));
     Ok(true)
 }
 
 /// Lists the inputs once a second while a Notes In port is picked, as the boards watch their
-/// MIDI devices (midir reports no disconnects), and hands `plug_change` that port when its
-/// device was unplugged or is plugged back in.
+/// MIDI devices (midir reports no disconnects), and when that port's device was unplugged or is
+/// plugged back in opens it again here, off the runtime's thread, and hands `plug_change` the
+/// port and whether it connected.
 pub(crate) fn spawn_input_watch(
     midi_in: MidiInputSlot,
-    plug_change: impl Fn(String) + Send + 'static,
+    handler: MidiInputHandler,
+    plug_change: impl Fn(String, Result<bool, String>) + Send + 'static,
 ) {
     let watch = move || loop {
         std::thread::sleep(INPUT_CHECK_INTERVAL);
@@ -111,7 +137,9 @@ pub(crate) fn spawn_input_watch(
             .ok()
             .and_then(|guard| plug_changed(&guard, &before, &listed));
         if let Some(id) = changed {
-            plug_change(id);
+            if let Some(connected) = reconnect_input(&id, &midi_in, &handler) {
+                plug_change(id, connected);
+            }
         }
     };
     if let Err(error) = std::thread::Builder::new()
