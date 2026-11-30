@@ -17,13 +17,14 @@ const BURNING: u8 = 2;
 /// fills and rests.
 const FULL_FOREST_GAPS: usize = 4;
 
-/// The odds in thousandths a tree beside a fire catches. Below about a quarter fire burns out
-/// before it clears a gap on most streams and the forest stays full, so Spread Chance 1 starts at
-/// 25.8 %, 60 is 70 % and 100 still always catches, each step a little more.
+/// The odds in thousandths a tree beside a fire catches. Below about 29 % fire burns out before it
+/// clears a gap on some streams and the forest stays full, so Spread Chance 1 starts at 29 %, 60 is
+/// 70 % and 100 still always catches, each step a little more.
 fn spread_odds(pct: u8) -> u32 {
-    match pct {
+    match u32::from(pct) {
         0 => 0,
-        pct => 258 + (u32::from(pct) - 1) * 742 / 99,
+        pct @ 1..=60 => 290 + (pct - 1) * 410 / 59,
+        pct => 700 + (pct - 60) * 300 / 40,
     }
 }
 

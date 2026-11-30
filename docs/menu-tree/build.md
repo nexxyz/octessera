@@ -184,7 +184,7 @@ The pattern behaviors (weave, Rhythm, Musical) label their rows in lowercase. Th
 | cyclic | !Seed Cycle | action |
 | forest_fire | Tree Density: [0..100] | number, step 1 (default 34) |
 | forest_fire | Grow Chance: [0..100] | number, step 1 (default 5) |
-| forest_fire | Spread Chance: [0..100] | number, step 1 (default 60); 0 never spreads; 1 to 100 give a 25.8 to 100 % chance a tree beside a fire catches |
+| forest_fire | Spread Chance: [0..100] | number, step 1 (default 60); 0 never spreads; 1 to 100 give a 29 to 100 % chance a tree beside a fire catches (60 is 70 %) |
 | forest_fire | Reseed Thresh.: [0..100] | number, step 1 (default 10); 0 never replants; 1 to 100 replant up to the Tree Density target once the forest falls below 40 to 100 % of it, the floor's fraction of a tree rolled each tick |
 | forest_fire | Lightning: [0..20] | number, step 1 (default 1; per-thousand chance) |
 | forest_fire | !Ignite Random | action |
