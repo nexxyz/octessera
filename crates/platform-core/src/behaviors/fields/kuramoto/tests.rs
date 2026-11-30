@@ -147,6 +147,23 @@ fn serialization_is_stable_and_skips_triggers() {
 }
 
 #[test]
+fn an_older_save_holding_jitter_state_loads_as_it_would_without_it() {
+    let saved = serde_json::json!({
+        "phases": [1, 2, 3],
+        "frequencies": [4, 5, 6],
+        "jitterPct": 30
+    });
+    let mut older = saved.clone();
+    older["jitterState"] = serde_json::json!(12345);
+    let state = kuramoto_deserialize(older).unwrap();
+    assert_eq!(state, kuramoto_deserialize(saved).unwrap());
+    assert!(kuramoto_serialize(&state)
+        .unwrap()
+        .get("jitterState")
+        .is_none());
+}
+
+#[test]
 fn defaults_keep_tail_activity_bounded_through_300_ticks() {
     assert_tail_activity(kuramoto_init(serde_json::json!({})).unwrap());
 }
