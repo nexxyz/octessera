@@ -299,7 +299,7 @@ impl NativeRunner {
             } else {
                 let starting = self.transport.transport == RuntimeTransportState::Stopped;
                 if starting {
-                    self.start_transport_position();
+                    self.rewind_keeping_live_keys();
                     self.prime_layer_origins();
                 }
                 let was_playing = self.transport.transport == RuntimeTransportState::Playing;
@@ -310,7 +310,7 @@ impl NativeRunner {
                         RuntimeTransportState::Playing
                     };
                 if was_playing && self.transport.transport == RuntimeTransportState::Paused {
-                    self.drain_all_layer_notes();
+                    self.drain_all_but_live_keys();
                 }
                 if starting {
                     return self.start_on_the_downbeat();
@@ -322,7 +322,7 @@ impl NativeRunner {
 
     fn reset_stop(&mut self) -> Result<Vec<RunnerMessage>, String> {
         self.transport.transport = RuntimeTransportState::Stopped;
-        self.reset_transport_position();
+        self.rewind_keeping_live_keys();
         self.queue_all_notes_off_for_sounded_midi_channels();
         self.messages_with_snapshot()
     }

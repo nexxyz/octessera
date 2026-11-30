@@ -151,8 +151,10 @@ pub(crate) fn midi_enabled_user_edit_marks_system_dirty() {
     assert!(runner.pending.pending_autosave_payload_due_at.is_none());
 }
 
+/// Pause keeps a finger's MIDI note down without resetting the transport's phase; its finger-up
+/// ends it once.
 #[test]
-pub(crate) fn pausing_drains_held_midi_notes_once_without_resetting_transport_phase() {
+pub(crate) fn pausing_keeps_a_held_fingers_midi_note_without_resetting_transport_phase() {
     let mut runner = midi_hold_runner();
     runner.transport.layer_ticks[runner.active_layer_index] = 7;
     runner.transport.current_ppqn_pulse = 13;
@@ -172,11 +174,27 @@ pub(crate) fn pausing_drains_held_midi_notes_once_without_resetting_transport_ph
     assert_eq!(runner.transport.transport, RuntimeTransportState::Paused);
     assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 7);
     assert_eq!(runner.transport.current_ppqn_pulse, 13);
-    assert_eq!(note_off_count, 1);
+    assert_eq!(note_off_count, 0);
+    let released = device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 3 }),
+    );
+    let note_offs = released
+        .iter()
+        .filter_map(|message| match message {
+            RunnerMessage::MidiEvents { events } => Some(events),
+            _ => None,
+        })
+        .flatten()
+        .filter(|event| matches!(event, MusicalEvent::NoteOff { .. }))
+        .count();
+    assert_eq!(note_offs, 1);
 }
 
+/// The same through the runtime: Pause sends no note-off for the finger's note, its finger-up
+/// one.
 #[test]
-pub(crate) fn pausing_native_midi_notes_reaches_playback_runtime_once() {
+pub(crate) fn a_held_fingers_midi_note_ends_once_at_its_finger_up_after_pause() {
     let mut runtime = PlaybackRuntime::new(RuntimeConfig {
         midi_out_enabled: true,
         ..RuntimeConfig::default()
@@ -211,13 +229,24 @@ pub(crate) fn pausing_native_midi_notes_reaches_playback_runtime_once() {
     assert_eq!(runner.transport.transport, RuntimeTransportState::Paused);
     assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 7);
     assert_eq!(runner.transport.current_ppqn_pulse, 13);
-    assert_eq!(
+    let note_offs = |host: &FakeHost| {
         host.midi_messages
             .iter()
             .filter(|message| message.first().is_some_and(|status| status & 0xF0 == 0x80))
-            .count(),
-        1
-    );
+            .count()
+    };
+    assert_eq!(note_offs(&host), 0);
+    runtime
+        .dispatch_host_message(
+            HostMessage::DeviceInput {
+                input: json!({ "type": "grid_release", "x": 2, "y": 3 }),
+                request_snapshot: None,
+            },
+            &mut runner,
+            &mut host,
+        )
+        .unwrap();
+    assert_eq!(note_offs(&host), 1);
     assert!(host
         .effects
         .iter()

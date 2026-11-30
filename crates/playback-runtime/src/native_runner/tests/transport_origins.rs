@@ -1,8 +1,9 @@
 use super::*;
 use crate::native_menu::PlatformAction;
 
+/// Stop keeps the fingers still down on two layers; a finger-up ends its note on its route.
 #[test]
-pub(crate) fn transport_stop_drains_active_and_inactive_held_notes_to_their_routes() {
+pub(crate) fn transport_stop_keeps_held_fingers_whose_finger_ups_end_them_on_their_routes() {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "keys".into(),
         ..NativeRunnerConfig::default()
@@ -39,15 +40,19 @@ pub(crate) fn transport_stop_drains_active_and_inactive_held_notes_to_their_rout
                 MusicalEvent::NoteOn { channel: 2, duration_ms: None, .. }
             ))
     )));
-    runner.select_active_layer(0).unwrap();
 
     let stopped = runner.send(HostMessage::TransportStop).unwrap();
-    assert!(stopped.iter().any(|message| matches!(
+    assert!(!stopped.iter().any(|message| matches!(
         message,
-        RunnerMessage::MusicalEvents { events }
+        RunnerMessage::MusicalEvents { events } | RunnerMessage::MidiEvents { events }
             if events.iter().any(|event| matches!(event, MusicalEvent::NoteOff { .. }))
     )));
-    assert!(stopped.iter().any(|message| matches!(
+    assert_eq!(runner.held_keys.held_count(), 2);
+    let released = device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 3 }),
+    );
+    assert!(released.iter().any(|message| matches!(
         message,
         RunnerMessage::MidiEvents { events }
             if events.iter().any(|event| matches!(event, MusicalEvent::NoteOff { channel: 2, .. }))

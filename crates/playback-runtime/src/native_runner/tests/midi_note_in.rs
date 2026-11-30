@@ -175,16 +175,24 @@ fn a_drum_slot_plays_the_voice_with_that_general_midi_note() {
     );
 }
 
+/// Stop keeps the keyboard's keys still down, forwarded MIDI ones included, so the Arp goes on
+/// with them: each ends at its own key-up.
 #[test]
-fn stop_releases_held_keyboard_notes_including_forwarded_midi_ones() {
+fn stop_keeps_held_keyboard_notes_until_their_key_ups() {
     let mut runner = keyboard_runner("keys");
     runner.transport.transport = RuntimeTransportState::Playing;
     hold_two_notes(&mut runner);
 
     let messages = runner.send(HostMessage::TransportStop).unwrap();
+    assert!(!audio(&messages).contains(&note_off(0, 60)), "{messages:?}");
+    assert!(
+        !midi(&messages).contains(&note_off(MIDI_OUT_CHANNEL, 62)),
+        "{messages:?}"
+    );
 
-    assert_both_released(&messages);
-    assert_key_releases_stay_silent(&mut runner);
+    let mut released = send_note(&mut runner, [0x80, 60, 0]);
+    released.extend(send_note(&mut runner, [0x82, 62, 0]));
+    assert_both_released(&released);
 }
 
 #[test]

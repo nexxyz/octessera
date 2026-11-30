@@ -48,9 +48,9 @@ impl NativeRunner {
         self.rewind_transport();
     }
 
-    /// Play from Stopped rewinds as a reset does, but the keys still under the fingers or down
-    /// on a keyboard keep sounding.
-    pub(in crate::native_runner) fn start_transport_position(&mut self) {
+    /// Stop, and Play from Stopped, rewind as a reset does, but the keys still under the fingers
+    /// or down on a keyboard stay down, so the Arp goes on playing them.
+    pub(in crate::native_runner) fn rewind_keeping_live_keys(&mut self) {
         self.drain_all_but_live_keys();
         self.rewind_transport();
     }

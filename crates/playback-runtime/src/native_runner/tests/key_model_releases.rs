@@ -75,7 +75,7 @@ type Drain = fn(&mut NativeRunner) -> Vec<RunnerMessage>;
 
 #[test]
 fn every_drain_releases_the_notes_on_the_layers_instruments_whoever_pressed_them() {
-    let drains: [(&str, Drain); 5] = [
+    let drains: [(&str, Drain); 4] = [
         ("trigger gate", |runner| {
             runner.toggle_layer_trigger_gate(0);
             runner.messages_without_snapshot().unwrap()
@@ -91,9 +91,6 @@ fn every_drain_releases_the_notes_on_the_layers_instruments_whoever_pressed_them
             runner.menu.rebuild(runner.menu_config());
             runner.edit_menu_key("layers.0.link.scanAxis", -1).unwrap();
             runner.messages_without_snapshot().unwrap()
-        }),
-        ("stop", |runner| {
-            runner.send(HostMessage::TransportStop).unwrap()
         }),
         ("patch load", |runner| {
             let payload = runner.config_payload();

@@ -71,6 +71,61 @@ fn stopped_or_paused_held_keys_arpeggiate_at_the_set_tempo() {
     }
 }
 
+/// A chord held down while playing goes on arpeggiating at the patch's tempo through a Pause, a
+/// Stop from the Play key, the host or an external MIDI Stop, as through Play from Stopped: the
+/// keys still down stay in their pool.
+#[test]
+fn a_chord_held_through_pause_or_stop_keeps_arpeggiating() {
+    for how in ["pause", "shift stop", "host stop", "midi stop"] {
+        let mut runner = keyboard_runner("keys");
+        runner.layers[0].link.arp.mode = ArpMode::Up;
+        play_key(&mut runner);
+        down(&mut runner, 64);
+        down(&mut runner, 60);
+        match how {
+            "pause" => play_key(&mut runner),
+            "shift stop" => {
+                runner.display.ui.shift_held = true;
+                play_key(&mut runner);
+                runner.display.ui.shift_held = false;
+            }
+            "host stop" => {
+                runner.send(HostMessage::TransportStop).unwrap();
+            }
+            _ => {
+                runner.midi.clock_in_enabled = true;
+                runner.midi.respond_to_start_stop = true;
+                runner.transport.sync_source = SyncSource::External;
+                runner.send(HostMessage::MidiRealtimeStop).unwrap();
+            }
+        }
+        assert_ne!(
+            runner.transport.transport,
+            RuntimeTransportState::Playing,
+            "{how}"
+        );
+        assert_eq!(arp_pool_keys(&runner, 0).len(), 2, "{how}");
+        let start = Instant::now();
+        runner.display.transients.set_test_now(start);
+        let step = sixteenth(&runner);
+        let mut played = tick(&mut runner);
+        for turn in 1..4 {
+            runner.display.transients.set_test_now(start + step * turn);
+            played.extend(tick(&mut runner));
+        }
+        assert_eq!(played.len(), 4, "{how}: {played:?}");
+        send_note(&mut runner, [0x80, 64, 0]);
+        send_note(&mut runner, [0x80, 60, 0]);
+        assert_eq!(runner.next_arp_deadline(), None, "{how}");
+    }
+}
+
+fn play_key(runner: &mut NativeRunner) {
+    for pressed in [true, false] {
+        device_input(runner, json!({ "type": "button_s", "pressed": pressed }));
+    }
+}
+
 /// A key held from Stopped through Play keeps arpeggiating: Play puts its pool on the warped
 /// clock, Synced on the Speed's grid from the downbeat.
 #[test]

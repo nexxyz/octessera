@@ -217,8 +217,10 @@ Aux mappings modal:
   configuration, and recorded loops are kept; other behavior-owned state follows each behavior's
   reset contract.
 - Stop (Shift+Space, Fn+Space, host Stop, accepted MIDI Stop) releases every held key, from every
-  source, then sends All Notes Off (CC123) once to each external MIDI channel that sounded a note
-  since the previous Stop.
+  source, except the live keys still under a finger or down on a keyboard, which stay down until
+  their finger-up or key-up so the Arp goes on with them, then sends All Notes Off (CC123) once
+  to each external MIDI channel that sounded a note since the previous Stop. Pause does the same
+  without the All Notes Off.
 - While transport runs, clearing or replacing a behavior reinitializes or restores its own state but
   keeps the transport-owned interpretation cursor, fractional accumulator, and page/section phase.
 - Sequencer alone has static-grid semantics: page 1 step 1 sits on the transport origin, empty
@@ -1654,16 +1656,17 @@ Keys (instruments in either Note Mode):
   pools, drop its queued presses and forget its live keys, mono lanes and scan line. A drain from an edit lands at once; a drain
   that an X/Y binding makes from a step or press, on its own layer or another, lands at the
   drained layer's next step or event, so the notes of the step or press that moved the setting
-  end too. A behavior pick also sets Scan Dir forward. Stop, Pause, Panic, a patch load (the patch
-  that already plays included) release every key, drop every queued note and forget every live
-  key, so a finger still down ends nothing when it lets go. A note-off still
+  end too. A behavior pick also sets Scan Dir forward. Panic and a patch load (the patch that
+  already plays included) release every key, drop every queued note and forget every live key, so
+  a finger still down ends nothing when it lets go; Stop and Pause do the same but keep the live
+  keys still down, as Play from Stopped does. A note-off still
   waiting for its row's Delay lands with the drain, and a drain ends every sound, whatever the
   instrument's Note Off says. Changing an instrument's type, resetting it or changing its MIDI
   route, from the menu or a binding alike, releases its keys, from any source, and drains every
   layer whose note-on rows or Live Inst play it, so no queued press sounds the old instrument and
   a scan strikes its lit tiles again on the new one; from a step's modulation the keys end with
-  those drains, at the layers' next step or event; muting a MIDI slot in Play Mix releases its MIDI keys. Stop, Pause,
-  Panic and a patch load empty every Arp pool; Play from Stopped keeps the live keys in theirs.
+  those drains, at the layers' next step or event; muting a MIDI slot in Play Mix releases its MIDI keys. Panic and
+  a patch load empty every Arp pool; Stop, Pause and Play from Stopped keep the live keys in theirs.
 - Within one layer step every release of a key plays before any press of it, whatever layer,
   source or Delay produced them, and the layers sound in layer order, whichever layer is
   selected. After scheduling, presses of one key, or of one sound, that land on one step merge

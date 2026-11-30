@@ -43,7 +43,7 @@ impl NativeRunner {
             return self.messages_with_snapshot();
         }
         if self.transport.transport == RuntimeTransportState::Stopped {
-            self.start_transport_position();
+            self.rewind_keeping_live_keys();
         } else {
             self.reset_transport_position();
         }
@@ -96,14 +96,14 @@ impl NativeRunner {
             return self.messages_with_snapshot();
         }
         self.transport.transport = RuntimeTransportState::Stopped;
-        self.reset_transport_position();
+        self.rewind_keeping_live_keys();
         self.queue_all_notes_off_for_sounded_midi_channels();
         self.messages_with_snapshot()
     }
 
     pub(super) fn send_transport_stop(&mut self) -> Result<Vec<RunnerMessage>, String> {
         self.transport.transport = RuntimeTransportState::Stopped;
-        self.reset_transport_position();
+        self.rewind_keeping_live_keys();
         self.queue_all_notes_off_for_sounded_midi_channels();
         self.messages_with_snapshot()
     }

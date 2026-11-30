@@ -377,10 +377,10 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   not drain the layer (Speed, Timing, Gate, Octaves, Mode between modes, the lanes, from the menu
   or any binding) plays from the next turn.
 - Turning the Arp on or off drains the layer, and so does changing an instrument's type or MIDI
-  route. Stop, Pause, Panic, a patch load, a drain of the layer (its trigger gate closing, a
-  behavior change, a scan or mapping change that moves its keys, Reset Behavior) empty the
-  pools, and Reset Instrument takes that instrument's keys out of every pool; Clone Instrument
-  leaves them alone. Play from Stopped keeps only the live keys' places in them.
+  route. Panic, a patch load, a drain of the layer (its trigger gate closing, a behavior change,
+  a scan or mapping change that moves its keys, Reset Behavior) empty the pools, and Reset
+  Instrument takes that instrument's keys out of every pool; Clone Instrument leaves them alone.
+  Stop, Pause and Play from Stopped keep only the live keys' places in them.
   Stamping a Drum or Sampler tile with another pad takes that tile's keys on the old pad out.
 - Clamps: `speed` and `timing` one of their values, `gatePct` 1..100, `octaveSpread` 0..3.
 
