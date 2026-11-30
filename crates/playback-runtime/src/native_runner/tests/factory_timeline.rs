@@ -97,18 +97,23 @@ fn word(event: &MusicalEvent) -> String {
     }
 }
 
-/// The factory patch is the first thing anyone hears. An engine change that moves one of its
-/// notes, lengths or releases has to show up here and be judged by ear before the pin moves.
-fn assert_pinned(actual: &str, expected: &str) {
+/// Fails unless a timeline matches its pin, naming the first line that differs as it plays now
+/// and as pinned, so a change can be judged line by line rather than by re-pinning it whole.
+pub(super) fn assert_pinned(actual: &str, expected: &str) {
     let first_difference = actual
         .lines()
         .zip(expected.lines())
-        .position(|(actual, expected)| actual != expected);
+        .position(|(actual, expected)| actual != expected)
+        .unwrap_or(actual.lines().count().min(expected.lines().count()));
     assert!(
         actual == expected,
-        "first differing line {first_difference:?} of {} vs {}",
+        "first differing line {first_difference} of {} vs {}:
+  now:    {:?}
+  pinned: {:?}",
         actual.lines().count(),
-        expected.lines().count()
+        expected.lines().count(),
+        actual.lines().nth(first_difference),
+        expected.lines().nth(first_difference),
     );
 }
 

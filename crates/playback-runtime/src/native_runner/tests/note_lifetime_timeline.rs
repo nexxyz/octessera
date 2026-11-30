@@ -344,16 +344,8 @@ pub(crate) fn note_lifetime_timeline() -> String {
 /// shared pitches, transposes, Note Mode changes, trigger gate drains, Arps and scans.
 #[test]
 pub(crate) fn note_lifetimes_play_their_pinned_timeline() {
-    let actual = note_lifetime_timeline();
-    let expected = include_str!("fixtures/note_lifetime_timeline.txt");
-    let first_difference = actual
-        .lines()
-        .zip(expected.lines())
-        .position(|(actual, expected)| actual != expected);
-    assert!(
-        actual == expected,
-        "first differing line {first_difference:?} of {} vs {}",
-        actual.lines().count(),
-        expected.lines().count()
+    super::factory_timeline::assert_pinned(
+        &note_lifetime_timeline(),
+        include_str!("fixtures/note_lifetime_timeline.txt"),
     );
 }
