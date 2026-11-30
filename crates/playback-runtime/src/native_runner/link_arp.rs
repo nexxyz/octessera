@@ -109,6 +109,11 @@ impl NativeRunner {
     ) -> Vec<KeyEvent> {
         let struck = self.struck_keys();
         let struck_slots = self.struck_slots();
+        // Only a pool empty before what lands starts again; one emptied and filled at one instant,
+        // as a Retrig window closing just as its key's next hit lands, keeps its place.
+        let empty = (0..INSTRUMENT_COUNT)
+            .filter(|slot| !self.link_arp.pools[layer_index][*slot].holds_keys_at(now))
+            .fold(0_u16, |empty, slot| empty | 1 << slot);
         if let Some(now) = now {
             for pool in &mut self.link_arp.pools[layer_index] {
                 pool.close_windows(now, arp, struck);
@@ -121,11 +126,6 @@ impl NativeRunner {
             _ => touched,
         });
         let pools = &mut self.link_arp.pools[layer_index];
-        // Only a pool empty before what lands starts again; one emptied and filled at one instant
-        // keeps its place.
-        let empty = (0..INSTRUMENT_COUNT)
-            .filter(|slot| pools[*slot].keys.is_empty())
-            .fold(0_u16, |empty, slot| empty | 1 << slot);
         let upcoming: [Option<Upcoming>; INSTRUMENT_COUNT] = std::array::from_fn(|slot| {
             (touched >> slot & 1 == 1)
                 .then(|| pools[slot].upcoming(arp, struck))

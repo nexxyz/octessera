@@ -124,6 +124,14 @@ impl ArpPool {
         });
     }
 
+    /// Whether a key is down up to `now`: one whose Retrig window ends at `now` still is.
+    pub(super) fn holds_keys_at(&self, now: Option<ArpTime>) -> bool {
+        self.keys.iter().any(|key| match (key.until, now) {
+            (Some(until), Some(ArpTime::At(now))) => until >= now,
+            _ => true,
+        })
+    }
+
     /// Takes out the Retrig hits' keys whose presence ended by `at`, as releases do.
     pub(super) fn close_windows(
         &mut self,

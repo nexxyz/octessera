@@ -26,6 +26,21 @@ fn retrig_windows_gate_the_key_inside_its_hits_and_the_last_hit_holds_it() {
     }
 }
 
+/// Three keys with Retrig 1 at a Gate of 100%: each first hit's window ends just as its last hit
+/// brings the key back at 18, so the pool, emptied and filled at one instant, keeps its place and
+/// the pattern goes on to the third key instead of starting again.
+#[test]
+fn windows_closing_as_their_keys_last_hits_land_keep_the_patterns_place() {
+    let [a, b, c, _] = row_notes();
+    let mut runner = arp_keys(ArpMode::Up, "1/32");
+    runner.layers[0].link.activate_timing.retrigger_count = 1;
+    runner.layers[0].link.arp.gate_pct = 100;
+    for index in [1, 2, 3] {
+        press(&mut runner, index);
+    }
+    assert_eq!(notes(&turns(&mut runner, 30)), [a, b, c, a, b, c, a]);
+}
+
 /// A finger held with an On Retrig splits the rest of the step from the press: its first hit's
 /// window ends before the turn at 3, its last hit at 6 keeps it in the pool until the finger lets
 /// go.
