@@ -48,9 +48,22 @@ impl PlaybackRuntime {
         self.send_musical_event_midi(event, true, host)
     }
 
-    /// Plays a Drum or Sampler tile hit and, when Send MIDI is all, copies a struck hit to MIDI
-    /// out as its GM note on the slot's channel.
+    /// Plays a Drum or Sampler tile hit, in order with the presses and releases of its tile, and,
+    /// when Send MIDI is all, copies a struck hit to MIDI out as its GM note on the slot's channel.
     pub(super) fn play_tile_hit<H: HostAdapter>(
+        &mut self,
+        hit: &TileHit,
+        host: &mut H,
+    ) -> Result<(), RuntimeAdapterError> {
+        let step_at = self.sequenced_at;
+        self.sounding_notes
+            .order_tile_hit(hit, &mut self.sequenced_at, host.now());
+        let result = self.play_ordered_tile_hit(hit, host);
+        self.sequenced_at = step_at;
+        result
+    }
+
+    fn play_ordered_tile_hit<H: HostAdapter>(
         &mut self,
         hit: &TileHit,
         host: &mut H,

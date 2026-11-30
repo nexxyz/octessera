@@ -1,14 +1,16 @@
+use crate::protocol::TileHit;
 use platform_core::MusicalEvent;
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
 /// Notes started on each output lane, keyed by `(audio, channel, note)`, with the runtime time
-/// they stop sounding on their own, held notes never; and per key when its latest note-on and
-/// note-off sound.
+/// they stop sounding on their own, held notes never; and per key, and per Drum or Sampler tile
+/// hit's `(slot, voice, tile)`, when its latest press and release sound.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(super) struct SoundingNotes {
     until: BTreeMap<(bool, u8, u8), Duration>,
     latest: BTreeMap<(bool, u8, u8), (Instant, Instant)>,
+    latest_tile_hits: BTreeMap<(u8, u8, u8), (Instant, Instant)>,
 }
 
 impl SoundingNotes {
@@ -52,28 +54,60 @@ impl SoundingNotes {
             return false;
         }
         let pressing = matches!(event, MusicalEvent::NoteOn { .. });
-        let sounds_at = at.unwrap_or(host_now);
-        let latest = self.latest.entry(key).or_insert((host_now, host_now));
-        let floor = if pressing { latest.1 } else { latest.0 };
-        if floor > sounds_at {
-            *at = Some(floor);
-        }
-        let sounds_at = floor.max(sounds_at);
-        if pressing {
-            latest.0 = latest.0.max(sounds_at);
-        } else {
-            latest.1 = latest.1.max(sounds_at);
-        }
-        // A key whose notes all sounded already orders nothing to come.
-        if latest.0.max(latest.1) <= host_now {
-            self.latest.remove(&key);
-        }
+        keep_order(&mut self.latest, key, pressing, at, host_now);
         true
+    }
+
+    /// Orders a Drum or Sampler tile hit as `admit` orders notes, its release a hit of velocity
+    /// 0: a release never sounds before the latest press of its slot, voice and tile, one sent
+    /// ahead of its pulse, nor a press before its latest release.
+    pub(super) fn order_tile_hit(
+        &mut self,
+        hit: &TileHit,
+        at: &mut Option<Instant>,
+        host_now: Instant,
+    ) {
+        let key = (hit.instrument_slot, hit.voice, hit.tile);
+        keep_order(
+            &mut self.latest_tile_hits,
+            key,
+            hit.velocity > 0,
+            at,
+            host_now,
+        );
     }
 
     pub(super) fn clear(&mut self) {
         self.until.clear();
         self.latest.clear();
+        self.latest_tile_hits.clear();
+    }
+}
+
+/// Moves a press or release of `key` stamped `at`, or unstamped at `host_now`, to the latest
+/// release or press of that key when it would sound before it, and records when it sounds.
+fn keep_order<K: Ord + Copy>(
+    latest: &mut BTreeMap<K, (Instant, Instant)>,
+    key: K,
+    pressing: bool,
+    at: &mut Option<Instant>,
+    host_now: Instant,
+) {
+    let sounds_at = at.unwrap_or(host_now);
+    let times = latest.entry(key).or_insert((host_now, host_now));
+    let floor = if pressing { times.1 } else { times.0 };
+    if floor > sounds_at {
+        *at = Some(floor);
+    }
+    let sounds_at = floor.max(sounds_at);
+    if pressing {
+        times.0 = times.0.max(sounds_at);
+    } else {
+        times.1 = times.1.max(sounds_at);
+    }
+    // A key whose presses and releases all sounded already orders nothing to come.
+    if times.0.max(times.1) <= host_now {
+        latest.remove(&key);
     }
 }
 

@@ -136,3 +136,41 @@ fn a_press_again_after_a_moved_key_up_sounds_after_it() {
     assert!(pressed, "{times:?}");
     assert!(times.iter().all(|(_, earlier)| *earlier <= at), "{times:?}");
 }
+
+/// The same live key on a Hold Sampler: its release, a tile hit of velocity 0, sounds no earlier
+/// than the Retrig copy sent ahead of it, so a looping sample stops at the key-up.
+#[test]
+fn a_sampler_key_up_between_pulses_sounds_after_the_copy_already_sent() {
+    let (mut runner, mut runtime, mut host) = playing_keys();
+    runner.instruments[0].kind = InstrumentType::Sampler;
+    runner.instruments[0].sample_assignments = vec![NativeSampleAssignment {
+        x: 2,
+        y: 3,
+        sample_slot: 2,
+        level: None,
+        tune_semis: 0,
+        tune_cents: 0,
+    }];
+    runner.sync_engine_runtime_config();
+    run_until(&mut runtime, &mut runner, &mut host, 18);
+    let mut sent_at = vec![host.now(); host.tile_hits.len()];
+    let tile = |kind: &str| json!({ "type": kind, "x": 2, "y": 3 });
+    input(&mut runtime, &mut runner, &mut host, tile("grid_press"));
+    sent_at.resize(host.tile_hits.len(), host.now());
+    run_until(&mut runtime, &mut runner, &mut host, 19);
+    sent_at.resize(host.tile_hits.len(), host.now());
+    input(&mut runtime, &mut runner, &mut host, tile("grid_release"));
+    sent_at.resize(host.tile_hits.len(), host.now());
+
+    let times: Vec<_> = host
+        .tile_hits
+        .iter()
+        .zip(&host.tile_hit_at)
+        .zip(&sent_at)
+        .map(|((hit, at), sent)| (hit.velocity > 0, at.unwrap_or(*sent)))
+        .collect();
+    assert_eq!(times.iter().filter(|(on, _)| *on).count(), 2, "{times:?}");
+    let last_on = times.iter().filter(|(on, _)| *on).map(|(_, at)| *at).max();
+    let key_up = times.last().filter(|(on, _)| !on).map(|(_, at)| *at);
+    assert!(key_up >= last_on, "{times:?}");
+}
