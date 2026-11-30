@@ -261,6 +261,23 @@ pub(crate) fn a_slow_clock_drift_retimes_a_held_dub_throw_once_it_adds_up() {
 }
 
 #[test]
+fn an_external_clock_is_measured_on_the_runners_clock() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.test_set_midi_enabled(true);
+    runner.transport.sync_source = SyncSource::External;
+    runner.midi.clock_in_enabled = true;
+    let mut at = std::time::Instant::now();
+    for _ in 0..=96 {
+        runner.test_set_display_time(at);
+        runner
+            .send(HostMessage::MidiRealtimeClock { pulses: 1 })
+            .unwrap();
+        at += std::time::Duration::from_secs_f64(60.0 / 100.0 / 24.0);
+    }
+    assert_eq!(runner.clock_bpm().round(), 100.0);
+}
+
+#[test]
 pub(crate) fn play_fx_targets_on_fx_bus_3_and_4_round_trip() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let mut payload = runner.config_payload();

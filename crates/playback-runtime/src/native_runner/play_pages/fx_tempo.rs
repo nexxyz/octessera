@@ -63,7 +63,7 @@ impl NativeRunner {
     }
 
     pub(in crate::native_runner) fn observe_external_clock_tempo(&mut self, pulses: u32) {
-        self.observe_external_clock_tempo_at(pulses, Instant::now());
+        self.observe_external_clock_tempo_at(pulses, self.display.transients.now());
     }
 
     /// Retimes the held Play FX once the tempo has moved off the one they were timed to, so a
