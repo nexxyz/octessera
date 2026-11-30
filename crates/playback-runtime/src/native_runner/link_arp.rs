@@ -49,9 +49,24 @@ impl NativeRunner {
         }
     }
 
+    /// Keeps the layer's keys still inside a Retrig window in their pools until their Offs, as
+    /// when a step's flush drops the hits still to come.
+    pub(super) fn hold_arp_windows(&mut self, layer_index: usize) {
+        for pool in &mut self.link_arp.pools[layer_index] {
+            for key in &mut pool.keys {
+                key.until = None;
+            }
+        }
+    }
+
     /// Takes every key `drops` names out of every pool.
     pub(super) fn drop_arp_notes(&mut self, drops: impl Fn(&KeyPress) -> bool) {
         for pool in self.link_arp.pools.iter_mut().flatten() {
+            #[cfg(test)]
+            for key in pool.keys.iter().filter(|key| drops(&key.press)) {
+                pool.dropped_log
+                    .push((key.press.pitch, key.press.sound.pad()));
+            }
             pool.keys.retain(|key| !drops(&key.press));
         }
     }

@@ -71,6 +71,10 @@ struct Run {
     /// The pulse since which each key in a layer's Arp pool, as (layer, slot, pitch, pad), has
     /// had nothing down behind it.
     unbacked_arp: BTreeMap<(usize, u8, u8, Option<u8>), u64>,
+    /// The keys, as (layer, slot, pitch, pad), each layer's Arp pools let go of on a release, and
+    /// those a restamp dropped, since each was last seen in its pool.
+    arp_let_go: BTreeSet<(usize, u8, u8, Option<u8>)>,
+    arp_restamped: BTreeSet<(usize, u8, u8, Option<u8>)>,
     /// The instruments each layer's rows played when the drains were last taken.
     rows: [u16; LAYER_COUNT],
     /// Each layer's pitch table, built at most once per check.

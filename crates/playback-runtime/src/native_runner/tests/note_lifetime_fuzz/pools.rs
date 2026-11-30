@@ -52,11 +52,21 @@ impl Run {
 
     /// Fails when a live key, a finger's or a Notes In key, is down on a layer whose Arp is on
     /// but missing from its instrument's pool, unless a Retrig copy of it still waits to bring it
-    /// back, a drain waits to forget it, or an Off that may name it reaches the pool otherwise:
-    /// any of the layer's rows sending note-offs to that instrument, or another live key or tile
-    /// of that pitch let up, since any Off of a key ends it; pads, which a restamp takes out, are
-    /// left to the forward check.
-    pub(super) fn check_live_keys_pooled(&self, at: &str) {
+    /// back or a drain waits to forget it, or the pool let it go for a reason of its own since it
+    /// was last seen there: a release naming it (any Off of a key ends it), a restamp of exactly
+    /// its pad, or a press that played nothing.
+    pub(super) fn check_live_keys_pooled(&mut self, at: &str) {
+        for (layer, pools) in self.runner.link_arp.pools.iter_mut().enumerate() {
+            for (slot, pool) in pools.iter_mut().enumerate() {
+                let slot = slot as u8;
+                for (pitch, pad) in std::mem::take(&mut pool.let_go_log) {
+                    self.arp_let_go.insert((layer, slot, pitch, pad));
+                }
+                for (pitch, pad) in std::mem::take(&mut pool.dropped_log) {
+                    self.arp_restamped.insert((layer, slot, pitch, pad));
+                }
+            }
+        }
         let runner = &self.runner;
         let names = |slot: u8, pitch: u8, pad: Option<u8>| {
             move |press: &crate::native_runner::held_keys::KeyPress| {
@@ -64,65 +74,47 @@ impl Run {
                     && pad.is_none_or(|pad| press.sound.pad() == Some(pad))
             }
         };
-        let downs = runner.live_key_releases().collect::<Vec<_>>();
-        for (layer, releases) in &downs {
-            let layer = *layer;
+        let mut pooled_keys = Vec::new();
+        for (layer, releases) in runner.live_key_releases() {
             let link = &runner.layers[layer];
             if link.link.arp.mode == ArpMode::None || link.pending_drain.is_some() {
                 continue;
             }
-            for release in *releases {
+            for release in releases {
                 let KeyEvent::Release {
                     slot, pitch, pad, ..
                 } = *release
                 else {
                     continue;
                 };
-                let rows = [
-                    (link.link.activate_slot, link.link.activate_action),
-                    (link.link.stable_slot, link.link.stable_action),
-                    (link.link.deactivate_slot, link.link.deactivate_action),
-                ];
-                let own_off = rows.contains(&(usize::from(slot), TriggerAction::NoteOff));
-                let shared = downs
-                    .iter()
-                    .filter(|(other, _)| *other == layer)
-                    .flat_map(|(_, releases)| releases.iter())
-                    .filter(|other| {
-                        matches!(other, KeyEvent::Release { slot: s, pitch: p, .. }
-                            if (*s, *p) == (slot, pitch))
-                    })
-                    .count()
-                    > 1;
-                // Another tile of the layer on that pitch, let up by its own finger, ends the key.
-                let pitch_shared = self
-                    .pitch_table(layer)
-                    .iter()
-                    .filter(|tile| **tile == Some(pitch))
-                    .count()
-                    > 1;
-                // Restamping a Drum or Sampler tile takes that pad's keys out by design.
-                let pads = matches!(
-                    runner.instruments[usize::from(slot)].kind,
-                    InstrumentType::Drum | InstrumentType::Sampler
-                );
-                if own_off || shared || pitch_shared || pads {
-                    continue;
-                }
+                let key = (layer, slot, pitch, pad);
                 let pooled = runner.link_arp.pools[layer][usize::from(slot)]
                     .keys
                     .iter()
-                    .any(|key| names(slot, pitch, pad)(&key.press));
+                    .any(|pooled| names(slot, pitch, pad)(&pooled.press));
+                if pooled {
+                    pooled_keys.push(key);
+                    continue;
+                }
                 let coming = runner.delayed_link_events[layer]
                     .iter()
                     .flat_map(|entry| entry.events.presses())
                     .any(names(slot, pitch, pad));
+                let off_reached = self.arp_let_go.contains(&key)
+                    || self.arp_let_go.contains(&(layer, slot, pitch, None));
+                let restamped = self.arp_restamped.contains(&key);
+                let unsounded = !runner.live_key_sounded(layer, slot, pitch, pad);
                 assert!(
-                    pooled || coming,
-                    "{at}: layer {layer}'s live key on slot {slot} pitch {pitch} is down but not \
-                     in its Arp pool"
+                    coming || off_reached || restamped || unsounded,
+                    "{at}: layer {layer}'s live key on slot {slot} pitch {pitch} pad {pad:?} is \
+                     down but not in its Arp pool, and nothing let it go"
                 );
             }
+        }
+        for (layer, slot, pitch, pad) in pooled_keys {
+            self.arp_let_go.remove(&(layer, slot, pitch, pad));
+            self.arp_let_go.remove(&(layer, slot, pitch, None));
+            self.arp_restamped.remove(&(layer, slot, pitch, pad));
         }
     }
 }

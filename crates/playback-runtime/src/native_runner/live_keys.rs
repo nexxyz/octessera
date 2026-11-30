@@ -31,6 +31,9 @@ pub(super) struct LiveKey {
     layer: usize,
     finger: LiveFinger,
     releases: Vec<KeyEvent>,
+    /// The keys its press played, as (slot, pitch, pad), for the fuzz.
+    #[cfg(test)]
+    sounded: Vec<(u8, u8, Option<u8>)>,
 }
 
 impl LiveKey {
@@ -204,10 +207,17 @@ impl NativeRunner {
             }
             self.queue_link_events(layer_index, copies, &down, Some(finger));
         }
+        #[cfg(test)]
+        let sounded = down
+            .presses()
+            .map(|press| (press.slot, press.pitch, press.sound.pad()))
+            .collect();
         self.live_keys.push(LiveKey {
             layer: layer_index,
             finger,
             releases,
+            #[cfg(test)]
+            sounded,
         });
         self.play_through_arp(layer_index, down, self.arp_now())
     }
@@ -240,6 +250,23 @@ impl NativeRunner {
             ..RoutedMusicalEvents::default()
         };
         self.play_through_arp(layer_index, released, self.arp_now())
+    }
+
+    /// Whether a live key of `layer_index` pressed `slot`'s key `pitch` on `pad` when it went down.
+    #[cfg(test)]
+    pub(super) fn live_key_sounded(
+        &self,
+        layer_index: usize,
+        slot: u8,
+        pitch: u8,
+        pad: Option<u8>,
+    ) -> bool {
+        self.live_keys.iter().any(|key| {
+            key.layer == layer_index
+                && key.sounded.iter().any(|(s, p, on)| {
+                    (*s, *p) == (slot, pitch) && pad.is_none_or(|pad| *on == Some(pad))
+                })
+        })
     }
 
     /// The live keys down, as their layer and the releases that let them up.

@@ -70,3 +70,21 @@ fn a_closing_window_keeps_the_patterns_place() {
         [d, c, d, a, c, d, a, c, d, a, c, d, a, c, d, a]
     );
 }
+
+/// A Step Rate change that brings the layer's next step before a held key's remaining Retrig
+/// hits drops them there, the last one included: the key, still down, stays in its pool until its
+/// Off instead of leaving with them.
+#[test]
+fn flushed_retrig_copies_leave_a_held_key_in_the_pool() {
+    let mut runner = arp_keys(ArpMode::Up, "1/32");
+    runner.layers[0].link.activate_timing.retrigger_count = 3;
+    press(&mut runner, 2);
+    let mut played = turns(&mut runner, 14);
+    runner.set_layer_step_rate_pulses(0, 6);
+    played.extend(turns(&mut runner, 30));
+    let expected = (0..11)
+        .map(|turn| 12.0 + 3.0 * f64::from(turn))
+        .collect::<Vec<_>>();
+    assert_eq!(times(&played), expected);
+    assert_eq!(arp_pool_keys(&runner, 0).len(), 1);
+}

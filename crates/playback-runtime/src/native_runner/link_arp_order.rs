@@ -55,8 +55,16 @@ impl Pattern {
         let order = |note: &PatternNote| order_of(&keys[note.key].press);
         match pass.mode {
             ArpMode::None | ArpMode::Direct | ArpMode::Strum => {}
-            ArpMode::OctaveSpread => notes.sort_by_key(|note| (order(note), note.octave)),
-            _ => notes.sort_by_key(|note| order(note) + 12 * u16::from(note.octave)),
+            ArpMode::OctaveSpread => {
+                notes.sort_unstable_by_key(|note| (order(note), note.octave, note.key));
+            }
+            _ => notes.sort_unstable_by_key(|note| {
+                (
+                    order(note) + 12 * u16::from(note.octave),
+                    note.octave,
+                    note.key,
+                )
+            }),
         }
         match pass.mode {
             ArpMode::Down => notes.reverse(),

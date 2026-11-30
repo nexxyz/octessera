@@ -226,8 +226,16 @@ impl NativeRunner {
     }
 
     /// What is left of layer `index`'s queue as its next step starts: its releases, which play
-    /// now; its presses go.
+    /// now; its presses go, so a key whose later Retrig hits go with them stays in its Arp pool
+    /// until its Off.
     pub(super) fn flush_link_events(&mut self, index: usize) -> Vec<KeyEvent> {
+        let drops_presses = self.delayed_link_events[index]
+            .iter()
+            .flat_map(|entry| &entry.events.keys)
+            .any(|event| matches!(event, KeyEvent::Press(_)));
+        if drops_presses {
+            self.hold_arp_windows(index);
+        }
         self.clear_delayed_link_events_for_layer(index)
     }
 

@@ -46,6 +46,12 @@ pub(super) struct ArpPool {
     pub(super) next: Option<ArpTime>,
     pub(super) clocked: Option<(ArpSpeed, ArpTiming)>,
     scratch: Vec<PatternNote>,
+    /// The (pitch, pad) of each release let go here and of each key a restamp dropped, for the
+    /// fuzz to tell a key's own Off from a key lost.
+    #[cfg(test)]
+    pub(super) let_go_log: Vec<(u8, Option<u8>)>,
+    #[cfg(test)]
+    pub(super) dropped_log: Vec<(u8, Option<u8>)>,
 }
 
 /// The note a pool plays next before keys join or leave, or None once its pass is over.
@@ -111,6 +117,8 @@ impl ArpPool {
 
     /// Lets go of the pool's key `pitch` on `pad`, or with no pad on every pad.
     pub(super) fn let_go(&mut self, pitch: u8, pad: Option<u8>) {
+        #[cfg(test)]
+        self.let_go_log.push((pitch, pad));
         self.keys.retain(|key| {
             key.press.pitch != pitch || pad.is_some_and(|pad| key.press.sound.pad() != Some(pad))
         });
