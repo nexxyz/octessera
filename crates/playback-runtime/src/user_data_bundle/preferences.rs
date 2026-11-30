@@ -1,6 +1,6 @@
 use super::{UserPreferenceDelta, Value};
 use crate::native_runner::system_scalars::{system_scalar, system_scalar_keys};
-use crate::native_runner::{validate_user_data_config_payload, RETIRED_SYSTEM_SCALARS};
+use crate::native_runner::{is_retired_system_scalar, validate_user_data_config_payload};
 use serde_json::Map;
 use std::collections::BTreeMap;
 
@@ -121,7 +121,7 @@ fn current_values(delta: &UserPreferenceDelta) -> impl Iterator<Item = (&String,
     delta
         .values
         .iter()
-        .filter(|(key, _)| !RETIRED_SYSTEM_SCALARS.contains(&key.as_str()))
+        .filter(|(key, _)| !is_retired_system_scalar(key))
 }
 
 fn merge_value(target: &mut Value, source: &Value) {

@@ -3,11 +3,14 @@ use super::config_documents::SYSTEM_DOCUMENT_KIND;
 use serde_json::{Map, Value};
 
 const SYSTEM_DOCUMENT: &[&str] = &[SYSTEM_DOCUMENT_KIND];
-const PAUSED_EVENTS: &str = "inputEventsWhilePaused";
 
-/// System settings that went: a backup's preferences skip them, and an Aux turn or a Faders
-/// tile on one loads with no target.
-pub(crate) const RETIRED_SYSTEM_SCALARS: &[&str] = &[PAUSED_EVENTS];
+/// Whether `key` is a System setting that went, as the retired keys below list it: a backup's
+/// preferences skip it, and an Aux turn or a Faders tile on one loads with no target.
+pub(crate) fn is_retired_system_scalar(key: &str) -> bool {
+    RETIRED_RUNTIME_KEYS
+        .iter()
+        .any(|(documents, path, _)| *documents == SYSTEM_DOCUMENTS && *path == [key])
+}
 
 type RetiredKey = (
     &'static [&'static str],
@@ -18,7 +21,7 @@ type RetiredKey = (
 const RETIRED_RUNTIME_KEYS: [RetiredKey; 22] = [
     (SYSTEM_DOCUMENT, &["auxBindings"], holds_no_binding),
     (SYSTEM_DOCUMENT, &["shiftAuxBindings"], holds_no_binding),
-    (SYSTEM_DOCUMENTS, &[PAUSED_EVENTS], |_| true),
+    (SYSTEM_DOCUMENTS, &["inputEventsWhilePaused"], |_| true),
     (PATCH_DOCUMENTS, &["sound", "noteLengthMs"], |_| true),
     (
         PATCH_DOCUMENTS,
@@ -155,7 +158,7 @@ fn clear_retired_target(object: &mut Map<String, Value>, field: &str) {
     if object
         .get(field)
         .and_then(Value::as_str)
-        .is_some_and(|key| RETIRED_SYSTEM_SCALARS.contains(&key))
+        .is_some_and(is_retired_system_scalar)
     {
         object.insert(field.into(), Value::Null);
     }
