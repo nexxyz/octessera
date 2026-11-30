@@ -65,15 +65,14 @@ drops a file from either image tree or from `STAGED_FILES`, add its path to
 `etc/systemd/system/sleep.target.requires/<unit>`). Keep a path listed while a
 board flashed with it may still update. The packager refuses a listed path that
 is back in an image tree or is not a plain relative path; the updater skips
-such a path, and any listed path that is not a file or a link. An updater older
-than this format rejects the ZIP, so boards flashed before it need one reflash.
+such a path, and any listed path that is not a file or a link.
 
-The switch is run by the updater already on the board, so a board whose
-updater predates `root-retired` keeps the retired files after an update. To
-clean up such a board, reflash it, or install this tree's
+The ZIP is checked by the updater already on the board, and an updater older
+than `root-retired` rejects the ZIP as having unexpected contents, so such a
+board cannot Apply any newer release. Reflash it, or install this tree's
 `tools/device-update/octessera-update` as `/usr/local/sbin/octessera-update`
 (mode `0755`, through `tools/board-dev/with-board-ssh.ps1`), restore the
-release service if a development build runs, and Apply a newer release.
+release service if a development build runs, and Apply again.
 
 GitHub's automatic source archives are not custom assets and are not in
 `SHA256SUMS.txt`.
