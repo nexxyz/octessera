@@ -205,3 +205,40 @@ fn a_delayed_release_due_after_another_layers_delayed_press_in_one_batch_still_e
         );
     }
 }
+
+/// Layer 0's steps move layer 1's scan unit between 1/32 and 1/8 in the middle of a catch-up of
+/// several step times, so layer 1's next step can fall before the step time just played: read in
+/// one batch, on the internal clock or an external one, the layers play what they play one pulse
+/// at a time, in its order, and only the steps the batch's pulses catch up at the moved rate after.
+#[test]
+fn a_step_rate_moved_in_the_middle_of_a_catch_up_keeps_the_order_of_one_pulse_at_a_time() {
+    let played = |external: bool, batched: bool| {
+        let mut runner = two_scans(&[0, 2, 3, 5, 6], &[0, 2, 3, 5, 6], ON_OFF);
+        runner.layers[0].link.deactivate_timing.delay = link_delay("1/2");
+        runner.layers[1].link.activate_timing.delay = link_delay("1/2");
+        let units = ["1/32", "1/8", "1/32", "1/8", "1/32", "1/8", "1/32", "1/8"];
+        layer_link_on_x(&mut runner, 0, 1, "scanUnit", &units);
+        if external {
+            runner.test_set_midi_enabled(true);
+            runner.midi.clock_in_enabled = true;
+            runner.transport.sync_source = SyncSource::External;
+        }
+        let pulses = 4 * runner.step_pulses_for_layer(0);
+        let mut played = Vec::new();
+        for _ in 0..4 {
+            let messages = read_pulses(&mut runner, pulses, batched);
+            played.extend(routed_events(&messages, false));
+        }
+        format!("{played:?}")
+    };
+    for external in [false, true] {
+        let (batched, one_at_a_time) = (played(external, true), played(external, false));
+        let played_alike = one_at_a_time.trim_end_matches(']');
+        assert!(
+            batched.starts_with(played_alike),
+            "external: {external}
+{batched}
+{one_at_a_time}"
+        );
+    }
+}

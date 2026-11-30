@@ -206,7 +206,7 @@ impl NativeRunner {
         rounds: (u64, u64),
         ticks: &mut LayerTicks,
     ) {
-        let round = |place: u64| (2 * place + 1).clamp(rounds.0, rounds.1);
+        let round = |place: u64| (2 * place + 1).max(rounds.0).min(rounds.1);
         let Some(mut next) = self.next_landing(index, limit) else {
             return;
         };

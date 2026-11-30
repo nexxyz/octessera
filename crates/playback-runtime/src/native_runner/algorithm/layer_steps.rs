@@ -7,13 +7,12 @@ pub(in crate::native_runner) type ModulationUpdates = Vec<(usize, Vec<TileTrigge
 
 impl NativeRunner {
     /// Steps every due layer into `layer_ticks` one step time at a time, earliest first, as the
-    /// pulses would one at a time: before each, every layer due there, and in a catch-up of
-    /// several step times every other layer too, lands what its queue holds before it, each place
-    /// in its own round between the earlier step time's and this one's; at each, every layer due there lands its waiting
-    /// drain before any of them steps in layer order, so a drain that reaches another layer's
-    /// keys ends them before that layer strikes them again at the step they share. A step time's
-    /// modulation lands before the next one; the last one's intents are returned for runtime
-    /// modulation.
+    /// pulses would one at a time. Before each, the layers due there, and in a catch-up of several
+    /// step times every layer, land what their queues hold before it, each place in its own round
+    /// between the step times; then the due layers land their waiting drains before any of them
+    /// steps, in layer order, so a drain reaching another layer's keys ends them before that layer
+    /// strikes them again. A step time's modulation lands before the next; the last one's intents
+    /// are returned for runtime modulation.
     pub(super) fn advance_layers(
         &mut self,
         layer_ticks: &mut [LayerTicks],
@@ -33,7 +32,7 @@ impl NativeRunner {
                 self.apply_step_modulation(std::mem::take(&mut modulation_updates));
             }
             let step_time = self.step_time(rest);
-            let round = 2 * step_time * POSITIONS_PER_PULSE;
+            let round = (2 * step_time * POSITIONS_PER_PULSE).max(earlier.map_or(0, |e| e + 2));
             let landing = match earlier {
                 Some(earlier) => (earlier + 1, round - 1),
                 None if several => (0, round.saturating_sub(1)),
