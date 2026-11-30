@@ -1,10 +1,21 @@
 use super::RuntimeWorker;
 
 impl RuntimeWorker {
-    /// Applies deferred menu work, then writes the pending default save and finishes a recording
-    /// even when that work failed.
+    /// Applies deferred menu work, then writes the pending default save, and the newer one it kept
+    /// waiting in the runner, and finishes a recording even when that work failed.
     pub(super) fn prepare_for_exit(&mut self) -> Result<(), String> {
         let deferred_work = self.apply_deferred_work_for_exit();
+        match self
+            .adapter
+            .write_held_default_save(&mut self.playback, &mut self.runner)
+        {
+            Ok(outputs) => {
+                for output in outputs {
+                    self.emit_runtime_output(output)?;
+                }
+            }
+            Err(error) => self.handle_persistence_error(error),
+        }
         if let Err(error) = self.adapter.finish_for_exit() {
             self.handle_persistence_error(error);
         }

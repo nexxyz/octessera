@@ -14,8 +14,9 @@ use crate::recording::DesktopRecording;
 use host_adapter_audio::audio_queue_error;
 use playback_runtime::{
     DeferredDefaultSave, HostAdapter, HostMessage, MomentaryFxTypes,
-    MusicalEvent as RuntimeMusicalEvent, RuntimeAdapterError, RuntimeAudioCommand,
-    RuntimeOperation, RuntimePlatformRequest, RuntimeStoreResult, TimedMidiSender,
+    MusicalEvent as RuntimeMusicalEvent, NativeRunner, PlaybackRuntime, RuntimeAdapterError,
+    RuntimeAudioCommand, RuntimeIngest, RuntimeOperation, RuntimePlatformRequest,
+    RuntimeStoreResult, TimedMidiSender,
 };
 use rodio_engine_source::{EngineEvent, EngineEventSender, QueueKind, QueueSendError};
 use std::path::PathBuf;
@@ -80,9 +81,31 @@ impl DesktopPlaybackHostAdapter {
 
     /// Writes the pending default save and finishes an active recording before the app exits.
     pub(crate) fn finish_for_exit(&mut self) -> Result<(), String> {
-        let saved = self.flush_pending_default_save_now();
+        let saved = self.flush_pending_default_save_now().map(|_| ());
         self.audio.recording.stop_audio()?;
         saved
+    }
+
+    /// Writes the default save still held for its delay and hands the runner its result, so the
+    /// runner sends the newer save that one kept waiting, for `finish_for_exit` to write.
+    pub(crate) fn write_held_default_save(
+        &mut self,
+        playback: &mut PlaybackRuntime,
+        runner: &mut NativeRunner,
+    ) -> Result<Vec<RuntimeIngest>, String> {
+        let results = self.flush_pending_default_save_now()?;
+        if results.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut outputs = Vec::new();
+        for result in results {
+            outputs.push(playback.dispatch_host_message(result, runner, self)?);
+        }
+        let messages = runner.flush_pending_deferred_work_now()?;
+        if !messages.is_empty() {
+            outputs.push(playback.dispatch_runner_messages(messages, runner, self)?);
+        }
+        Ok(outputs)
     }
 
     pub(crate) fn take_shutdown_request(&mut self) -> bool {
@@ -117,9 +140,10 @@ impl DesktopPlaybackHostAdapter {
         }])
     }
 
-    pub(crate) fn flush_pending_default_save_now(&mut self) -> Result<(), String> {
+    /// Writes the held default save now; returns its result for the runner.
+    pub(crate) fn flush_pending_default_save_now(&mut self) -> Result<Vec<HostMessage>, String> {
         let Some(entry) = self.pending_default_save.take_now() else {
-            return Ok(());
+            return Ok(Vec::new());
         };
         let payload = entry.payload;
         let request = entry.request;
@@ -134,7 +158,13 @@ impl DesktopPlaybackHostAdapter {
             );
             return Err(error);
         }
-        Ok(())
+        Ok(vec![HostMessage::RuntimeResult {
+            result: RuntimeStoreResult::SaveDefaultResult {
+                ok: true,
+                is_auto: Some(true),
+            }
+            .with_identity(request.request_id, request.revision),
+        }])
     }
 
     fn enqueue_platform_service_request(

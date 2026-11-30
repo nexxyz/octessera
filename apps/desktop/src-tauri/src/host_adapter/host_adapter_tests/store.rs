@@ -373,3 +373,40 @@ fn recovery_save_effect_writes_recovery_save_file() {
     );
     let _ = std::fs::remove_dir_all(&adapter.store_dir);
 }
+
+/// Two menu edits within the host's two-second hold, then exit: the second waits in the runner
+/// behind the first, which the host holds, and the exit writes the second, not the first.
+#[test]
+fn exit_writes_the_last_edit_a_held_default_save_kept_waiting() {
+    use playback_runtime::{NativeRunner, NativeRunnerConfig, PlaybackRuntime, RuntimeConfig};
+    let (mut adapter, _) = test_adapter();
+    let temp_dir = temp_store_dir("exit-held-default-save");
+    adapter.store_dir = temp_dir.clone();
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let mut payload = runner.test_config_payload();
+    payload["runtimeConfig"]["autoSaveDefault"] = serde_json::json!(true);
+    runner.apply_config_payload(payload).unwrap();
+    let mut playback = PlaybackRuntime::new(RuntimeConfig::default());
+    for _ in 0..2 {
+        runner.test_turn_menu_key("mixer.buses.0.slot1.type", 1);
+        let messages = runner.flush_pending_deferred_work_now().unwrap();
+        playback
+            .dispatch_runner_messages(messages, &mut runner, &mut adapter)
+            .unwrap();
+    }
+
+    adapter
+        .write_held_default_save(&mut playback, &mut runner)
+        .unwrap();
+    adapter.finish_for_exit().unwrap();
+
+    let saved = std::fs::read_to_string(temp_dir.join("default.patch.json")).unwrap();
+    let now = playback_runtime::split_local_system_patch_documents(&runner.test_config_payload())
+        .unwrap()
+        .patch;
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&saved).unwrap(),
+        now
+    );
+    let _ = std::fs::remove_dir_all(temp_dir);
+}
