@@ -2,7 +2,7 @@
 //! USB MIDI switches between the gadget and the MIDI Host ports.
 
 use super::{MidiConnectEvent, MidiConnections, GADGET_APPEAR_CHECKS};
-use crate::midi_host::port_identity::stable_port_ids;
+use crate::midi_host::port_identity::{is_usb_gadget_midi_name, stable_port_ids};
 use crate::midi_host::port_watch::NodeChange;
 use std::time::Instant;
 
@@ -56,6 +56,8 @@ impl MidiConnections {
         }
     }
 
+    /// A gadget direction reconnects only when it is not connected or no gadget port is listed,
+    /// so another MIDI device coming or going leaves the gadget input's keys down.
     fn port_needs_reconnect(
         &self,
         connected: bool,
@@ -63,7 +65,9 @@ impl MidiConnections {
         names: impl FnOnce() -> Result<Vec<String>, String>,
     ) -> bool {
         if self.usb_midi_out_enabled {
-            return true;
+            return !connected
+                || !names()
+                    .is_ok_and(|names| names.iter().any(|name| is_usb_gadget_midi_name(name)));
         }
         let Some(id) = id else {
             return false;

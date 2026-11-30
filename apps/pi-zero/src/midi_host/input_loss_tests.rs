@@ -211,6 +211,12 @@ fn a_gadget_input_is_reconnected_only_when_the_gadget_node_was_recreated() {
     host.reconnect_for(NodeChange::Recreated(vec!["midiC1D0".into()]));
     assert!(host.midi_output_connected && host.midi_input_connected());
     assert_eq!(*received.lock().unwrap(), all_notes_off());
+
+    received.lock().unwrap().clear();
+    host.set_test_backend(gadget_backend(0));
+    host.reconnect_for(NodeChange::AddedOrRemoved);
+    assert!(host.midi_output_connected && host.midi_input_connected());
+    assert!(received.lock().unwrap().is_empty());
 }
 
 /// The lost keyboard's All Notes Off reaches the runtime before the next keyboard's first key,
