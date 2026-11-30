@@ -190,6 +190,34 @@ fn a_stopped_sender_refuses_messages() {
     );
 }
 
+/// A stamped message already due when an untimed one arrives with it goes out first, as its
+/// stamp says, rather than after it.
+#[test]
+fn an_untimed_message_goes_out_after_a_stamped_one_already_due() {
+    let (tx, rx) = mpsc::channel();
+    let mut output = Output::default();
+    output.replace(Some(Box::new(move |bytes| {
+        tx.send(bytes.to_vec()).map_err(|error| error.to_string())
+    })));
+    let mut schedule = MidiSchedule::default();
+    let past = Instant::now();
+    let send = |at, bytes: &[u8]| Command::Send {
+        at,
+        bytes: bytes.to_vec(),
+    };
+    handle(
+        send(Some(past), &[0x90, 60, 100]),
+        &mut schedule,
+        &mut output,
+    );
+    handle(send(None, &[0x80, 60, 0]), &mut schedule, &mut output);
+
+    assert_eq!(
+        rx.try_iter().collect::<Vec<_>>(),
+        vec![vec![0x90, 60, 100], vec![0x80, 60, 0]]
+    );
+}
+
 #[test]
 fn timed_messages_behind_the_next_deadline_still_go_out_in_order() {
     let (mut sender, rx) = channel_sender();

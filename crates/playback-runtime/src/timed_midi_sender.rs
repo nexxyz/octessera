@@ -249,7 +249,13 @@ fn run(shared: &Shared) {
 
 fn handle(command: Command, schedule: &mut MidiSchedule, output: &mut Output) {
     match command {
-        Command::Send { at: None, bytes } => output.emit(&bytes),
+        Command::Send { at: None, bytes } => {
+            // Stamped messages already due go out first, so this one cannot pass them.
+            while let Some(due) = schedule.pop_due(Instant::now()) {
+                output.emit(&due);
+            }
+            output.emit(&bytes);
+        }
         Command::Send {
             at: Some(at),
             bytes,
