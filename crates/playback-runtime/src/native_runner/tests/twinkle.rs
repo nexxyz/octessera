@@ -35,7 +35,7 @@ pub(crate) fn twinkle_menu_exposes_native_defaults_and_actions() {
         runner
             .menu
             .number_for_key(&format!("{prefix}.fadeChancePct")),
-        Some(35)
+        Some(26)
     );
     assert_eq!(
         runner.menu.number_for_key(&format!("{prefix}.starLife")),

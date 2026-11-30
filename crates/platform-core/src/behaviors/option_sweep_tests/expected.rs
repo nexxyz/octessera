@@ -1,10 +1,7 @@
 //! Every finding the option sweep makes on purpose, word for word, under its reason. A new
 //! finding fails, even for an option listed here, and so does an entry that is no longer found,
-//! so a fix shows up as a stale entry to delete. Entries marked "(a tenth up)" are deliberate:
-//! a dead zone measured wider than one step, its edge given in the reason. Those edges come from a
-//! one-off scan of every value from the minimum up with the sweep's own checks on its 12 runs (six
-//! streams, untouched and pressed); "fills" is the saturation check (more than half of the tail's
-//! frames have 59 or more of 64 tiles lit), "barely moves" the activity check.
+//! so a fix shows up as a stale entry to delete. A finding marked "(a tenth up)" is a dead zone
+//! wider than one step: rescale the option so its whole travel does something instead of listing it.
 
 const OFF: &str = "0 is off: the world was told to rest";
 const EXTREME: &str = "a physical extreme: with no fade or damping the grid fills";
@@ -15,20 +12,16 @@ const CALM: &str = "0 is off: with no wind or no erosion the dunes rest";
 const FOREVER: &str = "0 is forever: crystals never dissolve, so they fill the grid";
 const SPIRAL: &str = "at Threshold 1 the spirals turn with period States";
 const FLOOD: &str = "a physical extreme: rain or grass on every tile every step fills the grid";
-const COLD: &str = "below Temperature 16 the field orders: Noise flips 4 to 6 tiles a step, \
-    while the tail's mean lit count stays at 57 to 59 of 64 (fills on 6 runs in 12 at 10, 2 at 15)";
+const COLD: &str =
+    "0 is absolute zero: only Noise flips spins, so the field orders into one domain";
 const LONE_ANT: &str = "with no ants spawning, the one pressed ant's fixed rules fall into a cycle";
 const EVERY_STEP: &str = "a physical extreme: a drop or seed on every step outpaces fading";
 const NO_ZOOM: &str = "0 is off: with no zoom the view circles the same spot";
 const NO_SPREAD: &str = "0 is off: fire never spreads, so only single trees burn in a full forest";
-const SMOULDER: &str = "below Spread 17 fire burns out before it clears a gap: the tail's mean \
-    lit count stays at 57 to 59 of 64 with a flicker (fills on 11 runs in 12 at 10, 8 at 16)";
 const RESEED: &str = "0 is off: the seed colonies never grow, bleach after 32 steps and are replanted on the same bottom tiles, so only that replant accent repeats";
 const PUMPED: &str = "a physical extreme: a Wave impulse or Ink drop every step pumps the field faster than Damping or Fade drains it";
 const SLOWEST: &str =
     "the slowest setting: growth, seeding, wind or fading comes less than once in ten steps";
-const SLOW_FADE: &str = "below Fade 14 the two or three lit stars change a tile 0.17 times a \
-    step at Fade 10, and the tail barely moves on 4 runs in 12 at 10, 2 at 13";
 const ROW_ACCENT: &str =
     "changes only the trigger a cleared row sends; few rows clear in 300 ticks";
 const UNDRAWN: &str = "sequencer pages only differ once they are drawn on";
@@ -106,10 +99,6 @@ pub(super) const EXPECTED: &[(&str, &[&str])] = &[
         &[
             "ising: temperaturePct=0 untouched saturates",
             "ising: temperaturePct=0 pressed saturates",
-            "ising: temperaturePct=1 untouched saturates",
-            "ising: temperaturePct=1 pressed saturates",
-            "ising: temperaturePct=10 (a tenth up) untouched saturates",
-            "ising: temperaturePct=10 (a tenth up) pressed saturates",
         ],
     ),
     (
@@ -207,10 +196,6 @@ pub(super) const EXPECTED: &[(&str, &[&str])] = &[
     (
         SLOWEST,
         &[
-            "twinkle: fadeChancePct=1 untouched freezes",
-            "twinkle: fadeChancePct=1 pressed freezes",
-            "twinkle: fadeChancePct=1 untouched barely moves",
-            "twinkle: fadeChancePct=1 pressed barely moves",
             "twinkle: starLife=32 pressed barely moves",
             "coral: growthPct=1 pressed barely moves",
             "coral: growthPct=1 untouched barely moves",
@@ -228,13 +213,6 @@ pub(super) const EXPECTED: &[(&str, &[&str])] = &[
             "sand_ripples: erosionPct=1 pressed barely moves",
             "life: at randomCellsPerTick=2 randomTickInterval=4 randomTickInterval=20 untouched barely moves",
             "life: at randomCellsPerTick=2 randomTickInterval=4 randomTickInterval=20 pressed barely moves",
-        ],
-    ),
-    (
-        SLOW_FADE,
-        &[
-            "twinkle: fadeChancePct=10 (a tenth up) untouched barely moves",
-            "twinkle: fadeChancePct=10 (a tenth up) pressed barely moves",
         ],
     ),
     (
@@ -272,15 +250,6 @@ pub(super) const EXPECTED: &[(&str, &[&str])] = &[
         &[
             "forest_fire: spreadChancePct=0 untouched saturates",
             "forest_fire: spreadChancePct=0 pressed saturates",
-        ],
-    ),
-    (
-        SMOULDER,
-        &[
-            "forest_fire: spreadChancePct=1 untouched saturates",
-            "forest_fire: spreadChancePct=1 pressed saturates",
-            "forest_fire: spreadChancePct=10 (a tenth up) untouched saturates",
-            "forest_fire: spreadChancePct=10 (a tenth up) pressed saturates",
         ],
     ),
 ];

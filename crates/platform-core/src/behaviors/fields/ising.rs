@@ -13,8 +13,15 @@ use serde_json::Value;
 /// Energies and temperatures count in 1/200 of one agreeing neighbor, so every setting is a whole
 /// number and the flip odds come out the same on every platform.
 const UNITS_PER_NEIGHBOR: i32 = 200;
-/// Temperature 100 is 6.5 neighbors hot; the 2D Ising critical point (about 2.27) sits near 35.
-const TEMPERATURE_UNITS_PER_PCT: i32 = 13;
+/// Temperature 0 is absolute zero. 1 is just over one neighbor hot, the coldest at which the
+/// field still stirs instead of ordering into one full domain, and each step adds 11 units up to
+/// about 6.5 neighbors at 100; the 2D Ising critical point (about 2.27) sits near 24.
+fn temperature_units(pct: u8) -> i32 {
+    match pct {
+        0 => 0,
+        pct => 197 + i32::from(pct) * 11,
+    }
+}
 /// Field Strength 100 is three quarters of a neighbor: a strong pull that still leaves room for
 /// domains.
 const FIELD_UNITS_AT_FULL: i32 = 150;
@@ -143,7 +150,7 @@ pub fn ising_on_tick(mut state: IsingState, _: &mut BehaviorContext) -> IsingSta
     let prev = state.spins.clone();
     let mut next = prev.clone();
     let heat_bonus = if state.heat_ticks > 0 { 35 } else { 0 };
-    let temperature = i32::from(state.temperature_pct) * TEMPERATURE_UNITS_PER_PCT;
+    let temperature = temperature_units(state.temperature_pct);
     let field =
         i32::from(state.field_sign) * i32::from(state.field_strength_pct) * FIELD_UNITS_AT_FULL
             / 100;
@@ -205,7 +212,7 @@ fn from_config(v: Value) -> IsingState {
         field_sign: sign(c.field_sign, 1),
         heat_ticks: 0,
         trigger_types: restore_trigger_types(c.trigger_types),
-        temperature_pct: num(c.temperature_pct, 35),
+        temperature_pct: num(c.temperature_pct, 24),
         field_strength_pct: num(c.field_strength_pct, 5),
         noise_pct: num(c.noise_pct, 8),
         tick_counter: 0,

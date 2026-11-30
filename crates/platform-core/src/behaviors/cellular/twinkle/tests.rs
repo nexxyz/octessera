@@ -27,7 +27,7 @@ fn defaults_ranges_menu_and_palette_match_frozen_contract() {
     assert_eq!(active_count(&state), 3);
     assert_eq!(state.density, 3);
     assert_eq!(state.birth_chance_pct, 70);
-    assert_eq!(state.fade_chance_pct, 35);
+    assert_eq!(state.fade_chance_pct, 26);
     assert_eq!(state.star_life, 8);
     assert_eq!(state.cluster_bias_pct, 40);
     assert_eq!(state.seed, 1);

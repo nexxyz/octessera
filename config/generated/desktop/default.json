@@ -3242,7 +3242,7 @@
             "birthChancePct": 70,
             "clusterBiasPct": 40,
             "density": 3,
-            "fadeChancePct": 35,
+            "fadeChancePct": 26,
             "rngCounter": 0,
             "seed": 1,
             "starLife": 8,

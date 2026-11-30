@@ -10,7 +10,7 @@ use serde_json::Value;
 
 const DEFAULT_DENSITY: u8 = 3;
 const DEFAULT_BIRTH_CHANCE_PCT: u8 = 70;
-const DEFAULT_FADE_CHANCE_PCT: u8 = 35;
+const DEFAULT_FADE_CHANCE_PCT: u8 = 26;
 const DEFAULT_STAR_LIFE: u8 = 8;
 const DEFAULT_CLUSTER_BIAS_PCT: u8 = 40;
 const DEFAULT_SEED: u16 = 1;
@@ -117,7 +117,7 @@ pub fn twinkle_on_tick(mut state: TwinkleState, _context: &mut BehaviorContext) 
     let eligible_deaths = (0..TILE_COUNT)
         .filter(|index| state.tiles[*index] && state.ages[*index] >= state.star_life)
         .collect::<Vec<_>>();
-    let fade_chance_pct = state.fade_chance_pct;
+    let fade_chance_pct = fade_odds(state.fade_chance_pct);
     if !eligible_deaths.is_empty() && chance(&mut state, fade_chance_pct) {
         let index = choose_index(&mut state, &eligible_deaths);
         state.tiles[index] = false;
@@ -419,6 +419,15 @@ fn clustered_empty_indices(previous: &[bool]) -> Vec<usize> {
 fn choose_index(state: &mut TwinkleState, values: &[usize]) -> usize {
     let offset = (next_random(state) % values.len() as u64) as usize;
     values[offset]
+}
+
+/// The percent odds an old star fades on a tick. Below 14 the two or three lit stars barely
+/// change, so Fade Chance 1 starts there and 100 still fades one every tick.
+fn fade_odds(pct: u8) -> u8 {
+    match pct {
+        0 => 0,
+        pct => 14 + ((u16::from(pct) - 1) * 86 / 99) as u8,
+    }
 }
 
 fn chance(state: &mut TwinkleState, percentage: u8) -> bool {

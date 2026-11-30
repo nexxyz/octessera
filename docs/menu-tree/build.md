@@ -184,7 +184,7 @@ The pattern behaviors (weave, Rhythm, Musical) label their rows in lowercase. Th
 | cyclic | !Seed Cycle | action |
 | forest_fire | Tree Density: [0..100] | number, step 1 (default 34) |
 | forest_fire | Grow Chance: [0..100] | number, step 1 (default 5) |
-| forest_fire | Spread Chance: [0..100] | number, step 1 (default 70) |
+| forest_fire | Spread Chance: [0..100] | number, step 1 (default 60); 0 never spreads; 1 to 100 give a 27 to 100 % chance a tree beside a fire catches |
 | forest_fire | Reseed Thresh.: [0..100] | number, step 1 (default 10); 0 never replants; 1 to 100 replant up to the Tree Density target once the forest falls below 40 to 100 % of it, the floor's fraction of a tree rolled each tick |
 | forest_fire | Lightning: [0..20] | number, step 1 (default 1; per-thousand chance) |
 | forest_fire | !Ignite Random | action |
@@ -195,7 +195,7 @@ The pattern behaviors (weave, Rhythm, Musical) label their rows in lowercase. Th
 | predator_prey | !Reseed Ecosystem | action |
 | twinkle | Density: [1..5] | number, step 1 (default 3; hard star cap) |
 | twinkle | Birth Chance: [0..100] | number, step 1 (default 70) |
-| twinkle | Fade Chance: [0..100] | number, step 1 (default 35) |
+| twinkle | Fade Chance: [0..100] | number, step 1 (default 26); 0 never fades; 1 to 100 give a 14 to 100 % chance an old star fades each tick |
 | twinkle | Star Life: [1..32] | number, step 1 (default 8; minimum fade age) |
 | twinkle | Cluster Bias: [0..100] | number, step 1 (default 40; clipped neighborhood preference) |
 | twinkle | Seed: [0..65535] | number, step 1 (default 1) |
@@ -274,7 +274,7 @@ The pattern behaviors (weave, Rhythm, Musical) label their rows in lowercase. Th
 | ink | Spawn Step: [0..63] | number, step 1 (default 5) |
 | ink | !Drop Ink | action |
 | ink | !Clear Ink | action |
-| ising | Temperature: [0..100] | number, step 1 (default 35) |
+| ising | Temperature: [0..100] | number, step 1 (default 24) |
 | ising | Field Strength: [0..100] | number, step 1 (default 5) |
 | ising | Noise: [0..100] | number, step 1 (default 8) |
 | ising | !Heat Pulse | action |
@@ -380,7 +380,7 @@ Event semantics that the menu rows above do not show. All coordinates are lower-
 | `orbit` | Particles orbit one moving attractor. Particle entry activates; a vacated tile deactivates only when no particle remains; attractor-only tiles are stable except press/reset forced accents. |
 | `sand_ripples` | Wind-driven grain transport and migrating crests, with no water flow or gravity avalanche. `Deposition` is the chance that blown sand raises the crest it lands on to the height of the tile it blew from, so high values leave standing ridges downwind. Sand blown past the downwind edge leaves the grid, and while fewer than 16 tiles show sand a fresh dune drops in, so the field neither fills nor empties. |
 | `ink` | Diffuses toward the cardinal-neighbor average and fades. Direct drops force activate, passive threshold crossings activate/deactivate, low pigment stays quiet. `Drop Interval` and `Spawn Step` schedule small drops on a random tile, picked by the layer's random stream. |
-| `ising` | Binary magnetic domains with temperature, noise, and field bias. Each tick updates one checkerboard half of the grid with the Metropolis rule, so domains grow and break instead of strobing; Temperature 35 sits near the critical point, Field Strength 100 pulls like three quarters of a neighbor, and Noise 100 flips half the spins it visits. Flips to +1 activate, flips to -1 deactivate, unchanged +1 tiles are stable, -1 tiles are quiet. `Randomize Spins` scatters a fresh random mix. |
+| `ising` | Binary magnetic domains with temperature, noise, and field bias. Each tick updates one checkerboard half of the grid with the Metropolis rule, so domains grow and break instead of strobing; Temperature 0 is absolute zero, 1 the coldest the field still stirs, 24 sits near the critical point, Field Strength 100 pulls like three quarters of a neighbor, and Noise 100 flips half the spins it visits. Flips to +1 activate, flips to -1 deactivate, unchanged +1 tiles are stable, -1 tiles are quiet. `Randomize Spins` scatters a fresh random mix. |
 | `reaction_diffusion` | Two-chemical Gray-Scott pattern formation. Each knob spans the band where an 8x8 grid keeps its spots, in two straight halves that meet at 50: Feed 0, 50 and 100 are feed rates of 0.020, 0.060 and 0.090, Kill kill rates of 0.056, 0.068 and 0.092, Diffusion chemical A's rate of 0, 0.4 and 0.8 (B diffuses a third as fast), and Reaction scales the reaction term 0.7, 1.0 and 1.08 times. The defaults are the rates 0.060 and 0.062. B concentration drives visibility; upward threshold crossings activate, downward visibility crossings deactivate. A grid press splashes chemicals into the exact tile plus its cardinal neighbors. `Seed Interval` and `Spawn Step` schedule a small splash on a random tile that shows no B yet; while fewer than 8 tiles are dark the schedule waits. |
 | `rivers` | Water flow over height with erosion/deposition, cardinal non-wrapping downhill movement, and visible-water threshold triggers. The terrain is high along the top row and falls toward the bottom row, where water with nowhere lower to go spills off the panel. A fresh world starts damp, just under visible, and only gathered water shows: the streams. Below `Rain` 10, rain falls as cloudbursts of `8 / Rain` raindrops' water (rounded up, so single raindrops from Rain 8) that much less often, the same water in all, so a light rain still runs as a visible trickle. `Rain Burst` rains on the top rows. |
 | `cracks` | Crack tips propagate through stressed tiles; new tips activate; stress-only tiles are stable/quiet. A tip with no open neighbor settles into the crack, so the next impact can land: with no tip left, an impact strikes the first unbroken tile from a point that steps one tile a tick, at any `Stress`. `Stress` above 0 always outweighs relief (below 20 stress eases less often, and at 1 and 2 never), so haze builds at every Stress, slowly at low ones, and a hazy tile breaks into a new tip with a chance that grows with its stress, so a slow `Propagation` still cracks and shatters the pane instead of holding it hazy. Shatter/replace removes visible pane tiles in bounded staged passes with deactivate triggers. |
