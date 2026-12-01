@@ -5,7 +5,7 @@ use super::changes::{
     clear_stamps, menu_bool, menu_number, menu_pick, menu_pick_value, paint_stamp, place_layer,
     x_binding, CHANGED,
 };
-use super::setup::{instrument, pinned, LOOPER, PLAIN_SLOT, SEQUENCER};
+use super::setup::{instrument, pinned, random_note_stamp, LOOPER, PLAIN_SLOT, SEQUENCER};
 use super::{Run, STEP};
 
 impl Run {
@@ -306,7 +306,8 @@ impl Run {
     /// On a scanning Keys layer at step quantize a tap previews its tile's note at once but darkens
     /// it only at the next step, where the scan plays no Off for it, so its finger-up must end the
     /// preview itself; a second tap while the tile is lit does the same. Layer 1 is set up for it
-    /// first, in poly lanes in Scale mode, and its tile sits in a row of its own.
+    /// first, in poly lanes, in Stamp mode with each lane stamped whole with one note or not at
+    /// all, as a player stamps a poly scan, and its tile sits in a row of its own.
     fn retap_on_a_scan(&mut self, at: &str, step: usize) {
         let runner = &mut self.runner;
         menu_pick_value(runner, "layers.0.build.behaviorConfig.quantize", "step");
@@ -324,9 +325,21 @@ impl Run {
             ("scanAxis", "columns"),
             ("scanSections", "1"),
             ("scanLanes", "poly"),
-            ("pitch.mode", "scale"),
         ] {
             menu_pick_value(runner, &format!("layers.0.link.{field}"), value);
+        }
+        if runner.layers[0].link.note_stamps.mode == NoteMode::Stamp {
+            // Each row, a lane of the column scan, takes its first tile's stamp whole, as Shift +
+            // press on Assign stamps it; a row already all that stamp clears whole.
+            for y in 0..GRID_HEIGHT {
+                let stamps = &mut runner.layers[0].link.note_stamps;
+                stamps.selected = stamps.tiles[y * GRID_WIDTH]
+                    .or_else(|| random_note_stamp(&mut self.rng, 100))
+                    .unwrap();
+                runner.display.ui.shift_held = true;
+                runner.handle_note_stamp_grid_press(0, 0, y);
+                runner.display.ui.shift_held = false;
+            }
         }
         for (key, on) in [
             ("layers.0.link.notePreview", true),
