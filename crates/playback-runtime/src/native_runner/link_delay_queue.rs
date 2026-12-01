@@ -79,12 +79,11 @@ impl NativeRunner {
         Some((now, step_start, end))
     }
 
-    /// How far layer `index`'s landing reaches at this pulse: on the internal clock what falls
-    /// before the next pulse, placed by its offset. On an external one, whose next pulse time is
-    /// unknown, what this pulse has reached, and on the last pulse before the layer's next step
-    /// everything before that step, so no hit snaps onto the step's own pulse.
-    pub(super) fn pulse_landing_limit(&self, index: usize) -> LandingLimit {
-        let pulse = self.transport.current_ppqn_pulse;
+    /// How far layer `index`'s landing reaches at clock pulse `pulse`: on the internal clock what
+    /// falls before the next pulse, placed by its offset. On an external one, whose next pulse
+    /// time is unknown, what the pulse has reached, and on the last pulse before the layer's next
+    /// step everything before that step, so no hit snaps onto the step's own pulse.
+    pub(super) fn pulse_landing_limit(&self, index: usize, pulse: u64) -> LandingLimit {
         if self.transport.sync_source != SyncSource::External {
             return LandingLimit::Pulse(pulse + 1);
         }
@@ -130,7 +129,10 @@ impl NativeRunner {
         due == span.start()
             || (self.transport.sync_source == SyncSource::External && !self.transport.catching_up
                 || !self.transport.advancing_layers)
-                && self.lands_before(due, self.pulse_landing_limit(index))
+                && self.lands_before(
+                    due,
+                    self.pulse_landing_limit(index, self.transport.current_ppqn_pulse),
+                )
     }
 
     /// Starts a routing: what it queues, a later Off of its tile drops.
@@ -302,13 +304,14 @@ impl NativeRunner {
     }
 
     /// The last place of the group that starts at `next` and sounds `offset` after this pulse
-    /// step's stamp: a place still to come, or any in a catch-up, sounds alone, while every place
-    /// already reached sounds now, together.
+    /// step's stamp: a place still to come sounds alone, while every place already reached sounds
+    /// now, together. In a catch-up each place sounds alone on the internal clock, where one pulse
+    /// at a time would play it at its own time.
     fn last_landing_at(&self, index: usize, limit: LandingLimit, next: u64, offset: u64) -> u64 {
-        if offset != 0 || self.transport.catching_up {
+        let external = self.transport.sync_source == SyncSource::External;
+        if offset != 0 || self.transport.catching_up && !external {
             return next;
         }
-        let external = self.transport.sync_source == SyncSource::External;
         let pulse = self.transport.current_ppqn_pulse;
         let swing = self.transport.applied_swing;
         let queued = self.delayed_link_events[index]

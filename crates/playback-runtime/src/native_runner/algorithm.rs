@@ -250,17 +250,22 @@ impl NativeRunner {
         if current / BEAT_PULSES > self.transport.swung_ppqn_pulse / BEAT_PULSES {
             self.transport.applied_swing = self.swing();
         }
-        let swing = self.transport.applied_swing;
-        let target = if swing.is_straight() {
-            current
-        } else if self.transport.sync_source == SyncSource::External {
-            swing.reached_warped_pulse(current)
-        } else {
-            swing.warped_pulse(current)
-        };
+        let target = self.swung_pulse_at(current);
         let swung = target.saturating_sub(self.transport.swung_ppqn_pulse);
         self.transport.swung_ppqn_pulse = self.transport.swung_ppqn_pulse.max(target);
         swung.min(u64::from(u32::MAX)) as u32
+    }
+
+    /// The swung pulse the layers step to at clock pulse `pulse`.
+    fn swung_pulse_at(&self, pulse: u64) -> u64 {
+        let swing = self.transport.applied_swing;
+        if swing.is_straight() {
+            pulse
+        } else if self.transport.sync_source == SyncSource::External {
+            swing.reached_warped_pulse(pulse)
+        } else {
+            swing.warped_pulse(pulse)
+        }
     }
 
     /// How long after this pulse step's stamp a layer step sounds whose accumulator now holds

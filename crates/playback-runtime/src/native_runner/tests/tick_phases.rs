@@ -124,3 +124,25 @@ fn a_drain_a_step_left_lands_at_the_time_of_the_hit_it_lands_with() {
         .iter()
         .any(|key| matches!(key, KeyEvent::ReleaseAll { .. })));
 }
+
+/// A Hold scan lit at column 6 with Retrig 3, whose X turns Lanes mono there: the step's Link
+/// change drains the layer at the first Retrig hit after it, which drops the later hits, so a
+/// read from the step's pulse to the next step plays what the step's pulses play one at a time.
+#[test]
+fn a_drain_a_steps_modulation_leaves_lands_before_later_hits_in_the_same_read() {
+    let played = |batched: bool| {
+        let mut runner = two_scans(&[6], &[], ON_OFF);
+        runner.layers[0].link.activate_timing.retrigger_count = 3;
+        layer_link_on_x(&mut runner, 0, 0, "scanLanes", &["poly", "mono"]);
+        let pulses = runner.step_pulses_for_layer(0);
+        pulse_by_pulse(&mut runner, pulses - 1);
+        played_in_reads(&mut runner, pulses, 8, batched)
+    };
+    let one_at_a_time = played(false);
+    assert_eq!(
+        one_at_a_time.matches("NoteOn").count(),
+        1,
+        "{one_at_a_time}"
+    );
+    assert_eq!(played(true), one_at_a_time);
+}

@@ -246,3 +246,41 @@ fn a_step_rate_moved_in_the_middle_of_a_catch_up_keeps_the_order_of_one_pulse_at
         );
     }
 }
+
+/// Layer 0, stepping at 1/32 or 1/16 on an external clock, strikes a Hold note with Retrig, whose
+/// hits fall between the clock's pulses, straight or swung, while layer 1 steps at every 1/32:
+/// one pulse at a time, the hits a pulse reaches together sound as one strike, with the step at
+/// that pulse, and a read of the whole step plays the same.
+#[test]
+fn hits_one_external_pulse_reaches_together_sound_together_in_one_batch() {
+    let played = |unit: &str, swing: u8, retrig: u8, batched: bool| {
+        let all = [0, 1, 2, 3, 4, 5, 6, 7];
+        let mut runner = two_scans(&all, &all, ON_OFF);
+        runner.layers[0].link.scan_unit = unit.into();
+        runner.layers[1].link.scan_unit = "1/32".into();
+        runner.layers[0].link.activate_timing.retrigger_count = retrig;
+        runner.transport.swing_a = swing;
+        runner.test_set_midi_enabled(true);
+        runner.midi.clock_in_enabled = true;
+        runner.transport.sync_source = SyncSource::External;
+        let pulses = runner.step_pulses_for_layer(0);
+        read_pulses(&mut runner, pulses - 1, false);
+        let mut played = Vec::new();
+        for _ in 0..8 {
+            let messages = read_pulses(&mut runner, pulses, batched);
+            played.push(routed_events(&messages, false));
+        }
+        format!("{played:?}")
+    };
+    let mut failed = Vec::new();
+    for unit in ["1/32", "1/16"] {
+        for swing in 1..=7 {
+            for retrig in 2..=8 {
+                if played(unit, swing, retrig, true) != played(unit, swing, retrig, false) {
+                    failed.push((unit, swing, retrig));
+                }
+            }
+        }
+    }
+    assert!(failed.is_empty(), "{failed:?}");
+}
