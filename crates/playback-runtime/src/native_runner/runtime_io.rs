@@ -1,4 +1,4 @@
-use crate::protocol::RunnerMessage;
+use crate::protocol::{ClockArrival, RunnerMessage};
 use crate::timing_units::{BAR_PULSES, BEAT_PULSES};
 
 use super::{NativeRunner, RoutedMusicalEvents, RuntimeTransportState, SyncSource, TransportFlash};
@@ -98,9 +98,12 @@ impl NativeRunner {
         self.messages_with_snapshot()
     }
 
+    /// Each clock of the read is measured at its arrival as it plays, as if it came alone; a
+    /// read with no arrival arrived now.
     pub(super) fn send_midi_realtime_clock(
         &mut self,
         pulses: u32,
+        arrival: Option<ClockArrival>,
     ) -> Result<Vec<RunnerMessage>, String> {
         if !self.midi.enabled
             || self.transport.sync_source != SyncSource::External
@@ -108,11 +111,18 @@ impl NativeRunner {
         {
             return self.clock_status_messages();
         }
-        self.observe_external_clock_tempo(pulses);
+        let arrival = arrival.unwrap_or(ClockArrival {
+            at: self.display.transients.now(),
+            apart: std::time::Duration::ZERO,
+        });
+        self.play_live.external_clock.start_read(pulses, arrival);
         if self.transport.transport != RuntimeTransportState::Playing {
+            while self.observe_next_external_clock().is_some() {}
             return self.clock_status_messages();
         }
-        self.send_external_clock_pulses(pulses)
+        let out = self.send_external_clock_pulses(pulses);
+        while self.observe_next_external_clock().is_some() {}
+        out
     }
 
     fn send_external_clock_pulses(&mut self, pulses: u32) -> Result<Vec<RunnerMessage>, String> {
@@ -124,6 +134,7 @@ impl NativeRunner {
         if self.transport.awaiting_external_downbeat {
             self.transport.awaiting_external_downbeat = false;
             remaining -= 1;
+            self.observe_next_external_clock();
             // A Step Rate or Scan Unit set while Start waited sets the length of the first step.
             self.prime_layer_origins();
             let events = self.advance_due_layer_ticks()?;
@@ -145,12 +156,16 @@ impl NativeRunner {
                 }
 
                 remaining -= 1;
+                let at = self.observe_next_external_clock().unwrap_or(0);
+                if at != 0 {
+                    out.push(RunnerMessage::SequencedOffset { nanos: at });
+                }
                 self.reset_transport_position();
                 self.prime_layer_origins();
                 self.append_pending_transpose_note_offs(&mut out);
                 let events = self.advance_due_layer_ticks()?;
                 self.append_music_first_audio_commands(&mut out);
-                self.push_routed_events(&mut out, events, 0);
+                self.push_routed_events(&mut out, events, at);
                 out.extend(self.clock_status_messages()?);
                 continue;
             }
@@ -197,8 +212,7 @@ impl NativeRunner {
 impl NativeRunner {
     /// Plays a clock read of `pulses` one pulse at a time, as that many reads of one pulse would,
     /// each pulse's output placed at its own time after the read's stamp, its first pulse's: on
-    /// the internal clock one pulse apart; an external clock's read carries no time for its
-    /// pulses, so all of them sound at its stamp.
+    /// the internal clock one pulse apart; on an external clock at its clock's arrival.
     fn play_clock_pulses(
         &mut self,
         pulses: u32,
@@ -212,10 +226,11 @@ impl NativeRunner {
             SyncSource::Internal => 60e9 / (BEAT_PULSES as f64 * self.clock_bpm()),
         };
         for pulse in 0..pulses {
+            let arrived = self.observe_next_external_clock();
             self.transport.current_ppqn_pulse = self.transport.current_ppqn_pulse.saturating_add(1);
             let mut events = self.advance_algorithm()?;
             events.extend(self.play_stopped_arp_turns());
-            let at = (f64::from(pulse) * pulse_nanos).round() as u64;
+            let at = arrived.unwrap_or((f64::from(pulse) * pulse_nanos).round() as u64);
             self.push_pulse_output(out, events, at);
         }
         Ok(())

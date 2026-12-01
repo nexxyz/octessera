@@ -367,17 +367,26 @@ fn external_midi_realtime_bytes_preserve_clock_control_order() {
     assert_eq!(runner.seen.len(), 6);
     assert!(matches!(
         runner.seen[0],
-        HostMessage::MidiRealtimeClock { pulses: 2 }
+        HostMessage::MidiRealtimeClock {
+            pulses: 2,
+            arrival: None
+        }
     ));
     assert!(matches!(runner.seen[1], HostMessage::MidiRealtimeStart));
     assert!(matches!(
         runner.seen[2],
-        HostMessage::MidiRealtimeClock { pulses: 1 }
+        HostMessage::MidiRealtimeClock {
+            pulses: 1,
+            arrival: None
+        }
     ));
     assert!(matches!(runner.seen[3], HostMessage::MidiRealtimeContinue));
     assert!(matches!(
         runner.seen[4],
-        HostMessage::MidiRealtimeClock { pulses: 1 }
+        HostMessage::MidiRealtimeClock {
+            pulses: 1,
+            arrival: None
+        }
     ));
     assert!(matches!(runner.seen[5], HostMessage::MidiRealtimeStop));
     assert!(host.midi_messages.is_empty());

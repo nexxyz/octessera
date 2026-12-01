@@ -204,7 +204,7 @@ fn under_external_clock_an_lfo_on_bpm_does_nothing() {
     assert_eq!(runner.transport.sync_source, SyncSource::External);
     assert_eq!(runner.clock_bpm(), 120.0);
     for _ in 0..12 {
-        runner.send_midi_realtime_clock(1).unwrap();
+        runner.send_midi_realtime_clock(1, None).unwrap();
         assert_eq!(runner.clock_bpm(), runner.transport.bpm);
     }
 }

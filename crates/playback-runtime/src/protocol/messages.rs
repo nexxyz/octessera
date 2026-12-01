@@ -5,6 +5,7 @@ use crate::runtime::RuntimeConfig;
 use platform_core::MusicalEvent;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::time::{Duration, Instant};
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -19,6 +20,14 @@ pub struct TileHit {
     pub velocity: u8,
     /// The General MIDI note System > MIDI > Send MIDI: all inst. copies this hit to.
     pub midi_note: u8,
+}
+
+/// When a clock read's clocks arrived: its first `at`, each next one `apart` after the one
+/// before. Clocks a host read together arrived together, `apart` zero.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ClockArrival {
+    pub at: Instant,
+    pub apart: Duration,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -42,6 +51,8 @@ pub enum HostMessage {
     },
     MidiRealtimeClock {
         pulses: u32,
+        #[serde(skip)]
+        arrival: Option<ClockArrival>,
     },
     MidiRealtimeStart,
     MidiRealtimeContinue,

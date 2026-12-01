@@ -113,10 +113,10 @@ fn a_note_gate_follows_the_measured_external_clock() {
     pick(&mut runner, "instruments.0.gateNote", "1/8");
     runner.transport.sync_source = SyncSource::External;
     let mut at = std::time::Instant::now();
-    runner.observe_external_clock_tempo_at(1, at);
+    runner.observe_external_clock_tempo_at(at);
     for _ in 0..96 {
         at += std::time::Duration::from_secs_f64(60.0 / 60.0 / 24.0);
-        runner.observe_external_clock_tempo_at(1, at);
+        runner.observe_external_clock_tempo_at(at);
     }
     assert_eq!(runner.transport.bpm, 120.0);
     let pressed = grid(&mut runner, "grid_press", 0, 3);

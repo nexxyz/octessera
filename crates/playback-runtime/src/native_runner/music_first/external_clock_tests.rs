@@ -14,7 +14,10 @@ fn external_clock_resync_uses_music_first_only_while_already_playing() {
     runner.acknowledge_display_scene(initial.generation());
     let generation = runner.display.transients.generation();
     let no_clock = runner
-        .send_music_first(HostMessage::MidiRealtimeClock { pulses: 0 })
+        .send_music_first(HostMessage::MidiRealtimeClock {
+            pulses: 0,
+            arrival: None,
+        })
         .unwrap();
     assert_music_only(&no_clock);
     assert_eq!(runner.display.transients.generation(), generation);
@@ -25,10 +28,16 @@ fn external_clock_resync_uses_music_first_only_while_already_playing() {
     legacy.transport.current_ppqn_pulse = 95;
     legacy.transport.pending_resync = true;
     let messages = runner
-        .send_music_first(HostMessage::MidiRealtimeClock { pulses: 2 })
+        .send_music_first(HostMessage::MidiRealtimeClock {
+            pulses: 2,
+            arrival: None,
+        })
         .unwrap();
     let expected = legacy
-        .send(HostMessage::MidiRealtimeClock { pulses: 2 })
+        .send(HostMessage::MidiRealtimeClock {
+            pulses: 2,
+            arrival: None,
+        })
         .unwrap();
     let musical = |messages: Vec<RunnerMessage>| {
         messages
@@ -50,7 +59,10 @@ fn external_clock_resync_uses_music_first_only_while_already_playing() {
         RunnerMessage::RuntimeStatus { status } if !status.pending_resync && status.current_ppqn_pulse == 1
     )));
     let ignored = runner
-        .send_music_first(HostMessage::MidiRealtimeClock { pulses: 0 })
+        .send_music_first(HostMessage::MidiRealtimeClock {
+            pulses: 0,
+            arrival: None,
+        })
         .unwrap();
     assert_music_only(&ignored);
     let stopped = runner

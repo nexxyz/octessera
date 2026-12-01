@@ -15,7 +15,7 @@ fn clocks(runner: &mut NativeRunner, at: &mut Instant, bpm: f64, pulses: u32) {
     let pulse = Duration::from_secs_f64(60.0 / bpm / 24.0);
     for _ in 0..pulses {
         *at += pulse;
-        runner.observe_external_clock_tempo_at(1, *at);
+        runner.observe_external_clock_tempo_at(*at);
     }
 }
 
@@ -27,7 +27,7 @@ fn a_note_mode_bus_delay_follows_the_measured_clock() {
     runner.fx_buses[0].slots[0].fx_type = "delay".into();
     runner.fx_buses[0].slots[0].params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
     let mut at = Instant::now();
-    runner.observe_external_clock_tempo_at(1, at);
+    runner.observe_external_clock_tempo_at(at);
     clocks(&mut runner, &mut at, 100.0, 96);
 
     assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 300);
@@ -51,10 +51,10 @@ fn a_note_mode_bus_delay_follows_the_measured_clock() {
 fn the_first_beat_after_a_clock_gap_sets_the_tempo() {
     let mut runner = external_runner();
     let mut at = Instant::now();
-    runner.observe_external_clock_tempo_at(1, at);
+    runner.observe_external_clock_tempo_at(at);
     clocks(&mut runner, &mut at, 120.0, 96);
     at += Duration::from_secs(5);
-    runner.observe_external_clock_tempo_at(1, at);
+    runner.observe_external_clock_tempo_at(at);
     clocks(&mut runner, &mut at, 90.0, 24);
     assert_eq!(runner.clock_bpm().round(), 90.0);
 }
@@ -67,11 +67,63 @@ fn a_wandering_measured_tempo_sends_no_new_runtime_config() {
     let mut messages = Vec::new();
     runner.append_runtime_config_if_changed(&mut messages);
     let mut at = Instant::now();
-    runner.observe_external_clock_tempo_at(1, at);
+    runner.observe_external_clock_tempo_at(at);
     for bpm in [120.01, 119.98, 120.02] {
         clocks(&mut runner, &mut at, bpm, 96);
         messages.clear();
         runner.append_runtime_config_if_changed(&mut messages);
         assert!(messages.is_empty(), "{bpm}: {messages:?}");
     }
+}
+
+/// Each Arp note-on of `reads` (pulses, the first one's arrival, apart): when it sounds, its
+/// note and its length; and the tempo they measured.
+fn arp_notes(reads: &[(u32, Instant, Duration)]) -> (Vec<(Instant, u8, Option<u32>)>, f64) {
+    let mut runner = super::substep_key_release::externally_clocked_keys();
+    runner.layers[0].link.arp.mode = ArpMode::Up;
+    runner.layers[0].link.arp.speed =
+        crate::native_runner::ArpSpeed::from_wire_name("1/16").unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 1, "y": 1 }));
+    let mut notes = Vec::new();
+    for &(pulses, at, apart) in reads {
+        let arrival = Some(crate::protocol::ClockArrival { at, apart });
+        let messages = runner
+            .send(HostMessage::MidiRealtimeClock { pulses, arrival })
+            .unwrap();
+        let mut offset = 0;
+        for message in messages {
+            match message {
+                RunnerMessage::SequencedOffset { nanos } => offset = nanos,
+                RunnerMessage::MusicalEvents { events } => {
+                    notes.extend(events.iter().filter_map(|event| match *event {
+                        MusicalEvent::NoteOn {
+                            note, duration_ms, ..
+                        } => Some((at + Duration::from_nanos(offset), note, duration_ms)),
+                        _ => None,
+                    }));
+                }
+                _ => {}
+            }
+        }
+    }
+    (notes, runner.clock_bpm())
+}
+
+/// A read of several clocks that arrived a pulse apart measures the clock's first beat, and so
+/// gives the Arp the same Gate at the same times, as those clocks arriving one at a time.
+#[test]
+fn clocks_read_together_are_each_timed_by_their_own_arrival() {
+    let pulse = Duration::from_secs_f64(60.0 / 120.0 / 24.0);
+    let start = Instant::now();
+    let one_by_one = (1..=36)
+        .map(|clock| (1, start + pulse * clock, Duration::ZERO))
+        .collect::<Vec<_>>();
+    let batched = [(30, start + pulse, pulse), (6, start + pulse * 31, pulse)];
+    let (alone, alone_bpm) = arp_notes(&one_by_one);
+    let (together, together_bpm) = arp_notes(&batched);
+    assert_eq!(alone_bpm.round(), 120.0);
+    assert_eq!(together_bpm, alone_bpm);
+    assert_eq!(together, alone);
+    let lengths = alone.iter().map(|note| note.2).collect::<Vec<_>>();
+    assert!(lengths.first() != lengths.last(), "{lengths:?}");
 }

@@ -43,7 +43,10 @@ pub(crate) fn external_resync_splits_clock_batch_at_measure_boundary() {
     let grid_before = runner.active_engine().model().unwrap().tiles;
 
     let messages = runner
-        .send(HostMessage::MidiRealtimeClock { pulses: 2 })
+        .send(HostMessage::MidiRealtimeClock {
+            pulses: 2,
+            arrival: None,
+        })
         .unwrap();
 
     assert_eq!(runner.transport.current_ppqn_pulse, 1);

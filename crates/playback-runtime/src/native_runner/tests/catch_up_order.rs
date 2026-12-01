@@ -114,7 +114,10 @@ fn read_pulses(runner: &mut NativeRunner, pulses: u32, batched: bool) -> Vec<Run
         .flat_map(|pulses| {
             if external {
                 runner
-                    .send(HostMessage::MidiRealtimeClock { pulses })
+                    .send(HostMessage::MidiRealtimeClock {
+                        pulses,
+                        arrival: None,
+                    })
                     .unwrap()
             } else {
                 internal_pulses(runner, pulses)

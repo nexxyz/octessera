@@ -238,12 +238,12 @@ pub(crate) fn a_slow_clock_drift_retimes_a_held_dub_throw_once_it_adds_up() {
         ),
     });
     let mut at = std::time::Instant::now();
-    runner.observe_external_clock_tempo_at(1, at);
+    runner.observe_external_clock_tempo_at(at);
     let mut clocks = |runner: &mut NativeRunner, bpm: f64, pulses: u32| {
         let pulse = std::time::Duration::from_secs_f64(60.0 / bpm / 24.0);
         for _ in 0..pulses {
             at += pulse;
-            runner.observe_external_clock_tempo_at(1, at);
+            runner.observe_external_clock_tempo_at(at);
         }
         runner
             .outbox
@@ -279,7 +279,10 @@ fn an_external_clock_is_measured_on_the_runners_clock() {
     for _ in 0..=96 {
         runner.test_set_display_time(at);
         runner
-            .send(HostMessage::MidiRealtimeClock { pulses: 1 })
+            .send(HostMessage::MidiRealtimeClock {
+                pulses: 1,
+                arrival: None,
+            })
             .unwrap();
         at += std::time::Duration::from_secs_f64(60.0 / 100.0 / 24.0);
     }

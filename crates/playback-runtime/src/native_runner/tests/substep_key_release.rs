@@ -33,7 +33,10 @@ pub(super) fn clock_pulse_times(runner: &mut NativeRunner, pulses: u32) -> Vec<u
     let mut times = Vec::new();
     for _ in 0..pulses {
         let messages = runner
-            .send(HostMessage::MidiRealtimeClock { pulses: 1 })
+            .send(HostMessage::MidiRealtimeClock {
+                pulses: 1,
+                arrival: None,
+            })
             .unwrap();
         let pulse = runner.transport.current_ppqn_pulse;
         for message in messages {
@@ -172,7 +175,10 @@ fn a_batched_clock_read_across_a_step_still_plays_the_hits_before_it() {
     press(&mut runner);
     assert!(clock_pulse_times(&mut runner, 10).is_empty());
     let batched = runner
-        .send(HostMessage::MidiRealtimeClock { pulses: 2 })
+        .send(HostMessage::MidiRealtimeClock {
+            pulses: 2,
+            arrival: None,
+        })
         .unwrap();
     assert_eq!(musical_note_ons(&batched).len(), 1, "{batched:?}");
     assert!(clock_pulse_times(&mut runner, 12).is_empty());
@@ -248,7 +254,10 @@ fn an_off_copy_on_the_steps_own_clock_pulse_does_not_end_a_press_of_its_pitch() 
     device_input(&mut runner, json!({ "type": "grid_press", "x": 5, "y": 3 }));
     assert!(clock_pulse_times(&mut runner, 4).is_empty());
     let messages = runner
-        .send(HostMessage::MidiRealtimeClock { pulses: 1 })
+        .send(HostMessage::MidiRealtimeClock {
+            pulses: 1,
+            arrival: None,
+        })
         .unwrap();
     assert_eq!(runner.transport.current_ppqn_pulse, 25);
     let notes = messages

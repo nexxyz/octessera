@@ -47,6 +47,7 @@ mod sinks;
 
 use super::*;
 use crate::native_runner::held_keys::Sound;
+use crate::protocol::ClockArrival;
 use platform_core::DeviceInput;
 use setup::{Frames, Rng, KEYS_LAYERS, LIFE, LOOPER, PLAIN, SEQUENCER};
 use sinks::Sinks;
@@ -205,12 +206,20 @@ impl Run {
     /// plain layer at each of its own steps. A message of several pulses, or that plays two steps
     /// of one layer, may end what it started, so its births go unwatched.
     fn clock_read(&mut self, at: &str, pulses: u32) {
-        self.clock += std::time::Duration::from_micros(20_833) * pulses;
+        let pulse = std::time::Duration::from_micros(20_833);
+        let arrival = ClockArrival {
+            at: self.clock + pulse,
+            apart: pulse,
+        };
+        self.clock += pulse * pulses;
         let checks_before = self.pulses / CHECK_PULSES;
         self.pulses += u64::from(pulses);
         self.runner.test_set_display_time(self.clock);
         let message = if self.external {
-            HostMessage::MidiRealtimeClock { pulses }
+            HostMessage::MidiRealtimeClock {
+                pulses,
+                arrival: Some(arrival),
+            }
         } else {
             HostMessage::TransportPulseStep {
                 pulses,

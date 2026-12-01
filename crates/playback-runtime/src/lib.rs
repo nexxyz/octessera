@@ -32,17 +32,18 @@ pub use platform_core::MusicalEvent;
 pub use preset_name_policy::{clean_preset_name, fresh_preset_name, is_valid_preset_name};
 pub use protocol::{
     clamp_musical_event, invalid_audio_command, validate_audio_command, validate_tile_hit,
-    ClampedMusicalEvent, DefaultSaveMode, HostMessage, MidiPort, PresetSaveMode, RunnerMessage,
-    RuntimeAdapterError, RuntimeAudioCommand, RuntimeBluetoothDevice, RuntimeBluetoothDeviceAction,
-    RuntimeBluetoothDeviceKind, RuntimeBluetoothPairing, RuntimeBluetoothStatus, RuntimeErrorCode,
-    RuntimeErrorDomain, RuntimeErrorFacts, RuntimeErrorMetadata, RuntimeMomentaryFxTarget,
-    RuntimeOperation, RuntimePlatformEffect, RuntimePlatformRequest, RuntimeRecovery,
-    RuntimeSetupPortalDisposition, RuntimeSetupPortalErrorCode, RuntimeSetupPortalPhase,
-    RuntimeSetupPortalStatus, RuntimeStatus, RuntimeStatusState, RuntimeStoreResult,
-    RuntimeSystemInfo, RuntimeSystemInfoError, RuntimeTransportState, RuntimeUserDataRestorePhase,
-    RuntimeUserDataRestoreStatus, RuntimeUserDataTransferPhase, RuntimeUserDataTransferStatus,
-    SampleEntry, SampleLoadError, SyncSource, TileHit, SETUP_PORTAL_SUFFIX_MAX_CHARS,
-    USER_DATA_TRANSFER_CODE_ALPHABET, USER_DATA_TRANSFER_CODE_LENGTH,
+    ClampedMusicalEvent, ClockArrival, DefaultSaveMode, HostMessage, MidiPort, PresetSaveMode,
+    RunnerMessage, RuntimeAdapterError, RuntimeAudioCommand, RuntimeBluetoothDevice,
+    RuntimeBluetoothDeviceAction, RuntimeBluetoothDeviceKind, RuntimeBluetoothPairing,
+    RuntimeBluetoothStatus, RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorFacts,
+    RuntimeErrorMetadata, RuntimeMomentaryFxTarget, RuntimeOperation, RuntimePlatformEffect,
+    RuntimePlatformRequest, RuntimeRecovery, RuntimeSetupPortalDisposition,
+    RuntimeSetupPortalErrorCode, RuntimeSetupPortalPhase, RuntimeSetupPortalStatus, RuntimeStatus,
+    RuntimeStatusState, RuntimeStoreResult, RuntimeSystemInfo, RuntimeSystemInfoError,
+    RuntimeTransportState, RuntimeUserDataRestorePhase, RuntimeUserDataRestoreStatus,
+    RuntimeUserDataTransferPhase, RuntimeUserDataTransferStatus, SampleEntry, SampleLoadError,
+    SyncSource, TileHit, SETUP_PORTAL_SUFFIX_MAX_CHARS, USER_DATA_TRANSFER_CODE_ALPHABET,
+    USER_DATA_TRANSFER_CODE_LENGTH,
 };
 pub use realtime_engine::synth::{BusIdleThreshold, DspRuntimeConfig, WorkerWarningThreshold};
 pub use runtime::{

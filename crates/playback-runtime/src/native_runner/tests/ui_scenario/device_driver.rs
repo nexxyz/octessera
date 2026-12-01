@@ -91,7 +91,10 @@ impl DeviceDriver {
     }
 
     pub(super) fn external_clock(&mut self, pulses: u32) {
-        self.send(HostMessage::MidiRealtimeClock { pulses });
+        self.send(HostMessage::MidiRealtimeClock {
+            pulses,
+            arrival: None,
+        });
     }
 
     pub(super) fn pending_resync(&self) -> bool {

@@ -129,7 +129,10 @@ fn external_resync_boundary_resets_active_and_inactive_pattern_phases() {
     runner.transport.current_ppqn_pulse = 95;
     runner.transport.pending_resync = true;
     runner
-        .send(HostMessage::MidiRealtimeClock { pulses: 1 })
+        .send(HostMessage::MidiRealtimeClock {
+            pulses: 1,
+            arrival: None,
+        })
         .unwrap();
 
     assert_eq!(pattern_phase(&runner, 0), 1, "reset, then its origin step");

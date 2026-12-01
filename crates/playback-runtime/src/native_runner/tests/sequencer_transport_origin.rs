@@ -259,7 +259,10 @@ fn external_resync_boundary_emits_origin_tick_at_zero_without_following_duplicat
     start(&mut runner);
     let origin_notes = musical_note_ons(
         &runner
-            .send(HostMessage::MidiRealtimeClock { pulses: 1 })
+            .send(HostMessage::MidiRealtimeClock {
+                pulses: 1,
+                arrival: None,
+            })
             .unwrap(),
     );
     assert_eq!(origin_notes.len(), 1);
@@ -268,7 +271,10 @@ fn external_resync_boundary_emits_origin_tick_at_zero_without_following_duplicat
     runner.transport.layer_pulse_accumulators[0] = 5;
     runner.transport.pending_resync = true;
     let boundary = runner
-        .send(HostMessage::MidiRealtimeClock { pulses: 1 })
+        .send(HostMessage::MidiRealtimeClock {
+            pulses: 1,
+            arrival: None,
+        })
         .unwrap();
     assert_eq!(musical_note_ons(&boundary), origin_notes);
     assert_eq!(runner.transport.current_ppqn_pulse, 0);
@@ -281,7 +287,10 @@ fn external_resync_boundary_emits_origin_tick_at_zero_without_following_duplicat
     )));
 
     let following = runner
-        .send(HostMessage::MidiRealtimeClock { pulses: 1 })
+        .send(HostMessage::MidiRealtimeClock {
+            pulses: 1,
+            arrival: None,
+        })
         .unwrap();
     assert!(musical_note_ons(&following).is_empty());
     assert_eq!(runner.transport.current_ppqn_pulse, 1);
@@ -299,7 +308,10 @@ fn external_start_sounds_step_zero_on_the_first_clock_and_step_one_six_clocks_la
     let clock = |runner: &mut NativeRunner| {
         musical_note_ons(
             &runner
-                .send(HostMessage::MidiRealtimeClock { pulses: 1 })
+                .send(HostMessage::MidiRealtimeClock {
+                    pulses: 1,
+                    arrival: None,
+                })
                 .unwrap(),
         )
         .len()
@@ -458,7 +470,10 @@ fn scan_mode_off_and_on_before_the_first_external_clock_keeps_the_origin() {
     runner.edit_menu_key("layers.0.link.scanMode", 1).unwrap();
     assert_eq!(runner.layers[0].link.scan_mode, ScanMode::Scanning);
     let first = runner
-        .send(HostMessage::MidiRealtimeClock { pulses: 1 })
+        .send(HostMessage::MidiRealtimeClock {
+            pulses: 1,
+            arrival: None,
+        })
         .unwrap();
     assert_eq!(musical_note_ons(&first).len(), 1, "the origin step");
     assert_eq!(runner.layers[0].engine.interpretation_tick(), 1);

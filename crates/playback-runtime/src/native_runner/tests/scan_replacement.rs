@@ -144,14 +144,23 @@ fn external_resync_batch_partitioning_preserves_current_semantics() {
     let mut batched = external_resync_runner();
     let mut partitioned = external_resync_runner();
     let batched_messages = batched
-        .send(HostMessage::MidiRealtimeClock { pulses: 2 })
+        .send(HostMessage::MidiRealtimeClock {
+            pulses: 2,
+            arrival: None,
+        })
         .unwrap();
     let mut partitioned_messages = partitioned
-        .send(HostMessage::MidiRealtimeClock { pulses: 1 })
+        .send(HostMessage::MidiRealtimeClock {
+            pulses: 1,
+            arrival: None,
+        })
         .unwrap();
     partitioned_messages.extend(
         partitioned
-            .send(HostMessage::MidiRealtimeClock { pulses: 1 })
+            .send(HostMessage::MidiRealtimeClock {
+                pulses: 1,
+                arrival: None,
+            })
             .unwrap(),
     );
 

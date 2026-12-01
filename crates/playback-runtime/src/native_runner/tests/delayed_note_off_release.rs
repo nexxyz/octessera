@@ -114,7 +114,10 @@ pub(crate) fn external_resync_releases_a_note_whose_note_off_was_delayed() {
         },
         |runner| {
             let messages = runner
-                .send(HostMessage::MidiRealtimeClock { pulses: 1 })
+                .send(HostMessage::MidiRealtimeClock {
+                    pulses: 1,
+                    arrival: None,
+                })
                 .unwrap();
             assert!(!runner.transport.pending_resync);
             messages

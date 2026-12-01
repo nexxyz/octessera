@@ -213,7 +213,10 @@ pub(crate) fn midi_active_gates_inbound_realtime_transport_messages() {
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.transport.current_ppqn_pulse = 10;
     runner
-        .send(HostMessage::MidiRealtimeClock { pulses: 4 })
+        .send(HostMessage::MidiRealtimeClock {
+            pulses: 4,
+            arrival: None,
+        })
         .unwrap();
     runner.send(HostMessage::MidiRealtimeStop).unwrap();
     assert_eq!(runner.transport.current_ppqn_pulse, 10);

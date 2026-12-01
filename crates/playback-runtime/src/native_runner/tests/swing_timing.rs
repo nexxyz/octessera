@@ -207,7 +207,10 @@ fn external_sync_swing_lands_on_the_first_clock_at_or_after_its_time() {
     let mut times = Vec::new();
     for pulse in 0..=48 {
         let messages = runner
-            .send(HostMessage::MidiRealtimeClock { pulses: 1 })
+            .send(HostMessage::MidiRealtimeClock {
+                pulses: 1,
+                arrival: None,
+            })
             .unwrap();
         for message in messages {
             match message {

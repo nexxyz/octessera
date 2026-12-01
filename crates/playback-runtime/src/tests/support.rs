@@ -88,17 +88,19 @@ impl CoreRunner for FakeRunner {
                     error: None,
                 },
             }]),
-            HostMessage::MidiRealtimeClock { pulses } => Ok(vec![RunnerMessage::RuntimeStatus {
-                status: RuntimeStatus {
-                    state: RuntimeStatusState::Running,
-                    transport: RuntimeTransportState::Playing,
-                    current_ppqn_pulse: pulses as u64,
-                    pending_resync: false,
-                    sync_source: SyncSource::External,
-                    message: None,
-                    error: None,
-                },
-            }]),
+            HostMessage::MidiRealtimeClock { pulses, .. } => {
+                Ok(vec![RunnerMessage::RuntimeStatus {
+                    status: RuntimeStatus {
+                        state: RuntimeStatusState::Running,
+                        transport: RuntimeTransportState::Playing,
+                        current_ppqn_pulse: pulses as u64,
+                        pending_resync: false,
+                        sync_source: SyncSource::External,
+                        message: None,
+                        error: None,
+                    },
+                }])
+            }
             HostMessage::MidiRealtimeStop => Ok(vec![RunnerMessage::RuntimeStatus {
                 status: RuntimeStatus {
                     state: RuntimeStatusState::Paused,

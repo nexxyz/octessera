@@ -22,7 +22,7 @@ impl CoreRunner for PulseRunner {
     fn send(&mut self, message: HostMessage) -> Result<Vec<RunnerMessage>, String> {
         let (pulses, source) = match message {
             HostMessage::TransportPulseStep { pulses, .. } => (pulses, SyncSource::Internal),
-            HostMessage::MidiRealtimeClock { pulses } => (pulses, SyncSource::External),
+            HostMessage::MidiRealtimeClock { pulses, .. } => (pulses, SyncSource::External),
             _ => return Ok(Vec::new()),
         };
         self.pulse += u64::from(pulses);

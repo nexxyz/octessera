@@ -39,7 +39,10 @@ fn arm_boundary(runner: &mut NativeRunner, current_ppqn_pulse: u64) {
 
 fn clock(runner: &mut NativeRunner, pulses: u32) -> Vec<RunnerMessage> {
     runner
-        .send(HostMessage::MidiRealtimeClock { pulses })
+        .send(HostMessage::MidiRealtimeClock {
+            pulses,
+            arrival: None,
+        })
         .unwrap()
 }
 

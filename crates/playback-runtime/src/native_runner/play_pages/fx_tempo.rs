@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
 use crate::delay_timing::clamp_visible_bpm;
-use crate::protocol::RuntimeAudioCommand;
+use crate::protocol::{ClockArrival, RuntimeAudioCommand};
 use crate::timing_units::{BAR_PULSES, BEAT_PULSES};
 
 use super::super::{play_fx_tile_id, NativeRunner, SyncSource};
@@ -21,11 +21,14 @@ pub(in crate::native_runner) struct ExternalClockTempo {
     pulses: u64,
     bpm: Option<f64>,
     restarted: bool,
+    read: Option<ClockArrival>,
+    unread: u32,
+    read_so_far: u32,
 }
 
 impl ExternalClockTempo {
-    /// Counts `pulses` clocks that arrived at `now`; returns the tempo once a bar completes.
-    pub(in crate::native_runner) fn observe(&mut self, pulses: u32, now: Instant) -> Option<f64> {
+    /// Counts a clock that arrived at `now`; returns the tempo once a bar completes.
+    pub(in crate::native_runner) fn observe(&mut self, now: Instant) -> Option<f64> {
         let gap = self
             .last_clock
             .is_none_or(|last| now.saturating_duration_since(last) > CLOCK_GAP);
@@ -36,7 +39,7 @@ impl ExternalClockTempo {
             self.restarted = true;
             return None;
         }
-        self.pulses += u64::from(pulses);
+        self.pulses += 1;
         let start = self.beat_start?;
         let span = if self.restarted {
             BEAT_PULSES
@@ -59,6 +62,22 @@ impl ExternalClockTempo {
     pub(in crate::native_runner) fn bpm(&self) -> Option<f64> {
         self.bpm
     }
+
+    /// Takes a read of `pulses` clocks that arrived as `arrival` says.
+    pub(in crate::native_runner) fn start_read(&mut self, pulses: u32, arrival: ClockArrival) {
+        self.read = Some(arrival);
+        self.unread = pulses;
+        self.read_so_far = 0;
+    }
+
+    /// The read's next clock: when it arrived, and how long after the read's first.
+    fn next_clock(&mut self) -> Option<(Instant, Duration)> {
+        let read = self.read.filter(|_| self.unread > 0)?;
+        let after = read.apart * self.read_so_far;
+        self.unread -= 1;
+        self.read_so_far += 1;
+        Some((read.at + after, after))
+    }
 }
 
 impl NativeRunner {
@@ -71,19 +90,19 @@ impl NativeRunner {
         }
     }
 
-    pub(in crate::native_runner) fn observe_external_clock_tempo(&mut self, pulses: u32) {
-        self.observe_external_clock_tempo_at(pulses, self.display.transients.now());
+    /// Measures the tempo with the current clock read's next clock, at its arrival; returns how
+    /// many nanoseconds after the read's first clock it arrived.
+    pub(in crate::native_runner) fn observe_next_external_clock(&mut self) -> Option<u64> {
+        let (at, after) = self.play_live.external_clock.next_clock()?;
+        self.observe_external_clock_tempo_at(at);
+        Some(after.as_nanos() as u64)
     }
 
     /// Retimes the held Play FX once the tempo has moved off the one they were timed to, so a
     /// slow drift retimes them once it adds up, and the note-mode bus Delays once it moves to
     /// another whole BPM.
-    pub(in crate::native_runner) fn observe_external_clock_tempo_at(
-        &mut self,
-        pulses: u32,
-        now: Instant,
-    ) {
-        if self.play_live.external_clock.observe(pulses, now).is_none() {
+    pub(in crate::native_runner) fn observe_external_clock_tempo_at(&mut self, now: Instant) {
+        if self.play_live.external_clock.observe(now).is_none() {
             return;
         }
         self.retime_note_mode_bus_delays();
@@ -133,7 +152,7 @@ mod tests {
     fn clocks(tempo: &mut ExternalClockTempo, start: Instant, bpm: f64, count: u32) -> Vec<f64> {
         let pulse = Duration::from_secs_f64(60.0 / bpm / 24.0);
         (1..=count)
-            .filter_map(|index| tempo.observe(1, start + pulse * index))
+            .filter_map(|index| tempo.observe(start + pulse * index))
             .collect()
     }
 
@@ -154,7 +173,7 @@ mod tests {
         let start = Instant::now();
         let _ = clocks(&mut tempo, start, 120.0, 97);
         let resumed = start + Duration::from_secs(5);
-        assert_eq!(tempo.observe(1, resumed), None);
+        assert_eq!(tempo.observe(resumed), None);
         let measured = clocks(&mut tempo, resumed, 90.0, 96);
         assert_eq!(measured.len(), 1);
         assert!((measured[0] - 90.0).abs() < 0.01, "{}", measured[0]);

@@ -233,7 +233,7 @@ fn message_label(message: &HostMessage) -> String {
         HostMessage::MidiRealtimeContinue => "midi_continue".into(),
         HostMessage::MidiRealtimeStop => "midi_stop".into(),
         HostMessage::TransportStop => "transport_stop".into(),
-        HostMessage::MidiRealtimeClock { pulses } => format!("midi_clock:{pulses}"),
+        HostMessage::MidiRealtimeClock { pulses, .. } => format!("midi_clock:{pulses}"),
         HostMessage::MidiControlChange {
             channel,
             controller,

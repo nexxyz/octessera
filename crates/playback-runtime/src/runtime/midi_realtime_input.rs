@@ -1,8 +1,8 @@
 //! Incoming MIDI realtime bytes (clock, Start, Continue, Stop) become runner transport messages.
 
 use super::{CoreRunner, HostAdapter, PlaybackRuntime, RuntimeDispatchInput, RuntimeIngest};
-use crate::protocol::HostMessage;
-use std::time::Instant;
+use crate::protocol::{ClockArrival, HostMessage};
+use std::time::{Duration, Instant};
 
 impl PlaybackRuntime {
     pub fn handle_midi_realtime_bytes<R: CoreRunner, H: HostAdapter>(
@@ -25,18 +25,24 @@ impl PlaybackRuntime {
         host: &mut H,
     ) -> Result<RuntimeIngest, String> {
         self.sequenced_at = received_at.and_then(|at| at.checked_add(self.sequenced_delay));
-        let output = self.dispatch_midi_realtime_bytes(bytes, runner, host);
+        let output = self.dispatch_midi_realtime_bytes(bytes, received_at, runner, host);
         self.sequenced_at = None;
         output
     }
 
+    /// The clocks of one read arrived together, at `received_at`.
     fn dispatch_midi_realtime_bytes<R: CoreRunner, H: HostAdapter>(
         &mut self,
         bytes: &[u8],
+        received_at: Option<Instant>,
         runner: &mut R,
         host: &mut H,
     ) -> Result<RuntimeIngest, String> {
         let mut output = RuntimeIngest::default();
+        let arrival = received_at.map(|at| ClockArrival {
+            at,
+            apart: Duration::ZERO,
+        });
         let mut clock_pulses = 0_u32;
         for byte in bytes {
             let message = match *byte {
@@ -53,6 +59,7 @@ impl PlaybackRuntime {
                 output.merge(self.dispatch(
                     RuntimeDispatchInput::HostMessage(HostMessage::MidiRealtimeClock {
                         pulses: clock_pulses,
+                        arrival,
                     }),
                     runner,
                     host,
@@ -70,6 +77,7 @@ impl PlaybackRuntime {
             output.merge(self.dispatch(
                 RuntimeDispatchInput::HostMessage(HostMessage::MidiRealtimeClock {
                     pulses: clock_pulses,
+                    arrival,
                 }),
                 runner,
                 host,

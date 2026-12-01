@@ -127,13 +127,19 @@ pub(crate) fn external_clock_advances_only_while_enabled_and_playing() {
     runner.transport.current_ppqn_pulse = 7;
 
     runner
-        .send(HostMessage::MidiRealtimeClock { pulses: 3 })
+        .send(HostMessage::MidiRealtimeClock {
+            pulses: 3,
+            arrival: None,
+        })
         .unwrap();
     assert_eq!(runner.transport.current_ppqn_pulse, 7);
 
     runner.send(HostMessage::MidiRealtimeStart).unwrap();
     runner
-        .send(HostMessage::MidiRealtimeClock { pulses: 3 })
+        .send(HostMessage::MidiRealtimeClock {
+            pulses: 3,
+            arrival: None,
+        })
         .unwrap();
     assert_eq!(
         runner.transport.current_ppqn_pulse, 2,
@@ -142,21 +148,30 @@ pub(crate) fn external_clock_advances_only_while_enabled_and_playing() {
 
     device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
     runner
-        .send(HostMessage::MidiRealtimeClock { pulses: 3 })
+        .send(HostMessage::MidiRealtimeClock {
+            pulses: 3,
+            arrival: None,
+        })
         .unwrap();
     assert_eq!(runner.transport.current_ppqn_pulse, 2);
 
     runner.send(HostMessage::MidiRealtimeContinue).unwrap();
     runner.midi.clock_in_enabled = false;
     runner
-        .send(HostMessage::MidiRealtimeClock { pulses: 3 })
+        .send(HostMessage::MidiRealtimeClock {
+            pulses: 3,
+            arrival: None,
+        })
         .unwrap();
     assert_eq!(runner.transport.current_ppqn_pulse, 2);
 
     runner.midi.clock_in_enabled = true;
     runner.transport.sync_source = SyncSource::Internal;
     runner
-        .send(HostMessage::MidiRealtimeClock { pulses: 3 })
+        .send(HostMessage::MidiRealtimeClock {
+            pulses: 3,
+            arrival: None,
+        })
         .unwrap();
     assert_eq!(runner.transport.current_ppqn_pulse, 2);
 }
@@ -171,21 +186,30 @@ pub(crate) fn pending_external_resync_waits_for_playable_clocks() {
     runner.transport.pending_resync = true;
 
     runner
-        .send(HostMessage::MidiRealtimeClock { pulses: 2 })
+        .send(HostMessage::MidiRealtimeClock {
+            pulses: 2,
+            arrival: None,
+        })
         .unwrap();
     assert_eq!(runner.transport.current_ppqn_pulse, 95);
     assert!(runner.transport.pending_resync);
 
     runner.transport.transport = RuntimeTransportState::Paused;
     runner
-        .send(HostMessage::MidiRealtimeClock { pulses: 2 })
+        .send(HostMessage::MidiRealtimeClock {
+            pulses: 2,
+            arrival: None,
+        })
         .unwrap();
     assert_eq!(runner.transport.current_ppqn_pulse, 95);
     assert!(runner.transport.pending_resync);
 
     runner.transport.transport = RuntimeTransportState::Playing;
     runner
-        .send(HostMessage::MidiRealtimeClock { pulses: 2 })
+        .send(HostMessage::MidiRealtimeClock {
+            pulses: 2,
+            arrival: None,
+        })
         .unwrap();
     assert_eq!(runner.transport.current_ppqn_pulse, 1);
     assert!(!runner.transport.pending_resync);

@@ -154,8 +154,14 @@ mod tests {
         assert_eq!(
             runner.seen,
             vec![
-                HostMessage::MidiRealtimeClock { pulses: 1 },
-                HostMessage::MidiRealtimeClock { pulses: 1 },
+                HostMessage::MidiRealtimeClock {
+                    pulses: 1,
+                    arrival: None
+                },
+                HostMessage::MidiRealtimeClock {
+                    pulses: 1,
+                    arrival: None
+                },
                 HostMessage::MidiControlChange {
                     channel: 0,
                     controller: 74,

@@ -245,7 +245,9 @@ impl super::CoreRunner for NativeRunner {
             HostMessage::MidiRealtimeContinue => self.send_midi_realtime_continue(),
             HostMessage::MidiRealtimeStop => self.send_midi_realtime_stop(),
             HostMessage::TransportStop => self.send_transport_stop(),
-            HostMessage::MidiRealtimeClock { pulses } => self.send_midi_realtime_clock(pulses),
+            HostMessage::MidiRealtimeClock { pulses, arrival } => {
+                self.send_midi_realtime_clock(pulses, arrival)
+            }
             HostMessage::MidiControlChange {
                 channel,
                 controller,

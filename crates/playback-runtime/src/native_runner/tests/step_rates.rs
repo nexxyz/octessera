@@ -144,7 +144,10 @@ pub(crate) fn a_step_rate_set_before_an_external_starts_first_clock_keeps_its_gr
         .filter(|_| {
             let before = runner.transport.layer_ticks[0];
             runner
-                .send(HostMessage::MidiRealtimeClock { pulses: 1 })
+                .send(HostMessage::MidiRealtimeClock {
+                    pulses: 1,
+                    arrival: None,
+                })
                 .unwrap();
             runner.transport.layer_ticks[0] != before
         })

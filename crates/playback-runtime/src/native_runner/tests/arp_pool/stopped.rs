@@ -179,7 +179,10 @@ fn a_key_held_through_an_external_start_plays_on_the_downbeat_alone() {
         "no turn while the Start waits"
     );
     let downbeat = runner
-        .send(HostMessage::MidiRealtimeClock { pulses: 1 })
+        .send(HostMessage::MidiRealtimeClock {
+            pulses: 1,
+            arrival: None,
+        })
         .unwrap();
     assert_eq!(musical_note_ons(&downbeat), [(0, 60)]);
 }

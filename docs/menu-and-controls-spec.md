@@ -244,6 +244,11 @@ Aux mappings modal:
   boundary clock is consumed by the reset; the layers Play primes process their
   origin tick at reported PPQN 0, and other layers get no zero-elapsed tick. The next clock reports PPQN 1
   and does not repeat the origin tick.
+- External clock tempo: under external sync, tempo-following lengths (Gate as a note, Link Arp
+  turns, a bus Delay's note Time, tempo-synced Play FX) use the measured clock tempo once its first
+  full beat after the clock starts is timed, and the set BPM until then. Clocks that arrive
+  together in one read are each timed by their own arrival, so they measure the same tempo as
+  clocks arriving one at a time.
 - Pause and layer trigger-gate changes preserve phase, and Pause/Continue resumes the exact phase.
   A true stop/reset returns to origin.
 

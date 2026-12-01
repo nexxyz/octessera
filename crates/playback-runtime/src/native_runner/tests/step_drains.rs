@@ -218,7 +218,10 @@ fn note_offs_left_waiting_go_out_before_a_pulse_steps_notes_on_either_clock() {
         let pulses = runner.step_pulses_for_layer(0);
         let messages = if external {
             runner
-                .send(HostMessage::MidiRealtimeClock { pulses })
+                .send(HostMessage::MidiRealtimeClock {
+                    pulses,
+                    arrival: None,
+                })
                 .unwrap()
         } else {
             internal_pulses(&mut runner, pulses)
