@@ -1124,7 +1124,8 @@ is one of the keys under test.
   the first unsettled edit. Pi autosaves write the latest eligible revision two seconds after the
   first unsaved one, whether transport is playing or stopped; newer revisions do not move that
   deadline, so continuous edits or modulation still save every few seconds. Stopping
-  `octessera.service` writes a pending autosave immediately before the app exits.
+  `octessera.service` writes a pending autosave immediately before the app exits. Closing the
+  desktop app writes the autosave it still holds, then the newer one that held save kept waiting.
 - The menu lives under [`Link > Aux Mappings`](menu-tree/link.md#aux-mappings).
 
 ### Auto-map
