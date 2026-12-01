@@ -240,6 +240,60 @@ fn a_scan_plays_the_stamps_of_the_tiles_under_its_line() {
     assert_eq!(lap(ScanLanes::Mono, None), ["+70", "-70"]);
 }
 
+/// An unstamped tile's Off carries no pitch: on a scan whose lanes hold no stamped note it leaves
+/// routing as nothing at all, so it cannot end a key it never played, here a held note 0.
+#[test]
+fn an_unstamped_tiles_off_never_leaves_routing_as_a_note_off() {
+    for lanes in [ScanLanes::Poly, ScanLanes::Mono] {
+        let mut runner = scan_runner("hold", &[1, 4]);
+        set_actions(&mut runner, 0, ON_OFF);
+        runner.layers[0].link.scan_lanes = lanes;
+        set_stamps(&mut runner, &[(6, 6, 50, StampLevel::Base)]);
+        runner.refresh_active_interpretation_profile();
+        // The first step releases what the switch to stamps moved; the key is held after it.
+        step(&mut runner);
+        hold_key(&mut runner, 0, 0);
+        let lap = (0..16).flat_map(|_| step(&mut runner)).collect::<Vec<_>>();
+        assert!(lap.is_empty(), "{lanes:?}: {lap:?}");
+        assert_eq!(runner.held_keys.held(0), [0], "{lanes:?}");
+    }
+}
+
+/// Stamp mode offers its Vel Levels to the binding pickers, and a binding writes what the row
+/// shows; Scale mode, which hides them, offers none.
+#[test]
+fn stamp_mode_offers_its_vel_levels_to_the_binding_pickers() {
+    let offered = |runner: &NativeRunner| {
+        let mut bindings = Vec::new();
+        offered_bindings(&runner.menu.browsable_root(), &mut bindings);
+        let mut keys = bindings
+            .into_iter()
+            .map(|binding| binding.key)
+            .filter(|key| key.starts_with("layers.0.link.pitch.velocityLevels."))
+            .collect::<Vec<_>>();
+        keys.sort();
+        keys.dedup();
+        keys
+    };
+    let mut runner = keys_layers(true);
+    assert!(offered(&runner).is_empty());
+    runner.edit_menu_key("layers.0.link.pitch.mode", 1).unwrap();
+    let key = |level: &str| format!("layers.0.link.pitch.velocityLevels.{level}");
+    assert_eq!(offered(&runner), [key("high"), key("low"), key("medium")]);
+    let mut deltas = std::collections::BTreeMap::new();
+    assert!(runner.apply_param_binding_value(&key("medium"), json!(100), &mut deltas));
+    assert_eq!(
+        runner.layers[0].link.note_stamps.velocity_levels,
+        [120, 100, 45]
+    );
+    runner.rebuild_menu();
+    assert_eq!(runner.menu.number_for_key(&key("medium")), Some(100));
+    runner
+        .edit_menu_key("layers.0.link.pitch.mode", -1)
+        .unwrap();
+    assert!(offered(&runner).is_empty());
+}
+
 /// A Mode switch and a stamp that moves a tile's note release the keys the layer holds at its
 /// next event; a new level only changes velocity and releases nothing.
 #[test]

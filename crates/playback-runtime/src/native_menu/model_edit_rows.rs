@@ -5,6 +5,7 @@ use super::binding_picker::labelled_binding;
 use super::binding_picker_rows::{
     show_picker_binding, update_instrument_bindings, update_play_fx_bindings, update_shape_bindings,
 };
+use super::binding_tree::binding_tree_from_menu_item;
 use super::link::link_instrument_options;
 use super::link_axis::axis_group;
 use super::link_sections::scanning_group;
@@ -14,7 +15,7 @@ use super::model_search::{
     replace_group_children_containing_direct_key, replace_group_label_containing_direct_key,
     update_items,
 };
-use super::note_mapping::note_mapping_group;
+use super::note_mapping::{note_mapping_binding_rows, note_mapping_group};
 use super::play::play_fx_page_children;
 use super::section_labels::{LINK_LABEL, SHAPE_LABEL};
 use super::system_aux::{
@@ -169,7 +170,8 @@ impl NativeMenuModel {
         self.clamp_cursor_to_siblings();
     }
 
-    /// Shows Note Mapping's Scale or Stamp rows after its Mode changes.
+    /// Shows Note Mapping's Scale or Stamp rows, and offers its Vel Levels to the binding
+    /// pickers in Stamp mode only, after its Mode changes.
     pub fn show_note_mapping_rows(&mut self, layer_index: usize, sense: &NativeLinkLayer) {
         let prefix = format!("layers.{layer_index}.link");
         let note_mapping = note_mapping_group(layer_index, &prefix, sense);
@@ -178,6 +180,17 @@ impl NativeMenuModel {
             &format!("{prefix}.pitch.mode"),
             &note_mapping.children,
         );
+        let rows = note_mapping_binding_rows(layer_index, &prefix, sense);
+        if let Some(bindings) = binding_tree_from_menu_item(&rows, "") {
+            for group in &mut self.parameter_tree {
+                replace_group_children_containing_direct_key(
+                    group,
+                    &format!(".{prefix}.pitch.root"),
+                    &bindings.children,
+                );
+            }
+        }
+        self.refresh_open_picker();
         self.clamp_cursor_to_siblings();
     }
 

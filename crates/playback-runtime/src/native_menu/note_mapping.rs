@@ -28,6 +28,23 @@ pub(super) fn note_mapping_group(
     group("Note Mapping", std::iter::once(mode).chain(rows).collect())
 }
 
+/// Note Mapping as the binding pickers offer it: the scale rows, and in Stamp mode its Vel Levels
+/// too.
+pub(super) fn note_mapping_binding_rows(
+    layer_index: usize,
+    prefix: &str,
+    sense: &NativeLinkLayer,
+) -> NativeMenuItem {
+    let mut rows = scale_rows(layer_index, prefix, sense);
+    if sense.note_stamps.mode == NoteMode::Stamp {
+        rows.push(velocity_levels_group(
+            &format!("{prefix}.pitch.velocityLevels"),
+            sense.note_stamps.velocity_levels,
+        ));
+    }
+    group("Note Mapping", rows)
+}
+
 fn stamp_rows(layer_index: usize, prefix: &str, sense: &NativeLinkLayer) -> Vec<NativeMenuItem> {
     let level = StampLevel::ALL
         .iter()
