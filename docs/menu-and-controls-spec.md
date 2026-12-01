@@ -393,8 +393,8 @@ change; only the distance per detent does.
   client and port numbers a hub re-enumeration changes; with identical devices the first listed
   wins. A remembered port that fails to connect stays selected and saved too, and its connect
   error shows as a MIDI error. A board reconnects a connected MIDI In port only when its own
-  device node was replaced, so
-  replugging another device leaves its keys down. The desktop watches only its MIDI In port: while
+  device node was replaced or its exact port is no longer listed, so replugging another device
+  leaves its keys down. The desktop watches only its MIDI In port: while
   one is picked it lists its inputs once a second, so it notices that port's device unplugged
   (its status then reads `not connected`) or back (it reconnects) up to a second late. A device
   unplugged and plugged back in between two listings is listed both times and midir reports no
