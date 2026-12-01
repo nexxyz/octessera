@@ -74,6 +74,23 @@ fn host_selection_requires_an_exact_stable_identity() {
 }
 
 #[test]
+fn host_selection_survives_a_changed_alsa_client_number() {
+    let ids = stable_port_ids(&[
+        "Keys:Keys MIDI 1 24:0".into(),
+        "Keys:Keys MIDI 1 28:0".into(),
+    ]);
+    assert_eq!(
+        resolve_port_id("name:Keys:Keys MIDI 1 20:0", &ids).unwrap(),
+        "name:Keys:Keys MIDI 1 24:0"
+    );
+    assert_eq!(
+        resolve_port_id("name:Keys:Keys MIDI 1 28:0", &ids).unwrap(),
+        "name:Keys:Keys MIDI 1 28:0"
+    );
+    assert!(resolve_port_id("name:Pads:Pads MIDI 1 20:0", &ids).is_none());
+}
+
+#[test]
 fn gadget_input_auto_selection_uses_the_gadget_endpoint() {
     let names = vec!["Host Input".into(), "f_midi 20:0".into()];
     let ids = stable_port_ids(&names);

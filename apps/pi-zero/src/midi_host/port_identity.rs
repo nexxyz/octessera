@@ -1,10 +1,33 @@
 use playback_runtime::MidiPort;
 use std::collections::HashMap;
 
+/// An exact id wins; otherwise the first listed id with the same device and port names, since
+/// the ALSA client and port numbers (` 20:0`) change when a hub re-enumerates.
 pub(super) fn resolve_port_id(requested: &str, ids: &[String]) -> Option<String> {
     ids.iter()
-        .any(|id| id == requested)
-        .then(|| requested.into())
+        .find(|id| *id == requested)
+        .or_else(|| {
+            let requested = without_alsa_address(requested);
+            ids.iter().find(|id| without_alsa_address(id) == requested)
+        })
+        .cloned()
+}
+
+fn without_alsa_address(id: &str) -> String {
+    let (name, repeat) = id.split_once('#').unwrap_or((id, ""));
+    let name = match name.rsplit_once(' ') {
+        Some((name, address)) if is_alsa_address(address) => name,
+        _ => name,
+    };
+    format!("{name}#{repeat}")
+}
+
+fn is_alsa_address(text: &str) -> bool {
+    text.split_once(':').is_some_and(|(client, port)| {
+        [client, port]
+            .iter()
+            .all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()))
+    })
 }
 
 pub(super) fn resolve_selected_port_id(

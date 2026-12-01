@@ -388,7 +388,9 @@ change; only the distance per detent does.
   an error, its MIDI status reads `not connected`, and it connects when it appears; the runtime looks for added or removed MIDI devices once a
   second and reconnects the remembered ports. An output that stops taking messages (unplugged, or a
   computer that is not reading the USB MIDI gadget) is logged, not shown as an error. The same
-  watch reconnects the USB MIDI gadget port after a live gadget rebuild. A remembered port that
+  watch reconnects the USB MIDI gadget port after a live gadget rebuild. A board matches a saved
+  MIDI Host port by device and port name when no port has the exact saved ID, ignoring the ALSA
+  client and port numbers a hub re-enumeration changes; with identical devices the first listed wins. A remembered port that
   fails to connect stays selected and saved too, and its connect error shows as a MIDI error. A
   board reconnects a connected MIDI In port only when its own device node was replaced, so
   replugging another device leaves its keys down. The desktop watches only its MIDI In port: while

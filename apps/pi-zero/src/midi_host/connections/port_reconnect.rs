@@ -2,7 +2,7 @@
 //! USB MIDI switches between the gadget and the MIDI Host ports.
 
 use super::{MidiConnectEvent, MidiConnections, GADGET_APPEAR_CHECKS};
-use crate::midi_host::port_identity::{is_usb_gadget_midi_name, stable_port_ids};
+use crate::midi_host::port_identity::{is_usb_gadget_midi_name, resolve_port_id, stable_port_ids};
 use crate::midi_host::port_watch::NodeChange;
 use std::time::Instant;
 
@@ -72,7 +72,8 @@ impl MidiConnections {
         let Some(id) = id else {
             return false;
         };
-        !connected || !names().is_ok_and(|names| stable_port_ids(&names).contains(id))
+        !connected
+            || !names().is_ok_and(|names| resolve_port_id(id, &stable_port_ids(&names)).is_some())
     }
 
     /// Switches between the USB MIDI gadget port and the remembered MIDI Host ports.
