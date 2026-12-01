@@ -224,3 +224,32 @@ fn a_note_off_never_parks_before_its_parked_note_on_when_the_anchor_moves() {
     assert_eq!(timed.park.pop_due(u64::MAX), Some((on_frame, on)));
     assert_eq!(timed.park.pop_due(u64::MAX), Some((off_frame, note(60))));
 }
+
+#[test]
+fn a_tile_hit_waits_only_for_parked_hits_of_its_own_voice() {
+    let base = Instant::now();
+    let mut timed = TimedEvents::new(RATE);
+    run_refills(&mut timed.clock, base, 40, |_| Duration::ZERO);
+    let hit = |voice, velocity| MusicalEvent::TileHit {
+        instrument_slot: 0,
+        voice,
+        tile: 9,
+        pitch_cents: 0,
+        velocity,
+    };
+    timed.open_window(0, BLOCK);
+    let second = frame_time(base, timed.clock.frames_out + u64::from(RATE));
+    let Placement::Park(later) = timed.place(&hit(1, 100), Some(second)) else {
+        panic!("a hit a second ahead parks");
+    };
+    assert!(timed.park.insert(later, hit(1, 100)));
+    let half = frame_time(base, timed.clock.frames_out + u64::from(RATE / 2));
+    let Placement::Park(own) = timed.place(&hit(2, 0), Some(half)) else {
+        panic!("a hit half a second ahead parks");
+    };
+    assert!(own < later, "voice 2's release waits for voice 1's hit");
+    let Placement::Park(same) = timed.place(&hit(1, 0), Some(half)) else {
+        panic!("a release half a second ahead parks");
+    };
+    assert_eq!(same, later);
+}

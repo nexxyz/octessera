@@ -125,7 +125,8 @@ impl MusicalEvent {
         })
     }
 
-    fn voice_key(&self) -> Option<(u8, bool, u8)> {
+    /// A note's slot and note, or a tile hit's slot, voice and tile.
+    fn voice_key(&self) -> Option<(u8, Option<u8>, u8)> {
         match *self {
             Self::NoteOn {
                 instrument_slot,
@@ -135,12 +136,13 @@ impl MusicalEvent {
             | Self::NoteOff {
                 instrument_slot,
                 note,
-            } => Some((instrument_slot, false, note)),
+            } => Some((instrument_slot, None, note)),
             Self::TileHit {
                 instrument_slot,
+                voice,
                 tile,
                 ..
-            } => Some((instrument_slot, true, tile)),
+            } => Some((instrument_slot, Some(voice), tile)),
             Self::Cc { .. } => None,
         }
     }
@@ -364,8 +366,9 @@ impl TimedEvents {
         self.late_events.record(frames_late);
     }
 
-    /// Places an event no earlier than the latest parked event for its slot and note or tile, so a
-    /// release never overtakes its parked start when the anchor moves between their refills.
+    /// Places an event no earlier than the latest parked event for its slot and note, or its slot,
+    /// voice and tile, so a release never overtakes its parked start when the anchor moves between
+    /// their refills, and a hit of another voice on the tile does not wait for it.
     pub(crate) fn place(&self, event: &MusicalEvent, at: Option<Instant>) -> Placement {
         let Some(parked) = self.park.latest_frame_of(event) else {
             return self.window.place(at);
