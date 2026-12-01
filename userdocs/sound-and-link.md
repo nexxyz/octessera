@@ -179,8 +179,11 @@ behavior keeps bubbling away over the whole grid, but only the tiles you
 marked get to sing. Lay out a bass riff exactly where a `bounce` ball lands, or
 a few drum notes on a melodic synth. Play Transpose still moves everything,
 and switching back to `Scale` finds your old settings where you left them.
-On a scanning layer, `mono` **Lanes** are the friendly choice: each lane ends
-its stamped note as the line moves off it, even over an unstamped tile.
+On a scanning layer, `mono` **Lanes** always end a lane's last note as the line
+moves on, gaps and all. In `poly` lanes, give each lane one note and stamp it
+whole (*Shift* stamps a row, *Shift* + *Fn* a column, so that's one press per
+lane); a gap or a different note inside a lane can leave a held synth or MIDI
+note ringing until the lane plays that note again.
 
 ### X and Y: position steers the sound
 

@@ -219,9 +219,12 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   no pitch and go before routing: no note-on or note-off, nothing joins the Arp pool, no Delay
   Stamp copies; the behavior still sees the tile. A scan plays the stamp of the tile under the
   line, so a poly lane's Off releases the dark tile's own stamped note, and nothing when it is
-  unstamped; a mono lane's Off still ends the lane's last note, from an unstamped dark tile too,
-  so a mono lane never hangs. Live presses play their tile's stamp, and nothing on an unstamped
-  tile. Notes In keys play their own pitch; an overdubbing Looper records one on the lowest tile stamped with its
+  unstamped; a mono lane's Off still ends the lane's last note, from an unstamped dark tile too.
+  Hint for poly lanes: stamp each lane whole with one note (Shift or Shift+Fn on Assign does a
+  row or column at once); gaps or other notes inside a lane can leave a Hold or MIDI note
+  sounding until the lane plays that note again, while mono lanes always end the lane's last
+  note. Live presses play their tile's stamp, and nothing on an unstamped tile. Notes In keys
+  play their own pitch; an overdubbing Looper records one on the lowest tile stamped with its
   note (under the layer's Play Transpose), and a key with no such tile sounds but is not recorded.
   A stamp or clear that changes a tile's note, and a Mode switch, release the keys the layer's
   note-on instruments hold at its next step or press, as a scale change does; a new level or Vel
