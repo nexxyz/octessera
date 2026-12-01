@@ -306,7 +306,7 @@ impl Run {
     /// On a scanning Keys layer at step quantize a tap previews its tile's note at once but darkens
     /// it only at the next step, where the scan plays no Off for it, so its finger-up must end the
     /// preview itself; a second tap while the tile is lit does the same. Layer 1 is set up for it
-    /// first, in poly lanes, and its tile sits in a row of its own.
+    /// first, in poly lanes in Scale mode, and its tile sits in a row of its own.
     fn retap_on_a_scan(&mut self, at: &str, step: usize) {
         let runner = &mut self.runner;
         menu_pick_value(runner, "layers.0.build.behaviorConfig.quantize", "step");
@@ -324,6 +324,7 @@ impl Run {
             ("scanAxis", "columns"),
             ("scanSections", "1"),
             ("scanLanes", "poly"),
+            ("pitch.mode", "scale"),
         ] {
             menu_pick_value(runner, &format!("layers.0.link.{field}"), value);
         }
@@ -397,8 +398,9 @@ impl Run {
 
     /// A Sampler tile held through a new Root, its press repeated by a Retrig, so a Hold slot
     /// strikes its held key again: the Root drains the old pitch at once, as the tile's later
-    /// release names the new one.
+    /// release names the new one. Layer 3 maps by scale for it, so the Root moves its pitch.
     fn root_under_a_held_tile(&mut self, at: &str, step: usize) {
+        menu_pick_value(&mut self.runner, "layers.2.link.pitch.mode", "scale");
         let index = GRID_WIDTH * 7;
         self.darken_row(at, 2, 7, step);
         let retrig = "layers.2.link.delayStamps.3.retriggerCount";

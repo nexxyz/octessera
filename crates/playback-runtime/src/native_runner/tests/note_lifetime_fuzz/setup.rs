@@ -1,6 +1,7 @@
 //! The fuzz runner's instruments and layers.
 
 use super::super::*;
+use crate::native_runner::note_stamps::NoteStamp;
 
 pub(super) const KEYS_LAYERS: usize = 4;
 /// The last Keys layer, which no change reaches: it plays its own Hold Synth with a pitch of its
@@ -42,6 +43,43 @@ pub(super) fn seed_option(seed: u64, option: u64, choices: u64) -> u64 {
     mixed = (mixed ^ mixed >> 30).wrapping_mul(0xbf58_476d_1ce4_e5b9);
     mixed = (mixed ^ mixed >> 27).wrapping_mul(0x94d0_49bb_1331_11eb);
     (mixed ^ mixed >> 31) % choices
+}
+
+/// Whether the seed plays note stamps: one seed in three.
+pub(super) fn stamps_notes(seed: u64) -> bool {
+    seed_option(seed, 10, 3) == 0
+}
+
+/// A random note stamp on `percent` of the draws, none on the others.
+pub(super) fn random_note_stamp(rng: &mut Rng, percent: u64) -> Option<NoteStamp> {
+    rng.chance(percent).then(|| NoteStamp {
+        note: 36 + rng.below(36) as u8,
+        level: StampLevel::ALL[rng.below(4) as usize],
+    })
+}
+
+/// Puts some of the changed layers in Stamp mode with part of their tiles stamped, drawn from an
+/// option of their own: a poly layer stamps whole rows of one note each, so each lane keeps one
+/// pitch.
+fn stamp_notes(runner: &mut NativeRunner, seed: u64) {
+    let mut rng = Rng(seed_option(seed, 11, u64::MAX) | 1);
+    for layer in [0, 1, 2, LOOPER, SEQUENCER] {
+        if rng.chance(40) {
+            continue;
+        }
+        let stamps = &mut runner.layers[layer].link.note_stamps;
+        stamps.mode = NoteMode::Stamp;
+        for y in 0..GRID_HEIGHT {
+            let row = random_note_stamp(&mut rng, 70);
+            for x in 0..GRID_WIDTH {
+                stamps.tiles[y * GRID_WIDTH + x] = if pinned(seed, layer) {
+                    row
+                } else {
+                    random_note_stamp(&mut rng, 60)
+                };
+            }
+        }
+    }
 }
 
 /// Whether the seed's pulses come from an external MIDI clock: one seed in four.
@@ -120,7 +158,8 @@ const WANDERERS: [NativeBehavior; 12] = [
 /// the lane started. Notes In starts
 /// with Notes Thru on, so keyboard keys reach the MIDI Inst. too, and the schedule turns it off
 /// and on again while keys are down. Every layer is seeded, so each draws its own random stream
-/// whichever layer is selected.
+/// whichever layer is selected. On a seed in three some of layers 1, 2, 3, the Looper and the
+/// Sequencer play note stamps on part of their tiles.
 pub(super) fn fuzz_runner(seed: u64) -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "keys".into(),
@@ -256,6 +295,9 @@ pub(super) fn fuzz_runner(seed: u64) -> NativeRunner {
     }
     // The Looper's presses and channel 5's keys play the Drum live, away from its rows.
     runner.layers[LOOPER].link.live_slot = 3;
+    if stamps_notes(seed) {
+        stamp_notes(&mut runner, seed);
+    }
     runner.sync_engine_runtime_config();
     // Every engine takes the Link set above, as a menu edit would hand it over.
     for layer in 0..LAYER_COUNT {

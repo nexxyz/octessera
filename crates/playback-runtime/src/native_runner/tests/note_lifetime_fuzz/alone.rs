@@ -10,9 +10,9 @@ use super::{Run, STEP, TILES};
 
 impl Run {
     /// Layers 2 and 3 each plainly alone on a Hold Synth no other layer plays from the start, slots
-    /// 2 and 4, with no Delay or Retrig and X Pitch on, layer 1 and the Looper sent back to their
-    /// own slots if they moved there, the lit tiles let go for a step and pressed again, so the
-    /// settled ones must hold their pitches.
+    /// 2 and 4, in Scale mode with no Delay or Retrig and X Pitch on, layer 1 and the Looper sent
+    /// back to their own slots if they moved there, the lit tiles let go for a step and pressed
+    /// again, so the settled ones must hold their pitches.
     pub(super) fn alone_on_a_hold_synth(&mut self, at: &str, step: usize) {
         for (layer, slot) in [(1, 1), (2, 3)] {
             let runner = &mut self.runner;
@@ -25,6 +25,7 @@ impl Run {
                 ("scanMode", "none"),
                 ("arp.mode", "none"),
                 ("triggerProbabilityMode", "full"),
+                ("pitch.mode", "scale"),
             ] {
                 menu_pick_value(runner, &format!("{prefix}.{field}"), value);
             }

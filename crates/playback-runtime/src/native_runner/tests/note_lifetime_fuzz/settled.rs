@@ -189,16 +189,17 @@ impl Run {
     }
 
     /// The tiles of `layer` pressed at least `settle` steps before `step` and lit since, but not
-    /// those whose pitch a waiting Off on the layer's instrument may yet end.
+    /// unstamped ones, which play nothing, nor those whose pitch a waiting Off on the layer's
+    /// instrument may yet end.
     fn settled(&self, layer: usize, step: usize, settle: usize) -> Vec<usize> {
         let slot = self.keys_slot(layer);
         (0..TILES)
             .filter(|index| {
                 self.armed[layer][*index].is_some_and(|armed| armed + settle <= step)
                     && self.lit[layer][*index]
-                    && !self
+                    && self
                         .pitch_of(layer, *index)
-                        .is_some_and(|pitch| self.queued(slot, pitch))
+                        .is_some_and(|pitch| !self.queued(slot, pitch))
             })
             .collect()
     }

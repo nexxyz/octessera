@@ -15,7 +15,7 @@ const PAD: u8 = 0;
 const PAD_NOTE: u8 = 36 + PAD;
 
 /// The Looper's Link rows the phase sets beyond its slots, restored after it.
-const LOOPER_ROWS: [&str; 15] = [
+const LOOPER_ROWS: [&str; 16] = [
     "mapping.activate.action",
     "mapping.stable.action",
     "mapping.deactivate.action",
@@ -31,6 +31,7 @@ const LOOPER_ROWS: [&str; 15] = [
     "scanMode",
     "triggerProbabilityMode",
     "arp.mode",
+    "pitch.mode",
 ];
 
 fn looper_key(row: &str) -> String {
@@ -126,7 +127,7 @@ impl Run {
     }
 
     /// The Looper's rows and Live Inst on the Hold Sampler of slot 3, each press on at once and
-    /// its release a plain Off, with nothing that moves, drops or delays them.
+    /// its release a plain Off, mapped by scale, with nothing that moves, drops or delays them.
     fn loop_on_the_sampler(&mut self, at: &str) {
         let runner = &mut self.runner;
         runner.layers[LOOPER]
@@ -170,6 +171,7 @@ impl Run {
             ("scanMode", "none"),
             ("triggerProbabilityMode", "full"),
             ("arp.mode", "none"),
+            ("pitch.mode", "scale"),
         ] {
             menu_pick_value(runner, &format!("{prefix}.{field}"), value);
         }

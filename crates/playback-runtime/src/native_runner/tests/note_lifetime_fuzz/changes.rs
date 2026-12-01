@@ -1,7 +1,7 @@
 //! The fuzz's random changes, made as the menu, a binding, the gate page or a stamp does.
 
 use super::super::*;
-use super::setup::{instrument, pinned, Rng, KEYS_LAYERS, PLAIN};
+use super::setup::{instrument, pinned, random_note_stamp, stamps_notes, Rng, KEYS_LAYERS, PLAIN};
 use super::Run;
 use std::collections::BTreeMap;
 
@@ -214,6 +214,17 @@ pub(super) fn paint_stamp(runner: &mut NativeRunner, rng: &mut Rng, layer: usize
     runner.layers[layer].link.tile_delay_stamp(x, y)
 }
 
+/// Stamps a random note and level, or clears it, on a tile, or with Shift on its row, as Note
+/// Mapping's Assign does; a poly layer always takes a whole row, so each lane keeps one pitch.
+fn paint_note_stamp(runner: &mut NativeRunner, rng: &mut Rng, layer: usize, row: bool) {
+    let selected = random_note_stamp(rng, 100).unwrap();
+    runner.layers[layer].link.note_stamps.selected = selected;
+    let (x, y) = (rng.below(8) as usize, rng.below(8) as usize);
+    runner.display.ui.shift_held = row || rng.chance(30);
+    runner.handle_note_stamp_grid_press(layer, x, y);
+    runner.display.ui.shift_held = false;
+}
+
 /// Sets every Delay Stamp of `layer` to no Delay and no Retrig through the menu.
 pub(super) fn clear_stamps(runner: &mut NativeRunner, layer: usize) {
     for stamp in 0..4 {
@@ -236,7 +247,7 @@ fn timing(rng: &mut Rng, short: u64, max: u64) -> i32 {
 impl Run {
     /// One random change on a changed layer or an instrument: Link, an Off row sent nowhere or
     /// elsewhere, instrument, gate, behavior, Play Transpose, an X binding, Step Rate, tempo,
-    /// Gate, a tile stamp, a Delay Stamp or a mute. The poly layers keep the rows, Axis and
+    /// Gate, a tile stamp, a Delay Stamp, a note stamp or Note Mapping Mode, or a mute. The poly layers keep the rows, Axis and
     /// Sections that hold each lane to one pitch.
     pub(super) fn change(&mut self) {
         let (runner, rng) = (&mut self.runner, &mut self.rng);
@@ -270,6 +281,9 @@ impl Run {
                     1 => pick_if_shown(runner, &format!("{off}.slot"), (slot + 1) % 6 + 1),
                     _ => {}
                 }
+            }
+            1 if stamps_notes(self.seed) && rng.chance(30) => {
+                menu_pick(runner, &format!("{prefix}.pitch.mode"), rng.below(2));
             }
             1 => link_setting(
                 runner,
@@ -423,6 +437,9 @@ impl Run {
                 pick_value_if_shown(runner, &format!("instruments.{slot}.noteBehavior"), mode);
             }
             23 if pinned => link_setting(runner, rng, layer, "scanLanes", &["poly", "mono"]),
+            24 if stamps_notes(self.seed) && rng.chance(50) => {
+                paint_note_stamp(runner, rng, layer, pinned);
+            }
             // A tile stamped with another pad, as the Sampler or Drum assign page does.
             24 => {
                 let (x, y) = (rng.below(8) as usize, rng.below(8) as usize);
