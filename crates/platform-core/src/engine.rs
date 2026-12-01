@@ -34,6 +34,8 @@ pub struct NativeTickResult {
     pub event_intents: Vec<Option<TileTriggerIntent>>,
     /// The tiles the step plays live, as an input's: `Activate` down, `Deactivate` up.
     pub live_tiles: Vec<TileTriggerIntent>,
+    /// In Stamp mode the step's Offs of unstamped tiles, which play no note.
+    pub unstamped_offs: Vec<TileTriggerIntent>,
     pub model: BehaviorRenderModel,
 }
 
@@ -295,6 +297,7 @@ impl NativeLayerEngine {
             mapped_intents: mapped.intents,
             event_intents,
             live_tiles,
+            unstamped_offs: mapped.unstamped_offs,
             model: after,
         })
     }

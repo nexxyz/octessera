@@ -31,6 +31,7 @@ fn finalize_events_applies_global_sound_and_preserves_intents() {
         ],
         intents: vec![first_intent.clone(), second_intent.clone()],
         event_intents: vec![first_intent.clone(), second_intent.clone()],
+        unstamped_offs: Vec::new(),
     };
     let config = NativeLayerEngineConfig {
         behavior: NativeBehavior::None,

@@ -151,7 +151,6 @@ impl NativeRunner {
         mapping.activate = trigger_target(slot, TriggerAction::NoteOn, mapping.activate.velocity);
         mapping.deactivate =
             trigger_target(slot, TriggerAction::NoteOff, mapping.deactivate.velocity);
-        mapping.unstamped_offs = false;
         let transpose_offset = self.play_transpose_offset_for_layer(layer_index);
         let route = |intent: TileTriggerIntent| {
             let mapped = map_intents_to_musical_events(&[intent], &mapping);

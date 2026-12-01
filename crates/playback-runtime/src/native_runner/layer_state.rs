@@ -23,7 +23,7 @@ impl NativeRunner {
 
     pub(super) fn mapping_config_for_sense(
         &self,
-        _layer_index: usize,
+        layer_index: usize,
         sense: Option<&NativeLinkLayer>,
     ) -> platform_core::MappingConfig {
         let Some(sense) = sense else {
@@ -41,9 +41,11 @@ impl NativeRunner {
         mapping.activate = trigger_target(sense.activate.slot, sense.activate.action, 96);
         mapping.stable = trigger_target(sense.stable.slot, sense.stable.action, 88);
         mapping.deactivate = trigger_target(sense.deactivate.slot, sense.deactivate.action, 68);
-        mapping.note_stamps = sense.note_stamps.stamped_notes();
-        mapping.unstamped_offs =
-            sense.scan_mode == ScanMode::Scanning && sense.scan_lanes == ScanLanes::Mono;
+        let engine_stamps = self
+            .layers
+            .get(layer_index)
+            .and_then(|layer| layer.engine.mapping_config().note_stamps.as_ref());
+        mapping.note_stamps = sense.note_stamps.stamped_notes(engine_stamps);
         mapping
     }
 

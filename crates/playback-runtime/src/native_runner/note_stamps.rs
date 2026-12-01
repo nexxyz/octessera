@@ -10,6 +10,7 @@ use crate::native_menu::format_values::format_note_with_midi;
 use crate::native_menu::{NativeMenuModel, TILE_STAMP_LEVELS};
 use platform_core::StampedNote;
 use serde_json::{json, Value};
+use std::sync::Arc;
 
 const TILE_COUNT: usize = GRID_WIDTH * GRID_HEIGHT;
 
@@ -93,18 +94,24 @@ impl Default for NoteStamps {
 }
 
 impl NoteStamps {
-    /// Each tile's note and velocity as the layer's mapping plays them; None in Scale mode.
-    pub(super) fn stamped_notes(&self) -> Option<Vec<Option<StampedNote>>> {
-        (self.mode == NoteMode::Stamp).then(|| {
-            self.tiles
-                .iter()
-                .map(|tile| {
-                    tile.map(|stamp| StampedNote {
-                        note: stamp.note,
-                        velocity: self.velocity(stamp.level),
-                    })
-                })
-                .collect()
+    /// Each tile's note and velocity as the layer's mapping plays them, `current` itself when it
+    /// already holds them; None in Scale mode.
+    pub(super) fn stamped_notes(
+        &self,
+        current: Option<&Arc<[Option<StampedNote>]>>,
+    ) -> Option<Arc<[Option<StampedNote>]>> {
+        if self.mode == NoteMode::Scale {
+            return None;
+        }
+        let notes = self.tiles.iter().map(|tile| {
+            tile.map(|stamp| StampedNote {
+                note: stamp.note,
+                velocity: self.velocity(stamp.level),
+            })
+        });
+        Some(match current {
+            Some(current) if current.iter().copied().eq(notes.clone()) => Arc::clone(current),
+            _ => notes.collect(),
         })
     }
 

@@ -20,7 +20,7 @@ fn stamped_tiles_play_their_note_and_velocity_and_unstamped_tiles_play_nothing()
         velocity: None,
     });
     let config = MappingConfig {
-        note_stamps: Some(stamps),
+        note_stamps: Some(stamps.into()),
         ..default_mapping_config()
     };
     let intent = |x: usize, y: usize, kind| TileTriggerIntent {
@@ -60,21 +60,17 @@ fn stamped_tiles_play_their_note_and_velocity_and_unstamped_tiles_play_nothing()
         ]
     );
     assert_eq!(mapped.event_intents.len(), 3);
-    let lane_offs = MappingConfig {
-        unstamped_offs: true,
-        ..config.clone()
-    };
+    assert!(mapped.unstamped_offs.is_empty());
     let unstamped = [
         intent(2, 0, TileTriggerKind::Activate),
         intent(2, 0, TileTriggerKind::Deactivate),
     ];
+    let mapped = map_intents_to_musical_events(&unstamped, &config);
+    assert!(mapped.events.is_empty(), "{:?}", mapped.events);
     assert_eq!(
-        map_intents_to_musical_events(&unstamped, &lane_offs).events,
-        [MusicalEvent::NoteOff {
-            channel: 0,
-            note: 0
-        }],
-        "a mono lane's Off still comes from an unstamped tile"
+        mapped.unstamped_offs,
+        [unstamped[1].clone()],
+        "an unstamped tile's Off carries no pitch, only its tile"
     );
     let profile = InterpretationProfile {
         id: "stamps".into(),

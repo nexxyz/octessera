@@ -3,6 +3,7 @@ use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
 use crate::interpretation::{InterpretationProfile, TileTriggerIntent, TileTriggerKind};
 use crate::interpretation_scan::compute_degree;
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
 
 crate::wire_name_enum! {
     #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -52,20 +53,9 @@ pub struct MappingConfig {
     pub stable: TriggerTarget,
     /// In Stamp mode each tile's note, by tile index from the lower left: a stamped tile plays
     /// its note whatever the scale, and an unstamped one plays nothing. None maps by the scale.
-    #[serde(
-        default,
-        rename = "noteStamps",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub note_stamps: Option<Vec<Option<StampedNote>>>,
-    /// In Stamp mode, whether an unstamped tile's Off still comes out, as a note-off of note 0:
-    /// a mono scan lane ends its last note on it, whatever note the Off names.
-    #[serde(
-        default,
-        rename = "unstampedOffs",
-        skip_serializing_if = "std::ops::Not::not"
-    )]
-    pub unstamped_offs: bool,
+    /// Shared, so a mapping rebuilt with the same stamps copies none.
+    #[serde(skip)]
+    pub note_stamps: Option<Arc<[Option<StampedNote>]>>,
 }
 
 /// A tile's stamped note, with the velocity it plays at; None plays the trigger's velocity.
@@ -80,6 +70,9 @@ pub struct MappingResult {
     pub events: Vec<MusicalEvent>,
     pub intents: Vec<TileTriggerIntent>,
     pub event_intents: Vec<TileTriggerIntent>,
+    /// In Stamp mode the Offs of unstamped tiles, which carry no pitch: no event plays them, but
+    /// a mono scan lane still ends its last note on one.
+    pub unstamped_offs: Vec<TileTriggerIntent>,
 }
 
 pub fn default_mapping_config() -> MappingConfig {
@@ -107,7 +100,6 @@ pub fn default_mapping_config() -> MappingConfig {
             velocity: 88,
         },
         note_stamps: None,
-        unstamped_offs: false,
     }
 }
 
@@ -115,20 +107,16 @@ pub fn map_intents_to_musical_events(
     intents: &[TileTriggerIntent],
     config: &MappingConfig,
 ) -> MappingResult {
-    let mut events = Vec::new();
-    let mut matched = Vec::new();
-    let mut event_intents = Vec::new();
-    if intents.is_empty() {
-        return MappingResult {
-            events,
-            intents: matched,
-            event_intents,
-        };
-    }
-    let safe = validate_config(config);
-    let scale_notes = scale_notes_in_range(&safe);
+    let mut result = MappingResult::default();
+    let MappingResult {
+        events,
+        intents: matched,
+        event_intents,
+        unstamped_offs,
+    } = &mut result;
+    let mut scale = None;
     for intent in intents {
-        let target = target_for_kind(intent.kind, &safe);
+        let target = sanitize_target(target_for_kind(intent.kind, config));
         let (note, velocity) = match &config.note_stamps {
             Some(stamps) => match stamps
                 .get(intent.y * GRID_WIDTH + intent.x)
@@ -139,15 +127,24 @@ pub fn map_intents_to_musical_events(
                     i32::from(stamp.note.min(127)),
                     stamp.velocity.map_or(target.velocity, |v| v.clamp(1, 127)),
                 ),
-                None if config.unstamped_offs && target.action == TriggerAction::NoteOff => {
-                    (0, target.velocity)
+                None => {
+                    if target.action == TriggerAction::NoteOff {
+                        unstamped_offs.push(intent.clone());
+                    }
+                    continue;
                 }
-                None => continue,
             },
-            None => (
-                note_from_degree(intent.degree, &scale_notes, &safe),
-                target.velocity,
-            ),
+            None => {
+                let (safe, notes) = scale.get_or_insert_with(|| {
+                    let safe = validate_config(config);
+                    let notes = scale_notes_in_range(&safe);
+                    (safe, notes)
+                });
+                (
+                    note_from_degree(intent.degree, notes, safe),
+                    target.velocity,
+                )
+            }
         };
         match target.action {
             TriggerAction::None => continue,
@@ -170,11 +167,7 @@ pub fn map_intents_to_musical_events(
             }
         }
     }
-    MappingResult {
-        events,
-        intents: matched,
-        event_intents,
-    }
+    result
 }
 
 /// The lowest-index tile whose press `config` plays as `note`: in Stamp mode the lowest tile
@@ -245,7 +238,6 @@ fn validate_config(config: &MappingConfig) -> MappingConfig {
         deactivate: sanitize_target(&config.deactivate),
         stable: sanitize_target(&config.stable),
         note_stamps: None,
-        unstamped_offs: false,
     }
 }
 

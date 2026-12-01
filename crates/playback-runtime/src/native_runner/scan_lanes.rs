@@ -60,6 +60,45 @@ pub(super) fn scan_lane(link: &NativeLinkLayer, intent: &TileTriggerIntent) -> u
 type MonoLaneEvents = (Vec<MusicalEvent>, Vec<Option<TileTriggerIntent>>, Vec<u8>);
 
 impl NativeRunner {
+    /// Note-offs for the mono lanes that the step's Offs of unstamped tiles fire in, each naming
+    /// the lane's own last note on the Off row's instrument, with the Off's tile, so the lane ends
+    /// it as any Off does; none when the layer does not scan in mono lanes or a lane holds no
+    /// note.
+    pub(super) fn mono_lane_ends(
+        &self,
+        layer_index: usize,
+        offs: &[TileTriggerIntent],
+    ) -> (Vec<MusicalEvent>, Vec<Option<TileTriggerIntent>>) {
+        let mut ends = (Vec::new(), Vec::new());
+        let Some(layer) = self.layers.get(layer_index) else {
+            return ends;
+        };
+        let link = &layer.link;
+        let slot = link.deactivate.slot;
+        if link.scan_mode != ScanMode::Scanning
+            || link.scan_lanes != ScanLanes::Mono
+            || slot >= INSTRUMENT_COUNT
+        {
+            return ends;
+        }
+        for intent in offs {
+            let lane = scan_lane(link, intent);
+            if let Some(last) = layer
+                .mono_lanes
+                .last
+                .get(lane)
+                .and_then(|slots| slots[slot])
+            {
+                ends.0.push(MusicalEvent::NoteOff {
+                    channel: slot as u8,
+                    note: last.pitch,
+                });
+                ends.1.push(Some(intent.clone()));
+            }
+        }
+        ends
+    }
+
     /// The step's events as a mono scan plays them, each with its intent; None when the layer
     /// plays poly lanes or does not scan. Every event keeps the Delay Stamp of the tile under the
     /// line, so the note-off that ends a lane's note waits for the dark tile's stamp, or for the

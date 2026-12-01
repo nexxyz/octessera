@@ -162,11 +162,16 @@ impl NativeRunner {
         self.store_probability_rng(index, rng);
         self.count_layer_step(index);
         let span = self.layer_step_span(index);
+        let (lane_ends, lane_end_intents) = self.mono_lane_ends(index, &tick.unstamped_offs);
+        let mut tick_events = tick.events;
+        tick_events.extend(lane_ends);
+        let mut event_intents = tick.event_intents;
+        event_intents.extend(lane_end_intents);
         let mut landed = self.route_events_before_arp(
             index,
             LinkRoutingInput {
-                events: tick.events,
-                event_intents: &tick.event_intents,
+                events: tick_events,
+                event_intents: &event_intents,
                 transpose_offset,
             },
             span,
