@@ -1,6 +1,13 @@
 #!/bin/bash
 set -e
 
+# Octessera boots its own kernel; keep pi-gen's export-image dist-upgrade from swapping the boot chain.
+# Held first: a package script reading this script's stdin during apt-get would swallow later lines.
+dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' |
+    awk '$1 == "ii" && $2 ~ /^(linux-(image|headers)-|raspi-firmware$|rpi-eeprom$)/ { print $2 }' |
+    xargs -r apt-mark hold >/dev/null
+apt-mark showhold | grep -qx 'linux-image-rpi-v8'
+
 apt-get update
 apt-get install -y --no-install-recommends \
     libasound2 \
@@ -30,8 +37,3 @@ apt-get install -y --no-install-recommends \
 grep -qxF "i2c-dev" /etc/modules || echo "i2c-dev" >> /etc/modules
 grep -qxF "spi-bcm2835" /etc/initramfs-tools/modules || echo "spi-bcm2835" >> /etc/initramfs-tools/modules
 grep -qxF "spidev" /etc/initramfs-tools/modules || echo "spidev" >> /etc/initramfs-tools/modules
-
-# Octessera boots its own kernel; keep a stray apt upgrade from swapping the boot chain.
-dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' |
-    awk '$1 == "ii" && $2 ~ /^(linux-image-|raspi-firmware$|rpi-eeprom$)/ { print $2 }' |
-    xargs -r apt-mark hold >/dev/null
