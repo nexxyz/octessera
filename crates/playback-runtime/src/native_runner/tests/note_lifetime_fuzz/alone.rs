@@ -86,18 +86,20 @@ impl Run {
     /// leave dark, and once their On Delay is out, with nothing else of theirs still waiting, every
     /// one of those tiles holds its key.
     fn row_alone(&mut self, at: &str, step: usize) {
-        // Their Notes In keys let up and their waiting events played out first, so both play alone
-        // with nothing of theirs still waiting.
+        // Their Notes In keys let up and their waiting events played out first, and every press
+        // and release their steps still quantize landed, so both play alone with nothing of
+        // theirs still waiting that may end a key the row shares.
         for (channel, note) in self.runner.keyboard_keys() {
             if [1, 3].contains(&channel) {
                 self.notes_in(at, channel, note, 0);
             }
         }
         for offset in 0..32 * STEP {
-            if [1, 2]
-                .iter()
-                .all(|layer| self.runner.delayed_link_events[*layer].is_empty())
-            {
+            if [1, 2].iter().all(|layer| {
+                let shown = self.runner.layers[*layer].engine.model().unwrap().tiles;
+                self.runner.delayed_link_events[*layer].is_empty()
+                    && shown[..] == self.lit[*layer][..]
+            }) {
                 break;
             }
             self.pulse(&format!("{at}wait{offset}"));
