@@ -180,10 +180,10 @@ fn stop_flushes_timed_midi_before_sending_stop_now() {
 }
 
 #[test]
-fn catch_up_reaches_the_runner_as_one_step_stamped_like_its_last_pulse() {
+fn catch_up_reaches_the_runner_as_one_step_stamped_like_its_first_pulse() {
     assert_eq!(
         note_offsets_after(&[500_000]),
-        vec![pulse_offset(0), pulse_offset(24)]
+        vec![pulse_offset(0), pulse_offset(1)]
     );
 }
 

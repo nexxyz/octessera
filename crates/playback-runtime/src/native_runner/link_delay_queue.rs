@@ -93,7 +93,7 @@ impl NativeRunner {
             .swung_ppqn_pulse
             .saturating_sub(u64::from(into))
             + u64::from(self.step_pulses_for_layer(index));
-        if self.swing_at_pulse(pulse).sounding_pulse(next_step) <= pulse + 1 {
+        if self.transport.applied_swing.sounding_pulse(next_step) <= pulse + 1 {
             LandingLimit::Step(next_step * POSITIONS_PER_PULSE)
         } else {
             LandingLimit::Reached(pulse)
@@ -102,7 +102,7 @@ impl NativeRunner {
 
     /// How far landing reaches before the step at warped pulse `step_start`: everything before it,
     /// at its own offset on the internal clock. On an external one the pulse before the step has
-    /// landed it already, but a clock read of several pulses or a swing change can leave some
+    /// landed it already, but a pulse of several step times or a swing change can leave some
     /// that lands now, ahead of the step.
     pub(super) fn step_landing_limit(step_start: u64) -> LandingLimit {
         LandingLimit::Step(step_start * POSITIONS_PER_PULSE)
@@ -123,7 +123,7 @@ impl NativeRunner {
     /// Whether a hit at `due` of an event routed into `span` on layer `index` sounds at once, with
     /// the event: at the span's start, and anywhere this clock pulse lands on an external clock or
     /// for an event routed between pulses, whose pulse is already sent, so it plays as one hit with
-    /// the event instead of landing late, its releases before any press. In a catch-up of several
+    /// the event instead of landing late, its releases before any press. In a pulse of several
     /// step times it waits to land at its place among them.
     pub(super) fn sounds_at_once(&self, index: usize, span: StepSpan, due: u64) -> bool {
         due == span.start()
@@ -209,8 +209,8 @@ impl NativeRunner {
     /// Lands what layer `index` has waiting before `limit` in time order, into `ticks` at its
     /// offset and in the round `rounds` gives its place: what sounds at one time, places already
     /// past included, lands together through its Arp, which plays its turns due by then, except
-    /// in a catch-up, where each place lands on its own. A drain a step's modulation left for the
-    /// layer goes first, at the first place's time, and drops what waits.
+    /// in a pulse of several step times, where each place lands on its own. A drain a step's
+    /// modulation left for the layer goes first, at the first place's time, and drops what waits.
     pub(super) fn land_link_events(
         &mut self,
         index: usize,
@@ -295,23 +295,18 @@ impl NativeRunner {
     }
 
     fn lands_before(&self, due: u64, limit: LandingLimit) -> bool {
+        let swing = self.transport.applied_swing;
         match limit {
             LandingLimit::Step(start) => due < start,
-            LandingLimit::Pulse(pulse) => {
-                let swing = self.swing_at_pulse(pulse.saturating_sub(1));
-                swing.position_before(due, POSITIONS_PER_PULSE, pulse)
-            }
-            LandingLimit::Reached(pulse) => {
-                let swing = self.swing_at_pulse(pulse);
-                swing.position_reached(due, POSITIONS_PER_PULSE, pulse)
-            }
+            LandingLimit::Pulse(pulse) => swing.position_before(due, POSITIONS_PER_PULSE, pulse),
+            LandingLimit::Reached(pulse) => swing.position_reached(due, POSITIONS_PER_PULSE, pulse),
         }
     }
 
     /// The last place of the group that starts at `next` and sounds `offset` after this pulse
     /// step's stamp: a place still to come sounds alone, while every place already reached sounds
-    /// now, together. In a catch-up each place sounds alone on the internal clock, where one pulse
-    /// at a time would play it at its own time.
+    /// now, together. In a pulse of several step times each place sounds alone, at its own time,
+    /// on the internal clock.
     fn last_landing_at(&self, index: usize, limit: LandingLimit, next: u64, offset: u64) -> u64 {
         let external = self.transport.sync_source == SyncSource::External;
         if offset != 0 || self.transport.catching_up && !external {

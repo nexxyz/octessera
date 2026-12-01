@@ -1,6 +1,6 @@
 //! How a pulse step's layer ticks reach the output: each at its offset after the pulse's stamp,
-//! in time order; at one offset in the order of the rounds a catch-up played them in, and within
-//! a round by phase: what landed before its step time, the drains the due layers take, then the
+//! in time order; at one offset in the order of the rounds its step times played them in, and
+//! within a round by phase: what landed before its step time, the drains the due layers take, then the
 //! steps with what lands at their step time. What every layer plays at one offset, round and
 //! phase is one tick, so its releases go before its presses whichever layer played them.
 
@@ -19,7 +19,7 @@ pub(in crate::native_runner) enum TickPhase {
 }
 
 /// What one layer plays at an offset after the pulse's stamp, in a round and a phase: a round is
-/// twice the position of the step time it plays at among those the pulse step caught up, or,
+/// twice the position of the step time it plays at among those the pulse holds, or,
 /// landed between two of them, one more than twice its own place.
 #[derive(Clone, Debug, PartialEq)]
 pub(in crate::native_runner) struct LayerTick {
@@ -36,8 +36,8 @@ pub(in crate::native_runner) enum LandingRounds {
     Before(u64),
     /// With the step at the one step time a pulse step of one pulse played, in its round.
     With(u64),
-    /// Between two rounds of a catch-up, each place in its own round, and one at the earlier
-    /// round's step time with its step.
+    /// Between two rounds of a pulse of several step times, each place in its own round, and one
+    /// at the earlier round's step time with its step.
     Between { after: Option<u64>, before: u64 },
 }
 

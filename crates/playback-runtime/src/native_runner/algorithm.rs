@@ -49,29 +49,25 @@ impl NativeRunner {
         layer.engine.on_input_with_events(input, bpm)
     }
 
-    pub(super) fn advance_algorithm(&mut self, pulses: u32) -> Result<RoutedMusicalEvents, String> {
-        if pulses == 0 || self.transport.transport != RuntimeTransportState::Playing {
+    /// Plays the clock pulse just counted into `current_ppqn_pulse`.
+    pub(super) fn advance_algorithm(&mut self) -> Result<RoutedMusicalEvents, String> {
+        if self.transport.transport != RuntimeTransportState::Playing {
             return Ok(RoutedMusicalEvents::default());
         }
-
-        self.advance_transport_indicators(pulses);
-        self.advance_global_lfo_audio(pulses)?;
+        self.advance_global_lfo_audio()?;
         let swung_pulses = self.consume_swung_pulses();
         self.accumulate_layer_pulses(swung_pulses);
-        self.apply_due_rate_resyncs(pulses);
-        self.advance_due_layer_ticks(pulses)
+        self.apply_due_rate_resyncs();
+        self.advance_due_layer_ticks()
     }
 
-    /// Steps the due layers over the `pulses` this pulse step plays.
-    pub(super) fn advance_due_layer_ticks(
-        &mut self,
-        pulses: u32,
-    ) -> Result<RoutedMusicalEvents, String> {
+    /// Steps the due layers over the pulse this pulse step plays.
+    pub(super) fn advance_due_layer_ticks(&mut self) -> Result<RoutedMusicalEvents, String> {
         let mut layer_ticks = std::mem::take(&mut self.transport.layer_tick_buffers);
         layer_ticks.resize_with(self.layers.len(), Vec::new);
         layer_ticks.iter_mut().for_each(Vec::clear);
         self.transport.advancing_layers = true;
-        let advanced = self.advance_layers(&mut layer_ticks, pulses);
+        let advanced = self.advance_layers(&mut layer_ticks);
         (self.transport.advancing_layers, self.transport.catching_up) = (false, false);
         // Every layer's step modulation lands after all the layers stepped, in layer order, so
         // the selected layer modulates exactly as the others do.
@@ -196,14 +192,13 @@ impl NativeRunner {
         }
     }
 
-    fn advance_transport_indicators(&mut self, pulses: u32) {
+    /// Flashes the beat or bar the coming `pulses` cross, once for the read: one display instant
+    /// shows them all.
+    pub(super) fn advance_transport_indicators(&mut self, pulses: u32) {
         let now = self.display.transients.now();
         self.display.transients.advance(now);
-        let previous_pulse = self
-            .transport
-            .current_ppqn_pulse
-            .saturating_sub(u64::from(pulses));
-        let current_pulse = self.transport.current_ppqn_pulse;
+        let previous_pulse = self.transport.current_ppqn_pulse;
+        let current_pulse = previous_pulse.saturating_add(u64::from(pulses));
         if crossed_ppqn_boundary(previous_pulse, current_pulse, BAR_PULSES) {
             self.display
                 .transients
@@ -259,16 +254,10 @@ impl NativeRunner {
     }
 
     /// The swing warped position `position`, in `1 / POSITIONS_PER_PULSE` pulse, runs on: the one
-    /// before the applied swing's beat when it falls earlier, as in a read of several pulses that
-    /// crossed that beat.
+    /// before the applied swing's beat when it falls earlier.
     pub(super) fn swing_at(&self, position: u64) -> Swing {
-        self.swing_at_pulse(position / super::link_step_span::POSITIONS_PER_PULSE)
-    }
-
-    /// The swing clock pulse `pulse` runs on, as `swing_at` tells.
-    pub(super) fn swing_at_pulse(&self, pulse: u64) -> Swing {
         let (beat, before) = self.transport.swing_before;
-        if pulse < beat {
+        if position < beat * super::link_step_span::POSITIONS_PER_PULSE {
             before
         } else {
             self.transport.applied_swing
@@ -277,7 +266,7 @@ impl NativeRunner {
 
     /// The swung pulse the layers step to at clock pulse `pulse`.
     fn swung_pulse_at(&self, pulse: u64) -> u64 {
-        let swing = self.swing_at_pulse(pulse);
+        let swing = self.transport.applied_swing;
         if swing.is_straight() {
             pulse
         } else if self.transport.sync_source == SyncSource::External {

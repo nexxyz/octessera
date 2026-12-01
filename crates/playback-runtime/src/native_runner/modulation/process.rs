@@ -458,14 +458,11 @@ impl NativeRunner {
         self.modulation_process.invalidate_cache();
     }
 
-    pub(in crate::native_runner) fn advance_global_lfo_audio(
-        &mut self,
-        pulses: u32,
-    ) -> Result<(), String> {
+    pub(in crate::native_runner) fn advance_global_lfo_audio(&mut self) -> Result<(), String> {
         let mut phase_changed = self.start_lfo_sub_pulses();
         for lfo in &mut self.link_lfos {
             let period = crate::timing_units::lfo_period_pulses(&lfo.period).max(1);
-            let phase = (lfo.phase_pulses + pulses) % period;
+            let phase = (lfo.phase_pulses + 1) % period;
             phase_changed |= lfo.enabled && lfo.target.is_some() && phase != lfo.phase_pulses;
             lfo.phase_pulses = phase;
         }

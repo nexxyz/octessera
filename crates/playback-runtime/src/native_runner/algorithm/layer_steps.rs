@@ -9,57 +9,37 @@ use platform_core::{NativeBehaviorState, TileTriggerIntent};
 pub(in crate::native_runner) type ModulationUpdates = Vec<(usize, Vec<TileTriggerIntent>)>;
 
 impl NativeRunner {
-    /// Steps every due layer into `layer_ticks` one step time at a time, earliest first, as the
-    /// pulses would one at a time. Before each, the layers due there, and in a catch-up of several
-    /// step times or `pulses` on the internal clock, every layer, land what their queues hold
-    /// before it, each place in its own round between the step times; then the due layers land
-    /// their waiting drains before any of them steps, so a drain reaching another layer's keys
-    /// ends them before that layer strikes them again. In a catch-up the clock pulses before each
-    /// step time, and at the end every pulse left, close as one at a time: a step time's
-    /// modulation lands after what lands by the end of its pulse. Otherwise a step time's
-    /// modulation lands before the next, and the last one's intents are returned for runtime
-    /// modulation.
+    /// Steps every due layer into `layer_ticks` one step time at a time, earliest first. Before
+    /// each, the layers due there, and when the pulse holds several step times on the internal
+    /// clock every layer, land what their queues hold before it, each place in its own round
+    /// between the step times; then the due layers land their waiting drains before any of them
+    /// steps, so a drain reaching another layer's keys ends them before that layer strikes them
+    /// again. A step time's modulation lands before the next. With one step time, what lands by
+    /// the end of the pulse plays with its steps, and their intents are returned for runtime
+    /// modulation; with several, that modulation lands after what lands by the end of the pulse,
+    /// and on the internal clock what it brings lands at its own time after.
     pub(super) fn advance_layers(
         &mut self,
         layer_ticks: &mut [LayerTicks],
-        pulses: u32,
     ) -> Result<ModulationUpdates, String> {
-        // A pool whose clock starts in this read starts at its first pulse, as one pulse at a
-        // time would, so the turns falling inside the read play.
-        let first_pulse = self.swung_pulse_at(self.first_clock_pulse(pulses));
         for index in 0..layer_ticks.len() {
-            self.start_arp_clocks(index, first_pulse * POSITIONS_PER_PULSE);
+            self.start_arp_clocks(index);
         }
         let mut modulation_updates = Vec::new();
-        let several = pulses > 1 || self.catches_up_several_step_times(layer_ticks.len());
+        let several = self.catches_up_several_step_times(layer_ticks.len());
         self.transport.catching_up = several;
-        let external = self.transport.sync_source == SyncSource::External;
+        let internal = self.transport.sync_source != SyncSource::External;
         let mut earlier = None;
-        // The clock pulse the last step time played at, and before it the last one closed.
-        let mut stepped_at = None;
-        let mut closed = self.first_clock_pulse(pulses).checked_sub(1);
         while let Some(rest) = (0..layer_ticks.len())
             .filter_map(|index| self.rest_after_next_step(index))
             .max()
         {
-            let step_time = self.step_time(rest);
-            let now = self.clock_pulse_of_step(step_time, pulses);
-            if several && closed.is_none_or(|closed| closed + 1 < now) {
-                let updates = std::mem::take(&mut modulation_updates);
-                let pulses_to_close = (closed, now - 1);
-                self.close_pulses(
-                    pulses_to_close,
-                    stepped_at,
-                    updates,
-                    layer_ticks,
-                    &mut earlier,
-                );
-                closed = Some(now - 1);
-            } else if !modulation_updates.is_empty() {
+            if !modulation_updates.is_empty() {
                 self.apply_step_modulation(std::mem::take(&mut modulation_updates));
             }
+            let step_time = self.step_time(rest);
             let round = (2 * step_time * POSITIONS_PER_PULSE).max(earlier.map_or(0, |e| e + 2));
-            let landing = if several && !external {
+            let landing = if several && internal {
                 LandingRounds::Between {
                     after: earlier,
                     before: round,
@@ -69,7 +49,7 @@ impl NativeRunner {
             };
             for (index, ticks) in layer_ticks.iter_mut().enumerate() {
                 let due = self.rest_after_next_step(index) == Some(rest);
-                if due || several && !external {
+                if due || several && internal {
                     let limit = Self::step_landing_limit(step_time);
                     self.land_link_events(index, limit, landing, ticks);
                 }
@@ -84,26 +64,20 @@ impl NativeRunner {
                 }
             }
             earlier = Some(round);
-            stepped_at = Some((now, round));
         }
-        if several {
-            let current = self.transport.current_ppqn_pulse;
-            let updates = std::mem::take(&mut modulation_updates);
-            let pulses_to_close = (closed, current);
-            self.close_pulses(
-                pulses_to_close,
-                stepped_at,
-                updates,
-                layer_ticks,
-                &mut earlier,
-            );
+        let landing = if several && internal {
+            LandingRounds::Between {
+                after: earlier,
+                before: u64::MAX,
+            }
         } else {
-            // What lands by the pulse plays with the step time's step, as on a pulse that stepped
-            // once.
-            let landing = LandingRounds::With(earlier.unwrap_or(0));
-            for (index, ticks) in layer_ticks.iter_mut().enumerate() {
-                let limit = self.pulse_landing_limit(index, self.transport.current_ppqn_pulse);
-                self.land_link_events(index, limit, landing, ticks);
+            LandingRounds::With(earlier.unwrap_or(0))
+        };
+        self.land_by_pulse(landing, layer_ticks);
+        if several {
+            self.apply_step_modulation(std::mem::take(&mut modulation_updates));
+            if internal {
+                self.land_by_pulse(landing, layer_ticks);
             }
         }
         for index in 0..layer_ticks.len() {
@@ -112,79 +86,13 @@ impl NativeRunner {
         Ok(modulation_updates)
     }
 
-    /// In a catch-up, the clock pulses after `closed` up to `last` as one pulse at a time would
-    /// end them: what
-    /// every layer has waiting by the end of the pulse that played the last steps, `stepped`, then
-    /// those steps' `updates`, so what lands later takes the drains and moves that modulation
-    /// brings. On the internal clock each place then lands at its own time; on an external one,
-    /// whose pulses land what they reached together, each later pulse lands what it reached, in
-    /// a round of its own, and the stepped pulse with its steps.
-    fn close_pulses(
-        &mut self,
-        (closed, last): (Option<u64>, u64),
-        stepped: Option<(u64, u64)>,
-        updates: ModulationUpdates,
-        layer_ticks: &mut [LayerTicks],
-        earlier: &mut Option<u64>,
-    ) {
-        let external = self.transport.sync_source == SyncSource::External;
-        if let Some((pulse, round)) = stepped {
-            let landing = if external {
-                LandingRounds::With(round)
-            } else {
-                LandingRounds::Between {
-                    after: *earlier,
-                    before: u64::MAX,
-                }
-            };
-            self.land_by_pulse(pulse, landing, layer_ticks);
-        }
-        self.apply_step_modulation(updates);
-        if !external {
-            let landing = LandingRounds::Between {
-                after: *earlier,
-                before: u64::MAX,
-            };
-            self.land_by_pulse(last, landing, layer_ticks);
-            return;
-        }
-        let first = match stepped {
-            Some((pulse, _)) => pulse + 1,
-            None => closed.map_or(0, |closed| closed + 1),
-        };
-        for pulse in first..=last {
-            let round = (2 * self.swung_pulse_at(pulse) * POSITIONS_PER_PULSE + 1)
-                .max(earlier.map_or(0, |e| e + 1));
-            self.land_by_pulse(pulse, LandingRounds::With(round), layer_ticks);
-            *earlier = Some(round);
-        }
-    }
-
-    /// Lands what every layer has waiting by the end of clock pulse `pulse`, in `landing`.
-    fn land_by_pulse(
-        &mut self,
-        pulse: u64,
-        landing: LandingRounds,
-        layer_ticks: &mut [LayerTicks],
-    ) {
+    /// Lands what every layer has waiting by the end of the clock pulse, in `landing`.
+    fn land_by_pulse(&mut self, landing: LandingRounds, layer_ticks: &mut [LayerTicks]) {
+        let pulse = self.transport.current_ppqn_pulse;
         for (index, ticks) in layer_ticks.iter_mut().enumerate() {
             let limit = self.pulse_landing_limit(index, pulse);
             self.land_link_events(index, limit, landing, ticks);
         }
-    }
-
-    /// The first clock pulse of this pulse step's `pulses`.
-    fn first_clock_pulse(&self, pulses: u32) -> u64 {
-        let current = self.transport.current_ppqn_pulse;
-        current.saturating_sub(u64::from(pulses.max(1)) - 1)
-    }
-
-    /// The first of this pulse step's `pulses` clock pulses whose swung pulse reaches `stepped`.
-    fn clock_pulse_of_step(&self, stepped: u64, pulses: u32) -> u64 {
-        let current = self.transport.current_ppqn_pulse;
-        (self.first_clock_pulse(pulses)..current)
-            .find(|pulse| self.swung_pulse_at(*pulse) >= stepped)
-            .unwrap_or(current)
     }
 
     /// Whether the due steps of the first `layers` layers fall at more than one step time.

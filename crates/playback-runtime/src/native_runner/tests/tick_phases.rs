@@ -197,38 +197,6 @@ fn an_arp_turn_before_the_beat_a_swing_change_waits_for_keeps_the_old_swing_in_o
     }
 }
 
-/// A swing change waits for the next beat: an external clock pulse before that beat, read in one
-/// batch with pulses after it, reaches the hits queued around it by the old swing, as one pulse at
-/// a time, so the pulse lands only the hit the old swing has reached.
-#[test]
-fn a_pulse_before_the_beat_a_swing_change_waits_for_reaches_hits_by_the_old_swing() {
-    use crate::native_runner::algorithm::swing::Swing;
-    let mut runner = two_scans(&[0], &[0], ON_OFF);
-    runner.transport.sync_source = SyncSource::External;
-    runner.transport.current_ppqn_pulse = 482;
-    runner.transport.swung_ppqn_pulse = 482;
-    runner.transport.applied_swing = Swing::new(4, 6);
-    runner.transport.swing_before = (480, Swing::new(4, 1));
-    runner.transport.catching_up = true;
-    let pressed = RoutedMusicalEvents {
-        keys: vec![KeyEvent::Press(super::arp_fixtures::arp_key(0, 64))],
-        ..RoutedMusicalEvents::default()
-    };
-    let places = [28_512_000, 28_857_600];
-    runner.queue_link_events(0, places.into_iter(), &pressed, None);
-    let limit = runner.pulse_landing_limit(0, 477);
-    let mut ticks = Vec::new();
-    runner.land_link_events(0, limit, LandingRounds::With(0), &mut ticks);
-    let old = Swing::new(4, 1);
-    let reached = places
-        .iter()
-        .filter(|place| old.position_reached(**place, POSITIONS_PER_PULSE, 477))
-        .count();
-    assert_eq!(reached, 1);
-    let landed: usize = ticks.iter().map(|tick| tick.events.keys.len()).sum();
-    assert_eq!(landed, reached, "{ticks:?}");
-}
-
 /// A finger held through Pause stays in its Arp pool, whose clock starts again at the first
 /// read after Play: read in one batch of ten pulses, the turns falling inside the batch sound, as
 /// one pulse at a time, instead of the pool's next turn being placed after the batch's last pulse.
@@ -260,4 +228,35 @@ fn an_arp_pool_restarting_in_a_read_of_several_pulses_plays_its_turns_inside_it(
         "{one_at_a_time}"
     );
     assert_eq!(played(true), one_at_a_time);
+}
+
+/// A read of several internal pulses, stamped at its first pulse, places each pulse's notes at
+/// that pulse's own time after the stamp, where reads of one pulse each stamp them.
+#[test]
+fn a_read_of_several_pulses_places_each_pulses_notes_at_its_own_time() {
+    let struck = |messages: &[RunnerMessage], from: u64| {
+        let (mut at, mut struck) = (from, Vec::new());
+        for message in messages {
+            match message {
+                RunnerMessage::SequencedOffset { nanos } => at = from + nanos,
+                RunnerMessage::MusicalEvents { events } => {
+                    struck.extend(events.iter().map(|event| (at, event.clone())));
+                }
+                _ => {}
+            }
+        }
+        struck
+    };
+    let runner = || two_scans(&[0, 1, 2, 3, 4, 5, 6, 7], &[], ON_OFF);
+    let (mut batched, mut one_at_a_time) = (runner(), runner());
+    let pulses = 2 * batched.step_pulses_for_layer(0);
+    let pulse_nanos = 60e9 / (crate::timing_units::BEAT_PULSES as f64 * batched.clock_bpm());
+    let expected = (0..pulses)
+        .flat_map(|pulse| {
+            let from = (f64::from(pulse) * pulse_nanos).round() as u64;
+            struck(&internal_pulses(&mut one_at_a_time, 1), from)
+        })
+        .collect::<Vec<_>>();
+    assert!(expected.iter().any(|(at, _)| *at > 0), "{expected:?}");
+    assert_eq!(struck(&internal_pulses(&mut batched, pulses), 0), expected);
 }

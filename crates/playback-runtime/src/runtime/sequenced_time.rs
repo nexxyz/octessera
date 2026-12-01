@@ -6,7 +6,8 @@ use super::{HostAdapter, PlaybackRuntime};
 use crate::protocol::{RunnerMessage, RuntimeStatus, RuntimeTransportState, SyncSource};
 use std::time::{Duration, Instant};
 
-/// A longer catch-up is late anyway and reaches the runner as one step stamped like its last pulse.
+/// A longer catch-up reaches the runner as one step stamped like its first pulse, which places
+/// each pulse's output at its own time after it.
 const SEPARATELY_STAMPED_PULSES: u32 = 4;
 
 /// The delay until the host sets the one its audio output needs.

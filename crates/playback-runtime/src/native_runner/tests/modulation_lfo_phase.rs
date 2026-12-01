@@ -240,7 +240,7 @@ pub(crate) fn active_lfo_tick_does_not_reapply_unrelated_held_xy_source() {
     let _ = runner.outbox.drain_audio_commands();
     let rebuilds_after_lfo_start = runner.layer_behavior_rebuilds;
 
-    runner.advance_global_lfo_audio(1).unwrap();
+    runner.advance_global_lfo_audio().unwrap();
 
     assert_eq!(runner.layer_behavior_rebuilds, rebuilds_after_lfo_start);
 }
@@ -269,7 +269,7 @@ pub(crate) fn active_lfo_tick_does_no_work_for_unrelated_held_source() {
     let _ = runner.outbox.drain_audio_commands();
     runner.instruments[1].volume = 35;
 
-    runner.advance_global_lfo_audio(1).unwrap();
+    runner.advance_global_lfo_audio().unwrap();
 
     assert_eq!(runner.instruments[1].volume, 35);
     assert!(!runner

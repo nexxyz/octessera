@@ -262,7 +262,7 @@ impl PlaybackRuntime {
         let step_pulses = super::sequenced_time::pulses_per_step(pulses);
         for step in 0..pulses / step_pulses {
             let last_index = (step + 1) * step_pulses - 1;
-            self.sequenced_at = self.pulse_stamp(last_index, pulses);
+            self.sequenced_at = self.pulse_stamp(step * step_pulses, pulses);
             let step = self.dispatch(
                 RuntimeDispatchInput::HostMessage(HostMessage::TransportPulseStep {
                     pulses: step_pulses,

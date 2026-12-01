@@ -12,6 +12,16 @@ fn audio_events(messages: &[RunnerMessage]) -> Vec<platform_core::MusicalEvent> 
         .collect()
 }
 
+/// What the first step of 1/8 plays, its twelve pulses one at a time.
+fn advance_twelve_pulses(runner: &mut NativeRunner) -> RoutedMusicalEvents {
+    let mut events = RoutedMusicalEvents::default();
+    for _ in 0..12 {
+        runner.transport.current_ppqn_pulse += 1;
+        events.extend(runner.advance_algorithm().unwrap());
+    }
+    events
+}
+
 fn intent(kind: platform_core::TileTriggerKind) -> platform_core::TileTriggerIntent {
     platform_core::TileTriggerIntent {
         x: 2,
@@ -273,8 +283,7 @@ pub(crate) fn sampler_tiles_with_the_same_sample_and_pitch_dedupe_to_one_voice()
 pub(crate) fn due_retrigger_and_fresh_identical_note_remain_two_events() {
     let mut probe = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     probe.transport.transport = RuntimeTransportState::Playing;
-    probe.transport.current_ppqn_pulse = 12;
-    let first_tick = probe.advance_algorithm(12).unwrap().pressed_sounds();
+    let first_tick = advance_twelve_pulses(&mut probe).pressed_sounds();
     let expected = first_tick
         .audio
         .into_iter()
@@ -298,8 +307,7 @@ pub(crate) fn due_retrigger_and_fresh_identical_note_remain_two_events() {
         .pressed_sounds();
     assert_eq!(immediate.audio, vec![expected.clone()]);
 
-    runner.transport.current_ppqn_pulse = 12;
-    let events = runner.advance_algorithm(12).unwrap().pressed_sounds();
+    let events = advance_twelve_pulses(&mut runner).pressed_sounds();
     assert_eq!(
         events
             .audio

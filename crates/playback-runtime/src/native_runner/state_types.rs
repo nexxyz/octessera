@@ -198,8 +198,8 @@ pub(super) struct NativeTransportState {
     pub(super) swung_ppqn_pulse: u64,
     /// The swing the current beat runs on; `swing_a`/`swing_b` take over at the next beat.
     pub(super) applied_swing: super::algorithm::swing::Swing,
-    /// The beat the applied swing took over at and the swing before it, which what a read of
-    /// several pulses plays before that beat still runs on.
+    /// The beat the applied swing took over at and the swing before it, which what was placed
+    /// before that beat still runs on.
     pub(super) swing_before: (u64, super::algorithm::swing::Swing),
     /// Swung layer steps of the current pulse step that sound after its stamp, by offset.
     pub(super) swung_events: Vec<(u64, RoutedMusicalEvents)>,
@@ -222,7 +222,7 @@ pub(super) struct NativeTransportState {
     pub(super) step_modulation: bool,
     /// While a pulse step steps and lands the layers: its pulse is not sent yet.
     pub(super) advancing_layers: bool,
-    /// While a pulse step catches up several step times: a hit already reached on an external
+    /// While a pulse holds several step times: a hit already reached on an external
     /// clock waits in its layer's queue, to land at its place among them.
     pub(super) catching_up: bool,
 }
