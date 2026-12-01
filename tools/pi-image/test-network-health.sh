@@ -25,6 +25,10 @@ case "$(basename "$0") $*" in
     "nmcli -g 802-11-wireless.hidden"*) echo "no" ;;
     "nmcli -g 802-11-wireless.ssid connection show uuid $HOME_WIFI") echo "Home" ;;
     "nmcli -t -f SSID dev wifi list --rescan no") cat "$STUB_LOG.visible" 2>/dev/null || true ;;
+    "nmcli -g GENERAL.STATE device show wlan0")
+        count=$(cat "$STUB_LOG.polls" 2>/dev/null || echo 0)
+        echo $((count + 1)) > "$STUB_LOG.polls"
+        [ "$count" -lt "${UNAVAILABLE_POLLS:-0}" ] && echo "20 (unavailable)" || echo "30 (disconnected)" ;;
     "nmcli device connect"*)
         echo "Error: A 'wireless' setting is required if no AP path was given." >&2
         exit 10 ;;
@@ -70,9 +74,22 @@ run_check
 expect_reconnect "the reconnect step"
 grep -q "recovery=wifi_reconnect" "$work/log/network-health.log" || fail "the reconnect was not logged"
 
+export UNAVAILABLE_POLLS=3
+rm -f "$STUB_LOG.polls"
 run_check
 grep -q "^modprobe brcmfmac" "$STUB_LOG" || fail "the third miss did not reset the stack"
+[ "$(cat "$STUB_LOG.polls")" -eq 4 ] || fail "the stack reset did not wait for wlan0 to leave unavailable"
+if grep -q "still unavailable" "$work/log/network-health.log"; then fail "a wlan0 that came up was logged as unavailable"; fi
 expect_reconnect "the stack reset"
+
+export UNAVAILABLE_POLLS=99
+rm -f "$work/state/fail-count" "$work/state/wifi-stack-recovery-at"
+run_check
+run_check
+run_check
+grep -q "still unavailable after 15s" "$work/log/network-health.log" || fail "a wlan0 that never came up was not logged"
+expect_reconnect "the stack reset with wlan0 still unavailable"
+export UNAVAILABLE_POLLS=0
 
 printf 'Other\n' >"$STUB_LOG.visible"
 rm -f "$work/state/fail-count"

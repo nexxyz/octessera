@@ -44,6 +44,16 @@ reconnect_saved_wifi() {
     return 0
 }
 
+# After a driver reload wlan0 appears late and starts out unavailable; a reconnect before that fails.
+wait_for_wlan0() {
+    for _ in $(seq 15); do
+        state=$(nmcli -g GENERAL.STATE device show wlan0 2>/dev/null || true)
+        [ -n "$state" ] && [ "${state#*unavailable}" = "$state" ] && return 0
+        sleep 1
+    done
+    printf '%s wlan0 still unavailable after 15s\n' "$timestamp" >> "$LOG_FILE"
+}
+
 mkdir -p "$LOG_DIR" "$STATE_DIR"
 
 timestamp=$(date -Is)
@@ -127,5 +137,6 @@ if [ "$fail_count" -ge 3 ] && [ $((now_epoch - last_recovery)) -ge 600 ]; then
     systemctl start wpa_supplicant NetworkManager >/dev/null 2>&1 || true
     iw dev wlan0 set power_save off >/dev/null 2>&1 || true
     nmcli radio wifi on >/dev/null 2>&1 || true
+    wait_for_wlan0
     reconnect_saved_wifi
 fi
