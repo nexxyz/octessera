@@ -279,7 +279,11 @@ impl NativeRunner {
         let pool = &mut self.link_arp.pools[layer_index][slot];
         let place = pool.place;
         pool.place += 1;
-        let turn = turn_length(arp, due, self.transport.applied_swing, bpm);
+        let swing = match due {
+            ArpTime::At(at) => self.swing_at(at),
+            ArpTime::Stopped(_) => self.transport.applied_swing,
+        };
+        let turn = turn_length(arp, due, swing, bpm);
         let length_ms = (turn.as_secs_f64() * 1000.0 * f64::from(arp.gate_pct) / 100.0) as u32;
         let sense = &self.layers[layer_index].link;
         let keys = &self.link_arp.pools[layer_index][slot].keys;

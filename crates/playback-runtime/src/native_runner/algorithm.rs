@@ -248,12 +248,26 @@ impl NativeRunner {
     fn consume_swung_pulses(&mut self) -> u32 {
         let current = self.transport.current_ppqn_pulse;
         if current / BEAT_PULSES > self.transport.swung_ppqn_pulse / BEAT_PULSES {
+            let beat = current / BEAT_PULSES * BEAT_PULSES;
+            self.transport.swing_before = (beat, self.transport.applied_swing);
             self.transport.applied_swing = self.swing();
         }
         let target = self.swung_pulse_at(current);
         let swung = target.saturating_sub(self.transport.swung_ppqn_pulse);
         self.transport.swung_ppqn_pulse = self.transport.swung_ppqn_pulse.max(target);
         swung.min(u64::from(u32::MAX)) as u32
+    }
+
+    /// The swing warped position `position`, in `1 / POSITIONS_PER_PULSE` pulse, runs on: the one
+    /// before the applied swing's beat when it falls earlier, as in a read of several pulses that
+    /// crossed that beat.
+    pub(super) fn swing_at(&self, position: u64) -> Swing {
+        let (beat, before) = self.transport.swing_before;
+        if position < beat * super::link_step_span::POSITIONS_PER_PULSE {
+            before
+        } else {
+            self.transport.applied_swing
+        }
     }
 
     /// The swung pulse the layers step to at clock pulse `pulse`.

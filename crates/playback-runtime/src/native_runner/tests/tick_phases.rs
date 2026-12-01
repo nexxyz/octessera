@@ -146,3 +146,27 @@ fn a_drain_a_steps_modulation_leaves_lands_before_later_hits_in_the_same_read() 
     );
     assert_eq!(played(true), one_at_a_time);
 }
+
+/// A swing change waits for the next beat: an Arp turn before that beat, read in one batch with
+/// pulses after it, keeps the length the old swing gives it, as one pulse at a time.
+#[test]
+fn an_arp_turn_before_the_beat_a_swing_change_waits_for_keeps_the_old_swing_in_one_batch() {
+    for swing in [1, 7] {
+        let played = |batched: bool| {
+            let mut runner = two_scans(&[0, 1, 2, 3, 4, 5, 6, 7], &[], ON_OFF);
+            runner.layers[0].link.scan_unit = "1/16".into();
+            runner.layers[0].link.arp.mode = crate::native_runner::ArpMode::Up;
+            super::arp_fixtures::arp_turn_per_step(&mut runner, 0);
+            runner.transport.swing_a = 5;
+            pulse_by_pulse(&mut runner, 27);
+            runner.transport.swing_a = swing;
+            played_in_reads(&mut runner, 12, 4, batched)
+        };
+        let one_at_a_time = played(false);
+        assert!(
+            one_at_a_time.contains("duration_ms: Some"),
+            "{one_at_a_time}"
+        );
+        assert_eq!(played(true), one_at_a_time, "swing: {swing}");
+    }
+}
