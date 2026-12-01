@@ -15,8 +15,9 @@
 //! steps; and no note may be longer than any Gate, Duration or Arp turn allows. At the end every
 //! tile goes dark and the queues run out, every key is released, no Arp pool, live key or Delay
 //! queue keeps anything, a tail of eight steps sounds nothing, every held note ended once per
-//! start, the phases that may return early got through, and none of it depends on which layer is
-//! selected. An Off row sent nowhere or to another instrument, and Prob Note Off with every
+//! start, the phases that may return early got through, none of it depends on which layer is
+//! selected, and the same script with every read carrying one pulse plays each voice's starts and
+//! ends alike within each call of the script. An Off row sent nowhere or to another instrument, and Prob Note Off with every
 //! trigger dropped, leave keys sounding by design until the drain that puts them back; otherwise
 //! every layer keeps its Off row on note off, on the instrument its other rows play, and scans in
 //! mono lanes, or on every third seed layer 1 and the Sequencer in poly lanes whose pitch varies
@@ -66,6 +67,9 @@ struct Run {
     rng: Rng,
     /// How many pulses each clock read carries, drawn apart from the script's other choices.
     reads: Rng,
+    /// Whether reads may carry several pulses: the run that plays every pulse alone must sound
+    /// the same, step by step.
+    batches: bool,
     lit: Frames,
     /// The step each lit tile of a Keys layer was pressed at, since anything could last have
     /// moved its key; the plain layer forgets only at a drain.
@@ -188,7 +192,7 @@ impl Run {
     /// several at once, up to two steps of 1/16, as a late catch-up on the internal clock or a
     /// batched read of an external one brings them. Returns how many it played.
     fn step_pulses(&mut self, at: &str, left: u32) -> u32 {
-        let pulses = if self.reads.chance(10) {
+        let pulses = if self.batches && self.reads.chance(10) {
             (2 + self.reads.below(11) as u32).min(left)
         } else {
             1

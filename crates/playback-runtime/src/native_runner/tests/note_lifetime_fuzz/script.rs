@@ -16,13 +16,14 @@ const FRAME_CHECKS: usize = 3;
 
 /// Plays `seed`'s script with `selected` as the selected layer, checks that no key is left held,
 /// and returns what the sinks heard and how many steps played Life's waiting presses.
-fn play(seed: u64, selected: usize) -> (Sinks, usize) {
+fn play(seed: u64, selected: usize, batches: bool) -> (Sinks, usize) {
     let mut folds = 0;
     let mut run = Run {
         runner: fuzz_runner(seed),
         sinks: Sinks::default(),
         rng: Rng(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1),
         reads: Rng(super::setup::seed_option(seed, 8, u64::MAX) | 1),
+        batches,
         lit: [[false; GRID_WIDTH * GRID_HEIGHT]; KEYS_LAYERS],
         armed: [[None; GRID_WIDTH * GRID_HEIGHT]; KEYS_LAYERS],
         alone: [false; KEYS_LAYERS],
@@ -36,7 +37,7 @@ fn play(seed: u64, selected: usize) -> (Sinks, usize) {
         rows: [0; LAYER_COUNT],
         pitches: Default::default(),
         pulses: 0,
-        checks: selected == 0,
+        checks: selected == 0 && batches,
         external: super::setup::is_external(seed),
         step: 0,
         fingers: BTreeMap::new(),
@@ -237,6 +238,30 @@ fn finish(run: &mut Run) {
     }
 }
 
+/// What the sinks heard of each voice, grouped by the call of the script that played it: a clock
+/// read's place within its step and the offsets it stamps its groups with go, so reads of several
+/// pulses and the pulses they stand for compare alike, each voice's starts and ends in order.
+fn by_call(lines: &[String]) -> Vec<(String, BTreeMap<String, Vec<String>>)> {
+    let mut calls: Vec<(String, BTreeMap<String, Vec<String>>)> = Vec::new();
+    for line in lines {
+        let (at, words) = line.split_once(": ").unwrap_or((line, ""));
+        let call = at.split('+').next().unwrap_or(at);
+        if calls.last().is_none_or(|(last, _)| last != call) {
+            calls.push((call.to_string(), BTreeMap::new()));
+        }
+        let Some((_, voices)) = calls.last_mut() else {
+            continue;
+        };
+        for word in words.split(' ').filter(|word| !word.starts_with('@')) {
+            let name = word.trim_start_matches(['+', '-']);
+            let parts = if name.starts_with('t') { 3 } else { 2 };
+            let voice = name.split('.').take(parts).collect::<Vec<_>>().join(".");
+            voices.entry(voice).or_default().push(word.to_string());
+        }
+    }
+    calls
+}
+
 /// Seeds 1-12, or those `OCTESSERA_FUZZ_SEEDS` names: one seed, or a range such as `1-200`.
 fn seeds() -> std::ops::RangeInclusive<u64> {
     let Ok(seeds) = std::env::var("OCTESSERA_FUZZ_SEEDS") else {
@@ -256,14 +281,37 @@ fn every_note_ends_once_its_tiles_go_dark_whichever_layer_is_selected() {
     for seed in seeds() {
         std::thread::scope(|scope| {
             let others = (1..LAYER_COUNT)
-                .map(|selected| scope.spawn(move || play(seed, selected).0))
+                .map(|selected| scope.spawn(move || play(seed, selected, true).0))
                 .collect::<Vec<_>>();
-            let (first, folds) = play(seed, 0);
+            let alone = scope.spawn(move || play(seed, 0, false).0);
+            let (first, folds) = play(seed, 0, true);
             assert!(
                 folds > 0,
                 "seed {seed}: Life's presses never waited for a step"
             );
             first.assert_all_ended(seed);
+            let alone = alone
+                .join()
+                .unwrap_or_else(|panic| std::panic::resume_unwind(panic));
+            let (batched, one_by_one) = (by_call(&first.lines), by_call(&alone.lines));
+            let difference = batched.iter().zip(&one_by_one).position(|(a, b)| a != b);
+            let around = difference.map(|call| {
+                let ((at, voices), other) = (&batched[call], &one_by_one[call].1);
+                let voice = voices
+                    .keys()
+                    .chain(other.keys())
+                    .find(|voice| voices.get(*voice) != other.get(*voice));
+                (
+                    at,
+                    voice,
+                    voice.map(|voice| (voices.get(voice), other.get(voice))),
+                )
+            });
+            assert!(
+                batched == one_by_one,
+                "seed {seed}: reads of several pulses play otherwise from one pulse at a time: \
+                 {around:?}",
+            );
             for kind in ["Synth", "Sampler", "Drum", "Midi", "Fm"] {
                 let count = first.starts.get(kind).copied().unwrap_or(0);
                 assert!(
