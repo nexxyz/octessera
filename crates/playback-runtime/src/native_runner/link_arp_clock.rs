@@ -157,11 +157,13 @@ impl NativeRunner {
     }
 
     /// Puts the layer's pools whose clock is not the warped one, as after the transport started,
-    /// on it from now, and retimes those placed under another Speed or Timing.
-    pub(super) fn start_arp_clocks(&mut self, layer_index: usize) {
+    /// on it from `first`, the first pulse of the clock read, and retimes those placed under
+    /// another Speed or Timing.
+    pub(super) fn start_arp_clocks(&mut self, layer_index: usize, first: u64) {
         let Some(now) = self.arp_now() else {
             return;
         };
+        let now = first.min(now);
         let arp = self.layers[layer_index].link.arp;
         let bpm = self.clock_bpm();
         for pool in &mut self.link_arp.pools[layer_index] {

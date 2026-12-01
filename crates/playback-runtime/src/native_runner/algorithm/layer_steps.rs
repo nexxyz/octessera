@@ -24,8 +24,11 @@ impl NativeRunner {
         layer_ticks: &mut [LayerTicks],
         pulses: u32,
     ) -> Result<ModulationUpdates, String> {
+        // A pool whose clock starts in this read starts at its first pulse, as one pulse at a
+        // time would, so the turns falling inside the read play.
+        let first_pulse = self.swung_pulse_at(self.first_clock_pulse(pulses));
         for index in 0..layer_ticks.len() {
-            self.start_arp_clocks(index);
+            self.start_arp_clocks(index, first_pulse * POSITIONS_PER_PULSE);
         }
         let mut modulation_updates = Vec::new();
         let several = pulses > 1 || self.catches_up_several_step_times(layer_ticks.len());

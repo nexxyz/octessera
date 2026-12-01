@@ -228,3 +228,36 @@ fn a_pulse_before_the_beat_a_swing_change_waits_for_reaches_hits_by_the_old_swin
     let landed: usize = ticks.iter().map(|tick| tick.events.keys.len()).sum();
     assert_eq!(landed, reached, "{ticks:?}");
 }
+
+/// A finger held through Pause stays in its Arp pool, whose clock starts again at the first
+/// read after Play: read in one batch of ten pulses, the turns falling inside the batch sound, as
+/// one pulse at a time, instead of the pool's next turn being placed after the batch's last pulse.
+#[test]
+fn an_arp_pool_restarting_in_a_read_of_several_pulses_plays_its_turns_inside_it() {
+    let played = |batched: bool| {
+        let mut runner = NativeRunner::new(NativeRunnerConfig {
+            behavior_id: "keys".into(),
+            ..NativeRunnerConfig::default()
+        })
+        .unwrap();
+        runner.layers[0].link.arp.mode = crate::native_runner::ArpMode::Up;
+        let speed = crate::native_runner::ArpSpeed::from_wire_name("1/16").unwrap();
+        runner.layers[0].link.arp.speed = speed;
+        let play = |runner: &mut NativeRunner| {
+            device_input(runner, json!({ "type": "button_s", "pressed": true }));
+        };
+        play(&mut runner);
+        pulse_by_pulse(&mut runner, 3);
+        device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 2 }));
+        play(&mut runner);
+        assert_eq!(runner.transport.transport, RuntimeTransportState::Paused);
+        play(&mut runner);
+        played_in_reads(&mut runner, 10, 2, batched)
+    };
+    let one_at_a_time = played(false);
+    assert!(
+        one_at_a_time.matches("NoteOn").count() >= 3,
+        "{one_at_a_time}"
+    );
+    assert_eq!(played(true), one_at_a_time);
+}
