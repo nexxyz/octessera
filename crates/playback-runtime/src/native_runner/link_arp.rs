@@ -85,12 +85,17 @@ impl NativeRunner {
         }
     }
 
-    /// Keeps of every pool only the keys `keeps` names by layer, as Play from Stopped keeps the
-    /// live keys down; their turns start again on the warped clock at the next pulse.
+    /// Keeps of every pool only the keys `keeps` names by layer, as Stop, Pause and Play from
+    /// Stopped keep the live keys down; their turns start again on the other clock at the next
+    /// pulse or tick, and since the Retrig hits still to come go with the queues, each kept key
+    /// stays until its Off.
     pub(super) fn keep_arp_keys(&mut self, keeps: impl Fn(usize, &KeyPress) -> bool) {
         for (layer, pools) in self.link_arp.pools.iter_mut().enumerate() {
             for pool in pools.iter_mut() {
                 pool.keys.retain(|key| keeps(layer, &key.press));
+                for key in &mut pool.keys {
+                    key.until = None;
+                }
                 pool.next = None;
             }
         }
