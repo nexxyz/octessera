@@ -113,7 +113,8 @@ const WANDERERS: [NativeBehavior; 12] = [
 /// FM with Note Preview off, so its next step plays what a press changed, and 8 a seed's
 /// self-animating behavior on slot 7. Layer 2 is the only layer on its Hold Synth. Layer 1 scans
 /// slot 1 with Note Preview at step quantize, in poly lanes on poly seeds, else in mono lanes with
-/// a seed's Sections on even seeds; on the other seeds it plays Keys on the FM, whose Off waits
+/// a seed's Sections on even seeds, a seed's Delay Stamp waiting on two tiles in three of its scan;
+/// on the other seeds it plays Keys on the FM, whose Off waits
 /// three quarters of a step on seeds 1 and 5. The poly lanes scan the columns with their pitch
 /// varying only from lane to lane, so a scan's Off, from another tile of its lane, names the note
 /// the lane started. Notes In starts
@@ -229,6 +230,15 @@ pub(super) fn fuzz_runner(seed: u64) -> NativeRunner {
     if scans_first_layer(seed) {
         link.scan_mode = ScanMode::Scanning;
         link.scan_sections = [1, 2, 4][seed_option(seed, 6, 3) as usize];
+        // A scan's Off takes the dark tile's stamp, so a stamp that waits on some tiles only
+        // lets an Off land before a delayed On of its key.
+        let pick = seed_option(seed, 9, 11 * 3);
+        link.set_stamp(1, delays[1 + (pick % 11) as usize].wire_name(), 0);
+        for tile in (0..GRID_WIDTH * GRID_HEIGHT)
+            .filter(|tile| !(*tile as u64 + pick / 11).is_multiple_of(3))
+        {
+            link.paint_tile(tile % GRID_WIDTH, tile / GRID_WIDTH, 1);
+        }
     } else {
         set_rows(link, 5, TriggerAction::NoteOn);
         if seed_option(seed, 7, 4) == 1 {
