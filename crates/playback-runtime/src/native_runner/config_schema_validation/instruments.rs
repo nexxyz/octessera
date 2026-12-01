@@ -346,7 +346,10 @@ fn validate_amp(parent: &Map<String, Value>, path: &str) -> Result<(), String> {
     signed_field(amp, "velocitySensitivityPct", &path, 0, 100)
 }
 
-fn validate_velocity_levels(parent: &Map<String, Value>, path: &str) -> Result<(), String> {
+pub(super) fn validate_velocity_levels(
+    parent: &Map<String, Value>,
+    path: &str,
+) -> Result<(), String> {
     let Some(levels) = object_field(parent, "velocityLevels", path)? else {
         return Ok(());
     };
@@ -357,7 +360,7 @@ fn validate_velocity_levels(parent: &Map<String, Value>, path: &str) -> Result<(
     Ok(())
 }
 
-fn validate_tile_level(tile: &Map<String, Value>, path: &str) -> Result<(), String> {
+pub(super) fn validate_tile_level(tile: &Map<String, Value>, path: &str) -> Result<(), String> {
     if tile.get("level").is_some_and(|level| !level.is_null()) {
         enum_field(tile, "level", path, &["high", "medium", "low"])?;
     }

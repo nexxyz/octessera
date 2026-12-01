@@ -53,6 +53,7 @@ impl PlatformAction {
             Self::BluetoothForget(address) => format!("bluetooth.forget:{address}"),
             Self::TriggerProbabilityAssign(layer) => format!("trigger.probability.assign:{layer}"),
             Self::DelayStampAssign(layer) => format!("delay.stamp.assign:{layer}"),
+            Self::NoteStampAssign(layer) => format!("note.stamp.assign:{layer}"),
             Self::Signal(SignalSource::Master) => "signal.global".into(),
             Self::Signal(SignalSource::Instrument(slot)) => format!("signal.instrument.{slot}"),
             Self::Signal(SignalSource::Bus(bus)) => format!("signal.bus.{bus}"),
@@ -117,6 +118,7 @@ impl PlatformAction {
             "bluetooth.forget" => Self::BluetoothForget(rest.into()),
             "trigger.probability.assign" => Self::TriggerProbabilityAssign(rest.parse().ok()?),
             "delay.stamp.assign" => Self::DelayStampAssign(rest.parse().ok()?),
+            "note.stamp.assign" => Self::NoteStampAssign(rest.parse().ok()?),
             "midiDrum.assign" => Self::MidiDrumAssign(rest.parse().ok()?),
             "drum.assign" | "drum.preview" => {
                 let (slot, voice) = index_pair(rest)?;

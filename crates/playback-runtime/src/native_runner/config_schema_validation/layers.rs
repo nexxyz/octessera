@@ -2,6 +2,7 @@ use super::canonical::{
     array_field, behavior_field, bool_field, enum_field, enum_value, object_field, object_value,
     signed_field, string_field, unsigned_field,
 };
+use super::instruments::{validate_tile_level, validate_velocity_levels};
 use super::mapping_bindings::{validate_mapping, validate_slot_field};
 use super::modulation::validate_layer_modulation;
 use super::Value;
@@ -11,7 +12,7 @@ use crate::native_runner::{
     ArpMode, ArpSpeed, ArpTiming, LaneCurve, ScanAxis, ScanDirection, ScanLanes, ScanMode,
     TriggerProbabilityMode,
 };
-use crate::native_runner::{GRID_HEIGHT, GRID_WIDTH};
+use crate::native_runner::{NoteMode, GRID_HEIGHT, GRID_WIDTH};
 use crate::timing_units::{LinkDelay, NOTE_UNIT_OPTIONS};
 use platform_core::{note_set_ids, KeysQuantize, RangeMode, LAYER_COUNT, NOTE_SET_ROOTS};
 use serde_json::Map;
@@ -174,6 +175,7 @@ fn validate_link(link: &Map<String, Value>, path: &str) -> Result<(), String> {
             &format!("{path}.pitch"),
             &RangeMode::ALL.map(RangeMode::wire_name),
         )?;
+        validate_note_stamps(pitch, &format!("{path}.pitch"))?;
     }
     for axis in ["x", "y"] {
         if let Some(axis_value) = object_field(link, axis, path)? {
@@ -203,6 +205,27 @@ fn validate_delay_stamps(link: &Map<String, Value>, path: &str) -> Result<(), St
                 return Err(format!(
                     "{path}.delayStampTiles[{index}] is outside the supported range"
                 ));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn validate_note_stamps(pitch: &Map<String, Value>, path: &str) -> Result<(), String> {
+    enum_field(pitch, "mode", path, &NoteMode::ALL.map(NoteMode::wire_name))?;
+    let validate_stamp = |stamp: &Value, path: &str| {
+        let stamp = object_value(stamp, path)?;
+        unsigned_field(stamp, "note", path, 0, 127)?;
+        validate_tile_level(stamp, path)
+    };
+    if let Some(stamp) = pitch.get("tileStamp") {
+        validate_stamp(stamp, &format!("{path}.tileStamp"))?;
+    }
+    validate_velocity_levels(pitch, path)?;
+    if let Some(tiles) = array_field(pitch, "noteStamps", path, GRID_WIDTH * GRID_HEIGHT)? {
+        for (index, tile) in tiles.iter().enumerate() {
+            if !tile.is_null() {
+                validate_stamp(tile, &format!("{path}.noteStamps[{index}]"))?;
             }
         }
     }

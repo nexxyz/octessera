@@ -1,58 +1,106 @@
+use super::voice::velocity_levels_group;
 use super::{
-    enum_item, group, mark_active, number_item, selected_index, wire_enum_item, NativeMenuItem,
+    action_item, enum_item, group, mark_active, number_item, selected_index, wire_enum_item,
+    NativeMenuItem, PlatformAction, TILE_STAMP_LEVELS,
 };
 use crate::native_menu::{NativeMenuAction, NativeMenuPick, NativeMenuValue};
-use crate::native_runner::NativeLinkLayer;
+use crate::native_runner::{NativeLinkLayer, NoteMode, StampLevel};
 use platform_core::RangeMode;
 
+/// Link > Lx > Note Mapping: its Mode, then in Scale mode the scale rows and in Stamp mode the
+/// stamp rows; the layer keeps both sets of values.
 pub(super) fn note_mapping_group(
     layer_index: usize,
     prefix: &str,
     sense: &NativeLinkLayer,
 ) -> NativeMenuItem {
-    group(
-        "Note Mapping",
-        vec![
-            number_item(
-                "Low Note",
-                format!("{prefix}.pitch.lowestNote"),
-                i32::from(sense.lowest_note),
-                0,
-                127,
-                1,
-            ),
-            number_item(
-                "High Note",
-                format!("{prefix}.pitch.highestNote"),
-                i32::from(sense.highest_note),
-                0,
-                127,
-                1,
-            ),
-            number_item(
-                "1st Note",
-                format!("{prefix}.pitch.startingNote"),
-                i32::from(sense.starting_note),
-                0,
-                127,
-                1,
-            ),
-            note_set_item(layer_index, prefix, &sense.scale),
-            enum_item(
-                "Root",
-                format!("{prefix}.pitch.root"),
-                platform_core::NOTE_SET_ROOTS.to_vec(),
-                selected_index(platform_core::NOTE_SET_ROOTS, &sense.root),
-            ),
-            wire_enum_item(
-                "Out of Range",
-                format!("{prefix}.pitch.outOfRange"),
-                RangeMode::ALL,
-                RangeMode::wire_name,
-                sense.out_of_range,
-            ),
-        ],
-    )
+    let mode = wire_enum_item(
+        "Mode",
+        format!("{prefix}.pitch.mode"),
+        NoteMode::ALL,
+        NoteMode::wire_name,
+        sense.note_stamps.mode,
+    );
+    let rows = match sense.note_stamps.mode {
+        NoteMode::Scale => scale_rows(layer_index, prefix, sense),
+        NoteMode::Stamp => stamp_rows(layer_index, prefix, sense),
+    };
+    group("Note Mapping", std::iter::once(mode).chain(rows).collect())
+}
+
+fn stamp_rows(layer_index: usize, prefix: &str, sense: &NativeLinkLayer) -> Vec<NativeMenuItem> {
+    let level = StampLevel::ALL
+        .iter()
+        .position(|level| *level == sense.note_stamps.selected.level)
+        .unwrap_or(0);
+    vec![
+        number_item(
+            "Tile Note",
+            format!("{prefix}.pitch.tile.note"),
+            i32::from(sense.note_stamps.selected.note),
+            0,
+            127,
+            1,
+        ),
+        enum_item(
+            "Tile Level",
+            format!("{prefix}.pitch.tile.level"),
+            TILE_STAMP_LEVELS.to_vec(),
+            level,
+        ),
+        velocity_levels_group(
+            &format!("{prefix}.pitch.velocityLevels"),
+            sense.note_stamps.velocity_levels,
+        ),
+        action_item(
+            "Assign",
+            format!("{prefix}.pitch.assign"),
+            NativeMenuAction::PlatformEffect(PlatformAction::NoteStampAssign(layer_index)),
+        ),
+    ]
+}
+
+fn scale_rows(layer_index: usize, prefix: &str, sense: &NativeLinkLayer) -> Vec<NativeMenuItem> {
+    vec![
+        number_item(
+            "Low Note",
+            format!("{prefix}.pitch.lowestNote"),
+            i32::from(sense.lowest_note),
+            0,
+            127,
+            1,
+        ),
+        number_item(
+            "High Note",
+            format!("{prefix}.pitch.highestNote"),
+            i32::from(sense.highest_note),
+            0,
+            127,
+            1,
+        ),
+        number_item(
+            "1st Note",
+            format!("{prefix}.pitch.startingNote"),
+            i32::from(sense.starting_note),
+            0,
+            127,
+            1,
+        ),
+        note_set_item(layer_index, prefix, &sense.scale),
+        enum_item(
+            "Root",
+            format!("{prefix}.pitch.root"),
+            platform_core::NOTE_SET_ROOTS.to_vec(),
+            selected_index(platform_core::NOTE_SET_ROOTS, &sense.root),
+        ),
+        wire_enum_item(
+            "Out of Range",
+            format!("{prefix}.pitch.outOfRange"),
+            RangeMode::ALL,
+            RangeMode::wire_name,
+            sense.out_of_range,
+        ),
+    ]
 }
 
 fn note_set_item(layer_index: usize, prefix: &str, selected_id: &str) -> NativeMenuItem {

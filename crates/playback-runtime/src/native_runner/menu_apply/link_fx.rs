@@ -43,12 +43,15 @@ pub(super) fn apply_link_menu_group(
     field: &str,
 ) -> Option<bool> {
     let group = link_menu_group(field)?;
-    Some(set_link_fields(layer, |path, kind, _| {
+    let changed = set_link_fields(layer, |path, kind, _| {
         let field = path.field();
         (link_menu_group(&field) == Some(group))
             .then(|| link_menu_value(menu, &format!("{prefix}.{field}"), kind))
             .flatten()
-    }))
+    });
+    // The Tile Note and Level are what Assign stamps, not Link fields.
+    let stamp_changed = group == "pitch" && layer.note_stamps.apply_menu_state(menu, prefix);
+    Some(changed || stamp_changed)
 }
 
 /// The Link menu's row groups an edit re-reads together: Arp, Scanning and Events, Probability

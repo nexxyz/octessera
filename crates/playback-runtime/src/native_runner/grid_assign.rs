@@ -11,6 +11,7 @@ pub(super) enum GridAssign {
     MidiDrum { slot: usize },
     TriggerProbability(usize),
     DelayStamp(usize),
+    NoteStamp(usize),
     FaderTiles,
 }
 
@@ -33,6 +34,7 @@ impl NativeRunner {
                 self.handle_trigger_probability_grid_press(layer, x, y);
             }
             Some(GridAssign::DelayStamp(layer)) => self.handle_delay_stamp_grid_press(layer, x, y),
+            Some(GridAssign::NoteStamp(layer)) => self.handle_note_stamp_grid_press(layer, x, y),
             Some(GridAssign::FaderTiles) => self.handle_fader_tile_assignment_press(x, y),
         }
         true

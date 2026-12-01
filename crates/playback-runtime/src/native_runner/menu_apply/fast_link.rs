@@ -54,6 +54,9 @@ impl NativeRunner {
             {
                 self.menu.show_link_axis_rows(index, layer);
             }
+            if suffix == "link.pitch.mode" {
+                self.menu.show_note_mapping_rows(index, layer);
+            }
             if suffix.starts_with("link.delayStamps.") {
                 self.show_delay_stamp_values(index);
             }

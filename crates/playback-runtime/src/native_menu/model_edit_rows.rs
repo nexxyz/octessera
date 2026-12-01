@@ -14,6 +14,7 @@ use super::model_search::{
     replace_group_children_containing_direct_key, replace_group_label_containing_direct_key,
     update_items,
 };
+use super::note_mapping::note_mapping_group;
 use super::play::play_fx_page_children;
 use super::section_labels::{LINK_LABEL, SHAPE_LABEL};
 use super::system_aux::{
@@ -164,6 +165,18 @@ impl NativeMenuModel {
             &mut self.root,
             &format!("{prefix}.scanMode"),
             &scanning.children,
+        );
+        self.clamp_cursor_to_siblings();
+    }
+
+    /// Shows Note Mapping's Scale or Stamp rows after its Mode changes.
+    pub fn show_note_mapping_rows(&mut self, layer_index: usize, sense: &NativeLinkLayer) {
+        let prefix = format!("layers.{layer_index}.link");
+        let note_mapping = note_mapping_group(layer_index, &prefix, sense);
+        replace_group_children_containing_direct_key(
+            &mut self.root,
+            &format!("{prefix}.pitch.mode"),
+            &note_mapping.children,
         );
         self.clamp_cursor_to_siblings();
     }

@@ -137,6 +137,7 @@ mod native_layer;
 #[cfg(test)]
 mod native_persistence_completion_tests;
 mod note_gate;
+mod note_stamps;
 #[cfg(test)]
 mod numeric_encoder_tests;
 #[cfg(test)]
@@ -232,6 +233,7 @@ pub use instrument_type::InstrumentType;
 pub(crate) use link_arp_mode::{ArpMode, ArpSpeed, ArpTiming};
 pub(crate) use link_scan::{scan_line_strategy, ScanAxis, ScanDirection, ScanLanes, ScanMode};
 pub(crate) use midi_settings::MidiSendInstruments;
+pub(crate) use note_stamps::{NoteMode, StampLevel};
 pub use persistence_intent::NativePersistenceIntent;
 pub(crate) use retired_config_keys::{is_retired_system_scalar, without_retired_keys};
 pub use runner_config::NativeRunnerConfig;

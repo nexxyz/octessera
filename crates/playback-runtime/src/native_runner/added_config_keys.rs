@@ -1,6 +1,6 @@
 use super::config_documents::SYSTEM_DOCUMENT_KIND;
 use super::CONFIG_KIND;
-use serde_json::{Map, Value};
+use serde_json::{json, Map, Value};
 
 pub(super) const SYSTEM_DOCUMENTS: &[&str] = &[SYSTEM_DOCUMENT_KIND, CONFIG_KIND];
 pub(super) const PATCH_DOCUMENTS: &[&str] = &[super::PATCH_KIND, CONFIG_KIND];
@@ -11,29 +11,47 @@ struct AddedKey {
     default: fn() -> Value,
 }
 
-/// 0.9.0's Delay Stamps, unpainted, in every layer's Link.
-const DELAY_STAMPS: AddedKey = AddedKey {
-    kinds: PATCH_DOCUMENTS,
-    path: &["layers", "*", "link", "delayStamps"],
-    default: || {
-        let stamp = serde_json::json!({ "delay": "0", "retriggerCount": 0 });
-        Value::Array(vec![stamp; super::delay_stamps::DELAY_STAMP_COUNT])
+/// The keys 0.9.0 added to every layer's Link: its Delay Stamps, unpainted, and Note Mapping's
+/// Mode, Tile Note and Level, Vel Levels and note stamps, in Scale mode with no tile stamped.
+const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["layers", "*", "link", "delayStamps"],
+        default: || {
+            let stamp = json!({ "delay": "0", "retriggerCount": 0 });
+            Value::Array(vec![stamp; super::delay_stamps::DELAY_STAMP_COUNT])
+        },
     },
-};
-const DELAY_STAMP_TILES: AddedKey = AddedKey {
-    kinds: PATCH_DOCUMENTS,
-    path: &["layers", "*", "link", "delayStampTiles"],
-    default: || Value::Array(vec![Value::from(0); super::GRID_WIDTH * super::GRID_HEIGHT]),
-};
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["layers", "*", "link", "delayStampTiles"],
+        default: || Value::Array(vec![Value::from(0); super::GRID_WIDTH * super::GRID_HEIGHT]),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["layers", "*", "link", "pitch", "mode"],
+        default: || Value::String("scale".into()),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["layers", "*", "link", "pitch", "tileStamp"],
+        default: || json!({ "note": 60, "level": null }),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["layers", "*", "link", "pitch", "velocityLevels"],
+        default: || json!({ "high": 120, "medium": 85, "low": 45 }),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["layers", "*", "link", "pitch", "noteStamps"],
+        default: || Value::Array(vec![Value::Null; super::GRID_WIDTH * super::GRID_HEIGHT]),
+    },
+];
 
-#[cfg(not(test))]
-const ADDED_RUNTIME_KEYS: &[AddedKey] = &[DELAY_STAMPS, DELAY_STAMP_TILES];
 /// Unit tests also run the added-key path on one System key and one more patch key in every
 /// layer.
-#[cfg(test)]
-const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
-    DELAY_STAMPS,
-    DELAY_STAMP_TILES,
+const TEST_ADDED_KEYS: &[AddedKey] = &[
     AddedKey {
         kinds: SYSTEM_DOCUMENTS,
         path: &["midi", "notesIn"],
@@ -46,6 +64,11 @@ const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
     },
 ];
 
+fn added_keys() -> impl Iterator<Item = &'static AddedKey> {
+    let test_keys = if cfg!(test) { TEST_ADDED_KEYS } else { &[] };
+    ADDED_RUNTIME_KEYS.iter().chain(test_keys)
+}
+
 /// Loading fills each runtime key in `ADDED_RUNTIME_KEYS` with its default when a document of
 /// one of its kinds was saved before the key existed, so an update carries old settings over;
 /// a `*` step stands for every item of an array. Removing, renaming, or re-ranging a saved key
@@ -57,10 +80,7 @@ pub(crate) fn with_added_keys(document: &Value) -> Value {
     if is_kind(document, PATCH_DOCUMENTS) {
         super::link_timing_upgrade::move_link_timing_into_stamps(&mut upgraded);
     }
-    for key in ADDED_RUNTIME_KEYS
-        .iter()
-        .filter(|key| is_kind(document, key.kinds))
-    {
+    for key in added_keys().filter(|key| is_kind(document, key.kinds)) {
         let Some((name, parents)) = key.path.split_last() else {
             continue;
         };
@@ -108,7 +128,7 @@ pub(super) fn for_each_object(
 #[cfg(test)]
 mod tests {
     use super::super::{compose_local_system_patch_documents, split_system_patch_documents};
-    use super::{with_added_keys, ADDED_RUNTIME_KEYS};
+    use super::{added_keys, with_added_keys};
     use serde_json::{json, Value};
 
     /// The value at `path`, reading a `*` step at the first array item that has the rest.
@@ -126,7 +146,7 @@ mod tests {
     #[test]
     fn every_added_key_defaults_to_the_shipped_value() {
         for full in [crate::pi_default_config(), crate::desktop_default_config()] {
-            for key in ADDED_RUNTIME_KEYS {
+            for key in added_keys() {
                 assert_eq!(value_at(&full, key.path), Some(&(key.default)()));
             }
         }

@@ -1,4 +1,5 @@
 use super::delay_stamps::{DelayStamp, DelayStampTiles, DELAY_STAMP_COUNT, NO_DELAY_STAMP_TILES};
+use super::note_stamps::NoteStamps;
 use super::*;
 
 impl Default for NativeLinkLayer {
@@ -28,6 +29,7 @@ impl Default for NativeLinkLayer {
             scale: "major_pentatonic".into(),
             root: "D".into(),
             out_of_range: RangeMode::Clamp,
+            note_stamps: NoteStamps::default(),
             x: NativeLinkAxis::with_pitch_steps(0),
             y: NativeLinkAxis::with_pitch_steps(1),
             arp: NativeLinkArp::default(),
@@ -62,6 +64,7 @@ pub(crate) struct NativeLinkLayer {
     pub(crate) scale: String,
     pub(crate) root: String,
     pub(crate) out_of_range: RangeMode,
+    pub(crate) note_stamps: NoteStamps,
     pub(crate) x: NativeLinkAxis,
     pub(crate) y: NativeLinkAxis,
     pub(crate) arp: NativeLinkArp,

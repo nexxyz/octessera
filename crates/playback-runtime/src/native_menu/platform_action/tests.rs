@@ -55,6 +55,7 @@ fn one_of_each() -> Vec<PlatformAction> {
         FaderTileMap,
         TriggerProbabilityAssign(7),
         DelayStampAssign(5),
+        NoteStampAssign(6),
         Signal(SignalSource::Master),
         Signal(SignalSource::Instrument(4)),
         Signal(SignalSource::Bus(1)),
@@ -170,6 +171,7 @@ fn variant_count_guard(action: &PlatformAction) -> usize {
         | FaderTileMap
         | TriggerProbabilityAssign(_)
         | DelayStampAssign(_)
+        | NoteStampAssign(_)
         | Signal(_)
         | SampleAssign { .. }
         | SampleOpen { .. }
@@ -181,7 +183,7 @@ fn variant_count_guard(action: &PlatformAction) -> usize {
         | DrumAssign { .. }
         | DrumPreview { .. }
         | MidiDrumAssign(_)
-        | FactoryInstrumentLoad { .. } => 58,
+        | FactoryInstrumentLoad { .. } => 59,
     }
 }
 

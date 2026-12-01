@@ -167,6 +167,21 @@ shape becomes a sequence instead of a trickle of birth events.
 Chord Tones sets are lovely on busy layers. Everything that sounds belongs to
 one chord, so even chaos sounds like it meant it.
 
+Sometimes you want a tile to play one particular note, scale or no scale.
+Switch **Mode** from `Scale` to `Stamp` and the layer forgets about sets and
+ranges: pick a **Tile Note** and a **Tile Level**, open **Assign**, and press
+tiles to stamp that note on them, just like stamping samples onto a Sampler
+(*Shift* does a row, *Shift* + *Fn* a column, and pressing the same stamp again
+clears it). Each stamped tile plays exactly its note, at the trigger's own
+velocity for `Base` or at the layer's **Vel Levels** for `High`, `Medium` and
+`Low`. Tiles you leave unstamped stay quiet, which is half the fun: the
+behavior keeps bubbling away over the whole grid, but only the tiles you
+marked get to sing. Lay out a bass riff exactly where a `bounce` ball lands, or
+a few drum notes on a melodic synth. Play Transpose still moves everything,
+and switching back to `Scale` finds your old settings where you left them.
+On a scanning layer, `mono` **Lanes** are the friendly choice: each lane ends
+its stamped note as the line moves off it, even over an unstamped tile.
+
 ### X and Y: position steers the sound
 
 **X Axis** and **Y Axis** turn where a tile sits into how it sounds. Each lane

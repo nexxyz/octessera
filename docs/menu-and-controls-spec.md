@@ -1081,7 +1081,7 @@ The grid is composed in this order; each step paints over the previous one.
    red muted) and each volume marker on rows `1..7`, dimmed while that instrument is muted; while
    Shift is held it shows the bus and master view instead (see play.md). Play
    Tempo's Tap tile pulses with the Play key's beat flash while playing.
-4. The active Sample, Drum, MIDI Drum, probability or Delay Stamp assignment (only one
+4. The active Sample, Drum, MIDI Drum, probability, Delay Stamp or note stamp assignment (only one
    assignment mode is active at a time). Each blacks out the grid first.
    - Sample assignment: tiles of the selected sample slot light magenta (High), yellow (Medium),
      green (Low), or gray (Base); tiles of other sample slots light dim gray.
@@ -1092,6 +1092,9 @@ The grid is composed in this order; each step paints over the previous one.
    - Probability map: black `0%`, magenta `low`, yellow `high`, green `100%`.
    - Delay Stamps (`Map Stamp Grid`): blue stamp 1, magenta stamp 2, yellow stamp 3, green
      stamp 4, black none.
+   - Note stamps (`Note Mapping > Assign`): tiles stamped with the current Tile Note light magenta
+     (High), yellow (Medium), green (Low) or gray (Base); tiles of other notes light dim gray;
+     unstamped tiles stay dark.
 5. Param-mod lanes, only while Shift is held without Fn, no Play page or assignment is active, and
    the highlighted row is a bindable parameter. Rows `y=0..1` and columns `x=0..1` show dim gray
    lanes; X slot 1/2 paint row 0/1 and Y slot 1/2 paint column 0/1, green (magenta when inverted),

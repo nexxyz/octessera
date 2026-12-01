@@ -41,12 +41,7 @@ impl NativeRunner {
         };
         for assignment in &instrument.sample_assignments {
             let color = if assignment.sample_slot == selected_sample_slot {
-                match assignment.level.as_deref() {
-                    Some("high") => LedColor::MAGENTA,
-                    Some("medium") => LedColor::YELLOW,
-                    Some("low") => LedColor::GREEN,
-                    _ => LedColor::SYSTEM,
-                }
+                stamp_level_color(assignment.level.as_deref())
             } else {
                 LedColor::SYSTEM.dim(3)
             };
@@ -246,4 +241,15 @@ fn tile_coordinates(tile: &serde_json::Value) -> Option<(usize, usize, u8)> {
         usize::try_from(tile.get("y")?.as_u64()?).ok()?,
         u8::try_from(tile.get("voice")?.as_u64()?).ok()?,
     ))
+}
+
+/// The grid color of a stamp's saved level while assigning: magenta High, yellow Medium, green
+/// Low, gray Base.
+pub(super) fn stamp_level_color(level: Option<&str>) -> LedColor {
+    match level {
+        Some("high") => LedColor::MAGENTA,
+        Some("medium") => LedColor::YELLOW,
+        Some("low") => LedColor::GREEN,
+        _ => LedColor::SYSTEM,
+    }
 }

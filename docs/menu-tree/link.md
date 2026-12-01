@@ -62,6 +62,7 @@ Link
 │   │   ├── Stamp 2 .. Stamp 4 (group)
 │   │   └── Map Stamp Grid (action)
 │   ├── Note Mapping (group)
+│   │   ├── Mode: [Scale | Stamp]                 default Scale; stored as scale, stamp; not bindable; Scale shows Low Note..Out of Range, Stamp Tile Note..Assign
 │   │   ├── Low Note: [0..127] step 1             default 24; shown as note name + MIDI number, e.g. C1 (24)
 │   │   ├── High Note: [0..127] step 1            default 84
 │   │   ├── 1st Note: [0..127] step 1             default 60
@@ -71,7 +72,14 @@ Link
 │   │   │   ├── Pentatonic (group)                ← `..` first, then: Major Pentatonic | Minor Pentatonic | Suspended Penta | Hirajoshi-like | In Sen-like | Iwato-like
 │   │   │   └── Symmetric (group)                 ← `..` first, then: Whole Tone | Octatonic H-W | Octatonic W-H
 │   │   ├── Root: [C | C# | D | D# | E | F | F# | G | G# | A | A# | B]  default C
-│   │   └── Out of Range: [clamp | wrap]          default wrap
+│   │   ├── Out of Range: [clamp | wrap]          default wrap
+│   │   ├── Tile Note: [0..127] step 1            default 60, shown as C4 (60); not bindable
+│   │   ├── Tile Level: [Base | High | Medium | Low]  default Base; not bindable
+│   │   ├── Vel Levels (group)
+│   │   │   ├── High: [1..127] step 1             default 120
+│   │   │   ├── Medium: [1..127] step 1           default 85
+│   │   │   └── Low: [1..127] step 1              default 45
+│   │   └── Assign (action)
 │   ├── X Axis (group)
 │   │   ├── Slot 1: <target | (none)> (picker)    ← parameter picker with Range Min/Range Max for numeric bindings
 │   │   ├── Slot 1 Invert: [on | off]
@@ -200,6 +208,31 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   Arp's pools going.
 - `Steps` on Pitch Steps counts notes of the set (scale degrees), not semitones; negative steps go
   down.
+- Note Mapping `Mode` (`layers.N.link.pitch.mode`, saved with the patch, default `scale`): `scale`
+  maps each tile through the rows above; `stamp` plays each tile's note stamp. Each mode shows only
+  its own rows, and the layer keeps both sets of values. A stamp is a note 0..127 and a level:
+  `Base` plays the trigger's velocity, `High`, `Medium` and `Low` the layer's Vel Levels
+  (`layers.N.link.pitch.velocityLevels`, 120, 85 and 45), then X/Y velocity and the global
+  velocity shaping apply as usual. A stamped tile's On, Hold and Off play its note exactly: Set,
+  Root, Low/High/1st Note, Out of Range and X/Y Pitch Steps do not apply; Play Transpose still
+  moves the sound, and X/Y velocity and filter lanes still apply. An unstamped tile's events carry
+  no pitch and go before routing: no note-on or note-off, nothing joins the Arp pool, no Delay
+  Stamp copies; the behavior still sees the tile. A scan plays the stamp of the tile under the
+  line, so a poly lane's Off releases the dark tile's own stamped note, and nothing when it is
+  unstamped; a mono lane's Off still ends the lane's last note, from an unstamped dark tile too,
+  so a mono lane never hangs. Live presses play their tile's stamp, and nothing on an unstamped
+  tile. Notes In keys play their own pitch; an overdubbing Looper records one on the lowest tile stamped with its
+  note (under the layer's Play Transpose), and a key with no such tile sounds but is not recorded.
+  A stamp or clear that changes a tile's note, and a Mode switch, release the keys the layer's
+  note-on instruments hold at its next step or press, as a scale change does; a new level or Vel
+  Level releases nothing.
+- `Assign` (`Tile Note` and `Tile Level` are what it stamps, saved as `layers.N.link.pitch.tileStamp`)
+  works like a Sampler's Assign: the toast reads `L<n>: press tiles to stamp`; a press stamps its
+  tile, Shift + press its row and Shift+Fn + press its column, and a press whose tiles all hold
+  exactly that stamp clears them. Toasts read `C4 (60) High`, `row C4 (60) Med`, `col D#2 (39) Base`,
+  `Cleared`, `Cleared row` or `Cleared col`. Back leaves. The 64 tile stamps save as
+  `layers.N.link.pitch.noteStamps`, `null` for an unstamped tile; a patch saved before 0.9.0 loads
+  in `scale` mode with no stamps.
 - Delay Stamps: each layer has four stamps, each a Delay and a Retrig, and every tile carries one of
   them or none. Every event a tile plays (On, Hold and Off alike) takes its tile's stamp; an event
   that comes from no tile plays at once. Live play (Keys at immediate Quantize, the Looper, Note

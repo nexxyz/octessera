@@ -194,6 +194,7 @@ fn platform_action_help_key(action: &PlatformAction) -> String {
         PlatformAction::BluetoothForget(_) => "bluetooth_forget:*",
         PlatformAction::TriggerProbabilityAssign(_) => "trigger_probability_assign_enter",
         PlatformAction::DelayStampAssign(_) => "delay_stamp_assign_enter",
+        PlatformAction::NoteStampAssign(_) => "note_stamp_assign_enter",
         PlatformAction::SampleAssign { .. } => "sample_assign_enter",
         PlatformAction::SampleOpen { .. } => "sample.open",
         PlatformAction::SampleEnter { .. } => "sample.enter",

@@ -103,6 +103,7 @@ pub(crate) fn format_display_value(key: Option<&str>, value: impl ToString) -> S
     if key.ends_with("pitch.lowestNote")
         || key.ends_with("pitch.highestNote")
         || key.ends_with("pitch.startingNote")
+        || key.ends_with("pitch.tile.note")
     {
         return format_note_with_midi(raw.parse::<i32>().unwrap_or(60));
     }
@@ -245,6 +246,8 @@ fn enum_display_label(key: &str, raw: &str) -> Option<&'static str> {
         (_, "outside_in") if key.ends_with(".arp.mode") => "outside in",
         (_, "octave_spread") if key.ends_with(".arp.mode") => "octave spread",
         (_, "chord_strike") if key.ends_with(".arp.mode") => "chord strike",
+        (_, "scale") if key.ends_with(".pitch.mode") => "Scale",
+        (_, "stamp") if key.ends_with(".pitch.mode") => "Stamp",
         _ => return None,
     };
     Some(label)
@@ -350,7 +353,7 @@ fn format_reverb_decay_seconds(value: f64) -> String {
     format!("{seconds:.1}s")
 }
 
-fn format_note_with_midi(note: i32) -> String {
+pub(crate) fn format_note_with_midi(note: i32) -> String {
     let note = note.clamp(0, 127);
     format!("{} ({note})", note_name(note))
 }

@@ -1,5 +1,7 @@
 use super::*;
 use crate::native_menu::{NativeMenuItem, NativeMenuValue};
+use crate::native_runner::note_stamps::NoteStamp;
+use crate::native_runner::StampLevel;
 
 const PULSES: u32 = 480;
 const PREFIX: &str = "layers.0.link.";
@@ -7,7 +9,8 @@ const PREFIX: &str = "layers.0.link.";
 /// The setup an option needs before it can change anything, so each sweep compares like with
 /// like: scan rows sweep on a scanning layer, arp rows with the arp on, lane rows with their lane
 /// on, probability rows on a custom map, Delay Stamp rows with every stamp painted and repeating
-/// once, and every other row on an event layer whose Hold trigger plays and whose notes outlast a
+/// once, note stamp rows in Stamp mode with three tiles in four stamped High, Medium or Low, and
+/// every other row on an event layer whose Hold trigger plays and whose notes outlast a
 /// step.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Context {
@@ -18,9 +21,10 @@ enum Context {
     Lanes,
     Arp,
     Stamps,
+    NoteStamps,
 }
 
-const CONTEXTS: [Context; 7] = [
+const CONTEXTS: [Context; 8] = [
     Context::Events,
     Context::Probability,
     Context::Scan,
@@ -28,6 +32,7 @@ const CONTEXTS: [Context; 7] = [
     Context::Lanes,
     Context::Arp,
     Context::Stamps,
+    Context::NoteStamps,
 ];
 
 fn context_for(key: &str) -> Context {
@@ -38,6 +43,8 @@ fn context_for(key: &str) -> Context {
         Context::RowScan
     } else if field.starts_with("delayStamps.") {
         Context::Stamps
+    } else if field.starts_with("pitch.tile.") || field.starts_with("pitch.velocityLevels.") {
+        Context::NoteStamps
     } else if field.starts_with("triggerProbability") || field == "seeded" {
         Context::Probability
     } else if field.starts_with("scan") || field.ends_with("restartEachSection") {
@@ -158,6 +165,18 @@ fn runner_in(context: Context) -> NativeRunner {
             }
             runner.rebuild_menu();
         }
+        Context::NoteStamps => {
+            set(&mut runner, &link("pitch.mode"), &enumerated("stamp"));
+            let levels = [StampLevel::High, StampLevel::Medium, StampLevel::Low];
+            let stamps = &mut runner.layers[0].link.note_stamps;
+            for (index, tile) in stamps.tiles.iter_mut().enumerate() {
+                *tile = levels.get(index % 4).map(|level| NoteStamp {
+                    note: 40 + (index % 12) as u8,
+                    level: *level,
+                });
+            }
+            runner.refresh_active_mapping_config();
+        }
     }
     runner
 }
@@ -246,10 +265,11 @@ fn dead_rows(context: Context) -> Vec<String> {
     for row in rows {
         let key = row.key.clone().unwrap();
         // Note Preview and Live Inst act on live presses only, and the tile sequence is pressed
-        // before it plays.
+        // before it plays; Tile Note and Tile Level only pick what Assign stamps next.
         if context_for(&key) != context
             || key == format!("{PREFIX}notePreview")
             || key == format!("{PREFIX}liveInst")
+            || key.starts_with(&format!("{PREFIX}pitch.tile."))
         {
             continue;
         }
@@ -302,9 +322,13 @@ pub(crate) fn every_saved_link_key_is_swept_in_some_context() {
         ),
         &mut unswept,
     );
-    // The painted grids are not rows; the Probability and Stamps contexts paint them.
+    // The painted grids are not rows; the Probability, Stamps and NoteStamps contexts paint
+    // them. The Tile Note and Level Assign stamps save as `tileStamp` and play nothing.
     unswept.remove(&format!("{PREFIX}triggerProbabilityMap"));
     unswept.remove(&format!("{PREFIX}delayStampTiles"));
+    unswept.remove(&format!("{PREFIX}pitch.noteStamps"));
+    unswept.remove(&format!("{PREFIX}pitch.tileStamp.note"));
+    unswept.remove(&format!("{PREFIX}pitch.tileStamp.level"));
     for context in CONTEXTS {
         let mut rows = Vec::new();
         link_rows(&runner_in(context).menu.root, &mut rows);
@@ -321,6 +345,11 @@ pub(crate) fn every_saved_link_key_is_swept_in_some_context() {
 #[test]
 pub(crate) fn every_event_row_changes_what_a_fixed_tile_sequence_plays() {
     assert_every_row_changes_what_plays(Context::Events);
+}
+
+#[test]
+pub(crate) fn every_note_stamp_row_changes_what_a_fixed_tile_sequence_plays() {
+    assert_every_row_changes_what_plays(Context::NoteStamps);
 }
 
 #[test]

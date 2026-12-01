@@ -317,11 +317,16 @@ pub(super) fn toggle_tile_stamps<T>(
 }
 
 fn tune_stamp_text(stamp: &NativeTileStamp, level: Option<&str>) -> String {
-    let level = match level {
+    let level = level_toast_name(level);
+    format!("{:+} {:+}c {level}", stamp.tune_semis, stamp.tune_cents)
+}
+
+/// A stamp's saved level as its toast shows it.
+pub(super) fn level_toast_name(level: Option<&str>) -> &'static str {
+    match level {
         Some("high") => "High",
         Some("medium") => "Med",
         Some("low") => "Low",
         _ => "Base",
-    };
-    format!("{:+} {:+}c {level}", stamp.tune_semis, stamp.tune_cents)
+    }
 }

@@ -130,6 +130,9 @@ impl NativeRunner {
             Some(GridAssign::DelayStamp(layer)) => {
                 self.apply_delay_stamp_overlay(layer, &mut leds);
             }
+            Some(GridAssign::NoteStamp(layer)) => {
+                self.apply_note_stamp_overlay(layer, &mut leds);
+            }
             _ => {}
         }
         self.apply_param_mod_overlay(&mut leds);

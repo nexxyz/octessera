@@ -50,6 +50,29 @@ pub struct MappingConfig {
     pub activate: TriggerTarget,
     pub deactivate: TriggerTarget,
     pub stable: TriggerTarget,
+    /// In Stamp mode each tile's note, by tile index from the lower left: a stamped tile plays
+    /// its note whatever the scale, and an unstamped one plays nothing. None maps by the scale.
+    #[serde(
+        default,
+        rename = "noteStamps",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub note_stamps: Option<Vec<Option<StampedNote>>>,
+    /// In Stamp mode, whether an unstamped tile's Off still comes out, as a note-off of note 0:
+    /// a mono scan lane ends its last note on it, whatever note the Off names.
+    #[serde(
+        default,
+        rename = "unstampedOffs",
+        skip_serializing_if = "std::ops::Not::not"
+    )]
+    pub unstamped_offs: bool,
+}
+
+/// A tile's stamped note, with the velocity it plays at; None plays the trigger's velocity.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StampedNote {
+    pub note: u8,
+    pub velocity: Option<u8>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -83,6 +106,8 @@ pub fn default_mapping_config() -> MappingConfig {
             channel: 0,
             velocity: 88,
         },
+        note_stamps: None,
+        unstamped_offs: false,
     }
 }
 
@@ -103,8 +128,27 @@ pub fn map_intents_to_musical_events(
     let safe = validate_config(config);
     let scale_notes = scale_notes_in_range(&safe);
     for intent in intents {
-        let note = note_from_degree(intent.degree, &scale_notes, &safe);
         let target = target_for_kind(intent.kind, &safe);
+        let (note, velocity) = match &config.note_stamps {
+            Some(stamps) => match stamps
+                .get(intent.y * GRID_WIDTH + intent.x)
+                .copied()
+                .flatten()
+            {
+                Some(stamp) => (
+                    i32::from(stamp.note.min(127)),
+                    stamp.velocity.map_or(target.velocity, |v| v.clamp(1, 127)),
+                ),
+                None if config.unstamped_offs && target.action == TriggerAction::NoteOff => {
+                    (0, target.velocity)
+                }
+                None => continue,
+            },
+            None => (
+                note_from_degree(intent.degree, &scale_notes, &safe),
+                target.velocity,
+            ),
+        };
         match target.action {
             TriggerAction::None => continue,
             TriggerAction::NoteOff => {
@@ -118,7 +162,7 @@ pub fn map_intents_to_musical_events(
                 events.push(MusicalEvent::NoteOn {
                     channel: target.channel,
                     note: note as u8,
-                    velocity: target.velocity,
+                    velocity,
                     duration_ms: None,
                 });
                 matched.push(intent.clone());
@@ -133,12 +177,18 @@ pub fn map_intents_to_musical_events(
     }
 }
 
-/// The lowest-index tile whose press `config` plays as `note`.
+/// The lowest-index tile whose press `config` plays as `note`: in Stamp mode the lowest tile
+/// stamped with it.
 pub(crate) fn activate_tile_for_note(
     profile: &InterpretationProfile,
     config: &MappingConfig,
     note: u8,
 ) -> Option<usize> {
+    if let Some(stamps) = &config.note_stamps {
+        return stamps
+            .iter()
+            .position(|stamp| stamp.is_some_and(|stamp| stamp.note == note));
+    }
     let safe = validate_config(config);
     let scale_notes = scale_notes_in_range(&safe);
     (0..GRID_WIDTH * GRID_HEIGHT).find(|&index| {
@@ -194,6 +244,8 @@ fn validate_config(config: &MappingConfig) -> MappingConfig {
         activate: sanitize_target(&config.activate),
         deactivate: sanitize_target(&config.deactivate),
         stable: sanitize_target(&config.stable),
+        note_stamps: None,
+        unstamped_offs: false,
     }
 }
 
@@ -242,3 +294,5 @@ fn modulo(value: i32, base: i32) -> i32 {
 
 #[cfg(test)]
 mod mapping_tests;
+#[cfg(test)]
+mod note_stamp_tests;

@@ -28,6 +28,7 @@ use platform_core::NoteBehavior;
 use pluck::pluck_group;
 use realtime_engine::synth::SignalSource;
 use sampler::sampler_group;
+pub(super) use sampler::velocity_levels_group;
 use synth::synth_group;
 
 /// The filter and envelope ranges every instrument's rows, their edits, and

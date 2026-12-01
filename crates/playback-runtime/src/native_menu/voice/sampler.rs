@@ -107,7 +107,14 @@ pub(super) fn sampler_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> 
         ),
     ]);
     if config.slot.sample_velocity_levels_enabled {
-        children.push(velocity_levels_group(config, prefix));
+        children.push(velocity_levels_group(
+            &format!("{prefix}.sample.velocityLevels"),
+            [
+                config.slot.sample_velocity_high,
+                config.slot.sample_velocity_medium,
+                config.slot.sample_velocity_low,
+            ],
+        ));
     }
     let filter = &config.slot.sample_filter;
     let env_rows = |rows: &'static [ShapingRow], env| {
@@ -191,35 +198,23 @@ fn sample_playback_items(slot_key: &str, playback: NativeSamplePlayback) -> Vec<
     items
 }
 
-fn velocity_levels_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> NativeMenuItem {
+/// The High, Medium and Low velocities stamp levels play, under `key`: a Sampler's or a Link
+/// layer's note stamps'.
+pub(in crate::native_menu) fn velocity_levels_group(key: &str, levels: [u8; 3]) -> NativeMenuItem {
+    let rows = ["High", "Medium", "Low"].into_iter().zip(levels);
     group(
         "Vel Levels",
-        vec![
+        rows.map(|(label, level)| {
             number_item(
-                "High",
-                format!("{prefix}.sample.velocityLevels.high"),
-                i32::from(config.slot.sample_velocity_high),
+                label,
+                format!("{key}.{}", label.to_lowercase()),
+                i32::from(level),
                 1,
                 127,
                 1,
-            ),
-            number_item(
-                "Medium",
-                format!("{prefix}.sample.velocityLevels.medium"),
-                i32::from(config.slot.sample_velocity_medium),
-                1,
-                127,
-                1,
-            ),
-            number_item(
-                "Low",
-                format!("{prefix}.sample.velocityLevels.low"),
-                i32::from(config.slot.sample_velocity_low),
-                1,
-                127,
-                1,
-            ),
-        ],
+            )
+        })
+        .collect(),
     )
 }
 

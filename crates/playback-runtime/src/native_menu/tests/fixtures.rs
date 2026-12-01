@@ -78,6 +78,7 @@ pub(crate) fn link_layer() -> NativeLinkLayer {
         },
         delay_stamps: Default::default(),
         delay_stamp_tiles: [0; 64],
+        note_stamps: Default::default(),
         trigger_probability_mode: TriggerProbabilityMode::Full,
         trigger_probability_low_pct: 0,
         trigger_probability_high_pct: 100,

@@ -60,6 +60,7 @@ pub enum PlatformAction {
     FaderTileMap,
     TriggerProbabilityAssign(usize),
     DelayStampAssign(usize),
+    NoteStampAssign(usize),
     Signal(SignalSource),
     SampleAssign {
         instrument_slot: usize,
@@ -124,7 +125,8 @@ impl PlatformAction {
         match self {
             Self::MidiCcLearn(_)
             | Self::TriggerProbabilityAssign(_)
-            | Self::DelayStampAssign(_) => LINK_LABEL,
+            | Self::DelayStampAssign(_)
+            | Self::NoteStampAssign(_) => LINK_LABEL,
             Self::PlayFxMap | Self::FaderTileMap => PLAY_LABEL,
             Self::Signal(_)
             | Self::SampleAssign { .. }

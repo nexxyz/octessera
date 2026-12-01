@@ -29,14 +29,14 @@ pub(super) fn link_layer_payload(
             "stable": mapping_payload(layer.stable),
             "deactivate": mapping_payload(layer.deactivate)
         },
-        "pitch": {
+        "pitch": layer.note_stamps.with_payload(json!({
             "lowestNote": layer.lowest_note,
             "highestNote": layer.highest_note,
             "startingNote": layer.starting_note,
             "scale": layer.scale.clone(),
             "root": layer.root.clone(),
             "outOfRange": layer.out_of_range
-        },
+        })),
         "x": axis_payload(&layer.x),
         "y": axis_payload(&layer.y),
         "arp": {
