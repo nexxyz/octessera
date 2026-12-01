@@ -2,7 +2,7 @@
 //! USB MIDI switches between the gadget and the MIDI Host ports.
 
 use super::{MidiConnectEvent, MidiConnections, GADGET_APPEAR_CHECKS};
-use crate::midi_host::port_identity::{is_usb_gadget_midi_name, resolve_port_id, stable_port_ids};
+use crate::midi_host::port_identity::{is_usb_gadget_midi_name, stable_port_ids};
 use crate::midi_host::port_watch::NodeChange;
 use std::time::Instant;
 
@@ -33,12 +33,12 @@ impl MidiConnections {
             NodeChange::AddedOrRemoved => {
                 self.gadget_appear_checks = GADGET_APPEAR_CHECKS;
                 let output = self.port_needs_reconnect(
-                    self.midi_output_connected,
+                    self.midi_output_port.as_deref(),
                     &self.host_midi_output_id,
                     || self.output_port_names(),
                 );
                 let input = self.port_needs_reconnect(
-                    self.midi_input_connected(),
+                    self.midi_input_port.as_deref(),
                     &self.host_midi_input_id,
                     || self.input_port_names(),
                 );
@@ -57,23 +57,27 @@ impl MidiConnections {
     }
 
     /// A gadget direction reconnects only when it is not connected or no gadget port is listed,
-    /// so another MIDI device coming or going leaves the gadget input's keys down.
+    /// so another MIDI device coming or going leaves the gadget input's keys down. A Host port
+    /// reconnects when the exact port it is connected to is no longer listed, even if another
+    /// listed port now matches the saved one by name.
     fn port_needs_reconnect(
         &self,
-        connected: bool,
+        connected: Option<&str>,
         id: &Option<String>,
         names: impl FnOnce() -> Result<Vec<String>, String>,
     ) -> bool {
         if self.usb_midi_out_enabled {
-            return !connected
+            return connected.is_none()
                 || !names()
                     .is_ok_and(|names| names.iter().any(|name| is_usb_gadget_midi_name(name)));
         }
-        let Some(id) = id else {
+        if id.is_none() {
             return false;
+        }
+        let Some(connected) = connected else {
+            return true;
         };
-        !connected
-            || !names().is_ok_and(|names| resolve_port_id(id, &stable_port_ids(&names)).is_some())
+        !names().is_ok_and(|names| stable_port_ids(&names).iter().any(|id| id == connected))
     }
 
     /// Switches between the USB MIDI gadget port and the remembered MIDI Host ports.

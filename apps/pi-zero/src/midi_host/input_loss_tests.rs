@@ -72,6 +72,38 @@ fn another_device_coming_or_going_leaves_the_keyboard_keys_down() {
 }
 
 #[test]
+fn a_keyboard_listed_under_a_new_client_number_is_reconnected() {
+    let (mut host, received) = input_on("Keyboard:Keyboard MIDI 1 20:0");
+
+    devices_changed(&mut host, &["Keyboard:Keyboard MIDI 1 24:0"], 1);
+
+    assert!(host.midi_input_connected());
+    assert_eq!(*received.lock().unwrap(), all_notes_off());
+}
+
+#[test]
+fn unplugging_one_of_two_identical_keyboards_switches_to_the_other() {
+    let (mut host, received) = input_on("Keyboard:Keyboard MIDI 1 20:0");
+    host.set_test_backend(backend(
+        &[
+            "Keyboard:Keyboard MIDI 1 20:0",
+            "Keyboard:Keyboard MIDI 1 24:0",
+        ],
+        1,
+    ));
+    assert_eq!(
+        host.select_input(Some("name:Keyboard:Keyboard MIDI 1 20:0".into())),
+        Ok(())
+    );
+    received.lock().unwrap().clear();
+
+    devices_changed(&mut host, &["Keyboard:Keyboard MIDI 1 24:0"], 1);
+
+    assert!(host.midi_input_connected());
+    assert_eq!(*received.lock().unwrap(), all_notes_off());
+}
+
+#[test]
 fn selecting_another_input_lets_the_keyboard_keys_up() {
     let (mut host, received) = keyboard_input();
     host.set_test_backend(backend(&["Keyboard", "Pads"], 1));

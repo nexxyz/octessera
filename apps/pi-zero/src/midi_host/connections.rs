@@ -49,6 +49,8 @@ pub(super) struct MidiConnections {
     midi_output_attempted: bool,
     midi_input_attempted: bool,
     pub(super) midi_output_connected: bool,
+    /// The ID of the port the output is connected to.
+    midi_output_port: Option<String>,
     /// The ID of the port the input is connected to.
     midi_input_port: Option<String>,
     usb_midi_out_enabled: bool,
@@ -75,6 +77,7 @@ impl MidiConnections {
             midi_output_attempted: false,
             midi_input_attempted: false,
             midi_output_connected: false,
+            midi_output_port: None,
             midi_input_port: None,
             usb_midi_out_enabled,
             port_watch: PortWatch::default(),
@@ -191,6 +194,7 @@ impl MidiConnections {
         self.midi_output_error = None;
         self.midi_output_attempted = true;
         self.midi_output_connected = false;
+        self.midi_output_port = None;
         if !self.usb_midi_out_enabled && requested.is_none() {
             self.emit(MidiConnectEvent::Output(None));
             return Ok(());
@@ -304,7 +308,12 @@ impl MidiConnections {
     fn connect_output(&mut self, requested: Option<&str>) -> Result<Option<MidiSink>, String> {
         #[cfg(test)]
         if let Some(result) = self.take_test_selection_result(requested, "output") {
-            return result.map(|port| port.map(|_| super::test_backend::test_sink()));
+            return result.map(|port| {
+                port.map(|id| {
+                    self.midi_output_port = Some(id);
+                    super::test_backend::test_sink()
+                })
+            });
         }
         self.connect_output_native(requested)
     }
@@ -331,6 +340,7 @@ impl MidiConnections {
         let mut connection = out
             .connect(port, "octessera-pi-out")
             .map_err(|error| error.to_string())?;
+        self.midi_output_port = Some(id);
         Ok(Some(Box::new(move |bytes| {
             connection.send(bytes).map_err(|error| error.to_string())
         })))
