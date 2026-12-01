@@ -231,8 +231,8 @@ fn an_arp_pool_restarting_in_a_read_of_several_pulses_plays_its_turns_inside_it(
 }
 
 /// Through the runtime, a late advance whose pulses reach the runner as one catch-up sounds each
-/// note at the instant an advance a millisecond at a time sounds it, to the microsecond the
-/// runner rounds a pulse's place to. The host's clock stays at Play, so no stamp is already past.
+/// note at the instant an advance a millisecond at a time sounds it, within the nanoseconds the
+/// runner rounds a pulse's place by. The host's clock stays at Play, so no stamp is already past.
 #[test]
 fn a_catch_up_through_the_runtime_sounds_each_note_when_pulses_one_at_a_time_do() {
     use crate::tests::support::FakeHost;
@@ -263,7 +263,7 @@ fn a_catch_up_through_the_runtime_sounds_each_note_when_pulses_one_at_a_time_do(
                 .advance_duration(*chunk, &mut runner, &mut host)
                 .unwrap();
         }
-        let at = (host.musical_event_at.iter()).map(|at| (at.unwrap() - origin).as_micros());
+        let at = (host.musical_event_at.iter()).map(|at| (at.unwrap() - origin).as_nanos());
         host.musical_events
             .iter()
             .cloned()
@@ -276,5 +276,11 @@ fn a_catch_up_through_the_runtime_sounds_each_note_when_pulses_one_at_a_time_do(
         late.iter().any(|(_, at)| Some(*at) > first_step),
         "{late:?}"
     );
-    assert_eq!(late, heard(&[Duration::from_millis(1); 270]));
+    let one_at_a_time = heard(&[Duration::from_millis(1); 270]);
+    let alike = late.len() == one_at_a_time.len()
+        && late
+            .iter()
+            .zip(&one_at_a_time)
+            .all(|((event, at), (other, other_at))| event == other && at.abs_diff(*other_at) <= 2);
+    assert!(alike, "{late:?} vs {one_at_a_time:?}");
 }
