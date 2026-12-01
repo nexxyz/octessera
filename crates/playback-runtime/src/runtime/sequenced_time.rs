@@ -52,6 +52,29 @@ impl PlaybackRuntime {
         pulse_at.checked_add(self.sequenced_delay)
     }
 
+    /// Stamp for clock `index` of the `count` a step's status counts: on the internal clock each
+    /// at its own pulse after the step's stamp, its first pulse; an external clock's read has no
+    /// time for its pulses, so all of them leave at its stamp.
+    pub(super) fn clock_stamp(
+        &self,
+        index: u32,
+        count: u32,
+        source: &SyncSource,
+    ) -> Option<Instant> {
+        let at = self.sequenced_at?;
+        if index == 0 || *source != SyncSource::Internal {
+            return Some(at);
+        }
+        let last = count - 1;
+        let bpm = self.config.bpm;
+        let first = self.pulse_phase.nanos_since_pulse(last, bpm);
+        let own = self.pulse_phase.nanos_since_pulse(last - index, bpm);
+        match first.zip(own) {
+            Some((first, own)) => at.checked_add(nanos(first - own)),
+            None => Some(at),
+        }
+    }
+
     /// A status that starts internal playback anchors musical time at the host clock, and the
     /// ingest that carries it (origin steps, Start, downbeat clock) is stamped at the origin.
     pub(super) fn transport_start_stamp<H: HostAdapter>(

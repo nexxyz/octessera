@@ -230,33 +230,51 @@ fn an_arp_pool_restarting_in_a_read_of_several_pulses_plays_its_turns_inside_it(
     assert_eq!(played(true), one_at_a_time);
 }
 
-/// A read of several internal pulses, stamped at its first pulse, places each pulse's notes at
-/// that pulse's own time after the stamp, where reads of one pulse each stamp them.
+/// Through the runtime, a late advance whose pulses reach the runner as one catch-up sounds each
+/// note at the instant an advance a millisecond at a time sounds it, to the microsecond the
+/// runner rounds a pulse's place to. The host's clock stays at Play, so no stamp is already past.
 #[test]
-fn a_read_of_several_pulses_places_each_pulses_notes_at_its_own_time() {
-    let struck = |messages: &[RunnerMessage], from: u64| {
-        let (mut at, mut struck) = (from, Vec::new());
-        for message in messages {
-            match message {
-                RunnerMessage::SequencedOffset { nanos } => at = from + nanos,
-                RunnerMessage::MusicalEvents { events } => {
-                    struck.extend(events.iter().map(|event| (at, event.clone())));
-                }
-                _ => {}
-            }
+fn a_catch_up_through_the_runtime_sounds_each_note_when_pulses_one_at_a_time_do() {
+    use crate::tests::support::FakeHost;
+    use crate::{HostMessage, PlaybackRuntime, RuntimeConfig};
+    use std::time::{Duration, Instant};
+    let origin = Instant::now();
+    let heard = |chunks: &[Duration]| {
+        let mut runner = two_scans(&[0, 2, 4, 6], &[], ON_OFF);
+        runner.transport.transport = RuntimeTransportState::Stopped;
+        runner.layers[0].link.scan_unit = "1/16".into();
+        let mut runtime = PlaybackRuntime::new(RuntimeConfig {
+            bpm: runner.transport.bpm,
+            ..RuntimeConfig::default()
+        });
+        let mut host = FakeHost {
+            clock: Some(origin),
+            ..FakeHost::default()
+        };
+        let play = HostMessage::DeviceInput {
+            input: json!({ "type": "button_s", "pressed": true }),
+            request_snapshot: None,
+        };
+        runtime
+            .dispatch_host_message(play, &mut runner, &mut host)
+            .unwrap();
+        for chunk in chunks {
+            runtime
+                .advance_duration(*chunk, &mut runner, &mut host)
+                .unwrap();
         }
-        struck
+        let at = (host.musical_event_at.iter()).map(|at| (at.unwrap() - origin).as_micros());
+        host.musical_events
+            .iter()
+            .cloned()
+            .zip(at)
+            .collect::<Vec<_>>()
     };
-    let runner = || two_scans(&[0, 1, 2, 3, 4, 5, 6, 7], &[], ON_OFF);
-    let (mut batched, mut one_at_a_time) = (runner(), runner());
-    let pulses = 2 * batched.step_pulses_for_layer(0);
-    let pulse_nanos = 60e9 / (crate::timing_units::BEAT_PULSES as f64 * batched.clock_bpm());
-    let expected = (0..pulses)
-        .flat_map(|pulse| {
-            let from = (f64::from(pulse) * pulse_nanos).round() as u64;
-            struck(&internal_pulses(&mut one_at_a_time, 1), from)
-        })
-        .collect::<Vec<_>>();
-    assert!(expected.iter().any(|(at, _)| *at > 0), "{expected:?}");
-    assert_eq!(struck(&internal_pulses(&mut batched, pulses), 0), expected);
+    let late = heard(&[Duration::from_millis(270)]);
+    let first_step = late.first().map(|(_, at)| *at);
+    assert!(
+        late.iter().any(|(_, at)| Some(*at) > first_step),
+        "{late:?}"
+    );
+    assert_eq!(late, heard(&[Duration::from_millis(1); 270]));
 }

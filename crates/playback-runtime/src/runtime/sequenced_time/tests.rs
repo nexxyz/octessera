@@ -188,6 +188,25 @@ fn catch_up_reaches_the_runner_as_one_step_stamped_like_its_first_pulse() {
 }
 
 #[test]
+fn a_catch_ups_clocks_leave_each_at_its_own_pulse() {
+    let (mut runtime, mut host, origin) = started(true);
+    let mut runner = PulseRunner::default();
+    host.midi_messages.clear();
+    host.midi_message_at.clear();
+    runtime
+        .advance_duration(Duration::from_millis(500), &mut runner, &mut host)
+        .unwrap();
+    let clocks: Vec<_> = host
+        .midi_messages
+        .iter()
+        .zip(&host.midi_message_at)
+        .filter(|(bytes, _)| bytes.as_slice() == [0xF8])
+        .map(|(_, at)| at.unwrap() - origin)
+        .collect();
+    assert_eq!(clocks, (1..=24).map(pulse_offset).collect::<Vec<_>>());
+}
+
+#[test]
 fn time_until_next_pulse_follows_the_phase_while_playing() {
     let (mut runtime, mut host, _) = started(false);
     let mut runner = PulseRunner::default();

@@ -329,13 +329,11 @@ impl PlaybackRuntime {
             && status.transport == RuntimeTransportState::Playing
             && status.current_ppqn_pulse > from_ppqn_pulse
         {
-            for _ in from_ppqn_pulse..status.current_ppqn_pulse {
-                self.send_midi_message(
-                    &[0xF8],
-                    self.sequenced_at,
-                    RuntimeOperation::MidiMessage,
-                    host,
-                )?;
+            let clocks = status.current_ppqn_pulse - from_ppqn_pulse;
+            let clocks = u32::try_from(clocks).unwrap_or(u32::MAX);
+            for clock in 0..clocks {
+                let at = self.clock_stamp(clock, clocks, &status.sync_source);
+                self.send_midi_message(&[0xF8], at, RuntimeOperation::MidiMessage, host)?;
             }
         }
         Ok(())
