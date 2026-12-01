@@ -321,9 +321,14 @@ fn longest_note_ms(runner: &NativeRunner) -> u32 {
         .map(|(a, b)| 2.0 * f64::from(a.max(b)) / f64::from(a + b))
         .into_iter()
         .fold(1.0, f64::max);
-    // The swing the clock runs on until the next beat: its first half beat's share of a beat.
-    let first_half = runner.transport.applied_swing.offset_nanos(12, 0, 120.0) as f64 / 250e6;
-    let stretch = stretch.max(first_half).max(2.0 - first_half);
+    // The swing the clock runs on until the next beat, and the one before it that what a read
+    // of several pulses plays before that beat still runs on: its first half beat's share of a
+    // beat.
+    let swings = [runner.transport.applied_swing, runner.transport.swing_before.1];
+    let stretch = swings.iter().fold(stretch, |stretch, swing| {
+        let first_half = swing.offset_nanos(12, 0, 120.0) as f64 / 250e6;
+        stretch.max(first_half).max(2.0 - first_half)
+    });
     let gates = runner.instruments.iter().flat_map(|instrument| {
         let duration = u32::from(instrument.midi_drum.settings.duration_ms);
         tempos
