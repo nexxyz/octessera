@@ -18,6 +18,7 @@ fn press(pitch: u8, note: u8, length_ms: Option<u32>) -> KeyEvent {
         origin: None,
         arp_gap: None,
         layer: None,
+        live: false,
     })
 }
 
@@ -162,6 +163,7 @@ fn a_drain_of_a_remembered_key_leaves_a_shared_voice_held_by_another_slot() {
             origin: None,
             arp_gap: None,
             layer: None,
+            live: false,
         })
     };
     let mut keys = HeldKeys::default();

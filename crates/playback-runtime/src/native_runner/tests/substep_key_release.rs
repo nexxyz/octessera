@@ -115,6 +115,7 @@ fn a_later_off_on_another_instrument_keeps_a_press_routed_after_its_own_off() {
         origin: Some(26),
         arp_gap: None,
         layer: None,
+        live: false,
     });
     for (routing, event) in [(1, off(0)), (2, press), (3, off(1))] {
         runner.delayed_link_events[0].push(crate::native_runner::DelayedRoutedEvents {

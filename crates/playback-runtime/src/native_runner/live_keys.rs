@@ -162,7 +162,8 @@ impl NativeRunner {
                 transpose_offset,
             );
             #[cfg(test)]
-            let routed = super::held_keys::tag_layer(routed, layer_index);
+            let routed =
+                super::held_keys::tag_live(super::held_keys::tag_layer(routed, layer_index));
             routed
         };
         let down = route(intent.clone());

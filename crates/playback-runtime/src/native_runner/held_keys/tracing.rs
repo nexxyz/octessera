@@ -23,6 +23,7 @@ pub(in crate::native_runner) struct Trace {
 #[derive(Clone, Copy, Debug)]
 pub(super) struct KeyTrace {
     origin: KeyOrigin,
+    live: bool,
 }
 
 /// Names `layer` as the one whose Link routed each press in `routed`.
@@ -38,6 +39,16 @@ pub(in crate::native_runner) fn tag_layer(
     routed
 }
 
+/// Marks each press in `routed` as pressed live.
+pub(in crate::native_runner) fn tag_live(mut routed: RoutedMusicalEvents) -> RoutedMusicalEvents {
+    for event in &mut routed.keys {
+        if let KeyEvent::Press(press) = event {
+            press.live = true;
+        }
+    }
+    routed
+}
+
 impl HeldKeys {
     /// Records `press` as struck, and what its key will record.
     pub(super) fn trace_strike(&mut self, press: &KeyPress) -> KeyTrace {
@@ -45,6 +56,7 @@ impl HeldKeys {
         self.trace.struck.push((key, press.sound.clone()));
         KeyTrace {
             origin: (press.layer, press.origin),
+            live: press.live,
         }
     }
 
@@ -65,11 +77,11 @@ impl HeldKeys {
     }
 
     /// Every key `slot` remembers: its pitch, what it sounds, whether it is held down, where its
-    /// On came from and when it was last struck, in presses counted so far.
+    /// On came from, when it was last struck, in presses counted so far, and whether live.
     pub(in crate::native_runner) fn keys_of(
         &self,
         slot: u8,
-    ) -> Vec<(u8, Sound, bool, KeyOrigin, u64)> {
+    ) -> Vec<(u8, Sound, bool, KeyOrigin, u64, bool)> {
         self.keys_on(slot)
             .map(|key| {
                 (
@@ -78,6 +90,7 @@ impl HeldKeys {
                     key.holds,
                     key.trace.origin,
                     key.pressed,
+                    key.trace.live,
                 )
             })
             .collect()

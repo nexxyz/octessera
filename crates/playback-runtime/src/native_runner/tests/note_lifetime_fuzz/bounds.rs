@@ -47,12 +47,13 @@ impl Run {
         let keyboard = self.runner.keyboard_sounds();
         let mut still = BTreeSet::new();
         for slot in 0..INSTRUMENT_COUNT as u8 {
-            for (pitch, sound, holds, origin, pressed) in self.runner.held_keys.keys_of(slot) {
+            for (pitch, sound, holds, origin, pressed, live) in self.runner.held_keys.keys_of(slot)
+            {
                 if !holds {
                     continue;
                 }
                 let key = (slot, pitch, sound.pad());
-                if self.backs(key, origin, &shown, &keyboard) {
+                if self.backs(key, origin, live, &shown, &keyboard) {
                     continue;
                 }
                 still.insert(key);
@@ -134,6 +135,7 @@ impl Run {
         &self,
         (slot, pitch, pad): (u8, u8, Option<u8>),
         (layer, origin): (Option<usize>, Option<u8>),
+        pressed_live: bool,
         shown: &[Shown],
         keyboard: &[(u8, u8)],
     ) -> bool {
@@ -158,8 +160,11 @@ impl Run {
             .live_keys
             .iter()
             .any(|key| key.holds(slot, pitch, pad));
-        let off_left =
-            !live && layer.is_some_and(|layer| !self.offs_reach(layer, usize::from(slot)));
+        // An Off row sent elsewhere leaves a layer's own notes sounding by design, but a key
+        // pressed live ends at its finger-up whatever that row plays.
+        let off_left = !live
+            && !pressed_live
+            && layer.is_some_and(|layer| !self.offs_reach(layer, usize::from(slot)));
         let own = match (layer, origin) {
             (Some(layer), Some(origin)) => {
                 self.plays(layer, usize::from(slot))

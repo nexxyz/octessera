@@ -30,7 +30,13 @@ impl Run {
         let mut still = BTreeSet::new();
         for (layer, press) in pooled {
             let key = (press.slot, press.pitch, press.sound.pad());
-            if self.backs(key, (press.layer, press.origin), shown, keyboard) {
+            if self.backs(
+                key,
+                (press.layer, press.origin),
+                press.live,
+                shown,
+                keyboard,
+            ) {
                 continue;
             }
             let entry = (layer, key.0, key.1, key.2);

@@ -130,6 +130,8 @@ impl NativeRunner {
             arp_gap: None,
             #[cfg(test)]
             layer: None,
+            #[cfg(test)]
+            live: false,
         });
         let down = RoutedMusicalEvents {
             keys: vec![press],

@@ -117,6 +117,10 @@ pub(in crate::native_runner) struct KeyPress {
     /// The layer whose Link routed it, for tests that trace a held key back to its tile.
     #[cfg(test)]
     pub(in crate::native_runner) layer: Option<usize>,
+    /// Whether it was pressed live, by a finger or a step's live tile, for tests that hold such a
+    /// key to its finger-up whatever the Off row plays.
+    #[cfg(test)]
+    pub(in crate::native_runner) live: bool,
 }
 
 impl KeyPress {
@@ -446,6 +450,6 @@ impl HeldKeys {
 #[cfg(test)]
 mod tracing;
 #[cfg(test)]
-pub(in crate::native_runner) use tracing::tag_layer;
+pub(in crate::native_runner) use tracing::{tag_layer, tag_live};
 #[cfg(test)]
 mod tests;

@@ -42,7 +42,7 @@ impl Run {
                         let keys = self.runner.held_keys.keys_of(slot);
                         keys.into_iter().map(move |key| (slot, key))
                     })
-                    .filter(|(slot, (pitch, sound, holds, (layer, _), _))| {
+                    .filter(|(slot, (pitch, sound, holds, (layer, _), _, _))| {
                         *holds
                             && *layer == Some(0)
                             && !live_keys

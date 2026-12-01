@@ -237,6 +237,8 @@ fn press_for_intent(
         arp_gap: None,
         #[cfg(test)]
         layer: None,
+        #[cfg(test)]
+        live: false,
     })
 }
 
@@ -392,6 +394,8 @@ fn route_event_without_intent(
                 arp_gap: None,
                 #[cfg(test)]
                 layer: None,
+                #[cfg(test)]
+                live: false,
             }));
             return;
         }
