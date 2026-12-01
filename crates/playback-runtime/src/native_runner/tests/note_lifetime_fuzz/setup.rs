@@ -35,6 +35,20 @@ fn scans_first_layer(seed: u64) -> bool {
     seed.is_multiple_of(2) || is_poly(seed)
 }
 
+/// A seed's own pick among `choices` for its option `option`, drawn apart from every other
+/// option, so no two options always meet or never do.
+pub(super) fn seed_option(seed: u64, option: u64, choices: u64) -> u64 {
+    let mut mixed = seed ^ option.wrapping_mul(0x9e37_79b9_7f4a_7c15);
+    mixed = (mixed ^ mixed >> 30).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    mixed = (mixed ^ mixed >> 27).wrapping_mul(0x94d0_49bb_1331_11eb);
+    (mixed ^ mixed >> 31) % choices
+}
+
+/// Whether the seed's pulses come from an external MIDI clock: one seed in four.
+pub(super) fn is_external(seed: u64) -> bool {
+    seed_option(seed, 0, 4) == 0
+}
+
 /// Every third seed plays poly lanes.
 pub(super) fn is_poly(seed: u64) -> bool {
     seed.is_multiple_of(3)
@@ -174,23 +188,23 @@ pub(super) fn fuzz_runner(seed: u64) -> NativeRunner {
     (plain.lowest_note, plain.highest_note, plain.starting_note) = (0, 127, 36);
     (plain.x_pitch_steps, plain.y_pitch_steps) = (1, 8);
     let delays = crate::timing_units::LinkDelay::ALL;
-    plain.deactivate_timing.delay = delays[(seed % 4 * 3) as usize];
+    plain.deactivate_timing.delay = delays[(seed_option(seed, 1, 4) * 3) as usize];
     // On some seeds its On waits and repeats, so its Offs meet On hits still to come.
-    if seed % 3 == 2 {
-        plain.activate_timing.delay = delays[(seed / 3 % 12) as usize];
+    if seed_option(seed, 2, 3) == 2 {
+        plain.activate_timing.delay = delays[seed_option(seed, 3, 12) as usize];
     }
-    if seed % 4 >= 2 {
-        plain.activate_timing.retrigger_count = 1 + (seed / 4 % 4) as u8;
+    if seed_option(seed, 4, 2) == 1 {
+        plain.activate_timing.retrigger_count = 1 + seed_option(seed, 5, 4) as u8;
     }
     runner.transpose.enabled[PLAIN] = false;
     runner.instruments[5].note_off_cuts = true;
     let link = &mut runner.layers[0].link;
     if scans_first_layer(seed) {
         link.scan_mode = ScanMode::Scanning;
-        link.scan_sections = [1, 2, 4][(seed / 2 % 3) as usize];
+        link.scan_sections = [1, 2, 4][seed_option(seed, 6, 3) as usize];
     } else {
         set_rows(link, 5, TriggerAction::NoteOn);
-        if seed % 4 == 1 {
+        if seed_option(seed, 7, 4) == 1 {
             link.deactivate_timing.delay = link_delay("3/4");
         }
     }

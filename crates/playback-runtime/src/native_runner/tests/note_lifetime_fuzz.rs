@@ -1,8 +1,9 @@
 //! Seeded note lifetimes: random tile frames on three Keys layers and a plain one, a Looper, a
 //! paged Sequencer and a Life whose presses play at its next step, with sparse Link, instrument,
 //! stamp, mute, behavior and transport changes made through the menu, bindings, the gate page
-//! and shortcut, Panic and Notes In, with every fourth seed paced by an external MIDI clock whose
-//! reads now and then carry several pulses, plus instrument, Play Transpose, tempo, Step Rate
+//! and shortcut, Panic and Notes In, with one seed in four, drawn apart from its other options,
+//! paced by an external MIDI clock, and reads on either clock now and then carrying several
+//! pulses, up to two steps of 1/16, plus instrument, Play Transpose, tempo, Step Rate
 //! and patch-load changes, some fingers through the real grid input with one Fn layer switch per
 //! seed that lets them all up at once, a Looper finger held across steps, a fixed schedule of the
 //! rarer events, and a last layer running a self-animating behavior on a slot of its own. While it
@@ -63,6 +64,8 @@ struct Run {
     runner: NativeRunner,
     sinks: Sinks,
     rng: Rng,
+    /// How many pulses each clock read carries, drawn apart from the script's other choices.
+    reads: Rng,
     lit: Frames,
     /// The step each lit tile of a Keys layer was pressed at, since anything could last have
     /// moved its key; the plain layer forgets only at a drain.
@@ -180,11 +183,12 @@ impl Run {
         self.clock_read(at, 1);
     }
 
-    /// The next of `left` pulses still to play this step: one, or on an external clock now and
-    /// then a read of a few at once. Returns how many it played.
+    /// The next of `left` pulses still to play this step: one, or now and then a read of
+    /// several at once, up to two steps of 1/16, as a late catch-up on the internal clock or a
+    /// batched read of an external one brings them. Returns how many it played.
     fn step_pulses(&mut self, at: &str, left: u32) -> u32 {
-        let pulses = if self.external && self.rng.chance(10) {
-            (2 + self.rng.below(3) as u32).min(left)
+        let pulses = if self.reads.chance(10) {
+            (2 + self.reads.below(11) as u32).min(left)
         } else {
             1
         };
