@@ -19,6 +19,23 @@ impl Run {
             self.check_keys(&at, true);
             self.one_shot_turning_hold(&at, step);
         }
+        // On every sixth seed, layer 1, scanning the Sequencer's slot, moves its Root with each
+        // step's tiles at the Sequencer's Scan Unit, so it drains before steps where the Sequencer
+        // strikes keys of that slot.
+        if step == 30 && self.seed % 6 == 0 {
+            self.check_keys(&at, true);
+            for layer in [1, SEQUENCER] {
+                let key = format!("layers.{layer}.link.scanUnit");
+                menu_pick_value(&mut self.runner, &key, "1/16");
+            }
+            let roots = platform_core::NOTE_SET_ROOTS
+                .iter()
+                .map(|root| root.to_string());
+            let binding = x_binding(1, "pitch.root", roots.collect());
+            self.runner.layers[1].param_mods.x[0] = Some(binding);
+            let messages = self.runner.messages_without_snapshot().unwrap();
+            self.hear(&at, &messages);
+        }
         let phase = (step + self.seed as usize * 7) % 40;
         if ![3, 4, 5, 8, 10, 13, 15, 18, 20, 23, 25, 28, 30, 33, 36, 38].contains(&phase) {
             return;
