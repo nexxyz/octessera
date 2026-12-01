@@ -154,6 +154,8 @@ impl NativeRunner {
             #[cfg(test)]
             test_layer_drains: Vec::new(),
             #[cfg(test)]
+            test_queued_releases: Vec::new(),
+            #[cfg(test)]
             active_link_refresh_calls: 0,
             #[cfg(any(test, feature = "test-support"))]
             test_snapshot_failure: Cell::new(false),

@@ -113,6 +113,23 @@ impl Run {
         }
     }
 
+    /// Forgets the settled tiles whose pitch an Off queued since the last call names, waiting or
+    /// landed already: a read of several pulses may queue and land it at once.
+    pub(super) fn unsettle_queued_offs(&mut self) {
+        for (slot, pitch) in std::mem::take(&mut self.runner.test_queued_releases) {
+            for layer in 0..KEYS_LAYERS {
+                if self.keys_slot(layer) != usize::from(slot) {
+                    continue;
+                }
+                for index in 0..TILES {
+                    if self.pitch_of(layer, index) == Some(pitch) {
+                        self.armed[layer][index] = None;
+                    }
+                }
+            }
+        }
+    }
+
     /// Whether a queued release names `pitch` on `slot`.
     pub(super) fn queued(&self, slot: usize, pitch: u8) -> bool {
         self.runner

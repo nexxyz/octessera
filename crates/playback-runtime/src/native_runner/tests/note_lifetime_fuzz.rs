@@ -147,6 +147,7 @@ impl Drop for Run {
 impl Run {
     fn hear(&mut self, at: &str, messages: &[RunnerMessage]) {
         self.sinks.hear(&self.runner, at, messages);
+        self.unsettle_queued_offs();
     }
 
     fn input(&mut self, at: &str, input: Value) {

@@ -151,6 +151,8 @@ impl NativeRunner {
         let Some(queue) = self.delayed_link_events.get_mut(index) else {
             return;
         };
+        #[cfg(test)]
+        let queued = queue.len();
         queue.extend(places.map(|due| {
             let mut events = events.clone();
             for event in &mut events.keys {
@@ -168,6 +170,14 @@ impl NativeRunner {
                 live_finger,
             }
         }));
+        #[cfg(test)]
+        if self.delayed_link_events[index].len() > queued {
+            self.test_queued_releases
+                .extend(events.keys.iter().filter_map(|event| match event {
+                    KeyEvent::Release { slot, pitch, .. } => Some((*slot, *pitch)),
+                    _ => None,
+                }));
+        }
     }
 
     /// Drops what layer `index` has waiting of the tiles whose Offs among `keys` play now, sent by
