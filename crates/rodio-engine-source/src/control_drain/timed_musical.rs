@@ -46,7 +46,7 @@ impl ControlDrain<'_> {
         let Some((event, at)) = MusicalEvent::split(event) else {
             return;
         };
-        let offset = match timed.window.place(at) {
+        let offset = match timed.place(&event, at) {
             Placement::Now(offset) => offset,
             Placement::Park(frame) => {
                 let parked = timed.park.insert(frame, event);

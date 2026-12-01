@@ -186,3 +186,41 @@ fn a_full_park_refuses_more_events_until_cleared() {
     assert!(!park.has_due(u64::MAX));
     assert!(park.insert(5, note(1)));
 }
+
+#[test]
+fn a_note_off_never_parks_before_its_parked_note_on_when_the_anchor_moves() {
+    let base = Instant::now();
+    let mut timed = TimedEvents::new(RATE);
+    run_refills(&mut timed.clock, base, 40, |_| Duration::ZERO);
+    let instant = frame_time(base, timed.clock.frames_out + u64::from(RATE));
+    let at = Some(instant);
+    let on = MusicalEvent::NoteOn {
+        instrument_slot: 0,
+        note: 60,
+        velocity: 100,
+        duration_ms: 500,
+    };
+    timed.open_window(0, BLOCK);
+    let Placement::Park(on_frame) = timed.place(&on, at) else {
+        panic!("a note a second ahead parks");
+    };
+    assert!(timed.park.insert(on_frame, on));
+
+    let one_frame = Duration::from_nanos(1_000_000_000 / u64::from(RATE) + 1);
+    let blocks_per_half_second = (RATE as usize / 2).div_ceil(BLOCK) + 1;
+    run_refills(&mut timed.clock, base, blocks_per_half_second, |_| {
+        one_frame
+    });
+    timed.open_window(0, BLOCK);
+    assert!(
+        mapped_frame(&timed.clock, instant) < i128::from(on_frame),
+        "the anchor moved the same instant to an earlier frame"
+    );
+    let Placement::Park(off_frame) = timed.place(&note(60), at) else {
+        panic!("the note-off parks behind its note-on");
+    };
+    assert!(timed.park.insert(off_frame, note(60)));
+
+    assert_eq!(timed.park.pop_due(u64::MAX), Some((on_frame, on)));
+    assert_eq!(timed.park.pop_due(u64::MAX), Some((off_frame, note(60))));
+}

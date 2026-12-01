@@ -124,6 +124,26 @@ impl MusicalEvent {
             _ => return None,
         })
     }
+
+    fn voice_key(&self) -> Option<(u8, bool, u8)> {
+        match *self {
+            Self::NoteOn {
+                instrument_slot,
+                note,
+                ..
+            }
+            | Self::NoteOff {
+                instrument_slot,
+                note,
+            } => Some((instrument_slot, false, note)),
+            Self::TileHit {
+                instrument_slot,
+                tile,
+                ..
+            } => Some((instrument_slot, true, tile)),
+            Self::Cc { .. } => None,
+        }
+    }
 }
 
 /// Relates output frames to the monotonic clock. Each refill contributes
@@ -299,6 +319,15 @@ impl EventPark {
         true
     }
 
+    fn latest_frame_of(&self, event: &MusicalEvent) -> Option<u64> {
+        let key = event.voice_key()?;
+        self.events[..self.len]
+            .iter()
+            .rev()
+            .find(|parked| parked.event.voice_key() == Some(key))
+            .map(|parked| parked.frame)
+    }
+
     pub(crate) fn pop_due(&mut self, end: u64) -> Option<(u64, MusicalEvent)> {
         if !self.has_due(end) {
             return None;
@@ -333,6 +362,18 @@ impl TimedEvents {
 
     pub(crate) fn count_late(&self, frames_late: u64) {
         self.late_events.record(frames_late);
+    }
+
+    /// Places an event no earlier than the latest parked event for its slot and note or tile, so a
+    /// release never overtakes its parked start when the anchor moves between their refills.
+    pub(crate) fn place(&self, event: &MusicalEvent, at: Option<Instant>) -> Placement {
+        let Some(parked) = self.park.latest_frame_of(event) else {
+            return self.window.place(at);
+        };
+        match self.window.place(at) {
+            Placement::Park(frame) if frame >= parked => Placement::Park(frame),
+            _ => self.window.place_frame(i128::from(parked)),
+        }
     }
 
     pub(crate) fn open_window(&mut self, lead_frames: usize, frames: usize) {
