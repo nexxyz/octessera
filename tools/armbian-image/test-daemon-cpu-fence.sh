@@ -2,7 +2,8 @@
 set -euo pipefail
 
 # System daemons share CPU 0 with the app's runtime thread, off the audio callback (1) and the
-# DSP workers (2-3); bluealsa, which encodes audio, stays on 2-3. This pins every drop-in so none can drop out quietly.
+# DSP workers (2-3); bluealsa, which encodes audio, stays on 2-3. NetworkManager and wpa_supplicant run on every
+# core: on CPU 0 the Raspberry's Wi-Fi scans failed and the link dropped. This pins every drop-in so none can drop out quietly.
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 pi_units="$root/tools/pi-image/stage4-octessera/files/root/etc/systemd/system"
 orange_units="$root/userpatches/overlay/etc/systemd/system"
@@ -16,8 +17,7 @@ declare -A body=(
 )
 common=(
   "systemd-udevd.service:zero" "dbus.service:zero" "cron.service:zero" "systemd-journald.service:zero"
-  "NetworkManager.service:zero" "NetworkManager-dispatcher.service:zero" "wpa_supplicant.service:zero"
-  "bluetooth.service:zero" "systemd-logind.service:zero" "systemd-timesyncd.service:zero" "ssh.service:zero"
+  "NetworkManager-dispatcher.service:zero" "bluetooth.service:zero" "systemd-logind.service:zero" "systemd-timesyncd.service:zero" "ssh.service:zero"
   "bluealsa-aplay.service:zero" "getty@.service:zero" "user.slice:slice" "bluealsa.service:bluealsa"
   "fstrim.service:zero" "logrotate.service:zero" "systemd-tmpfiles-clean.service:zero"
 )

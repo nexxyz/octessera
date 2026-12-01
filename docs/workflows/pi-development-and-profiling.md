@@ -192,7 +192,11 @@ entry says what to look for if it comes back.
   every system daemon, the login and SSH sessions (`user.slice`, `getty@`) and
   systemd itself on CPU 0 through `10-octessera-background.conf` drop-ins with
   `AllowedCPUs=0`; `tools/armbian-image/test-daemon-cpu-fence.sh` pins the
-  list. `init.scope` keeps no persistent drop-ins, so the Raspberry's
+  list. NetworkManager and wpa_supplicant are the exception and run on every
+  core: fenced to CPU 0, the Raspberry's Wi-Fi failed its scheduled scans
+  (`Failed to initiate sched scan`) and dropped 177 times in about 33 hours,
+  with outages of hours; on every core it held for 10 hours without one.
+  `init.scope` keeps no persistent drop-ins, so the Raspberry's
   `octessera-performance-governor.service` and the Orange's `octessera.service`
   set it at every start. bluealsa stays on cores 2 and 3 at `Nice=10`, below
   the DSP workers. The work is rarer too: the Bluetooth worker sleeps until

@@ -230,6 +230,7 @@ done
 # System daemons share CPU 0 with the app's runtime thread and stay off the audio callback (1)
 # and the DSP workers (2-3): on this kernel the fair server lets an ordinary task run above them.
 # bluez-alsa encodes the Bluetooth audio monitor, so it stays on 2-3 below the audio threads.
+# NetworkManager and wpa_supplicant run on every core: pinned to CPU 0, Wi-Fi scans failed and the link dropped.
 for dropin in "$STAGE_FILES"/root/etc/systemd/system/*.d/10-octessera-background.conf; do
     install -D -m 0644 "$dropin" "$ROOTFS_DIR${dropin#"$STAGE_FILES/root"}"
 done

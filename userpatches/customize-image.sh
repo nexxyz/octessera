@@ -333,7 +333,8 @@ install_overlay_file usr/local/sbin/octessera-update /usr/local/sbin/octessera-u
 octessera_install_orange_runtime_assets "$overlay_dir"
 # System daemons share CPU 0 with the app's runtime thread and stay off the audio callback (1)
 # and the DSP workers (2-3), where the fair server lets an ordinary task run above them.
-# bluealsa, which encodes audio, stays on 2-3.
+# bluealsa, which encodes audio, stays on 2-3. NetworkManager and wpa_supplicant run on every core:
+# pinned to CPU 0, the Raspberry's Wi-Fi scans failed and the link dropped.
 for dropin in "$overlay_dir"/etc/systemd/system/*.d/10-octessera-background.conf; do
   install_overlay_file "${dropin#"$overlay_dir/"}" "/${dropin#"$overlay_dir/"}" 0644
 done

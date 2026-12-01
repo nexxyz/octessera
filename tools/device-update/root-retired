@@ -1,3 +1,5 @@
 etc/systemd/system/octessera-orange-oled-suspend.service
 etc/systemd/system/sleep.target.requires/octessera-orange-oled-suspend.service
 usr/local/sbin/octessera-orange-oled-suspend
+etc/systemd/system/NetworkManager.service.d/10-octessera-background.conf
+etc/systemd/system/wpa_supplicant.service.d/10-octessera-background.conf
