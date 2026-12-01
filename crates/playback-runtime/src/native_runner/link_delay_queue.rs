@@ -93,7 +93,7 @@ impl NativeRunner {
             .swung_ppqn_pulse
             .saturating_sub(u64::from(into))
             + u64::from(self.step_pulses_for_layer(index));
-        if self.transport.applied_swing.sounding_pulse(next_step) <= pulse + 1 {
+        if self.swing_at_pulse(pulse).sounding_pulse(next_step) <= pulse + 1 {
             LandingLimit::Step(next_step * POSITIONS_PER_PULSE)
         } else {
             LandingLimit::Reached(pulse)
@@ -295,11 +295,16 @@ impl NativeRunner {
     }
 
     fn lands_before(&self, due: u64, limit: LandingLimit) -> bool {
-        let swing = self.transport.applied_swing;
         match limit {
             LandingLimit::Step(start) => due < start,
-            LandingLimit::Pulse(pulse) => swing.position_before(due, POSITIONS_PER_PULSE, pulse),
-            LandingLimit::Reached(pulse) => swing.position_reached(due, POSITIONS_PER_PULSE, pulse),
+            LandingLimit::Pulse(pulse) => {
+                let swing = self.swing_at_pulse(pulse.saturating_sub(1));
+                swing.position_before(due, POSITIONS_PER_PULSE, pulse)
+            }
+            LandingLimit::Reached(pulse) => {
+                let swing = self.swing_at_pulse(pulse);
+                swing.position_reached(due, POSITIONS_PER_PULSE, pulse)
+            }
         }
     }
 

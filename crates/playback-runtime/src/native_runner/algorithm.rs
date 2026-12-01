@@ -262,8 +262,13 @@ impl NativeRunner {
     /// before the applied swing's beat when it falls earlier, as in a read of several pulses that
     /// crossed that beat.
     pub(super) fn swing_at(&self, position: u64) -> Swing {
+        self.swing_at_pulse(position / super::link_step_span::POSITIONS_PER_PULSE)
+    }
+
+    /// The swing clock pulse `pulse` runs on, as `swing_at` tells.
+    pub(super) fn swing_at_pulse(&self, pulse: u64) -> Swing {
         let (beat, before) = self.transport.swing_before;
-        if position < beat * super::link_step_span::POSITIONS_PER_PULSE {
+        if pulse < beat {
             before
         } else {
             self.transport.applied_swing
@@ -272,7 +277,7 @@ impl NativeRunner {
 
     /// The swung pulse the layers step to at clock pulse `pulse`.
     fn swung_pulse_at(&self, pulse: u64) -> u64 {
-        let swing = self.transport.applied_swing;
+        let swing = self.swing_at_pulse(pulse);
         if swing.is_straight() {
             pulse
         } else if self.transport.sync_source == SyncSource::External {

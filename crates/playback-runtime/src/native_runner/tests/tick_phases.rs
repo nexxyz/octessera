@@ -170,3 +170,35 @@ fn an_arp_turn_before_the_beat_a_swing_change_waits_for_keeps_the_old_swing_in_o
         assert_eq!(played(true), one_at_a_time, "swing: {swing}");
     }
 }
+
+/// A swing change waits for the next beat: an external clock pulse before that beat, read in one
+/// batch with pulses after it, reaches the hits queued around it by the old swing, as one pulse at
+/// a time, so the pulse lands only the hit the old swing has reached.
+#[test]
+fn a_pulse_before_the_beat_a_swing_change_waits_for_reaches_hits_by_the_old_swing() {
+    use crate::native_runner::algorithm::swing::Swing;
+    let mut runner = two_scans(&[0], &[0], ON_OFF);
+    runner.transport.sync_source = SyncSource::External;
+    runner.transport.current_ppqn_pulse = 482;
+    runner.transport.swung_ppqn_pulse = 482;
+    runner.transport.applied_swing = Swing::new(4, 6);
+    runner.transport.swing_before = (480, Swing::new(4, 1));
+    runner.transport.catching_up = true;
+    let pressed = RoutedMusicalEvents {
+        keys: vec![KeyEvent::Press(super::arp_fixtures::arp_key(0, 64))],
+        ..RoutedMusicalEvents::default()
+    };
+    let places = [28_512_000, 28_857_600];
+    runner.queue_link_events(0, places.into_iter(), &pressed, None);
+    let limit = runner.pulse_landing_limit(0, 477);
+    let mut ticks = Vec::new();
+    runner.land_link_events(0, limit, LandingRounds::With(0), &mut ticks);
+    let old = Swing::new(4, 1);
+    let reached = places
+        .iter()
+        .filter(|place| old.position_reached(**place, POSITIONS_PER_PULSE, 477))
+        .count();
+    assert_eq!(reached, 1);
+    let landed: usize = ticks.iter().map(|tick| tick.events.keys.len()).sum();
+    assert_eq!(landed, reached, "{ticks:?}");
+}
