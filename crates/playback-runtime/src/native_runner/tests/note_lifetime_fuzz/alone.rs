@@ -81,8 +81,8 @@ impl Run {
     }
 
     /// Layers 2 and 3, alone on their Hold Synths, also light a row each that the frames leave
-    /// dark, let go first on every Keys layer a full frame lit it on, and once their On Delay is
-    /// out, with nothing else of theirs still waiting, every one of those tiles holds its key.
+    /// dark, let go first on every Keys layer a full frame lit it on, and once nothing of theirs is
+    /// still waiting, every one of those tiles holds its key.
     fn row_alone(&mut self, at: &str, step: usize) {
         for layer in 0..KEYS_LAYERS {
             for index in GRID_WIDTH * 6..GRID_WIDTH * 8 {
@@ -139,7 +139,7 @@ impl Run {
             let Some(slot) = self.plays_alone(layer) else {
                 continue;
             };
-            // A Retrig repeat or Off Delay still waiting may yet strike or end a key the row shares.
+            // A stamp's Retrig hit or Delay still waiting may yet strike or end a key the row shares.
             if !self.checks
                 || self.transposed_otherwise(layer, slot)
                 || !self.runner.delayed_link_events[layer].is_empty()

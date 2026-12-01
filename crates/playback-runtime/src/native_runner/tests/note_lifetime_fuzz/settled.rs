@@ -236,7 +236,7 @@ impl Run {
 
     /// The plain layer holds exactly the pitches of its settled tiles, and of its other lit tiles
     /// and those let go this step or still waiting for their Off, nothing else: after each fuzz
-    /// step and at each step of its own, while its On Delay and Retrig hits land.
+    /// step and at each step of its own, while its stamps' Delay and Retrig hits land.
     pub(super) fn check_plain(&mut self, step: usize) {
         if !self.checks || self.runner.transport.transport != RuntimeTransportState::Playing {
             return;
