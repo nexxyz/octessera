@@ -105,3 +105,57 @@ pub(super) fn group_layer_ticks(
         last = Some((offset, (round, phase)));
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{group_layer_ticks, LayerTick, TickPhase};
+    use crate::native_runner::held_keys::{KeyEvent, KeyPress, Sound};
+    use crate::native_runner::modulation::RoutedMusicalEvents;
+
+    fn tick(phase: TickPhase, key: KeyEvent) -> LayerTick {
+        LayerTick {
+            offset: 5,
+            round: 4,
+            phase,
+            events: RoutedMusicalEvents {
+                keys: vec![key],
+                ..RoutedMusicalEvents::default()
+            },
+        }
+    }
+
+    /// Layer 1 lands a press of a key before a step time and layer 0's step at that time releases
+    /// it, at one offset and round: the landed press goes first, in a tick of its own, so the
+    /// release ends it instead of going before it as a release within one tick does.
+    #[test]
+    fn a_landed_press_plays_a_tick_before_a_step_release_of_its_key_at_one_offset_and_round() {
+        let press = KeyEvent::Press(KeyPress {
+            slot: 0,
+            pitch: 60,
+            sound: Sound::Audio {
+                channel: 0,
+                note: 60,
+                velocity: 100,
+            },
+            length_ms: None,
+            holds: true,
+            cuts: true,
+            lane_source: None,
+            origin: None,
+            arp_gap: None,
+            layer: None,
+            live: false,
+        });
+        let release = KeyEvent::release(0, 60, None);
+        let mut layer_ticks = [
+            vec![tick(TickPhase::Step, release.clone())],
+            vec![tick(TickPhase::Landed, press.clone())],
+        ];
+        let (mut now, mut later) = (RoutedMusicalEvents::default(), Vec::new());
+        group_layer_ticks(&mut layer_ticks, &mut Vec::new(), &mut now, &mut later);
+        assert!(now.is_empty(), "{now:?}");
+        let keys = later.iter().map(|(at, events)| (*at, events.keys.clone()));
+        let expected = (5, vec![press, KeyEvent::NextTick, release]);
+        assert_eq!(keys.collect::<Vec<_>>(), vec![expected]);
+    }
+}

@@ -70,6 +70,32 @@ fn a_draining_layers_step_plays_in_one_tick_with_the_other_layers_steps() {
     }
 }
 
+/// The same with the layers swapped: layer 1, a Sequencer, drains before its steps with its own
+/// Root moving, and layer 0 strikes the same key at alternate steps, so the draining layer is the
+/// later one in layer order and still plays its step in one tick with layer 0's.
+#[test]
+fn a_draining_later_layers_step_plays_in_one_tick_with_an_earlier_layers_step() {
+    let mut runner = two_scans(&[0, 2, 4, 6], &[0, 1, 2, 3, 4, 5, 6, 7], ON_OFF);
+    let roots = ["C", "D", "C", "D", "C", "D", "C", "D"];
+    layer_link_on_x(&mut runner, 1, 1, "pitch.root", &roots);
+    let pulses = runner.step_pulses_for_layer(0);
+    let played: Vec<_> = (0..16)
+        .map(|_| routed_events(&internal_pulses(&mut runner, pulses), false))
+        .collect();
+    let drains = runner
+        .test_layer_drains
+        .iter()
+        .filter(|(layer, _)| *layer == 1);
+    assert!(drains.count() > 8, "{:?}", runner.test_layer_drains);
+    let strikes = |step: &Vec<MusicalEvent>| {
+        step.iter()
+            .filter(|event| matches!(event, MusicalEvent::NoteOn { .. }))
+            .count()
+    };
+    assert!(played.iter().any(|step| strikes(step) == 1), "{played:?}");
+    assert!(played.iter().all(|step| strikes(step) <= 1), "{played:?}");
+}
+
 /// Layer 0 strikes a Hold note at a step with Retrig 3, and layer 1 ends that key at the same
 /// step with a note-off Delay of 3/8, between two of the strikes: read in batches of one step or
 /// two, each strike lands at its own place, so the note-off ends the strike before it and the
