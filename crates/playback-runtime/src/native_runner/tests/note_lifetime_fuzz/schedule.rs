@@ -22,7 +22,7 @@ impl Run {
         // On every sixth seed, layer 1, scanning the Sequencer's slot, moves its Root with each
         // step's tiles at the Sequencer's Scan Unit, so it drains before steps where the Sequencer
         // strikes keys of that slot.
-        if step == 30 && self.seed % 6 == 0 {
+        if step == 30 && self.seed.is_multiple_of(6) {
             self.check_keys(&at, true);
             for layer in [1, SEQUENCER] {
                 let key = format!("layers.{layer}.link.scanUnit");
