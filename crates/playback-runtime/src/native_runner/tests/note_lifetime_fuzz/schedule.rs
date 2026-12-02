@@ -38,7 +38,10 @@ impl Run {
                     let (kind, mode) = instrument(slot);
                     let runner = &mut self.runner;
                     menu_pick_value(runner, &format!("instruments.{slot}.type"), kind);
-                    menu_pick_value(runner, &format!("instruments.{slot}.noteBehavior"), mode);
+                    // A Drum has no Note Mode: it strikes.
+                    if kind != "drum" {
+                        menu_pick_value(runner, &format!("instruments.{slot}.noteBehavior"), mode);
+                    }
                     if runner.instrument_muted(slot) {
                         runner.toggle_instrument_mute(slot);
                     }

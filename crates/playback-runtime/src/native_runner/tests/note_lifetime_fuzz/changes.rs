@@ -9,9 +9,16 @@ use std::collections::BTreeMap;
 /// and the wanderer.
 pub(super) const CHANGED: [usize; 5] = [0, 1, 2, 4, 5];
 
-/// Picks option `choice` (wrapped) of the menu row `key` and applies it as a menu edit does.
+/// Picks option `choice` (wrapped) of the menu row `key` and applies it as a menu edit does. A
+/// fixed setup's row must be there, so a renamed key cannot turn its phase into a no-op.
 pub(super) fn menu_pick(runner: &mut NativeRunner, key: &str, choice: u64) {
-    menu_choose(runner, key, |options| choice as usize % options.len());
+    assert!(pick_if_shown(runner, key, choice), "no menu row {key}");
+}
+
+/// Picks option `choice` (wrapped) of the menu row `key` if it is shown, as a random change may
+/// find it hidden; returns whether it was.
+fn pick_if_shown(runner: &mut NativeRunner, key: &str, choice: u64) -> bool {
+    menu_choose(runner, key, |options| choice as usize % options.len())
 }
 
 /// Points `layer`'s On, Hold and Off rows and its Live Inst at option `choice` of the Inst rows,
@@ -27,44 +34,69 @@ pub(super) fn place_layer(runner: &mut NativeRunner, layer: usize, choice: u64) 
     menu_pick(runner, &format!("layers.{layer}.link.liveInst"), choice);
 }
 
-/// Picks the option `value` of the menu row `key`, if the row offers it.
+/// Picks the option `value` of the menu row `key`, which a fixed setup's row must offer.
 pub(super) fn menu_pick_value(runner: &mut NativeRunner, key: &str, value: &str) {
+    assert!(
+        pick_value_if_shown(runner, key, value),
+        "no menu row {key} offering {value}"
+    );
+}
+
+/// Picks the option `value` of the menu row `key`, if the row is shown and offers it; returns
+/// whether it did.
+fn pick_value_if_shown(runner: &mut NativeRunner, key: &str, value: &str) -> bool {
     menu_choose(runner, key, |options| {
         options
             .iter()
             .position(|option| option == value)
             .unwrap_or(usize::MAX)
-    });
+    })
 }
 
-fn menu_choose(runner: &mut NativeRunner, key: &str, pick: impl FnOnce(&[String]) -> usize) {
+/// Picks an option of the enum row `key`; returns whether the row was there to pick from.
+fn menu_choose(
+    runner: &mut NativeRunner,
+    key: &str,
+    pick: impl FnOnce(&[String]) -> usize,
+) -> bool {
     runner.menu.rebuild(runner.menu_config());
     let Some(crate::native_menu::NativeMenuItem {
         value: crate::native_menu::NativeMenuValue::Enum { options, .. },
         ..
     }) = runner.menu.item_for_key(key)
     else {
-        return;
+        return false;
     };
     let Some(option) = options.get(pick(&options)).cloned() else {
-        return;
+        return false;
     };
     edit(runner, key, |menu| {
         menu.set_enum_value_for_key(key, &option)
-    });
+    })
 }
 
+/// Sets the number row `key`, which a fixed setup's row must be.
 pub(super) fn menu_number(runner: &mut NativeRunner, key: &str, value: i32) {
+    assert!(number_if_shown(runner, key, value), "no menu row {key}");
+}
+
+/// Sets the number row `key` if it is shown; returns whether it was.
+fn number_if_shown(runner: &mut NativeRunner, key: &str, value: i32) -> bool {
     runner.menu.rebuild(runner.menu_config());
     edit(runner, key, |menu| {
         menu.set_number_value_for_key(key, value)
-    });
+    })
 }
 
 /// Edits the menu row `key` as the encoder does: focused and in editing while it applies.
-fn edit(runner: &mut NativeRunner, key: &str, set: impl FnOnce(&mut NativeMenuModel) -> bool) {
+/// Returns whether the row was there to focus.
+fn edit(
+    runner: &mut NativeRunner,
+    key: &str,
+    set: impl FnOnce(&mut NativeMenuModel) -> bool,
+) -> bool {
     if !runner.menu.focus_item_key(key) {
-        return;
+        return false;
     }
     runner.menu.state.editing = true;
     if set(&mut runner.menu) {
@@ -72,6 +104,7 @@ fn edit(runner: &mut NativeRunner, key: &str, set: impl FnOnce(&mut NativeMenuMo
         assert!(runner.pending.pending_menu_apply.is_none(), "{key} waits");
     }
     runner.menu.state.editing = false;
+    true
 }
 
 /// Sets `key` as a CC, Aux or Fader binding does.
@@ -96,7 +129,7 @@ fn link_setting(
     let key = format!("layers.{layer}.link.{field}");
     let choice = rng.below(options.len() as u64);
     if rng.chance(50) {
-        menu_pick(runner, &key, rng.below(16));
+        pick_if_shown(runner, &key, rng.below(16));
     } else {
         bind(runner, &key, json!(options[choice as usize]));
     }
@@ -154,25 +187,25 @@ impl Run {
                 let row = ["activate", "stable", "deactivate"][rng.below(3) as usize];
                 let slot = rng.below(6);
                 for event in ["activate", "stable", "deactivate"] {
-                    menu_pick(runner, &format!("{prefix}.mapping.{event}.slot"), slot + 1);
+                    pick_if_shown(runner, &format!("{prefix}.mapping.{event}.slot"), slot + 1);
                 }
                 // Live Inst follows the rows half the time, and goes its own way otherwise.
                 let live = if rng.chance(50) { slot } else { rng.below(6) };
-                menu_pick(runner, &format!("{prefix}.liveInst"), live + 1);
+                pick_if_shown(runner, &format!("{prefix}.liveInst"), live + 1);
                 if row != "deactivate" {
                     let key = format!("{prefix}.mapping.{row}.action");
-                    menu_pick(runner, &key, rng.below(3));
+                    pick_if_shown(runner, &key, rng.below(3));
                 }
                 let key = format!("{prefix}.mapping.{row}.delay");
-                menu_pick(runner, &key, timing(rng, 3, 11) as u64);
+                pick_if_shown(runner, &key, timing(rng, 3, 11) as u64);
                 // Now and then the Off goes nowhere or to another instrument, until the slots go
                 // back home.
                 let off = format!("{prefix}.mapping.deactivate");
                 match rng.below(4) {
-                    0 => menu_pick_value(runner, &format!("{off}.action"), "none"),
-                    1 => menu_pick(runner, &format!("{off}.slot"), (slot + 1) % 6 + 1),
-                    _ => {}
-                }
+                    0 => pick_value_if_shown(runner, &format!("{off}.action"), "none"),
+                    1 => pick_if_shown(runner, &format!("{off}.slot"), (slot + 1) % 6 + 1),
+                    _ => false,
+                };
             }
             1 => link_setting(
                 runner,
@@ -195,11 +228,10 @@ impl Run {
                 &["none", "up", "down", "random"],
             ),
             7 => match rng.below(3) {
-                0 => menu_number(
-                    runner,
-                    &format!("{prefix}.arp.octaveSpread"),
-                    rng.below(4) as i32,
-                ),
+                0 => {
+                    let key = format!("{prefix}.arp.octaveSpread");
+                    number_if_shown(runner, &key, rng.below(4) as i32);
+                }
                 1 => link_setting(
                     runner,
                     rng,
@@ -224,12 +256,12 @@ impl Run {
                 let key = format!("instruments.{slot}.noteBehavior");
                 let mode = rng.below(2);
                 if slot != 0 {
-                    menu_pick(runner, &key, mode);
+                    pick_if_shown(runner, &key, mode);
                 }
             }
             10 => {
                 let slot = [0, 2, 3, 4, 5][rng.below(5) as usize];
-                menu_pick(runner, &format!("instruments.{slot}.noteOff"), rng.below(2));
+                pick_if_shown(runner, &format!("instruments.{slot}.noteOff"), rng.below(2));
             }
             11 => link_setting(runner, rng, layer, "scanUnit", &["1/16", "1/8", "1/32"]),
             12 => {
@@ -291,14 +323,14 @@ impl Run {
                 let choice = rng.below(16);
                 if slot != 0 {
                     pick_type(runner, slot, |runner| {
-                        menu_pick(runner, &format!("instruments.{slot}.type"), choice);
+                        pick_if_shown(runner, &format!("instruments.{slot}.type"), choice);
                     });
                 }
             }
             19 => {
                 let before = runner.instruments[4].midi_channel;
                 let channel = 1 + rng.below(16) as i32;
-                menu_number(runner, "instruments.4.midi.channel", channel);
+                number_if_shown(runner, "instruments.4.midi.channel", channel);
                 if runner.instruments[4].midi_channel != before {
                     let held = runner.held_keys.held(4).len();
                     assert_eq!(held, 0, "slot 4 keeps {held} keys after a channel change");
@@ -307,20 +339,20 @@ impl Run {
             20 => {
                 let row = ["activate", "stable", "deactivate"][rng.below(3) as usize];
                 let key = format!("{prefix}.mapping.{row}.retriggerCount");
-                menu_number(runner, &key, timing(rng, 4, 8));
+                number_if_shown(runner, &key, timing(rng, 4, 8));
             }
             21 => {
                 let key = ["transport.swingA", "transport.swingB"][rng.below(2) as usize];
-                menu_number(runner, key, 1 + rng.below(7) as i32);
+                number_if_shown(runner, key, 1 + rng.below(7) as i32);
             }
             // A slot back on its own type and Note Mode, so no seed loses an instrument for good.
             22 => {
                 let slot = rng.below(6) as usize;
                 let (kind, mode) = instrument(slot);
                 pick_type(runner, slot, |runner| {
-                    menu_pick_value(runner, &format!("instruments.{slot}.type"), kind);
+                    pick_value_if_shown(runner, &format!("instruments.{slot}.type"), kind);
                 });
-                menu_pick_value(runner, &format!("instruments.{slot}.noteBehavior"), mode);
+                pick_value_if_shown(runner, &format!("instruments.{slot}.noteBehavior"), mode);
             }
             23 if pinned => link_setting(runner, rng, layer, "scanLanes", &["poly", "mono"]),
             // A tile stamped with another pad, as the Sampler or Drum assign page does.
@@ -343,7 +375,7 @@ impl Run {
                 let rate = rates[rng.below(rates.len() as u64) as usize];
                 if rng.chance(50) {
                     runner.select_active_layer(layer).unwrap();
-                    menu_pick_value(runner, "algorithmStep", rate);
+                    pick_value_if_shown(runner, "algorithmStep", rate);
                     runner.select_active_layer(self.selected).unwrap();
                 } else {
                     bind(
@@ -356,10 +388,10 @@ impl Run {
             // A new tempo or Gate while One-Shot notes sound.
             _ => {
                 if rng.chance(50) {
-                    menu_number(runner, "transport.bpm", 40 + rng.below(200) as i32);
+                    number_if_shown(runner, "transport.bpm", 40 + rng.below(200) as i32);
                 } else {
                     let key = format!("instruments.{}.gateMs", rng.below(6));
-                    menu_number(runner, &key, 10 + rng.below(1990) as i32);
+                    number_if_shown(runner, &key, 10 + rng.below(1990) as i32);
                 }
             }
         }
