@@ -67,7 +67,7 @@ fn worker_terminal_stays_separate_from_orange_route_recovery() {
     .unwrap();
 
     jack_health.mark_worker_health(SourceWorkerHealth::DeadlineMiss);
-    jack_controller.recover_if_due();
+    assert!(!jack_controller.recover_if_due());
 
     assert_eq!(*jack_calls.lock().unwrap(), 0);
     assert_eq!(jack_controller.device_status(), AudioStreamStatus::Healthy);
@@ -78,7 +78,7 @@ fn worker_terminal_stays_separate_from_orange_route_recovery() {
     assert!(jack_engine.is_attached());
 
     jack_health.mark_worker_health(SourceWorkerHealth::CompletionFailed);
-    jack_controller.recover_if_due();
+    assert!(!jack_controller.recover_if_due());
 
     assert_eq!(*jack_calls.lock().unwrap(), 0);
     assert_eq!(
@@ -87,6 +87,37 @@ fn worker_terminal_stays_separate_from_orange_route_recovery() {
     );
     assert!(jack_engine.is_attached());
 }
+/// A lost DAC detaches the playing engine, whose sound, a sample preview's included, ends there:
+/// the step that lets go of it says so once, and the retries after it do not.
+#[test]
+fn letting_go_of_the_playing_engine_is_reported_once() {
+    let (engine_tx, _engine_rx) = event_queue();
+    let engine = AudioEngineOwner::new(ReplayCache::default());
+    let health = AudioStreamHealth::optional("Jack".into());
+    let (opener, _calls) = opener_with_calls();
+    let mut controller = OrangeRecoveryController::new_initial_with_dependencies(
+        AudioSink::Jack,
+        opened(engine_tx, health.clone()),
+        OrangeRecoveryDependencies {
+            profile: OrangeAudioProfile::from_optimization(
+                playback_runtime::AudioOptimization::Capacity,
+            ),
+            engine: engine.clone(),
+            mix_taps: None,
+            mirror_producers: [None, None],
+            opener,
+            clock: clock(),
+        },
+    )
+    .unwrap();
+    assert!(!controller.recover_if_due());
+
+    health.log(cpal::StreamError::DeviceNotAvailable);
+    assert!(controller.recover_if_due());
+    assert!(!engine.is_attached());
+    assert!(!controller.recover_if_due());
+}
+
 #[test]
 fn jack_reopen_drains_stale_load_status_before_passing_fresh_sender() {
     let (load_tx, load_rx) = rodio_engine_source::audio_load_status_channel();

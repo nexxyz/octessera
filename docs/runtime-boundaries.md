@@ -23,7 +23,8 @@ are in [`board-profiles.md`](board-profiles.md).
   `LimitMEMLOCK=infinity`.
 - Per-board hooks cover only audio upkeep (Orange recovery, health, and
   readiness; Raspberry load status and Jack fault) and what a power request
-  does.
+  does. An Orange recovery that lets go of the playing engine tells the runner
+  the internal audio went silent, so a sample preview's mark ends with its sound.
 
 ### Runtime scheduler
 

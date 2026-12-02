@@ -2,11 +2,13 @@ use super::{AudioManager, AudioSink, OrangeDacStatus};
 
 #[cfg(board_orange)]
 impl AudioManager {
-    pub(crate) fn recover_audio_if_due(&mut self) {
+    /// Moves the DAC's recovery on; true when it let go of the playing engine, which silences it.
+    pub(crate) fn recover_audio_if_due(&mut self) -> bool {
+        let mut detached = false;
         if let Some(recovery) = self.orange_dac_recovery.as_mut() {
             let load_rx = &self.load_rx;
             let reset_pending = &mut self.load_status_reset_pending;
-            recovery.recover_if_due_with(
+            detached = recovery.recover_if_due_with(
                 || {
                     if !*reset_pending {
                         if let Some(load_rx) = load_rx.as_ref() {
@@ -32,6 +34,7 @@ impl AudioManager {
                 },
             );
         }
+        detached
     }
 
     pub(crate) fn report_runtime_terminal_diagnostics(&self) {

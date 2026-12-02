@@ -1,5 +1,6 @@
 use super::*;
 use crate::runtime_loop::{run_runtime_loop, BoardLoop, LoopInputs, LoopState};
+use playback_runtime::CoreRunner;
 
 #[cfg(test)]
 mod keyboard_tests;
@@ -152,7 +153,9 @@ impl BoardLoop for OrangeBoardLoop<'_> {
         runner: &mut NativeRunner,
         adapter: &mut PiHostAdapter,
     ) -> Result<(), String> {
-        self.audio_manager.recover_audio_if_due();
+        if self.audio_manager.recover_audio_if_due() {
+            runner.internal_audio_silenced();
+        }
         let metrics = self.audio_manager.drain_audio_load_status(playback);
         if let Err(error) = process_runtime_output(playback, runner, adapter, metrics) {
             crate::runtime_dispatch::report_runtime_failure(

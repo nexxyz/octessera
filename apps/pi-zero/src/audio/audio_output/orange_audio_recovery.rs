@@ -169,17 +169,19 @@ impl OrangeRecoveryController {
     }
 
     #[cfg(test)]
-    pub(super) fn recover_if_due(&mut self) {
-        self.recover_if_due_with(|| {}, None);
+    pub(super) fn recover_if_due(&mut self) -> bool {
+        self.recover_if_due_with(|| {}, None)
     }
 
+    /// Moves recovery on; true when it let go of the playing engine, whose sound ends there.
     pub(super) fn recover_if_due_with(
         &mut self,
         mut before_open: impl FnMut(),
         load_tx: Option<AudioLoadStatusSender>,
-    ) {
+    ) -> bool {
         let now = (self.clock)();
         let phase = std::mem::replace(&mut self.phase, OrangeRecoveryPhase::Terminal);
+        let was_healthy = matches!(phase, OrangeRecoveryPhase::Healthy);
         self.phase = match phase {
             OrangeRecoveryPhase::Healthy
                 if self.health.external_status() == AudioStreamStatus::Terminal =>
@@ -215,6 +217,7 @@ impl OrangeRecoveryController {
             } => self.finish_stabilizing(opened, attempts, stable_until, now),
             OrangeRecoveryPhase::Terminal => OrangeRecoveryPhase::Terminal,
         };
+        was_healthy && !matches!(self.phase, OrangeRecoveryPhase::Healthy)
     }
 
     pub(super) fn device_status(&self) -> OrangeDacStatus {
