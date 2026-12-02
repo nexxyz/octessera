@@ -172,6 +172,37 @@ fn a_stop_and_silence_recovery_ends_the_preview_mark_with_the_preview() {
     assert_eq!(sounding, None);
 }
 
+/// A USB SD2 transfer start whose host fails to silence the internal audio latches that
+/// failure and answers the start as failed after the silence, with its request id, so the
+/// transfer screen closes and the mark ends.
+#[test]
+fn a_usb_sd2_transfer_start_whose_silence_fails_closes_the_screen_and_ends_the_mark() {
+    let start = Instant::now();
+    let mut runner = browser_on_pad(start);
+    preview_started(&mut runner, "pad.wav", 5_000);
+    let mut runtime = crate::PlaybackRuntime::new(crate::RuntimeConfig::default());
+    let mut host = crate::tests::support::FakeHost {
+        fail_internal_silence: true,
+        ..crate::tests::support::FakeHost::default()
+    };
+    let transfer = crate::native_menu::PlatformAction::UsbSdTransferStart;
+    let effect = runner
+        .execute_confirmed_action(NativeMenuAction::PlatformEffect(transfer))
+        .unwrap()
+        .unwrap();
+    let effects = vec![RunnerMessage::PlatformEffects {
+        effects: vec![effect],
+    }];
+    runtime
+        .dispatch_runner_messages(effects, &mut runner, &mut host)
+        .unwrap();
+    assert_eq!(host.silence_calls, 1);
+    assert!(!runtime.latched_errors().is_empty());
+    assert!(runner.display.usb_sd_transfer_modal.is_none());
+    let sounding = runner.display.transients.sounding_sample_preview(start);
+    assert_eq!(sounding, None);
+}
+
 /// A USB SD2 transfer start the Pi host takes silences the internal audio before its job runs,
 /// so its answer ends the preview mark: the transfer's status, or a failure of its job or of
 /// queuing it, which closes the transfer screen. A start a host refuses, the Pi behind a gate

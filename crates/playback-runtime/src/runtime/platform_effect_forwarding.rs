@@ -54,15 +54,17 @@ impl PlaybackRuntime {
                     Some(request.request_id.clone()),
                     request.revision,
                 );
+                // A USB SD2 transfer start fails past its silence, which its screen waits on.
                 if matches!(
                     request.operation(),
                     RuntimeOperation::StoreSaveDefault
                         | RuntimeOperation::StoreSaveSystem
                         | RuntimeOperation::Recording
                 ) || recording_finalization_failed
+                    || request.effect == RuntimePlatformEffect::UsbSdTransferStart
                 {
                     let failure_facts =
-                        recording_failure.unwrap_or_else(|| request.effect.failure_facts(message));
+                        recording_failure.unwrap_or_else(|| request.failure_facts(message));
                     output.follow_ups.push(HostMessage::RuntimeResult {
                         result: RuntimeStoreResult::RuntimeFailure {
                             error: failure_facts,

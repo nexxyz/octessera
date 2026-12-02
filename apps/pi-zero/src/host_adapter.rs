@@ -210,17 +210,15 @@ impl PiHostAdapter {
         {
             return Ok(vec![usb_sd_transfer_refused(request, reason)]);
         }
-        if self
-            .audio
-            .as_ref()
-            .map(AudioService::is_recording)
-            .transpose()?
-            .unwrap_or(false)
-        {
-            return Ok(vec![usb_sd_transfer_refused(
-                request,
-                "USB SD2 transfer blocked while recording is active",
-            )]);
+        match self.audio.as_ref().map(AudioService::is_recording) {
+            Some(Ok(true)) => {
+                return Ok(vec![usb_sd_transfer_refused(
+                    request,
+                    "USB SD2 transfer blocked while recording is active",
+                )]);
+            }
+            Some(Err(error)) => return Ok(vec![usb_sd_transfer_refused(request, &error)]),
+            Some(Ok(false)) | None => {}
         }
         self.silence_internal_audio()?;
         self.panic_external_midi()?;

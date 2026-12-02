@@ -162,6 +162,16 @@ impl AudioService {
             .map(|recorder| recorder.is_recording())
     }
 
+    #[cfg(all(test, board_not_orange))]
+    pub(crate) fn poison_recorder_for_test(&self) {
+        let recorder = self.recorder.clone();
+        let _ = std::thread::spawn(move || {
+            let _held = recorder.lock();
+            panic!("poisons the recorder lock");
+        })
+        .join();
+    }
+
     #[cfg(test)]
     pub(crate) fn submit_accepted_oled_frame(
         &self,

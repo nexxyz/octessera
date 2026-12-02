@@ -160,6 +160,32 @@ fn raspberry_sd2_start_rejects_active_recording() {
     let _ = std::fs::remove_dir_all(root);
 }
 
+/// A recording state the gate cannot read refuses the start before anything is silenced, as the
+/// other gates do, so a sample preview's mark plays on.
+#[test]
+fn raspberry_sd2_start_refuses_an_unreadable_recording_state() {
+    let root =
+        std::env::temp_dir().join(format!("octessera-pi-sd2-poisoned-{}", std::process::id()));
+    let audio = crate::audio::test_service_with_prep_worker();
+    audio.poison_recorder_for_test();
+    let mut adapter = PiHostAdapter::new(
+        Some(audio),
+        root.join("store"),
+        root.join("samples"),
+        Arc::new(|_| {}),
+        false,
+        UsbAudioOut::Jack,
+    );
+    let request = RuntimePlatformRequest::new(
+        RuntimePlatformEffect::UsbSdTransferStart,
+        "sd2-poisoned".into(),
+        None,
+    );
+    let response = adapter.handle_platform_effect(&request).unwrap();
+    assert_sd2_store_error(&response, "recorder lock poisoned");
+    let _ = std::fs::remove_dir_all(root);
+}
+
 /// A start that passes the gates silences the audio before it queues its job, so a full queue
 /// answers as the job's own failure does, an operation failure, not as a gate's refusal.
 #[test]

@@ -211,6 +211,9 @@ impl HostAdapter for FakeHost {
     ) -> Result<Vec<HostMessage>, RuntimeAdapterError> {
         let effect = &request.effect;
         self.effects.push(effect.clone());
+        if matches!(effect, RuntimePlatformEffect::UsbSdTransferStart) {
+            self.silence_internal_audio()?;
+        }
         if self.fail_recording_stop && matches!(effect, RuntimePlatformEffect::RecordingStop) {
             return Err(RuntimeAdapterError::operation_failed(
                 "stop finalize failed".into(),
