@@ -61,6 +61,48 @@ fn a_tempo_wobbling_across_a_whole_bpm_leaves_a_bus_delay_alone() {
     assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 231);
 }
 
+/// A loaded patch's note-mode bus Delay takes the measured tempo at once, not the set one.
+#[test]
+fn loading_a_patch_retimes_a_note_mode_bus_delay_to_the_measured_clock() {
+    let mut runner = external_runner();
+    runner.transport.bpm = 120.0;
+    runner.fx_buses[0].slots[0].fx_type = "delay".into();
+    runner.fx_buses[0].slots[0].params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
+    let mut at = Instant::now();
+    runner.observe_external_clock_tempo_at(at);
+    clocks(&mut runner, &mut at, 100.0, 96);
+    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 300);
+
+    let mut payload = runner.config_payload();
+    payload["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["params"]["timeMs"] = json!(250);
+    runner.apply_config_payload(payload).unwrap();
+    clocks(&mut runner, &mut at, 100.0, 25);
+    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 300);
+}
+
+/// A bus Delay edited while the clock is stopped takes the measured tempo again once its first beat
+/// is timed, even if that is the tempo the Delay was last timed to.
+#[test]
+fn a_bus_delay_edited_during_a_clock_gap_takes_the_measured_tempo_at_the_first_beat() {
+    let mut runner = external_runner();
+    runner.transport.bpm = 120.0;
+    runner.fx_buses[0].slots[0].fx_type = "delay".into();
+    runner.fx_buses[0].slots[0].params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
+    runner.menu.rebuild(runner.menu_config());
+    let mut at = Instant::now();
+    runner.observe_external_clock_tempo_at(at);
+    clocks(&mut runner, &mut at, 100.0, 96);
+    at += Duration::from_secs(5);
+    runner.observe_external_clock_tempo_at(at);
+
+    let key = "mixer.buses.0.slot1.params.timeNote";
+    runner.menu.set_enum_value_for_key(key, "1/4");
+    runner.apply_or_schedule_menu_key(key).unwrap();
+    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 500);
+    clocks(&mut runner, &mut at, 100.0, 24);
+    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 600);
+}
+
 /// Switching to external sync retimes a note-mode bus Delay to the clock already measured.
 #[test]
 fn switching_to_external_sync_retimes_a_note_mode_bus_delay() {
