@@ -61,3 +61,34 @@ fn a_held_keyboard_key_stays_lit_and_sounding_until_its_key_up() {
         assert!(after.is_empty(), "{action}: {after:?}");
     }
 }
+
+/// Punching out with the key still down records its release then, as for a held pad, and the
+/// key's tile stays lit and its note sounding until the key-up, which records nothing more.
+#[test]
+fn punching_out_keeps_a_held_keyboard_key_lit_and_sounding_until_its_key_up() {
+    let note = tile_notes()[0];
+    let mut runner = playing_looper();
+    internal_pulses(&mut runner, 12);
+    send_note(&mut runner, [0x90, note, 100]);
+    internal_pulses(&mut runner, 12);
+    let mut played = words(&menu_action(&mut runner, "Punch In/Out"), false);
+    assert_eq!(looper_mode_and_step(&runner).0, "play");
+    let steps = json!([
+        [{ "tile": 0, "kind": "release" }],
+        [{ "tile": 0, "kind": "press" }],
+    ]);
+    assert_eq!(
+        runner.active_engine().serialized_state().unwrap()["steps"],
+        steps
+    );
+    played.extend(words(&internal_pulses(&mut runner, 24), false));
+    assert!(played.is_empty(), "{played:?}");
+    assert!(tile_lit(&runner), "lit while the key is down");
+    let up = words(&send_note(&mut runner, [0x80, note, 0]), false);
+    assert_eq!(up, [format!("-{note}")]);
+    assert!(!tile_lit(&runner), "dark at the key-up");
+    assert_eq!(
+        runner.active_engine().serialized_state().unwrap()["steps"],
+        steps
+    );
+}

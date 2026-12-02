@@ -111,13 +111,14 @@ pub(super) fn take_skip_once(skip_once: &mut [SkipOnce], step: usize, event: &Lo
     true
 }
 
-/// Switches to `mode`; punching out with keys still down records their releases now, so no
-/// recorded press plays on pass after pass without an end, and forgets every recorded press, so
-/// a key let up after punching back in records no lone release.
+/// Switches to `mode`; punching out with pads or keyboard keys still down records their
+/// releases now, so no recorded press plays on pass after pass without an end, and forgets every
+/// recorded press, so a key let up after punching back in records no lone release. The keys stay
+/// down until they are let up.
 pub(super) fn punch(mut state: LooperState, mode: LooperMode, phase: StepPhase) -> LooperState {
     if state.mode == LooperMode::Overdub && mode == LooperMode::Play {
-        for tile in 0..TILE_COUNT {
-            if !state.held_tiles[tile] {
+        for (tile, down) in down_tiles(&state).into_iter().enumerate() {
+            if !down {
                 continue;
             }
             let release = LooperEvent {

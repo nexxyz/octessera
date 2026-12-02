@@ -202,21 +202,6 @@ impl NativeRunner {
         self.pending_note_offs.extend(released);
     }
 
-    /// Records the release of every keyboard key still down on `layer`'s Looper as it punches
-    /// out, as it does for its grid keys, so no recorded press plays on pass after pass; the
-    /// key-up then records nothing more.
-    pub(super) fn record_keyboard_releases_on_punch_out(&mut self, layer: usize) {
-        let tiles = self
-            .keyboard_notes
-            .iter_mut()
-            .filter(|held| usize::from(held.layer) == layer)
-            .filter_map(|held| held.recorded_tile.take())
-            .collect::<Vec<_>>();
-        for tile in tiles {
-            self.record_keyboard_release(layer, Some(tile));
-        }
-    }
-
     /// Lets every keyboard key of `layer`, or of every layer, and every key sounding on a slot in
     /// the `slots` bit mask up without a release of its own, after a drain released their keys,
     /// so a later key-up ends nothing.

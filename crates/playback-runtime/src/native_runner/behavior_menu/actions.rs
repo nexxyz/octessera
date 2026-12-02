@@ -27,9 +27,6 @@ impl NativeRunner {
         let is_looper_punch = looper && action_type == "toggleMode";
         let is_looper_clear = looper && action_type == "clearLoop";
         let before = self.behavior_setting_values(layer_index);
-        if is_looper_punch {
-            self.record_keyboard_releases_on_punch_out(layer_index);
-        }
         let result = self.layer_engine_input_result(
             layer_index,
             DeviceInput::BehaviorAction(BehaviorActionInput { action_type }),

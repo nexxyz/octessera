@@ -467,8 +467,8 @@ fn punching_out_with_a_key_down_records_its_release() {
     assert!((1..12).contains(&lit), "lit on {lit} of 12 steps");
 }
 
-/// A keyboard key recorded before a punch-out and let up after punching back in records no
-/// lone release.
+/// A keyboard key recorded before a punch-out records its release there, as a pad does, and let
+/// up after punching back in records no lone release.
 #[test]
 fn punching_out_forgets_recorded_presses() {
     let mut context = context();
@@ -491,7 +491,8 @@ fn punching_out_forgets_recorded_presses() {
     state = looper_on_tick(state, &mut context);
     record_outside_tile(&mut state, tile, false, StepPhase::Stopped);
     assert_eq!(state.steps[0], vec![press(tile)]);
-    assert!(state.steps[1..].iter().all(Vec::is_empty));
+    assert_eq!(state.steps[1], vec![release(tile)]);
+    assert!(state.steps[2..].iter().all(Vec::is_empty));
 }
 
 mod length;
