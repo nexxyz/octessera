@@ -283,3 +283,25 @@ fn the_shown_sd_repair_is_kept_in_the_runtime_owned_store_folder() {
     );
     let _ = std::fs::remove_dir_all(root);
 }
+
+/// A USB SD2 transfer start while a shutdown is pending is refused before anything is
+/// silenced, with the start's request id, so the transfer screen closes and a sample
+/// preview's mark plays on.
+#[test]
+fn sd2_start_is_refused_while_a_shutdown_is_pending() {
+    let (mut adapter, root) = adapter("sd2-shutdown");
+    adapter.power_request = Some(PowerRequest::Shutdown);
+    let start = request(RuntimePlatformEffect::UsbSdTransferStart);
+    let result = adapter.handle_platform_effect(&start).unwrap();
+    assert!(
+        matches!(
+            result.as_slice(),
+            [HostMessage::RuntimeResult {
+                result: RuntimeStoreResult::RuntimeFailure { error }
+            }] if error.code == playback_runtime::RuntimeErrorCode::Unavailable
+                && error.request_id == Some(start.request_id.clone())
+        ),
+        "{result:?}"
+    );
+    let _ = std::fs::remove_dir_all(root);
+}

@@ -10,7 +10,8 @@ use crate::audio_event::{musical_event_to_engine_event, tile_hit_to_engine_event
 use crate::host_audio_command::send_audio_command;
 use crate::midi_host::RuntimeOutputSink;
 use crate::pi_host_core::{
-    failure_message, power_save_result, shutdown_pending_messages, unsupported_messages, PiHostCore,
+    failure_message, power_save_result, shutdown_pending_messages, unsupported_messages,
+    usb_sd_transfer_refused, PiHostCore,
 };
 use crate::platform_service::{
     dispatch_midi_effect_messages, dispatch_shared_effect, enqueue_job,
@@ -229,22 +230,6 @@ impl PiHostAdapter {
             PlatformJobKind::UsbSdTransferStart,
             "USB SD2 transfer start".into(),
         ))
-    }
-}
-
-/// A start refused before the silence: unavailable, so the runner keeps a sample preview's mark,
-/// where a failure after the silence ends it.
-fn usb_sd_transfer_refused(request: &RuntimePlatformRequest, message: &str) -> HostMessage {
-    HostMessage::RuntimeResult {
-        result: RuntimeStoreResult::RuntimeFailure {
-            error: playback_runtime::RuntimeErrorFacts::new(
-                playback_runtime::RuntimeErrorDomain::Runtime,
-                playback_runtime::RuntimeErrorCode::Unavailable,
-                playback_runtime::RuntimeOperation::RuntimeDispatch,
-                Some(message.into()),
-            )
-            .with_identity(Some(request.request_id.clone()), request.revision),
-        },
     }
 }
 

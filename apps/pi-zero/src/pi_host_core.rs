@@ -337,6 +337,10 @@ pub(crate) fn shutdown_pending_messages(request: &RuntimePlatformRequest) -> Vec
             request,
             "shutdown request is already pending".into(),
         )],
+        RuntimePlatformEffect::UsbSdTransferStart => vec![usb_sd_transfer_refused(
+            request,
+            "shutdown request is already pending",
+        )],
         _ => Vec::new(),
     }
 }
@@ -352,6 +356,25 @@ pub(crate) fn power_save_result(
         (Err(recovery), Err(recording)) => {
             Err(format!("{recovery}; recording stop failed: {recording}"))
         }
+    }
+}
+
+/// A USB SD2 transfer start refused before the silence: unavailable, so the runner keeps a
+/// sample preview's mark, where a failure after the silence ends it.
+pub(crate) fn usb_sd_transfer_refused(
+    request: &RuntimePlatformRequest,
+    message: &str,
+) -> HostMessage {
+    HostMessage::RuntimeResult {
+        result: RuntimeStoreResult::RuntimeFailure {
+            error: playback_runtime::RuntimeErrorFacts::new(
+                playback_runtime::RuntimeErrorDomain::Runtime,
+                playback_runtime::RuntimeErrorCode::Unavailable,
+                playback_runtime::RuntimeOperation::RuntimeDispatch,
+                Some(message.into()),
+            )
+            .with_identity(Some(request.request_id.clone()), request.revision),
+        },
     }
 }
 
