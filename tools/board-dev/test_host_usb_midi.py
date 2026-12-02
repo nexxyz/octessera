@@ -147,12 +147,17 @@ class FakeLateIn(FakeIn):
         return {100: ([0x90, 36, 100], 0.0), 102: ([0x80, 36, 0], 0.0), 200: ([0x90, 37, 100], 0.0)}.get(self.calls)
 
 
-def drive_with(midi_in):
+class FakeBlockedOut(FakeOut):
+    def send_message(self, _):
+        self.clock.t += 0.3
+
+
+def drive_with(midi_in, midi_out=FakeOut, **kwargs):
     clock = FakeClock()
-    fake = mock.Mock(MidiIn=lambda: midi_in(clock), MidiOut=lambda: FakeOut(clock))
+    fake = mock.Mock(MidiIn=lambda: midi_in(clock), MidiOut=lambda: midi_out(clock))
     with mock.patch.object(host, "rtmidi", fake), mock.patch.object(host.time, "perf_counter", clock), \
             mock.patch.object(ctypes, "windll", create=True):
-        return host.drive("Octessera", [(None, 0.05)], clock=False)
+        return host.drive("Octessera", [(None, 0.05)], clock=False, **kwargs)
 
 
 class StallDetection(unittest.TestCase):
@@ -174,17 +179,25 @@ class CoarseCases(unittest.TestCase):
         gap = drive_with(FakeIn)["longest_poll_gap_s"]
         self.assertTrue(0.01 < gap < 0.011, gap)
 
+    def test_time_inside_a_send_is_not_a_host_stall_but_a_board_not_accepting_midi(self):
+        run = drive_with(FakeIn, FakeBlockedOut, sends=[(0.01, [0xB0, 1, 2])])
+        self.assertLess(run["longest_poll_gap_s"], 0.05)
+        self.assertTrue(0.3 <= run["longest_send_s"] < 0.31, run["longest_send_s"])
+        problems, void = host.coarse_verdict([], run)
+        self.assertEqual(problems, ["the board took 300 ms to accept one MIDI message"])
+        self.assertIsNone(void)
+
     def test_a_coarse_case_is_judged_when_the_host_kept_polling(self):
-        self.assertEqual(host.coarse_verdict(["a miss"], {"longest_poll_gap_s": 0.01}), (["a miss"], None))
+        self.assertEqual(host.coarse_verdict(["a miss"], {"longest_poll_gap_s": 0.01, "longest_send_s": 0.0}), (["a miss"], None))
 
     def test_a_long_host_stall_voids_a_coarse_case_and_keeps_its_misses_unjudged(self):
-        problems, void = host.coarse_verdict(["a miss"], {"longest_poll_gap_s": 0.01}, {"longest_poll_gap_s": 0.2})
+        problems, void = host.coarse_verdict(["a miss"], {"longest_poll_gap_s": 0.01, "longest_send_s": 0.0}, {"longest_poll_gap_s": 0.2, "longest_send_s": 0.0})
         self.assertEqual(problems, [])
         self.assertIn("200 ms", void)
         self.assertIn("a miss", void)
 
     def test_count_and_hanging_problems_still_fail_through_a_long_host_stall(self):
-        problems, void = host.coarse_verdict(["a late note"], {"longest_poll_gap_s": 0.2},
+        problems, void = host.coarse_verdict(["a late note"], {"longest_poll_gap_s": 0.2, "longest_send_s": 0.0},
                                              kept=["0 of 10 quick key 60 presses forwarded"])
         self.assertEqual(problems, ["0 of 10 quick key 60 presses forwarded"])
         self.assertIn("a late note", void)

@@ -79,9 +79,17 @@ def drive(name, segments, sends=(), react=None, clock=True):
     midi_out.open_port(port(midi_out.get_ports(), name))
     received, ticks, changes, late, sent_log, stalled = [], [], [], [], [], []
     previous, backlog, stall_end = time.perf_counter(), False, float("-inf")
-    longest_gap = 0.0
+    longest_gap = longest_send = 0.0
     origin = time.perf_counter() + 0.5
     pending = sorted((origin + offset, message) for offset, message in sends)
+
+    def send(message):
+        nonlocal previous, longest_send
+        began = time.perf_counter()
+        midi_out.send_message(message)
+        took = time.perf_counter() - began
+        longest_send = max(longest_send, took)
+        previous += took
 
     def until(deadline):
         nonlocal previous, backlog, stall_end, longest_gap
@@ -103,7 +111,7 @@ def drive(name, segments, sends=(), react=None, clock=True):
                     pending.sort()
             while pending and pending[0][0] <= now:
                 reply = pending.pop(0)[1]
-                midi_out.send_message(reply)
+                send(reply)
                 sent_log.append((time.perf_counter(), reply))
 
     until(origin)
@@ -113,35 +121,39 @@ def drive(name, segments, sends=(), react=None, clock=True):
         midi_out.close_port()
         return {"start": origin, "stop": time.perf_counter(), "ticks": [], "changes": [], "received": received,
                 "host_late": [], "host_stalls": stalled, "sent": sent_log, "ccs": [(t, m[2]) for t, m in sent_log if m[0] == 0xB0],
-                "longest_poll_gap_s": longest_gap}
-    midi_out.send_message([0xFA])
+                "longest_poll_gap_s": longest_gap, "longest_send_s": longest_send}
+    send([0xFA])
     sent = time.perf_counter()
     due = sent
     for bpm, seconds in segments:
         changes.append((due, bpm))
         for _ in range(round(seconds * bpm * 24 / 60)):
             until(due)
-            midi_out.send_message([0xF8])
+            send([0xF8])
             ticks.append(time.perf_counter())
             if ticks[-1] - due > HOST_LATE_S:
                 late.append(ticks[-1])
             due += 60 / bpm / 24
     until(due)
-    midi_out.send_message([0xFC])
+    send([0xFC])
     stop = time.perf_counter()
     until(stop + 3.0)
     midi_in.close_port()
     midi_out.close_port()
     return {"start": sent, "origin": origin, "stop": stop, "ticks": ticks, "changes": changes, "received": received,
             "host_late": late, "host_stalls": stalled, "sent": sent_log, "ccs": [(t, message[2]) for t, message in sent_log if message[0] == 0xB0],
-            "longest_poll_gap_s": longest_gap}
+            "longest_poll_gap_s": longest_gap, "longest_send_s": longest_send}
 
 
 def coarse_verdict(problems, *runs, kept=()):
     """A coarse case leaves a short host stall alone, but a host that went COARSE_STALL_S or more between
-    two polls may have made its misses itself: the run is VOID, with its problems kept as unjudged. The
-    kept problems, counts and notes that never ended, fail either way: a stall delays stamps, it does
+    two polls, not counting the time inside a send, may have made its misses itself: the run is VOID,
+    with its problems kept as unjudged. A send that took COARSE_STALL_S or more is the board not
+    accepting MIDI, which fails. The kept problems, counts and notes that never ended, fail either way: a stall delays stamps, it does
     not drop or hold a note."""
+    stuck = max(run["longest_send_s"] for run in runs)
+    if stuck >= COARSE_STALL_S:
+        kept = [*kept, f"the board took {stuck * 1000:.0f} ms to accept one MIDI message"]
     gap = max(run["longest_poll_gap_s"] for run in runs)
     if gap < COARSE_STALL_S:
         return [*kept, *problems], None
