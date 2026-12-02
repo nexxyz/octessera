@@ -324,3 +324,59 @@ fn step_modulation_after_several_step_times_leaves_nothing_due_before_the_next_p
     }
     assert!(several > 0);
 }
+
+/// Whether layer `layer` has a queued hit or an Arp turn that falls before the next pulse.
+fn due_before_next_pulse(runner: &NativeRunner, layer: usize) -> bool {
+    let next = runner.transport.current_ppqn_pulse + 1;
+    let swing = runner.transport.applied_swing;
+    let queued = runner.delayed_link_events[layer]
+        .iter()
+        .map(|entry| entry.due);
+    runner
+        .waiting_arp_turns(layer)
+        .chain(queued)
+        .any(|due| swing.position_before(due, POSITIONS_PER_PULSE, next))
+}
+
+/// Swung 7:1, layer 0, a 1/32 scan on alternate rows, sets layer 1's Arp mode from its X by
+/// column, and layer 1, a 1/4 scan with a 1/64 Arp Up, holds its keys in its pool. A pulse whose
+/// step modulation turns the Arp off and on again leaves layer 1's drain waiting with turns due
+/// before the next pulse, which lands the drain first. Returns how many layer-0 steps each such
+/// pulse held.
+fn arp_flips_left_for_the_next_pulse(modes: &[&str]) -> Vec<u64> {
+    let all = [0, 1, 2, 3, 4, 5, 6, 7];
+    let mut runner = two_scans(&[], &all, ON_OFF);
+    for x in all {
+        grid_tap(&mut runner, x, 2 + x % 2);
+    }
+    runner.layers[0].link.scan_unit = "1/32".into();
+    let link = &mut runner.layers[1].link;
+    link.scan_unit = "1/4".into();
+    link.arp.mode = crate::native_runner::ArpMode::Up;
+    link.arp.speed = crate::native_runner::ArpSpeed::from_wire_name("1/64").unwrap();
+    layer_link_on_x(&mut runner, 0, 1, "arp.mode", modes);
+    (runner.transport.swing_a, runner.transport.swing_b) = (7, 1);
+    let mut left = Vec::new();
+    for _ in 0..96 {
+        let steps_before = runner.transport.layer_ticks[0];
+        internal_pulses(&mut runner, 1);
+        if runner.layers[1].pending_drain.is_some() && due_before_next_pulse(&runner, 1) {
+            left.push(runner.transport.layer_ticks[0] - steps_before);
+            internal_pulses(&mut runner, 1);
+            assert_eq!(runner.layers[1].pending_drain, None, "{left:?}");
+            assert!(super::arp_fixtures::arp_pool_keys(&runner, 1).is_empty());
+        }
+    }
+    left
+}
+
+/// Layer 0's step modulation turning layer 1's Arp off and on again leaves layer 1's drain for
+/// the next pulse to land first, whether the pulse holds one layer-0 step or two.
+#[test]
+fn an_arp_turned_off_and_on_by_step_modulation_drains_at_the_next_pulse() {
+    let one_step = arp_flips_left_for_the_next_pulse(&["up", "none"].repeat(4));
+    assert!(one_step.contains(&1), "{one_step:?}");
+    let modes = ["up", "up", "up", "none", "up", "up", "up", "up"];
+    let several = arp_flips_left_for_the_next_pulse(&modes);
+    assert!(several.contains(&2), "{several:?}");
+}
