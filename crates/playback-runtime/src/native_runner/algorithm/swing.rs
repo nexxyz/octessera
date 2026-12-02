@@ -2,6 +2,7 @@
 //! eighth `b / (a + b)`; layer steps run on this warped clock. Straight time is counted in units of
 //! `1 / (a + b)` pulse, so every warped pulse has an exact straight position.
 
+use crate::native_runner::link_step_span::POSITIONS_PER_PULSE;
 use crate::timing_units::BEAT_PULSES;
 
 const HALF_BEAT_PULSES: u64 = BEAT_PULSES / 2;
@@ -66,9 +67,15 @@ impl Swing {
         (beat * BEAT_PULSES + count).saturating_sub(1)
     }
 
-    /// How long after straight pulse `pulse` warped pulse `warped` sounds, at `bpm`.
+    /// How long after straight pulse `pulse` warped pulse `warped` sounds, at `bpm`: as its queue
+    /// position does, so a step and a hit at one place share one offset.
     pub(in crate::native_runner) fn offset_nanos(self, warped: u64, pulse: u64, bpm: f64) -> u64 {
-        self.position_offset_nanos(warped, 1, pulse, bpm)
+        self.position_offset_nanos(
+            warped * POSITIONS_PER_PULSE,
+            POSITIONS_PER_PULSE,
+            pulse,
+            bpm,
+        )
     }
 
     /// Straight position of warped position `due`, counted in `1 / parts` warped pulse, in
@@ -130,7 +137,7 @@ impl Swing {
 
 #[cfg(test)]
 mod tests {
-    use super::Swing;
+    use super::{Swing, POSITIONS_PER_PULSE};
 
     #[test]
     fn equal_values_are_straight_on_every_pulse() {
@@ -182,5 +189,17 @@ mod tests {
             }
             assert_eq!(swing.warped_pulse(24 * 4 - 1), 24 * 4 - 1);
         }
+    }
+
+    /// A step on a warped pulse and a hit at the same place, counted in queue positions, sound
+    /// at the same nanosecond, also at a tempo a tempo LFO leaves off the whole BPM.
+    #[test]
+    fn a_warped_pulse_and_its_queue_position_sound_at_one_offset() {
+        let parts = POSITIONS_PER_PULSE;
+        let swing = Swing::new(7, 5);
+        assert_eq!(
+            swing.offset_nanos(3, 3, 51.2),
+            swing.position_offset_nanos(3 * parts, parts, 3, 51.2)
+        );
     }
 }
