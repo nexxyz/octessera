@@ -96,7 +96,7 @@ impl PlaybackRuntime {
                 let result = match result {
                     RuntimeStoreResult::StoreError { message } => {
                         RuntimeStoreResult::RuntimeFailure {
-                            error: request.effect.failure_facts(message),
+                            error: request.failure_facts(message),
                         }
                     }
                     RuntimeStoreResult::Identified {

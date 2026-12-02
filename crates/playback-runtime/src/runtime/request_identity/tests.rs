@@ -64,6 +64,32 @@ fn system_save_request_does_not_inherit_payload_revision() {
     ));
 }
 
+/// A host's immediate store error becomes a runtime failure whose facts carry the request's
+/// identity too, as a deferred job failure's do, so a consumer matching the request id finds it.
+#[test]
+fn an_immediate_store_error_fails_with_the_request_id_in_its_facts() {
+    let mut runtime = PlaybackRuntime::new(RuntimeConfig::default());
+    let request = runtime.next_platform_request(RuntimePlatformEffect::UsbSdTransferStart);
+    let HostMessage::RuntimeResult { result } = runtime.identify_result(
+        HostMessage::RuntimeResult {
+            result: RuntimeStoreResult::StoreError {
+                message: "transfer failed".into(),
+            },
+        },
+        &request,
+    ) else {
+        panic!("expected runtime result");
+    };
+    let RuntimeStoreResult::Identified { result, .. } = result else {
+        panic!("expected an identified result: {result:?}");
+    };
+    let RuntimeStoreResult::RuntimeFailure { error } = *result else {
+        panic!("expected a runtime failure: {result:?}");
+    };
+    assert_eq!(error.request_id, Some(request.request_id));
+    assert_eq!(error.revision, request.revision);
+}
+
 #[test]
 fn identify_result_normalizes_unwrapped_and_matching_results() {
     let mut runtime = PlaybackRuntime::new(RuntimeConfig::default());
