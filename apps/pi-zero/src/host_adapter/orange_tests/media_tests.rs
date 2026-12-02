@@ -12,6 +12,7 @@ fn assert_sd2_start_rejected(response: &[HostMessage], message: &str) {
         panic!("expected one SD2 gate failure");
     };
     assert_eq!(error.message.as_deref(), Some(message));
+    assert_eq!(error.code, RuntimeErrorCode::Unavailable);
 }
 
 #[test]

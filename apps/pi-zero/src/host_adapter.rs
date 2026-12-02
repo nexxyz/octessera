@@ -13,8 +13,8 @@ use crate::pi_host_core::{
     failure_message, power_save_result, shutdown_pending_messages, unsupported_messages, PiHostCore,
 };
 use crate::platform_service::{
-    dispatch_midi_effect_messages, dispatch_shared_effect, usb_sd_transfer_output_block_reason,
-    PiPlatformService, PlatformJob, PlatformJobKind,
+    dispatch_midi_effect_messages, dispatch_shared_effect, enqueue_job,
+    usb_sd_transfer_output_block_reason, PiPlatformService, PlatformJobKind,
 };
 use playback_runtime::{
     AudioOutputSet, HostAdapter, HostMessage, MusicalEvent as RuntimeMusicalEvent,
@@ -199,12 +199,15 @@ impl PiHostAdapter {
         request: &RuntimePlatformRequest,
     ) -> Result<Vec<HostMessage>, RuntimeAdapterError> {
         if self.usb_data_role == UsbDataRole::Host {
-            return Ok(vec![usb_sd_transfer_unavailable(request)]);
+            return Ok(vec![usb_sd_transfer_refused(
+                request,
+                "USB SD2 transfer is unavailable while USB data role is host",
+            )]);
         }
         if let Some(reason) =
             usb_sd_transfer_output_block_reason(self.audio_outputs.usb(), self.usb_midi_out_enabled)
         {
-            return Ok(vec![failure_message(request, reason.into())]);
+            return Ok(vec![usb_sd_transfer_refused(request, reason)]);
         }
         if self
             .audio
@@ -213,34 +216,32 @@ impl PiHostAdapter {
             .transpose()?
             .unwrap_or(false)
         {
-            return Ok(vec![failure_message(
+            return Ok(vec![usb_sd_transfer_refused(
                 request,
-                "USB SD2 transfer blocked while recording is active".into(),
+                "USB SD2 transfer blocked while recording is active",
             )]);
         }
         self.silence_internal_audio()?;
         self.panic_external_midi()?;
-        let job = PlatformJob::new(request.clone(), PlatformJobKind::UsbSdTransferStart);
-        // Past the silence, a queue failure answers as the transfer job's own failure does.
-        Ok(match self.core.platform_service.enqueue(job) {
-            Ok(()) => Vec::new(),
-            Err(message) => vec![HostMessage::RuntimeResult {
-                result: RuntimeStoreResult::StoreError {
-                    message: format!("USB SD2 transfer start queue failed: {message}"),
-                },
-            }],
-        })
+        Ok(enqueue_job(
+            &self.core.platform_service,
+            request,
+            PlatformJobKind::UsbSdTransferStart,
+            "USB SD2 transfer start".into(),
+        ))
     }
 }
 
-fn usb_sd_transfer_unavailable(request: &RuntimePlatformRequest) -> HostMessage {
+/// A start refused before the silence: unavailable, so the runner keeps a sample preview's mark,
+/// where a failure after the silence ends it.
+fn usb_sd_transfer_refused(request: &RuntimePlatformRequest, message: &str) -> HostMessage {
     HostMessage::RuntimeResult {
         result: RuntimeStoreResult::RuntimeFailure {
             error: playback_runtime::RuntimeErrorFacts::new(
                 playback_runtime::RuntimeErrorDomain::Runtime,
                 playback_runtime::RuntimeErrorCode::Unavailable,
                 playback_runtime::RuntimeOperation::RuntimeDispatch,
-                Some("USB SD2 transfer is unavailable while USB data role is host".into()),
+                Some(message.into()),
             )
             .with_identity(Some(request.request_id.clone()), request.revision),
         },

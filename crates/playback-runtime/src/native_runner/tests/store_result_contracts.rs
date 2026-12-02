@@ -149,6 +149,7 @@ fn persistence_no_ops_and_store_errors_keep_confirmation_priority() {
     runner.display.usb_sd_transfer_modal = Some(NativeUsbSdTransferModal {
         title: "Transfer".into(),
         lines: vec!["Transfer".into()],
+        start_request: None,
     });
 
     runner

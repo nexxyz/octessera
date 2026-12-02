@@ -173,12 +173,28 @@ fn a_stop_and_silence_recovery_ends_the_preview_mark_with_the_preview() {
 }
 
 /// A USB SD2 transfer start the Pi host takes silences the internal audio before its job runs,
-/// so the job's outcome ends the preview mark. A start a host refuses, the Pi behind a gate or
-/// the desktop as unsupported, silences nothing: the preview and its mark play on, and the
-/// transfer screen closes for the refusal's message.
+/// so its answer ends the preview mark: the transfer's status, or a failure of its job or of
+/// queuing it, which closes the transfer screen. A start a host refuses, the Pi behind a gate
+/// as unavailable or the desktop as unsupported, silences nothing: the screen closes for the
+/// refusal's message and the preview and its mark play on. A failure of another request leaves
+/// both alone.
 #[test]
 fn a_usb_sd2_transfer_start_the_host_takes_ends_the_preview_mark() {
-    let start_effect = RuntimePlatformEffect::UsbSdTransferStart;
+    let start = crate::RuntimePlatformRequest::new(
+        RuntimePlatformEffect::UsbSdTransferStart,
+        "sd2-start".into(),
+        None,
+    );
+    let refused = crate::RuntimeErrorFacts::new(
+        crate::RuntimeErrorDomain::Runtime,
+        crate::RuntimeErrorCode::Unavailable,
+        crate::RuntimeOperation::RuntimeDispatch,
+        Some("USB SD2 transfer blocked while recording is active".into()),
+    )
+    .with_identity(Some(start.request_id.clone()), start.revision);
+    let other =
+        crate::RuntimePlatformRequest::new(RuntimePlatformEffect::Reboot, "reboot".into(), None);
+    let failure = |error| RuntimeStoreResult::RuntimeFailure { error };
     let outcomes = [
         (
             RuntimeStoreResult::UsbSdTransferStatus {
@@ -189,40 +205,35 @@ fn a_usb_sd2_transfer_start_the_host_takes_ends_the_preview_mark() {
             true,
         ),
         (
-            RuntimeStoreResult::StoreError {
-                message: "USB SD2 transfer storage-start failed".into(),
-            },
+            failure(start.failure_facts("USB SD2 transfer storage-start failed".into())),
             None,
             false,
         ),
+        (failure(refused), Some("pad.wav"), false),
         (
-            RuntimeStoreResult::RuntimeFailure {
-                error: start_effect
-                    .failure_facts("USB SD2 transfer blocked while recording is active".into()),
-            },
+            failure(start.unsupported_facts("USB SD2 transfer is Pi-only".into())),
             Some("pad.wav"),
             false,
         ),
         (
-            RuntimeStoreResult::RuntimeFailure {
-                error: start_effect.unsupported_facts("USB SD2 transfer is Pi-only".into()),
-            },
+            failure(other.failure_facts("reboot failed".into())),
             Some("pad.wav"),
-            false,
+            true,
         ),
     ];
     for (outcome, expected, transfer_shown) in outcomes {
-        let start = Instant::now();
-        let mut runner = browser_on_pad(start);
+        let begin = Instant::now();
+        let mut runner = browser_on_pad(begin);
         preview_started(&mut runner, "pad.wav", 5_000);
         let transfer = crate::native_menu::PlatformAction::UsbSdTransferStart;
         runner
             .execute_confirmed_action(NativeMenuAction::PlatformEffect(transfer))
             .unwrap();
+        <NativeRunner as crate::CoreRunner>::register_platform_request(&mut runner, &start);
         runner
             .send(HostMessage::RuntimeResult { result: outcome })
             .unwrap();
-        let sounding = runner.display.transients.sounding_sample_preview(start);
+        let sounding = runner.display.transients.sounding_sample_preview(begin);
         assert_eq!(sounding, expected);
         let shown = runner.display.usb_sd_transfer_modal.is_some();
         assert_eq!(shown, transfer_shown, "{expected:?}");

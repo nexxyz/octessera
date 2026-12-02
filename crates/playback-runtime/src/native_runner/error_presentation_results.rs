@@ -38,10 +38,7 @@ impl NativeRunner {
     ) -> Result<(), String> {
         match result {
             RuntimeStoreResult::StoreError { message } => {
-                // The host silenced the internal audio before the transfer job it answers.
-                if self.display.usb_sd_transfer_modal.take().is_some() {
-                    self.display.transients.end_sample_preview();
-                }
+                self.display.usb_sd_transfer_modal = None;
                 self.show_toast(message);
             }
             RuntimeStoreResult::UsbSdTransferStatus { active, message } => {
@@ -108,10 +105,7 @@ impl NativeRunner {
                     if error.operation == crate::RuntimeOperation::SetupPortal {
                         self.display.setup_portal = None;
                     }
-                    // The transfer screen holds input, so a dispatch failure now refuses its start.
-                    if error.operation == crate::RuntimeOperation::RuntimeDispatch {
-                        self.display.usb_sd_transfer_modal = None;
-                    }
+                    self.end_refused_usb_sd_transfer(&error);
                     self.display.runtime_error_presentation =
                         Some(runtime_error_presentation(&error));
                 }
@@ -124,6 +118,29 @@ impl NativeRunner {
 }
 
 impl NativeRunner {
+    /// Closes the transfer screen when `error` answers its start. A host refuses a start before
+    /// it silences anything, as unavailable or unsupported; any other failure came after the
+    /// silence, which ended a sample preview with the rest of the sound.
+    fn end_refused_usb_sd_transfer(&mut self, error: &crate::RuntimeErrorFacts) {
+        let answers_start = self
+            .display
+            .usb_sd_transfer_modal
+            .as_ref()
+            .is_some_and(|modal| {
+                modal.start_request.is_some() && modal.start_request == error.request_id
+            });
+        if !answers_start {
+            return;
+        }
+        self.display.usb_sd_transfer_modal = None;
+        if !matches!(
+            error.code,
+            crate::RuntimeErrorCode::Unavailable | crate::RuntimeErrorCode::Unsupported
+        ) {
+            self.display.transients.end_sample_preview();
+        }
+    }
+
     /// A save that works again lets its next failure reach the screen.
     pub(super) fn forget_shown_save_failure_after_success(&mut self, result: &RuntimeStoreResult) {
         let result = match result {

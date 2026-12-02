@@ -321,6 +321,8 @@ pub(super) struct NativeConfirmDialog {
 pub(super) struct NativeUsbSdTransferModal {
     pub(super) title: String,
     pub(super) lines: Vec<String>,
+    /// The request id of the start the screen waits on, once the runtime sent it.
+    pub(super) start_request: Option<String>,
 }
 
 #[derive(Clone, Debug)]

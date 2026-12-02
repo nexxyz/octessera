@@ -178,6 +178,11 @@ impl super::CoreRunner for NativeRunner {
     }
 
     fn register_platform_request(&mut self, request: &RuntimePlatformRequest) {
+        if request.effect == crate::RuntimePlatformEffect::UsbSdTransferStart {
+            if let Some(modal) = self.display.usb_sd_transfer_modal.as_mut() {
+                modal.start_request = Some(request.request_id.clone());
+            }
+        }
         if request.operation() == crate::RuntimeOperation::StoreSaveDefault {
             self.register_default_write_request(&request.request_id, request.revision);
         }

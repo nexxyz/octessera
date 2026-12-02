@@ -306,6 +306,7 @@ fn host_role_is_refused_while_sd2_transfer_is_active() {
     runner.display.usb_sd_transfer_modal = Some(NativeUsbSdTransferModal {
         title: "SD2 Transfer".into(),
         lines: vec!["Transfer active".into()],
+        start_request: None,
     });
     runner.menu.set_enum_value_for_key("usb.dataRole", "Host");
     let mut expected_menu = runner.menu.clone();

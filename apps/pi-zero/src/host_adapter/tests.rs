@@ -14,6 +14,7 @@ fn assert_sd2_store_error(response: &[HostMessage], message: &str) {
         panic!("expected one SD2 gate failure");
     };
     assert_eq!(error.message.as_deref(), Some(message));
+    assert_eq!(error.code, RuntimeErrorCode::Unavailable);
 }
 
 #[test]
@@ -160,7 +161,7 @@ fn raspberry_sd2_start_rejects_active_recording() {
 }
 
 /// A start that passes the gates silences the audio before it queues its job, so a full queue
-/// answers as the job's own failure does, a store error, not as a gate's refusal.
+/// answers as the job's own failure does, an operation failure, not as a gate's refusal.
 #[test]
 fn raspberry_sd2_start_answers_a_full_queue_as_a_failed_transfer() {
     let root = std::env::temp_dir().join(format!("octessera-pi-sd2-queue-{}", std::process::id()));
@@ -203,8 +204,10 @@ fn raspberry_sd2_start_answers_a_full_queue_as_a_failed_transfer() {
         matches!(
             response.as_slice(),
             [HostMessage::RuntimeResult {
-                result: RuntimeStoreResult::StoreError { message }
-            }] if message.contains("queue is full")
+                result: RuntimeStoreResult::RuntimeFailure { error }
+            }] if error.code == RuntimeErrorCode::OperationFailed
+                && error.request_id.as_deref() == Some("sd2-queue")
+                && error.message.as_deref().is_some_and(|message| message.contains("queue is full"))
         ),
         "{response:?}"
     );
