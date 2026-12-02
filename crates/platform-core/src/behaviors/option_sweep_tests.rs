@@ -47,10 +47,10 @@ const PLAY_FAMILY: &[&str] = &["none", "keys", "looper", "sequencer"];
 /// Marks a finding at `tenth_up`.
 const TENTH_UP: &str = "(a tenth up)";
 
+/// What a frame plays: its lit tiles and triggers, not its display-only colors.
 #[derive(PartialEq)]
 struct Frame {
     tiles: Vec<bool>,
-    colors: Option<Vec<[u8; 3]>>,
     triggers: Option<Vec<TileTriggerType>>,
 }
 
@@ -60,7 +60,6 @@ fn frame(behavior: NativeBehavior, state: &super::NativeBehaviorState) -> Frame 
     let model = behavior.render_model(state).unwrap();
     Frame {
         tiles: model.tiles,
-        colors: model.tile_colors,
         triggers: model.trigger_types,
     }
 }
@@ -147,15 +146,10 @@ fn mostly_full(frames: &[Frame]) -> bool {
         > frames.len()
 }
 
-/// What a frame plays: its lit tiles and triggers, not its display-only colors.
-fn sounds_alike(a: &Frame, b: &Frame) -> bool {
-    a.tiles == b.tiles && a.triggers == b.triggers
-}
-
 /// Two runs differ when their lit counts or a fair share of their frames sound different.
 fn differ(a: &Frames, b: &Frames) -> bool {
     let total = |frames: &Frames| frames.iter().map(lit).sum::<usize>();
-    let changed = a.iter().zip(b).filter(|(a, b)| !sounds_alike(a, b)).count();
+    let changed = a.iter().zip(b).filter(|(a, b)| a != b).count();
     total(a).abs_diff(total(b)) >= a.len() || changed * FAIR_SHARE >= a.len()
 }
 
@@ -282,12 +276,9 @@ fn sweep_options(id: &str, overrides: &[(&str, i64)], only: &[&str], tag: &str) 
     let pressed = |tile| run(behavior, base.clone(), Some(tile), seeds()[0]);
     if !play
         && overrides.is_empty()
-        && PRESS_TILES.into_iter().all(|tile| {
-            pressed(tile)
-                .iter()
-                .zip(&untouched)
-                .all(|(a, b)| sounds_alike(a, b))
-        })
+        && PRESS_TILES
+            .into_iter()
+            .all(|tile| pressed(tile).iter().zip(&untouched).all(|(a, b)| a == b))
     {
         find("a press changes nothing".into());
     }
@@ -345,7 +336,7 @@ fn sweep_options(id: &str, overrides: &[(&str, i64)], only: &[&str], tag: &str) 
                 unreachable!()
             };
             let same = |a: &Frames, b: &Frames| match play {
-                true => a.iter().zip(b).all(|(a, b)| sounds_alike(a, b)),
+                true => a.iter().zip(b).all(|(a, b)| a == b),
                 false => !differ(a, b),
             };
             let all_same = runs
