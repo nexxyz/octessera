@@ -238,6 +238,31 @@ fn desktop_update_apply_returns_typed_unsupported() {
     ));
 }
 
+/// The desktop refuses a USB SD2 transfer as the Pi refuses one it cannot start, silencing
+/// nothing, so a sample preview and its mark play on.
+#[test]
+fn usb_sd2_transfer_is_refused_as_unsupported() {
+    let (mut adapter, _) = test_adapter();
+    for effect in [
+        RuntimePlatformEffect::UsbSdTransferStart,
+        RuntimePlatformEffect::UsbSdTransferStop,
+    ] {
+        let follow_ups = adapter
+            .handle_platform_effect(&platform_request(effect))
+            .unwrap();
+        assert!(
+            matches!(
+                &follow_ups[..],
+                [HostMessage::RuntimeResult {
+                    result: RuntimeStoreResult::RuntimeFailure { error }
+                }] if error.code == RuntimeErrorCode::Unsupported
+                    && error.message.as_deref() == Some("USB SD2 transfer is Pi-only")
+            ),
+            "{follow_ups:?}"
+        );
+    }
+}
+
 #[test]
 fn shutdown_effect_sets_pending_shutdown_request() {
     let (mut adapter, _) = test_adapter();

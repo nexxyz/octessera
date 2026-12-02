@@ -223,8 +223,9 @@ Aux mappings modal:
   that sounded a note since the previous Stop, except a channel a kept key still sounds on. Pause
   does the same without the All Notes Off. Neither silences internal audio wholesale: what the
   released keys sounded ends, latched CC74/CC71 values stay, and a sample preview plays on until
-  its end, Panic, a patch load, a USB SD2 transfer start, the runtime's stop-and-silence recovery
-  from an audio or runtime failure, an Orange DAC recovery, or another preview.
+  its end, Panic, a patch load, a USB SD2 transfer start the Pi takes, the runtime's
+  stop-and-silence recovery from an audio or runtime failure, an Orange DAC recovery, or another
+  preview.
 - While transport runs, clearing or replacing a behavior reinitializes or restores its own state but
   keeps the transport-owned interpretation cursor, fractional accumulator, and page/section phase.
 - Sequencer alone has static-grid semantics: page 1 step 1 sits on the transport origin, empty
@@ -734,8 +735,9 @@ behavior primary red), so a mute never reads as a section color.
   `y=s+2..s+6`, in the row's value colour; its label stops 4 px before it. The host reports the
   preview's start and length once the decoded file reaches the engine (`sample_preview_started`
   with `durationMs`); the mark ends with that length: the preview plays on through Pause and
-  Stop, and only Panic, a patch load, a USB SD2 transfer start, an audio recovery that silences
-  the engine or another preview ends it early. Its end is a scene-only display step, not a snapshot deadline.
+  Stop, and only Panic, a patch load, a USB SD2 transfer start the Pi takes, an audio recovery
+  that silences the engine or another preview ends it early. Its end is a scene-only display
+  step, not a snapshot deadline.
 - Right column: values, `>`, `!` and mini bars end at `x=123` whether or not the page scrolls. `>`
   covers `x=120..122` and `!` sits on `x=121`, the centre of the last digit cell. Unselected values
   draw at 70 % of the row colour, values on the selection bar in black. The selection bar ends at

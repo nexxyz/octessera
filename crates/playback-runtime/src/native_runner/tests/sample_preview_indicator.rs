@@ -173,10 +173,12 @@ fn a_stop_and_silence_recovery_ends_the_preview_mark_with_the_preview() {
 }
 
 /// A USB SD2 transfer start the Pi host takes silences the internal audio before its job runs,
-/// so the job's outcome ends the preview mark; a start the host refuses, which silences
-/// nothing, leaves the preview and its mark playing.
+/// so the job's outcome ends the preview mark. A start a host refuses, the Pi behind a gate or
+/// the desktop as unsupported, silences nothing: the preview and its mark play on, and the
+/// transfer screen closes for the refusal's message.
 #[test]
 fn a_usb_sd2_transfer_start_the_host_takes_ends_the_preview_mark() {
+    let start_effect = RuntimePlatformEffect::UsbSdTransferStart;
     let outcomes = [
         (
             RuntimeStoreResult::UsbSdTransferStatus {
@@ -184,22 +186,32 @@ fn a_usb_sd2_transfer_start_the_host_takes_ends_the_preview_mark() {
                 message: "USB SD2 transfer active".into(),
             },
             None,
+            true,
         ),
         (
             RuntimeStoreResult::StoreError {
                 message: "USB SD2 transfer storage-start failed".into(),
             },
             None,
+            false,
         ),
         (
             RuntimeStoreResult::RuntimeFailure {
-                error: RuntimePlatformEffect::UsbSdTransferStart
+                error: start_effect
                     .failure_facts("USB SD2 transfer blocked while recording is active".into()),
             },
             Some("pad.wav"),
+            false,
+        ),
+        (
+            RuntimeStoreResult::RuntimeFailure {
+                error: start_effect.unsupported_facts("USB SD2 transfer is Pi-only".into()),
+            },
+            Some("pad.wav"),
+            false,
         ),
     ];
-    for (outcome, expected) in outcomes {
+    for (outcome, expected, transfer_shown) in outcomes {
         let start = Instant::now();
         let mut runner = browser_on_pad(start);
         preview_started(&mut runner, "pad.wav", 5_000);
@@ -212,6 +224,8 @@ fn a_usb_sd2_transfer_start_the_host_takes_ends_the_preview_mark() {
             .unwrap();
         let sounding = runner.display.transients.sounding_sample_preview(start);
         assert_eq!(sounding, expected);
+        let shown = runner.display.usb_sd_transfer_modal.is_some();
+        assert_eq!(shown, transfer_shown, "{expected:?}");
     }
 }
 

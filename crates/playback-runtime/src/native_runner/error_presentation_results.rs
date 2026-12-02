@@ -108,6 +108,10 @@ impl NativeRunner {
                     if error.operation == crate::RuntimeOperation::SetupPortal {
                         self.display.setup_portal = None;
                     }
+                    // The transfer screen holds input, so a dispatch failure now refuses its start.
+                    if error.operation == crate::RuntimeOperation::RuntimeDispatch {
+                        self.display.usb_sd_transfer_modal = None;
+                    }
                     self.display.runtime_error_presentation =
                         Some(runtime_error_presentation(&error));
                 }

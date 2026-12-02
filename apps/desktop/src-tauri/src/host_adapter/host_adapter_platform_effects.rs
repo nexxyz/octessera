@@ -134,8 +134,8 @@ impl DesktopPlaybackHostAdapter {
             .collect()),
             RuntimePlatformEffect::UsbSdTransferStart
             | RuntimePlatformEffect::UsbSdTransferStop => Ok(vec![HostMessage::RuntimeResult {
-                result: RuntimeStoreResult::StoreError {
-                    message: "USB SD2 transfer is Pi-only".into(),
+                result: RuntimeStoreResult::RuntimeFailure {
+                    error: request.unsupported_facts("USB SD2 transfer is Pi-only".into()),
                 },
             }]),
             RuntimePlatformEffect::MaintenanceHold { .. } => Ok(vec![HostMessage::RuntimeResult {
