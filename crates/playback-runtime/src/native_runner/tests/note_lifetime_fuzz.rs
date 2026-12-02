@@ -116,6 +116,10 @@ struct Run {
     /// How often the phases the floors count got through.
     counts: Counts,
     clock: std::time::Instant,
+    /// When the script's clock started, which the sinks time every event from.
+    origin: std::time::Instant,
+    /// Where the internal clock is, in nanoseconds since `origin`, at the tempo of each read.
+    nanos: f64,
     seed: u64,
     selected: usize,
     /// Where the script is, for a failure's report.
@@ -191,7 +195,8 @@ impl Run {
 
     /// The next of `left` pulses still to play this step: one, or now and then a read of
     /// several at once, up to two steps of 1/16, as a late catch-up on the internal clock or a
-    /// batched read of an external one brings them. Returns how many it played.
+    /// batched read of an external one brings them. A read stays under a beat, past which it
+    /// would strike nothing by design. Returns how many it played.
     fn step_pulses(&mut self, at: &str, left: u32) -> u32 {
         let pulses = if self.batches && self.reads.chance(10) {
             (2 + self.reads.below(11) as u32).min(left)
@@ -204,13 +209,22 @@ impl Run {
 
     /// `pulses` pulses in one message, with the held keys checked at every step of 1/16 and the
     /// plain layer at each of its own steps. A message of several pulses, or that plays two steps
-    /// of one layer, may end what it started, so its births go unwatched.
+    /// of one layer, may end what it started, so its births go unwatched. The sinks time what it
+    /// plays from its first pulse: on the internal clock where the tempo puts it, on an external
+    /// one at its first clock's arrival.
     fn clock_read(&mut self, at: &str, pulses: u32) {
         let pulse = std::time::Duration::from_micros(20_833);
         let arrival = ClockArrival {
             at: self.clock + pulse,
             apart: pulse,
         };
+        self.sinks.stamp = if self.external {
+            (arrival.at - self.origin).as_nanos() as u64
+        } else {
+            self.nanos.round() as u64
+        };
+        let beat_pulses = crate::timing_units::BEAT_PULSES as f64;
+        self.nanos += f64::from(pulses) * 60e9 / (beat_pulses * self.runner.clock_bpm());
         self.clock += pulse * pulses;
         let checks_before = self.pulses / CHECK_PULSES;
         self.pulses += u64::from(pulses);
@@ -248,6 +262,7 @@ impl Run {
             self.sinks.watch_births = None;
         }
         self.hear(at, &messages);
+        self.sinks.stamp = self.now_nanos();
         let moved = turns
             .iter()
             .zip(self.arp_turn_places())
@@ -259,6 +274,16 @@ impl Run {
         }
         if plain_stepped {
             self.check_plain(self.step);
+        }
+    }
+
+    /// Where the script's clock is, in nanoseconds since `origin`, which the sinks time the calls
+    /// between clock reads at.
+    fn now_nanos(&self) -> u64 {
+        if self.external {
+            (self.clock - self.origin).as_nanos() as u64
+        } else {
+            self.nanos.round() as u64
         }
     }
 

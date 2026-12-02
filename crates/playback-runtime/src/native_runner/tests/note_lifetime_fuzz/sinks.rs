@@ -22,6 +22,8 @@ pub(super) struct Sinks {
     too_long: Vec<String>,
     /// When the next call's births are watched, the voices held keys shared before it.
     pub(super) watch_births: Option<Holders>,
+    /// When the next call sounds, in nanoseconds since the script's clock started.
+    pub(super) stamp: u64,
 }
 
 /// The held keys, as (slot, pitch, pad), that sound each voice before a call.
@@ -67,7 +69,8 @@ impl Sinks {
     /// strike included, which ends a held key and sounds it again. The one exception is a voice
     /// another key held before the call and was not struck onto again: its release or strike
     /// onto another sound ends the voice for every key sharing it, by design. A swung group
-    /// after an offset marker sounds later than what came before. Changes, transport and Notes In
+    /// after an offset marker sounds later than what came before. Each line marks when the call
+    /// sounds, and each offset marker when what follows it sounds. Changes, transport and Notes In
     /// may drain what they start, so they are not watched, nor is a call that drains a layer.
     pub(super) fn hear(&mut self, runner: &NativeRunner, at: &str, messages: &[RunnerMessage]) {
         let watched = self
@@ -145,7 +148,7 @@ impl Sinks {
                 // A swung group sounds later than what came before it in the call.
                 RunnerMessage::SequencedOffset { nanos } => {
                     born.started.clear();
-                    words.push(format!("@{nanos}"));
+                    words.push(format!("@{}", self.stamp + nanos));
                 }
                 _ => {}
             }
@@ -172,7 +175,9 @@ impl Sinks {
             );
         }
         if !words.is_empty() {
-            self.lines.push(format!("{at}: {}", words.join(" ")));
+            let stamp = self.stamp;
+            self.lines
+                .push(format!("{at}: @{stamp} {}", words.join(" ")));
         }
     }
 

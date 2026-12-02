@@ -18,6 +18,7 @@ const FRAME_CHECKS: usize = 3;
 /// and returns what the sinks heard and how many steps played Life's waiting presses.
 fn play(seed: u64, selected: usize, batches: bool) -> (Sinks, usize) {
     let mut folds = 0;
+    let origin = std::time::Instant::now();
     let mut run = Run {
         runner: fuzz_runner(seed),
         sinks: Sinks::default(),
@@ -45,7 +46,9 @@ fn play(seed: u64, selected: usize, batches: bool) -> (Sinks, usize) {
         looper_held: None,
         keyboard: BTreeSet::new(),
         counts: Default::default(),
-        clock: std::time::Instant::now(),
+        clock: origin,
+        origin,
+        nanos: 0.0,
         seed,
         selected,
         stage: "start".into(),
@@ -238,37 +241,55 @@ fn finish(run: &mut Run) {
     }
 }
 
+/// Each voice's starts and ends in order, each with when it sounds, in nanoseconds.
+type Voices = BTreeMap<String, Vec<(String, u64)>>;
+
 /// What the sinks heard of each voice, by the call of the script that played it, and the calls
-/// in the order they first sounded: a clock read's place within its step and the offsets it
-/// stamps its groups with go, so reads of several pulses and the pulses they stand for compare
-/// alike, each voice's starts and ends in order.
-type Heard = (BTreeMap<String, BTreeMap<String, Vec<String>>>, Vec<String>);
+/// in the order they first sounded: a clock read's place within its step goes, so reads of
+/// several pulses and the pulses they stand for compare alike.
+type Heard = (BTreeMap<String, Voices>, Vec<String>);
 
 fn by_call(lines: &[String]) -> Heard {
     let (mut calls, mut order) = (BTreeMap::new(), Vec::new());
     for line in lines {
         let (at, words) = line.split_once(": ").unwrap_or((line, ""));
         let call = at.split('+').next().unwrap_or(at).to_string();
-        let mut words = words
-            .split(' ')
-            .filter(|word| !word.starts_with('@'))
-            .peekable();
-        if words.peek().is_none() {
+        let mut when = 0;
+        let mut heard = Vec::new();
+        for word in words.split(' ') {
+            match word.strip_prefix('@') {
+                Some(nanos) => when = nanos.parse().unwrap(),
+                None => heard.push((word, when)),
+            }
+        }
+        if heard.is_empty() {
             continue;
         }
-        let voices: &mut BTreeMap<String, Vec<String>> =
-            calls.entry(call.clone()).or_insert_with(|| {
-                order.push(call);
-                BTreeMap::new()
-            });
-        for word in words {
+        let voices: &mut Voices = calls.entry(call.clone()).or_insert_with(|| {
+            order.push(call);
+            BTreeMap::new()
+        });
+        for (word, when) in heard {
             let name = word.trim_start_matches(['+', '-']);
             let parts = if name.starts_with('t') { 3 } else { 2 };
             let voice = name.split('.').take(parts).collect::<Vec<_>>().join(".");
-            voices.entry(voice).or_default().push(word.to_string());
+            voices
+                .entry(voice)
+                .or_default()
+                .push((word.to_string(), when));
         }
     }
     (calls, order)
+}
+
+/// Whether `voice` sounds alike in two runs: the same starts and ends in order, each within the
+/// 2 ns a pulse's place is rounded by.
+fn sounds_alike(voice: &str, voices: &Voices, other: &Voices) -> bool {
+    let words = voices.get(voice).map_or(&[][..], Vec::as_slice);
+    let others = other.get(voice).map_or(&[][..], Vec::as_slice);
+    words.len() == others.len()
+        && (words.iter().zip(others))
+            .all(|((word, when), (other, at))| word == other && when.abs_diff(*at) <= 2)
 }
 
 /// Seeds 1-12, or those `OCTESSERA_FUZZ_SEEDS` names: one seed, or a range such as `1-200`.
@@ -306,19 +327,14 @@ fn every_note_ends_once_its_tiles_go_dark_whichever_layer_is_selected() {
             let (batched, one_by_one) = (by_call(&first.lines), by_call(&alone.lines));
             let ((batched, order), (one_by_one, _)) = (batched, one_by_one);
             let none = BTreeMap::new();
-            let differing = order
-                .iter()
-                .chain(one_by_one.keys())
-                .find(|at| batched.get(*at) != one_by_one.get(*at));
-            let around = differing.map(|at| {
+            let around = order.iter().chain(one_by_one.keys()).find_map(|at| {
                 let voices = batched.get(at).unwrap_or(&none);
                 let other = one_by_one.get(at).unwrap_or(&none);
                 let voice = voices
                     .keys()
                     .chain(other.keys())
-                    .find(|voice| voices.get(*voice) != other.get(*voice));
-                let words = voice.map(|voice| (voices.get(voice), other.get(voice)));
-                (at, voice, words)
+                    .find(|voice| !sounds_alike(voice, voices, other))?;
+                Some((at, voice, voices.get(voice), other.get(voice)))
             });
             assert!(
                 around.is_none(),
