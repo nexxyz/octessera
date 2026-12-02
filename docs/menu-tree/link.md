@@ -368,8 +368,9 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   to the next, a rhythmic gate on the pool inside the span the hits cover that matters at Speeds
   faster than the hits; the last hit keeps the key until its Off, so a key held down never drops
   out. When a Step Rate, Scan Unit or swing change brings the next step before the hits still to
-  come, they go and the key stays in the pool, or comes back, until its Off. A live key's On
-  Retrig does the same inside the step of its press. A Delay moves when a key joins.
+  come, they go and the key stays in the pool, or comes back, until its Off; coming back into an
+  empty pool starts it as any key joining one does. A live key's On Retrig does the same inside
+  the step of its press. A Delay moves when a key joins.
 - Each turn strikes its key from a tile anew, as its instrument plays the tile then: a pad's Tune
   and Level, a MIDI Drum's note, and the layer's X/Y Velocity and filter lanes at its tile, its
   filter controls going out right before it, once for Octaves copies struck together. A tile its
