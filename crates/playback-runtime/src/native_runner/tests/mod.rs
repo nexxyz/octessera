@@ -215,6 +215,7 @@ mod midi_note_in_live;
 mod midi_note_in_looper;
 mod midi_notes_thru;
 mod midi_port_save;
+mod missed_pulses;
 mod modal_releases;
 mod modulation;
 mod modulation_behavior_targets;
