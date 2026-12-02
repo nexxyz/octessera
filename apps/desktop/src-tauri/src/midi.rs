@@ -85,22 +85,49 @@ fn reconnect_input(
     Some(connect_input(&mut guard, id.to_string(), handler))
 }
 
-/// Connects port `id` into `slot`, which keeps it picked while it is not plugged in.
+/// Connects port `id` into `slot`, which keeps it picked while it is not plugged in or failed to
+/// open, so the next check tries it again.
 fn connect_input(
     slot: &mut Option<(String, Option<MidiInputConnection<()>>)>,
     id: String,
     handler: &MidiInputHandler,
 ) -> Result<bool, String> {
+    let opened = open_input(&id, handler);
+    keep_picked(slot, id, opened)
+}
+
+fn keep_picked<C>(
+    slot: &mut Option<(String, Option<C>)>,
+    id: String,
+    opened: Result<Option<C>, String>,
+) -> Result<bool, String> {
+    match opened {
+        Ok(connection) => {
+            let connected = connection.is_some();
+            *slot = Some((id, connection));
+            Ok(connected)
+        }
+        Err(error) => {
+            *slot = Some((id, None));
+            Err(error)
+        }
+    }
+}
+
+/// Opens port `id`; `None` when it is not plugged in.
+fn open_input(
+    id: &str,
+    handler: &MidiInputHandler,
+) -> Result<Option<MidiInputConnection<()>>, String> {
     let mut input = MidiInput::new("octessera-midi-in").map_err(|e| e.to_string())?;
     input.ignore(Ignore::None);
     let ports = input.ports();
     let names = port_names(&ports, |port| input.port_name(port));
-    let Some(port) = port_position(&id, &names).map(|index| &ports[index]) else {
-        *slot = Some((id, None));
-        return Ok(false);
+    let Some(port) = port_position(id, &names).map(|index| &ports[index]) else {
+        return Ok(None);
     };
     let handler = handler.clone();
-    let conn = input
+    input
         .connect(
             port,
             "octessera-midi-in-conn",
@@ -109,9 +136,8 @@ fn connect_input(
             },
             (),
         )
-        .map_err(|e| e.to_string())?;
-    *slot = Some((id, Some(conn)));
-    Ok(true)
+        .map(Some)
+        .map_err(|e| e.to_string())
 }
 
 /// Lists the inputs once a second while a Notes In port is picked, as the boards watch their

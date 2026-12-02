@@ -1,4 +1,4 @@
-use super::{close_input, plug_changed, port_ids, port_position};
+use super::{close_input, keep_picked, plug_changed, port_ids, port_position};
 use std::cell::RefCell;
 
 fn names(names: &[&str]) -> Vec<String> {
@@ -91,4 +91,14 @@ fn a_replaced_notes_in_port_lets_its_keys_up_and_none_sends_nothing() {
     close_input(&mut slot, &handler);
     assert!(slot.is_none());
     assert_eq!(*sent.borrow(), all_notes_off());
+}
+
+#[test]
+fn a_picked_port_that_failed_to_open_stays_picked_for_the_next_check() {
+    let mut slot: Option<(String, Option<()>)> = None;
+
+    let result = keep_picked(&mut slot, "name:Keys".into(), Err("busy".into()));
+
+    assert_eq!(result, Err("busy".into()));
+    assert_eq!(slot, Some(("name:Keys".into(), None)));
 }
