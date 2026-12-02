@@ -163,6 +163,21 @@ fn the_next_key_leaving_with_an_earlier_one_plays_the_next_key_still_down() {
     assert_eq!(notes(&played), [a, b, d, b, d]);
 }
 
+/// Bounce on its way down goes on down from the next key still down when the key due next
+/// leaves, rather than replaying the way up.
+#[test]
+fn bounce_keeps_its_leg_when_the_key_due_next_leaves() {
+    let [a, b, c, d] = row_notes();
+    let mut runner = arp_keys(ArpMode::Bounce, "1/16");
+    for x in [1, 2, 3, 4] {
+        press(&mut runner, x);
+    }
+    let mut played = turns(&mut runner, 35);
+    release(&mut runner, 3);
+    played.extend(turns(&mut runner, 24));
+    assert_eq!(notes(&played), [a, b, c, d, b, a, b, d]);
+}
+
 /// A pool that emptied starts its pattern again from its first note.
 #[test]
 fn an_empty_pool_starts_its_pattern_again() {

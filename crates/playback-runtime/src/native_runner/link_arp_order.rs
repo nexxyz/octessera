@@ -126,12 +126,14 @@ impl Pattern {
         Some((press.pitch, press.sound.pad(), note.octave))
     }
 
-    /// The first turn from `from` on, else the first one, that starts with note `id`.
-    pub(super) fn place_of(&self, keys: &[PoolKey], id: NoteId, from: usize) -> Option<usize> {
-        let turns = self.turns();
-        (from..turns)
-            .chain(0..from.min(turns))
-            .find(|place| self.id_at(keys, *place) == Some(id))
+    /// The turn that starts with note `id` with `left` such turns from it to the pass's end, as
+    /// Bounce's way up and way down; else the first such turn.
+    pub(super) fn place_of(&self, keys: &[PoolKey], id: NoteId, left: usize) -> Option<usize> {
+        (0..self.turns())
+            .rev()
+            .filter(|place| self.id_at(keys, *place) == Some(id))
+            .take(left)
+            .last()
     }
 }
 
