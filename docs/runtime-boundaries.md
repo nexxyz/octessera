@@ -521,7 +521,7 @@ Raspberry's selected initramfs writes one clean logo+wordmark frame and does not
 - Identified asynchronous results retain their request ID/revision through the runner round trip; `PlaybackRuntime` observes each result once and clears only the matching fault.
 - Emission and persistence faults clear only after the corresponding native emission or identified save/recovery acknowledgement succeeds. Native save confirmation/toast feedback is emitted after that acknowledgement, not when a save request is queued.
 - Save and load rules (two documents, System vs patch ownership, autosave, confirmed loads) live in [`menu-and-controls-spec.md`](menu-and-controls-spec.md#save-and-load).
-- Stop-and-silence recovery independently attempts runner transport stop, internal instrument silence, and external MIDI panic on both hosts.
+- Stop-and-silence recovery independently attempts runner transport stop, internal instrument silence, and external MIDI panic on both hosts; the silence also ends a sounding sample preview, so the runner ends its preview mark too.
 - `snapshot` is the runtime display/input-facing state payload; `musical_events`, `tile_hits`, `midi_events`, `platform_effects`, and `audio_commands` are the resolved outputs that Rust schedules or dispatches.
 - `oled_frame` carries a positive revisioned 128×128 `rgb565be` Base64 payload on the JSON bridge. See [OLED frame payload](#oled-frame-payload).
 

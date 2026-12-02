@@ -199,6 +199,7 @@ impl PlaybackRuntime {
             )),
         }
         self.best_effort_host_silence(host, &mut output);
+        runner.internal_audio_silenced();
         if let Some(status) = self.last_good_status.as_mut() {
             status.transport = crate::RuntimeTransportState::Stopped;
         }

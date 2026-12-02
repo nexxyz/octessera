@@ -117,6 +117,9 @@ pub trait CoreRunner {
         Vec::new()
     }
 
+    /// The runtime silenced the internal audio, which also ends a sounding sample preview.
+    fn internal_audio_silenced(&mut self) {}
+
     fn send_store_result_handoff(
         &mut self,
         message: HostMessage,

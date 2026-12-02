@@ -173,6 +173,10 @@ impl super::CoreRunner for NativeRunner {
         NativeRunner::drain_before_config_load(self, message)
     }
 
+    fn internal_audio_silenced(&mut self) {
+        self.display.transients.end_sample_preview();
+    }
+
     fn register_platform_request(&mut self, request: &RuntimePlatformRequest) {
         if request.operation() == crate::RuntimeOperation::StoreSaveDefault {
             self.register_default_write_request(&request.request_id, request.revision);

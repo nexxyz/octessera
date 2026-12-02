@@ -149,6 +149,29 @@ fn panic_and_a_patch_load_end_the_preview_mark_with_the_preview() {
     }
 }
 
+/// An audio thread failure, which the runtime recovers from by stopping and silencing the
+/// internal audio, ends the preview with the rest of the sound, and its mark with it.
+#[test]
+fn a_stop_and_silence_recovery_ends_the_preview_mark_with_the_preview() {
+    let start = Instant::now();
+    let mut runner = browser_on_pad(start);
+    preview_started(&mut runner, "pad.wav", 5_000);
+    let mut runtime = crate::PlaybackRuntime::new(crate::RuntimeConfig::default());
+    let mut host = crate::tests::support::FakeHost::default();
+    let failure = crate::RuntimeErrorFacts::new(
+        crate::RuntimeErrorDomain::Audio,
+        crate::RuntimeErrorCode::AudioThreadFailed,
+        crate::RuntimeOperation::AudioThread,
+        None,
+    );
+    runtime
+        .recover_from_facts(failure, &mut runner, &mut host)
+        .unwrap();
+    assert_eq!(host.silence_calls, 1);
+    let sounding = runner.display.transients.sounding_sample_preview(start);
+    assert_eq!(sounding, None);
+}
+
 #[test]
 fn the_preview_and_its_mark_play_on_through_pause_and_stop() {
     let start = Instant::now();

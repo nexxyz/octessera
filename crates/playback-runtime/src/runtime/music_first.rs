@@ -74,6 +74,10 @@ impl CoreRunner for MusicFirstRunner<'_> {
         self.0.drain_before_config_load(message)
     }
 
+    fn internal_audio_silenced(&mut self) {
+        self.0.internal_audio_silenced();
+    }
+
     fn send_system_store_result(
         &mut self,
         message: HostMessage,
