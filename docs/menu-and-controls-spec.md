@@ -259,8 +259,10 @@ Aux mappings modal:
 - Late pulses: when the runtime falls behind and catches up several pulses in one read, every
   pulse still advances behaviors, Arp clocks, the Looper, LFOs, modulation and random draws, and
   plays its releases. When a read catches up more than a beat, no pulse before its last strikes
-  a note or tile hit, so the music resumes in time instead of with a burst of old notes. A
-  catch-up of a beat or less plays everything.
+  a note or tile hit, so the music resumes in time instead of with a burst of old notes. Under
+  external sync, where each clock arrives on its own, a clock read more than a beat (at the
+  clock's tempo) after it arrived plays its releases but strikes nothing. A catch-up of a beat or
+  less plays everything.
 - Pause and layer trigger-gate changes preserve phase, and Pause/Continue resumes the exact phase.
   A true stop/reset returns to origin.
 

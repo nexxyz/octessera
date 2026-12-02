@@ -69,6 +69,11 @@ impl ExternalClockTempo {
         self.bpm
     }
 
+    /// When the last clock counted arrived.
+    pub(in crate::native_runner) fn last_clock(&self) -> Option<Instant> {
+        self.last_clock
+    }
+
     /// Takes a read of `pulses` clocks that arrived as `arrival` says.
     pub(in crate::native_runner) fn start_read(&mut self, pulses: u32, arrival: ClockArrival) {
         self.read = Some(arrival);
@@ -102,6 +107,20 @@ impl NativeRunner {
         let (at, after) = self.play_live.external_clock.next_clock()?;
         self.observe_external_clock_tempo_at(at);
         Some(after.as_nanos() as u64)
+    }
+
+    /// Whether the external clock last counted arrived more than a beat ago, at the tempo it
+    /// plays at: a stall left it behind.
+    pub(in crate::native_runner) fn external_clock_a_beat_behind(&self) -> bool {
+        let beat = Duration::from_secs_f64(60.0 / self.play_fx_tempo_bpm());
+        self.transport.sync_source == SyncSource::External
+            && self
+                .play_live
+                .external_clock
+                .last_clock()
+                .is_some_and(|at| {
+                    self.display.transients.now().saturating_duration_since(at) > beat
+                })
     }
 
     /// Retimes the held Play FX and the note-mode bus Delays once the tempo has moved off the

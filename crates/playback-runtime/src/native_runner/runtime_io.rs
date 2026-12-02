@@ -212,7 +212,8 @@ impl NativeRunner {
     /// the internal clock one pulse apart; on an external clock at its clock's arrival.
     /// A read that catches up more than a beat, as a long stall leaves it, resumes in time: each
     /// pulse before its last is past, so it moves everything on and plays its releases, but
-    /// strikes nothing.
+    /// strikes nothing. An external clock comes one per read, so one that arrived more than a
+    /// beat ago is past the same way.
     fn play_clock_pulses(
         &mut self,
         pulses: u32,
@@ -231,7 +232,7 @@ impl NativeRunner {
             self.transport.current_ppqn_pulse = self.transport.current_ppqn_pulse.saturating_add(1);
             let mut events = self.advance_algorithm()?;
             events.extend(self.play_stopped_arp_turns());
-            if missed && pulse + 1 < pulses {
+            if missed && pulse + 1 < pulses || self.external_clock_a_beat_behind() {
                 let strike_nothing = |events: &mut RoutedMusicalEvents| {
                     events.keys.retain(|key| !matches!(key, KeyEvent::Press(_)))
                 };

@@ -1,6 +1,7 @@
 //! A clock read that catches up more than a beat, as a long stall of the runtime loop brings it:
 //! its pulses before its last still move everything on and play their releases, but strike
-//! nothing.
+//! nothing. An external clock comes one per read, so one that arrived more than a beat before
+//! the runtime reads it is past the same way.
 
 use super::catch_up_order::ON_OFF;
 use super::scan_events::{scan_runner, set_actions};
@@ -35,35 +36,107 @@ fn note_on_pulses(runner: &NativeRunner, messages: &[RunnerMessage]) -> Vec<f64>
     pulses
 }
 
-/// A 2 s stall at 120 BPM reaches the runner as one read of 96 pulses: nothing before its last
-/// pulse strikes, the steps after it strike as after 96 pulses read one at a time, and every
-/// key ends.
-#[test]
-fn a_stall_of_two_seconds_resumes_in_time_without_a_burst_of_old_notes() {
-    let mut stalled = striking_runner();
-    let mut steady = striking_runner();
+/// The note-ons of each of the next `pulses` pulses, read one at a time.
+fn struck_next(runner: &mut NativeRunner, pulses: usize) -> Vec<Vec<MusicalEvent>> {
+    (0..pulses)
+        .map(|_| {
+            let events = routed_events(&internal_pulses(runner, 1), false);
+            let ons = events.into_iter();
+            ons.filter(|event| matches!(event, MusicalEvent::NoteOn { .. }))
+                .collect()
+        })
+        .collect()
+}
+
+/// A 2 s stall at 120 BPM, while `make`'s runner holds a key, reaches it as one read of 96
+/// pulses: nothing before its last pulse strikes, though one pulse at a time strikes there, the
+/// held key's release still plays, the
+/// steps after it strike as after 96 pulses read one at a time, and every key ends.
+fn resumes_in_time_after_a_stall(make: fn() -> NativeRunner) -> bool {
+    let (mut stalled, mut steady) = (make(), make());
     assert_eq!(stalled.clock_bpm(), 120.0);
+    for _ in 0..6 {
+        internal_pulses(&mut stalled, 1);
+        internal_pulses(&mut steady, 1);
+    }
+    let held = stalled.held_keys.held_count() > 0;
     let messages = internal_pulses(&mut stalled, 96);
     let struck = note_on_pulses(&stalled, &messages);
     assert!(struck.iter().all(|pulse| *pulse >= 95.0), "{struck:?}");
-    for _ in 0..96 {
-        internal_pulses(&mut steady, 1);
-    }
+    let released = routed_events(&messages, false);
+    let released = released
+        .iter()
+        .any(|event| matches!(event, MusicalEvent::NoteOff { .. }));
+    assert_eq!(released, held, "{messages:?}");
+    let steady_struck = struck_next(&mut steady, 96);
+    assert!(steady_struck[..95].iter().any(|ons| !ons.is_empty()));
     let after = |runner: &mut NativeRunner| {
-        let struck: Vec<_> = (0..48)
-            .map(|_| {
-                let events = routed_events(&internal_pulses(runner, 1), false);
-                let ons = events.into_iter();
-                ons.filter(|event| matches!(event, MusicalEvent::NoteOn { .. }))
-                    .collect::<Vec<_>>()
-            })
-            .collect();
+        let struck = struck_next(runner, 48);
         assert!(struck.iter().any(|ons| !ons.is_empty()));
         (struck, runner.held_keys.held_count())
     };
     assert_eq!(after(&mut stalled), after(&mut steady));
     stalled.send(HostMessage::TransportStop).unwrap();
     assert_eq!(stalled.held_keys.held_count(), 0);
+    held
+}
+
+#[test]
+fn a_stall_of_two_seconds_resumes_in_time_without_a_burst_of_old_notes() {
+    assert!(resumes_in_time_after_a_stall(striking_runner));
+}
+
+/// The same with the layer's Arp on: the presses the stall drops still join and leave its pool
+/// with their tiles, so its turns after the stall and its keys match one pulse at a time.
+#[test]
+fn a_stall_over_an_arp_with_retrig_resumes_in_time_and_every_key_ends() {
+    resumes_in_time_after_a_stall(|| {
+        let mut runner = striking_runner();
+        runner.layers[0].link.arp.mode = ArpMode::Up;
+        runner
+    });
+}
+
+/// A 2 s stall under an external clock, whose host hands the runtime one clock per message: the
+/// clocks that arrived more than a beat before the runtime reads them strike nothing, the rest
+/// play, and the clocks after the stall strike as if none was late.
+#[test]
+fn a_stall_under_an_external_clock_skips_the_clocks_more_than_a_beat_old() {
+    let pulse = std::time::Duration::from_secs_f64(60.0 / 120.0 / 24.0);
+    let start = Instant::now();
+    let played = |stall: bool| {
+        let mut runner = striking_runner();
+        runner.test_set_midi_enabled(true);
+        runner.midi.clock_in_enabled = true;
+        runner.transport.sync_source = SyncSource::External;
+        let mut runtime = crate::PlaybackRuntime::new(crate::RuntimeConfig {
+            sync_source: SyncSource::External,
+            ..crate::RuntimeConfig::default()
+        });
+        let mut host = crate::tests::support::FakeHost::default();
+        let mut struck = Vec::new();
+        for clock in 1..=168_u32 {
+            let at = start + pulse * clock;
+            let stalled = stall && (25..=120).contains(&clock);
+            runner.test_set_display_time(if stalled { start + pulse * 120 } else { at });
+            host.musical_events.clear();
+            runtime
+                .handle_midi_realtime_bytes_with_output(&[0xF8], Some(at), &mut runner, &mut host)
+                .unwrap();
+            let ons = host.musical_events.iter();
+            struck.push(
+                ons.filter(|event| matches!(event, MusicalEvent::NoteOn { .. }))
+                    .count(),
+            );
+        }
+        (struck, runner.held_keys.held_count())
+    };
+    let (stalled, held) = played(true);
+    let (steady, steady_held) = played(false);
+    assert!(stalled[24..95].iter().all(|ons| *ons == 0), "{stalled:?}");
+    assert!(steady[24..95].iter().any(|ons| *ons > 0), "{steady:?}");
+    assert_eq!(stalled[96..120], steady[96..120]);
+    assert_eq!((&stalled[120..], held), (&steady[120..], steady_held));
 }
 
 /// A read of a beat, as a stall under a beat brings it, still plays every note it holds.
