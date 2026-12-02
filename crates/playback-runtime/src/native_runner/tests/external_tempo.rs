@@ -45,6 +45,23 @@ fn a_note_mode_bus_delay_follows_the_measured_clock() {
         )));
 }
 
+/// Switching to external sync retimes a note-mode bus Delay to the clock already measured.
+#[test]
+fn switching_to_external_sync_retimes_a_note_mode_bus_delay() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.transport.bpm = 120.0;
+    runner.fx_buses[0].slots[0].fx_type = "delay".into();
+    runner.fx_buses[0].slots[0].params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
+    let mut at = Instant::now();
+    runner.observe_external_clock_tempo_at(at);
+    clocks(&mut runner, &mut at, 100.0, 96);
+    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 250);
+
+    runner.menu.set_enum_value_for_key("midiSyncMode", "external");
+    runner.apply_or_schedule_menu_key("midiSyncMode").unwrap();
+    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 300);
+}
+
 /// After a gap the clock's first beat sets the tempo, rather than the last bar before the gap
 /// holding until a whole new bar is in.
 #[test]
