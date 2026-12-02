@@ -1,7 +1,7 @@
 use super::{HostAdapter, MidiNote, PlaybackRuntime, ScheduledMidiMessage};
 use crate::protocol::{
-    RuntimeAdapterError, RuntimeErrorDomain, RuntimeOperation, RuntimeRecovery, RuntimeStatus,
-    RuntimeStatusState, RuntimeTransportState, SyncSource,
+    RuntimeAdapterError, RuntimeErrorDomain, RuntimeOperation, RuntimeStatus, RuntimeStatusState,
+    RuntimeTransportState, SyncSource,
 };
 use platform_core::MusicalEvent;
 use std::time::{Duration, Instant};
@@ -194,20 +194,6 @@ impl PlaybackRuntime {
             .then(|| host.flush_external_midi())
             .transpose()
             .err();
-        let silence_error = needs_note_cleanup
-            .then(|| host.silence_internal_audio())
-            .transpose()
-            .err()
-            .map(|error| RuntimeAdapterError::from_facts(error.facts));
-        if let Some(error) = silence_error {
-            self.latch_error(error.into_metadata(
-                RuntimeErrorDomain::Audio,
-                RuntimeOperation::AudioCommand,
-                RuntimeRecovery::RetainLastGood,
-                None,
-                None,
-            ));
-        }
         let transport_error =
             if self.config.midi_out_enabled && status.sync_source == SyncSource::Internal {
                 self.send_transport_midi(previous, &status, host).err()
@@ -404,7 +390,7 @@ pub(super) fn transport_requires_note_cleanup(
     previous: Option<&RuntimeStatus>,
     status: &RuntimeStatus,
 ) -> bool {
-    previous.is_some_and(|previous| previous.transport.change_silences_audio(&status.transport))
+    previous.is_some_and(|previous| previous.transport.change_stops_playing(&status.transport))
 }
 
 fn transport_status_resets_origin(

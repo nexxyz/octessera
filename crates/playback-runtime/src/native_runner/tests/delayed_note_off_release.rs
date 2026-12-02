@@ -1,6 +1,5 @@
 use super::in_place_menu_actions::confirm_key;
 use super::*;
-use crate::timing_units::BAR_PULSES;
 
 fn delayed_release_runner(midi: bool) -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
@@ -96,31 +95,6 @@ pub(crate) fn behavior_reset_releases_a_note_whose_note_off_was_delayed() {
                 .execute_menu_action(crate::native_menu::NativeMenuAction::ResetBehavior)
                 .unwrap();
             Vec::new()
-        },
-    );
-}
-
-#[test]
-pub(crate) fn external_resync_releases_a_note_whose_note_off_was_delayed() {
-    assert_path_releases_the_queued_note(
-        "external resync",
-        |runner| {
-            runner.test_set_midi_enabled(true);
-            runner.midi.clock_in_enabled = true;
-            runner.transport.sync_source = SyncSource::External;
-            runner.transport.current_ppqn_pulse = BAR_PULSES - 1;
-            runner.transport.swung_ppqn_pulse = BAR_PULSES - 1;
-            runner.transport.pending_resync = true;
-        },
-        |runner| {
-            let messages = runner
-                .send(HostMessage::MidiRealtimeClock {
-                    pulses: 1,
-                    arrival: None,
-                })
-                .unwrap();
-            assert!(!runner.transport.pending_resync);
-            messages
         },
     );
 }

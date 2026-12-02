@@ -129,19 +129,19 @@ fn the_preview_end_is_a_scene_deadline_not_a_stopped_snapshot_deadline() {
 }
 
 #[test]
-fn leaving_playing_silences_the_preview_and_its_mark() {
+fn the_preview_and_its_mark_play_on_through_pause_and_stop() {
     let start = Instant::now();
     let mut runner = browser_on_pad(start);
     runner.transport.transport = RuntimeTransportState::Playing;
     preview_started(&mut runner, "pad.wav", 5_000);
     assert!(selected_row_previews(&runner));
 
-    runner.transport.transport = RuntimeTransportState::Paused;
-    runner.messages_with_snapshot().unwrap();
-    assert!(!selected_row_previews(&runner));
-
-    preview_started(&mut runner, "pad.wav", 5_000);
-    runner.transport.transport = RuntimeTransportState::Playing;
-    runner.messages_with_snapshot().unwrap();
-    assert!(selected_row_previews(&runner));
+    for transport in [
+        RuntimeTransportState::Paused,
+        RuntimeTransportState::Stopped,
+    ] {
+        runner.transport.transport = transport;
+        runner.messages_with_snapshot().unwrap();
+        assert!(selected_row_previews(&runner));
+    }
 }

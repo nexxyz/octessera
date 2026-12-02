@@ -44,7 +44,7 @@ Data sources the spec relies on:
 
 | Combo | Function | Notes |
 |---|---|---|
-| Shift + Space | Stop | Internal sync: stop/reset, silence internal audio, and clear held MIDI notes without broad panic. |
+| Shift + Space | Stop | Internal sync: stop/reset and end every held note but those still under a finger or down on a keyboard, without broad panic. |
 | Shift + Space (external sync) | Resync arm | Arms a one-shot resync at the next 96-PPQN (one-bar) boundary. Playback and the grid continue; at the boundary the transport origins reset to zero and the arm clears. |
 | Shift + Back | Clear active layer | Re-initializes the active layer's behavior state. |
 | Shift + Fn | Combined modifier | Acts as its own logical button. Fn and Shift functions are inactive while both physical buttons are held. |
@@ -53,7 +53,7 @@ Data sources the spec relies on:
 | Fn + Main turn right, outside edit | Single step | While paused or stopped, advances exactly one behavior generation and stays paused/stopped. While playing, shows `Pause first`. Turning left is consumed with no action. Numeric edit takes priority over this gesture. |
 | Main numeric edit turn | Coarse/fine value change | Plain Main is coarse; Fn+Main is fine. Shift+Main and Shift+Fn+Main stay coarse. Fn does not change enum, bool, or text edit turns. |
 | Aux1–3 numeric turn | Coarse/fine bound value change | In the normal custom/auto-map target, a plain turn is coarse and an Fn turn is fine. In the shifted custom/auto-map target, Shift is coarse and Shift+Fn is fine. |
-| Fn + Space | Reset stop | Stops/resets, silences internal audio, and clears held MIDI notes without broad panic. Takes priority over sample preview. |
+| Fn + Space | Reset stop | Stops/resets and ends every held note but those still under a finger or down on a keyboard, without broad panic. Takes priority over sample preview. |
 | Combined modifier + Space | Reserved | No-op. |
 | Fn + leftmost grid column | Select layer (1..8) | Makes that layer active and leaves any Play overlay. The menu position does not change. Tiles held on the old layer let go at once ([live presses](#trigger-types)). |
 | Combined modifier + leftmost grid column | Layer trigger gate toggle | Toggles that layer between `0%` and its previous trigger mode without changing the active layer. Turning a layer to `0%` releases every key held on the instruments its note-on rows and Live Inst play, whoever pressed it (other layers, Keys, Notes In and the Looper too), lets go of its Arp's keys and stops its pattern; the key or tile that played a released note sends no second note-off when it lets go; a One-Shot sound still playing ends too, whatever its Note Off says. The Play Trigger Gate page and `Link > Trigger Prob. > Mode` do the same when they set a layer to `0%`. While the gate is closed, triggers mapped to `note off` still pass unless the layer's `Link > Trigger Prob. > Prob Note Off` is on. Other layers are unaffected, and re-enabling does not resurrect released notes. |
@@ -78,8 +78,8 @@ map, so they work on any layout.
 | Main encoder press | Enter / Numpad Enter | Enter group / enter or exit edit / trigger action |
 | Back button | Backspace / Esc | Go back / exit edit / clear grid (with Shift) |
 | Space button | Space | Play / Pause |
-| Shift + Space | Shift+Space | Stop/reset with internal-audio silence and bounded held-note cleanup; under external sync, arms the next 96-PPQN boundary instead |
-| Fn + Space | Ctrl+Space | Reset stop with internal-audio silence and bounded held-note cleanup |
+| Shift + Space | Shift+Space | Stop/reset with bounded held-note cleanup; under external sync, arms the next 96-PPQN boundary instead |
+| Fn + Space | Ctrl+Space | Reset stop with bounded held-note cleanup |
 | Shift + Fn + Space | Shift+Ctrl+Space | Reserved no-op |
 | Shift + Back | Shift+Backspace / Shift+Esc | Clear grid (re-initialize behavior) |
 | Grid tile | 32 grid keys, Left Alt for the top half | Press and release a tile, like the NeoTrellis |
@@ -218,9 +218,11 @@ Aux mappings modal:
   reset contract.
 - Stop (Shift+Space, Fn+Space, host Stop, accepted MIDI Stop) releases every held key, from every
   source, except the live keys still under a finger or down on a keyboard, which stay down until
-  their finger-up or key-up so the Arp goes on with them, then sends All Notes Off (CC123) once
-  to each external MIDI channel that sounded a note since the previous Stop. Pause does the same
-  without the All Notes Off.
+  their finger-up or key-up so the Arp goes on with them or their note keeps sounding, on internal
+  and MIDI instruments alike, then sends All Notes Off (CC123) once to each external MIDI channel
+  that sounded a note since the previous Stop, except a channel a kept key still sounds on. Pause
+  does the same without the All Notes Off. Neither silences internal audio wholesale: what the
+  released keys sounded ends, and a sample preview plays on.
 - While transport runs, clearing or replacing a behavior reinitializes or restores its own state but
   keeps the transport-owned interpretation cursor, fractional accumulator, and page/section phase.
 - Sequencer alone has static-grid semantics: page 1 step 1 sits on the transport origin, empty
@@ -239,7 +241,8 @@ Aux mappings modal:
   sounds, a note a single step left included, before the origin step's notes, but a live key
   still under a finger or down on a keyboard keeps sounding until its finger-up or key-up, unless
   a drain its layer's modulation left waiting for the next step or press lets it go, as Play
-  lands that drain.
+  lands that drain. An accepted MIDI Start from Paused and the armed resync's boundary do the
+  same.
 - Armed external resync: clocks strictly before the next 96-PPQN boundary process normally. The
   boundary clock is consumed by the reset; the layers Play primes process their
   origin tick at reported PPQN 0, and other layers get no zero-elapsed tick. The next clock reports PPQN 1
@@ -716,8 +719,8 @@ behavior primary red), so a mute never reads as a section color.
   preview is sounding, its row carries `preview` and shows a 3x5 play triangle at `x=121..123`,
   `y=s+2..s+6`, in the row's value colour; its label stops 4 px before it. The host reports the
   preview's start and length once the decoded file reaches the engine (`sample_preview_started`
-  with `durationMs`); the mark ends with that length, or earlier when leaving Playing (or stopping
-  from Paused) silences previews. Its end is a scene-only display step, not a snapshot deadline.
+  with `durationMs`); the mark ends with that length, as the preview plays on through Pause and
+  Stop. Its end is a scene-only display step, not a snapshot deadline.
 - Right column: values, `>`, `!` and mini bars end at `x=123` whether or not the page scrolls. `>`
   covers `x=120..122` and `!` sits on `x=121`, the centre of the last digit cell. Unselected values
   draw at 70 % of the row colour, values on the selection bar in black. The selection bar ends at

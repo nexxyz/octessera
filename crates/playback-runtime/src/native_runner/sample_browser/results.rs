@@ -55,7 +55,6 @@ impl NativeRunner {
                 self.display.transients.start_sample_preview(
                     path,
                     Duration::from_millis(duration_ms),
-                    self.transport.transport.clone(),
                     now,
                 );
             }

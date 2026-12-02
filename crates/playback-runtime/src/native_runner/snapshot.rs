@@ -4,9 +4,6 @@ use super::{display_index, NativeHdmiMode, NativeRunner, Value, GRID_HEIGHT, GRI
 impl NativeRunner {
     pub fn capture_display_scene(&mut self) -> Result<super::PresentationScene, String> {
         let now = self.display.transients.now();
-        self.display
-            .transients
-            .observe_transport(&self.transport.transport);
         self.display.transients.advance(now);
         self.announce_signal_step(now);
         self.advance_oled_sleep_state();

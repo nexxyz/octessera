@@ -425,6 +425,15 @@ impl HeldKeys {
         }
     }
 
+    /// The bit mask of the MIDI channels a held key sounds on.
+    pub(in crate::native_runner) fn midi_channels(&self) -> u16 {
+        let keys = self.keys.iter().flatten().flatten();
+        keys.fold(0, |channels, key| match key.sound {
+            Sound::Midi { channel, .. } => channels | 1 << (channel & 15),
+            _ => channels,
+        })
+    }
+
     /// Releases the keys `slot` holds on sample pad `pad`.
     pub(in crate::native_runner) fn release_pad(
         &mut self,

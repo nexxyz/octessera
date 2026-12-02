@@ -319,7 +319,7 @@ impl PlaybackRuntime {
                 None,
             );
             self.latch_error(metadata);
-            self.best_effort_host_silence(host, &mut output, true);
+            self.best_effort_host_silence(host, &mut output);
             output.follow_ups.push(HostMessage::TransportStop);
             self.append_presentations(&mut output);
         }

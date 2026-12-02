@@ -293,6 +293,7 @@ mod stale_binding_targets;
 mod step_drains;
 mod step_rates;
 mod stop_all_notes_off;
+mod stop_keeps_held_notes;
 mod stopped_snapshot_settings;
 mod store;
 mod store_result_contracts;

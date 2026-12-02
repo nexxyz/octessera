@@ -1,6 +1,5 @@
 use super::display_animations::{AnimationFrame, DisplayAnimations};
 use crate::oled_frame::{OledAnimationInput, INDICATOR_FADE_LEVELS};
-use crate::RuntimeTransportState;
 use std::cell::RefCell;
 use std::time::{Duration, Instant};
 
@@ -43,13 +42,11 @@ pub(super) struct DisplayTransientPresentation {
     pub(super) recording_pulse_dim: bool,
 }
 
-/// A sample preview the engine plays: its file, when it stops sounding and the transport it
-/// started under, since leaving Playing silences it early.
+/// A sample preview the engine plays: its file and when it stops sounding.
 #[derive(Clone, Debug)]
 struct SoundingPreview {
     path: String,
     until: Instant,
-    transport: RuntimeTransportState,
 }
 
 #[derive(Clone, Debug)]
@@ -139,32 +136,12 @@ impl DisplayTransients {
     }
 
     /// Shows the preview indicator for `path` for as long as the preview sounds.
-    pub(super) fn start_sample_preview(
-        &mut self,
-        path: String,
-        duration: Duration,
-        transport: RuntimeTransportState,
-        now: Instant,
-    ) {
+    pub(super) fn start_sample_preview(&mut self, path: String, duration: Duration, now: Instant) {
         self.sample_preview = Some(SoundingPreview {
             path,
             until: now + duration,
-            transport,
         });
         self.mark_presentation_due();
-    }
-
-    /// Ends the preview indicator when a transport change silences the engine's previews.
-    pub(super) fn observe_transport(&mut self, transport: &RuntimeTransportState) {
-        let Some(preview) = self.sample_preview.as_mut() else {
-            return;
-        };
-        if preview.transport.change_silences_audio(transport) {
-            self.sample_preview = None;
-            self.mark_presentation_due();
-        } else if preview.transport != *transport {
-            preview.transport = transport.clone();
-        }
     }
 
     /// The file whose preview still sounds at `now`.

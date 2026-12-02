@@ -17,9 +17,9 @@ pub enum RuntimeTransportState {
 }
 
 impl RuntimeTransportState {
-    /// Whether going from `self` to `next` releases held notes and silences internal audio:
-    /// leaving Playing, or stopping from Paused.
-    pub(crate) fn change_silences_audio(&self, next: &Self) -> bool {
+    /// Whether going from `self` to `next` stops playing: leaving Playing, or stopping from
+    /// Paused.
+    pub(crate) fn change_stops_playing(&self, next: &Self) -> bool {
         (*self == Self::Playing && *next != Self::Playing)
             || (*self == Self::Paused && *next == Self::Stopped)
     }

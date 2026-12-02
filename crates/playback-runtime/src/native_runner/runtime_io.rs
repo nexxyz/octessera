@@ -34,11 +34,7 @@ impl NativeRunner {
         if self.should_ignore_external_start_stop() {
             return self.messages_with_snapshot();
         }
-        if self.transport.transport == RuntimeTransportState::Stopped {
-            self.rewind_keeping_live_keys();
-        } else {
-            self.reset_transport_position();
-        }
+        self.rewind_keeping_live_keys();
         self.transport.transport = RuntimeTransportState::Playing;
         self.prime_layer_origins();
         let now = self.display.transients.now();
@@ -160,7 +156,7 @@ impl NativeRunner {
                 if at != 0 {
                     out.push(RunnerMessage::SequencedOffset { nanos: at });
                 }
-                self.reset_transport_position();
+                self.rewind_keeping_live_keys();
                 self.prime_layer_origins();
                 self.append_pending_transpose_note_offs(&mut out);
                 let events = self.advance_due_layer_ticks()?;

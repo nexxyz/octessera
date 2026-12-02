@@ -28,7 +28,7 @@ fn stopped_status() -> RunnerMessage {
     status(RuntimeTransportState::Stopped, SyncSource::Internal)
 }
 
-fn assert_device_stop_silences_internal_audio_without_midi_panic(modifier: Option<&str>) {
+fn assert_device_stop_neither_silences_internal_audio_nor_panics_midi(modifier: Option<&str>) {
     let mut runtime = PlaybackRuntime::new(RuntimeConfig::default());
     let mut runner = crate::NativeRunner::new(crate::NativeRunnerConfig::default()).unwrap();
     let mut host = FakeHost::default();
@@ -79,7 +79,7 @@ fn assert_device_stop_silences_internal_audio_without_midi_panic(modifier: Optio
             )
             .unwrap();
     }
-    assert_eq!(host.silence_calls, 1);
+    assert_eq!(host.silence_calls, 0);
     assert!(host
         .effects
         .iter()
@@ -87,10 +87,10 @@ fn assert_device_stop_silences_internal_audio_without_midi_panic(modifier: Optio
 }
 
 #[test]
-fn pause_and_modifier_stops_silence_internal_audio_without_midi_panic() {
-    assert_device_stop_silences_internal_audio_without_midi_panic(None);
-    assert_device_stop_silences_internal_audio_without_midi_panic(Some("shift"));
-    assert_device_stop_silences_internal_audio_without_midi_panic(Some("fn"));
+fn pause_and_modifier_stops_neither_silence_internal_audio_nor_panic_midi() {
+    assert_device_stop_neither_silences_internal_audio_nor_panics_midi(None);
+    assert_device_stop_neither_silences_internal_audio_nor_panics_midi(Some("shift"));
+    assert_device_stop_neither_silences_internal_audio_nor_panics_midi(Some("fn"));
 }
 
 #[test]
@@ -107,7 +107,7 @@ fn midi_disabled_transport_stop_has_no_outbound_bytes() {
         .unwrap();
 
     assert!(host.midi_messages.is_empty());
-    assert_eq!(host.silence_calls, 1);
+    assert_eq!(host.silence_calls, 0);
 }
 
 #[test]
@@ -142,7 +142,7 @@ fn enabled_transport_stop_sends_bounded_note_cleanup_without_midi_panic() {
         .midi_messages
         .iter()
         .all(|message| { !matches!(message.as_slice(), [0xB0..=0xBF, 120 | 123, 0]) }));
-    assert_eq!(host.silence_calls, 1);
+    assert_eq!(host.silence_calls, 0);
     assert!(!runtime.has_scheduled_midi());
 }
 
@@ -221,7 +221,7 @@ fn external_sync_flushes_owned_note_offs_without_transport_bytes() {
         .unwrap();
 
     assert_eq!(host.midi_messages, vec![vec![0x82, 64, 0]]);
-    assert_eq!(host.silence_calls, 1);
+    assert_eq!(host.silence_calls, 0);
     assert!(!runtime.has_scheduled_midi());
 }
 
