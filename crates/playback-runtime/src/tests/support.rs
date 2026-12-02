@@ -166,6 +166,7 @@ pub(crate) struct FakeHost {
     pub silence_calls: usize,
     pub fail_internal_silence: bool,
     pub fail_midi_message: bool,
+    pub refuse_note_ons: bool,
     pub fail_recording_stop: bool,
     pub fail_recording_transition: bool,
     pub setup_portal_result: Option<RuntimeStoreResult>,
@@ -186,6 +187,9 @@ impl HostAdapter for FakeHost {
         event: &MusicalEvent,
         at: Option<Instant>,
     ) -> Result<(), RuntimeAdapterError> {
+        if self.refuse_note_ons && matches!(event, MusicalEvent::NoteOn { .. }) {
+            return Err(RuntimeAdapterError::operation_failed("queue full".into()));
+        }
         self.musical_events.push(event.clone());
         self.musical_event_at.push(at);
         Ok(())

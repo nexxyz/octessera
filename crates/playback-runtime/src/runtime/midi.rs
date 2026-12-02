@@ -23,10 +23,8 @@ impl PlaybackRuntime {
                 continue;
             }
             self.sequenced_at = at;
-            result = self.schedule_musical_event(event, host);
-            if result.is_err() {
-                break;
-            }
+            let sent = self.schedule_musical_event(event, host);
+            result = result.and(sent);
         }
         self.sequenced_at = step_at;
         result
@@ -73,10 +71,8 @@ impl PlaybackRuntime {
                 continue;
             }
             self.sequenced_at = at;
-            result = self.send_musical_event_midi(event, false, host);
-            if result.is_err() {
-                break;
-            }
+            let sent = self.send_musical_event_midi(event, false, host);
+            result = result.and(sent);
         }
         self.sequenced_at = step_at;
         result

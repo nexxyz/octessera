@@ -274,3 +274,27 @@ fn midi_disable_send_failure_aligns_runtime_gate_and_clears_owned_notes() {
     assert_eq!(presented_error.operation, RuntimeOperation::MidiMessage);
     assert_eq!(presented_error.recovery, RuntimeRecovery::RetainLastGood);
 }
+
+/// The engine refuses a note-on, as its queue does when full of note-ons: the note-off after it
+/// in the same message still reaches the engine, so the held note it ends cannot hang.
+#[test]
+fn a_refused_note_on_drops_no_note_off_after_it() {
+    let mut runtime = PlaybackRuntime::new(RuntimeConfig::default());
+    let mut host = FakeHost::default();
+    set_runtime_playing(&mut runtime, &mut host);
+    let note_on = |note| MusicalEvent::NoteOn {
+        channel: 0,
+        note,
+        velocity: 100,
+        duration_ms: None,
+    };
+    let note_off = MusicalEvent::NoteOff {
+        channel: 0,
+        note: 61,
+    };
+    let message = |events| vec![RunnerMessage::MusicalEvents { events }];
+    let _ = runtime.ingest_runner_messages(message(vec![note_on(61)]), &mut host);
+    host.refuse_note_ons = true;
+    let _ = runtime.ingest_runner_messages(message(vec![note_on(60), note_off.clone()]), &mut host);
+    assert_eq!(host.musical_events.last(), Some(&note_off));
+}
