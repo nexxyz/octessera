@@ -56,10 +56,10 @@ impl MidiConnections {
         }
     }
 
-    /// A gadget direction reconnects only when it is not connected or no gadget port is listed,
-    /// so another MIDI device coming or going leaves the gadget input's keys down. A Host port
-    /// reconnects when the exact port it is connected to is no longer listed, even if another
-    /// listed port now matches the saved one by name.
+    /// A gadget direction reconnects only when it is not connected or the exact gadget port it is
+    /// connected to is no longer listed, so another MIDI device coming or going leaves the gadget
+    /// input's keys down. A Host port reconnects when the exact port it is connected to is no
+    /// longer listed, even if another listed port now matches the saved one by name.
     fn port_needs_reconnect(
         &self,
         connected: Option<&str>,
@@ -67,9 +67,15 @@ impl MidiConnections {
         names: impl FnOnce() -> Result<Vec<String>, String>,
     ) -> bool {
         if self.usb_midi_out_enabled {
-            return connected.is_none()
-                || !names()
-                    .is_ok_and(|names| names.iter().any(|name| is_usb_gadget_midi_name(name)));
+            let Some(connected) = connected else {
+                return true;
+            };
+            return !names().is_ok_and(|names| {
+                stable_port_ids(&names)
+                    .iter()
+                    .zip(&names)
+                    .any(|(id, name)| id == connected && is_usb_gadget_midi_name(name))
+            });
         }
         if id.is_none() {
             return false;

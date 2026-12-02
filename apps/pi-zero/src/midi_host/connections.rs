@@ -50,7 +50,7 @@ pub(super) struct MidiConnections {
     midi_input_attempted: bool,
     pub(super) midi_output_connected: bool,
     /// The ID of the port the output is connected to.
-    midi_output_port: Option<String>,
+    pub(super) midi_output_port: Option<String>,
     /// The ID of the port the input is connected to.
     midi_input_port: Option<String>,
     usb_midi_out_enabled: bool,

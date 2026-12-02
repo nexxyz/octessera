@@ -331,3 +331,23 @@ fn input_callback_places_its_thread_once_and_forwards_every_message() {
         vec![vec![0xF8], vec![0xFA], vec![0xF8]]
     );
 }
+
+#[test]
+fn a_gadget_rebuilt_under_another_card_number_reconnects_its_output() {
+    let (output_names, input_names) = test_gadget_port_names();
+    let mut host = connections(true, output_names, input_names.clone(), [Ok(()), Ok(())]);
+    assert_eq!(host.select_output(None), Ok(()));
+    assert_eq!(host.select_input(None), Ok(()));
+    let before = host.midi_output_port.clone();
+
+    let rebuilt = vec![
+        "MIDI Through Port-0".to_string(),
+        "Octessera MIDI:Octessera MIDI 24:0".to_string(),
+    ];
+    host.set_test_backend(backend(rebuilt, input_names, [Ok(()), Ok(())]));
+    host.port_watch.assume_known(vec![("midiC9D0".into(), 1)]);
+    host.reconnect_if_ports_changed(Instant::now());
+
+    assert!(host.midi_output_connected);
+    assert_ne!(host.midi_output_port, before);
+}
