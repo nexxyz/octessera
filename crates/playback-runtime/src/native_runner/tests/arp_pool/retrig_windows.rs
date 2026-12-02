@@ -67,6 +67,45 @@ fn a_held_finger_with_retrig_stays_in_the_pool_until_it_lets_go() {
     assert!(arp_pool_keys(&runner, 0).is_empty());
 }
 
+/// Retrig 8 on a 3-pulse step at a Gate of 100%: on an external clock each pulse brings three
+/// hits at once, the windows of the hits before them closed already, and the pattern still goes
+/// on from its place as on the internal clock, one hit at a time.
+#[test]
+fn several_hits_of_one_pulse_keep_the_patterns_place() {
+    let [a, b, c, _] = row_notes();
+    for external in [false, true] {
+        let mut runner = arp_keys(ArpMode::Up, "1/64");
+        runner.set_layer_step_rate_pulses(0, 3);
+        runner.layers[0].link.activate_timing.retrigger_count = 8;
+        runner.layers[0].link.arp.gate_pct = 100;
+        if external {
+            runner.test_set_midi_enabled(true);
+            runner.midi.clock_in_enabled = true;
+            runner.transport.sync_source = SyncSource::External;
+        }
+        for index in [1, 2, 3] {
+            press(&mut runner, index);
+        }
+        let played = (0..12)
+            .flat_map(|_| {
+                let messages = if external {
+                    runner
+                        .send(HostMessage::MidiRealtimeClock {
+                            pulses: 1,
+                            arrival: None,
+                        })
+                        .unwrap()
+                } else {
+                    internal_pulses(&mut runner, 1)
+                };
+                musical_note_ons(&messages)
+            })
+            .map(|(_, note)| note)
+            .collect::<Vec<_>>();
+        assert_eq!(played, [a, b, c, a, b, c, a], "external {external}");
+    }
+}
+
 /// A Retrig window closing takes its key out the way a release does: the pattern goes on from the
 /// note due next, so no key held is skipped.
 #[test]

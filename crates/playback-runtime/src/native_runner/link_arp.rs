@@ -136,9 +136,13 @@ impl NativeRunner {
         let struck = self.struck_keys();
         let struck_slots = self.struck_slots();
         // Only a pool empty before what lands starts again; one emptied and filled at one instant,
-        // as a Retrig window closing just as its key's next hit lands, keeps its place.
+        // as a Retrig window closing just as its key's next hit lands, keeps its place, even when
+        // later hits land with that one.
         let empty = (0..INSTRUMENT_COUNT)
-            .filter(|slot| !self.link_arp.pools[layer_index][*slot].holds_keys_at(now))
+            .filter(|slot| {
+                let joins = first_hit(&landed, *slot).or(now);
+                !self.link_arp.pools[layer_index][*slot].holds_keys_at(joins)
+            })
             .fold(0_u16, |empty, slot| empty | 1 << slot);
         if let Some(now) = now {
             for pool in &mut self.link_arp.pools[layer_index] {
@@ -338,4 +342,18 @@ impl NativeRunner {
             })
             .fold(0_u16, |slots, (slot, _)| slots | 1 << slot)
     }
+}
+
+/// Where the first of `landed`'s Retrig hits on `slot` was due.
+fn first_hit(landed: &[KeyEvent], slot: usize) -> Option<ArpTime> {
+    landed
+        .iter()
+        .filter_map(|event| match event {
+            KeyEvent::Press(press) if usize::from(press.slot) == slot => {
+                press.arp_gap.and_then(|hit| hit.at)
+            }
+            _ => None,
+        })
+        .min()
+        .map(ArpTime::At)
 }
