@@ -1,3 +1,4 @@
+use super::midi_note_in::{keyboard_runner, send_note};
 use super::*;
 use crate::tests::support::FakeHost;
 use crate::{HostMessage, PlaybackRuntime, RuntimeConfig};
@@ -159,4 +160,45 @@ fn external_start_from_paused_and_bar_resync_keep_a_held_note() {
         );
         assert_eq!(synth_note_offs(&released), 1, "resync: {resync}");
     }
+}
+
+/// A keyboard key held on an Arp layer and a scanning layer's lit tile struck on the same Hold
+/// key after the Arp's turn: Stop keeps the keyboard key in its pool but ends the lit tile's
+/// note, which no finger-up or key-up would end.
+#[test]
+fn stop_ends_another_layers_note_on_a_key_an_arp_layer_holds() {
+    let mut runner = keyboard_runner("keys");
+    runner.layers[0].link.arp.mode = ArpMode::Up;
+    runner.layers[0].link.arp.speed = ArpSpeed::from_wire_name("1/1").unwrap();
+    runner.select_layer_behavior(1, "sequencer").unwrap();
+    runner.select_active_layer(1).unwrap();
+    let layer = &mut runner.layers[1].link;
+    layer.scan_mode = ScanMode::Scanning;
+    layer.scan_axis = ScanAxis::Rows;
+    layer.scan_unit = "1/16".into();
+    layer.scan_sections = 1;
+    layer.activate_slot = 0;
+    layer.stable_slot = 0;
+    scan_every_lit_step(layer);
+    layer.note_preview = false;
+    runner.refresh_active_mapping_config();
+    runner.refresh_active_interpretation_profile();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
+    runner.select_active_layer(0).unwrap();
+
+    let played = device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
+    let [(_, key)] = musical_note_ons(&played)[..] else {
+        panic!("{played:?}");
+    };
+    assert_eq!(
+        musical_note_ons(&send_note(&mut runner, [0x90, key, 90])).len(),
+        1
+    );
+    let struck = internal_pulses(&mut runner, 50);
+    assert_eq!(musical_note_ons(&struck), [(0, key)]);
+
+    let mut ended = runner.send(HostMessage::TransportStop).unwrap();
+    ended.extend(send_note(&mut runner, [0x80, key, 0]));
+    assert_eq!(synth_note_offs(&ended), 1, "{ended:?}");
+    assert_eq!(runner.held_keys.held_count(), 0);
 }

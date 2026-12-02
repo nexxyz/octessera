@@ -28,7 +28,7 @@ pub(super) enum LiveFinger {
 /// A live key down: the layer and finger that pressed it, and the releases that let it up.
 #[derive(Clone, Debug)]
 pub(super) struct LiveKey {
-    layer: usize,
+    pub(super) layer: usize,
     finger: LiveFinger,
     releases: Vec<KeyEvent>,
     /// The keys its press played, as (slot, pitch, pad), for the fuzz.

@@ -10,7 +10,7 @@
 use super::held_keys::KeyEvent;
 use super::modulation::RoutedMusicalEvents;
 use super::tick_keys::{dedupe_note_ons, releases_before_presses};
-use super::NativeRunner;
+use super::{ArpMode, NativeRunner};
 use platform_core::MusicalEvent;
 
 pub(super) const ALL_NOTES_OFF: u8 = 123;
@@ -123,7 +123,13 @@ impl NativeRunner {
         self.keep_live_arp_keys();
         let mut released = RoutedMusicalEvents::default();
         let live_keys = std::mem::take(&mut self.live_keys);
-        let held_live = |slot, pitch, pad| live_keys.iter().any(|key| key.holds(slot, pitch, pad));
+        // An Arp layer's live key only strikes turns, so a key held down there is another source's.
+        let arp_layer = |layer: usize| self.layers[layer].link.arp.mode != ArpMode::None;
+        let held_live = |slot, pitch, pad, down| {
+            live_keys
+                .iter()
+                .any(|key| key.holds(slot, pitch, pad) && !(down && arp_layer(key.layer)))
+        };
         self.held_keys.release_all_but(held_live, &mut released);
         self.live_keys = live_keys;
         self.pending_note_offs.extend(released);
