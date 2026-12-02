@@ -147,17 +147,28 @@ class FakeLateIn(FakeIn):
         return {100: ([0x90, 36, 100], 0.0), 102: ([0x80, 36, 0], 0.0), 200: ([0x90, 37, 100], 0.0)}.get(self.calls)
 
 
+class FakeQuietIn(FakeIn):
+    """Never stalls on its own: two messages are waiting once the clock is past 0.75 s, after the send."""
+
+    def __init__(self, clock):
+        super().__init__(clock)
+        self.waiting = [([0x90, 36, 100], 0.0), ([0x80, 36, 0], 0.0)]
+
+    def get_message(self):
+        return self.waiting.pop(0) if self.clock.t > 0.75 and self.waiting else None
+
+
 class FakeBlockedOut(FakeOut):
     def send_message(self, _):
         self.clock.t += 0.3
 
 
-def drive_with(midi_in, midi_out=FakeOut, **kwargs):
+def drive_with(midi_in, midi_out=FakeOut, seconds=0.05, **kwargs):
     clock = FakeClock()
     fake = mock.Mock(MidiIn=lambda: midi_in(clock), MidiOut=lambda: midi_out(clock))
     with mock.patch.object(host, "rtmidi", fake), mock.patch.object(host.time, "perf_counter", clock), \
             mock.patch.object(ctypes, "windll", create=True):
-        return host.drive("Octessera", [(None, 0.05)], clock=False, **kwargs)
+        return host.drive("Octessera", [(None, seconds)], clock=False, **kwargs)
 
 
 class StallDetection(unittest.TestCase):
@@ -186,6 +197,13 @@ class CoarseCases(unittest.TestCase):
         problems, void = host.coarse_verdict([], run)
         self.assertEqual(problems, ["the board took 300 ms to accept one MIDI message"])
         self.assertIsNone(void)
+
+    def test_stamps_queued_behind_a_blocked_send_are_unreliable_and_fail_the_fine_timing_case(self):
+        run = drive_with(FakeQuietIn, FakeBlockedOut, seconds=1.0, sends=[(0.001, [0xB0, 1, 2])])
+        self.assertEqual(len(run["host_stalls"]), 2)
+        problems, metrics = host.analyze(run, "swing")
+        self.assertIn("the board took 300 ms to accept one MIDI message", problems)
+        self.assertNotIn("void", metrics)
 
     def test_a_coarse_case_is_judged_when_the_host_kept_polling(self):
         self.assertEqual(host.coarse_verdict(["a miss"], {"longest_poll_gap_s": 0.01, "longest_send_s": 0.0}), (["a miss"], None))

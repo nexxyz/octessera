@@ -15,7 +15,7 @@ itself sent more than 1 ms late are left out of the interval checks and counted.
 after the loop itself went more than 1 ms between two polls (the host stalled, and the messages that came
 in meanwhile are stamped late), up to 2 ms after the stall: they leave out the intervals and note lengths
 they end. Past 10% of the intervals skipped, when the hold_trig note's own stamps are unreliable or a late
-pulse falls under it, or when the host went 50 ms between two polls in a looper or notes_in run, the run
+pulse falls under it, or when the host went 50 ms between two polls (not counting a send) in a looper or notes_in run, the run
 is VOID: the host was too busy to judge the board, which is neither a pass nor a fail. Needs
 python-rtmidi. The stamp stays the poll's perf_counter: python-rtmidi's per-message delta time is the driver's, in whole milliseconds on
 WinMM, as coarse as the 2 ms tolerance.
@@ -84,12 +84,15 @@ def drive(name, segments, sends=(), react=None, clock=True):
     pending = sorted((origin + offset, message) for offset, message in sends)
 
     def send(message):
-        nonlocal previous, longest_send
+        nonlocal previous, backlog, stall_end, longest_send
         began = time.perf_counter()
         midi_out.send_message(message)
-        took = time.perf_counter() - began
+        done = time.perf_counter()
+        took = done - began
         longest_send = max(longest_send, took)
         previous += took
+        if took > HOST_LATE_S:
+            backlog, stall_end = True, done
 
     def until(deadline):
         nonlocal previous, backlog, stall_end, longest_gap
@@ -145,6 +148,10 @@ def drive(name, segments, sends=(), react=None, clock=True):
             "longest_poll_gap_s": longest_gap, "longest_send_s": longest_send}
 
 
+def board_blocked(seconds):
+    return f"the board took {seconds * 1000:.0f} ms to accept one MIDI message"
+
+
 def coarse_verdict(problems, *runs, kept=()):
     """A coarse case leaves a short host stall alone, but a host that went COARSE_STALL_S or more between
     two polls, not counting the time inside a send, may have made its misses itself: the run is VOID,
@@ -153,7 +160,7 @@ def coarse_verdict(problems, *runs, kept=()):
     not drop or hold a note."""
     stuck = max(run["longest_send_s"] for run in runs)
     if stuck >= COARSE_STALL_S:
-        kept = [*kept, f"the board took {stuck * 1000:.0f} ms to accept one MIDI message"]
+        kept = [*kept, board_blocked(stuck)]
     gap = max(run["longest_poll_gap_s"] for run in runs)
     if gap < COARSE_STALL_S:
         return [*kept, *problems], None
@@ -340,6 +347,17 @@ def analyze_hold_trig(run):
 
 
 def analyze(run, phase):
+    """analyze_phase's verdict, failing when a send blocked for COARSE_STALL_S or more: the messages
+    stamped behind it are late, and the board, not the host, was not accepting MIDI."""
+    problems, metrics = analyze_phase(run, phase)
+    stuck = run.get("longest_send_s", 0.0)
+    if stuck < COARSE_STALL_S:
+        return problems, metrics
+    metrics.pop("void", None)
+    return [*problems, board_blocked(stuck)], metrics
+
+
+def analyze_phase(run, phase):
     if phase == "tempo_mod":
         return analyze_tempo(run)
     if phase == "hold_trig":
