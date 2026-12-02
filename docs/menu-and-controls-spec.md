@@ -265,7 +265,9 @@ Aux mappings modal:
   clock's tempo) after it arrived plays its releases but strikes nothing; the runner sees one
   clock at a time, so the last beat of such a backlog still sounds, late. A Start's downbeat
   clock or an armed resync's boundary clock queued behind a stall still plays its steps. A
-  catch-up of a beat or less plays everything.
+  catch-up of a beat or less plays everything. Notes of each pulse sound at that pulse's time,
+  but an audio-engine parameter an LFO moves reaches the engine at the read, so the sound follows
+  the read's last pulse.
 - Pause and layer trigger-gate changes preserve phase, and Pause/Continue resumes the exact phase.
   A true stop/reset returns to origin.
 

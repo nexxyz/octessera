@@ -159,6 +159,74 @@ fn every_period_and_depth_moves_every_kind_of_lfo_target() {
     }
 }
 
+/// LFO1's Volume values the runtime sends after Play, advanced by `reads`, through the boards'
+/// music-first path or the desktop's, with the pulses they played.
+fn lfo_volumes_through_the_runtime(reads: &[Duration], music_first: bool) -> (Vec<f32>, u64) {
+    let target = "instruments.0.mixer.volume";
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    set_menu_number(&mut runner, target, 50);
+    press_key(&mut runner, &format!("linkLfos.0.target.{target}"));
+    set_menu_enum(&mut runner, "linkLfos.0.period", "1/4");
+    set_menu_number(&mut runner, "linkLfos.0.depthPct", 100);
+    runner.link_lfos[0].enabled = true;
+    let mut runtime = crate::PlaybackRuntime::new(crate::RuntimeConfig {
+        bpm: runner.transport.bpm,
+        ..crate::RuntimeConfig::default()
+    });
+    let mut host = crate::tests::support::FakeHost::default();
+    let start = Instant::now();
+    runner.display.transients.set_test_now(start);
+    for pressed in [true, false] {
+        let messages = device_input(
+            &mut runner,
+            json!({ "type": "button_s", "pressed": pressed }),
+        );
+        runtime.ingest_runner_messages(messages, &mut host).unwrap();
+    }
+    host.audio_commands.clear();
+    let mut elapsed = Duration::ZERO;
+    for read in reads {
+        elapsed += *read;
+        runner.display.transients.set_test_now(start + elapsed);
+        if music_first {
+            runtime
+                .advance_duration_music_first_with_output(*read, &mut runner, &mut host)
+                .unwrap();
+        } else {
+            runtime
+                .advance_duration(*read, &mut runner, &mut host)
+                .unwrap();
+        }
+    }
+    let volumes = host
+        .audio_commands
+        .iter()
+        .filter_map(|command| target_value(command, target))
+        .collect();
+    (volumes, runner.transport.current_ppqn_pulse)
+}
+
+/// A late read of six pulses plays the music of each pulse at its own time, but LFO1's Volume,
+/// an audio-engine parameter, reaches the engine at the read and ends at the read's last pulse:
+/// the desktop's path sends it once, the boards' music-first path once per pulse, all at once.
+#[test]
+fn a_read_of_several_pulses_sets_an_lfo_audio_parameter_to_its_last_pulse_at_the_read() {
+    let pulse = Duration::from_secs_f64(60.0 / (120.0 * 24.0));
+    for music_first in [false, true] {
+        let (late, pulses) = lfo_volumes_through_the_runtime(&[pulse * 6], music_first);
+        let (one_at_a_time, same_pulses) =
+            lfo_volumes_through_the_runtime(&[pulse; 6], music_first);
+        assert_eq!(pulses, same_pulses, "music first: {music_first}");
+        assert!(one_at_a_time.len() > 1, "{one_at_a_time:?}");
+        let last = *one_at_a_time.last().unwrap();
+        if music_first {
+            assert_eq!(late, one_at_a_time);
+        } else {
+            assert_eq!(late, [last]);
+        }
+    }
+}
+
 #[test]
 fn an_8_ms_runtime_tick_moves_a_1_32t_lfo_between_its_pulses() {
     let target = "instruments.0.mixer.volume";
