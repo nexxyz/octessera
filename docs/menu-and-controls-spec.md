@@ -245,12 +245,13 @@ Aux mappings modal:
   origin tick at reported PPQN 0, and other layers get no zero-elapsed tick. The next clock reports PPQN 1
   and does not repeat the origin tick.
 - External clock tempo: under external sync, tempo-following lengths (Gate as a note, Link Arp
-  turns, a bus Delay's note Time, tempo-synced Play FX) use the measured clock tempo once its first
-  full beat after the clock starts is timed, and the set BPM until then. A bus Delay and held
-  Play FX are retimed only once the measured tempo has moved by more than 1% from the tempo they
-  were timed to, and a bus Delay is also retimed when the sync source switches. Clocks that arrive
-  together in one read are each timed by their own arrival, so they measure the same tempo as
-  clocks arriving one at a time.
+  turns, a bus Delay's note Time, tempo-synced Play FX) use the measured clock tempo. After the
+  clock starts or has been gone for a moment, new lengths use the set BPM until its first full beat
+  is timed, while a running bus Delay or held Play FX keeps its time until then. A bus Delay and
+  held Play FX are retimed only once the measured tempo has moved by more than 1% from the tempo
+  they were timed to, and a bus Delay is also retimed when the sync source switches. Clocks that
+  arrive together in one read are each timed by their own arrival, so they measure the same tempo
+  as clocks arriving one at a time.
 - Pause and layer trigger-gate changes preserve phase, and Pause/Continue resumes the exact phase.
   A true stop/reset returns to origin.
 
