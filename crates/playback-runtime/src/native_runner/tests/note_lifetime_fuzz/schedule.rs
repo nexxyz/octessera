@@ -211,6 +211,8 @@ impl Run {
         // Its Off ends its keys.
         self.restore_offs(at);
         let runner = &mut self.runner;
+        // No X binding moves its Root, which would drain the pool at each step.
+        runner.layers[2].param_mods.x = Default::default();
         place_layer(runner, 2, 3);
         for row in ["activate", "stable", "deactivate"] {
             menu_number(
@@ -238,6 +240,23 @@ impl Run {
         }
         self.darken_row(at, 2, 6, step);
         let tiles = [GRID_WIDTH * 6, GRID_WIDTH * 6 + 1];
+        let pooled = |run: &Run| {
+            run.runner.link_arp.pools[2]
+                .iter()
+                .flat_map(|pool| &pool.keys)
+                .filter(|key| {
+                    key.press.layer == Some(2)
+                        && key
+                            .press
+                            .origin
+                            .is_some_and(|origin| tiles.contains(&usize::from(origin)))
+                })
+                .map(|key| key.press.pitch)
+                .collect::<std::collections::BTreeSet<_>>()
+        };
+        // Pressed, each tile's pitch joined the pool, so the turns this phase counts are theirs.
+        // Their Offs landed at the layer's first step after the release: no turn of theirs is
+        // left.
         for lit in [true, false] {
             for index in tiles {
                 self.set_tile(at, 2, index, lit, step);
@@ -245,21 +264,14 @@ impl Run {
             for offset in 0..STEP {
                 self.pulse(&format!("{at}{offset}"));
             }
+            let pitches = tiles.iter().filter_map(|index| self.pitch_of(2, *index));
+            let expected = pitches.filter(|_| lit).collect();
+            let pooled = pooled(self);
+            assert!(
+                pooled == expected && pooled.is_empty() != lit,
+                "{at}: layer 3's Arp pool holds pitches {pooled:?} of its tiles, lit: {lit}"
+            );
         }
-        // Their Offs landed at the layer's first step after the release: no turn of theirs is
-        // left to play.
-        let left = self.runner.link_arp.pools[2]
-            .iter()
-            .flat_map(|pool| &pool.keys)
-            .filter(|key| {
-                key.press.layer == Some(2)
-                    && key
-                        .press
-                        .origin
-                        .is_some_and(|origin| tiles.contains(&usize::from(origin)))
-            })
-            .count();
-        assert_eq!(left, 0, "{at}: the let-go tiles stay in layer 3's Arp pool");
         for offset in 0..STEP * 3 {
             self.pulse(&format!("{at}{offset}"));
         }
