@@ -16,8 +16,9 @@ impl NativeRunner {
     /// steps, so a drain reaching another layer's keys ends them before that layer strikes them
     /// again. A step time's modulation lands before the next. With one step time, what lands by
     /// the end of the pulse plays with its steps, and their intents are returned for runtime
-    /// modulation; with several, that modulation lands after what lands by the end of the pulse,
-    /// and on the internal clock what it brings lands at its own time after.
+    /// modulation; with several, that modulation lands after what lands by the end of the pulse.
+    /// Modulation queues no hit and moves no queued one or Arp turn earlier, so nothing it
+    /// leaves falls before the next pulse.
     pub(super) fn advance_layers(
         &mut self,
         layer_ticks: &mut [LayerTicks],
@@ -75,9 +76,6 @@ impl NativeRunner {
         self.land_by_pulse(landing, layer_ticks);
         if several {
             self.apply_step_modulation(std::mem::take(&mut modulation_updates));
-            if internal {
-                self.land_by_pulse(landing, layer_ticks);
-            }
         }
         for index in 0..layer_ticks.len() {
             self.close_arp_windows(index);

@@ -284,3 +284,43 @@ fn a_catch_up_through_the_runtime_sounds_each_note_when_pulses_one_at_a_time_do(
             .all(|((event, at), (other, other_at))| event == other && at.abs_diff(*other_at) <= 2);
     assert!(alike, "{late:?} vs {one_at_a_time:?}");
 }
+
+/// Swung 7:1, a 1/32 and a 1/32T Hold scan strike every tile with a Delay and Retrig, layer 0's
+/// X moving its own Scan Unit and layer 1's, an Arp, its own Arp Speed: after every pulse,
+/// including those holding several step times, nothing waits that falls before the next pulse,
+/// so the step modulation such a pulse applies after its landing brings nothing to land.
+#[test]
+fn step_modulation_after_several_step_times_leaves_nothing_due_before_the_next_pulse() {
+    let all = [0, 1, 2, 3, 4, 5, 6, 7];
+    let mut runner = two_scans(&all, &all, ON_OFF);
+    for (layer, unit) in [(0, "1/32"), (1, "1/32T")] {
+        let link = &mut runner.layers[layer].link;
+        link.scan_unit = unit.into();
+        link.activate_timing.delay = link_delay("1/2");
+        link.activate_timing.retrigger_count = 3;
+    }
+    runner.layers[1].link.arp.mode = crate::native_runner::ArpMode::Up;
+    let units = [
+        "1/32", "1/16", "1/32T", "1/16T", "1/32", "1/8", "1/32T", "1/16",
+    ];
+    layer_link_on_x(&mut runner, 0, 0, "scanUnit", &units);
+    let speeds = [
+        "1/32", "1/64", "1/16T", "1/32T", "1/32", "1/64", "1/8T", "1/32T",
+    ];
+    layer_link_on_x(&mut runner, 1, 1, "arp.speed", &speeds);
+    (runner.transport.swing_a, runner.transport.swing_b) = (7, 1);
+    let mut several = 0;
+    for _ in 0..96 {
+        let steps_before = runner.transport.layer_ticks[0];
+        internal_pulses(&mut runner, 1);
+        several += usize::from(runner.transport.layer_ticks[0] - steps_before > 1);
+        let pulse = runner.transport.current_ppqn_pulse;
+        let mut ticks = Vec::new();
+        for layer in 0..2 {
+            let limit = runner.pulse_landing_limit(layer, pulse);
+            runner.land_link_events(layer, limit, LandingRounds::With(0), &mut ticks);
+        }
+        assert!(ticks.is_empty(), "pulse {pulse}: {ticks:?}");
+    }
+    assert!(several > 0);
+}
