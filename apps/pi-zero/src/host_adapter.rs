@@ -13,8 +13,8 @@ use crate::pi_host_core::{
     failure_message, power_save_result, shutdown_pending_messages, unsupported_messages, PiHostCore,
 };
 use crate::platform_service::{
-    dispatch_midi_effect_messages, dispatch_shared_effect, enqueue_job,
-    usb_sd_transfer_output_block_reason, PiPlatformService, PlatformJobKind,
+    dispatch_midi_effect_messages, dispatch_shared_effect, usb_sd_transfer_output_block_reason,
+    PiPlatformService, PlatformJob, PlatformJobKind,
 };
 use playback_runtime::{
     AudioOutputSet, HostAdapter, HostMessage, MusicalEvent as RuntimeMusicalEvent,
@@ -220,12 +220,16 @@ impl PiHostAdapter {
         }
         self.silence_internal_audio()?;
         self.panic_external_midi()?;
-        Ok(enqueue_job(
-            &self.core.platform_service,
-            request,
-            PlatformJobKind::UsbSdTransferStart,
-            "USB SD2 transfer start".into(),
-        ))
+        let job = PlatformJob::new(request.clone(), PlatformJobKind::UsbSdTransferStart);
+        // Past the silence, a queue failure answers as the transfer job's own failure does.
+        Ok(match self.core.platform_service.enqueue(job) {
+            Ok(()) => Vec::new(),
+            Err(message) => vec![HostMessage::RuntimeResult {
+                result: RuntimeStoreResult::StoreError {
+                    message: format!("USB SD2 transfer start queue failed: {message}"),
+                },
+            }],
+        })
     }
 }
 

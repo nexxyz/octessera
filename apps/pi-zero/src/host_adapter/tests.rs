@@ -159,6 +159,58 @@ fn raspberry_sd2_start_rejects_active_recording() {
     let _ = std::fs::remove_dir_all(root);
 }
 
+/// A start that passes the gates silences the audio before it queues its job, so a full queue
+/// answers as the job's own failure does, a store error, not as a gate's refusal.
+#[test]
+fn raspberry_sd2_start_answers_a_full_queue_as_a_failed_transfer() {
+    let root = std::env::temp_dir().join(format!("octessera-pi-sd2-queue-{}", std::process::id()));
+    let mut adapter = PiHostAdapter::new(
+        None,
+        root.join("store"),
+        root.join("samples"),
+        Arc::new(|_| {}),
+        false,
+        UsbAudioOut::Jack,
+    );
+    let service = &adapter.core.platform_service;
+    let (entered_tx, entered_rx) = std::sync::mpsc::sync_channel(1);
+    let (release_tx, release_rx) = std::sync::mpsc::channel();
+    let gate = crate::platform_service::PlatformJobKind::TestGate {
+        entered: entered_tx,
+        release: release_rx,
+    };
+    let info = |id: String| {
+        RuntimePlatformRequest::new(RuntimePlatformEffect::SystemInfoRequest, id, None)
+    };
+    let job = crate::platform_service::PlatformJob::new;
+    service.enqueue(job(info("gate".into()), gate)).unwrap();
+    entered_rx.recv_timeout(Duration::from_secs(1)).unwrap();
+    for index in 0..32 {
+        let fill = job(
+            info(format!("fill-{index}")),
+            crate::platform_service::PlatformJobKind::SystemInfo,
+        );
+        service.enqueue(fill).unwrap();
+    }
+    let request = RuntimePlatformRequest::new(
+        RuntimePlatformEffect::UsbSdTransferStart,
+        "sd2-queue".into(),
+        None,
+    );
+    let response = adapter.handle_platform_effect(&request).unwrap();
+    release_tx.send(()).unwrap();
+    assert!(
+        matches!(
+            response.as_slice(),
+            [HostMessage::RuntimeResult {
+                result: RuntimeStoreResult::StoreError { message }
+            }] if message.contains("queue is full")
+        ),
+        "{response:?}"
+    );
+    let _ = std::fs::remove_dir_all(root);
+}
+
 #[test]
 fn raspberry_audio_oled_effect_starts_and_rejects_another_mode() {
     let root = std::env::temp_dir().join(format!("octessera-pi-audio-oled-{}", std::process::id()));
