@@ -495,4 +495,5 @@ fn punching_out_forgets_recorded_presses() {
     assert!(state.steps[2..].iter().all(Vec::is_empty));
 }
 
+mod keyboard_keys;
 mod length;

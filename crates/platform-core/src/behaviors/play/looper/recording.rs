@@ -22,10 +22,11 @@ pub(crate) fn record_outside_tile(
         return false;
     }
     let recording = state.mode == LooperMode::Overdub;
+    let down = &mut state.keyboard_down[tile];
     if !pressed {
-        state.keyboard_down &= !(1 << tile);
+        *down = down.saturating_sub(1);
     } else if recording {
-        state.keyboard_down |= 1 << tile;
+        *down = down.saturating_add(1);
     }
     state.tiles = combined_tiles(&down_tiles(state), &state.playback_tiles);
     if !recording {
@@ -80,7 +81,7 @@ pub(super) fn record_event(state: &mut LooperState, event: LooperEvent, phase: S
     events.push(event);
     if event.kind == LooperEventKind::Press {
         state.recorded_presses |= bit;
-        state.recorded_press_steps[event.tile] = u16::try_from(step).unwrap_or(u16::MAX);
+        state.recorded_press_steps[event.tile] = u8::try_from(step).unwrap_or(u8::MAX);
     } else {
         state.recorded_presses &= !bit;
     }

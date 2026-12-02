@@ -40,14 +40,14 @@ pub struct LooperState {
     #[serde(skip)]
     recorded_presses: u64,
     /// The step each recorded press still waiting for its release lies on.
-    #[serde(skip, default = "no_recorded_press_steps")]
-    recorded_press_steps: [u16; TILE_COUNT],
+    #[serde(skip, default = "zero_per_tile")]
+    recorded_press_steps: [u8; TILE_COUNT],
     /// The tiles a step pressed and then released, which go dark at the next step.
     #[serde(skip)]
     released_after_press: u64,
-    /// The tiles of keys recorded from outside the grid that are still down.
-    #[serde(skip)]
-    keyboard_down: u64,
+    /// How many keys recorded from outside the grid are still down on each tile.
+    #[serde(skip, default = "zero_per_tile")]
+    keyboard_down: [u8; TILE_COUNT],
 }
 
 /// Whether the looper records presses into its loop or only plays it back.
@@ -113,7 +113,7 @@ pub fn looper_init(config: Value) -> Result<LooperState, String> {
         recorded_presses: 0,
         recorded_press_steps: [0; TILE_COUNT],
         released_after_press: 0,
-        keyboard_down: 0,
+        keyboard_down: [0; TILE_COUNT],
     })
 }
 
@@ -231,7 +231,7 @@ pub(crate) fn set_length(state: &mut LooperState, length_steps: usize) {
     }
 }
 
-fn no_recorded_press_steps() -> [u16; TILE_COUNT] {
+fn zero_per_tile() -> [u8; TILE_COUNT] {
     [0; TILE_COUNT]
 }
 
@@ -306,7 +306,7 @@ pub fn looper_deserialize(data: Value) -> Result<LooperState, String> {
         recorded_presses: 0,
         recorded_press_steps: [0; TILE_COUNT],
         released_after_press: 0,
-        keyboard_down: 0,
+        keyboard_down: [0; TILE_COUNT],
     })
 }
 
@@ -364,7 +364,7 @@ fn clear_loop(state: LooperState) -> LooperState {
 /// The tiles down: pads held and keys recorded from outside the grid still down.
 fn down_tiles(state: &LooperState) -> Vec<bool> {
     (0..TILE_COUNT)
-        .map(|tile| state.held_tiles[tile] || state.keyboard_down & (1 << tile) != 0)
+        .map(|tile| state.held_tiles[tile] || state.keyboard_down[tile] > 0)
         .collect()
 }
 
