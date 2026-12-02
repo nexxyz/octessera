@@ -12,13 +12,15 @@ pub(super) const CHANGED: [usize; 5] = [0, 1, 2, 4, 5];
 /// Picks option `choice` (wrapped) of the menu row `key` and applies it as a menu edit does. A
 /// fixed setup's row must be there, so a renamed key cannot turn its phase into a no-op.
 pub(super) fn menu_pick(runner: &mut NativeRunner, key: &str, choice: u64) {
-    assert!(pick_if_shown(runner, key, choice), "no menu row {key}");
+    let picked = menu_choose(runner, key, |options| choice as usize % options.len());
+    let picked = picked.unwrap_or_else(|| panic!("no menu row {key}"));
+    assert_shows(runner, key, &picked);
 }
 
 /// Picks option `choice` (wrapped) of the menu row `key` if it is shown, as a random change may
-/// find it hidden; returns whether it was.
-fn pick_if_shown(runner: &mut NativeRunner, key: &str, choice: u64) -> bool {
-    menu_choose(runner, key, |options| choice as usize % options.len())
+/// find it hidden.
+fn pick_if_shown(runner: &mut NativeRunner, key: &str, choice: u64) {
+    menu_choose(runner, key, |options| choice as usize % options.len());
 }
 
 /// Points `layer`'s On, Hold and Off rows and its Live Inst at option `choice` of the Inst rows,
@@ -40,6 +42,7 @@ pub(super) fn menu_pick_value(runner: &mut NativeRunner, key: &str, value: &str)
         pick_value_if_shown(runner, key, value),
         "no menu row {key} offering {value}"
     );
+    assert_shows(runner, key, value);
 }
 
 /// Picks the option `value` of the menu row `key`, if the row is shown and offers it; returns
@@ -51,33 +54,47 @@ fn pick_value_if_shown(runner: &mut NativeRunner, key: &str, value: &str) -> boo
             .position(|option| option == value)
             .unwrap_or(usize::MAX)
     })
+    .is_some()
 }
 
-/// Picks an option of the enum row `key`; returns whether the row was there to pick from.
+/// Picks an option of the enum row `key`; returns the option, if the row was there to pick from.
 fn menu_choose(
     runner: &mut NativeRunner,
     key: &str,
     pick: impl FnOnce(&[String]) -> usize,
-) -> bool {
+) -> Option<String> {
     runner.menu.rebuild(runner.menu_config());
     let Some(crate::native_menu::NativeMenuItem {
         value: crate::native_menu::NativeMenuValue::Enum { options, .. },
         ..
     }) = runner.menu.item_for_key(key)
     else {
-        return false;
+        return None;
     };
-    let Some(option) = options.get(pick(&options)).cloned() else {
-        return false;
-    };
+    let option = options.get(pick(&options)).cloned()?;
     edit(runner, key, |menu| {
         menu.set_enum_value_for_key(key, &option)
     })
+    .then_some(option)
 }
 
-/// Sets the number row `key`, which a fixed setup's row must be.
+/// Sets the number row `key`, which a fixed setup's row must be, to `value` within its range.
 pub(super) fn menu_number(runner: &mut NativeRunner, key: &str, value: i32) {
     assert!(number_if_shown(runner, key, value), "no menu row {key}");
+    assert_shows(runner, key, &value.to_string());
+}
+
+/// The menu row `key` shows `expected` once its edit applied: the option of an enum row, the
+/// value of a number row, so a silent clamp or a row of another kind fails.
+fn assert_shows(runner: &mut NativeRunner, key: &str, expected: &str) {
+    use crate::native_menu::NativeMenuValue;
+    runner.menu.rebuild(runner.menu_config());
+    let shown = runner.menu.item_for_key(key).map(|item| match item.value {
+        NativeMenuValue::Enum { options, selected } => options.get(selected).cloned(),
+        NativeMenuValue::Number { value, .. } => Some(value.to_string()),
+        _ => None,
+    });
+    assert_eq!(shown.flatten().as_deref(), Some(expected), "menu row {key}");
 }
 
 /// Sets the number row `key` if it is shown; returns whether it was.
@@ -202,10 +219,12 @@ impl Run {
                 // back home.
                 let off = format!("{prefix}.mapping.deactivate");
                 match rng.below(4) {
-                    0 => pick_value_if_shown(runner, &format!("{off}.action"), "none"),
+                    0 => {
+                        pick_value_if_shown(runner, &format!("{off}.action"), "none");
+                    }
                     1 => pick_if_shown(runner, &format!("{off}.slot"), (slot + 1) % 6 + 1),
-                    _ => false,
-                };
+                    _ => {}
+                }
             }
             1 => link_setting(
                 runner,
@@ -343,7 +362,7 @@ impl Run {
             }
             21 => {
                 let key = ["transport.swingA", "transport.swingB"][rng.below(2) as usize];
-                number_if_shown(runner, key, 1 + rng.below(7) as i32);
+                menu_number(runner, key, 1 + rng.below(7) as i32);
             }
             // A slot back on its own type and Note Mode, so no seed loses an instrument for good.
             22 => {
@@ -388,7 +407,7 @@ impl Run {
             // A new tempo or Gate while One-Shot notes sound.
             _ => {
                 if rng.chance(50) {
-                    number_if_shown(runner, "transport.bpm", 40 + rng.below(200) as i32);
+                    menu_number(runner, "transport.bpm", 40 + rng.below(200) as i32);
                 } else {
                     let key = format!("instruments.{}.gateMs", rng.below(6));
                     number_if_shown(runner, &key, 10 + rng.below(1990) as i32);
