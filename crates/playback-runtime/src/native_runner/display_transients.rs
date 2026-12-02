@@ -144,6 +144,13 @@ impl DisplayTransients {
         self.mark_presentation_due();
     }
 
+    /// Ends the preview indicator, as Panic silences the preview.
+    pub(super) fn end_sample_preview(&mut self) {
+        if self.sample_preview.take().is_some() {
+            self.mark_presentation_due();
+        }
+    }
+
     /// The file whose preview still sounds at `now`.
     pub(super) fn sounding_sample_preview(&self, now: Instant) -> Option<&str> {
         self.sample_preview

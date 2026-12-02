@@ -229,8 +229,8 @@ impl NativeRunner {
             self.menu.set_bool_value_for_key("wifi.enabled", true);
             self.mark_system_dirty();
         }
-        self.outbox
-            .push_platform_effect(RuntimePlatformEffect::MidiPanic);
+        let panic = self.midi_panic_effect();
+        self.outbox.push_platform_effect(panic);
         self.outbox
             .push_platform_effect(RuntimePlatformEffect::SetupPortalOpen);
     }

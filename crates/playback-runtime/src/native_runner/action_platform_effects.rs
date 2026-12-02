@@ -5,6 +5,12 @@ use super::restart_settings::DefaultSaveScope;
 use super::{clean_preset_name, portable_patch_payload_for_save, NativeRunner};
 
 impl NativeRunner {
+    /// Panic for the host, whose silence also ends a sounding sample preview and its mark.
+    pub(super) fn midi_panic_effect(&mut self) -> RuntimePlatformEffect {
+        self.display.transients.end_sample_preview();
+        RuntimePlatformEffect::MidiPanic
+    }
+
     /// The host effect of a platform action, `None` for actions the runner handles itself;
     /// `execute_platform_action` decides which actions reach it.
     pub(super) fn platform_effect_for_action(
@@ -122,7 +128,7 @@ impl NativeRunner {
             PlatformAction::PresetDelete(name) => {
                 Some(RuntimePlatformEffect::StoreDeletePreset { name: name.clone() })
             }
-            PlatformAction::MidiPanic => Some(RuntimePlatformEffect::MidiPanic),
+            PlatformAction::MidiPanic => Some(self.midi_panic_effect()),
             PlatformAction::UsbSdTransferStart => Some(RuntimePlatformEffect::UsbSdTransferStart),
             PlatformAction::UsbSdTransferStop => Some(RuntimePlatformEffect::UsbSdTransferStop),
             PlatformAction::MaintenanceHold => {

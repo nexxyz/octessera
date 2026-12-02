@@ -129,6 +129,27 @@ fn the_preview_end_is_a_scene_deadline_not_a_stopped_snapshot_deadline() {
 }
 
 #[test]
+fn panic_and_a_patch_load_end_the_preview_mark_with_the_preview() {
+    for load in [false, true] {
+        let start = Instant::now();
+        let mut runner = browser_on_pad(start);
+        preview_started(&mut runner, "pad.wav", 5_000);
+        assert!(selected_row_previews(&runner));
+
+        if load {
+            runner.stop_for_config_load();
+        } else {
+            let panic = crate::native_menu::PlatformAction::MidiPanic;
+            runner
+                .execute_confirmed_action(NativeMenuAction::PlatformEffect(panic))
+                .unwrap();
+        }
+        let sounding = runner.display.transients.sounding_sample_preview(start);
+        assert_eq!(sounding, None, "load: {load}");
+    }
+}
+
+#[test]
 fn the_preview_and_its_mark_play_on_through_pause_and_stop() {
     let start = Instant::now();
     let mut runner = browser_on_pad(start);

@@ -14,8 +14,8 @@ impl NativeRunner {
         }
         self.transport.transport = crate::protocol::RuntimeTransportState::Stopped;
         self.reset_transport_position();
-        self.outbox
-            .push_platform_effect(crate::protocol::RuntimePlatformEffect::MidiPanic);
+        let panic = self.midi_panic_effect();
+        self.outbox.push_platform_effect(panic);
     }
 
     /// For a preset or default patch load whose payload prepares cleanly: ends every held and

@@ -303,7 +303,7 @@ Shape
   `ignore` lets it play its length while the key still lets go. It shows on every One-Shot
   instrument, Drum and MIDI Drum always, and hides in Note Mode `hold`, where a note-off always
   ends the note. A drain (Stop, a gate, a retarget, a patch load) ends every sound whatever it
-  says. A Send MIDI copy of a hit is a fixed 100 ms note with its own note-off either way. Note
+  says, except an Arp turn of a key Stop or Pause keeps down, as the Arp goes on with held keys. A Send MIDI copy of a hit is a fixed 100 ms note with its own note-off either way. Note
   Off is not a binding target.
 - On these slots a key is the pitch on one sample pad (sample slot or kit voice): tiles on
   different pads never cut each other, not even on one note, and the same pad again strikes its
