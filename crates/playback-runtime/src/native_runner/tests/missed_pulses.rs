@@ -49,9 +49,10 @@ fn struck_next(runner: &mut NativeRunner, pulses: usize) -> Vec<Vec<MusicalEvent
 }
 
 /// A 2 s stall at 120 BPM, while `make`'s runner holds a key, reaches it as one read of 96
-/// pulses: nothing before its last pulse strikes, though one pulse at a time strikes there, the
-/// held key's release still plays, the
-/// steps after it strike as after 96 pulses read one at a time, and every key ends.
+/// pulses: nothing before its last pulse strikes, though one pulse at a time strikes there, a
+/// held key's release still plays, the steps after it strike as after 96 pulses read one at a
+/// time, and every key ends. Returns whether a key was down going into the stall, held or in an
+/// Arp pool.
 fn resumes_in_time_after_a_stall(make: fn() -> NativeRunner) -> bool {
     let (mut stalled, mut steady) = (make(), make());
     assert_eq!(stalled.clock_bpm(), 120.0);
@@ -60,6 +61,8 @@ fn resumes_in_time_after_a_stall(make: fn() -> NativeRunner) -> bool {
         internal_pulses(&mut steady, 1);
     }
     let held = stalled.held_keys.held_count() > 0;
+    let mut pools = stalled.link_arp.pools.iter().flatten();
+    let pooled = pools.any(|pool| !pool.keys.is_empty());
     let messages = internal_pulses(&mut stalled, 96);
     let struck = note_on_pulses(&stalled, &messages);
     assert!(struck.iter().all(|pulse| *pulse >= 95.0), "{struck:?}");
@@ -78,7 +81,7 @@ fn resumes_in_time_after_a_stall(make: fn() -> NativeRunner) -> bool {
     assert_eq!(after(&mut stalled), after(&mut steady));
     stalled.send(HostMessage::TransportStop).unwrap();
     assert_eq!(stalled.held_keys.held_count(), 0);
-    held
+    held || pooled
 }
 
 #[test]
@@ -90,11 +93,11 @@ fn a_stall_of_two_seconds_resumes_in_time_without_a_burst_of_old_notes() {
 /// with their tiles, so its turns after the stall and its keys match one pulse at a time.
 #[test]
 fn a_stall_over_an_arp_with_retrig_resumes_in_time_and_every_key_ends() {
-    resumes_in_time_after_a_stall(|| {
+    assert!(resumes_in_time_after_a_stall(|| {
         let mut runner = striking_runner();
         runner.layers[0].link.arp.mode = ArpMode::Up;
         runner
-    });
+    }));
 }
 
 /// A 2 s stall under an external clock, whose host hands the runtime one clock per message: the
