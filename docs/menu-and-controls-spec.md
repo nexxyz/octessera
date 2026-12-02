@@ -222,7 +222,8 @@ Aux mappings modal:
   and MIDI instruments alike, then sends All Notes Off (CC123) once to each external MIDI channel
   that sounded a note since the previous Stop, except a channel a kept key still sounds on. Pause
   does the same without the All Notes Off. Neither silences internal audio wholesale: what the
-  released keys sounded ends, and a sample preview plays on.
+  released keys sounded ends, latched CC74/CC71 values stay, and a sample preview plays on until
+  its end, Panic or another preview.
 - While transport runs, clearing or replacing a behavior reinitializes or restores its own state but
   keeps the transport-owned interpretation cursor, fractional accumulator, and page/section phase.
 - Sequencer alone has static-grid semantics: page 1 step 1 sits on the transport origin, empty
@@ -441,8 +442,9 @@ change; only the distance per detent does.
   echo bookkeeping idle (Send MIDI `all inst.` copies of keys on internal slots still use it).
   Turning Notes Thru off in the menu sends a note-off for every forwarded key still held, as Notes In off does,
   and leaves keys held on internal slots alone. Octessera takes a MIDI keyboard as input; it is not
-  a MIDI thru box, so forwarding stays a convenience with known edges (below). An incoming note-on is taken as an echo and dropped (no sound, no forward, no recording) when Octessera itself played a note-on on that channel and key to MIDI out (a layer's MIDI part, a Keys press, a Send MIDI copy) less than 250 ms before, at any velocity, counting from when it goes on the wire or is due to; the trade-off is that a player really pressing that channel and key within that window is not heard. A key-up releases only a key Notes In pressed, so the echo of Octessera's own note-off ends nothing. A key forwarded from MIDI In drops one identical note-on (channel, note, velocity) as its echo while that key is still down, as a real repeat needs a key-up first, or, once the key is up, until 20 ms after the forwarded note went out, so a tap released before a fast thru sends it back does not loop either. 20 ms covers a fast echo's round trip and stays under 32nds at 240 BPM (31 ms), so a drum machine's 16ths or 32nds go out. Forwarding's known limits, accepted rather than fixed: identical note-ons closer together than 20 ms on a forwarding slot lose every other hit, each second one being taken as the first one's echo; a thru that echoes each note twice loops, as only the first echo is recognized; when the slot's MIDI channel differs from the keyboard channel, the key-up does not clear the forwarded note's echo entry, so one later identical note-on on the slot's channel can be swallowed; a thru whose round trip takes 20 ms or more can loop a short tap; and under Send MIDI `all inst.` the Send MIDI copies of keys played on internal slots are passed on too, so they carry these same limits whatever Notes Thru says. Keep the forwarding device's thru off. Note-offs are never dropped, so a player repeating a key, even at a fixed velocity, plays every hit at least 20 ms apart; an incoming note-off leaves Octessera's own notes remembered, as a device echoes a retrigger's note-off right before its note-on. Stop, Pause, Panic, a patch load, MIDI Active off and Notes In off send a
-  note-off for every held keyboard note, forwarded ones included. The key's layer, while its Looper
+  a MIDI thru box, so forwarding stays a convenience with known edges (below). An incoming note-on is taken as an echo and dropped (no sound, no forward, no recording) when Octessera itself played a note-on on that channel and key to MIDI out (a layer's MIDI part, a Keys press, a Send MIDI copy) less than 250 ms before, at any velocity, counting from when it goes on the wire or is due to; the trade-off is that a player really pressing that channel and key within that window is not heard. A key-up releases only a key Notes In pressed, so the echo of Octessera's own note-off ends nothing. A key forwarded from MIDI In drops one identical note-on (channel, note, velocity) as its echo while that key is still down, as a real repeat needs a key-up first, or, once the key is up, until 20 ms after the forwarded note went out, so a tap released before a fast thru sends it back does not loop either. 20 ms covers a fast echo's round trip and stays under 32nds at 240 BPM (31 ms), so a drum machine's 16ths or 32nds go out. Forwarding's known limits, accepted rather than fixed: identical note-ons closer together than 20 ms on a forwarding slot lose every other hit, each second one being taken as the first one's echo; a thru that echoes each note twice loops, as only the first echo is recognized; when the slot's MIDI channel differs from the keyboard channel, the key-up does not clear the forwarded note's echo entry, so one later identical note-on on the slot's channel can be swallowed; a thru whose round trip takes 20 ms or more can loop a short tap; and under Send MIDI `all inst.` the Send MIDI copies of keys played on internal slots are passed on too, so they carry these same limits whatever Notes Thru says. Keep the forwarding device's thru off. Note-offs are never dropped, so a player repeating a key, even at a fixed velocity, plays every hit at least 20 ms apart; an incoming note-off leaves Octessera's own notes remembered, as a device echoes a retrigger's note-off right before its note-on. Panic, a patch load, MIDI Active off and Notes In off send a note-off for every held
+  keyboard note, forwarded ones included; Stop and Pause keep a key still down sounding until its
+  key-up. The key's layer, while its Looper
   overdubs, records the note as a press and release of the lowest-index tile
   its current mapping plays as that note (for Drum, Sampler and MIDI Drum slots: stamped with that voice,
   sample slot or note), without holding the tile, on the step a grid press would land on (see Input events below); notes no tile plays are not recorded. Off ignores incoming notes; CC In and Learn are unaffected either way. Full rules:
@@ -719,8 +721,8 @@ behavior primary red), so a mute never reads as a section color.
   preview is sounding, its row carries `preview` and shows a 3x5 play triangle at `x=121..123`,
   `y=s+2..s+6`, in the row's value colour; its label stops 4 px before it. The host reports the
   preview's start and length once the decoded file reaches the engine (`sample_preview_started`
-  with `durationMs`); the mark ends with that length, as the preview plays on through Pause and
-  Stop. Its end is a scene-only display step, not a snapshot deadline.
+  with `durationMs`); the mark ends with that length: the preview plays on through Pause and
+  Stop, and only Panic or another preview ends it early. Its end is a scene-only display step, not a snapshot deadline.
 - Right column: values, `>`, `!` and mini bars end at `x=123` whether or not the page scrolls. `>`
   covers `x=120..122` and `!` sits on `x=121`, the centre of the last digit cell. Unselected values
   draw at 70 % of the row colour, values on the selection bar in black. The selection bar ends at
@@ -1335,7 +1337,7 @@ is one of the keys under test.
     stepping, not post-quantize.
   - `Velocity` modulates outgoing `note_on` velocity. `Filter Cutoff` emits CC74 (lowpass cutoff)
     and `Filter Res` emits CC71 (lowpass resonance). An internal instrument keeps the last CC74/CC71
-    value until a patch load, Stop, Pause, Panic, or a change of its instrument type. CC74 moves
+    value until a patch load, Panic, or a change of its instrument type; Stop and Pause keep it. CC74 moves
     the instrument's own cutoff, with its Filter Env and Key Tracking, evenly in pitch: 64 leaves it
     alone, 0 and 127 take it about 3.5 octaves down or up. CC71 replaces the resonance.
   - Each value lane applies its curve after `Grid Offs`: `linear` maps position `t` directly,
