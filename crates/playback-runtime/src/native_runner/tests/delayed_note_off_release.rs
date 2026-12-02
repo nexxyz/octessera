@@ -1,5 +1,6 @@
 use super::in_place_menu_actions::confirm_key;
 use super::*;
+use crate::timing_units::BAR_PULSES;
 
 fn delayed_release_runner(midi: bool) -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
@@ -97,6 +98,43 @@ pub(crate) fn behavior_reset_releases_a_note_whose_note_off_was_delayed() {
             Vec::new()
         },
     );
+}
+
+/// A step's note, not a finger's, whose Off waits for its Delay: the armed external resync's
+/// boundary releases it, as Stop does.
+#[test]
+pub(crate) fn external_resync_releases_a_step_note_whose_note_off_was_delayed() {
+    for midi in [false, true] {
+        let mut runner = delayed_release_runner(midi);
+        runner.test_set_midi_enabled(true);
+        runner.midi.clock_in_enabled = true;
+        runner.transport.sync_source = SyncSource::External;
+        runner.transport.current_ppqn_pulse = BAR_PULSES - 1;
+        runner.transport.swung_ppqn_pulse = BAR_PULSES - 1;
+        runner.transport.pending_resync = true;
+        let on = platform_core::TileTriggerKind::Activate;
+        let pressed = layer_event(&mut runner, 0, (2, 3), on);
+        let notes = note_events(&pressed, midi, true);
+        assert_eq!(notes.len(), 1, "midi {midi}");
+        let off = platform_core::TileTriggerKind::Deactivate;
+        let released = layer_event(&mut runner, 0, (2, 3), off);
+        assert!(
+            note_events(&released, midi, false).is_empty(),
+            "midi {midi}"
+        );
+        assert!(!runner.delayed_link_events[0].is_empty(), "midi {midi}");
+
+        let mut messages = runner
+            .send(HostMessage::MidiRealtimeClock {
+                pulses: 1,
+                arrival: None,
+            })
+            .unwrap();
+        assert!(!runner.transport.pending_resync);
+        messages.extend(runner.messages_with_snapshot().unwrap());
+        assert_eq!(note_events(&messages, midi, false), notes, "midi {midi}");
+        assert_eq!(runner.held_keys.held_count(), 0, "midi {midi}");
+    }
 }
 
 #[test]

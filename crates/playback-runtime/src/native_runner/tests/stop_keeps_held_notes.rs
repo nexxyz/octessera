@@ -202,3 +202,34 @@ fn stop_ends_another_layers_note_on_a_key_an_arp_layer_holds() {
     assert_eq!(synth_note_offs(&ended), 1, "{ended:?}");
     assert_eq!(runner.held_keys.held_count(), 0);
 }
+
+/// A finger held on a One-Shot synth that ignores note-offs: Pause and Stop drain its sound, as
+/// every drain does whatever Note Off says, rather than letting it play its length.
+#[test]
+fn pause_and_stop_end_a_one_shot_sound_under_a_finger() {
+    for stop in [false, true] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig {
+            behavior_id: "keys".into(),
+            ..NativeRunnerConfig::default()
+        })
+        .unwrap();
+        runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
+        runner.instruments[0].note_off_cuts = false;
+        runner.instruments[0].gate.ms = 30_000;
+        runner.transport.transport = RuntimeTransportState::Playing;
+        runner.sync_engine_runtime_config();
+        device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+
+        let ended = if stop {
+            runner.send(HostMessage::TransportStop).unwrap()
+        } else {
+            device_input(&mut runner, json!({ "type": "button_s", "pressed": true }))
+        };
+        assert_eq!(synth_note_offs(&ended), 1, "stop: {stop}");
+        let released = device_input(
+            &mut runner,
+            json!({ "type": "grid_release", "x": 2, "y": 3 }),
+        );
+        assert_eq!(synth_note_offs(&released), 0, "stop: {stop}");
+    }
+}

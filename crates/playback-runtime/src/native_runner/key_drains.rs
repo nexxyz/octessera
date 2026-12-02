@@ -123,12 +123,13 @@ impl NativeRunner {
         self.keep_live_arp_keys();
         let mut released = RoutedMusicalEvents::default();
         let live_keys = std::mem::take(&mut self.live_keys);
-        // An Arp layer's live key only strikes turns, so a key held down there is another source's.
+        // A live key holds its own key down, or on an Arp layer only strikes turns, so a key held
+        // down there, or one only remembered elsewhere, is another sound for the drain to end.
         let arp_layer = |layer: usize| self.layers[layer].link.arp.mode != ArpMode::None;
         let held_live = |slot, pitch, pad, down| {
             live_keys
                 .iter()
-                .any(|key| key.holds(slot, pitch, pad) && !(down && arp_layer(key.layer)))
+                .any(|key| key.holds(slot, pitch, pad) && down != arp_layer(key.layer))
         };
         self.held_keys.release_all_but(held_live, &mut released);
         self.live_keys = live_keys;
