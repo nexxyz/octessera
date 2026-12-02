@@ -15,8 +15,8 @@ use host_adapter_audio::audio_queue_error;
 use playback_runtime::{
     DeferredDefaultSave, HostAdapter, HostMessage, MomentaryFxTypes,
     MusicalEvent as RuntimeMusicalEvent, NativeRunner, PlaybackRuntime, RuntimeAdapterError,
-    RuntimeAudioCommand, RuntimeIngest, RuntimeOperation, RuntimePlatformRequest,
-    RuntimeStoreResult, TimedMidiSender,
+    RuntimeAudioCommand, RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorFacts, RuntimeIngest,
+    RuntimeOperation, RuntimePlatformRequest, RuntimeStoreResult, TimedMidiSender,
 };
 use rodio_engine_source::{EngineEvent, EngineEventSender, QueueKind, QueueSendError};
 use std::path::PathBuf;
@@ -87,20 +87,21 @@ impl DesktopPlaybackHostAdapter {
     }
 
     /// Writes the default save still held for its delay and hands the runner its result, so the
-    /// runner sends the newer save that one kept waiting, for `finish_for_exit` to write.
+    /// runner sends the newer save that one kept waiting, for `finish_for_exit` to write. A failed
+    /// write is handed to the runner as a failure, so it sends that newer save too.
     pub(crate) fn write_held_default_save(
         &mut self,
         playback: &mut PlaybackRuntime,
         runner: &mut NativeRunner,
     ) -> Result<Vec<RuntimeIngest>, String> {
-        let results = self.flush_pending_default_save_now()?;
-        if results.is_empty() {
+        let Some((request, written)) = self.write_held_default_entry() else {
             return Ok(Vec::new());
-        }
-        let mut outputs = Vec::new();
-        for result in results {
-            outputs.push(playback.dispatch_host_message(result, runner, self)?);
-        }
+        };
+        let result = match written {
+            Ok(()) => saved_default_result(request),
+            Err(error) => failed_default_result(&request, error),
+        };
+        let mut outputs = vec![playback.dispatch_host_message(result, runner, self)?];
         let messages = runner.flush_pending_deferred_work_now()?;
         if !messages.is_empty() {
             outputs.push(playback.dispatch_runner_messages(messages, runner, self)?);
@@ -142,9 +143,16 @@ impl DesktopPlaybackHostAdapter {
 
     /// Writes the held default save now; returns its result for the runner.
     pub(crate) fn flush_pending_default_save_now(&mut self) -> Result<Vec<HostMessage>, String> {
-        let Some(entry) = self.pending_default_save.take_now() else {
-            return Ok(Vec::new());
-        };
+        match self.write_held_default_entry() {
+            None => Ok(Vec::new()),
+            Some((request, Ok(()))) => Ok(vec![saved_default_result(request)]),
+            Some((_, Err(error))) => Err(error),
+        }
+    }
+
+    /// Writes the held default save; a failed one is held again for a later write.
+    fn write_held_default_entry(&mut self) -> Option<(RuntimePlatformRequest, Result<(), String>)> {
+        let entry = self.pending_default_save.take_now()?;
         let payload = entry.payload;
         let request = entry.request;
         if let Err(error) = self.save_default_payload(&payload) {
@@ -152,19 +160,13 @@ impl DesktopPlaybackHostAdapter {
                 playback_runtime::DeferredDefaultSaveEntry {
                     payload,
                     due_at: Instant::now(),
-                    request,
+                    request: request.clone(),
                 },
                 Instant::now() + Duration::from_secs(1),
             );
-            return Err(error);
+            return Some((request, Err(error)));
         }
-        Ok(vec![HostMessage::RuntimeResult {
-            result: RuntimeStoreResult::SaveDefaultResult {
-                ok: true,
-                is_auto: Some(true),
-            }
-            .with_identity(request.request_id, request.revision),
-        }])
+        Some((request, Ok(())))
     }
 
     fn enqueue_platform_service_request(
@@ -265,3 +267,28 @@ impl DesktopPlaybackHostAdapter {
 
 #[cfg(test)]
 mod host_adapter_tests;
+
+fn saved_default_result(request: RuntimePlatformRequest) -> HostMessage {
+    HostMessage::RuntimeResult {
+        result: RuntimeStoreResult::SaveDefaultResult {
+            ok: true,
+            is_auto: Some(true),
+        }
+        .with_identity(request.request_id, request.revision),
+    }
+}
+
+fn failed_default_result(request: &RuntimePlatformRequest, error: String) -> HostMessage {
+    HostMessage::RuntimeResult {
+        result: RuntimeStoreResult::RuntimeFailure {
+            error: RuntimeErrorFacts::new(
+                RuntimeErrorDomain::Storage,
+                RuntimeErrorCode::OperationFailed,
+                RuntimeOperation::StoreSaveDefault,
+                Some(error),
+            )
+            .with_identity(Some(request.request_id.clone()), request.revision),
+        }
+        .with_identity(request.request_id.clone(), request.revision),
+    }
+}

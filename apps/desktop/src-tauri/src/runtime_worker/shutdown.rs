@@ -11,7 +11,9 @@ impl RuntimeWorker {
         {
             Ok(outputs) => {
                 for output in outputs {
-                    self.emit_runtime_output(output)?;
+                    if let Err(error) = self.emit_runtime_output(output) {
+                        eprintln!("failed to emit the exit save result: {error}");
+                    }
                 }
             }
             Err(error) => self.handle_persistence_error(error),
