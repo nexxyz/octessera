@@ -100,12 +100,17 @@ fn the_exit_save_writes_the_last_edit_behind_an_unfinished_system_save() {
         mut runner,
         mut adapter,
     } = store;
+    assert!(adapter
+        .core
+        .platform_service
+        .native_default_write()
+        .is_none());
     assert!(runner.owes_default_autosave());
     assert!(runner
         .persistence_intent_at(Instant::now() + Duration::from_secs(3600))
         .is_none());
 
-    super::save_for_exit_releasing_after(&mut playback, &mut runner, &mut adapter, release_tx, 2);
+    super::save_for_exit_releasing_after(&mut playback, &mut runner, &mut adapter, release_tx, 3);
 
     let system_path = default_path.with_file_name("system.json");
     let system: Value = serde_json::from_slice(&std::fs::read(system_path).unwrap()).unwrap();

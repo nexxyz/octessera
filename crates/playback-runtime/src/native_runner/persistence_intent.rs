@@ -60,6 +60,11 @@ impl NativeRunner {
         })
     }
 
+    /// Whether a System save still waits for its result, which holds the patch's Auto Save off.
+    pub fn holds_system_save(&self) -> bool {
+        self.restart_settings.has_pending_write()
+    }
+
     /// The revision Auto Save still owes the default patch at exit, even while an older default
     /// write is still in flight; `None` once that revision is already being written.
     pub fn exit_default_autosave_revision(&self) -> Option<u64> {

@@ -27,7 +27,10 @@ pub(crate) fn flush_due_native_persistence(
     }
     let generation = service.store_write_generation();
     let blocked = service.store_writes_blocked();
-    if skip_coalescing && !blocked && service.native_default_write().is_some() {
+    if skip_coalescing
+        && !blocked
+        && (service.native_default_write().is_some() || runner.holds_system_save())
+    {
         return submit_exit_default_behind(service, playback, runner, generation);
     }
     let intent = if blocked {
@@ -123,7 +126,7 @@ fn submit_native_autosave(
     }
 }
 
-/// At exit an older default write may still be stuck in the queue; the latest edit is written
+/// At exit an older default or System write may still be stuck in the queue; the latest edit is written
 /// behind it so it lands last. Its completion is never awaited, so it is not registered.
 fn submit_exit_default_behind(
     service: &PiPlatformService,
