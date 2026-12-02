@@ -1,6 +1,8 @@
 use super::{UserPreferenceDelta, Value};
 use crate::native_runner::system_scalars::{system_scalar, system_scalar_keys};
-use crate::native_runner::{is_retired_system_scalar, validate_user_data_config_payload};
+use crate::native_runner::{
+    is_retired_system_scalar, validate_user_data_config_payload, without_retired_system_fields,
+};
 use serde_json::Map;
 use std::collections::BTreeMap;
 
@@ -110,18 +112,19 @@ pub(super) fn apply(
         .and_then(Value::as_object_mut)
         .ok_or_else(|| "canonical defaults.runtimeConfig must be an object".to_string())?;
     for (key, value) in current_values(delta) {
-        merge_value(runtime.entry(key.clone()).or_insert(Value::Null), value);
+        merge_value(runtime.entry(key.clone()).or_insert(Value::Null), &value);
     }
     validate_user_data_config_payload(&output)?;
     Ok(output)
 }
 
 /// A backup's preferences without the System settings that went since it was made.
-fn current_values(delta: &UserPreferenceDelta) -> impl Iterator<Item = (&String, &Value)> {
+fn current_values(delta: &UserPreferenceDelta) -> impl Iterator<Item = (&String, Value)> {
     delta
         .values
         .iter()
         .filter(|(key, _)| !is_retired_system_scalar(key))
+        .map(|(key, value)| (key, without_retired_system_fields(key, value)))
 }
 
 fn merge_value(target: &mut Value, source: &Value) {
