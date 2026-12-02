@@ -1,0 +1,141 @@
+use crate::protocol::TileHit;
+use crate::tests::support::FakeHost;
+use crate::{
+    CoreRunner, HostMessage, PlaybackRuntime, RunnerMessage, RuntimeConfig, RuntimeStatus,
+    RuntimeStatusState, RuntimeStoreResult, RuntimeTransportState, SyncSource,
+};
+use std::time::{Duration, Instant};
+
+const HIT: TileHit = TileHit {
+    instrument_slot: 2,
+    voice: 0,
+    tile: 5,
+    pitch_cents: 0,
+    velocity: 100,
+    midi_note: 38,
+};
+
+/// Plays, one pulse at a time, the messages its script holds for each pulse.
+struct ScriptRunner {
+    pulse: u64,
+    script: Vec<(u64, RunnerMessage)>,
+}
+
+impl CoreRunner for ScriptRunner {
+    fn send(&mut self, message: HostMessage) -> Result<Vec<RunnerMessage>, String> {
+        let HostMessage::TransportPulseStep { pulses, .. } = message else {
+            return Ok(Vec::new());
+        };
+        let mut out = Vec::new();
+        for _ in 0..pulses {
+            self.pulse += 1;
+            let due = self.script.iter().filter(|(pulse, _)| *pulse == self.pulse);
+            out.extend(due.map(|(_, message)| message.clone()));
+        }
+        out.push(status(self.pulse));
+        Ok(out)
+    }
+
+    fn send_system_store_result(
+        &mut self,
+        _message: HostMessage,
+    ) -> Result<(Vec<RunnerMessage>, Option<RuntimeStoreResult>), String> {
+        Ok((Vec::new(), None))
+    }
+}
+
+fn status(pulse: u64) -> RunnerMessage {
+    RunnerMessage::RuntimeStatus {
+        status: RuntimeStatus {
+            state: RuntimeStatusState::Running,
+            transport: RuntimeTransportState::Playing,
+            current_ppqn_pulse: pulse,
+            pending_resync: false,
+            sync_source: SyncSource::Internal,
+            message: None,
+            error: None,
+        },
+    }
+}
+
+/// A runtime at 120 BPM copying every internal instrument to MIDI out, started at the host's
+/// clock.
+fn copying() -> (PlaybackRuntime, FakeHost, Instant) {
+    let mut runtime = PlaybackRuntime::new(RuntimeConfig {
+        bpm: 120.0,
+        sync_source: SyncSource::Internal,
+        midi_clock_out_enabled: false,
+        midi_out_enabled: true,
+        midi_out_internal_channels: u16::MAX,
+    });
+    let origin = Instant::now();
+    let mut host = FakeHost {
+        clock: Some(origin),
+        ..FakeHost::default()
+    };
+    let mut stopped = status(0);
+    if let RunnerMessage::RuntimeStatus { status } = &mut stopped {
+        status.transport = RuntimeTransportState::Stopped;
+    }
+    runtime
+        .ingest_runner_messages(vec![stopped], &mut host)
+        .unwrap();
+    runtime
+        .ingest_runner_messages(vec![status(0)], &mut host)
+        .unwrap();
+    (runtime, host, origin)
+}
+
+fn advance(
+    runtime: &mut PlaybackRuntime,
+    runner: &mut ScriptRunner,
+    host: &mut FakeHost,
+    by: Duration,
+) {
+    host.clock = host.clock.map(|now| now + by);
+    runtime.advance_duration(by, runner, host).unwrap();
+}
+
+/// When the MIDI message `bytes` went out: its stamp, or the host's clock when it has none.
+fn sent_at(host: &FakeHost, bytes: &[u8], unstamped: Instant) -> Vec<Instant> {
+    let messages = host.midi_messages.iter().zip(&host.midi_message_at);
+    messages
+        .filter(|(sent, _)| sent.as_slice() == bytes)
+        .map(|(_, at)| at.unwrap_or(unstamped))
+        .collect()
+}
+
+/// A stall whose catch-up sends a Drum hit's MIDI copy after the copy before it already ended:
+/// the new copy sounds no earlier than that note-off, which would otherwise cut it as it starts.
+#[test]
+fn a_tile_hits_midi_copy_never_sounds_before_its_keys_latest_note_off() {
+    let (mut runtime, mut host, _) = copying();
+    let hits = RunnerMessage::TileHits { hits: vec![HIT] };
+    let mut runner = ScriptRunner {
+        pulse: 0,
+        script: vec![(1, hits.clone()), (4, hits)],
+    };
+    advance(
+        &mut runtime,
+        &mut runner,
+        &mut host,
+        Duration::from_micros(20_834),
+    );
+    advance(
+        &mut runtime,
+        &mut runner,
+        &mut host,
+        Duration::from_micros(100_200),
+    );
+
+    let now = host.clock.unwrap();
+    let ons = sent_at(&host, &[0x92, 38, 100], now);
+    let offs = sent_at(&host, &[0x82, 38, 0], now);
+    assert_eq!((ons.len(), offs.len()), (2, 1));
+    assert!(
+        ons[1] >= offs[0],
+        "on {:?} before off {:?}",
+        ons[1],
+        offs[0]
+    );
+}

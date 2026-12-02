@@ -72,16 +72,30 @@ impl PlaybackRuntime {
         if hit.velocity == 0 || !copies_channel(&self.config, hit.instrument_slot) {
             return Ok(());
         }
-        self.send_musical_event_midi(
+        self.send_ordered_copy(
             MusicalEvent::NoteOn {
                 channel: hit.instrument_slot,
                 note: hit.midi_note,
                 velocity: hit.velocity,
                 duration_ms: Some(MIRRORED_TILE_HIT_MS),
             },
-            true,
             host,
         )
+    }
+
+    /// Sends a Send MIDI copy that no internal note of its key ordered, no earlier than the
+    /// latest press or release of that key.
+    fn send_ordered_copy<H: HostAdapter>(
+        &mut self,
+        event: MusicalEvent,
+        host: &mut H,
+    ) -> Result<(), RuntimeAdapterError> {
+        let step_at = self.sequenced_at;
+        self.sounding_notes
+            .order_copy(&event, &mut self.sequenced_at, host.now());
+        let result = self.send_musical_event_midi(event, true, host);
+        self.sequenced_at = step_at;
+        result
     }
 
     /// Sends note-offs for the held notes copied to MIDI out whose channel `next` stops copying.
@@ -108,3 +122,6 @@ fn copies_channel(config: &RuntimeConfig, channel: u8) -> bool {
             .checked_shr(u32::from(channel))
             .is_some_and(|channels| channels & 1 != 0)
 }
+
+#[cfg(test)]
+mod tests;

@@ -77,6 +77,28 @@ impl SoundingNotes {
         );
     }
 
+    /// Orders a Send MIDI copy's note-on or note-off that `admit` does not see, as it orders the
+    /// internal note it copies, by the latest press and release of its key.
+    pub(super) fn order_copy(
+        &mut self,
+        event: &MusicalEvent,
+        at: &mut Option<Instant>,
+        host_now: Instant,
+    ) {
+        if let MusicalEvent::NoteOn { channel, note, .. }
+        | MusicalEvent::NoteOff { channel, note } = *event
+        {
+            let pressing = matches!(event, MusicalEvent::NoteOn { .. });
+            keep_order(
+                &mut self.latest,
+                (true, channel, note),
+                pressing,
+                at,
+                host_now,
+            );
+        }
+    }
+
     /// Records that a note's scheduled note-off went out stamped `at`, so a later press of its key
     /// sounds no earlier.
     pub(super) fn note_off_sent(&mut self, audio: bool, channel: u8, note: u8, at: Instant) {
