@@ -91,6 +91,15 @@ fn host_selection_survives_a_changed_alsa_client_number() {
 }
 
 #[test]
+fn a_hash_in_a_device_name_does_not_stop_the_alsa_client_number_matching() {
+    let ids = stable_port_ids(&["Pad #1:Pad #1 MIDI 1 24:0".into()]);
+    assert_eq!(
+        resolve_port_id("name:Pad #1:Pad #1 MIDI 1 20:0", &ids).unwrap(),
+        "name:Pad #1:Pad #1 MIDI 1 24:0"
+    );
+}
+
+#[test]
 fn gadget_input_auto_selection_uses_the_gadget_endpoint() {
     let names = vec!["Host Input".into(), "f_midi 20:0".into()];
     let ids = stable_port_ids(&names);

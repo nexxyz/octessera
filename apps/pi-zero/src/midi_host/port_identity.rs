@@ -14,7 +14,10 @@ pub(super) fn resolve_port_id(requested: &str, ids: &[String]) -> Option<String>
 }
 
 fn without_alsa_address(id: &str) -> String {
-    let (name, repeat) = id.rsplit_once('#').unwrap_or((id, ""));
+    let (name, repeat) = id
+        .rsplit_once('#')
+        .filter(|(_, repeat)| repeat.bytes().all(|byte| byte.is_ascii_digit()))
+        .unwrap_or((id, ""));
     let name = match name.rsplit_once(' ') {
         Some((name, address)) if is_alsa_address(address) => name,
         _ => name,
