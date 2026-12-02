@@ -409,7 +409,7 @@ fn a_pad_held_over_a_pass_and_let_up_on_its_press_step_goes_dark_on_the_next_ste
 }
 
 /// A keyboard key held past the loop's wrap, as a pad held down: the loop's replay of its press
-/// neither strikes it again nor ends it a step later; its release ends it.
+/// neither strikes it again nor ends it a step later; its release ends it then and there.
 #[test]
 fn a_keyboard_key_held_past_the_wrap_plays_on_until_its_release() {
     let mut context = phase_context(StepPhase::FirstHalf);
@@ -439,9 +439,9 @@ fn a_keyboard_key_held_past_the_wrap_plays_on_until_its_release() {
         false,
         StepPhase::FirstHalf
     ));
+    assert!(!state.tiles[tile]);
     state = looper_on_tick(state, &mut context);
     assert!(!state.tiles[tile]);
-    assert_eq!(state.trigger_types[tile], TileTriggerType::Deactivate);
 }
 
 /// No recorded press plays on pass after pass without an end.

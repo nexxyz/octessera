@@ -1,0 +1,63 @@
+//! A keyboard key held down on an overdubbing Looper keeps its tile lit and its note sounding
+//! until its key-up, as a held pad does, through Clear Loop, a Length shrink and Stop.
+
+use super::super::midi_note_in::{playing_looper, send_note, tile_notes};
+use super::*;
+
+fn menu_action(runner: &mut NativeRunner, label: &str) -> Vec<RunnerMessage> {
+    runner.menu.open_labels(&["Build", "L1: looper"]);
+    runner.menu.select_label(label);
+    device_input(runner, json!({ "type": "encoder_press", "id": "main" }))
+}
+
+fn shrink_length(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
+    let mut messages = menu_action(runner, "Length");
+    messages.extend(device_input(
+        runner,
+        json!({ "type": "encoder_turn", "delta": -1, "id": "main" }),
+    ));
+    messages.extend(menu_action(runner, "Length"));
+    messages
+}
+
+fn tile_lit(runner: &NativeRunner) -> bool {
+    runner.active_engine().model().unwrap().tiles[0]
+}
+
+/// Recorded at step 1 of 2, the key's tile lights at the next step without striking it again,
+/// and stays lit and sounding through each of Clear Loop, a shrink to Length 1, which leaves its
+/// press outside, and Stop, until the key-up ends both.
+#[test]
+fn a_held_keyboard_key_stays_lit_and_sounding_until_its_key_up() {
+    let note = tile_notes()[0];
+    let off = format!("-{note}");
+    for action in ["Clear Loop", "Length", "Stop"] {
+        let mut runner = playing_looper();
+        internal_pulses(&mut runner, 12);
+        assert_eq!(
+            words(&send_note(&mut runner, [0x90, note, 100]), false),
+            [format!("+{note}")]
+        );
+        let mut played = words(&internal_pulses(&mut runner, 12), false);
+        assert!(tile_lit(&runner), "{action}: lit once recorded");
+        played.extend(words(
+            &match action {
+                "Clear Loop" => menu_action(&mut runner, action),
+                "Length" => shrink_length(&mut runner),
+                _ => runner.send(HostMessage::TransportStop).unwrap(),
+            },
+            false,
+        ));
+        if action == "Length" {
+            assert_eq!(runner.active_layer().behavior_config["lengthSteps"], 1);
+        }
+        played.extend(words(&internal_pulses(&mut runner, 24), false));
+        assert!(played.is_empty(), "{action}: {played:?}");
+        assert!(tile_lit(&runner), "{action}: lit while the key is down");
+        let up = words(&send_note(&mut runner, [0x80, note, 0]), false);
+        assert_eq!(up, std::slice::from_ref(&off), "{action}");
+        assert!(!tile_lit(&runner), "{action}: dark at the key-up");
+        let after = words(&internal_pulses(&mut runner, 12), false);
+        assert!(after.is_empty(), "{action}: {after:?}");
+    }
+}

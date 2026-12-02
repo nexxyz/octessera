@@ -45,6 +45,9 @@ pub struct LooperState {
     /// The tiles a step pressed and then released, which go dark at the next step.
     #[serde(skip)]
     released_after_press: u64,
+    /// The tiles of keys recorded from outside the grid that are still down.
+    #[serde(skip)]
+    keyboard_down: u64,
 }
 
 /// Whether the looper records presses into its loop or only plays it back.
@@ -110,6 +113,7 @@ pub fn looper_init(config: Value) -> Result<LooperState, String> {
         recorded_presses: 0,
         recorded_press_steps: [0; TILE_COUNT],
         released_after_press: 0,
+        keyboard_down: 0,
     })
 }
 
@@ -195,21 +199,12 @@ pub fn looper_on_tick(mut state: LooperState, _context: &mut BehaviorContext) ->
     }
     // A key recorded from outside the grid, such as on a MIDI keyboard, stays down as a pad held
     // down does until its release, without striking: it sounded where it was played.
-    let mut down = state.held_tiles.clone();
-    let mut outside_down = 0_u64;
-    for (tile, down) in down.iter_mut().enumerate() {
-        if state.recorded_presses & (1 << tile) != 0 && !*down {
-            *down = true;
-            outside_down |= 1 << tile;
-        }
-    }
+    let down = down_tiles(&state);
     let tiles = combined_tiles(&down, &playback_tiles);
     let mut trigger_types = trigger_types_from_tiles(&state.tiles, &tiles);
     // A press on a tile still lit from the step before strikes it again.
     for (tile, trigger) in trigger_types.iter_mut().enumerate() {
-        if outside_down & (1 << tile) != 0 {
-            *trigger = TileTriggerType::None;
-        } else if pressed & (1 << tile) != 0 && !down[tile] {
+        if pressed & (1 << tile) != 0 && !down[tile] {
             *trigger = TileTriggerType::Activate;
         }
     }
@@ -245,7 +240,7 @@ pub(crate) fn reset_transport_phase(state: &mut LooperState) {
     state.step_index = 0;
     state.skip_once = Default::default();
     state.playback_tiles.fill(false);
-    state.tiles = state.held_tiles.clone();
+    state.tiles = down_tiles(state);
     state.trigger_types = trigger_types_from_tiles(&previous, &state.tiles);
 }
 
@@ -311,6 +306,7 @@ pub fn looper_deserialize(data: Value) -> Result<LooperState, String> {
         recorded_presses: 0,
         recorded_press_steps: [0; TILE_COUNT],
         released_after_press: 0,
+        keyboard_down: 0,
     })
 }
 
@@ -329,7 +325,7 @@ fn apply_grid_input(
     if state.mode == LooperMode::Overdub {
         record_event(&mut state, LooperEvent { tile: index, kind }, phase);
     }
-    let tiles = combined_tiles(&state.held_tiles, &state.playback_tiles);
+    let tiles = combined_tiles(&down_tiles(&state), &state.playback_tiles);
     let trigger_types = trigger_types_from_tiles(&state.tiles, &tiles);
     LooperState {
         tiles,
@@ -352,7 +348,7 @@ fn releases_in_loop(state: &LooperState, tile: usize) -> bool {
 
 fn clear_loop(state: LooperState) -> LooperState {
     let playback_tiles = vec![false; TILE_COUNT];
-    let tiles = combined_tiles(&state.held_tiles, &playback_tiles);
+    let tiles = combined_tiles(&down_tiles(&state), &playback_tiles);
     let trigger_types = trigger_types_from_tiles(&state.tiles, &tiles);
     LooperState {
         tiles,
@@ -363,6 +359,13 @@ fn clear_loop(state: LooperState) -> LooperState {
         recorded_presses: 0,
         ..state
     }
+}
+
+/// The tiles down: pads held and keys recorded from outside the grid still down.
+fn down_tiles(state: &LooperState) -> Vec<bool> {
+    (0..TILE_COUNT)
+        .map(|tile| state.held_tiles[tile] || state.keyboard_down & (1 << tile) != 0)
+        .collect()
 }
 
 fn combined_tiles(held_tiles: &[bool], playback_tiles: &[bool]) -> Vec<bool> {

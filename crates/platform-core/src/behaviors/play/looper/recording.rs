@@ -1,20 +1,34 @@
 //! Recording into the loop: where a press or release lands, the skip marks of events that
 //! already sounded live, and punching in and out.
 
-use super::{LooperEvent, LooperEventKind, LooperMode, LooperState, SkipOnce, MAX_EVENTS_PER_STEP};
+use super::{
+    combined_tiles, down_tiles, LooperEvent, LooperEventKind, LooperMode, LooperState, SkipOnce,
+    MAX_EVENTS_PER_STEP,
+};
 use crate::behavior::StepPhase;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 
 /// Records a press or release of `tile` played somewhere else, such as on a MIDI keyboard,
 /// while overdubbing, at the same step a grid press would land on. The note already sounded,
-/// so the tile is not held. False when not recording.
+/// so the tile is not struck, but it is down, as a held pad is, from the key's press to its
+/// release. False when not recording.
 pub(crate) fn record_outside_tile(
     state: &mut LooperState,
     tile: usize,
     pressed: bool,
     phase: StepPhase,
 ) -> bool {
-    if state.mode != LooperMode::Overdub || tile >= TILE_COUNT {
+    if tile >= TILE_COUNT {
+        return false;
+    }
+    let recording = state.mode == LooperMode::Overdub;
+    if !pressed {
+        state.keyboard_down &= !(1 << tile);
+    } else if recording {
+        state.keyboard_down |= 1 << tile;
+    }
+    state.tiles = combined_tiles(&down_tiles(state), &state.playback_tiles);
+    if !recording {
         return false;
     }
     let kind = if pressed {
