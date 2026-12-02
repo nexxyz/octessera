@@ -45,6 +45,22 @@ fn a_note_mode_bus_delay_follows_the_measured_clock() {
         )));
 }
 
+/// A measured tempo that wobbles across a whole BPM leaves the bus Delay's time alone.
+#[test]
+fn a_tempo_wobbling_across_a_whole_bpm_leaves_a_bus_delay_alone() {
+    let mut runner = external_runner();
+    runner.fx_buses[0].slots[0].fx_type = "delay".into();
+    runner.fx_buses[0].slots[0].params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
+    let mut at = Instant::now();
+    runner.observe_external_clock_tempo_at(at);
+    clocks(&mut runner, &mut at, 120.4, 96);
+    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 250);
+    clocks(&mut runner, &mut at, 120.6, 96);
+    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 250);
+    clocks(&mut runner, &mut at, 130.0, 200);
+    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 231);
+}
+
 /// Switching to external sync retimes a note-mode bus Delay to the clock already measured.
 #[test]
 fn switching_to_external_sync_retimes_a_note_mode_bus_delay() {

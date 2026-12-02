@@ -29,6 +29,7 @@ impl NativeRunner {
     }
 
     pub(super) fn retime_note_mode_bus_delays(&mut self) -> bool {
+        self.play_live.bus_delay_bpm = Some(self.play_fx_tempo_bpm());
         let bpm = self.current_menu_bpm();
         let mut changed = false;
         let mut commands = Vec::new();

@@ -12,6 +12,11 @@ const CLOCK_GAP: Duration = Duration::from_millis(250);
 /// clock jitter does not keep bending a held dub throw's echoes.
 const RETIME_SHARE: f64 = 0.01;
 
+/// Whether `bpm` is off the tempo something was `timed` to by more than the retime share.
+fn moved_off(bpm: f64, timed: Option<f64>) -> bool {
+    timed.is_none_or(|timed| (bpm - timed).abs() > timed * RETIME_SHARE)
+}
+
 /// The external MIDI clock's tempo, measured over each whole 4/4 bar of clock pulses, and over
 /// its first beat after the clock starts again.
 #[derive(Debug, Default)]
@@ -98,20 +103,17 @@ impl NativeRunner {
         Some(after.as_nanos() as u64)
     }
 
-    /// Retimes the held Play FX once the tempo has moved off the one they were timed to, so a
-    /// slow drift retimes them once it adds up, and the note-mode bus Delays once it moves to
-    /// another whole BPM.
+    /// Retimes the held Play FX and the note-mode bus Delays once the tempo has moved off the
+    /// one they were timed to, so a slow drift retimes them once it adds up.
     pub(in crate::native_runner) fn observe_external_clock_tempo_at(&mut self, now: Instant) {
         if self.play_live.external_clock.observe(now).is_none() {
             return;
         }
-        self.retime_note_mode_bus_delays();
         let bpm = self.play_fx_tempo_bpm();
-        if self
-            .play_live
-            .held_fx_bpm
-            .is_some_and(|timed| (bpm - timed).abs() > timed * RETIME_SHARE)
-        {
+        if moved_off(bpm, self.play_live.bus_delay_bpm) {
+            self.retime_note_mode_bus_delays();
+        }
+        if self.play_live.held_fx_bpm.is_some() && moved_off(bpm, self.play_live.held_fx_bpm) {
             self.retime_held_play_fx();
         }
     }
