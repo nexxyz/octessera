@@ -124,8 +124,12 @@ impl PlaybackRuntime {
                 )?;
                 if let Some(duration_ms) = duration_ms {
                     let duration = Duration::from_millis(u64::from(duration_ms));
+                    let offset = self.sequenced_at.zip(self.ingest_stamp);
+                    let offset = offset.map_or(Duration::ZERO, |(at, pulse)| {
+                        at.saturating_duration_since(pulse)
+                    });
                     self.scheduled_note_offs.push_back(ScheduledMidiMessage {
-                        due_at: self.now + duration,
+                        due_at: self.now + offset + duration,
                         at: self.sequenced_at.and_then(|at| at.checked_add(duration)),
                         bytes: note_off,
                         mirrored,

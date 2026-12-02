@@ -17,6 +17,7 @@ impl PlaybackRuntime {
             now: Duration::ZERO,
             clock_anchor: None,
             sequenced_at: None,
+            ingest_stamp: None,
             sequenced_delay: super::sequenced_time::DEFAULT_SEQUENCED_OUTPUT_DELAY,
             last_good_status: None,
             presented_status: None,

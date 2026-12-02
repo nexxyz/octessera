@@ -199,6 +199,9 @@ pub struct PlaybackRuntime {
     now: Duration,
     clock_anchor: Option<(Instant, Duration)>,
     sequenced_at: Option<Instant>,
+    /// The stamp of the pulse the messages being ingested start at, which `now` stands for; a
+    /// sequenced event's offset from it is its place after that pulse.
+    ingest_stamp: Option<Instant>,
     sequenced_delay: Duration,
     last_good_status: Option<RuntimeStatus>,
     presented_status: Option<RuntimeStatus>,

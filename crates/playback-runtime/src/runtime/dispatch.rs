@@ -272,6 +272,7 @@ impl PlaybackRuntime {
         let previous_snapshot_revision = self.last_snapshot_revision;
         let mut received_snapshot = false;
         let step_stamp = self.sequenced_at;
+        let outer_stamp = std::mem::replace(&mut self.ingest_stamp, step_stamp);
         for message in messages {
             match message {
                 RunnerMessage::SequencedOffset { nanos } => {
@@ -404,6 +405,7 @@ impl PlaybackRuntime {
             }
         }
         self.sequenced_at = step_stamp;
+        self.ingest_stamp = outer_stamp;
         self.append_ingested_presentations(
             &mut output,
             received_snapshot || self.last_snapshot_revision != previous_snapshot_revision,

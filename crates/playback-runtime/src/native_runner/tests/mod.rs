@@ -233,6 +233,7 @@ mod note_set_runtime;
 mod note_sets;
 mod numeric_binding_round_trip;
 mod one_shot_gate;
+mod one_shot_ratchet_spacing;
 mod performance_view;
 mod picker_rows;
 mod play_fader_tiles;
