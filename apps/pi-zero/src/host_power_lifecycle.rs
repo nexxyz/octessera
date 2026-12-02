@@ -58,6 +58,7 @@ pub(crate) fn save_pending_persistence_for_exit_within(
     if let Err(error) = adapter.stop_recording() {
         eprintln!("pi exit recording stop failed: {error}");
     }
+    runner.abandon_restart_edit_for_exit();
     runner.make_deferred_work_due_now();
     if let Err(error) = adapter.wait_for_queued_store_jobs(barrier_timeout) {
         eprintln!("pi exit save is queued behind unfinished store jobs: {error}");

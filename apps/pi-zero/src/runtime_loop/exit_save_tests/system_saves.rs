@@ -100,6 +100,10 @@ fn the_exit_save_writes_the_last_edit_behind_an_unfinished_system_save() {
         mut runner,
         mut adapter,
     } = store;
+    assert!(runner.owes_default_autosave());
+    assert!(runner
+        .persistence_intent_at(Instant::now() + Duration::from_secs(3600))
+        .is_none());
 
     super::save_for_exit_releasing_after(&mut playback, &mut runner, &mut adapter, release_tx, 2);
 
@@ -182,4 +186,46 @@ fn put_back_the_factory_store(default_path: &std::path::Path) {
     ))
     .unwrap();
     crate::pi_store_test_support::write_pair(default_path.parent().unwrap(), &full_default);
+}
+
+/// A Perf. Mode value still open for edit when the exit comes does not hold the patch's save
+/// back; the value is not part of the patch.
+#[test]
+fn the_exit_save_writes_the_patch_while_perf_mode_is_open_for_edit() {
+    let EditedStore {
+        root,
+        default_path,
+        edited,
+        mut playback,
+        mut runner,
+        mut adapter,
+    } = edited_store("octessera-exit-save-perf-mode-open");
+    runner.test_focus_menu_item("sound.optimizeFor").unwrap();
+    for input in [
+        json!({"type":"encoder_press","id":"main"}),
+        json!({"type":"encoder_turn","id":"main","delta":1}),
+    ] {
+        dispatch_runtime_message(
+            &mut playback,
+            &mut runner,
+            &mut adapter,
+            HostMessage::DeviceInput {
+                input,
+                request_snapshot: Some(false),
+            },
+        )
+        .unwrap();
+    }
+
+    crate::host_power_lifecycle::save_pending_persistence_for_exit_within(
+        &mut playback,
+        &mut runner,
+        &mut adapter,
+        Duration::from_secs(1),
+    );
+    crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
+
+    let saved: Value = serde_json::from_slice(&std::fs::read(&default_path).unwrap()).unwrap();
+    assert_eq!(saved, edited);
+    let _ = std::fs::remove_dir_all(root);
 }

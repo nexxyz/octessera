@@ -72,6 +72,13 @@ impl NativeRunner {
         writable.then_some(revision)
     }
 
+    /// An exit leaves an open Perf. Mode edit unconfirmed, so it no longer holds the patch save.
+    pub fn abandon_restart_edit_for_exit(&mut self) {
+        if self.restart_settings.is_editing() {
+            self.restart_settings.cancel();
+        }
+    }
+
     pub fn mark_native_backup_issued_at(&mut self, issued_at: Instant) {
         self.patch_store.last_backup_save_at = Some(issued_at);
     }
