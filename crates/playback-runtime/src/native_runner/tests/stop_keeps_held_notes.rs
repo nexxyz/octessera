@@ -194,7 +194,9 @@ fn stop_ends_another_layers_note_on_a_key_an_arp_layer_holds() {
         musical_note_ons(&send_note(&mut runner, [0x90, key, 90])).len(),
         1
     );
-    let struck = internal_pulses(&mut runner, 50);
+    let struck: Vec<_> = (0..5)
+        .flat_map(|_| internal_pulses(&mut runner, 10))
+        .collect();
     assert_eq!(musical_note_ons(&struck), [(0, key)]);
 
     let mut ended = runner.send(HostMessage::TransportStop).unwrap();
