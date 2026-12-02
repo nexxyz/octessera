@@ -176,7 +176,9 @@ impl NativeRunner {
         if self.delayed_link_events[index].len() > queued {
             self.test_queued_releases
                 .extend(events.keys.iter().filter_map(|event| match event {
-                    KeyEvent::Release { slot, pitch, .. } => Some((*slot, *pitch)),
+                    KeyEvent::Release {
+                        slot, pitch, tile, ..
+                    } => Some((index, *slot, *pitch, *tile)),
                     _ => None,
                 }));
         }

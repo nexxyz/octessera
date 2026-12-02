@@ -401,9 +401,10 @@ pub struct NativeRunner {
     /// Every layer drain since tests last took them, with the slots it released.
     #[cfg(test)]
     test_layer_drains: Vec<(usize, u16)>,
-    /// Every release a Delay queue took in since tests last took them, as (slot, pitch).
+    /// Every release a Delay queue took in since tests last took them, as (layer, slot, pitch,
+    /// tile).
     #[cfg(test)]
-    test_queued_releases: Vec<(u8, u8)>,
+    test_queued_releases: Vec<(usize, u8, u8, Option<u8>)>,
     #[cfg(test)]
     active_link_refresh_calls: usize,
     #[cfg(any(test, feature = "test-support"))]

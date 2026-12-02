@@ -114,9 +114,17 @@ impl Run {
     }
 
     /// Forgets the settled tiles whose pitch an Off queued since the last call names, waiting or
-    /// landed already: a read of several pulses may queue and land it at once.
+    /// landed already: a read of several pulses may queue and land it at once. An Off of a tile
+    /// the script still holds lit on an unscanned Keys layer has no let-go tile behind it, so the
+    /// tiles it would cut stay settled for the checks to find it.
     pub(super) fn unsettle_queued_offs(&mut self) {
-        for (slot, pitch) in std::mem::take(&mut self.runner.test_queued_releases) {
+        for (queue, slot, pitch, tile) in std::mem::take(&mut self.runner.test_queued_releases) {
+            let held_lit = queue < KEYS_LAYERS
+                && self.runner.layers[queue].link.scan_mode == ScanMode::None
+                && tile.is_some_and(|tile| self.lit[queue][usize::from(tile)]);
+            if held_lit {
+                continue;
+            }
             for layer in 0..KEYS_LAYERS {
                 if self.keys_slot(layer) != usize::from(slot) {
                     continue;
