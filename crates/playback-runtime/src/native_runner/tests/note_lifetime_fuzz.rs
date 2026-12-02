@@ -98,8 +98,8 @@ struct Run {
     /// Each layer's pitch table, built at most once per check.
     pitches: RefCell<[Option<Pitches>; LAYER_COUNT]>,
     pulses: u64,
-    /// Whether this run checks what it plays: only the run with layer 1 selected does, as the
-    /// others must play exactly the same.
+    /// Whether this run checks what it plays: only the runs with layer 1 selected do, batched and
+    /// one pulse at a time, as the others must play exactly the same.
     checks: bool,
     /// Whether the pulses come from an external MIDI clock.
     external: bool,

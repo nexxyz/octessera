@@ -37,7 +37,7 @@ fn play(seed: u64, selected: usize, batches: bool) -> (Sinks, usize) {
         rows: [0; LAYER_COUNT],
         pitches: Default::default(),
         pulses: 0,
-        checks: selected == 0 && batches,
+        checks: selected == 0,
         external: super::setup::is_external(seed),
         step: 0,
         fingers: BTreeMap::new(),
@@ -302,6 +302,7 @@ fn every_note_ends_once_its_tiles_go_dark_whichever_layer_is_selected() {
             let alone = alone
                 .join()
                 .unwrap_or_else(|panic| std::panic::resume_unwind(panic));
+            alone.assert_all_ended(seed);
             let (batched, one_by_one) = (by_call(&first.lines), by_call(&alone.lines));
             let ((batched, order), (one_by_one, _)) = (batched, one_by_one);
             let none = BTreeMap::new();
