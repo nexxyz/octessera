@@ -73,7 +73,9 @@ fn switching_to_external_sync_retimes_a_note_mode_bus_delay() {
     clocks(&mut runner, &mut at, 100.0, 96);
     assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 250);
 
-    runner.menu.set_enum_value_for_key("midiSyncMode", "external");
+    runner
+        .menu
+        .set_enum_value_for_key("midiSyncMode", "external");
     runner.apply_or_schedule_menu_key("midiSyncMode").unwrap();
     assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 300);
 }

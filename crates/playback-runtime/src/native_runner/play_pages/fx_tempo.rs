@@ -42,6 +42,7 @@ impl ExternalClockTempo {
             self.beat_start = Some(now);
             self.pulses = 0;
             self.restarted = true;
+            self.bpm = None;
             return None;
         }
         self.pulses += 1;
@@ -179,5 +180,25 @@ mod tests {
         let measured = clocks(&mut tempo, resumed, 90.0, 96);
         assert_eq!(measured.len(), 1);
         assert!((measured[0] - 90.0).abs() < 0.01, "{}", measured[0]);
+    }
+
+    #[test]
+    fn the_previous_tempo_is_dropped_until_the_first_beat_after_a_gap_is_measured() {
+        let mut tempo = ExternalClockTempo::default();
+        let start = Instant::now();
+        let _ = clocks(&mut tempo, start, 120.0, 97);
+        assert!(tempo.bpm().is_some());
+        let resumed = start + Duration::from_secs(5);
+        assert_eq!(tempo.observe(resumed), None);
+        assert_eq!(tempo.bpm(), None);
+        let _ = clocks(&mut tempo, resumed, 90.0, 23);
+        assert_eq!(tempo.bpm(), None);
+        let _ = clocks(
+            &mut tempo,
+            resumed + Duration::from_secs_f64(23.0 * 60.0 / 90.0 / 24.0),
+            90.0,
+            1,
+        );
+        assert!(tempo.bpm().is_some());
     }
 }
