@@ -179,7 +179,14 @@ impl Run {
         if let DeviceInput::GridRelease { x, y } = input {
             self.runner.let_up_live_tile(x, y, &[layer]);
         }
-        let result = self.runner.layer_engine_input_result(layer, input).unwrap();
+        // A behavior action runs as a bound click runs it.
+        let result = match input {
+            DeviceInput::BehaviorAction(action) => self
+                .runner
+                .trigger_layer_behavior_action_result(layer, action.action_type),
+            input => self.runner.layer_engine_input_result(layer, input),
+        }
+        .unwrap();
         let messages = self
             .runner
             .messages_with_layer_input_result(layer, result)
