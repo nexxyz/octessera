@@ -173,16 +173,15 @@ impl NativeRunner {
         Ok(intents)
     }
 
-    /// One step of layer `index`: a drain waiting for it lands first, so the step plays what is
-    /// lit after it, then the engine steps, and the releases its queue still holds and the step's
-    /// own notes go together through its Arp, which then plays its turns due at the step. Returns
-    /// them with the step's intents for runtime modulation.
+    /// One step of layer `index`, once a drain waiting for it landed: the engine steps, and the
+    /// releases its queue still holds and the step's own notes go together through its Arp, which
+    /// then plays its turns due at the step. Returns them with the step's intents for runtime
+    /// modulation.
     pub(in crate::native_runner) fn layer_step(
         &mut self,
         index: usize,
         transpose_offset: i8,
     ) -> Result<(RoutedMusicalEvents, Vec<TileTriggerIntent>), String> {
-        let mut events = self.take_layer_drain(index);
         let flushed = self.flush_link_events(index);
         let mut rng = self.probability_rng(index);
         let bpm = self.clock_bpm() as f32;
@@ -204,7 +203,7 @@ impl NativeRunner {
             span,
         )?;
         landed.keys.splice(0..0, flushed);
-        events.extend(self.play_through_arp(index, landed, span.map(StepSpan::start)));
+        let mut events = self.play_through_arp(index, landed, span.map(StepSpan::start));
         events.extend(self.play_live_tiles(index, &tick.live_tiles, span));
         Ok((events, tick.mapped_intents))
     }
@@ -219,7 +218,6 @@ impl NativeRunner {
     }
 
     fn idle_layer_step(&mut self, index: usize) -> RoutedMusicalEvents {
-        let mut events = self.take_layer_drain(index);
         let landed = RoutedMusicalEvents {
             keys: self.flush_link_events(index),
             ..RoutedMusicalEvents::default()
@@ -227,8 +225,7 @@ impl NativeRunner {
         self.layers[index].engine.advance_interpretation_tick();
         self.count_layer_step(index);
         let at = self.layer_step_span(index).map(StepSpan::start);
-        events.extend(self.play_through_arp(index, landed, at));
-        events
+        self.play_through_arp(index, landed, at)
     }
 
     fn count_layer_step(&mut self, index: usize) {

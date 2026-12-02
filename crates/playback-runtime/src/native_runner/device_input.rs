@@ -370,7 +370,9 @@ impl NativeRunner {
         }
         let index = self.active_layer_index;
         let transpose_offset = self.play_transpose_offset_for_layer(index);
-        let (events, intents) = self.layer_step(index, transpose_offset)?;
+        let mut events = self.take_layer_drain(index);
+        let (step, intents) = self.layer_step(index, transpose_offset)?;
+        events.extend(step);
         self.apply_step_modulation(vec![(index, intents)]);
         let mut messages = self.messages_with_routed_events(events)?;
         messages.extend(self.messages_with_snapshot()?);

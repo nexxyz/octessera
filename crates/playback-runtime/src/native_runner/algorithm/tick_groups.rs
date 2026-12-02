@@ -60,10 +60,13 @@ impl LandingRounds {
     }
 }
 
-/// A tick on its way out: its offset, round and phase, its layer, its place among the layer's
-/// ticks, and what it plays.
-pub(in crate::native_runner) type OrderedTick =
-    (u64, u64, TickPhase, usize, usize, RoutedMusicalEvents);
+/// A tick on its way out, with its layer and its place among the layer's ticks.
+#[derive(Clone, Debug, PartialEq)]
+pub(in crate::native_runner) struct OrderedTick {
+    layer: usize,
+    place: usize,
+    tick: LayerTick,
+}
 
 /// Moves every layer's ticks, through `order`, into `now`, what plays at the pulse's stamp, and
 /// `later`, a group per offset after it in time order.
@@ -75,22 +78,30 @@ pub(super) fn group_layer_ticks(
 ) {
     for (layer, ticks) in layer_ticks.iter_mut().enumerate() {
         let filled = ticks.drain(..).filter(|tick| !tick.events.is_empty());
-        order.extend(filled.enumerate().map(|(place, tick)| {
-            (
-                tick.offset,
-                tick.round,
-                tick.phase,
-                layer,
-                place,
-                tick.events,
-            )
-        }));
+        order.extend(
+            filled
+                .enumerate()
+                .map(|(place, tick)| OrderedTick { layer, place, tick }),
+        );
     }
-    order.sort_unstable_by_key(|(offset, round, phase, layer, place, _)| {
-        (*offset, *round, *phase, *layer, *place)
+    order.sort_unstable_by_key(|ordered| {
+        let tick = &ordered.tick;
+        (
+            tick.offset,
+            tick.round,
+            tick.phase,
+            ordered.layer,
+            ordered.place,
+        )
     });
     let mut last = None;
-    for (offset, round, phase, _, _, mut events) in order.drain(..) {
+    for ordered in order.drain(..) {
+        let LayerTick {
+            offset,
+            round,
+            phase,
+            mut events,
+        } = ordered.tick;
         if last.is_some_and(|(at, last_tick)| at == offset && last_tick != (round, phase)) {
             events.keys.insert(0, KeyEvent::NextTick);
         }
