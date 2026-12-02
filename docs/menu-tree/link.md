@@ -346,9 +346,9 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   next, or, if its key left, the next one of the pass still down, `bounce` staying on its way up
   or down. The pattern starts again from its first note, and `free` its grid, only when a key
   goes into a pool that was empty before: keys leaving and joining at one instant, as a scan line
-  moving on or a tile handing its pitch to another, keep the place and the grid. A pass ends after its last turn and the next one
-  starts afresh: `rotating` one place further along, `random` in a new order with every key once
-  a pass.
+  moving on or a tile handing its pitch to another, keep the place and the grid. A pass ends
+  after its last turn and the next one starts afresh: `rotating` one place further along, `random`
+  in a new order with every key once a pass.
 - Modes over the pool: `up` and `down` by pitch, `bounce` up and back, `outside in`, `rotating`,
   `random`, `octave spread`, `strum` (one key a turn, in joining order, with its Octaves copies),
   and `direct` and `chord strike` (the whole pool every turn, in joining or pitch order).

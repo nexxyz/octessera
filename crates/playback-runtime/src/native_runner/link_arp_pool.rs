@@ -98,8 +98,9 @@ impl ArpPool {
     }
 
     /// Goes on after keys joined or left from the first note of `upcoming` still in the
-    /// pattern, on the same leg of a Bounce, so keys leaving before it skip nothing; a pass that was over, or whose notes
-    /// still to play all left, is over, so the next turn starts a new one.
+    /// pattern, so keys leaving before it skip nothing, on Bounce on the leg that note was on; a
+    /// pass that was over, or whose notes still to play all left, is over, so the next turn
+    /// starts a new one.
     pub(super) fn follow(
         &mut self,
         upcoming: Upcoming,
@@ -109,15 +110,15 @@ impl ArpPool {
         if self.keys.is_empty() {
             return;
         }
+        // Only Bounce plays a note twice a pass: once before its turn-around and once after.
+        let turns = self.place + upcoming.len();
         let pattern = self.pattern(arp, struck);
-        self.place = (0..upcoming.len())
-            .find_map(|index| {
-                let id = upcoming[index];
-                let left = upcoming[index..]
-                    .iter()
-                    .filter(|other| **other == id)
-                    .count();
-                pattern.place_of(&self.keys, id, left)
+        self.place = upcoming
+            .iter()
+            .enumerate()
+            .find_map(|(index, id)| {
+                let down = 2 * (self.place + index) > turns;
+                pattern.place_of(&self.keys, *id, down)
             })
             .unwrap_or(pattern.turns());
         self.put_back(pattern);
