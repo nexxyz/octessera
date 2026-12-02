@@ -109,7 +109,7 @@ impl PlaybackRuntime {
             .partition(|(channel, _)| copies_channel(next, *channel));
         self.mirrored_held_notes = kept;
         for (channel, note) in ended {
-            self.send_musical_event_midi(MusicalEvent::NoteOff { channel, note }, true, host)?;
+            self.send_ordered_copy(MusicalEvent::NoteOff { channel, note }, host)?;
         }
         Ok(())
     }

@@ -1,8 +1,8 @@
 use crate::protocol::TileHit;
 use crate::tests::support::FakeHost;
 use crate::{
-    CoreRunner, HostMessage, PlaybackRuntime, RunnerMessage, RuntimeConfig, RuntimeStatus,
-    RuntimeStatusState, RuntimeStoreResult, RuntimeTransportState, SyncSource,
+    CoreRunner, HostMessage, MusicalEvent, PlaybackRuntime, RunnerMessage, RuntimeConfig,
+    RuntimeStatus, RuntimeStatusState, RuntimeStoreResult, RuntimeTransportState, SyncSource,
 };
 use std::time::{Duration, Instant};
 
@@ -138,4 +138,43 @@ fn a_tile_hits_midi_copy_never_sounds_before_its_keys_latest_note_off() {
         ons[1],
         offs[0]
     );
+}
+
+/// A slot muted just after its held note's MIDI copy went out ahead of its pulse: the copy's
+/// note-off sounds no earlier than the copy, so it cannot leave the copy sounding.
+#[test]
+fn a_held_copy_ended_by_a_mute_ends_no_earlier_than_it_starts() {
+    let (mut runtime, mut host, _) = copying();
+    let note = MusicalEvent::NoteOn {
+        channel: 1,
+        note: 60,
+        velocity: 100,
+        duration_ms: None,
+    };
+    let mut runner = ScriptRunner {
+        pulse: 0,
+        script: vec![(1, RunnerMessage::MusicalEvents { events: vec![note] })],
+    };
+    advance(
+        &mut runtime,
+        &mut runner,
+        &mut host,
+        Duration::from_micros(20_834),
+    );
+    let muted = RuntimeConfig {
+        midi_out_internal_channels: !(1 << 1),
+        ..runtime.config().clone()
+    };
+    runtime
+        .ingest_runner_messages(
+            vec![RunnerMessage::RuntimeConfigChanged { config: muted }],
+            &mut host,
+        )
+        .unwrap();
+
+    let now = host.clock.unwrap();
+    let on = sent_at(&host, &[0x91, 60, 100], now);
+    let off = sent_at(&host, &[0x81, 60, 0], now);
+    assert_eq!((on.len(), off.len()), (1, 1));
+    assert!(off[0] >= on[0], "off {:?} before on {:?}", off[0], on[0]);
 }
