@@ -38,10 +38,14 @@ impl NativeRunner {
     ) -> Result<(), String> {
         match result {
             RuntimeStoreResult::StoreError { message } => {
-                self.display.usb_sd_transfer_modal = None;
+                // The host silenced the internal audio before the transfer job it answers.
+                if self.display.usb_sd_transfer_modal.take().is_some() {
+                    self.display.transients.end_sample_preview();
+                }
                 self.show_toast(message);
             }
             RuntimeStoreResult::UsbSdTransferStatus { active, message } => {
+                self.display.transients.end_sample_preview();
                 if !active {
                     self.display.usb_sd_transfer_modal = None;
                 }

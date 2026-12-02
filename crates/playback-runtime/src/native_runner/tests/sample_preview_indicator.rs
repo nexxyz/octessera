@@ -172,6 +172,49 @@ fn a_stop_and_silence_recovery_ends_the_preview_mark_with_the_preview() {
     assert_eq!(sounding, None);
 }
 
+/// A USB SD2 transfer start the Pi host takes silences the internal audio before its job runs,
+/// so the job's outcome ends the preview mark; a start the host refuses, which silences
+/// nothing, leaves the preview and its mark playing.
+#[test]
+fn a_usb_sd2_transfer_start_the_host_takes_ends_the_preview_mark() {
+    let outcomes = [
+        (
+            RuntimeStoreResult::UsbSdTransferStatus {
+                active: true,
+                message: "USB SD2 transfer active".into(),
+            },
+            None,
+        ),
+        (
+            RuntimeStoreResult::StoreError {
+                message: "USB SD2 transfer storage-start failed".into(),
+            },
+            None,
+        ),
+        (
+            RuntimeStoreResult::RuntimeFailure {
+                error: RuntimePlatformEffect::UsbSdTransferStart
+                    .failure_facts("USB SD2 transfer blocked while recording is active".into()),
+            },
+            Some("pad.wav"),
+        ),
+    ];
+    for (outcome, expected) in outcomes {
+        let start = Instant::now();
+        let mut runner = browser_on_pad(start);
+        preview_started(&mut runner, "pad.wav", 5_000);
+        let transfer = crate::native_menu::PlatformAction::UsbSdTransferStart;
+        runner
+            .execute_confirmed_action(NativeMenuAction::PlatformEffect(transfer))
+            .unwrap();
+        runner
+            .send(HostMessage::RuntimeResult { result: outcome })
+            .unwrap();
+        let sounding = runner.display.transients.sounding_sample_preview(start);
+        assert_eq!(sounding, expected);
+    }
+}
+
 #[test]
 fn the_preview_and_its_mark_play_on_through_pause_and_stop() {
     let start = Instant::now();
