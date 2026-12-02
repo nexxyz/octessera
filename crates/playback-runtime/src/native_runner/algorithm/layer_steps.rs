@@ -10,8 +10,8 @@ pub(in crate::native_runner) type ModulationUpdates = Vec<(usize, Vec<TileTrigge
 
 impl NativeRunner {
     /// Steps every due layer into `layer_ticks` one step time at a time, earliest first. Before
-    /// each, the layers due there, and when the pulse holds several step times on the internal
-    /// clock every layer, land what their queues hold before it, each place in its own round
+    /// each, every layer on the internal clock, and the layers due there on an external one, land
+    /// what their queues hold before it, on the internal clock each place in its own round
     /// between the step times; then the due layers land their waiting drains before any of them
     /// steps, so a drain reaching another layer's keys ends them before that layer strikes them
     /// again. A step time's modulation lands before the next. With one step time, what lands by
@@ -39,7 +39,7 @@ impl NativeRunner {
             }
             let step_time = self.step_time(rest);
             let round = (2 * step_time * POSITIONS_PER_PULSE).max(earlier.map_or(0, |e| e + 2));
-            let landing = if several && internal {
+            let landing = if internal {
                 LandingRounds::Between {
                     after: earlier,
                     before: round,
@@ -49,7 +49,7 @@ impl NativeRunner {
             };
             for (index, ticks) in layer_ticks.iter_mut().enumerate() {
                 let due = self.rest_after_next_step(index) == Some(rest);
-                if due || several && internal {
+                if due || internal {
                     let limit = Self::step_landing_limit(step_time);
                     self.land_link_events(index, limit, landing, ticks);
                 }
@@ -65,7 +65,7 @@ impl NativeRunner {
             }
             earlier = Some(round);
         }
-        let landing = if several && internal {
+        let landing = if internal {
             LandingRounds::Between {
                 after: earlier,
                 before: u64::MAX,

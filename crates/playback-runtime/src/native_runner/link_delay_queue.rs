@@ -207,9 +207,9 @@ impl NativeRunner {
     }
 
     /// Lands what layer `index` has waiting before `limit` in time order, into `ticks` at its
-    /// offset and in the round `rounds` gives its place: what sounds at one time, places already
-    /// past included, lands together through its Arp, which plays its turns due by then, except
-    /// in a pulse of several step times, where each place lands on its own. A drain a step's
+    /// offset and in the round `rounds` gives its place, through its Arp, which plays its turns
+    /// due by then: on the internal clock each place on its own, on an external one everything
+    /// the pulse reached together. A drain a step's
     /// modulation left for the layer goes first, at the first place's time, and drops what waits.
     pub(super) fn land_link_events(
         &mut self,
@@ -234,7 +234,7 @@ impl NativeRunner {
         }
         loop {
             let offset = self.landing_offset_nanos(next);
-            let last = self.last_landing_at(index, limit, next, offset);
+            let last = self.last_landing_at(index, limit, next);
             let mut landed = RoutedMusicalEvents::default();
             self.take_landed(index, next..=last, &mut landed);
             let events = self.play_through_arp(index, landed, Some(last));
@@ -303,24 +303,19 @@ impl NativeRunner {
         }
     }
 
-    /// The last place of the group that starts at `next` and sounds `offset` after this pulse
-    /// step's stamp: a place still to come sounds alone, while every place already reached sounds
-    /// now, together. In a pulse of several step times each place sounds alone, at its own time,
-    /// on the internal clock.
-    fn last_landing_at(&self, index: usize, limit: LandingLimit, next: u64, offset: u64) -> u64 {
-        let external = self.transport.sync_source == SyncSource::External;
-        if offset != 0 || self.transport.catching_up && !external {
+    /// The last place of the group that starts at `next`: on the internal clock each place sounds
+    /// alone, at its own time; on an external one every place the pulse reached sounds now,
+    /// together.
+    fn last_landing_at(&self, index: usize, limit: LandingLimit, next: u64) -> u64 {
+        if self.transport.sync_source != SyncSource::External {
             return next;
         }
-        let pulse = self.transport.current_ppqn_pulse;
-        let swing = self.transport.applied_swing;
         let queued = self.delayed_link_events[index]
             .iter()
             .map(|entry| entry.due);
         queued
             .chain(self.waiting_arp_turns(index))
             .filter(|due| self.lands_before(*due, limit))
-            .filter(|due| external || swing.position_reached(*due, POSITIONS_PER_PULSE, pulse))
             .max()
             .unwrap_or(next)
     }

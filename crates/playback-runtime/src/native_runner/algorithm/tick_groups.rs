@@ -32,12 +32,12 @@ pub(in crate::native_runner) struct LayerTick {
 /// The rounds what a Delay queue lands takes among a pulse step's step times.
 #[derive(Clone, Copy, Debug)]
 pub(in crate::native_runner) enum LandingRounds {
-    /// Before the one step time a pulse step of one pulse plays, in its round.
+    /// On an external clock, before a step time, in its round.
     Before(u64),
-    /// With the step at the one step time a pulse step of one pulse played, in its round.
+    /// On an external clock, with the step at the last step time the pulse played, in its round.
     With(u64),
-    /// Between two rounds of a pulse of several step times, each place in its own round, and one
-    /// at the earlier round's step time with its step.
+    /// On the internal clock, between two rounds, each place in its own round, and one at the
+    /// earlier round's step time with its step.
     Between { after: Option<u64>, before: u64 },
 }
 

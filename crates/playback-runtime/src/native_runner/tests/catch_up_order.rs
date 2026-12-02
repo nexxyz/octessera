@@ -287,3 +287,66 @@ fn hits_one_external_pulse_reaches_together_sound_together_in_one_batch() {
     }
     assert!(failed.is_empty(), "{failed:?}");
 }
+
+/// Two layers, swung `a:b`, stepping at `units` with Retrig `retrig` on every tile on one Hold
+/// key, played a pulse at a time for two beats: the pulses where the key strikes more than once
+/// at one time, as `(pulse, what sounds at that time)`.
+fn double_strikes(swing: (u8, u8), units: [&str; 2], retrig: u8) -> Vec<(u32, Vec<String>)> {
+    let all = [0, 1, 2, 3, 4, 5, 6, 7];
+    let on = [
+        TriggerAction::NoteOn,
+        TriggerAction::NoteOn,
+        TriggerAction::NoteOff,
+    ];
+    let mut runner = two_scans(&all, &all, on);
+    set_actions(&mut runner, 0, on);
+    for (layer, unit) in units.into_iter().enumerate() {
+        let link = &mut runner.layers[layer].link;
+        link.scan_unit = unit.into();
+        link.activate_timing.retrigger_count = retrig;
+        link.stable_timing.retrigger_count = retrig;
+    }
+    (runner.transport.swing_a, runner.transport.swing_b) = swing;
+    let mut doubled = Vec::new();
+    for pulse in 1..=48 {
+        let mut at_once = vec![Vec::new()];
+        for message in internal_pulses(&mut runner, 1) {
+            match message {
+                RunnerMessage::SequencedOffset { .. } => at_once.push(Vec::new()),
+                RunnerMessage::MusicalEvents { events } => {
+                    at_once
+                        .last_mut()
+                        .unwrap()
+                        .extend(events.iter().map(|event| match event {
+                            MusicalEvent::NoteOn { note, .. } => format!("+{note}"),
+                            _ => format!("{event:?}"),
+                        }))
+                }
+                _ => {}
+            }
+        }
+        doubled.extend(
+            at_once
+                .into_iter()
+                .filter(|words| words.iter().filter(|word| word.starts_with('+')).count() > 1)
+                .map(|words| (pulse, words)),
+        );
+    }
+    doubled
+}
+
+/// Swung 4:2, a layer at 1/32 and one at 1/16T with Retrig 7 strike one Hold key: where hits of
+/// both fall at one place in a pulse that holds one step time, the layer not due there lands
+/// them with the same order as the one due, so the key strikes once.
+#[test]
+fn swung_hits_of_two_layers_at_one_place_strike_a_hold_key_once() {
+    let doubled = double_strikes((4, 2), ["1/32", "1/16T"], 7);
+    assert!(doubled.is_empty(), "{doubled:?}");
+}
+
+/// The same with swing 5:3, a layer at 1/16 and one at 1/8, both with Retrig 8.
+#[test]
+fn swung_retrig_hits_of_a_sixteenth_and_an_eighth_layer_strike_a_hold_key_once() {
+    let doubled = double_strikes((5, 3), ["1/16", "1/8"], 8);
+    assert!(doubled.is_empty(), "{doubled:?}");
+}
