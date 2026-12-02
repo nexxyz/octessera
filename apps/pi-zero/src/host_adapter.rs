@@ -392,6 +392,8 @@ mod orange_tests;
 mod orange_update_tests;
 #[cfg(all(test, board_not_orange))]
 mod power_tests;
+#[cfg(all(test, board_not_orange))]
+mod sd2_transfer_tests;
 #[cfg(test)]
 mod system_store_tests;
 #[cfg(all(test, board_not_orange))]
