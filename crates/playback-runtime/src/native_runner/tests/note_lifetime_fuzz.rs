@@ -254,6 +254,7 @@ impl Run {
         let shared = sinks::holders(&self.runner);
         let turns = self.arp_turn_places();
         self.runner.held_keys.trace.struck.clear();
+        self.sinks.swung_from = Some(self.runner.transport.swung_ppqn_pulse);
         let messages = self.runner.send(message).unwrap();
         let after = &self.runner.transport.layer_ticks;
         // A read of several pulses plays at once what fell due across them, so a note may start

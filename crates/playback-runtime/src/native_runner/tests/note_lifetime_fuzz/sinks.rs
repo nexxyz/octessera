@@ -24,6 +24,8 @@ pub(super) struct Sinks {
     pub(super) watch_births: Option<Holders>,
     /// When the next call sounds, in nanoseconds since the script's clock started.
     pub(super) stamp: u64,
+    /// For a clock read, the swung pulse the layers had stepped to before it.
+    pub(super) swung_from: Option<u64>,
 }
 
 /// The held keys, as (slot, pitch, pad), that sound each voice before a call.
@@ -83,7 +85,7 @@ impl Sinks {
             cut: BTreeSet::new(),
         };
         let mut words = Vec::new();
-        let longest = longest_note_ms(runner);
+        let longest = longest_note_ms(runner, self.swung_from.take());
         for message in messages {
             let (midi, events) = match message {
                 RunnerMessage::MusicalEvents { events } => (false, &events[..]),
@@ -319,21 +321,24 @@ fn plays_one_shot(runner: &NativeRunner, midi: bool, channel: u8) -> bool {
 
 /// The longest note a Link note may be given now: a slot's Gate, a MIDI Drum's Duration, or an
 /// Arp turn's Gate of its Speed as swing stretches it at most, at the set tempo or the clock's.
-fn longest_note_ms(runner: &NativeRunner) -> u32 {
+/// A call that began at swung pulse `swung_from`, or else now, plays the turns after it.
+fn longest_note_ms(runner: &NativeRunner, swung_from: Option<u64>) -> u32 {
     let tempos = [runner.clock_bpm(), runner.transport.bpm];
     let (a, b) = runner.clock_swing();
     let stretch = [(a, b), (runner.transport.swing_a, runner.transport.swing_b)]
         .map(|(a, b)| 2.0 * f64::from(a.max(b)) / f64::from(a + b))
         .into_iter()
         .fold(1.0, f64::max);
-    // The swing the clock runs on until the next beat, and the one before it that what a read
-    // of several pulses plays before that beat still runs on: its first half beat's share of a
-    // beat.
+    // The swing the clock runs on until the next beat, and in a call that began before that beat
+    // the one before it, which what it plays before the beat still runs on: its first half
+    // beat's share of a beat.
+    let (beat, before) = runner.transport.swing_before;
+    let began_before = swung_from.unwrap_or(runner.transport.swung_ppqn_pulse) < beat;
     let swings = [
-        runner.transport.applied_swing,
-        runner.transport.swing_before.1,
+        Some(runner.transport.applied_swing),
+        began_before.then_some(before),
     ];
-    let stretch = swings.iter().fold(stretch, |stretch, swing| {
+    let stretch = swings.iter().flatten().fold(stretch, |stretch, swing| {
         let first_half = swing.offset_nanos(12, 0, 120.0) as f64 / 250e6;
         stretch.max(first_half).max(2.0 - first_half)
     });
