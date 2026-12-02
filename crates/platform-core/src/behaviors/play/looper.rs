@@ -170,12 +170,10 @@ pub fn looper_on_tick(mut state: LooperState, _context: &mut BehaviorContext) ->
             continue;
         }
         let bit = 1_u64 << event.tile;
-        if take_skip_once(&mut state.skip_once, step, event) {
-            // A release that already sounded live still ends what the loop lit of its tile, as a
-            // press it played again while the pad stayed down a pass and more.
-            if event.kind == LooperEventKind::Release && pressed & bit == 0 {
-                playback_tiles[event.tile] = false;
-            }
+        // A release that already sounded live still ends what the loop lit of its tile as any
+        // release does, such as a press it played again while the pad stayed down a pass and more.
+        if take_skip_once(&mut state.skip_once, step, event) && event.kind == LooperEventKind::Press
+        {
             continue;
         }
         if event.kind == LooperEventKind::Press {

@@ -152,3 +152,43 @@ fn a_key_held_through_a_shrink_from_inside_the_window_records_its_release() {
         .collect();
     assert_eq!(lit, expected);
 }
+
+/// A press at step 1 whose release a shorter Length cut off, and a pad held a pass from step 0
+/// and let up on its press step: the pad's release records after that press at step 1, which
+/// skips it once since it sounded live, and the press it follows still ends at step 2 rather than
+/// staying lit for a pass.
+#[test]
+fn a_skipped_release_after_a_press_on_its_step_still_ends_it() {
+    let mut context = phase_context(StepPhase::FirstHalf);
+    let mut state =
+        looper_init(serde_json::json!({ "mode": "overdub", "lengthSteps": 8 })).unwrap();
+    let (grid_press, grid_release) = (
+        DeviceInput::GridPress { x: 0, y: 0 },
+        DeviceInput::GridRelease { x: 0, y: 0 },
+    );
+    for _ in 0..2 {
+        state = looper_on_tick(state, &mut context);
+    }
+    state = looper_on_input(state, grid_press.clone(), &mut context);
+    for _ in 0..4 {
+        state = looper_on_tick(state, &mut context);
+    }
+    state = looper_on_input(state, grid_release.clone(), &mut context);
+    set_length(&mut state, 4);
+    while state.step_index != 1 {
+        state = looper_on_tick(state, &mut context);
+    }
+    state = looper_on_input(state, grid_press, &mut context);
+    for _ in 0..4 {
+        state = looper_on_tick(state, &mut context);
+    }
+    state = looper_on_input(state, grid_release, &mut context);
+    assert_eq!(state.steps[1], [press(0), release(0)]);
+    let lit: Vec<bool> = (0..3)
+        .map(|_| {
+            state = looper_on_tick(state.clone(), &mut context);
+            state.tiles[0]
+        })
+        .collect();
+    assert_eq!(lit, [true, false, false]);
+}
