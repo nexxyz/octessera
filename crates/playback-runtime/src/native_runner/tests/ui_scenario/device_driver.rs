@@ -117,13 +117,16 @@ impl DeviceDriver {
         }
     }
 
+    /// `pulses` clock pulses, one read each, as a runtime loop on time sends them.
     pub(super) fn clock_pulses(&mut self, pulses: u32) {
-        self.send(HostMessage::TransportPulseStep {
-            pulses,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(true),
-        });
+        for _ in 0..pulses {
+            self.send(HostMessage::TransportPulseStep {
+                pulses: 1,
+                source: SyncSource::Internal,
+                at_ppqn_pulse: None,
+                request_snapshot: Some(true),
+            });
+        }
     }
 
     pub(super) fn snapshot(&self) -> &Value {

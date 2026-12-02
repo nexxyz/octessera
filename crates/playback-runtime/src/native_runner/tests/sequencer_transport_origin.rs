@@ -216,7 +216,7 @@ fn sparse_sectioned_scan_has_leading_rests_and_continues_across_pages() {
     start(&mut runner);
 
     assert!(musical_note_ons(&internal_pulses(&mut runner, 1)).is_empty());
-    assert_eq!(musical_note_ons(&internal_pulses(&mut runner, 48)).len(), 1);
+    assert_eq!(musical_note_ons(&pulse_by_pulse(&mut runner, 48)).len(), 1);
     assert_eq!(musical_note_ons(&internal_pulses(&mut runner, 6)).len(), 1);
 }
 

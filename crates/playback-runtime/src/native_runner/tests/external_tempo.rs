@@ -195,7 +195,7 @@ fn clocks_read_together_are_each_timed_by_their_own_arrival() {
     let one_by_one = (1..=36)
         .map(|clock| (1, start + pulse * clock, Duration::ZERO))
         .collect::<Vec<_>>();
-    let batched = [(30, start + pulse, pulse), (6, start + pulse * 31, pulse)];
+    let batched = [(25, start + pulse, pulse), (11, start + pulse * 26, pulse)];
     let (alone, alone_bpm) = arp_notes(&one_by_one);
     let (together, together_bpm) = arp_notes(&batched);
     assert_eq!(alone_bpm.round(), 120.0);

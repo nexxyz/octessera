@@ -1,5 +1,6 @@
-//! A clock read longer than a beat, as a long stall of the runtime loop brings it: its pulses
-//! older than a beat still move everything on and play their releases, but strike nothing.
+//! A clock read that catches up more than a beat, as a long stall of the runtime loop brings it:
+//! its pulses before its last still move everything on and play their releases, but strike
+//! nothing.
 
 use super::catch_up_order::ON_OFF;
 use super::scan_events::{scan_runner, set_actions};
@@ -34,9 +35,9 @@ fn note_on_pulses(runner: &NativeRunner, messages: &[RunnerMessage]) -> Vec<f64>
     pulses
 }
 
-/// A 2 s stall at 120 BPM reaches the runner as one read of 96 pulses: what fell more than a
-/// beat before its last pulse strikes nothing, the rest plays, every note it started ends, and
-/// the steps after it play as after 96 pulses read one at a time.
+/// A 2 s stall at 120 BPM reaches the runner as one read of 96 pulses: nothing before its last
+/// pulse strikes, the steps after it strike as after 96 pulses read one at a time, and every
+/// key ends.
 #[test]
 fn a_stall_of_two_seconds_resumes_in_time_without_a_burst_of_old_notes() {
     let mut stalled = striking_runner();
@@ -44,16 +45,21 @@ fn a_stall_of_two_seconds_resumes_in_time_without_a_burst_of_old_notes() {
     assert_eq!(stalled.clock_bpm(), 120.0);
     let messages = internal_pulses(&mut stalled, 96);
     let struck = note_on_pulses(&stalled, &messages);
-    assert!(!struck.is_empty(), "{messages:?}");
-    assert!(struck.iter().all(|pulse| *pulse >= 71.0), "{struck:?}");
+    assert!(struck.iter().all(|pulse| *pulse >= 95.0), "{struck:?}");
     for _ in 0..96 {
         internal_pulses(&mut steady, 1);
     }
     let after = |runner: &mut NativeRunner| {
-        let played: Vec<_> = (0..48)
-            .map(|_| routed_events(&internal_pulses(runner, 1), false))
+        let struck: Vec<_> = (0..48)
+            .map(|_| {
+                let events = routed_events(&internal_pulses(runner, 1), false);
+                let ons = events.into_iter();
+                ons.filter(|event| matches!(event, MusicalEvent::NoteOn { .. }))
+                    .collect::<Vec<_>>()
+            })
             .collect();
-        (played, runner.held_keys.held_count())
+        assert!(struck.iter().any(|ons| !ons.is_empty()));
+        (struck, runner.held_keys.held_count())
     };
     assert_eq!(after(&mut stalled), after(&mut steady));
     stalled.send(HostMessage::TransportStop).unwrap();

@@ -210,9 +210,9 @@ impl NativeRunner {
     /// Plays a clock read of `pulses` one pulse at a time, as that many reads of one pulse would,
     /// each pulse's output placed at its own time after the read's stamp, its first pulse's: on
     /// the internal clock one pulse apart; on an external clock at its clock's arrival.
-    /// A pulse more than a beat before the read's last, as a long stall leaves it, is past: it
-    /// moves everything on and plays its releases, but strikes nothing, so the music resumes in
-    /// time instead of with a burst of old notes.
+    /// A read that catches up more than a beat, as a long stall leaves it, resumes in time: each
+    /// pulse before its last is past, so it moves everything on and plays its releases, but
+    /// strikes nothing.
     fn play_clock_pulses(
         &mut self,
         pulses: u32,
@@ -225,12 +225,13 @@ impl NativeRunner {
             SyncSource::External => 0.0,
             SyncSource::Internal => 60e9 / (BEAT_PULSES as f64 * self.clock_bpm()),
         };
+        let missed = u64::from(pulses.saturating_sub(1)) > BEAT_PULSES;
         for pulse in 0..pulses {
             let arrived = self.observe_next_external_clock();
             self.transport.current_ppqn_pulse = self.transport.current_ppqn_pulse.saturating_add(1);
             let mut events = self.advance_algorithm()?;
             events.extend(self.play_stopped_arp_turns());
-            if u64::from(pulses - 1 - pulse) > BEAT_PULSES {
+            if missed && pulse + 1 < pulses {
                 let strike_nothing = |events: &mut RoutedMusicalEvents| {
                     events.keys.retain(|key| !matches!(key, KeyEvent::Press(_)))
                 };
