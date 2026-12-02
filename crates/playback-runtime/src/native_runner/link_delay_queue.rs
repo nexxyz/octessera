@@ -123,11 +123,11 @@ impl NativeRunner {
     /// Whether a hit at `due` of an event routed into `span` on layer `index` sounds at once, with
     /// the event: at the span's start, and anywhere this clock pulse lands on an external clock or
     /// for an event routed between pulses, whose pulse is already sent, so it plays as one hit with
-    /// the event instead of landing late, its releases before any press. In a pulse of several
-    /// step times it waits to land at its place among them.
+    /// the event instead of landing late, its releases before any press, even when the pulse
+    /// holds another step time after the event's.
     pub(super) fn sounds_at_once(&self, index: usize, span: StepSpan, due: u64) -> bool {
         due == span.start()
-            || (self.transport.sync_source == SyncSource::External && !self.transport.catching_up
+            || (self.transport.sync_source == SyncSource::External
                 || !self.transport.advancing_layers)
                 && self.lands_before(
                     due,

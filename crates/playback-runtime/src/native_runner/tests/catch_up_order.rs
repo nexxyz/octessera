@@ -350,3 +350,51 @@ fn swung_retrig_hits_of_a_sixteenth_and_an_eighth_layer_strike_a_hold_key_once()
     let doubled = double_strikes((5, 3), ["1/16", "1/8"], 8);
     assert!(doubled.is_empty(), "{doubled:?}");
 }
+
+/// Layer 0 strikes a Hold key at every 1/16 step with Retrig on an external clock swung `a:1`,
+/// while layer 1, lighting nothing, steps at its own rate: a pulse that holds a step time of
+/// layer 1 after layer 0's strikes the key as often as one that does not.
+#[test]
+fn another_layers_step_time_in_a_swung_external_pulse_adds_no_retrig_strike() {
+    let played = |swing: u8, retrig: u8, unit: &str| {
+        let all = [0, 1, 2, 3, 4, 5, 6, 7];
+        let on = [
+            TriggerAction::NoteOn,
+            TriggerAction::NoteOn,
+            TriggerAction::NoteOff,
+        ];
+        let mut runner = two_scans(&all, &[], on);
+        set_actions(&mut runner, 0, on);
+        let link = &mut runner.layers[0].link;
+        link.activate_timing.retrigger_count = retrig;
+        link.stable_timing.retrigger_count = retrig;
+        runner.layers[1].link.scan_unit = unit.into();
+        (runner.transport.swing_a, runner.transport.swing_b) = (swing, 1);
+        runner.test_set_midi_enabled(true);
+        runner.midi.clock_in_enabled = true;
+        runner.transport.sync_source = SyncSource::External;
+        (0..96)
+            .map(|_| routed_events(&read_pulses(&mut runner, 1, false), false))
+            .collect::<Vec<_>>()
+    };
+    let mut failed = Vec::new();
+    for swing in 2..=7 {
+        for retrig in [2, 5, 8] {
+            let alone = played(swing, retrig, "1/16");
+            for unit in ["1/32", "1/32T", "1/16T"] {
+                let with = played(swing, retrig, unit);
+                if let Some(pulse) = (0..alone.len()).find(|pulse| with[*pulse] != alone[*pulse]) {
+                    failed.push((
+                        swing,
+                        retrig,
+                        unit,
+                        pulse,
+                        with[pulse].clone(),
+                        alone[pulse].clone(),
+                    ));
+                }
+            }
+        }
+    }
+    assert!(failed.is_empty(), "{failed:?}");
+}

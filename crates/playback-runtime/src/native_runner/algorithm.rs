@@ -68,7 +68,7 @@ impl NativeRunner {
         layer_ticks.iter_mut().for_each(Vec::clear);
         self.transport.advancing_layers = true;
         let advanced = self.advance_layers(&mut layer_ticks);
-        (self.transport.advancing_layers, self.transport.catching_up) = (false, false);
+        self.transport.advancing_layers = false;
         // Every layer's step modulation lands after all the layers stepped, in layer order, so
         // the selected layer modulates exactly as the others do.
         self.apply_step_modulation(advanced?);

@@ -27,7 +27,6 @@ impl NativeRunner {
         }
         let mut modulation_updates = Vec::new();
         let several = self.catches_up_several_step_times(layer_ticks.len());
-        self.transport.catching_up = several;
         let internal = self.transport.sync_source != SyncSource::External;
         let mut earlier = None;
         while let Some(rest) = (0..layer_ticks.len())
