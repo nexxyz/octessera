@@ -1,5 +1,4 @@
-use super::super::{NativeRunner, Value};
-use super::fx::{apply_fx_bus_binding_value, apply_global_fx_binding_value};
+use super::super::Value;
 use super::keys::{
     parse_fx_bus_binding_key, parse_global_fx_binding_key, parse_instrument_binding_key,
 };
@@ -7,45 +6,6 @@ use super::target::{classify_key, TargetMode, TargetValueKind};
 use crate::native_menu::{FILTER_RESONANCE, SAMPLE_GAIN_MAX_PCT};
 use crate::protocol::RuntimeAudioCommand;
 use realtime_engine::synth::FxParamId;
-
-impl NativeRunner {
-    pub(super) fn apply_fx_bus_param_binding(
-        &mut self,
-        index: usize,
-        slot: &str,
-        field: &str,
-        value: Value,
-    ) -> bool {
-        let changed = if let Some(bus) = self.fx_buses.get_mut(index) {
-            let before = bus.clone();
-            apply_fx_bus_binding_value(bus, slot, field, value);
-            *bus != before
-        } else {
-            false
-        };
-        changed
-    }
-
-    pub(super) fn apply_global_fx_param_binding(
-        &mut self,
-        index: usize,
-        field: &str,
-        value: Value,
-    ) -> bool {
-        let before_slot = self.global_fx_slots.get(index).cloned();
-        let before_params = self.global_fx_params.get(index).cloned();
-        apply_global_fx_binding_value(
-            &mut self.global_fx_slots,
-            &mut self.global_fx_params,
-            index,
-            field,
-            value,
-        );
-        let changed = before_slot != self.global_fx_slots.get(index).cloned()
-            || before_params != self.global_fx_params.get(index).cloned();
-        changed
-    }
-}
 
 pub(crate) fn is_live_link_lfo_target(key: &str) -> bool {
     let Some((value_kind, mode, _)) = classify_key(key) else {

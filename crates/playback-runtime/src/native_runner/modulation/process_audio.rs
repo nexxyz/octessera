@@ -2,6 +2,7 @@ use super::super::{NativeParamBinding, NativeRunner, Value};
 use super::target::Endpoint;
 use crate::native_runner::InstrumentType;
 use crate::protocol::RuntimeAudioCommand;
+use realtime_engine::synth::FxParamId;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod instrument_base;
@@ -215,46 +216,33 @@ pub(in crate::native_runner) fn materialize_endpoint(
             )
         }
         Endpoint::FxBusSlot { bus_index, slot } => {
-            let bus = runner.fx_buses.get(*bus_index)?;
-            let (fx_type, persistent) = bus.slot(*slot)?;
-            let mut params =
-                super::super::menu_apply::fast_fx_bus::audio_params_for_fx(fx_type, persistent);
-            let prefix = format!("mixer.buses.{bus_index}.slot{}.params.", slot + 1);
-            for (key, value) in values {
-                if let Some(field) = key.strip_prefix(&prefix) {
-                    params.insert(
-                        field.into(),
-                        super::super::fx_param_codec::display_to_storage(field, *value),
-                    );
-                }
-            }
+            let (fx_type, persistent) = runner.fx_buses.get(*bus_index)?.slot(*slot)?;
             Some(RuntimeAudioCommand::SetFxBusSlot {
                 bus_index: *bus_index,
                 slot_index: *slot,
                 generation: 0,
                 fx_type: fx_type.clone(),
-                params,
+                params: fx_slot_audio_params(
+                    fx_type,
+                    persistent,
+                    &format!("mixer.buses.{bus_index}.slot{}.params.", slot + 1),
+                    values,
+                ),
             })
         }
         Endpoint::GlobalFxSlot { slot } => {
             let fx_type = runner.global_fx_slots.get(*slot)?;
             let persistent = runner.global_fx_params.get(*slot)?;
-            let mut params =
-                super::super::menu_apply::fast_fx_bus::audio_params_for_fx(fx_type, persistent);
-            let prefix = format!("mixer.master.slots.{slot}.params.");
-            for (key, value) in values {
-                if let Some(field) = key.strip_prefix(&prefix) {
-                    params.insert(
-                        field.into(),
-                        super::super::fx_param_codec::display_to_storage(field, *value),
-                    );
-                }
-            }
             Some(RuntimeAudioCommand::SetGlobalFxSlot {
                 slot_index: *slot,
                 generation: 0,
                 fx_type: fx_type.clone(),
-                params,
+                params: fx_slot_audio_params(
+                    fx_type,
+                    persistent,
+                    &format!("mixer.master.slots.{slot}.params."),
+                    values,
+                ),
             })
         }
         Endpoint::GlobalControl { .. } | Endpoint::LayerControl { .. } | Endpoint::PlayFx => None,
@@ -267,87 +255,81 @@ pub(super) fn materialize_endpoint_commands(
     values: &BTreeMap<String, f64>,
     active_keys: Option<&BTreeSet<String>>,
 ) -> Option<Vec<RuntimeAudioCommand>> {
-    let commands = match endpoint {
-        Endpoint::FxBusSlot { bus_index, slot } => {
-            let prefix = format!("mixer.buses.{bus_index}.slot{}.params.", slot + 1);
-            let Some(keys) = active_keys else {
-                return Some(vec![materialize_endpoint(runner, endpoint, values)?]);
-            };
-            let mut commands = Vec::new();
-            let mut safe = true;
-            for key in keys {
-                let Some(field) = key.strip_prefix(&prefix) else {
-                    safe = false;
-                    break;
-                };
-                let Some(param) = super::audio::realtime_safe_fx_param_id(field) else {
-                    safe = false;
-                    break;
-                };
-                let Some(value) = values
-                    .get(key)
-                    .copied()
-                    .or_else(|| audio_base_value(runner, key))
-                else {
-                    safe = false;
-                    break;
-                };
-                let value = super::super::fx_param_codec::display_to_live_value(field, value);
-                commands.push(RuntimeAudioCommand::SetFxBusParam {
-                    bus_index: *bus_index,
-                    slot_index: *slot,
-                    generation: 0,
-                    param,
-                    value: value as f32,
-                });
-            }
-            if !safe || commands.is_empty() {
-                vec![materialize_endpoint(runner, endpoint, values)?]
-            } else {
-                commands
-            }
+    let live_commands = active_keys.and_then(|keys| match endpoint {
+        Endpoint::FxBusSlot { bus_index, slot } => live_fx_param_commands(
+            runner,
+            values,
+            keys,
+            &format!("mixer.buses.{bus_index}.slot{}.params.", slot + 1),
+            |param, value| RuntimeAudioCommand::SetFxBusParam {
+                bus_index: *bus_index,
+                slot_index: *slot,
+                generation: 0,
+                param,
+                value,
+            },
+        ),
+        Endpoint::GlobalFxSlot { slot } => live_fx_param_commands(
+            runner,
+            values,
+            keys,
+            &format!("mixer.master.slots.{slot}.params."),
+            |param, value| RuntimeAudioCommand::SetGlobalFxParam {
+                slot_index: *slot,
+                generation: 0,
+                param,
+                value,
+            },
+        ),
+        _ => None,
+    });
+    match live_commands {
+        Some(commands) => Some(commands),
+        None => Some(vec![materialize_endpoint(runner, endpoint, values)?]),
+    }
+}
+
+/// An FX slot's stored params with the modulated `values` under `prefix` laid over them.
+fn fx_slot_audio_params(
+    fx_type: &str,
+    persistent: &Value,
+    prefix: &str,
+    values: &BTreeMap<String, f64>,
+) -> BTreeMap<String, Value> {
+    let mut params =
+        super::super::menu_apply::fast_fx_bus::audio_params_for_fx(fx_type, persistent);
+    for (key, value) in values {
+        if let Some(field) = key.strip_prefix(prefix) {
+            params.insert(
+                field.into(),
+                super::super::fx_param_codec::display_to_storage(field, *value),
+            );
         }
-        Endpoint::GlobalFxSlot { slot } => {
-            let prefix = format!("mixer.master.slots.{slot}.params.");
-            let Some(keys) = active_keys else {
-                return Some(vec![materialize_endpoint(runner, endpoint, values)?]);
-            };
-            let mut commands = Vec::new();
-            let mut safe = true;
-            for key in keys {
-                let Some(field) = key.strip_prefix(&prefix) else {
-                    safe = false;
-                    break;
-                };
-                let Some(param) = super::audio::realtime_safe_fx_param_id(field) else {
-                    safe = false;
-                    break;
-                };
-                let Some(value) = values
-                    .get(key)
-                    .copied()
-                    .or_else(|| audio_base_value(runner, key))
-                else {
-                    safe = false;
-                    break;
-                };
-                let value = super::super::fx_param_codec::display_to_live_value(field, value);
-                commands.push(RuntimeAudioCommand::SetGlobalFxParam {
-                    slot_index: *slot,
-                    generation: 0,
-                    param,
-                    value: value as f32,
-                });
-            }
-            if !safe || commands.is_empty() {
-                vec![materialize_endpoint(runner, endpoint, values)?]
-            } else {
-                commands
-            }
-        }
-        _ => vec![materialize_endpoint(runner, endpoint, values)?],
-    };
-    Some(commands)
+    }
+    params
+}
+
+/// One live param command per active key under `prefix`, `None` unless every key is a realtime-safe
+/// FX param with a value, so the slot is resent whole instead.
+fn live_fx_param_commands(
+    runner: &NativeRunner,
+    values: &BTreeMap<String, f64>,
+    keys: &BTreeSet<String>,
+    prefix: &str,
+    command: impl Fn(FxParamId, f32) -> RuntimeAudioCommand,
+) -> Option<Vec<RuntimeAudioCommand>> {
+    let mut commands = Vec::new();
+    for key in keys {
+        let field = key.strip_prefix(prefix)?;
+        let param = super::audio::realtime_safe_fx_param_id(field)?;
+        let value = values
+            .get(key)
+            .copied()
+            .or_else(|| audio_base_value(runner, key))?;
+        let value = super::super::fx_param_codec::display_to_live_value(field, value);
+        commands.push(command(param, value as f32));
+    }
+    (!commands.is_empty()).then_some(commands)
 }
 
 fn value_or_base(values: &BTreeMap<String, f64>, key: &str, base: f64) -> f64 {

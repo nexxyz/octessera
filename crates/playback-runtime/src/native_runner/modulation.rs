@@ -1,5 +1,7 @@
 pub(crate) use self::audio::is_live_link_lfo_target;
-use self::fx::apply_play_fx_binding_value;
+use self::fx::{
+    apply_fx_bus_binding_value, apply_global_fx_binding_value, apply_play_fx_binding_value,
+};
 use self::instrument::apply_instrument_binding_value;
 use self::keys::{
     parse_fx_bus_binding_key, parse_global_fx_binding_key, parse_instrument_binding_key,
@@ -143,9 +145,18 @@ impl NativeRunner {
         } else if let Some((index, field)) = parse_instrument_binding_key(key) {
             return self.apply_instrument_param_binding(index, field, value);
         } else if let Some((index, slot, field)) = parse_fx_bus_binding_key(key) {
-            return self.apply_fx_bus_param_binding(index, slot, field, value);
+            return self
+                .fx_buses
+                .get_mut(index)
+                .is_some_and(|bus| apply_fx_bus_binding_value(bus, slot, field, value));
         } else if let Some((index, field)) = parse_global_fx_binding_key(key) {
-            return self.apply_global_fx_param_binding(index, field, value);
+            return apply_global_fx_binding_value(
+                &mut self.global_fx_slots,
+                &mut self.global_fx_params,
+                index,
+                field,
+                value,
+            );
         } else if let Some(field) = key.strip_prefix("play.fx.") {
             if apply_play_fx_binding_value(&mut self.play_fx_selected, field, value) {
                 if let Some(param) = field.strip_prefix("params.") {
