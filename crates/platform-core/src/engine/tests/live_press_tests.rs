@@ -32,7 +32,7 @@ fn a_press_without_note_preview_plays_at_the_next_step() {
         engine
             .on_input_with_events(DeviceInput::GridPress { x: 2, y: 1 })
             .unwrap()
-            .events
+            .live_tiles
     };
     assert!(press(&mut engine).is_empty());
     assert_eq!(kinds(&mut engine), [(2, 1, TileTriggerKind::Activate)]);

@@ -128,12 +128,12 @@ pub(crate) fn mixed_note_off_and_note_on_use_their_own_link_timing() {
         degree: 1,
         kind: platform_core::TileTriggerKind::Activate,
     };
-    let model = runner.active_engine().model().unwrap();
     hold_key(&mut runner, 0, 60);
 
     let immediate = runner
-        .messages_with_input_result(platform_core::NativeInputResult {
-            events: vec![
+        .routed_event_messages(
+            0,
+            vec![
                 platform_core::MusicalEvent::NoteOff {
                     channel: 0,
                     note: 60,
@@ -145,12 +145,8 @@ pub(crate) fn mixed_note_off_and_note_on_use_their_own_link_timing() {
                     duration_ms: Some(150),
                 },
             ],
-            mapped_intents: vec![activate.clone()],
-            event_intents: vec![Some(deactivate), Some(activate)],
-            live_tiles: Vec::new(),
-            waiting_offs: Vec::new(),
-            model,
-        })
+            &[Some(deactivate), Some(activate)],
+        )
         .unwrap();
 
     assert!(immediate.iter().any(|message| matches!(
@@ -175,22 +171,18 @@ pub(crate) fn events_without_mapped_intents_bypass_link_timing() {
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.layers[0].link.activate_timing.delay = link_delay("1/2");
-    let model = runner.active_engine().model().unwrap();
 
     let immediate = runner
-        .messages_with_input_result(platform_core::NativeInputResult {
-            events: vec![platform_core::MusicalEvent::NoteOn {
+        .routed_event_messages(
+            0,
+            vec![platform_core::MusicalEvent::NoteOn {
                 channel: 0,
                 note: 60,
                 velocity: 96,
                 duration_ms: Some(150),
             }],
-            mapped_intents: vec![],
-            event_intents: vec![None],
-            live_tiles: Vec::new(),
-            waiting_offs: Vec::new(),
-            model,
-        })
+            &[None],
+        )
         .unwrap();
 
     assert_eq!(musical_note_ons(&immediate), vec![(0, 60)]);
@@ -208,21 +200,17 @@ pub(crate) fn link_routing_rejects_event_intent_length_mismatch() {
         ..NativeRunnerConfig::default()
     })
     .unwrap();
-    let model = runner.active_engine().model().unwrap();
 
-    let result = runner.messages_with_input_result(platform_core::NativeInputResult {
-        events: vec![platform_core::MusicalEvent::NoteOn {
+    let result = runner.routed_event_messages(
+        0,
+        vec![platform_core::MusicalEvent::NoteOn {
             channel: 0,
             note: 60,
             velocity: 96,
             duration_ms: Some(150),
         }],
-        mapped_intents: vec![],
-        event_intents: vec![],
-        live_tiles: Vec::new(),
-        waiting_offs: Vec::new(),
-        model,
-    });
+        &[],
+    );
 
     assert!(result
         .unwrap_err()
@@ -251,11 +239,11 @@ pub(crate) fn same_note_events_with_distinct_link_timing_are_split_before_dedupe
         degree: 0,
         kind: platform_core::TileTriggerKind::Stable,
     };
-    let model = runner.active_engine().model().unwrap();
 
     let immediate = runner
-        .messages_with_input_result(platform_core::NativeInputResult {
-            events: vec![
+        .routed_event_messages(
+            0,
+            vec![
                 platform_core::MusicalEvent::NoteOn {
                     channel: 0,
                     note: 60,
@@ -269,12 +257,8 @@ pub(crate) fn same_note_events_with_distinct_link_timing_are_split_before_dedupe
                     duration_ms: Some(150),
                 },
             ],
-            mapped_intents: vec![activate.clone(), stable.clone()],
-            event_intents: vec![Some(activate), Some(stable)],
-            live_tiles: Vec::new(),
-            waiting_offs: Vec::new(),
-            model,
-        })
+            &[Some(activate), Some(stable)],
+        )
         .unwrap();
 
     assert_eq!(musical_note_ons(&immediate), vec![(0, 60)]);
@@ -330,17 +314,9 @@ pub(crate) fn a_retrig_chain_merges_its_first_hit_and_keeps_its_repeats() {
         velocity,
         duration_ms: Some(150),
     };
-    let model = runner.active_engine().model().unwrap();
 
     let now = runner
-        .messages_with_input_result(platform_core::NativeInputResult {
-            events: vec![hit(96), hit(88)],
-            mapped_intents: vec![activate.clone(), stable.clone()],
-            event_intents: vec![Some(activate), Some(stable)],
-            live_tiles: Vec::new(),
-            waiting_offs: Vec::new(),
-            model,
-        })
+        .routed_event_messages(0, vec![hit(96), hit(88)], &[Some(activate), Some(stable)])
         .unwrap();
     assert_eq!(musical_note_ons(&now), vec![(0, 66)]);
 

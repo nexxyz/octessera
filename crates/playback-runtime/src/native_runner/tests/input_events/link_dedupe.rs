@@ -106,10 +106,10 @@ pub(crate) fn a_release_between_presses_of_one_key_on_one_tick_plays_before_them
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let activate = intent(platform_core::TileTriggerKind::Activate);
     let deactivate = intent(platform_core::TileTriggerKind::Deactivate);
-    let model = runner.active_engine().model().unwrap();
     let messages = runner
-        .messages_with_input_result(platform_core::NativeInputResult {
-            events: vec![
+        .routed_event_messages(
+            0,
+            vec![
                 platform_core::MusicalEvent::NoteOn {
                     channel: 0,
                     note: 60,
@@ -133,17 +133,13 @@ pub(crate) fn a_release_between_presses_of_one_key_on_one_tick_plays_before_them
                     duration_ms: Some(150),
                 },
             ],
-            mapped_intents: vec![activate.clone(), deactivate.clone(), activate.clone()],
-            event_intents: vec![
+            &[
                 Some(activate.clone()),
                 Some(activate),
                 Some(deactivate),
                 Some(intent(platform_core::TileTriggerKind::Activate)),
             ],
-            live_tiles: Vec::new(),
-            waiting_offs: Vec::new(),
-            model,
-        })
+        )
         .unwrap();
 
     assert_eq!(
@@ -185,10 +181,10 @@ pub(crate) fn two_instruments_on_one_midi_channel_send_the_louder_hit_once() {
         instrument.midi_channel = 4;
     }
     let activate = intent(platform_core::TileTriggerKind::Activate);
-    let model = runner.active_engine().model().unwrap();
     let messages = runner
-        .messages_with_input_result(platform_core::NativeInputResult {
-            events: vec![
+        .routed_event_messages(
+            0,
+            vec![
                 platform_core::MusicalEvent::NoteOn {
                     channel: 0,
                     note: 60,
@@ -202,12 +198,8 @@ pub(crate) fn two_instruments_on_one_midi_channel_send_the_louder_hit_once() {
                     duration_ms: None,
                 },
             ],
-            mapped_intents: vec![activate.clone(), activate.clone()],
-            event_intents: vec![Some(activate.clone()), Some(activate)],
-            live_tiles: Vec::new(),
-            waiting_offs: Vec::new(),
-            model,
-        })
+            &[Some(activate.clone()), Some(activate)],
+        )
         .unwrap();
     let midi = messages
         .iter()
@@ -248,10 +240,10 @@ pub(crate) fn sampler_tiles_with_the_same_sample_and_pitch_dedupe_to_one_voice()
         y: 3,
         ..first.clone()
     };
-    let model = runner.active_engine().model().unwrap();
     let messages = runner
-        .messages_with_input_result(platform_core::NativeInputResult {
-            events: vec![
+        .routed_event_messages(
+            0,
+            vec![
                 platform_core::MusicalEvent::NoteOn {
                     channel: 0,
                     note: 60,
@@ -265,12 +257,8 @@ pub(crate) fn sampler_tiles_with_the_same_sample_and_pitch_dedupe_to_one_voice()
                     duration_ms: Some(120),
                 },
             ],
-            mapped_intents: vec![first.clone(), second.clone()],
-            event_intents: vec![Some(first), Some(second)],
-            live_tiles: Vec::new(),
-            waiting_offs: Vec::new(),
-            model,
-        })
+            &[Some(first), Some(second)],
+        )
         .unwrap();
 
     assert!(note_ons(&audio_events(&messages)).is_empty());
@@ -356,10 +344,10 @@ pub(crate) fn probability_filtering_happens_before_local_dedupe() {
 pub(crate) fn a_note_off_after_a_press_of_its_key_on_one_tick_plays_before_the_loudest_press() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let activate = intent(platform_core::TileTriggerKind::Activate);
-    let model = runner.active_engine().model().unwrap();
     let messages = runner
-        .messages_with_input_result(platform_core::NativeInputResult {
-            events: vec![
+        .routed_event_messages(
+            0,
+            vec![
                 platform_core::MusicalEvent::NoteOn {
                     channel: 0,
                     note: 60,
@@ -387,18 +375,14 @@ pub(crate) fn a_note_off_after_a_press_of_its_key_on_one_tick_plays_before_the_l
                     value: 50,
                 },
             ],
-            mapped_intents: vec![activate.clone()],
-            event_intents: vec![
+            &[
                 Some(activate.clone()),
                 Some(activate.clone()),
                 Some(activate.clone()),
                 Some(activate.clone()),
                 Some(activate),
             ],
-            live_tiles: Vec::new(),
-            waiting_offs: Vec::new(),
-            model,
-        })
+        )
         .unwrap();
 
     assert_eq!(
@@ -428,10 +412,10 @@ pub(crate) fn a_note_off_after_a_press_of_its_key_on_one_tick_plays_before_the_l
 pub(crate) fn the_louder_of_two_hits_on_one_tick_wins() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let activate = intent(platform_core::TileTriggerKind::Activate);
-    let model = runner.active_engine().model().unwrap();
     let messages = runner
-        .messages_with_input_result(platform_core::NativeInputResult {
-            events: vec![
+        .routed_event_messages(
+            0,
+            vec![
                 platform_core::MusicalEvent::NoteOn {
                     channel: 0,
                     note: 60,
@@ -445,12 +429,8 @@ pub(crate) fn the_louder_of_two_hits_on_one_tick_wins() {
                     duration_ms: None,
                 },
             ],
-            mapped_intents: vec![activate.clone(), activate.clone()],
-            event_intents: vec![Some(activate.clone()), Some(activate)],
-            live_tiles: Vec::new(),
-            waiting_offs: Vec::new(),
-            model,
-        })
+            &[Some(activate.clone()), Some(activate)],
+        )
         .unwrap();
 
     assert_eq!(

@@ -170,14 +170,7 @@ pub(crate) fn major_triad_mapping_precedes_play_transpose_for_synth_and_midi() {
         runner.transpose.selected[0] = true;
         runner.transpose.offsets[0] = 1;
         let messages = runner
-            .messages_with_input_result(platform_core::NativeInputResult {
-                events: mapped.events,
-                mapped_intents: mapped.intents,
-                event_intents: vec![Some(intent)],
-                live_tiles: Vec::new(),
-                waiting_offs: Vec::new(),
-                model: runner.active_engine().model().unwrap(),
-            })
+            .routed_event_messages(0, mapped.events, &[Some(intent)])
             .unwrap();
         let audio_notes = musical_note_ons(&messages);
         let midi_notes = messages

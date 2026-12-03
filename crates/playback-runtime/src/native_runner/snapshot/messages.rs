@@ -1,6 +1,5 @@
 use crate::protocol::{RunnerMessage, RuntimePlatformEffect, RuntimeStatus, RuntimeStatusState};
 
-use super::super::algorithm::LinkRoutingInput;
 use super::super::restart_settings::DefaultSaveScope;
 use super::super::runtime_io::push_event_messages;
 use super::super::{NativeOledMode, NativeRunner};
@@ -321,15 +320,8 @@ impl NativeRunner {
         result: platform_core::NativeInputResult,
     ) -> Result<Vec<RunnerMessage>, String> {
         let mut messages = Vec::new();
-        let transpose_offset = self.play_transpose_offset_for_layer(layer_index);
-        let mut events = self.route_events_with_link_timing(
-            layer_index,
-            LinkRoutingInput {
-                events: result.events,
-                event_intents: &result.event_intents,
-                transpose_offset,
-            },
-        )?;
+        let drain = self.take_layer_drain(layer_index);
+        let mut events = self.play_through_arp(layer_index, drain, self.arp_now());
         events.extend(self.end_waiting_link_offs(layer_index, result.waiting_offs)?);
         let span = self.layer_rest_of_step(layer_index);
         events.extend(self.play_live_tiles(layer_index, &result.live_tiles, span));

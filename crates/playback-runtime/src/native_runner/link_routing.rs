@@ -63,19 +63,6 @@ impl NativeRunner {
         routed
     }
 
-    /// Routes events outside a step, after the drain waiting for the layer, their Delay and Retrig
-    /// taking the rest of the layer's step, and plays what lands at once through the layer's Arp.
-    pub(super) fn route_events_with_link_timing(
-        &mut self,
-        layer_index: usize,
-        input: LinkRoutingInput<'_>,
-    ) -> Result<RoutedMusicalEvents, String> {
-        let span = self.layer_rest_of_step(layer_index);
-        let mut landed = self.take_layer_drain(layer_index);
-        landed.extend(self.route_events_before_arp(layer_index, input, span)?);
-        Ok(self.play_through_arp(layer_index, landed, self.arp_now()))
-    }
-
     /// Ends at once, whatever the Off row's Delay, the Link notes whose Offs still waited on a
     /// Looper tile a key went down on, dropping the tile's Retrig copies and Arp key; on the
     /// key's own Live Inst its strike already ends them, so no release goes there to cut it.

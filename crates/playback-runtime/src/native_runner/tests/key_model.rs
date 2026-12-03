@@ -77,19 +77,8 @@ pub(super) fn play(runner: &mut NativeRunner, note: u8, velocity: u8, midi: bool
         degree: 0,
         kind,
     };
-    let model = runner.active_engine().model().unwrap();
     let messages = runner
-        .messages_with_layer_input_result(
-            0,
-            platform_core::NativeInputResult {
-                events: vec![event],
-                mapped_intents: vec![],
-                event_intents: vec![Some(intent)],
-                live_tiles: Vec::new(),
-                waiting_offs: Vec::new(),
-                model,
-            },
-        )
+        .routed_event_messages(0, vec![event], &[Some(intent)])
         .unwrap();
     words(&messages, midi)
 }

@@ -223,8 +223,8 @@ fn engine_run(behavior: NativeBehavior, config: Value) -> Run {
             let result = engine.on_input_with_events(input).unwrap();
             let (events, offs): (Vec<_>, Vec<_>) = result.waiting_offs.into_iter().unzip();
             engine_bytes(
-                &result.events,
-                &result.event_intents,
+                &[],
+                &[],
                 &result.mapped_intents,
                 &result.live_tiles,
                 &mut bytes,

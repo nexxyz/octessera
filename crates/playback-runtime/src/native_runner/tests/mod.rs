@@ -46,19 +46,13 @@ pub(super) fn layer_event(
     };
     let mapping = runner.mapping_config_for_layer(layer);
     let mapped = platform_core::map_intents_to_musical_events(&[intent], &mapping);
-    let model = runner.layers[layer].engine.model().unwrap();
+    let event_intents = mapped
+        .event_intents
+        .into_iter()
+        .map(Some)
+        .collect::<Vec<_>>();
     runner
-        .messages_with_layer_input_result(
-            layer,
-            platform_core::NativeInputResult {
-                events: mapped.events,
-                mapped_intents: Vec::new(),
-                event_intents: mapped.event_intents.into_iter().map(Some).collect(),
-                live_tiles: Vec::new(),
-                waiting_offs: Vec::new(),
-                model,
-            },
-        )
+        .routed_event_messages(layer, mapped.events, &event_intents)
         .unwrap()
 }
 
@@ -103,6 +97,39 @@ impl NativeRunner {
     pub(super) fn apply_menu_key_edit(&mut self, key: &str) -> Result<(), String> {
         assert!(self.menu.focus_item_key(key), "{key} is not in the menu");
         self.apply_current_menu_edit()
+    }
+
+    /// Routes events on layer `layer_index` between its steps as a step routes its own: after the
+    /// drain waiting for the layer, their Delay and Retrig taking the rest of its step, and what
+    /// lands at once through its Arp.
+    pub(super) fn route_events_with_link_timing(
+        &mut self,
+        layer_index: usize,
+        input: algorithm::LinkRoutingInput<'_>,
+    ) -> Result<RoutedMusicalEvents, String> {
+        let span = self.layer_rest_of_step(layer_index);
+        let mut landed = self.take_layer_drain(layer_index);
+        landed.extend(self.route_events_before_arp(layer_index, input, span)?);
+        Ok(self.play_through_arp(layer_index, landed, self.arp_now()))
+    }
+
+    /// The messages of `events` routed on layer `layer_index` by `route_events_with_link_timing`.
+    pub(super) fn routed_event_messages(
+        &mut self,
+        layer_index: usize,
+        events: Vec<platform_core::MusicalEvent>,
+        event_intents: &[Option<platform_core::TileTriggerIntent>],
+    ) -> Result<Vec<RunnerMessage>, String> {
+        let transpose_offset = self.play_transpose_offset_for_layer(layer_index);
+        let routed = self.route_events_with_link_timing(
+            layer_index,
+            algorithm::LinkRoutingInput {
+                events,
+                event_intents,
+                transpose_offset,
+            },
+        )?;
+        self.messages_with_routed_events(routed)
     }
 }
 
