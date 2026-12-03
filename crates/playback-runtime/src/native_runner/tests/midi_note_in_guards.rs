@@ -200,7 +200,7 @@ fn a_drum_key_up_ends_only_its_own_pad() {
     runner.instruments[0].drum_config["assignments"] = json!([{ "x": 4, "y": 2, "voice": 1 }]);
     let note = drum_config::drum_voice_midi_note(&runner.instruments[0].drum_config, 0);
     let mut tile = runner
-        .route_events_with_link_timing(
+        .route_outside_step(
             0,
             super::super::algorithm::LinkRoutingInput {
                 events: vec![MusicalEvent::NoteOn {

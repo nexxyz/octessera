@@ -131,7 +131,7 @@ pub(crate) fn mixed_note_off_and_note_on_use_their_own_link_timing() {
     hold_key(&mut runner, 0, 60);
 
     let immediate = runner
-        .routed_event_messages(
+        .routed_outside_step_messages(
             0,
             vec![
                 platform_core::MusicalEvent::NoteOff {
@@ -173,7 +173,7 @@ pub(crate) fn events_without_mapped_intents_bypass_link_timing() {
     runner.layers[0].link.activate_timing.delay = link_delay("1/2");
 
     let immediate = runner
-        .routed_event_messages(
+        .routed_outside_step_messages(
             0,
             vec![platform_core::MusicalEvent::NoteOn {
                 channel: 0,
@@ -201,7 +201,7 @@ pub(crate) fn link_routing_rejects_event_intent_length_mismatch() {
     })
     .unwrap();
 
-    let result = runner.routed_event_messages(
+    let result = runner.routed_outside_step_messages(
         0,
         vec![platform_core::MusicalEvent::NoteOn {
             channel: 0,
@@ -241,7 +241,7 @@ pub(crate) fn same_note_events_with_distinct_link_timing_are_split_before_dedupe
     };
 
     let immediate = runner
-        .routed_event_messages(
+        .routed_outside_step_messages(
             0,
             vec![
                 platform_core::MusicalEvent::NoteOn {
@@ -316,7 +316,7 @@ pub(crate) fn a_retrig_chain_merges_its_first_hit_and_keeps_its_repeats() {
     };
 
     let now = runner
-        .routed_event_messages(0, vec![hit(96), hit(88)], &[Some(activate), Some(stable)])
+        .routed_outside_step_messages(0, vec![hit(96), hit(88)], &[Some(activate), Some(stable)])
         .unwrap();
     assert_eq!(musical_note_ons(&now), vec![(0, 66)]);
 

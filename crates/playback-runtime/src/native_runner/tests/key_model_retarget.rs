@@ -30,7 +30,7 @@ fn release_and_press(runner: &mut NativeRunner) -> Vec<String> {
             TileTriggerKind::Deactivate
         };
         runner
-            .route_events_with_link_timing(
+            .route_outside_step(
                 layer,
                 super::super::algorithm::LinkRoutingInput {
                     events: vec![event],

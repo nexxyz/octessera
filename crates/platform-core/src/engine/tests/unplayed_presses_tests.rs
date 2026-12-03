@@ -36,7 +36,7 @@ fn press_then_step(
     y: usize,
 ) -> Vec<(usize, usize, TileTriggerKind)> {
     engine
-        .on_input_with_events(DeviceInput::GridPress { x, y })
+        .on_input_result(DeviceInput::GridPress { x, y })
         .unwrap();
     engine
         .tick()
@@ -89,7 +89,7 @@ fn a_toggle_tile_tapped_twice_in_a_step_plays_no_off_at_the_second_tap() {
             DeviceInput::GridPress { x: 0, y: 0 },
             DeviceInput::GridRelease { x: 0, y: 0 },
         ] {
-            let result = engine.on_input_with_events(input).unwrap();
+            let result = engine.on_input_result(input).unwrap();
             assert!(result.waiting_offs.is_empty(), "{:?}", result.waiting_offs);
         }
     }

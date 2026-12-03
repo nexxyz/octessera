@@ -58,7 +58,7 @@ fn route_held(runner: &mut NativeRunner, events: Vec<MusicalEvent>) -> RoutedMus
         })
         .collect::<Vec<_>>();
     runner
-        .route_events_with_link_timing(
+        .route_outside_step(
             0,
             super::super::super::algorithm::LinkRoutingInput {
                 events,

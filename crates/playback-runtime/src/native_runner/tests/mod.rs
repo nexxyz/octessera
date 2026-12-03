@@ -29,8 +29,8 @@ pub(super) fn pi_audio_command_rejection(command: &RuntimeAudioCommand) -> Optio
     }
 }
 
-/// What `layer`'s On (`Activate`) or Off (`Deactivate`) of tile `x`, `y` sends, as its step
-/// plays it: the event its row maps, routed through its Link, its Delay and Retrig included.
+/// What `layer`'s On (`Activate`) or Off (`Deactivate`) of tile `x`, `y` sends between steps: the
+/// event its row maps, routed through its Link outside a step, its Delay and Retrig included.
 pub(super) fn layer_event(
     runner: &mut NativeRunner,
     layer: usize,
@@ -52,7 +52,7 @@ pub(super) fn layer_event(
         .map(Some)
         .collect::<Vec<_>>();
     runner
-        .routed_event_messages(layer, mapped.events, &event_intents)
+        .routed_outside_step_messages(layer, mapped.events, &event_intents)
         .unwrap()
 }
 
@@ -99,10 +99,10 @@ impl NativeRunner {
         self.apply_current_menu_edit()
     }
 
-    /// Routes events on layer `layer_index` between its steps as a step routes its own: after the
-    /// drain waiting for the layer, their Delay and Retrig taking the rest of its step, and what
-    /// lands at once through its Arp.
-    pub(super) fn route_events_with_link_timing(
+    /// Routes events through layer `layer_index`'s Link outside a step, which production never
+    /// does: after the drain waiting for the layer, their Delay and Retrig taking the rest of its
+    /// step, and what lands at once through its Arp now. Composes only production routing pieces.
+    pub(super) fn route_outside_step(
         &mut self,
         layer_index: usize,
         input: algorithm::LinkRoutingInput<'_>,
@@ -113,15 +113,16 @@ impl NativeRunner {
         Ok(self.play_through_arp(layer_index, landed, self.arp_now()))
     }
 
-    /// The messages of `events` routed on layer `layer_index` by `route_events_with_link_timing`.
-    pub(super) fn routed_event_messages(
+    /// The messages of `events` routed through layer `layer_index`'s Link by
+    /// `route_outside_step`, without a press's modulation, pending note-offs or snapshot.
+    pub(super) fn routed_outside_step_messages(
         &mut self,
         layer_index: usize,
         events: Vec<platform_core::MusicalEvent>,
         event_intents: &[Option<platform_core::TileTriggerIntent>],
     ) -> Result<Vec<RunnerMessage>, String> {
         let transpose_offset = self.play_transpose_offset_for_layer(layer_index);
-        let routed = self.route_events_with_link_timing(
+        let routed = self.route_outside_step(
             layer_index,
             algorithm::LinkRoutingInput {
                 events,

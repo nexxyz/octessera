@@ -42,7 +42,7 @@ pub(super) fn route(
         })
         .collect::<Vec<_>>();
     let routed = runner
-        .route_events_with_link_timing(
+        .route_outside_step(
             0,
             super::super::super::algorithm::LinkRoutingInput {
                 events,

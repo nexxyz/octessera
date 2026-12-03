@@ -116,17 +116,14 @@ impl NativeLayerEngine {
     }
 
     pub fn on_input(&mut self, input: DeviceInput) -> Result<BehaviorRenderModel, String> {
-        Ok(self.on_input_with_events(input)?.model)
+        Ok(self.on_input_result(input)?.model)
     }
 
     /// Runs `input` on the behavior. A press or release it plays live comes back as a live tile;
     /// with Note Preview on, a grid sequencer or generative world plays every press and release
     /// of the grid live. Every other change waits for the next step, which plays it on a layer
     /// that does not scan.
-    pub fn on_input_with_events(
-        &mut self,
-        input: DeviceInput,
-    ) -> Result<NativeInputResult, String> {
+    pub fn on_input_result(&mut self, input: DeviceInput) -> Result<NativeInputResult, String> {
         let before = self.behavior.render_model(&self.state)?;
         let grid_tile = match input {
             DeviceInput::GridPress { x, y } => Some((x, y, true)),

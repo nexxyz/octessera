@@ -61,7 +61,7 @@ fn auto_death_birth_then_cap_press_has_only_fresh_events() {
         .position(|(_, active)| *active)
         .unwrap();
     let input = engine
-        .on_input_with_events(DeviceInput::GridPress {
+        .on_input_result(DeviceInput::GridPress {
             x: replacement_target % GRID_WIDTH,
             y: replacement_target / GRID_WIDTH,
         })

@@ -220,7 +220,7 @@ fn engine_run(behavior: NativeBehavior, config: Value) -> Run {
             } else {
                 continue;
             };
-            let result = engine.on_input_with_events(input).unwrap();
+            let result = engine.on_input_result(input).unwrap();
             let (events, offs): (Vec<_>, Vec<_>) = result.waiting_offs.into_iter().unzip();
             engine_bytes(
                 &[],

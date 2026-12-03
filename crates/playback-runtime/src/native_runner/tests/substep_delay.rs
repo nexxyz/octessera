@@ -225,7 +225,7 @@ fn an_event_whose_delay_falls_in_a_pulse_already_sent_plays_at_once() {
     internal_pulses(&mut runner, 18);
     let route = |runner: &mut NativeRunner, event: MusicalEvent, kind: TileTriggerKind| {
         runner
-            .route_events_with_link_timing(
+            .route_outside_step(
                 0,
                 super::super::algorithm::LinkRoutingInput {
                     events: vec![event],

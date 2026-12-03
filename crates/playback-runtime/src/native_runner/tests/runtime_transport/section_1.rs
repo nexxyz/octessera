@@ -249,7 +249,7 @@ pub(crate) fn an_event_routed_while_paused_plays_at_once_and_a_single_step_finds
     runner.transport.transport = RuntimeTransportState::Paused;
     runner.layers[0].link.activate_timing.delay = link_delay("1/2");
     let queued = runner
-        .route_events_with_link_timing(
+        .route_outside_step(
             0,
             super::super::super::algorithm::LinkRoutingInput {
                 events: vec![platform_core::MusicalEvent::NoteOn {

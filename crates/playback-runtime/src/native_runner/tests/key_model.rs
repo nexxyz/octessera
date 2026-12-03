@@ -78,7 +78,7 @@ pub(super) fn play(runner: &mut NativeRunner, note: u8, velocity: u8, midi: bool
         kind,
     };
     let messages = runner
-        .routed_event_messages(0, vec![event], &[Some(intent)])
+        .routed_outside_step_messages(0, vec![event], &[Some(intent)])
         .unwrap();
     words(&messages, midi)
 }
@@ -224,7 +224,7 @@ fn presses_of_one_key_on_one_tick_merge_into_the_loudest_or_the_first() {
     let mut runner = keys_layers(false);
     let press = |runner: &mut NativeRunner, layer: usize, velocity: u8| {
         runner
-            .route_events_with_link_timing(
+            .route_outside_step(
                 layer,
                 super::super::algorithm::LinkRoutingInput {
                     events: vec![MusicalEvent::NoteOn {

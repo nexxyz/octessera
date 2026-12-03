@@ -57,7 +57,7 @@ pub(super) fn route(
     intents: &[Option<platform_core::TileTriggerIntent>],
 ) -> Vec<crate::protocol::TileHit> {
     let mut routed = runner
-        .route_events_with_link_timing(
+        .route_outside_step(
             0,
             LinkRoutingInput {
                 events,

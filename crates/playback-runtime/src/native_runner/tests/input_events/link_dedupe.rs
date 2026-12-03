@@ -107,7 +107,7 @@ pub(crate) fn a_release_between_presses_of_one_key_on_one_tick_plays_before_them
     let activate = intent(platform_core::TileTriggerKind::Activate);
     let deactivate = intent(platform_core::TileTriggerKind::Deactivate);
     let messages = runner
-        .routed_event_messages(
+        .routed_outside_step_messages(
             0,
             vec![
                 platform_core::MusicalEvent::NoteOn {
@@ -182,7 +182,7 @@ pub(crate) fn two_instruments_on_one_midi_channel_send_the_louder_hit_once() {
     }
     let activate = intent(platform_core::TileTriggerKind::Activate);
     let messages = runner
-        .routed_event_messages(
+        .routed_outside_step_messages(
             0,
             vec![
                 platform_core::MusicalEvent::NoteOn {
@@ -241,7 +241,7 @@ pub(crate) fn sampler_tiles_with_the_same_sample_and_pitch_dedupe_to_one_voice()
         ..first.clone()
     };
     let messages = runner
-        .routed_event_messages(
+        .routed_outside_step_messages(
             0,
             vec![
                 platform_core::MusicalEvent::NoteOn {
@@ -281,7 +281,7 @@ pub(crate) fn due_retrigger_and_fresh_identical_note_remain_two_events() {
     runner.layers[0].link.activate_timing.retrigger_count = 1;
     let activate = intent(platform_core::TileTriggerKind::Activate);
     let immediate = runner
-        .route_events_with_link_timing(
+        .route_outside_step(
             0,
             super::super::super::algorithm::LinkRoutingInput {
                 events: vec![expected.clone()],
@@ -345,7 +345,7 @@ pub(crate) fn a_note_off_after_a_press_of_its_key_on_one_tick_plays_before_the_l
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let activate = intent(platform_core::TileTriggerKind::Activate);
     let messages = runner
-        .routed_event_messages(
+        .routed_outside_step_messages(
             0,
             vec![
                 platform_core::MusicalEvent::NoteOn {
@@ -413,7 +413,7 @@ pub(crate) fn the_louder_of_two_hits_on_one_tick_wins() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let activate = intent(platform_core::TileTriggerKind::Activate);
     let messages = runner
-        .routed_event_messages(
+        .routed_outside_step_messages(
             0,
             vec![
                 platform_core::MusicalEvent::NoteOn {

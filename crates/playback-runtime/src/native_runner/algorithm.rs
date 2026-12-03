@@ -45,7 +45,7 @@ impl NativeRunner {
             layer.engine.set_mapping_config(mapping);
         }
         layer.engine.set_step_phase(phase);
-        layer.engine.on_input_with_events(input)
+        layer.engine.on_input_result(input)
     }
 
     /// Plays the clock pulse just counted into `current_ppqn_pulse`.

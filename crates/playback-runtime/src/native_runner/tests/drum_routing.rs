@@ -142,7 +142,7 @@ fn distinct_same_note_tiles_survive_link_dedupe_delay_and_retrigger_without_midi
     runner.layers[0].link.activate_timing.delay = link_delay("1/2");
     runner.layers[0].link.activate_timing.retrigger_count = 1;
     let routed = runner
-        .route_events_with_link_timing(
+        .route_outside_step(
             0,
             LinkRoutingInput {
                 events: vec![note(), note()],

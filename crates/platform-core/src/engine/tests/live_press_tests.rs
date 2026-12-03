@@ -30,7 +30,7 @@ fn a_press_without_note_preview_plays_at_the_next_step() {
     };
     let press = |engine: &mut NativeLayerEngine| {
         engine
-            .on_input_with_events(DeviceInput::GridPress { x: 2, y: 1 })
+            .on_input_result(DeviceInput::GridPress { x: 2, y: 1 })
             .unwrap()
             .live_tiles
     };
@@ -102,7 +102,7 @@ fn keys_and_the_looper_play_their_presses_live_and_a_game_never() {
             DeviceInput::GridPress { x: 3, y: 2 },
             DeviceInput::GridRelease { x: 3, y: 2 },
         ] {
-            let result = engine.on_input_with_events(input).unwrap();
+            let result = engine.on_input_result(input).unwrap();
             played.extend(
                 result
                     .live_tiles
