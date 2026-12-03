@@ -10,8 +10,7 @@ fn setup_portal_survives_shared_queue_saturation_and_publishes_status() {
     }
     use crate::setup_portal::SetupPortalEnvironment;
     use crate::setup_portal_files::SetupPortalPaths;
-    use playback_runtime::{RuntimePlatformEffect, RuntimeSetupPortalPhase, RuntimeStoreResult};
-    use std::time::Duration;
+    use playback_runtime::{RuntimePlatformEffect, RuntimeSetupPortalPhase};
 
     let root = crate::test_temp_dir::unique_temp_path("octessera-platform-setup");
     let public = root.join("public");
@@ -53,50 +52,39 @@ fn setup_portal_survives_shared_queue_saturation_and_publishes_status() {
         "status": {"type":"setup_portal_status","phase":"starting","disposition":"accepted","rebootRequired":false}
     });
     publish_status(&paths, &starting);
-    let mut found_starting = false;
-    for _ in 0..200 {
-        found_starting |= service.drain_results(64).into_iter().any(|message| {
-            matches!(
-                message,
-                HostMessage::RuntimeResult {
-                    result: RuntimeStoreResult::Identified { request_id, revision, result, .. }
-                } if request_id == "setup-after-queue"
-                    && revision == Some(9)
-                    && matches!(result.as_ref(), RuntimeStoreResult::SetupPortalStatus { status }
-                        if status.phase == RuntimeSetupPortalPhase::Starting)
-            )
-        });
-        if found_starting {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(2));
-    }
-    assert!(found_starting);
+    wait_for_setup_status(&service, RuntimeSetupPortalPhase::Starting);
     let ready = serde_json::json!({
         "schema": 1,
         "status": {"type":"setup_portal_status","phase":"portal_ready","portalSuffix":"abcd","rebootRequired":false}
     });
     publish_status(&paths, &ready);
-    let mut found = false;
-    for _ in 0..200 {
-        found |= service.drain_results(64).into_iter().any(|message| {
-            matches!(
-                message,
-                HostMessage::RuntimeResult {
-                    result: RuntimeStoreResult::Identified { request_id, revision, result, .. }
-                } if request_id == "setup-after-queue"
-                    && revision == Some(9)
-                    && matches!(result.as_ref(), RuntimeStoreResult::SetupPortalStatus { status }
-                        if status.phase == RuntimeSetupPortalPhase::PortalReady)
-            )
-        });
-        if found {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(2));
-    }
-    assert!(found);
+    wait_for_setup_status(&service, RuntimeSetupPortalPhase::PortalReady);
     let _ = std::fs::remove_dir_all(root);
+}
+
+#[cfg(any(unix, windows))]
+fn wait_for_setup_status(
+    service: &PiPlatformService,
+    phase: playback_runtime::RuntimeSetupPortalPhase,
+) {
+    use playback_runtime::RuntimeStoreResult;
+    loop {
+        let result = service
+            .results
+            .recv_timeout(crate::pi_store_test_support::STORE_WORKER_HANG_GUARD)
+            .expect("setup portal worker did not publish the status");
+        if matches!(
+            result,
+            PlatformResult::Legacy(HostMessage::RuntimeResult {
+                result: RuntimeStoreResult::Identified { request_id, revision, result, .. }
+            }) if request_id == "setup-after-queue"
+                && revision == Some(9)
+                && matches!(result.as_ref(), RuntimeStoreResult::SetupPortalStatus { status }
+                    if status.phase == phase)
+        ) {
+            return;
+        }
+    }
 }
 
 #[cfg(any(unix, windows))]
