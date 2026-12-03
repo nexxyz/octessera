@@ -5,7 +5,9 @@ use self::instrument_fields::{
     INSTRUMENT_ADDITIVE_FIELDS, INSTRUMENT_BOOL_FIELDS, INSTRUMENT_ENUM_FIELDS, INSTRUMENT_FIELDS,
 };
 
-pub(super) fn instrument_field_kind(field: &str) -> Option<(TargetValueKind, bool)> {
+pub(in crate::native_runner) fn instrument_field_kind(
+    field: &str,
+) -> Option<(TargetValueKind, bool)> {
     if super::super::drum_config::voice_numeric_field(field).is_some() {
         return Some((TargetValueKind::Numeric, false));
     }

@@ -301,3 +301,27 @@ fn inert_sample_bindings_reject_new_actions_but_legacy_config_still_loads() {
         Some("That setting can't be mapped.")
     );
 }
+
+#[test]
+fn every_offered_instrument_binding_loads_back_from_its_saved_payload() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let mut checked = 0;
+    for kind in ["synth", "fm", "pluck", "drum", "sampler", "midi"] {
+        runner.instruments[0].kind = InstrumentType::from_wire_name(kind).unwrap();
+        runner.menu.rebuild(runner.menu_config());
+        let mut offered = Vec::new();
+        offered_bindings(&runner.menu.browsable_root(), &mut offered);
+        offered.retain(|binding| binding.key.starts_with("instruments.0."));
+        for spec in offered {
+            let binding = native_binding_from_spec(spec.clone());
+            let loaded = param_binding_from_payload(&param_binding_payload(Some(&binding)));
+            assert_eq!(
+                loaded.map(|binding| binding.key),
+                Some(spec.key.clone()),
+                "{kind}"
+            );
+            checked += 1;
+        }
+    }
+    assert!(checked > 60, "checked {checked}");
+}
