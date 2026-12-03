@@ -103,7 +103,8 @@ fn a_bus_delay_edited_during_a_clock_gap_takes_the_last_measured_tempo() {
     assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 667);
 }
 
-/// A master moving one whole BPM retimes the bus Delay, though that is less than 1% of it.
+/// A master moving one whole BPM retimes the bus Delay once two bars confirm it, though that is
+/// less than 1% of it.
 #[test]
 fn a_one_bpm_master_change_retimes_a_bus_delay() {
     let mut runner = external_runner();
@@ -114,7 +115,38 @@ fn a_one_bpm_master_change_retimes_a_bus_delay() {
     clocks(&mut runner, &mut at, 120.0, 120);
     assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 250);
     clocks(&mut runner, &mut at, 121.0, 96);
+    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 250);
+    clocks(&mut runner, &mut at, 121.0, 96);
     assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 248);
+}
+
+/// Clock jitter of about 0.2%, a bar 3 ms late and one outlier bar leave a bus Delay's time alone,
+/// at 120 and at 240 BPM, where a bar is only a second long.
+#[test]
+fn clock_jitter_and_one_outlier_bar_leave_a_bus_delay_alone() {
+    for (master, outlier, time_ms) in [(120.0, 120.8, 250), (240.0, 240.8, 125)] {
+        let mut runner = external_runner();
+        runner.fx_buses[0].slots[0].fx_type = "delay".into();
+        runner.fx_buses[0].slots[0].params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
+        let mut at = Instant::now();
+        runner.observe_external_clock_tempo_at(at);
+        clocks(&mut runner, &mut at, master, 24);
+        assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], time_ms);
+        runner.outbox.drain_audio_commands();
+        let late_bar = 240.0 / (240.0 / master + 0.003);
+        let jitter = [1.002, 0.998, 1.002, 0.998].map(|share| master * share);
+        for bar in jitter
+            .into_iter()
+            .chain([late_bar, outlier, master, master])
+        {
+            clocks(&mut runner, &mut at, bar, 96);
+            assert_eq!(
+                runner.fx_buses[0].slots[0].params["timeMs"], time_ms,
+                "{master}: {bar}"
+            );
+        }
+        assert!(runner.outbox.drain_audio_commands().is_empty(), "{master}");
+    }
 }
 
 /// A config apply keeps the measured master tempo instead of measuring it anew from the set BPM.

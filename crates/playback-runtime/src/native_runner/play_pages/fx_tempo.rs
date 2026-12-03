@@ -127,17 +127,18 @@ impl NativeRunner {
     }
 
     /// Retimes the held Play FX and the note-mode bus Delays once the tempo has moved off the
-    /// one they were timed to, so a slow drift retimes them once it adds up.
+    /// one they were timed to, so a slow drift retimes them once it adds up. A bus Delay follows a
+    /// move under 1% only once the reading before agrees, so one outlier bar does not retime it.
     pub(in crate::native_runner) fn observe_external_clock_tempo_at(&mut self, now: Instant) {
+        let previous = self.play_live.external_clock.bpm();
         if self.play_live.external_clock.observe(now).is_none() {
             return;
         }
         let bpm = self.play_fx_tempo_bpm();
-        if self
-            .play_live
-            .bus_delay_bpm
-            .is_none_or(|timed| (bpm - timed).abs() > BUS_DELAY_BAND_BPM)
-        {
+        let timed = self.play_live.bus_delay_bpm;
+        let off_band =
+            |reading: f64| timed.is_none_or(|timed| (reading - timed).abs() > BUS_DELAY_BAND_BPM);
+        if moved_off(bpm, timed) || (off_band(bpm) && previous.is_none_or(off_band)) {
             self.retime_note_mode_bus_delays();
         }
         if self.play_live.held_fx_bpm.is_some() && moved_off(bpm, self.play_live.held_fx_bpm) {
