@@ -1,5 +1,4 @@
 use super::MidiDto;
-use serde::{Serialize, Serializer};
 
 /// The saved MIDI settings: MIDI on or off, the chosen ports, clock and start/stop sync, and
 /// which instruments send MIDI, and whether keyboard notes play the instruments. The sync source is the transport's.
@@ -18,33 +17,12 @@ pub(super) struct NativeMidiSettings {
     pub(super) notes_in_transpose: bool,
 }
 
-/// Send MIDI: only the MIDI instruments, or every instrument's notes on its own channel too.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum MidiSendInstruments {
-    Midi,
-    All,
-}
-
-impl MidiSendInstruments {
-    pub(crate) const ALL: [Self; 2] = [Self::Midi, Self::All];
-
-    pub(crate) const fn wire_name(self) -> &'static str {
-        match self {
-            Self::Midi => "midi",
-            Self::All => "all",
-        }
-    }
-
-    pub(crate) fn from_wire_name(value: &str) -> Option<Self> {
-        Self::ALL
-            .into_iter()
-            .find(|instruments| instruments.wire_name() == value)
-    }
-}
-
-impl Serialize for MidiSendInstruments {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(self.wire_name())
+platform_core::wire_name_enum! {
+    /// Send MIDI: only the MIDI instruments, or every instrument's notes on its own channel too.
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    pub(crate) enum MidiSendInstruments {
+        Midi => "midi",
+        All => "all",
     }
 }
 

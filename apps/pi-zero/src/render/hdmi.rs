@@ -304,7 +304,7 @@ pub fn hdmi_signature(presentation: &NativeHdmiPresentation) -> u64 {
         *output = u8::from(*value);
     }
     for bytes in [
-        presentation.mode.as_str().as_bytes(),
+        presentation.mode.wire_name().as_bytes(),
         &flags,
         &source_index,
         presentation.source_behavior_id.as_bytes(),

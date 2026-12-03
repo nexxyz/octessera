@@ -1,62 +1,28 @@
 use super::{NativeLinkLayer, GRID_HEIGHT, GRID_WIDTH};
 use platform_core::{TileTriggerIntent, TileTriggerKind, TriggerAction};
-use serde::{Serialize, Serializer};
 
-/// A layer's trigger probability: every trigger off, the tile map, or every trigger on.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum TriggerProbabilityMode {
-    Zero,
-    Custom,
-    Full,
-}
-
-impl TriggerProbabilityMode {
-    pub(crate) const ALL: [Self; 3] = [Self::Zero, Self::Custom, Self::Full];
-
-    pub(crate) const fn wire_name(self) -> &'static str {
-        match self {
-            Self::Zero => "zero",
-            Self::Custom => "custom",
-            Self::Full => "full",
-        }
-    }
-
-    pub(crate) fn from_wire_name(value: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|mode| mode.wire_name() == value)
+platform_core::wire_name_enum! {
+    /// A layer's trigger probability: every trigger off, the tile map, or every trigger on.
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    pub(crate) enum TriggerProbabilityMode {
+        Zero => "zero",
+        Custom => "custom",
+        Full => "full",
     }
 }
 
-impl Serialize for TriggerProbabilityMode {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(self.wire_name())
+platform_core::wire_name_enum! {
+    /// One tile of a layer's custom trigger probability map.
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    pub(crate) enum TileProbability {
+        Zero => "zero",
+        Low => "low",
+        High => "high",
+        Full => "full",
     }
-}
-
-/// One tile of a layer's custom trigger probability map.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum TileProbability {
-    Zero,
-    Low,
-    High,
-    Full,
 }
 
 impl TileProbability {
-    pub(crate) const ALL: [Self; 4] = [Self::Zero, Self::Low, Self::High, Self::Full];
-
-    pub(crate) const fn wire_name(self) -> &'static str {
-        match self {
-            Self::Zero => "zero",
-            Self::Low => "low",
-            Self::High => "high",
-            Self::Full => "full",
-        }
-    }
-
-    pub(crate) fn from_wire_name(value: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|tile| tile.wire_name() == value)
-    }
-
     /// The next state a probability stamp paints: zero, low, high, full, then zero again.
     pub(super) const fn next(self) -> Self {
         match self {
@@ -65,12 +31,6 @@ impl TileProbability {
             Self::High => Self::Full,
             Self::Full => Self::Zero,
         }
-    }
-}
-
-impl Serialize for TileProbability {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(self.wire_name())
     }
 }
 

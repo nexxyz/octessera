@@ -12,6 +12,7 @@ mod note_sets;
 pub mod palette;
 mod platform_capabilities;
 mod transforms;
+mod wire_name_enum;
 
 pub use behavior::{
     BehaviorActionInput, BehaviorConfigItem, BehaviorConfigItemType, BehaviorContext,

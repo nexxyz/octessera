@@ -22,22 +22,13 @@ pub struct KeysState {
     pub quantize: KeysQuantize,
 }
 
-/// Whether a Keys press sounds at once or waits for the next step.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum KeysQuantize {
-    Immediate,
-    Step,
-}
-
-impl KeysQuantize {
-    pub const ALL: [Self; 2] = [Self::Immediate, Self::Step];
-
-    pub const fn wire_name(self) -> &'static str {
-        match self {
-            Self::Immediate => "immediate",
-            Self::Step => "step",
-        }
+crate::wire_name_enum! {
+    /// Whether a Keys press sounds at once or waits for the next step.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+    #[serde(rename_all = "lowercase")]
+    pub enum KeysQuantize {
+        Immediate => "immediate",
+        Step => "step",
     }
 }
 

@@ -140,33 +140,12 @@ pub(crate) struct NativeValueLane {
     pub(crate) curve: LaneCurve,
 }
 
-/// How a value lane maps grid position to value: straight, or squared for a gentler start.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum LaneCurve {
-    Linear,
-    Curve,
-}
-
-impl LaneCurve {
-    pub(crate) const ALL: [Self; 2] = [Self::Linear, Self::Curve];
-
-    pub(crate) const fn wire_name(self) -> &'static str {
-        match self {
-            Self::Linear => "linear",
-            Self::Curve => "curve",
-        }
-    }
-
-    pub(crate) fn from_wire_name(value: &str) -> Option<Self> {
-        Self::ALL
-            .into_iter()
-            .find(|curve| curve.wire_name() == value)
-    }
-}
-
-impl serde::Serialize for LaneCurve {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(self.wire_name())
+platform_core::wire_name_enum! {
+    /// How a value lane maps grid position to value: straight, or squared for a gentler start.
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    pub(crate) enum LaneCurve {
+        Linear => "linear",
+        Curve => "curve",
     }
 }
 

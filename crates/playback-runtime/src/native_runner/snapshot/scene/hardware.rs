@@ -34,36 +34,14 @@ pub struct NativeControlButtonPresentation {
     pub brightness: u8,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum NativeHdmiMode {
-    Terminal,
-    LiveGrid,
-    PlainGrid,
-    ActiveBehavior,
-    CycleBehaviors,
-}
-
-impl NativeHdmiMode {
-    pub const ALL: [Self; 5] = [
-        Self::Terminal,
-        Self::LiveGrid,
-        Self::PlainGrid,
-        Self::ActiveBehavior,
-        Self::CycleBehaviors,
-    ];
-
-    pub fn from_wire_name(name: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|mode| mode.as_str() == name)
-    }
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Terminal => "terminal",
-            Self::LiveGrid => "live-grid",
-            Self::PlainGrid => "plain-grid",
-            Self::ActiveBehavior => "active-behavior",
-            Self::CycleBehaviors => "cycle-behaviors",
-        }
+platform_core::wire_name_enum! {
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub enum NativeHdmiMode {
+        Terminal => "terminal",
+        LiveGrid => "live-grid",
+        PlainGrid => "plain-grid",
+        ActiveBehavior => "active-behavior",
+        CycleBehaviors => "cycle-behaviors",
     }
 }
 

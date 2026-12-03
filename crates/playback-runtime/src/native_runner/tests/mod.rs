@@ -346,6 +346,7 @@ mod user_data_restore_rehydration;
 mod user_data_transfer;
 mod waiting_presses;
 mod wifi_switch;
+mod wire_name_enum_tables;
 mod xy_smoothing;
 
 pub(crate) fn optimization_capable_runner() -> NativeRunner {

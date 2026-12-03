@@ -153,7 +153,7 @@ impl NativeConfigSnapshot {
                 "xyRelease": self.xy_release,
                 "sampleFavouriteDirs": self.sample_favourite_dirs,
                 "hdmi": {
-                    "mode": self.hdmi_mode.as_str(),
+                    "mode": self.hdmi_mode.wire_name(),
                     "showGridlines": self.hdmi_show_gridlines,
                     "cycleMeasures": self.hdmi_cycle_measures
                 },

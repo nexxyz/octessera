@@ -298,7 +298,7 @@ fn hdmi_mode_changes_its_rows_in_place_to_match_a_full_rebuild() {
         (-4, "terminal"),
     ] {
         let _ = commit_setting(&mut runner, "hdmi.mode", delta);
-        assert_eq!(runner.display.hdmi.mode.as_str(), mode);
+        assert_eq!(runner.display.hdmi.mode.wire_name(), mode);
         assert_eq!(runner.menu.rebuild_count, rebuilds);
         assert_eq!(
             runner.menu.root,

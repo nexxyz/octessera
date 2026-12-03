@@ -235,7 +235,7 @@ pub(super) fn sd_transfer_start_item() -> NativeMenuItem {
 }
 
 pub(super) fn hdmi_video_group(config: &NativeMenuConfig) -> NativeMenuItem {
-    let mode_values = crate::NativeHdmiMode::ALL.map(crate::NativeHdmiMode::as_str);
+    let mode_values = crate::NativeHdmiMode::ALL.map(crate::NativeHdmiMode::wire_name);
     let mut children = vec![enum_item(
         "Mode",
         "hdmi.mode",
@@ -246,7 +246,7 @@ pub(super) fn hdmi_video_group(config: &NativeMenuConfig) -> NativeMenuItem {
             "active-behavior",
             "cycle-behaviors",
         ],
-        selected_index(&mode_values, config.hdmi_mode.as_str()),
+        selected_index(&mode_values, config.hdmi_mode.wire_name()),
     )];
     if config.hdmi_mode == crate::NativeHdmiMode::CycleBehaviors {
         children.push(hdmi_cycle_measures_item(config.hdmi_cycle_measures));

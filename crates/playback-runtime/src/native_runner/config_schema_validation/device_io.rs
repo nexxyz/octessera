@@ -90,7 +90,7 @@ pub(super) fn validate_hdmi(runtime: &Map<String, Value>) -> Result<(), String> 
         hdmi,
         "mode",
         "runtimeConfig.hdmi",
-        &crate::NativeHdmiMode::ALL.map(crate::NativeHdmiMode::as_str),
+        &crate::NativeHdmiMode::ALL.map(crate::NativeHdmiMode::wire_name),
     )?;
     bool_field(hdmi, "showGridlines", "runtimeConfig.hdmi")?;
     unsigned_field(hdmi, "cycleMeasures", "runtimeConfig.hdmi", 1, 64)

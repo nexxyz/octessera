@@ -4,29 +4,13 @@ use crate::interpretation::{InterpretationProfile, TileTriggerIntent, TileTrigge
 use crate::interpretation_scan::compute_degree;
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum TriggerAction {
-    None,
-    NoteOn,
-    NoteOff,
-}
-
-impl TriggerAction {
-    pub const ALL: [Self; 3] = [Self::None, Self::NoteOn, Self::NoteOff];
-
-    pub const fn wire_name(self) -> &'static str {
-        match self {
-            Self::None => "none",
-            Self::NoteOn => "note_on",
-            Self::NoteOff => "note_off",
-        }
-    }
-
-    pub fn from_wire_name(value: &str) -> Option<Self> {
-        Self::ALL
-            .into_iter()
-            .find(|action| action.wire_name() == value)
+crate::wire_name_enum! {
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+    #[serde(rename_all = "snake_case")]
+    pub enum TriggerAction {
+        None => "none",
+        NoteOn => "note_on",
+        NoteOff => "note_off",
     }
 }
 
@@ -37,25 +21,12 @@ pub struct TriggerTarget {
     pub velocity: u8,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum RangeMode {
-    Clamp,
-    Wrap,
-}
-
-impl RangeMode {
-    pub const ALL: [Self; 2] = [Self::Clamp, Self::Wrap];
-
-    pub const fn wire_name(self) -> &'static str {
-        match self {
-            Self::Clamp => "clamp",
-            Self::Wrap => "wrap",
-        }
-    }
-
-    pub fn from_wire_name(value: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|mode| mode.wire_name() == value)
+crate::wire_name_enum! {
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+    #[serde(rename_all = "snake_case")]
+    pub enum RangeMode {
+        Clamp => "clamp",
+        Wrap => "wrap",
     }
 }
 

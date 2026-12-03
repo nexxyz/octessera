@@ -1,60 +1,20 @@
 use serde::{Serialize, Serializer};
 
-/// How the Link arp orders and spreads the notes it takes.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum ArpMode {
-    None,
-    Direct,
-    Up,
-    Down,
-    Bounce,
-    OutsideIn,
-    Rotating,
-    Random,
-    OctaveSpread,
-    ChordStrike,
-    Strum,
-}
-
-impl ArpMode {
-    pub(crate) const ALL: [Self; 11] = [
-        Self::None,
-        Self::Direct,
-        Self::Up,
-        Self::Down,
-        Self::Bounce,
-        Self::OutsideIn,
-        Self::Rotating,
-        Self::Random,
-        Self::OctaveSpread,
-        Self::ChordStrike,
-        Self::Strum,
-    ];
-
-    pub(crate) const fn wire_name(self) -> &'static str {
-        match self {
-            Self::None => "none",
-            Self::Direct => "direct",
-            Self::Up => "up",
-            Self::Down => "down",
-            Self::Bounce => "bounce",
-            Self::OutsideIn => "outside_in",
-            Self::Rotating => "rotating",
-            Self::Random => "random",
-            Self::OctaveSpread => "octave_spread",
-            Self::ChordStrike => "chord_strike",
-            Self::Strum => "strum",
-        }
-    }
-
-    pub(crate) fn from_wire_name(value: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|mode| mode.wire_name() == value)
-    }
-}
-
-impl Serialize for ArpMode {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(self.wire_name())
+platform_core::wire_name_enum! {
+    /// How the Link arp orders and spreads the notes it takes.
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    pub(crate) enum ArpMode {
+        None => "none",
+        Direct => "direct",
+        Up => "up",
+        Down => "down",
+        Bounce => "bounce",
+        OutsideIn => "outside_in",
+        Rotating => "rotating",
+        Random => "random",
+        OctaveSpread => "octave_spread",
+        ChordStrike => "chord_strike",
+        Strum => "strum",
     }
 }
 
@@ -124,33 +84,12 @@ impl Serialize for ArpSpeed {
     }
 }
 
-/// Where the Arp's turns fall: on the layer's clock, or from the first key into an empty pool.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub(crate) enum ArpTiming {
-    #[default]
-    Synced,
-    Free,
-}
-
-impl ArpTiming {
-    pub(crate) const ALL: [Self; 2] = [Self::Synced, Self::Free];
-
-    pub(crate) const fn wire_name(self) -> &'static str {
-        match self {
-            Self::Synced => "synced",
-            Self::Free => "free",
-        }
-    }
-
-    pub(crate) fn from_wire_name(value: &str) -> Option<Self> {
-        Self::ALL
-            .into_iter()
-            .find(|timing| timing.wire_name() == value)
-    }
-}
-
-impl Serialize for ArpTiming {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(self.wire_name())
+platform_core::wire_name_enum! {
+    /// Where the Arp's turns fall: on the layer's clock, or from the first key into an empty pool.
+    #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+    pub(crate) enum ArpTiming {
+        #[default]
+        Synced => "synced",
+        Free => "free",
     }
 }

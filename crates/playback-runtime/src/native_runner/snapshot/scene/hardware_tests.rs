@@ -87,7 +87,7 @@ fn verify_hardware(
         assert_eq!(color.to_vec(), bytes(&legacy["neoKeyLeds"][key]));
     }
     assert_eq!(
-        hardware.hdmi.mode.as_str(),
+        hardware.hdmi.mode.wire_name(),
         legacy["hdmi"]["mode"].as_str().unwrap()
     );
     assert_eq!(
