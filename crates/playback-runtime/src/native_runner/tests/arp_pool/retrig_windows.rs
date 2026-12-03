@@ -179,3 +179,59 @@ fn a_key_brought_back_into_an_empty_pool_starts_it_again() {
         assert_eq!(times(&played), expected, "{timing:?}");
     }
 }
+
+/// A finger pressed at 1 with Retrig 8 on a 3-pulse step at a Gate of 100%: the hits up to 1.889
+/// the sent pulse already reached sound with the press, and the key stays in its Free pool until
+/// the next hit lands at 2.111, so its turns keep the grid from the press instead of starting it
+/// again at that hit.
+#[test]
+fn hits_merged_into_a_press_keep_a_one_key_pool_going() {
+    let mut runner = arp_keys(ArpMode::Up, "1/64");
+    runner
+        .replace_layer_engine_with_config(
+            0,
+            NativeBehavior::Keys,
+            json!({ "quantize": "immediate" }),
+            None,
+        )
+        .unwrap();
+    runner.set_layer_step_rate_pulses(0, 3);
+    runner.layers[0].link.activate_timing.retrigger_count = 8;
+    runner.layers[0].link.arp.gate_pct = 100;
+    runner.layers[0].link.arp.timing = ArpTiming::Free;
+    turns(&mut runner, 1);
+    press(&mut runner, 2);
+    assert_eq!(
+        times(&turns(&mut runner, 12)),
+        [2.5, 4.0, 5.5, 7.0, 8.5, 10.0, 11.5, 13.0]
+    );
+}
+
+/// A step at 18 that the swung clock reaches at 20 brings a key back into its empty Synced 1/64
+/// pool as a key joining at the step does: its first turn falls on the grid at 18, the step, not
+/// at 21, the first grid turn after the pulse.
+#[test]
+fn a_key_brought_back_by_a_swung_step_is_clocked_from_the_step() {
+    let positions = link_step_span::POSITIONS_PER_PULSE;
+    let mut runner = arp_keys(ArpMode::Up, "1/64");
+    runner.layers[0].link.arp.timing = ArpTiming::Synced;
+    runner.transport.swung_ppqn_pulse = 20;
+    runner.transport.layer_pulse_accumulators[0] = 2;
+    let mut press = arp_key(0, 60);
+    press.arp_gap = Some(crate::native_runner::link_arp_pool::ArpGap {
+        gap: 6 * positions,
+        first: 12 * positions,
+        end: 24 * positions,
+        at: None,
+    });
+    let events = RoutedMusicalEvents {
+        keys: vec![crate::native_runner::held_keys::KeyEvent::Press(press)],
+        ..RoutedMusicalEvents::default()
+    };
+    runner.queue_link_events(0, std::iter::once(24 * positions), &events, None);
+    runner.flush_link_events(0);
+    assert_eq!(arp_pool_keys(&runner, 0), [(0, 60)]);
+    let next = runner.link_arp.pools[0][0].next;
+    let step = crate::native_runner::link_arp_clock::ArpTime::At(18 * positions);
+    assert_eq!(next, Some(step));
+}

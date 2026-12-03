@@ -191,17 +191,18 @@ impl NativeRunner {
             .map_or(0, |layer| layer.link.activate_timing.retrigger_count);
         if let Some(span) = span.filter(|span| self.span_fits_later_hits(*span)) {
             let mut copies = span.hits(LinkDelay::default(), retrigger_count).peekable();
-            while copies
-                .next_if(|due| self.sounds_at_once(layer_index, span, *due))
-                .is_some()
-            {}
+            let mut last = None;
+            while let Some(due) = copies.next_if(|due| self.sounds_at_once(layer_index, span, *due))
+            {
+                last = Some(due);
+            }
             if copies.peek().is_some() {
                 let sense = self.layers.get(layer_index).map(|layer| &layer.link);
                 let timing = super::LinkEventTiming {
                     delay: LinkDelay::default(),
                     retrigger_count,
                 };
-                super::link_routing::mark_arp_gaps(&mut down, sense, span, timing);
+                super::link_routing::mark_arp_gaps(&mut down, sense, span, timing, last);
             }
             self.queue_link_events(layer_index, copies, &down, Some(finger));
         }

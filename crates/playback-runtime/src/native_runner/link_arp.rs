@@ -52,8 +52,13 @@ impl NativeRunner {
     /// Keeps the layer's keys still inside a Retrig window in their pools until their Offs, as
     /// when a step's flush drops the hits still to come, and brings back the keys of `returning`,
     /// hits it drops of events whose first hit landed, whose windows closed already; one coming
-    /// back into an empty pool starts it as a key joining it does.
-    pub(super) fn hold_arp_windows(&mut self, layer_index: usize, returning: Vec<KeyPress>) {
+    /// back into an empty pool starts it as a key joining it at the step starting at `step` does.
+    pub(super) fn hold_arp_windows(
+        &mut self,
+        layer_index: usize,
+        returning: Vec<KeyPress>,
+        step: Option<u64>,
+    ) {
         for pool in &mut self.link_arp.pools[layer_index] {
             for key in &mut pool.keys {
                 key.until = None;
@@ -61,7 +66,7 @@ impl NativeRunner {
         }
         let arp = self.layers[layer_index].link.arp;
         let struck = self.struck_keys();
-        let now = self.arp_time(self.arp_now());
+        let now = self.arp_time(step);
         for press in returning {
             let slot = usize::from(press.slot);
             let Some(pool) = self.link_arp.pools[layer_index].get_mut(slot) else {

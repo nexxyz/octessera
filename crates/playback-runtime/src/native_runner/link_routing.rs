@@ -44,18 +44,17 @@ impl NativeRunner {
             .filter(|span| self.span_fits_later_hits(*span));
         let now = span.is_none_or(|span| {
             let mut hits = span.hits(timing.delay, timing.retrigger_count).peekable();
-            let mut now = false;
-            while hits
-                .next_if(|due| self.sounds_at_once(context.layer_index, span, *due))
-                .is_some()
+            let mut last = None;
+            while let Some(due) =
+                hits.next_if(|due| self.sounds_at_once(context.layer_index, span, *due))
             {
-                now = true;
+                last = Some(due);
             }
             if hits.peek().is_some() {
-                mark_arp_gaps(&mut routed, context.sense, span, timing);
+                mark_arp_gaps(&mut routed, context.sense, span, timing, last);
             }
             self.queue_link_events(context.layer_index, hits, &routed, None);
-            now
+            last.is_some()
         });
         if !now {
             return RoutedMusicalEvents::default();
@@ -229,12 +228,14 @@ struct GroupRouting<'a> {
 
 /// Marks each press in `routed` with where its hits under `timing` start in `span` and the time
 /// between them, when `sense`'s Arp is on and copies of it wait to land, so each earlier hit keeps
-/// its key in the pool for the Arp Gate of the gap and the last one until its Off.
+/// its key in the pool for the Arp Gate of the gap and the last one until its Off; a press that
+/// sounds the hits up to `at` with it keeps its key for the Gate of the gap after that one.
 pub(super) fn mark_arp_gaps(
     routed: &mut RoutedMusicalEvents,
     sense: Option<&super::NativeLinkLayer>,
     span: StepSpan,
     timing: LinkEventTiming,
+    at: Option<u64>,
 ) {
     if sense.is_none_or(|sense| sense.arp.mode == super::ArpMode::None) {
         return;
@@ -247,7 +248,7 @@ pub(super) fn mark_arp_gaps(
         gap: span.hit_gap(timing.delay, timing.retrigger_count),
         first,
         end: span.end(),
-        at: None,
+        at,
     };
     for event in &mut routed.keys {
         if let KeyEvent::Press(press) = event {

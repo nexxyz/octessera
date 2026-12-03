@@ -279,7 +279,7 @@ impl NativeRunner {
                     _ => None,
                 })
                 .collect();
-            self.hold_arp_windows(index, returning);
+            self.hold_arp_windows(index, returning, landed_before);
         }
         self.clear_delayed_link_events_for_layer(index)
     }
