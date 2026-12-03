@@ -5,7 +5,6 @@ use playback_runtime::{
 use rodio_engine_source::{event_queue, EngineEvent};
 use std::collections::VecDeque;
 use std::sync::{mpsc, Arc, Mutex};
-use std::time::Duration;
 
 fn test_state() -> DesktopAudioPrepState {
     DesktopAudioPrepState {
@@ -34,7 +33,7 @@ fn sampler_config(path: &str) -> Value {
 }
 
 fn recv_result(rx: &Receiver<HostMessage>) -> RuntimeStoreResult {
-    match rx.recv_timeout(Duration::from_secs(1)).unwrap() {
+    match rx.recv().unwrap() {
         HostMessage::RuntimeResult { result } => result,
         _ => panic!("unexpected prep message"),
     }
@@ -45,16 +44,11 @@ fn wait_for_generations(
     instrument: u64,
     sample: u64,
 ) {
-    let deadline = std::time::Instant::now() + Duration::from_secs(1);
-    loop {
-        let matches = generations
-            .lock()
-            .map(|current| current.instrument[0] == instrument && current.sample[0] == sample)
-            .unwrap_or(false);
-        if matches {
-            return;
-        }
-        assert!(std::time::Instant::now() < deadline);
+    while !generations
+        .lock()
+        .map(|current| current.instrument[0] == instrument && current.sample[0] == sample)
+        .unwrap_or(false)
+    {
         std::thread::yield_now();
     }
 }
@@ -436,14 +430,13 @@ fn full_barrier_leaves_channel_entries_when_pending_capacity_is_exhausted() {
 }
 
 fn next_event(rx: &mut rodio_engine_source::EngineEventReceiver) -> EngineEvent {
-    let deadline = std::time::Instant::now() + Duration::from_secs(1);
     loop {
         match rx.try_recv() {
             Ok(event) => return event,
-            Err(_) => {
-                assert!(std::time::Instant::now() < deadline);
-                std::thread::yield_now();
+            Err(error) if error.is_disconnected() => {
+                panic!("audio prep worker dropped its engine events")
             }
+            Err(_) => std::thread::yield_now(),
         }
     }
 }

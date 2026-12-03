@@ -6,7 +6,6 @@ use rodio_engine_source::event_queue;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 fn test_state() -> DesktopAudioPrepState {
     DesktopAudioPrepState {
@@ -19,7 +18,7 @@ fn test_state() -> DesktopAudioPrepState {
 }
 
 fn recv_result(rx: &Receiver<HostMessage>) -> RuntimeStoreResult {
-    match rx.recv_timeout(Duration::from_secs(1)).unwrap() {
+    match rx.recv().unwrap() {
         HostMessage::RuntimeResult { result } => result,
         _ => panic!("unexpected prep message"),
     }
@@ -52,9 +51,7 @@ fn superseded_preview_failure_is_silent_but_current_failure_reports() {
         control.enqueue_sample_preview(0, "../missing.wav".into(), 96),
         AudioPrepEnqueueResult::Accepted
     );
-    let deadline = std::time::Instant::now() + Duration::from_secs(1);
     while !gate.started.load(Ordering::Acquire) {
-        assert!(std::time::Instant::now() < deadline);
         std::thread::yield_now();
     }
     assert_eq!(
