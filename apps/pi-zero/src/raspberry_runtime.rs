@@ -17,6 +17,8 @@ use std::time::{Duration, Instant};
 
 const FAULT_SCENE_TIMEOUT: Duration = Duration::from_millis(750);
 
+#[cfg(test)]
+mod board_loop_tests;
 mod startup;
 #[cfg(all(test, feature = "profiling"))]
 mod timing_input_tests;

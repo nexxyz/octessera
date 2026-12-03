@@ -204,25 +204,8 @@ fn a_recoverable_loss_turns_terminal_at_once_when_the_reopen_faults() {
 /// Jack route faulted and reports the terminal status that ends in the fault screen.
 #[test]
 fn audio_manager_reports_a_lost_jack_stream_as_terminal() {
-    let outputs = playback_runtime::AudioOutputSet::jack();
     let health = jack_stream_health();
-    let opened_health = health.clone();
-    let opener: JackStreamOpener = Arc::new(move |_, _, _, _, _| {
-        let (engine_tx, engine_rx) = event_queue();
-        Ok(OpenedAudioSink {
-            engine_tx: Some(engine_tx),
-            _stream: None,
-            health: opened_health.clone(),
-            _test_engine_rx: Some(Arc::new(Mutex::new(engine_rx))),
-        })
-    });
-    let mut manager = AudioManager::new_with_opener(
-        AudioProfile::from_optimization(playback_runtime::AudioOptimization::Latency),
-        AudioOpenPolicy::Outputs(outputs),
-        opener,
-        crate::audio_route::new_registry(outputs),
-    )
-    .unwrap();
+    let mut manager = AudioManager::with_test_jack(health.clone());
     assert!(!manager.recover_audio_if_due());
     assert_eq!(
         manager.required_jack_runtime_status(),
@@ -399,5 +382,28 @@ fn load_status(worker_utilization: f32) -> realtime_engine::synth::AudioLoadStat
         deadline_misses: 0,
         deadline_recoveries: 0,
         peak: realtime_engine::synth::BlockPeak::default(),
+    }
+}
+
+impl AudioManager {
+    /// A Jack-only manager whose Jack stream reports through `health` and opens no hardware.
+    pub(crate) fn with_test_jack(health: AudioStreamHealth) -> Self {
+        let outputs = playback_runtime::AudioOutputSet::jack();
+        let opener: JackStreamOpener = Arc::new(move |_, _, _, _, _| {
+            let (engine_tx, engine_rx) = event_queue();
+            Ok(OpenedAudioSink {
+                engine_tx: Some(engine_tx),
+                _stream: None,
+                health: health.clone(),
+                _test_engine_rx: Some(Arc::new(Mutex::new(engine_rx))),
+            })
+        });
+        AudioManager::new_with_opener(
+            AudioProfile::from_optimization(playback_runtime::AudioOptimization::Latency),
+            AudioOpenPolicy::Outputs(outputs),
+            opener,
+            crate::audio_route::new_registry(outputs),
+        )
+        .unwrap()
     }
 }

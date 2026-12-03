@@ -3,6 +3,8 @@ use crate::runtime_loop::{run_runtime_loop, BoardLoop, LoopInputs, LoopState};
 use playback_runtime::CoreRunner;
 
 #[cfg(test)]
+mod board_loop_tests;
+#[cfg(test)]
 mod keyboard_tests;
 #[cfg(all(test, feature = "profiling"))]
 mod timing_input_tests;
