@@ -1,6 +1,7 @@
 use super::{cell_for_key, decode_momentary, encode_momentary, key_for_cell, LatestKey};
 use realtime_engine::synth::{
-    DrumParamId, PluckParamId, PreparedMomentaryFxUpdate, SynthParamId, INSTRUMENT_SLOT_COUNT,
+    DrumParamId, MomentaryFxParams, PitchShiftParams, PluckParamId, PreparedMomentaryFxUpdate,
+    SynthParamId, INSTRUMENT_SLOT_COUNT,
 };
 
 #[test]
@@ -69,20 +70,25 @@ fn drum_cells_are_unique_by_slot_voice_and_param() {
 
 #[test]
 fn pitch_update_encoding_round_trips_finite_concrete_values() {
-    let update = PreparedMomentaryFxUpdate::PitchShift {
+    let update = PreparedMomentaryFxUpdate {
         epoch: 7,
-        target_octaves: (-5.0 + 0.25) / 12.0,
-        mix: 0.65,
-        slide_in_len: 5_292,
-        slide_out_len: 7_938,
+        params: MomentaryFxParams::PitchShift(PitchShiftParams {
+            target_octaves: (-5.0 + 0.25) / 12.0,
+            mix: 0.65,
+            slide_in_len: 5_292,
+            slide_out_len: 7_938,
+        }),
     };
     let (kind, values) = encode_momentary(update);
-    let PreparedMomentaryFxUpdate::PitchShift {
+    let PreparedMomentaryFxUpdate {
         epoch,
-        target_octaves,
-        mix,
-        slide_in_len,
-        slide_out_len,
+        params:
+            MomentaryFxParams::PitchShift(PitchShiftParams {
+                target_octaves,
+                mix,
+                slide_in_len,
+                slide_out_len,
+            }),
     } = decode_momentary(7, kind, values).expect("pitch update")
     else {
         panic!("decoded non-pitch update");

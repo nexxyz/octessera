@@ -11,16 +11,16 @@ const DAMP: f32 = 0.3;
 const SWELL_MS: u32 = 250;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(in crate::synth::engine) struct WashParams {
-    pub(in crate::synth::engine) feedback: f32,
-    pub(in crate::synth::engine) mix: f32,
-    pub(in crate::synth::engine) release_len: u32,
+pub struct WashParams {
+    pub feedback: f32,
+    pub mix: f32,
+    pub release_len: u32,
     /// The send level that keeps the comb tail's loudness independent of its feedback.
     inject: f32,
 }
 
 impl WashParams {
-    pub(super) fn new(feedback: f32, mix: f32, release_len: u32) -> Self {
+    pub fn new(feedback: f32, mix: f32, release_len: u32) -> Self {
         Self {
             feedback,
             mix,

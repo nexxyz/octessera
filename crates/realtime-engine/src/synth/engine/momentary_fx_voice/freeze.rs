@@ -10,9 +10,9 @@ const FEEDBACK: f32 = 0.997;
 const DAMP: f32 = 0.35;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(in crate::synth::engine) struct FreezeParams {
-    pub(in crate::synth::engine) mix: f32,
-    pub(in crate::synth::engine) release_len: u32,
+pub struct FreezeParams {
+    pub mix: f32,
+    pub release_len: u32,
 }
 
 impl FreezeParams {

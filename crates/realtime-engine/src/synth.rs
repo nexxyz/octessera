@@ -41,14 +41,16 @@ pub use engine::{
 pub use engine::{
     prepare_audio_config, prepare_fx_bus_slot, prepare_global_fx_slot,
     prepare_instrument_slot_config, prepare_instruments_config,
-    prepare_momentary_fx_start_with_epoch, prepare_momentary_fx_update, PreparedAudioConfig,
-    PreparedFxBusSlot, PreparedGlobalFxSlot, PreparedInstrumentSlot, PreparedInstrumentsConfig,
-    PreparedMomentaryFxStart, PreparedMomentaryFxUpdate, RetiredAudioState, SourceWorkerHealth,
+    prepare_momentary_fx_start_with_epoch, prepare_momentary_fx_update, CrushParams,
+    DubThrowParams, FilterSweepParams, FreezeParams, HpRiserParams, MomentaryFxParams,
+    PitchShiftParams, PreparedAudioConfig, PreparedFxBusSlot, PreparedGlobalFxSlot,
+    PreparedInstrumentSlot, PreparedInstrumentsConfig, PreparedMomentaryFxStart,
+    PreparedMomentaryFxUpdate, RetiredAudioState, ReverseParams, SourceWorkerHealth,
     SourceWorkerHealthSnapshot, SourceWorkerLoadSnapshot, SourceWorkerMode,
     SourceWorkerRenderDisposition, SourceWorkerRetirement, SourceWorkerRetirementError,
-    SourceWorkerShutdown, SourceWorkerStartHook, SynthEngine, WorkStamp, BLOCK_SLOT_SCRATCH_FRAMES,
-    BUS_CHAIN_SLOT_COST_UNITS, SOURCE_WORKER_MAX_COST_UNITS, SOURCE_WORKER_SAMPLE_COST_UNITS,
-    SOURCE_WORKER_SYNTH_COST_UNITS,
+    SourceWorkerShutdown, SourceWorkerStartHook, StutterParams, SynthEngine, TapeStopParams,
+    TranceGateParams, WashParams, WorkStamp, BLOCK_SLOT_SCRATCH_FRAMES, BUS_CHAIN_SLOT_COST_UNITS,
+    SOURCE_WORKER_MAX_COST_UNITS, SOURCE_WORKER_SAMPLE_COST_UNITS, SOURCE_WORKER_SYNTH_COST_UNITS,
 };
 #[cfg(feature = "routing-tree-executor")]
 pub use engine::{SourceWorkerLifecycle, SourceWorkerRuntime, SourceWorkerSetupError};

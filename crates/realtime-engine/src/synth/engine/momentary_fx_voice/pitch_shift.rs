@@ -9,11 +9,11 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(in crate::synth::engine) struct PitchShiftParams {
-    pub(in crate::synth::engine) target_octaves: f32,
-    pub(in crate::synth::engine) mix: f32,
-    pub(in crate::synth::engine) slide_in_len: u32,
-    pub(in crate::synth::engine) slide_out_len: u32,
+pub struct PitchShiftParams {
+    pub target_octaves: f32,
+    pub mix: f32,
+    pub slide_in_len: u32,
+    pub slide_out_len: u32,
 }
 
 impl PitchShiftParams {

@@ -1,7 +1,7 @@
 use super::super::control::MOMENTARY_FX_CAPACITY;
 use super::super::render_momentary_fx::process_momentary_fx_states;
-use super::super::{parse_momentary_fx_kind, MomentaryFxState, PreparedMomentaryFxUpdate};
-use super::{prepare_voice_update, MomentaryFxVoice};
+use super::super::{parse_momentary_fx_kind, MomentaryFxParams, MomentaryFxState};
+use super::{prepare_voice_update, MomentaryFxVoice, TranceGateParams};
 use crate::synth::MomentaryFxTarget;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -286,7 +286,7 @@ fn trance_gate_tempo_update_keeps_its_place_in_the_period() {
         &params(&[("ratePulses", 6.0), ("tempoBpm", 60.0)]),
         RATE,
     );
-    let PreparedMomentaryFxUpdate::TranceGate { period, .. } = update else {
+    let MomentaryFxParams::TranceGate(TranceGateParams { period, .. }) = update.params else {
         panic!("gate update kind");
     };
     assert_eq!(period, 12_000.0);

@@ -114,14 +114,18 @@ mod test_support;
 mod voice_block_sum;
 mod voice_budget;
 
+pub use momentary_fx_voice::{
+    CrushParams, DubThrowParams, FilterSweepParams, FreezeParams, HpRiserParams, PitchShiftParams,
+    ReverseParams, StutterParams, TapeStopParams, TranceGateParams, WashParams,
+};
 pub use prepared_control_prepare::{
     prepare_audio_config, prepare_fx_bus_slot, prepare_global_fx_slot,
     prepare_instrument_slot_config, prepare_instruments_config, PreparedAudioConfig,
     PreparedFxBusSlot, PreparedGlobalFxSlot, PreparedInstrumentSlot, PreparedInstrumentsConfig,
 };
 pub use prepared_momentary_fx::{
-    prepare_momentary_fx_start_with_epoch, prepare_momentary_fx_update, PreparedMomentaryFxStart,
-    PreparedMomentaryFxUpdate,
+    prepare_momentary_fx_start_with_epoch, prepare_momentary_fx_update, MomentaryFxParams,
+    PreparedMomentaryFxStart, PreparedMomentaryFxUpdate,
 };
 pub use retired_state::RetiredAudioState;
 use retired_state::PREVIEW_AUDITION_SLOTS;

@@ -9,9 +9,9 @@ const SILENT_SPEED: f32 = 0.15;
 const RING_SECONDS: u32 = 2;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(in crate::synth::engine) struct TapeStopParams {
-    pub(in crate::synth::engine) stop_len: u32,
-    pub(in crate::synth::engine) start_len: u32,
+pub struct TapeStopParams {
+    pub stop_len: u32,
+    pub start_len: u32,
 }
 
 impl TapeStopParams {

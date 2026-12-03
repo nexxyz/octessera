@@ -1,6 +1,6 @@
 use super::super::super::scalar_param::ScalarMutation;
 use super::super::momentary_fx_state::MomentaryFxKind;
-use super::super::PreparedMomentaryFxUpdate;
+use super::super::{MomentaryFxParams, PreparedMomentaryFxUpdate};
 use super::{
     CrushParams, DubThrowParams, FilterSweepParams, FreezeParams, HpRiserParams, MomentaryFxVoice,
     PitchShiftParams, ReverseParams, StutterParams, TapeStopParams, TranceGateParams, WashParams,
@@ -20,155 +20,40 @@ impl MomentaryFxVoice {
             *current = next;
             ScalarMutation::Changed
         }
-        match (self, update) {
-            (
-                Self::Stutter(voice),
-                PreparedMomentaryFxUpdate::Stutter {
-                    depth, segment_len, ..
-                },
-            ) => {
-                let next = StutterParams { depth, segment_len };
+        match (self, update.params) {
+            (Self::Stutter(voice), MomentaryFxParams::Stutter(next)) => {
                 if voice.params == next {
                     return ScalarMutation::Unchanged;
                 }
                 voice.retime(next);
                 ScalarMutation::Changed
             }
-            (
-                Self::Freeze(voice),
-                PreparedMomentaryFxUpdate::Freeze {
-                    mix, release_len, ..
-                },
-            ) => replace(&mut voice.params, FreezeParams { mix, release_len }),
-            (
-                Self::FilterSweep(voice),
-                PreparedMomentaryFxUpdate::FilterSweep {
-                    target_octaves,
-                    q,
-                    sweep_in_step,
-                    sweep_out_step,
-                    ..
-                },
-            ) => voice.update(FilterSweepParams {
-                target_octaves,
-                q,
-                sweep_in_step,
-                sweep_out_step,
-            }),
-            (
-                Self::PitchShift(voice),
-                PreparedMomentaryFxUpdate::PitchShift {
-                    target_octaves,
-                    mix,
-                    slide_in_len,
-                    slide_out_len,
-                    ..
-                },
-            ) => voice.update(PitchShiftParams {
-                target_octaves,
-                mix,
-                slide_in_len,
-                slide_out_len,
-            }),
-            (
-                Self::TapeStop(voice),
-                PreparedMomentaryFxUpdate::TapeStop {
-                    stop_len,
-                    start_len,
-                    ..
-                },
-            ) => replace(
-                &mut voice.params,
-                TapeStopParams {
-                    stop_len,
-                    start_len,
-                },
-            ),
-            (
-                Self::Reverse(voice),
-                PreparedMomentaryFxUpdate::Reverse {
-                    window_len, mix, ..
-                },
-            ) => replace(&mut voice.params, ReverseParams { window_len, mix }),
-            (
-                Self::TranceGate(voice),
-                PreparedMomentaryFxUpdate::TranceGate {
-                    period,
-                    depth,
-                    smooth,
-                    ..
-                },
-            ) => {
-                let next = TranceGateParams {
-                    period,
-                    depth,
-                    smooth,
-                };
+            (Self::Freeze(voice), MomentaryFxParams::Freeze(next)) => {
+                replace(&mut voice.params, next)
+            }
+            (Self::FilterSweep(voice), MomentaryFxParams::FilterSweep(next)) => voice.update(next),
+            (Self::PitchShift(voice), MomentaryFxParams::PitchShift(next)) => voice.update(next),
+            (Self::TapeStop(voice), MomentaryFxParams::TapeStop(next)) => {
+                replace(&mut voice.params, next)
+            }
+            (Self::Reverse(voice), MomentaryFxParams::Reverse(next)) => {
+                replace(&mut voice.params, next)
+            }
+            (Self::TranceGate(voice), MomentaryFxParams::TranceGate(next)) => {
                 if voice.params == next {
                     return ScalarMutation::Unchanged;
                 }
                 voice.retime(next);
                 ScalarMutation::Changed
             }
-            (
-                Self::DubThrow(voice),
-                PreparedMomentaryFxUpdate::DubThrow {
-                    delay_len,
-                    feedback,
-                    mix,
-                    ..
-                },
-            ) => replace(
-                &mut voice.params,
-                DubThrowParams {
-                    delay_len,
-                    feedback,
-                    mix,
-                },
-            ),
-            (
-                Self::Wash(voice),
-                PreparedMomentaryFxUpdate::Wash {
-                    feedback,
-                    mix,
-                    release_len,
-                    ..
-                },
-            ) => replace(
-                &mut voice.params,
-                WashParams::new(feedback, mix, release_len),
-            ),
-            (
-                Self::HpRiser(voice),
-                PreparedMomentaryFxUpdate::HpRiser {
-                    target_octaves,
-                    q,
-                    sweep_in_step,
-                    sweep_out_step,
-                    ..
-                },
-            ) => voice.update(HpRiserParams {
-                target_octaves,
-                q,
-                sweep_in_step,
-                sweep_out_step,
-            }),
-            (
-                Self::Crush(voice),
-                PreparedMomentaryFxUpdate::Crush {
-                    bits,
-                    rate_div,
-                    mix,
-                    ..
-                },
-            ) => replace(
-                &mut voice.params,
-                CrushParams {
-                    bits,
-                    rate_div,
-                    mix,
-                },
-            ),
+            (Self::DubThrow(voice), MomentaryFxParams::DubThrow(next)) => {
+                replace(&mut voice.params, next)
+            }
+            (Self::Wash(voice), MomentaryFxParams::Wash(next)) => replace(&mut voice.params, next),
+            (Self::HpRiser(voice), MomentaryFxParams::HpRiser(next)) => voice.update(next),
+            (Self::Crush(voice), MomentaryFxParams::Crush(next)) => {
+                replace(&mut voice.params, next)
+            }
             _ => ScalarMutation::Rejected,
         }
     }
@@ -181,141 +66,38 @@ pub(in crate::synth::engine) fn prepare_voice_update(
     params: &BTreeMap<String, Value>,
     sample_rate: u32,
 ) -> PreparedMomentaryFxUpdate {
-    match kind {
+    let params = match kind {
         MomentaryFxKind::Stutter => {
-            let StutterParams { depth, segment_len } = StutterParams::from_map(params, sample_rate);
-            PreparedMomentaryFxUpdate::Stutter {
-                epoch,
-                depth,
-                segment_len,
-            }
+            MomentaryFxParams::Stutter(StutterParams::from_map(params, sample_rate))
         }
         MomentaryFxKind::Freeze => {
-            let FreezeParams { mix, release_len } = FreezeParams::from_map(params, sample_rate);
-            PreparedMomentaryFxUpdate::Freeze {
-                epoch,
-                mix,
-                release_len,
-            }
+            MomentaryFxParams::Freeze(FreezeParams::from_map(params, sample_rate))
         }
         MomentaryFxKind::FilterSweep => {
-            let FilterSweepParams {
-                target_octaves,
-                q,
-                sweep_in_step,
-                sweep_out_step,
-            } = FilterSweepParams::from_map(params, sample_rate);
-            PreparedMomentaryFxUpdate::FilterSweep {
-                epoch,
-                target_octaves,
-                q,
-                sweep_in_step,
-                sweep_out_step,
-            }
+            MomentaryFxParams::FilterSweep(FilterSweepParams::from_map(params, sample_rate))
         }
         MomentaryFxKind::PitchShift => {
-            let PitchShiftParams {
-                target_octaves,
-                mix,
-                slide_in_len,
-                slide_out_len,
-            } = PitchShiftParams::from_map(params, sample_rate);
-            PreparedMomentaryFxUpdate::PitchShift {
-                epoch,
-                target_octaves,
-                mix,
-                slide_in_len,
-                slide_out_len,
-            }
+            MomentaryFxParams::PitchShift(PitchShiftParams::from_map(params, sample_rate))
         }
         MomentaryFxKind::TapeStop => {
-            let TapeStopParams {
-                stop_len,
-                start_len,
-            } = TapeStopParams::from_map(params, sample_rate);
-            PreparedMomentaryFxUpdate::TapeStop {
-                epoch,
-                stop_len,
-                start_len,
-            }
+            MomentaryFxParams::TapeStop(TapeStopParams::from_map(params, sample_rate))
         }
         MomentaryFxKind::Reverse => {
-            let ReverseParams { window_len, mix } = ReverseParams::from_map(params, sample_rate);
-            PreparedMomentaryFxUpdate::Reverse {
-                epoch,
-                window_len,
-                mix,
-            }
+            MomentaryFxParams::Reverse(ReverseParams::from_map(params, sample_rate))
         }
         MomentaryFxKind::TranceGate => {
-            let TranceGateParams {
-                period,
-                depth,
-                smooth,
-            } = TranceGateParams::from_map(params, sample_rate);
-            PreparedMomentaryFxUpdate::TranceGate {
-                epoch,
-                period,
-                depth,
-                smooth,
-            }
+            MomentaryFxParams::TranceGate(TranceGateParams::from_map(params, sample_rate))
         }
         MomentaryFxKind::DubThrow => {
-            let DubThrowParams {
-                delay_len,
-                feedback,
-                mix,
-            } = DubThrowParams::from_map(params, sample_rate);
-            PreparedMomentaryFxUpdate::DubThrow {
-                epoch,
-                delay_len,
-                feedback,
-                mix,
-            }
+            MomentaryFxParams::DubThrow(DubThrowParams::from_map(params, sample_rate))
         }
-        MomentaryFxKind::Wash => {
-            let WashParams {
-                feedback,
-                mix,
-                release_len,
-                ..
-            } = WashParams::from_map(params, sample_rate);
-            PreparedMomentaryFxUpdate::Wash {
-                epoch,
-                feedback,
-                mix,
-                release_len,
-            }
-        }
+        MomentaryFxKind::Wash => MomentaryFxParams::Wash(WashParams::from_map(params, sample_rate)),
         MomentaryFxKind::HpRiser => {
-            let HpRiserParams {
-                target_octaves,
-                q,
-                sweep_in_step,
-                sweep_out_step,
-            } = HpRiserParams::from_map(params, sample_rate);
-            PreparedMomentaryFxUpdate::HpRiser {
-                epoch,
-                target_octaves,
-                q,
-                sweep_in_step,
-                sweep_out_step,
-            }
+            MomentaryFxParams::HpRiser(HpRiserParams::from_map(params, sample_rate))
         }
-        MomentaryFxKind::Crush => {
-            let CrushParams {
-                bits,
-                rate_div,
-                mix,
-            } = CrushParams::from_map(params);
-            PreparedMomentaryFxUpdate::Crush {
-                epoch,
-                bits,
-                rate_div,
-                mix,
-            }
-        }
-    }
+        MomentaryFxKind::Crush => MomentaryFxParams::Crush(CrushParams::from_map(params)),
+    };
+    PreparedMomentaryFxUpdate { epoch, params }
 }
 
 /// The parameter keys a Play FX type accepts.

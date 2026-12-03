@@ -1,5 +1,6 @@
 use super::super::super::scalar_param::ScalarMutation;
-use super::super::prepared_momentary_fx::PreparedMomentaryFxUpdate;
+use super::super::prepared_momentary_fx::{MomentaryFxParams, PreparedMomentaryFxUpdate};
+use super::super::PitchShiftParams;
 use super::{MomentaryFxKind, MomentaryFxState, SynthEngine, PITCH_FILL_FRAMES};
 use crate::synth::MomentaryFxTarget;
 use serde_json::json;
@@ -223,12 +224,14 @@ fn pitch_repeated_stop_does_not_reset_release_and_releasing_updates_are_rejected
     assert_eq!(pitch_mix(&engine.momentary_fx[0]), 1.0);
     let epoch = engine.momentary_fx[0].epoch;
     assert_eq!(
-        engine.apply_prepared_momentary_fx_update(PreparedMomentaryFxUpdate::PitchShift {
+        engine.apply_prepared_momentary_fx_update(PreparedMomentaryFxUpdate {
             epoch,
-            target_octaves: 0.0,
-            mix: 0.25,
-            slide_in_len: 120,
-            slide_out_len: 180,
+            params: MomentaryFxParams::PitchShift(PitchShiftParams {
+                target_octaves: 0.0,
+                mix: 0.25,
+                slide_in_len: 120,
+                slide_out_len: 180,
+            }),
         }),
         ScalarMutation::Rejected
     );

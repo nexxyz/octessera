@@ -1,6 +1,10 @@
 use super::super::scalar_param::ScalarMutation;
 use super::momentary_fx_state::{parse_momentary_fx_kind, MomentaryFxKind, MomentaryFxState};
-use super::momentary_fx_voice::{prepare_voice_update, voice_param_keys};
+use super::momentary_fx_voice::{
+    prepare_voice_update, voice_param_keys, CrushParams, DubThrowParams, FilterSweepParams,
+    FreezeParams, HpRiserParams, PitchShiftParams, ReverseParams, StutterParams, TapeStopParams,
+    TranceGateParams, WashParams,
+};
 use super::retired_state::{store_retired_momentary, RetiredAudioState};
 use super::*;
 
@@ -16,90 +20,25 @@ impl PreparedMomentaryFxStart {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum PreparedMomentaryFxUpdate {
-    Stutter {
-        epoch: u64,
-        depth: f32,
-        segment_len: usize,
-    },
-    Freeze {
-        epoch: u64,
-        mix: f32,
-        release_len: u32,
-    },
-    FilterSweep {
-        epoch: u64,
-        target_octaves: f32,
-        q: f32,
-        sweep_in_step: f32,
-        sweep_out_step: f32,
-    },
-    PitchShift {
-        epoch: u64,
-        target_octaves: f32,
-        mix: f32,
-        slide_in_len: u32,
-        slide_out_len: u32,
-    },
-    TapeStop {
-        epoch: u64,
-        stop_len: u32,
-        start_len: u32,
-    },
-    Reverse {
-        epoch: u64,
-        window_len: u32,
-        mix: f32,
-    },
-    TranceGate {
-        epoch: u64,
-        period: f32,
-        depth: f32,
-        smooth: f32,
-    },
-    DubThrow {
-        epoch: u64,
-        delay_len: f32,
-        feedback: f32,
-        mix: f32,
-    },
-    Wash {
-        epoch: u64,
-        feedback: f32,
-        mix: f32,
-        release_len: u32,
-    },
-    HpRiser {
-        epoch: u64,
-        target_octaves: f32,
-        q: f32,
-        sweep_in_step: f32,
-        sweep_out_step: f32,
-    },
-    Crush {
-        epoch: u64,
-        bits: u32,
-        rate_div: u32,
-        mix: f32,
-    },
+pub struct PreparedMomentaryFxUpdate {
+    pub epoch: u64,
+    pub params: MomentaryFxParams,
 }
 
-impl PreparedMomentaryFxUpdate {
-    pub fn epoch(self) -> u64 {
-        match self {
-            Self::Stutter { epoch, .. }
-            | Self::Freeze { epoch, .. }
-            | Self::FilterSweep { epoch, .. }
-            | Self::PitchShift { epoch, .. }
-            | Self::TapeStop { epoch, .. }
-            | Self::Reverse { epoch, .. }
-            | Self::TranceGate { epoch, .. }
-            | Self::DubThrow { epoch, .. }
-            | Self::Wash { epoch, .. }
-            | Self::HpRiser { epoch, .. }
-            | Self::Crush { epoch, .. } => epoch,
-        }
-    }
+/// The live settings of one Play FX type, as its voice holds them.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum MomentaryFxParams {
+    Stutter(StutterParams),
+    Freeze(FreezeParams),
+    FilterSweep(FilterSweepParams),
+    PitchShift(PitchShiftParams),
+    TapeStop(TapeStopParams),
+    Reverse(ReverseParams),
+    TranceGate(TranceGateParams),
+    DubThrow(DubThrowParams),
+    Wash(WashParams),
+    HpRiser(HpRiserParams),
+    Crush(CrushParams),
 }
 
 impl SynthEngine {
@@ -185,7 +124,7 @@ impl SynthEngine {
         let Some(fx) = self
             .momentary_fx
             .iter_mut()
-            .find(|fx| fx.epoch == update.epoch())
+            .find(|fx| fx.epoch == update.epoch)
         else {
             return ScalarMutation::Rejected;
         };

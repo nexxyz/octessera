@@ -186,10 +186,12 @@ fn prepared_momentary_updates_preserve_buffers_and_are_allocation_free() {
     let right_ptr = fx.voice.stutter().right.as_ptr();
     let left_capacity = fx.voice.stutter().left.capacity();
     let right_capacity = fx.voice.stutter().right.capacity();
-    let update = PreparedMomentaryFxUpdate::Stutter {
+    let update = PreparedMomentaryFxUpdate {
         epoch: 17,
-        depth: 0.2,
-        segment_len: 2_000,
+        params: MomentaryFxParams::Stutter(StutterParams {
+            depth: 0.2,
+            segment_len: 2_000,
+        }),
     };
     let (result, allocations, deallocations) =
         crate::synth::test_allocator::count_allocations_and_deallocations(|| {

@@ -6,10 +6,10 @@ use std::collections::BTreeMap;
 const MIN_EDGE_MS: f32 = 1.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(in crate::synth::engine) struct TranceGateParams {
-    pub(in crate::synth::engine) period: f32,
-    pub(in crate::synth::engine) depth: f32,
-    pub(in crate::synth::engine) smooth: f32,
+pub struct TranceGateParams {
+    pub period: f32,
+    pub depth: f32,
+    pub smooth: f32,
 }
 
 impl TranceGateParams {

@@ -72,7 +72,7 @@ impl MomentaryUpdateCell {
         let Some(revision) = self.acquire_writer() else {
             return false;
         };
-        let epoch = update.epoch();
+        let epoch = update.epoch;
         if !self.is_active(epoch) {
             self.release_writer(revision);
             return false;
@@ -203,7 +203,7 @@ impl MomentaryLatestTable {
 
     pub(super) fn publish(&self, update: PreparedMomentaryFxUpdate) -> bool {
         self.release_pending_cells();
-        let epoch = update.epoch();
+        let epoch = update.epoch;
         self.cells
             .iter()
             .find(|cell| cell.is_active(epoch))

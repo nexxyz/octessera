@@ -8,11 +8,11 @@ use std::collections::BTreeMap;
 const OPEN_CUTOFF_HZ: f32 = 20_000.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(in crate::synth::engine) struct FilterSweepParams {
-    pub(in crate::synth::engine) target_octaves: f32,
-    pub(in crate::synth::engine) q: f32,
-    pub(in crate::synth::engine) sweep_in_step: f32,
-    pub(in crate::synth::engine) sweep_out_step: f32,
+pub struct FilterSweepParams {
+    pub target_octaves: f32,
+    pub q: f32,
+    pub sweep_in_step: f32,
+    pub sweep_out_step: f32,
 }
 
 impl FilterSweepParams {

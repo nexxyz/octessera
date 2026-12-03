@@ -13,11 +13,11 @@ const OPEN_HZ: f32 = 20.0;
 const ENGAGE_SPAN: f32 = 0.1;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(in crate::synth::engine) struct HpRiserParams {
-    pub(in crate::synth::engine) target_octaves: f32,
-    pub(in crate::synth::engine) q: f32,
-    pub(in crate::synth::engine) sweep_in_step: f32,
-    pub(in crate::synth::engine) sweep_out_step: f32,
+pub struct HpRiserParams {
+    pub target_octaves: f32,
+    pub q: f32,
+    pub sweep_in_step: f32,
+    pub sweep_out_step: f32,
 }
 
 impl HpRiserParams {

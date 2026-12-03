@@ -4,9 +4,9 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(in crate::synth::engine) struct StutterParams {
-    pub(in crate::synth::engine) depth: f32,
-    pub(in crate::synth::engine) segment_len: usize,
+pub struct StutterParams {
+    pub depth: f32,
+    pub segment_len: usize,
 }
 
 impl StutterParams {

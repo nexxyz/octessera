@@ -1,6 +1,8 @@
 use realtime_engine::synth::{
-    BusIdleThreshold, DrumParamId, DspRuntimeConfig, FmParamId, FxParamId, PluckParamId,
-    PreparedMomentaryFxUpdate, SampleBankParamId, SynthParamId, VoiceStealingMode,
+    BusIdleThreshold, CrushParams, DrumParamId, DspRuntimeConfig, DubThrowParams,
+    FilterSweepParams, FmParamId, FreezeParams, FxParamId, HpRiserParams, MomentaryFxParams,
+    PitchShiftParams, PluckParamId, PreparedMomentaryFxUpdate, ReverseParams, SampleBankParamId,
+    StutterParams, SynthParamId, TapeStopParams, TranceGateParams, VoiceStealingMode, WashParams,
     WorkerWarningThreshold, BUS_COUNT, BUS_SLOTS_PER_BUS, GLOBAL_FX_SLOT_COUNT,
     INSTRUMENT_SLOT_COUNT,
 };
@@ -283,93 +285,55 @@ pub(super) fn decode_voice_mode(value: u64) -> VoiceStealingMode {
 }
 
 pub(super) fn encode_momentary(update: PreparedMomentaryFxUpdate) -> (u8, [u32; 4]) {
-    match update {
-        PreparedMomentaryFxUpdate::Stutter {
-            depth, segment_len, ..
-        } => (0, [depth.to_bits(), segment_len as u32, 0, 0]),
-        PreparedMomentaryFxUpdate::Freeze {
-            mix, release_len, ..
-        } => (1, [mix.to_bits(), release_len, 0, 0]),
-        PreparedMomentaryFxUpdate::FilterSweep {
-            target_octaves,
-            q,
-            sweep_in_step,
-            sweep_out_step,
-            ..
-        } => (
+    match update.params {
+        MomentaryFxParams::Stutter(p) => (0, [p.depth.to_bits(), p.segment_len as u32, 0, 0]),
+        MomentaryFxParams::Freeze(p) => (1, [p.mix.to_bits(), p.release_len, 0, 0]),
+        MomentaryFxParams::FilterSweep(p) => (
             2,
             [
-                target_octaves.to_bits(),
-                q.to_bits(),
-                sweep_in_step.to_bits(),
-                sweep_out_step.to_bits(),
+                p.target_octaves.to_bits(),
+                p.q.to_bits(),
+                p.sweep_in_step.to_bits(),
+                p.sweep_out_step.to_bits(),
             ],
         ),
-        PreparedMomentaryFxUpdate::PitchShift {
-            target_octaves,
-            mix,
-            slide_in_len,
-            slide_out_len,
-            ..
-        } => (
+        MomentaryFxParams::PitchShift(p) => (
             3,
             [
-                target_octaves.to_bits(),
-                mix.to_bits(),
-                slide_in_len,
-                slide_out_len,
+                p.target_octaves.to_bits(),
+                p.mix.to_bits(),
+                p.slide_in_len,
+                p.slide_out_len,
             ],
         ),
-        PreparedMomentaryFxUpdate::TapeStop {
-            stop_len,
-            start_len,
-            ..
-        } => (4, [stop_len, start_len, 0, 0]),
-        PreparedMomentaryFxUpdate::Reverse {
-            window_len, mix, ..
-        } => (5, [window_len, mix.to_bits(), 0, 0]),
-        PreparedMomentaryFxUpdate::TranceGate {
-            period,
-            depth,
-            smooth,
-            ..
-        } => (6, [period.to_bits(), depth.to_bits(), smooth.to_bits(), 0]),
-        PreparedMomentaryFxUpdate::DubThrow {
-            delay_len,
-            feedback,
-            mix,
-            ..
-        } => (
-            7,
-            [delay_len.to_bits(), feedback.to_bits(), mix.to_bits(), 0],
+        MomentaryFxParams::TapeStop(p) => (4, [p.stop_len, p.start_len, 0, 0]),
+        MomentaryFxParams::Reverse(p) => (5, [p.window_len, p.mix.to_bits(), 0, 0]),
+        MomentaryFxParams::TranceGate(p) => (
+            6,
+            [p.period.to_bits(), p.depth.to_bits(), p.smooth.to_bits(), 0],
         ),
-        PreparedMomentaryFxUpdate::Wash {
-            feedback,
-            mix,
-            release_len,
-            ..
-        } => (8, [feedback.to_bits(), mix.to_bits(), release_len, 0]),
-        PreparedMomentaryFxUpdate::HpRiser {
-            target_octaves,
-            q,
-            sweep_in_step,
-            sweep_out_step,
-            ..
-        } => (
+        MomentaryFxParams::DubThrow(p) => (
+            7,
+            [
+                p.delay_len.to_bits(),
+                p.feedback.to_bits(),
+                p.mix.to_bits(),
+                0,
+            ],
+        ),
+        MomentaryFxParams::Wash(p) => {
+            (8, [p.feedback.to_bits(), p.mix.to_bits(), p.release_len, 0])
+        }
+        MomentaryFxParams::HpRiser(p) => (
             9,
             [
-                target_octaves.to_bits(),
-                q.to_bits(),
-                sweep_in_step.to_bits(),
-                sweep_out_step.to_bits(),
+                p.target_octaves.to_bits(),
+                p.q.to_bits(),
+                p.sweep_in_step.to_bits(),
+                p.sweep_out_step.to_bits(),
             ],
         ),
-        PreparedMomentaryFxUpdate::Crush {
-            bits,
-            rate_div,
-            mix,
-            ..
-        } => (10, [bits, rate_div, mix.to_bits(), 0]),
+        MomentaryFxParams::Crush(p) => (10, [p.bits, p.rate_div, p.mix.to_bits(), 0]),
     }
 }
 
@@ -378,74 +342,61 @@ pub(super) fn decode_momentary(
     kind: u8,
     values: [u32; 4],
 ) -> Option<PreparedMomentaryFxUpdate> {
-    Some(match kind {
-        0 => PreparedMomentaryFxUpdate::Stutter {
-            epoch,
-            depth: f32::from_bits(values[0]),
+    let float = |index: usize| f32::from_bits(values[index]);
+    let params = match kind {
+        0 => MomentaryFxParams::Stutter(StutterParams {
+            depth: float(0),
             segment_len: values[1] as usize,
-        },
-        1 => PreparedMomentaryFxUpdate::Freeze {
-            epoch,
-            mix: f32::from_bits(values[0]),
+        }),
+        1 => MomentaryFxParams::Freeze(FreezeParams {
+            mix: float(0),
             release_len: values[1],
-        },
-        2 => PreparedMomentaryFxUpdate::FilterSweep {
-            epoch,
-            target_octaves: f32::from_bits(values[0]),
-            q: f32::from_bits(values[1]),
-            sweep_in_step: f32::from_bits(values[2]),
-            sweep_out_step: f32::from_bits(values[3]),
-        },
-        3 => PreparedMomentaryFxUpdate::PitchShift {
-            epoch,
-            target_octaves: f32::from_bits(values[0]),
-            mix: f32::from_bits(values[1]),
+        }),
+        2 => MomentaryFxParams::FilterSweep(FilterSweepParams {
+            target_octaves: float(0),
+            q: float(1),
+            sweep_in_step: float(2),
+            sweep_out_step: float(3),
+        }),
+        3 => MomentaryFxParams::PitchShift(PitchShiftParams {
+            target_octaves: float(0),
+            mix: float(1),
             slide_in_len: values[2].max(1),
             slide_out_len: values[3].max(1),
-        },
-        4 => PreparedMomentaryFxUpdate::TapeStop {
-            epoch,
+        }),
+        4 => MomentaryFxParams::TapeStop(TapeStopParams {
             stop_len: values[0].max(1),
             start_len: values[1].max(1),
-        },
-        5 => PreparedMomentaryFxUpdate::Reverse {
-            epoch,
+        }),
+        5 => MomentaryFxParams::Reverse(ReverseParams {
             window_len: values[0],
-            mix: f32::from_bits(values[1]),
-        },
-        6 => PreparedMomentaryFxUpdate::TranceGate {
-            epoch,
-            period: f32::from_bits(values[0]),
-            depth: f32::from_bits(values[1]),
-            smooth: f32::from_bits(values[2]),
-        },
-        7 => PreparedMomentaryFxUpdate::DubThrow {
-            epoch,
-            delay_len: f32::from_bits(values[0]),
-            feedback: f32::from_bits(values[1]),
-            mix: f32::from_bits(values[2]),
-        },
-        8 => PreparedMomentaryFxUpdate::Wash {
-            epoch,
-            feedback: f32::from_bits(values[0]),
-            mix: f32::from_bits(values[1]),
-            release_len: values[2].max(1),
-        },
-        9 => PreparedMomentaryFxUpdate::HpRiser {
-            epoch,
-            target_octaves: f32::from_bits(values[0]),
-            q: f32::from_bits(values[1]),
-            sweep_in_step: f32::from_bits(values[2]),
-            sweep_out_step: f32::from_bits(values[3]),
-        },
-        10 => PreparedMomentaryFxUpdate::Crush {
-            epoch,
+            mix: float(1),
+        }),
+        6 => MomentaryFxParams::TranceGate(TranceGateParams {
+            period: float(0),
+            depth: float(1),
+            smooth: float(2),
+        }),
+        7 => MomentaryFxParams::DubThrow(DubThrowParams {
+            delay_len: float(0),
+            feedback: float(1),
+            mix: float(2),
+        }),
+        8 => MomentaryFxParams::Wash(WashParams::new(float(0), float(1), values[2].max(1))),
+        9 => MomentaryFxParams::HpRiser(HpRiserParams {
+            target_octaves: float(0),
+            q: float(1),
+            sweep_in_step: float(2),
+            sweep_out_step: float(3),
+        }),
+        10 => MomentaryFxParams::Crush(CrushParams {
             bits: values[0],
             rate_div: values[1],
-            mix: f32::from_bits(values[2]),
-        },
+            mix: float(2),
+        }),
         _ => return None,
-    })
+    };
+    Some(PreparedMomentaryFxUpdate { epoch, params })
 }
 
 #[cfg(test)]

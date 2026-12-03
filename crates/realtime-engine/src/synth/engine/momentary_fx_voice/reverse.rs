@@ -7,9 +7,9 @@ const MAX_LENGTH_MS: f32 = 1_000.0;
 const LOOP_FADE_MS: u32 = 5;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(in crate::synth::engine) struct ReverseParams {
-    pub(in crate::synth::engine) window_len: u32,
-    pub(in crate::synth::engine) mix: f32,
+pub struct ReverseParams {
+    pub window_len: u32,
+    pub mix: f32,
 }
 
 impl ReverseParams {

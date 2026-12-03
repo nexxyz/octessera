@@ -18,21 +18,32 @@ mod trance_gate;
 mod updates;
 mod wash;
 
-use crush::{CrushParams, CrushVoice};
-use dub_throw::{DubThrowParams, DubThrowVoice};
-use filter_sweep::{FilterSweepParams, FilterSweepVoice};
+pub use crush::CrushParams;
+use crush::CrushVoice;
+pub use dub_throw::DubThrowParams;
+use dub_throw::DubThrowVoice;
+pub use filter_sweep::FilterSweepParams;
+use filter_sweep::FilterSweepVoice;
+pub use freeze::FreezeParams;
+use freeze::FreezeVoice;
 #[cfg(test)]
 pub(super) use freeze::FREEZE_INJECT_MS;
-use freeze::{FreezeParams, FreezeVoice};
-use hp_riser::{HpRiserParams, HpRiserVoice};
+pub use hp_riser::HpRiserParams;
+use hp_riser::HpRiserVoice;
+pub use pitch_shift::PitchShiftParams;
+use pitch_shift::PitchShiftVoice;
 pub(super) use pitch_shift::PitchStopAction;
-use pitch_shift::{PitchShiftParams, PitchShiftVoice};
-use reverse::{ReverseParams, ReverseVoice};
-use stutter::{StutterParams, StutterVoice};
-use tape_stop::{TapeStopParams, TapeStopVoice};
-use trance_gate::{TranceGateParams, TranceGateVoice};
+pub use reverse::ReverseParams;
+use reverse::ReverseVoice;
+pub use stutter::StutterParams;
+use stutter::StutterVoice;
+pub use tape_stop::TapeStopParams;
+use tape_stop::TapeStopVoice;
+pub use trance_gate::TranceGateParams;
+use trance_gate::TranceGateVoice;
 pub(super) use updates::{prepare_voice_update, voice_param_keys};
-use wash::{WashParams, WashVoice};
+pub use wash::WashParams;
+use wash::WashVoice;
 
 /// Fade length for the press and release envelopes of gate, crush, dub throw and wash sends, and
 /// for a releasing tail a new press retires.

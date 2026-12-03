@@ -5,10 +5,10 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(in crate::synth::engine) struct CrushParams {
-    pub(in crate::synth::engine) bits: u32,
-    pub(in crate::synth::engine) rate_div: u32,
-    pub(in crate::synth::engine) mix: f32,
+pub struct CrushParams {
+    pub bits: u32,
+    pub rate_div: u32,
+    pub mix: f32,
 }
 
 impl CrushParams {

@@ -15,10 +15,10 @@ const DEFAULT_PULSES: f32 = 24.0;
 const LONGEST_PULSES: f32 = 48.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(in crate::synth::engine) struct DubThrowParams {
-    pub(in crate::synth::engine) delay_len: f32,
-    pub(in crate::synth::engine) feedback: f32,
-    pub(in crate::synth::engine) mix: f32,
+pub struct DubThrowParams {
+    pub delay_len: f32,
+    pub feedback: f32,
+    pub mix: f32,
 }
 
 impl DubThrowParams {
