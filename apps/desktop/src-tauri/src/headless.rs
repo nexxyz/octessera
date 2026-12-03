@@ -314,7 +314,7 @@ impl HeadlessSession {
             .is_some_and(|tap| tap.is_active() && tap.queued_chunks() > 0)
         {
             if Instant::now() >= deadline {
-                return Err("the recorder's writer took no audio for 20 s".into());
+                return Err("the recorder's writer still had queued chunks after 20 s".into());
             }
             std::thread::sleep(Duration::from_millis(1));
         }
