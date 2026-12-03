@@ -179,48 +179,80 @@ fn a_one_shot_retrig_gives_every_hit_the_same_gate() {
     }
 }
 
-/// A 35 ms Gate One-Shot struck once in one read of `pulses` pulses from pulse `from`: its Gate
-/// on MIDI out, and how long after its note-off sounds the runtime sends it out.
-fn one_read_note(midi: bool, from: u64, pulses: u32) -> (Duration, Duration) {
-    let mut runner = ratcheting_runner(midi, 0, 35);
+/// The MIDI out messages from the `sent`th on, each with when it leaves the timed sender: at its
+/// stamp, or at once when that is already past at the host clock they were handed over at.
+fn wire_times(host: &FakeHost, sent: usize) -> Vec<(u8, Instant)> {
+    let messages = host.midi_messages[sent..].iter();
+    let stamps = host.midi_message_at[sent..].iter();
+    let now = host.clock.unwrap();
+    messages
+        .zip(stamps)
+        .map(|(bytes, at)| (bytes[0] & 0xF0, at.unwrap().max(now)))
+        .collect()
+}
+
+/// A One-Shot with a `gate_ms` Gate struck once in one read of `read`, `pulses` pulses from
+/// pulse `from`: how long its note-off leaves the sender after its note-on.
+fn wire_gate(midi: bool, from: u64, read: Duration, pulses: u64, gate_ms: u16) -> Duration {
+    let mut runner = ratcheting_runner(midi, 0, gate_ms);
     let (mut runtime, mut host) = started(&mut runner);
     while runner.transport.current_ppqn_pulse < from {
         advance(&mut runtime, &mut runner, &mut host, MS);
     }
     clear(&mut host);
-    let read_start = host.clock.unwrap();
-    advance(&mut runtime, &mut runner, &mut host, PULSE * pulses);
-    let read_pulses = runner.transport.current_ppqn_pulse - from;
-    assert_eq!(read_pulses, u64::from(pulses), "midi {midi}");
-    let ons = midi_stamps(&host, 0x90);
-    assert_eq!(ons.len(), 1, "midi {midi}: {ons:?}");
-    while midi_stamps(&host, 0x80).is_empty() {
-        assert!(host.clock.unwrap() - read_start < Duration::from_secs(2));
+    advance(&mut runtime, &mut runner, &mut host, read);
+    assert_eq!(
+        runner.transport.current_ppqn_pulse - from,
+        pulses,
+        "midi {midi}"
+    );
+    let mut wire = wire_times(&host, 0);
+    let started = host.clock.unwrap();
+    while !wire.iter().any(|(status, _)| *status == 0x80) {
+        assert!(
+            host.clock.unwrap() - started < Duration::from_secs(1),
+            "midi {midi}"
+        );
+        let sent = host.midi_messages.len();
         advance(&mut runtime, &mut runner, &mut host, MS);
+        wire.extend(wire_times(&host, sent));
     }
-    let off = midi_stamps(&host, 0x80)[0];
-    let sent_late = host.clock.unwrap() - (off - DELAY);
-    (off - ons[0], sent_late)
+    let at = |status| wire.iter().find(|(sent, _)| *sent == status).unwrap().1;
+    let ons = wire.iter().filter(|(status, _)| *status == 0x90).count();
+    assert_eq!(ons, 1, "midi {midi}: {wire:?}");
+    at(0x80) - at(0x90)
 }
 
-/// A catch-up read of 10 pulses strikes a note at its fourth pulse: its note-off goes out at its
-/// own time, rather than as late as the read is long after that pulse.
+fn assert_full_gate(midi: bool, gate: Duration, wire_gate: Duration) {
+    assert!(wire_gate.abs_diff(gate) < MS, "midi {midi}: {wire_gate:?}");
+}
+
+/// A catch-up read of 10 pulses strikes a note at its fourth pulse: the note sounds its full Gate
+/// from when its note-on goes out, neither as long as the read nor cut short.
 #[test]
-fn a_one_shot_struck_in_a_catch_up_read_ends_on_time() {
+fn a_one_shot_struck_in_a_catch_up_read_keeps_its_gate() {
     for midi in [true, false] {
-        let (gate, sent_late) = one_read_note(midi, 8, 10);
-        assert_eq!(gate, MS * 35, "midi {midi}");
-        assert!(sent_late < MS, "midi {midi}: {sent_late:?}");
+        let wire = wire_gate(midi, 8, PULSE * 10, 10, 35);
+        assert_full_gate(midi, MS * 35, wire);
     }
 }
 
-/// A stall of 30 pulses, whose last pulse is the one that strikes: its note-off goes out its
-/// Gate after that pulse, not a whole stall later.
+/// A stall of 30 pulses, whose last pulse is the one that strikes: the note sounds its full Gate,
+/// not a whole stall longer.
 #[test]
-fn a_one_shot_struck_at_the_end_of_a_stall_ends_on_time() {
+fn a_one_shot_struck_at_the_end_of_a_stall_keeps_its_gate() {
     for midi in [true, false] {
-        let (gate, sent_late) = one_read_note(midi, 6, 30);
-        assert_eq!(gate, MS * 35, "midi {midi}");
-        assert!(sent_late < MS, "midi {midi}: {sent_late:?}");
+        let wire = wire_gate(midi, 6, PULSE * 30, 30, 35);
+        assert_full_gate(midi, MS * 35, wire);
+    }
+}
+
+/// A one-pulse read 19 ms after its pulse, as a slow OLED frame brings it, strikes a 10 ms Gate
+/// note already late: it still sounds its full 10 ms.
+#[test]
+fn a_short_one_shot_struck_late_keeps_its_gate() {
+    for midi in [true, false] {
+        let wire = wire_gate(midi, 11, PULSE + MS * 19, 1, 10);
+        assert_full_gate(midi, MS * 10, wire);
     }
 }

@@ -123,7 +123,8 @@ impl PlaybackRuntime {
                 )?;
                 if let Some(duration_ms) = duration_ms {
                     let duration = Duration::from_millis(u64::from(duration_ms));
-                    let at = self.sequenced_at.and_then(|at| at.checked_add(duration));
+                    let struck_at = self.sequenced_at.map(|at| at.max(host.now()));
+                    let at = struck_at.and_then(|at| at.checked_add(duration));
                     let due_at = at.and_then(|at| self.stamp_runtime_time(at));
                     let due_at = due_at.unwrap_or_else(|| {
                         let offset = self.sequenced_at.zip(self.ingest_stamp);

@@ -181,10 +181,26 @@ fn internal_clock_advances_runner_and_schedules_note_offs() {
         midi_out_internal_channels: u16::MAX,
     });
     let mut runner = FakeRunner::default();
-    let mut host = FakeHost::default();
+    let mut host = FakeHost {
+        clock: Some(std::time::Instant::now()),
+        ..FakeHost::default()
+    };
     set_runtime_playing(&mut runtime, &mut host);
+    let mut advance = |ms: u64, runner: &mut FakeRunner, host: &mut FakeHost| {
+        host.clock = host
+            .clock
+            .map(|now| now + std::time::Duration::from_millis(ms));
+        runtime.advance(ms, runner, host).unwrap();
+        host.clock.unwrap()
+    };
+    let leaves_at = |host: &FakeHost, bytes: &[u8], handed_over| {
+        let index = host.midi_messages.iter().position(|sent| sent == bytes);
+        let skew = host.midi_message_at.len() - host.midi_messages.len();
+        let at: std::time::Instant = host.midi_message_at[skew + index.unwrap()].unwrap();
+        at.max(handed_over)
+    };
 
-    runtime.advance(500, &mut runner, &mut host).unwrap();
+    let read_end = advance(500, &mut runner, &mut host);
 
     assert!(matches!(
         runner.seen[0],
@@ -192,11 +208,15 @@ fn internal_clock_advances_runner_and_schedules_note_offs() {
     ));
     assert_eq!(host.midi_messages[0], vec![0x90, 60, 100]);
     assert_eq!(host.midi_messages[1], vec![0xF8]);
-    assert_eq!(host.midi_messages.len(), 26);
-    assert_eq!(host.midi_messages[25], vec![0x80, 60, 0]);
-    let at = &host.midi_message_at[host.midi_message_at.len() - 26..];
-    let gate = at[25].unwrap() - at[0].unwrap();
-    assert_eq!(gate, std::time::Duration::from_millis(30));
+    assert_eq!(host.midi_messages.len(), 25);
+    let note_on_sent = leaves_at(&host, &[0x90, 60, 100], read_end);
+
+    let next_read_end = advance(30, &mut runner, &mut host);
+    let note_off_sent = leaves_at(&host, &[0x80, 60, 0], next_read_end);
+    let gate = note_off_sent - note_on_sent;
+    assert!(
+        gate.abs_diff(std::time::Duration::from_millis(30)) < std::time::Duration::from_millis(1)
+    );
 }
 
 #[test]
