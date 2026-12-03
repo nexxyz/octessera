@@ -52,6 +52,19 @@ impl PlaybackRuntime {
         pulse_at.checked_add(self.sequenced_delay)
     }
 
+    /// The host instant of the internal clock's runtime time `at`, when a message sent unstamped
+    /// then leaves.
+    pub(super) fn runtime_instant(&self, at: Duration) -> Option<Instant> {
+        if self.config.sync_source != SyncSource::Internal {
+            return None;
+        }
+        let (anchor, anchor_now) = self.clock_anchor?;
+        match at.checked_sub(anchor_now) {
+            Some(after) => anchor.checked_add(after),
+            None => anchor.checked_sub(anchor_now - at),
+        }
+    }
+
     /// The runtime time an internal-clock stamp sounds at, the inverse of `pulse_stamp`.
     pub(super) fn stamp_runtime_time(&self, at: Instant) -> Option<Duration> {
         if self.config.sync_source != SyncSource::Internal {

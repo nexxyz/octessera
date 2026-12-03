@@ -97,7 +97,7 @@ impl PlaybackRuntime {
                 if !mirrored {
                     self.mirrored_held_notes.remove(&(channel, note));
                 }
-                if let ScheduledEnd::Cut(at) = self.cut_scheduled_end(note_off) {
+                if let Some(at) = self.cut_scheduled_end(note_off) {
                     self.send_midi_message(&note_off, at, RuntimeOperation::MidiEvent, host)?;
                 }
                 self.send_midi_message(
@@ -134,11 +134,9 @@ impl PlaybackRuntime {
             MusicalEvent::NoteOff { channel, note } => {
                 // A note-off that reaches a one-shot before its length ends is its only end.
                 let note_off = [0x80 | (channel & 0x0F), note.min(127), 0];
-                let at = match self.cut_scheduled_end(note_off) {
-                    ScheduledEnd::Kept => return Ok(()),
-                    ScheduledEnd::Cut(at) => at,
-                    ScheduledEnd::None => self.sequenced_at,
-                };
+                let at = self
+                    .cut_scheduled_end(note_off)
+                    .unwrap_or(self.sequenced_at);
                 self.send_midi_message(&note_off, at, RuntimeOperation::MidiEvent, host)?;
             }
             MusicalEvent::Cc {
@@ -158,26 +156,22 @@ impl PlaybackRuntime {
     }
 
     /// Takes the one-shot end still scheduled as `note_off` when a note-off or a new note-on of
-    /// its key, stamped `sequenced_at`, cuts it: the cut's note-off goes out at the earlier of the
-    /// two stamps, but an unstamped scheduled end that falls due first stays as the note's end.
-    fn cut_scheduled_end(&mut self, note_off: [u8; 3]) -> ScheduledEnd {
+    /// its key, stamped `sequenced_at`, cuts it, and returns when the cut's note-off leaves: at the
+    /// earlier of the cut's stamp and when the scheduled end would leave, its own stamp or, unstamped,
+    /// the instant it falls due, so it always leaves before a cutting note-on.
+    fn cut_scheduled_end(&mut self, note_off: [u8; 3]) -> Option<Option<Instant>> {
         let cut_at = self.sequenced_at;
-        let cut_due = cut_at.and_then(|cut| self.stamp_runtime_time(cut));
-        let mut end = ScheduledEnd::None;
-        self.scheduled_note_offs.retain(|message| {
-            if message.bytes != note_off {
-                return true;
-            }
-            end = match (message.at, cut_at) {
-                (Some(off), Some(cut)) => ScheduledEnd::Cut(Some(off.min(cut))),
-                (None, Some(_)) if cut_due.is_some_and(|cut| message.due_at < cut) => {
-                    ScheduledEnd::Kept
-                }
-                _ => ScheduledEnd::Cut(cut_at),
-            };
-            end == ScheduledEnd::Kept
-        });
-        end
+        let scheduled = self
+            .scheduled_note_offs
+            .iter()
+            .find(|message| message.bytes == note_off)
+            .map(|message| message.at.or_else(|| self.runtime_instant(message.due_at)))?;
+        self.scheduled_note_offs
+            .retain(|message| message.bytes != note_off);
+        Some(match (scheduled, cut_at) {
+            (Some(off), Some(cut)) => Some(off.min(cut)),
+            _ => cut_at,
+        })
     }
 
     pub(super) fn apply_runtime_status<H: HostAdapter>(
@@ -422,12 +416,4 @@ fn transport_status_resets_origin(
         || (status.sync_source == SyncSource::External
             && previous
                 .is_some_and(|previous| status.current_ppqn_pulse < previous.current_ppqn_pulse))
-}
-
-/// What a note-off or note-on of a key does to the one-shot end still scheduled for it.
-#[derive(Clone, Copy, PartialEq)]
-enum ScheduledEnd {
-    None,
-    Kept,
-    Cut(Option<Instant>),
 }
