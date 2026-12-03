@@ -23,7 +23,8 @@ pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
 
     fn render_model(state: &Self) -> BehaviorRenderModel;
 
-    /// The behavior's settings rows; a behavior without settings returns none.
+    /// The behavior's settings rows. An empty list means the behavior has no Settings entry at
+    /// all, so a behavior whose actions turn saved settings (`action_setting_keys`) must list rows.
     fn config_menu() -> Vec<BehaviorConfigItem> {
         Vec::new()
     }

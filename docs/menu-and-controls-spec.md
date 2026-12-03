@@ -1560,7 +1560,8 @@ table in `crates/platform-core/src/behaviors/native_behavior.rs` plus its Build 
 - input and tick transitions
 - a render model for the grid
 - serialization/deserialization of saved state
-- optional config menu items
+- optional config menu items; a behavior that lists none gets no Settings entry, so one whose
+  actions turn saved settings must list rows for them
 - optional immediate input-transition interpretation
 - an optional grid interaction mode such as paint or momentary
 

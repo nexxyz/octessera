@@ -4,8 +4,8 @@ use crate::behavior::{
 };
 use crate::behavior_random::dithered_pct;
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
+use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::grid_transitions::{activate_tiles, trigger_types_from_tiles};
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -294,7 +294,9 @@ fn occupancy(s: &OrbitState) -> Vec<bool> {
 }
 fn triggers(p: &[bool], n: &[bool], force: Option<usize>) -> Vec<TileTriggerType> {
     let mut t = trigger_types_from_tiles(p, n);
-    activate_tiles(&mut t, force.as_slice());
+    if let Some(i) = force {
+        t[i] = TileTriggerType::Activate;
+    }
     t
 }
 fn seed_if_empty(s: &mut OrbitState) {

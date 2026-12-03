@@ -87,6 +87,15 @@ pub fn pattern_spec(id: &str) -> Option<PatternBehaviorSpec> {
     SPECS.iter().find(|spec| spec.id == id).copied()
 }
 
+/// A saved pattern layer restores like a configured one: its saved fields override the seeded defaults.
+pub fn pattern_restore(kind: &str, data: Value) -> Result<PatternBehaviorState, String> {
+    pattern_init(kind, data)
+}
+
+pub fn pattern_save(state: &PatternBehaviorState) -> Result<Value, String> {
+    crate::behaviors::native_impl::serialize(state)
+}
+
 pub fn pattern_init(kind: &str, config: Value) -> Result<PatternBehaviorState, String> {
     let spec = pattern_spec(kind).ok_or_else(|| format!("unknown pattern {kind}"))?;
     let mut state = seeded(spec);

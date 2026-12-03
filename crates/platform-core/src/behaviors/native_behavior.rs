@@ -1,6 +1,6 @@
 use super::pattern_music::{
     self, pattern_config_menu, pattern_init, pattern_on_input, pattern_on_tick,
-    pattern_render_model,
+    pattern_render_model, pattern_restore, pattern_save,
 };
 use super::{cellular, fields, games, geometry, growth, motion};
 use super::{play, BehaviorWorld, PatternBehaviorState};
@@ -70,7 +70,7 @@ macro_rules! native_behaviors {
             pub fn deserialize(self, data: Value) -> Result<NativeBehaviorState, String> {
                 Ok(match self {
                     $(Self::$world => NativeBehaviorState::$world(<$state>::restore(data)?),)*
-                    _ => NativeBehaviorState::Pattern(pattern_init(self.id(), data)?),
+                    _ => NativeBehaviorState::Pattern(pattern_restore(self.id(), data)?),
                 })
             }
 
@@ -113,7 +113,7 @@ macro_rules! native_behaviors {
             fn serialize(&self) -> Result<Value, String> {
                 match self {
                     $(Self::$world(state) => <$state>::save(state),)*
-                    Self::Pattern(state) => super::native_impl::serialize(state),
+                    Self::Pattern(state) => pattern_save(state),
                 }
             }
 
@@ -134,6 +134,7 @@ macro_rules! native_behaviors {
     };
 }
 
+#[rustfmt::skip]
 native_behaviors! {
     worlds {
         None("none", "none", "play", play::none::NoneState),
@@ -143,14 +144,8 @@ native_behaviors! {
         Looper("looper", "looper", "play", play::looper::LooperState),
         Brain("brain", "brain", "cellular", cellular::brain::BrainState),
         Cyclic("cyclic", "cyclic", "cellular", cellular::cyclic::CyclicState),
-        ForestFire(
-            "forest_fire", "forest fire", "cellular",
-            cellular::forest_fire::ForestFireState
-        ),
-        PredatorPrey(
-            "predator_prey", "predator prey", "cellular",
-            cellular::predator_prey::PredatorPreyState
-        ),
+        ForestFire("forest_fire", "forest fire", "cellular", cellular::forest_fire::ForestFireState),
+        PredatorPrey("predator_prey", "predator prey", "cellular", cellular::predator_prey::PredatorPreyState),
         Twinkle("twinkle", "twinkle", "cellular", cellular::twinkle::TwinkleState),
         Ant("ant", "ant", "cellular", cellular::ant::AntState),
         Bounce("bounce", "bounce", "motion", motion::bounce::BounceState),
@@ -159,36 +154,21 @@ native_behaviors! {
         Boids("boids", "boids", "motion", motion::boids::BoidsState),
         LavaLamp("lava_lamp", "lava lamp", "motion", motion::lava_lamp::LavaLampState),
         Orbit("orbit", "orbit", "motion", motion::orbit::OrbitState),
-        SandRipples(
-            "sand_ripples", "sand ripples", "motion",
-            motion::sand_ripples::SandRipplesState
-        ),
-        FractalExplorer(
-            "fractal_explorer", "fractal explorer", "geometry",
-            geometry::fractal_explorer::FractalExplorerState
-        ),
-        MazeGrowth(
-            "maze_growth", "maze growth", "geometry",
-            geometry::maze_growth::MazeGrowthState
-        ),
+        SandRipples("sand_ripples", "sand ripples", "motion", motion::sand_ripples::SandRipplesState),
+        FractalExplorer("fractal_explorer", "fractal explorer", "geometry", geometry::fractal_explorer::FractalExplorerState),
+        MazeGrowth("maze_growth", "maze growth", "geometry", geometry::maze_growth::MazeGrowthState),
         Shapes("shapes", "shapes", "geometry", geometry::shapes::ShapesState),
         Ink("ink", "ink", "fields", fields::ink::InkState),
         Ising("ising", "ising", "fields", fields::ising::IsingState),
         Kuramoto("kuramoto", "kuramoto", "fields", fields::kuramoto::KuramotoState),
         Lightning("lightning", "lightning", "fields", fields::lightning::LightningState),
         Raindrops("raindrops", "raindrops", "fields", fields::raindrops::RaindropsState),
-        ReactionDiffusion(
-            "reaction_diffusion", "reaction diffusion", "fields",
-            fields::reaction_diffusion::ReactionDiffusionState
-        ),
+        ReactionDiffusion("reaction_diffusion", "reaction diffusion", "fields", fields::reaction_diffusion::ReactionDiffusionState),
         Rivers("rivers", "rivers", "fields", fields::rivers::RiversState),
         Wave("wave", "wave", "fields", fields::wave::WaveState),
         Cracks("cracks", "cracks", "growth", growth::cracks::CracksState),
         Coral("coral", "coral", "growth", growth::coral::CoralState),
-        CrystalGrowth(
-            "crystal_growth", "crystal growth", "growth",
-            growth::crystal_growth::CrystalGrowthState
-        ),
+        CrystalGrowth("crystal_growth", "crystal growth", "growth", growth::crystal_growth::CrystalGrowthState),
         Dla("dla", "dla", "growth", growth::dla::DlaState),
         Physarum("physarum", "physarum", "growth", growth::physarum::PhysarumState),
         Vines("vines", "vines", "growth", growth::vines::VinesState),
