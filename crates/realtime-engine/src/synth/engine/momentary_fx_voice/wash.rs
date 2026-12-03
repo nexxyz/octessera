@@ -12,9 +12,9 @@ const SWELL_MS: u32 = 250;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct WashParams {
-    pub feedback: f32,
-    pub mix: f32,
-    pub release_len: u32,
+    pub(crate) feedback: f32,
+    pub(crate) mix: f32,
+    pub(crate) release_len: u32,
     /// The send level that keeps the comb tail's loudness independent of its feedback.
     inject: f32,
 }
@@ -27,6 +27,18 @@ impl WashParams {
             release_len,
             inject: (1.0 - feedback * feedback).sqrt(),
         }
+    }
+
+    pub fn feedback(&self) -> f32 {
+        self.feedback
+    }
+
+    pub fn mix(&self) -> f32 {
+        self.mix
+    }
+
+    pub fn release_len(&self) -> u32 {
+        self.release_len
     }
 
     pub(super) fn from_map(params: &BTreeMap<String, Value>, sample_rate: u32) -> Self {

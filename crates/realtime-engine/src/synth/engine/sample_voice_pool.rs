@@ -90,7 +90,7 @@ impl SampleVoicePool {
 
     /// The oldest sounding voice of any slot that is not already fading out.
     pub(super) fn oldest_stealable_lane_global(&self) -> Option<(usize, usize)> {
-        if !self.partitions_home() {
+        if !self.has_home() {
             return None;
         }
         (0..INSTRUMENT_SLOT_COUNT)
@@ -109,7 +109,7 @@ impl SampleVoicePool {
     }
 
     pub(super) fn clear_all(&mut self) -> Option<RetiredSampleVoices> {
-        if !self.partitions_home() {
+        if !self.has_home() {
             return None;
         }
         let held_count = (0..SAMPLE_VOICE_LANE_CAPACITY)
@@ -137,7 +137,7 @@ impl SampleVoicePool {
     }
 
     pub(super) fn clear_slot(&mut self, slot: usize) -> Option<RetiredSampleVoices> {
-        if !self.partitions_home() || slot >= INSTRUMENT_SLOT_COUNT {
+        if !self.has_home() || slot >= INSTRUMENT_SLOT_COUNT {
             return None;
         }
         let held_count = (0..SAMPLE_VOICE_LANE_CAPACITY)

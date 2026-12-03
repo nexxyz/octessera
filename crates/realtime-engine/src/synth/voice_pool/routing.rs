@@ -8,7 +8,7 @@ impl<P: VoicePartition, const LANES: usize> VoicePool<P, LANES> {
         &mut self,
         mut drain_lane: impl FnMut(usize, &mut P, usize),
     ) -> bool {
-        if !self.partitions_home() || !self.routing_bank_metadata_valid() {
+        if !self.has_home() || !self.routing_bank_metadata_valid() {
             return false;
         }
         let Some(mut first) = self.partitions[0].take() else {
@@ -40,7 +40,7 @@ impl<P: VoicePartition, const LANES: usize> VoicePool<P, LANES> {
         &mut self,
         mut fill_lane: impl FnMut(usize, &mut P, usize),
     ) -> bool {
-        if !self.partitions_home() {
+        if !self.has_home() {
             return false;
         }
         self.reset_lane_ownership();
@@ -63,7 +63,7 @@ impl<P: VoicePartition, const LANES: usize> VoicePool<P, LANES> {
     }
 
     pub(in crate::synth) fn restore_empty_routing_home(&mut self) -> bool {
-        if !self.partitions_home() && !self.partitions.iter().all(Option::is_none) {
+        if !self.has_home() && !self.partitions.iter().all(Option::is_none) {
             return false;
         }
         self.partitions[0] = Some(Box::new(P::routing_home(0)));

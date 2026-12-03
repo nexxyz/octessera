@@ -321,9 +321,15 @@ pub(super) fn encode_momentary(update: PreparedMomentaryFxUpdate) -> (u8, [u32; 
                 0,
             ],
         ),
-        MomentaryFxParams::Wash(p) => {
-            (8, [p.feedback.to_bits(), p.mix.to_bits(), p.release_len, 0])
-        }
+        MomentaryFxParams::Wash(p) => (
+            8,
+            [
+                p.feedback().to_bits(),
+                p.mix().to_bits(),
+                p.release_len(),
+                0,
+            ],
+        ),
         MomentaryFxParams::HpRiser(p) => (
             9,
             [

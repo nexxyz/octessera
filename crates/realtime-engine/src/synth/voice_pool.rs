@@ -114,10 +114,6 @@ impl<P: VoicePartition, const LANES: usize> VoicePool<P, LANES> {
         Ok(())
     }
 
-    pub(super) fn has_home(&self) -> bool {
-        self.partitions_home()
-    }
-
     /// Ends the non-finite voices of the partitions at home; a worker sweeps the ones it holds.
     pub(super) fn end_poisoned_voices(&mut self) {
         for partition in self.partitions.iter_mut().flatten() {
@@ -126,7 +122,7 @@ impl<P: VoicePartition, const LANES: usize> VoicePool<P, LANES> {
     }
 
     pub(super) fn lane(&self, lane: usize) -> Option<&P::Voice> {
-        if !self.partitions_home() {
+        if !self.has_home() {
             return None;
         }
         let (parity, local_lane) = Self::partition_lane(lane)?;
@@ -134,7 +130,7 @@ impl<P: VoicePartition, const LANES: usize> VoicePool<P, LANES> {
     }
 
     pub(super) fn lane_mut(&mut self, lane: usize) -> Option<&mut P::Voice> {
-        if !self.partitions_home() {
+        if !self.has_home() {
             return None;
         }
         let (parity, local_lane) = Self::partition_lane(lane)?;
@@ -145,7 +141,7 @@ impl<P: VoicePartition, const LANES: usize> VoicePool<P, LANES> {
     }
 
     pub(super) fn active_total(&self) -> Option<usize> {
-        if !self.partitions_home() {
+        if !self.has_home() {
             return None;
         }
         #[cfg(debug_assertions)]
@@ -154,7 +150,7 @@ impl<P: VoicePartition, const LANES: usize> VoicePool<P, LANES> {
     }
 
     pub(super) fn active_count_for_slot(&self, slot: usize) -> Option<usize> {
-        if !self.partitions_home() {
+        if !self.has_home() {
             return None;
         }
         let lanes = self.slot_lanes.get(slot)?;
@@ -167,21 +163,21 @@ impl<P: VoicePartition, const LANES: usize> VoicePool<P, LANES> {
     }
 
     pub(super) fn first_inactive_lane(&self) -> Option<usize> {
-        if !self.partitions_home() {
+        if !self.has_home() {
             return None;
         }
         (0..LANES).find(|lane| self.lane(*lane).is_some_and(|voice| !voice.is_active()))
     }
 
     pub(super) fn slot_lanes(&self, slot: usize) -> Option<&[usize]> {
-        if !self.partitions_home() {
+        if !self.has_home() {
             return None;
         }
         Some(&self.slot_lanes.get(slot)?[..self.slot_lane_counts[slot]])
     }
 
     pub(super) fn compact_slot_lanes(&mut self, slot: usize) -> bool {
-        if !self.partitions_home() || slot >= INSTRUMENT_SLOT_COUNT {
+        if !self.has_home() || slot >= INSTRUMENT_SLOT_COUNT {
             return false;
         }
         let mut write = 0;
@@ -200,9 +196,7 @@ impl<P: VoicePartition, const LANES: usize> VoicePool<P, LANES> {
     }
 
     pub(super) fn assign_lane(&mut self, lane: usize, slot: usize) -> bool {
-        if !self.partitions_home()
-            || Self::partition_lane(lane).is_none()
-            || slot >= INSTRUMENT_SLOT_COUNT
+        if !self.has_home() || Self::partition_lane(lane).is_none() || slot >= INSTRUMENT_SLOT_COUNT
         {
             return false;
         }
@@ -235,9 +229,7 @@ impl<P: VoicePartition, const LANES: usize> VoicePool<P, LANES> {
         slot: usize,
         victim_lane: Option<usize>,
     ) -> bool {
-        if !self.partitions_home()
-            || Self::partition_lane(lane).is_none()
-            || slot >= INSTRUMENT_SLOT_COUNT
+        if !self.has_home() || Self::partition_lane(lane).is_none() || slot >= INSTRUMENT_SLOT_COUNT
         {
             return false;
         }
@@ -289,7 +281,7 @@ impl<P: VoicePartition, const LANES: usize> VoicePool<P, LANES> {
         self.lane_slots[lane] = None;
     }
 
-    pub(super) fn partitions_home(&self) -> bool {
+    pub(super) fn has_home(&self) -> bool {
         matches!(
             (&self.partitions[0], &self.partitions[1]),
             (Some(first), Some(second)) if first.parity() == 0 && second.parity() == 1

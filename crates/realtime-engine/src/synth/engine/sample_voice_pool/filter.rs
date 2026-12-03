@@ -8,7 +8,7 @@ impl SampleVoicePool {
         cutoff_hz: f32,
         resonance: f32,
     ) -> bool {
-        if !self.partitions_home() || slot >= INSTRUMENT_SLOT_COUNT {
+        if !self.has_home() || slot >= INSTRUMENT_SLOT_COUNT {
             return false;
         }
         for lane in 0..SAMPLE_VOICE_LANE_CAPACITY {

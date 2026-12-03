@@ -37,7 +37,7 @@ impl SynthVoicePool {
         &mut self,
         lane: usize,
     ) -> Option<(&mut Voice, &mut PluckRing)> {
-        if !self.partitions_home() {
+        if !self.has_home() {
             return None;
         }
         let (parity, local_lane) = Self::partition_lane(lane)?;

@@ -3,7 +3,7 @@ use super::{PooledVoice, VoicePartition, VoicePool};
 
 impl<P: VoicePartition, const LANES: usize> VoicePool<P, LANES> {
     pub(in crate::synth) fn assert_invariants(&self) {
-        assert!(self.partitions_home());
+        assert!(self.has_home());
         let mut ownership_counts = [0; LANES];
         for slot in 0..INSTRUMENT_SLOT_COUNT {
             let count = self.slot_lane_counts[slot];
