@@ -1,16 +1,26 @@
 //! Every behavior that runs on its own, built from its default config on one seeded stream, and
-//! Life once more with spawning on, ticked `TICKS` times with two taps between ticks, must render exactly the frames recorded in
-//! `golden.txt`: one hash per tick of the lit tiles, triggers, colors and live tiles, plus the full
-//! frame at the first tap and at the end. A change to neighbour order, random draws or init order
-//! shows up as the first tick whose hash differs.
+//! Life once more with spawning on, ticked `TICKS` times with two taps between ticks, must render
+//! exactly the frames recorded in `golden.txt`: one hash per tick of the lit tiles, triggers,
+//! colors and live tiles, plus the full frame at the first tap and at the end. Run the same way
+//! through a layer engine, each tick's and tap's intents, events and live tiles must hash as
+//! recorded in `engine_golden.txt`. A change to neighbour order, random draws, init order or the
+//! interpretation of a step shows up as the first tick whose hash differs.
 use super::{get_native_behavior, list_native_behavior_ids, NativeBehavior, NativeBehaviorState};
 use crate::behavior::{BehaviorContext, BehaviorRenderModel, DeviceInput, TileTriggerType};
 use crate::behavior_random::{stream_seed, LayerRandom, RandomSeed, RANDOM_DOMAIN_BUILD};
 use crate::grid::GRID_WIDTH;
+use crate::interpretation::{
+    AxisStrategy, InterpretationEventProfile, InterpretationProfile, InterpretationStateProfile,
+    TickStrategy, TileTriggerIntent,
+};
+use crate::mapping::{default_mapping_config, TriggerAction};
+use crate::transforms::{GlobalSoundConfig, VelocityCurve};
+use crate::{MusicalEvent, NativeLayerEngine, NativeLayerEngineConfig};
 use serde_json::{json, Value};
 use std::fmt::Write;
 
 const GOLDEN: &str = include_str!("seeded_behavior_golden_frames/golden.txt");
+const ENGINE_GOLDEN: &str = include_str!("seeded_behavior_golden_frames/engine_golden.txt");
 const TICKS: usize = 96;
 const HASHES_PER_LINE: usize = 16;
 const PLAY_FAMILY: &[&str] = &["none", "keys", "looper", "sequencer"];
@@ -102,9 +112,12 @@ fn apply_input(
     state
 }
 
+fn seed() -> RandomSeed {
+    RandomSeed::Seeded(stream_seed(7, RANDOM_DOMAIN_BUILD, 0))
+}
+
 fn run(behavior: NativeBehavior, config: Value) -> Run {
-    let seed = RandomSeed::Seeded(stream_seed(7, RANDOM_DOMAIN_BUILD, 0));
-    let mut random = LayerRandom::for_seed(Some(seed));
+    let mut random = LayerRandom::for_seed(Some(seed()));
     random.scope(|| {
         let mut state = behavior.init(config).unwrap();
         let mut bytes = Vec::new();
@@ -137,6 +150,104 @@ fn run(behavior: NativeBehavior, config: Value) -> Run {
     })
 }
 
+fn intent_bytes(intent: &TileTriggerIntent, bytes: &mut Vec<u8>) {
+    bytes.extend([intent.x as u8, intent.y as u8, intent.kind as u8]);
+    bytes.extend(intent.degree.to_le_bytes());
+}
+
+fn engine_bytes(
+    events: &[MusicalEvent],
+    event_intents: &[Option<TileTriggerIntent>],
+    mapped_intents: &[TileTriggerIntent],
+    live_tiles: &[TileTriggerIntent],
+    bytes: &mut Vec<u8>,
+) {
+    for event in events {
+        bytes.extend(format!("{event:?};").bytes());
+    }
+    for intent in event_intents {
+        match intent {
+            Some(intent) => intent_bytes(intent, bytes),
+            None => bytes.push(0xFF),
+        }
+    }
+    bytes.push(0xFE);
+    for intent in mapped_intents.iter().chain(live_tiles) {
+        intent_bytes(intent, bytes);
+    }
+    bytes.push(0xFE);
+}
+
+/// A layer engine that plays every change and, where a behavior reports them, its stable tiles.
+fn engine(behavior: NativeBehavior, behavior_config: Value) -> NativeLayerEngine {
+    let mut mapping_config = default_mapping_config();
+    mapping_config.stable.action = TriggerAction::NoteOn;
+    NativeLayerEngine::new(NativeLayerEngineConfig {
+        behavior,
+        behavior_config,
+        interpretation_profile: InterpretationProfile {
+            id: "golden".into(),
+            event: InterpretationEventProfile { enabled: true },
+            state: InterpretationStateProfile {
+                enabled: true,
+                tick: TickStrategy::WholeGridTransitions,
+            },
+            x: AxisStrategy::ScaleStep { step: 1 },
+            y: AxisStrategy::ScaleStep { step: 2 },
+        },
+        mapping_config,
+        global_sound: GlobalSoundConfig {
+            velocity_scale_pct: 100,
+            velocity_curve: VelocityCurve::Linear,
+        },
+        layer_index: 0,
+        random_seed: Some(seed()),
+    })
+    .unwrap()
+}
+
+fn engine_run(behavior: NativeBehavior, config: Value) -> Run {
+    let mut engine = engine(behavior, config);
+    let mut bytes = Vec::new();
+    let mut hashes = Vec::with_capacity(TICKS);
+    for tick in 1..=TICKS {
+        bytes.clear();
+        for (tap_tick, (x, y)) in TAPS {
+            let input = if tick == tap_tick {
+                DeviceInput::GridPress { x, y }
+            } else if tick == tap_tick + 1 {
+                DeviceInput::GridRelease { x, y }
+            } else {
+                continue;
+            };
+            let result = engine.on_input_with_events(input).unwrap();
+            let (events, offs): (Vec<_>, Vec<_>) = result.waiting_offs.into_iter().unzip();
+            engine_bytes(
+                &result.events,
+                &result.event_intents,
+                &result.mapped_intents,
+                &result.live_tiles,
+                &mut bytes,
+            );
+            engine_bytes(&events, &offs, &[], &[], &mut bytes);
+        }
+        let result = engine.tick().unwrap();
+        engine_bytes(
+            &result.events,
+            &result.event_intents,
+            &result.mapped_intents,
+            &result.live_tiles,
+            &mut bytes,
+        );
+        let hash = fnv1a(&bytes, 0xCBF2_9CE4_8422_2325);
+        hashes.push((hash ^ (hash >> 32)) as u32);
+    }
+    Run {
+        hashes,
+        frames: Vec::new(),
+    }
+}
+
 fn golden_block(id: &str, run: &Run) -> String {
     let mut text = format!("{id}\n");
     for (line, hashes) in run.hashes.chunks(HASHES_PER_LINE).enumerate() {
@@ -155,17 +266,20 @@ fn golden_block(id: &str, run: &Run) -> String {
     text
 }
 
-#[test]
-fn seeded_behaviors_render_their_golden_frames() {
-    let mut actual: String = list_native_behavior_ids()
+fn golden_text(run: fn(NativeBehavior, Value) -> Run) -> String {
+    let mut text: String = list_native_behavior_ids()
         .iter()
         .filter(|id| !PLAY_FAMILY.contains(id))
         .map(|id| golden_block(id, &run(get_native_behavior(id).unwrap(), Value::Null)))
         .collect();
     let spawning =
         json!({"randomCellsPerTick": 3, "randomTickInterval": 4, "gliderSpawnInterval": 16});
-    actual += &golden_block("life spawning", &run(NativeBehavior::Life, spawning));
-    let golden = GOLDEN.replace("\r\n", "\n");
+    text += &golden_block("life spawning", &run(NativeBehavior::Life, spawning));
+    text
+}
+
+fn assert_golden(golden: &str, actual: &str) {
+    let golden = golden.replace("\r\n", "\n");
     for (expected, actual) in golden
         .split_inclusive("\n\n")
         .zip(actual.split_inclusive("\n\n"))
@@ -173,4 +287,14 @@ fn seeded_behaviors_render_their_golden_frames() {
         assert_eq!(expected.trim_end(), actual.trim_end());
     }
     assert_eq!(golden.trim_end(), actual.trim_end());
+}
+
+#[test]
+fn seeded_behaviors_render_their_golden_frames() {
+    assert_golden(GOLDEN, &golden_text(run));
+}
+
+#[test]
+fn seeded_behaviors_play_their_golden_engine_steps() {
+    assert_golden(ENGINE_GOLDEN, &golden_text(engine_run));
 }
