@@ -71,7 +71,8 @@ pub(super) fn atomic_write(
         return Err(format!("OLED handoff {name} exceeds {max} bytes"));
     }
     let temp = format!(".{name}.tmp-{}", random_request_id()?);
-    Ok(directory
+    directory
         .dir
-        .publish(name, &temp, mode, bytes, !no_replace)?)
+        .publish(name, &temp, mode, bytes, !no_replace)
+        .map_err(|error| format!("cannot publish OLED handoff {name}: {error}"))
 }
