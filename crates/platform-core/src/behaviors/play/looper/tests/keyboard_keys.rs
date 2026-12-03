@@ -9,13 +9,11 @@ fn a_tile_two_keyboard_keys_hold_stays_down_until_both_are_up() {
         looper_init(serde_json::json!({ "mode": "overdub", "lengthSteps": 4 })).unwrap();
     state = looper_on_tick(state, &mut context);
     let tile = grid_index(2, 2);
-    for pressed in [true, true, false] {
-        assert!(record_outside_tile(
-            &mut state,
-            tile,
-            pressed,
-            StepPhase::FirstHalf
-        ));
+    for (pressed, records) in [(true, true), (true, true), (false, false)] {
+        assert_eq!(
+            record_outside_tile(&mut state, tile, pressed, StepPhase::FirstHalf),
+            records
+        );
     }
     assert!(state.tiles[tile], "one key still down");
     state = looper_on_tick(state, &mut context);
@@ -27,4 +25,29 @@ fn a_tile_two_keyboard_keys_hold_stays_down_until_both_are_up() {
         StepPhase::FirstHalf
     ));
     assert!(!state.tiles[tile], "both keys up");
+}
+
+/// Two keyboard keys pressed on one tile and let up on different steps record one release, at
+/// the last key-up, so the replay lights the tile as long as the keys did.
+#[test]
+fn two_keyboard_keys_on_one_tile_record_their_release_at_the_last_key_up() {
+    let mut context = phase_context(StepPhase::FirstHalf);
+    let mut state =
+        looper_init(serde_json::json!({ "mode": "overdub", "lengthSteps": 4 })).unwrap();
+    state = looper_on_tick(state, &mut context);
+    let tile = grid_index(2, 2);
+    for pressed in [true, true] {
+        record_outside_tile(&mut state, tile, pressed, StepPhase::FirstHalf);
+    }
+    state = looper_on_tick(state, &mut context);
+    record_outside_tile(&mut state, tile, false, StepPhase::FirstHalf);
+    state = looper_on_tick(state, &mut context);
+    record_outside_tile(&mut state, tile, false, StepPhase::FirstHalf);
+    state = looper_on_tick(state, &mut context);
+    let mut replay = Vec::new();
+    for _ in 0..4 {
+        state = looper_on_tick(state, &mut context);
+        replay.push(state.tiles[tile]);
+    }
+    assert_eq!(replay, [true, true, false, false]);
 }

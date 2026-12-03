@@ -11,7 +11,8 @@ use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 /// Records a press or release of `tile` played somewhere else, such as on a MIDI keyboard,
 /// while overdubbing, at the same step a grid press would land on. The note already sounded,
 /// so the tile is not struck, but it is down, as a held pad is, from the key's press to its
-/// release. False when not recording.
+/// release; with several keys down on the tile, its release is the last key-up. False when it
+/// records nothing.
 pub(crate) fn record_outside_tile(
     state: &mut LooperState,
     tile: usize,
@@ -28,8 +29,9 @@ pub(crate) fn record_outside_tile(
     } else if recording {
         *down = down.saturating_add(1);
     }
+    let still_down = *down > 0;
     state.tiles = combined_tiles(&down_tiles(state), &state.playback_tiles);
-    if !recording {
+    if !recording || !pressed && still_down {
         return false;
     }
     let kind = if pressed {
