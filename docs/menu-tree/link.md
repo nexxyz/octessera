@@ -51,8 +51,8 @@ Link
 │   │       (Inst: [none | I1: <name> .. I8: <name>]; Trig: [none | note on | note off]; Delay: [0 | 1/8 | 1/6 | 1/4 | 1/3 | 3/8 | 1/2 | 5/8 | 2/3 | 3/4 | 5/6 | 7/8]; Retrig: [Off | 1..8])
 │   ├── Trigger Prob. (group)
 │   │   ├── Mode: [0% | custom | 100%]           default 100%; stored as zero, custom, full
-│   │   ├── Prob Low: [0..100] step 1             default 0
-│   │   ├── Prob High: [0..100] step 1            default 100
+│   │   ├── Low Prob: [0..100] step 1             default 0
+│   │   ├── High Prob: [0..100] step 1            default 100
 │   │   ├── Prob Note Off: [on | off]             default off; off lets note-offs past probability and the Trigger Gate
 │   │   └── Map Prob Grid (action)
 │   ├── Note Mapping (group)

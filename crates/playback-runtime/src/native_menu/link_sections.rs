@@ -221,7 +221,7 @@ pub(super) fn trigger_probability_group(
                 sense.trigger_probability_mode,
             ),
             number_item(
-                "Prob Low",
+                "Low Prob",
                 format!("{prefix}.triggerProbabilityLowPct"),
                 i32::from(sense.trigger_probability_low_pct),
                 0,
@@ -229,7 +229,7 @@ pub(super) fn trigger_probability_group(
                 1,
             ),
             number_item(
-                "Prob High",
+                "High Prob",
                 format!("{prefix}.triggerProbabilityHighPct"),
                 i32::from(sense.trigger_probability_high_pct),
                 0,

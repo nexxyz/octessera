@@ -341,6 +341,8 @@ Faders slider targets share one menu-mirrored picker.
 - The tree mirrors the root order (`Build`, `Link`, `Shape`, `Play`, `System`). Under Build, layers
   with behavior `none` expose no behavior targets; other layers expose their own Step Rate as
   `layers.N.algorithmStep` and their config fields/actions as `layers.N.build.behaviorConfig.*`.
+  Under Link, each layer lists its Link menu's settings with the same labels and groups, including
+  the rows the menu shows only while Scan Mode, Pitch Steps or a lane is on.
 - `Range Min`/`Range Max` constrain the output of every source (slots, XY, LFOs, MIDI CC In) and the
   values a Faders press sets, while
   keeping the target's capability `min`/`max` metadata. Missing sides fall back to the target range; equal

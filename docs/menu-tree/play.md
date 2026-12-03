@@ -324,7 +324,7 @@ The `ms` rows use the curved time steps from
 - Columns `3..4` are an unassigned gap. Bottom-row columns `5..7` are always-bright all-layer
   actions: every layer to `0%`, `custom`, or `100%`.
 - Filtering per layer: `zero` blocks all triggers, `full` passes all, `custom` uses the stored
-  per-tile probability map with that layer's `Prob Low` and `Prob High`. Triggers mapped to
+  per-tile probability map with that layer's `Low Prob` and `High Prob`. Triggers mapped to
   `note off` always pass unless that layer's `Prob Note Off` is on, so a gated layer still releases
   its held notes.
 - `Shift+Fn` + left-column layer toggles that layer between `0%` and its previous mode without
@@ -411,7 +411,7 @@ The `ms` rows use the curved time steps from
 
 - Saved with presets and the default patch: the selected Play page, BPM and swing, the FX page
   config and tile
-  assignments, instrument volumes and pans, per-layer trigger mode, `Prob Low`/`Prob High`, the
+  assignments, instrument volumes and pans, per-layer trigger mode, `Low Prob`/`High Prob`, the
   probability map, the global X/Y bindings, X/Y glide, invert flags, and release behavior, and the
   Faders slider targets, `Action Cols` and the action-column tiles.
 - Not saved: the active Play overlay on load/startup, the XY latch, Mix instrument and bus mutes, Route FX bypass, Tap history, Transpose

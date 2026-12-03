@@ -1,6 +1,10 @@
-use super::binding_link_axis::{link_axis_binding_group, link_axis_lane_binding_group};
-use super::binding_tree::binding_action;
-use super::{group, NativeMenuConfig, NativeMenuItem};
+use super::binding_tree::{binding_action, binding_group_from_items};
+use super::link::axis_menu_config;
+use super::link_axis::axis_group;
+use super::link_sections::{arp_group, events_group, scanning_group, trigger_probability_group};
+use super::note_mapping::note_mapping_group;
+use super::{NativeMenuConfig, NativeMenuItem};
+use crate::native_runner::ScanMode;
 
 /// BPM and Swing, which head the Link menu as they head its picker list.
 pub(super) fn tempo_binding_items(target: &str) -> Vec<NativeMenuItem> {
@@ -38,243 +42,44 @@ pub(super) fn tempo_binding_items(target: &str) -> Vec<NativeMenuItem> {
     ]
 }
 
+/// Layer `index`'s Link menu with every conditional row shown, as binding targets.
 pub(super) fn link_binding_group(
     index: usize,
     label: &str,
     config: &NativeMenuConfig,
     target: &str,
 ) -> Option<NativeMenuItem> {
-    let sense = config.link_layers.get(index)?;
+    let mut sense = config.link_layers.get(index)?.clone();
+    sense.scan_mode = ScanMode::Scanning;
+    sense.x_pitch_enabled = true;
+    sense.y_pitch_enabled = true;
+    for lane in [
+        &mut sense.x_velocity,
+        &mut sense.x_filter_cutoff,
+        &mut sense.x_filter_resonance,
+        &mut sense.y_velocity,
+        &mut sense.y_filter_cutoff,
+        &mut sense.y_filter_resonance,
+    ] {
+        lane.enabled = true;
+    }
     let prefix = format!("layers.{index}.link");
-    Some(group(
-        label,
-        vec![
-            group(
-                "Scanning",
-                vec![
-                    binding_action(
-                        "Scan Mode",
-                        &format!("{prefix}.scanMode"),
-                        "enum",
-                        None,
-                        None,
-                        None,
-                        vec!["none", "scanning"],
-                        target,
-                    ),
-                    binding_action(
-                        "Scan Axis",
-                        &format!("{prefix}.scanAxis"),
-                        "enum",
-                        None,
-                        None,
-                        None,
-                        vec!["rows", "columns"],
-                        target,
-                    ),
-                    binding_action(
-                        "Scan Unit",
-                        &format!("{prefix}.scanUnit"),
-                        "enum",
-                        None,
-                        None,
-                        None,
-                        crate::timing_units::NOTE_UNIT_OPTIONS.to_vec(),
-                        target,
-                    ),
-                    binding_action(
-                        "Scan Dir",
-                        &format!("{prefix}.scanDirection"),
-                        "enum",
-                        None,
-                        None,
-                        None,
-                        vec!["forward", "reverse"],
-                        target,
-                    ),
-                    binding_action(
-                        "Sections",
-                        &format!("{prefix}.scanSections"),
-                        "enum",
-                        None,
-                        None,
-                        None,
-                        vec!["1", "2", "4", "8"],
-                        target,
-                    ),
-                    binding_action(
-                        "Lanes",
-                        &format!("{prefix}.scanLanes"),
-                        "enum",
-                        None,
-                        None,
-                        None,
-                        vec!["poly", "mono"],
-                        target,
-                    ),
-                ],
-            ),
-            group(
-                "Events",
-                vec![binding_action(
-                    "Note Preview",
-                    &format!("{prefix}.notePreview"),
-                    "bool",
-                    None,
-                    None,
-                    None,
-                    vec![],
-                    target,
-                )],
-            ),
-            group(
-                "Trigger Prob.",
-                vec![
-                    binding_action(
-                        "Mode",
-                        &format!("{prefix}.triggerProbabilityMode"),
-                        "enum",
-                        None,
-                        None,
-                        None,
-                        vec!["zero", "custom", "full"],
-                        target,
-                    ),
-                    binding_action(
-                        "Low Prob",
-                        &format!("{prefix}.triggerProbabilityLowPct"),
-                        "number",
-                        Some(0),
-                        Some(100),
-                        Some(1),
-                        vec![],
-                        target,
-                    ),
-                    binding_action(
-                        "High Prob",
-                        &format!("{prefix}.triggerProbabilityHighPct"),
-                        "number",
-                        Some(0),
-                        Some(100),
-                        Some(1),
-                        vec![],
-                        target,
-                    ),
-                    binding_action(
-                        "Prob Note Off",
-                        &format!("{prefix}.triggerProbabilityNoteOffs"),
-                        "bool",
-                        None,
-                        None,
-                        None,
-                        vec![],
-                        target,
-                    ),
-                ],
-            ),
-            group(
-                "Note Mapping",
-                vec![
-                    binding_action(
-                        "Low Note",
-                        &format!("{prefix}.pitch.lowestNote"),
-                        "number",
-                        Some(0),
-                        Some(127),
-                        Some(1),
-                        vec![],
-                        target,
-                    ),
-                    binding_action(
-                        "High Note",
-                        &format!("{prefix}.pitch.highestNote"),
-                        "number",
-                        Some(0),
-                        Some(127),
-                        Some(1),
-                        vec![],
-                        target,
-                    ),
-                    binding_action(
-                        "1st Note",
-                        &format!("{prefix}.pitch.startingNote"),
-                        "number",
-                        Some(0),
-                        Some(127),
-                        Some(1),
-                        vec![],
-                        target,
-                    ),
-                    binding_action(
-                        "Set",
-                        &format!("{prefix}.pitch.scale"),
-                        "enum",
-                        None,
-                        None,
-                        None,
-                        platform_core::note_set_ids().collect(),
-                        target,
-                    ),
-                    binding_action(
-                        "Root",
-                        &format!("{prefix}.pitch.root"),
-                        "enum",
-                        None,
-                        None,
-                        None,
-                        platform_core::NOTE_SET_ROOTS.to_vec(),
-                        target,
-                    ),
-                    binding_action(
-                        "Out of Range",
-                        &format!("{prefix}.pitch.outOfRange"),
-                        "enum",
-                        None,
-                        None,
-                        None,
-                        vec!["clamp", "wrap"],
-                        target,
-                    ),
-                ],
-            ),
-            link_axis_binding_group(&format!("{prefix}.x"), "X Axis", target),
-            link_axis_lane_binding_group(
-                &format!("{prefix}.x.velocity"),
-                "Velocity",
-                &sense.x_velocity,
-                target,
-            ),
-            link_axis_lane_binding_group(
-                &format!("{prefix}.x.filterCutoff"),
-                "Filter Cutoff",
-                &sense.x_filter_cutoff,
-                target,
-            ),
-            link_axis_lane_binding_group(
-                &format!("{prefix}.x.filterResonance"),
-                "Filter Res",
-                &sense.x_filter_resonance,
-                target,
-            ),
-            link_axis_binding_group(&format!("{prefix}.y"), "Y Axis", target),
-            link_axis_lane_binding_group(
-                &format!("{prefix}.y.velocity"),
-                "Velocity",
-                &sense.y_velocity,
-                target,
-            ),
-            link_axis_lane_binding_group(
-                &format!("{prefix}.y.filterCutoff"),
-                "Filter Cutoff",
-                &sense.y_filter_cutoff,
-                target,
-            ),
-            link_axis_lane_binding_group(
-                &format!("{prefix}.y.filterResonance"),
-                "Filter Res",
-                &sense.y_filter_resonance,
-                target,
-            ),
-        ],
-    ))
+    let items = [
+        scanning_group(&prefix, &sense),
+        events_group(&prefix, &sense, &[]),
+        trigger_probability_group(index, &prefix, &sense),
+        note_mapping_group(index, &prefix, &sense),
+        axis_group(
+            &format!("{prefix}.x"),
+            "X Axis",
+            axis_menu_config(&sense, "x"),
+        ),
+        axis_group(
+            &format!("{prefix}.y"),
+            "Y Axis",
+            axis_menu_config(&sense, "y"),
+        ),
+        arp_group(&format!("{prefix}.arp"), &sense.arp),
+    ];
+    binding_group_from_items(label, &items, target)
 }

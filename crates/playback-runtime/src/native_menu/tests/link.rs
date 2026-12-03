@@ -293,3 +293,43 @@ pub(crate) fn event_section_rows_and_boundary_selection_use_exact_budget() {
         Some("  Off Inst I1: Synth")
     );
 }
+
+#[test]
+pub(crate) fn link_binding_picker_mirrors_the_link_menu_with_every_row_shown() {
+    let groups = super::super::binding_picker::parameter_tree_groups("xy:x", &config());
+    let link = groups
+        .iter()
+        .find(|group| group.key.as_deref() == Some("binding.group.link"))
+        .expect("Link picker group");
+    let labels_to = |key: &str| {
+        let mut path = Vec::new();
+        assert!(
+            super::super::model_search::find_item_path_by_key(link, key, &mut path),
+            "{key}"
+        );
+        let mut node = link;
+        path.iter()
+            .map(|index| {
+                node = &node.children[*index];
+                node.label.clone()
+            })
+            .collect::<Vec<_>>()
+    };
+
+    assert_eq!(
+        labels_to("xy:x.layers.0.link.triggerProbabilityLowPct")[1..],
+        ["Trigger Prob.", "Low Prob"]
+    );
+    assert_eq!(
+        labels_to("xy:x.layers.0.link.scanLanes")[1..],
+        ["Scanning", "Lanes"]
+    );
+    assert_eq!(
+        labels_to("xy:x.layers.0.link.y.velocity.curve")[1..],
+        ["Y Axis", "Velocity", "Curve"]
+    );
+    assert_eq!(
+        labels_to("xy:x.layers.0.link.arp.octaveSpread")[1..],
+        ["Arp", "Octaves"]
+    );
+}

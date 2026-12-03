@@ -13,7 +13,6 @@ use platform_core::{BUS_COUNT as FX_BUS_COUNT, GLOBAL_FX_SLOT_COUNT};
 
 mod binding_behavior;
 mod binding_link;
-mod binding_link_axis;
 mod binding_picker;
 mod binding_picker_rows;
 mod binding_picker_voice;
