@@ -5,14 +5,22 @@ use crate::SampleEntry;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// A requested sample path as `/`-separated parts without `.` parts; absolute paths, drive
-/// prefixes (any part with `:`), empty parts and `..` are refused. One trailing `/` is fine.
+/// A requested sample path as `/`-separated parts without `.` parts; absolute paths, a drive
+/// first part, empty parts and `..` are refused. On Windows a `:` anywhere can only mean a drive
+/// or a data stream, so it is refused there; elsewhere it is an ordinary name character. One
+/// trailing `/` is fine.
 pub fn sample_relative_path(input: &str) -> Result<String, String> {
     let input = input.trim().replace('\\', "/");
     if input.is_empty() {
         return Ok(String::new());
     }
-    if input.starts_with('/') || input.contains(':') {
+    if input.starts_with('/')
+        || input
+            .split('/')
+            .next()
+            .is_some_and(|part| part.ends_with(':'))
+        || (cfg!(windows) && input.contains(':'))
+    {
         return Err("absolute sample path is not allowed".into());
     }
     let mut parts = Vec::new();

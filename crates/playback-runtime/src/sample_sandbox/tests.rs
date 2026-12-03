@@ -9,12 +9,29 @@ fn relative_paths_refuse_absolute_drive_and_parent_traversal() {
         r"\abs",
         r"C:\samples",
         "C:/samples",
-        "samples/C:/x.wav",
-        "samples/C:x.wav",
-        "kit/a:b.wav",
     ] {
         assert!(sample_relative_path(path).is_err(), "{path}");
     }
+}
+
+#[cfg(windows)]
+#[test]
+fn windows_refuses_a_colon_in_any_part() {
+    for path in ["samples/C:/x.wav", "samples/C:x.wav", "kit/a:b.wav"] {
+        assert!(sample_relative_path(path).is_err(), "{path}");
+    }
+}
+
+#[cfg(not(windows))]
+#[test]
+fn a_colon_name_resolves_off_windows() {
+    let root = std::env::temp_dir().join(format!("octessera-colon-{}", std::process::id()));
+    fs::create_dir_all(root.join("a:kit")).unwrap();
+    fs::write(root.join("a:kit").join("b:c.wav"), b"wav").unwrap();
+    let relative = sample_relative_path("samples/a:kit/b:c.wav").unwrap();
+    assert_eq!(relative, "samples/a:kit/b:c.wav");
+    assert!(contained_sample_file(&root, sample_root_relative(&relative)).is_some());
+    let _ = fs::remove_dir_all(root);
 }
 
 #[test]
