@@ -77,7 +77,7 @@ pub(super) struct PlayLiveState {
     pub(super) external_clock: fx_tempo::ExternalClockTempo,
     /// The tempo the held tempo-synced Play FX were last timed to.
     pub(super) held_fx_bpm: Option<f64>,
-    /// The tempo the note-mode bus Delays were last timed to.
+    /// The whole BPM the note-mode bus Delays were last timed to.
     pub(super) bus_delay_bpm: Option<f64>,
 }
 

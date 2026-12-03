@@ -103,6 +103,20 @@ fn a_bus_delay_edited_during_a_clock_gap_takes_the_measured_tempo_at_the_first_b
     assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 600);
 }
 
+/// A master moving one whole BPM retimes the bus Delay, though that is less than 1% of it.
+#[test]
+fn a_one_bpm_master_change_retimes_a_bus_delay() {
+    let mut runner = external_runner();
+    runner.fx_buses[0].slots[0].fx_type = "delay".into();
+    runner.fx_buses[0].slots[0].params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
+    let mut at = Instant::now();
+    runner.observe_external_clock_tempo_at(at);
+    clocks(&mut runner, &mut at, 120.0, 120);
+    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 250);
+    clocks(&mut runner, &mut at, 121.0, 96);
+    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 248);
+}
+
 /// Switching to external sync retimes a note-mode bus Delay to the clock already measured.
 #[test]
 fn switching_to_external_sync_retimes_a_note_mode_bus_delay() {

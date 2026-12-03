@@ -12,6 +12,10 @@ const CLOCK_GAP: Duration = Duration::from_millis(250);
 /// clock jitter does not keep bending a held dub throw's echoes.
 const RETIME_SHARE: f64 = 0.01;
 
+/// A bus Delay is retimed when the measured clock moves this far off the whole BPM it was timed
+/// to, so a one-BPM master change retimes it and clock jitter does not.
+const BUS_DELAY_BAND_BPM: f64 = 0.75;
+
 /// Whether `bpm` is off the tempo something was `timed` to by more than the retime share.
 fn moved_off(bpm: f64, timed: Option<f64>) -> bool {
     timed.is_none_or(|timed| (bpm - timed).abs() > timed * RETIME_SHARE)
@@ -130,7 +134,11 @@ impl NativeRunner {
             return;
         }
         let bpm = self.play_fx_tempo_bpm();
-        if moved_off(bpm, self.play_live.bus_delay_bpm) {
+        if self
+            .play_live
+            .bus_delay_bpm
+            .is_none_or(|timed| (bpm - timed).abs() > BUS_DELAY_BAND_BPM)
+        {
             self.retime_note_mode_bus_delays();
         }
         if self.play_live.held_fx_bpm.is_some() && moved_off(bpm, self.play_live.held_fx_bpm) {
