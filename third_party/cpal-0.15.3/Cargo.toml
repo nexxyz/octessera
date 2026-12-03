@@ -16,33 +16,12 @@ name = "cpal"
 version = "0.15.3"
 description = "Low-level cross-platform audio I/O library in pure Rust."
 documentation = "https://docs.rs/cpal"
-readme = "README.md"
 keywords = [
     "audio",
     "sound",
 ]
 license = "Apache-2.0"
 repository = "https://github.com/rustaudio/cpal"
-
-[[example]]
-name = "android"
-crate-type = ["cdylib"]
-path = "examples/android.rs"
-
-[[example]]
-name = "beep"
-
-[[example]]
-name = "enumerate"
-
-[[example]]
-name = "feedback"
-
-[[example]]
-name = "record_wav"
-
-[[example]]
-name = "synth_tones"
 
 [dependencies.dasp_sample]
 version = "0.11"

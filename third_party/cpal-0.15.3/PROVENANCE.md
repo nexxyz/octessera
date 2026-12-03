@@ -23,3 +23,10 @@ files. Each change is limited to Octessera's fixed hardware/audio contracts:
   non-panicking worker teardown.
 - `src/host/wasapi/device.rs` — caches the future WASAPI audio client and
   process-wide device enumerator used by the desktop audio adapter.
+
+Files Octessera never compiles are pruned from the package: the `asio`,
+`coreaudio`, `emscripten`, `jack`, `oboe`, and `webaudio` backends under
+`src/host/`, `examples/`, `.github/`, `CHANGELOG.md`, `README.md`,
+`Dockerfile`, and `Cross.toml`. `Cargo.toml` drops the `readme` key and the
+`[[example]]` entries to match; its dependencies and features are unchanged,
+so enabling the `asio` or `jack` feature no longer builds.

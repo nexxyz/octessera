@@ -2283,7 +2283,7 @@
           "bytes": 11357
         }
       ],
-      "manifest_sha256": "5d5deafac42e81e64ca6e5170a2a314f0f8ea030db9cbca7755cab746c396c46",
+      "manifest_sha256": "1eaf8c1b0c1b758e9efe0e934f353627d268107d178996c04868fd7b51f40d4d",
       "manifest_authors": [],
       "manifest_repository": "https://github.com/rustaudio/cpal",
       "manifest_license_file": null,
@@ -2292,7 +2292,7 @@
       "modified": true,
       "upstream_status": "modified-local-vendoring",
       "provenance_source": "third_party/cpal-0.15.3/PROVENANCE.md",
-      "provenance_sha256": "9072c613741c91a6cffc7aca89b2c56fa2719f91490a6ae2dd2c7c03eaa5da8e"
+      "provenance_sha256": "15fdbdd7949e233da0e255d31e7a01a5ecd07ff5c05cd71359978b728b9b2500"
     },
     {
       "name": "cpufeatures",
