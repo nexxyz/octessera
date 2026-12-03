@@ -137,56 +137,6 @@ pub(in crate::native_runner) fn apply_instrument_numeric_binding_value(
                 .round()
                 .clamp(f64::from(FILTER_RESONANCE.0), f64::from(FILTER_RESONANCE.1)),
         ),
-        "sample.filter.envAmountPct" => set_json_path_number(
-            &mut instrument.sample_filter,
-            &["envAmountPct"],
-            value.round().clamp(-100.0, 100.0),
-        ),
-        "sample.filter.keyTrackingPct" => set_json_path_number(
-            &mut instrument.sample_filter,
-            &["keyTrackingPct"],
-            value.round().clamp(0.0, 100.0),
-        ),
-        "sample.ampEnv.attackMs" => set_json_path_number(
-            &mut instrument.sample_amp_env,
-            &["attackMs"],
-            value.round().clamp(0.0, 5000.0),
-        ),
-        "sample.ampEnv.decayMs" => set_json_path_number(
-            &mut instrument.sample_amp_env,
-            &["decayMs"],
-            value.round().clamp(0.0, 5000.0),
-        ),
-        "sample.ampEnv.sustainPct" => set_json_path_number(
-            &mut instrument.sample_amp_env,
-            &["sustainPct"],
-            value.round().clamp(0.0, 100.0),
-        ),
-        "sample.ampEnv.releaseMs" => set_json_path_number(
-            &mut instrument.sample_amp_env,
-            &["releaseMs"],
-            value.round().clamp(0.0, 10000.0),
-        ),
-        "sample.filterEnv.attackMs" => set_json_path_number(
-            &mut instrument.sample_filter_env,
-            &["attackMs"],
-            value.round().clamp(0.0, 5000.0),
-        ),
-        "sample.filterEnv.decayMs" => set_json_path_number(
-            &mut instrument.sample_filter_env,
-            &["decayMs"],
-            value.round().clamp(0.0, 5000.0),
-        ),
-        "sample.filterEnv.sustainPct" => set_json_path_number(
-            &mut instrument.sample_filter_env,
-            &["sustainPct"],
-            value.round().clamp(0.0, 100.0),
-        ),
-        "sample.filterEnv.releaseMs" => set_json_path_number(
-            &mut instrument.sample_filter_env,
-            &["releaseMs"],
-            value.round().clamp(0.0, 10000.0),
-        ),
         "midi.channel" => instrument.midi_channel = value.round().clamp(1.0, 16.0) as u8,
         "midi.velocity" => instrument.midi_velocity = value.round().clamp(1.0, 127.0) as u8,
         _ => return false,

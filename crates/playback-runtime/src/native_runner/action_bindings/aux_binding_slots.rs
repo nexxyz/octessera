@@ -7,7 +7,7 @@ impl NativeRunner {
         let press_action = press_action.map(|action| self.bound_click_action(action));
         if turn_key
             .as_deref()
-            .is_some_and(super::inert_sample_binding_key)
+            .is_some_and(|key| !super::super::supported_aux_turn_key(key))
         {
             self.show_toast(super::BindingValidationError::UnsupportedTarget.toast_message());
             return false;

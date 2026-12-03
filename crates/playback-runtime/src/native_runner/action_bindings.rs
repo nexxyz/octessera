@@ -10,7 +10,7 @@ mod binding_target;
 pub(super) use binding_target::BindingTarget;
 
 use super::modulation::assignment_validation::{
-    inert_sample_binding_key, validate_binding_changes, BindingChange, BindingValidationError,
+    validate_binding_changes, BindingChange, BindingValidationError,
 };
 use super::modulation::source::ModulationAxis;
 use super::modulation::{param_mod_grid_targets, param_mod_next_toggle_mode};
@@ -24,7 +24,7 @@ impl NativeRunner {
     ) {
         if binding
             .as_ref()
-            .is_some_and(|binding| inert_sample_binding_key(&binding.key))
+            .is_some_and(|binding| !super::supported_aux_turn_key(&binding.key))
         {
             self.show_toast(BindingValidationError::UnsupportedTarget.toast_message());
             return;

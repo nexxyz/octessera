@@ -54,12 +54,7 @@ pub(super) fn queue_changed_instrument_commands(
                 | "sample.velocityLevels.high"
                 | "sample.velocityLevels.medium"
                 | "sample.velocityLevels.low"
-                | "sample.filter.type"
-                | "sample.filter.envAmountPct"
-                | "sample.filter.keyTrackingPct"
-        ) || field.starts_with("sample.ampEnv.")
-            || field.starts_with("sample.filterEnv.")
-            || field.starts_with("midi.")
+        ) || field.starts_with("midi.")
         {
             continue;
         }

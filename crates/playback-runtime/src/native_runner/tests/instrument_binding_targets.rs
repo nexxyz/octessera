@@ -196,7 +196,7 @@ fn runner_only_sample_modulation_does_not_replace_audio_slot() {
 }
 
 #[test]
-fn inert_sample_bindings_reject_new_actions_but_legacy_config_still_loads() {
+fn sampler_envelope_and_filter_shape_rows_refuse_every_binding() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let inert = [
         "sample.ampEnv.attackMs",
@@ -258,30 +258,17 @@ fn inert_sample_bindings_reject_new_actions_but_legacy_config_still_loads() {
         }
     }
 
-    let legacy_key = "instruments.0.sample.ampEnv.attackMs";
-    let mut legacy = runner.config_payload();
-    legacy["runtimeConfig"]["instruments"][0]["type"] = json!("sampler");
-    legacy["runtimeConfig"]["auxBindings"]["aux1"] =
-        json!({ "turnKey": legacy_key, "pressAction": null });
-    legacy["runtimeConfig"]["xy"]["x"] = json!({
-        "key": legacy_key, "kind": "number", "min": 0, "max": 5000, "step": 5, "invert": false
+    let mut saved = runner.config_payload();
+    saved["runtimeConfig"]["xy"]["x"] = json!({
+        "key": "instruments.0.sample.ampEnv.attackMs",
+        "kind": "number", "min": 0, "max": 5000, "step": 5, "invert": false
     });
-    runner.apply_config_payload(legacy).unwrap();
-    assert_eq!(
-        runner.aux_bindings[0].as_ref().unwrap().turn_key.as_deref(),
-        Some(legacy_key)
-    );
-    assert_eq!(runner.xy.x_binding.as_ref().unwrap().key, legacy_key);
-    runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
-    runner.xy.smoothing_ms = 0;
-    let _ = runner.messages_with_snapshot().unwrap();
-    let messages = device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 0 }));
-    assert!(!messages.iter().any(|message| matches!(message,
-        RunnerMessage::AudioCommands { commands } if commands.iter().any(|command| matches!(command,
-            RuntimeAudioCommand::SetInstrumentSlot { .. } | RuntimeAudioCommand::SetAudioConfig { .. }
-        ))
-    )));
+    let stored = split_local_system_patch_documents(&saved).and_then(|documents| {
+        compose_local_system_patch_documents(&documents.system, &documents.patch)
+    });
+    assert!(stored.unwrap_err().contains("xy.x.key is unsupported"));
 
+    runner.instruments[0].kind = InstrumentType::Sampler;
     runner.menu.rebuild(runner.menu_config());
     assert!(runner
         .menu

@@ -1,6 +1,6 @@
 use super::super::{
-    apply_instrument_numeric_binding_value, set_json_path_string, synth_string_at, value_string_at,
-    MixerRoute, Value, FILTER_TYPES, OSC_WAVEFORMS,
+    apply_instrument_numeric_binding_value, set_json_path_string, synth_string_at, MixerRoute,
+    Value, FILTER_TYPES, OSC_WAVEFORMS,
 };
 use platform_core::NoteBehavior;
 
@@ -56,16 +56,6 @@ pub(super) fn apply_instrument_binding_value(
             };
             if synth_string_at(instrument, &["filter", "type"], "lowpass") != value {
                 set_json_path_string(&mut instrument.synth_config, &["filter", "type"], value);
-            } else {
-                return false;
-            }
-        }
-        "sample.filter.type" => {
-            let Some(value) = value.as_str().filter(|value| FILTER_TYPES.contains(value)) else {
-                return false;
-            };
-            if value_string_at(&instrument.sample_filter, &["type"], "lowpass") != value {
-                set_json_path_string(&mut instrument.sample_filter, &["type"], value);
             } else {
                 return false;
             }

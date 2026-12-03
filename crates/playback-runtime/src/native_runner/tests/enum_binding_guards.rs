@@ -17,7 +17,6 @@ fn instrument_enum_bindings_reject_values_outside_their_sets() {
         ("instruments.0.synth.osc1.waveform", "sawtooth"),
         ("instruments.0.synth.osc2.waveform", "noise"),
         ("instruments.0.synth.filter.type", "comb"),
-        ("instruments.0.sample.filter.type", "comb"),
     ] {
         assert!(!write(&mut runner, key, value), "{key} accepted {value}");
     }

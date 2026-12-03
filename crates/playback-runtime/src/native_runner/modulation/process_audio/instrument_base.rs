@@ -68,25 +68,11 @@ pub(super) fn instrument_numeric_value(
         "sample.amp.velocitySensitivityPct" => {
             f64::from(instrument.sample_amp_velocity_sensitivity_pct)
         }
-        "sample.ampEnv.attackMs" => json_number(&instrument.sample_amp_env, &["attackMs"])?,
-        "sample.ampEnv.decayMs" => json_number(&instrument.sample_amp_env, &["decayMs"])?,
-        "sample.ampEnv.sustainPct" => json_number(&instrument.sample_amp_env, &["sustainPct"])?,
-        "sample.ampEnv.releaseMs" => json_number(&instrument.sample_amp_env, &["releaseMs"])?,
         "sample.filter.cutoffHz" => f64::from(cutoff_hz_to_display(json_number(
             &instrument.sample_filter,
             &["cutoffHz"],
         )? as i32)),
         "sample.filter.resonance" => json_number(&instrument.sample_filter, &["resonance"])?,
-        "sample.filter.envAmountPct" => json_number(&instrument.sample_filter, &["envAmountPct"])?,
-        "sample.filter.keyTrackingPct" => {
-            json_number(&instrument.sample_filter, &["keyTrackingPct"])?
-        }
-        "sample.filterEnv.attackMs" => json_number(&instrument.sample_filter_env, &["attackMs"])?,
-        "sample.filterEnv.decayMs" => json_number(&instrument.sample_filter_env, &["decayMs"])?,
-        "sample.filterEnv.sustainPct" => {
-            json_number(&instrument.sample_filter_env, &["sustainPct"])?
-        }
-        "sample.filterEnv.releaseMs" => json_number(&instrument.sample_filter_env, &["releaseMs"])?,
         "sample.baseVelocity" => f64::from(instrument.sample_base_velocity),
         "sample.velocityLevels.high" => f64::from(instrument.sample_velocity_high),
         "sample.velocityLevels.medium" => f64::from(instrument.sample_velocity_medium),
