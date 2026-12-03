@@ -85,22 +85,15 @@ fn store_job_waits_for_store_lock() {
     std::thread::sleep(std::time::Duration::from_millis(20));
     assert!(service.drain_results(4).is_empty());
     drop(store_guard);
-    let mut found = false;
-    for _ in 0..100 {
-        found |= service.drain_results(4).into_iter().any(|message| {
-            matches!(
-                message,
-                HostMessage::RuntimeResult {
-                    result: RuntimeStoreResult::Identified { request_id, .. }
-                } if request_id == "store-lock"
-            )
-        });
-        if found {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
-    assert!(found);
+    crate::pi_store_test_support::wait_for_store_worker(&service);
+    assert!(service.drain_results(4).into_iter().any(|message| {
+        matches!(
+            message,
+            HostMessage::RuntimeResult {
+                result: RuntimeStoreResult::Identified { request_id, .. }
+            } if request_id == "store-lock"
+        )
+    }));
     let _ = std::fs::remove_dir_all(root);
 }
 
