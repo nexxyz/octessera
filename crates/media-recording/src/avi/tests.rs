@@ -1,6 +1,7 @@
 use super::*;
 use crate::{OledIngressState, RecordingStatus};
 use std::fs::{self, OpenOptions};
+use std::sync::atomic::Ordering;
 
 #[test]
 fn future_frames_stay_bounded_and_screen_loss_keeps_the_take_complete() {
@@ -124,4 +125,63 @@ fn future_frame(revision: u64, audio_frame: u64, value: u8) -> OledFrame {
     pixels[0] = value;
     pixels[1] = 0xff;
     OledFrame::new(revision, audio_frame, pixels)
+}
+
+#[test]
+fn max_time_closes_the_tap_before_finalizing_and_keeps_the_take_complete() {
+    let (stats, state) = take_until_limit("max-time", super::super::AVI_TARGET_MAX_BYTES, 2_205);
+    assert!(!state.accepting.load(Ordering::Acquire));
+    assert!(!stats.incomplete && !stats.size_limited);
+    assert_eq!(stats.frames, 2_205);
+}
+
+#[test]
+fn the_size_cap_closes_the_tap_before_finalizing_and_keeps_the_take_complete() {
+    let (stats, state) = take_until_limit("size-cap", 1, u64::MAX);
+    assert!(!state.accepting.load(Ordering::Acquire));
+    assert!(!stats.incomplete && stats.size_limited);
+}
+
+/// Runs a take's audio loop up to its limit while the tap stays open and Stop is never pressed,
+/// returning before the file is finalized.
+fn take_until_limit(name: &str, file_limit: u64, max_frames: u64) -> (FinishStats, IngressState) {
+    let dir = std::env::temp_dir().join(format!(
+        "octessera-avi-early-close-{name}-{}",
+        std::process::id()
+    ));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    let partial = dir.join("take.partial.avi");
+    let file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&partial)
+        .unwrap();
+    let oled = OledIngress {
+        state: Arc::new(OledIngressState::new()),
+    };
+    let writer = AviWriter::new(file, partial, dir.join("take.avi"), file_limit).unwrap();
+    let mut timeline = Timeline::new(writer, oled);
+    let state = IngressState::new();
+    let (tx, rx) = std::sync::mpsc::sync_channel(4);
+    for index in 0..3_u64 {
+        let mut chunk = RecordingChunk::new(index * crate::CHUNK_FRAMES as u64);
+        while chunk.push_frame(1, -1) {}
+        state.queued_chunks.fetch_add(1, Ordering::AcqRel);
+        state
+            .next_frame
+            .store((index + 1) * crate::CHUNK_FRAMES as u64, Ordering::Release);
+        tx.send(chunk).unwrap();
+    }
+    let stats = write_take_audio(
+        &mut timeline,
+        &rx,
+        &AtomicBool::new(false),
+        &state,
+        max_frames,
+    )
+    .unwrap();
+    drop((tx, timeline));
+    let _ = fs::remove_dir_all(dir);
+    (stats, state)
 }

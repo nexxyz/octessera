@@ -86,7 +86,7 @@ pub(crate) fn write_take_audio(
         let gap = cursor - next_frame;
         gap_count = gap_count.saturating_add(1);
         gap_frames = gap_frames.saturating_add(gap);
-        sink.write_silence(gap)?;
+        let _ = sink.write_silence(gap)?;
         next_frame = cursor;
     }
     state.accepting.store(false, Ordering::Release);
