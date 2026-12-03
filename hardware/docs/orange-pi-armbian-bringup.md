@@ -96,17 +96,6 @@ An AP disconnect while settings apply is expected. Setup requires a usable
 global `wlan0` IPv4 address; it does not require Internet access, a default
 route, DNS, or ICMP.
 
-Once SSH is reachable, run the read-only Windows probe:
-
-```powershell
-$OrangeTarget = "octessera@<ORANGE_HOST>"
-.\tools\orange-pi\run-opi-bringup.ps1 -Target $OrangeTarget
-```
-
-The owner check requires passwordless `sudo -n`. Add
-`-WithSudoChecks` only after SSH/recovery is stable. The probe never binds a
-gadget; use the separate composer for USB tests.
-
 ### 3. Check passive peripherals
 
 Before active transfers, GPIO requests, audio, or gadget binding, check:
