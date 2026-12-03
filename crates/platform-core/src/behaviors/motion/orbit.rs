@@ -5,17 +5,17 @@ use crate::behavior::{
 use crate::behavior_random::dithered_pct;
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
-use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::particle_world::{
+    bounce_axis, occupied_tiles, particle_axis, unplaced, world_tile, UNIT, WORLD_MAX_X,
+    WORLD_MAX_Y,
+};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 const MAX_PARTICLES: usize = 16;
-const UNIT: i16 = 16;
-const WORLD_MAX_X: i16 = (GRID_WIDTH as i16 - 1) * UNIT + 15;
-const WORLD_MAX_Y: i16 = (GRID_HEIGHT as i16 - 1) * UNIT + 15;
 const SPEED: i16 = 14;
 const REPEL: &[&str] = &["off", "always"];
 
@@ -189,10 +189,10 @@ impl BehaviorWorld for OrbitState {
 fn from_config(v: Value) -> OrbitState {
     let c: Config = serde_json::from_value(v).unwrap_or_default();
     let mut s = OrbitState {
-        x: norm(c.x, 0, 0, WORLD_MAX_X),
-        y: norm(c.y, 0, 0, WORLD_MAX_Y),
-        vx: norm(c.vx, 1, -SPEED, SPEED),
-        vy: norm(c.vy, 1, -SPEED, SPEED),
+        x: particle_axis(c.x, 0, 0, WORLD_MAX_X, MAX_PARTICLES),
+        y: particle_axis(c.y, 0, 0, WORLD_MAX_Y, MAX_PARTICLES),
+        vx: particle_axis(c.vx, 1, -SPEED, SPEED, MAX_PARTICLES),
+        vy: particle_axis(c.vy, 1, -SPEED, SPEED, MAX_PARTICLES),
         attractor_x: val(c.attractor_x, GRID_WIDTH as i16 * 8, 0, WORLD_MAX_X),
         attractor_y: val(c.attractor_y, GRID_HEIGHT as i16 * 8, 0, WORLD_MAX_Y),
         attractor_vx: val(c.attractor_vx, 3, -SPEED, SPEED),
@@ -208,29 +208,33 @@ fn from_config(v: Value) -> OrbitState {
     s
 }
 fn normalize(s: &mut OrbitState) {
-    s.x = norm(
+    s.x = particle_axis(
         Some(s.x.iter().map(|v| Value::from(*v)).collect()),
         0,
         0,
         WORLD_MAX_X,
+        MAX_PARTICLES,
     );
-    s.y = norm(
+    s.y = particle_axis(
         Some(s.y.iter().map(|v| Value::from(*v)).collect()),
         0,
         0,
         WORLD_MAX_Y,
+        MAX_PARTICLES,
     );
-    s.vx = norm(
+    s.vx = particle_axis(
         Some(s.vx.iter().map(|v| Value::from(*v)).collect()),
         1,
         -SPEED,
         SPEED,
+        MAX_PARTICLES,
     );
-    s.vy = norm(
+    s.vy = particle_axis(
         Some(s.vy.iter().map(|v| Value::from(*v)).collect()),
         1,
         -SPEED,
         SPEED,
+        MAX_PARTICLES,
     );
     s.active_count = s.active_count.clamp(1, MAX_PARTICLES);
     s.attraction_pct = s.attraction_pct.min(100);
@@ -243,20 +247,6 @@ fn normalize(s: &mut OrbitState) {
         s.vx[i] = 1;
         s.vy[i] = 1
     }
-}
-fn norm(v: Option<Vec<Value>>, d: i16, min: i16, max: i16) -> Vec<i16> {
-    let mut o = v
-        .unwrap_or_default()
-        .into_iter()
-        .map(|v| {
-            v.as_i64()
-                .unwrap_or(i64::from(d))
-                .clamp(i64::from(min), i64::from(max)) as i16
-        })
-        .collect::<Vec<_>>();
-    o.resize(MAX_PARTICLES, d);
-    o.truncate(MAX_PARTICLES);
-    o
 }
 fn val(v: Option<Value>, d: i16, min: i16, max: i16) -> i16 {
     v.and_then(|v| v.as_i64())
@@ -276,21 +266,11 @@ fn repel(v: Option<String>) -> String {
         "off".into()
     }
 }
-fn tile(x: i16, y: i16) -> usize {
-    grid_index(
-        (x / UNIT).clamp(0, GRID_WIDTH as i16 - 1) as usize,
-        (y / UNIT).clamp(0, GRID_HEIGHT as i16 - 1) as usize,
-    )
-}
 fn attractor_tile(s: &OrbitState) -> usize {
-    tile(s.attractor_x, s.attractor_y)
+    world_tile(s.attractor_x, s.attractor_y)
 }
 fn occupancy(s: &OrbitState) -> Vec<bool> {
-    let mut o = vec![false; TILE_COUNT];
-    for i in 0..s.active_count {
-        o[tile(s.x[i], s.y[i])] = true;
-    }
-    o
+    occupied_tiles(&s.x, &s.y, s.active_count)
 }
 fn triggers(p: &[bool], n: &[bool], force: Option<usize>) -> Vec<TileTriggerType> {
     let mut t = trigger_types_from_tiles(p, n);
@@ -300,9 +280,7 @@ fn triggers(p: &[bool], n: &[bool], force: Option<usize>) -> Vec<TileTriggerType
     t
 }
 fn seed_if_empty(s: &mut OrbitState) {
-    if s.x.iter().take(s.active_count).all(|v| *v == 0)
-        && s.y.iter().take(s.active_count).all(|v| *v == 0)
-    {
+    if unplaced(&s.x, &s.y, s.active_count) {
         reset_orbit(s)
     }
 }
@@ -342,40 +320,12 @@ fn nudge(s: &mut OrbitState) {
     s.attractor_vy = (s.attractor_vy + d.1).clamp(-SPEED, SPEED)
 }
 fn reflect_particle(s: &mut OrbitState, i: usize) {
-    if s.x[i] < 0 {
-        s.x[i] = 0;
-        s.vx[i] = s.vx[i].abs()
-    }
-    if s.y[i] < 0 {
-        s.y[i] = 0;
-        s.vy[i] = s.vy[i].abs()
-    }
-    if s.x[i] > WORLD_MAX_X {
-        s.x[i] = WORLD_MAX_X;
-        s.vx[i] = -s.vx[i].abs()
-    }
-    if s.y[i] > WORLD_MAX_Y {
-        s.y[i] = WORLD_MAX_Y;
-        s.vy[i] = -s.vy[i].abs()
-    }
+    bounce_axis(&mut s.x[i], &mut s.vx[i], WORLD_MAX_X);
+    bounce_axis(&mut s.y[i], &mut s.vy[i], WORLD_MAX_Y);
 }
 fn reflect_attractor(s: &mut OrbitState) {
-    if s.attractor_x < 0 {
-        s.attractor_x = 0;
-        s.attractor_vx = s.attractor_vx.abs()
-    }
-    if s.attractor_y < 0 {
-        s.attractor_y = 0;
-        s.attractor_vy = s.attractor_vy.abs()
-    }
-    if s.attractor_x > WORLD_MAX_X {
-        s.attractor_x = WORLD_MAX_X;
-        s.attractor_vx = -s.attractor_vx.abs()
-    }
-    if s.attractor_y > WORLD_MAX_Y {
-        s.attractor_y = WORLD_MAX_Y;
-        s.attractor_vy = -s.attractor_vy.abs()
-    }
+    bounce_axis(&mut s.attractor_x, &mut s.attractor_vx, WORLD_MAX_X);
+    bounce_axis(&mut s.attractor_y, &mut s.attractor_vy, WORLD_MAX_Y);
 }
 
 #[cfg(test)]

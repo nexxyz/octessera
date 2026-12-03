@@ -1,0 +1,65 @@
+//! The fine-grained world Boids, Orbit and Physarum move in: `UNIT` steps per tile.
+
+use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
+use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use serde_json::Value;
+
+pub(super) const UNIT: i16 = 16;
+pub(super) const WORLD_MAX_X: i16 = (GRID_WIDTH as i16 - 1) * UNIT + 15;
+pub(super) const WORLD_MAX_Y: i16 = (GRID_HEIGHT as i16 - 1) * UNIT + 15;
+
+/// One coordinate or velocity per particle slot, each clamped, missing slots at `default`.
+pub(super) fn particle_axis(
+    values: Option<Vec<Value>>,
+    default: i16,
+    min: i16,
+    max: i16,
+    slots: usize,
+) -> Vec<i16> {
+    let mut axis = values
+        .unwrap_or_default()
+        .into_iter()
+        .map(|value| {
+            value
+                .as_i64()
+                .unwrap_or(i64::from(default))
+                .clamp(i64::from(min), i64::from(max)) as i16
+        })
+        .collect::<Vec<_>>();
+    axis.resize(slots, default);
+    axis.truncate(slots);
+    axis
+}
+
+pub(super) fn world_tile(x: i16, y: i16) -> usize {
+    grid_index(
+        (x / UNIT).clamp(0, GRID_WIDTH as i16 - 1) as usize,
+        (y / UNIT).clamp(0, GRID_HEIGHT as i16 - 1) as usize,
+    )
+}
+
+/// The tiles any of the first `count` particles is on.
+pub(super) fn occupied_tiles(x: &[i16], y: &[i16], count: usize) -> Vec<bool> {
+    let mut occupied = vec![false; TILE_COUNT];
+    for i in 0..count {
+        occupied[world_tile(x[i], y[i])] = true;
+    }
+    occupied
+}
+
+/// True while none of the first `count` particles has been placed yet.
+pub(super) fn unplaced(x: &[i16], y: &[i16], count: usize) -> bool {
+    x.iter().take(count).all(|v| *v == 0) && y.iter().take(count).all(|v| *v == 0)
+}
+
+/// Keeps a position on `0..=max` and turns its velocity back inward at either edge.
+pub(super) fn bounce_axis(position: &mut i16, velocity: &mut i16, max: i16) {
+    if *position < 0 {
+        *position = 0;
+        *velocity = velocity.abs()
+    }
+    if *position > max {
+        *position = max;
+        *velocity = -velocity.abs()
+    }
+}

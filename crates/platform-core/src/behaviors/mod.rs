@@ -9,6 +9,7 @@ mod growth;
 mod motion;
 mod native_behavior;
 mod native_impl;
+mod particle_world;
 mod pattern_music;
 mod play;
 

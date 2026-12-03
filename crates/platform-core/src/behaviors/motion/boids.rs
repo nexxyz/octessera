@@ -5,17 +5,16 @@ use crate::behavior::{
 use crate::behavior_random::dithered_pct;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
-use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::particle_world::{
+    bounce_axis, occupied_tiles, particle_axis, unplaced, UNIT, WORLD_MAX_X, WORLD_MAX_Y,
+};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 const MAX_BOIDS: usize = 24;
-const UNIT: i16 = 16;
-const WORLD_MAX_X: i16 = (GRID_WIDTH as i16 - 1) * UNIT + 15;
-const WORLD_MAX_Y: i16 = (GRID_HEIGHT as i16 - 1) * UNIT + 15;
 const NEAR: i16 = 32;
 const SPEED: i16 = 12;
 
@@ -207,10 +206,10 @@ impl BehaviorWorld for BoidsState {
 fn from_config(v: Value) -> BoidsState {
     let c: Config = serde_json::from_value(v).unwrap_or_default();
     let mut s = BoidsState {
-        x: norm(c.x, 0, 0, WORLD_MAX_X),
-        y: norm(c.y, 0, 0, WORLD_MAX_Y),
-        vx: norm(c.vx, 1, -SPEED, SPEED),
-        vy: norm(c.vy, 1, -SPEED, SPEED),
+        x: particle_axis(c.x, 0, 0, WORLD_MAX_X, MAX_BOIDS),
+        y: particle_axis(c.y, 0, 0, WORLD_MAX_Y, MAX_BOIDS),
+        vx: particle_axis(c.vx, 1, -SPEED, SPEED, MAX_BOIDS),
+        vy: particle_axis(c.vy, 1, -SPEED, SPEED, MAX_BOIDS),
         active_count: num(c.flock_size.or(c.active_count), 12, 24) as usize,
         trigger_types: restore_trigger_types(c.trigger_types),
         separation_pct: num(c.separation_pct, 45, 100),
@@ -222,29 +221,33 @@ fn from_config(v: Value) -> BoidsState {
     s
 }
 fn normalize(s: &mut BoidsState) {
-    s.x = norm(
+    s.x = particle_axis(
         Some(s.x.iter().map(|v| Value::from(*v)).collect()),
         0,
         0,
         WORLD_MAX_X,
+        MAX_BOIDS,
     );
-    s.y = norm(
+    s.y = particle_axis(
         Some(s.y.iter().map(|v| Value::from(*v)).collect()),
         0,
         0,
         WORLD_MAX_Y,
+        MAX_BOIDS,
     );
-    s.vx = norm(
+    s.vx = particle_axis(
         Some(s.vx.iter().map(|v| Value::from(*v)).collect()),
         1,
         -SPEED,
         SPEED,
+        MAX_BOIDS,
     );
-    s.vy = norm(
+    s.vy = particle_axis(
         Some(s.vy.iter().map(|v| Value::from(*v)).collect()),
         1,
         -SPEED,
         SPEED,
+        MAX_BOIDS,
     );
     s.active_count = s.active_count.clamp(1, MAX_BOIDS);
     s.trigger_types = restore_trigger_types(Some(s.trigger_types.clone()));
@@ -258,37 +261,13 @@ fn normalize(s: &mut BoidsState) {
         s.vy[i] = 1
     }
 }
-fn norm(v: Option<Vec<Value>>, d: i16, min: i16, max: i16) -> Vec<i16> {
-    let mut o = v
-        .unwrap_or_default()
-        .into_iter()
-        .map(|v| {
-            v.as_i64()
-                .unwrap_or(i64::from(d))
-                .clamp(i64::from(min), i64::from(max)) as i16
-        })
-        .collect::<Vec<_>>();
-    o.resize(MAX_BOIDS, d);
-    o.truncate(MAX_BOIDS);
-    o
-}
 fn num(v: Option<Value>, d: u8, max: u8) -> u8 {
     v.and_then(|v| v.as_u64())
         .map(|v| v.clamp(1, u64::from(max)) as u8)
         .unwrap_or(d)
 }
-fn tile(x: i16, y: i16) -> usize {
-    grid_index(
-        (x / UNIT).clamp(0, GRID_WIDTH as i16 - 1) as usize,
-        (y / UNIT).clamp(0, GRID_HEIGHT as i16 - 1) as usize,
-    )
-}
 fn occupancy(s: &BoidsState) -> Vec<bool> {
-    let mut o = vec![false; TILE_COUNT];
-    for i in 0..s.active_count {
-        o[tile(s.x[i], s.y[i])] = true
-    }
-    o
+    occupied_tiles(&s.x, &s.y, s.active_count)
 }
 fn heading(i: usize) -> (i16, i16) {
     match i % 4 {
@@ -299,9 +278,7 @@ fn heading(i: usize) -> (i16, i16) {
     }
 }
 fn seed_if_empty(s: &mut BoidsState) {
-    if s.x.iter().take(s.active_count).all(|v| *v == 0)
-        && s.y.iter().take(s.active_count).all(|v| *v == 0)
-    {
+    if unplaced(&s.x, &s.y, s.active_count) {
         seed_flock(s)
     }
 }
@@ -346,22 +323,8 @@ fn nearest(s: &BoidsState, x: i16, y: i16) -> usize {
         .unwrap_or(0)
 }
 fn reflect(s: &mut BoidsState, i: usize) {
-    if s.x[i] < 0 {
-        s.x[i] = 0;
-        s.vx[i] = s.vx[i].abs()
-    }
-    if s.y[i] < 0 {
-        s.y[i] = 0;
-        s.vy[i] = s.vy[i].abs()
-    }
-    if s.x[i] > WORLD_MAX_X {
-        s.x[i] = WORLD_MAX_X;
-        s.vx[i] = -s.vx[i].abs()
-    }
-    if s.y[i] > WORLD_MAX_Y {
-        s.y[i] = WORLD_MAX_Y;
-        s.vy[i] = -s.vy[i].abs()
-    }
+    bounce_axis(&mut s.x[i], &mut s.vx[i], WORLD_MAX_X);
+    bounce_axis(&mut s.y[i], &mut s.vy[i], WORLD_MAX_Y);
 }
 
 #[cfg(test)]

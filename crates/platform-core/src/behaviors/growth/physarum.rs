@@ -7,15 +7,15 @@ use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::activate_tiles;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::particle_world::{
+    occupied_tiles, particle_axis, unplaced, world_tile, UNIT, WORLD_MAX_X, WORLD_MAX_Y,
+};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 const MAX_AGENTS: usize = 32;
-const UNIT: i16 = 16;
-const WORLD_MAX_X: i16 = (GRID_WIDTH as i16 - 1) * UNIT + 15;
-const WORLD_MAX_Y: i16 = (GRID_HEIGHT as i16 - 1) * UNIT + 15;
 const VISIBLE: u8 = 12;
 const ACTIVATE: u8 = 80;
 const DX: [i16; 8] = [1, 1, 0, -1, -1, -1, 0, 1];
@@ -174,7 +174,7 @@ impl BehaviorWorld for PhysarumState {
             state.x[i] += DX[state.heading[i] as usize] * UNIT;
             state.y[i] += DY[state.heading[i] as usize] * UNIT;
             reflect(&mut state, i);
-            let c = tile(state.x[i], state.y[i]);
+            let c = world_tile(state.x[i], state.y[i]);
             state.trail[c] = state.trail[c].saturating_add(state.deposit_amount);
         }
         for v in &mut state.trail {
@@ -222,8 +222,8 @@ fn from_config(v: Value) -> PhysarumState {
     let c: Config = serde_json::from_value(v).unwrap_or_default();
     let ac = num(c.agent_count.or(c.active_count), 20, 32) as usize;
     let mut s = PhysarumState {
-        x: norm_i(c.x, 0, 0, WORLD_MAX_X),
-        y: norm_i(c.y, 0, 0, WORLD_MAX_Y),
+        x: particle_axis(c.x, 0, 0, WORLD_MAX_X, MAX_AGENTS),
+        y: particle_axis(c.y, 0, 0, WORLD_MAX_Y, MAX_AGENTS),
         heading: norm_h(c.heading),
         active_count: ac,
         trail: norm_u8(c.trail),
@@ -241,17 +241,19 @@ fn from_config(v: Value) -> PhysarumState {
     s
 }
 fn normalize(s: &mut PhysarumState) {
-    s.x = norm_i(
+    s.x = particle_axis(
         Some(s.x.iter().map(|v| Value::from(*v)).collect()),
         0,
         0,
         WORLD_MAX_X,
+        MAX_AGENTS,
     );
-    s.y = norm_i(
+    s.y = particle_axis(
         Some(s.y.iter().map(|v| Value::from(*v)).collect()),
         0,
         0,
         WORLD_MAX_Y,
+        MAX_AGENTS,
     );
     s.heading = norm_h(Some(s.heading.iter().map(|v| Value::from(*v)).collect()));
     s.active_count = s.active_count.clamp(1, MAX_AGENTS);
@@ -269,20 +271,6 @@ fn normalize(s: &mut PhysarumState) {
         s.y[i] = 0;
         s.heading[i] = 0
     }
-}
-fn norm_i(v: Option<Vec<Value>>, d: i16, min: i16, max: i16) -> Vec<i16> {
-    let mut o = v
-        .unwrap_or_default()
-        .into_iter()
-        .map(|v| {
-            v.as_i64()
-                .unwrap_or(i64::from(d))
-                .clamp(i64::from(min), i64::from(max)) as i16
-        })
-        .collect::<Vec<_>>();
-    o.resize(MAX_AGENTS, d);
-    o.truncate(MAX_AGENTS);
-    o
 }
 fn norm_h(v: Option<Vec<Value>>) -> Vec<u8> {
     let mut o = v
@@ -317,30 +305,22 @@ fn num(v: Option<Value>, d: u8, max: u8) -> u8 {
         .map(|v| v.min(max.into()) as u8)
         .unwrap_or(d)
 }
-fn tile(x: i16, y: i16) -> usize {
-    grid_index(
-        (x / UNIT).clamp(0, GRID_WIDTH as i16 - 1) as usize,
-        (y / UNIT).clamp(0, GRID_HEIGHT as i16 - 1) as usize,
-    )
-}
 fn render(s: &PhysarumState) -> Vec<bool> {
     let mut r = (0..TILE_COUNT)
         .map(|i| s.trail[i] >= VISIBLE || s.food[i] > 0)
         .collect::<Vec<_>>();
     for i in 0..s.active_count {
-        r[tile(s.x[i], s.y[i])] = true;
+        r[world_tile(s.x[i], s.y[i])] = true;
     }
     r
 }
 fn agent_tiles(s: &PhysarumState) -> Vec<usize> {
-    (0..s.active_count).map(|i| tile(s.x[i], s.y[i])).collect()
+    (0..s.active_count)
+        .map(|i| world_tile(s.x[i], s.y[i]))
+        .collect()
 }
 fn agent_occupancy(s: &PhysarumState) -> Vec<bool> {
-    let mut occupied = vec![false; TILE_COUNT];
-    for index in agent_tiles(s) {
-        occupied[index] = true;
-    }
-    occupied
+    occupied_tiles(&s.x, &s.y, s.active_count)
 }
 fn agent_entries(previous: &[bool], next: &[bool]) -> Vec<usize> {
     (0..TILE_COUNT)
@@ -379,7 +359,7 @@ fn sample(s: &PhysarumState, trail: &[u8], food: &[u8], x: i16, y: i16, h: u8) -
     let d = i16::from(s.sense_distance) * UNIT;
     let nx = (x + DX[h as usize] * d).clamp(0, WORLD_MAX_X);
     let ny = (y + DY[h as usize] * d).clamp(0, WORLD_MAX_Y);
-    let c = tile(nx, ny);
+    let c = world_tile(nx, ny);
     u16::from(trail[c]) + u16::from(food[c] > 0) * 255
 }
 fn should_turn(s: &PhysarumState, index: usize, side: u16, ahead: u16) -> bool {
@@ -410,9 +390,7 @@ fn reflect(s: &mut PhysarumState, i: usize) {
     }
 }
 fn seed_if_empty(s: &mut PhysarumState) {
-    if s.x.iter().take(s.active_count).all(|v| *v == 0)
-        && s.y.iter().take(s.active_count).all(|v| *v == 0)
-    {
+    if unplaced(&s.x, &s.y, s.active_count) {
         seed_agents(s);
         apply_food(s)
     }
