@@ -129,8 +129,10 @@ impl Wire {
     }
 
     /// Notes when each message the host got from `before` on leaves the sender: at its stamp, or
-    /// at once when that is past. A One-Shot note-on takes the Gate of the first like note-on
-    /// the runner played in `messages`.
+    /// at once when that is past. Each note-on on the wire is the runner's next note-on of its
+    /// key in `messages`, in order, so a Notes Thru or Hold note-on, with no length, bounds
+    /// nothing; a One-Shot's takes the length the runner gave it, which the sinks hold to the set
+    /// Gate, Duration or Arp turn: an Arp turn's own length may outlast the Gate.
     fn wire(&mut self, before: usize, messages: &[RunnerMessage]) {
         let mut gates = messages
             .iter()
@@ -174,7 +176,10 @@ impl Wire {
     /// Every One-Shot MIDI note leaves the wire within its Gate: its note-off, a later note-off
     /// of its key or All Notes Off on its channel goes out no later than its Gate after its
     /// note-on did, or, when the runtime did not run then, as a stall or a catch-up read keeps it
-    /// from running, as soon as it ran again.
+    /// from running, as soon as it ran again. A note-on of a key still sounding, as a live
+    /// note-on, which leaves at once, can overtake a sequenced one, which waits for its stamp,
+    /// strikes it again: the key may then sound until the later of the two Gates ends, and a
+    /// Hold note-on keeps it sounding until its own note-off.
     pub(super) fn assert_gates_held(&self, seed: u64) {
         let mut sent = self.sent.clone();
         sent.sort_by_key(|(at, ..)| *at);
@@ -185,8 +190,16 @@ impl Wire {
             let channel = status & 15;
             let ended = match status & 0xF0 {
                 0x90 if value > 0 => {
-                    if let Some(gate) = gate {
-                        sounding.insert((channel, data), (at, gate));
+                    let key = (channel, data);
+                    match gate {
+                        Some(gate) => {
+                            let due = at + Duration::from_millis(u64::from(gate));
+                            let (on, until) = sounding.get(&key).copied().unwrap_or((at, due));
+                            sounding.insert(key, (on, until.max(due)));
+                        }
+                        None => {
+                            sounding.remove(&key);
+                        }
                     }
                     continue;
                 }
@@ -199,18 +212,17 @@ impl Wire {
                 _ => continue,
             };
             for key in ended {
-                let Some((on, gate)) = sounding.remove(&key) else {
+                let Some((on, due)) = sounding.remove(&key) else {
                     continue;
                 };
                 ended_one_shots += 1;
-                let due = on + Duration::from_millis(u64::from(gate));
                 let woke = self.wakes[self.wakes.partition_point(|wake| *wake < due)..]
                     .first()
                     .copied();
                 if at > due && Some(at) > woke {
-                    let length = at - on;
+                    let (length, gate) = (at - on, due - on);
                     long.push(format!(
-                        "m{}.{} {length:?} for a {gate} ms Gate",
+                        "m{}.{} {length:?} for a {gate:?} Gate",
                         key.0, key.1
                     ));
                 }

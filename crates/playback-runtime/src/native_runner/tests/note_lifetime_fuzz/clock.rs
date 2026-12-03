@@ -2,9 +2,9 @@
 //! when the sinks hear what they play.
 
 use super::super::*;
-use super::changes::{menu_number, menu_pick_value, CHANGED};
+use super::changes::{menu_number, menu_pick_value, place_layer, CHANGED};
 use super::setup::PLAIN;
-use super::{sinks, Pace, Run, CHECK_PULSES, STEP};
+use super::{sinks, Pace, Run, CHECK_PULSES, STEP, TILES};
 use crate::protocol::ClockArrival;
 
 impl Run {
@@ -46,8 +46,10 @@ impl Run {
         }
     }
 
-    /// Before a stall: a swing of its own, the MIDI Inst. One-Shot, so its Gates meet the stall
-    /// on the wire, and a keyboard key down on a layer's Live Inst. that stays down through it.
+    /// Before a stall: a swing of its own, the MIDI Inst. One-Shot with layer 2 on it and a tile
+    /// of layer 2 pressed, which strikes at its next step, inside the long read, so Gates meet
+    /// the read on the wire, and a keyboard key down on a layer's Live Inst. that stays down
+    /// through it.
     pub(super) fn before_stall(&mut self, step: usize) {
         let at = format!("{step}*");
         self.check_keys(&at, true);
@@ -58,8 +60,20 @@ impl Run {
         let runner = &mut self.runner;
         menu_pick_value(runner, "instruments.4.type", "midi");
         menu_pick_value(runner, "instruments.4.noteBehavior", "oneshot");
+        if runner.instrument_muted(4) {
+            runner.toggle_instrument_mute(4);
+        }
+        if runner.layers[1].engine.behavior() != NativeBehavior::Keys {
+            runner.select_layer_behavior(1, "keys").unwrap();
+        }
+        place_layer(runner, 1, 5);
+        menu_pick_value(runner, "layers.1.link.triggerProbabilityMode", "full");
+        menu_pick_value(runner, "layers.1.build.behaviorConfig.quantize", "step");
         let messages = self.runner.messages_without_snapshot().unwrap();
         self.hear(&at, &messages);
+        if let Some(index) = (0..TILES).find(|index| !self.lit[1][*index]) {
+            self.set_tile(&at, 1, index, true, step);
+        }
         let channel = CHANGED[self.rng.below(CHANGED.len() as u64) as usize] as u8;
         let note = 48 + self.rng.below(24) as u8;
         self.notes_in(&at, channel, note, 100);
@@ -122,12 +136,17 @@ impl Run {
         let turns = self.arp_turn_places();
         self.runner.held_keys.trace.struck.clear();
         self.sinks.swung_from = Some(self.runner.transport.swung_ppqn_pulse);
+        let playing = self.runner.transport.transport == RuntimeTransportState::Playing;
         let messages = match &mut self.wire {
             Some(wire) => wire.read(&mut self.runner, pulses, arrival, self.clock),
             None => self.runner.send(message).unwrap(),
         };
         if pulses > 12 {
             self.unsettle(true);
+            if playing {
+                self.counts.stall_reads += 1;
+                self.counts.stall_one_shots += midi_inst_one_shots(&self.runner, &messages);
+            }
         }
         let after = &self.runner.transport.layer_ticks;
         // A read of several pulses plays at once what fell due across them, so a note may start
@@ -142,7 +161,7 @@ impl Run {
         if steps_twice {
             self.sinks.watch_births = None;
         }
-        self.heard(at, &messages);
+        self.hear_unwired(at, &messages);
         self.sinks.stamp = self.now_nanos();
         let moved = turns
             .iter()
@@ -178,4 +197,27 @@ impl Run {
             .map(|pool| pool.next.filter(|_| !pool.keys.is_empty()))
             .collect()
     }
+}
+
+/// How many One-Shot notes the MIDI Inst. on slot 4 played in `messages`.
+fn midi_inst_one_shots(runner: &NativeRunner, messages: &[RunnerMessage]) -> usize {
+    let instrument = &runner.instruments[4];
+    let Some(channel) = instrument.midi_output_channel() else {
+        return 0;
+    };
+    if instrument.kind != InstrumentType::Midi || instrument.note_behavior != NoteBehavior::Oneshot
+    {
+        return 0;
+    }
+    messages
+        .iter()
+        .flat_map(|message| match message {
+            RunnerMessage::MidiEvents { events } => &events[..],
+            _ => &[],
+        })
+        .filter(|event| {
+            matches!(event, MusicalEvent::NoteOn { channel: sent, duration_ms: Some(_), .. }
+                if *sent == channel)
+        })
+        .count()
 }

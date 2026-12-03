@@ -113,6 +113,21 @@ fn play(seed: u64, selected: usize, pace: Pace) -> (Sinks, usize) {
              {rows:?} in the alone phase's row"
         );
     }
+    // The stalling run's long reads come while playing and strike One-Shot MIDI Inst. notes,
+    // and its tiles still settle between them.
+    if pace == Pace::Stalling {
+        let (reads, one_shots) = (run.counts.stall_reads, run.counts.stall_one_shots);
+        let settled = run
+            .settled_checks
+            .iter()
+            .chain(&run.row_checks)
+            .sum::<usize>();
+        assert!(
+            reads > 0 && one_shots > 0 && settled > 0,
+            "seed {seed}: {reads} long reads while playing, {one_shots} One-Shot MIDI Inst. notes \
+             in them, {settled} settled tiles checked"
+        );
+    }
     run.stage = "arp tiles".into();
     run.step = STEPS;
     let turns = run.counts.arp_turns;
@@ -122,6 +137,7 @@ fn play(seed: u64, selected: usize, pace: Pace) -> (Sinks, usize) {
             chords,
             other_loads,
             arp_turns,
+            ..
         } = run.counts;
         let midi_drums = run.sinks.starts.get("MidiDrum").copied().unwrap_or(0);
         assert!(

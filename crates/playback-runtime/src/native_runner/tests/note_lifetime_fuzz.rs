@@ -154,6 +154,10 @@ struct Counts {
     chords: usize,
     other_loads: usize,
     arp_turns: usize,
+    /// Long reads, of 13 pulses or more, made while playing.
+    stall_reads: usize,
+    /// One-Shot MIDI Inst. notes on slot 4 that long reads played.
+    stall_one_shots: usize,
 }
 
 /// A failure names the seed, the selected layer, where the script was and the last sink lines.
@@ -175,15 +179,17 @@ impl Drop for Run {
 }
 
 impl Run {
-    /// Hears a call other than a clock read, whose output the wire takes through the runtime.
+    /// Hears a call other than a clock read, whose output the wire takes through the runtime. A
+    /// clock read's output went through the runtime already: it is heard with `hear_unwired`, as
+    /// handing it to the wire again would send it twice.
     fn hear(&mut self, at: &str, messages: &[RunnerMessage]) {
         if let Some(wire) = &mut self.wire {
             wire.ingest(messages);
         }
-        self.heard(at, messages);
+        self.hear_unwired(at, messages);
     }
 
-    fn heard(&mut self, at: &str, messages: &[RunnerMessage]) {
+    fn hear_unwired(&mut self, at: &str, messages: &[RunnerMessage]) {
         self.sinks.hear(&self.runner, at, messages);
         self.unsettle_queued_offs();
     }
