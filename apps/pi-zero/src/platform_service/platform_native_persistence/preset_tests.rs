@@ -71,10 +71,7 @@ fn service_and_root(label: &str) -> (crate::platform_service::PiPlatformService,
     let root = crate::test_temp_dir::unique_temp_path(&format!("octessera-native-preset-{label}"));
     let store = root.join("store");
     std::fs::create_dir_all(&store).unwrap();
-    let full: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../../config/generated/pi/default.json"
-    ))
-    .unwrap();
+    let full: serde_json::Value = playback_runtime::pi_default_config();
     let documents = playback_runtime::split_system_patch_documents(&full).unwrap();
     std::fs::write(
         store.join("system.json"),

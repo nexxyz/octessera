@@ -290,9 +290,7 @@ mod tests {
         let root = crate::test_temp_dir::unique_temp_path("octessera-pi-gadget-midi-startup");
         let store = root.join("store");
         std::fs::create_dir_all(&store).unwrap();
-        let mut payload: serde_json::Value =
-            serde_json::from_str(include_str!("../../../../config/generated/pi/default.json"))
-                .unwrap();
+        let mut payload: serde_json::Value = playback_runtime::pi_default_config();
         payload["runtimeConfig"]["audioOutputs"]["usb"] = json!(true);
         payload["runtimeConfig"]["midi"]["enabled"] = json!(true);
         payload["runtimeConfig"]["usb"]["midiOutEnabled"] = json!(true);

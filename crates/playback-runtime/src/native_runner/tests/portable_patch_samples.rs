@@ -2,7 +2,7 @@ use super::*;
 use crate::native_menu::PlatformAction;
 
 fn sample_path_payload(path: &str) -> Value {
-    let mut payload = generated_pi_default();
+    let mut payload = crate::pi_default_config();
     payload["runtimeConfig"]["instruments"][1]["sample"]["slots"][0]["path"] = json!(path);
     payload
 }
@@ -84,7 +84,7 @@ pub(crate) fn portable_patches_reject_unsafe_sample_paths() {
 
         let mut validation_runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
         validation_runner
-            .apply_config_payload(generated_pi_default())
+            .apply_config_payload(crate::pi_default_config())
             .unwrap();
         let error = prepare_patch_payload(
             portable_patch_projection(&payload).unwrap(),

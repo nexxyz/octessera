@@ -10,9 +10,6 @@ pub const BEAT: u64 = 24;
 /// presets, kept as a fixture so a new shipped patch does not move every scenario's ground.
 pub const SCENARIO_PATCH: &str = include_str!("fixtures/scenario_patch.json");
 
-pub const SHIPPED_DEFAULT: &str =
-    include_str!("../../../../../config/generated/desktop/default.json");
-
 /// The folder holding one test run's store and its `media` (recordings) folder.
 pub fn session_root(name: &str) -> PathBuf {
     std::env::temp_dir()
@@ -61,17 +58,17 @@ fn start(name: &str, root: PathBuf) -> HeadlessSession {
 }
 
 pub fn builder() -> ScenarioBuilder {
-    builder_for(SCENARIO_PATCH)
+    builder_for(serde_json::from_str(SCENARIO_PATCH).unwrap())
 }
 
 pub fn shipped_builder() -> ScenarioBuilder {
-    builder_for(SHIPPED_DEFAULT)
+    builder_for(playback_runtime::desktop_default_config())
 }
 
-fn builder_for(patch: &str) -> ScenarioBuilder {
+fn builder_for(patch: Value) -> ScenarioBuilder {
     ScenarioBuilder::from_payload(
         octessera_desktop_lib::headless::desktop_runner_config(),
-        serde_json::from_str(patch).unwrap(),
+        patch,
     )
     .unwrap()
 }

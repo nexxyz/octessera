@@ -186,10 +186,7 @@ fn a_system_edit_while_the_patch_waits_for_its_autosave_still_saves_the_patch() 
 
 /// A System save needs a default patch on disk; `edited_store` removed it.
 fn put_back_the_factory_store(default_path: &std::path::Path) {
-    let full_default: Value = serde_json::from_str(include_str!(
-        "../../../../../config/generated/pi/default.json"
-    ))
-    .unwrap();
+    let full_default: Value = playback_runtime::pi_default_config();
     crate::pi_store_test_support::write_pair(default_path.parent().unwrap(), &full_default);
 }
 

@@ -23,10 +23,7 @@ report() {
 
 make_fixture() {
   local fixture="$1"
-  mkdir -p "$fixture/config/defaults" \
-    "$fixture/config/generated/desktop" \
-    "$fixture/config/generated/pi" \
-    "$fixture/resources" \
+  mkdir -p "$fixture/resources" \
     "$fixture/packages/device-contracts/src" \
     "$fixture/crates/platform-core/src" \
     "$fixture/apps/desktop/src/ui" \
@@ -46,12 +43,6 @@ make_fixture() {
   printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">\n  <path d="M60 36 L36 60 L60 84 L84 60"/>\n</svg>\n' >"$fixture/assets/octessera-mark.svg"
   printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 7">\n  <path d="M0 0 L5 0 L5 1 L0 1 Z"/>\n</svg>\n' >"$fixture/assets/octessera-wordmark.svg"
   python3 "$HERE/../assets/generate_pi_logo_pngs.py" --root "$fixture"
-
-  printf '{\n  "name": "octessera-fixture"\n}\n' >"$fixture/config/defaults/base.json"
-  printf '{\n}\n' >"$fixture/config/defaults/desktop.json"
-  printf '{\n}\n' >"$fixture/config/defaults/pi.json"
-
-  node "$HERE/../config/generate-default-configs.mjs" --root "$fixture"
 
   printf '{\n  "gridWidth": 16,\n  "gridHeight": 16,\n  "layerCount": 2,\n  "instrumentCount": 8,\n  "sampleSlotCount": 4,\n  "audioSampleRate": 48000,\n  "audioRenderQuantumFrames": 64,\n  "synthVoiceLaneCapacity": 64,\n  "sampleVoiceLaneCapacity": 64,\n  "maxSynthVoices": 64,\n  "maxSampleVoices": 64,\n  "maxSynthVoicesPerSlot": 32,\n  "maxSampleVoicesPerSlot": 32,\n  "busFxWarningSlotCount": 4,\n  "busCount": 4,\n  "globalFxSlotCount": 2,\n  "auxEncoderCount": 2,\n  "playFxMaxConcurrent": 16,\n  "scanSectionCounts": [16, 8, 4, 2, 1],\n  "panPositionCount": 12,\n  "oledWidth": 128,\n  "oledHeight": 64\n}\n' >"$fixture/resources/platform-capabilities.json"
   node "$HERE/../resources/generate-platform-capabilities.mjs" --root "$fixture"
@@ -135,10 +126,6 @@ run_case() {
   assert_gate "$fixture" 0 "base fixture passes ($1)"
 }
 
-# Class 1: stale-assets drift (stale generated config output).
-run_case stale-assets
-sed -i 's/"name": "octessera-fixture"/"name": "drifted"/' "$TMP/fixture-stale-assets/config/generated/pi/default.json"
-
 # Class 1b: stale-assets drift (stale generated logo asset).
 run_case assets
 printf 'drifted logo bytes\n' >"$TMP/fixture-assets/assets/octessera-pi-booting.png"
@@ -185,7 +172,6 @@ run_case sh-syntax
 printf '#!/bin/sh -e\nif true; then\n' >"$TMP/fixture-sh-syntax/tools/pi-image/stage4-octessera/files/root/usr/local/sbin/octessera-broken"
 
 # Apply each drift and assert the gate fails with exactly the expected class.
-assert_gate "$TMP/fixture-stale-assets" 1 "stale-assets drift detected" stale-assets
 assert_gate "$TMP/fixture-assets" 1 "assets drift detected" stale-assets
 assert_gate "$TMP/fixture-rust-palette" 1 "stale Rust palette output detected" stale-assets
 assert_gate "$TMP/fixture-malformed-palette" 1 "malformed palette value detected" stale-assets

@@ -3,8 +3,6 @@ use std::collections::BTreeMap;
 
 mod binding_fixtures;
 pub(crate) use binding_fixtures::{fx_binding, number_binding, numeric_binding, volume_binding};
-mod shipped_defaults;
-pub(crate) use shipped_defaults::{generated_desktop_default, generated_pi_default};
 mod runner_messages;
 pub(crate) use runner_messages::*;
 mod step_landing;

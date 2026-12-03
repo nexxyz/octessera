@@ -4,8 +4,7 @@ use super::*;
 /// Twinkle over three `none` layers) with swing,
 /// Link delays and retrigs, an arp, shared and seeded probability and a scanning `none` layer.
 fn mixed_patch_runner() -> NativeRunner {
-    let mut payload: Value =
-        serde_json::from_str(include_str!("../../../../../config/default.json")).unwrap();
+    let mut payload: Value = crate::pi_default_config();
     payload["runtimeConfig"]["layers"][5] = payload["runtimeConfig"]["layers"][6].clone();
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.apply_config_payload(payload).unwrap();

@@ -2,8 +2,7 @@ use super::*;
 
 #[test]
 pub(crate) fn checked_in_default_restores_sequencer_grid_state() {
-    let payload: Value =
-        serde_json::from_str(include_str!("../../../../../config/default.json")).unwrap();
+    let payload: Value = crate::pi_default_config();
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let expected_active_layer_index = payload["runtimeConfig"]["activeLayerIndex"]
         .as_u64()
@@ -35,8 +34,8 @@ pub(crate) fn checked_in_default_restores_sequencer_grid_state() {
 
 #[test]
 pub(crate) fn generated_platform_defaults_set_platform_brightness() {
-    let desktop: Value = generated_desktop_default();
-    let pi: Value = generated_pi_default();
+    let desktop: Value = crate::desktop_default_config();
+    let pi: Value = crate::pi_default_config();
 
     assert_eq!(desktop["runtimeConfig"]["displayBrightness"], 16);
     assert_eq!(desktop["runtimeConfig"]["gridBrightness"], 100);
@@ -48,8 +47,7 @@ pub(crate) fn generated_platform_defaults_set_platform_brightness() {
 
 #[test]
 pub(crate) fn checked_in_default_emits_life_and_scanned_drum_over_initial_steps() {
-    let payload: Value =
-        serde_json::from_str(include_str!("../../../../../config/default.json")).unwrap();
+    let payload: Value = crate::pi_default_config();
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
 
     runner.apply_config_payload(payload).unwrap();

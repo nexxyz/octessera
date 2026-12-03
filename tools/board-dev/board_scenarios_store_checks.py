@@ -7,7 +7,7 @@ from pathlib import Path
 from board_scenarios_evidence import fields, journal, marks, window_errors
 
 HERE = Path(__file__).resolve().parent
-FACTORY_CONFIG = HERE.parents[1] / "config" / "generated" / "pi" / "default.json"
+FACTORY_CONFIG = HERE.parents[1] / "config" / "defaults" / "base.json"
 _state = importlib.util.spec_from_file_location("board_scenarios_state", HERE / "board-scenarios-state.py")
 state = importlib.util.module_from_spec(_state)
 _state.loader.exec_module(state)
@@ -52,7 +52,7 @@ def set_values_differ(factory, saved, path=""):
 
 
 def factory_patch_problems(saved_path):
-    """The saved patch must hold the patch half of config/generated/pi/default.json."""
+    """The saved patch must hold the patch half of config/defaults/base.json."""
     saved = state.music(saved_path)
     factory = state.music(FACTORY_CONFIG)
     unknown = sorted(set(saved) - set(factory))

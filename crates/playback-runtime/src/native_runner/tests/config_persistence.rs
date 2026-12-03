@@ -293,7 +293,7 @@ pub(crate) fn full_config_to_portable_conversion_validates_and_emits_canonical_p
 
 #[test]
 fn a_saved_patch_with_tile_stamps_normalizes_against_the_shipped_pi_defaults() {
-    let shipped: Value = generated_pi_default();
+    let shipped: Value = crate::pi_default_config();
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let mut edited = shipped.clone();
     edited["runtimeConfig"]["instruments"][0]["tileStamp"] =

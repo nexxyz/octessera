@@ -18,10 +18,7 @@ fn orange_default_load_runs_native_patch_and_audio_sample_parity() {
         .join("../../samples")
         .canonicalize()
         .expect("Orange sample fixture root");
-    let expected: Value = serde_json::from_str(include_str!(
-        "../../../../../config/generated/pi/default.json"
-    ))
-    .unwrap();
+    let expected: Value = playback_runtime::pi_default_config();
     let documents = playback_runtime::split_system_patch_documents(&expected).unwrap();
     let scenario: Value = serde_json::from_str(include_str!(
         "../../../../desktop/src-tauri/tests/e2e/fixtures/scenario_patch.json"
@@ -157,12 +154,11 @@ fn orange_default_load_runs_native_patch_and_audio_sample_parity() {
         .count();
     assert_eq!(decoded, sample_assignment_count(&audio_config));
     assert!(decoded > 0);
-    for source in [
-        include_str!("../../../../../config/defaults/base.json"),
-        include_str!("../../../../../config/generated/desktop/default.json"),
-        include_str!("../../../../../config/generated/pi/default.json"),
+    for payload in [
+        serde_json::from_str(include_str!("../../../../../config/defaults/base.json")).unwrap(),
+        playback_runtime::desktop_default_config(),
+        playback_runtime::pi_default_config(),
     ] {
-        let payload: Value = serde_json::from_str(source).unwrap();
         assert_eq!(
             documents.patch,
             playback_runtime::split_system_patch_documents(&payload)

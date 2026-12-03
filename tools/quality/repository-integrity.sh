@@ -65,7 +65,6 @@ run_class() {
 }
 
 check_stale_assets() {
-  node "$REPO_ROOT/tools/config/generate-default-configs.mjs" --check --root "$root" || return 1
   node "$REPO_ROOT/tools/resources/generate-platform-capabilities.mjs" --check --root "$root" || return 1
   node "$REPO_ROOT/tools/resources/generate-display-palette.mjs" --check --root "$root" || return 1
   python3 "$REPO_ROOT/tools/assets/generate_pi_logo_pngs.py" --check --root "$root" || return 1

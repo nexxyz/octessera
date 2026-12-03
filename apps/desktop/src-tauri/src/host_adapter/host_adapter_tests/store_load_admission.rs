@@ -3,11 +3,7 @@ use playback_runtime::{HostAdapter, HostMessage, RuntimePlatformEffect, RuntimeS
 use std::time::Instant;
 
 fn factory_documents() -> playback_runtime::SystemPatchDocuments {
-    let bundled = serde_json::from_str(include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../../config/generated/desktop/default.json"
-    )))
-    .unwrap();
+    let bundled = playback_runtime::desktop_default_config();
     playback_runtime::split_system_patch_documents(&bundled).unwrap()
 }
 

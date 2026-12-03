@@ -59,10 +59,7 @@ fn pi_v1_persisted_startup_sleep_remains_due_after_scheduler_creation() {
     let root = crate::test_temp_dir::unique_temp_path("octessera-pi-startup-sleep");
     let store = root.join("store");
     std::fs::create_dir_all(&store).unwrap();
-    let mut payload: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../../config/generated/pi/default.json"
-    ))
-    .unwrap();
+    let mut payload: serde_json::Value = playback_runtime::pi_default_config();
     payload["runtimeConfig"]["screenSleepSeconds"] = serde_json::json!(10);
     payload["runtimeConfig"]["dimTimerSeconds"] = serde_json::json!(0);
     let documents = playback_runtime::split_system_patch_documents(&payload).unwrap();
@@ -209,10 +206,7 @@ fn prepared_runtime(
     marker: Option<std::path::PathBuf>,
     samples: std::path::PathBuf,
 ) -> PreparedRuntime {
-    let defaults: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../../config/generated/pi/default.json"
-    ))
-    .unwrap();
+    let defaults: serde_json::Value = playback_runtime::pi_default_config();
     crate::pi_store_test_support::write_pair(&root.join("store"), &defaults);
     let mut adapter = PiHostAdapter::new(
         Some(audio),

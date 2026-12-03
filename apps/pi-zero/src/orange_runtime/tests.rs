@@ -32,8 +32,7 @@ pub(super) fn default_store_host(audio: crate::audio::AudioService) -> PiHostAda
     let root = crate::test_temp_dir::unique_temp_path("octessera-orange-runtime");
     crate::pi_store_test_support::write_pair(
         &root.join("presets"),
-        &serde_json::from_str(include_str!("../../../../config/generated/pi/default.json"))
-            .unwrap(),
+        &playback_runtime::pi_default_config(),
     );
     PiHostAdapter::with_directories(
         audio,

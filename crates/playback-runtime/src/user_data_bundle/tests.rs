@@ -313,10 +313,7 @@ fn bundle_encoding_is_deterministic_and_hashes_are_stable() {
 
 #[test]
 fn preference_projection_keeps_every_system_scalar() {
-    let defaults: Value = serde_json::from_str(include_str!(
-        "../../../../config/generated/desktop/default.json"
-    ))
-    .unwrap();
+    let defaults: Value = crate::desktop_default_config();
     let runtime = defaults["runtimeConfig"].as_object().unwrap();
     let keys = preferences::projection(runtime)
         .into_keys()

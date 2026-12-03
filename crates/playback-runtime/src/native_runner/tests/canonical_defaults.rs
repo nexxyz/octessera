@@ -4,8 +4,8 @@ use super::*;
 pub(crate) fn pi_default_reproduces_complete_canonical_projections() {
     let base: Value =
         serde_json::from_str(include_str!("../../../../../config/defaults/base.json")).unwrap();
-    let desktop: Value = generated_desktop_default();
-    let pi: Value = generated_pi_default();
+    let desktop: Value = crate::desktop_default_config();
+    let pi: Value = crate::pi_default_config();
     let desktop_override: Value =
         serde_json::from_str(include_str!("../../../../../config/defaults/desktop.json")).unwrap();
     let pi_override: Value =
@@ -134,11 +134,6 @@ pub(crate) fn pi_default_reproduces_complete_canonical_projections() {
         device_config_payload_from_payload(base.clone()).unwrap(),
         device_config_payload_from_payload(pi.clone()).unwrap()
     );
-
-    assert_eq!(
-        include_str!("../../../../../config/default.json"),
-        include_str!("../../../../../config/generated/pi/default.json")
-    );
 }
 
 fn assert_default_looper_steps(config: &Value) {
@@ -209,11 +204,10 @@ fn factory_life_layer_keeps_its_pattern() {
     let pinned: Value =
         serde_json::from_str(include_str!("fixtures/factory_life_layer.json")).unwrap();
     for defaults in [
-        include_str!("../../../../../config/defaults/base.json"),
-        include_str!("../../../../../config/generated/desktop/default.json"),
-        include_str!("../../../../../config/generated/pi/default.json"),
+        serde_json::from_str(include_str!("../../../../../config/defaults/base.json")).unwrap(),
+        crate::desktop_default_config(),
+        crate::pi_default_config(),
     ] {
-        let defaults: Value = serde_json::from_str(defaults).unwrap();
         assert_eq!(defaults["runtimeConfig"]["layers"][0], pinned);
     }
 }

@@ -81,7 +81,6 @@ jobs:
           git tag --points-at HEAD | grep -Fx "$RELEASE_TAG" >/dev/null
           checked_version="$(python3 tools/release/check_version_consistency.py --tag "$RELEASE_TAG")"
           [[ "$checked_version" == "$RELEASE_VERSION" ]] || { echo "Version checker returned $checked_version, expected $RELEASE_VERSION" >&2; exit 1; }
-          corepack pnpm run config:check
           corepack pnpm run capabilities:check
           echo "source_sha=$source_sha" >> "$GITHUB_OUTPUT"
 

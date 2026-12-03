@@ -34,7 +34,7 @@ fn reset_system(mut runner: NativeRunner) -> NativeConfirmDialog {
         None,
     );
     runner.register_platform_request(&request);
-    let factory: Value = generated_pi_default();
+    let factory: Value = crate::pi_default_config();
     let system = crate::split_system_patch_documents(&factory)
         .unwrap()
         .system;

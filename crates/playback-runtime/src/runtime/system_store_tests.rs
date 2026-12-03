@@ -27,8 +27,7 @@ fn runtime_with_runner() -> (PlaybackRuntime, NativeRunner, FakeHost) {
 }
 
 fn system_document() -> Value {
-    let config: Value =
-        serde_json::from_str(include_str!("../../../../config/generated/pi/default.json")).unwrap();
+    let config: Value = crate::pi_default_config();
     let mut system = crate::split_system_patch_documents(&config).unwrap().system;
     system["runtimeConfig"]["displayBrightness"] = json!(4);
     system

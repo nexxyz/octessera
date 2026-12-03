@@ -12,10 +12,7 @@ pub(crate) const SYSTEM_FILE: &str = "system.json";
 pub(crate) const PATCH_FILE: &str = "default.patch.json";
 
 pub(crate) fn factory_documents() -> Result<SystemPatchDocuments, String> {
-    let full: Value =
-        serde_json::from_str(include_str!("../../../../config/generated/pi/default.json"))
-            .map_err(|error| format!("factory settings are unreadable: {error}"))?;
-    split_system_patch_documents(&full)
+    split_system_patch_documents(&playback_runtime::pi_default_config())
 }
 
 pub(crate) fn broken_files(store_dir: &Path, factory: &SystemPatchDocuments) -> Vec<&'static str> {

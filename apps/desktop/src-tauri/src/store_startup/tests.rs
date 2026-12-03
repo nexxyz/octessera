@@ -82,10 +82,9 @@ fn valid_first_seed_creates_native_split_pair_and_presets() {
 
     ensure_store_dir_at(root.clone()).expect("first seed");
 
-    let expected = playback_runtime::split_system_patch_documents(
-        &serde_json::from_str(BUNDLED_DEFAULT_CONFIG).expect("bundled default"),
-    )
-    .expect("native projection");
+    let expected =
+        playback_runtime::split_system_patch_documents(&playback_runtime::desktop_default_config())
+            .expect("native projection");
     let system = read_document(&root.join("system.json")).expect("seeded system");
     let patch = read_document(&root.join("default.patch.json")).expect("seeded patch");
     assert_eq!(system, expected.system);
@@ -99,8 +98,7 @@ fn valid_first_seed_creates_native_split_pair_and_presets() {
 #[test]
 fn complete_valid_pair_is_accepted_without_rewriting_documents() {
     let root = unique_temp_dir("octessera-complete-pair");
-    let bundled: serde_json::Value =
-        serde_json::from_str(BUNDLED_DEFAULT_CONFIG).expect("bundled default");
+    let bundled: serde_json::Value = playback_runtime::desktop_default_config();
     let documents =
         playback_runtime::split_system_patch_documents(&bundled).expect("native projection");
     store_files::write_json_atomically(&root.join("system.json"), &documents.system).unwrap();

@@ -20,9 +20,7 @@ struct Replay {
 
 impl Replay {
     fn new(root: &std::path::Path) -> Self {
-        let payload: Value =
-            serde_json::from_str(include_str!("../../../../config/generated/pi/default.json"))
-                .unwrap();
+        let payload: Value = playback_runtime::pi_default_config();
         crate::pi_store_test_support::write_pair(&root.join("store"), &payload);
         let (audio, control_rx, event_rx, prep_tx) =
             crate::audio::test_service_with_recording_dir(root.join("recording"));

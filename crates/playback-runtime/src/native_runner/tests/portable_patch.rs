@@ -100,8 +100,8 @@ fn first_json_difference(left: &Value, right: &Value, path: &str) -> Option<Stri
 #[test]
 pub(crate) fn unmodified_defaults_have_identical_portable_patch_bytes() {
     let base = generated_base_default();
-    let desktop = generated_desktop_default();
-    let pi = generated_pi_default();
+    let desktop = crate::desktop_default_config();
+    let pi = crate::pi_default_config();
     let orange = explicit_orange_default_payload(pi.clone());
     let expected = ("base", &base);
 
@@ -113,7 +113,7 @@ pub(crate) fn unmodified_defaults_have_identical_portable_patch_bytes() {
 #[test]
 pub(crate) fn portable_projection_excludes_history_and_device_fields_without_number_normalization()
 {
-    let pi = generated_pi_default();
+    let pi = crate::pi_default_config();
     let orange = explicit_orange_default_payload(pi.clone());
     let pi_patch = portable_patch_projection(&pi).unwrap();
     let orange_patch = portable_patch_projection(&orange).unwrap();
@@ -148,7 +148,7 @@ pub(crate) fn portable_projection_excludes_history_and_device_fields_without_num
 
 #[test]
 pub(crate) fn lfo_aux_bindings_are_musical_in_both_aux_banks() {
-    let mut payload = generated_pi_default();
+    let mut payload = crate::pi_default_config();
     payload["runtimeConfig"]["auxBindings"]["aux1"] = json!({
         "turnKey": "linkLfos.0.depthPct"
     });
@@ -370,7 +370,7 @@ fn v2_portable_legacy_patch_without_fm_still_loads_against_legacy_current() {
 
 #[test]
 pub(crate) fn orange_uses_pi_default_source_and_preserves_portable_projection() {
-    let pi = generated_pi_default();
+    let pi = crate::pi_default_config();
     let orange = explicit_orange_default_payload(pi.clone());
     assert_eq!(
         portable_patch_bytes(&pi).unwrap(),

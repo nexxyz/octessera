@@ -319,9 +319,7 @@ mod tests {
     fn reads_audio_policy_from_the_persisted_system_patch_pair() {
         let store_dir = crate::test_temp_dir::unique_temp_path("octessera-usb-config");
         std::fs::create_dir_all(&store_dir).unwrap();
-        let full: serde_json::Value =
-            serde_json::from_str(include_str!("../../../config/generated/pi/default.json"))
-                .unwrap();
+        let full: serde_json::Value = playback_runtime::pi_default_config();
         let mut pair = playback_runtime::split_system_patch_documents(&full).unwrap();
         pair.system["runtimeConfig"]["audioOutputs"]["usb"] = serde_json::json!(true);
         write_pair(&store_dir, &pair.system, &pair.patch);

@@ -6,10 +6,6 @@ use super::*;
 use crate::native_menu::NativeMenuValue;
 use std::collections::BTreeSet;
 
-const DESKTOP_DEFAULT: &str =
-    include_str!("../../../../../../config/generated/desktop/default.json");
-const PI_DEFAULT: &str = include_str!("../../../../../../config/generated/pi/default.json");
-
 impl Sweep {
     fn select_row(&mut self, prefix: &str) {
         let count = self.runner.menu.current_siblings().len();
@@ -197,13 +193,13 @@ impl Sweep {
 
 /// Every problem the walk finds in one glyph set, desktop then board System pages.
 fn sweep_font(font: &'static str) -> BTreeSet<String> {
-    let mut desktop = Sweep::new(DESKTOP_DEFAULT, false, font);
+    let mut desktop = Sweep::new(crate::desktop_default_config(), false, font);
     desktop.setup();
     desktop.walk_sections(&["Build", "Link", "Shape", "Play", "System"]);
     desktop.play_pages();
     desktop.aux_toasts();
     desktop.walk_every_behavior();
-    let mut board = Sweep::new(PI_DEFAULT, true, font);
+    let mut board = Sweep::new(crate::pi_default_config(), true, font);
     board.seen_pages = std::mem::take(&mut desktop.seen_pages);
     board.walk_sections(&["System"]);
     let screens = desktop.seen_screens.len() + board.seen_screens.len();

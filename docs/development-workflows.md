@@ -81,21 +81,21 @@ cargo test -p playback-runtime
 - Contributor-only branding guidance lives in
   [`hardware/docs/branding-assets.md`](../hardware/docs/branding-assets.md).
 
-After editing capabilities, palette, or default sources, run the matching
-generator and freshness check:
+After editing capabilities or palette sources, run the matching generator and
+freshness check:
 
 ```bash
 corepack pnpm run capabilities:generate
 corepack pnpm run capabilities:check
 corepack pnpm run palette:generate
 corepack pnpm run palette:check
-corepack pnpm run config:generate
-corepack pnpm run config:check
 ```
 
 Rust capability constants are generated at build time. Generated TypeScript,
-CSS, Rust palette, and platform default outputs are checked in. Default config
-platform overrides remain limited to device-local brightness values.
+CSS, and Rust palette outputs are checked in. The shipped default config has no
+generated copy: `playback-runtime` embeds `config/defaults/base.json` and applies
+the `desktop.json` or `pi.json` overlay itself. Those overlays stay limited to
+device-local brightness values, which its tests enforce.
 
 After editing `userdocs/print/quick-reference.html` or the palette, re-render
 the printable PDF with headless Chrome:
@@ -226,8 +226,8 @@ $PiTarget = "pi@<PI_HOST>"; $OrangeTarget = "octessera@<ORANGE_HOST>"
 ./tools/board-dev/install-factory-default.ps1 -RaspberryTarget $PiTarget -OrangeTarget $OrangeTarget
 ```
 
-Close the desktop app first. The script splits `config/generated/pi/default.json` (both
-boards) and `config/generated/desktop/default.json` (desktop) with `split_default_config`,
+Close the desktop app first. The script splits the Pi default config (both boards) and
+the desktop default config (desktop) with `split_default_config pi|desktop`,
 fetches each store with its service stopped, and composes every patch and backup (but not the
 `backups/pre-restore-*` raw copies) with the new `default.patch.json` through `board_store_compose`. If any of the three fails, nothing
 changes. Otherwise it keeps backups (`<store>.pre-factory-default-<stamp>` on each board

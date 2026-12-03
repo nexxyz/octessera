@@ -14,10 +14,7 @@ fn deferred_default_autosave_rejects_load_without_cancelling_or_reading_file() {
     let store = root.join("store");
     std::fs::create_dir_all(&store).unwrap();
     let prior = b"malformed bytes must not be read";
-    let full_default: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../../config/generated/pi/default.json"
-    ))
-    .unwrap();
+    let full_default: serde_json::Value = playback_runtime::pi_default_config();
     let mut full_default = full_default;
     full_default["runtimeConfig"]["autoSaveDefault"] = json!(true);
     full_default["runtimeConfig"]["rollingBackups"] = json!(false);

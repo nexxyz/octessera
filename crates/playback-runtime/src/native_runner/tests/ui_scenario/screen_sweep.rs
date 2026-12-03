@@ -58,8 +58,7 @@ fn preset_names() -> RuntimeStoreResult {
 }
 
 impl Sweep {
-    pub(super) fn new(payload: &str, board: bool, font: &'static str) -> Self {
-        let mut payload: Value = serde_json::from_str(payload).unwrap();
+    pub(super) fn new(mut payload: Value, board: bool, font: &'static str) -> Self {
         payload["runtimeConfig"]["mainFont"] = json!(font);
         payload["runtimeConfig"]["smallFont"] = json!(font);
         let mut runner = NativeRunner::new(NativeRunnerConfig {

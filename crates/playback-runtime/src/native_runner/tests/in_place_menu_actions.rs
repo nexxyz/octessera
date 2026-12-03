@@ -332,7 +332,7 @@ fn sample_favourites_and_missing_samples_update_their_instrument_in_place() {
 
 #[test]
 fn factory_patch_loads_after_empty_patch_left_every_layer_without_behavior_state() {
-    let payload: Value = generated_pi_default();
+    let payload: Value = crate::pi_default_config();
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.apply_config_payload(payload).unwrap();
     runner.skip_startup_splash();
@@ -350,7 +350,7 @@ fn factory_patch_loads_after_empty_patch_left_every_layer_without_behavior_state
 }
 
 fn dirty_after_empty_then_factory_patch(auto_save: bool) -> NativeRunner {
-    let payload: Value = generated_pi_default();
+    let payload: Value = crate::pi_default_config();
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.apply_config_payload(payload).unwrap();
     runner.skip_startup_splash();

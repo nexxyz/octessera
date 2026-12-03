@@ -7,8 +7,7 @@ use serde_json::{json, Value};
 use std::time::{Duration, Instant};
 
 fn default_playback() -> (PlaybackRuntime, NativeRunner, FakeHost, Instant) {
-    let mut payload: Value =
-        serde_json::from_str(include_str!("../../../../config/generated/pi/default.json")).unwrap();
+    let mut payload: Value = crate::pi_default_config();
     // The 500 ms beats below assume 120 BPM.
     payload["runtimeConfig"]["transport"]["bpm"] = json!(120);
     assert_eq!(payload["runtimeConfig"]["midi"]["syncMode"], "internal");

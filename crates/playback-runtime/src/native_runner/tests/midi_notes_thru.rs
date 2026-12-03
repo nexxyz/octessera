@@ -96,7 +96,7 @@ fn a_system_saved_before_notes_thru_loads_with_it_off() {
     ))
     .unwrap();
     assert!(system["runtimeConfig"]["midi"].get("notesThru").is_none());
-    let factory = split_system_patch_documents(&generated_pi_default()).unwrap();
+    let factory = split_system_patch_documents(&crate::pi_default_config()).unwrap();
     let full = compose_local_system_patch_documents(&system, &factory.patch).unwrap();
     assert_eq!(full["runtimeConfig"]["midi"]["notesThru"], json!(false));
 

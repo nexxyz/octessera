@@ -33,10 +33,7 @@ impl BoardLoop for IdleBoard {
 fn stopped_animation_steps_reach_the_oled_as_scene_captures_without_runtime_snapshots() {
     let root = crate::test_temp_dir::unique_temp_path("octessera-stopped-animation");
     let mut adapter = adapter(&root, None);
-    let payload: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../../config/generated/pi/default.json"
-    ))
-    .unwrap();
+    let payload: serde_json::Value = playback_runtime::pi_default_config();
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.apply_config_payload(payload).unwrap();
     runner.skip_startup_splash();
@@ -117,10 +114,7 @@ fn stopped_animation_steps_reach_the_oled_as_scene_captures_without_runtime_snap
 fn a_long_layer_toast_scrolls_on_the_oled_while_stopped() {
     let root = crate::test_temp_dir::unique_temp_path("octessera-stopped-toast-scroll");
     let mut adapter = adapter(&root, None);
-    let mut payload: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../../config/generated/pi/default.json"
-    ))
-    .unwrap();
+    let mut payload: serde_json::Value = playback_runtime::pi_default_config();
     payload["runtimeConfig"]["layers"][1]["autoName"] = false.into();
     payload["runtimeConfig"]["layers"][1]["name"] = "slowly wandering sequencer".into();
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();

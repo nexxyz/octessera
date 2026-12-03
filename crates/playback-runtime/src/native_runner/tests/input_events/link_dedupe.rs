@@ -48,8 +48,7 @@ fn note_ons(events: &[platform_core::MusicalEvent]) -> Vec<(u8, u8, u8, Option<u
 
 #[test]
 pub(crate) fn canonical_default_life_first_tick_keeps_expected_note_ons() {
-    let payload: Value =
-        serde_json::from_str(include_str!("../../../../../../config/default.json")).unwrap();
+    let payload: Value = crate::pi_default_config();
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.apply_config_payload(payload).unwrap();
     runner.test_set_midi_enabled(true);
@@ -69,8 +68,7 @@ pub(crate) fn canonical_default_life_first_tick_keeps_expected_note_ons() {
 
 #[test]
 pub(crate) fn coalesced_24_pulses_preserve_cross_tick_retriggers() {
-    let payload: Value =
-        serde_json::from_str(include_str!("../../../../../../config/default.json")).unwrap();
+    let payload: Value = crate::pi_default_config();
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.apply_config_payload(payload).unwrap();
     runner.test_set_midi_enabled(true);

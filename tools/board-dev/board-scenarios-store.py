@@ -48,7 +48,7 @@ MIDI_DRUM_TILES = [(0, 1, 38), (4, 1, 42)]
 MIDI_DRUM_MS = 150
 VEL_SCALE = {"invert": False, "key": "sound.velocityScalePct", "kind": "number", "label": "Velocity Scale",
              "max": 200, "min": 0, "step": 1}
-# config/generated/pi/default.json's USB and audio output settings, the ones Factory System writes.
+# config/defaults/base.json's USB and audio output settings, the ones Factory System writes.
 FACTORY_DEVICE = {"usb": {"dataRole": "gadget", "midiOutEnabled": False},
                   "audioOutputs": {"dac": True, "hdmi": False, "usb": False}}
 BPM = {"invert": False, "key": "transport.bpm", "kind": "number", "label": "BPM", "max": 240, "min": 40, "step": 1}

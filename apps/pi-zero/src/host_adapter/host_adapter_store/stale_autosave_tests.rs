@@ -18,10 +18,7 @@ pub(super) fn rig(auto_save: bool, rolling_backups: bool) -> Rig {
     let root = crate::test_temp_dir::unique_temp_path("octessera-pi-stale-autosave");
     let store = root.join("store");
     std::fs::create_dir_all(&store).unwrap();
-    let mut full: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../../config/generated/pi/default.json"
-    ))
-    .unwrap();
+    let mut full: serde_json::Value = playback_runtime::pi_default_config();
     full["runtimeConfig"]["autoSaveDefault"] = json!(auto_save);
     full["runtimeConfig"]["rollingBackups"] = json!(rolling_backups);
     let documents = playback_runtime::split_system_patch_documents(&full).unwrap();

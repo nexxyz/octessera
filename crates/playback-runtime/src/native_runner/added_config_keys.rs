@@ -228,9 +228,6 @@ mod tests {
     };
     use serde_json::{json, Value};
 
-    const PI_DEFAULT: &str = include_str!("../../../../config/generated/pi/default.json");
-    const DESKTOP_DEFAULT: &str = include_str!("../../../../config/generated/desktop/default.json");
-
     /// The value at `path`, reading a `*` step at the first array item that has the rest.
     fn value_at<'a>(document: &'a Value, path: &[&str]) -> Option<&'a Value> {
         fn step<'a>(value: &'a Value, path: &[&str]) -> Option<&'a Value> {
@@ -245,8 +242,7 @@ mod tests {
 
     #[test]
     fn every_added_key_defaults_to_the_shipped_value() {
-        for shipped in [PI_DEFAULT, DESKTOP_DEFAULT] {
-            let full: Value = serde_json::from_str(shipped).unwrap();
+        for full in [crate::pi_default_config(), crate::desktop_default_config()] {
             for key in &ADDED_RUNTIME_KEYS {
                 assert_eq!(value_at(&full, key.path), Some(&(key.default)()));
             }
@@ -255,7 +251,7 @@ mod tests {
 
     #[test]
     fn a_layer_saved_before_note_preview_gets_its_behaviors_play_style() {
-        let full: Value = serde_json::from_str(PI_DEFAULT).unwrap();
+        let full: Value = crate::pi_default_config();
         let documents = split_system_patch_documents(&full).unwrap();
         let mut old_patch = documents.patch.clone();
         for layer in old_patch["runtimeConfig"]["layers"].as_array_mut().unwrap() {
@@ -273,7 +269,7 @@ mod tests {
     /// a note, and nowhere when it does not.
     #[test]
     fn a_layer_saved_before_live_inst_plays_its_presses_where_its_on_played_them() {
-        let full: Value = serde_json::from_str(PI_DEFAULT).unwrap();
+        let full: Value = crate::pi_default_config();
         let documents = split_system_patch_documents(&full).unwrap();
         let mut old_patch = documents.patch.clone();
         let layers = old_patch["runtimeConfig"]["layers"].as_array_mut().unwrap();
@@ -310,7 +306,7 @@ mod tests {
 
     #[test]
     fn a_system_saved_before_an_added_key_loads_with_its_default() {
-        let full: Value = serde_json::from_str(PI_DEFAULT).unwrap();
+        let full: Value = crate::pi_default_config();
         let documents = split_system_patch_documents(&full).unwrap();
         let mut old_system = documents.system.clone();
         old_system["runtimeConfig"]["midi"]

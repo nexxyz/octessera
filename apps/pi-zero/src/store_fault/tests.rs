@@ -13,8 +13,7 @@ fn store(label: &str) -> PathBuf {
     ));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let full =
-        serde_json::from_str(include_str!("../../../../config/generated/pi/default.json")).unwrap();
+    let full = playback_runtime::pi_default_config();
     crate::pi_store_test_support::write_pair(&dir, &full);
     dir
 }

@@ -66,8 +66,7 @@ impl HostAdapter for RecordingHost {
 fn native_latest_slot_supersedes_without_false_success() {
     let worker = RenderWorker::terminated_for_test();
     worker.state.0.lock().unwrap().initial_scene_rendered = true;
-    let payload: serde_json::Value =
-        serde_json::from_str(include_str!("../../../../config/generated/pi/default.json")).unwrap();
+    let payload: serde_json::Value = playback_runtime::pi_default_config();
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.apply_config_payload(payload).unwrap();
     runner.skip_startup_splash();
@@ -95,8 +94,7 @@ fn native_latest_slot_supersedes_without_false_success() {
 fn native_help_scene_supersedes_pending_ordinary_scene_with_failure_ack() {
     let worker = RenderWorker::terminated_for_test();
     worker.state.0.lock().unwrap().initial_scene_rendered = true;
-    let payload: serde_json::Value =
-        serde_json::from_str(include_str!("../../../../config/generated/pi/default.json")).unwrap();
+    let payload: serde_json::Value = playback_runtime::pi_default_config();
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.apply_config_payload(payload).unwrap();
     runner.skip_startup_splash();
@@ -194,8 +192,7 @@ fn native_worker_sends_master_contrast_once_per_brightness_change() {
     };
     publish(&mut runner);
     publish(&mut runner);
-    let mut payload: serde_json::Value =
-        serde_json::from_str(include_str!("../../../../config/generated/pi/default.json")).unwrap();
+    let mut payload: serde_json::Value = playback_runtime::pi_default_config();
     payload["runtimeConfig"]["displayBrightness"] = serde_json::json!(7);
     runner.apply_config_payload(payload).unwrap();
     publish(&mut runner);
@@ -216,8 +213,7 @@ fn unchanged_scene_generation_is_acknowledged_without_a_new_frame_revision() {
     });
     worker.state.0.lock().unwrap().initial_scene_rendered = true;
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let payload: serde_json::Value =
-        serde_json::from_str(include_str!("../../../../config/generated/pi/default.json")).unwrap();
+    let payload: serde_json::Value = playback_runtime::pi_default_config();
     runner.apply_config_payload(payload).unwrap();
     runner.skip_startup_splash();
     let mut playback = PlaybackRuntime::new(RuntimeConfig::default());
@@ -383,8 +379,7 @@ fn blocked_worker_publishes_beat_onset_then_expiry_without_blocking_scene_submit
     let (entered_tx, entered_rx) = mpsc::channel();
     let (release_tx, release_rx) = mpsc::channel();
     worker.state.0.lock().unwrap().native_render_gate = Some((entered_tx, release_rx));
-    let payload: serde_json::Value =
-        serde_json::from_str(include_str!("../../../../config/generated/pi/default.json")).unwrap();
+    let payload: serde_json::Value = playback_runtime::pi_default_config();
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.apply_config_payload(payload).unwrap();
     runner.skip_startup_splash();

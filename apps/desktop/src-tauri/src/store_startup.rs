@@ -4,11 +4,6 @@ use std::path::{Path, PathBuf};
 
 use tauri::Manager;
 
-const BUNDLED_DEFAULT_CONFIG: &str = include_str!(concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../../config/generated/desktop/default.json"
-));
-
 #[derive(Debug)]
 pub(crate) enum DesktopStoreStartupError {
     ResolveAppData { source: String },
@@ -165,9 +160,10 @@ fn prepare_store_dir(dir: PathBuf) -> Result<PathBuf, DesktopStoreStartupError> 
 }
 
 pub(crate) fn factory_system_document() -> Result<serde_json::Value, String> {
-    let bundled: serde_json::Value = serde_json::from_str(BUNDLED_DEFAULT_CONFIG)
-        .map_err(|error| format!("factory settings are unreadable: {error}"))?;
-    Ok(playback_runtime::split_system_patch_documents(&bundled)?.system)
+    Ok(
+        playback_runtime::split_system_patch_documents(&playback_runtime::desktop_default_config())?
+            .system,
+    )
 }
 
 fn ensure_split_documents(dir: &std::path::Path) -> Result<(), DesktopStoreStartupError> {
@@ -187,11 +183,10 @@ fn ensure_split_documents(dir: &std::path::Path) -> Result<(), DesktopStoreStart
             Ok(())
         }
         (false, false) => {
-            let bundled: serde_json::Value = serde_json::from_str(BUNDLED_DEFAULT_CONFIG)
-                .map_err(|error| DesktopStoreStartupError::ParseBundledDefault {
-                    source: error.to_string(),
-                })?;
-            let documents = split_system_patch_documents(&bundled).map_err(|error| {
+            let documents = split_system_patch_documents(
+                &playback_runtime::desktop_default_config(),
+            )
+            .map_err(|error| {
                 DesktopStoreStartupError::ParseBundledDefault { source: error }
             })?;
             store_files::write_json_atomically(&system_path, &documents.system).map_err(|source| {

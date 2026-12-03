@@ -398,8 +398,8 @@ usb_audio_fx usb_audio_hold`.
   Factory System, declines the restart, and stops and starts the service.
   After Empty Patch every layer must be `none`; after Factory Patch the saved
   patch must hold every non-null value of the patch half of
-  `config/generated/pi/default.json`: the runtime fills that file's nulls for
-  instrument types a slot does not use, delay times derived from BPM are left
+  `config/defaults/base.json` (the Pi overlay matches its brightness): the
+  runtime fills that file's nulls for instrument types a slot does not use, delay times derived from BPM are left
   out, and `sound.optimizeFor` stays with System. After the restart, the changed System values
   must be back at that file's, so the exit save did not write the old ones
   back. Exactly one new `system.json.pre-reset-*` copy must be kept, as a copy

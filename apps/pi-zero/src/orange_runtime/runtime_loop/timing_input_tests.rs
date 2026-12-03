@@ -80,10 +80,7 @@ fn runtime_fixture(aux1_bound: bool) -> RuntimeFixture {
         false,
     )
     .unwrap();
-    let payload: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../../config/generated/pi/default.json"
-    ))
-    .unwrap();
+    let payload: serde_json::Value = playback_runtime::pi_default_config();
     let mut payload = payload;
     payload["runtimeConfig"]["auxAutoMapEnabled"] = serde_json::json!(aux1_bound);
     if !aux1_bound {

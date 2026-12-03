@@ -20,10 +20,10 @@ $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 
 $Boards = [ordered]@{
-  rpi = @{ Store = "/home/pi/presets"; Owner = "pi"; Config = "config/generated/pi/default.json" }
-  opi = @{ Store = "/var/lib/octessera/presets"; Owner = "octessera-runtime"; Config = "config/generated/pi/default.json" }
+  rpi = @{ Store = "/home/pi/presets"; Owner = "pi"; Config = "pi" }
+  opi = @{ Store = "/var/lib/octessera/presets"; Owner = "octessera-runtime"; Config = "pi" }
 }
-$DesktopConfig = "config/generated/desktop/default.json"
+$DesktopConfig = "desktop"
 $DesktopProcessNames = @("octessera", "octessera-desktop")
 
 function Get-RunningDesktopApps {
@@ -76,7 +76,7 @@ function Copy-ToBoard {
 
 function Split-DefaultConfig {
   param([string]$Config, [string]$Output)
-  & cargo run -q -p playback-runtime --bin split_default_config -- (Join-Path $repo $Config) $Output
+  & cargo run -q -p playback-runtime --bin split_default_config -- $Config $Output
   if ($LASTEXITCODE -ne 0) { throw "split_default_config failed for $Config." }
 }
 

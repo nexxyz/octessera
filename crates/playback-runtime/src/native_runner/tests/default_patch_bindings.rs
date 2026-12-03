@@ -17,11 +17,9 @@ fn press_tile(runner: &mut NativeRunner, x: usize, y: usize, shifted: bool) -> S
         .unwrap_or_default()
 }
 
-fn shipped_runner(payload: &str) -> NativeRunner {
+fn shipped_runner(payload: Value) -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner
-        .apply_config_payload(serde_json::from_str(payload).unwrap())
-        .unwrap();
+    runner.apply_config_payload(payload).unwrap();
     device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
     device_input(
         &mut runner,
@@ -46,7 +44,7 @@ fn key_is_live(runner: &NativeRunner, key: &str) -> bool {
     runner.menu.item_for_key(key).is_some() || runner.generated_behavior_target_item(key).is_some()
 }
 
-fn assert_every_binding_is_live(payload: &str) {
+fn assert_every_binding_is_live(payload: Value) {
     let mut runner = shipped_runner(payload);
 
     let sliders = runner.faders.sliders.clone();
@@ -121,14 +119,10 @@ fn assert_every_binding_is_live(payload: &str) {
 
 #[test]
 fn every_binding_in_the_shipped_desktop_default_is_live() {
-    assert_every_binding_is_live(include_str!(
-        "../../../../../config/generated/desktop/default.json"
-    ));
+    assert_every_binding_is_live(crate::desktop_default_config());
 }
 
 #[test]
 fn every_binding_in_the_shipped_pi_default_is_live() {
-    assert_every_binding_is_live(include_str!(
-        "../../../../../config/generated/pi/default.json"
-    ));
+    assert_every_binding_is_live(crate::pi_default_config());
 }

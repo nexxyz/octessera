@@ -7,8 +7,7 @@ use std::time::Duration;
 
 fn fixture() -> (PlaybackRuntime, NativeRunner, PiHostAdapter, PathBuf) {
     let root = crate::test_temp_dir::unique_temp_path("octessera-pi-playing-legacy-autosave");
-    let mut full_default: Value =
-        serde_json::from_str(include_str!("../../../../config/generated/pi/default.json")).unwrap();
+    let mut full_default: Value = playback_runtime::pi_default_config();
     full_default["runtimeConfig"]["autoSaveDefault"] = json!(true);
     full_default["runtimeConfig"]["rollingBackups"] = json!(false);
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();

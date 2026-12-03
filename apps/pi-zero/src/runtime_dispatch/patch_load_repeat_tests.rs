@@ -9,8 +9,7 @@ const PRESETS: [(&str, u64); 2] = [("Alpha", 91), ("Beta", 133)];
 
 fn fixture(auto_save: bool) -> (PlaybackRuntime, NativeRunner, PiHostAdapter, PathBuf) {
     let root = crate::test_temp_dir::unique_temp_path("octessera-pi-patch-load-repeat");
-    let mut full: Value =
-        serde_json::from_str(include_str!("../../../../config/generated/pi/default.json")).unwrap();
+    let mut full: Value = playback_runtime::pi_default_config();
     full["runtimeConfig"]["autoSaveDefault"] = json!(auto_save);
     let store = root.join("store");
     let documents = crate::pi_store_test_support::write_pair(&store, &full);

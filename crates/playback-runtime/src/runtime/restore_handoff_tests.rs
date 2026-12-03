@@ -87,8 +87,7 @@ impl HostAdapter for RestoreHost {
 }
 
 pub(super) fn runtime_runner() -> (PlaybackRuntime, NativeRunner, RestoreHost) {
-    let full: Value =
-        serde_json::from_str(include_str!("../../../../config/generated/pi/default.json")).unwrap();
+    let full: Value = crate::pi_default_config();
     let bpm = full["runtimeConfig"]["transport"]["bpm"].as_f64().unwrap();
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.apply_config_payload(full).unwrap();
@@ -109,8 +108,7 @@ pub(super) fn runtime_runner() -> (PlaybackRuntime, NativeRunner, RestoreHost) {
 }
 
 pub(super) fn documents() -> (Value, Value) {
-    let full: Value =
-        serde_json::from_str(include_str!("../../../../config/generated/pi/default.json")).unwrap();
+    let full: Value = crate::pi_default_config();
     let documents = crate::split_system_patch_documents(&full).unwrap();
     (documents.system, documents.patch)
 }

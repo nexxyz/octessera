@@ -2,13 +2,13 @@ use super::*;
 
 fn saved_documents() -> [Value; 3] {
     [
-        include_str!("../../../../../config/generated/desktop/default.json"),
-        include_str!("../../../../../config/generated/pi/default.json"),
-        include_str!(
+        crate::desktop_default_config(),
+        crate::pi_default_config(),
+        serde_json::from_str(include_str!(
             "../../../../../apps/desktop/src-tauri/tests/e2e/fixtures/scenario_patch.json"
-        ),
+        ))
+        .unwrap(),
     ]
-    .map(|text| serde_json::from_str(text).unwrap())
 }
 
 fn loaded(document: &Value) -> NativeRunner {

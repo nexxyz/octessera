@@ -1,25 +1,18 @@
 use super::*;
 
-const SAVED_CONFIGS: [(&str, &str); 4] = [
-    (
-        "config/default.json",
-        include_str!("../../../../../config/default.json"),
-    ),
-    (
-        "config/generated/desktop/default.json",
-        include_str!("../../../../../config/generated/desktop/default.json"),
-    ),
-    (
-        "config/generated/pi/default.json",
-        include_str!("../../../../../config/generated/pi/default.json"),
-    ),
-    (
-        "desktop e2e scenario_patch.json",
-        include_str!(
-            "../../../../../apps/desktop/src-tauri/tests/e2e/fixtures/scenario_patch.json"
+fn saved_configs() -> [(&'static str, Value); 3] {
+    [
+        ("desktop default", crate::desktop_default_config()),
+        ("pi default", crate::pi_default_config()),
+        (
+            "desktop e2e scenario_patch.json",
+            serde_json::from_str(include_str!(
+                "../../../../../apps/desktop/src-tauri/tests/e2e/fixtures/scenario_patch.json"
+            ))
+            .unwrap(),
         ),
-    ),
-];
+    ]
+}
 
 /// The buses with each note-mode delay's `timeMs` dropped, since the runner derives it from
 /// the tempo.
@@ -38,8 +31,7 @@ fn buses_without_derived_delay_time(config: &Value) -> Value {
 
 #[test]
 fn fx_bus_slots_save_exactly_as_loaded() {
-    for (name, text) in SAVED_CONFIGS {
-        let payload: Value = serde_json::from_str(text).unwrap();
+    for (name, payload) in saved_configs() {
         let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
         runner.apply_config_payload(payload.clone()).unwrap();
         let saved = runner.config_payload();

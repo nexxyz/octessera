@@ -9,12 +9,7 @@ fn external_midi_playing_keeps_typed_display_deadline_without_clock_pulses() {
     });
     let mut runner = NativeRunner::new(playback_runtime::NativeRunnerConfig::default()).unwrap();
     runner
-        .apply_config_payload(
-            serde_json::from_str(include_str!(
-                "../../../../../config/generated/pi/default.json"
-            ))
-            .unwrap(),
-        )
+        .apply_config_payload(playback_runtime::pi_default_config())
         .unwrap();
     runner.skip_startup_splash();
     let mut host = TestHost::default();

@@ -17,10 +17,7 @@ fn start_with_saved_midi(usb_midi_out_enabled: bool, out_id: Option<&str>) -> St
     let root = crate::test_temp_dir::unique_temp_path("octessera-pi-startup-midi-error");
     let store = root.join("store");
     std::fs::create_dir_all(&store).unwrap();
-    let mut payload: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../../config/generated/pi/default.json"
-    ))
-    .unwrap();
+    let mut payload: serde_json::Value = playback_runtime::pi_default_config();
     payload["runtimeConfig"]["midi"]["enabled"] = json!(true);
     payload["runtimeConfig"]["midi"]["clockOutEnabled"] = json!(true);
     payload["runtimeConfig"]["midi"]["outId"] = json!(out_id);

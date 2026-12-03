@@ -2,8 +2,6 @@ use serde_json::Value;
 use std::fs;
 use std::path::Path;
 
-const PI_DEFAULT: &str = include_str!("../../../config/generated/pi/default.json");
-
 fn read_json(path: &Path) -> Value {
     serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap()
 }
@@ -13,7 +11,7 @@ fn read_json(path: &Path) -> Value {
 #[test]
 fn every_released_store_loads() {
     let factory =
-        playback_runtime::split_system_patch_documents(&serde_json::from_str(PI_DEFAULT).unwrap())
+        playback_runtime::split_system_patch_documents(&playback_runtime::pi_default_config())
             .unwrap();
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/saved_stores");
     let mut versions = 0;

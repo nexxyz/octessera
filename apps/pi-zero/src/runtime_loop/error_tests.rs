@@ -24,8 +24,7 @@ fn playing_save_error_and_dismissal_snapshots_reach_the_physical_worker() {
         playback_runtime::AudioOutputSet::jack(),
         UsbDataRole::Gadget,
     );
-    let payload: serde_json::Value =
-        serde_json::from_str(include_str!("../../../../config/generated/pi/default.json")).unwrap();
+    let payload: serde_json::Value = playback_runtime::pi_default_config();
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.apply_config_payload(payload).unwrap();
     runner.skip_startup_splash();

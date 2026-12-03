@@ -8,8 +8,7 @@ use serde_json::{json, Value};
 
 #[test]
 fn system_aux_bindings_load_reaches_outer_status_as_typed_native_failure() {
-    let full: Value =
-        serde_json::from_str(include_str!("../../../../config/generated/pi/default.json")).unwrap();
+    let full: Value = crate::pi_default_config();
     let documents = crate::split_system_patch_documents(&full).unwrap();
     let mut system_with_aux = documents.system;
     system_with_aux["runtimeConfig"]["shiftAuxBindings"] =

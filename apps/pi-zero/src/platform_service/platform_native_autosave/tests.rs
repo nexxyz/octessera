@@ -15,10 +15,7 @@ fn runner_with_aux_mapping(auto_save: bool, backups: bool) -> NativeRunner {
 
 fn runner_with_aux_mapping_in_state(auto_save: bool, backups: bool, playing: bool) -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let mut full: Value = serde_json::from_str(include_str!(
-        "../../../../../config/generated/pi/default.json"
-    ))
-    .unwrap();
+    let mut full: Value = playback_runtime::pi_default_config();
     full["runtimeConfig"]["autoSaveDefault"] = json!(auto_save);
     full["runtimeConfig"]["rollingBackups"] = json!(backups);
     runner.apply_config_payload(full).unwrap();
@@ -63,10 +60,7 @@ fn service_and_root(name: &str) -> (PiPlatformService, PathBuf) {
         crate::test_temp_dir::unique_temp_path(&format!("octessera-pi-native-autosave-{name}"));
     let store = root.join("store");
     std::fs::create_dir_all(&store).unwrap();
-    let full: Value = serde_json::from_str(include_str!(
-        "../../../../../config/generated/pi/default.json"
-    ))
-    .unwrap();
+    let full: Value = playback_runtime::pi_default_config();
     let documents = playback_runtime::split_system_patch_documents(&full).unwrap();
     std::fs::write(
         store.join("system.json"),

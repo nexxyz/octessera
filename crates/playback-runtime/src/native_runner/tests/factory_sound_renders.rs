@@ -168,7 +168,9 @@ fn factory_sound_renders() {
         write_wav(&dir.join(format!("{family}-{id}.wav")), &render(&config));
     }
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.apply_config_payload(generated_pi_default()).unwrap();
+    runner
+        .apply_config_payload(crate::pi_default_config())
+        .unwrap();
     for slot in 0..8_usize {
         let config = runner.instrument_audio_config(slot).unwrap();
         let kind = config["type"].as_str().unwrap_or_default().to_owned();

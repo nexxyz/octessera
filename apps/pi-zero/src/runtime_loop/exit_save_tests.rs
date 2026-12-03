@@ -46,8 +46,7 @@ struct EditedStore {
 /// A runner with one coalesced autosave pending and no `default.patch.json` on disk yet.
 fn edited_store(name: &str) -> EditedStore {
     let root = crate::test_temp_dir::unique_temp_path(name);
-    let mut full_default: Value =
-        serde_json::from_str(include_str!("../../../../config/generated/pi/default.json")).unwrap();
+    let mut full_default: Value = playback_runtime::pi_default_config();
     full_default["runtimeConfig"]["autoSaveDefault"] = json!(true);
     full_default["runtimeConfig"]["rollingBackups"] = json!(false);
     let mut runner = NativeRunner::new(NativeRunnerConfig {

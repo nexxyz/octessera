@@ -323,10 +323,7 @@ fn playing_save_as_save_current_and_rename_follow_device_input_and_refresh_catal
     let root = crate::test_temp_dir::unique_temp_path("octessera-pi-preset-input");
     let store = root.join("store");
     std::fs::create_dir_all(&store).unwrap();
-    let defaults: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../../../config/generated/pi/default.json"
-    ))
-    .unwrap();
+    let defaults: serde_json::Value = playback_runtime::pi_default_config();
     let documents = playback_runtime::split_system_patch_documents(&defaults).unwrap();
     std::fs::write(
         store.join("system.json"),

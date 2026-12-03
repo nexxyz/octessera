@@ -1,11 +1,7 @@
 use super::*;
 use serde_json::json;
 
-const DESKTOP_DEFAULT: &str = include_str!("../../../../../config/generated/desktop/default.json");
-const PI_DEFAULT: &str = include_str!("../../../../../config/generated/pi/default.json");
-
-fn distinct_full_config(source: &str) -> Value {
-    let mut config: Value = serde_json::from_str(source).unwrap();
+fn distinct_full_config(mut config: Value) -> Value {
     config["revision"] = json!(913);
     let runtime = &mut config["runtimeConfig"];
     runtime["masterVolume"] = json!(37);
@@ -49,7 +45,7 @@ fn distinct_full_config(source: &str) -> Value {
     config
 }
 
-fn assert_round_trip(source: &str) {
+fn assert_round_trip(source: Value) {
     let full = distinct_full_config(source);
     let normalized = normalize_full_config(&full).unwrap();
     let documents = split_system_patch_documents(&full).unwrap();
@@ -185,13 +181,13 @@ fn assert_round_trip(source: &str) {
 
 #[test]
 fn generated_pi_and_desktop_defaults_split_and_compose_without_losing_owned_data() {
-    assert_round_trip(DESKTOP_DEFAULT);
-    assert_round_trip(PI_DEFAULT);
+    assert_round_trip(crate::desktop_default_config());
+    assert_round_trip(crate::pi_default_config());
 }
 
 #[test]
 fn present_null_or_empty_midi_ids_and_omitted_saved_state_round_trip() {
-    let mut full = distinct_full_config(PI_DEFAULT);
+    let mut full = distinct_full_config(crate::pi_default_config());
     full["runtimeConfig"]["midi"]["outId"] = Value::Null;
     full["runtimeConfig"]["midi"]["inId"] = json!("");
     let build = full["runtimeConfig"]["layers"][0]["build"]
@@ -214,7 +210,7 @@ fn present_null_or_empty_midi_ids_and_omitted_saved_state_round_trip() {
 
 #[test]
 fn a_patch_saved_with_tile_stamps_with_or_without_a_base_level_still_composes() {
-    let full: Value = serde_json::from_str(PI_DEFAULT).unwrap();
+    let full: Value = crate::pi_default_config();
     let documents = split_system_patch_documents(&full).unwrap();
     for stamp in [
         json!({ "tuneSemis": 2, "tuneCents": 0 }),
@@ -239,7 +235,8 @@ fn a_patch_saved_with_tile_stamps_with_or_without_a_base_level_still_composes() 
 
 #[test]
 fn composition_rejects_aux_bindings_in_the_system_document() {
-    let documents = split_system_patch_documents(&distinct_full_config(PI_DEFAULT)).unwrap();
+    let documents =
+        split_system_patch_documents(&distinct_full_config(crate::pi_default_config())).unwrap();
     for bank in ["auxBindings", "shiftAuxBindings"] {
         let mut system = documents.system.clone();
         system["runtimeConfig"][bank] = json!({ "aux1": { "turnKey": "masterVolume" } });
@@ -250,7 +247,7 @@ fn composition_rejects_aux_bindings_in_the_system_document() {
 
 #[test]
 fn presence_checks_reject_missing_snapshot_fields_before_projection() {
-    let full = distinct_full_config(PI_DEFAULT);
+    let full = distinct_full_config(crate::pi_default_config());
     for field in ["displayBrightness", "autoSaveDefault", "dsp"] {
         let mut incomplete_full = full.clone();
         incomplete_full["runtimeConfig"]
@@ -271,7 +268,8 @@ fn presence_checks_reject_missing_snapshot_fields_before_projection() {
 
 #[test]
 fn presence_checks_require_patch_transport_playfx_and_musical_sound_member() {
-    let documents = split_system_patch_documents(&distinct_full_config(PI_DEFAULT)).unwrap();
+    let documents =
+        split_system_patch_documents(&distinct_full_config(crate::pi_default_config())).unwrap();
     for field in ["transport", "playFx"] {
         let mut patch = documents.patch.clone();
         patch["runtimeConfig"]
@@ -290,7 +288,8 @@ fn presence_checks_require_patch_transport_playfx_and_musical_sound_member() {
 
 #[test]
 fn presence_checks_require_both_aux_bank_containers_in_the_patch() {
-    let documents = split_system_patch_documents(&distinct_full_config(PI_DEFAULT)).unwrap();
+    let documents =
+        split_system_patch_documents(&distinct_full_config(crate::pi_default_config())).unwrap();
     for bank in ["auxBindings", "shiftAuxBindings"] {
         let mut patch = documents.patch.clone();
         patch["runtimeConfig"].as_object_mut().unwrap().remove(bank);
@@ -300,7 +299,7 @@ fn presence_checks_require_both_aux_bank_containers_in_the_patch() {
 
 #[test]
 fn split_and_composition_reject_wrong_envelopes_dropped_fields_and_invalid_samples() {
-    let full = distinct_full_config(PI_DEFAULT);
+    let full = distinct_full_config(crate::pi_default_config());
     let documents = split_system_patch_documents(&full).unwrap();
 
     let mut wrong_system_kind = documents.system.clone();
@@ -388,7 +387,7 @@ fn split_and_composition_reject_wrong_envelopes_dropped_fields_and_invalid_sampl
 
 #[test]
 fn split_requires_an_owned_complete_v2_full_config_and_reconstructs_system_play_mode() {
-    let full = distinct_full_config(DESKTOP_DEFAULT);
+    let full = distinct_full_config(crate::desktop_default_config());
     let mut wrong_kind = full.clone();
     wrong_kind["kind"] = json!("octessera.patch");
     assert!(split_system_patch_documents(&wrong_kind).is_err());
@@ -422,10 +421,10 @@ fn split_requires_an_owned_complete_v2_full_config_and_reconstructs_system_play_
     let mut mismatched_play_mode = full;
     mismatched_play_mode["system"]["playMode"] = json!("fx");
     assert!(split_system_patch_documents(&mismatched_play_mode).is_err());
-    let mut non_object_system = distinct_full_config(DESKTOP_DEFAULT);
+    let mut non_object_system = distinct_full_config(crate::desktop_default_config());
     non_object_system["system"] = json!("pan");
     assert!(split_system_patch_documents(&non_object_system).is_err());
-    let mut extra_system_field = distinct_full_config(DESKTOP_DEFAULT);
+    let mut extra_system_field = distinct_full_config(crate::desktop_default_config());
     extra_system_field["system"]["futureField"] = json!(true);
     assert!(split_system_patch_documents(&extra_system_field).is_err());
 }

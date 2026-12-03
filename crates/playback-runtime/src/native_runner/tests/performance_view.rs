@@ -9,13 +9,11 @@ use realtime_engine::synth::{SignalSource, SignalTap};
 
 const STEP: Duration = Duration::from_millis(66);
 
-const PI_DEFAULT: &str = include_str!("../../../../../config/generated/pi/default.json");
-
 /// The shipped board patch on the plain root menu, its signal tap a private one.
 fn view_runner() -> (NativeRunner, &'static SignalTap) {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner
-        .apply_config_payload(serde_json::from_str(PI_DEFAULT).unwrap())
+        .apply_config_payload(crate::pi_default_config())
         .unwrap();
     runner.skip_startup_splash();
     let tap: &'static SignalTap = Box::leak(Box::new(SignalTap::new()));

@@ -36,8 +36,8 @@ Data sources the spec relies on:
 - Display palette: `resources/display-palette.json`. Generated TypeScript, CSS, and Rust constants
   must match it. See [Palette](#palette).
 - Shipped defaults, including the factory patch that `Factory Patch` restores: `config/defaults/base.json`
-  with the `desktop.json` and `pi.json` overrides. Run `corepack pnpm run config:generate` after
-  editing them and `config:check` to verify; the generated files are outputs. The factory Life
+  with the `desktop.json` and `pi.json` overrides, which `playback-runtime` applies when it embeds
+  the base; the overrides hold device-local brightness only. The factory Life
   colony in L1 is pinned by `crates/playback-runtime/src/native_runner/tests/fixtures/factory_life_layer.json`.
 
 ## Cheat Sheet

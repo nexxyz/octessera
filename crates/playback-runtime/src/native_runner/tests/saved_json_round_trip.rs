@@ -1,8 +1,5 @@
 use super::*;
 
-const DESKTOP_DEFAULT: &str = include_str!("../../../../../config/generated/desktop/default.json");
-const PI_DEFAULT: &str = include_str!("../../../../../config/generated/pi/default.json");
-
 const INSTRUMENT_TYPES: [&str; 8] = [
     "none",
     "synth",
@@ -149,7 +146,7 @@ fn assert_load_save_is_byte_identical(full: Value) -> (String, String) {
 }
 
 fn every_enum_fixture(round: usize, voice_stealing: &str, play_mode: &str) -> Value {
-    let mut full: Value = serde_json::from_str(DESKTOP_DEFAULT).unwrap();
+    let mut full: Value = crate::desktop_default_config();
     let runtime = &mut full["runtimeConfig"];
     for (index, kind) in INSTRUMENT_TYPES.iter().enumerate() {
         let instrument = &mut runtime["instruments"][index];
@@ -183,8 +180,8 @@ fn every_enum_fixture(round: usize, voice_stealing: &str, play_mode: &str) -> Va
 
 #[test]
 fn shipped_defaults_load_and_save_byte_identically() {
-    for source in [DESKTOP_DEFAULT, PI_DEFAULT] {
-        assert_load_save_is_byte_identical(serde_json::from_str(source).unwrap());
+    for source in [crate::desktop_default_config(), crate::pi_default_config()] {
+        assert_load_save_is_byte_identical(source);
     }
 }
 
@@ -345,7 +342,7 @@ fn typed_layer_values(index: usize) -> Vec<(String, Value)> {
 
 #[test]
 fn typed_instrument_and_layer_values_load_and_save_byte_identically() {
-    let mut full: Value = serde_json::from_str(DESKTOP_DEFAULT).unwrap();
+    let mut full: Value = crate::desktop_default_config();
     let runtime = &mut full["runtimeConfig"];
     for index in 0..INSTRUMENT_COUNT {
         for (pointer, value) in typed_instrument_values(index) {

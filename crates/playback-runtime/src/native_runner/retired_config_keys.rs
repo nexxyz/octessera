@@ -194,11 +194,9 @@ mod tests {
     use crate::runtime::CoreRunner;
     use serde_json::{json, Value};
 
-    const PI_DEFAULT: &str = include_str!("../../../../config/generated/pi/default.json");
-
     #[test]
     fn a_retired_runtime_key_is_dropped_before_the_strict_checks() {
-        let full: Value = serde_json::from_str(PI_DEFAULT).unwrap();
+        let full: Value = crate::pi_default_config();
         let documents = split_system_patch_documents(&full).unwrap();
         let mut old_system = documents.system.clone();
         old_system["runtimeConfig"]["retiredTestKey"] = json!(true);
@@ -249,7 +247,7 @@ mod tests {
 
     #[test]
     fn a_patch_saved_with_note_length_midi_duration_and_one_shot_len_loads_with_gates() {
-        let full: Value = serde_json::from_str(PI_DEFAULT).unwrap();
+        let full: Value = crate::pi_default_config();
         let documents = split_system_patch_documents(&full).unwrap();
         let mut old_patch = documents.patch.clone();
         let runtime = &mut old_patch["runtimeConfig"];
@@ -269,7 +267,7 @@ mod tests {
 
     #[test]
     fn a_preset_and_a_backup_with_a_retired_key_load() {
-        let full: Value = serde_json::from_str(PI_DEFAULT).unwrap();
+        let full: Value = crate::pi_default_config();
         let documents = split_system_patch_documents(&full).unwrap();
         let mut old_patch = documents.patch.clone();
         let runtime = &mut old_patch["runtimeConfig"];
@@ -306,7 +304,7 @@ mod tests {
 
     #[test]
     fn a_patch_saved_with_layer_axis_from_and_to_loads_without_them() {
-        let full: Value = serde_json::from_str(PI_DEFAULT).unwrap();
+        let full: Value = crate::pi_default_config();
         let documents = split_system_patch_documents(&full).unwrap();
         let mut old_patch = documents.patch.clone();
         for layer in old_patch["runtimeConfig"]["layers"].as_array_mut().unwrap() {
@@ -328,7 +326,7 @@ mod tests {
 
     #[test]
     fn a_patch_saved_with_an_arp_source_loads_without_it() {
-        let full: Value = serde_json::from_str(PI_DEFAULT).unwrap();
+        let full: Value = crate::pi_default_config();
         let documents = split_system_patch_documents(&full).unwrap();
         let mut old_patch = documents.patch.clone();
         for (index, layer) in old_patch["runtimeConfig"]["layers"]
@@ -354,7 +352,7 @@ mod tests {
 
     #[test]
     fn a_patch_saved_with_whole_step_delays_loads_with_no_delay() {
-        let full: Value = serde_json::from_str(PI_DEFAULT).unwrap();
+        let full: Value = crate::pi_default_config();
         let documents = split_system_patch_documents(&full).unwrap();
         let mut old_patch = documents.patch.clone();
         for layer in old_patch["runtimeConfig"]["layers"].as_array_mut().unwrap() {
@@ -378,7 +376,7 @@ mod tests {
 
     #[test]
     fn a_system_aux_bank_is_dropped_but_a_patch_keeps_its_own() {
-        let full: Value = serde_json::from_str(PI_DEFAULT).unwrap();
+        let full: Value = crate::pi_default_config();
         let documents = split_system_patch_documents(&full).unwrap();
         let mut old_system = documents.system.clone();
         let empty = json!({ "aux1": null, "aux2": null, "aux3": null });
@@ -397,7 +395,7 @@ mod tests {
     /// Drum's and Sampler's Note Off, applies with the new keys at their defaults.
     #[test]
     fn a_full_config_with_this_releases_retired_keys_applies() {
-        let mut full: Value = serde_json::from_str(PI_DEFAULT).unwrap();
+        let mut full: Value = crate::pi_default_config();
         let runtime = &mut full["runtimeConfig"];
         for layer in runtime["layers"].as_array_mut().unwrap() {
             let link = layer["link"].as_object_mut().unwrap();

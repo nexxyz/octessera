@@ -213,8 +213,7 @@ fn raspberry_power_request_requires_recovery_save_before_acceptance() {
     std::fs::create_dir_all(&root).unwrap();
     std::fs::create_dir_all(root.join("store")).unwrap();
     std::fs::create_dir_all(root.join("samples")).unwrap();
-    let full: serde_json::Value =
-        serde_json::from_str(include_str!("../../../../config/generated/pi/default.json")).unwrap();
+    let full: serde_json::Value = playback_runtime::pi_default_config();
     let documents = crate::pi_store_test_support::write_pair(&root.join("store"), &full);
     for (effect, power_request) in [
         (RuntimePlatformEffect::Reboot, PowerRequest::Reboot),

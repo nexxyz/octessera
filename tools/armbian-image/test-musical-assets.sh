@@ -8,7 +8,7 @@ fixture_root="$(mktemp -d)"
 trap 'rm -rf "$fixture_root"' EXIT
 projection="$fixture_root/target/save-documents/pi"
 mkdir -p "$(dirname "$projection")"
-(cd "$root" && cargo run -p playback-runtime --bin split_default_config -- config/generated/pi/default.json "$projection")
+(cd "$root" && cargo run -p playback-runtime --bin split_default_config -- pi "$projection")
 bash "$root/tools/armbian-image/stage-musical-assets.sh" "$fixture_root/usr/share/octessera" "$projection"
 staging="$fixture_root/usr/share/octessera"
 system_source="$projection/system.json"

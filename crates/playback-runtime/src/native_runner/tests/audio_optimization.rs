@@ -12,7 +12,7 @@ fn capacity_runner() -> NativeRunner {
 #[test]
 fn audio_optimization_defaults_to_latency_and_rejects_unknown_values() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let defaults: Value = generated_desktop_default();
+    let defaults: Value = crate::desktop_default_config();
     assert_eq!(defaults["runtimeConfig"]["sound"]["optimizeFor"], "latency");
     let mut runtime = runner.config_payload()["runtimeConfig"].clone();
     runtime["sound"]

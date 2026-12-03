@@ -5,14 +5,13 @@ use crate::oled_frame::{
 };
 use realtime_engine::synth::SignalTap;
 
-const PI_DEFAULT: &str = include_str!("../../../../../config/generated/pi/default.json");
 const HOLD: Duration = Duration::from_millis(1200);
 
 /// The shipped board patch with the performance view open on its Aux visual.
 fn aux_runner(start: Instant) -> (NativeRunner, &'static SignalTap) {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner
-        .apply_config_payload(serde_json::from_str(PI_DEFAULT).unwrap())
+        .apply_config_payload(crate::pi_default_config())
         .unwrap();
     runner.skip_startup_splash();
     runner.display.transients.set_test_now(start);

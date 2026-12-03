@@ -1,4 +1,4 @@
-use playback_runtime::split_system_patch_documents;
+use playback_runtime::{desktop_default_config, pi_default_config, split_system_patch_documents};
 use serde_json::Value;
 use std::env;
 use std::fs::{self, OpenOptions};
@@ -6,27 +6,23 @@ use std::io::Write;
 use std::path::Path;
 use std::process::ExitCode;
 
+const USAGE: &str = "usage: split_default_config <desktop|pi> <empty-build-output-dir>";
+
 fn main() -> ExitCode {
     let mut args = env::args_os().skip(1);
-    let Some(input) = args.next() else {
-        eprintln!(
-            "usage: split_default_config <generated-mixed-default.json> <empty-build-output-dir>"
-        );
+    let (Some(platform), Some(output_dir), None) = (args.next(), args.next(), args.next()) else {
+        eprintln!("{USAGE}");
         return ExitCode::from(2);
     };
-    let Some(output_dir) = args.next() else {
-        eprintln!(
-            "usage: split_default_config <generated-mixed-default.json> <empty-build-output-dir>"
-        );
-        return ExitCode::from(2);
+    let full = match platform.to_str() {
+        Some("desktop") => desktop_default_config(),
+        Some("pi") => pi_default_config(),
+        _ => {
+            eprintln!("{USAGE}");
+            return ExitCode::from(2);
+        }
     };
-    if args.next().is_some() {
-        eprintln!(
-            "usage: split_default_config <generated-mixed-default.json> <empty-build-output-dir>"
-        );
-        return ExitCode::from(2);
-    }
-    match split_to_directory(Path::new(&input), Path::new(&output_dir)) {
+    match split_to_directory(&full, Path::new(&output_dir)) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("split_default_config: {error}");
@@ -35,11 +31,8 @@ fn main() -> ExitCode {
     }
 }
 
-fn split_to_directory(input: &Path, output_dir: &Path) -> Result<(), String> {
-    let bytes = fs::read(input).map_err(|error| format!("cannot read input: {error}"))?;
-    let full: Value = serde_json::from_slice(&bytes)
-        .map_err(|error| format!("input is not valid JSON: {error}"))?;
-    let documents = split_system_patch_documents(&full)
+fn split_to_directory(full: &Value, output_dir: &Path) -> Result<(), String> {
+    let documents = split_system_patch_documents(full)
         .map_err(|error| format!("input config is invalid: {error}"))?;
     let system_bytes = serde_json::to_vec_pretty(&documents.system)
         .map_err(|error| format!("cannot serialize System document: {error}"))?;
@@ -118,9 +111,6 @@ mod tests {
     use std::path::PathBuf;
     use std::time::{SystemTime, UNIX_EPOCH};
 
-    const DESKTOP_DEFAULT: &str = include_str!("../../../../config/generated/desktop/default.json");
-    const PI_DEFAULT: &str = include_str!("../../../../config/generated/pi/default.json");
-
     struct TestDirectory(PathBuf);
 
     impl TestDirectory {
@@ -145,16 +135,13 @@ mod tests {
     }
 
     #[test]
-    fn generated_desktop_and_pi_defaults_write_native_system_and_patch_documents() {
-        for (name, source) in [("desktop", DESKTOP_DEFAULT), ("pi", PI_DEFAULT)] {
+    fn desktop_and_pi_defaults_write_native_system_and_patch_documents() {
+        for full in [desktop_default_config(), pi_default_config()] {
             let test_dir = TestDirectory::new();
-            let input = test_dir.0.join(format!("{name}.json"));
             let output = test_dir.0.join("build-output");
-            fs::write(&input, source).unwrap();
-            let full: Value = serde_json::from_str(source).unwrap();
             let expected = split_system_patch_documents(&full).unwrap();
 
-            split_to_directory(&input, &output).unwrap();
+            split_to_directory(&full, &output).unwrap();
 
             let system: Value =
                 serde_json::from_slice(&fs::read(output.join("system.json")).unwrap()).unwrap();
@@ -169,24 +156,16 @@ mod tests {
     #[test]
     fn invalid_config_and_existing_output_fail_without_overwriting() {
         let test_dir = TestDirectory::new();
-        let invalid_input = test_dir.0.join("wrong-kind.json");
+        let invalid = serde_json::json!({"kind": "octessera.patch", "schemaVersion": 2});
         let output = test_dir.0.join("not-created");
-        fs::write(
-            &invalid_input,
-            r#"{"kind":"octessera.patch","schemaVersion":2}"#,
-        )
-        .unwrap();
-        assert!(split_to_directory(&invalid_input, &output).is_err());
+        assert!(split_to_directory(&invalid, &output).is_err());
         assert!(!output.exists());
 
-        let full: Value = serde_json::from_str(PI_DEFAULT).unwrap();
-        let valid_input = test_dir.0.join("valid.json");
-        fs::write(&valid_input, serde_json::to_vec(&full).unwrap()).unwrap();
         let existing = test_dir.0.join("existing-output");
         fs::create_dir(&existing).unwrap();
         let sentinel = existing.join("system.json");
         fs::write(&sentinel, b"keep").unwrap();
-        assert!(split_to_directory(&valid_input, &existing).is_err());
+        assert!(split_to_directory(&pi_default_config(), &existing).is_err());
         assert_eq!(fs::read(sentinel).unwrap(), b"keep");
         assert!(!existing.join("default.patch.json").exists());
     }

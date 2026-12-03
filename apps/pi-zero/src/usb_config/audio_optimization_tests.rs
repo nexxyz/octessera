@@ -18,8 +18,7 @@ fn write_pair(store_dir: &std::path::Path, full: &serde_json::Value) {
 fn reads_persisted_audio_optimization_without_legacy_buffer_selection() {
     let store_dir = crate::test_temp_dir::unique_temp_path("octessera-audio-optimization");
     std::fs::create_dir_all(&store_dir).unwrap();
-    let mut full: serde_json::Value =
-        serde_json::from_str(include_str!("../../../../config/generated/pi/default.json")).unwrap();
+    let mut full: serde_json::Value = playback_runtime::pi_default_config();
     full["runtimeConfig"]["sound"]["optimizeFor"] = serde_json::json!("capacity");
     write_pair(&store_dir, &full);
     assert_eq!(
@@ -27,8 +26,7 @@ fn reads_persisted_audio_optimization_without_legacy_buffer_selection() {
         AudioOptimization::Capacity
     );
 
-    let full: serde_json::Value =
-        serde_json::from_str(include_str!("../../../../config/generated/pi/default.json")).unwrap();
+    let full: serde_json::Value = playback_runtime::pi_default_config();
     write_pair(&store_dir, &full);
     assert_eq!(
         read_audio_optimization_from_system_config(&store_dir).unwrap(),

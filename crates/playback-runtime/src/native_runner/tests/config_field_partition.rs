@@ -178,10 +178,6 @@ const DEVICE_PROJECTION_FIELDS: &[&str] = &[
     "midi",
 ];
 
-fn generated_default(path: &str) -> Value {
-    serde_json::from_str(path).unwrap()
-}
-
 fn keys(value: &Value) -> BTreeSet<&str> {
     value
         .as_object()
@@ -218,12 +214,8 @@ fn alternate_enum(base: &Value, first: &str, second: &str) -> Value {
 
 #[test]
 pub(crate) fn config_field_partition_is_exact_against_a_distinct_canonical_base() {
-    let canonical = generated_default(include_str!(
-        "../../../../../config/generated/desktop/default.json"
-    ));
-    let mut source = generated_default(include_str!(
-        "../../../../../config/generated/pi/default.json"
-    ));
+    let canonical = crate::desktop_default_config();
+    let mut source = crate::pi_default_config();
     let canonical_runtime = source_runtime(&canonical).clone();
     let source_runtime = source_runtime_mut(&mut source);
     source_runtime["instruments"][0]["mixer"]["volume"] = json!(61);

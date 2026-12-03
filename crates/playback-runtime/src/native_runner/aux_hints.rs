@@ -155,9 +155,7 @@ mod tests {
 
     #[test]
     fn hints_asked_for_while_the_board_still_loads_name_every_turn_once_the_menu_is_built() {
-        let payload: serde_json::Value =
-            serde_json::from_str(include_str!("../../../../config/generated/pi/default.json"))
-                .unwrap();
+        let payload: serde_json::Value = crate::pi_default_config();
         let mut runner =
             NativeRunner::new_with_unbuilt_menu(NativeRunnerConfig::default()).unwrap();
         runner.apply_config_payload(payload).unwrap();

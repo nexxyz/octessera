@@ -42,7 +42,7 @@ mod tests {
     }
 
     fn full_default() -> Value {
-        serde_json::from_str(include_str!("../../../config/generated/pi/default.json")).unwrap()
+        playback_runtime::pi_default_config()
     }
 
     fn write_pair(store: &Path, system: &Value, patch: &Value) {

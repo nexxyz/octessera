@@ -323,11 +323,7 @@ fn play_fx_setups_save_the_shape_they_load_from() {
     assert_eq!(config.params["feedbackPct"], 55);
     assert_eq!(serde_json::to_value(&config).unwrap(), wire);
 
-    for default in [
-        include_str!("../../../../../config/generated/desktop/default.json"),
-        include_str!("../../../../../config/generated/pi/default.json"),
-    ] {
-        let default: Value = serde_json::from_str(default).unwrap();
+    for default in [crate::desktop_default_config(), crate::pi_default_config()] {
         let play_fx = &default["runtimeConfig"]["playFx"];
         let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
         runner.apply_config_payload(default.clone()).unwrap();

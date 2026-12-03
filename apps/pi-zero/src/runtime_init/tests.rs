@@ -26,8 +26,7 @@ fn start(name: &str, write_store: impl FnOnce(&Path)) -> (PlaybackRuntime, Nativ
 }
 
 fn saved_config(bpm: u64) -> serde_json::Value {
-    let mut payload: serde_json::Value =
-        serde_json::from_str(include_str!("../../../../config/generated/pi/default.json")).unwrap();
+    let mut payload: serde_json::Value = playback_runtime::pi_default_config();
     payload["runtimeConfig"]["transport"]["bpm"] = serde_json::json!(bpm);
     payload
 }

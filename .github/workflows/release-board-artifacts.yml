@@ -221,7 +221,7 @@ jobs:
           set -euo pipefail
           mkdir -p target/save-documents
           cargo run --locked -p playback-runtime --bin split_default_config -- \
-            config/generated/pi/default.json target/save-documents/pi
+            pi target/save-documents/pi
           for document in system.json default.patch.json; do
             test -f "target/save-documents/pi/$document"
             test ! -L "target/save-documents/pi/$document"

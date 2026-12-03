@@ -72,12 +72,7 @@ fn saved(name: &str) -> RuntimeStoreResult {
 fn desktop_runner() -> (PlaybackRuntime, NativeRunner) {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner
-        .apply_config_payload(
-            serde_json::from_str(include_str!(
-                "../../../../../config/generated/desktop/default.json"
-            ))
-            .unwrap(),
-        )
+        .apply_config_payload(crate::desktop_default_config())
         .unwrap();
     runner.skip_startup_splash();
     assert!(!runner.auto_save_default);

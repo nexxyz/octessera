@@ -7,8 +7,7 @@ use serde_json::Value;
 use std::time::Instant;
 
 fn stopped_default_playback() -> (PlaybackRuntime, NativeRunner, FakeHost) {
-    let payload: Value =
-        serde_json::from_str(include_str!("../../../../config/generated/pi/default.json")).unwrap();
+    let payload: Value = crate::pi_default_config();
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.apply_config_payload(payload).unwrap();
     runner.skip_startup_splash();

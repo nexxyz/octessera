@@ -47,8 +47,7 @@ pub(crate) struct StagedRestore {
 }
 
 pub(crate) fn canonical_defaults() -> Value {
-    serde_json::from_str(include_str!("../../../config/generated/pi/default.json"))
-        .expect("checked-in Pi default config is valid JSON")
+    playback_runtime::pi_default_config()
 }
 
 pub(crate) fn max_archive_bytes() -> u64 {
