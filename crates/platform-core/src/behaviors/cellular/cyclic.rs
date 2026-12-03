@@ -5,6 +5,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::{array_field, restore_trigger_types};
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -28,110 +29,112 @@ pub struct CyclicState {
     pub range: u8,
 }
 
-pub fn cyclic_init(config: Value) -> Result<CyclicState, String> {
-    let (mut state, has_cells) = state_from_config(config);
-    if !has_cells {
-        seed_cycle(&mut state);
-    }
-    state.trigger_types = triggers(&state.cells, &state.cells);
-    Ok(state)
-}
-
-pub fn cyclic_deserialize(data: Value) -> Result<CyclicState, String> {
-    let (mut state, has_cells) = state_from_config(data);
-    if !has_cells {
-        seed_cycle(&mut state);
-    }
-    state.trigger_types = triggers(&state.cells, &state.cells);
-    Ok(state)
-}
-
-pub fn cyclic_serialize(state: &CyclicState) -> Result<Value, String> {
-    let mut state = state.clone();
-    normalize(&mut state);
-    serde_json::to_value(state).map_err(|error| error.to_string())
-}
-
-pub fn cyclic_on_input(
-    mut state: CyclicState,
-    input: DeviceInput,
-    _context: &mut BehaviorContext,
-) -> CyclicState {
-    normalize(&mut state);
-    let previous = state.cells.clone();
-    let pressed = match input {
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            let index = grid_index(x, y);
-            state.cells[index] = FRONT;
-            state.ages[index] = 0;
-            Some(index)
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "seedCycle" =>
-        {
+impl BehaviorWorld for CyclicState {
+    fn init(config: Value) -> Result<CyclicState, String> {
+        let (mut state, has_cells) = state_from_config(config);
+        if !has_cells {
             seed_cycle(&mut state);
-            None
         }
-        _ => return state,
-    };
-    state.trigger_types = triggers(&previous, &state.cells);
-    if let Some(index) = pressed {
-        state.trigger_types[index] = TileTriggerType::Activate;
+        state.trigger_types = triggers(&state.cells, &state.cells);
+        Ok(state)
     }
-    state
-}
 
-pub fn cyclic_on_tick(mut state: CyclicState, _context: &mut BehaviorContext) -> CyclicState {
-    let previous = state.cells.clone();
-    let mut next = state.cells.clone();
-    let mut ages = state.ages.clone();
-    let mut rng = crate::behavior_random::rng();
-    let needed = state.threshold * RANGE_2_SCALE.pow(u32::from(state.range - 1));
-    for y in 0..GRID_HEIGHT {
-        for x in 0..GRID_WIDTH {
-            let index = grid_index(x, y);
-            let target = (previous[index] + 1) % state.states;
-            let support = count_neighbors(&previous, x, y, target, state.range);
-            if support >= needed || rng.gen_range(0..needed) < support {
-                next[index] = target;
-                ages[index] = 0;
-            } else {
-                ages[index] = ages[index].saturating_add(1);
+    fn restore(data: Value) -> Result<CyclicState, String> {
+        let (mut state, has_cells) = state_from_config(data);
+        if !has_cells {
+            seed_cycle(&mut state);
+        }
+        state.trigger_types = triggers(&state.cells, &state.cells);
+        Ok(state)
+    }
+
+    fn save(state: &CyclicState) -> Result<Value, String> {
+        let mut state = state.clone();
+        normalize(&mut state);
+        serde_json::to_value(state).map_err(|error| error.to_string())
+    }
+
+    fn on_input(
+        mut state: CyclicState,
+        input: DeviceInput,
+        _context: &mut BehaviorContext,
+    ) -> CyclicState {
+        normalize(&mut state);
+        let previous = state.cells.clone();
+        let pressed = match input {
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                let index = grid_index(x, y);
+                state.cells[index] = FRONT;
+                state.ages[index] = 0;
+                Some(index)
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "seedCycle" =>
+            {
+                seed_cycle(&mut state);
+                None
+            }
+            _ => return state,
+        };
+        state.trigger_types = triggers(&previous, &state.cells);
+        if let Some(index) = pressed {
+            state.trigger_types[index] = TileTriggerType::Activate;
+        }
+        state
+    }
+
+    fn on_tick(mut state: CyclicState, _context: &mut BehaviorContext) -> CyclicState {
+        let previous = state.cells.clone();
+        let mut next = state.cells.clone();
+        let mut ages = state.ages.clone();
+        let mut rng = crate::behavior_random::rng();
+        let needed = state.threshold * RANGE_2_SCALE.pow(u32::from(state.range - 1));
+        for y in 0..GRID_HEIGHT {
+            for x in 0..GRID_WIDTH {
+                let index = grid_index(x, y);
+                let target = (previous[index] + 1) % state.states;
+                let support = count_neighbors(&previous, x, y, target, state.range);
+                if support >= needed || rng.gen_range(0..needed) < support {
+                    next[index] = target;
+                    ages[index] = 0;
+                } else {
+                    ages[index] = ages[index].saturating_add(1);
+                }
             }
         }
+        state.cells = next;
+        state.ages = ages;
+        if !state.cells.contains(&FRONT)
+            || !can_move(&state)
+            || state.ages.iter().all(|age| *age >= STALL_TICKS)
+        {
+            seed_cycle(&mut state);
+        }
+        state.trigger_types = triggers(&previous, &state.cells);
+        state
     }
-    state.cells = next;
-    state.ages = ages;
-    if !state.cells.contains(&FRONT)
-        || !can_move(&state)
-        || state.ages.iter().all(|age| *age >= STALL_TICKS)
-    {
-        seed_cycle(&mut state);
-    }
-    state.trigger_types = triggers(&previous, &state.cells);
-    state
-}
 
-pub fn cyclic_render_model(state: &CyclicState) -> BehaviorRenderModel {
-    BehaviorRenderModel {
-        tiles: state.cells.iter().map(|cell| *cell == FRONT).collect(),
-        palette: crate::BehaviorRenderPalette {
-            active: [255, 120, 220],
-            inactive: crate::palette::BLACK,
-            stable: [80, 180, 255],
-        },
-        trigger_types: Some(state.trigger_types.clone()),
-        tile_colors: None,
+    fn render_model(state: &CyclicState) -> BehaviorRenderModel {
+        BehaviorRenderModel {
+            tiles: state.cells.iter().map(|cell| *cell == FRONT).collect(),
+            palette: crate::BehaviorRenderPalette {
+                active: [255, 120, 220],
+                inactive: crate::palette::BLACK,
+                stable: [80, 180, 255],
+            },
+            trigger_types: Some(state.trigger_types.clone()),
+            tile_colors: None,
+        }
     }
-}
 
-pub fn cyclic_config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        number_item("states", "States", 3, 8, 1),
-        number_item("threshold", "Threshold", 1, 8, 1),
-        number_item("range", "Range", 1, 2, 1),
-        action_item("seedCycle", "Seed Cycle"),
-    ]
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            number_item("states", "States", 3, 8, 1),
+            number_item("threshold", "Threshold", 1, 8, 1),
+            number_item("range", "Range", 1, 2, 1),
+            action_item("seedCycle", "Seed Cycle"),
+        ]
+    }
 }
 
 fn state_from_config(config: Value) -> (CyclicState, bool) {

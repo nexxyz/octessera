@@ -3,14 +3,14 @@ use super::*;
 #[test]
 fn spread_burnout_growth_input_action_and_render_contract() {
     let mut context = BehaviorContext::new();
-    let mut state = forest_fire_init(serde_json::json!({
+    let mut state = ForestFireState::init(serde_json::json!({
         "treeDensityPct": 0, "reseedThresholdPct": 0, "growChancePct": 0,
         "spreadChancePct": 100, "lightningChancePerThousand": 0
     }))
     .unwrap();
     state.cells[grid_index(1, 1)] = BURNING;
     state.cells[grid_index(2, 1)] = TREE;
-    let next = forest_fire_on_tick(state, &mut context);
+    let next = ForestFireState::on_tick(state, &mut context);
     assert_eq!(next.cells[grid_index(1, 1)], EMPTY);
     assert_eq!(next.cells[grid_index(2, 1)], BURNING);
     assert_eq!(
@@ -22,8 +22,8 @@ fn spread_burnout_growth_input_action_and_render_contract() {
         TileTriggerType::Deactivate
     );
 
-    let grown = forest_fire_on_tick(
-        forest_fire_init(serde_json::json!({
+    let grown = ForestFireState::on_tick(
+        ForestFireState::init(serde_json::json!({
             "treeDensityPct": 0, "reseedThresholdPct": 0, "growChancePct": 100,
             "lightningChancePerThousand": 0
         }))
@@ -43,9 +43,9 @@ fn spread_burnout_growth_input_action_and_render_contract() {
         assert_eq!((*cell, grown.trigger_types[index]), (expected, trigger));
     }
     let forest =
-        forest_fire_deserialize(serde_json::json!({ "cells": vec![TREE; TILE_COUNT] })).unwrap();
+        ForestFireState::restore(serde_json::json!({ "cells": vec![TREE; TILE_COUNT] })).unwrap();
     assert_eq!(
-        forest_fire_on_input(
+        ForestFireState::on_input(
             forest.clone(),
             DeviceInput::GridPress { x: 2, y: 3 },
             &mut context
@@ -53,7 +53,7 @@ fn spread_burnout_growth_input_action_and_render_contract() {
         .cells[grid_index(2, 3)],
         BURNING
     );
-    assert!(forest_fire_on_input(
+    assert!(ForestFireState::on_input(
         forest,
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "igniteRandom".into()
@@ -63,7 +63,7 @@ fn spread_burnout_growth_input_action_and_render_contract() {
     .cells
     .contains(&BURNING));
 
-    let model = forest_fire_render_model(&next);
+    let model = ForestFireState::render_model(&next);
     assert_eq!(model.trigger_types.unwrap().len(), TILE_COUNT);
 }
 
@@ -72,10 +72,10 @@ fn a_forest_with_no_lightning_still_catches_fire_once_it_fills() {
     crate::behavior_random::LayerRandom::new(Some(3)).scope(|| {
         let mut context = BehaviorContext::new();
         let mut state =
-            forest_fire_init(serde_json::json!({ "lightningChancePerThousand": 0 })).unwrap();
+            ForestFireState::init(serde_json::json!({ "lightningChancePerThousand": 0 })).unwrap();
         let mut fires = 0;
         for tick in 0..600 {
-            state = forest_fire_on_tick(state, &mut context);
+            state = ForestFireState::on_tick(state, &mut context);
             let gaps = state.cells.iter().filter(|cell| **cell == EMPTY).count();
             assert!(gaps >= FULL_FOREST_GAPS || state.cells.contains(&BURNING));
             fires += usize::from(tick >= 300 && state.cells.contains(&BURNING));
@@ -86,7 +86,7 @@ fn a_forest_with_no_lightning_still_catches_fire_once_it_fills() {
 
 #[test]
 fn normalize_config_and_deserialize_state() {
-    let state = forest_fire_deserialize(serde_json::json!({
+    let state = ForestFireState::restore(serde_json::json!({
         "cells": [9], "triggerTypes": [], "treeDensityPct": 200,
         "growChancePct": 200, "spreadChancePct": 200, "reseedThresholdPct": 0,
         "lightningChancePerThousand": 200, "generation": 99, "tickCounter": 99
@@ -105,7 +105,7 @@ fn normalize_config_and_deserialize_state() {
 
 #[test]
 fn malformed_large_numbers_clamp_per_field() {
-    let state = forest_fire_deserialize(serde_json::json!({
+    let state = ForestFireState::restore(serde_json::json!({
         "cells": [300, 1],
         "treeDensityPct": 300,
         "growChancePct": 101,
@@ -125,7 +125,7 @@ fn malformed_large_numbers_clamp_per_field() {
 
 #[test]
 fn malformed_transient_data_preserves_cells_and_clamps_negative_fields() {
-    let state = forest_fire_deserialize(serde_json::json!({
+    let state = ForestFireState::restore(serde_json::json!({
         "cells": [1, 2],
         "triggerTypes": ["not-a-trigger"],
         "treeDensityPct": -1,
@@ -148,7 +148,7 @@ fn malformed_transient_data_preserves_cells_and_clamps_negative_fields() {
 
 #[test]
 fn explicit_saved_cells_round_trip_without_reseed() {
-    let state = forest_fire_deserialize(serde_json::json!({
+    let state = ForestFireState::restore(serde_json::json!({
         "cells": [1, 2],
         "treeDensityPct": 100,
         "growChancePct": 0,
@@ -159,7 +159,7 @@ fn explicit_saved_cells_round_trip_without_reseed() {
     .unwrap();
     assert_eq!(state.cells.iter().filter(|cell| **cell != EMPTY).count(), 2);
     let serialized = crate::behaviors::native_impl::serialize(&state).unwrap();
-    let restored = forest_fire_deserialize(serialized.clone()).unwrap();
+    let restored = ForestFireState::restore(serialized.clone()).unwrap();
     assert_eq!(
         crate::behaviors::native_impl::serialize(&restored).unwrap(),
         serialized
@@ -168,7 +168,7 @@ fn explicit_saved_cells_round_trip_without_reseed() {
 
 #[test]
 fn explicit_empty_init_stays_empty() {
-    let state = forest_fire_init(serde_json::json!({
+    let state = ForestFireState::init(serde_json::json!({
         "cells": [], "treeDensityPct": 100, "reseedThresholdPct": 100
     }))
     .unwrap();
@@ -199,13 +199,14 @@ fn reseed_fills_only_empty_cells() {
 #[test]
 fn input_replaces_stale_triggers_and_uses_exact_world_coordinate() {
     let mut context = BehaviorContext::new();
-    let mut state = forest_fire_init(serde_json::json!({
+    let mut state = ForestFireState::init(serde_json::json!({
         "treeDensityPct": 0, "reseedThresholdPct": 0, "growChancePct": 0,
         "cells": [1], "triggerTypes": ["deactivate", "activate"]
     }))
     .unwrap();
     state.cells[grid_index(2, 3)] = TREE;
-    let state = forest_fire_on_input(state, DeviceInput::GridPress { x: 2, y: 3 }, &mut context);
+    let state =
+        ForestFireState::on_input(state, DeviceInput::GridPress { x: 2, y: 3 }, &mut context);
     assert_eq!(state.cells[grid_index(2, 3)], BURNING);
     assert_eq!(
         state.trigger_types[grid_index(2, 3)],
@@ -226,14 +227,15 @@ fn input_replaces_stale_triggers_and_uses_exact_world_coordinate() {
 #[test]
 fn pressing_a_tile_whose_cell_is_burning_does_not_reactivate() {
     let mut context = BehaviorContext::new();
-    let mut state = forest_fire_init(serde_json::json!({
+    let mut state = ForestFireState::init(serde_json::json!({
         "treeDensityPct": 0, "reseedThresholdPct": 0, "growChancePct": 0
     }))
     .unwrap();
     state.cells[grid_index(2, 3)] = BURNING;
     state.trigger_types = vec![TileTriggerType::None; TILE_COUNT];
 
-    let state = forest_fire_on_input(state, DeviceInput::GridPress { x: 2, y: 3 }, &mut context);
+    let state =
+        ForestFireState::on_input(state, DeviceInput::GridPress { x: 2, y: 3 }, &mut context);
 
     assert_eq!(state.cells[grid_index(2, 3)], BURNING);
     assert_eq!(state.trigger_types[grid_index(2, 3)], TileTriggerType::None);
@@ -246,14 +248,14 @@ fn pressing_a_tile_whose_cell_is_burning_does_not_reactivate() {
 #[test]
 fn edge_spread_does_not_wrap() {
     let mut context = BehaviorContext::new();
-    let mut state = forest_fire_init(serde_json::json!({
+    let mut state = ForestFireState::init(serde_json::json!({
         "treeDensityPct": 0, "reseedThresholdPct": 0, "growChancePct": 0,
         "spreadChancePct": 100, "lightningChancePerThousand": 0
     }))
     .unwrap();
     state.cells[grid_index(0, 0)] = BURNING;
     state.cells[grid_index(GRID_WIDTH - 1, 0)] = TREE;
-    let next = forest_fire_on_tick(state, &mut context);
+    let next = ForestFireState::on_tick(state, &mut context);
     assert_eq!(next.cells[grid_index(GRID_WIDTH - 1, 0)], TREE);
     assert_eq!(
         next.trigger_types[grid_index(GRID_WIDTH - 1, 0)],
@@ -263,12 +265,12 @@ fn edge_spread_does_not_wrap() {
 
 #[test]
 fn reseed_normalizes_render_and_trigger_semantics() {
-    let state = forest_fire_init(serde_json::json!({
+    let state = ForestFireState::init(serde_json::json!({
         "treeDensityPct": 25, "reseedThresholdPct": 10, "growChancePct": 0,
         "triggerTypes": ["activate", "deactivate"]
     }))
     .unwrap();
-    let model = forest_fire_render_model(&state);
+    let model = ForestFireState::render_model(&state);
     let triggers = model.trigger_types.unwrap();
     for (index, cell) in state.cells.iter().enumerate() {
         assert_eq!(model.tiles[index], *cell != EMPTY);
@@ -285,7 +287,7 @@ fn reseed_normalizes_render_and_trigger_semantics() {
 
 #[test]
 fn reseed_repopulates_near_empty_forest() {
-    let state = forest_fire_init(serde_json::json!({
+    let state = ForestFireState::init(serde_json::json!({
         "treeDensityPct": 25, "reseedThresholdPct": 10, "growChancePct": 0
     }))
     .unwrap();
@@ -303,7 +305,7 @@ fn reseed_repopulates_near_empty_forest() {
 
 #[test]
 fn config_menu_matches_contract() {
-    let menu = forest_fire_config_menu();
+    let menu = ForestFireState::config_menu();
     assert_eq!(menu[0].key, "treeDensityPct");
     assert_eq!(menu[4].key, "lightningChancePerThousand");
     assert_eq!(menu[4].label, "Lightning");

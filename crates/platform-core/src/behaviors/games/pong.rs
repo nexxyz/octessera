@@ -8,6 +8,7 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use crate::palette::{BEHAVIOR_DIM_GREEN, BLACK, WHITE, YELLOW};
 use rand::Rng;
@@ -58,16 +59,118 @@ struct Config {
     color_scheme: Option<String>,
 }
 
-pub fn init(config: Value) -> Result<PongState, String> {
-    Ok(from_value(config))
-}
+impl BehaviorWorld for PongState {
+    fn init(config: Value) -> Result<PongState, String> {
+        Ok(from_value(config))
+    }
 
-pub fn deserialize(data: Value) -> Result<PongState, String> {
-    Ok(from_value(data))
-}
+    fn restore(data: Value) -> Result<PongState, String> {
+        Ok(from_value(data))
+    }
 
-pub fn serialize(state: &PongState) -> Result<Value, String> {
-    serde_json::to_value(state).map_err(|error| error.to_string())
+    fn save(state: &PongState) -> Result<Value, String> {
+        serde_json::to_value(state).map_err(|error| error.to_string())
+    }
+
+    fn on_input(mut state: PongState, input: DeviceInput, _: &mut BehaviorContext) -> PongState {
+        let previous = tiles(&state);
+        match input {
+            DeviceInput::GridPress { x, y }
+                if (x == 0 || x == GRID_WIDTH - 1) && y < GRID_HEIGHT =>
+            {
+                let side = usize::from(x > 0);
+                let start = state.paddles[side];
+                let y = y as u8;
+                if y < start {
+                    state.paddles[side] = start - 1;
+                } else if y >= start + state.paddle_size {
+                    state.paddles[side] = start + 1;
+                } else {
+                    return state;
+                }
+            }
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                place_ball(&mut state, x as u8, y as u8);
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "serve" =>
+            {
+                let dir = serve_slope(false);
+                serve(&mut state, dir);
+            }
+            _ => return state,
+        }
+        state.trigger_types = trigger_types_from_tiles(&previous, &tiles(&state));
+        state
+    }
+
+    fn on_tick(mut state: PongState, _: &mut BehaviorContext) -> PongState {
+        let previous = tiles(&state);
+        let mut struck = None;
+        match state.ball {
+            Some(ball) if ball.x == 0 || ball.x == RIGHT => {
+                state.ball = None;
+                state.serve_pause = SERVE_PAUSE_TICKS;
+                state.serve_dir = if ball.x == 0 { 1 } else { -1 };
+                move_paddles(&mut state);
+            }
+            Some(ball) => {
+                move_paddles(&mut state);
+                struck = advance_ball(&mut state, ball);
+            }
+            None => {
+                move_paddles(&mut state);
+                state.serve_pause = state.serve_pause.saturating_sub(1);
+                if state.serve_pause == 0 {
+                    let dir = state.serve_dir;
+                    serve(&mut state, dir);
+                }
+            }
+        }
+        let mut triggers = trigger_types_from_tiles(&previous, &tiles(&state));
+        if let Some(index) = struck {
+            triggers[index] = TileTriggerType::Activate;
+        }
+        state.trigger_types = triggers;
+        state
+    }
+
+    fn render_model(state: &PongState) -> BehaviorRenderModel {
+        let palette = match state.color_scheme.as_str() {
+            "lawn" => (YELLOW, BEHAVIOR_DIM_GREEN),
+            "sandcourt" => (YELLOW, SAND_COURT),
+            _ => (WHITE, BLACK),
+        };
+        let tiles = tiles(state);
+        let mut colors = vec![palette.1; TILE_COUNT];
+        for (color, lit) in colors.iter_mut().zip(&tiles) {
+            if *lit {
+                *color = WHITE;
+            }
+        }
+        if let Some(ball) = state.ball {
+            colors[grid_index(usize::from(ball.x), usize::from(ball.y))] = palette.0;
+        }
+        BehaviorRenderModel {
+            tiles,
+            palette: BehaviorRenderPalette {
+                active: palette.0,
+                inactive: palette.1,
+                stable: WHITE,
+            },
+            trigger_types: Some(state.trigger_types.clone()),
+            tile_colors: Some(colors),
+        }
+    }
+
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            number_item("cpuSkillPct", "CPU Skill", 0, 100, 1),
+            number_item("paddleSize", "Paddle Size", 2, 4, 1),
+            enum_item("colorScheme", "Color", COLOR_SCHEMES),
+            action_item("serve", "Serve"),
+        ]
+    }
 }
 
 fn from_value(value: Value) -> PongState {
@@ -103,67 +206,6 @@ fn from_value(value: Value) -> PongState {
     }
     let tiles = tiles(&state);
     state.trigger_types = trigger_types_from_tiles(&tiles, &tiles);
-    state
-}
-
-pub fn on_input(mut state: PongState, input: DeviceInput, _: &mut BehaviorContext) -> PongState {
-    let previous = tiles(&state);
-    match input {
-        DeviceInput::GridPress { x, y } if (x == 0 || x == GRID_WIDTH - 1) && y < GRID_HEIGHT => {
-            let side = usize::from(x > 0);
-            let start = state.paddles[side];
-            let y = y as u8;
-            if y < start {
-                state.paddles[side] = start - 1;
-            } else if y >= start + state.paddle_size {
-                state.paddles[side] = start + 1;
-            } else {
-                return state;
-            }
-        }
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            place_ball(&mut state, x as u8, y as u8);
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "serve" =>
-        {
-            let dir = serve_slope(false);
-            serve(&mut state, dir);
-        }
-        _ => return state,
-    }
-    state.trigger_types = trigger_types_from_tiles(&previous, &tiles(&state));
-    state
-}
-
-pub fn on_tick(mut state: PongState, _: &mut BehaviorContext) -> PongState {
-    let previous = tiles(&state);
-    let mut struck = None;
-    match state.ball {
-        Some(ball) if ball.x == 0 || ball.x == RIGHT => {
-            state.ball = None;
-            state.serve_pause = SERVE_PAUSE_TICKS;
-            state.serve_dir = if ball.x == 0 { 1 } else { -1 };
-            move_paddles(&mut state);
-        }
-        Some(ball) => {
-            move_paddles(&mut state);
-            struck = advance_ball(&mut state, ball);
-        }
-        None => {
-            move_paddles(&mut state);
-            state.serve_pause = state.serve_pause.saturating_sub(1);
-            if state.serve_pause == 0 {
-                let dir = state.serve_dir;
-                serve(&mut state, dir);
-            }
-        }
-    }
-    let mut triggers = trigger_types_from_tiles(&previous, &tiles(&state));
-    if let Some(index) = struck {
-        triggers[index] = TileTriggerType::Activate;
-    }
-    state.trigger_types = triggers;
     state
 }
 
@@ -260,43 +302,6 @@ fn color_scheme(value: Option<String>) -> String {
     value
         .filter(|value| COLOR_SCHEMES.contains(&value.as_str()))
         .unwrap_or_else(|| "classic".into())
-}
-
-pub fn render_model(state: &PongState) -> BehaviorRenderModel {
-    let palette = match state.color_scheme.as_str() {
-        "lawn" => (YELLOW, BEHAVIOR_DIM_GREEN),
-        "sandcourt" => (YELLOW, SAND_COURT),
-        _ => (WHITE, BLACK),
-    };
-    let tiles = tiles(state);
-    let mut colors = vec![palette.1; TILE_COUNT];
-    for (color, lit) in colors.iter_mut().zip(&tiles) {
-        if *lit {
-            *color = WHITE;
-        }
-    }
-    if let Some(ball) = state.ball {
-        colors[grid_index(usize::from(ball.x), usize::from(ball.y))] = palette.0;
-    }
-    BehaviorRenderModel {
-        tiles,
-        palette: BehaviorRenderPalette {
-            active: palette.0,
-            inactive: palette.1,
-            stable: WHITE,
-        },
-        trigger_types: Some(state.trigger_types.clone()),
-        tile_colors: Some(colors),
-    }
-}
-
-pub fn config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        number_item("cpuSkillPct", "CPU Skill", 0, 100, 1),
-        number_item("paddleSize", "Paddle Size", 2, 4, 1),
-        enum_item("colorScheme", "Color", COLOR_SCHEMES),
-        action_item("serve", "Serve"),
-    ]
 }
 
 #[cfg(test)]

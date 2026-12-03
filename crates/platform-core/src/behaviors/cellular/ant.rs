@@ -7,6 +7,7 @@ use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, 
 use crate::behaviors::native_impl::state_codec::{
     array_field, number_field, restore_trigger_values,
 };
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -35,8 +36,124 @@ pub struct AntState {
     pub tick_counter: usize,
 }
 
-pub fn ant_init(config: Value) -> Result<AntState, String> {
-    Ok(from_value(&config))
+impl BehaviorWorld for AntState {
+    fn init(config: Value) -> Result<AntState, String> {
+        Ok(from_value(&config))
+    }
+
+    fn on_input(state: AntState, input: DeviceInput, _context: &mut BehaviorContext) -> AntState {
+        let previous = ant_cells_with_agents(&state);
+        let mut next = state.clone();
+        let ant = match input {
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "spawnAnt" =>
+            {
+                random_ant()
+            }
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                AntAgent { x, y, dir: 0 }
+            }
+            _ => return state,
+        };
+        if next.ants.len() >= next.max_ants {
+            next.ants.remove(0);
+        }
+        next.ants.push(ant);
+        let cells = ant_cells_with_agents(&next);
+        next.trigger_types = trigger_types_from_tiles(&previous, &cells);
+        next
+    }
+
+    fn on_tick(state: AntState, _context: &mut BehaviorContext) -> AntState {
+        let previous = state.cells.clone();
+        let mut cells = state.cells.clone();
+        let ants = state
+            .ants
+            .iter()
+            .map(|ant| {
+                let index = grid_index(ant.x, ant.y);
+                let new_dir = if state.cells[index] {
+                    (ant.dir + 3) % 4
+                } else {
+                    (ant.dir + 1) % 4
+                };
+                match new_dir {
+                    0 => AntAgent {
+                        x: ant.x,
+                        y: (ant.y + GRID_HEIGHT - 1) % GRID_HEIGHT,
+                        dir: new_dir,
+                    },
+                    1 => AntAgent {
+                        x: (ant.x + 1) % GRID_WIDTH,
+                        y: ant.y,
+                        dir: new_dir,
+                    },
+                    2 => AntAgent {
+                        x: ant.x,
+                        y: (ant.y + 1) % GRID_HEIGHT,
+                        dir: new_dir,
+                    },
+                    _ => AntAgent {
+                        x: (ant.x + GRID_WIDTH - 1) % GRID_WIDTH,
+                        y: ant.y,
+                        dir: new_dir,
+                    },
+                }
+            })
+            .collect::<Vec<_>>();
+        for ant in &state.ants {
+            let index = grid_index(ant.x, ant.y);
+            cells[index] = !cells[index];
+        }
+        let tick_counter = state.tick_counter.saturating_add(1);
+        let mut ants = ants;
+        if state.auto_spawn_interval > 0
+            && state.tick_counter % state.auto_spawn_interval
+                == state.spawn_step % state.auto_spawn_interval
+            && ants.len() < state.max_ants
+        {
+            ants.push(scheduled_ant(tick_counter / state.auto_spawn_interval));
+        }
+        let trigger_types = trigger_types_from_tiles(&previous, &cells);
+        AntState {
+            ants,
+            cells,
+            trigger_types,
+            tick_counter,
+            ..state
+        }
+    }
+
+    fn restore(data: Value) -> Result<AntState, String> {
+        Ok(from_value(&data))
+    }
+
+    fn render_model(state: &AntState) -> BehaviorRenderModel {
+        let cells = ant_cells_with_agents(state);
+        BehaviorRenderModel {
+            tiles: cells,
+            palette: crate::BehaviorRenderPalette {
+                active: crate::palette::BLACK,
+                inactive: [80, 48, 24],
+                stable: crate::palette::BLACK,
+            },
+            trigger_types: Some(state.trigger_types.clone()),
+            tile_colors: None,
+        }
+    }
+
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            number_item("maxAnts", "Max Ants", 1, 100, 1),
+            number_item("autoSpawnInterval", "Spawn Interval", 0, 20, 1),
+            number_item("spawnStep", "Spawn Step", 0, 63, 1),
+            action_item("spawnAnt", "Spawn Ant"),
+        ]
+    }
+
+    fn reset_transport_phase(state: &mut Self) {
+        state.tick_counter = 0;
+    }
 }
 
 fn random_ant() -> AntAgent {
@@ -54,97 +171,6 @@ fn ant_cells_with_agents(state: &AntState) -> Vec<bool> {
         cells[grid_index(ant.x, ant.y)] = true;
     }
     cells
-}
-
-pub fn ant_on_input(
-    state: AntState,
-    input: DeviceInput,
-    _context: &mut BehaviorContext,
-) -> AntState {
-    let previous = ant_cells_with_agents(&state);
-    let mut next = state.clone();
-    let ant = match input {
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "spawnAnt" =>
-        {
-            random_ant()
-        }
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            AntAgent { x, y, dir: 0 }
-        }
-        _ => return state,
-    };
-    if next.ants.len() >= next.max_ants {
-        next.ants.remove(0);
-    }
-    next.ants.push(ant);
-    let cells = ant_cells_with_agents(&next);
-    next.trigger_types = trigger_types_from_tiles(&previous, &cells);
-    next
-}
-
-pub fn ant_on_tick(state: AntState, _context: &mut BehaviorContext) -> AntState {
-    let previous = state.cells.clone();
-    let mut cells = state.cells.clone();
-    let ants = state
-        .ants
-        .iter()
-        .map(|ant| {
-            let index = grid_index(ant.x, ant.y);
-            let new_dir = if state.cells[index] {
-                (ant.dir + 3) % 4
-            } else {
-                (ant.dir + 1) % 4
-            };
-            match new_dir {
-                0 => AntAgent {
-                    x: ant.x,
-                    y: (ant.y + GRID_HEIGHT - 1) % GRID_HEIGHT,
-                    dir: new_dir,
-                },
-                1 => AntAgent {
-                    x: (ant.x + 1) % GRID_WIDTH,
-                    y: ant.y,
-                    dir: new_dir,
-                },
-                2 => AntAgent {
-                    x: ant.x,
-                    y: (ant.y + 1) % GRID_HEIGHT,
-                    dir: new_dir,
-                },
-                _ => AntAgent {
-                    x: (ant.x + GRID_WIDTH - 1) % GRID_WIDTH,
-                    y: ant.y,
-                    dir: new_dir,
-                },
-            }
-        })
-        .collect::<Vec<_>>();
-    for ant in &state.ants {
-        let index = grid_index(ant.x, ant.y);
-        cells[index] = !cells[index];
-    }
-    let tick_counter = state.tick_counter.saturating_add(1);
-    let mut ants = ants;
-    if state.auto_spawn_interval > 0
-        && state.tick_counter % state.auto_spawn_interval
-            == state.spawn_step % state.auto_spawn_interval
-        && ants.len() < state.max_ants
-    {
-        ants.push(scheduled_ant(tick_counter / state.auto_spawn_interval));
-    }
-    let trigger_types = trigger_types_from_tiles(&previous, &cells);
-    AntState {
-        ants,
-        cells,
-        trigger_types,
-        tick_counter,
-        ..state
-    }
-}
-
-pub fn ant_deserialize(data: Value) -> Result<AntState, String> {
-    Ok(from_value(&data))
 }
 
 fn from_value(data: &Value) -> AntState {
@@ -236,29 +262,6 @@ fn scheduled_ant(step: usize) -> AntAgent {
         AntAgent { x: 5, y: 5, dir: 3 },
     ];
     starts[step % starts.len()].clone()
-}
-
-pub fn ant_render_model(state: &AntState) -> BehaviorRenderModel {
-    let cells = ant_cells_with_agents(state);
-    BehaviorRenderModel {
-        tiles: cells,
-        palette: crate::BehaviorRenderPalette {
-            active: crate::palette::BLACK,
-            inactive: [80, 48, 24],
-            stable: crate::palette::BLACK,
-        },
-        trigger_types: Some(state.trigger_types.clone()),
-        tile_colors: None,
-    }
-}
-
-pub fn ant_config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        number_item("maxAnts", "Max Ants", 1, 100, 1),
-        number_item("autoSpawnInterval", "Spawn Interval", 0, 20, 1),
-        number_item("spawnStep", "Spawn Step", 0, 63, 1),
-        action_item("spawnAnt", "Spawn Ant"),
-    ]
 }
 
 #[cfg(test)]

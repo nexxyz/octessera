@@ -5,6 +5,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -51,123 +52,129 @@ struct Config {
     spawn_step: Option<Value>,
 }
 
-pub fn wave_init(config: Value) -> Result<WaveState, String> {
-    let seed_default = config
-        .as_object()
-        .map(|object| !object.contains_key("displacement") && !object.contains_key("velocity"))
-        .unwrap_or(true);
-    let mut state = state_from_config(config);
-    if seed_default
-        && state.displacement.iter().all(|value| *value == 0)
-        && state.velocity.iter().all(|value| *value == 0)
-    {
-        impulse(&mut state, grid_index(GRID_WIDTH / 2, GRID_HEIGHT / 2));
-    }
-    state.trigger_types = triggers(&state.displacement, &state.displacement, &[]);
-    Ok(state)
-}
-
-pub fn wave_deserialize(data: Value) -> Result<WaveState, String> {
-    let mut state = state_from_config(data);
-    state.trigger_types = triggers(&state.displacement, &state.displacement, &[]);
-    Ok(state)
-}
-
-pub fn wave_serialize(state: &WaveState) -> Result<Value, String> {
-    let mut state = state.clone();
-    normalize(&mut state);
-    serde_json::to_value(state).map_err(|error| error.to_string())
-}
-
-pub fn wave_on_input(
-    mut state: WaveState,
-    input: DeviceInput,
-    _context: &mut BehaviorContext,
-) -> WaveState {
-    normalize(&mut state);
-    let previous = state.displacement.clone();
-    let forced = match input {
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            let index = grid_index(x, y);
-            impulse(&mut state, index);
-            vec![index]
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "dropImpulse" =>
+impl BehaviorWorld for WaveState {
+    fn init(config: Value) -> Result<WaveState, String> {
+        let seed_default = config
+            .as_object()
+            .map(|object| !object.contains_key("displacement") && !object.contains_key("velocity"))
+            .unwrap_or(true);
+        let mut state = state_from_config(config);
+        if seed_default
+            && state.displacement.iter().all(|value| *value == 0)
+            && state.velocity.iter().all(|value| *value == 0)
         {
-            let index = grid_index(GRID_WIDTH / 2, GRID_HEIGHT / 2);
+            impulse(&mut state, grid_index(GRID_WIDTH / 2, GRID_HEIGHT / 2));
+        }
+        state.trigger_types = triggers(&state.displacement, &state.displacement, &[]);
+        Ok(state)
+    }
+
+    fn restore(data: Value) -> Result<WaveState, String> {
+        let mut state = state_from_config(data);
+        state.trigger_types = triggers(&state.displacement, &state.displacement, &[]);
+        Ok(state)
+    }
+
+    fn save(state: &WaveState) -> Result<Value, String> {
+        let mut state = state.clone();
+        normalize(&mut state);
+        serde_json::to_value(state).map_err(|error| error.to_string())
+    }
+
+    fn on_input(
+        mut state: WaveState,
+        input: DeviceInput,
+        _context: &mut BehaviorContext,
+    ) -> WaveState {
+        normalize(&mut state);
+        let previous = state.displacement.clone();
+        let forced = match input {
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                let index = grid_index(x, y);
+                impulse(&mut state, index);
+                vec![index]
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "dropImpulse" =>
+            {
+                let index = grid_index(GRID_WIDTH / 2, GRID_HEIGHT / 2);
+                impulse(&mut state, index);
+                cardinal_with_center(index)
+            }
+            _ => return state,
+        };
+        state.trigger_types = triggers(&previous, &state.displacement, &forced);
+        state
+    }
+
+    fn on_tick(mut state: WaveState, _context: &mut BehaviorContext) -> WaveState {
+        normalize(&mut state);
+        let previous = state.displacement.clone();
+        let mut next_displacement = state.displacement.clone();
+        let mut next_velocity = state.velocity.clone();
+        for y in 0..GRID_HEIGHT {
+            for x in 0..GRID_WIDTH {
+                let index = grid_index(x, y);
+                let average = i32::from(neighbor_average(&state.displacement, x, y));
+                let displacement = i32::from(state.displacement[index]);
+                let keep = 100 - i32::from(state.damping_pct);
+                let force = (average - displacement) * i32::from(state.tension_pct) / 100;
+                let velocity = (i32::from(state.velocity[index]) + force) * keep / 100;
+                let velocity = velocity.clamp(-i32::from(CLAMP), i32::from(CLAMP));
+                next_velocity[index] = velocity as i16;
+                next_displacement[index] = ((displacement + velocity) * keep / 100)
+                    .clamp(-i32::from(CLAMP), i32::from(CLAMP))
+                    as i16;
+            }
+        }
+        state.displacement = next_displacement;
+        state.velocity = next_velocity;
+        state.tick_counter = state.tick_counter.wrapping_add(1);
+        let forced = if state.auto_impulse_interval > 0
+            && state.tick_counter % u64::from(state.auto_impulse_interval)
+                == u64::from(state.spawn_step % state.auto_impulse_interval)
+        {
+            let index = crate::behavior_random::rng().gen_range(0..TILE_COUNT);
             impulse(&mut state, index);
             cardinal_with_center(index)
-        }
-        _ => return state,
-    };
-    state.trigger_types = triggers(&previous, &state.displacement, &forced);
-    state
-}
+        } else {
+            vec![]
+        };
+        state.trigger_types = triggers(&previous, &state.displacement, &forced);
+        state
+    }
 
-pub fn wave_on_tick(mut state: WaveState, _context: &mut BehaviorContext) -> WaveState {
-    normalize(&mut state);
-    let previous = state.displacement.clone();
-    let mut next_displacement = state.displacement.clone();
-    let mut next_velocity = state.velocity.clone();
-    for y in 0..GRID_HEIGHT {
-        for x in 0..GRID_WIDTH {
-            let index = grid_index(x, y);
-            let average = i32::from(neighbor_average(&state.displacement, x, y));
-            let displacement = i32::from(state.displacement[index]);
-            let keep = 100 - i32::from(state.damping_pct);
-            let force = (average - displacement) * i32::from(state.tension_pct) / 100;
-            let velocity = (i32::from(state.velocity[index]) + force) * keep / 100;
-            let velocity = velocity.clamp(-i32::from(CLAMP), i32::from(CLAMP));
-            next_velocity[index] = velocity as i16;
-            next_displacement[index] = ((displacement + velocity) * keep / 100)
-                .clamp(-i32::from(CLAMP), i32::from(CLAMP))
-                as i16;
+    fn render_model(state: &WaveState) -> BehaviorRenderModel {
+        BehaviorRenderModel {
+            tiles: state
+                .displacement
+                .iter()
+                .map(|value| value.abs() >= 12)
+                .collect(),
+            palette: crate::BehaviorRenderPalette {
+                active: [180, 240, 255],
+                inactive: crate::palette::BLACK,
+                stable: [30, 90, 180],
+            },
+            trigger_types: Some(state.trigger_types.clone()),
+            tile_colors: None,
         }
     }
-    state.displacement = next_displacement;
-    state.velocity = next_velocity;
-    state.tick_counter = state.tick_counter.wrapping_add(1);
-    let forced = if state.auto_impulse_interval > 0
-        && state.tick_counter % u64::from(state.auto_impulse_interval)
-            == u64::from(state.spawn_step % state.auto_impulse_interval)
-    {
-        let index = crate::behavior_random::rng().gen_range(0..TILE_COUNT);
-        impulse(&mut state, index);
-        cardinal_with_center(index)
-    } else {
-        vec![]
-    };
-    state.trigger_types = triggers(&previous, &state.displacement, &forced);
-    state
-}
 
-pub fn wave_render_model(state: &WaveState) -> BehaviorRenderModel {
-    BehaviorRenderModel {
-        tiles: state
-            .displacement
-            .iter()
-            .map(|value| value.abs() >= 12)
-            .collect(),
-        palette: crate::BehaviorRenderPalette {
-            active: [180, 240, 255],
-            inactive: crate::palette::BLACK,
-            stable: [30, 90, 180],
-        },
-        trigger_types: Some(state.trigger_types.clone()),
-        tile_colors: None,
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            number_item("dampingPct", "Damping", 0, 100, 1),
+            number_item("tensionPct", "Tension", 0, 100, 1),
+            number_item("impulseStrength", "Impulse Strength", 1, 127, 1),
+            number_item("autoImpulseInterval", "Impulse Interval", 0, 64, 1),
+            number_item("spawnStep", "Spawn Step", 0, 63, 1),
+            action_item("dropImpulse", "Drop Impulse"),
+        ]
     }
-}
 
-pub fn wave_config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        number_item("dampingPct", "Damping", 0, 100, 1),
-        number_item("tensionPct", "Tension", 0, 100, 1),
-        number_item("impulseStrength", "Impulse Strength", 1, 127, 1),
-        number_item("autoImpulseInterval", "Impulse Interval", 0, 64, 1),
-        number_item("spawnStep", "Spawn Step", 0, 63, 1),
-        action_item("dropImpulse", "Drop Impulse"),
-    ]
+    fn reset_transport_phase(state: &mut Self) {
+        state.tick_counter = 0;
+    }
 }
 
 fn state_from_config(config: Value) -> WaveState {

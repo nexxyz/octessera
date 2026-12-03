@@ -5,6 +5,7 @@ use crate::behavior::{
 use crate::behaviors::geometry::shapes::random_point_for_dla;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -48,30 +49,136 @@ fn default_cell_life() -> usize {
     DEFAULT_CELL_LIFE
 }
 
-pub fn dla_init(config: Value) -> Result<DlaState, String> {
-    let config: DlaConfig = serde_json::from_value(config).unwrap_or_default();
-    let mut cells = vec![false; TILE_COUNT];
-    let cx = GRID_WIDTH / 2;
-    let cy = GRID_HEIGHT / 2;
-    cells[grid_index(cx, cy)] = true;
-    if cx + 1 < GRID_WIDTH {
-        cells[grid_index(cx + 1, cy)] = true;
+impl BehaviorWorld for DlaState {
+    fn init(config: Value) -> Result<DlaState, String> {
+        let config: DlaConfig = serde_json::from_value(config).unwrap_or_default();
+        let mut cells = vec![false; TILE_COUNT];
+        let cx = GRID_WIDTH / 2;
+        let cy = GRID_HEIGHT / 2;
+        cells[grid_index(cx, cy)] = true;
+        if cx + 1 < GRID_WIDTH {
+            cells[grid_index(cx + 1, cy)] = true;
+        }
+        if cy + 1 < GRID_HEIGHT {
+            cells[grid_index(cx, cy + 1)] = true;
+        }
+        Ok(DlaState {
+            cells,
+            ages: vec![0; TILE_COUNT],
+            trigger_types: vec![TileTriggerType::None; TILE_COUNT],
+            spawn_interval: config.spawn_interval.unwrap_or(2),
+            spawn_step: config.spawn_step.unwrap_or(0).min(63),
+            cell_life: config
+                .cell_life
+                .unwrap_or(DEFAULT_CELL_LIFE)
+                .min(MAX_CELL_LIFE),
+            tick_counter: 0,
+        })
     }
-    if cy + 1 < GRID_HEIGHT {
-        cells[grid_index(cx, cy + 1)] = true;
+
+    fn on_input(state: DlaState, input: DeviceInput, _context: &mut BehaviorContext) -> DlaState {
+        let mut next = state.clone();
+        let (mut cells, mut ages) = normalized_cells_and_ages(&next);
+        let previous_cells = cells.clone();
+        match input {
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "seedCluster" =>
+            {
+                seed_cluster(&mut cells, &mut ages, random_point_for_dla());
+            }
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                let index = grid_index(x, y);
+                cells[index] = !cells[index];
+                ages[index] = 0;
+            }
+            _ => return state,
+        }
+        next.cells = cells;
+        next.ages = ages;
+        next.trigger_types = trigger_types_from_tiles(&previous_cells, &next.cells);
+        next
     }
-    Ok(DlaState {
-        cells,
-        ages: vec![0; TILE_COUNT],
-        trigger_types: vec![TileTriggerType::None; TILE_COUNT],
-        spawn_interval: config.spawn_interval.unwrap_or(2),
-        spawn_step: config.spawn_step.unwrap_or(0).min(63),
-        cell_life: config
-            .cell_life
-            .unwrap_or(DEFAULT_CELL_LIFE)
-            .min(MAX_CELL_LIFE),
-        tick_counter: 0,
-    })
+
+    fn on_tick(state: DlaState, _context: &mut BehaviorContext) -> DlaState {
+        let (mut cells, mut ages) = normalized_cells_and_ages(&state);
+        let previous_cells = cells.clone();
+        let tick_counter = state.tick_counter + 1;
+        let cell_life = state.cell_life.min(MAX_CELL_LIFE);
+        if cell_life > 0 {
+            for (active, age) in cells.iter().zip(ages.iter_mut()) {
+                if *active {
+                    *age = age.saturating_add(1);
+                } else {
+                    *age = 0;
+                }
+            }
+        }
+        if state.spawn_interval > 0
+            && (tick_counter - 1) % state.spawn_interval == state.spawn_step % state.spawn_interval
+        {
+            if cell_life == 0 && touches_rim(&cells) {
+                cells.fill(false);
+                ages.fill(0);
+                seed_cluster(&mut cells, &mut ages, (GRID_WIDTH / 2, GRID_HEIGHT / 2));
+            } else if cells.iter().filter(|cell| **cell).count() < MAX_CLUSTER {
+                if let Some((x, y)) = release_walkers(&cells, None) {
+                    set_cluster_cell(&mut cells, &mut ages, x, y);
+                }
+            } else if cell_life > 0 && outlived(&cells, &ages, cell_life) {
+                let vacated = break_off_oldest(&mut cells, &mut ages);
+                if let Some((x, y)) = release_walkers(&cells, vacated) {
+                    set_cluster_cell(&mut cells, &mut ages, x, y);
+                }
+            }
+        }
+        if cell_life > 0 {
+            let mut rng = crate::behavior_random::rng();
+            for (cell, age) in cells.iter_mut().zip(ages.iter_mut()) {
+                if *cell && rng.gen_range(0..cell_life) == 0 && *age > 0 {
+                    *cell = false;
+                    *age = 0;
+                }
+            }
+            if !cells.iter().any(|cell| *cell) {
+                seed_cluster(&mut cells, &mut ages, random_point_for_dla());
+            }
+        }
+        let trigger_types = trigger_types_from_tiles(&previous_cells, &cells);
+        DlaState {
+            cells,
+            ages,
+            trigger_types,
+            cell_life,
+            tick_counter,
+            ..state
+        }
+    }
+
+    fn render_model(state: &DlaState) -> BehaviorRenderModel {
+        BehaviorRenderModel {
+            tiles: state.cells.clone(),
+            palette: crate::BehaviorRenderPalette {
+                active: crate::palette::YELLOW,
+                inactive: crate::palette::BLACK,
+                stable: crate::palette::GREEN,
+            },
+            trigger_types: Some(state.trigger_types.clone()),
+            tile_colors: None,
+        }
+    }
+
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            number_item("spawnInterval", "Spawn Interval", 1, 20, 1),
+            number_item("spawnStep", "Spawn Step", 0, 63, 1),
+            number_item("cellLife", "Cell Life", 0, 256, 1),
+            action_item("seedCluster", "Seed Cluster"),
+        ]
+    }
+
+    fn reset_transport_phase(state: &mut Self) {
+        state.tick_counter = 0;
+    }
 }
 
 fn seed_cluster(cells: &mut [bool], ages: &mut [u16], (cx, cy): (usize, usize)) {
@@ -117,88 +224,6 @@ fn has_adjacent_cluster(cells: &[bool], x: usize, y: usize) -> bool {
         }
     }
     false
-}
-
-pub fn dla_on_input(
-    state: DlaState,
-    input: DeviceInput,
-    _context: &mut BehaviorContext,
-) -> DlaState {
-    let mut next = state.clone();
-    let (mut cells, mut ages) = normalized_cells_and_ages(&next);
-    let previous_cells = cells.clone();
-    match input {
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "seedCluster" =>
-        {
-            seed_cluster(&mut cells, &mut ages, random_point_for_dla());
-        }
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            let index = grid_index(x, y);
-            cells[index] = !cells[index];
-            ages[index] = 0;
-        }
-        _ => return state,
-    }
-    next.cells = cells;
-    next.ages = ages;
-    next.trigger_types = trigger_types_from_tiles(&previous_cells, &next.cells);
-    next
-}
-
-pub fn dla_on_tick(state: DlaState, _context: &mut BehaviorContext) -> DlaState {
-    let (mut cells, mut ages) = normalized_cells_and_ages(&state);
-    let previous_cells = cells.clone();
-    let tick_counter = state.tick_counter + 1;
-    let cell_life = state.cell_life.min(MAX_CELL_LIFE);
-    if cell_life > 0 {
-        for (active, age) in cells.iter().zip(ages.iter_mut()) {
-            if *active {
-                *age = age.saturating_add(1);
-            } else {
-                *age = 0;
-            }
-        }
-    }
-    if state.spawn_interval > 0
-        && (tick_counter - 1) % state.spawn_interval == state.spawn_step % state.spawn_interval
-    {
-        if cell_life == 0 && touches_rim(&cells) {
-            cells.fill(false);
-            ages.fill(0);
-            seed_cluster(&mut cells, &mut ages, (GRID_WIDTH / 2, GRID_HEIGHT / 2));
-        } else if cells.iter().filter(|cell| **cell).count() < MAX_CLUSTER {
-            if let Some((x, y)) = release_walkers(&cells, None) {
-                set_cluster_cell(&mut cells, &mut ages, x, y);
-            }
-        } else if cell_life > 0 && outlived(&cells, &ages, cell_life) {
-            let vacated = break_off_oldest(&mut cells, &mut ages);
-            if let Some((x, y)) = release_walkers(&cells, vacated) {
-                set_cluster_cell(&mut cells, &mut ages, x, y);
-            }
-        }
-    }
-    if cell_life > 0 {
-        let mut rng = crate::behavior_random::rng();
-        for (cell, age) in cells.iter_mut().zip(ages.iter_mut()) {
-            if *cell && rng.gen_range(0..cell_life) == 0 && *age > 0 {
-                *cell = false;
-                *age = 0;
-            }
-        }
-        if !cells.iter().any(|cell| *cell) {
-            seed_cluster(&mut cells, &mut ages, random_point_for_dla());
-        }
-    }
-    let trigger_types = trigger_types_from_tiles(&previous_cells, &cells);
-    DlaState {
-        cells,
-        ages,
-        trigger_types,
-        cell_life,
-        tick_counter,
-        ..state
-    }
 }
 
 fn outlived(cells: &[bool], ages: &[u16], cell_life: usize) -> bool {
@@ -264,28 +289,6 @@ fn on_rim(x: usize, y: usize) -> bool {
 
 fn touches_rim(cells: &[bool]) -> bool {
     (0..TILE_COUNT).any(|index| cells[index] && on_rim(index % GRID_WIDTH, index / GRID_WIDTH))
-}
-
-pub fn dla_render_model(state: &DlaState) -> BehaviorRenderModel {
-    BehaviorRenderModel {
-        tiles: state.cells.clone(),
-        palette: crate::BehaviorRenderPalette {
-            active: crate::palette::YELLOW,
-            inactive: crate::palette::BLACK,
-            stable: crate::palette::GREEN,
-        },
-        trigger_types: Some(state.trigger_types.clone()),
-        tile_colors: None,
-    }
-}
-
-pub fn dla_config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        number_item("spawnInterval", "Spawn Interval", 1, 20, 1),
-        number_item("spawnStep", "Spawn Step", 0, 63, 1),
-        number_item("cellLife", "Cell Life", 0, 256, 1),
-        action_item("seedCluster", "Seed Cluster"),
-    ]
 }
 
 #[cfg(test)]

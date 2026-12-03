@@ -6,6 +6,7 @@ use crate::behavior_random::dithered_pct;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -57,140 +58,149 @@ struct Config {
     cohesion_pct: Option<Value>,
 }
 
-pub fn boids_init(config: Value) -> Result<BoidsState, String> {
-    let mut s = from_config(config);
-    seed_if_empty(&mut s);
-    s.trigger_types = triggers(&occupancy(&s), &occupancy(&s));
-    Ok(s)
-}
-pub fn boids_deserialize(data: Value) -> Result<BoidsState, String> {
-    let mut s = from_config(data);
-    s.trigger_types = triggers(&occupancy(&s), &occupancy(&s));
-    Ok(s)
-}
-pub fn boids_serialize(state: &BoidsState) -> Result<Value, String> {
-    let mut s = state.clone();
-    normalize(&mut s);
-    serde_json::to_value(s).map_err(|e| e.to_string())
-}
-
-pub fn boids_on_input(
-    mut state: BoidsState,
-    input: DeviceInput,
-    _context: &mut BehaviorContext,
-) -> BoidsState {
-    normalize(&mut state);
-    let prev = occupancy(&state);
-    let mut force_activate = None;
-    match input {
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            place_boid(&mut state, x, y);
-            force_activate = Some(grid_index(x, y));
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "scatterFlock" =>
-        {
-            scatter(&mut state);
-            state.trigger_types = triggers(&prev, &prev);
-            return state;
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "seedFlock" =>
-        {
-            seed_flock(&mut state)
-        }
-        _ => return state,
+impl BehaviorWorld for BoidsState {
+    fn init(config: Value) -> Result<BoidsState, String> {
+        let mut s = from_config(config);
+        seed_if_empty(&mut s);
+        s.trigger_types = triggers(&occupancy(&s), &occupancy(&s));
+        Ok(s)
     }
-    state.trigger_types = triggers(&prev, &occupancy(&state));
-    if let Some(index) = force_activate {
-        state.trigger_types[index] = TileTriggerType::Activate;
-    }
-    state
-}
 
-pub fn boids_on_tick(mut state: BoidsState, _context: &mut BehaviorContext) -> BoidsState {
-    normalize(&mut state);
-    let prev_occ = occupancy(&state);
-    let ox = state.x.clone();
-    let oy = state.y.clone();
-    let ovx = state.vx.clone();
-    let ovy = state.vy.clone();
-    for i in 0..state.active_count {
-        let mut sx = 0;
-        let mut sy = 0;
-        let mut ax = 0;
-        let mut ay = 0;
-        let mut cx = 0;
-        let mut cy = 0;
-        let mut n = 0;
-        for j in 0..state.active_count {
-            if i == j {
-                continue;
+    fn restore(data: Value) -> Result<BoidsState, String> {
+        let mut s = from_config(data);
+        s.trigger_types = triggers(&occupancy(&s), &occupancy(&s));
+        Ok(s)
+    }
+
+    fn save(state: &BoidsState) -> Result<Value, String> {
+        let mut s = state.clone();
+        normalize(&mut s);
+        serde_json::to_value(s).map_err(|e| e.to_string())
+    }
+
+    fn on_input(
+        mut state: BoidsState,
+        input: DeviceInput,
+        _context: &mut BehaviorContext,
+    ) -> BoidsState {
+        normalize(&mut state);
+        let prev = occupancy(&state);
+        let mut force_activate = None;
+        match input {
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                place_boid(&mut state, x, y);
+                force_activate = Some(grid_index(x, y));
             }
-            let dx = ox[j] - ox[i];
-            let dy = oy[j] - oy[i];
-            if dx.abs() <= NEAR && dy.abs() <= NEAR {
-                n += 1;
-                sx -= dx.signum() * UNIT / (dx.abs() / UNIT + 1);
-                sy -= dy.signum() * UNIT / (dy.abs() / UNIT + 1);
-                ax += ovx[j];
-                ay += ovy[j];
-                cx += ox[j];
-                cy += oy[j];
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "scatterFlock" =>
+            {
+                scatter(&mut state);
+                state.trigger_types = triggers(&prev, &prev);
+                return state;
             }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "seedFlock" =>
+            {
+                seed_flock(&mut state)
+            }
+            _ => return state,
         }
-        if n > 0 {
-            ax = ax / n - ovx[i];
-            ay = ay / n - ovy[i];
-            cx = cx / n - ox[i];
-            cy = cy / n - oy[i];
-            state.vx[i] = (ovx[i]
-                + sx * i16::from(state.separation_pct) / 100
-                + ax * i16::from(state.alignment_pct) / 100
-                + cx.signum() * dithered_pct(state.cohesion_pct, 5, state.tick_counter, i, 61))
-            .clamp(-SPEED, SPEED);
-            state.vy[i] = (ovy[i]
-                + sy * i16::from(state.separation_pct) / 100
-                + ay * i16::from(state.alignment_pct) / 100
-                + cy.signum() * dithered_pct(state.cohesion_pct, 5, state.tick_counter, i, 67))
-            .clamp(-SPEED, SPEED);
+        state.trigger_types = triggers(&prev, &occupancy(&state));
+        if let Some(index) = force_activate {
+            state.trigger_types[index] = TileTriggerType::Activate;
         }
-        if state.vx[i] == 0 && state.vy[i] == 0 {
-            let (hx, hy) = heading(i);
-            state.vx[i] = hx;
-            state.vy[i] = hy;
-        }
-        state.x[i] += state.vx[i];
-        state.y[i] += state.vy[i];
-        reflect(&mut state, i);
+        state
     }
-    state.tick_counter = state.tick_counter.wrapping_add(1);
-    state.trigger_types = triggers(&prev_occ, &occupancy(&state));
-    state
-}
 
-pub fn boids_render_model(state: &BoidsState) -> BehaviorRenderModel {
-    let occ = occupancy(state);
-    BehaviorRenderModel {
-        tiles: occ,
-        palette: crate::BehaviorRenderPalette {
-            active: [255, 240, 160],
-            inactive: crate::palette::BLACK,
-            stable: [120, 200, 255],
-        },
-        trigger_types: Some(state.trigger_types.clone()),
-        tile_colors: None,
+    fn on_tick(mut state: BoidsState, _context: &mut BehaviorContext) -> BoidsState {
+        normalize(&mut state);
+        let prev_occ = occupancy(&state);
+        let ox = state.x.clone();
+        let oy = state.y.clone();
+        let ovx = state.vx.clone();
+        let ovy = state.vy.clone();
+        for i in 0..state.active_count {
+            let mut sx = 0;
+            let mut sy = 0;
+            let mut ax = 0;
+            let mut ay = 0;
+            let mut cx = 0;
+            let mut cy = 0;
+            let mut n = 0;
+            for j in 0..state.active_count {
+                if i == j {
+                    continue;
+                }
+                let dx = ox[j] - ox[i];
+                let dy = oy[j] - oy[i];
+                if dx.abs() <= NEAR && dy.abs() <= NEAR {
+                    n += 1;
+                    sx -= dx.signum() * UNIT / (dx.abs() / UNIT + 1);
+                    sy -= dy.signum() * UNIT / (dy.abs() / UNIT + 1);
+                    ax += ovx[j];
+                    ay += ovy[j];
+                    cx += ox[j];
+                    cy += oy[j];
+                }
+            }
+            if n > 0 {
+                ax = ax / n - ovx[i];
+                ay = ay / n - ovy[i];
+                cx = cx / n - ox[i];
+                cy = cy / n - oy[i];
+                state.vx[i] = (ovx[i]
+                    + sx * i16::from(state.separation_pct) / 100
+                    + ax * i16::from(state.alignment_pct) / 100
+                    + cx.signum() * dithered_pct(state.cohesion_pct, 5, state.tick_counter, i, 61))
+                .clamp(-SPEED, SPEED);
+                state.vy[i] = (ovy[i]
+                    + sy * i16::from(state.separation_pct) / 100
+                    + ay * i16::from(state.alignment_pct) / 100
+                    + cy.signum() * dithered_pct(state.cohesion_pct, 5, state.tick_counter, i, 67))
+                .clamp(-SPEED, SPEED);
+            }
+            if state.vx[i] == 0 && state.vy[i] == 0 {
+                let (hx, hy) = heading(i);
+                state.vx[i] = hx;
+                state.vy[i] = hy;
+            }
+            state.x[i] += state.vx[i];
+            state.y[i] += state.vy[i];
+            reflect(&mut state, i);
+        }
+        state.tick_counter = state.tick_counter.wrapping_add(1);
+        state.trigger_types = triggers(&prev_occ, &occupancy(&state));
+        state
     }
-}
-pub fn boids_config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        number_item("flockSize", "Flock Size", 1, 24, 1),
-        number_item("separationPct", "Separation", 0, 100, 1),
-        number_item("alignmentPct", "Alignment", 0, 100, 1),
-        number_item("cohesionPct", "Cohesion", 0, 100, 1),
-        action_item("scatterFlock", "Scatter Flock"),
-        action_item("seedFlock", "Seed Flock"),
-    ]
+
+    fn render_model(state: &BoidsState) -> BehaviorRenderModel {
+        let occ = occupancy(state);
+        BehaviorRenderModel {
+            tiles: occ,
+            palette: crate::BehaviorRenderPalette {
+                active: [255, 240, 160],
+                inactive: crate::palette::BLACK,
+                stable: [120, 200, 255],
+            },
+            trigger_types: Some(state.trigger_types.clone()),
+            tile_colors: None,
+        }
+    }
+
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            number_item("flockSize", "Flock Size", 1, 24, 1),
+            number_item("separationPct", "Separation", 0, 100, 1),
+            number_item("alignmentPct", "Alignment", 0, 100, 1),
+            number_item("cohesionPct", "Cohesion", 0, 100, 1),
+            action_item("scatterFlock", "Scatter Flock"),
+            action_item("seedFlock", "Seed Flock"),
+        ]
+    }
+
+    fn reset_transport_phase(state: &mut Self) {
+        state.tick_counter = 0;
+    }
 }
 
 fn from_config(v: Value) -> BoidsState {

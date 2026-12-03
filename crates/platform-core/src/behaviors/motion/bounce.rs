@@ -5,6 +5,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
 use crate::behaviors::native_impl::state_codec::{deserialize, restore_trigger_types};
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -62,105 +63,133 @@ fn random_ball() -> Ball {
     )
 }
 
-/// A saved Bounce world fitted to the grid, so a short or hand-edited save still plays.
-pub fn bounce_deserialize(data: Value) -> Result<BounceState, String> {
-    let mut state: BounceState = deserialize(data)?;
-    state.tiles.resize(TILE_COUNT, false);
-    state.trigger_types = restore_trigger_types(Some(state.trigger_types));
-    Ok(state)
-}
-
-pub fn bounce_init(config: Value) -> Result<BounceState, String> {
-    let seed_default = config
-        .as_object()
-        .map(|object| !object.contains_key("balls") && !object.contains_key("tiles"))
-        .unwrap_or(true);
-    let config: BounceConfig = serde_json::from_value(config).unwrap_or_default();
-    Ok(BounceState {
-        balls: if seed_default {
-            vec![Ball {
-                x: 2.0,
-                y: 2.0,
-                vx: 0.75,
-                vy: 0.5,
-            }]
-        } else {
-            vec![]
-        },
-        tiles: vec![false; TILE_COUNT],
-        trigger_types: vec![TileTriggerType::None; TILE_COUNT],
-        max_balls: config.max_balls.unwrap_or(60),
-        spawn_interval: config.spawn_interval.unwrap_or(16),
-        spawn_step: config.spawn_step.unwrap_or(7).min(63),
-        tick_counter: 0,
-    })
-}
-
-pub fn bounce_on_input(
-    state: BounceState,
-    input: DeviceInput,
-    _context: &mut BehaviorContext,
-) -> BounceState {
-    let mut next = state.clone();
-    if next.balls.len() >= next.max_balls {
-        return state;
+impl BehaviorWorld for BounceState {
+    /// A saved Bounce world fitted to the grid, so a short or hand-edited save still plays.
+    fn restore(data: Value) -> Result<BounceState, String> {
+        let mut state: BounceState = deserialize(data)?;
+        state.tiles.resize(TILE_COUNT, false);
+        state.trigger_types = restore_trigger_types(Some(state.trigger_types));
+        Ok(state)
     }
-    match input {
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "addBall" =>
+
+    fn init(config: Value) -> Result<BounceState, String> {
+        let seed_default = config
+            .as_object()
+            .map(|object| !object.contains_key("balls") && !object.contains_key("tiles"))
+            .unwrap_or(true);
+        let config: BounceConfig = serde_json::from_value(config).unwrap_or_default();
+        Ok(BounceState {
+            balls: if seed_default {
+                vec![Ball {
+                    x: 2.0,
+                    y: 2.0,
+                    vx: 0.75,
+                    vy: 0.5,
+                }]
+            } else {
+                vec![]
+            },
+            tiles: vec![false; TILE_COUNT],
+            trigger_types: vec![TileTriggerType::None; TILE_COUNT],
+            max_balls: config.max_balls.unwrap_or(60),
+            spawn_interval: config.spawn_interval.unwrap_or(16),
+            spawn_step: config.spawn_step.unwrap_or(7).min(63),
+            tick_counter: 0,
+        })
+    }
+
+    fn on_input(
+        state: BounceState,
+        input: DeviceInput,
+        _context: &mut BehaviorContext,
+    ) -> BounceState {
+        let mut next = state.clone();
+        if next.balls.len() >= next.max_balls {
+            return state;
+        }
+        match input {
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "addBall" =>
+            {
+                next.balls.push(random_ball())
+            }
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                next.balls.push(random_ball_at(x as f32, y as f32))
+            }
+            _ => return state,
+        };
+        next
+    }
+
+    fn on_tick(state: BounceState, _context: &mut BehaviorContext) -> BounceState {
+        let tick_counter = state.tick_counter + 1;
+        let mut balls = state.balls.clone();
+        if state.spawn_interval > 0
+            && balls.len() < state.max_balls
+            && (tick_counter - 1) % state.spawn_interval == state.spawn_step % state.spawn_interval
         {
-            next.balls.push(random_ball())
+            balls.push(scheduled_ball(tick_counter / state.spawn_interval));
         }
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            next.balls.push(random_ball_at(x as f32, y as f32))
+        for ball in &mut balls {
+            ball.x += ball.vx;
+            ball.y += ball.vy;
+            if ball.x < 0.0 {
+                ball.x = -ball.x;
+                ball.vx = -ball.vx;
+            }
+            if ball.x > (GRID_WIDTH - 1) as f32 {
+                ball.x = 2.0 * (GRID_WIDTH - 1) as f32 - ball.x;
+                ball.vx = -ball.vx;
+            }
+            if ball.y < 0.0 {
+                ball.y = -ball.y;
+                ball.vy = -ball.vy;
+            }
+            if ball.y > (GRID_HEIGHT - 1) as f32 {
+                ball.y = 2.0 * (GRID_HEIGHT - 1) as f32 - ball.y;
+                ball.vy = -ball.vy;
+            }
         }
-        _ => return state,
-    };
-    next
-}
+        let mut tiles = vec![false; TILE_COUNT];
+        for ball in &balls {
+            let x = (ball.x.round() as isize).clamp(0, GRID_WIDTH as isize - 1) as usize;
+            let y = (ball.y.round() as isize).clamp(0, GRID_HEIGHT as isize - 1) as usize;
+            tiles[grid_index(x, y)] = true;
+        }
+        let trigger_types = trigger_types_from_tiles(&state.tiles, &tiles);
+        BounceState {
+            balls,
+            tiles,
+            trigger_types,
+            tick_counter,
+            ..state
+        }
+    }
 
-pub fn bounce_on_tick(state: BounceState, _context: &mut BehaviorContext) -> BounceState {
-    let tick_counter = state.tick_counter + 1;
-    let mut balls = state.balls.clone();
-    if state.spawn_interval > 0
-        && balls.len() < state.max_balls
-        && (tick_counter - 1) % state.spawn_interval == state.spawn_step % state.spawn_interval
-    {
-        balls.push(scheduled_ball(tick_counter / state.spawn_interval));
-    }
-    for ball in &mut balls {
-        ball.x += ball.vx;
-        ball.y += ball.vy;
-        if ball.x < 0.0 {
-            ball.x = -ball.x;
-            ball.vx = -ball.vx;
-        }
-        if ball.x > (GRID_WIDTH - 1) as f32 {
-            ball.x = 2.0 * (GRID_WIDTH - 1) as f32 - ball.x;
-            ball.vx = -ball.vx;
-        }
-        if ball.y < 0.0 {
-            ball.y = -ball.y;
-            ball.vy = -ball.vy;
-        }
-        if ball.y > (GRID_HEIGHT - 1) as f32 {
-            ball.y = 2.0 * (GRID_HEIGHT - 1) as f32 - ball.y;
-            ball.vy = -ball.vy;
+    fn render_model(state: &BounceState) -> BehaviorRenderModel {
+        BehaviorRenderModel {
+            tiles: state.tiles.clone(),
+            palette: crate::BehaviorRenderPalette {
+                active: crate::palette::WHITE,
+                inactive: crate::palette::BLACK,
+                stable: crate::palette::MAGENTA,
+            },
+            trigger_types: Some(state.trigger_types.clone()),
+            tile_colors: None,
         }
     }
-    let mut tiles = vec![false; TILE_COUNT];
-    for ball in &balls {
-        let x = (ball.x.round() as isize).clamp(0, GRID_WIDTH as isize - 1) as usize;
-        let y = (ball.y.round() as isize).clamp(0, GRID_HEIGHT as isize - 1) as usize;
-        tiles[grid_index(x, y)] = true;
+
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            number_item("spawnInterval", "Spawn Interval", 0, 30, 1),
+            number_item("spawnStep", "Spawn Step", 0, 63, 1),
+            number_item("maxBalls", "Max Balls", 1, 100, 1),
+            action_item("addBall", "Add Ball"),
+        ]
     }
-    let trigger_types = trigger_types_from_tiles(&state.tiles, &tiles);
-    BounceState {
-        balls,
-        tiles,
-        trigger_types,
-        tick_counter,
-        ..state
+
+    fn reset_transport_phase(state: &mut Self) {
+        state.tick_counter = 0;
     }
 }
 
@@ -192,28 +221,6 @@ fn scheduled_ball(step: usize) -> Ball {
         },
     ];
     starts[step % starts.len()].clone()
-}
-
-pub fn bounce_render_model(state: &BounceState) -> BehaviorRenderModel {
-    BehaviorRenderModel {
-        tiles: state.tiles.clone(),
-        palette: crate::BehaviorRenderPalette {
-            active: crate::palette::WHITE,
-            inactive: crate::palette::BLACK,
-            stable: crate::palette::MAGENTA,
-        },
-        trigger_types: Some(state.trigger_types.clone()),
-        tile_colors: None,
-    }
-}
-
-pub fn bounce_config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        number_item("spawnInterval", "Spawn Interval", 0, 30, 1),
-        number_item("spawnStep", "Spawn Step", 0, 63, 1),
-        number_item("maxBalls", "Max Balls", 1, 100, 1),
-        action_item("addBall", "Add Ball"),
-    ]
 }
 
 #[cfg(test)]

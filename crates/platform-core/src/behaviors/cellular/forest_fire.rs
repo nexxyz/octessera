@@ -5,6 +5,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::{array_field, restore_trigger_types};
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -45,22 +46,131 @@ pub struct ForestFireState {
     pub lightning_chance_per_thousand: u8,
 }
 
-pub fn forest_fire_init(config: Value) -> Result<ForestFireState, String> {
-    let (mut state, has_cells) = state_from_config(&config);
-    if !has_cells {
-        reseed_if_needed(&mut state);
+impl BehaviorWorld for ForestFireState {
+    fn init(config: Value) -> Result<ForestFireState, String> {
+        let (mut state, has_cells) = state_from_config(&config);
+        if !has_cells {
+            reseed_if_needed(&mut state);
+        }
+        normalize_current_triggers(&mut state);
+        Ok(state)
     }
-    normalize_current_triggers(&mut state);
-    Ok(state)
-}
 
-pub fn forest_fire_deserialize(data: Value) -> Result<ForestFireState, String> {
-    let (mut state, has_cells) = state_from_config(&data);
-    if !has_cells {
-        reseed_if_needed(&mut state);
+    fn restore(data: Value) -> Result<ForestFireState, String> {
+        let (mut state, has_cells) = state_from_config(&data);
+        if !has_cells {
+            reseed_if_needed(&mut state);
+        }
+        normalize_current_triggers(&mut state);
+        Ok(state)
     }
-    normalize_current_triggers(&mut state);
-    Ok(state)
+
+    fn on_input(
+        state: ForestFireState,
+        input: DeviceInput,
+        _context: &mut BehaviorContext,
+    ) -> ForestFireState {
+        match input {
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                ignite_at(state, x, y)
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "igniteRandom" =>
+            {
+                let mut rng = crate::behavior_random::rng();
+                ignite_at(
+                    state,
+                    rng.gen_range(0..GRID_WIDTH),
+                    rng.gen_range(0..GRID_HEIGHT),
+                )
+            }
+            _ => state,
+        }
+    }
+
+    fn on_tick(state: ForestFireState, _context: &mut BehaviorContext) -> ForestFireState {
+        let mut rng = crate::behavior_random::rng();
+        let mut cells = vec![EMPTY; TILE_COUNT];
+        let mut trigger_types = vec![TileTriggerType::None; TILE_COUNT];
+
+        for y in 0..GRID_HEIGHT {
+            for x in 0..GRID_WIDTH {
+                let index = grid_index(x, y);
+                let previous = state.cells[index];
+                let next = match previous {
+                    BURNING => EMPTY,
+                    TREE => {
+                        let catches = burning_neighbors(&state.cells, x, y) > 0
+                            && rng.gen_range(0..1000_u32) < spread_odds(state.spread_chance_pct);
+                        let lightning =
+                            rng.gen_range(0..1000) < u16::from(state.lightning_chance_per_thousand);
+                        if catches || lightning {
+                            BURNING
+                        } else {
+                            TREE
+                        }
+                    }
+                    _ => {
+                        if rng.gen_range(0..100) < state.grow_chance_pct {
+                            TREE
+                        } else {
+                            EMPTY
+                        }
+                    }
+                };
+                cells[index] = next;
+                trigger_types[index] = trigger_for(previous, next);
+            }
+        }
+        if cells.iter().filter(|cell| **cell == EMPTY).count() < FULL_FOREST_GAPS
+            && !cells.contains(&BURNING)
+        {
+            let trees = cells.iter().filter(|cell| **cell == TREE).count();
+            let pick = rng.gen_range(0..trees);
+            let index = (0..TILE_COUNT)
+                .filter(|index| cells[*index] == TREE)
+                .nth(pick)
+                .unwrap();
+            cells[index] = BURNING;
+            trigger_types[index] = trigger_for(state.cells[index], BURNING);
+        }
+
+        let mut next = ForestFireState {
+            cells,
+            trigger_types,
+            ..state
+        };
+        let before_reseed = next.cells.clone();
+        reseed_if_needed(&mut next);
+        if next.cells != before_reseed {
+            next.trigger_types = triggers_from_forest_cells(&state.cells, &next.cells);
+        }
+        next
+    }
+
+    fn render_model(state: &ForestFireState) -> BehaviorRenderModel {
+        BehaviorRenderModel {
+            tiles: state.cells.iter().map(|cell| *cell != EMPTY).collect(),
+            palette: crate::BehaviorRenderPalette {
+                active: crate::palette::YELLOW,
+                inactive: crate::palette::BLACK,
+                stable: crate::palette::GREEN,
+            },
+            trigger_types: Some(state.trigger_types.clone()),
+            tile_colors: None,
+        }
+    }
+
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            number_item("treeDensityPct", "Tree Density", 0, 100, 1),
+            number_item("growChancePct", "Grow Chance", 0, 100, 1),
+            number_item("spreadChancePct", "Spread Chance", 0, 100, 1),
+            number_item("reseedThresholdPct", "Reseed Thresh.", 0, 100, 1),
+            number_item("lightningChancePerThousand", "Lightning", 0, 20, 1),
+            action_item("igniteRandom", "Ignite Random"),
+        ]
+    }
 }
 
 fn state_from_config(config: &Value) -> (ForestFireState, bool) {
@@ -130,98 +240,12 @@ fn burning_neighbors(cells: &[u8], x: usize, y: usize) -> usize {
     count
 }
 
-pub fn forest_fire_on_input(
-    state: ForestFireState,
-    input: DeviceInput,
-    _context: &mut BehaviorContext,
-) -> ForestFireState {
-    match input {
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            ignite_at(state, x, y)
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "igniteRandom" =>
-        {
-            let mut rng = crate::behavior_random::rng();
-            ignite_at(
-                state,
-                rng.gen_range(0..GRID_WIDTH),
-                rng.gen_range(0..GRID_HEIGHT),
-            )
-        }
-        _ => state,
-    }
-}
-
 fn ignite_at(mut state: ForestFireState, x: usize, y: usize) -> ForestFireState {
     let previous = state.cells.clone();
     let index = grid_index(x, y);
     state.cells[index] = BURNING;
     state.trigger_types = triggers_from_forest_cells(&previous, &state.cells);
     state
-}
-
-pub fn forest_fire_on_tick(
-    state: ForestFireState,
-    _context: &mut BehaviorContext,
-) -> ForestFireState {
-    let mut rng = crate::behavior_random::rng();
-    let mut cells = vec![EMPTY; TILE_COUNT];
-    let mut trigger_types = vec![TileTriggerType::None; TILE_COUNT];
-
-    for y in 0..GRID_HEIGHT {
-        for x in 0..GRID_WIDTH {
-            let index = grid_index(x, y);
-            let previous = state.cells[index];
-            let next = match previous {
-                BURNING => EMPTY,
-                TREE => {
-                    let catches = burning_neighbors(&state.cells, x, y) > 0
-                        && rng.gen_range(0..1000_u32) < spread_odds(state.spread_chance_pct);
-                    let lightning =
-                        rng.gen_range(0..1000) < u16::from(state.lightning_chance_per_thousand);
-                    if catches || lightning {
-                        BURNING
-                    } else {
-                        TREE
-                    }
-                }
-                _ => {
-                    if rng.gen_range(0..100) < state.grow_chance_pct {
-                        TREE
-                    } else {
-                        EMPTY
-                    }
-                }
-            };
-            cells[index] = next;
-            trigger_types[index] = trigger_for(previous, next);
-        }
-    }
-    if cells.iter().filter(|cell| **cell == EMPTY).count() < FULL_FOREST_GAPS
-        && !cells.contains(&BURNING)
-    {
-        let trees = cells.iter().filter(|cell| **cell == TREE).count();
-        let pick = rng.gen_range(0..trees);
-        let index = (0..TILE_COUNT)
-            .filter(|index| cells[*index] == TREE)
-            .nth(pick)
-            .unwrap();
-        cells[index] = BURNING;
-        trigger_types[index] = trigger_for(state.cells[index], BURNING);
-    }
-
-    let mut next = ForestFireState {
-        cells,
-        trigger_types,
-        ..state
-    };
-    let before_reseed = next.cells.clone();
-    reseed_if_needed(&mut next);
-    if next.cells != before_reseed {
-        next.trigger_types = triggers_from_forest_cells(&state.cells, &next.cells);
-    }
-    next
 }
 
 fn trigger_for(previous: u8, next: u8) -> TileTriggerType {
@@ -277,30 +301,6 @@ fn triggers_from_forest_cells(previous: &[u8], next: &[u8]) -> Vec<TileTriggerTy
     (0..TILE_COUNT)
         .map(|index| trigger_for(*previous.get(index).unwrap_or(&EMPTY), next[index]))
         .collect()
-}
-
-pub fn forest_fire_render_model(state: &ForestFireState) -> BehaviorRenderModel {
-    BehaviorRenderModel {
-        tiles: state.cells.iter().map(|cell| *cell != EMPTY).collect(),
-        palette: crate::BehaviorRenderPalette {
-            active: crate::palette::YELLOW,
-            inactive: crate::palette::BLACK,
-            stable: crate::palette::GREEN,
-        },
-        trigger_types: Some(state.trigger_types.clone()),
-        tile_colors: None,
-    }
-}
-
-pub fn forest_fire_config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        number_item("treeDensityPct", "Tree Density", 0, 100, 1),
-        number_item("growChancePct", "Grow Chance", 0, 100, 1),
-        number_item("spreadChancePct", "Spread Chance", 0, 100, 1),
-        number_item("reseedThresholdPct", "Reseed Thresh.", 0, 100, 1),
-        number_item("lightningChancePerThousand", "Lightning", 0, 20, 1),
-        action_item("igniteRandom", "Ignite Random"),
-    ]
 }
 
 #[cfg(test)]

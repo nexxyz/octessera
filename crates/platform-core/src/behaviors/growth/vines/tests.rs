@@ -8,14 +8,14 @@ fn context() -> BehaviorContext {
 
 #[test]
 fn menu_normalize_serialize_restore_quiet() {
-    let menu = vines_config_menu();
+    let menu = VinesState::config_menu();
     assert_eq!(menu[0].key, "growthPct");
     assert_eq!(menu[1].key, "branchPct");
     assert_eq!(menu[2].key, "pruneAge");
     assert_eq!(menu[3].key, "lightBiasPct");
     assert_eq!(menu[4].key, "plantSeed");
     assert_eq!(menu[5].key, "pruneVines");
-    let state = vines_init(
+    let state = VinesState::init(
         json!({"tiles":[9,"bad",2],"energy":[300],"ages":[300],"pruneAge":0,"growthPct":200}),
     )
     .unwrap();
@@ -29,30 +29,31 @@ fn menu_normalize_serialize_restore_quiet() {
         .trigger_types
         .iter()
         .all(|t| *t != TileTriggerType::Activate));
-    let value = vines_serialize(&state).unwrap();
+    let value = VinesState::save(&state).unwrap();
     assert!(value.get("triggerTypes").is_none());
     assert!(value.get("tickCounter").is_none());
-    let restored = vines_deserialize(value.clone()).unwrap();
-    assert_eq!(vines_serialize(&restored).unwrap(), value);
+    let restored = VinesState::restore(value.clone()).unwrap();
+    assert_eq!(VinesState::save(&restored).unwrap(), value);
 }
 
 #[test]
 fn grid_press_seed_and_prune_actions() {
     let mut ctx = context();
-    let state = vines_init(json!({})).unwrap();
-    let pressed = vines_on_input(state, DeviceInput::GridPress { x: 2, y: 2 }, &mut ctx);
+    let state = VinesState::init(json!({})).unwrap();
+    let pressed = VinesState::on_input(state, DeviceInput::GridPress { x: 2, y: 2 }, &mut ctx);
     assert_eq!(pressed.tiles[grid_index(2, 2)], TIP);
     assert_eq!(pressed.energy[grid_index(2, 2)], 220);
     assert_eq!(
         pressed.trigger_types[grid_index(2, 2)],
         TileTriggerType::Activate
     );
-    let pressed_again = vines_on_input(pressed, DeviceInput::GridPress { x: 2, y: 2 }, &mut ctx);
+    let pressed_again =
+        VinesState::on_input(pressed, DeviceInput::GridPress { x: 2, y: 2 }, &mut ctx);
     assert_eq!(
         pressed_again.trigger_types[grid_index(2, 2)],
         TileTriggerType::Activate
     );
-    let seeded = vines_on_input(
+    let seeded = VinesState::on_input(
         pressed_again,
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "plantSeed".into(),
@@ -74,8 +75,8 @@ fn grid_press_seed_and_prune_actions() {
         tiles[i] = STEM;
         ages[i] = i as u8;
     }
-    let state = vines_init(json!({"tiles":tiles,"ages":ages})).unwrap();
-    let pruned = vines_on_input(
+    let state = VinesState::init(json!({"tiles":tiles,"ages":ages})).unwrap();
+    let pruned = VinesState::on_input(
         state,
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "pruneVines".into(),
@@ -92,11 +93,11 @@ fn growth_branch_reservation_prune_and_edges() {
     let mut ctx = context();
     let mut tiles = vec![0; TILE_COUNT];
     tiles[grid_index(3, 0)] = TIP;
-    let state = vines_init(
+    let state = VinesState::init(
         json!({"tiles":tiles,"growthPct":100,"branchPct":100,"lightBiasPct":100,"pruneAge":2}),
     )
     .unwrap();
-    let ticked = vines_on_tick(state, &mut ctx);
+    let ticked = VinesState::on_tick(state, &mut ctx);
     assert_eq!(ticked.tiles[grid_index(3, 0)], STEM);
     assert_eq!(ticked.tiles[grid_index(4, 1)], TIP);
     assert_eq!(
@@ -109,14 +110,14 @@ fn growth_branch_reservation_prune_and_edges() {
     tiles[grid_index(0, 0)] = STEM;
     ages[grid_index(0, 0)] = 2;
     let state =
-        vines_init(json!({"tiles":tiles,"ages":ages,"pruneAge":2,"growthPct":100})).unwrap();
-    let leaf = vines_on_tick(state, &mut ctx);
+        VinesState::init(json!({"tiles":tiles,"ages":ages,"pruneAge":2,"growthPct":100})).unwrap();
+    let leaf = VinesState::on_tick(state, &mut ctx);
     assert_eq!(leaf.tiles[grid_index(0, 0)], LEAF);
     assert_eq!(
         leaf.trigger_types[grid_index(0, 0)],
         TileTriggerType::Activate
     );
-    let removed = vines_on_tick(leaf, &mut ctx);
+    let removed = VinesState::on_tick(leaf, &mut ctx);
     assert_eq!(removed.tiles[grid_index(0, 0)], EMPTY);
     assert_eq!(
         removed.trigger_types[grid_index(0, 0)],
@@ -127,12 +128,12 @@ fn growth_branch_reservation_prune_and_edges() {
 #[test]
 fn default_avoids_consecutive_extremes_and_bounded_triggers() {
     let mut ctx = context();
-    let mut state = vines_init(json!({})).unwrap();
+    let mut state = VinesState::init(json!({})).unwrap();
     let mut full_run = 0;
     let mut empty_run = 0;
     for _ in 0..300 {
-        state = vines_on_tick(state, &mut ctx);
-        let visible = vines_render_model(&state).tiles;
+        state = VinesState::on_tick(state, &mut ctx);
+        let visible = VinesState::render_model(&state).tiles;
         full_run = if visible.iter().all(|tile| *tile) {
             full_run + 1
         } else {
@@ -163,8 +164,8 @@ fn default_avoids_consecutive_extremes_and_bounded_triggers() {
 fn a_boxed_in_tip_stops_and_a_full_grid_waits_without_replanting() {
     let mut tiles = vec![STEM; TILE_COUNT];
     tiles[grid_index(4, 4)] = TIP;
-    let state = vines_init(json!({"tiles": tiles, "pruneAge": 64})).unwrap();
-    let next = vines_on_tick(state, &mut context());
+    let state = VinesState::init(json!({"tiles": tiles, "pruneAge": 64})).unwrap();
+    let next = VinesState::on_tick(state, &mut context());
     assert_eq!(next.tiles[grid_index(4, 4)], STEM);
     assert!(!next.tiles.contains(&TIP));
     assert!(!next.trigger_types.contains(&TileTriggerType::Activate));
@@ -178,7 +179,7 @@ fn a_vine_with_no_tips_sprouts_on_open_tiles_of_the_lowest_open_row() {
             tiles[grid_index(x, 0)] = STEM;
         }
         let mut state =
-            vines_init(json!({"tiles": tiles, "pruneAge": 64, "growthPct": 0})).unwrap();
+            VinesState::init(json!({"tiles": tiles, "pruneAge": 64, "growthPct": 0})).unwrap();
         let mut sprouts = Vec::new();
         for _ in 0..8 {
             let before = state.tiles.clone();
@@ -187,7 +188,7 @@ fn a_vine_with_no_tips_sprouts_on_open_tiles_of_the_lowest_open_row() {
                     *tile = EMPTY
                 }
             });
-            state = vines_on_tick(state, &mut context());
+            state = VinesState::on_tick(state, &mut context());
             let planted = (0..TILE_COUNT)
                 .filter(|i| state.tiles[*i] == TIP)
                 .collect::<Vec<_>>();

@@ -28,13 +28,13 @@ fn with_ball(mut state: BlockoutState, ball: Ball) -> BlockoutState {
 #[test]
 fn default_wall_paddle_and_ball() {
     seeded(|| {
-        let state = init(Value::Null).unwrap();
+        let state = BlockoutState::init(Value::Null).unwrap();
         assert_eq!(state.rows, vec![row(255, 0), row(255, 1), row(255, 2)]);
         assert_eq!(state.paddle, 2);
         assert_eq!(state.row_spawn, "new");
         let ball = state.ball.unwrap();
         assert_eq!((ball.x, ball.y, ball.vy), (3, 1, 1));
-        let model = render_model(&state);
+        let model = BlockoutState::render_model(&state);
         assert_eq!(model.tiles.iter().filter(|tile| **tile).count(), 28);
         let colors = model.tile_colors.unwrap();
         assert_eq!(colors[grid_index(0, 7)], ROW_HUES[0]);
@@ -49,7 +49,7 @@ fn default_wall_paddle_and_ball() {
 fn a_block_hit_breaks_it_with_a_one_step_flash_and_turns_the_ball() {
     seeded(|| {
         let state = with_ball(
-            init(Value::Null).unwrap(),
+            BlockoutState::init(Value::Null).unwrap(),
             Ball {
                 x: 3,
                 y: 4,
@@ -57,10 +57,10 @@ fn a_block_hit_breaks_it_with_a_one_step_flash_and_turns_the_ball() {
                 vy: 1,
             },
         );
-        let state = on_tick(state, &mut context());
+        let state = BlockoutState::on_tick(state, &mut context());
         assert_eq!(state.rows[2].blocks, !(1 << 3));
         assert_eq!(trigger(&state, 3, 5), TileTriggerType::Activate);
-        let model = render_model(&state);
+        let model = BlockoutState::render_model(&state);
         assert!(model.tiles[grid_index(3, 5)]);
         assert_eq!(model.tile_colors.unwrap()[grid_index(3, 5)], ROW_HUES[2]);
         assert_eq!(
@@ -73,10 +73,10 @@ fn a_block_hit_breaks_it_with_a_one_step_flash_and_turns_the_ball() {
             })
         );
         assert_eq!(trigger(&state, 3, 3), TileTriggerType::Activate);
-        let state = on_tick(state, &mut context());
+        let state = BlockoutState::on_tick(state, &mut context());
         assert_eq!(state.flash, None);
         assert_eq!(trigger(&state, 3, 5), TileTriggerType::Deactivate);
-        assert!(!render_model(&state).tiles[grid_index(3, 5)]);
+        assert!(!BlockoutState::render_model(&state).tiles[grid_index(3, 5)]);
     });
 }
 
@@ -87,9 +87,9 @@ fn a_cleared_row_drops_a_new_row_on_top_and_pushes_the_rest_down_silently() {
             ("new", TileTriggerType::Activate),
             ("stable", TileTriggerType::Stable),
         ] {
-            let mut state = init(json!({ "rowSpawn": mode })).unwrap();
+            let mut state = BlockoutState::init(json!({ "rowSpawn": mode })).unwrap();
             state.rows = vec![row(255, 0), row(255, 1), row(1 << 3, 2)];
-            let state = on_tick(
+            let state = BlockoutState::on_tick(
                 with_ball(
                     state,
                     Ball {
@@ -107,7 +107,7 @@ fn a_cleared_row_drops_a_new_row_on_top_and_pushes_the_rest_down_silently() {
             assert_eq!(trigger(&state, 0, 5), TileTriggerType::Stable);
             assert_eq!(trigger(&state, 0, 6), TileTriggerType::Stable);
             assert_eq!(trigger(&state, 0, 7), spawned, "{mode}");
-            let colors = render_model(&state).tile_colors.unwrap();
+            let colors = BlockoutState::render_model(&state).tile_colors.unwrap();
             assert_eq!(colors[grid_index(0, 7)], ROW_HUES[5]);
         }
     });
@@ -117,7 +117,7 @@ fn a_cleared_row_drops_a_new_row_on_top_and_pushes_the_rest_down_silently() {
 fn a_paddle_hit_bounces_up_and_refires_the_struck_tile() {
     seeded(|| {
         let mut state = with_ball(
-            init(Value::Null).unwrap(),
+            BlockoutState::init(Value::Null).unwrap(),
             Ball {
                 x: 3,
                 y: 1,
@@ -130,7 +130,7 @@ fn a_paddle_hit_bounces_up_and_refires_the_struck_tile() {
             miss: false,
             aim: 1,
         };
-        let state = on_tick(state, &mut context());
+        let state = BlockoutState::on_tick(state, &mut context());
         assert_eq!(state.paddle, 3);
         assert_eq!(
             state.ball,
@@ -150,7 +150,7 @@ fn a_paddle_hit_bounces_up_and_refires_the_struck_tile() {
 fn a_missed_ball_serves_again_after_a_pause() {
     seeded(|| {
         let mut state = with_ball(
-            init(Value::Null).unwrap(),
+            BlockoutState::init(Value::Null).unwrap(),
             Ball {
                 x: 0,
                 y: 1,
@@ -160,14 +160,14 @@ fn a_missed_ball_serves_again_after_a_pause() {
         );
         state.paddle = 5;
         state.plan = CpuPlan { miss: true, aim: 0 };
-        state = on_tick(state, &mut context());
+        state = BlockoutState::on_tick(state, &mut context());
         assert_eq!(state.ball.map(|ball| (ball.x, ball.y)), Some((1, 0)));
-        state = on_tick(state, &mut context());
+        state = BlockoutState::on_tick(state, &mut context());
         assert_eq!(state.ball, None);
         assert_eq!(trigger(&state, 1, 0), TileTriggerType::Deactivate);
-        state = on_tick(state, &mut context());
+        state = BlockoutState::on_tick(state, &mut context());
         assert_eq!(state.ball, None);
-        state = on_tick(state, &mut context());
+        state = BlockoutState::on_tick(state, &mut context());
         let ball = state.ball.unwrap();
         assert_eq!((ball.x, ball.y), (state.paddle + 1, 1));
     });
@@ -177,9 +177,11 @@ fn a_missed_ball_serves_again_after_a_pause() {
 fn a_perfect_cpu_never_drops_the_ball() {
     for start_rows in 1..=MAX_ROWS {
         LayerRandom::new(Some(5)).scope(|| {
-            let mut state = init(json!({ "cpuSkillPct": 100, "startRows": start_rows })).unwrap();
+            let mut state =
+                BlockoutState::init(json!({ "cpuSkillPct": 100, "startRows": start_rows }))
+                    .unwrap();
             for tick in 0..3000 {
-                state = on_tick(state, &mut context());
+                state = BlockoutState::on_tick(state, &mut context());
                 assert!(
                     state.ball.is_some_and(|ball| ball.y > 0),
                     "{start_rows} rows, tick {tick}"
@@ -196,10 +198,10 @@ fn a_perfect_cpu_never_drops_the_ball() {
 fn seeded_games_replay_exactly() {
     let run = || {
         LayerRandom::new(Some(11)).scope(|| {
-            let mut state = init(Value::Null).unwrap();
+            let mut state = BlockoutState::init(Value::Null).unwrap();
             (0..500)
                 .map(|_| {
-                    state = on_tick(state.clone(), &mut context());
+                    state = BlockoutState::on_tick(state.clone(), &mut context());
                     state.clone()
                 })
                 .collect::<Vec<_>>()
@@ -211,12 +213,14 @@ fn seeded_games_replay_exactly() {
 #[test]
 fn presses_add_blocks_in_the_wall_and_nudge_the_paddle_below_it() {
     seeded(|| {
-        let mut state = init(Value::Null).unwrap();
+        let mut state = BlockoutState::init(Value::Null).unwrap();
         state.rows[1].blocks = 0b1111_0111;
-        let state = on_input(state, DeviceInput::GridPress { x: 3, y: 6 }, &mut context());
+        let state =
+            BlockoutState::on_input(state, DeviceInput::GridPress { x: 3, y: 6 }, &mut context());
         assert_eq!(state.rows[1].blocks, 255);
         assert_eq!(trigger(&state, 3, 6), TileTriggerType::Activate);
-        let state = on_input(state, DeviceInput::GridPress { x: 7, y: 2 }, &mut context());
+        let state =
+            BlockoutState::on_input(state, DeviceInput::GridPress { x: 7, y: 2 }, &mut context());
         assert_eq!(state.paddle, 3);
         assert_eq!(trigger(&state, 5, 0), TileTriggerType::Activate);
         assert_eq!(trigger(&state, 2, 0), TileTriggerType::Deactivate);
@@ -226,9 +230,9 @@ fn presses_add_blocks_in_the_wall_and_nudge_the_paddle_below_it() {
 #[test]
 fn new_wall_refills_and_serves() {
     seeded(|| {
-        let mut state = init(json!({ "startRows": 2 })).unwrap();
+        let mut state = BlockoutState::init(json!({ "startRows": 2 })).unwrap();
         state.rows = vec![row(1, 4), row(0b10, 5)];
-        let state = on_input(
+        let state = BlockoutState::on_input(
             state,
             DeviceInput::BehaviorAction(BehaviorActionInput {
                 action_type: "newWall".into(),
@@ -243,10 +247,10 @@ fn new_wall_refills_and_serves() {
 #[test]
 fn settings_clamp_and_round_trip() {
     seeded(|| {
-        let state = init(json!({ "startRows": 9, "rowSpawn": "sideways" })).unwrap();
+        let state = BlockoutState::init(json!({ "startRows": 9, "rowSpawn": "sideways" })).unwrap();
         assert_eq!((state.start_rows, state.row_spawn.as_str()), (3, "new"));
         assert_eq!(state.rows.len(), 3);
-        let restored = deserialize(serialize(&state).unwrap()).unwrap();
+        let restored = BlockoutState::restore(BlockoutState::save(&state).unwrap()).unwrap();
         assert_eq!(restored, state);
     });
 }

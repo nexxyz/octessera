@@ -5,28 +5,30 @@ fn context() -> BehaviorContext {
 }
 
 fn empty() -> CyclicState {
-    cyclic_deserialize(serde_json::json!({ "states": 4, "threshold": 2, "range": 1, "cells": [] }))
-        .unwrap()
+    CyclicState::restore(
+        serde_json::json!({ "states": 4, "threshold": 2, "range": 1, "cells": [] }),
+    )
+    .unwrap()
 }
 
 #[test]
 fn empty_config_seeds_bounded_default_activity_and_deserialize_empty_stays_empty() {
     crate::behavior_random::LayerRandom::new(Some(1)).scope(|| {
         let mut context = context();
-        let mut state = cyclic_init(serde_json::json!({})).unwrap();
+        let mut state = CyclicState::init(serde_json::json!({})).unwrap();
         assert!(state.cells.iter().any(|cell| *cell != 0));
         assert!(state.cells.contains(&0));
         assert!(!state.trigger_types.contains(&TileTriggerType::Activate));
-        let restored = cyclic_deserialize(serde_json::json!({ "cells": [] })).unwrap();
+        let restored = CyclicState::restore(serde_json::json!({ "cells": [] })).unwrap();
         assert!(restored.cells.iter().all(|cell| *cell == 0));
-        let initialized_empty = cyclic_init(serde_json::json!({ "cells": [] })).unwrap();
+        let initialized_empty = CyclicState::init(serde_json::json!({ "cells": [] })).unwrap();
         assert!(initialized_empty.cells.iter().all(|cell| *cell == 0));
-        let missing_state = cyclic_deserialize(serde_json::json!({})).unwrap();
+        let missing_state = CyclicState::restore(serde_json::json!({})).unwrap();
         assert!(missing_state.cells.iter().any(|cell| *cell != 0));
         let mut max_activates = 0;
         let mut total_activates = 0;
         for _ in 0..128 {
-            state = cyclic_on_tick(state, &mut context);
+            state = CyclicState::on_tick(state, &mut context);
             let activates = state
                 .trigger_types
                 .iter()
@@ -44,25 +46,25 @@ fn empty_config_seeds_bounded_default_activity_and_deserialize_empty_stays_empty
 fn default_seed_stays_non_static_and_non_full_over_detector_window() {
     crate::behavior_random::LayerRandom::new(Some(1)).scope(|| {
         let mut context = context();
-        let mut state = cyclic_init(serde_json::json!({})).unwrap();
+        let mut state = CyclicState::init(serde_json::json!({})).unwrap();
         let mut static_frames = 0;
         for _ in 0..300 {
             let previous = state.cells.clone();
-            state = cyclic_on_tick(state, &mut context);
+            state = CyclicState::on_tick(state, &mut context);
             if state.cells == previous {
                 static_frames += 1;
             } else {
                 static_frames = 0;
             }
             assert!(static_frames < usize::from(STALL_TICKS));
-            assert!(cyclic_render_model(&state).tiles.contains(&false));
+            assert!(CyclicState::render_model(&state).tiles.contains(&false));
         }
     });
 }
 
 #[test]
 fn menu_palette_and_normalization_contract() {
-    let menu = cyclic_config_menu();
+    let menu = CyclicState::config_menu();
     assert_eq!(menu[0].key, "states");
     assert_eq!(menu[0].min, Some(3));
     assert_eq!(menu[0].max, Some(8));
@@ -70,7 +72,7 @@ fn menu_palette_and_normalization_contract() {
     assert_eq!(menu[2].key, "range");
     assert_eq!(menu[3].key, "seedCycle");
 
-    let state = cyclic_deserialize(serde_json::json!({
+    let state = CyclicState::restore(serde_json::json!({
         "states": 999,
         "threshold": 999,
         "range": 999,
@@ -87,12 +89,12 @@ fn menu_palette_and_normalization_contract() {
     assert_eq!(state.ages[0], u8::MAX);
     assert!(!state.trigger_types.contains(&TileTriggerType::Activate));
 
-    let serialized = cyclic_serialize(&state).unwrap();
+    let serialized = CyclicState::save(&state).unwrap();
     assert!(serialized.get("triggerTypes").is_none());
-    let restored = cyclic_deserialize(serialized.clone()).unwrap();
-    assert_eq!(cyclic_serialize(&restored).unwrap(), serialized);
+    let restored = CyclicState::restore(serialized.clone()).unwrap();
+    assert_eq!(CyclicState::save(&restored).unwrap(), serialized);
 
-    let model = cyclic_render_model(&state);
+    let model = CyclicState::render_model(&state);
     assert_eq!(model.palette.inactive, crate::palette::BLACK);
     assert_eq!(model.palette.active, [255, 120, 220]);
 }
@@ -103,7 +105,7 @@ fn every_press_lights_its_tile_as_a_front() {
     let mut state = empty();
     for cell in [0, 1, 2, state.states - 1] {
         state.cells[grid_index(2, 3)] = cell;
-        state = cyclic_on_input(state, DeviceInput::GridPress { x: 2, y: 3 }, &mut context);
+        state = CyclicState::on_input(state, DeviceInput::GridPress { x: 2, y: 3 }, &mut context);
         assert_eq!(state.cells[grid_index(2, 3)], FRONT, "from {cell}");
         assert_eq!(
             state.trigger_types[grid_index(2, 3)],
@@ -121,7 +123,7 @@ fn threshold_advancement_and_non_wrapping_edges() {
     state.cells[grid_index(0, 1)] = 2;
     state.cells[grid_index(1, 0)] = 2;
     state.cells[grid_index(GRID_WIDTH - 1, GRID_HEIGHT - 1)] = 1;
-    let state = cyclic_on_tick(state, &mut context);
+    let state = CyclicState::on_tick(state, &mut context);
     assert_eq!(state.cells[grid_index(0, 0)], 2);
     assert_eq!(
         state.trigger_types[grid_index(0, 0)],
@@ -135,7 +137,7 @@ fn seed_cycle_scatters_a_fresh_mix_of_every_state() {
     crate::behavior_random::LayerRandom::new(Some(1)).scope(|| {
         let mut context = context();
         let seed = |context: &mut BehaviorContext| {
-            cyclic_on_input(
+            CyclicState::on_input(
                 empty(),
                 DeviceInput::BehaviorAction(BehaviorActionInput {
                     action_type: "seedCycle".into(),
@@ -157,12 +159,12 @@ fn seed_cycle_scatters_a_fresh_mix_of_every_state() {
 fn a_frozen_world_seeds_itself_again() {
     crate::behavior_random::LayerRandom::new(Some(1)).scope(|| {
         let mut context = context();
-        let mut state = cyclic_deserialize(serde_json::json!({
+        let mut state = CyclicState::restore(serde_json::json!({
             "states": 8, "threshold": 8, "range": 1, "cells": []
         }))
         .unwrap();
         let reseeded = (0..8 * STALL_TICKS).any(|_| {
-            state = cyclic_on_tick(state.clone(), &mut context);
+            state = CyclicState::on_tick(state.clone(), &mut context);
             state.ages.iter().all(|age| *age == 0)
                 && state.cells.iter().filter(|cell| **cell != 0).count() > 8
         });
@@ -175,7 +177,7 @@ fn persistent_nonzero_stable_and_no_stale_activate() {
     let mut context = context();
     let mut state = empty();
     state.cells[grid_index(4, 4)] = 1;
-    let ticked = cyclic_on_tick(state, &mut context);
+    let ticked = CyclicState::on_tick(state, &mut context);
     assert_eq!(ticked.cells[grid_index(4, 4)], 1);
     assert_eq!(
         ticked.trigger_types[grid_index(4, 4)],
@@ -185,7 +187,7 @@ fn persistent_nonzero_stable_and_no_stale_activate() {
 
 #[test]
 fn cells_without_a_successor_neighbor_stay_and_age() {
-    let mut state = cyclic_deserialize(serde_json::json!({
+    let mut state = CyclicState::restore(serde_json::json!({
         "states": 4, "threshold": 8, "range": 1, "cells": []
     }))
     .unwrap();
@@ -199,7 +201,7 @@ fn cells_without_a_successor_neighbor_stay_and_age() {
         state.cells[index] = value;
     }
 
-    let next = cyclic_on_tick(state, &mut context());
+    let next = CyclicState::on_tick(state, &mut context());
 
     let moved = cycle
         .iter()
@@ -222,7 +224,7 @@ fn at_range_one_every_neighbor_counts_once() {
 #[test]
 fn fewer_successors_than_the_threshold_move_a_cell_on_only_sometimes() {
     crate::behavior_random::LayerRandom::new(Some(1)).scope(|| {
-        let mut state = cyclic_deserialize(serde_json::json!({
+        let mut state = CyclicState::restore(serde_json::json!({
             "states": 4, "threshold": 4, "range": 1, "cells": []
         }))
         .unwrap();
@@ -231,7 +233,7 @@ fn fewer_successors_than_the_threshold_move_a_cell_on_only_sometimes() {
         let far = grid_index(0, 0);
         let mut moved = 0;
         for _ in 0..200 {
-            let next = cyclic_on_tick(state.clone(), &mut context());
+            let next = CyclicState::on_tick(state.clone(), &mut context());
             moved += usize::from(next.cells[center] == 1);
             assert_eq!(next.cells[far], 0, "a cell with no successor waits");
         }
@@ -243,11 +245,11 @@ fn fewer_successors_than_the_threshold_move_a_cell_on_only_sometimes() {
 fn at_threshold_one_the_spirals_turn_with_period_states_and_keep_moving() {
     crate::behavior_random::LayerRandom::new(Some(1)).scope(|| {
         let mut context = context();
-        let mut state = cyclic_init(serde_json::json!({ "threshold": 1 })).unwrap();
+        let mut state = CyclicState::init(serde_json::json!({ "threshold": 1 })).unwrap();
         let period = usize::from(state.states);
         let mut history = Vec::new();
         for _ in 0..300 {
-            state = cyclic_on_tick(state, &mut context);
+            state = CyclicState::on_tick(state, &mut context);
             history.push(state.cells.clone());
         }
         let tail = &history[150..];
@@ -260,29 +262,29 @@ fn at_threshold_one_the_spirals_turn_with_period_states_and_keep_moving() {
 fn only_the_front_state_lights_its_tile() {
     let center = grid_index(4, 4);
     let neighbor = grid_index(5, 4);
-    let mut state = cyclic_deserialize(serde_json::json!({
+    let mut state = CyclicState::restore(serde_json::json!({
         "states": 4, "threshold": 1, "range": 1, "cells": []
     }))
     .unwrap();
     state.cells[center] = 0;
     state.cells[neighbor] = 1;
 
-    let first = cyclic_on_tick(state, &mut context());
+    let first = CyclicState::on_tick(state, &mut context());
     assert_eq!(first.cells[center], 1);
     assert_eq!(first.trigger_types[center], TileTriggerType::Activate);
-    assert!(cyclic_render_model(&first).tiles[center]);
+    assert!(CyclicState::render_model(&first).tiles[center]);
 
     let mut second_input = first;
     second_input.cells[neighbor] = 2;
-    let second = cyclic_on_tick(second_input, &mut context());
+    let second = CyclicState::on_tick(second_input, &mut context());
     assert_eq!(second.cells[center], 2);
     assert_eq!(second.trigger_types[center], TileTriggerType::Deactivate);
-    assert!(!cyclic_render_model(&second).tiles[center]);
+    assert!(!CyclicState::render_model(&second).tiles[center]);
 }
 
 #[test]
 fn malformed_transient_data_preserves_persistent_fields_and_clamps_below_minimum() {
-    let state = cyclic_deserialize(serde_json::json!({
+    let state = CyclicState::restore(serde_json::json!({
         "cells": [1, 2],
         "ages": [7],
         "triggerTypes": ["not-a-trigger"],

@@ -7,6 +7,7 @@ use crate::behavior_random::tile_roll_pct;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -64,158 +65,170 @@ struct Config {
     walker_count: Option<Value>,
 }
 
-pub fn maze_growth_init(config: Value) -> Result<MazeGrowthState, String> {
-    let mut s = from_config(config);
-    if s.tiles.iter().all(|tile| *tile == WALL) && s.walkers.is_empty() {
-        seed_default(&mut s);
+impl BehaviorWorld for MazeGrowthState {
+    fn init(config: Value) -> Result<MazeGrowthState, String> {
+        let mut s = from_config(config);
+        if s.tiles.iter().all(|tile| *tile == WALL) && s.walkers.is_empty() {
+            seed_default(&mut s);
+        }
+        s.trigger_types = triggers(&s.tiles, &s.tiles, &[]);
+        Ok(s)
     }
-    s.trigger_types = triggers(&s.tiles, &s.tiles, &[]);
-    Ok(s)
-}
-pub fn maze_growth_deserialize(data: Value) -> Result<MazeGrowthState, String> {
-    let mut s = from_config(data);
-    s.trigger_types = triggers(&s.tiles, &s.tiles, &[]);
-    Ok(s)
-}
-pub fn maze_growth_serialize(state: &MazeGrowthState) -> Result<Value, String> {
-    let mut s = state.clone();
-    normalize(&mut s);
-    serde_json::to_value(s).map_err(|e| e.to_string())
-}
-pub fn maze_growth_on_input(
-    mut state: MazeGrowthState,
-    input: DeviceInput,
-    _: &mut BehaviorContext,
-) -> MazeGrowthState {
-    normalize(&mut state);
-    let prev = state.tiles.clone();
-    let mut forced = Vec::new();
-    match input {
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            let i = grid_index(x, y);
-            state.tiles[i] = if state.tiles[i] == WALL { PATH } else { WALL };
-            state.visited[i] = u8::from(state.tiles[i] != WALL);
-            state.ages[i] = 0;
-            forced.push(i)
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "restartMaze" =>
-        {
-            restart(&mut state, &mut forced)
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "collapseMaze" =>
-        {
-            collapse_action(&mut state)
-        }
-        _ => return state,
+
+    fn restore(data: Value) -> Result<MazeGrowthState, String> {
+        let mut s = from_config(data);
+        s.trigger_types = triggers(&s.tiles, &s.tiles, &[]);
+        Ok(s)
     }
-    state.trigger_types = triggers(&prev, &state.tiles, &forced);
-    state
-}
-pub fn maze_growth_on_tick(mut state: MazeGrowthState, _: &mut BehaviorContext) -> MazeGrowthState {
-    normalize(&mut state);
-    let prev = state.tiles.clone();
-    let prev_visited = state.visited.clone();
-    let prev_walkers = state.walkers.clone();
-    let mut forced = Vec::new();
-    let mut reserved = [false; TILE_COUNT];
-    for (i, tile) in prev.iter().enumerate().take(TILE_COUNT) {
-        if *tile == PATH || *tile == FRONTIER {
-            state.ages[i] = state.ages[i].saturating_add(1)
-        }
+
+    fn save(state: &MazeGrowthState) -> Result<Value, String> {
+        let mut s = state.clone();
+        normalize(&mut s);
+        serde_json::to_value(s).map_err(|e| e.to_string())
     }
-    let crowded = prev.iter().filter(|tile| **tile != WALL).count() >= TILE_COUNT * 3 / 4;
-    let mut carved = false;
-    for (i, tile) in prev.iter().enumerate().take(TILE_COUNT) {
-        if *tile != FRONTIER || crowded {
-            continue;
-        }
-        if let Some(dest) = wall_neighbor(&prev, &prev_visited, i, state.tick_counter) {
-            if !reserved[dest]
-                && tile_roll_pct(state.tick_counter, i, 7) < u32::from(state.carve_pct)
-            {
-                reserved[dest] = true;
-                carved = true;
-                state.tiles[i] = PATH;
-                state.tiles[dest] = FRONTIER;
-                state.visited[dest] = 1;
+
+    fn on_input(
+        mut state: MazeGrowthState,
+        input: DeviceInput,
+        _: &mut BehaviorContext,
+    ) -> MazeGrowthState {
+        normalize(&mut state);
+        let prev = state.tiles.clone();
+        let mut forced = Vec::new();
+        match input {
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                let i = grid_index(x, y);
+                state.tiles[i] = if state.tiles[i] == WALL { PATH } else { WALL };
+                state.visited[i] = u8::from(state.tiles[i] != WALL);
                 state.ages[i] = 0;
-                state.ages[dest] = 0;
-                forced.push(dest)
+                forced.push(i)
             }
-        } else {
-            state.tiles[i] = PATH;
-            state.ages[i] = 0
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "restartMaze" =>
+            {
+                restart(&mut state, &mut forced)
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "collapseMaze" =>
+            {
+                collapse_action(&mut state)
+            }
+            _ => return state,
         }
+        state.trigger_types = triggers(&prev, &state.tiles, &forced);
+        state
     }
-    let mut new_walkers = Vec::new();
-    let mut walker_reserved = [false; TILE_COUNT];
-    for (wi, origin) in prev_walkers.into_iter().enumerate() {
-        if origin >= TILE_COUNT {
-            continue;
+
+    fn on_tick(mut state: MazeGrowthState, _: &mut BehaviorContext) -> MazeGrowthState {
+        normalize(&mut state);
+        let prev = state.tiles.clone();
+        let prev_visited = state.visited.clone();
+        let prev_walkers = state.walkers.clone();
+        let mut forced = Vec::new();
+        let mut reserved = [false; TILE_COUNT];
+        for (i, tile) in prev.iter().enumerate().take(TILE_COUNT) {
+            if *tile == PATH || *tile == FRONTIER {
+                state.ages[i] = state.ages[i].saturating_add(1)
+            }
         }
-        let tick = state.tick_counter + wi as u64;
-        let digs = !carved && !crowded && tile_roll_pct(tick, origin, 53) < STALLED_DIG_PCT;
-        let dug = digs
-            .then(|| neigh(origin, hash(tick, origin)).find(|n| state.tiles[*n] == WALL))
-            .flatten();
-        let dest = dug
-            .or_else(|| {
-                visible_neighbor(&state.tiles, origin, tick, |d| {
-                    !walker_reserved[d] && state.tiles[d] != FRONTIER
+        let crowded = prev.iter().filter(|tile| **tile != WALL).count() >= TILE_COUNT * 3 / 4;
+        let mut carved = false;
+        for (i, tile) in prev.iter().enumerate().take(TILE_COUNT) {
+            if *tile != FRONTIER || crowded {
+                continue;
+            }
+            if let Some(dest) = wall_neighbor(&prev, &prev_visited, i, state.tick_counter) {
+                if !reserved[dest]
+                    && tile_roll_pct(state.tick_counter, i, 7) < u32::from(state.carve_pct)
+                {
+                    reserved[dest] = true;
+                    carved = true;
+                    state.tiles[i] = PATH;
+                    state.tiles[dest] = FRONTIER;
+                    state.visited[dest] = 1;
+                    state.ages[i] = 0;
+                    state.ages[dest] = 0;
+                    forced.push(dest)
+                }
+            } else {
+                state.tiles[i] = PATH;
+                state.ages[i] = 0
+            }
+        }
+        let mut new_walkers = Vec::new();
+        let mut walker_reserved = [false; TILE_COUNT];
+        for (wi, origin) in prev_walkers.into_iter().enumerate() {
+            if origin >= TILE_COUNT {
+                continue;
+            }
+            let tick = state.tick_counter + wi as u64;
+            let digs = !carved && !crowded && tile_roll_pct(tick, origin, 53) < STALLED_DIG_PCT;
+            let dug = digs
+                .then(|| neigh(origin, hash(tick, origin)).find(|n| state.tiles[*n] == WALL))
+                .flatten();
+            let dest = dug
+                .or_else(|| {
+                    visible_neighbor(&state.tiles, origin, tick, |d| {
+                        !walker_reserved[d] && state.tiles[d] != FRONTIER
+                    })
                 })
-            })
-            .unwrap_or(origin);
-        state.tiles[origin] = if state.tiles[origin] == WALKER {
-            PATH
-        } else {
-            state.tiles[origin]
-        };
-        state.tiles[dest] = WALKER;
-        state.visited[dest] = 1;
-        state.ages[dest] = 0;
-        walker_reserved[dest] = true;
-        new_walkers.push(dest);
-        forced.push(dest)
+                .unwrap_or(origin);
+            state.tiles[origin] = if state.tiles[origin] == WALKER {
+                PATH
+            } else {
+                state.tiles[origin]
+            };
+            state.tiles[dest] = WALKER;
+            state.visited[dest] = 1;
+            state.ages[dest] = 0;
+            walker_reserved[dest] = true;
+            new_walkers.push(dest);
+            forced.push(dest)
+        }
+        state.walkers = new_walkers;
+        for i in 0..TILE_COUNT {
+            if state.tiles[i] != WALKER
+                && (state.tiles[i] == PATH || state.tiles[i] == FRONTIER)
+                && state.ages[i] > state.collapse_age
+            {
+                state.tiles[i] = WALL;
+                state.visited[i] = 0;
+                state.ages[i] = 0
+            }
+        }
+        replace_lost_walkers(&mut state, &mut forced);
+        renew_exhausted_maze(&mut state, &mut forced);
+        state.tick_counter = state.tick_counter.wrapping_add(1);
+        state.trigger_types = triggers(&prev, &state.tiles, &forced);
+        state
     }
-    state.walkers = new_walkers;
-    for i in 0..TILE_COUNT {
-        if state.tiles[i] != WALKER
-            && (state.tiles[i] == PATH || state.tiles[i] == FRONTIER)
-            && state.ages[i] > state.collapse_age
-        {
-            state.tiles[i] = WALL;
-            state.visited[i] = 0;
-            state.ages[i] = 0
+
+    fn render_model(state: &MazeGrowthState) -> BehaviorRenderModel {
+        BehaviorRenderModel {
+            tiles: state.tiles.iter().map(|c| *c != WALL).collect(),
+            palette: crate::BehaviorRenderPalette {
+                active: crate::palette::YELLOW,
+                inactive: crate::palette::BLACK,
+                stable: crate::palette::GRAY,
+            },
+            trigger_types: Some(state.trigger_types.clone()),
+            tile_colors: None,
         }
     }
-    replace_lost_walkers(&mut state, &mut forced);
-    renew_exhausted_maze(&mut state, &mut forced);
-    state.tick_counter = state.tick_counter.wrapping_add(1);
-    state.trigger_types = triggers(&prev, &state.tiles, &forced);
-    state
-}
-pub fn maze_growth_render_model(state: &MazeGrowthState) -> BehaviorRenderModel {
-    BehaviorRenderModel {
-        tiles: state.tiles.iter().map(|c| *c != WALL).collect(),
-        palette: crate::BehaviorRenderPalette {
-            active: crate::palette::YELLOW,
-            inactive: crate::palette::BLACK,
-            stable: crate::palette::GRAY,
-        },
-        trigger_types: Some(state.trigger_types.clone()),
-        tile_colors: None,
+
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            number_item("carvePct", "Carve", 0, 100, 1),
+            number_item("collapseAge", "Collapse Age", 1, 64, 1),
+            number_item("walkerCount", "Walker Count", 1, 8, 1),
+            action_item("restartMaze", "Restart Maze"),
+            action_item("collapseMaze", "Collapse Maze"),
+        ]
     }
-}
-pub fn maze_growth_config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        number_item("carvePct", "Carve", 0, 100, 1),
-        number_item("collapseAge", "Collapse Age", 1, 64, 1),
-        number_item("walkerCount", "Walker Count", 1, 8, 1),
-        action_item("restartMaze", "Restart Maze"),
-        action_item("collapseMaze", "Collapse Maze"),
-    ]
+
+    fn reset_transport_phase(state: &mut Self) {
+        state.tick_counter = 0;
+    }
 }
 
 fn from_config(v: Value) -> MazeGrowthState {

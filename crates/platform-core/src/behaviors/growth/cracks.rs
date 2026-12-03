@@ -6,6 +6,7 @@ use crate::behavior_random::tile_hash as hash;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -60,166 +61,175 @@ struct Config {
     shatter_threshold: Option<Value>,
 }
 
-pub fn cracks_init(config: Value) -> Result<CracksState, String> {
-    let seed_default =
-        matches!(&config, Value::Null) || config.as_object().is_some_and(|o| o.is_empty());
-    let mut s = from_config(config);
-    if seed_default && visible_tiles(&s.tiles, &s.stress).iter().all(|tile| !*tile) {
-        impact(&mut s, GRID_WIDTH / 2, GRID_HEIGHT / 2);
+impl BehaviorWorld for CracksState {
+    fn init(config: Value) -> Result<CracksState, String> {
+        let seed_default =
+            matches!(&config, Value::Null) || config.as_object().is_some_and(|o| o.is_empty());
+        let mut s = from_config(config);
+        if seed_default && visible_tiles(&s.tiles, &s.stress).iter().all(|tile| !*tile) {
+            impact(&mut s, GRID_WIDTH / 2, GRID_HEIGHT / 2);
+        }
+        s.trigger_types = triggers(&s.tiles, &s.stress, &s.tiles, &s.stress, &[]);
+        Ok(s)
     }
-    s.trigger_types = triggers(&s.tiles, &s.stress, &s.tiles, &s.stress, &[]);
-    Ok(s)
-}
-pub fn cracks_deserialize(data: Value) -> Result<CracksState, String> {
-    let mut s = from_config(data);
-    s.trigger_types = triggers(&s.tiles, &s.stress, &s.tiles, &s.stress, &[]);
-    Ok(s)
-}
-pub fn cracks_serialize(state: &CracksState) -> Result<Value, String> {
-    let mut s = state.clone();
-    normalize(&mut s);
-    serde_json::to_value(s).map_err(|e| e.to_string())
-}
 
-pub fn cracks_on_input(
-    mut state: CracksState,
-    input: DeviceInput,
-    _: &mut BehaviorContext,
-) -> CracksState {
-    normalize(&mut state);
-    let pc = state.tiles.clone();
-    let ps = state.stress.clone();
-    let forced = match input {
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            impact(&mut state, x, y)
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "impact" =>
-        {
-            impact(&mut state, GRID_WIDTH / 2, GRID_HEIGHT / 2)
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "replacePane" =>
-        {
-            replace(&mut state);
-            vec![]
-        }
-        _ => return state,
-    };
-    state.trigger_types = triggers(&pc, &ps, &state.tiles, &state.stress, &forced);
-    state
-}
-
-pub fn cracks_on_tick(mut state: CracksState, _: &mut BehaviorContext) -> CracksState {
-    normalize(&mut state);
-    let pc = state.tiles.clone();
-    let ps = state.stress.clone();
-    let mut forced = Vec::new();
-    if state.pending_shatter {
-        dissolve_pane(&mut state);
-        state.pending_shatter = visible_tiles(&state.tiles, &state.stress)
-            .iter()
-            .any(|v| *v);
-        if !state.pending_shatter {
-            impact(&mut state, GRID_WIDTH / 2, GRID_HEIGHT / 2);
-        }
-        state.trigger_types = triggers(&pc, &ps, &state.tiles, &state.stress, &[]);
-        return state;
+    fn restore(data: Value) -> Result<CracksState, String> {
+        let mut s = from_config(data);
+        s.trigger_types = triggers(&s.tiles, &s.stress, &s.tiles, &s.stress, &[]);
+        Ok(s)
     }
-    let tips = (0..TILE_COUNT)
-        .filter(|i| state.tiles[*i] == TIP)
-        .collect::<Vec<_>>();
-    for tip in tips {
-        if hash(state.tick_counter, tip) % 100 >= u64::from(state.propagation_pct) {
-            continue;
-        }
-        let Some(dest) = best_neighbor(&state, tip, &[]) else {
-            state.tiles[tip] = CRACK;
-            continue;
+
+    fn save(state: &CracksState) -> Result<Value, String> {
+        let mut s = state.clone();
+        normalize(&mut s);
+        serde_json::to_value(s).map_err(|e| e.to_string())
+    }
+
+    fn on_input(
+        mut state: CracksState,
+        input: DeviceInput,
+        _: &mut BehaviorContext,
+    ) -> CracksState {
+        normalize(&mut state);
+        let pc = state.tiles.clone();
+        let ps = state.stress.clone();
+        let forced = match input {
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                impact(&mut state, x, y)
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "impact" =>
+            {
+                impact(&mut state, GRID_WIDTH / 2, GRID_HEIGHT / 2)
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "replacePane" =>
+            {
+                replace(&mut state);
+                vec![]
+            }
+            _ => return state,
         };
-        state.tiles[tip] = CRACK;
-        state.tiles[dest] = TIP;
-        state.stress[dest] = 0;
-        forced.push(dest);
-        if hash(state.tick_counter + 1, tip) % 100 < u64::from(state.branch_pct) {
-            if let Some(b) = best_neighbor(&state, tip, &[dest]) {
-                state.tiles[b] = TIP;
-                state.stress[b] = 0;
-                forced.push(b);
-            }
-        }
+        state.trigger_types = triggers(&pc, &ps, &state.tiles, &state.stress, &forced);
+        state
     }
-    if !state.tiles.contains(&TIP) {
-        let start = state.tick_counter as usize % TILE_COUNT;
-        let unbroken = (start..start + TILE_COUNT)
-            .map(|i| i % TILE_COUNT)
-            .find(|i| state.tiles[*i] <= STRESS);
-        if let Some(i) = unbroken {
-            forced.extend(impact(&mut state, i % GRID_WIDTH, i / GRID_WIDTH));
-        }
-    }
-    let relief_pct = match state.stress_pct {
-        0 => RELIEF_PCT,
-        stress_pct => (stress_pct * 2 / 5).min(RELIEF_PCT),
-    };
-    for i in 0..TILE_COUNT {
-        if state.tiles[i] <= STRESS
-            && hash(state.tick_counter, i) % 100 < u64::from(state.stress_pct)
-        {
-            state.stress[i] = state.stress[i].saturating_add(8);
-            if state.tiles[i] == CLEAR && state.stress[i] >= STRESS_VISIBLE {
-                state.tiles[i] = STRESS;
-            }
-        }
-        if state.tiles[i] <= STRESS
-            && state.stress[i] > 0
-            && hash(state.tick_counter + 7, i) % 100 < u64::from(relief_pct)
-        {
-            state.stress[i] = state.stress[i].saturating_sub(16);
-            if state.stress[i] < STRESS_VISIBLE && state.tiles[i] == STRESS {
-                state.tiles[i] = CLEAR;
-            }
-        }
-        if state.tiles[i] == STRESS
-            && hash(state.tick_counter + 13, i) % BREAK_ODDS
-                < u64::from(state.stress[i].saturating_sub(STRESS_VISIBLE))
-        {
-            state.tiles[i] = TIP;
-            state.stress[i] = 0;
-            forced.push(i);
-        }
-    }
-    let cracks = crack_count(&state);
-    let threshold = usize::from(state.shatter_threshold);
-    if cracks >= threshold || cracks * 4 >= threshold * 3 && connects_edges(&state) {
-        state.pending_shatter = true;
-    }
-    state.tick_counter = state.tick_counter.wrapping_add(1);
-    state.trigger_types = triggers(&pc, &ps, &state.tiles, &state.stress, &forced);
-    state
-}
 
-pub fn cracks_render_model(state: &CracksState) -> BehaviorRenderModel {
-    BehaviorRenderModel {
-        tiles: visible_tiles(&state.tiles, &state.stress),
-        palette: crate::BehaviorRenderPalette {
-            active: [255, 245, 210],
-            inactive: crate::palette::BLACK,
-            stable: [120, 160, 180],
-        },
-        trigger_types: Some(state.trigger_types.clone()),
-        tile_colors: None,
+    fn on_tick(mut state: CracksState, _: &mut BehaviorContext) -> CracksState {
+        normalize(&mut state);
+        let pc = state.tiles.clone();
+        let ps = state.stress.clone();
+        let mut forced = Vec::new();
+        if state.pending_shatter {
+            dissolve_pane(&mut state);
+            state.pending_shatter = visible_tiles(&state.tiles, &state.stress)
+                .iter()
+                .any(|v| *v);
+            if !state.pending_shatter {
+                impact(&mut state, GRID_WIDTH / 2, GRID_HEIGHT / 2);
+            }
+            state.trigger_types = triggers(&pc, &ps, &state.tiles, &state.stress, &[]);
+            return state;
+        }
+        let tips = (0..TILE_COUNT)
+            .filter(|i| state.tiles[*i] == TIP)
+            .collect::<Vec<_>>();
+        for tip in tips {
+            if hash(state.tick_counter, tip) % 100 >= u64::from(state.propagation_pct) {
+                continue;
+            }
+            let Some(dest) = best_neighbor(&state, tip, &[]) else {
+                state.tiles[tip] = CRACK;
+                continue;
+            };
+            state.tiles[tip] = CRACK;
+            state.tiles[dest] = TIP;
+            state.stress[dest] = 0;
+            forced.push(dest);
+            if hash(state.tick_counter + 1, tip) % 100 < u64::from(state.branch_pct) {
+                if let Some(b) = best_neighbor(&state, tip, &[dest]) {
+                    state.tiles[b] = TIP;
+                    state.stress[b] = 0;
+                    forced.push(b);
+                }
+            }
+        }
+        if !state.tiles.contains(&TIP) {
+            let start = state.tick_counter as usize % TILE_COUNT;
+            let unbroken = (start..start + TILE_COUNT)
+                .map(|i| i % TILE_COUNT)
+                .find(|i| state.tiles[*i] <= STRESS);
+            if let Some(i) = unbroken {
+                forced.extend(impact(&mut state, i % GRID_WIDTH, i / GRID_WIDTH));
+            }
+        }
+        let relief_pct = match state.stress_pct {
+            0 => RELIEF_PCT,
+            stress_pct => (stress_pct * 2 / 5).min(RELIEF_PCT),
+        };
+        for i in 0..TILE_COUNT {
+            if state.tiles[i] <= STRESS
+                && hash(state.tick_counter, i) % 100 < u64::from(state.stress_pct)
+            {
+                state.stress[i] = state.stress[i].saturating_add(8);
+                if state.tiles[i] == CLEAR && state.stress[i] >= STRESS_VISIBLE {
+                    state.tiles[i] = STRESS;
+                }
+            }
+            if state.tiles[i] <= STRESS
+                && state.stress[i] > 0
+                && hash(state.tick_counter + 7, i) % 100 < u64::from(relief_pct)
+            {
+                state.stress[i] = state.stress[i].saturating_sub(16);
+                if state.stress[i] < STRESS_VISIBLE && state.tiles[i] == STRESS {
+                    state.tiles[i] = CLEAR;
+                }
+            }
+            if state.tiles[i] == STRESS
+                && hash(state.tick_counter + 13, i) % BREAK_ODDS
+                    < u64::from(state.stress[i].saturating_sub(STRESS_VISIBLE))
+            {
+                state.tiles[i] = TIP;
+                state.stress[i] = 0;
+                forced.push(i);
+            }
+        }
+        let cracks = crack_count(&state);
+        let threshold = usize::from(state.shatter_threshold);
+        if cracks >= threshold || cracks * 4 >= threshold * 3 && connects_edges(&state) {
+            state.pending_shatter = true;
+        }
+        state.tick_counter = state.tick_counter.wrapping_add(1);
+        state.trigger_types = triggers(&pc, &ps, &state.tiles, &state.stress, &forced);
+        state
     }
-}
-pub fn cracks_config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        number_item("stressPct", "Stress", 0, 100, 1),
-        number_item("branchPct", "Branch", 0, 100, 1),
-        number_item("propagationPct", "Propagation", 0, 100, 1),
-        number_item("shatterThreshold", "Shatter Threshold", 1, 64, 1),
-        action_item("impact", "Impact"),
-        action_item("replacePane", "Replace Pane"),
-    ]
+
+    fn render_model(state: &CracksState) -> BehaviorRenderModel {
+        BehaviorRenderModel {
+            tiles: visible_tiles(&state.tiles, &state.stress),
+            palette: crate::BehaviorRenderPalette {
+                active: [255, 245, 210],
+                inactive: crate::palette::BLACK,
+                stable: [120, 160, 180],
+            },
+            trigger_types: Some(state.trigger_types.clone()),
+            tile_colors: None,
+        }
+    }
+
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            number_item("stressPct", "Stress", 0, 100, 1),
+            number_item("branchPct", "Branch", 0, 100, 1),
+            number_item("propagationPct", "Propagation", 0, 100, 1),
+            number_item("shatterThreshold", "Shatter Threshold", 1, 64, 1),
+            action_item("impact", "Impact"),
+            action_item("replacePane", "Replace Pane"),
+        ]
+    }
+
+    fn reset_transport_phase(state: &mut Self) {
+        state.tick_counter = 0;
+    }
 }
 
 fn from_config(v: Value) -> CracksState {

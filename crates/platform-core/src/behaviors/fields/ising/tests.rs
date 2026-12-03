@@ -8,15 +8,15 @@ fn context() -> BehaviorContext {
 
 #[test]
 fn menu_normalize_serialize_and_restore_quiet() {
-    let menu = ising_config_menu();
+    let menu = IsingState::config_menu();
     assert_eq!(menu[0].key, "temperaturePct");
     assert_eq!(menu[1].key, "fieldStrengthPct");
     assert_eq!(menu[2].key, "noisePct");
     assert_eq!(menu[3].key, "heatPulse");
     assert_eq!(menu[4].key, "flipField");
     assert_eq!(menu[5].key, "randomizeSpins");
-    let state =
-        ising_init(json!({"spins":[-2,0,"bad"],"fieldSign":-9,"temperaturePct":200})).unwrap();
+    let state = IsingState::init(json!({"spins":[-2,0,"bad"],"fieldSign":-9,"temperaturePct":200}))
+        .unwrap();
     assert_eq!(state.spins.len(), TILE_COUNT);
     assert_eq!(state.spins[0], -1);
     assert_eq!(state.spins[1], 1);
@@ -26,26 +26,26 @@ fn menu_normalize_serialize_and_restore_quiet() {
         .trigger_types
         .iter()
         .all(|t| *t != TileTriggerType::Activate));
-    let value = ising_serialize(&state).unwrap();
+    let value = IsingState::save(&state).unwrap();
     assert!(value.get("triggerTypes").is_none());
     assert!(value.get("heatTicks").is_none());
     assert!(value.get("tickCounter").is_none());
-    let restored = ising_deserialize(value.clone()).unwrap();
-    assert_eq!(ising_serialize(&restored).unwrap(), value);
+    let restored = IsingState::restore(value.clone()).unwrap();
+    assert_eq!(IsingState::save(&restored).unwrap(), value);
 }
 
 #[test]
 fn grid_press_and_actions_follow_trigger_contract() {
     crate::behavior_random::LayerRandom::new(Some(1)).scope(|| {
         let mut ctx = context();
-        let state = ising_init(json!({"spins":[-1],"noisePct":0})).unwrap();
-        let pressed = ising_on_input(state, DeviceInput::GridPress { x: 0, y: 0 }, &mut ctx);
+        let state = IsingState::init(json!({"spins":[-1],"noisePct":0})).unwrap();
+        let pressed = IsingState::on_input(state, DeviceInput::GridPress { x: 0, y: 0 }, &mut ctx);
         assert_eq!(pressed.spins[grid_index(0, 0)], 1);
         assert_eq!(
             pressed.trigger_types[grid_index(0, 0)],
             TileTriggerType::Activate
         );
-        let heated = ising_on_input(
+        let heated = IsingState::on_input(
             pressed.clone(),
             DeviceInput::BehaviorAction(BehaviorActionInput {
                 action_type: "heatPulse".into(),
@@ -57,7 +57,7 @@ fn grid_press_and_actions_follow_trigger_contract() {
             heated.trigger_types[grid_index(0, 0)],
             TileTriggerType::Stable
         );
-        let flipped = ising_on_input(
+        let flipped = IsingState::on_input(
             heated.clone(),
             DeviceInput::BehaviorAction(BehaviorActionInput {
                 action_type: "flipField".into(),
@@ -69,21 +69,21 @@ fn grid_press_and_actions_follow_trigger_contract() {
             flipped.trigger_types[grid_index(0, 0)],
             TileTriggerType::Stable
         );
-        let randomized = ising_on_input(
+        let randomized = IsingState::on_input(
             flipped,
             DeviceInput::BehaviorAction(BehaviorActionInput {
                 action_type: "randomizeSpins".into(),
             }),
             &mut ctx,
         );
-        let again = ising_on_input(
+        let again = IsingState::on_input(
             heated,
             DeviceInput::BehaviorAction(BehaviorActionInput {
                 action_type: "flipField".into(),
             }),
             &mut ctx,
         );
-        let again = ising_on_input(
+        let again = IsingState::on_input(
             again,
             DeviceInput::BehaviorAction(BehaviorActionInput {
                 action_type: "randomizeSpins".into(),
@@ -103,10 +103,11 @@ fn tick_uses_neighbors_field_heat_and_clipped_edges() {
         let mut spins = vec![-1; TILE_COUNT];
         spins[grid_index(1, 0)] = 1;
         spins[grid_index(0, 1)] = 1;
-        let state =
-            ising_init(json!({"spins":spins,"temperaturePct":0,"noisePct":0,"fieldStrengthPct":0}))
-                .unwrap();
-        let ticked = ising_on_tick(state, &mut ctx);
+        let state = IsingState::init(
+            json!({"spins":spins,"temperaturePct":0,"noisePct":0,"fieldStrengthPct":0}),
+        )
+        .unwrap();
+        let ticked = IsingState::on_tick(state, &mut ctx);
         assert_eq!(ticked.spins[grid_index(0, 0)], 1);
         assert_eq!(
             ticked.trigger_types[grid_index(0, 0)],
@@ -115,26 +116,26 @@ fn tick_uses_neighbors_field_heat_and_clipped_edges() {
         let mut split = vec![-1; TILE_COUNT];
         split[grid_index(1, 0)] = 1;
         for (field, flipped) in [(0, -1), (100, 1)] {
-            let state = ising_init(json!({
+            let state = IsingState::init(json!({
                 "spins": split, "fieldStrengthPct": field, "temperaturePct": 0, "noisePct": 0
             }))
             .unwrap();
-            let ticked = ising_on_tick(state, &mut ctx);
+            let ticked = IsingState::on_tick(state, &mut ctx);
             assert_eq!(ticked.spins[grid_index(0, 0)], flipped, "field {field}");
         }
-        let state = ising_init(
+        let state = IsingState::init(
         json!({"spins":[1],"noisePct":100,"fieldStrengthPct":0,"temperaturePct":100,"heatTicks":1}),
     )
     .unwrap();
         assert_eq!(state.heat_ticks, 0);
-        let state = ising_on_input(
+        let state = IsingState::on_input(
             state,
             DeviceInput::BehaviorAction(BehaviorActionInput {
                 action_type: "heatPulse".into(),
             }),
             &mut ctx,
         );
-        let ticked = ising_on_tick(state, &mut ctx);
+        let ticked = IsingState::on_tick(state, &mut ctx);
         assert_eq!(ticked.heat_ticks, 0);
         assert_eq!(
             ticked.trigger_types[grid_index(0, 0)],

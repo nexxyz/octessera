@@ -4,6 +4,7 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -99,43 +100,133 @@ fn normalize(state: &mut BubblesState) {
     }
 }
 
-pub fn bubbles_init(config: Value) -> Result<BubblesState, String> {
-    let config: BubblesConfig = serde_json::from_value(config).unwrap_or_default();
-    let mut state = BubblesState {
-        bubbles: vec![],
-        tiles: vec![false; TILE_COUNT],
-        trigger_types: vec![TileTriggerType::None; TILE_COUNT],
-        min_radius: config.min_radius.unwrap_or(1),
-        max_radius: config.max_radius.unwrap_or(3),
-        spawn_interval: config.spawn_interval.unwrap_or(3),
-        spawn_step: config.spawn_step.unwrap_or(0),
-        spawn_count: config.spawn_count.unwrap_or(2),
-        drift: config.drift.unwrap_or(0),
-        current: config.current.unwrap_or(0),
-        buoyancy: config.buoyancy.unwrap_or(3),
-        max_bubbles: config.max_bubbles.unwrap_or(24),
-        tick_counter: 0,
-    };
-    normalize(&mut state);
-    Ok(state)
-}
+impl BehaviorWorld for BubblesState {
+    fn init(config: Value) -> Result<BubblesState, String> {
+        let config: BubblesConfig = serde_json::from_value(config).unwrap_or_default();
+        let mut state = BubblesState {
+            bubbles: vec![],
+            tiles: vec![false; TILE_COUNT],
+            trigger_types: vec![TileTriggerType::None; TILE_COUNT],
+            min_radius: config.min_radius.unwrap_or(1),
+            max_radius: config.max_radius.unwrap_or(3),
+            spawn_interval: config.spawn_interval.unwrap_or(3),
+            spawn_step: config.spawn_step.unwrap_or(0),
+            spawn_count: config.spawn_count.unwrap_or(2),
+            drift: config.drift.unwrap_or(0),
+            current: config.current.unwrap_or(0),
+            buoyancy: config.buoyancy.unwrap_or(3),
+            max_bubbles: config.max_bubbles.unwrap_or(24),
+            tick_counter: 0,
+        };
+        normalize(&mut state);
+        Ok(state)
+    }
 
-pub fn bubbles_deserialize(data: Value) -> Result<BubblesState, String> {
-    let mut state: BubblesState =
-        serde_json::from_value(data).map_err(|error| error.to_string())?;
-    normalize(&mut state);
-    let tiles = render_tiles(&state.bubbles);
-    state.trigger_types = trigger_types_from_tiles(&tiles, &tiles);
-    state.tiles = tiles;
-    Ok(state)
-}
+    fn restore(data: Value) -> Result<BubblesState, String> {
+        let mut state: BubblesState =
+            serde_json::from_value(data).map_err(|error| error.to_string())?;
+        normalize(&mut state);
+        let tiles = render_tiles(&state.bubbles);
+        state.trigger_types = trigger_types_from_tiles(&tiles, &tiles);
+        state.tiles = tiles;
+        Ok(state)
+    }
 
-pub fn bubbles_serialize(state: &BubblesState) -> Result<Value, String> {
-    let mut next = state.clone();
-    normalize(&mut next);
-    next.tiles = render_tiles(&next.bubbles);
-    next.trigger_types = trigger_types_from_tiles(&next.tiles, &next.tiles);
-    serde_json::to_value(next).map_err(|error| error.to_string())
+    fn save(state: &BubblesState) -> Result<Value, String> {
+        let mut next = state.clone();
+        normalize(&mut next);
+        next.tiles = render_tiles(&next.bubbles);
+        next.trigger_types = trigger_types_from_tiles(&next.tiles, &next.tiles);
+        serde_json::to_value(next).map_err(|error| error.to_string())
+    }
+
+    fn on_input(
+        state: BubblesState,
+        input: DeviceInput,
+        _context: &mut BehaviorContext,
+    ) -> BubblesState {
+        let mut next = state.clone();
+        match input {
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "addBubble" =>
+            {
+                spawn_one(&state, &mut next.bubbles)
+            }
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                if next.bubbles.len() < next.max_bubbles {
+                    next.bubbles.push(Bubble {
+                        x: x as i32 * SUBSTEPS,
+                        y: y as i32 * SUBSTEPS,
+                        radius: next.min_radius,
+                    });
+                }
+            }
+            _ => return state,
+        }
+        with_rendered_tiles(next, &state.tiles)
+    }
+
+    fn on_tick(state: BubblesState, _context: &mut BehaviorContext) -> BubblesState {
+        let tick_counter = state.tick_counter + 1;
+        let mut rng = crate::behavior_random::rng();
+        let mut bubbles = state.bubbles.clone();
+        if state.spawn_interval > 0
+            && (tick_counter - 1) % state.spawn_interval == state.spawn_step % state.spawn_interval
+        {
+            for _ in 0..state.spawn_count {
+                spawn_one(&state, &mut bubbles);
+            }
+        }
+        for bubble in &mut bubbles {
+            let sway = rng.gen_range(-1..=1) * state.drift * UNIT;
+            bubble.x = (bubble.x + state.current * UNIT + sway)
+                .clamp(0, (GRID_WIDTH as i32 - 1) * SUBSTEPS);
+            bubble.y += state.buoyancy * UNIT;
+        }
+        bubbles.retain(|bubble| !fully_above(bubble));
+        merge_bubbles(&mut bubbles, state.max_radius);
+        let previous_tiles = state.tiles.clone();
+        with_rendered_tiles(
+            BubblesState {
+                bubbles,
+                tick_counter,
+                ..state
+            },
+            &previous_tiles,
+        )
+    }
+
+    fn render_model(state: &BubblesState) -> BehaviorRenderModel {
+        BehaviorRenderModel {
+            tiles: state.tiles.clone(),
+            palette: crate::BehaviorRenderPalette {
+                active: crate::palette::WHITE,
+                inactive: crate::palette::BLUE,
+                stable: crate::palette::GRAY,
+            },
+            trigger_types: Some(state.trigger_types.clone()),
+            tile_colors: None,
+        }
+    }
+
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            number_item("spawnInterval", "Spawn Interval", 0, 30, 1),
+            number_item("spawnStep", "Spawn Step", 0, 63, 1),
+            number_item("spawnCount", "Spawn Count", 1, 8, 1),
+            number_item("minRadius", "Min Radius", 1, HARD_RADIUS_CAP as i32, 1),
+            number_item("maxRadius", "Max Radius", 1, HARD_RADIUS_CAP as i32, 1),
+            number_item("drift", "Drift", 0, 8, 1),
+            number_item("current", "Current", -8, 8, 1),
+            number_item("buoyancy", "Buoyancy", 1, 8, 1),
+            number_item("maxBubbles", "Max Bubbles", 1, 64, 1),
+            action_item("addBubble", "Add Bubble"),
+        ]
+    }
+
+    fn reset_transport_phase(state: &mut Self) {
+        state.tick_counter = 0;
+    }
 }
 
 fn random_bubble(state: &BubblesState) -> Bubble {
@@ -151,32 +242,6 @@ fn spawn_one(state: &BubblesState, bubbles: &mut Vec<Bubble>) {
     if bubbles.len() < state.max_bubbles {
         bubbles.push(random_bubble(state));
     }
-}
-
-pub fn bubbles_on_input(
-    state: BubblesState,
-    input: DeviceInput,
-    _context: &mut BehaviorContext,
-) -> BubblesState {
-    let mut next = state.clone();
-    match input {
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "addBubble" =>
-        {
-            spawn_one(&state, &mut next.bubbles)
-        }
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            if next.bubbles.len() < next.max_bubbles {
-                next.bubbles.push(Bubble {
-                    x: x as i32 * SUBSTEPS,
-                    y: y as i32 * SUBSTEPS,
-                    radius: next.min_radius,
-                });
-            }
-        }
-        _ => return state,
-    }
-    with_rendered_tiles(next, &state.tiles)
 }
 
 fn bubble_tiles(bubble: &Bubble) -> Vec<(usize, usize)> {
@@ -276,64 +341,6 @@ fn with_rendered_tiles(mut state: BubblesState, previous_tiles: &[bool]) -> Bubb
     state.trigger_types = trigger_types_from_tiles(&previous, &tiles);
     state.tiles = tiles;
     state
-}
-
-pub fn bubbles_on_tick(state: BubblesState, _context: &mut BehaviorContext) -> BubblesState {
-    let tick_counter = state.tick_counter + 1;
-    let mut rng = crate::behavior_random::rng();
-    let mut bubbles = state.bubbles.clone();
-    if state.spawn_interval > 0
-        && (tick_counter - 1) % state.spawn_interval == state.spawn_step % state.spawn_interval
-    {
-        for _ in 0..state.spawn_count {
-            spawn_one(&state, &mut bubbles);
-        }
-    }
-    for bubble in &mut bubbles {
-        let sway = rng.gen_range(-1..=1) * state.drift * UNIT;
-        bubble.x =
-            (bubble.x + state.current * UNIT + sway).clamp(0, (GRID_WIDTH as i32 - 1) * SUBSTEPS);
-        bubble.y += state.buoyancy * UNIT;
-    }
-    bubbles.retain(|bubble| !fully_above(bubble));
-    merge_bubbles(&mut bubbles, state.max_radius);
-    let previous_tiles = state.tiles.clone();
-    with_rendered_tiles(
-        BubblesState {
-            bubbles,
-            tick_counter,
-            ..state
-        },
-        &previous_tiles,
-    )
-}
-
-pub fn bubbles_render_model(state: &BubblesState) -> BehaviorRenderModel {
-    BehaviorRenderModel {
-        tiles: state.tiles.clone(),
-        palette: crate::BehaviorRenderPalette {
-            active: crate::palette::WHITE,
-            inactive: crate::palette::BLUE,
-            stable: crate::palette::GRAY,
-        },
-        trigger_types: Some(state.trigger_types.clone()),
-        tile_colors: None,
-    }
-}
-
-pub fn bubbles_config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        number_item("spawnInterval", "Spawn Interval", 0, 30, 1),
-        number_item("spawnStep", "Spawn Step", 0, 63, 1),
-        number_item("spawnCount", "Spawn Count", 1, 8, 1),
-        number_item("minRadius", "Min Radius", 1, HARD_RADIUS_CAP as i32, 1),
-        number_item("maxRadius", "Max Radius", 1, HARD_RADIUS_CAP as i32, 1),
-        number_item("drift", "Drift", 0, 8, 1),
-        number_item("current", "Current", -8, 8, 1),
-        number_item("buoyancy", "Buoyancy", 1, 8, 1),
-        number_item("maxBubbles", "Max Bubbles", 1, 64, 1),
-        action_item("addBubble", "Add Bubble"),
-    ]
 }
 
 #[cfg(test)]

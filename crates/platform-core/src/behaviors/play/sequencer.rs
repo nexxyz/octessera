@@ -5,6 +5,7 @@ mod pages;
 
 use crate::behavior::{BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput};
 use crate::behaviors::native_impl::config_items::number_item;
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use pages::{next_page, store_page, stored_page, StoredPage, MAX_PAGES_PER_AXIS};
 use serde::{Deserialize, Serialize};
@@ -42,21 +43,118 @@ pub struct SequencerState {
     pub tick_counter: usize,
 }
 
-pub fn init(config: Value) -> Result<SequencerState, String> {
-    let empty = serde_json::json!({
-        "width": GRID_WIDTH,
-        "height": GRID_HEIGHT,
-        "tiles": vec![false; TILE_COUNT],
-    });
-    let mut merged = empty;
-    if let (Some(target), Some(config)) = (merged.as_object_mut(), config.as_object()) {
-        for key in ["pagesX", "pagesY", "pageX", "pageY", "advanceSteps"] {
-            if let Some(value) = config.get(key) {
-                target.insert(key.into(), value.clone());
+impl BehaviorWorld for SequencerState {
+    fn init(config: Value) -> Result<SequencerState, String> {
+        let empty = serde_json::json!({
+            "width": GRID_WIDTH,
+            "height": GRID_HEIGHT,
+            "tiles": vec![false; TILE_COUNT],
+        });
+        let mut merged = empty;
+        if let (Some(target), Some(config)) = (merged.as_object_mut(), config.as_object()) {
+            for key in ["pagesX", "pagesY", "pageX", "pageY", "advanceSteps"] {
+                if let Some(value) = config.get(key) {
+                    target.insert(key.into(), value.clone());
+                }
             }
         }
+        SequencerState::restore(merged)
     }
-    deserialize(merged)
+
+    fn on_input(
+        state: SequencerState,
+        input: DeviceInput,
+        _context: &mut BehaviorContext,
+    ) -> SequencerState {
+        match input {
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                let mut next = state.clone();
+                let index = grid_index(x, y);
+                next.tiles[index] = !next.tiles[index];
+                let tiles = next.tiles.clone();
+                let pages = next.pages.get_or_insert_with(Vec::new);
+                store_page(pages, next.page_x, next.page_y, &tiles);
+                next
+            }
+            _ => state,
+        }
+    }
+
+    /// Turns the page on every `advance_steps`-th step after the first, so with Step Rate 1/1 and
+    /// 1 step the view changes on each new bar.
+    fn on_tick(state: SequencerState, _context: &mut BehaviorContext) -> SequencerState {
+        if state.advance_steps == 0 {
+            return state;
+        }
+        let mut next = state;
+        let due = next.tick_counter > 0 && next.tick_counter.is_multiple_of(next.advance_steps);
+        next.tick_counter += 1;
+        if due && next.pages_x * next.pages_y > 1 {
+            (next.page_x, next.page_y) =
+                next_page(next.page_x, next.page_y, next.pages_x, next.pages_y, 1);
+            show_page(&mut next);
+        }
+        next
+    }
+
+    /// Stop or reset restarts the count and, while Advance turns pages, the song from page 1, 1.
+    fn reset_transport_phase(state: &mut SequencerState) {
+        state.tick_counter = 0;
+        if state.advance_steps > 0 {
+            (state.page_x, state.page_y) = (1, 1);
+            show_page(state);
+        }
+    }
+
+    fn render_model(state: &SequencerState) -> BehaviorRenderModel {
+        BehaviorRenderModel {
+            tiles: state.tiles.clone(),
+            palette: crate::BehaviorRenderPalette {
+                active: crate::palette::WHITE,
+                inactive: crate::palette::BLACK,
+                stable: crate::palette::YELLOW,
+            },
+            trigger_types: None,
+            tile_colors: None,
+        }
+    }
+
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        let max = MAX_PAGES_PER_AXIS as i32;
+        vec![
+            number_item("pagesX", "Pages X", 1, max, 1),
+            number_item("pagesY", "Pages Y", 1, max, 1),
+            number_item("pageX", "Page X", 1, max, 1),
+            number_item("pageY", "Page Y", 1, max, 1),
+            number_item("advanceSteps", "Advance", 0, MAX_ADVANCE_STEPS as i32, 1),
+        ]
+    }
+
+    /// A plain single page saves exactly as before pages existed.
+    fn save(state: &SequencerState) -> Result<Value, String> {
+        let mut value = serde_json::to_value(state).map_err(|error| error.to_string())?;
+        let single_page = state.pages_x == 1 && state.pages_y == 1 && state.advance_steps == 0;
+        if let (true, Some(object)) = (single_page, value.as_object_mut()) {
+            for key in [
+                "pagesX",
+                "pagesY",
+                "pageX",
+                "pageY",
+                "advanceSteps",
+                "pages",
+                "tickCounter",
+            ] {
+                object.remove(key);
+            }
+        }
+        Ok(value)
+    }
+
+    fn restore(data: Value) -> Result<SequencerState, String> {
+        serde_json::from_value(data)
+            .map(normalized)
+            .map_err(|error| error.to_string())
+    }
 }
 
 /// Clamps the canvas and view after a config change or an older save, and shows the page in
@@ -88,101 +186,6 @@ fn show_page(state: &mut SequencerState) {
     .map(|page| page.tiles.clone())
     .unwrap_or_default();
     state.tiles.resize(TILE_COUNT, false);
-}
-
-pub fn on_input(
-    state: SequencerState,
-    input: DeviceInput,
-    _context: &mut BehaviorContext,
-) -> SequencerState {
-    match input {
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            let mut next = state.clone();
-            let index = grid_index(x, y);
-            next.tiles[index] = !next.tiles[index];
-            let tiles = next.tiles.clone();
-            let pages = next.pages.get_or_insert_with(Vec::new);
-            store_page(pages, next.page_x, next.page_y, &tiles);
-            next
-        }
-        _ => state,
-    }
-}
-
-/// Turns the page on every `advance_steps`-th step after the first, so with Step Rate 1/1 and
-/// 1 step the view changes on each new bar.
-pub fn on_tick(state: SequencerState, _context: &mut BehaviorContext) -> SequencerState {
-    if state.advance_steps == 0 {
-        return state;
-    }
-    let mut next = state;
-    let due = next.tick_counter > 0 && next.tick_counter.is_multiple_of(next.advance_steps);
-    next.tick_counter += 1;
-    if due && next.pages_x * next.pages_y > 1 {
-        (next.page_x, next.page_y) =
-            next_page(next.page_x, next.page_y, next.pages_x, next.pages_y, 1);
-        show_page(&mut next);
-    }
-    next
-}
-
-/// Stop or reset restarts the count and, while Advance turns pages, the song from page 1, 1.
-pub(crate) fn reset_transport_phase(state: &mut SequencerState) {
-    state.tick_counter = 0;
-    if state.advance_steps > 0 {
-        (state.page_x, state.page_y) = (1, 1);
-        show_page(state);
-    }
-}
-
-pub fn render_model(state: &SequencerState) -> BehaviorRenderModel {
-    BehaviorRenderModel {
-        tiles: state.tiles.clone(),
-        palette: crate::BehaviorRenderPalette {
-            active: crate::palette::WHITE,
-            inactive: crate::palette::BLACK,
-            stable: crate::palette::YELLOW,
-        },
-        trigger_types: None,
-        tile_colors: None,
-    }
-}
-
-pub fn config_menu() -> Vec<BehaviorConfigItem> {
-    let max = MAX_PAGES_PER_AXIS as i32;
-    vec![
-        number_item("pagesX", "Pages X", 1, max, 1),
-        number_item("pagesY", "Pages Y", 1, max, 1),
-        number_item("pageX", "Page X", 1, max, 1),
-        number_item("pageY", "Page Y", 1, max, 1),
-        number_item("advanceSteps", "Advance", 0, MAX_ADVANCE_STEPS as i32, 1),
-    ]
-}
-
-/// A plain single page saves exactly as before pages existed.
-pub fn serialize(state: &SequencerState) -> Result<Value, String> {
-    let mut value = serde_json::to_value(state).map_err(|error| error.to_string())?;
-    let single_page = state.pages_x == 1 && state.pages_y == 1 && state.advance_steps == 0;
-    if let (true, Some(object)) = (single_page, value.as_object_mut()) {
-        for key in [
-            "pagesX",
-            "pagesY",
-            "pageX",
-            "pageY",
-            "advanceSteps",
-            "pages",
-            "tickCounter",
-        ] {
-            object.remove(key);
-        }
-    }
-    Ok(value)
-}
-
-pub fn deserialize(data: Value) -> Result<SequencerState, String> {
-    serde_json::from_value(data)
-        .map(normalized)
-        .map_err(|error| error.to_string())
 }
 
 #[cfg(test)]

@@ -6,6 +6,7 @@ use crate::behavior_random::{dithered_pct, tile_roll_pct};
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -60,119 +61,132 @@ struct Config {
     #[serde(rename = "mergePct")]
     merge_pct: Option<Value>,
 }
-pub fn lava_lamp_init(config: Value) -> Result<LavaLampState, String> {
-    let mut s = from_config(config);
-    let f = field(&s);
-    s.trigger_types = triggers(&f, &f, &[]);
-    Ok(s)
-}
-pub fn lava_lamp_deserialize(data: Value) -> Result<LavaLampState, String> {
-    lava_lamp_init(data)
-}
-pub fn lava_lamp_serialize(state: &LavaLampState) -> Result<Value, String> {
-    let mut s = state.clone();
-    normalize(&mut s);
-    serde_json::to_value(s).map_err(|e| e.to_string())
-}
-pub fn lava_lamp_on_input(
-    mut s: LavaLampState,
-    input: DeviceInput,
-    _: &mut BehaviorContext,
-) -> LavaLampState {
-    normalize(&mut s);
-    let prev = field(&s);
-    let mut forced = Vec::new();
-    match input {
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            let px = (x as i16) * 16 + 8;
-            let py = (y as i16) * 16 + 8;
-            if usize::from(s.active_count) < BLOBS {
-                let i = usize::from(s.active_count);
-                s.active_count += 1;
-                s.blob_count = s.active_count;
-                s.x[i] = px;
-                s.y[i] = py;
-                s.vx[i] = 0;
-                s.vy[i] = 0;
-                s.radius[i] = 18
-            } else {
-                let i = nearest(&s, px, py);
-                s.x[i] = px;
-                s.y[i] = py;
-                s.vx[i] = 0;
-                s.vy[i] = 0
+impl BehaviorWorld for LavaLampState {
+    fn init(config: Value) -> Result<LavaLampState, String> {
+        let mut s = from_config(config);
+        let f = field(&s);
+        s.trigger_types = triggers(&f, &f, &[]);
+        Ok(s)
+    }
+
+    fn restore(data: Value) -> Result<LavaLampState, String> {
+        LavaLampState::init(data)
+    }
+
+    fn save(state: &LavaLampState) -> Result<Value, String> {
+        let mut s = state.clone();
+        normalize(&mut s);
+        serde_json::to_value(s).map_err(|e| e.to_string())
+    }
+
+    fn on_input(
+        mut s: LavaLampState,
+        input: DeviceInput,
+        _: &mut BehaviorContext,
+    ) -> LavaLampState {
+        normalize(&mut s);
+        let prev = field(&s);
+        let mut forced = Vec::new();
+        match input {
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                let px = (x as i16) * 16 + 8;
+                let py = (y as i16) * 16 + 8;
+                if usize::from(s.active_count) < BLOBS {
+                    let i = usize::from(s.active_count);
+                    s.active_count += 1;
+                    s.blob_count = s.active_count;
+                    s.x[i] = px;
+                    s.y[i] = py;
+                    s.vx[i] = 0;
+                    s.vy[i] = 0;
+                    s.radius[i] = 18
+                } else {
+                    let i = nearest(&s, px, py);
+                    s.x[i] = px;
+                    s.y[i] = py;
+                    s.vx[i] = 0;
+                    s.vy[i] = 0
+                }
+                forced.push(grid_index(x, y))
             }
-            forced.push(grid_index(x, y))
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "heatLamp" =>
+            {
+                s.heat_ticks = 1;
+                s.trigger_types = triggers(&prev, &prev, &[]);
+                return s;
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "resetBlobs" =>
+            {
+                reset_changed(&mut s, &mut forced)
+            }
+            _ => return s,
         }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "heatLamp" =>
-        {
-            s.heat_ticks = 1;
-            s.trigger_types = triggers(&prev, &prev, &[]);
-            return s;
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "resetBlobs" =>
-        {
-            reset_changed(&mut s, &mut forced)
-        }
-        _ => return s,
+        let next = field(&s);
+        s.trigger_types = triggers(&prev, &next, &forced);
+        s
     }
-    let next = field(&s);
-    s.trigger_types = triggers(&prev, &next, &forced);
-    s
-}
-pub fn lava_lamp_on_tick(mut s: LavaLampState, _: &mut BehaviorContext) -> LavaLampState {
-    normalize(&mut s);
-    let prev = field(&s);
-    let mut forced = Vec::new();
-    for i in 0..usize::from(s.active_count) {
-        if s.tick_counter.is_multiple_of(2) {
-            s.vx[i] += tile_roll_pct(s.tick_counter, i, 41) as i16 % 5 - 2;
-            s.vy[i] += tile_roll_pct(s.tick_counter, i, 43) as i16 % 5 - 2;
+
+    fn on_tick(mut s: LavaLampState, _: &mut BehaviorContext) -> LavaLampState {
+        normalize(&mut s);
+        let prev = field(&s);
+        let mut forced = Vec::new();
+        for i in 0..usize::from(s.active_count) {
+            if s.tick_counter.is_multiple_of(2) {
+                s.vx[i] += tile_roll_pct(s.tick_counter, i, 41) as i16 % 5 - 2;
+                s.vy[i] += tile_roll_pct(s.tick_counter, i, 43) as i16 % 5 - 2;
+            }
+            let lift =
+                dithered_pct(s.heat_pct, 5, s.tick_counter, i, 47) + i16::from(s.heat_ticks) * 2;
+            s.vy[i] += convection(s.y[i], s.vy[i], lift);
+            s.vx[i] += tile_roll_pct(s.tick_counter, i, 5) as i16 % 3 - 1;
+            let damp = 100 - i16::from(s.viscosity_pct / 2);
+            s.vx[i] = (s.vx[i] * damp / 100).clamp(-12, 12);
+            s.vy[i] = (s.vy[i] * damp / 100).clamp(-12, 12);
+            s.x[i] += s.vx[i];
+            s.y[i] += s.vy[i];
+            reflect(&mut s.x[i], &mut s.vx[i]);
+            reflect(&mut s.y[i], &mut s.vy[i]);
         }
-        let lift = dithered_pct(s.heat_pct, 5, s.tick_counter, i, 47) + i16::from(s.heat_ticks) * 2;
-        s.vy[i] += convection(s.y[i], s.vy[i], lift);
-        s.vx[i] += tile_roll_pct(s.tick_counter, i, 5) as i16 % 3 - 1;
-        let damp = 100 - i16::from(s.viscosity_pct / 2);
-        s.vx[i] = (s.vx[i] * damp / 100).clamp(-12, 12);
-        s.vy[i] = (s.vy[i] * damp / 100).clamp(-12, 12);
-        s.x[i] += s.vx[i];
-        s.y[i] += s.vy[i];
-        reflect(&mut s.x[i], &mut s.vx[i]);
-        reflect(&mut s.y[i], &mut s.vy[i]);
+        merge(&mut s, &mut forced);
+        split(&mut s, &mut forced);
+        renew_static_tail(&mut s, &prev, &mut forced);
+        s.heat_ticks = s.heat_ticks.saturating_sub(1);
+        s.tick_counter = s.tick_counter.wrapping_add(1);
+        let next = field(&s);
+        s.trigger_types = triggers(&prev, &next, &forced);
+        s
     }
-    merge(&mut s, &mut forced);
-    split(&mut s, &mut forced);
-    renew_static_tail(&mut s, &prev, &mut forced);
-    s.heat_ticks = s.heat_ticks.saturating_sub(1);
-    s.tick_counter = s.tick_counter.wrapping_add(1);
-    let next = field(&s);
-    s.trigger_types = triggers(&prev, &next, &forced);
-    s
-}
-pub fn lava_lamp_render_model(s: &LavaLampState) -> BehaviorRenderModel {
-    let f = field(s);
-    BehaviorRenderModel {
-        tiles: f.iter().map(|v| *v >= VISIBLE).collect(),
-        palette: crate::BehaviorRenderPalette {
-            active: [255, 120, 80],
-            inactive: crate::palette::BLACK,
-            stable: [160, 50, 120],
-        },
-        trigger_types: Some(s.trigger_types.clone()),
-        tile_colors: None,
+
+    fn render_model(s: &LavaLampState) -> BehaviorRenderModel {
+        let f = field(s);
+        BehaviorRenderModel {
+            tiles: f.iter().map(|v| *v >= VISIBLE).collect(),
+            palette: crate::BehaviorRenderPalette {
+                active: [255, 120, 80],
+                inactive: crate::palette::BLACK,
+                stable: [160, 50, 120],
+            },
+            trigger_types: Some(s.trigger_types.clone()),
+            tile_colors: None,
+        }
     }
-}
-pub fn lava_lamp_config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        number_item("blobCount", "Blob Count", 1, 8, 1),
-        number_item("viscosityPct", "Viscosity", 0, 100, 1),
-        number_item("heatPct", "Heat", 0, 100, 1),
-        number_item("mergePct", "Merge", 0, 100, 1),
-        action_item("heatLamp", "Heat Lamp"),
-        action_item("resetBlobs", "Reset Blobs"),
-    ]
+
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            number_item("blobCount", "Blob Count", 1, 8, 1),
+            number_item("viscosityPct", "Viscosity", 0, 100, 1),
+            number_item("heatPct", "Heat", 0, 100, 1),
+            number_item("mergePct", "Merge", 0, 100, 1),
+            action_item("heatLamp", "Heat Lamp"),
+            action_item("resetBlobs", "Reset Blobs"),
+        ]
+    }
+
+    fn reset_transport_phase(state: &mut Self) {
+        state.tick_counter = 0;
+    }
 }
 fn from_config(v: Value) -> LavaLampState {
     let c: Config = serde_json::from_value(v).unwrap_or_default();

@@ -18,12 +18,12 @@ fn state_with_tiles(tiles: &[usize], config: Value) -> TwinkleState {
                 .collect(),
         ),
     );
-    twinkle_deserialize(Value::Object(object)).unwrap()
+    TwinkleState::restore(Value::Object(object)).unwrap()
 }
 
 #[test]
 fn defaults_ranges_menu_and_palette_match_frozen_contract() {
-    let state = twinkle_init(Value::Null).unwrap();
+    let state = TwinkleState::init(Value::Null).unwrap();
     assert_eq!(active_count(&state), 3);
     assert_eq!(state.density, 3);
     assert_eq!(state.birth_chance_pct, 70);
@@ -33,7 +33,7 @@ fn defaults_ranges_menu_and_palette_match_frozen_contract() {
     assert_eq!(state.seed, 1);
     assert_eq!(state.rng_counter, 0);
 
-    let menu = twinkle_config_menu();
+    let menu = TwinkleState::config_menu();
     assert_eq!(
         menu.iter()
             .map(|item| item.key.as_str())
@@ -53,7 +53,7 @@ fn defaults_ranges_menu_and_palette_match_frozen_contract() {
     assert_eq!((menu[3].min, menu[3].max), (Some(1), Some(32)));
     assert_eq!((menu[5].min, menu[5].max), (Some(0), Some(65535)));
 
-    let model = twinkle_render_model(&state);
+    let model = TwinkleState::render_model(&state);
     assert_eq!(model.palette.active, [80, 170, 255]);
     assert_eq!(model.palette.stable, [18, 48, 82]);
     assert_eq!(model.palette.inactive, [0, 0, 0]);
@@ -62,8 +62,8 @@ fn defaults_ranges_menu_and_palette_match_frozen_contract() {
 
 #[test]
 fn missing_tiles_seed_but_explicit_empty_stays_empty() {
-    let seeded = twinkle_deserialize(serde_json::json!({"seed": 22})).unwrap();
-    let empty = twinkle_deserialize(serde_json::json!({"tiles": [], "seed": 22})).unwrap();
+    let seeded = TwinkleState::restore(serde_json::json!({"seed": 22})).unwrap();
+    let empty = TwinkleState::restore(serde_json::json!({"tiles": [], "seed": 22})).unwrap();
     assert_eq!(active_count(&seeded), 3);
     assert_eq!(active_count(&empty), 0);
     assert!(empty.ages.iter().all(|age| *age == 0));
@@ -75,7 +75,7 @@ fn missing_tiles_seed_but_explicit_empty_stays_empty() {
 
 #[test]
 fn malformed_state_is_safe_and_normalized_deterministically() {
-    let state = twinkle_deserialize(serde_json::json!({
+    let state = TwinkleState::restore(serde_json::json!({
         "tiles": [true, "bad", true, true, true, true, true, false],
         "ages": [255, -1, 99, "bad"],
         "density": -1,
@@ -131,11 +131,11 @@ fn cap_reduction_and_manual_grid_semantics_are_deterministic() {
     );
 
     let mut state = state_with_tiles(&[], serde_json::json!({"density": 1}));
-    state = twinkle_on_input(state, DeviceInput::GridPress { x: 0, y: 0 }, &mut context());
+    state = TwinkleState::on_input(state, DeviceInput::GridPress { x: 0, y: 0 }, &mut context());
     assert!(state.tiles[grid_index(0, 0)]);
     assert_eq!(state.ages[0], 0);
     assert_eq!(state.trigger_types[0], TileTriggerType::Activate);
-    let unchanged = twinkle_on_input(
+    let unchanged = TwinkleState::on_input(
         state.clone(),
         DeviceInput::GridPress { x: 7, y: 7 },
         &mut context(),
@@ -144,14 +144,14 @@ fn cap_reduction_and_manual_grid_semantics_are_deterministic() {
     assert!(unchanged.tiles[63]);
     assert_eq!(unchanged.trigger_types[0], TileTriggerType::Deactivate);
     assert_eq!(unchanged.trigger_types[63], TileTriggerType::Activate);
-    let out_of_range = twinkle_on_input(
+    let out_of_range = TwinkleState::on_input(
         unchanged.clone(),
         DeviceInput::GridPress { x: 8, y: 0 },
         &mut context(),
     );
     assert_eq!(out_of_range, unchanged);
 
-    let state = twinkle_on_input(
+    let state = TwinkleState::on_input(
         unchanged,
         DeviceInput::GridPress { x: 7, y: 7 },
         &mut context(),
@@ -160,7 +160,8 @@ fn cap_reduction_and_manual_grid_semantics_are_deterministic() {
     assert!(!state.tiles[63]);
 
     let state = state_with_tiles(&[0], serde_json::json!({"density": 1}));
-    let state = twinkle_on_input(state, DeviceInput::GridPress { x: 7, y: 7 }, &mut context());
+    let state =
+        TwinkleState::on_input(state, DeviceInput::GridPress { x: 7, y: 7 }, &mut context());
     assert!(!state.tiles[0]);
     assert!(state.tiles[63]);
     assert_eq!(state.trigger_types[0], TileTriggerType::Deactivate);
@@ -173,7 +174,7 @@ fn density_reduction_marks_removed_stars_as_deactivated() {
     tiles[1] = true;
     tiles[3] = true;
     tiles[5] = true;
-    let state = twinkle_init(serde_json::json!({
+    let state = TwinkleState::init(serde_json::json!({
         "tiles": tiles.clone(),
         "density": 2
     }))
@@ -183,7 +184,7 @@ fn density_reduction_marks_removed_stars_as_deactivated() {
     assert_eq!(state.trigger_types[3], TileTriggerType::Stable);
     assert_eq!(state.trigger_types[5], TileTriggerType::Deactivate);
 
-    let restored = twinkle_deserialize(serde_json::json!({
+    let restored = TwinkleState::restore(serde_json::json!({
         "tiles": tiles,
         "density": 2
     }))
@@ -195,7 +196,8 @@ fn density_reduction_marks_removed_stars_as_deactivated() {
 fn valid_manual_press_recomputes_and_clears_stale_markers() {
     let mut state = state_with_tiles(&[0, 1], serde_json::json!({"density": 2}));
     state.trigger_types[7] = TileTriggerType::Deactivate;
-    let state = twinkle_on_input(state, DeviceInput::GridPress { x: 0, y: 0 }, &mut context());
+    let state =
+        TwinkleState::on_input(state, DeviceInput::GridPress { x: 0, y: 0 }, &mut context());
     assert_eq!(state.trigger_types[0], TileTriggerType::Deactivate);
     assert_eq!(state.trigger_types[1], TileTriggerType::Stable);
     assert_eq!(state.trigger_types[7], TileTriggerType::None);
@@ -214,7 +216,7 @@ fn tick_honors_chances_life_cap_and_single_birth_death() {
             "ages": [0]
         }),
     );
-    let next = twinkle_on_tick(state, &mut context());
+    let next = TwinkleState::on_tick(state, &mut context());
     assert_eq!(active_count(&next), 1);
     assert_eq!(
         next.trigger_types
@@ -241,7 +243,7 @@ fn tick_honors_chances_life_cap_and_single_birth_death() {
             "starLife": 32
         }),
     );
-    let next = twinkle_on_tick(state, &mut context());
+    let next = TwinkleState::on_tick(state, &mut context());
     assert!(next.tiles[0]);
     assert_eq!(next.ages[0], 1);
     assert_eq!(next.rng_counter, 1);
@@ -256,7 +258,7 @@ fn tick_honors_chances_life_cap_and_single_birth_death() {
             "ages": [7]
         }),
     );
-    let next = twinkle_on_tick(state, &mut context());
+    let next = TwinkleState::on_tick(state, &mut context());
     assert!(!next.tiles[0]);
     assert_eq!(next.ages[0], 0);
 
@@ -264,7 +266,7 @@ fn tick_honors_chances_life_cap_and_single_birth_death() {
         &[],
         serde_json::json!({"density": 5, "birthChancePct": 100, "fadeChancePct": 0}),
     );
-    let next = twinkle_on_tick(state, &mut context());
+    let next = TwinkleState::on_tick(state, &mut context());
     assert_eq!(active_count(&next), 1);
 
     let state = state_with_tiles(
@@ -276,7 +278,10 @@ fn tick_honors_chances_life_cap_and_single_birth_death() {
             "clusterBiasPct": 100
         }),
     );
-    assert_eq!(active_count(&twinkle_on_tick(state, &mut context())), 1);
+    assert_eq!(
+        active_count(&TwinkleState::on_tick(state, &mut context())),
+        1
+    );
 }
 
 #[test]
@@ -292,7 +297,7 @@ fn cluster_bias_uses_clipped_non_wrapping_neighborhoods() {
                 "clusterBiasPct": 100
             }),
         );
-        let next = twinkle_on_tick(state, &mut context());
+        let next = TwinkleState::on_tick(state, &mut context());
         let born = next
             .tiles
             .iter()
@@ -311,14 +316,14 @@ fn actions_and_transitions_are_replayable() {
         &[],
         serde_json::json!({"density": 4, "seed": 99, "birthChancePct": 0}),
     );
-    state = twinkle_on_input(
+    state = TwinkleState::on_input(
         state,
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "reseedStars".into(),
         }),
         &mut context(),
     );
-    let replay = twinkle_on_input(
+    let replay = TwinkleState::on_input(
         state_with_tiles(&[], serde_json::json!({"density": 4, "seed": 99})),
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "reseedStars".into(),
@@ -329,7 +334,7 @@ fn actions_and_transitions_are_replayable() {
     assert_eq!(state.rng_counter, 0);
     assert_eq!(active_count(&state), 4);
 
-    let cleared = twinkle_on_input(
+    let cleared = TwinkleState::on_input(
         state,
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "clearStars".into(),
@@ -363,13 +368,13 @@ fn serialization_round_trip_preserves_replay_and_only_serializes_frozen_state() 
             "ages": [0,0,4,0,0,0,0,0,0,9]
         }),
     );
-    state = twinkle_on_tick(state, &mut context());
-    let serialized = twinkle_serialize(&state).unwrap();
+    state = TwinkleState::on_tick(state, &mut context());
+    let serialized = TwinkleState::save(&state).unwrap();
     assert!(serialized.get("triggerTypes").is_none());
     assert!(serialized.get("tickCounter").is_none());
     assert_eq!(serialized["rngCounter"], state.rng_counter);
-    let restored = twinkle_deserialize(serialized.clone()).unwrap();
-    assert_eq!(twinkle_serialize(&restored).unwrap(), serialized);
+    let restored = TwinkleState::restore(serialized.clone()).unwrap();
+    assert_eq!(TwinkleState::save(&restored).unwrap(), serialized);
     assert!(restored
         .trigger_types
         .iter()
@@ -384,13 +389,13 @@ fn serialization_round_trip_preserves_replay_and_only_serializes_frozen_state() 
         }));
 
     let mut left = restored.clone();
-    let mut right = twinkle_deserialize(serialized).unwrap();
+    let mut right = TwinkleState::restore(serialized).unwrap();
     for _ in 0..12 {
-        left = twinkle_on_tick(left, &mut context());
-        right = twinkle_on_tick(right, &mut context());
+        left = TwinkleState::on_tick(left, &mut context());
+        right = TwinkleState::on_tick(right, &mut context());
         assert_eq!(
-            twinkle_serialize(&left).unwrap(),
-            twinkle_serialize(&right).unwrap()
+            TwinkleState::save(&left).unwrap(),
+            TwinkleState::save(&right).unwrap()
         );
     }
 }

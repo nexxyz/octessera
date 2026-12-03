@@ -5,6 +5,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -54,166 +55,165 @@ struct Config {
     starve_ticks: Option<Value>,
 }
 
-pub fn predator_prey_init(config: Value) -> Result<PredatorPreyState, String> {
-    let config: Config = serde_json::from_value(config).unwrap_or_default();
-    let has_tiles = config.tiles.as_ref().is_some_and(|value| value.is_array());
-    let mut state = PredatorPreyState {
-        tiles: norm_tiles(config.tiles.map(array_values).unwrap_or_default()),
-        energy: norm_energy(config.energy.map(array_values).unwrap_or_default()),
-        trigger_types: restore_trigger_types(parse_triggers(config.trigger_types)),
-        grass_grow_chance_pct: num(config.grass_grow_chance_pct, 45, 100),
-        herbivore_reproduce_pct: num(config.herbivore_reproduce_pct, 15, 100),
-        predator_reproduce_pct: num(config.predator_reproduce_pct, 8, 100),
-        starve_ticks: num(config.starve_ticks, 8, 32).max(1),
-    };
-    normalize(&mut state);
-    if !has_tiles {
-        starter(&mut state);
+impl BehaviorWorld for PredatorPreyState {
+    fn init(config: Value) -> Result<PredatorPreyState, String> {
+        let config: Config = serde_json::from_value(config).unwrap_or_default();
+        let has_tiles = config.tiles.as_ref().is_some_and(|value| value.is_array());
+        let mut state = PredatorPreyState {
+            tiles: norm_tiles(config.tiles.map(array_values).unwrap_or_default()),
+            energy: norm_energy(config.energy.map(array_values).unwrap_or_default()),
+            trigger_types: restore_trigger_types(parse_triggers(config.trigger_types)),
+            grass_grow_chance_pct: num(config.grass_grow_chance_pct, 45, 100),
+            herbivore_reproduce_pct: num(config.herbivore_reproduce_pct, 15, 100),
+            predator_reproduce_pct: num(config.predator_reproduce_pct, 8, 100),
+            starve_ticks: num(config.starve_ticks, 8, 32).max(1),
+        };
+        normalize(&mut state);
+        if !has_tiles {
+            starter(&mut state);
+        }
+        state.trigger_types = triggers(&state.tiles, &state.tiles, &[], &[]);
+        Ok(state)
     }
-    state.trigger_types = triggers(&state.tiles, &state.tiles, &[], &[]);
-    Ok(state)
-}
 
-pub fn predator_prey_deserialize(data: Value) -> Result<PredatorPreyState, String> {
-    let config: Config = serde_json::from_value(data).unwrap_or_default();
-    let has_tiles = config.tiles.as_ref().is_some_and(|value| value.is_array());
-    let mut state = PredatorPreyState {
-        tiles: norm_tiles(config.tiles.map(array_values).unwrap_or_default()),
-        energy: norm_energy(config.energy.map(array_values).unwrap_or_default()),
-        trigger_types: restore_trigger_types(parse_triggers(config.trigger_types)),
-        grass_grow_chance_pct: num(config.grass_grow_chance_pct, 45, 100),
-        herbivore_reproduce_pct: num(config.herbivore_reproduce_pct, 15, 100),
-        predator_reproduce_pct: num(config.predator_reproduce_pct, 8, 100),
-        starve_ticks: num(config.starve_ticks, 8, 32).max(1),
-    };
-    normalize(&mut state);
-    if !has_tiles {
-        starter(&mut state);
+    fn restore(data: Value) -> Result<PredatorPreyState, String> {
+        let config: Config = serde_json::from_value(data).unwrap_or_default();
+        let has_tiles = config.tiles.as_ref().is_some_and(|value| value.is_array());
+        let mut state = PredatorPreyState {
+            tiles: norm_tiles(config.tiles.map(array_values).unwrap_or_default()),
+            energy: norm_energy(config.energy.map(array_values).unwrap_or_default()),
+            trigger_types: restore_trigger_types(parse_triggers(config.trigger_types)),
+            grass_grow_chance_pct: num(config.grass_grow_chance_pct, 45, 100),
+            herbivore_reproduce_pct: num(config.herbivore_reproduce_pct, 15, 100),
+            predator_reproduce_pct: num(config.predator_reproduce_pct, 8, 100),
+            starve_ticks: num(config.starve_ticks, 8, 32).max(1),
+        };
+        normalize(&mut state);
+        if !has_tiles {
+            starter(&mut state);
+        }
+        state.trigger_types = state
+            .tiles
+            .iter()
+            .map(|c| {
+                if *c == EMPTY {
+                    TileTriggerType::None
+                } else {
+                    TileTriggerType::Stable
+                }
+            })
+            .collect();
+        Ok(state)
     }
-    state.trigger_types = state
-        .tiles
-        .iter()
-        .map(|c| {
-            if *c == EMPTY {
-                TileTriggerType::None
-            } else {
-                TileTriggerType::Stable
+
+    fn save(state: &PredatorPreyState) -> Result<Value, String> {
+        let mut state = state.clone();
+        normalize(&mut state);
+        serde_json::to_value(state).map_err(|e| e.to_string())
+    }
+
+    fn on_input(
+        mut state: PredatorPreyState,
+        input: DeviceInput,
+        _context: &mut BehaviorContext,
+    ) -> PredatorPreyState {
+        normalize(&mut state);
+        let prev = state.tiles.clone();
+        match input {
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                let i = grid_index(x, y);
+                state.tiles[i] = (state.tiles[i] + 1) % 4;
+                state.energy[i] = if state.tiles[i] >= HERBIVORE {
+                    state.starve_ticks
+                } else {
+                    0
+                };
             }
-        })
-        .collect();
-    Ok(state)
-}
-
-pub fn predator_prey_serialize(state: &PredatorPreyState) -> Result<Value, String> {
-    let mut state = state.clone();
-    normalize(&mut state);
-    serde_json::to_value(state).map_err(|e| e.to_string())
-}
-
-pub fn predator_prey_on_input(
-    mut state: PredatorPreyState,
-    input: DeviceInput,
-    _context: &mut BehaviorContext,
-) -> PredatorPreyState {
-    normalize(&mut state);
-    let prev = state.tiles.clone();
-    match input {
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            let i = grid_index(x, y);
-            state.tiles[i] = (state.tiles[i] + 1) % 4;
-            state.energy[i] = if state.tiles[i] >= HERBIVORE {
-                state.starve_ticks
-            } else {
-                0
-            };
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "reseedEcosystem" =>
+            {
+                let forced = starter(&mut state);
+                state.trigger_types = triggers_from_tiles_forced(&prev, &state.tiles, &forced);
+                return state;
+            }
+            _ => return state,
         }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "reseedEcosystem" =>
-        {
-            let forced = starter(&mut state);
-            state.trigger_types = triggers_from_tiles_forced(&prev, &state.tiles, &forced);
-            return state;
-        }
-        _ => return state,
+        state.trigger_types = triggers_from_tiles(&prev, &state.tiles);
+        state
     }
-    state.trigger_types = triggers_from_tiles(&prev, &state.tiles);
-    state
-}
 
-pub fn predator_prey_on_tick(
-    mut state: PredatorPreyState,
-    _context: &mut BehaviorContext,
-) -> PredatorPreyState {
-    let prev = state.tiles.clone();
-    let prev_energy = state.energy.clone();
-    let mut next = vec![EMPTY; TILE_COUNT];
-    let mut energy = vec![0; TILE_COUNT];
-    let mut reserved = vec![false; TILE_COUNT];
-    let mut eaten = vec![false; TILE_COUNT];
-    let mut bursts = Vec::new();
-    let mut force_activate = Vec::new();
-    for i in 0..TILE_COUNT {
-        if prev[i] == GRASS {
-            next[i] = GRASS;
-        }
-    }
-    let mut buffers = StepBuffers {
-        next: &mut next,
-        energy: &mut energy,
-        reserved: &mut reserved,
-        eaten: &mut eaten,
-        bursts: &mut bursts,
-        force_activate: &mut force_activate,
-    };
-    for y in 0..GRID_HEIGHT {
-        for x in 0..GRID_WIDTH {
-            if prev[grid_index(x, y)] == PREDATOR {
-                ActorStep::Predator.act(x, y, &prev, &prev_energy, &mut buffers, &state);
+    fn on_tick(mut state: PredatorPreyState, _context: &mut BehaviorContext) -> PredatorPreyState {
+        let prev = state.tiles.clone();
+        let prev_energy = state.energy.clone();
+        let mut next = vec![EMPTY; TILE_COUNT];
+        let mut energy = vec![0; TILE_COUNT];
+        let mut reserved = vec![false; TILE_COUNT];
+        let mut eaten = vec![false; TILE_COUNT];
+        let mut bursts = Vec::new();
+        let mut force_activate = Vec::new();
+        for i in 0..TILE_COUNT {
+            if prev[i] == GRASS {
+                next[i] = GRASS;
             }
         }
-    }
-    for y in 0..GRID_HEIGHT {
-        for x in 0..GRID_WIDTH {
-            let i = grid_index(x, y);
-            if prev[i] == HERBIVORE && !buffers.eaten[i] {
-                ActorStep::Herbivore.act(x, y, &prev, &prev_energy, &mut buffers, &state);
+        let mut buffers = StepBuffers {
+            next: &mut next,
+            energy: &mut energy,
+            reserved: &mut reserved,
+            eaten: &mut eaten,
+            bursts: &mut bursts,
+            force_activate: &mut force_activate,
+        };
+        for y in 0..GRID_HEIGHT {
+            for x in 0..GRID_WIDTH {
+                if prev[grid_index(x, y)] == PREDATOR {
+                    ActorStep::Predator.act(x, y, &prev, &prev_energy, &mut buffers, &state);
+                }
             }
         }
+        for y in 0..GRID_HEIGHT {
+            for x in 0..GRID_WIDTH {
+                let i = grid_index(x, y);
+                if prev[i] == HERBIVORE && !buffers.eaten[i] {
+                    ActorStep::Herbivore.act(x, y, &prev, &prev_energy, &mut buffers, &state);
+                }
+            }
+        }
+        let mut rng = crate::behavior_random::rng();
+        for tile in next.iter_mut().take(TILE_COUNT) {
+            if *tile == EMPTY && rng.gen_range(0..300) < u16::from(state.grass_grow_chance_pct) {
+                *tile = GRASS;
+            }
+        }
+        state.tiles = next;
+        state.energy = energy;
+        force_activate.extend(reseed_extinct(&mut state));
+        state.trigger_types = triggers(&prev, &state.tiles, &bursts, &force_activate);
+        state
     }
-    let mut rng = crate::behavior_random::rng();
-    for tile in next.iter_mut().take(TILE_COUNT) {
-        if *tile == EMPTY && rng.gen_range(0..300) < u16::from(state.grass_grow_chance_pct) {
-            *tile = GRASS;
+
+    fn render_model(state: &PredatorPreyState) -> BehaviorRenderModel {
+        BehaviorRenderModel {
+            tiles: state.tiles.iter().map(|c| *c != EMPTY).collect(),
+            palette: crate::BehaviorRenderPalette {
+                active: [255, 180, 80],
+                inactive: crate::palette::BLACK,
+                stable: crate::palette::GREEN,
+            },
+            trigger_types: Some(state.trigger_types.clone()),
+            tile_colors: None,
         }
     }
-    state.tiles = next;
-    state.energy = energy;
-    force_activate.extend(reseed_extinct(&mut state));
-    state.trigger_types = triggers(&prev, &state.tiles, &bursts, &force_activate);
-    state
-}
 
-pub fn predator_prey_render_model(state: &PredatorPreyState) -> BehaviorRenderModel {
-    BehaviorRenderModel {
-        tiles: state.tiles.iter().map(|c| *c != EMPTY).collect(),
-        palette: crate::BehaviorRenderPalette {
-            active: [255, 180, 80],
-            inactive: crate::palette::BLACK,
-            stable: crate::palette::GREEN,
-        },
-        trigger_types: Some(state.trigger_types.clone()),
-        tile_colors: None,
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            number_item("grassGrowChancePct", "Grass Grow", 0, 100, 1),
+            number_item("herbivoreReproducePct", "Herbiv. Repro", 0, 100, 1),
+            number_item("predatorReproducePct", "Predator Repro", 0, 100, 1),
+            number_item("starveTicks", "Starve Ticks", 1, 32, 1),
+            action_item("reseedEcosystem", "Reseed Ecosystem"),
+        ]
     }
-}
-
-pub fn predator_prey_config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        number_item("grassGrowChancePct", "Grass Grow", 0, 100, 1),
-        number_item("herbivoreReproducePct", "Herbiv. Repro", 0, 100, 1),
-        number_item("predatorReproducePct", "Predator Repro", 0, 100, 1),
-        number_item("starveTicks", "Starve Ticks", 1, 32, 1),
-        action_item("reseedEcosystem", "Reseed Ecosystem"),
-    ]
 }
 
 fn normalize(s: &mut PredatorPreyState) {

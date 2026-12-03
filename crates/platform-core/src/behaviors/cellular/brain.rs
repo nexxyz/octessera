@@ -7,6 +7,7 @@ use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, 
 use crate::behaviors::native_impl::state_codec::{
     array_field, number_field, restore_trigger_values,
 };
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::seq::SliceRandom;
 use serde::{Deserialize, Serialize};
@@ -31,8 +32,117 @@ pub struct BrainState {
     pub tick_counter: usize,
 }
 
-pub fn brain_init(config: Value) -> Result<BrainState, String> {
-    Ok(from_value(&config))
+impl BehaviorWorld for BrainState {
+    fn init(config: Value) -> Result<BrainState, String> {
+        Ok(from_value(&config))
+    }
+
+    fn on_input(
+        state: BrainState,
+        input: DeviceInput,
+        _context: &mut BehaviorContext,
+    ) -> BrainState {
+        match input {
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "seedRandom" =>
+            {
+                let mut next = state.clone();
+                if next.random_seed_cells == 0 {
+                    return state;
+                }
+                let previous = next.cells.clone();
+                seed_random_cells(&mut next.cells, next.random_seed_cells);
+                let previous = previous.iter().map(|cell| *cell == 1).collect::<Vec<_>>();
+                let current = next.cells.iter().map(|cell| *cell == 1).collect::<Vec<_>>();
+                next.trigger_types = trigger_types_from_tiles(&previous, &current);
+                next
+            }
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                let mut next = state.clone();
+                let index = grid_index(x, y);
+                next.cells[index] = if next.cells[index] == 0 { 1 } else { 0 };
+                let previous = state
+                    .cells
+                    .iter()
+                    .map(|cell| *cell == 1)
+                    .collect::<Vec<_>>();
+                let current = next.cells.iter().map(|cell| *cell == 1).collect::<Vec<_>>();
+                next.trigger_types = trigger_types_from_tiles(&previous, &current);
+                next
+            }
+            _ => state,
+        }
+    }
+
+    fn on_tick(state: BrainState, _context: &mut BehaviorContext) -> BrainState {
+        let mut cells = vec![0; TILE_COUNT];
+        let mut trigger_types = vec![TileTriggerType::None; TILE_COUNT];
+        for y in 0..GRID_HEIGHT {
+            for x in 0..GRID_WIDTH {
+                let index = grid_index(x, y);
+                let cell = state.cells[index];
+                let neighbors = brain_neighbors(&state.cells, x, y);
+                if cell == 0 && neighbors == state.fire_threshold {
+                    cells[index] = 1;
+                    trigger_types[index] = TileTriggerType::Activate;
+                } else if cell == 1 {
+                    cells[index] = 2;
+                    trigger_types[index] = TileTriggerType::Deactivate;
+                }
+            }
+        }
+        let tick_counter = state.tick_counter.saturating_add(1);
+        if state.seed_interval > 0
+            && state.random_seed_cells > 0
+            && state.tick_counter % state.seed_interval == state.spawn_step % state.seed_interval
+        {
+            let step = tick_counter / state.seed_interval;
+            seed_scheduled_cells(
+                &mut cells,
+                &mut trigger_types,
+                state.random_seed_cells + state.fire_threshold - 1,
+                step,
+            );
+        }
+        BrainState {
+            cells,
+            trigger_types,
+            generation: state.generation.saturating_add(1),
+            tick_counter,
+            ..state
+        }
+    }
+
+    fn restore(data: Value) -> Result<BrainState, String> {
+        Ok(from_value(&data))
+    }
+
+    fn render_model(state: &BrainState) -> BehaviorRenderModel {
+        BehaviorRenderModel {
+            tiles: state.cells.iter().map(|cell| *cell == 1).collect(),
+            palette: crate::BehaviorRenderPalette {
+                active: crate::palette::WHITE,
+                inactive: crate::palette::BLACK,
+                stable: crate::palette::BLUE,
+            },
+            trigger_types: Some(state.trigger_types.clone()),
+            tile_colors: None,
+        }
+    }
+
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            number_item("fireThreshold", "Fire Threshold", 1, 4, 1),
+            number_item("seedInterval", "Seed Interval", 0, 30, 1),
+            number_item("spawnStep", "Spawn Step", 0, 63, 1),
+            number_item("randomSeedCells", "Spawn Count", 0, 20, 1),
+            action_item("seedRandom", "Seed Random"),
+        ]
+    }
+
+    fn reset_transport_phase(state: &mut Self) {
+        state.tick_counter = 0;
+    }
 }
 
 fn brain_neighbors(cells: &[u8], x: usize, y: usize) -> usize {
@@ -50,86 +160,6 @@ fn brain_neighbors(cells: &[u8], x: usize, y: usize) -> usize {
         }
     }
     count
-}
-
-pub fn brain_on_input(
-    state: BrainState,
-    input: DeviceInput,
-    _context: &mut BehaviorContext,
-) -> BrainState {
-    match input {
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "seedRandom" =>
-        {
-            let mut next = state.clone();
-            if next.random_seed_cells == 0 {
-                return state;
-            }
-            let previous = next.cells.clone();
-            seed_random_cells(&mut next.cells, next.random_seed_cells);
-            let previous = previous.iter().map(|cell| *cell == 1).collect::<Vec<_>>();
-            let current = next.cells.iter().map(|cell| *cell == 1).collect::<Vec<_>>();
-            next.trigger_types = trigger_types_from_tiles(&previous, &current);
-            next
-        }
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            let mut next = state.clone();
-            let index = grid_index(x, y);
-            next.cells[index] = if next.cells[index] == 0 { 1 } else { 0 };
-            let previous = state
-                .cells
-                .iter()
-                .map(|cell| *cell == 1)
-                .collect::<Vec<_>>();
-            let current = next.cells.iter().map(|cell| *cell == 1).collect::<Vec<_>>();
-            next.trigger_types = trigger_types_from_tiles(&previous, &current);
-            next
-        }
-        _ => state,
-    }
-}
-
-pub fn brain_on_tick(state: BrainState, _context: &mut BehaviorContext) -> BrainState {
-    let mut cells = vec![0; TILE_COUNT];
-    let mut trigger_types = vec![TileTriggerType::None; TILE_COUNT];
-    for y in 0..GRID_HEIGHT {
-        for x in 0..GRID_WIDTH {
-            let index = grid_index(x, y);
-            let cell = state.cells[index];
-            let neighbors = brain_neighbors(&state.cells, x, y);
-            if cell == 0 && neighbors == state.fire_threshold {
-                cells[index] = 1;
-                trigger_types[index] = TileTriggerType::Activate;
-            } else if cell == 1 {
-                cells[index] = 2;
-                trigger_types[index] = TileTriggerType::Deactivate;
-            }
-        }
-    }
-    let tick_counter = state.tick_counter.saturating_add(1);
-    if state.seed_interval > 0
-        && state.random_seed_cells > 0
-        && state.tick_counter % state.seed_interval == state.spawn_step % state.seed_interval
-    {
-        let step = tick_counter / state.seed_interval;
-        seed_scheduled_cells(
-            &mut cells,
-            &mut trigger_types,
-            state.random_seed_cells + state.fire_threshold - 1,
-            step,
-        );
-    }
-    BrainState {
-        cells,
-        trigger_types,
-        generation: state.generation.saturating_add(1),
-        tick_counter,
-        ..state
-    }
-}
-
-pub fn brain_deserialize(data: Value) -> Result<BrainState, String> {
-    Ok(from_value(&data))
 }
 
 fn from_value(data: &Value) -> BrainState {
@@ -207,29 +237,6 @@ fn seed_scheduled_cells(
             trigger_types[index] = TileTriggerType::Activate;
         }
     }
-}
-
-pub fn brain_render_model(state: &BrainState) -> BehaviorRenderModel {
-    BehaviorRenderModel {
-        tiles: state.cells.iter().map(|cell| *cell == 1).collect(),
-        palette: crate::BehaviorRenderPalette {
-            active: crate::palette::WHITE,
-            inactive: crate::palette::BLACK,
-            stable: crate::palette::BLUE,
-        },
-        trigger_types: Some(state.trigger_types.clone()),
-        tile_colors: None,
-    }
-}
-
-pub fn brain_config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        number_item("fireThreshold", "Fire Threshold", 1, 4, 1),
-        number_item("seedInterval", "Seed Interval", 0, 30, 1),
-        number_item("spawnStep", "Spawn Step", 0, 63, 1),
-        number_item("randomSeedCells", "Spawn Count", 0, 20, 1),
-        action_item("seedRandom", "Seed Random"),
-    ]
 }
 
 #[cfg(test)]

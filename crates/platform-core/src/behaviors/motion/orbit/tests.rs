@@ -6,13 +6,13 @@ fn ctx() -> BehaviorContext {
 
 #[test]
 fn menu_palette_normalize_serialize() {
-    let m = orbit_config_menu();
+    let m = OrbitState::config_menu();
     assert_eq!(m[0].key, "particleCount");
     assert_eq!(m[0].max, Some(16));
     assert_eq!(m[3].key, "repelMode");
     assert_eq!(m[4].key, "resetOrbit");
     assert_eq!(m[5].key, "nudgeAttractor");
-    let s=orbit_deserialize(serde_json::json!({"x":[999],"y":[-1],"vx":[99],"vy":[-99],"activeCount":99,"attractorX":999,"attractorY":-1,"repelMode":"bad","tickCounter":9,"triggerTypes":["activate"]})).unwrap();
+    let s=OrbitState::restore(serde_json::json!({"x":[999],"y":[-1],"vx":[99],"vy":[-99],"activeCount":99,"attractorX":999,"attractorY":-1,"repelMode":"bad","tickCounter":9,"triggerTypes":["activate"]})).unwrap();
     assert_eq!(s.x[0], WORLD_MAX_X);
     assert_eq!(s.y[0], 0);
     assert_eq!(s.vx[0], SPEED);
@@ -21,18 +21,18 @@ fn menu_palette_normalize_serialize() {
     assert_eq!(s.repel_mode, "off");
     assert_eq!(s.tick_counter, 0);
     assert!(!s.trigger_types.contains(&TileTriggerType::Activate));
-    let v = orbit_serialize(&s).unwrap();
+    let v = OrbitState::save(&s).unwrap();
     assert!(v.get("triggerTypes").is_none());
     assert!(v.get("tickCounter").is_none());
     assert_eq!(
-        orbit_serialize(&orbit_deserialize(v.clone()).unwrap()).unwrap(),
+        OrbitState::save(&OrbitState::restore(v.clone()).unwrap()).unwrap(),
         v
     );
-    let model = orbit_render_model(&s);
+    let model = OrbitState::render_model(&s);
     assert_eq!(model.palette.active, [255, 210, 120]);
     assert_eq!(model.palette.inactive, crate::palette::BLACK);
 
-    let initialized = orbit_init(serde_json::json!({})).unwrap();
+    let initialized = OrbitState::init(serde_json::json!({})).unwrap();
     assert!(!initialized
         .trigger_types
         .contains(&TileTriggerType::Activate));
@@ -41,8 +41,8 @@ fn menu_palette_normalize_serialize() {
 #[test]
 fn grid_press_forces_attractor_activate() {
     let mut c = ctx();
-    let s = orbit_init(serde_json::json!({"particleCount":4})).unwrap();
-    let s = orbit_on_input(s, DeviceInput::GridPress { x: 2, y: 3 }, &mut c);
+    let s = OrbitState::init(serde_json::json!({"particleCount":4})).unwrap();
+    let s = OrbitState::on_input(s, DeviceInput::GridPress { x: 2, y: 3 }, &mut c);
     assert_eq!(s.attractor_x, 32);
     assert_eq!(s.attractor_y, 48);
     assert_eq!(s.trigger_types[grid_index(2, 3)], TileTriggerType::Activate);
@@ -51,8 +51,8 @@ fn grid_press_forces_attractor_activate() {
 #[test]
 fn tick_reflects_and_orbit_changes_velocity() {
     let mut c = ctx();
-    let s=orbit_init(serde_json::json!({"particleCount":1,"x":[0],"y":[16],"vx":[-14],"vy":[0],"attractorX":64,"attractorY":64,"attractionPct":100,"orbitPct":100})).unwrap();
-    let t = orbit_on_tick(s, &mut c);
+    let s=OrbitState::init(serde_json::json!({"particleCount":1,"x":[0],"y":[16],"vx":[-14],"vy":[0],"attractorX":64,"attractorY":64,"attractionPct":100,"orbitPct":100})).unwrap();
+    let t = OrbitState::on_tick(s, &mut c);
     assert_eq!(t.x[0], 0);
     assert!(t.vx[0] >= 0);
     assert_ne!(t.vy[0], 0);
@@ -61,8 +61,8 @@ fn tick_reflects_and_orbit_changes_velocity() {
 #[test]
 fn reset_and_nudge_are_deterministic() {
     let mut c = ctx();
-    let s = orbit_init(serde_json::json!({"particleCount":2})).unwrap();
-    let reset = orbit_on_input(
+    let s = OrbitState::init(serde_json::json!({"particleCount":2})).unwrap();
+    let reset = OrbitState::on_input(
         s,
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "resetOrbit".into(),
@@ -71,7 +71,7 @@ fn reset_and_nudge_are_deterministic() {
     );
     assert_eq!(reset.attractor_x, 64);
     assert!(reset.trigger_types.contains(&TileTriggerType::Activate));
-    let nudge = orbit_on_input(
+    let nudge = OrbitState::on_input(
         reset.clone(),
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "nudgeAttractor".into(),

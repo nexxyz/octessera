@@ -5,6 +5,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -38,88 +39,92 @@ struct Config {
     jitter_pct: Option<Value>,
 }
 
-pub fn kuramoto_init(config: Value) -> Result<KuramotoState, String> {
-    let mut state = state_from_config(config);
-    state.trigger_types = trigger_types(&state.phases, &state.phases, false);
-    Ok(state)
-}
-
-pub fn kuramoto_deserialize(data: Value) -> Result<KuramotoState, String> {
-    let mut state = state_from_config(data);
-    state.trigger_types = trigger_types(&state.phases, &state.phases, false);
-    Ok(state)
-}
-
-pub fn kuramoto_serialize(state: &KuramotoState) -> Result<Value, String> {
-    let mut state = state.clone();
-    normalize(&mut state);
-    serde_json::to_value(state).map_err(|error| error.to_string())
-}
-
-pub fn kuramoto_on_input(
-    mut state: KuramotoState,
-    input: DeviceInput,
-    _context: &mut BehaviorContext,
-) -> KuramotoState {
-    normalize(&mut state);
-    let old = state.phases.clone();
-    match input {
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            state.phases[grid_index(x, y)] = 255;
-            state.trigger_types = vec![TileTriggerType::None; TILE_COUNT];
-            state.trigger_types[grid_index(x, y)] = TileTriggerType::Activate;
-            state
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "desyncPulse" =>
-        {
-            desync(&mut state);
-            state.trigger_types = trigger_types(&old, &state.phases, false);
-            state
-        }
-        _ => state,
+impl BehaviorWorld for KuramotoState {
+    fn init(config: Value) -> Result<KuramotoState, String> {
+        let mut state = state_from_config(config);
+        state.trigger_types = trigger_types(&state.phases, &state.phases, false);
+        Ok(state)
     }
-}
 
-pub fn kuramoto_on_tick(mut state: KuramotoState, _context: &mut BehaviorContext) -> KuramotoState {
-    normalize(&mut state);
-    let old = state.phases.clone();
-    let mut next = old.clone();
-    for y in 0..GRID_HEIGHT {
-        for x in 0..GRID_WIDTH {
-            let index = grid_index(x, y);
-            let correction = neighbor_correction(&old, x, y) * i16::from(state.coupling_pct) / 100;
-            let jitter = jitter(&state);
-            let advance = (i16::from(state.frequencies[index]) + correction + jitter).clamp(0, 255);
-            next[index] = old[index].wrapping_add(advance as u8);
+    fn restore(data: Value) -> Result<KuramotoState, String> {
+        let mut state = state_from_config(data);
+        state.trigger_types = trigger_types(&state.phases, &state.phases, false);
+        Ok(state)
+    }
+
+    fn save(state: &KuramotoState) -> Result<Value, String> {
+        let mut state = state.clone();
+        normalize(&mut state);
+        serde_json::to_value(state).map_err(|error| error.to_string())
+    }
+
+    fn on_input(
+        mut state: KuramotoState,
+        input: DeviceInput,
+        _context: &mut BehaviorContext,
+    ) -> KuramotoState {
+        normalize(&mut state);
+        let old = state.phases.clone();
+        match input {
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                state.phases[grid_index(x, y)] = 255;
+                state.trigger_types = vec![TileTriggerType::None; TILE_COUNT];
+                state.trigger_types[grid_index(x, y)] = TileTriggerType::Activate;
+                state
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "desyncPulse" =>
+            {
+                desync(&mut state);
+                state.trigger_types = trigger_types(&old, &state.phases, false);
+                state
+            }
+            _ => state,
         }
     }
-    state.trigger_types = trigger_types(&old, &next, true);
-    state.phases = next;
-    state
-}
 
-pub fn kuramoto_render_model(state: &KuramotoState) -> BehaviorRenderModel {
-    let visible = visible_tiles(&state.phases);
-    BehaviorRenderModel {
-        tiles: visible,
-        palette: crate::BehaviorRenderPalette {
-            active: [255, 255, 200],
-            inactive: crate::palette::BLACK,
-            stable: [120, 80, 255],
-        },
-        trigger_types: Some(state.trigger_types.clone()),
-        tile_colors: None,
+    fn on_tick(mut state: KuramotoState, _context: &mut BehaviorContext) -> KuramotoState {
+        normalize(&mut state);
+        let old = state.phases.clone();
+        let mut next = old.clone();
+        for y in 0..GRID_HEIGHT {
+            for x in 0..GRID_WIDTH {
+                let index = grid_index(x, y);
+                let correction =
+                    neighbor_correction(&old, x, y) * i16::from(state.coupling_pct) / 100;
+                let jitter = jitter(&state);
+                let advance =
+                    (i16::from(state.frequencies[index]) + correction + jitter).clamp(0, 255);
+                next[index] = old[index].wrapping_add(advance as u8);
+            }
+        }
+        state.trigger_types = trigger_types(&old, &next, true);
+        state.phases = next;
+        state
     }
-}
 
-pub fn kuramoto_config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        number_item("couplingPct", "Coupling", 0, 100, 1),
-        number_item("frequencySpread", "Frequency Spread", 0, 32, 1),
-        number_item("jitterPct", "Jitter", 0, 100, 1),
-        action_item("desyncPulse", "Desync Pulse"),
-    ]
+    fn render_model(state: &KuramotoState) -> BehaviorRenderModel {
+        let visible = visible_tiles(&state.phases);
+        BehaviorRenderModel {
+            tiles: visible,
+            palette: crate::BehaviorRenderPalette {
+                active: [255, 255, 200],
+                inactive: crate::palette::BLACK,
+                stable: [120, 80, 255],
+            },
+            trigger_types: Some(state.trigger_types.clone()),
+            tile_colors: None,
+        }
+    }
+
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            number_item("couplingPct", "Coupling", 0, 100, 1),
+            number_item("frequencySpread", "Frequency Spread", 0, 32, 1),
+            number_item("jitterPct", "Jitter", 0, 100, 1),
+            action_item("desyncPulse", "Desync Pulse"),
+        ]
+    }
 }
 
 fn state_from_config(config: Value) -> KuramotoState {

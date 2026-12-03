@@ -5,7 +5,7 @@ fn context() -> BehaviorContext {
 }
 
 fn empty_state(symmetry: &str) -> CrystalGrowthState {
-    let mut state = crystal_growth_init(serde_json::json!({
+    let mut state = CrystalGrowthState::init(serde_json::json!({
         "growthChancePct": 100,
         "seedInterval": 0,
         "cellLife": 0,
@@ -20,13 +20,13 @@ fn empty_state(symmetry: &str) -> CrystalGrowthState {
 
 #[test]
 fn init_menu_and_palette_contract() {
-    let state = crystal_growth_init(serde_json::json!({})).unwrap();
+    let state = CrystalGrowthState::init(serde_json::json!({})).unwrap();
     assert_eq!(state.cells.len(), TILE_COUNT);
     assert_eq!(state.ages.len(), TILE_COUNT);
     assert_eq!(state.trigger_types.len(), TILE_COUNT);
     assert!(state.cells.iter().any(|cell| *cell != EMPTY));
 
-    let menu = crystal_growth_config_menu();
+    let menu = CrystalGrowthState::config_menu();
     assert_eq!(menu[0].key, "growthChancePct");
     assert_eq!(menu[0].min, Some(0));
     assert_eq!(menu[0].max, Some(100));
@@ -43,7 +43,7 @@ fn init_menu_and_palette_contract() {
     );
     assert_eq!(menu[5].key, "seedCrystal");
 
-    let model = crystal_growth_render_model(&state);
+    let model = CrystalGrowthState::render_model(&state);
     assert_eq!(model.palette.active, [220, 255, 255]);
     assert_eq!(model.palette.stable, [40, 180, 255]);
 }
@@ -52,14 +52,16 @@ fn init_menu_and_palette_contract() {
 fn grid_press_exact_tile_empty_activate_existing_stable() {
     let mut context = context();
     let state = empty_state("cross");
-    let state = crystal_growth_on_input(state, DeviceInput::GridPress { x: 2, y: 3 }, &mut context);
+    let state =
+        CrystalGrowthState::on_input(state, DeviceInput::GridPress { x: 2, y: 3 }, &mut context);
     assert_ne!(state.cells[grid_index(2, 3)], EMPTY);
     assert_eq!(
         state.trigger_types[grid_index(2, 3)],
         TileTriggerType::Activate
     );
 
-    let state = crystal_growth_on_input(state, DeviceInput::GridPress { x: 2, y: 3 }, &mut context);
+    let state =
+        CrystalGrowthState::on_input(state, DeviceInput::GridPress { x: 2, y: 3 }, &mut context);
     assert_ne!(state.cells[grid_index(2, 3)], EMPTY);
     assert_eq!(state.ages[grid_index(2, 3)], 0);
     assert_eq!(
@@ -72,7 +74,7 @@ fn grid_press_exact_tile_empty_activate_existing_stable() {
 fn action_seed_handles_empty_and_full_grid() {
     let mut context = context();
     let state = empty_state("cross");
-    let state = crystal_growth_on_input(
+    let state = CrystalGrowthState::on_input(
         state,
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "seedCrystal".into(),
@@ -92,7 +94,7 @@ fn action_seed_handles_empty_and_full_grid() {
     let mut full = state;
     full.cells = vec![1; TILE_COUNT];
     full.ages = vec![7; TILE_COUNT];
-    let full = crystal_growth_on_input(
+    let full = CrystalGrowthState::on_input(
         full,
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "seedCrystal".into(),
@@ -112,7 +114,7 @@ fn deterministic_growth_matches_symmetry_without_cascade_or_wrap() {
     let mut context = context();
     let mut cross = empty_state("cross");
     cross.cells[grid_index(0, 0)] = 1;
-    let cross = crystal_growth_on_tick(cross, &mut context);
+    let cross = CrystalGrowthState::on_tick(cross, &mut context);
     assert_ne!(cross.cells[grid_index(1, 0)], EMPTY);
     assert_ne!(cross.cells[grid_index(0, 1)], EMPTY);
     assert_eq!(cross.cells[grid_index(1, 1)], EMPTY);
@@ -123,14 +125,14 @@ fn deterministic_growth_matches_symmetry_without_cascade_or_wrap() {
 
     let mut diagonal = empty_state("diagonal");
     diagonal.cells[grid_index(1, 1)] = 1;
-    let diagonal = crystal_growth_on_tick(diagonal, &mut context);
+    let diagonal = CrystalGrowthState::on_tick(diagonal, &mut context);
     assert_ne!(diagonal.cells[grid_index(0, 0)], EMPTY);
     assert_ne!(diagonal.cells[grid_index(2, 2)], EMPTY);
     assert_eq!(diagonal.cells[grid_index(1, 0)], EMPTY);
 
     let mut snow = empty_state("snowflake");
     snow.cells[grid_index(1, 2)] = 1;
-    let snow = crystal_growth_on_tick(snow, &mut context);
+    let snow = CrystalGrowthState::on_tick(snow, &mut context);
     assert_ne!(snow.cells[grid_index(2, 3)], EMPTY);
     assert_ne!(snow.cells[grid_index(0, 1)], EMPTY);
     assert_eq!(snow.cells[grid_index(2, 1)], EMPTY);
@@ -143,7 +145,7 @@ fn cell_life_dissolves_and_empty_grid_reseeds() {
     state.cell_life = 1;
     state.growth_chance_pct = 0;
     state.cells[grid_index(2, 2)] = 1;
-    let state = crystal_growth_on_tick(state, &mut context);
+    let state = CrystalGrowthState::on_tick(state, &mut context);
     assert!(state.cells.iter().any(|cell| *cell != EMPTY));
     assert_eq!(
         state.trigger_types[grid_index(2, 2)],
@@ -161,7 +163,7 @@ fn cell_life_dissolves_and_empty_grid_reseeds() {
 
 #[test]
 fn malformed_short_state_normalizes_and_serializes() {
-    let state = crystal_growth_deserialize(serde_json::json!({
+    let state = CrystalGrowthState::restore(serde_json::json!({
         "cells": [9, 2],
         "ages": [999999],
         "triggerTypes": [],
@@ -182,7 +184,7 @@ fn malformed_short_state_normalizes_and_serializes() {
     assert_eq!(state.seed_step, 63);
     assert_eq!(state.cell_life, 256);
     assert_eq!(state.symmetry, "cross");
-    let serialized = crystal_growth_serialize(&state).unwrap();
+    let serialized = CrystalGrowthState::save(&state).unwrap();
     assert!(serialized.get("tickCounter").is_none());
     assert!(serialized.get("triggerTypes").is_none());
     assert_eq!(serialized.get("symmetry").unwrap(), "cross");
@@ -196,28 +198,28 @@ fn restored_crystals_are_stable_and_serialization_is_stable() {
     state.trigger_types[grid_index(1, 1)] = TileTriggerType::Activate;
     state.tick_counter = 9;
 
-    let serialized = crystal_growth_serialize(&state).unwrap();
+    let serialized = CrystalGrowthState::save(&state).unwrap();
     assert!(serialized.get("triggerTypes").is_none());
     assert!(serialized.get("tickCounter").is_none());
 
-    let restored = crystal_growth_deserialize(serialized.clone()).unwrap();
+    let restored = CrystalGrowthState::restore(serialized.clone()).unwrap();
     assert_eq!(
         restored.trigger_types[grid_index(1, 1)],
         TileTriggerType::Stable
     );
     assert!(!restored.trigger_types.contains(&TileTriggerType::Activate));
-    assert_eq!(crystal_growth_serialize(&restored).unwrap(), serialized);
+    assert_eq!(CrystalGrowthState::save(&restored).unwrap(), serialized);
 }
 
 #[test]
 fn default_tail_stays_bounded_and_non_terminal() {
     let mut context = context();
-    let mut state = crystal_growth_init(serde_json::json!({})).unwrap();
+    let mut state = CrystalGrowthState::init(serde_json::json!({})).unwrap();
     let mut same = 0;
     let mut terminal = 0;
     let mut previous = visible(&state.cells);
     for _ in 0..300 {
-        state = crystal_growth_on_tick(state, &mut context);
+        state = CrystalGrowthState::on_tick(state, &mut context);
         let next = visible(&state.cells);
         same = if next == previous { same + 1 } else { 0 };
         terminal = if next.iter().all(|cell| *cell) || next.iter().all(|cell| !*cell) {
@@ -249,10 +251,10 @@ fn a_full_grid_breaks_off_a_crystal_at_once_and_a_nearly_full_one_every_three_ti
     state.growth_chance_pct = 0;
     state.cells = vec![1; TILE_COUNT];
     for _ in 0..3 {
-        state = crystal_growth_on_tick(state, &mut context);
+        state = CrystalGrowthState::on_tick(state, &mut context);
         assert_eq!(state.cells.iter().filter(|cell| **cell == EMPTY).count(), 1);
     }
-    let state = crystal_growth_on_tick(state, &mut context);
+    let state = CrystalGrowthState::on_tick(state, &mut context);
     assert_eq!(state.cells.iter().filter(|cell| **cell == EMPTY).count(), 2);
     let deactivated = state
         .trigger_types
@@ -273,10 +275,10 @@ fn a_grid_with_four_holes_is_not_thinned_so_its_crystals_age_out() {
         state.cells[index] = EMPTY;
     }
     for _ in 0..2 {
-        state = crystal_growth_on_tick(state, &mut context);
+        state = CrystalGrowthState::on_tick(state, &mut context);
         assert_eq!(state.cells.iter().filter(|cell| **cell == EMPTY).count(), 4);
     }
-    let state = crystal_growth_on_tick(state, &mut context);
+    let state = CrystalGrowthState::on_tick(state, &mut context);
     assert!(state.cells.iter().filter(|cell| **cell != EMPTY).count() <= 1);
 }
 
@@ -287,7 +289,7 @@ fn growth_leaves_the_last_tile_open() {
     state.cells = vec![1; TILE_COUNT];
     state.cells[0] = EMPTY;
     state.tick_counter = 1;
-    let state = crystal_growth_on_tick(state, &mut context);
+    let state = CrystalGrowthState::on_tick(state, &mut context);
     assert_eq!(state.cells[0], EMPTY);
     assert_eq!(state.cells.iter().filter(|cell| **cell == EMPTY).count(), 1);
 }

@@ -6,7 +6,7 @@ fn ctx() -> BehaviorContext {
 
 #[test]
 fn menu_palette_normalize_serialize() {
-    let m = ink_config_menu();
+    let m = InkState::config_menu();
     assert_eq!(m[0].key, "diffusionPct");
     assert_eq!(m[0].max, Some(100));
     assert_eq!(m[2].key, "dropStrength");
@@ -15,7 +15,7 @@ fn menu_palette_normalize_serialize() {
     assert_eq!(m[4].key, "spawnStep");
     assert_eq!(m[5].key, "dropInk");
     assert_eq!(m[6].key, "clearInk");
-    let s = ink_deserialize(serde_json::json!({"ink":[999,7],"diffusionPct":999,"fadePct":999,"dropStrength":999,"autoDropInterval":999,"spawnStep":999,"tickCounter":9,"triggerTypes":["activate"]})).unwrap();
+    let s = InkState::restore(serde_json::json!({"ink":[999,7],"diffusionPct":999,"fadePct":999,"dropStrength":999,"autoDropInterval":999,"spawnStep":999,"tickCounter":9,"triggerTypes":["activate"]})).unwrap();
     assert_eq!(s.ink[0], 255);
     assert_eq!(s.diffusion_pct, 100);
     assert_eq!(s.fade_pct, 100);
@@ -24,14 +24,14 @@ fn menu_palette_normalize_serialize() {
     assert_eq!(s.spawn_step, 63);
     assert_eq!(s.tick_counter, 0);
     assert!(!s.trigger_types.contains(&TileTriggerType::Activate));
-    let v = ink_serialize(&s).unwrap();
+    let v = InkState::save(&s).unwrap();
     assert!(v.get("triggerTypes").is_none());
     assert!(v.get("tickCounter").is_none());
     assert_eq!(
-        ink_serialize(&ink_deserialize(v.clone()).unwrap()).unwrap(),
+        InkState::save(&InkState::restore(v.clone()).unwrap()).unwrap(),
         v
     );
-    let model = ink_render_model(&s);
+    let model = InkState::render_model(&s);
     assert_eq!(model.palette.active, [120, 80, 255]);
     assert_eq!(model.palette.inactive, crate::palette::BLACK);
 }
@@ -39,10 +39,10 @@ fn menu_palette_normalize_serialize() {
 #[test]
 fn default_autodrops_keep_ink_alive_with_bounded_pulses() {
     let mut c = ctx();
-    let mut s = ink_init(serde_json::json!({})).unwrap();
+    let mut s = InkState::init(serde_json::json!({})).unwrap();
     let mut pulse_counts = Vec::new();
     for _ in 0..128 {
-        s = ink_on_tick(s, &mut c);
+        s = InkState::on_tick(s, &mut c);
         let activates = s
             .trigger_types
             .iter()
@@ -60,15 +60,15 @@ fn default_autodrops_keep_ink_alive_with_bounded_pulses() {
 #[test]
 fn grid_press_force_activate_and_clear_deactivates() {
     let mut c = ctx();
-    let s = ink_init(serde_json::json!({"dropStrength":20})).unwrap();
-    let s = ink_on_input(s, DeviceInput::GridPress { x: 2, y: 3 }, &mut c);
+    let s = InkState::init(serde_json::json!({"dropStrength":20})).unwrap();
+    let s = InkState::on_input(s, DeviceInput::GridPress { x: 2, y: 3 }, &mut c);
     assert_eq!(s.ink[grid_index(2, 3)], drop_amount(&s));
     assert_eq!(
         u16::from(drop_amount(&s)),
         u16::from(VISIBLE) + 19 * u16::from(255 - VISIBLE) / 254
     );
     assert_eq!(s.trigger_types[grid_index(2, 3)], TileTriggerType::Activate);
-    let cleared = ink_on_input(
+    let cleared = InkState::on_input(
         s,
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "clearInk".into(),
@@ -85,26 +85,26 @@ fn grid_press_force_activate_and_clear_deactivates() {
 #[test]
 fn diffusion_fade_thresholds_and_edges() {
     let mut c = ctx();
-    let mut s = ink_init(serde_json::json!({"diffusionPct":100,"fadePct":0})).unwrap();
+    let mut s = InkState::init(serde_json::json!({"diffusionPct":100,"fadePct":0})).unwrap();
     s.ink[grid_index(1, 0)] = 255;
-    let t = ink_on_tick(s, &mut c);
+    let t = InkState::on_tick(s, &mut c);
     assert!(t.ink[grid_index(0, 0)] > 0);
     assert_eq!(t.ink[grid_index(GRID_WIDTH - 1, 0)], 0);
-    let mut s = ink_init(serde_json::json!({"diffusionPct":0,"fadePct":100})).unwrap();
+    let mut s = InkState::init(serde_json::json!({"diffusionPct":0,"fadePct":100})).unwrap();
     s.ink[0] = VISIBLE;
-    let t = ink_on_tick(s, &mut c);
+    let t = InkState::on_tick(s, &mut c);
     assert_eq!(t.trigger_types[0], TileTriggerType::Deactivate);
-    let mut s = ink_init(serde_json::json!({"diffusionPct":0,"fadePct":0})).unwrap();
+    let mut s = InkState::init(serde_json::json!({"diffusionPct":0,"fadePct":0})).unwrap();
     s.ink[0] = ACTIVATE - 1;
-    let pressed = ink_on_input(s, DeviceInput::GridPress { x: 0, y: 0 }, &mut c);
+    let pressed = InkState::on_input(s, DeviceInput::GridPress { x: 0, y: 0 }, &mut c);
     assert_eq!(pressed.trigger_types[0], TileTriggerType::Activate);
 }
 
 #[test]
 fn drop_ink_splash_forces_activate() {
     let mut c = ctx();
-    let s = ink_init(serde_json::json!({"dropStrength":40})).unwrap();
-    let s = ink_on_input(
+    let s = InkState::init(serde_json::json!({"dropStrength":40})).unwrap();
+    let s = InkState::on_input(
         s,
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "dropInk".into(),
@@ -117,8 +117,8 @@ fn drop_ink_splash_forces_activate() {
     );
     assert!(s.trigger_types.contains(&TileTriggerType::Activate));
 
-    let s = ink_init(serde_json::json!({"dropStrength":1})).unwrap();
-    let s = ink_on_input(
+    let s = InkState::init(serde_json::json!({"dropStrength":1})).unwrap();
+    let s = InkState::on_input(
         s,
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "dropInk".into(),
@@ -140,10 +140,10 @@ fn scheduled_drops_land_on_random_tiles() {
         let mut context = ctx();
         let config =
             serde_json::json!({ "diffusionPct": 0, "fadePct": 100, "autoDropInterval": 1 });
-        let mut state = ink_init(config).unwrap();
+        let mut state = InkState::init(config).unwrap();
         let mut dropped = [false; TILE_COUNT];
         for _ in 0..64 {
-            state = ink_on_tick(state, &mut context);
+            state = InkState::on_tick(state, &mut context);
             for (tile, trigger) in state.trigger_types.iter().enumerate() {
                 dropped[tile] |= *trigger == TileTriggerType::Activate;
             }

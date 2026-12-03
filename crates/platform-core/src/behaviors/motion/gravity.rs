@@ -6,6 +6,7 @@ use crate::behavior_random::tile_roll_pct;
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -48,118 +49,124 @@ struct Config {
     settle_age: Option<Value>,
 }
 
-pub fn gravity_init(config: Value) -> Result<GravityState, String> {
-    let mut state = from_config(config);
-    state.trigger_types = triggers(&state.tiles, &state.tiles);
-    Ok(state)
-}
-
-pub fn gravity_deserialize(data: Value) -> Result<GravityState, String> {
-    let mut state = from_config(data);
-    state.trigger_types = triggers(&state.tiles, &state.tiles);
-    Ok(state)
-}
-
-pub fn gravity_serialize(state: &GravityState) -> Result<Value, String> {
-    let mut state = state.clone();
-    normalize(&mut state);
-    serde_json::to_value(state).map_err(|error| error.to_string())
-}
-
-pub fn gravity_on_input(
-    mut state: GravityState,
-    input: DeviceInput,
-    _context: &mut BehaviorContext,
-) -> GravityState {
-    normalize(&mut state);
-    let previous = state.tiles.clone();
-    match input {
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            let i = grid_index(x, y);
-            state.tiles[i] = if state.tiles[i] == SAND { EMPTY } else { SAND };
-            state.age[i] = 0;
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "dropSand" =>
-        {
-            spawn_edge(&mut state, true)
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "clearBottom" =>
-        {
-            clear_bottom(&mut state)
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "invertGravity" =>
-        {
-            state.gravity_dir = next_dir(&state.gravity_dir).into()
-        }
-        _ => return state,
+impl BehaviorWorld for GravityState {
+    fn init(config: Value) -> Result<GravityState, String> {
+        let mut state = from_config(config);
+        state.trigger_types = triggers(&state.tiles, &state.tiles);
+        Ok(state)
     }
-    state.trigger_types = triggers(&previous, &state.tiles);
-    state
-}
 
-pub fn gravity_on_tick(mut state: GravityState, _context: &mut BehaviorContext) -> GravityState {
-    normalize(&mut state);
-    let previous = state.tiles.clone();
-    let mut next = state.tiles.clone();
-    let mut age = state.age.clone();
-    let mut vacated = vec![false; TILE_COUNT];
-    let mut moved = false;
-    for i in scan_order(&state.gravity_dir) {
-        if state.tiles[i] != SAND || next[i] != SAND {
-            continue;
+    fn restore(data: Value) -> Result<GravityState, String> {
+        let mut state = from_config(data);
+        state.trigger_types = triggers(&state.tiles, &state.tiles);
+        Ok(state)
+    }
+
+    fn save(state: &GravityState) -> Result<Value, String> {
+        let mut state = state.clone();
+        normalize(&mut state);
+        serde_json::to_value(state).map_err(|error| error.to_string())
+    }
+
+    fn on_input(
+        mut state: GravityState,
+        input: DeviceInput,
+        _context: &mut BehaviorContext,
+    ) -> GravityState {
+        normalize(&mut state);
+        let previous = state.tiles.clone();
+        match input {
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                let i = grid_index(x, y);
+                state.tiles[i] = if state.tiles[i] == SAND { EMPTY } else { SAND };
+                state.age[i] = 0;
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "dropSand" =>
+            {
+                spawn_edge(&mut state, true)
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "clearBottom" =>
+            {
+                clear_bottom(&mut state)
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "invertGravity" =>
+            {
+                state.gravity_dir = next_dir(&state.gravity_dir).into()
+            }
+            _ => return state,
         }
-        let x = i % GRID_WIDTH;
-        let y = i / GRID_WIDTH;
-        if let Some(dest) = destination(&state, &next, x, y, i) {
-            next[i] = EMPTY;
-            moved = true;
-            age[i] = 0;
-            vacated[i] = true;
-            next[dest] = SAND;
-            age[dest] = 0;
+        state.trigger_types = triggers(&previous, &state.tiles);
+        state
+    }
+
+    fn on_tick(mut state: GravityState, _context: &mut BehaviorContext) -> GravityState {
+        normalize(&mut state);
+        let previous = state.tiles.clone();
+        let mut next = state.tiles.clone();
+        let mut age = state.age.clone();
+        let mut vacated = vec![false; TILE_COUNT];
+        let mut moved = false;
+        for i in scan_order(&state.gravity_dir) {
+            if state.tiles[i] != SAND || next[i] != SAND {
+                continue;
+            }
+            let x = i % GRID_WIDTH;
+            let y = i / GRID_WIDTH;
+            if let Some(dest) = destination(&state, &next, x, y, i) {
+                next[i] = EMPTY;
+                moved = true;
+                age[i] = 0;
+                vacated[i] = true;
+                next[dest] = SAND;
+                age[dest] = 0;
+            } else {
+                age[i] = age[i].saturating_add(1).min(state.settle_age);
+            }
+        }
+        state.tiles = next;
+        state.age = age;
+        spawn_edge_skipping(&mut state, false, &vacated);
+        if moved {
+            drain_settled_edge(&mut state);
         } else {
-            age[i] = age[i].saturating_add(1).min(state.settle_age);
+            drain_settled_tile(&mut state);
+        }
+        state.tick_counter = state.tick_counter.wrapping_add(1);
+        state.trigger_types = triggers(&previous, &state.tiles);
+        state
+    }
+
+    fn render_model(state: &GravityState) -> BehaviorRenderModel {
+        BehaviorRenderModel {
+            tiles: state.tiles.iter().map(|tile| *tile == SAND).collect(),
+            palette: crate::BehaviorRenderPalette {
+                active: [255, 220, 120],
+                inactive: crate::palette::BLACK,
+                stable: [180, 140, 60],
+            },
+            trigger_types: Some(state.trigger_types.clone()),
+            tile_colors: None,
         }
     }
-    state.tiles = next;
-    state.age = age;
-    spawn_edge_skipping(&mut state, false, &vacated);
-    if moved {
-        drain_settled_edge(&mut state);
-    } else {
-        drain_settled_tile(&mut state);
-    }
-    state.tick_counter = state.tick_counter.wrapping_add(1);
-    state.trigger_types = triggers(&previous, &state.tiles);
-    state
-}
 
-pub fn gravity_render_model(state: &GravityState) -> BehaviorRenderModel {
-    BehaviorRenderModel {
-        tiles: state.tiles.iter().map(|tile| *tile == SAND).collect(),
-        palette: crate::BehaviorRenderPalette {
-            active: [255, 220, 120],
-            inactive: crate::palette::BLACK,
-            stable: [180, 140, 60],
-        },
-        trigger_types: Some(state.trigger_types.clone()),
-        tile_colors: None,
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            number_item("spawnRatePct", "Spawn Rate", 0, 100, 1),
+            number_item("slideChancePct", "Slide Chance", 0, 100, 1),
+            number_item("settleAge", "Settle Age", 1, 32, 1),
+            enum_item("gravityDir", "Gravity Dir", DIRS),
+            action_item("dropSand", "Drop Sand"),
+            action_item("clearBottom", "Clear Bottom"),
+            action_item("invertGravity", "Invert Gravity"),
+        ]
     }
-}
 
-pub fn gravity_config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        number_item("spawnRatePct", "Spawn Rate", 0, 100, 1),
-        number_item("slideChancePct", "Slide Chance", 0, 100, 1),
-        number_item("settleAge", "Settle Age", 1, 32, 1),
-        enum_item("gravityDir", "Gravity Dir", DIRS),
-        action_item("dropSand", "Drop Sand"),
-        action_item("clearBottom", "Clear Bottom"),
-        action_item("invertGravity", "Invert Gravity"),
-    ]
+    fn reset_transport_phase(state: &mut Self) {
+        state.tick_counter = 0;
+    }
 }
 
 fn from_config(config: Value) -> GravityState {

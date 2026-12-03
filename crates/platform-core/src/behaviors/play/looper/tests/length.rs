@@ -3,18 +3,18 @@ use super::*;
 fn recorded_two_step_loop() -> LooperState {
     let mut context = context();
     let mut state =
-        looper_init(serde_json::json!({ "mode": "overdub", "lengthSteps": 4 })).unwrap();
-    state = looper_on_input(state, DeviceInput::GridPress { x: 0, y: 0 }, &mut context);
+        LooperState::init(serde_json::json!({ "mode": "overdub", "lengthSteps": 4 })).unwrap();
+    state = LooperState::on_input(state, DeviceInput::GridPress { x: 0, y: 0 }, &mut context);
     for _ in 0..3 {
-        state = looper_on_tick(state, &mut context);
+        state = LooperState::on_tick(state, &mut context);
     }
-    looper_on_input(state, DeviceInput::GridPress { x: 1, y: 1 }, &mut context)
+    LooperState::on_input(state, DeviceInput::GridPress { x: 1, y: 1 }, &mut context)
 }
 
 fn with_length(state: &LooperState, length: usize) -> LooperState {
-    let mut saved = looper_serialize(state).unwrap();
+    let mut saved = LooperState::save(state).unwrap();
     saved["lengthSteps"] = serde_json::json!(length);
-    looper_deserialize(saved).unwrap()
+    LooperState::restore(saved).unwrap()
 }
 
 #[test]
@@ -34,11 +34,11 @@ fn playback_and_recording_stay_inside_the_length_window() {
     let mut state = with_length(&recorded_two_step_loop(), 2);
     let hidden = grid_index(1, 1);
     for _ in 0..8 {
-        state = looper_on_tick(state, &mut context);
+        state = LooperState::on_tick(state, &mut context);
         assert!(state.step_index < 2);
         assert!(!state.playback_tiles[hidden]);
     }
-    state = looper_on_input(state, DeviceInput::GridPress { x: 2, y: 2 }, &mut context);
+    state = LooperState::on_input(state, DeviceInput::GridPress { x: 2, y: 2 }, &mut context);
     assert!(state.steps[state.step_index]
         .iter()
         .any(|event| event.tile == grid_index(2, 2)));
@@ -49,7 +49,7 @@ fn playback_and_recording_stay_inside_the_length_window() {
 fn clear_loop_also_clears_steps_beyond_length() {
     let mut context = context();
     let state = with_length(&recorded_two_step_loop(), 2);
-    let state = looper_on_input(
+    let state = LooperState::on_input(
         state,
         DeviceInput::BehaviorAction(crate::behavior::BehaviorActionInput {
             action_type: "clearLoop".into(),
@@ -64,12 +64,12 @@ fn clear_loop_also_clears_steps_beyond_length() {
 fn a_press_whose_release_a_shorter_length_cut_off_plays_one_step() {
     let mut context = context();
     let mut state =
-        looper_init(serde_json::json!({ "mode": "overdub", "lengthSteps": 4 })).unwrap();
-    state = looper_on_input(state, DeviceInput::GridPress { x: 0, y: 0 }, &mut context);
+        LooperState::init(serde_json::json!({ "mode": "overdub", "lengthSteps": 4 })).unwrap();
+    state = LooperState::on_input(state, DeviceInput::GridPress { x: 0, y: 0 }, &mut context);
     for _ in 0..3 {
-        state = looper_on_tick(state, &mut context);
+        state = LooperState::on_tick(state, &mut context);
     }
-    state = looper_on_input(state, DeviceInput::GridRelease { x: 0, y: 0 }, &mut context);
+    state = LooperState::on_input(state, DeviceInput::GridRelease { x: 0, y: 0 }, &mut context);
     assert_eq!(lit_steps_at_length(state, 2, 8, &mut context), 4);
 }
 
@@ -84,7 +84,7 @@ fn lit_steps_at_length(
     state.mode = LooperMode::Play;
     (0..ticks)
         .filter(|_| {
-            state = looper_on_tick(state.clone(), context);
+            state = LooperState::on_tick(state.clone(), context);
             state.tiles[0]
         })
         .count()
@@ -97,16 +97,16 @@ fn lit_steps_at_length(
 fn a_step_that_releases_and_presses_a_tile_again_counts_as_no_release() {
     let mut context = context();
     let mut state =
-        looper_init(serde_json::json!({ "mode": "overdub", "lengthSteps": 4 })).unwrap();
-    state = looper_on_input(state, DeviceInput::GridPress { x: 0, y: 0 }, &mut context);
-    state = looper_on_input(state, DeviceInput::GridRelease { x: 0, y: 0 }, &mut context);
-    state = looper_on_tick(state, &mut context);
-    state = looper_on_input(state, DeviceInput::GridPress { x: 0, y: 0 }, &mut context);
+        LooperState::init(serde_json::json!({ "mode": "overdub", "lengthSteps": 4 })).unwrap();
+    state = LooperState::on_input(state, DeviceInput::GridPress { x: 0, y: 0 }, &mut context);
+    state = LooperState::on_input(state, DeviceInput::GridRelease { x: 0, y: 0 }, &mut context);
+    state = LooperState::on_tick(state, &mut context);
+    state = LooperState::on_input(state, DeviceInput::GridPress { x: 0, y: 0 }, &mut context);
     assert_eq!(state.steps[1], [release(0), press(0)]);
     for _ in 0..2 {
-        state = looper_on_tick(state, &mut context);
+        state = LooperState::on_tick(state, &mut context);
     }
-    state = looper_on_input(state, DeviceInput::GridRelease { x: 0, y: 0 }, &mut context);
+    state = LooperState::on_input(state, DeviceInput::GridRelease { x: 0, y: 0 }, &mut context);
     assert_eq!(lit_steps_at_length(state, 3, 9, &mut context), 6);
 }
 
@@ -117,33 +117,33 @@ fn a_step_that_releases_and_presses_a_tile_again_counts_as_no_release() {
 fn a_key_held_through_a_shrink_from_inside_the_window_records_its_release() {
     let mut context = context();
     let mut state =
-        looper_init(serde_json::json!({ "mode": "overdub", "lengthSteps": 16 })).unwrap();
+        LooperState::init(serde_json::json!({ "mode": "overdub", "lengthSteps": 16 })).unwrap();
     let (grid_press, grid_release) = (
         DeviceInput::GridPress { x: 0, y: 0 },
         DeviceInput::GridRelease { x: 0, y: 0 },
     );
     for _ in 0..12 {
-        state = looper_on_tick(state, &mut context);
+        state = LooperState::on_tick(state, &mut context);
     }
-    state = looper_on_input(state, grid_press.clone(), &mut context);
-    state = looper_on_tick(state, &mut context);
-    state = looper_on_input(state, grid_release.clone(), &mut context);
+    state = LooperState::on_input(state, grid_press.clone(), &mut context);
+    state = LooperState::on_tick(state, &mut context);
+    state = LooperState::on_input(state, grid_release.clone(), &mut context);
     for _ in 0..5 {
-        state = looper_on_tick(state, &mut context);
+        state = LooperState::on_tick(state, &mut context);
     }
     assert_eq!(state.step_index, 2);
-    state = looper_on_input(state, grid_press, &mut context);
+    state = LooperState::on_input(state, grid_press, &mut context);
     for _ in 0..3 {
-        state = looper_on_tick(state, &mut context);
+        state = LooperState::on_tick(state, &mut context);
     }
     set_length(&mut state, 8);
-    state = looper_on_input(state, grid_release, &mut context);
+    state = LooperState::on_input(state, grid_release, &mut context);
 
     assert_eq!(state.steps[5], [release(0)]);
     state.mode = LooperMode::Play;
     let lit: Vec<bool> = (0..16)
         .map(|_| {
-            state = looper_on_tick(state.clone(), &mut context);
+            state = LooperState::on_tick(state.clone(), &mut context);
             state.tiles[0]
         })
         .collect();
@@ -161,32 +161,32 @@ fn a_key_held_through_a_shrink_from_inside_the_window_records_its_release() {
 fn a_skipped_release_after_a_press_on_its_step_still_ends_it() {
     let mut context = phase_context(StepPhase::FirstHalf);
     let mut state =
-        looper_init(serde_json::json!({ "mode": "overdub", "lengthSteps": 8 })).unwrap();
+        LooperState::init(serde_json::json!({ "mode": "overdub", "lengthSteps": 8 })).unwrap();
     let (grid_press, grid_release) = (
         DeviceInput::GridPress { x: 0, y: 0 },
         DeviceInput::GridRelease { x: 0, y: 0 },
     );
     for _ in 0..2 {
-        state = looper_on_tick(state, &mut context);
+        state = LooperState::on_tick(state, &mut context);
     }
-    state = looper_on_input(state, grid_press.clone(), &mut context);
+    state = LooperState::on_input(state, grid_press.clone(), &mut context);
     for _ in 0..4 {
-        state = looper_on_tick(state, &mut context);
+        state = LooperState::on_tick(state, &mut context);
     }
-    state = looper_on_input(state, grid_release.clone(), &mut context);
+    state = LooperState::on_input(state, grid_release.clone(), &mut context);
     set_length(&mut state, 4);
     while state.step_index != 1 {
-        state = looper_on_tick(state, &mut context);
+        state = LooperState::on_tick(state, &mut context);
     }
-    state = looper_on_input(state, grid_press, &mut context);
+    state = LooperState::on_input(state, grid_press, &mut context);
     for _ in 0..4 {
-        state = looper_on_tick(state, &mut context);
+        state = LooperState::on_tick(state, &mut context);
     }
-    state = looper_on_input(state, grid_release, &mut context);
+    state = LooperState::on_input(state, grid_release, &mut context);
     assert_eq!(state.steps[1], [press(0), release(0)]);
     let lit: Vec<bool> = (0..3)
         .map(|_| {
-            state = looper_on_tick(state.clone(), &mut context);
+            state = LooperState::on_tick(state.clone(), &mut context);
             state.tiles[0]
         })
         .collect();

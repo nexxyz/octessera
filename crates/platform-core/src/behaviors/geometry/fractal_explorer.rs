@@ -5,6 +5,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -80,121 +81,127 @@ struct Config {
     iteration_limit: Option<Value>,
 }
 
-pub fn fractal_explorer_init(config: Value) -> Result<FractalExplorerState, String> {
-    let mut s = from_config(config);
-    sample_classes(&mut s);
-    s.trigger_types = triggers(&s.classes, &s.classes, &[]);
-    Ok(s)
-}
-pub fn fractal_explorer_deserialize(data: Value) -> Result<FractalExplorerState, String> {
-    let mut s = from_config(data);
-    s.trigger_types = triggers(&s.classes, &s.classes, &[]);
-    Ok(s)
-}
-pub fn fractal_explorer_serialize(state: &FractalExplorerState) -> Result<Value, String> {
-    let mut s = state.clone();
-    normalize(&mut s);
-    serde_json::to_value(s).map_err(|e| e.to_string())
-}
-
-pub fn fractal_explorer_on_input(
-    mut s: FractalExplorerState,
-    input: DeviceInput,
-    _: &mut BehaviorContext,
-) -> FractalExplorerState {
-    normalize(&mut s);
-    let prev = s.classes.clone();
-    let forced = match input {
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            s.center_x =
-                (s.center_x + ((2 * x as i32 - 7) * SCALE / i32::from(s.zoom))).clamp(-4096, 4096);
-            s.center_y =
-                (s.center_y + ((2 * y as i32 - 7) * SCALE / i32::from(s.zoom))).clamp(-4096, 4096);
-            sample_classes(&mut s);
-            vec![grid_index(x, y)]
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "jumpRegion" =>
-        {
-            jump_region(&mut s);
-            recover_region(&mut s);
-            vec![]
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "toggleFractalMode" =>
-        {
-            s.mode = if s.mode == "mandelbrot" {
-                "julia".into()
-            } else {
-                "mandelbrot".into()
-            };
-            recover_region(&mut s);
-            vec![]
-        }
-        _ => return s,
-    };
-    s.trigger_types = triggers(&prev, &s.classes, &forced);
-    s
-}
-
-pub fn fractal_explorer_on_tick(
-    mut s: FractalExplorerState,
-    _: &mut BehaviorContext,
-) -> FractalExplorerState {
-    normalize(&mut s);
-    let mut prev = s.classes.clone();
-    let next_zoom = next_zoom(s.zoom, s.zoom_rate_pct);
-    if next_zoom > DEEPEST_ZOOM {
-        jump_to_interesting_region(&mut s);
-        prev = s.classes.clone();
-    } else if next_zoom == s.zoom && s.drift_pct == 0 {
+impl BehaviorWorld for FractalExplorerState {
+    fn init(config: Value) -> Result<FractalExplorerState, String> {
+        let mut s = from_config(config);
         sample_classes(&mut s);
-        if !is_interesting(&s.classes) {
+        s.trigger_types = triggers(&s.classes, &s.classes, &[]);
+        Ok(s)
+    }
+
+    fn restore(data: Value) -> Result<FractalExplorerState, String> {
+        let mut s = from_config(data);
+        s.trigger_types = triggers(&s.classes, &s.classes, &[]);
+        Ok(s)
+    }
+
+    fn save(state: &FractalExplorerState) -> Result<Value, String> {
+        let mut s = state.clone();
+        normalize(&mut s);
+        serde_json::to_value(s).map_err(|e| e.to_string())
+    }
+
+    fn on_input(
+        mut s: FractalExplorerState,
+        input: DeviceInput,
+        _: &mut BehaviorContext,
+    ) -> FractalExplorerState {
+        normalize(&mut s);
+        let prev = s.classes.clone();
+        let forced = match input {
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                s.center_x = (s.center_x + ((2 * x as i32 - 7) * SCALE / i32::from(s.zoom)))
+                    .clamp(-4096, 4096);
+                s.center_y = (s.center_y + ((2 * y as i32 - 7) * SCALE / i32::from(s.zoom)))
+                    .clamp(-4096, 4096);
+                sample_classes(&mut s);
+                vec![grid_index(x, y)]
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "jumpRegion" =>
+            {
+                jump_region(&mut s);
+                recover_region(&mut s);
+                vec![]
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "toggleFractalMode" =>
+            {
+                s.mode = if s.mode == "mandelbrot" {
+                    "julia".into()
+                } else {
+                    "mandelbrot".into()
+                };
+                recover_region(&mut s);
+                vec![]
+            }
+            _ => return s,
+        };
+        s.trigger_types = triggers(&prev, &s.classes, &forced);
+        s
+    }
+
+    fn on_tick(mut s: FractalExplorerState, _: &mut BehaviorContext) -> FractalExplorerState {
+        normalize(&mut s);
+        let mut prev = s.classes.clone();
+        let next_zoom = next_zoom(s.zoom, s.zoom_rate_pct);
+        if next_zoom > DEEPEST_ZOOM {
+            jump_to_interesting_region(&mut s);
+            prev = s.classes.clone();
+        } else if next_zoom == s.zoom && s.drift_pct == 0 {
+            sample_classes(&mut s);
+            if !is_interesting(&s.classes) {
+                jump_to_interesting_region(&mut s);
+                prev = s.classes.clone();
+            }
+        } else if let Some(candidate) =
+            best_candidate(&s, next_zoom, next_zoom == s.zoom).or_else(|| {
+                (next_zoom != s.zoom)
+                    .then(|| best_candidate(&s, s.zoom, true))
+                    .flatten()
+            })
+        {
+            s.pan = candidate.step;
+            s.center_x = candidate.center_x;
+            s.center_y = candidate.center_y;
+            s.zoom = candidate.zoom;
+            s.classes = candidate.classes;
+        } else {
             jump_to_interesting_region(&mut s);
             prev = s.classes.clone();
         }
-    } else if let Some(candidate) =
-        best_candidate(&s, next_zoom, next_zoom == s.zoom).or_else(|| {
-            (next_zoom != s.zoom)
-                .then(|| best_candidate(&s, s.zoom, true))
-                .flatten()
-        })
-    {
-        s.pan = candidate.step;
-        s.center_x = candidate.center_x;
-        s.center_y = candidate.center_y;
-        s.zoom = candidate.zoom;
-        s.classes = candidate.classes;
-    } else {
-        jump_to_interesting_region(&mut s);
-        prev = s.classes.clone();
+        s.tick_counter = s.tick_counter.wrapping_add(1);
+        s.trigger_types = triggers(&prev, &s.classes, &[]);
+        s
     }
-    s.tick_counter = s.tick_counter.wrapping_add(1);
-    s.trigger_types = triggers(&prev, &s.classes, &[]);
-    s
-}
 
-pub fn fractal_explorer_render_model(s: &FractalExplorerState) -> BehaviorRenderModel {
-    BehaviorRenderModel {
-        tiles: s.classes.iter().map(|c| *c != 0).collect(),
-        palette: crate::BehaviorRenderPalette {
-            active: [255, 220, 180],
-            inactive: crate::palette::BLACK,
-            stable: [100, 80, 200],
-        },
-        trigger_types: Some(s.trigger_types.clone()),
-        tile_colors: None,
+    fn render_model(s: &FractalExplorerState) -> BehaviorRenderModel {
+        BehaviorRenderModel {
+            tiles: s.classes.iter().map(|c| *c != 0).collect(),
+            palette: crate::BehaviorRenderPalette {
+                active: [255, 220, 180],
+                inactive: crate::palette::BLACK,
+                stable: [100, 80, 200],
+            },
+            trigger_types: Some(s.trigger_types.clone()),
+            tile_colors: None,
+        }
     }
-}
-pub fn fractal_explorer_config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        number_item("zoomRatePct", "Zoom Rate", 0, 100, 1),
-        number_item("driftPct", "Drift", 0, 100, 1),
-        number_item("iterationLimit", "Iteration Limit", 8, 64, 1),
-        enum_item("fractalMode", "Fractal", MODES),
-        action_item("jumpRegion", "Jump Region"),
-        action_item("toggleFractalMode", "Toggle Fractal Mode"),
-    ]
+
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            number_item("zoomRatePct", "Zoom Rate", 0, 100, 1),
+            number_item("driftPct", "Drift", 0, 100, 1),
+            number_item("iterationLimit", "Iteration Limit", 8, 64, 1),
+            enum_item("fractalMode", "Fractal", MODES),
+            action_item("jumpRegion", "Jump Region"),
+            action_item("toggleFractalMode", "Toggle Fractal Mode"),
+        ]
+    }
+
+    fn reset_transport_phase(state: &mut Self) {
+        state.tick_counter = 0;
+    }
 }
 
 fn from_config(v: Value) -> FractalExplorerState {

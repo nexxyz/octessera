@@ -5,7 +5,7 @@ fn context() -> BehaviorContext {
 }
 
 fn base() -> WaveState {
-    wave_init(serde_json::json!({ "dampingPct": 0, "tensionPct": 50, "impulseStrength": 80 }))
+    WaveState::init(serde_json::json!({ "dampingPct": 0, "tensionPct": 50, "impulseStrength": 80 }))
         .unwrap()
 }
 
@@ -14,8 +14,8 @@ fn assert_default_extremes_are_single_frame(mut state: WaveState) {
     let mut consecutive_empty = 0;
     let mut consecutive_full = 0;
     for tick in 1..=300 {
-        state = wave_on_tick(state, &mut context);
-        let tiles = wave_render_model(&state).tiles;
+        state = WaveState::on_tick(state, &mut context);
+        let tiles = WaveState::render_model(&state).tiles;
         consecutive_empty = if tiles.iter().all(|tile| !*tile) {
             consecutive_empty + 1
         } else {
@@ -33,7 +33,7 @@ fn assert_default_extremes_are_single_frame(mut state: WaveState) {
 
 #[test]
 fn menu_palette_and_normalization_contract() {
-    let menu = wave_config_menu();
+    let menu = WaveState::config_menu();
     assert_eq!(menu[0].key, "dampingPct");
     assert_eq!(menu[0].max, Some(100));
     assert_eq!(menu[1].key, "tensionPct");
@@ -44,7 +44,7 @@ fn menu_palette_and_normalization_contract() {
     assert_eq!(menu[4].key, "spawnStep");
     assert_eq!(menu[5].key, "dropImpulse");
 
-    let state = wave_deserialize(serde_json::json!({
+    let state = WaveState::restore(serde_json::json!({
         "displacement": [999, -999], "velocity": [999],
         "dampingPct": 999, "tensionPct": 999, "impulseStrength": 999,
         "autoImpulseInterval": 999, "spawnStep": 999,
@@ -61,7 +61,7 @@ fn menu_palette_and_normalization_contract() {
     assert_eq!(state.spawn_step, 63);
     assert_eq!(state.trigger_types[0], TileTriggerType::Stable);
 
-    let model = wave_render_model(&state);
+    let model = WaveState::render_model(&state);
     assert_eq!(model.palette.inactive, crate::palette::BLACK);
     assert_eq!(model.palette.active, [180, 240, 255]);
 }
@@ -69,10 +69,10 @@ fn menu_palette_and_normalization_contract() {
 #[test]
 fn default_auto_impulses_keep_wave_alive_with_bounded_pulses() {
     let mut context = context();
-    let mut state = wave_init(serde_json::json!({})).unwrap();
+    let mut state = WaveState::init(serde_json::json!({})).unwrap();
     let mut pulse_counts = Vec::new();
     for _ in 0..128 {
-        state = wave_on_tick(state, &mut context);
+        state = WaveState::on_tick(state, &mut context);
         let activates = state
             .trigger_types
             .iter()
@@ -90,14 +90,14 @@ fn default_auto_impulses_keep_wave_alive_with_bounded_pulses() {
 
 #[test]
 fn default_extremes_are_single_frame_through_300_ticks() {
-    assert_default_extremes_are_single_frame(wave_init(serde_json::json!({})).unwrap());
+    assert_default_extremes_are_single_frame(WaveState::init(serde_json::json!({})).unwrap());
 }
 
 #[test]
 fn grid_press_exact_world_tile_activates() {
     let mut context = context();
     let state = base();
-    let state = wave_on_input(state, DeviceInput::GridPress { x: 2, y: 3 }, &mut context);
+    let state = WaveState::on_input(state, DeviceInput::GridPress { x: 2, y: 3 }, &mut context);
     assert_eq!(
         state.displacement[grid_index(2, 3)],
         THRESHOLD + 79 * (CLAMP - THRESHOLD) / 126
@@ -113,7 +113,7 @@ fn impulse_propagates_and_edges_reflect() {
     let mut context = context();
     let mut state = base();
     state.displacement[grid_index(0, 0)] = 100;
-    let ticked = wave_on_tick(state, &mut context);
+    let ticked = WaveState::on_tick(state, &mut context);
     assert!(ticked.displacement[grid_index(1, 0)] > 0);
     assert!(ticked.displacement[grid_index(0, 1)] > 0);
     assert_eq!(ticked.displacement[grid_index(GRID_WIDTH - 1, 0)], 0);
@@ -122,10 +122,11 @@ fn impulse_propagates_and_edges_reflect() {
 #[test]
 fn damping_quiets_and_threshold_deactivates() {
     let mut context = context();
-    let mut state = wave_init(serde_json::json!({ "dampingPct": 100, "tensionPct": 0 })).unwrap();
+    let mut state =
+        WaveState::init(serde_json::json!({ "dampingPct": 100, "tensionPct": 0 })).unwrap();
     state.displacement[0] = THRESHOLD;
     state.velocity[0] = 0;
-    let ticked = wave_on_tick(state, &mut context);
+    let ticked = WaveState::on_tick(state, &mut context);
     assert!(ticked.displacement[0].abs() < THRESHOLD);
     assert_eq!(ticked.trigger_types[0], TileTriggerType::Deactivate);
 }
@@ -134,7 +135,7 @@ fn damping_quiets_and_threshold_deactivates() {
 fn drop_impulse_forces_activate_and_serialization_is_stable() {
     let mut context = context();
     let state = base();
-    let state = wave_on_input(
+    let state = WaveState::on_input(
         state,
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "dropImpulse".into(),
@@ -143,10 +144,10 @@ fn drop_impulse_forces_activate_and_serialization_is_stable() {
     );
     assert!(state.trigger_types.contains(&TileTriggerType::Activate));
 
-    let serialized = wave_serialize(&state).unwrap();
+    let serialized = WaveState::save(&state).unwrap();
     assert!(serialized.get("triggerTypes").is_none());
-    let restored = wave_deserialize(serialized.clone()).unwrap();
-    assert_eq!(wave_serialize(&restored).unwrap(), serialized);
+    let restored = WaveState::restore(serialized.clone()).unwrap();
+    assert_eq!(WaveState::save(&restored).unwrap(), serialized);
     assert!(!restored.trigger_types.contains(&TileTriggerType::Activate));
 }
 
@@ -161,14 +162,14 @@ fn full_tension_without_damping_stays_in_range() {
             }
         })
         .collect::<Vec<_>>();
-    let mut state = wave_init(serde_json::json!({
+    let mut state = WaveState::init(serde_json::json!({
         "displacement": checker,
         "velocity": checker.iter().map(|value| -value).collect::<Vec<_>>(),
         "dampingPct": 0, "tensionPct": 100, "autoImpulseInterval": 0
     }))
     .unwrap();
     for _ in 0..8 {
-        state = wave_on_tick(state, &mut context());
+        state = WaveState::on_tick(state, &mut context());
         assert!(state.velocity.iter().all(|value| value.abs() <= CLAMP));
         assert!(state.displacement.iter().all(|value| value.abs() <= CLAMP));
     }

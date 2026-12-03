@@ -6,10 +6,10 @@ fn context() -> BehaviorContext {
 }
 #[test]
 fn menu_serialization() {
-    let menu = sand_ripples_config_menu();
+    let menu = SandRipplesState::config_menu();
     assert_eq!(menu[0].key, "windStrengthPct");
     assert_eq!(menu[5].key, "seedDunes");
-    let s = sand_ripples_init(
+    let s = SandRipplesState::init(
         json!({"sand":[300],"crest":[8],"windDir":"bogus","windStrengthPct":200,"gustTicks":9}),
     )
     .unwrap();
@@ -21,24 +21,24 @@ fn menu_serialization() {
         .trigger_types
         .iter()
         .all(|t| *t != TileTriggerType::Activate));
-    let v = sand_ripples_serialize(&s).unwrap();
+    let v = SandRipplesState::save(&s).unwrap();
     assert!(v.get("triggerTypes").is_none());
     assert!(v.get("tickCounter").is_none());
     assert!(v.get("gustTicks").is_none());
     assert_eq!(
-        sand_ripples_serialize(&sand_ripples_deserialize(v.clone()).unwrap()).unwrap(),
+        SandRipplesState::save(&SandRipplesState::restore(v.clone()).unwrap()).unwrap(),
         v
     )
 }
 #[test]
 fn input_actions() {
     let mut ctx = context();
-    let s = sand_ripples_init(json!({})).unwrap();
-    let p = sand_ripples_on_input(s, DeviceInput::GridPress { x: 0, y: 0 }, &mut ctx);
+    let s = SandRipplesState::init(json!({})).unwrap();
+    let p = SandRipplesState::on_input(s, DeviceInput::GridPress { x: 0, y: 0 }, &mut ctx);
     assert_eq!(p.sand[0], 96);
     assert_eq!(p.crest[0], 64);
     assert_eq!(p.trigger_types[0], TileTriggerType::Activate);
-    let g = sand_ripples_on_input(
+    let g = SandRipplesState::on_input(
         p,
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "gust".into(),
@@ -46,7 +46,7 @@ fn input_actions() {
         &mut ctx,
     );
     assert_eq!(g.gust_ticks, 1);
-    let w = sand_ripples_on_input(
+    let w = SandRipplesState::on_input(
         g,
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "shiftWind".into(),
@@ -54,7 +54,7 @@ fn input_actions() {
         &mut ctx,
     );
     assert_eq!(w.wind_dir, "north");
-    let seeded = sand_ripples_on_input(
+    let seeded = SandRipplesState::on_input(
         w,
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "seedDunes".into(),
@@ -66,15 +66,15 @@ fn input_actions() {
         seeded.trigger_types[grid_index(7, 6)],
         TileTriggerType::Activate
     );
-    let s = sand_ripples_init(json!({"sand":[120],"crest":[0]})).unwrap();
-    let p = sand_ripples_on_input(s, DeviceInput::GridPress { x: 0, y: 0 }, &mut ctx);
+    let s = SandRipplesState::init(json!({"sand":[120],"crest":[0]})).unwrap();
+    let p = SandRipplesState::on_input(s, DeviceInput::GridPress { x: 0, y: 0 }, &mut ctx);
     assert_eq!(p.trigger_types[0], TileTriggerType::Activate);
     let mut sand = vec![0; TILE_COUNT];
     let mut crest = vec![0; TILE_COUNT];
     sand[grid_index(0, 1)] = 120;
     crest[grid_index(0, 1)] = 0;
-    let s = sand_ripples_init(json!({"sand":sand,"crest":crest})).unwrap();
-    let seeded = sand_ripples_on_input(
+    let s = SandRipplesState::init(json!({"sand":sand,"crest":crest})).unwrap();
+    let seeded = SandRipplesState::on_input(
         s,
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "seedDunes".into(),
@@ -91,30 +91,30 @@ fn transport_decay_and_sand_leaving_at_the_downwind_edge() {
     let mut ctx = context();
     let mut sand = vec![0; TILE_COUNT];
     sand[grid_index(0, 0)] = 100;
-    let s=sand_ripples_init(json!({"sand":sand,"windStrengthPct":100,"erosionPct":100,"depositionPct":100,"windDir":"east"})).unwrap();
-    let t = sand_ripples_on_tick(s, &mut ctx);
+    let s=SandRipplesState::init(json!({"sand":sand,"windStrengthPct":100,"erosionPct":100,"depositionPct":100,"windDir":"east"})).unwrap();
+    let t = SandRipplesState::on_tick(s, &mut ctx);
     assert!(t.sand[grid_index(1, 0)] > 0);
     assert!(t.crest[grid_index(1, 0)] > 0);
     let mut sand = vec![0; TILE_COUNT];
     sand[grid_index(0, 0)] = 100;
-    let s = sand_ripples_init(
+    let s = SandRipplesState::init(
         json!({"sand":sand,"windStrengthPct":0,"erosionPct":100,"windDir":"east"}),
     )
     .unwrap();
-    let t = sand_ripples_on_tick(s, &mut ctx);
+    let t = SandRipplesState::on_tick(s, &mut ctx);
     assert_eq!(t.sand[grid_index(0, 0)], 100);
     assert_eq!(t.sand[grid_index(1, 0)], 0);
     let mut sand = vec![0; TILE_COUNT];
     sand[grid_index(7, 0)] = 100;
-    let s = sand_ripples_init(
+    let s = SandRipplesState::init(
         json!({"sand":sand,"windStrengthPct":100,"erosionPct":100,"windDir":"east"}),
     )
     .unwrap();
-    let t = sand_ripples_on_tick(s, &mut ctx);
+    let t = SandRipplesState::on_tick(s, &mut ctx);
     assert_eq!(t.sand[grid_index(7, 0)], 75);
     assert_eq!(t.sand[grid_index(0, 1)], 0);
-    let s = sand_ripples_init(json!({"crest":[16],"windStrengthPct":0})).unwrap();
-    let t = sand_ripples_on_tick(s, &mut ctx);
+    let s = SandRipplesState::init(json!({"crest":[16],"windStrengthPct":0})).unwrap();
+    let t = SandRipplesState::on_tick(s, &mut ctx);
     assert_eq!(t.crest[0], 15);
     assert_eq!(t.trigger_types[0], TileTriggerType::Deactivate)
 }
@@ -122,13 +122,13 @@ fn transport_decay_and_sand_leaving_at_the_downwind_edge() {
 #[test]
 fn default_self_sustains_with_bounded_renewal() {
     let mut ctx = context();
-    let mut state = sand_ripples_init(json!({})).unwrap();
+    let mut state = SandRipplesState::init(json!({})).unwrap();
     let mut final_frames = Vec::new();
     let mut full_run = 0usize;
     let mut empty_run = 0usize;
     for _ in 0..300 {
-        state = sand_ripples_on_tick(state, &mut ctx);
-        let frame = sand_ripples_render_model(&state).tiles;
+        state = SandRipplesState::on_tick(state, &mut ctx);
+        let frame = SandRipplesState::render_model(&state).tiles;
         let visible = frame.iter().filter(|tile| **tile).count();
         full_run = if visible == TILE_COUNT {
             full_run + 1
@@ -157,12 +157,12 @@ fn default_self_sustains_with_bounded_renewal() {
 fn a_deposit_raises_the_crest_to_the_sand_height_it_carried() {
     for (deposition, crest) in [(0, 0), (100, 200)] {
         let mut ctx = context();
-        let s = sand_ripples_init(json!({
+        let s = SandRipplesState::init(json!({
             "sand": [200], "crest": [1], "windDir": "east",
             "windStrengthPct": 100, "erosionPct": 100, "depositionPct": deposition
         }))
         .unwrap();
-        let s = sand_ripples_on_tick(s, &mut ctx);
+        let s = SandRipplesState::on_tick(s, &mut ctx);
         assert_eq!(s.sand[..2], [150, 50]);
         assert_eq!(s.crest[1], crest);
     }

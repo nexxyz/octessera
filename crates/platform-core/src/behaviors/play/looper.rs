@@ -4,6 +4,7 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -97,123 +98,191 @@ struct LooperSavedState {
     steps: Option<Vec<Vec<LooperEvent>>>,
 }
 
-pub fn looper_init(config: Value) -> Result<LooperState, String> {
-    let config: LooperConfig = serde_json::from_value(config).unwrap_or_default();
-    let length_steps = normalize_length(config.length_steps.unwrap_or(DEFAULT_LENGTH_STEPS));
-    Ok(LooperState {
-        tiles: vec![false; TILE_COUNT],
-        trigger_types: vec![TileTriggerType::None; TILE_COUNT],
-        held_tiles: vec![false; TILE_COUNT],
-        playback_tiles: vec![false; TILE_COUNT],
-        steps: vec![Vec::new(); length_steps],
-        step_index: 0,
-        length_steps,
-        mode: normalize_mode(config.mode.as_deref()),
-        skip_once: Default::default(),
-        recorded_presses: 0,
-        recorded_press_steps: [0; TILE_COUNT],
-        released_after_press: 0,
-        keyboard_down: [0; TILE_COUNT],
-    })
-}
+impl BehaviorWorld for LooperState {
+    fn init(config: Value) -> Result<LooperState, String> {
+        let config: LooperConfig = serde_json::from_value(config).unwrap_or_default();
+        let length_steps = normalize_length(config.length_steps.unwrap_or(DEFAULT_LENGTH_STEPS));
+        Ok(LooperState {
+            tiles: vec![false; TILE_COUNT],
+            trigger_types: vec![TileTriggerType::None; TILE_COUNT],
+            held_tiles: vec![false; TILE_COUNT],
+            playback_tiles: vec![false; TILE_COUNT],
+            steps: vec![Vec::new(); length_steps],
+            step_index: 0,
+            length_steps,
+            mode: normalize_mode(config.mode.as_deref()),
+            skip_once: Default::default(),
+            recorded_presses: 0,
+            recorded_press_steps: [0; TILE_COUNT],
+            released_after_press: 0,
+            keyboard_down: [0; TILE_COUNT],
+        })
+    }
 
-/// The Looper plays every press live, its key down until its release, and records it while
-/// overdubbing; the loop plays back at the layer's steps.
-pub fn looper_on_input(
-    state: LooperState,
-    input: DeviceInput,
-    context: &mut BehaviorContext,
-) -> LooperState {
-    let phase = context.step_phase;
-    match input {
-        DeviceInput::GridPress { x, y } => {
-            context.play_tile(x, y, true);
-            apply_grid_input(state, x, y, LooperEventKind::Press, phase)
+    /// The Looper plays every press live, its key down until its release, and records it while
+    /// overdubbing; the loop plays back at the layer's steps.
+    fn on_input(
+        state: LooperState,
+        input: DeviceInput,
+        context: &mut BehaviorContext,
+    ) -> LooperState {
+        let phase = context.step_phase;
+        match input {
+            DeviceInput::GridPress { x, y } => {
+                context.play_tile(x, y, true);
+                apply_grid_input(state, x, y, LooperEventKind::Press, phase)
+            }
+            DeviceInput::GridRelease { x, y } => {
+                context.play_tile(x, y, false);
+                apply_grid_input(state, x, y, LooperEventKind::Release, phase)
+            }
+            DeviceInput::BehaviorAction(action) if action.action_type == "clearLoop" => {
+                clear_loop(state)
+            }
+            DeviceInput::BehaviorAction(action) => {
+                let mode = if let Some(mode) = action.action_type.strip_prefix("setMode:") {
+                    normalize_mode(Some(mode))
+                } else if action.action_type == "toggleMode" {
+                    match state.mode {
+                        LooperMode::Overdub => LooperMode::Play,
+                        LooperMode::Play => LooperMode::Overdub,
+                    }
+                } else {
+                    return state;
+                };
+                punch(state, mode, phase)
+            }
+            _ => state,
         }
-        DeviceInput::GridRelease { x, y } => {
-            context.play_tile(x, y, false);
-            apply_grid_input(state, x, y, LooperEventKind::Release, phase)
+    }
+
+    fn on_tick(mut state: LooperState, _context: &mut BehaviorContext) -> LooperState {
+        let mut playback_tiles = state.playback_tiles.clone();
+        // A press the loop never releases within its length, as a shorter Length can leave one,
+        // plays for one step rather than on and on.
+        for (tile, lit) in playback_tiles.iter_mut().enumerate() {
+            if *lit
+                && (!releases_in_loop(&state, tile)
+                    || state.released_after_press & (1 << tile) != 0)
+            {
+                *lit = false;
+            }
         }
-        DeviceInput::BehaviorAction(action) if action.action_type == "clearLoop" => {
-            clear_loop(state)
-        }
-        DeviceInput::BehaviorAction(action) => {
-            let mode = if let Some(mode) = action.action_type.strip_prefix("setMode:") {
-                normalize_mode(Some(mode))
-            } else if action.action_type == "toggleMode" {
-                match state.mode {
-                    LooperMode::Overdub => LooperMode::Play,
-                    LooperMode::Play => LooperMode::Overdub,
-                }
+        let step = state.step_index;
+        // A press sounds for its whole step: a release after it on the same step waits for the next.
+        let mut pressed = 0_u64;
+        state.released_after_press = 0;
+        for event in state.steps.get(step).into_iter().flatten() {
+            if event.tile >= TILE_COUNT {
+                continue;
+            }
+            let bit = 1_u64 << event.tile;
+            // A release that already sounded live still ends what the loop lit of its tile as any
+            // release does, such as a press it played again while the pad stayed down a pass and more.
+            if take_skip_once(&mut state.skip_once, step, event)
+                && event.kind == LooperEventKind::Press
+            {
+                continue;
+            }
+            if event.kind == LooperEventKind::Press {
+                playback_tiles[event.tile] = true;
+                pressed |= bit;
+                state.released_after_press &= !bit;
+            } else if pressed & bit != 0 {
+                state.released_after_press |= bit;
             } else {
-                return state;
-            };
-            punch(state, mode, phase)
+                playback_tiles[event.tile] = false;
+            }
         }
-        _ => state,
+        for slot in &mut state.skip_once {
+            if slot.is_some_and(|(marked, _, _)| {
+                usize::from(marked) == step || usize::from(marked) >= state.length_steps
+            }) {
+                *slot = None;
+            }
+        }
+        // A key recorded from outside the grid, such as on a MIDI keyboard, stays down as a pad held
+        // down does until its release, without striking: it sounded where it was played.
+        let down = down_tiles(&state);
+        let tiles = combined_tiles(&down, &playback_tiles);
+        let mut trigger_types = trigger_types_from_tiles(&state.tiles, &tiles);
+        // A press on a tile still lit from the step before strikes it again.
+        for (tile, trigger) in trigger_types.iter_mut().enumerate() {
+            if pressed & (1 << tile) != 0 && !down[tile] {
+                *trigger = TileTriggerType::Activate;
+            }
+        }
+        LooperState {
+            tiles,
+            trigger_types,
+            playback_tiles,
+            step_index: (state.step_index + 1) % state.length_steps.max(1),
+            ..state
+        }
     }
-}
 
-pub fn looper_on_tick(mut state: LooperState, _context: &mut BehaviorContext) -> LooperState {
-    let mut playback_tiles = state.playback_tiles.clone();
-    // A press the loop never releases within its length, as a shorter Length can leave one,
-    // plays for one step rather than on and on.
-    for (tile, lit) in playback_tiles.iter_mut().enumerate() {
-        if *lit
-            && (!releases_in_loop(&state, tile) || state.released_after_press & (1 << tile) != 0)
-        {
-            *lit = false;
+    fn reset_transport_phase(state: &mut LooperState) {
+        let previous = state.tiles.clone();
+        state.step_index = 0;
+        state.skip_once = Default::default();
+        state.playback_tiles.fill(false);
+        state.tiles = down_tiles(state);
+        state.trigger_types = trigger_types_from_tiles(&previous, &state.tiles);
+    }
+
+    fn render_model(state: &LooperState) -> BehaviorRenderModel {
+        BehaviorRenderModel {
+            tiles: state.tiles.clone(),
+            palette: crate::BehaviorRenderPalette {
+                active: crate::palette::WHITE,
+                inactive: crate::palette::BLACK,
+                stable: crate::palette::BLUE,
+            },
+            trigger_types: Some(state.trigger_types.clone()),
+            tile_colors: None,
         }
     }
-    let step = state.step_index;
-    // A press sounds for its whole step: a release after it on the same step waits for the next.
-    let mut pressed = 0_u64;
-    state.released_after_press = 0;
-    for event in state.steps.get(step).into_iter().flatten() {
-        if event.tile >= TILE_COUNT {
-            continue;
-        }
-        let bit = 1_u64 << event.tile;
-        // A release that already sounded live still ends what the loop lit of its tile as any
-        // release does, such as a press it played again while the pad stayed down a pass and more.
-        if take_skip_once(&mut state.skip_once, step, event) && event.kind == LooperEventKind::Press
-        {
-            continue;
-        }
-        if event.kind == LooperEventKind::Press {
-            playback_tiles[event.tile] = true;
-            pressed |= bit;
-            state.released_after_press &= !bit;
-        } else if pressed & bit != 0 {
-            state.released_after_press |= bit;
-        } else {
-            playback_tiles[event.tile] = false;
-        }
+
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            action_item("toggleMode", "Punch In/Out"),
+            number_item("lengthSteps", "Length", 1, MAX_LENGTH_STEPS as i32, 1),
+            action_item("clearLoop", "Clear Loop"),
+        ]
     }
-    for slot in &mut state.skip_once {
-        if slot.is_some_and(|(marked, _, _)| {
-            usize::from(marked) == step || usize::from(marked) >= state.length_steps
-        }) {
-            *slot = None;
-        }
+
+    fn save(state: &LooperState) -> Result<Value, String> {
+        serde_json::to_value(LooperSavedState {
+            mode: Some(state.mode.as_str().into()),
+            length_steps: Some(state.length_steps),
+            step_index: None,
+            steps: Some(state.steps.clone()),
+        })
+        .map_err(|error| error.to_string())
     }
-    // A key recorded from outside the grid, such as on a MIDI keyboard, stays down as a pad held
-    // down does until its release, without striking: it sounded where it was played.
-    let down = down_tiles(&state);
-    let tiles = combined_tiles(&down, &playback_tiles);
-    let mut trigger_types = trigger_types_from_tiles(&state.tiles, &tiles);
-    // A press on a tile still lit from the step before strikes it again.
-    for (tile, trigger) in trigger_types.iter_mut().enumerate() {
-        if pressed & (1 << tile) != 0 && !down[tile] {
-            *trigger = TileTriggerType::Activate;
-        }
-    }
-    LooperState {
-        tiles,
-        trigger_types,
-        playback_tiles,
-        step_index: (state.step_index + 1) % state.length_steps.max(1),
-        ..state
+
+    fn restore(data: Value) -> Result<LooperState, String> {
+        let saved = serde_json::from_value::<LooperSavedState>(data).unwrap_or_default();
+        let length_steps = normalize_length(saved.length_steps.unwrap_or(DEFAULT_LENGTH_STEPS));
+        let mut steps = saved
+            .steps
+            .unwrap_or_else(|| vec![Vec::new(); length_steps]);
+        resize_steps(&mut steps, length_steps);
+        Ok(LooperState {
+            tiles: vec![false; TILE_COUNT],
+            trigger_types: vec![TileTriggerType::None; TILE_COUNT],
+            held_tiles: vec![false; TILE_COUNT],
+            playback_tiles: vec![false; TILE_COUNT],
+            steps,
+            step_index: saved.step_index.unwrap_or(0) % length_steps,
+            length_steps,
+            mode: normalize_mode(saved.mode.as_deref()),
+            skip_once: Default::default(),
+            recorded_presses: 0,
+            recorded_press_steps: [0; TILE_COUNT],
+            released_after_press: 0,
+            keyboard_down: [0; TILE_COUNT],
+        })
     }
 }
 
@@ -235,72 +304,8 @@ fn zero_per_tile() -> [u8; TILE_COUNT] {
     [0; TILE_COUNT]
 }
 
-pub(crate) fn reset_transport_phase(state: &mut LooperState) {
-    let previous = state.tiles.clone();
-    state.step_index = 0;
-    state.skip_once = Default::default();
-    state.playback_tiles.fill(false);
-    state.tiles = down_tiles(state);
-    state.trigger_types = trigger_types_from_tiles(&previous, &state.tiles);
-}
-
-pub fn looper_render_model(state: &LooperState) -> BehaviorRenderModel {
-    BehaviorRenderModel {
-        tiles: state.tiles.clone(),
-        palette: crate::BehaviorRenderPalette {
-            active: crate::palette::WHITE,
-            inactive: crate::palette::BLACK,
-            stable: crate::palette::BLUE,
-        },
-        trigger_types: Some(state.trigger_types.clone()),
-        tile_colors: None,
-    }
-}
-
-pub fn looper_config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        action_item("toggleMode", "Punch In/Out"),
-        number_item("lengthSteps", "Length", 1, MAX_LENGTH_STEPS as i32, 1),
-        action_item("clearLoop", "Clear Loop"),
-    ]
-}
-
 pub fn grid_interaction_for_looper() -> Option<GridInteraction> {
     Some(GridInteraction::Momentary)
-}
-
-pub fn looper_serialize(state: &LooperState) -> Result<Value, String> {
-    serde_json::to_value(LooperSavedState {
-        mode: Some(state.mode.as_str().into()),
-        length_steps: Some(state.length_steps),
-        step_index: None,
-        steps: Some(state.steps.clone()),
-    })
-    .map_err(|error| error.to_string())
-}
-
-pub fn looper_deserialize(data: Value) -> Result<LooperState, String> {
-    let saved = serde_json::from_value::<LooperSavedState>(data).unwrap_or_default();
-    let length_steps = normalize_length(saved.length_steps.unwrap_or(DEFAULT_LENGTH_STEPS));
-    let mut steps = saved
-        .steps
-        .unwrap_or_else(|| vec![Vec::new(); length_steps]);
-    resize_steps(&mut steps, length_steps);
-    Ok(LooperState {
-        tiles: vec![false; TILE_COUNT],
-        trigger_types: vec![TileTriggerType::None; TILE_COUNT],
-        held_tiles: vec![false; TILE_COUNT],
-        playback_tiles: vec![false; TILE_COUNT],
-        steps,
-        step_index: saved.step_index.unwrap_or(0) % length_steps,
-        length_steps,
-        mode: normalize_mode(saved.mode.as_deref()),
-        skip_once: Default::default(),
-        recorded_presses: 0,
-        recorded_press_steps: [0; TILE_COUNT],
-        released_after_press: 0,
-        keyboard_down: [0; TILE_COUNT],
-    })
 }
 
 fn apply_grid_input(

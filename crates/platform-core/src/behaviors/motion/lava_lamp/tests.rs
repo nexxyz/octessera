@@ -6,10 +6,10 @@ fn ctx() -> BehaviorContext {
 }
 #[test]
 fn menu_serialize_restore() {
-    let m = lava_lamp_config_menu();
+    let m = LavaLampState::config_menu();
     assert_eq!(m[0].key, "blobCount");
     assert_eq!(m[5].key, "resetBlobs");
-    let s=lava_lamp_init(json!({"x":[999],"vx":[-99],"radius":[99],"activeCount":99,"blobCount":99,"viscosityPct":200,"heatTicks":9,"lastMergeCount":1})).unwrap();
+    let s=LavaLampState::init(json!({"x":[999],"vx":[-99],"radius":[99],"activeCount":99,"blobCount":99,"viscosityPct":200,"heatTicks":9,"lastMergeCount":1})).unwrap();
     assert_eq!(s.x.len(), 8);
     assert_eq!(s.radius[0], 40);
     assert_eq!(s.vx[0], -12);
@@ -20,28 +20,28 @@ fn menu_serialize_restore() {
         .trigger_types
         .iter()
         .all(|t| *t != TileTriggerType::Activate));
-    let v = lava_lamp_serialize(&s).unwrap();
+    let v = LavaLampState::save(&s).unwrap();
     assert!(v.get("triggerTypes").is_none());
     assert!(v.get("tickCounter").is_none());
     assert!(v.get("heatTicks").is_none());
     assert!(v.get("lastMergeCount").is_none());
     assert_eq!(
-        lava_lamp_serialize(&lava_lamp_deserialize(v.clone()).unwrap()).unwrap(),
+        LavaLampState::save(&LavaLampState::restore(v.clone()).unwrap()).unwrap(),
         v
     )
 }
 
 #[test]
 fn init_uses_tuned_defaults() {
-    let s = lava_lamp_init(json!({})).unwrap();
+    let s = LavaLampState::init(json!({})).unwrap();
     assert_eq!(s.viscosity_pct, 30);
     assert_eq!(s.heat_pct, 45);
 }
 #[test]
 fn input_actions() {
     let mut c = ctx();
-    let s = lava_lamp_init(json!({"activeCount":1,"blobCount":1,"x":[0],"y":[0]})).unwrap();
-    let h = lava_lamp_on_input(
+    let s = LavaLampState::init(json!({"activeCount":1,"blobCount":1,"x":[0],"y":[0]})).unwrap();
+    let h = LavaLampState::on_input(
         s,
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "heatLamp".into(),
@@ -49,7 +49,7 @@ fn input_actions() {
         &mut c,
     );
     assert_eq!(h.heat_ticks, 1);
-    let r = lava_lamp_on_input(
+    let r = LavaLampState::on_input(
         h,
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "resetBlobs".into(),
@@ -58,7 +58,7 @@ fn input_actions() {
     );
     assert_eq!(r.active_count, 4);
     assert_eq!(r.trigger_types[grid_index(2, 1)], TileTriggerType::Activate);
-    let r2 = lava_lamp_on_input(
+    let r2 = LavaLampState::on_input(
         r.clone(),
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "resetBlobs".into(),
@@ -66,14 +66,14 @@ fn input_actions() {
         &mut c,
     );
     assert_eq!(r2.trigger_types[grid_index(2, 1)], TileTriggerType::Stable);
-    let p = lava_lamp_on_input(r, DeviceInput::GridPress { x: 0, y: 0 }, &mut c);
+    let p = LavaLampState::on_input(r, DeviceInput::GridPress { x: 0, y: 0 }, &mut c);
     assert!(p.trigger_types[grid_index(0, 0)] != TileTriggerType::None)
 }
 
 #[test]
 fn grid_press_at_blob_cap_replaces_nearest_blob() {
     let mut c = ctx();
-    let s = lava_lamp_init(json!({
+    let s = LavaLampState::init(json!({
         "activeCount": 8,
         "blobCount": 8,
         "x": [8, 24, 40, 56, 72, 88, 104, 120],
@@ -81,7 +81,7 @@ fn grid_press_at_blob_cap_replaces_nearest_blob() {
         "radius": [18, 18, 18, 18, 18, 18, 18, 18]
     }))
     .unwrap();
-    let pressed = lava_lamp_on_input(s, DeviceInput::GridPress { x: 7, y: 7 }, &mut c);
+    let pressed = LavaLampState::on_input(s, DeviceInput::GridPress { x: 7, y: 7 }, &mut c);
 
     assert_eq!(pressed.active_count, 8);
     assert_eq!(pressed.blob_count, 8);
@@ -95,7 +95,7 @@ fn grid_press_at_blob_cap_replaces_nearest_blob() {
 #[test]
 fn reset_normalizes_inactive_tail_and_updates_visible_triggers() {
     let mut c = ctx();
-    let s = lava_lamp_init(json!({
+    let s = LavaLampState::init(json!({
         "activeCount": 8,
         "blobCount": 8,
         "x": [8,24,40,56,72,88,104,120],
@@ -106,7 +106,7 @@ fn reset_normalizes_inactive_tail_and_updates_visible_triggers() {
     }))
     .unwrap();
 
-    let reset = lava_lamp_on_input(
+    let reset = LavaLampState::on_input(
         s,
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "resetBlobs".into(),
@@ -128,7 +128,7 @@ fn reset_normalizes_inactive_tail_and_updates_visible_triggers() {
 #[test]
 fn boundary_velocity_reflects_on_both_axes() {
     let mut c = ctx();
-    let s = lava_lamp_init(json!({
+    let s = LavaLampState::init(json!({
         "activeCount": 1,
         "blobCount": 1,
         "x": [0],
@@ -140,7 +140,7 @@ fn boundary_velocity_reflects_on_both_axes() {
         "mergePct": 0
     }))
     .unwrap();
-    let ticked = lava_lamp_on_tick(s, &mut c);
+    let ticked = LavaLampState::on_tick(s, &mut c);
 
     assert!((0..=16).contains(&ticked.x[0]));
     assert!((MAX_POS - 16..=MAX_POS).contains(&ticked.y[0]));
@@ -150,37 +150,37 @@ fn boundary_velocity_reflects_on_both_axes() {
 #[test]
 fn tick_merge_split_reflect() {
     let mut c = ctx();
-    let s = lava_lamp_init(
+    let s = LavaLampState::init(
         json!({"activeCount":1,"blobCount":1,"x":[0],"y":[0],"vx":[-12],"vy":[-12],"heatPct":100}),
     )
     .unwrap();
-    let t = lava_lamp_on_tick(s, &mut c);
+    let t = LavaLampState::on_tick(s, &mut c);
     assert!(t.x[0] >= 0 && t.y[0] >= 0);
-    let s=lava_lamp_init(json!({"activeCount":2,"blobCount":2,"x":[32,34],"y":[32,34],"radius":[24,24],"mergePct":100})).unwrap();
-    let t = lava_lamp_on_tick(s, &mut c);
+    let s=LavaLampState::init(json!({"activeCount":2,"blobCount":2,"x":[32,34],"y":[32,34],"radius":[24,24],"mergePct":100})).unwrap();
+    let t = LavaLampState::on_tick(s, &mut c);
     assert_eq!(t.active_count, 1);
     assert_eq!(t.last_merge_count, 1);
-    let v = lava_lamp_serialize(&t).unwrap();
+    let v = LavaLampState::save(&t).unwrap();
     assert_eq!(
-        lava_lamp_serialize(&lava_lamp_deserialize(v.clone()).unwrap()).unwrap(),
+        LavaLampState::save(&LavaLampState::restore(v.clone()).unwrap()).unwrap(),
         v
     );
-    let s =
-        lava_lamp_init(json!({"activeCount":1,"blobCount":1,"radius":[40],"heatPct":100})).unwrap();
-    let t = lava_lamp_on_tick(s, &mut c);
+    let s = LavaLampState::init(json!({"activeCount":1,"blobCount":1,"radius":[40],"heatPct":100}))
+        .unwrap();
+    let t = LavaLampState::on_tick(s, &mut c);
     assert!(t.active_count >= 1);
 }
 
 #[test]
 fn default_self_sustains_with_bounded_forced_activity() {
     let mut c = ctx();
-    let mut state = lava_lamp_init(json!({})).unwrap();
-    let mut previous = lava_lamp_render_model(&state).tiles;
+    let mut state = LavaLampState::init(json!({})).unwrap();
+    let mut previous = LavaLampState::render_model(&state).tiles;
     let mut terminal_same = 1usize;
     let mut final_frames = Vec::new();
     for _ in 0..300 {
-        state = lava_lamp_on_tick(state, &mut c);
-        let frame = lava_lamp_render_model(&state).tiles;
+        state = LavaLampState::on_tick(state, &mut c);
+        let frame = LavaLampState::render_model(&state).tiles;
         terminal_same = if frame == previous {
             terminal_same + 1
         } else {
@@ -207,7 +207,7 @@ fn default_self_sustains_with_bounded_forced_activity() {
 #[test]
 fn heat_lifts_a_blob_off_the_floor_and_the_top_cools_it_back_down() {
     let mut ctx = BehaviorContext::new();
-    let mut s = lava_lamp_init(json!({
+    let mut s = LavaLampState::init(json!({
         "activeCount": 1, "blobCount": 1, "x": [64], "y": [0], "vx": [0], "vy": [0],
         "heatPct": 100, "viscosityPct": 0, "mergePct": 0
     }))
@@ -215,18 +215,18 @@ fn heat_lifts_a_blob_off_the_floor_and_the_top_cools_it_back_down() {
     let mut highest = 0;
     let mut sank = false;
     for _ in 0..80 {
-        s = lava_lamp_on_tick(s, &mut ctx);
+        s = LavaLampState::on_tick(s, &mut ctx);
         highest = highest.max(s.y[0]);
         sank |= highest > MAX_POS * 2 / 3 && s.vy[0] < 0;
     }
     assert!(highest > MAX_POS * 2 / 3, "{highest}");
     assert!(sank);
 
-    let cold = lava_lamp_init(json!({
+    let cold = LavaLampState::init(json!({
         "activeCount": 1, "blobCount": 1, "x": [64], "y": [0], "vx": [0], "vy": [0],
         "heatPct": 0, "viscosityPct": 50, "mergePct": 0
     }))
     .unwrap();
-    let cold = (0..20).fold(cold, |s, _| lava_lamp_on_tick(s, &mut ctx));
+    let cold = (0..20).fold(cold, |s, _| LavaLampState::on_tick(s, &mut ctx));
     assert!(cold.y[0] < MAX_POS / 3, "{}", cold.y[0]);
 }

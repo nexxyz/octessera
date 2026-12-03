@@ -6,6 +6,7 @@ use crate::behavior_random::tile_hash as hash;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -76,135 +77,144 @@ struct Config {
     evaporation_pct: Option<Value>,
 }
 
-pub fn physarum_init(config: Value) -> Result<PhysarumState, String> {
-    let mut s = from_config(config);
-    seed_if_empty(&mut s);
-    s.trigger_types = triggers(&render(&s), &s.trail, &render(&s), &s.trail, &[]);
-    Ok(s)
-}
-pub fn physarum_deserialize(data: Value) -> Result<PhysarumState, String> {
-    let mut s = from_config(data);
-    s.trigger_types = triggers(&render(&s), &s.trail, &render(&s), &s.trail, &[]);
-    Ok(s)
-}
-pub fn physarum_serialize(state: &PhysarumState) -> Result<Value, String> {
-    let mut s = state.clone();
-    normalize(&mut s);
-    serde_json::to_value(s).map_err(|e| e.to_string())
-}
+impl BehaviorWorld for PhysarumState {
+    fn init(config: Value) -> Result<PhysarumState, String> {
+        let mut s = from_config(config);
+        seed_if_empty(&mut s);
+        s.trigger_types = triggers(&render(&s), &s.trail, &render(&s), &s.trail, &[]);
+        Ok(s)
+    }
 
-pub fn physarum_on_input(
-    mut state: PhysarumState,
-    input: DeviceInput,
-    _: &mut BehaviorContext,
-) -> PhysarumState {
-    normalize(&mut state);
-    let pv = render(&state);
-    let pt = state.trail.clone();
-    let forced = match input {
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            let i = grid_index(x, y);
-            state.food[i] = if state.food[i] > 0 { 0 } else { PRESSED_FOOD };
-            vec![]
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "relocateFood" =>
-        {
-            state.food_pattern = (state.food_pattern + 1) % 4;
-            apply_food(&mut state);
-            vec![]
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "seedSlime" =>
-        {
-            state.trail.fill(0);
-            seed_agents(&mut state);
-            agent_tiles(&state)
-        }
-        _ => return state,
-    };
-    state.trigger_types = triggers(&pv, &pt, &render(&state), &state.trail, &forced);
-    state
-}
+    fn restore(data: Value) -> Result<PhysarumState, String> {
+        let mut s = from_config(data);
+        s.trigger_types = triggers(&render(&s), &s.trail, &render(&s), &s.trail, &[]);
+        Ok(s)
+    }
 
-pub fn physarum_on_tick(mut state: PhysarumState, _: &mut BehaviorContext) -> PhysarumState {
-    normalize(&mut state);
-    let pv = render(&state);
-    let pt = state.trail.clone();
-    let previous_agents = agent_occupancy(&state);
-    let trail_snapshot = state.trail.clone();
-    let food_snapshot = state.food.clone();
-    let ox = state.x.clone();
-    let oy = state.y.clone();
-    let oh = state.heading.clone();
-    for i in 0..state.active_count {
-        let h = oh[i];
-        let ahead = sample(&state, &trail_snapshot, &food_snapshot, ox[i], oy[i], h);
-        let left = sample(
-            &state,
-            &trail_snapshot,
-            &food_snapshot,
-            ox[i],
-            oy[i],
-            (h + 1) % 8,
-        );
-        let right = sample(
-            &state,
-            &trail_snapshot,
-            &food_snapshot,
-            ox[i],
-            oy[i],
-            (h + 7) % 8,
-        );
-        let wander = hash(state.tick_counter, i + 64) % WANDER_ODDS;
-        state.heading[i] = if wander < 2 {
-            (h + 1 + 6 * wander as u8) % 8
-        } else if should_turn(&state, i, left, ahead) && left >= right {
-            (h + 1) % 8
-        } else if should_turn(&state, i, right, ahead) && right > left {
-            (h + 7) % 8
-        } else {
-            h
+    fn save(state: &PhysarumState) -> Result<Value, String> {
+        let mut s = state.clone();
+        normalize(&mut s);
+        serde_json::to_value(s).map_err(|e| e.to_string())
+    }
+
+    fn on_input(
+        mut state: PhysarumState,
+        input: DeviceInput,
+        _: &mut BehaviorContext,
+    ) -> PhysarumState {
+        normalize(&mut state);
+        let pv = render(&state);
+        let pt = state.trail.clone();
+        let forced = match input {
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                let i = grid_index(x, y);
+                state.food[i] = if state.food[i] > 0 { 0 } else { PRESSED_FOOD };
+                vec![]
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "relocateFood" =>
+            {
+                state.food_pattern = (state.food_pattern + 1) % 4;
+                apply_food(&mut state);
+                vec![]
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "seedSlime" =>
+            {
+                state.trail.fill(0);
+                seed_agents(&mut state);
+                agent_tiles(&state)
+            }
+            _ => return state,
         };
-        state.x[i] += DX[state.heading[i] as usize] * UNIT;
-        state.y[i] += DY[state.heading[i] as usize] * UNIT;
-        reflect(&mut state, i);
-        let c = tile(state.x[i], state.y[i]);
-        state.trail[c] = state.trail[c].saturating_add(state.deposit_amount);
+        state.trigger_types = triggers(&pv, &pt, &render(&state), &state.trail, &forced);
+        state
     }
-    for v in &mut state.trail {
-        *v = (*v as u16 * (100 - u16::from(state.evaporation_pct)) / 100) as u8;
-    }
-    state.tick_counter = state.tick_counter.wrapping_add(1);
-    drift_food(&mut state);
-    let entered = agent_entries(&previous_agents, &agent_occupancy(&state));
-    state.trigger_types = triggers(&pv, &pt, &render(&state), &state.trail, &entered);
-    state
-}
 
-pub fn physarum_render_model(state: &PhysarumState) -> BehaviorRenderModel {
-    let tiles = render(state);
-    BehaviorRenderModel {
-        tiles,
-        palette: crate::BehaviorRenderPalette {
-            active: [240, 255, 140],
-            inactive: crate::palette::BLACK,
-            stable: [160, 180, 70],
-        },
-        trigger_types: Some(state.trigger_types.clone()),
-        tile_colors: None,
+    fn on_tick(mut state: PhysarumState, _: &mut BehaviorContext) -> PhysarumState {
+        normalize(&mut state);
+        let pv = render(&state);
+        let pt = state.trail.clone();
+        let previous_agents = agent_occupancy(&state);
+        let trail_snapshot = state.trail.clone();
+        let food_snapshot = state.food.clone();
+        let ox = state.x.clone();
+        let oy = state.y.clone();
+        let oh = state.heading.clone();
+        for i in 0..state.active_count {
+            let h = oh[i];
+            let ahead = sample(&state, &trail_snapshot, &food_snapshot, ox[i], oy[i], h);
+            let left = sample(
+                &state,
+                &trail_snapshot,
+                &food_snapshot,
+                ox[i],
+                oy[i],
+                (h + 1) % 8,
+            );
+            let right = sample(
+                &state,
+                &trail_snapshot,
+                &food_snapshot,
+                ox[i],
+                oy[i],
+                (h + 7) % 8,
+            );
+            let wander = hash(state.tick_counter, i + 64) % WANDER_ODDS;
+            state.heading[i] = if wander < 2 {
+                (h + 1 + 6 * wander as u8) % 8
+            } else if should_turn(&state, i, left, ahead) && left >= right {
+                (h + 1) % 8
+            } else if should_turn(&state, i, right, ahead) && right > left {
+                (h + 7) % 8
+            } else {
+                h
+            };
+            state.x[i] += DX[state.heading[i] as usize] * UNIT;
+            state.y[i] += DY[state.heading[i] as usize] * UNIT;
+            reflect(&mut state, i);
+            let c = tile(state.x[i], state.y[i]);
+            state.trail[c] = state.trail[c].saturating_add(state.deposit_amount);
+        }
+        for v in &mut state.trail {
+            *v = (*v as u16 * (100 - u16::from(state.evaporation_pct)) / 100) as u8;
+        }
+        state.tick_counter = state.tick_counter.wrapping_add(1);
+        drift_food(&mut state);
+        let entered = agent_entries(&previous_agents, &agent_occupancy(&state));
+        state.trigger_types = triggers(&pv, &pt, &render(&state), &state.trail, &entered);
+        state
     }
-}
-pub fn physarum_config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        number_item("agentCount", "Agent Count", 1, 32, 1),
-        number_item("senseDistance", "Sense Distance", 1, 3, 1),
-        number_item("turnBiasPct", "Turn Bias", 0, 100, 1),
-        number_item("depositAmount", "Deposit Amount", 1, 64, 1),
-        number_item("evaporationPct", "Evaporation", 0, 100, 1),
-        action_item("relocateFood", "Relocate Food"),
-        action_item("seedSlime", "Seed Slime"),
-    ]
+
+    fn render_model(state: &PhysarumState) -> BehaviorRenderModel {
+        let tiles = render(state);
+        BehaviorRenderModel {
+            tiles,
+            palette: crate::BehaviorRenderPalette {
+                active: [240, 255, 140],
+                inactive: crate::palette::BLACK,
+                stable: [160, 180, 70],
+            },
+            trigger_types: Some(state.trigger_types.clone()),
+            tile_colors: None,
+        }
+    }
+
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            number_item("agentCount", "Agent Count", 1, 32, 1),
+            number_item("senseDistance", "Sense Distance", 1, 3, 1),
+            number_item("turnBiasPct", "Turn Bias", 0, 100, 1),
+            number_item("depositAmount", "Deposit Amount", 1, 64, 1),
+            number_item("evaporationPct", "Evaporation", 0, 100, 1),
+            action_item("relocateFood", "Relocate Food"),
+            action_item("seedSlime", "Seed Slime"),
+        ]
+    }
+
+    fn reset_transport_phase(state: &mut Self) {
+        state.tick_counter = 0;
+    }
 }
 
 fn from_config(v: Value) -> PhysarumState {

@@ -6,6 +6,7 @@ use crate::behavior_random::tile_hash as hash;
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -55,107 +56,113 @@ struct CrystalGrowthConfig {
     tick_counter: Option<Value>,
 }
 
-pub fn crystal_growth_init(config: Value) -> Result<CrystalGrowthState, String> {
-    let config: CrystalGrowthConfig = serde_json::from_value(config).unwrap_or_default();
-    let mut state = CrystalGrowthState {
-        cells: normalize_cells(config.cells.unwrap_or_default()),
-        ages: normalize_ages(config.ages.unwrap_or_default()),
-        trigger_types: restore_trigger_types(config.trigger_types),
-        growth_chance_pct: number_u8(config.growth_chance_pct, 45, 100),
-        seed_interval: number_u8(config.seed_interval, 16, 64),
-        seed_step: number_u8(config.seed_step, 0, 63),
-        cell_life: number_u16(config.cell_life, 128, 256),
-        symmetry: normalize_symmetry(config.symmetry),
-        tick_counter: config.tick_counter.and_then(|v| v.as_u64()).unwrap_or(0),
-    };
-    normalize_state(&mut state);
-    force_reseed_if_empty(&mut state, &[]);
-    let empty = [false; TILE_COUNT];
-    state.trigger_types = triggers_from_visible(&empty, &visible(&state.cells));
-    Ok(state)
-}
-
-pub fn crystal_growth_on_input(
-    mut state: CrystalGrowthState,
-    input: DeviceInput,
-    _context: &mut BehaviorContext,
-) -> CrystalGrowthState {
-    normalize_state(&mut state);
-    let previous = visible(&state.cells);
-    match input {
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            seed_at(&mut state, grid_index(x, y));
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "seedCrystal" =>
-        {
-            seed_random(&mut state);
-        }
-        _ => return state,
+impl BehaviorWorld for CrystalGrowthState {
+    fn init(config: Value) -> Result<CrystalGrowthState, String> {
+        let config: CrystalGrowthConfig = serde_json::from_value(config).unwrap_or_default();
+        let mut state = CrystalGrowthState {
+            cells: normalize_cells(config.cells.unwrap_or_default()),
+            ages: normalize_ages(config.ages.unwrap_or_default()),
+            trigger_types: restore_trigger_types(config.trigger_types),
+            growth_chance_pct: number_u8(config.growth_chance_pct, 45, 100),
+            seed_interval: number_u8(config.seed_interval, 16, 64),
+            seed_step: number_u8(config.seed_step, 0, 63),
+            cell_life: number_u16(config.cell_life, 128, 256),
+            symmetry: normalize_symmetry(config.symmetry),
+            tick_counter: config.tick_counter.and_then(|v| v.as_u64()).unwrap_or(0),
+        };
+        normalize_state(&mut state);
+        force_reseed_if_empty(&mut state, &[]);
+        let empty = [false; TILE_COUNT];
+        state.trigger_types = triggers_from_visible(&empty, &visible(&state.cells));
+        Ok(state)
     }
-    state.trigger_types = triggers_from_visible(&previous, &visible(&state.cells));
-    state
-}
 
-pub fn crystal_growth_on_tick(
-    mut state: CrystalGrowthState,
-    _context: &mut BehaviorContext,
-) -> CrystalGrowthState {
-    normalize_state(&mut state);
-    let previous = visible(&state.cells);
-    age_and_dissolve(&mut state);
-    grow_candidates(&mut state, &previous);
-    scheduled_seed(&mut state, &previous);
-    force_reseed_if_empty(&mut state, &previous);
-    thin_if_nearly_full(&mut state);
-    state.tick_counter = state.tick_counter.saturating_add(1);
-    state.trigger_types = triggers_from_visible(&previous, &visible(&state.cells));
-    state
-}
-
-pub fn crystal_growth_render_model(state: &CrystalGrowthState) -> BehaviorRenderModel {
-    BehaviorRenderModel {
-        tiles: visible(&state.cells),
-        palette: crate::BehaviorRenderPalette {
-            active: [220, 255, 255],
-            inactive: crate::palette::BLACK,
-            stable: [40, 180, 255],
-        },
-        trigger_types: Some(state.trigger_types.clone()),
-        tile_colors: None,
-    }
-}
-
-pub fn crystal_growth_config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        number_item("growthChancePct", "Growth Chance", 0, 100, 1),
-        number_item("seedInterval", "Seed Interval", 0, 64, 1),
-        number_item("seedStep", "Seed Step", 0, 63, 1),
-        number_item("cellLife", "Cell Life", 0, 256, 1),
-        enum_item("symmetry", "Symmetry", SYMMETRIES),
-        action_item("seedCrystal", "Seed Crystal"),
-    ]
-}
-
-pub fn crystal_growth_deserialize(data: Value) -> Result<CrystalGrowthState, String> {
-    let mut state = crystal_growth_init(data)?;
-    state.trigger_types = visible(&state.cells)
-        .into_iter()
-        .map(|cell| {
-            if cell {
-                TileTriggerType::Stable
-            } else {
-                TileTriggerType::None
+    fn on_input(
+        mut state: CrystalGrowthState,
+        input: DeviceInput,
+        _context: &mut BehaviorContext,
+    ) -> CrystalGrowthState {
+        normalize_state(&mut state);
+        let previous = visible(&state.cells);
+        match input {
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                seed_at(&mut state, grid_index(x, y));
             }
-        })
-        .collect();
-    Ok(state)
-}
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "seedCrystal" =>
+            {
+                seed_random(&mut state);
+            }
+            _ => return state,
+        }
+        state.trigger_types = triggers_from_visible(&previous, &visible(&state.cells));
+        state
+    }
 
-pub fn crystal_growth_serialize(state: &CrystalGrowthState) -> Result<Value, String> {
-    let mut state = state.clone();
-    normalize_state(&mut state);
-    serde_json::to_value(state).map_err(|error| error.to_string())
+    fn on_tick(
+        mut state: CrystalGrowthState,
+        _context: &mut BehaviorContext,
+    ) -> CrystalGrowthState {
+        normalize_state(&mut state);
+        let previous = visible(&state.cells);
+        age_and_dissolve(&mut state);
+        grow_candidates(&mut state, &previous);
+        scheduled_seed(&mut state, &previous);
+        force_reseed_if_empty(&mut state, &previous);
+        thin_if_nearly_full(&mut state);
+        state.tick_counter = state.tick_counter.saturating_add(1);
+        state.trigger_types = triggers_from_visible(&previous, &visible(&state.cells));
+        state
+    }
+
+    fn render_model(state: &CrystalGrowthState) -> BehaviorRenderModel {
+        BehaviorRenderModel {
+            tiles: visible(&state.cells),
+            palette: crate::BehaviorRenderPalette {
+                active: [220, 255, 255],
+                inactive: crate::palette::BLACK,
+                stable: [40, 180, 255],
+            },
+            trigger_types: Some(state.trigger_types.clone()),
+            tile_colors: None,
+        }
+    }
+
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            number_item("growthChancePct", "Growth Chance", 0, 100, 1),
+            number_item("seedInterval", "Seed Interval", 0, 64, 1),
+            number_item("seedStep", "Seed Step", 0, 63, 1),
+            number_item("cellLife", "Cell Life", 0, 256, 1),
+            enum_item("symmetry", "Symmetry", SYMMETRIES),
+            action_item("seedCrystal", "Seed Crystal"),
+        ]
+    }
+
+    fn restore(data: Value) -> Result<CrystalGrowthState, String> {
+        let mut state = CrystalGrowthState::init(data)?;
+        state.trigger_types = visible(&state.cells)
+            .into_iter()
+            .map(|cell| {
+                if cell {
+                    TileTriggerType::Stable
+                } else {
+                    TileTriggerType::None
+                }
+            })
+            .collect();
+        Ok(state)
+    }
+
+    fn save(state: &CrystalGrowthState) -> Result<Value, String> {
+        let mut state = state.clone();
+        normalize_state(&mut state);
+        serde_json::to_value(state).map_err(|error| error.to_string())
+    }
+
+    fn reset_transport_phase(state: &mut Self) {
+        state.tick_counter = 0;
+    }
 }
 
 fn normalize_state(state: &mut CrystalGrowthState) {

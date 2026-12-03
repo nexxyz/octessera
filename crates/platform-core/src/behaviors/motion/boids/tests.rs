@@ -6,12 +6,12 @@ fn ctx() -> BehaviorContext {
 
 #[test]
 fn menu_palette_normalize_serialize() {
-    let m = boids_config_menu();
+    let m = BoidsState::config_menu();
     assert_eq!(m[0].key, "flockSize");
     assert_eq!(m[0].max, Some(24));
     assert_eq!(m[4].key, "scatterFlock");
     assert_eq!(m[5].key, "seedFlock");
-    let s=boids_deserialize(serde_json::json!({"x":[999],"y":[-9],"vx":[99],"vy":[-99],"activeCount":99,"separationPct":999,"alignmentPct":999,"cohesionPct":999,"tickCounter":7,"triggerTypes":["activate"]})).unwrap();
+    let s=BoidsState::restore(serde_json::json!({"x":[999],"y":[-9],"vx":[99],"vy":[-99],"activeCount":99,"separationPct":999,"alignmentPct":999,"cohesionPct":999,"tickCounter":7,"triggerTypes":["activate"]})).unwrap();
     assert_eq!(s.x.len(), MAX_BOIDS);
     assert_eq!(s.x[0], WORLD_MAX_X);
     assert_eq!(s.y[0], 0);
@@ -20,14 +20,14 @@ fn menu_palette_normalize_serialize() {
     assert_eq!(s.active_count, MAX_BOIDS);
     assert_eq!(s.tick_counter, 0);
     assert!(!s.trigger_types.contains(&TileTriggerType::Activate));
-    let v = boids_serialize(&s).unwrap();
+    let v = BoidsState::save(&s).unwrap();
     assert!(v.get("triggerTypes").is_none());
     assert!(v.get("tickCounter").is_none());
     assert_eq!(
-        boids_serialize(&boids_deserialize(v.clone()).unwrap()).unwrap(),
+        BoidsState::save(&BoidsState::restore(v.clone()).unwrap()).unwrap(),
         v
     );
-    let model = boids_render_model(&s);
+    let model = BoidsState::render_model(&s);
     assert_eq!(model.palette.active, [255, 240, 160]);
     assert_eq!(model.palette.inactive, crate::palette::BLACK);
 }
@@ -35,8 +35,8 @@ fn menu_palette_normalize_serialize() {
 #[test]
 fn grid_press_world_space_and_max_replacement() {
     let mut c = ctx();
-    let mut s = boids_init(serde_json::json!({"flockSize":24})).unwrap();
-    s = boids_on_input(s, DeviceInput::GridPress { x: 2, y: 3 }, &mut c);
+    let mut s = BoidsState::init(serde_json::json!({"flockSize":24})).unwrap();
+    s = BoidsState::on_input(s, DeviceInput::GridPress { x: 2, y: 3 }, &mut c);
     assert!(s
         .x
         .iter()
@@ -45,7 +45,7 @@ fn grid_press_world_space_and_max_replacement() {
         .any(|(x, y)| *x == 32 && *y == 48));
     assert_eq!(s.trigger_types[grid_index(2, 3)], TileTriggerType::Activate);
 
-    let occupied = boids_on_input(s, DeviceInput::GridPress { x: 2, y: 3 }, &mut c);
+    let occupied = BoidsState::on_input(s, DeviceInput::GridPress { x: 2, y: 3 }, &mut c);
     assert_eq!(
         occupied.trigger_types[grid_index(2, 3)],
         TileTriggerType::Activate
@@ -55,9 +55,9 @@ fn grid_press_world_space_and_max_replacement() {
 #[test]
 fn tick_reflects_socially_changes_and_trigger_contract() {
     let mut c = ctx();
-    let s=boids_init(serde_json::json!({"flockSize":2,"x":[0,16],"y":[0,0],"vx":[-12,0],"vy":[0,0],"separationPct":100,"alignmentPct":100,"cohesionPct":100})).unwrap();
+    let s=BoidsState::init(serde_json::json!({"flockSize":2,"x":[0,16],"y":[0,0],"vx":[-12,0],"vy":[0,0],"separationPct":100,"alignmentPct":100,"cohesionPct":100})).unwrap();
     let before = s.vx.clone();
-    let t = boids_on_tick(s, &mut c);
+    let t = BoidsState::on_tick(s, &mut c);
     assert_eq!(t.x[0], 0);
     assert!(t.vx[0] >= 0);
     assert_ne!(t.vx, before);
@@ -70,9 +70,9 @@ fn tick_reflects_socially_changes_and_trigger_contract() {
 #[test]
 fn scatter_velocity_only_and_seed_activates() {
     let mut c = ctx();
-    let s = boids_init(serde_json::json!({"flockSize":3})).unwrap();
+    let s = BoidsState::init(serde_json::json!({"flockSize":3})).unwrap();
     let pos = (s.x.clone(), s.y.clone());
-    let scattered = boids_on_input(
+    let scattered = BoidsState::on_input(
         s,
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "scatterFlock".into(),
@@ -82,10 +82,10 @@ fn scatter_velocity_only_and_seed_activates() {
     assert_eq!((scattered.x.clone(), scattered.y.clone()), pos);
     assert!(!scattered.trigger_types.contains(&TileTriggerType::Activate));
     let mut empty =
-        boids_deserialize(serde_json::json!({"activeCount":1,"x":[0],"y":[0]})).unwrap();
+        BoidsState::restore(serde_json::json!({"activeCount":1,"x":[0],"y":[0]})).unwrap();
     empty.x[0] = 100;
     empty.y[0] = 100;
-    let seeded = boids_on_input(
+    let seeded = BoidsState::on_input(
         empty,
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "seedFlock".into(),

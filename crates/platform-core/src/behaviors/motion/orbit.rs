@@ -6,6 +6,7 @@ use crate::behavior_random::dithered_pct;
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -73,110 +74,115 @@ struct Config {
     repel_mode: Option<String>,
 }
 
-pub fn orbit_init(config: Value) -> Result<OrbitState, String> {
-    let mut s = from_config(config);
-    seed_if_empty(&mut s);
-    s.trigger_types = triggers(&occupancy(&s), &occupancy(&s), None);
-    Ok(s)
-}
-pub fn orbit_deserialize(data: Value) -> Result<OrbitState, String> {
-    let mut s = from_config(data);
-    s.trigger_types = triggers(&occupancy(&s), &occupancy(&s), None);
-    Ok(s)
-}
-pub fn orbit_serialize(state: &OrbitState) -> Result<Value, String> {
-    let mut s = state.clone();
-    normalize(&mut s);
-    serde_json::to_value(s).map_err(|e| e.to_string())
-}
-
-pub fn orbit_on_input(
-    mut state: OrbitState,
-    input: DeviceInput,
-    _: &mut BehaviorContext,
-) -> OrbitState {
-    normalize(&mut state);
-    let prev = occupancy(&state);
-    let mut force = None;
-    match input {
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            state.attractor_x = x as i16 * UNIT;
-            state.attractor_y = y as i16 * UNIT;
-            force = Some(grid_index(x, y));
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "resetOrbit" =>
-        {
-            reset_orbit(&mut state);
-            force = Some(attractor_tile(&state));
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "nudgeAttractor" =>
-        {
-            nudge(&mut state)
-        }
-        _ => return state,
+impl BehaviorWorld for OrbitState {
+    fn init(config: Value) -> Result<OrbitState, String> {
+        let mut s = from_config(config);
+        seed_if_empty(&mut s);
+        s.trigger_types = triggers(&occupancy(&s), &occupancy(&s), None);
+        Ok(s)
     }
-    state.trigger_types = triggers(&prev, &occupancy(&state), force);
-    state
-}
 
-pub fn orbit_on_tick(mut state: OrbitState, _: &mut BehaviorContext) -> OrbitState {
-    normalize(&mut state);
-    let prev = occupancy(&state);
-    let ox = state.x.clone();
-    let oy = state.y.clone();
-    for i in 0..state.active_count {
-        let dx = state.attractor_x - ox[i];
-        let dy = state.attractor_y - oy[i];
-        let pull = dithered_pct(state.attraction_pct, 5, state.tick_counter, i, 71);
-        let swirl = dithered_pct(state.orbit_pct, 5, state.tick_counter, i, 73);
-        let pullx = dx.signum() * pull;
-        let pully = dy.signum() * pull;
-        let tangx = -dy.signum() * swirl;
-        let tangy = dx.signum() * swirl;
-        let repel = if state.repel_mode == "always" { -1 } else { 1 };
-        state.vx[i] = (state.vx[i] + pullx * repel + tangx).clamp(-SPEED, SPEED);
-        state.vy[i] = (state.vy[i] + pully * repel + tangy).clamp(-SPEED, SPEED);
-        if state.vx[i] == 0 && state.vy[i] == 0 {
-            state.vx[i] = 1;
-            state.vy[i] = 1;
+    fn restore(data: Value) -> Result<OrbitState, String> {
+        let mut s = from_config(data);
+        s.trigger_types = triggers(&occupancy(&s), &occupancy(&s), None);
+        Ok(s)
+    }
+
+    fn save(state: &OrbitState) -> Result<Value, String> {
+        let mut s = state.clone();
+        normalize(&mut s);
+        serde_json::to_value(s).map_err(|e| e.to_string())
+    }
+
+    fn on_input(mut state: OrbitState, input: DeviceInput, _: &mut BehaviorContext) -> OrbitState {
+        normalize(&mut state);
+        let prev = occupancy(&state);
+        let mut force = None;
+        match input {
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                state.attractor_x = x as i16 * UNIT;
+                state.attractor_y = y as i16 * UNIT;
+                force = Some(grid_index(x, y));
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "resetOrbit" =>
+            {
+                reset_orbit(&mut state);
+                force = Some(attractor_tile(&state));
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "nudgeAttractor" =>
+            {
+                nudge(&mut state)
+            }
+            _ => return state,
         }
-        state.x[i] += state.vx[i];
-        state.y[i] += state.vy[i];
-        reflect_particle(&mut state, i);
+        state.trigger_types = triggers(&prev, &occupancy(&state), force);
+        state
     }
-    state.attractor_x += state.attractor_vx;
-    state.attractor_y += state.attractor_vy;
-    reflect_attractor(&mut state);
-    state.tick_counter = state.tick_counter.wrapping_add(1);
-    state.trigger_types = triggers(&prev, &occupancy(&state), None);
-    state
-}
 
-pub fn orbit_render_model(state: &OrbitState) -> BehaviorRenderModel {
-    let mut tiles = occupancy(state);
-    tiles[attractor_tile(state)] = true;
-    BehaviorRenderModel {
-        tiles,
-        palette: crate::BehaviorRenderPalette {
-            active: [255, 210, 120],
-            inactive: crate::palette::BLACK,
-            stable: [140, 120, 255],
-        },
-        trigger_types: Some(state.trigger_types.clone()),
-        tile_colors: None,
+    fn on_tick(mut state: OrbitState, _: &mut BehaviorContext) -> OrbitState {
+        normalize(&mut state);
+        let prev = occupancy(&state);
+        let ox = state.x.clone();
+        let oy = state.y.clone();
+        for i in 0..state.active_count {
+            let dx = state.attractor_x - ox[i];
+            let dy = state.attractor_y - oy[i];
+            let pull = dithered_pct(state.attraction_pct, 5, state.tick_counter, i, 71);
+            let swirl = dithered_pct(state.orbit_pct, 5, state.tick_counter, i, 73);
+            let pullx = dx.signum() * pull;
+            let pully = dy.signum() * pull;
+            let tangx = -dy.signum() * swirl;
+            let tangy = dx.signum() * swirl;
+            let repel = if state.repel_mode == "always" { -1 } else { 1 };
+            state.vx[i] = (state.vx[i] + pullx * repel + tangx).clamp(-SPEED, SPEED);
+            state.vy[i] = (state.vy[i] + pully * repel + tangy).clamp(-SPEED, SPEED);
+            if state.vx[i] == 0 && state.vy[i] == 0 {
+                state.vx[i] = 1;
+                state.vy[i] = 1;
+            }
+            state.x[i] += state.vx[i];
+            state.y[i] += state.vy[i];
+            reflect_particle(&mut state, i);
+        }
+        state.attractor_x += state.attractor_vx;
+        state.attractor_y += state.attractor_vy;
+        reflect_attractor(&mut state);
+        state.tick_counter = state.tick_counter.wrapping_add(1);
+        state.trigger_types = triggers(&prev, &occupancy(&state), None);
+        state
     }
-}
-pub fn orbit_config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        number_item("particleCount", "Particle Count", 1, 16, 1),
-        number_item("attractionPct", "Attraction", 0, 100, 1),
-        number_item("orbitPct", "Orbit", 0, 100, 1),
-        enum_item("repelMode", "Repel Mode", REPEL),
-        action_item("resetOrbit", "Reset Orbit"),
-        action_item("nudgeAttractor", "Nudge Attractor"),
-    ]
+
+    fn render_model(state: &OrbitState) -> BehaviorRenderModel {
+        let mut tiles = occupancy(state);
+        tiles[attractor_tile(state)] = true;
+        BehaviorRenderModel {
+            tiles,
+            palette: crate::BehaviorRenderPalette {
+                active: [255, 210, 120],
+                inactive: crate::palette::BLACK,
+                stable: [140, 120, 255],
+            },
+            trigger_types: Some(state.trigger_types.clone()),
+            tile_colors: None,
+        }
+    }
+
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            number_item("particleCount", "Particle Count", 1, 16, 1),
+            number_item("attractionPct", "Attraction", 0, 100, 1),
+            number_item("orbitPct", "Orbit", 0, 100, 1),
+            enum_item("repelMode", "Repel Mode", REPEL),
+            action_item("resetOrbit", "Reset Orbit"),
+            action_item("nudgeAttractor", "Nudge Attractor"),
+        ]
+    }
+
+    fn reset_transport_phase(state: &mut Self) {
+        state.tick_counter = 0;
+    }
 }
 
 fn from_config(v: Value) -> OrbitState {

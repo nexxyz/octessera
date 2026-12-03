@@ -1,6 +1,5 @@
 use super::*;
 use crate::behavior::{BehaviorContext, DeviceInput, GridInteraction, TileTriggerType};
-use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use serde_json::Value;
 use std::collections::HashSet;
 
@@ -336,7 +335,7 @@ fn registry_ids_round_trip_and_pattern_membership_is_explicit() {
 }
 
 #[test]
-fn direct_pattern_variants_and_native_lifecycle_errors_are_covered() {
+fn pattern_behaviors_init_and_restore_as_pattern_state() {
     let patterns = [
         NativeBehavior::Weave,
         NativeBehavior::Polyrhythm,
@@ -355,75 +354,12 @@ fn direct_pattern_variants_and_native_lifecycle_errors_are_covered() {
     ];
     for behavior in patterns {
         assert!(behavior.is_pattern());
-        let state = behavior.init_native(Value::Null).unwrap();
+        let state = behavior.init(Value::Null).unwrap();
         assert!(matches!(state, NativeBehaviorState::Pattern(_)));
         let state = behavior
-            .deserialize_native(behavior.serialize(&state).unwrap())
+            .deserialize(behavior.serialize(&state).unwrap())
             .unwrap();
         assert!(matches!(state, NativeBehaviorState::Pattern(_)));
-    }
-
-    for behavior in [
-        NativeBehavior::None,
-        NativeBehavior::Life,
-        NativeBehavior::Sequencer,
-    ] {
-        assert!(behavior.init_native(Value::Null).is_err());
-        assert!(behavior.deserialize_native(Value::Null).is_err());
-    }
-}
-
-#[test]
-fn direct_native_lifecycle_covers_all_native_variants() {
-    let native_variants = [
-        NativeBehavior::Keys,
-        NativeBehavior::Looper,
-        NativeBehavior::Brain,
-        NativeBehavior::Cyclic,
-        NativeBehavior::ForestFire,
-        NativeBehavior::PredatorPrey,
-        NativeBehavior::Twinkle,
-        NativeBehavior::Ant,
-        NativeBehavior::Boids,
-        NativeBehavior::Bounce,
-        NativeBehavior::Bubbles,
-        NativeBehavior::Gravity,
-        NativeBehavior::LavaLamp,
-        NativeBehavior::Orbit,
-        NativeBehavior::SandRipples,
-        NativeBehavior::FractalExplorer,
-        NativeBehavior::MazeGrowth,
-        NativeBehavior::Shapes,
-        NativeBehavior::Ink,
-        NativeBehavior::Ising,
-        NativeBehavior::Kuramoto,
-        NativeBehavior::Lightning,
-        NativeBehavior::Wave,
-        NativeBehavior::Raindrops,
-        NativeBehavior::ReactionDiffusion,
-        NativeBehavior::Rivers,
-        NativeBehavior::Cracks,
-        NativeBehavior::Coral,
-        NativeBehavior::CrystalGrowth,
-        NativeBehavior::Dla,
-        NativeBehavior::Physarum,
-        NativeBehavior::Vines,
-        NativeBehavior::Pong,
-        NativeBehavior::Blockout,
-    ];
-
-    for behavior in native_variants {
-        let state = behavior.init_native(Value::Null).unwrap();
-        assert_eq!(
-            behavior.render_model(&state).unwrap().tiles.len(),
-            TILE_COUNT
-        );
-        let serialized = behavior.serialize(&state).unwrap();
-        let restored = behavior.deserialize_native(serialized).unwrap();
-        assert_eq!(
-            behavior.render_model(&restored).unwrap().tiles.len(),
-            TILE_COUNT
-        );
     }
 }
 
@@ -441,7 +377,8 @@ fn every_native_behavior_supports_runtime_contract() {
         assert!(serialized.get("generation").is_none());
         assert!(serialized.get("tickCounter").is_none());
         let restored = behavior.deserialize(serialized).unwrap();
-        let _ = behavior.config_menu(&restored).unwrap();
+        let menu = behavior.config_menu(&restored).unwrap();
+        assert_eq!(menu.is_none(), behavior == NativeBehavior::None, "{id}");
     }
 }
 

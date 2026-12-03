@@ -6,6 +6,7 @@ use crate::behavior_random::tile_roll_pct;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -49,141 +50,154 @@ struct Config {
     erosion_pct: Option<Value>,
 }
 
-pub fn sand_ripples_init(config: Value) -> Result<SandRipplesState, String> {
-    let mut s = from_config(config);
-    if s.sand.iter().all(|value| *value == 0) && s.crest.iter().all(|value| *value == 0) {
-        seed_dunes(&mut s);
+impl BehaviorWorld for SandRipplesState {
+    fn init(config: Value) -> Result<SandRipplesState, String> {
+        let mut s = from_config(config);
+        if s.sand.iter().all(|value| *value == 0) && s.crest.iter().all(|value| *value == 0) {
+            seed_dunes(&mut s);
+        }
+        let r = rendered(&s);
+        s.trigger_types = triggers(&r, &r, &[]);
+        Ok(s)
     }
-    let r = rendered(&s);
-    s.trigger_types = triggers(&r, &r, &[]);
-    Ok(s)
-}
-pub fn sand_ripples_deserialize(data: Value) -> Result<SandRipplesState, String> {
-    let mut s = from_config(data);
-    let r = rendered(&s);
-    s.trigger_types = triggers(&r, &r, &[]);
-    Ok(s)
-}
-pub fn sand_ripples_serialize(state: &SandRipplesState) -> Result<Value, String> {
-    let mut s = state.clone();
-    normalize(&mut s);
-    serde_json::to_value(s).map_err(|e| e.to_string())
-}
-pub fn sand_ripples_on_input(
-    mut s: SandRipplesState,
-    input: DeviceInput,
-    _: &mut BehaviorContext,
-) -> SandRipplesState {
-    normalize(&mut s);
-    let prev = rendered(&s);
-    let mut forced = Vec::new();
-    match input {
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            let i = grid_index(x, y);
-            let old = (s.sand[i], s.crest[i]);
-            s.sand[i] = s.sand[i].saturating_add(96);
-            s.crest[i] = s.crest[i].saturating_add(64);
-            if (s.sand[i], s.crest[i]) != old && rendered_tile(&s, i) >= VISIBLE {
-                forced.push(i)
+
+    fn restore(data: Value) -> Result<SandRipplesState, String> {
+        let mut s = from_config(data);
+        let r = rendered(&s);
+        s.trigger_types = triggers(&r, &r, &[]);
+        Ok(s)
+    }
+
+    fn save(state: &SandRipplesState) -> Result<Value, String> {
+        let mut s = state.clone();
+        normalize(&mut s);
+        serde_json::to_value(s).map_err(|e| e.to_string())
+    }
+
+    fn on_input(
+        mut s: SandRipplesState,
+        input: DeviceInput,
+        _: &mut BehaviorContext,
+    ) -> SandRipplesState {
+        normalize(&mut s);
+        let prev = rendered(&s);
+        let mut forced = Vec::new();
+        match input {
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                let i = grid_index(x, y);
+                let old = (s.sand[i], s.crest[i]);
+                s.sand[i] = s.sand[i].saturating_add(96);
+                s.crest[i] = s.crest[i].saturating_add(64);
+                if (s.sand[i], s.crest[i]) != old && rendered_tile(&s, i) >= VISIBLE {
+                    forced.push(i)
+                }
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "gust" =>
+            {
+                s.gust_ticks = 1;
+                s.trigger_types = triggers(&prev, &prev, &[]);
+                return s;
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "shiftWind" =>
+            {
+                s.wind_dir = match s.wind_dir.as_str() {
+                    "east" => "north",
+                    "north" => "west",
+                    "west" => "south",
+                    _ => "east",
+                }
+                .into();
+                s.trigger_types = triggers(&prev, &prev, &[]);
+                return s;
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "seedDunes" =>
+            {
+                forced = seed_dunes(&mut s);
+            }
+            _ => return s,
+        }
+        let next = rendered(&s);
+        s.trigger_types = triggers(&prev, &next, &forced);
+        s
+    }
+
+    fn on_tick(mut s: SandRipplesState, _: &mut BehaviorContext) -> SandRipplesState {
+        normalize(&mut s);
+        let prev = rendered(&s);
+        let ps = s.sand.clone();
+        let pc = s.crest.clone();
+        let mut ns = ps.clone();
+        let mut nc = pc.iter().map(|v| v.saturating_sub(1)).collect::<Vec<_>>();
+        let mut forced = Vec::new();
+        let wind =
+            (u16::from(s.wind_strength_pct) + if s.gust_ticks > 0 { 35 } else { 0 }).min(100) as u8;
+        for i in 0..TILE_COUNT {
+            if wind == 0 {
+                continue;
+            }
+            if ps[i] <= pc[i] / 2 || tile_roll_pct(s.tick_counter, i, 7) >= u32::from(s.erosion_pct)
+            {
+                continue;
+            }
+            let carried = u32::from(ps[i]) * u32::from(wind);
+            let rounding = u32::from(tile_roll_pct(s.tick_counter, i, 23) * 4 < carried % 400);
+            let amt = (carried / 400 + rounding).min(u32::from(ps[i])) as u8;
+            if amt == 0 {
+                continue;
+            }
+            ns[i] = ns[i].saturating_sub(amt);
+            let Some(d) = downwind(i, &s.wind_dir) else {
+                continue;
+            };
+            ns[d] = ns[d].saturating_add(amt);
+            forced.push(d);
+            if tile_roll_pct(s.tick_counter, d, 17) < u32::from(s.deposition_pct) {
+                nc[d] = nc[d].max(ps[i])
             }
         }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "gust" =>
-        {
-            s.gust_ticks = 1;
-            s.trigger_types = triggers(&prev, &prev, &[]);
-            return s;
+        if wind > 0 && visible_count(&rendered_values(&ns, &nc)) < RENEW_BELOW {
+            renew_one_dune(&mut ns, &mut nc, s.tick_counter, &mut forced);
         }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "shiftWind" =>
-        {
-            s.wind_dir = match s.wind_dir.as_str() {
-                "east" => "north",
-                "north" => "west",
-                "west" => "south",
-                _ => "east",
-            }
-            .into();
-            s.trigger_types = triggers(&prev, &prev, &[]);
-            return s;
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "seedDunes" =>
-        {
-            forced = seed_dunes(&mut s);
-        }
-        _ => return s,
+        s.sand = ns;
+        s.crest = nc;
+        s.gust_ticks = s.gust_ticks.saturating_sub(1);
+        s.tick_counter = s.tick_counter.wrapping_add(1);
+        let next = rendered(&s);
+        s.trigger_types = triggers(&prev, &next, &forced);
+        s
     }
-    let next = rendered(&s);
-    s.trigger_types = triggers(&prev, &next, &forced);
-    s
-}
-pub fn sand_ripples_on_tick(mut s: SandRipplesState, _: &mut BehaviorContext) -> SandRipplesState {
-    normalize(&mut s);
-    let prev = rendered(&s);
-    let ps = s.sand.clone();
-    let pc = s.crest.clone();
-    let mut ns = ps.clone();
-    let mut nc = pc.iter().map(|v| v.saturating_sub(1)).collect::<Vec<_>>();
-    let mut forced = Vec::new();
-    let wind =
-        (u16::from(s.wind_strength_pct) + if s.gust_ticks > 0 { 35 } else { 0 }).min(100) as u8;
-    for i in 0..TILE_COUNT {
-        if wind == 0 {
-            continue;
-        }
-        if ps[i] <= pc[i] / 2 || tile_roll_pct(s.tick_counter, i, 7) >= u32::from(s.erosion_pct) {
-            continue;
-        }
-        let carried = u32::from(ps[i]) * u32::from(wind);
-        let rounding = u32::from(tile_roll_pct(s.tick_counter, i, 23) * 4 < carried % 400);
-        let amt = (carried / 400 + rounding).min(u32::from(ps[i])) as u8;
-        if amt == 0 {
-            continue;
-        }
-        ns[i] = ns[i].saturating_sub(amt);
-        let Some(d) = downwind(i, &s.wind_dir) else {
-            continue;
-        };
-        ns[d] = ns[d].saturating_add(amt);
-        forced.push(d);
-        if tile_roll_pct(s.tick_counter, d, 17) < u32::from(s.deposition_pct) {
-            nc[d] = nc[d].max(ps[i])
+
+    fn render_model(s: &SandRipplesState) -> BehaviorRenderModel {
+        let r = rendered(s);
+        BehaviorRenderModel {
+            tiles: r.iter().map(|v| *v >= VISIBLE).collect(),
+            palette: crate::BehaviorRenderPalette {
+                active: [240, 210, 120],
+                inactive: crate::palette::BLACK,
+                stable: [150, 120, 70],
+            },
+            trigger_types: Some(s.trigger_types.clone()),
+            tile_colors: None,
         }
     }
-    if wind > 0 && visible_count(&rendered_values(&ns, &nc)) < RENEW_BELOW {
-        renew_one_dune(&mut ns, &mut nc, s.tick_counter, &mut forced);
+
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            number_item("windStrengthPct", "Wind Strength", 0, 100, 1),
+            number_item("depositionPct", "Deposition", 0, 100, 1),
+            number_item("erosionPct", "Erosion", 0, 100, 1),
+            action_item("gust", "Gust"),
+            action_item("shiftWind", "Shift Wind"),
+            action_item("seedDunes", "Seed Dunes"),
+        ]
     }
-    s.sand = ns;
-    s.crest = nc;
-    s.gust_ticks = s.gust_ticks.saturating_sub(1);
-    s.tick_counter = s.tick_counter.wrapping_add(1);
-    let next = rendered(&s);
-    s.trigger_types = triggers(&prev, &next, &forced);
-    s
-}
-pub fn sand_ripples_render_model(s: &SandRipplesState) -> BehaviorRenderModel {
-    let r = rendered(s);
-    BehaviorRenderModel {
-        tiles: r.iter().map(|v| *v >= VISIBLE).collect(),
-        palette: crate::BehaviorRenderPalette {
-            active: [240, 210, 120],
-            inactive: crate::palette::BLACK,
-            stable: [150, 120, 70],
-        },
-        trigger_types: Some(s.trigger_types.clone()),
-        tile_colors: None,
+
+    fn reset_transport_phase(state: &mut Self) {
+        state.tick_counter = 0;
     }
-}
-pub fn sand_ripples_config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        number_item("windStrengthPct", "Wind Strength", 0, 100, 1),
-        number_item("depositionPct", "Deposition", 0, 100, 1),
-        number_item("erosionPct", "Erosion", 0, 100, 1),
-        action_item("gust", "Gust"),
-        action_item("shiftWind", "Shift Wind"),
-        action_item("seedDunes", "Seed Dunes"),
-    ]
 }
 fn from_config(v: Value) -> SandRipplesState {
     let c: Config = serde_json::from_value(v).unwrap_or_default();

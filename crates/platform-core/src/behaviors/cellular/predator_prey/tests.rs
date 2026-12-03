@@ -4,7 +4,7 @@ fn ctx() -> BehaviorContext {
     BehaviorContext::new()
 }
 fn empty() -> PredatorPreyState {
-    let mut s=predator_prey_init(serde_json::json!({"grassGrowChancePct":0,"herbivoreReproducePct":0,"predatorReproducePct":0,"starveTicks":3})).unwrap();
+    let mut s=PredatorPreyState::init(serde_json::json!({"grassGrowChancePct":0,"herbivoreReproducePct":0,"predatorReproducePct":0,"starveTicks":3})).unwrap();
     s.tiles.fill(EMPTY);
     s.energy.fill(0);
     s.trigger_types.fill(TileTriggerType::None);
@@ -13,30 +13,30 @@ fn empty() -> PredatorPreyState {
 
 #[test]
 fn menu_palette_normalize_and_serialization() {
-    let m = predator_prey_config_menu();
+    let m = PredatorPreyState::config_menu();
     assert_eq!(m[0].key, "grassGrowChancePct");
     assert_eq!(m[0].max, Some(100));
     assert_eq!(m[3].key, "starveTicks");
     assert_eq!(m[3].max, Some(32));
     assert_eq!(m[4].key, "reseedEcosystem");
-    let s=predator_prey_deserialize(serde_json::json!({"tiles":[9,2],"energy":[99],"grassGrowChancePct":999,"herbivoreReproducePct":999,"predatorReproducePct":999,"starveTicks":99,"triggerTypes":["activate"]})).unwrap();
+    let s=PredatorPreyState::restore(serde_json::json!({"tiles":[9,2],"energy":[99],"grassGrowChancePct":999,"herbivoreReproducePct":999,"predatorReproducePct":999,"starveTicks":99,"triggerTypes":["activate"]})).unwrap();
     assert_eq!(s.tiles[0], PREDATOR);
     assert_eq!(s.energy[0], 32);
     assert_eq!(s.trigger_types[0], TileTriggerType::Stable);
-    let v = predator_prey_serialize(&s).unwrap();
+    let v = PredatorPreyState::save(&s).unwrap();
     assert!(v.get("triggerTypes").is_none());
     assert_eq!(
-        predator_prey_serialize(&predator_prey_deserialize(v.clone()).unwrap()).unwrap(),
+        PredatorPreyState::save(&PredatorPreyState::restore(v.clone()).unwrap()).unwrap(),
         v
     );
-    let model = predator_prey_render_model(&s);
+    let model = PredatorPreyState::render_model(&s);
     assert_eq!(model.palette.inactive, crate::palette::BLACK);
     assert_eq!(model.palette.stable, crate::palette::GREEN);
 }
 
 #[test]
 fn malformed_saved_field_preserves_valid_persistent_fields() {
-    let state = predator_prey_deserialize(serde_json::json!({
+    let state = PredatorPreyState::restore(serde_json::json!({
         "tiles": [HERBIVORE, GRASS],
         "energy": [7, 4],
         "grassGrowChancePct": 0,
@@ -59,7 +59,7 @@ fn malformed_saved_field_preserves_valid_persistent_fields() {
 
 #[test]
 fn explicit_empty_init_state_stays_empty() {
-    let state = predator_prey_init(serde_json::json!({
+    let state = PredatorPreyState::init(serde_json::json!({
         "tiles": [],
         "grassGrowChancePct": 0
     }))
@@ -70,40 +70,40 @@ fn explicit_empty_init_state_stays_empty() {
 
 #[test]
 fn missing_saved_state_seeds_but_explicit_empty_saved_state_stays_empty() {
-    let seeded = predator_prey_deserialize(serde_json::json!({})).unwrap();
+    let seeded = PredatorPreyState::restore(serde_json::json!({})).unwrap();
     assert!(seeded.tiles.contains(&HERBIVORE));
     assert!(seeded.tiles.contains(&PREDATOR));
 
-    let empty = predator_prey_deserialize(serde_json::json!({"tiles": []})).unwrap();
+    let empty = PredatorPreyState::restore(serde_json::json!({"tiles": []})).unwrap();
     assert!(empty.tiles.iter().all(|tile| *tile == EMPTY));
 }
 
 #[test]
 fn empty_payload_serialization_stays_empty() {
-    let state = predator_prey_deserialize(serde_json::json!({
+    let state = PredatorPreyState::restore(serde_json::json!({
         "tiles": [], "energy": [], "grassGrowChancePct": 0
     }))
     .unwrap();
     assert!(state.tiles.iter().all(|tile| *tile == EMPTY));
-    let serialized = predator_prey_serialize(&state).unwrap();
-    let restored = predator_prey_deserialize(serialized.clone()).unwrap();
-    assert_eq!(predator_prey_serialize(&restored).unwrap(), serialized);
+    let serialized = PredatorPreyState::save(&state).unwrap();
+    let restored = PredatorPreyState::restore(serialized.clone()).unwrap();
+    assert_eq!(PredatorPreyState::save(&restored).unwrap(), serialized);
 }
 
 #[test]
 fn grid_press_cycle_exact_world_tile() {
     let mut c = ctx();
     let s = empty();
-    let s = predator_prey_on_input(s, DeviceInput::GridPress { x: 2, y: 3 }, &mut c);
+    let s = PredatorPreyState::on_input(s, DeviceInput::GridPress { x: 2, y: 3 }, &mut c);
     assert_eq!(s.tiles[grid_index(2, 3)], GRASS);
     assert_eq!(s.trigger_types[grid_index(2, 3)], TileTriggerType::Stable);
-    let s = predator_prey_on_input(s, DeviceInput::GridPress { x: 2, y: 3 }, &mut c);
+    let s = PredatorPreyState::on_input(s, DeviceInput::GridPress { x: 2, y: 3 }, &mut c);
     assert_eq!(s.tiles[grid_index(2, 3)], HERBIVORE);
     assert_eq!(s.trigger_types[grid_index(2, 3)], TileTriggerType::Activate);
-    let s = predator_prey_on_input(s, DeviceInput::GridPress { x: 2, y: 3 }, &mut c);
+    let s = PredatorPreyState::on_input(s, DeviceInput::GridPress { x: 2, y: 3 }, &mut c);
     assert_eq!(s.tiles[grid_index(2, 3)], PREDATOR);
     assert_eq!(s.trigger_types[grid_index(2, 3)], TileTriggerType::Activate);
-    let s = predator_prey_on_input(s, DeviceInput::GridPress { x: 2, y: 3 }, &mut c);
+    let s = PredatorPreyState::on_input(s, DeviceInput::GridPress { x: 2, y: 3 }, &mut c);
     assert_eq!(s.tiles[grid_index(2, 3)], EMPTY);
     assert_eq!(
         s.trigger_types[grid_index(2, 3)],
@@ -141,7 +141,7 @@ fn trigger_precedence_preserves_deactivation_and_quiet_grass() {
 fn a_reseed_leaves_no_stale_deactivations() {
     let mut c = ctx();
     let state = empty();
-    let next = predator_prey_on_tick(state, &mut c);
+    let next = PredatorPreyState::on_tick(state, &mut c);
 
     assert!(next
         .trigger_types
@@ -158,7 +158,7 @@ fn grass_regrowth_stable_and_herbivore_eats_without_burst() {
     let mut c = ctx();
     let mut s = empty();
     s.grass_grow_chance_pct = 100;
-    let grown = predator_prey_on_tick(s, &mut c);
+    let grown = PredatorPreyState::on_tick(s, &mut c);
     assert!(grown
         .tiles
         .iter()
@@ -168,7 +168,7 @@ fn grass_regrowth_stable_and_herbivore_eats_without_burst() {
     s.tiles[grid_index(1, 1)] = HERBIVORE;
     s.energy[grid_index(1, 1)] = 3;
     s.tiles[grid_index(1, 2)] = GRASS;
-    let n = predator_prey_on_tick(s, &mut c);
+    let n = PredatorPreyState::on_tick(s, &mut c);
     assert_eq!(n.tiles[grid_index(1, 2)], HERBIVORE);
     assert_eq!(n.trigger_types[grid_index(1, 2)], TileTriggerType::Activate);
     assert_eq!(n.trigger_types[grid_index(2, 2)], TileTriggerType::None);
@@ -183,11 +183,11 @@ fn predator_eat_burst_clips_and_does_not_mutate_or_repeat() {
     s.tiles[grid_index(0, 2)] = HERBIVORE;
     s.tiles[grid_index(7, 7)] = HERBIVORE;
     s.energy[grid_index(7, 7)] = 3;
-    let n = predator_prey_on_tick(s, &mut c);
+    let n = PredatorPreyState::on_tick(s, &mut c);
     assert_eq!(n.tiles[grid_index(1, 2)], EMPTY);
     assert_eq!(n.trigger_types[grid_index(0, 2)], TileTriggerType::Activate);
     assert_eq!(n.trigger_types[grid_index(1, 2)], TileTriggerType::Activate);
-    let n2 = predator_prey_on_tick(n, &mut c);
+    let n2 = PredatorPreyState::on_tick(n, &mut c);
     assert_ne!(
         n2.trigger_types[grid_index(1, 2)],
         TileTriggerType::Activate
@@ -202,7 +202,7 @@ fn births_and_reseeded_animals_force_activate() {
     s.tiles[grid_index(1, 1)] = HERBIVORE;
     s.energy[grid_index(1, 1)] = 3;
     s.tiles[grid_index(1, 2)] = GRASS;
-    let n = predator_prey_on_tick(s, &mut c);
+    let n = PredatorPreyState::on_tick(s, &mut c);
     assert_eq!(n.tiles[grid_index(1, 1)], HERBIVORE);
     assert_eq!(n.trigger_types[grid_index(1, 1)], TileTriggerType::Activate);
 
@@ -211,7 +211,7 @@ fn births_and_reseeded_animals_force_activate() {
     s.energy[0] = 3;
     s.tiles[1] = PREDATOR;
     s.energy[1] = 3;
-    let n = predator_prey_on_input(
+    let n = PredatorPreyState::on_input(
         s,
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "reseedEcosystem".into(),
@@ -234,7 +234,7 @@ fn starvation_conflict_nonwrap_and_reseed() {
     s.energy[grid_index(7, 0)] = 3;
     s.tiles[grid_index(7, 7)] = PREDATOR;
     s.energy[grid_index(7, 7)] = 3;
-    let n = predator_prey_on_tick(s, &mut c);
+    let n = PredatorPreyState::on_tick(s, &mut c);
     assert_eq!(
         n.trigger_types[grid_index(0, 0)],
         TileTriggerType::Deactivate
@@ -245,11 +245,11 @@ fn starvation_conflict_nonwrap_and_reseed() {
     s.tiles[grid_index(0, 1)] = PREDATOR;
     s.energy[grid_index(0, 1)] = 3;
     s.tiles[grid_index(0, 0)] = HERBIVORE;
-    let n = predator_prey_on_tick(s, &mut c);
+    let n = PredatorPreyState::on_tick(s, &mut c);
     assert!(n.tiles.iter().filter(|x| **x == PREDATOR).count() >= 1);
     let mut s = empty();
     s.tiles[0] = GRASS;
-    let n = predator_prey_on_tick(s, &mut c);
+    let n = PredatorPreyState::on_tick(s, &mut c);
     assert!(n.tiles.contains(&HERBIVORE));
     assert!(n.tiles.contains(&PREDATOR));
 }
@@ -257,13 +257,13 @@ fn starvation_conflict_nonwrap_and_reseed() {
 #[test]
 fn default_run_avoids_consecutive_empty_or_full_frames() {
     let mut c = ctx();
-    let mut s = predator_prey_init(Value::Null).unwrap();
+    let mut s = PredatorPreyState::init(Value::Null).unwrap();
     let mut empty_run = 0;
     let mut full_run = 0;
 
     for _ in 0..300 {
-        s = predator_prey_on_tick(s, &mut c);
-        let model = predator_prey_render_model(&s);
+        s = PredatorPreyState::on_tick(s, &mut c);
+        let model = PredatorPreyState::render_model(&s);
         empty_run = if model.tiles.iter().all(|tile| !*tile) {
             empty_run + 1
         } else {
@@ -284,7 +284,7 @@ fn reseeded_animals_land_on_random_open_tiles() {
     let places = (1..=8)
         .map(|seed| {
             crate::behavior_random::LayerRandom::new(Some(seed)).scope(|| {
-                let next = predator_prey_on_tick(empty(), &mut ctx());
+                let next = PredatorPreyState::on_tick(empty(), &mut ctx());
                 next.tiles.iter().position(|tile| *tile == HERBIVORE)
             })
         })

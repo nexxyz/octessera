@@ -1551,8 +1551,9 @@ Save/Load, Panic, reboot, recording, and setup are actions, not saved fields.
 
 ## Native Behavior Contract
 
-Native behaviors are `NativeBehavior` variants in `crates/platform-core/src/behaviors/native_behavior.rs`
-and are registered from `crates/platform-core/src/behaviors/`. Each behavior provides:
+Native behaviors are `NativeBehavior` variants, each registered by one row of the `native_behaviors!`
+table in `crates/platform-core/src/behaviors/native_behavior.rs` plus its Build menu slot in
+`catalog.rs`; its state type implements `BehaviorWorld`. Each behavior provides:
 
 - a stable behavior id
 - initial state from config

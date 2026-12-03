@@ -1,5 +1,5 @@
 mod behavior_config;
-mod behavior_native_lifecycle;
+mod behavior_world;
 mod catalog;
 mod cellular;
 mod fields;
@@ -8,11 +8,6 @@ mod geometry;
 mod growth;
 mod motion;
 mod native_behavior;
-mod native_behavior_dispatch;
-mod native_behavior_render;
-mod native_behavior_serialize;
-mod native_behavior_tick;
-mod native_behavior_transport;
 mod native_impl;
 mod pattern_music;
 mod play;
@@ -39,6 +34,7 @@ mod seeded_behavior_golden_frames;
 mod tests;
 
 pub use behavior_config::PlayStyle;
+use behavior_world::BehaviorWorld;
 pub use catalog::{behavior_catalog, behavior_categories, BehaviorCatalogEntry, BehaviorCategory};
 pub use native_behavior::{
     get_native_behavior, list_native_behavior_ids, NativeBehavior, NativeBehaviorState,

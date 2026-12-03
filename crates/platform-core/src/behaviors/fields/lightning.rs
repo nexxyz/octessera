@@ -5,6 +5,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -61,135 +62,134 @@ struct Config {
     target_edge: Option<String>,
 }
 
-pub fn lightning_init(config: Value) -> Result<LightningState, String> {
-    let config: Config = serde_json::from_value(config).unwrap_or_default();
-    let mut state = LightningState {
-        tiles: normalize_tiles(config.tiles.unwrap_or_default()),
-        ages: normalize_ages(config.ages.unwrap_or_default()),
-        leaders: config.leaders.unwrap_or_default(),
-        trigger_types: restore_trigger_types(config.trigger_types),
-        branch_chance_pct: number(config.branch_chance_pct, 25, 100),
-        jitter_chance_pct: number(config.jitter_chance_pct, 20, 100),
-        decay_ticks: number(config.decay_ticks, 4, 16).max(1),
-        leader_limit: number(config.leader_limit, 3, 8).max(1),
-        target_edge: normalize_edge(config.target_edge),
-    };
-    normalize_state(&mut state);
-    if !visible_any(&state.tiles) {
-        start_strike(&mut state);
-    }
-    let empty = [false; TILE_COUNT];
-    state.trigger_types = triggers(&empty, &visible(&state.tiles), false);
-    Ok(state)
-}
-
-pub fn lightning_deserialize(data: Value) -> Result<LightningState, String> {
-    let mut state = lightning_init(data)?;
-    state.trigger_types = visible(&state.tiles)
-        .into_iter()
-        .map(|v| {
-            if v {
-                TileTriggerType::Stable
-            } else {
-                TileTriggerType::None
-            }
-        })
-        .collect();
-    Ok(state)
-}
-
-pub fn lightning_serialize(state: &LightningState) -> Result<Value, String> {
-    let mut state = state.clone();
-    normalize_state(&mut state);
-    serde_json::to_value(state).map_err(|e| e.to_string())
-}
-
-pub fn lightning_on_input(
-    mut state: LightningState,
-    input: DeviceInput,
-    _context: &mut BehaviorContext,
-) -> LightningState {
-    normalize_state(&mut state);
-    let previous = visible(&state.tiles);
-    match input {
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "strikeNow" =>
-        {
-            start_strike(&mut state)
-        }
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            clear(&mut state);
-            add_leader(&mut state, x, y);
-        }
-        _ => return state,
-    }
-    state.trigger_types = triggers(&previous, &visible(&state.tiles), false);
-    state
-}
-
-pub fn lightning_on_tick(
-    mut state: LightningState,
-    _context: &mut BehaviorContext,
-) -> LightningState {
-    normalize_state(&mut state);
-    let previous = visible(&state.tiles);
-    let mut flash = false;
-    if state.tiles.contains(&FLASH) {
-        for i in 0..TILE_COUNT {
-            if state.tiles[i] == FLASH {
-                state.ages[i] = state.ages[i].saturating_add(1);
-            }
-        }
-        if state
-            .tiles
-            .iter()
-            .enumerate()
-            .any(|(i, c)| *c == FLASH && state.ages[i] >= state.decay_ticks)
-        {
-            clear(&mut state);
+impl BehaviorWorld for LightningState {
+    fn init(config: Value) -> Result<LightningState, String> {
+        let config: Config = serde_json::from_value(config).unwrap_or_default();
+        let mut state = LightningState {
+            tiles: normalize_tiles(config.tiles.unwrap_or_default()),
+            ages: normalize_ages(config.ages.unwrap_or_default()),
+            leaders: config.leaders.unwrap_or_default(),
+            trigger_types: restore_trigger_types(config.trigger_types),
+            branch_chance_pct: number(config.branch_chance_pct, 25, 100),
+            jitter_chance_pct: number(config.jitter_chance_pct, 20, 100),
+            decay_ticks: number(config.decay_ticks, 4, 16).max(1),
+            leader_limit: number(config.leader_limit, 3, 8).max(1),
+            target_edge: normalize_edge(config.target_edge),
+        };
+        normalize_state(&mut state);
+        if !visible_any(&state.tiles) {
             start_strike(&mut state);
         }
-    } else if state.leaders.is_empty() {
-        start_strike(&mut state);
-    } else {
-        let snapshot = state.leaders.clone();
-        advance_leaders(&mut state, &snapshot);
-        branch_leaders(&mut state, &snapshot);
-        if state
-            .leaders
-            .iter()
-            .any(|p| at_target(p.x, p.y, &state.target_edge))
-        {
-            enter_flash(&mut state);
-            flash = true;
+        let empty = [false; TILE_COUNT];
+        state.trigger_types = triggers(&empty, &visible(&state.tiles), false);
+        Ok(state)
+    }
+
+    fn restore(data: Value) -> Result<LightningState, String> {
+        let mut state = LightningState::init(data)?;
+        state.trigger_types = visible(&state.tiles)
+            .into_iter()
+            .map(|v| {
+                if v {
+                    TileTriggerType::Stable
+                } else {
+                    TileTriggerType::None
+                }
+            })
+            .collect();
+        Ok(state)
+    }
+
+    fn save(state: &LightningState) -> Result<Value, String> {
+        let mut state = state.clone();
+        normalize_state(&mut state);
+        serde_json::to_value(state).map_err(|e| e.to_string())
+    }
+
+    fn on_input(
+        mut state: LightningState,
+        input: DeviceInput,
+        _context: &mut BehaviorContext,
+    ) -> LightningState {
+        normalize_state(&mut state);
+        let previous = visible(&state.tiles);
+        match input {
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "strikeNow" =>
+            {
+                start_strike(&mut state)
+            }
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                clear(&mut state);
+                add_leader(&mut state, x, y);
+            }
+            _ => return state,
+        }
+        state.trigger_types = triggers(&previous, &visible(&state.tiles), false);
+        state
+    }
+
+    fn on_tick(mut state: LightningState, _context: &mut BehaviorContext) -> LightningState {
+        normalize_state(&mut state);
+        let previous = visible(&state.tiles);
+        let mut flash = false;
+        if state.tiles.contains(&FLASH) {
+            for i in 0..TILE_COUNT {
+                if state.tiles[i] == FLASH {
+                    state.ages[i] = state.ages[i].saturating_add(1);
+                }
+            }
+            if state
+                .tiles
+                .iter()
+                .enumerate()
+                .any(|(i, c)| *c == FLASH && state.ages[i] >= state.decay_ticks)
+            {
+                clear(&mut state);
+                start_strike(&mut state);
+            }
+        } else if state.leaders.is_empty() {
+            start_strike(&mut state);
+        } else {
+            let snapshot = state.leaders.clone();
+            advance_leaders(&mut state, &snapshot);
+            branch_leaders(&mut state, &snapshot);
+            if state
+                .leaders
+                .iter()
+                .any(|p| at_target(p.x, p.y, &state.target_edge))
+            {
+                enter_flash(&mut state);
+                flash = true;
+            }
+        }
+        state.trigger_types = triggers(&previous, &visible(&state.tiles), flash);
+        state
+    }
+
+    fn render_model(state: &LightningState) -> BehaviorRenderModel {
+        BehaviorRenderModel {
+            tiles: visible(&state.tiles),
+            palette: crate::BehaviorRenderPalette {
+                active: [255, 255, 180],
+                inactive: crate::palette::BLACK,
+                stable: [80, 180, 255],
+            },
+            trigger_types: Some(state.trigger_types.clone()),
+            tile_colors: None,
         }
     }
-    state.trigger_types = triggers(&previous, &visible(&state.tiles), flash);
-    state
-}
 
-pub fn lightning_render_model(state: &LightningState) -> BehaviorRenderModel {
-    BehaviorRenderModel {
-        tiles: visible(&state.tiles),
-        palette: crate::BehaviorRenderPalette {
-            active: [255, 255, 180],
-            inactive: crate::palette::BLACK,
-            stable: [80, 180, 255],
-        },
-        trigger_types: Some(state.trigger_types.clone()),
-        tile_colors: None,
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            number_item("branchChancePct", "Branch Chance", 0, 100, 1),
+            number_item("jitterChancePct", "Jitter Chance", 0, 100, 1),
+            number_item("decayTicks", "Decay Ticks", 1, 16, 1),
+            number_item("leaderLimit", "Leader Limit", 1, 8, 1),
+            enum_item("targetEdge", "Target Edge", EDGES),
+            action_item("strikeNow", "Strike Now"),
+        ]
     }
-}
-
-pub fn lightning_config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        number_item("branchChancePct", "Branch Chance", 0, 100, 1),
-        number_item("jitterChancePct", "Jitter Chance", 0, 100, 1),
-        number_item("decayTicks", "Decay Ticks", 1, 16, 1),
-        number_item("leaderLimit", "Leader Limit", 1, 8, 1),
-        enum_item("targetEdge", "Target Edge", EDGES),
-        action_item("strikeNow", "Strike Now"),
-    ]
 }
 
 fn normalize_state(s: &mut LightningState) {

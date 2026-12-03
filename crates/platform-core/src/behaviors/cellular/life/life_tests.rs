@@ -2,11 +2,11 @@ use super::*;
 
 #[test]
 fn empty_config_seeds_quiet_default_oscillator_but_deserialized_empty_stays_empty() {
-    let state = init(serde_json::json!({})).unwrap();
+    let state = LifeState::init(serde_json::json!({})).unwrap();
     assert_eq!(state.cells.iter().filter(|cell| **cell).count(), 3);
     assert!(!state.cells[grid_index(2, 3)]);
     assert!(!state.trigger_types.contains(&TileTriggerType::Activate));
-    let restored = deserialize(serde_json::json!({
+    let restored = LifeState::restore(serde_json::json!({
         "width": GRID_WIDTH,
         "height": GRID_HEIGHT,
         "cells": [],
@@ -23,11 +23,11 @@ fn empty_config_seeds_quiet_default_oscillator_but_deserialized_empty_stays_empt
 #[test]
 fn default_seed_does_not_become_terminal_static_over_detector_window() {
     let mut context = BehaviorContext::new();
-    let mut state = init(serde_json::json!({})).unwrap();
+    let mut state = LifeState::init(serde_json::json!({})).unwrap();
     let mut static_frames = 0;
     for _ in 0..300 {
         let previous = state.cells.clone();
-        state = on_tick(state, &mut context);
+        state = LifeState::on_tick(state, &mut context);
         if state.cells == previous {
             static_frames += 1;
         } else {
@@ -39,12 +39,12 @@ fn default_seed_does_not_become_terminal_static_over_detector_window() {
 
 #[test]
 fn blinker_oscillates() {
-    let mut state = init(serde_json::json!({ "cells": [] })).unwrap();
+    let mut state = LifeState::init(serde_json::json!({ "cells": [] })).unwrap();
     state.cells[grid_index(2, 3)] = true;
     state.cells[grid_index(3, 3)] = true;
     state.cells[grid_index(4, 3)] = true;
     let mut context = BehaviorContext::new();
-    let next = on_tick(state, &mut context);
+    let next = LifeState::on_tick(state, &mut context);
     assert!(next.cells[grid_index(3, 2)]);
     assert!(next.cells[grid_index(3, 3)]);
     assert!(next.cells[grid_index(3, 4)]);
@@ -53,7 +53,7 @@ fn blinker_oscillates() {
 
 #[test]
 fn twelve_cells_in_blocks_stay_put() {
-    let mut state = init(serde_json::json!({ "cells": [] })).unwrap();
+    let mut state = LifeState::init(serde_json::json!({ "cells": [] })).unwrap();
     for (x, y) in [
         (1, 1),
         (2, 1),
@@ -72,18 +72,18 @@ fn twelve_cells_in_blocks_stay_put() {
     }
     let mut context = BehaviorContext::new();
 
-    let next = on_tick(state, &mut context);
+    let next = LifeState::on_tick(state, &mut context);
 
     assert_eq!(next.cells.iter().filter(|cell| **cell).count(), 12);
 }
 
 #[test]
 fn block_is_stable_and_grid_press_toggles_the_tiles_cell() {
-    let mut state = init(serde_json::json!({ "cells": [] })).unwrap();
+    let mut state = LifeState::init(serde_json::json!({ "cells": [] })).unwrap();
     for (x, y) in [(2, 2), (3, 2), (2, 3), (3, 3)] {
         state.cells[grid_index(x, y)] = true;
     }
-    let next = on_tick(state.clone(), &mut BehaviorContext::new());
+    let next = LifeState::on_tick(state.clone(), &mut BehaviorContext::new());
     assert_eq!(next.cells, state.cells);
     assert_eq!(
         next.trigger_types[grid_index(2, 2)],
@@ -91,24 +91,24 @@ fn block_is_stable_and_grid_press_toggles_the_tiles_cell() {
     );
 
     let mut context = BehaviorContext::new();
-    let toggled = on_input(
-        init(serde_json::json!({ "cells": [] })).unwrap(),
+    let toggled = LifeState::on_input(
+        LifeState::init(serde_json::json!({ "cells": [] })).unwrap(),
         DeviceInput::GridPress { x: 2, y: 3 },
         &mut context,
     );
     assert!(toggled.cells[grid_index(2, 3)]);
-    let toggled = on_input(toggled, DeviceInput::GridPress { x: 2, y: 3 }, &mut context);
+    let toggled = LifeState::on_input(toggled, DeviceInput::GridPress { x: 2, y: 3 }, &mut context);
     assert!(!toggled.cells[grid_index(2, 3)]);
 }
 
 #[test]
 fn render_config_and_serialization_match_contract() {
-    let mut state = init(serde_json::json!({ "cells": [] })).unwrap();
+    let mut state = LifeState::init(serde_json::json!({ "cells": [] })).unwrap();
     state.cells[grid_index(1, 1)] = true;
-    let model = render_model(&state);
+    let model = LifeState::render_model(&state);
     assert_eq!(model.trigger_types.as_ref().unwrap().len(), TILE_COUNT);
 
-    let menu = config_menu(&state);
+    let menu = LifeState::config_menu();
     assert_eq!(
         menu.iter()
             .map(|item| item.key.as_str())
@@ -123,15 +123,15 @@ fn render_config_and_serialization_match_contract() {
         ]
     );
 
-    let raw = serialize(&state).unwrap();
-    assert_eq!(deserialize(raw).unwrap(), state);
+    let raw = LifeState::save(&state).unwrap();
+    assert_eq!(LifeState::restore(raw).unwrap(), state);
 }
 
 #[test]
 fn spawn_glider_action_adds_glider_pattern() {
     let mut context = BehaviorContext::new();
-    let state = on_input(
-        init(serde_json::json!({ "cells": [] })).unwrap(),
+    let state = LifeState::on_input(
+        LifeState::init(serde_json::json!({ "cells": [] })).unwrap(),
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "spawnGlider".into(),
         }),
@@ -149,12 +149,12 @@ fn spawn_glider_action_adds_glider_pattern() {
 #[test]
 fn spawn_random_action_and_random_tick_spawn_activate_cells() {
     let mut context = BehaviorContext::new();
-    let empty = init(serde_json::json!({
+    let empty = LifeState::init(serde_json::json!({
         "cells": [],
         "randomCellsPerTick": 4
     }))
     .unwrap();
-    let spawned = on_input(
+    let spawned = LifeState::on_input(
         empty.clone(),
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "spawnRandom".into(),
@@ -164,23 +164,23 @@ fn spawn_random_action_and_random_tick_spawn_activate_cells() {
     assert_eq!(spawned.cells.iter().filter(|cell| **cell).count(), 4);
     assert!(spawned.trigger_types.contains(&TileTriggerType::Activate));
 
-    let random_tick = init(serde_json::json!({
+    let random_tick = LifeState::init(serde_json::json!({
         "cells": [],
         "randomCellsPerTick": 4,
         "randomTickInterval": 1,
         "spawnStep": 0
     }))
     .unwrap();
-    let ticked = on_tick(random_tick, &mut context);
+    let ticked = LifeState::on_tick(random_tick, &mut context);
     assert_eq!(ticked.cells.iter().filter(|cell| **cell).count(), 4);
     assert!(ticked.trigger_types.contains(&TileTriggerType::Activate));
 
-    let zero = init(serde_json::json!({
+    let zero = LifeState::init(serde_json::json!({
         "cells": [],
         "randomCellsPerTick": 0
     }))
     .unwrap();
-    let zero = on_input(
+    let zero = LifeState::on_input(
         zero,
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "spawnRandom".into(),
@@ -189,7 +189,7 @@ fn spawn_random_action_and_random_tick_spawn_activate_cells() {
     );
     assert!(zero.cells.iter().all(|cell| !*cell));
 
-    let ignored = on_input(
+    let ignored = LifeState::on_input(
         spawned.clone(),
         DeviceInput::GridPress { x: 99, y: 0 },
         &mut context,
@@ -200,20 +200,20 @@ fn spawn_random_action_and_random_tick_spawn_activate_cells() {
 #[test]
 fn glider_interval_is_disabled_by_default_and_spawn_step_delays_it() {
     let mut context = BehaviorContext::new();
-    let default_state = init(serde_json::json!({ "cells": [] })).unwrap();
-    let default_next = on_tick(default_state, &mut context);
+    let default_state = LifeState::init(serde_json::json!({ "cells": [] })).unwrap();
+    let default_next = LifeState::on_tick(default_state, &mut context);
     assert!(default_next.cells.iter().all(|cell| !cell));
 
-    let delayed = init(serde_json::json!({
+    let delayed = LifeState::init(serde_json::json!({
         "cells": [],
         "gliderSpawnInterval": 2,
         "spawnStep": 1
     }))
     .unwrap();
-    let first = on_tick(delayed, &mut context);
+    let first = LifeState::on_tick(delayed, &mut context);
     assert!(first.cells.iter().all(|cell| !cell));
 
-    let second = on_tick(first, &mut context);
+    let second = LifeState::on_tick(first, &mut context);
     assert_eq!(second.cells.iter().filter(|cell| **cell).count(), 5);
     let corner = [(false, false), (true, false), (false, true), (true, true)]
         .into_iter()
@@ -236,8 +236,10 @@ fn automatic_gliders_fly_in_from_every_corner() {
         let mut context = BehaviorContext::new();
         let mut corners = Vec::new();
         for _ in 0..32 {
-            let empty = init(serde_json::json!({ "cells": [], "gliderSpawnInterval": 1 })).unwrap();
-            let next = on_tick(empty, &mut context);
+            let empty =
+                LifeState::init(serde_json::json!({ "cells": [], "gliderSpawnInterval": 1 }))
+                    .unwrap();
+            let next = LifeState::on_tick(empty, &mut context);
             let corner = [(false, false), (true, false), (false, true), (true, true)]
                 .into_iter()
                 .find(|(flip_x, flip_y)| {
@@ -256,13 +258,13 @@ fn automatic_gliders_fly_in_from_every_corner() {
 
 #[test]
 fn glider_moves_diagonally_after_four_generations() {
-    let mut state = init(serde_json::json!({ "cells": [] })).unwrap();
+    let mut state = LifeState::init(serde_json::json!({ "cells": [] })).unwrap();
     for (x, y) in [(2, 1), (3, 2), (1, 3), (2, 3), (3, 3)] {
         state.cells[grid_index(x, y)] = true;
     }
     let mut context = BehaviorContext::new();
     for _ in 0..4 {
-        state = on_tick(state, &mut context);
+        state = LifeState::on_tick(state, &mut context);
     }
     for (x, y) in [(3, 2), (4, 3), (2, 4), (3, 4), (4, 4)] {
         assert!(state.cells[grid_index(x, y)]);
@@ -271,7 +273,7 @@ fn glider_moves_diagonally_after_four_generations() {
 
 #[test]
 fn malformed_saved_state_normalizes_without_tick_panics() {
-    let state = deserialize(serde_json::json!({
+    let state = LifeState::restore(serde_json::json!({
         "width": 999,
         "height": 1,
         "cells": [true, "bad"],
@@ -299,16 +301,16 @@ fn malformed_saved_state_normalizes_without_tick_panics() {
     assert_eq!(state.generation, 0);
     assert_eq!(state.tick_counter, 0);
 
-    let next = on_tick(state, &mut BehaviorContext::new());
+    let next = LifeState::on_tick(state, &mut BehaviorContext::new());
     assert_eq!(next.cells.len(), TILE_COUNT);
     assert_eq!(next.trigger_types.len(), TILE_COUNT);
 }
 
 #[test]
 fn missing_saved_state_seeds_defaults_but_empty_state_does_not() {
-    let missing = deserialize(serde_json::json!({})).unwrap();
+    let missing = LifeState::restore(serde_json::json!({})).unwrap();
     assert_eq!(missing.cells.iter().filter(|cell| **cell).count(), 3);
 
-    let empty = deserialize(serde_json::json!({ "cells": [] })).unwrap();
+    let empty = LifeState::restore(serde_json::json!({ "cells": [] })).unwrap();
     assert!(empty.cells.iter().all(|cell| !*cell));
 }

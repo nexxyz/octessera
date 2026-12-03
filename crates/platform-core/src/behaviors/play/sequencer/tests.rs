@@ -2,7 +2,7 @@ use super::*;
 use serde_json::json;
 
 fn press(state: SequencerState, x: usize, y: usize) -> SequencerState {
-    on_input(
+    SequencerState::on_input(
         state,
         DeviceInput::GridPress { x, y },
         &mut BehaviorContext::new(),
@@ -11,22 +11,22 @@ fn press(state: SequencerState, x: usize, y: usize) -> SequencerState {
 
 fn ticks(mut state: SequencerState, count: usize) -> SequencerState {
     for _ in 0..count {
-        state = on_tick(state, &mut BehaviorContext::new());
+        state = SequencerState::on_tick(state, &mut BehaviorContext::new());
     }
     state
 }
 
 fn with_config(state: &SequencerState, config: Value) -> SequencerState {
-    let mut value = serialize(state).unwrap();
+    let mut value = SequencerState::save(state).unwrap();
     for (key, entry) in config.as_object().unwrap() {
         value[key] = entry.clone();
     }
-    deserialize(value).unwrap()
+    SequencerState::restore(value).unwrap()
 }
 
 #[test]
 fn grid_press_toggles_tile_and_a_single_page_never_turns() {
-    let state = init(Value::Null).unwrap();
+    let state = SequencerState::init(Value::Null).unwrap();
     let toggled = press(state, 2, 3);
     assert!(toggled.tiles[grid_index(2, 3)]);
     assert!(!press(toggled.clone(), 2, 3).tiles[grid_index(2, 3)]);
@@ -35,8 +35,8 @@ fn grid_press_toggles_tile_and_a_single_page_never_turns() {
 
 #[test]
 fn render_model_matches_ts_behavior_contract() {
-    let state = init(Value::Null).unwrap();
-    let model = render_model(&state);
+    let state = SequencerState::init(Value::Null).unwrap();
+    let model = SequencerState::render_model(&state);
     assert_eq!(model.tiles.len(), TILE_COUNT);
 }
 
@@ -44,7 +44,8 @@ fn render_model_matches_ts_behavior_contract() {
 fn saves_from_before_pages_load_as_the_first_page() {
     let mut tiles = vec![false; TILE_COUNT];
     tiles[grid_index(1, 0)] = true;
-    let state = deserialize(json!({ "width": 8, "height": 8, "tiles": tiles })).unwrap();
+    let state =
+        SequencerState::restore(json!({ "width": 8, "height": 8, "tiles": tiles })).unwrap();
     assert_eq!(
         (state.pages_x, state.pages_y, state.page_x, state.page_y),
         (1, 1, 1, 1)
@@ -59,7 +60,7 @@ fn saves_from_before_pages_load_as_the_first_page() {
 #[test]
 fn each_page_keeps_its_own_tiles_and_the_view_shows_one() {
     let state = with_config(
-        &init(Value::Null).unwrap(),
+        &SequencerState::init(Value::Null).unwrap(),
         json!({ "pagesX": 2, "pagesY": 2 }),
     );
     let state = press(state, 0, 0);
@@ -80,7 +81,7 @@ fn each_page_keeps_its_own_tiles_and_the_view_shows_one() {
 #[test]
 fn advance_turns_pages_every_n_steps_in_reading_order() {
     let state = with_config(
-        &init(Value::Null).unwrap(),
+        &SequencerState::init(Value::Null).unwrap(),
         json!({ "pagesX": 2, "pagesY": 2, "advanceSteps": 4 }),
     );
     let page = |state: &SequencerState| (state.page_x, state.page_y);
@@ -97,7 +98,7 @@ fn advance_turns_pages_every_n_steps_in_reading_order() {
 #[test]
 fn a_transport_restart_counts_from_the_first_step_again() {
     let state = with_config(
-        &init(Value::Null).unwrap(),
+        &SequencerState::init(Value::Null).unwrap(),
         json!({ "pagesX": 2, "advanceSteps": 2 }),
     );
     let mut state = ticks(state, 3);
@@ -113,7 +114,8 @@ fn a_transport_restart_counts_from_the_first_step_again() {
 
 #[test]
 fn config_starts_a_layer_on_its_saved_view() {
-    let state = init(json!({ "pagesX": 3, "pageX": 2, "advanceSteps": 8 })).unwrap();
+    let state =
+        SequencerState::init(json!({ "pagesX": 3, "pageX": 2, "advanceSteps": 8 })).unwrap();
     assert_eq!(
         (state.pages_x, state.page_x, state.advance_steps),
         (3, 2, 8)
@@ -122,33 +124,34 @@ fn config_starts_a_layer_on_its_saved_view() {
 
 #[test]
 fn a_single_page_saves_exactly_as_before_pages() {
-    let state = press(init(Value::Null).unwrap(), 1, 1);
-    let saved = serialize(&state).unwrap();
+    let state = press(SequencerState::init(Value::Null).unwrap(), 1, 1);
+    let saved = SequencerState::save(&state).unwrap();
     assert_eq!(saved.as_object().unwrap().len(), 3, "{saved}");
-    assert_eq!(deserialize(saved).unwrap(), state);
+    assert_eq!(SequencerState::restore(saved).unwrap(), state);
     let paged = with_config(&state, json!({ "pagesX": 2 }));
-    assert!(serialize(&paged).unwrap().get("pages").is_some());
+    assert!(SequencerState::save(&paged).unwrap().get("pages").is_some());
 }
 
 #[test]
 fn stop_returns_an_advancing_sequencer_to_the_first_page() {
-    let state = init(json!({ "pagesX": 2, "pagesY": 2, "advanceSteps": 1 })).unwrap();
+    let state =
+        SequencerState::init(json!({ "pagesX": 2, "pagesY": 2, "advanceSteps": 1 })).unwrap();
     let state = press(state, 1, 1);
     let mut turned = ticks(state.clone(), 3);
     assert_eq!((turned.page_x, turned.page_y), (1, 2));
-    reset_transport_phase(&mut turned);
+    SequencerState::reset_transport_phase(&mut turned);
     assert_eq!((turned.page_x, turned.page_y), (1, 1));
     assert_eq!(turned.tiles, state.tiles);
     assert_eq!(turned.tick_counter, 0);
 
-    let mut held = init(json!({ "pagesX": 2, "pageX": 2 })).unwrap();
-    reset_transport_phase(&mut held);
+    let mut held = SequencerState::init(json!({ "pagesX": 2, "pageX": 2 })).unwrap();
+    SequencerState::reset_transport_phase(&mut held);
     assert_eq!((held.page_x, held.page_y), (2, 1));
 }
 
 #[test]
 fn a_stored_page_with_too_few_tiles_loads_padded_and_takes_presses() {
-    let state = deserialize(json!({
+    let state = SequencerState::restore(json!({
         "width": 8,
         "height": 8,
         "tiles": [],

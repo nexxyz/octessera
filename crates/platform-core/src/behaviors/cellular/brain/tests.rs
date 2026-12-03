@@ -3,40 +3,41 @@ use super::*;
 #[test]
 fn state_machine_cycles_firing_refractory_dead_with_threshold() {
     let mut state =
-        brain_init(serde_json::json!({ "fireThreshold": 1, "randomSeedCells": 0 })).unwrap();
+        BrainState::init(serde_json::json!({ "fireThreshold": 1, "randomSeedCells": 0 })).unwrap();
     state.cells[grid_index(1, 1)] = 1;
     let mut context = BehaviorContext::new();
 
-    let next = brain_on_tick(state, &mut context);
+    let next = BrainState::on_tick(state, &mut context);
     assert_eq!(next.cells[grid_index(0, 0)], 1);
-    let next = brain_on_tick(next, &mut context);
+    let next = BrainState::on_tick(next, &mut context);
     assert_eq!(next.cells[grid_index(0, 0)], 2);
-    let next = brain_on_tick(next, &mut context);
+    let next = BrainState::on_tick(next, &mut context);
     assert_eq!(next.cells[grid_index(0, 0)], 0);
 }
 
 #[test]
 fn fire_threshold_prevents_insufficient_neighbors() {
     let mut state =
-        brain_init(serde_json::json!({ "fireThreshold": 3, "randomSeedCells": 0 })).unwrap();
+        BrainState::init(serde_json::json!({ "fireThreshold": 3, "randomSeedCells": 0 })).unwrap();
     state.cells[grid_index(1, 1)] = 1;
     state.cells[grid_index(0, 1)] = 1;
 
-    let next = brain_on_tick(state, &mut BehaviorContext::new());
+    let next = BrainState::on_tick(state, &mut BehaviorContext::new());
     assert_eq!(next.cells[grid_index(0, 0)], 0);
 }
 
 #[test]
 fn render_input_and_config_menu_match_legacy_contract() {
-    let state = brain_init(Value::Null).unwrap();
+    let state = BrainState::init(Value::Null).unwrap();
     let mut context = BehaviorContext::new();
-    let toggled = brain_on_input(state, DeviceInput::GridPress { x: 2, y: 3 }, &mut context);
+    let toggled = BrainState::on_input(state, DeviceInput::GridPress { x: 2, y: 3 }, &mut context);
     assert_eq!(toggled.cells[grid_index(2, 3)], 1);
     assert_eq!(
         toggled.trigger_types[grid_index(2, 3)],
         TileTriggerType::Activate
     );
-    let toggled = brain_on_input(toggled, DeviceInput::GridPress { x: 2, y: 3 }, &mut context);
+    let toggled =
+        BrainState::on_input(toggled, DeviceInput::GridPress { x: 2, y: 3 }, &mut context);
     assert_eq!(toggled.cells[grid_index(2, 3)], 0);
     assert_eq!(
         toggled.trigger_types[grid_index(2, 3)],
@@ -44,15 +45,15 @@ fn render_input_and_config_menu_match_legacy_contract() {
     );
 
     let mut state =
-        brain_init(serde_json::json!({ "fireThreshold": 1, "randomSeedCells": 0 })).unwrap();
+        BrainState::init(serde_json::json!({ "fireThreshold": 1, "randomSeedCells": 0 })).unwrap();
     state.cells[grid_index(5, 5)] = 1;
-    let next = brain_on_tick(state, &mut context);
-    let model = brain_render_model(&next);
+    let next = BrainState::on_tick(state, &mut context);
+    let model = BrainState::render_model(&next);
     assert_eq!(model.tiles.len(), TILE_COUNT);
     assert!(model.tiles.iter().any(|cell| *cell));
     assert_eq!(model.trigger_types.as_ref().unwrap().len(), TILE_COUNT);
 
-    let menu = brain_config_menu();
+    let menu = BrainState::config_menu();
     assert_eq!(menu.len(), 5);
     assert_eq!(menu[0].key, "fireThreshold");
     assert_eq!(menu[1].key, "seedInterval");
@@ -63,14 +64,14 @@ fn render_input_and_config_menu_match_legacy_contract() {
 
 #[test]
 fn default_run_avoids_consecutive_empty_or_full_frames() {
-    let mut state = brain_init(Value::Null).unwrap();
+    let mut state = BrainState::init(Value::Null).unwrap();
     let mut context = BehaviorContext::new();
     let mut empty_run = 0;
     let mut full_run = 0;
 
     for _ in 0..300 {
-        state = brain_on_tick(state, &mut context);
-        let model = brain_render_model(&state);
+        state = BrainState::on_tick(state, &mut context);
+        let model = BrainState::render_model(&state);
         empty_run = if model.tiles.iter().all(|cell| !*cell) {
             empty_run + 1
         } else {
@@ -88,7 +89,7 @@ fn default_run_avoids_consecutive_empty_or_full_frames() {
 
 #[test]
 fn malformed_saved_state_normalizes_vectors_parameters_and_counters() {
-    let state = brain_deserialize(serde_json::json!({
+    let state = BrainState::restore(serde_json::json!({
         "cells": [1, 2, 9, "bad"],
         "triggerTypes": ["activate", "bad"],
         "fireThreshold": -1,
@@ -112,7 +113,7 @@ fn malformed_saved_state_normalizes_vectors_parameters_and_counters() {
     assert_eq!(state.generation, 0);
     assert_eq!(state.tick_counter, 0);
 
-    let next = brain_on_tick(state, &mut BehaviorContext::new());
+    let next = BrainState::on_tick(state, &mut BehaviorContext::new());
     assert_eq!(next.cells.len(), TILE_COUNT);
     assert_eq!(next.trigger_types.len(), TILE_COUNT);
 }
@@ -120,13 +121,13 @@ fn malformed_saved_state_normalizes_vectors_parameters_and_counters() {
 #[test]
 fn manual_seeding_uses_the_spawn_count_and_scheduled_seeding_adds_the_fire_threshold() {
     let mut context = BehaviorContext::new();
-    let state = brain_init(serde_json::json!({
+    let state = BrainState::init(serde_json::json!({
         "cells": [],
         "randomSeedCells": 4,
         "seedInterval": 0
     }))
     .unwrap();
-    let seeded = brain_on_input(
+    let seeded = BrainState::on_input(
         state,
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "seedRandom".into(),
@@ -135,12 +136,12 @@ fn manual_seeding_uses_the_spawn_count_and_scheduled_seeding_adds_the_fire_thres
     );
     assert_eq!(seeded.cells.iter().filter(|cell| **cell == 1).count(), 4);
 
-    let zero = brain_init(serde_json::json!({
+    let zero = BrainState::init(serde_json::json!({
         "cells": [],
         "randomSeedCells": 0
     }))
     .unwrap();
-    let zero = brain_on_input(
+    let zero = BrainState::on_input(
         zero.clone(),
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "seedRandom".into(),
@@ -149,21 +150,21 @@ fn manual_seeding_uses_the_spawn_count_and_scheduled_seeding_adds_the_fire_thres
     );
     assert_eq!(
         zero,
-        brain_init(serde_json::json!({
+        BrainState::init(serde_json::json!({
             "cells": [],
             "randomSeedCells": 0
         }))
         .unwrap()
     );
 
-    let scheduled = brain_init(serde_json::json!({
+    let scheduled = BrainState::init(serde_json::json!({
         "cells": [],
         "randomSeedCells": 20,
         "seedInterval": 1,
         "spawnStep": 0
     }))
     .unwrap();
-    let scheduled = brain_on_tick(scheduled, &mut context);
+    let scheduled = BrainState::on_tick(scheduled, &mut context);
     assert_eq!(
         scheduled.cells.iter().filter(|cell| **cell == 1).count(),
         20 + scheduled.fire_threshold - 1

@@ -6,6 +6,7 @@ use crate::behavior_random::tile_roll_pct;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -52,144 +53,155 @@ struct Config {
     light_bias_pct: Option<Value>,
 }
 
-pub fn vines_init(config: Value) -> Result<VinesState, String> {
-    let mut s = from_config(config);
-    if s.tiles.iter().all(|tile| *tile == EMPTY) {
-        for (x, y) in [(3, 0), (4, 0), (3, 1)] {
-            let index = grid_index(x, y);
-            plant(&mut s, index);
-        }
-    }
-    s.trigger_types = triggers(&s.tiles, &s.tiles);
-    Ok(s)
-}
-pub fn vines_deserialize(data: Value) -> Result<VinesState, String> {
-    let mut s = from_config(data);
-    s.trigger_types = triggers(&s.tiles, &s.tiles);
-    Ok(s)
-}
-pub fn vines_serialize(state: &VinesState) -> Result<Value, String> {
-    let mut s = state.clone();
-    normalize(&mut s);
-    serde_json::to_value(s).map_err(|e| e.to_string())
-}
-pub fn vines_on_input(
-    mut state: VinesState,
-    input: DeviceInput,
-    _: &mut BehaviorContext,
-) -> VinesState {
-    normalize(&mut state);
-    let prev = state.tiles.clone();
-    let mut forced = Vec::new();
-    match input {
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            let index = grid_index(x, y);
-            plant(&mut state, index);
-            forced.push(index);
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "plantSeed" =>
-        {
-            plant_seeds(&mut state, &mut forced)
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "pruneVines" =>
-        {
-            prune_action(&mut state)
-        }
-        _ => return state,
-    }
-    state.trigger_types = triggers_with_forced(&prev, &state.tiles, &forced);
-    state
-}
-pub fn vines_on_tick(mut state: VinesState, _: &mut BehaviorContext) -> VinesState {
-    normalize(&mut state);
-    let prev = state.tiles.clone();
-    let prev_energy = state.energy.clone();
-    let prev_ages = state.ages.clone();
-    let mut reserved = [false; TILE_COUNT];
-    let mut forced = Vec::new();
-    let mut empty = prev.iter().filter(|tile| **tile == EMPTY).count();
-    for i in 0..TILE_COUNT {
-        if prev[i] != EMPTY {
-            state.ages[i] = prev_ages[i].saturating_add(1)
-        }
-    }
-    for y in 0..GRID_HEIGHT {
-        for x in 0..GRID_WIDTH {
-            let i = grid_index(x, y);
-            if prev[i] != TIP {
-                continue;
+impl BehaviorWorld for VinesState {
+    fn init(config: Value) -> Result<VinesState, String> {
+        let mut s = from_config(config);
+        if s.tiles.iter().all(|tile| *tile == EMPTY) {
+            for (x, y) in [(3, 0), (4, 0), (3, 1)] {
+                let index = grid_index(x, y);
+                plant(&mut s, index);
             }
-            let sunward =
-                tile_roll_pct(state.tick_counter, i, 53) < u32::from(state.light_bias_pct);
-            let candidates = candidates(&prev, x, y, u32::from(prev_energy[i]), sunward);
-            if candidates.is_empty() {
-                state.tiles[i] = STEM;
-                state.ages[i] = 0;
-                continue;
+        }
+        s.trigger_types = triggers(&s.tiles, &s.tiles);
+        Ok(s)
+    }
+
+    fn restore(data: Value) -> Result<VinesState, String> {
+        let mut s = from_config(data);
+        s.trigger_types = triggers(&s.tiles, &s.tiles);
+        Ok(s)
+    }
+
+    fn save(state: &VinesState) -> Result<Value, String> {
+        let mut s = state.clone();
+        normalize(&mut s);
+        serde_json::to_value(s).map_err(|e| e.to_string())
+    }
+
+    fn on_input(mut state: VinesState, input: DeviceInput, _: &mut BehaviorContext) -> VinesState {
+        normalize(&mut state);
+        let prev = state.tiles.clone();
+        let mut forced = Vec::new();
+        match input {
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                let index = grid_index(x, y);
+                plant(&mut state, index);
+                forced.push(index);
             }
-            if empty > 1 && tile_roll_pct(state.tick_counter, i, 11) < u32::from(state.growth_pct) {
-                let dest = first_unreserved(&candidates, &reserved);
-                if let Some(dest) = dest {
-                    reserved[dest] = true;
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "plantSeed" =>
+            {
+                plant_seeds(&mut state, &mut forced)
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "pruneVines" =>
+            {
+                prune_action(&mut state)
+            }
+            _ => return state,
+        }
+        state.trigger_types = triggers_with_forced(&prev, &state.tiles, &forced);
+        state
+    }
+
+    fn on_tick(mut state: VinesState, _: &mut BehaviorContext) -> VinesState {
+        normalize(&mut state);
+        let prev = state.tiles.clone();
+        let prev_energy = state.energy.clone();
+        let prev_ages = state.ages.clone();
+        let mut reserved = [false; TILE_COUNT];
+        let mut forced = Vec::new();
+        let mut empty = prev.iter().filter(|tile| **tile == EMPTY).count();
+        for i in 0..TILE_COUNT {
+            if prev[i] != EMPTY {
+                state.ages[i] = prev_ages[i].saturating_add(1)
+            }
+        }
+        for y in 0..GRID_HEIGHT {
+            for x in 0..GRID_WIDTH {
+                let i = grid_index(x, y);
+                if prev[i] != TIP {
+                    continue;
+                }
+                let sunward =
+                    tile_roll_pct(state.tick_counter, i, 53) < u32::from(state.light_bias_pct);
+                let candidates = candidates(&prev, x, y, u32::from(prev_energy[i]), sunward);
+                if candidates.is_empty() {
                     state.tiles[i] = STEM;
                     state.ages[i] = 0;
-                    plant_with_energy(&mut state, dest, 200);
-                    empty -= 1;
-                    if empty > 1
-                        && tile_roll_pct(state.tick_counter, i, 29) < u32::from(state.branch_pct)
-                    {
-                        if let Some(branch) = first_unreserved(&candidates, &reserved) {
-                            reserved[branch] = true;
-                            plant_with_energy(&mut state, branch, 200);
-                            empty -= 1;
+                    continue;
+                }
+                if empty > 1
+                    && tile_roll_pct(state.tick_counter, i, 11) < u32::from(state.growth_pct)
+                {
+                    let dest = first_unreserved(&candidates, &reserved);
+                    if let Some(dest) = dest {
+                        reserved[dest] = true;
+                        state.tiles[i] = STEM;
+                        state.ages[i] = 0;
+                        plant_with_energy(&mut state, dest, 200);
+                        empty -= 1;
+                        if empty > 1
+                            && tile_roll_pct(state.tick_counter, i, 29)
+                                < u32::from(state.branch_pct)
+                        {
+                            if let Some(branch) = first_unreserved(&candidates, &reserved) {
+                                reserved[branch] = true;
+                                plant_with_energy(&mut state, branch, 200);
+                                empty -= 1;
+                            }
                         }
                     }
                 }
             }
         }
+        for i in 0..TILE_COUNT {
+            if state.tiles[i] == STEM && state.ages[i] >= state.prune_age {
+                state.tiles[i] = LEAF;
+                state.energy[i] /= 2;
+                state.ages[i] = 0;
+                forced.push(i);
+            } else if state.tiles[i] == LEAF && state.ages[i] >= state.prune_age / 2 {
+                state.tiles[i] = EMPTY;
+                state.energy[i] = 0;
+                state.ages[i] = 0
+            }
+        }
+        if !state.tiles.contains(&TIP) {
+            sprout(&mut state);
+        }
+        state.tick_counter = state.tick_counter.wrapping_add(1);
+        state.trigger_types = triggers_with_forced(&prev, &state.tiles, &forced);
+        state
     }
-    for i in 0..TILE_COUNT {
-        if state.tiles[i] == STEM && state.ages[i] >= state.prune_age {
-            state.tiles[i] = LEAF;
-            state.energy[i] /= 2;
-            state.ages[i] = 0;
-            forced.push(i);
-        } else if state.tiles[i] == LEAF && state.ages[i] >= state.prune_age / 2 {
-            state.tiles[i] = EMPTY;
-            state.energy[i] = 0;
-            state.ages[i] = 0
+
+    fn render_model(state: &VinesState) -> BehaviorRenderModel {
+        BehaviorRenderModel {
+            tiles: state.tiles.iter().map(|c| *c != EMPTY).collect(),
+            palette: crate::BehaviorRenderPalette {
+                active: [170, 255, 100],
+                inactive: crate::palette::BLACK,
+                stable: [40, 160, 60],
+            },
+            trigger_types: Some(state.trigger_types.clone()),
+            tile_colors: None,
         }
     }
-    if !state.tiles.contains(&TIP) {
-        sprout(&mut state);
+
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            number_item("growthPct", "Growth", 0, 100, 1),
+            number_item("branchPct", "Branch", 0, 100, 1),
+            number_item("pruneAge", "Prune Age", 1, 64, 1),
+            number_item("lightBiasPct", "Light Bias", 0, 100, 1),
+            action_item("plantSeed", "Plant Seed"),
+            action_item("pruneVines", "Prune Vines"),
+        ]
     }
-    state.tick_counter = state.tick_counter.wrapping_add(1);
-    state.trigger_types = triggers_with_forced(&prev, &state.tiles, &forced);
-    state
-}
-pub fn vines_render_model(state: &VinesState) -> BehaviorRenderModel {
-    BehaviorRenderModel {
-        tiles: state.tiles.iter().map(|c| *c != EMPTY).collect(),
-        palette: crate::BehaviorRenderPalette {
-            active: [170, 255, 100],
-            inactive: crate::palette::BLACK,
-            stable: [40, 160, 60],
-        },
-        trigger_types: Some(state.trigger_types.clone()),
-        tile_colors: None,
+
+    fn reset_transport_phase(state: &mut Self) {
+        state.tick_counter = 0;
     }
-}
-pub fn vines_config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        number_item("growthPct", "Growth", 0, 100, 1),
-        number_item("branchPct", "Branch", 0, 100, 1),
-        number_item("pruneAge", "Prune Age", 1, 64, 1),
-        number_item("lightBiasPct", "Light Bias", 0, 100, 1),
-        action_item("plantSeed", "Plant Seed"),
-        action_item("pruneVines", "Prune Vines"),
-    ]
 }
 
 fn from_config(v: Value) -> VinesState {

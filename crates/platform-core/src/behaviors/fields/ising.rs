@@ -5,6 +5,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::{Rng, RngCore};
 use serde::{Deserialize, Serialize};
@@ -92,113 +93,119 @@ struct Config {
     noise_pct: Option<Value>,
 }
 
-pub fn ising_init(config: Value) -> Result<IsingState, String> {
-    let mut s = from_config(config);
-    s.trigger_types = triggers(&s.spins, &s.spins);
-    Ok(s)
-}
-pub fn ising_deserialize(data: Value) -> Result<IsingState, String> {
-    let mut s = from_config(data);
-    s.trigger_types = triggers(&s.spins, &s.spins);
-    Ok(s)
-}
-pub fn ising_serialize(state: &IsingState) -> Result<Value, String> {
-    let mut s = state.clone();
-    normalize(&mut s);
-    serde_json::to_value(s).map_err(|e| e.to_string())
-}
-
-pub fn ising_on_input(
-    mut state: IsingState,
-    input: DeviceInput,
-    _: &mut BehaviorContext,
-) -> IsingState {
-    normalize(&mut state);
-    let prev = state.spins.clone();
-    match input {
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            let i = grid_index(x, y);
-            state.spins[i] *= -1;
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "heatPulse" =>
-        {
-            state.heat_ticks = 1;
-            state.trigger_types = triggers(&state.spins, &state.spins);
-            return state;
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "flipField" =>
-        {
-            state.field_sign *= -1;
-            state.trigger_types = triggers(&state.spins, &state.spins);
-            return state;
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "randomizeSpins" =>
-        {
-            randomize(&mut state)
-        }
-        _ => return state,
+impl BehaviorWorld for IsingState {
+    fn init(config: Value) -> Result<IsingState, String> {
+        let mut s = from_config(config);
+        s.trigger_types = triggers(&s.spins, &s.spins);
+        Ok(s)
     }
-    state.trigger_types = triggers(&prev, &state.spins);
-    state
-}
 
-pub fn ising_on_tick(mut state: IsingState, _: &mut BehaviorContext) -> IsingState {
-    normalize(&mut state);
-    let prev = state.spins.clone();
-    let mut next = prev.clone();
-    let heat_bonus = if state.heat_ticks > 0 { 35 } else { 0 };
-    let temperature = temperature_units(state.temperature_pct);
-    let field =
-        i32::from(state.field_sign) * i32::from(state.field_strength_pct) * FIELD_UNITS_AT_FULL
-            / 100;
-    let noise = noise_threshold(u32::from(state.noise_pct) + heat_bonus);
-    let parity = (state.tick_counter % 2) as usize;
-    let mut rng = crate::behavior_random::rng();
-    for y in 0..GRID_HEIGHT {
-        for x in 0..GRID_WIDTH {
-            if (x + y) % 2 != parity {
-                continue;
+    fn restore(data: Value) -> Result<IsingState, String> {
+        let mut s = from_config(data);
+        s.trigger_types = triggers(&s.spins, &s.spins);
+        Ok(s)
+    }
+
+    fn save(state: &IsingState) -> Result<Value, String> {
+        let mut s = state.clone();
+        normalize(&mut s);
+        serde_json::to_value(s).map_err(|e| e.to_string())
+    }
+
+    fn on_input(mut state: IsingState, input: DeviceInput, _: &mut BehaviorContext) -> IsingState {
+        normalize(&mut state);
+        let prev = state.spins.clone();
+        match input {
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                let i = grid_index(x, y);
+                state.spins[i] *= -1;
             }
-            let i = grid_index(x, y);
-            let energy =
-                2 * i32::from(prev[i]) * (neighbor_sum(&prev, x, y) * UNITS_PER_NEIGHBOR + field);
-            let accept = flip_threshold(energy, temperature);
-            if rng.next_u32() < accept || rng.next_u32() < noise {
-                next[i] = -prev[i];
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "heatPulse" =>
+            {
+                state.heat_ticks = 1;
+                state.trigger_types = triggers(&state.spins, &state.spins);
+                return state;
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "flipField" =>
+            {
+                state.field_sign *= -1;
+                state.trigger_types = triggers(&state.spins, &state.spins);
+                return state;
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "randomizeSpins" =>
+            {
+                randomize(&mut state)
+            }
+            _ => return state,
+        }
+        state.trigger_types = triggers(&prev, &state.spins);
+        state
+    }
+
+    fn on_tick(mut state: IsingState, _: &mut BehaviorContext) -> IsingState {
+        normalize(&mut state);
+        let prev = state.spins.clone();
+        let mut next = prev.clone();
+        let heat_bonus = if state.heat_ticks > 0 { 35 } else { 0 };
+        let temperature = temperature_units(state.temperature_pct);
+        let field =
+            i32::from(state.field_sign) * i32::from(state.field_strength_pct) * FIELD_UNITS_AT_FULL
+                / 100;
+        let noise = noise_threshold(u32::from(state.noise_pct) + heat_bonus);
+        let parity = (state.tick_counter % 2) as usize;
+        let mut rng = crate::behavior_random::rng();
+        for y in 0..GRID_HEIGHT {
+            for x in 0..GRID_WIDTH {
+                if (x + y) % 2 != parity {
+                    continue;
+                }
+                let i = grid_index(x, y);
+                let energy = 2
+                    * i32::from(prev[i])
+                    * (neighbor_sum(&prev, x, y) * UNITS_PER_NEIGHBOR + field);
+                let accept = flip_threshold(energy, temperature);
+                if rng.next_u32() < accept || rng.next_u32() < noise {
+                    next[i] = -prev[i];
+                }
             }
         }
+        state.spins = next;
+        state.tick_counter = state.tick_counter.wrapping_add(1);
+        state.heat_ticks = state.heat_ticks.saturating_sub(1);
+        state.trigger_types = triggers(&prev, &state.spins);
+        state
     }
-    state.spins = next;
-    state.tick_counter = state.tick_counter.wrapping_add(1);
-    state.heat_ticks = state.heat_ticks.saturating_sub(1);
-    state.trigger_types = triggers(&prev, &state.spins);
-    state
-}
 
-pub fn ising_render_model(state: &IsingState) -> BehaviorRenderModel {
-    BehaviorRenderModel {
-        tiles: state.spins.iter().map(|s| *s > 0).collect(),
-        palette: crate::BehaviorRenderPalette {
-            active: [255, 220, 80],
-            inactive: crate::palette::BLACK,
-            stable: [80, 150, 255],
-        },
-        trigger_types: Some(state.trigger_types.clone()),
-        tile_colors: None,
+    fn render_model(state: &IsingState) -> BehaviorRenderModel {
+        BehaviorRenderModel {
+            tiles: state.spins.iter().map(|s| *s > 0).collect(),
+            palette: crate::BehaviorRenderPalette {
+                active: [255, 220, 80],
+                inactive: crate::palette::BLACK,
+                stable: [80, 150, 255],
+            },
+            trigger_types: Some(state.trigger_types.clone()),
+            tile_colors: None,
+        }
     }
-}
-pub fn ising_config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        number_item("temperaturePct", "Temperature", 0, 100, 1),
-        number_item("fieldStrengthPct", "Field Strength", 0, 100, 1),
-        number_item("noisePct", "Noise", 0, 100, 1),
-        action_item("heatPulse", "Heat Pulse"),
-        action_item("flipField", "Flip Field"),
-        action_item("randomizeSpins", "Randomize Spins"),
-    ]
+
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            number_item("temperaturePct", "Temperature", 0, 100, 1),
+            number_item("fieldStrengthPct", "Field Strength", 0, 100, 1),
+            number_item("noisePct", "Noise", 0, 100, 1),
+            action_item("heatPulse", "Heat Pulse"),
+            action_item("flipField", "Flip Field"),
+            action_item("randomizeSpins", "Randomize Spins"),
+        ]
+    }
+
+    fn reset_transport_phase(state: &mut Self) {
+        state.tick_counter = 0;
+    }
 }
 
 fn from_config(v: Value) -> IsingState {

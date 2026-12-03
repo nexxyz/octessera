@@ -12,18 +12,6 @@ pub struct BehaviorCatalogEntry {
     pub category_id: &'static str,
 }
 
-const fn entry(
-    behavior: NativeBehavior,
-    label: &'static str,
-    category_id: &'static str,
-) -> BehaviorCatalogEntry {
-    BehaviorCatalogEntry {
-        id: behavior.id(),
-        label,
-        category_id,
-    }
-}
-
 pub fn behavior_categories() -> &'static [BehaviorCategory] {
     &[
         BehaviorCategory {
@@ -67,67 +55,80 @@ pub fn behavior_categories() -> &'static [BehaviorCategory] {
 
 /// Every behavior, grouped by category in Build menu order.
 pub fn behavior_catalog() -> &'static [BehaviorCatalogEntry] {
-    BEHAVIOR_CATALOG
+    &BEHAVIOR_CATALOG
 }
 
-const BEHAVIOR_CATALOG: &[BehaviorCatalogEntry] = &[
-    entry(NativeBehavior::Keys, "keys", "play"),
-    entry(NativeBehavior::Looper, "looper", "play"),
-    entry(NativeBehavior::None, "none", "play"),
-    entry(NativeBehavior::Sequencer, "sequencer", "play"),
-    entry(NativeBehavior::Weave, "weave", "play"),
-    entry(NativeBehavior::Polyrhythm, "polyrhythm", "rhythm"),
-    entry(NativeBehavior::Breaks, "breaks", "rhythm"),
-    entry(NativeBehavior::Fills, "fills", "rhythm"),
-    entry(NativeBehavior::Clave, "clave", "rhythm"),
-    entry(NativeBehavior::Groove, "groove", "rhythm"),
-    entry(NativeBehavior::Euclid, "euclid", "rhythm"),
-    entry(NativeBehavior::Ostinato, "ostinato", "musical"),
-    entry(NativeBehavior::Motif, "motif", "musical"),
-    entry(NativeBehavior::Canon, "canon", "musical"),
-    entry(NativeBehavior::Chords, "chords", "musical"),
-    entry(NativeBehavior::Contour, "contour", "musical"),
-    entry(NativeBehavior::Cadence, "cadence", "musical"),
-    entry(NativeBehavior::Phrase, "phrase", "musical"),
-    entry(NativeBehavior::Ant, "ant", "cellular"),
-    entry(NativeBehavior::Brain, "brain", "cellular"),
-    entry(NativeBehavior::Cyclic, "cyclic", "cellular"),
-    entry(NativeBehavior::ForestFire, "forest fire", "cellular"),
-    entry(NativeBehavior::Life, "life", "cellular"),
-    entry(NativeBehavior::PredatorPrey, "predator prey", "cellular"),
-    entry(NativeBehavior::Twinkle, "twinkle", "cellular"),
-    entry(NativeBehavior::Ink, "ink", "fields"),
-    entry(NativeBehavior::Ising, "ising", "fields"),
-    entry(NativeBehavior::Kuramoto, "kuramoto", "fields"),
-    entry(NativeBehavior::Lightning, "lightning", "fields"),
-    entry(NativeBehavior::Raindrops, "raindrops", "fields"),
-    entry(
-        NativeBehavior::ReactionDiffusion,
-        "reaction diffusion",
-        "fields",
-    ),
-    entry(NativeBehavior::Rivers, "rivers", "fields"),
-    entry(NativeBehavior::Wave, "wave", "fields"),
-    entry(
-        NativeBehavior::FractalExplorer,
-        "fractal explorer",
-        "geometry",
-    ),
-    entry(NativeBehavior::MazeGrowth, "maze growth", "geometry"),
-    entry(NativeBehavior::Shapes, "shapes", "geometry"),
-    entry(NativeBehavior::Coral, "coral", "growth"),
-    entry(NativeBehavior::Cracks, "cracks", "growth"),
-    entry(NativeBehavior::CrystalGrowth, "crystal growth", "growth"),
-    entry(NativeBehavior::Dla, "dla", "growth"),
-    entry(NativeBehavior::Physarum, "physarum", "growth"),
-    entry(NativeBehavior::Vines, "vines", "growth"),
-    entry(NativeBehavior::Bounce, "bounce", "motion"),
-    entry(NativeBehavior::Bubbles, "bubbles", "motion"),
-    entry(NativeBehavior::Gravity, "gravity", "motion"),
-    entry(NativeBehavior::Boids, "boids", "motion"),
-    entry(NativeBehavior::LavaLamp, "lava lamp", "motion"),
-    entry(NativeBehavior::Orbit, "orbit", "motion"),
-    entry(NativeBehavior::SandRipples, "sand ripples", "motion"),
-    entry(NativeBehavior::Blockout, "blockout", "games"),
-    entry(NativeBehavior::Pong, "pong", "games"),
+const BUILD_MENU_ORDER: [NativeBehavior; NativeBehavior::ALL.len()] = [
+    NativeBehavior::Keys,
+    NativeBehavior::Looper,
+    NativeBehavior::None,
+    NativeBehavior::Sequencer,
+    NativeBehavior::Weave,
+    NativeBehavior::Polyrhythm,
+    NativeBehavior::Breaks,
+    NativeBehavior::Fills,
+    NativeBehavior::Clave,
+    NativeBehavior::Groove,
+    NativeBehavior::Euclid,
+    NativeBehavior::Ostinato,
+    NativeBehavior::Motif,
+    NativeBehavior::Canon,
+    NativeBehavior::Chords,
+    NativeBehavior::Contour,
+    NativeBehavior::Cadence,
+    NativeBehavior::Phrase,
+    NativeBehavior::Ant,
+    NativeBehavior::Brain,
+    NativeBehavior::Cyclic,
+    NativeBehavior::ForestFire,
+    NativeBehavior::Life,
+    NativeBehavior::PredatorPrey,
+    NativeBehavior::Twinkle,
+    NativeBehavior::Ink,
+    NativeBehavior::Ising,
+    NativeBehavior::Kuramoto,
+    NativeBehavior::Lightning,
+    NativeBehavior::Raindrops,
+    NativeBehavior::ReactionDiffusion,
+    NativeBehavior::Rivers,
+    NativeBehavior::Wave,
+    NativeBehavior::FractalExplorer,
+    NativeBehavior::MazeGrowth,
+    NativeBehavior::Shapes,
+    NativeBehavior::Coral,
+    NativeBehavior::Cracks,
+    NativeBehavior::CrystalGrowth,
+    NativeBehavior::Dla,
+    NativeBehavior::Physarum,
+    NativeBehavior::Vines,
+    NativeBehavior::Bounce,
+    NativeBehavior::Bubbles,
+    NativeBehavior::Gravity,
+    NativeBehavior::Boids,
+    NativeBehavior::LavaLamp,
+    NativeBehavior::Orbit,
+    NativeBehavior::SandRipples,
+    NativeBehavior::Blockout,
+    NativeBehavior::Pong,
 ];
+
+const BEHAVIOR_CATALOG: [BehaviorCatalogEntry; NativeBehavior::ALL.len()] = {
+    let mut entries = [const {
+        BehaviorCatalogEntry {
+            id: "",
+            label: "",
+            category_id: "",
+        }
+    }; NativeBehavior::ALL.len()];
+    let mut index = 0;
+    while index < entries.len() {
+        let behavior = BUILD_MENU_ORDER[index];
+        entries[index] = BehaviorCatalogEntry {
+            id: behavior.id(),
+            label: behavior.label(),
+            category_id: behavior.category_id(),
+        };
+        index += 1;
+    }
+    entries
+};

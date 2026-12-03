@@ -6,6 +6,7 @@ use crate::behavior_random::{tile_hash, tile_roll_pct};
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -58,153 +59,166 @@ struct Config {
     evaporation_pct: Option<Value>,
 }
 
-pub fn rivers_init(config: Value) -> Result<RiversState, String> {
-    let mut s = from_config(config);
-    s.trigger_types = triggers(&s.water, &s.water, &[]);
-    Ok(s)
-}
-pub fn rivers_deserialize(data: Value) -> Result<RiversState, String> {
-    let mut s = from_config(data);
-    s.trigger_types = triggers(&s.water, &s.water, &[]);
-    Ok(s)
-}
-pub fn rivers_serialize(state: &RiversState) -> Result<Value, String> {
-    let mut s = state.clone();
-    normalize(&mut s);
-    serde_json::to_value(s).map_err(|e| e.to_string())
-}
-pub fn rivers_on_input(
-    mut state: RiversState,
-    input: DeviceInput,
-    _: &mut BehaviorContext,
-) -> RiversState {
-    normalize(&mut state);
-    let prev = state.water.clone();
-    let mut forced = Vec::new();
-    match input {
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            let i = grid_index(x, y);
-            let old = state.water[i];
-            state.water[i] = state.water[i].saturating_add(96);
-            state.height[i] = state.height[i].saturating_sub(16);
-            if state.water[i] > old {
-                forced.push(i)
-            }
-            state.erosion_count = 1
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "rainBurst" =>
-        {
-            for (x, y) in [(1, 6), (3, 7), (5, 6), (6, 7)] {
+impl BehaviorWorld for RiversState {
+    fn init(config: Value) -> Result<RiversState, String> {
+        let mut s = from_config(config);
+        s.trigger_types = triggers(&s.water, &s.water, &[]);
+        Ok(s)
+    }
+
+    fn restore(data: Value) -> Result<RiversState, String> {
+        let mut s = from_config(data);
+        s.trigger_types = triggers(&s.water, &s.water, &[]);
+        Ok(s)
+    }
+
+    fn save(state: &RiversState) -> Result<Value, String> {
+        let mut s = state.clone();
+        normalize(&mut s);
+        serde_json::to_value(s).map_err(|e| e.to_string())
+    }
+
+    fn on_input(
+        mut state: RiversState,
+        input: DeviceInput,
+        _: &mut BehaviorContext,
+    ) -> RiversState {
+        normalize(&mut state);
+        let prev = state.water.clone();
+        let mut forced = Vec::new();
+        match input {
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
                 let i = grid_index(x, y);
                 let old = state.water[i];
-                state.water[i] = state.water[i].saturating_add(64);
-                if state.water[i] > old && state.water[i] >= VISIBLE {
+                state.water[i] = state.water[i].saturating_add(96);
+                state.height[i] = state.height[i].saturating_sub(16);
+                if state.water[i] > old {
+                    forced.push(i)
+                }
+                state.erosion_count = 1
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "rainBurst" =>
+            {
+                for (x, y) in [(1, 6), (3, 7), (5, 6), (6, 7)] {
+                    let i = grid_index(x, y);
+                    let old = state.water[i];
+                    state.water[i] = state.water[i].saturating_add(64);
+                    if state.water[i] > old && state.water[i] >= VISIBLE {
+                        forced.push(i)
+                    }
+                }
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "resetTerrain" =>
+            {
+                state.height = default_height();
+                state.water.fill(0);
+                state.sediment.fill(0);
+                state.erosion_count = 0
+            }
+            _ => return state,
+        }
+        state.trigger_types = triggers(&prev, &state.water, &forced);
+        state
+    }
+
+    fn on_tick(mut state: RiversState, _: &mut BehaviorContext) -> RiversState {
+        normalize(&mut state);
+        let ph = state.height.clone();
+        let pw = state.water.clone();
+        let ps = state.sediment.clone();
+        let mut nh = ph.clone();
+        let mut nw = pw.clone();
+        let mut ns = ps.clone();
+        let mut changed = [false; TILE_COUNT];
+        let mut forced = Vec::new();
+        for (i, water) in nw.iter_mut().enumerate().take(TILE_COUNT) {
+            if let Some(drop) = raindrop(state.rain_pct, state.tick_counter, i) {
+                let old = *water;
+                *water = water.saturating_add(drop);
+                if *water > old && *water >= VISIBLE {
                     forced.push(i)
                 }
             }
         }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "resetTerrain" =>
-        {
-            state.height = default_height();
-            state.water.fill(0);
-            state.sediment.fill(0);
-            state.erosion_count = 0
-        }
-        _ => return state,
-    }
-    state.trigger_types = triggers(&prev, &state.water, &forced);
-    state
-}
-pub fn rivers_on_tick(mut state: RiversState, _: &mut BehaviorContext) -> RiversState {
-    normalize(&mut state);
-    let ph = state.height.clone();
-    let pw = state.water.clone();
-    let ps = state.sediment.clone();
-    let mut nh = ph.clone();
-    let mut nw = pw.clone();
-    let mut ns = ps.clone();
-    let mut changed = [false; TILE_COUNT];
-    let mut forced = Vec::new();
-    for (i, water) in nw.iter_mut().enumerate().take(TILE_COUNT) {
-        if let Some(drop) = raindrop(state.rain_pct, state.tick_counter, i) {
-            let old = *water;
-            *water = water.saturating_add(drop);
-            if *water > old && *water >= VISIBLE {
-                forced.push(i)
+        let rain_water = nw.clone();
+        nw.fill(0);
+        for i in 0..TILE_COUNT {
+            let w = rain_water[i];
+            if w == 0 {
+                continue;
             }
-        }
-    }
-    let rain_water = nw.clone();
-    nw.fill(0);
-    for i in 0..TILE_COUNT {
-        let w = rain_water[i];
-        if w == 0 {
-            continue;
-        }
-        if state.flow_pct > 0 {
-            let amt = (u16::from(w) * u16::from(state.flow_pct) / 100)
-                .max(1)
-                .min(u16::from(w)) as u8;
-            if let Some(dest) = lowest(&ph, &rain_water, i) {
-                nw[i] = nw[i].saturating_add(w - amt);
-                nw[dest] = nw[dest].saturating_add(amt);
-                if tile_roll_pct(state.tick_counter, i, 13) < u32::from(state.erosion_pct) {
-                    nh[i] = nh[i].saturating_sub(1);
-                    ns[dest] = ns[dest].saturating_add(1);
-                    changed[i] = true
+            if state.flow_pct > 0 {
+                let amt = (u16::from(w) * u16::from(state.flow_pct) / 100)
+                    .max(1)
+                    .min(u16::from(w)) as u8;
+                if let Some(dest) = lowest(&ph, &rain_water, i) {
+                    nw[i] = nw[i].saturating_add(w - amt);
+                    nw[dest] = nw[dest].saturating_add(amt);
+                    if tile_roll_pct(state.tick_counter, i, 13) < u32::from(state.erosion_pct) {
+                        nh[i] = nh[i].saturating_sub(1);
+                        ns[dest] = ns[dest].saturating_add(1);
+                        changed[i] = true
+                    }
+                    continue;
                 }
-                continue;
+                if i < GRID_WIDTH {
+                    nw[i] = nw[i].saturating_add(w - amt);
+                    continue;
+                }
             }
-            if i < GRID_WIDTH {
-                nw[i] = nw[i].saturating_add(w - amt);
-                continue;
+            nw[i] = nw[i].saturating_add(w)
+        }
+        for i in 0..TILE_COUNT {
+            if state.evaporation_pct > 0 && nw[i] > 0 {
+                let evap = (u32::from(nw[i]) * u32::from(state.evaporation_pct) * 16 / 10_000)
+                    .max(1) as u8;
+                nw[i] = nw[i].saturating_sub(evap)
+            }
+            if ns[i] > 0 && tile_roll_pct(state.tick_counter, i, 29) < u32::from(state.erosion_pct)
+            {
+                nh[i] = nh[i].saturating_add(1);
+                ns[i] = ns[i].saturating_sub(1);
+                changed[i] = true
             }
         }
-        nw[i] = nw[i].saturating_add(w)
+        state.height = nh;
+        state.water = nw;
+        state.sediment = ns;
+        state.erosion_count = changed.iter().filter(|v| **v).count();
+        state.tick_counter = state.tick_counter.wrapping_add(1);
+        state.trigger_types = triggers(&pw, &state.water, &forced);
+        state
     }
-    for i in 0..TILE_COUNT {
-        if state.evaporation_pct > 0 && nw[i] > 0 {
-            let evap =
-                (u32::from(nw[i]) * u32::from(state.evaporation_pct) * 16 / 10_000).max(1) as u8;
-            nw[i] = nw[i].saturating_sub(evap)
+
+    fn render_model(s: &RiversState) -> BehaviorRenderModel {
+        BehaviorRenderModel {
+            tiles: s.water.iter().map(|v| *v >= VISIBLE).collect(),
+            palette: crate::BehaviorRenderPalette {
+                active: [80, 180, 255],
+                inactive: crate::palette::BLACK,
+                stable: [40, 90, 180],
+            },
+            trigger_types: Some(s.trigger_types.clone()),
+            tile_colors: None,
         }
-        if ns[i] > 0 && tile_roll_pct(state.tick_counter, i, 29) < u32::from(state.erosion_pct) {
-            nh[i] = nh[i].saturating_add(1);
-            ns[i] = ns[i].saturating_sub(1);
-            changed[i] = true
-        }
     }
-    state.height = nh;
-    state.water = nw;
-    state.sediment = ns;
-    state.erosion_count = changed.iter().filter(|v| **v).count();
-    state.tick_counter = state.tick_counter.wrapping_add(1);
-    state.trigger_types = triggers(&pw, &state.water, &forced);
-    state
-}
-pub fn rivers_render_model(s: &RiversState) -> BehaviorRenderModel {
-    BehaviorRenderModel {
-        tiles: s.water.iter().map(|v| *v >= VISIBLE).collect(),
-        palette: crate::BehaviorRenderPalette {
-            active: [80, 180, 255],
-            inactive: crate::palette::BLACK,
-            stable: [40, 90, 180],
-        },
-        trigger_types: Some(s.trigger_types.clone()),
-        tile_colors: None,
+
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            number_item("rainPct", "Rain", 0, 100, 1),
+            number_item("flowPct", "Flow", 0, 100, 1),
+            number_item("erosionPct", "Erosion", 0, 100, 1),
+            number_item("evaporationPct", "Evaporation", 0, 100, 1),
+            action_item("rainBurst", "Rain Burst"),
+            action_item("resetTerrain", "Reset Terrain"),
+        ]
     }
-}
-pub fn rivers_config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        number_item("rainPct", "Rain", 0, 100, 1),
-        number_item("flowPct", "Flow", 0, 100, 1),
-        number_item("erosionPct", "Erosion", 0, 100, 1),
-        number_item("evaporationPct", "Evaporation", 0, 100, 1),
-        action_item("rainBurst", "Rain Burst"),
-        action_item("resetTerrain", "Reset Terrain"),
-    ]
+
+    fn reset_transport_phase(state: &mut Self) {
+        state.tick_counter = 0;
+    }
 }
 fn from_config(v: Value) -> RiversState {
     let c: Config = serde_json::from_value(v).unwrap_or_default();

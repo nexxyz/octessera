@@ -8,6 +8,7 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use crate::palette::{WHITE, YELLOW};
 use serde::{Deserialize, Serialize};
@@ -75,16 +76,124 @@ struct Accents {
     cleared_flash: Option<usize>,
 }
 
-pub fn init(config: Value) -> Result<BlockoutState, String> {
-    Ok(from_value(config))
-}
+impl BehaviorWorld for BlockoutState {
+    fn init(config: Value) -> Result<BlockoutState, String> {
+        Ok(from_value(config))
+    }
 
-pub fn deserialize(data: Value) -> Result<BlockoutState, String> {
-    Ok(from_value(data))
-}
+    fn restore(data: Value) -> Result<BlockoutState, String> {
+        Ok(from_value(data))
+    }
 
-pub fn serialize(state: &BlockoutState) -> Result<Value, String> {
-    serde_json::to_value(state).map_err(|error| error.to_string())
+    fn save(state: &BlockoutState) -> Result<Value, String> {
+        serde_json::to_value(state).map_err(|error| error.to_string())
+    }
+
+    fn on_input(
+        mut state: BlockoutState,
+        input: DeviceInput,
+        _: &mut BehaviorContext,
+    ) -> BlockoutState {
+        let (ball_before, paddle_before) = (ball_index(&state), state.paddle);
+        let mut accents = Accents::default();
+        match input {
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                let row = usize::from(TOP - y as u8);
+                let index = grid_index(x, y);
+                if row < state.rows.len() {
+                    if has_block(&state.rows, x as u8, y as u8) || ball_before == Some(index) {
+                        return state;
+                    }
+                    add_block(&mut state.rows, x as u8, y as u8);
+                    accents.activated.push(index);
+                } else {
+                    let target = (x as u8).saturating_sub(1).min(GRID_WIDTH as u8 - PADDLE);
+                    if target == state.paddle {
+                        return state;
+                    }
+                    state.paddle = step_toward(state.paddle, target);
+                }
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "serve" =>
+            {
+                serve(&mut state)
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "newWall" =>
+            {
+                state.rows = fresh_wall(state.start_rows);
+                if state.row_spawn == "new" {
+                    accents
+                        .activated
+                        .extend(wall_blocks(&state.rows).map(|(index, _)| index));
+                }
+                serve(&mut state);
+            }
+            _ => return state,
+        }
+        state.trigger_types = triggers(ball_before, paddle_before, &state, &accents);
+        state
+    }
+
+    fn on_tick(mut state: BlockoutState, _: &mut BehaviorContext) -> BlockoutState {
+        let (ball_before, paddle_before) = (ball_index(&state), state.paddle);
+        let mut accents = Accents {
+            cleared_flash: state.flash.take().map(|(index, _)| index),
+            ..Accents::default()
+        };
+        match state.ball {
+            Some(ball) if ball.y == 0 => {
+                state.ball = None;
+                state.serve_pause = SERVE_PAUSE_TICKS;
+            }
+            Some(ball) => {
+                move_paddle(&mut state);
+                advance_ball(&mut state, ball, &mut accents);
+            }
+            None => {
+                state.serve_pause = state.serve_pause.saturating_sub(1);
+                if state.serve_pause == 0 {
+                    serve(&mut state);
+                }
+            }
+        }
+        state.trigger_types = triggers(ball_before, paddle_before, &state, &accents);
+        state
+    }
+
+    fn render_model(state: &BlockoutState) -> BehaviorRenderModel {
+        let mut colors = vec![BACKGROUND; TILE_COUNT];
+        for (index, color) in state.flash.into_iter().chain(wall_blocks(&state.rows)) {
+            colors[index] = color;
+        }
+        for index in paddle_tiles(state.paddle) {
+            colors[index] = WHITE;
+        }
+        if let Some(index) = ball_index(state) {
+            colors[index] = YELLOW;
+        }
+        BehaviorRenderModel {
+            tiles: tiles(state),
+            palette: BehaviorRenderPalette {
+                active: YELLOW,
+                inactive: BACKGROUND,
+                stable: WHITE,
+            },
+            trigger_types: Some(state.trigger_types.clone()),
+            tile_colors: Some(colors),
+        }
+    }
+
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            number_item("cpuSkillPct", "CPU Skill", 0, 100, 1),
+            number_item("startRows", "Start Rows", 1, i32::from(MAX_ROWS), 1),
+            enum_item("rowSpawn", "Row Spawn", ROW_SPAWNS),
+            action_item("serve", "Serve"),
+            action_item("newWall", "New Wall"),
+        ]
+    }
 }
 
 fn from_value(value: Value) -> BlockoutState {
@@ -120,79 +229,6 @@ fn from_value(value: Value) -> BlockoutState {
     }
     let tiles = tiles(&state);
     state.trigger_types = trigger_types_from_tiles(&tiles, &tiles);
-    state
-}
-
-pub fn on_input(
-    mut state: BlockoutState,
-    input: DeviceInput,
-    _: &mut BehaviorContext,
-) -> BlockoutState {
-    let (ball_before, paddle_before) = (ball_index(&state), state.paddle);
-    let mut accents = Accents::default();
-    match input {
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            let row = usize::from(TOP - y as u8);
-            let index = grid_index(x, y);
-            if row < state.rows.len() {
-                if has_block(&state.rows, x as u8, y as u8) || ball_before == Some(index) {
-                    return state;
-                }
-                add_block(&mut state.rows, x as u8, y as u8);
-                accents.activated.push(index);
-            } else {
-                let target = (x as u8).saturating_sub(1).min(GRID_WIDTH as u8 - PADDLE);
-                if target == state.paddle {
-                    return state;
-                }
-                state.paddle = step_toward(state.paddle, target);
-            }
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "serve" =>
-        {
-            serve(&mut state)
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "newWall" =>
-        {
-            state.rows = fresh_wall(state.start_rows);
-            if state.row_spawn == "new" {
-                accents
-                    .activated
-                    .extend(wall_blocks(&state.rows).map(|(index, _)| index));
-            }
-            serve(&mut state);
-        }
-        _ => return state,
-    }
-    state.trigger_types = triggers(ball_before, paddle_before, &state, &accents);
-    state
-}
-
-pub fn on_tick(mut state: BlockoutState, _: &mut BehaviorContext) -> BlockoutState {
-    let (ball_before, paddle_before) = (ball_index(&state), state.paddle);
-    let mut accents = Accents {
-        cleared_flash: state.flash.take().map(|(index, _)| index),
-        ..Accents::default()
-    };
-    match state.ball {
-        Some(ball) if ball.y == 0 => {
-            state.ball = None;
-            state.serve_pause = SERVE_PAUSE_TICKS;
-        }
-        Some(ball) => {
-            move_paddle(&mut state);
-            advance_ball(&mut state, ball, &mut accents);
-        }
-        None => {
-            state.serve_pause = state.serve_pause.saturating_sub(1);
-            if state.serve_pause == 0 {
-                serve(&mut state);
-            }
-        }
-    }
-    state.trigger_types = triggers(ball_before, paddle_before, &state, &accents);
     state
 }
 
@@ -319,39 +355,6 @@ fn triggers(
         triggers[index] = TileTriggerType::Activate;
     }
     triggers
-}
-
-pub fn render_model(state: &BlockoutState) -> BehaviorRenderModel {
-    let mut colors = vec![BACKGROUND; TILE_COUNT];
-    for (index, color) in state.flash.into_iter().chain(wall_blocks(&state.rows)) {
-        colors[index] = color;
-    }
-    for index in paddle_tiles(state.paddle) {
-        colors[index] = WHITE;
-    }
-    if let Some(index) = ball_index(state) {
-        colors[index] = YELLOW;
-    }
-    BehaviorRenderModel {
-        tiles: tiles(state),
-        palette: BehaviorRenderPalette {
-            active: YELLOW,
-            inactive: BACKGROUND,
-            stable: WHITE,
-        },
-        trigger_types: Some(state.trigger_types.clone()),
-        tile_colors: Some(colors),
-    }
-}
-
-pub fn config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        number_item("cpuSkillPct", "CPU Skill", 0, 100, 1),
-        number_item("startRows", "Start Rows", 1, i32::from(MAX_ROWS), 1),
-        enum_item("rowSpawn", "Row Spawn", ROW_SPAWNS),
-        action_item("serve", "Serve"),
-        action_item("newWall", "New Wall"),
-    ]
 }
 
 #[cfg(test)]

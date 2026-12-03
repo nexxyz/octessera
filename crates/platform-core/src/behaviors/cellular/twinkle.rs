@@ -4,6 +4,7 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -38,132 +39,140 @@ pub struct TwinkleState {
     pub rng_counter: u64,
 }
 
-pub fn twinkle_init(config: Value) -> Result<TwinkleState, String> {
-    let (mut state, has_tiles, removed) = state_from_value(&config);
-    if !has_tiles {
-        reseed_default(&mut state);
-        state.trigger_types = current_triggers(&state.tiles);
-    } else {
+impl BehaviorWorld for TwinkleState {
+    fn init(config: Value) -> Result<TwinkleState, String> {
+        let (mut state, has_tiles, removed) = state_from_value(&config);
+        if !has_tiles {
+            reseed_default(&mut state);
+            state.trigger_types = current_triggers(&state.tiles);
+        } else {
+            state.trigger_types = current_triggers(&state.tiles);
+            for index in removed {
+                state.trigger_types[index] = TileTriggerType::Deactivate;
+            }
+        }
+        Ok(state)
+    }
+
+    fn restore(data: Value) -> Result<TwinkleState, String> {
+        let (mut state, has_tiles, removed) = state_from_value(&data);
+        if !has_tiles {
+            reseed_default(&mut state);
+        }
         state.trigger_types = current_triggers(&state.tiles);
         for index in removed {
             state.trigger_types[index] = TileTriggerType::Deactivate;
         }
+        Ok(state)
     }
-    Ok(state)
-}
 
-pub fn twinkle_deserialize(data: Value) -> Result<TwinkleState, String> {
-    let (mut state, has_tiles, removed) = state_from_value(&data);
-    if !has_tiles {
-        reseed_default(&mut state);
+    fn save(state: &TwinkleState) -> Result<Value, String> {
+        let mut state = state.clone();
+        let _ = normalize(&mut state);
+        serde_json::to_value(state).map_err(|error| error.to_string())
     }
-    state.trigger_types = current_triggers(&state.tiles);
-    for index in removed {
-        state.trigger_types[index] = TileTriggerType::Deactivate;
-    }
-    Ok(state)
-}
 
-pub fn twinkle_serialize(state: &TwinkleState) -> Result<Value, String> {
-    let mut state = state.clone();
-    let _ = normalize(&mut state);
-    serde_json::to_value(state).map_err(|error| error.to_string())
-}
-
-pub fn twinkle_on_input(
-    mut state: TwinkleState,
-    input: DeviceInput,
-    _context: &mut BehaviorContext,
-) -> TwinkleState {
-    let _ = normalize(&mut state);
-    match input {
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            let previous = state.tiles.clone();
-            manual_press(&mut state, grid_index(x, y));
-            state.trigger_types = transition_triggers(&previous, &state.tiles);
+    fn on_input(
+        mut state: TwinkleState,
+        input: DeviceInput,
+        _context: &mut BehaviorContext,
+    ) -> TwinkleState {
+        let _ = normalize(&mut state);
+        match input {
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                let previous = state.tiles.clone();
+                manual_press(&mut state, grid_index(x, y));
+                state.trigger_types = transition_triggers(&previous, &state.tiles);
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "reseedStars" =>
+            {
+                let previous = state.tiles.clone();
+                state.rng_counter = 0;
+                reseed_default(&mut state);
+                state.trigger_types = transition_triggers(&previous, &state.tiles);
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "clearStars" =>
+            {
+                let previous = state.tiles.clone();
+                state.tiles.fill(false);
+                state.ages.fill(0);
+                state.trigger_types = transition_triggers(&previous, &state.tiles);
+            }
+            _ => {}
         }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "reseedStars" =>
-        {
-            let previous = state.tiles.clone();
-            state.rng_counter = 0;
-            reseed_default(&mut state);
-            state.trigger_types = transition_triggers(&previous, &state.tiles);
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "clearStars" =>
-        {
-            let previous = state.tiles.clone();
-            state.tiles.fill(false);
-            state.ages.fill(0);
-            state.trigger_types = transition_triggers(&previous, &state.tiles);
-        }
-        _ => {}
-    }
-    state
-}
-
-pub fn twinkle_on_tick(mut state: TwinkleState, _context: &mut BehaviorContext) -> TwinkleState {
-    let previous = state.tiles.clone();
-    let previously_empty = previous.iter().map(|tile| !*tile).collect::<Vec<_>>();
-    for (tile, age) in state.tiles.iter().zip(state.ages.iter_mut()) {
-        if *tile {
-            *age = age.saturating_add(1);
-        } else {
-            *age = 0;
-        }
+        state
     }
 
-    let eligible_deaths = (0..TILE_COUNT)
-        .filter(|index| state.tiles[*index] && state.ages[*index] >= state.star_life)
-        .collect::<Vec<_>>();
-    let fade_odds = fade_odds(state.fade_chance_pct);
-    if !eligible_deaths.is_empty() && next_random(&mut state) % 1000 < fade_odds {
-        let index = choose_index(&mut state, &eligible_deaths);
-        state.tiles[index] = false;
-        state.ages[index] = 0;
-    }
+    fn on_tick(mut state: TwinkleState, _context: &mut BehaviorContext) -> TwinkleState {
+        let previous = state.tiles.clone();
+        let previously_empty = previous.iter().map(|tile| !*tile).collect::<Vec<_>>();
+        for (tile, age) in state.tiles.iter().zip(state.ages.iter_mut()) {
+            if *tile {
+                *age = age.saturating_add(1);
+            } else {
+                *age = 0;
+            }
+        }
 
-    let live_count = state.tiles.iter().filter(|tile| **tile).count();
-    let birth_chance_pct = match (live_count, state.birth_chance_pct) {
-        (0, 1..) => state.birth_chance_pct.max(EMPTY_SKY_BIRTH_PCT),
-        _ => state.birth_chance_pct,
-    };
-    if live_count < usize::from(state.density) && chance(&mut state, birth_chance_pct) {
-        if let Some(index) = choose_birth(&mut state, &previous, &previously_empty) {
-            state.tiles[index] = true;
+        let eligible_deaths = (0..TILE_COUNT)
+            .filter(|index| state.tiles[*index] && state.ages[*index] >= state.star_life)
+            .collect::<Vec<_>>();
+        let fade_odds = fade_odds(state.fade_chance_pct);
+        if !eligible_deaths.is_empty() && next_random(&mut state) % 1000 < fade_odds {
+            let index = choose_index(&mut state, &eligible_deaths);
+            state.tiles[index] = false;
             state.ages[index] = 0;
         }
+
+        let live_count = state.tiles.iter().filter(|tile| **tile).count();
+        let birth_chance_pct = match (live_count, state.birth_chance_pct) {
+            (0, 1..) => state.birth_chance_pct.max(EMPTY_SKY_BIRTH_PCT),
+            _ => state.birth_chance_pct,
+        };
+        if live_count < usize::from(state.density) && chance(&mut state, birth_chance_pct) {
+            if let Some(index) = choose_birth(&mut state, &previous, &previously_empty) {
+                state.tiles[index] = true;
+                state.ages[index] = 0;
+            }
+        }
+
+        state.trigger_types = transition_triggers(&previous, &state.tiles);
+        state
     }
 
-    state.trigger_types = transition_triggers(&previous, &state.tiles);
-    state
-}
-
-pub fn twinkle_render_model(state: &TwinkleState) -> BehaviorRenderModel {
-    BehaviorRenderModel {
-        tiles: state.tiles.clone(),
-        palette: crate::BehaviorRenderPalette {
-            active: [80, 170, 255],
-            inactive: crate::palette::BLACK,
-            stable: [18, 48, 82],
-        },
-        trigger_types: Some(state.trigger_types.clone()),
-        tile_colors: None,
+    fn render_model(state: &TwinkleState) -> BehaviorRenderModel {
+        BehaviorRenderModel {
+            tiles: state.tiles.clone(),
+            palette: crate::BehaviorRenderPalette {
+                active: [80, 170, 255],
+                inactive: crate::palette::BLACK,
+                stable: [18, 48, 82],
+            },
+            trigger_types: Some(state.trigger_types.clone()),
+            tile_colors: None,
+        }
     }
-}
 
-pub fn twinkle_config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        number_item("density", "Density", 1, 5, 1),
-        number_item("birthChancePct", "Birth Chance", 0, 100, 1),
-        number_item("fadeChancePct", "Fade Chance", 0, 100, 1),
-        number_item("starLife", "Star Life", 1, 32, 1),
-        number_item("clusterBiasPct", "Cluster Bias", 0, 100, 1),
-        number_item("seed", "Seed", 0, 65535, 1),
-        action_item("reseedStars", "Reseed Stars"),
-        action_item("clearStars", "Clear Stars"),
-    ]
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            number_item("density", "Density", 1, 5, 1),
+            number_item("birthChancePct", "Birth Chance", 0, 100, 1),
+            number_item("fadeChancePct", "Fade Chance", 0, 100, 1),
+            number_item("starLife", "Star Life", 1, 32, 1),
+            number_item("clusterBiasPct", "Cluster Bias", 0, 100, 1),
+            number_item("seed", "Seed", 0, 65535, 1),
+            action_item("reseedStars", "Reseed Stars"),
+            action_item("clearStars", "Clear Stars"),
+        ]
+    }
+
+    fn reset_transport_phase(state: &mut Self) {
+        if crate::behavior_random::seeded() {
+            state.rng_counter = 0;
+        }
+    }
 }
 
 fn state_from_value(value: &Value) -> (TwinkleState, bool, Vec<usize>) {

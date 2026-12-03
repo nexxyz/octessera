@@ -5,7 +5,7 @@ fn context() -> BehaviorContext {
 }
 
 fn base() -> KuramotoState {
-    kuramoto_init(serde_json::json!({
+    KuramotoState::init(serde_json::json!({
         "couplingPct": 0,
         "frequencySpread": 0,
         "jitterPct": 0,
@@ -22,8 +22,8 @@ fn assert_tail_activity(mut state: KuramotoState) {
     let mut consecutive_same = 0;
     let mut previous = Vec::new();
     for tick in 1..=300 {
-        state = kuramoto_on_tick(state, &mut context);
-        let tiles = kuramoto_render_model(&state).tiles;
+        state = KuramotoState::on_tick(state, &mut context);
+        let tiles = KuramotoState::render_model(&state).tiles;
         if tick <= 240 {
             previous = tiles;
             continue;
@@ -52,7 +52,7 @@ fn assert_tail_activity(mut state: KuramotoState) {
 
 #[test]
 fn menu_palette_and_normalization_contract() {
-    let menu = kuramoto_config_menu();
+    let menu = KuramotoState::config_menu();
     assert_eq!(menu[0].key, "couplingPct");
     assert_eq!(menu[0].max, Some(100));
     assert_eq!(menu[1].key, "frequencySpread");
@@ -61,7 +61,7 @@ fn menu_palette_and_normalization_contract() {
     assert_eq!(menu[2].max, Some(100));
     assert_eq!(menu[3].key, "desyncPulse");
 
-    let state = kuramoto_deserialize(serde_json::json!({
+    let state = KuramotoState::restore(serde_json::json!({
         "phases": [999, 2],
         "frequencies": [999],
         "couplingPct": 999,
@@ -77,7 +77,7 @@ fn menu_palette_and_normalization_contract() {
     assert_eq!(state.jitter_pct, 100);
     assert!(!state.trigger_types.contains(&TileTriggerType::Activate));
 
-    let model = kuramoto_render_model(&state);
+    let model = KuramotoState::render_model(&state);
     assert_eq!(model.palette.inactive, crate::palette::BLACK);
     assert_eq!(model.palette.active, [255, 255, 200]);
 }
@@ -86,7 +86,7 @@ fn menu_palette_and_normalization_contract() {
 fn grid_press_exact_world_tile_activates() {
     let mut context = context();
     let state = base();
-    let state = kuramoto_on_input(state, DeviceInput::GridPress { x: 2, y: 3 }, &mut context);
+    let state = KuramotoState::on_input(state, DeviceInput::GridPress { x: 2, y: 3 }, &mut context);
     assert_eq!(state.phases[grid_index(2, 3)], 255);
     assert_eq!(
         state.trigger_types[grid_index(2, 3)],
@@ -100,13 +100,13 @@ fn wrap_activates_and_stable_window_does_not_repeat_activate() {
     let mut state = base();
     state.phases[grid_index(1, 1)] = 254;
     state.frequencies[grid_index(1, 1)] = 4;
-    let wrapped = kuramoto_on_tick(state, &mut context);
+    let wrapped = KuramotoState::on_tick(state, &mut context);
     assert_eq!(
         wrapped.trigger_types[grid_index(1, 1)],
         TileTriggerType::Activate
     );
 
-    let stable = kuramoto_on_tick(wrapped, &mut context);
+    let stable = KuramotoState::on_tick(wrapped, &mut context);
     assert_ne!(
         stable.trigger_types[grid_index(1, 1)],
         TileTriggerType::Activate
@@ -118,7 +118,7 @@ fn desync_changes_phase_without_immediate_activate() {
     let mut context = context();
     let state = base();
     let old = state.phases.clone();
-    let state = kuramoto_on_input(
+    let state = KuramotoState::on_input(
         state,
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "desyncPulse".into(),
@@ -131,16 +131,16 @@ fn desync_changes_phase_without_immediate_activate() {
 
 #[test]
 fn serialization_is_stable_and_skips_triggers() {
-    let state = kuramoto_deserialize(serde_json::json!({
+    let state = KuramotoState::restore(serde_json::json!({
         "phases": [1, 2, 3],
         "frequencies": [4, 5, 6],
         "triggerTypes": ["activate"]
     }))
     .unwrap();
-    let serialized = kuramoto_serialize(&state).unwrap();
+    let serialized = KuramotoState::save(&state).unwrap();
     assert!(serialized.get("triggerTypes").is_none());
-    let restored = kuramoto_deserialize(serialized.clone()).unwrap();
-    assert_eq!(kuramoto_serialize(&restored).unwrap(), serialized);
+    let restored = KuramotoState::restore(serialized.clone()).unwrap();
+    assert_eq!(KuramotoState::save(&restored).unwrap(), serialized);
     assert!(!restored.trigger_types.contains(&TileTriggerType::Activate));
 }
 
@@ -153,9 +153,9 @@ fn an_older_save_holding_jitter_state_loads_as_it_would_without_it() {
     });
     let mut older = saved.clone();
     older["jitterState"] = serde_json::json!(12345);
-    let state = kuramoto_deserialize(older).unwrap();
-    assert_eq!(state, kuramoto_deserialize(saved).unwrap());
-    assert!(kuramoto_serialize(&state)
+    let state = KuramotoState::restore(older).unwrap();
+    assert_eq!(state, KuramotoState::restore(saved).unwrap());
+    assert!(KuramotoState::save(&state)
         .unwrap()
         .get("jitterState")
         .is_none());
@@ -163,5 +163,5 @@ fn an_older_save_holding_jitter_state_loads_as_it_would_without_it() {
 
 #[test]
 fn defaults_keep_tail_activity_bounded_through_300_ticks() {
-    assert_tail_activity(kuramoto_init(serde_json::json!({})).unwrap());
+    assert_tail_activity(KuramotoState::init(serde_json::json!({})).unwrap());
 }

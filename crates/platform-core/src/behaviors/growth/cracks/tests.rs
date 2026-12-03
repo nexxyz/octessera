@@ -5,29 +5,29 @@ fn ctx() -> BehaviorContext {
 
 #[test]
 fn menu_palette_normalize_serialize() {
-    let m = cracks_config_menu();
+    let m = CracksState::config_menu();
     assert_eq!(m[0].key, "stressPct");
     assert_eq!(m[3].key, "shatterThreshold");
     assert_eq!(m[4].key, "impact");
     assert_eq!(m[5].key, "replacePane");
-    let s=cracks_deserialize(serde_json::json!({"tiles":[9],"stress":[999],"pendingShatter":true,"stressPct":999,"branchPct":999,"propagationPct":999,"shatterThreshold":99,"triggerTypes":["activate"]})).unwrap();
+    let s=CracksState::restore(serde_json::json!({"tiles":[9],"stress":[999],"pendingShatter":true,"stressPct":999,"branchPct":999,"propagationPct":999,"shatterThreshold":99,"triggerTypes":["activate"]})).unwrap();
     assert_eq!(s.tiles[0], TIP);
     assert_eq!(s.stress[0], 255);
     assert!(s.pending_shatter);
     assert_eq!(s.stress_pct, 100);
     assert_eq!(s.shatter_threshold, 64);
     assert!(!s.trigger_types.contains(&TileTriggerType::Activate));
-    let v = cracks_serialize(&s).unwrap();
+    let v = CracksState::save(&s).unwrap();
     assert!(v.get("triggerTypes").is_none());
     assert!(v.get("tickCounter").is_none());
     assert_eq!(
-        cracks_serialize(&cracks_deserialize(v.clone()).unwrap()).unwrap(),
+        CracksState::save(&CracksState::restore(v.clone()).unwrap()).unwrap(),
         v
     );
-    let model = cracks_render_model(&s);
+    let model = CracksState::render_model(&s);
     assert_eq!(model.palette.active, [255, 245, 210]);
 
-    let malformed = cracks_deserialize(serde_json::json!({
+    let malformed = CracksState::restore(serde_json::json!({
         "tiles": [2], "stressPct": 77, "pendingShatter": "yes please"
     }))
     .unwrap();
@@ -39,11 +39,11 @@ fn menu_palette_normalize_serialize() {
 #[test]
 fn impact_and_replace_triggers() {
     let mut c = ctx();
-    let s = cracks_init(serde_json::json!({})).unwrap();
-    let s = cracks_on_input(s, DeviceInput::GridPress { x: 2, y: 3 }, &mut c);
+    let s = CracksState::init(serde_json::json!({})).unwrap();
+    let s = CracksState::on_input(s, DeviceInput::GridPress { x: 2, y: 3 }, &mut c);
     assert_eq!(s.tiles[grid_index(2, 3)], TIP);
     assert_eq!(s.trigger_types[grid_index(2, 3)], TileTriggerType::Activate);
-    let r = cracks_on_input(
+    let r = CracksState::on_input(
         s,
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "replacePane".into(),
@@ -61,30 +61,31 @@ fn impact_and_replace_triggers() {
 fn propagation_branch_no_wrap_and_stress_stable() {
     let mut c = ctx();
     let mut s =
-        cracks_init(serde_json::json!({"propagationPct":100,"branchPct":100,"stressPct":0}))
+        CracksState::init(serde_json::json!({"propagationPct":100,"branchPct":100,"stressPct":0}))
             .unwrap();
     s.tiles[grid_index(0, 0)] = TIP;
     s.stress[grid_index(0, 1)] = 200;
     s.stress[grid_index(1, 0)] = 100;
-    let t = cracks_on_tick(s, &mut c);
+    let t = CracksState::on_tick(s, &mut c);
     assert_eq!(t.tiles[grid_index(0, 0)], CRACK);
     assert_eq!(t.tiles[grid_index(0, 1)], TIP);
     assert_ne!(t.tiles[grid_index(GRID_WIDTH - 1, 0)], TIP);
     assert!(t.tiles.iter().filter(|v| **v == TIP).count() >= 1);
     let mut s =
-        cracks_init(serde_json::json!({"propagationPct":100,"branchPct":0,"stressPct":0})).unwrap();
+        CracksState::init(serde_json::json!({"propagationPct":100,"branchPct":0,"stressPct":0}))
+            .unwrap();
     s.tiles[grid_index(3, 3)] = TIP;
     s.stress[grid_index(3, 4)] = 100;
     s.stress[grid_index(4, 3)] = 100;
-    let t = cracks_on_tick(s, &mut c);
+    let t = CracksState::on_tick(s, &mut c);
     assert_eq!(t.tiles[grid_index(3, 4)], TIP);
     assert_ne!(t.tiles[grid_index(4, 3)], TIP);
 
-    let mut s = cracks_init(serde_json::json!({"stressPct":0, "propagationPct":0})).unwrap();
+    let mut s = CracksState::init(serde_json::json!({"stressPct":0, "propagationPct":0})).unwrap();
     s.tiles[grid_index(7, 7)] = TIP;
     s.tiles[0] = STRESS;
     s.stress[0] = STRESS_VISIBLE;
-    let t = cracks_on_tick(s, &mut c);
+    let t = CracksState::on_tick(s, &mut c);
     assert_eq!(t.trigger_types[0], TileTriggerType::Stable);
 }
 
@@ -92,39 +93,39 @@ fn propagation_branch_no_wrap_and_stress_stable() {
 fn a_crack_across_the_pane_shatters_it_from_three_quarters_of_the_threshold() {
     let mut c = ctx();
     let config = serde_json::json!({ "shatterThreshold": 10, "stressPct": 0, "propagationPct": 0 });
-    let mut disconnected = cracks_init(config.clone()).unwrap();
+    let mut disconnected = CracksState::init(config.clone()).unwrap();
     for x in 0..4 {
         disconnected.tiles[grid_index(x, 0)] = CRACK;
         disconnected.tiles[grid_index(x + 4, 7)] = CRACK;
     }
-    let disconnected = cracks_on_tick(disconnected, &mut c);
+    let disconnected = CracksState::on_tick(disconnected, &mut c);
     assert!(!disconnected.pending_shatter);
 
-    let mut connected = cracks_init(config).unwrap();
+    let mut connected = CracksState::init(config).unwrap();
     for y in 0..GRID_HEIGHT {
         connected.tiles[grid_index(2, y)] = CRACK;
     }
-    let connected = cracks_on_tick(connected, &mut c);
+    let connected = CracksState::on_tick(connected, &mut c);
     assert!(connected.pending_shatter);
 
-    let mut short = cracks_init(serde_json::json!({
+    let mut short = CracksState::init(serde_json::json!({
         "shatterThreshold": 64, "stressPct": 0, "propagationPct": 0
     }))
     .unwrap();
     for y in 0..GRID_HEIGHT {
         short.tiles[grid_index(2, y)] = CRACK;
     }
-    assert!(!cracks_on_tick(short, &mut c).pending_shatter);
+    assert!(!CracksState::on_tick(short, &mut c).pending_shatter);
 }
 
 #[test]
 fn shatter_pending_then_replacement() {
     let mut c = ctx();
-    let mut s = cracks_init(serde_json::json!({"shatterThreshold":1})).unwrap();
+    let mut s = CracksState::init(serde_json::json!({"shatterThreshold":1})).unwrap();
     s.tiles[0] = TIP;
-    let t = cracks_on_tick(s, &mut c);
+    let t = CracksState::on_tick(s, &mut c);
     assert!(t.pending_shatter);
-    let dissolving = cracks_on_tick(t, &mut c);
+    let dissolving = CracksState::on_tick(t, &mut c);
     assert!(dissolving.tiles.iter().filter(|v| **v != CLEAR).count() < TILE_COUNT);
     assert!(dissolving.pending_shatter);
 }
@@ -132,12 +133,12 @@ fn shatter_pending_then_replacement() {
 #[test]
 fn default_tail_stays_bounded_and_non_terminal() {
     let mut c = ctx();
-    let mut s = cracks_init(serde_json::json!({})).unwrap();
+    let mut s = CracksState::init(serde_json::json!({})).unwrap();
     let mut same = 0;
     let mut terminal = 0;
     let mut previous = visible_tiles(&s.tiles, &s.stress);
     for _ in 0..300 {
-        s = cracks_on_tick(s, &mut c);
+        s = CracksState::on_tick(s, &mut c);
         let visible = visible_tiles(&s.tiles, &s.stress);
         let activates = s.trigger_types.contains(&TileTriggerType::Activate);
         same = if visible == previous && !activates {
@@ -170,16 +171,16 @@ fn default_tail_stays_bounded_and_non_terminal() {
 #[test]
 fn stress_accumulates_decays_and_an_untipped_pane_takes_the_next_impact_on_unbroken_glass() {
     let mut c = ctx();
-    let s = cracks_deserialize(serde_json::json!({
+    let s = CracksState::restore(serde_json::json!({
         "tiles": [0], "stress": [0], "stressPct": 100,
         "propagationPct": 0, "branchPct": 0, "shatterThreshold": 64
     }))
     .unwrap();
-    let t = cracks_on_tick(s, &mut c);
+    let t = CracksState::on_tick(s, &mut c);
     assert_eq!(t.stress[0], 96);
     assert_eq!(t.tiles[0], TIP);
 
-    let mut stressed = cracks_init(serde_json::json!({
+    let mut stressed = CracksState::init(serde_json::json!({
         "tiles": vec![STRESS; TILE_COUNT],
         "stress": vec![STRESS_VISIBLE; TILE_COUNT],
         "stressPct": 0,
@@ -187,7 +188,7 @@ fn stress_accumulates_decays_and_an_untipped_pane_takes_the_next_impact_on_unbro
     }))
     .unwrap();
     stressed.tick_counter = 0;
-    let decayed = cracks_on_tick(stressed, &mut c);
+    let decayed = CracksState::on_tick(stressed, &mut c);
     let decayed_index = decayed
         .stress
         .iter()
@@ -199,17 +200,17 @@ fn stress_accumulates_decays_and_an_untipped_pane_takes_the_next_impact_on_unbro
         TileTriggerType::Deactivate
     );
 
-    let mut static_state = cracks_deserialize(serde_json::json!({
+    let mut static_state = CracksState::restore(serde_json::json!({
         "stressPct": 100, "propagationPct": 0
     }))
     .unwrap();
     static_state.tiles.fill(CLEAR);
     static_state.stress.fill(0);
-    let struck = cracks_on_tick(static_state.clone(), &mut c);
+    let struck = CracksState::on_tick(static_state.clone(), &mut c);
     assert_eq!(struck.tiles[0], TIP);
     assert_eq!(struck.stress[0], 96);
     static_state.tiles[0] = CRACK;
-    let struck = cracks_on_tick(static_state, &mut c);
+    let struck = CracksState::on_tick(static_state, &mut c);
     assert_eq!(struck.tiles[0], CRACK);
     assert_eq!(struck.tiles[1], TIP);
     assert_eq!(struck.trigger_types[1], TileTriggerType::Activate);
@@ -218,13 +219,14 @@ fn stress_accumulates_decays_and_an_untipped_pane_takes_the_next_impact_on_unbro
 #[test]
 fn pending_shatter_dissolves_to_new_impact_and_replace_clears_flag_state() {
     let mut c = ctx();
-    let mut s = cracks_init(serde_json::json!({"pendingShatter": true, "stressPct": 0})).unwrap();
+    let mut s =
+        CracksState::init(serde_json::json!({"pendingShatter": true, "stressPct": 0})).unwrap();
     s.tiles.fill(CLEAR);
     s.stress.fill(0);
     s.tiles[grid_index(1, 1)] = CRACK;
     s.stress[grid_index(2, 2)] = STRESS_VISIBLE;
     for _ in 0..20 {
-        s = cracks_on_tick(s, &mut c);
+        s = CracksState::on_tick(s, &mut c);
         if !s.pending_shatter {
             break;
         }
@@ -232,7 +234,7 @@ fn pending_shatter_dissolves_to_new_impact_and_replace_clears_flag_state() {
     assert!(!s.pending_shatter);
     assert_eq!(s.tiles[grid_index(GRID_WIDTH / 2, GRID_HEIGHT / 2)], TIP);
 
-    let replaced = cracks_on_input(
+    let replaced = CracksState::on_input(
         s,
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "replacePane".into(),
@@ -246,22 +248,22 @@ fn pending_shatter_dissolves_to_new_impact_and_replace_clears_flag_state() {
 #[test]
 fn threshold_and_blocked_tip_semantics() {
     let mut c = ctx();
-    let mut threshold = cracks_init(serde_json::json!({
+    let mut threshold = CracksState::init(serde_json::json!({
         "shatterThreshold": 3, "stressPct": 0, "propagationPct": 0
     }))
     .unwrap();
     threshold.tiles[0] = CRACK;
     threshold.tiles[1] = CRACK;
     threshold.tiles[2] = TIP;
-    assert!(cracks_on_tick(threshold, &mut c).pending_shatter);
+    assert!(CracksState::on_tick(threshold, &mut c).pending_shatter);
 
-    let mut blocked = cracks_init(serde_json::json!({
+    let mut blocked = CracksState::init(serde_json::json!({
         "stressPct": 0, "propagationPct": 100, "branchPct": 100, "shatterThreshold": 64
     }))
     .unwrap();
     blocked.tiles.fill(CRACK);
     blocked.tiles[grid_index(3, 3)] = TIP;
-    let ticked = cracks_on_tick(blocked, &mut c);
+    let ticked = CracksState::on_tick(blocked, &mut c);
     assert_eq!(ticked.tiles[grid_index(3, 3)], CRACK);
     assert!(!ticked.tiles.contains(&TIP));
 }
@@ -276,10 +278,10 @@ fn default_pane_keeps_activating_across_salts() {
         let mut random = crate::behavior_random::LayerRandom::new(Some(salt));
         random.scope(|| {
             let mut c = ctx();
-            let mut s = cracks_init(serde_json::json!({})).unwrap();
+            let mut s = CracksState::init(serde_json::json!({})).unwrap();
             let mut last_activate = 0;
             for tick in 1..=3000 {
-                s = cracks_on_tick(s, &mut c);
+                s = CracksState::on_tick(s, &mut c);
                 if s.trigger_types.contains(&TileTriggerType::Activate) {
                     last_activate = tick;
                 }
@@ -296,20 +298,20 @@ fn default_pane_keeps_activating_across_salts() {
 fn slow_propagation_still_shatters_and_low_stress_still_shows_haze() {
     crate::behavior_random::LayerRandom::new(Some(7)).scope(|| {
         let mut c = ctx();
-        let mut s = cracks_init(serde_json::json!({ "propagationPct": 0 })).unwrap();
+        let mut s = CracksState::init(serde_json::json!({ "propagationPct": 0 })).unwrap();
         let mut shatters = 0;
         for _ in 0..600 {
             let pending = s.pending_shatter;
-            s = cracks_on_tick(s, &mut c);
+            s = CracksState::on_tick(s, &mut c);
             shatters += usize::from(!pending && s.pending_shatter);
         }
         assert!(shatters >= 2, "{shatters}");
         for stress in [1, 5, 15] {
             let config = serde_json::json!({ "stressPct": stress, "propagationPct": 0 });
-            let mut s = cracks_init(config).unwrap();
+            let mut s = CracksState::init(config).unwrap();
             let mut haze = 0;
             for _ in 0..600 {
-                s = cracks_on_tick(s, &mut c);
+                s = CracksState::on_tick(s, &mut c);
                 haze = haze.max(s.tiles.iter().filter(|tile| **tile == STRESS).count());
             }
             assert!(haze > 0, "stress {stress}");
@@ -321,7 +323,7 @@ fn slow_propagation_still_shatters_and_low_stress_still_shows_haze() {
 fn a_restored_hazy_tile_without_stress_ticks_safely() {
     let mut c = ctx();
     let restored =
-        cracks_deserialize(serde_json::json!({ "tiles": vec![STRESS; TILE_COUNT] })).unwrap();
-    let ticked = cracks_on_tick(restored, &mut c);
+        CracksState::restore(serde_json::json!({ "tiles": vec![STRESS; TILE_COUNT] })).unwrap();
+    let ticked = CracksState::on_tick(restored, &mut c);
     assert!(ticked.tiles.iter().filter(|tile| **tile == TIP).count() <= 1);
 }

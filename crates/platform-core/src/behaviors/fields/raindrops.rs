@@ -4,6 +4,7 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -49,68 +50,160 @@ struct RaindropsConfig {
     splash_radius: Option<usize>,
 }
 
-pub fn raindrops_init(config: Value) -> Result<RaindropsState, String> {
-    let config: RaindropsConfig = serde_json::from_value(config).unwrap_or_default();
-    Ok(RaindropsState {
-        drops: vec![],
-        rings: vec![],
-        tiles: vec![false; TILE_COUNT],
-        trigger_types: vec![TileTriggerType::None; TILE_COUNT],
-        auto_drop_interval: config.auto_drop_interval.unwrap_or(3),
-        splash_radius: config.splash_radius.unwrap_or(6),
-        spawn_step: config.spawn_step.unwrap_or(0).min(63),
-        tick_counter: 0,
-    })
-}
+impl BehaviorWorld for RaindropsState {
+    fn init(config: Value) -> Result<RaindropsState, String> {
+        let config: RaindropsConfig = serde_json::from_value(config).unwrap_or_default();
+        Ok(RaindropsState {
+            drops: vec![],
+            rings: vec![],
+            tiles: vec![false; TILE_COUNT],
+            trigger_types: vec![TileTriggerType::None; TILE_COUNT],
+            auto_drop_interval: config.auto_drop_interval.unwrap_or(3),
+            splash_radius: config.splash_radius.unwrap_or(6),
+            spawn_step: config.spawn_step.unwrap_or(0).min(63),
+            tick_counter: 0,
+        })
+    }
 
-/// A saved state fitted to the grid: off-grid drops and rings are dropped, the tile and trigger
-/// lists sized to it.
-pub fn raindrops_deserialize(data: Value) -> Result<RaindropsState, String> {
-    let mut state: RaindropsState =
-        serde_json::from_value(data).map_err(|error| error.to_string())?;
-    state
-        .drops
-        .retain(|drop| drop.x < GRID_WIDTH && drop.y < GRID_HEIGHT);
-    state
-        .rings
-        .retain(|ring| ring.ox < GRID_WIDTH && ring.oy < GRID_HEIGHT);
-    state.tiles.resize(TILE_COUNT, false);
-    state
-        .trigger_types
-        .resize(TILE_COUNT, TileTriggerType::None);
-    Ok(state)
-}
+    /// A saved state fitted to the grid: off-grid drops and rings are dropped, the tile and trigger
+    /// lists sized to it.
+    fn restore(data: Value) -> Result<RaindropsState, String> {
+        let mut state: RaindropsState =
+            serde_json::from_value(data).map_err(|error| error.to_string())?;
+        state
+            .drops
+            .retain(|drop| drop.x < GRID_WIDTH && drop.y < GRID_HEIGHT);
+        state
+            .rings
+            .retain(|ring| ring.ox < GRID_WIDTH && ring.oy < GRID_HEIGHT);
+        state.tiles.resize(TILE_COUNT, false);
+        state
+            .trigger_types
+            .resize(TILE_COUNT, TileTriggerType::None);
+        Ok(state)
+    }
 
-pub fn raindrops_on_input(
-    state: RaindropsState,
-    input: DeviceInput,
-    _context: &mut BehaviorContext,
-) -> RaindropsState {
-    let mut next = state.clone();
-    match input {
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "dropNow" =>
+    fn on_input(
+        state: RaindropsState,
+        input: DeviceInput,
+        _context: &mut BehaviorContext,
+    ) -> RaindropsState {
+        let mut next = state.clone();
+        match input {
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "dropNow" =>
+            {
+                let mut rng = crate::behavior_random::rng();
+                next.drops.push(DropTile {
+                    x: rng.gen_range(0..GRID_WIDTH),
+                    y: GRID_HEIGHT - 1,
+                });
+            }
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y == 0 => {
+                next.drops.push(DropTile {
+                    x,
+                    y: GRID_HEIGHT - 1,
+                })
+            }
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                next.rings.push(Ring {
+                    ox: x,
+                    oy: y,
+                    radius: 0,
+                })
+            }
+            _ => return state,
+        }
+        next
+    }
+
+    fn on_tick(state: RaindropsState, _context: &mut BehaviorContext) -> RaindropsState {
+        let tick_counter = state.tick_counter + 1;
+        let mut rings = state
+            .rings
+            .iter()
+            .map(|ring| Ring {
+                radius: ring.radius + 1,
+                ..ring.clone()
+            })
+            .filter(|ring| ring.radius <= state.splash_radius)
+            .collect::<Vec<_>>();
+        let mut drops = Vec::new();
+        for drop in &state.drops {
+            if drop.y == 0 {
+                if state.splash_radius > 0 {
+                    rings.push(Ring {
+                        ox: drop.x,
+                        oy: 0,
+                        radius: 0,
+                    });
+                }
+            } else {
+                drops.push(DropTile {
+                    x: drop.x,
+                    y: drop.y - 1,
+                });
+            }
+        }
+        if state.auto_drop_interval > 0
+            && (tick_counter - 1) % state.auto_drop_interval
+                == state.spawn_step % state.auto_drop_interval
         {
             let mut rng = crate::behavior_random::rng();
-            next.drops.push(DropTile {
+            drops.push(DropTile {
                 x: rng.gen_range(0..GRID_WIDTH),
                 y: GRID_HEIGHT - 1,
             });
         }
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y == 0 => next.drops.push(DropTile {
-            x,
-            y: GRID_HEIGHT - 1,
-        }),
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            next.rings.push(Ring {
-                ox: x,
-                oy: y,
-                radius: 0,
-            })
+        let mut tiles = vec![false; TILE_COUNT];
+        for drop in &drops {
+            tiles[grid_index(drop.x, drop.y)] = true;
         }
-        _ => return state,
+        for ring in &rings {
+            for y in 0..GRID_HEIGHT {
+                for x in 0..GRID_WIDTH {
+                    if in_ring(x, y, ring.ox, ring.oy, ring.radius) {
+                        tiles[grid_index(x, y)] = true;
+                    }
+                }
+            }
+        }
+        let trigger_types = trigger_types_from_tiles(&state.tiles, &tiles);
+        RaindropsState {
+            drops,
+            rings,
+            tiles,
+            trigger_types,
+            tick_counter,
+            ..state
+        }
     }
-    next
+
+    fn render_model(state: &RaindropsState) -> BehaviorRenderModel {
+        BehaviorRenderModel {
+            tiles: state.tiles.clone(),
+            palette: crate::BehaviorRenderPalette {
+                active: crate::palette::WHITE,
+                inactive: crate::palette::BLUE,
+                stable: crate::palette::GRAY,
+            },
+            trigger_types: Some(state.trigger_types.clone()),
+            tile_colors: None,
+        }
+    }
+
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            number_item("autoDropInterval", "Spawn Interval", 1, 20, 1),
+            number_item("spawnStep", "Spawn Step", 0, 63, 1),
+            number_item("splashRadius", "Splash Radius", 0, 12, 1),
+            action_item("dropNow", "Drop Now"),
+        ]
+    }
+
+    fn reset_transport_phase(state: &mut Self) {
+        state.tick_counter = 0;
+    }
 }
 
 fn in_ring(cx: usize, cy: usize, ox: usize, oy: usize, r: usize) -> bool {
@@ -119,109 +212,27 @@ fn in_ring(cx: usize, cy: usize, ox: usize, oy: usize, r: usize) -> bool {
     (((dx * dx + dy * dy) as f32).sqrt() - r as f32).abs() < 0.6
 }
 
-pub fn raindrops_on_tick(state: RaindropsState, _context: &mut BehaviorContext) -> RaindropsState {
-    let tick_counter = state.tick_counter + 1;
-    let mut rings = state
-        .rings
-        .iter()
-        .map(|ring| Ring {
-            radius: ring.radius + 1,
-            ..ring.clone()
-        })
-        .filter(|ring| ring.radius <= state.splash_radius)
-        .collect::<Vec<_>>();
-    let mut drops = Vec::new();
-    for drop in &state.drops {
-        if drop.y == 0 {
-            if state.splash_radius > 0 {
-                rings.push(Ring {
-                    ox: drop.x,
-                    oy: 0,
-                    radius: 0,
-                });
-            }
-        } else {
-            drops.push(DropTile {
-                x: drop.x,
-                y: drop.y - 1,
-            });
-        }
-    }
-    if state.auto_drop_interval > 0
-        && (tick_counter - 1) % state.auto_drop_interval
-            == state.spawn_step % state.auto_drop_interval
-    {
-        let mut rng = crate::behavior_random::rng();
-        drops.push(DropTile {
-            x: rng.gen_range(0..GRID_WIDTH),
-            y: GRID_HEIGHT - 1,
-        });
-    }
-    let mut tiles = vec![false; TILE_COUNT];
-    for drop in &drops {
-        tiles[grid_index(drop.x, drop.y)] = true;
-    }
-    for ring in &rings {
-        for y in 0..GRID_HEIGHT {
-            for x in 0..GRID_WIDTH {
-                if in_ring(x, y, ring.ox, ring.oy, ring.radius) {
-                    tiles[grid_index(x, y)] = true;
-                }
-            }
-        }
-    }
-    let trigger_types = trigger_types_from_tiles(&state.tiles, &tiles);
-    RaindropsState {
-        drops,
-        rings,
-        tiles,
-        trigger_types,
-        tick_counter,
-        ..state
-    }
-}
-
-pub fn raindrops_render_model(state: &RaindropsState) -> BehaviorRenderModel {
-    BehaviorRenderModel {
-        tiles: state.tiles.clone(),
-        palette: crate::BehaviorRenderPalette {
-            active: crate::palette::WHITE,
-            inactive: crate::palette::BLUE,
-            stable: crate::palette::GRAY,
-        },
-        trigger_types: Some(state.trigger_types.clone()),
-        tile_colors: None,
-    }
-}
-
-pub fn raindrops_config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        number_item("autoDropInterval", "Spawn Interval", 1, 20, 1),
-        number_item("spawnStep", "Spawn Step", 0, 63, 1),
-        number_item("splashRadius", "Splash Radius", 0, 12, 1),
-        action_item("dropNow", "Drop Now"),
-    ]
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn init_reads_spawn_step_from_config() {
-        let state = raindrops_init(serde_json::json!({ "spawnStep": 7 })).unwrap();
+        let state = RaindropsState::init(serde_json::json!({ "spawnStep": 7 })).unwrap();
         assert_eq!(state.spawn_step, 7);
-        let state = raindrops_init(serde_json::json!({ "spawnStep": 999 })).unwrap();
+        let state = RaindropsState::init(serde_json::json!({ "spawnStep": 999 })).unwrap();
         assert_eq!(state.spawn_step, 63);
     }
 
     #[test]
     fn drop_falls_lands_and_splash_radius_controls_ring_creation() {
         let mut context = BehaviorContext::new();
-        let state = raindrops_init(serde_json::json!({ "autoDropInterval": 0, "splashRadius": 2 }))
-            .unwrap();
-        let state = raindrops_on_input(state, DeviceInput::GridPress { x: 2, y: 0 }, &mut context);
-        let ticked = raindrops_on_tick(state, &mut context);
+        let state =
+            RaindropsState::init(serde_json::json!({ "autoDropInterval": 0, "splashRadius": 2 }))
+                .unwrap();
+        let state =
+            RaindropsState::on_input(state, DeviceInput::GridPress { x: 2, y: 0 }, &mut context);
+        let ticked = RaindropsState::on_tick(state, &mut context);
         assert_eq!(
             ticked.drops[0],
             DropTile {
@@ -232,28 +243,31 @@ mod tests {
         assert!(ticked.tiles[grid_index(2, GRID_HEIGHT - 2)]);
 
         let mut landing =
-            raindrops_init(serde_json::json!({ "autoDropInterval": 0, "splashRadius": 2 }))
+            RaindropsState::init(serde_json::json!({ "autoDropInterval": 0, "splashRadius": 2 }))
                 .unwrap();
         landing.drops.push(DropTile { x: 2, y: 0 });
-        let landed = raindrops_on_tick(landing, &mut context);
+        let landed = RaindropsState::on_tick(landing, &mut context);
         assert!(landed.drops.is_empty());
         assert_eq!(landed.rings.len(), 1);
         assert_eq!(landed.rings[0].oy, 0);
 
         let mut no_ring =
-            raindrops_init(serde_json::json!({ "autoDropInterval": 0, "splashRadius": 0 }))
+            RaindropsState::init(serde_json::json!({ "autoDropInterval": 0, "splashRadius": 0 }))
                 .unwrap();
         no_ring.drops.push(DropTile { x: 2, y: 0 });
-        assert!(raindrops_on_tick(no_ring, &mut context).rings.is_empty());
+        assert!(RaindropsState::on_tick(no_ring, &mut context)
+            .rings
+            .is_empty());
     }
 
     #[test]
     fn auto_spawn_starts_at_top_and_falls_downward() {
         let mut context = BehaviorContext::new();
-        let state = raindrops_init(serde_json::json!({ "autoDropInterval": 1, "splashRadius": 0 }))
-            .unwrap();
+        let state =
+            RaindropsState::init(serde_json::json!({ "autoDropInterval": 1, "splashRadius": 0 }))
+                .unwrap();
 
-        let first = raindrops_on_tick(state, &mut context);
+        let first = RaindropsState::on_tick(state, &mut context);
         assert_eq!(
             first.drops[0],
             DropTile {
@@ -262,24 +276,24 @@ mod tests {
             }
         );
 
-        let second = raindrops_on_tick(first, &mut context);
+        let second = RaindropsState::on_tick(first, &mut context);
         assert_eq!(second.drops[0].y, GRID_HEIGHT - 2);
     }
 
     #[test]
     fn raindrops_ring_expands_and_render_config_match_contract() {
         let mut context = BehaviorContext::new();
-        let state = raindrops_on_input(
-            raindrops_init(serde_json::json!({ "autoDropInterval": 0 })).unwrap(),
+        let state = RaindropsState::on_input(
+            RaindropsState::init(serde_json::json!({ "autoDropInterval": 0 })).unwrap(),
             DeviceInput::GridPress { x: 3, y: 3 },
             &mut context,
         );
-        let ticked = raindrops_on_tick(state, &mut context);
+        let ticked = RaindropsState::on_tick(state, &mut context);
         assert_eq!(ticked.rings[0].radius, 1);
-        let model = raindrops_render_model(&ticked);
+        let model = RaindropsState::render_model(&ticked);
         assert_eq!(model.trigger_types.as_ref().unwrap().len(), TILE_COUNT);
         assert_eq!(
-            raindrops_config_menu()
+            RaindropsState::config_menu()
                 .iter()
                 .map(|item| item.key.as_str())
                 .collect::<Vec<_>>(),

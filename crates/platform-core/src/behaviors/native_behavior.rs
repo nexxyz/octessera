@@ -1,112 +1,216 @@
-use super::cellular::LifeState;
-use super::games::blockout::BlockoutState;
-use super::games::pong::PongState;
-use super::native_impl::{
-    AntState, BoidsState, BounceState, BrainState, BubblesState, CoralState, CracksState,
-    CrystalGrowthState, CyclicState, DlaState, ForestFireState, FractalExplorerState, GravityState,
-    InkState, IsingState, KeysState, KuramotoState, LavaLampState, LightningState, LooperState,
-    MazeGrowthState, OrbitState, PhysarumState, PredatorPreyState, RaindropsState,
-    ReactionDiffusionState, RiversState, SandRipplesState, ShapesState, TwinkleState, VinesState,
-    WaveState,
+use super::pattern_music::{
+    self, pattern_config_menu, pattern_init, pattern_on_input, pattern_on_tick,
+    pattern_render_model,
 };
-use super::play::{NoneState, SequencerState};
-use super::PatternBehaviorState;
+use super::{cellular, fields, games, geometry, growth, motion};
+use super::{play, BehaviorWorld, PatternBehaviorState};
+use crate::behavior::{
+    BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput, StepPhase,
+};
+use serde_json::Value;
 
-#[derive(Clone, Debug, PartialEq)]
-pub enum NativeBehaviorState {
-    None(NoneState),
-    Life(LifeState),
-    Sequencer(SequencerState),
-    Keys(KeysState),
-    Looper(LooperState),
-    Brain(BrainState),
-    Cyclic(CyclicState),
-    ForestFire(ForestFireState),
-    PredatorPrey(PredatorPreyState),
-    Twinkle(TwinkleState),
-    Ant(AntState),
-    Boids(BoidsState),
-    Bounce(BounceState),
-    Bubbles(BubblesState),
-    Gravity(GravityState),
-    LavaLamp(LavaLampState),
-    Orbit(OrbitState),
-    SandRipples(SandRipplesState),
-    FractalExplorer(FractalExplorerState),
-    MazeGrowth(MazeGrowthState),
-    Shapes(ShapesState),
-    Ink(InkState),
-    Ising(IsingState),
-    Kuramoto(KuramotoState),
-    Lightning(LightningState),
-    Wave(WaveState),
-    Raindrops(RaindropsState),
-    ReactionDiffusion(ReactionDiffusionState),
-    Rivers(RiversState),
-    Cracks(CracksState),
-    Coral(CoralState),
-    CrystalGrowth(CrystalGrowthState),
-    Dla(DlaState),
-    Physarum(PhysarumState),
-    Vines(VinesState),
-    Pong(PongState),
-    Blockout(BlockoutState),
-    Pattern(PatternBehaviorState),
+/// Registers every native behavior once. A world row names the behavior, its saved id, its Build
+/// menu label and category, and the state type that implements `BehaviorWorld`; a pattern row
+/// names a pattern-music behavior, which shares `PatternBehaviorState`. Row order is the registry
+/// order of `NativeBehavior::ALL`; the Build menu order lives in `catalog.rs`.
+macro_rules! native_behaviors {
+    (
+        worlds { $($world:ident($id:literal, $label:literal, $category:literal, $state:ty),)* }
+        patterns { $($pattern:ident($p_id:literal, $p_label:literal, $p_category:literal),)* }
+    ) => {
+        #[derive(Clone, Debug, PartialEq)]
+        pub enum NativeBehaviorState {
+            $($world($state),)*
+            Pattern(PatternBehaviorState),
+        }
+
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        pub enum NativeBehavior {
+            $($world,)*
+            $($pattern,)*
+        }
+
+        impl NativeBehavior {
+            /// Every native behavior in registry order.
+            pub const ALL: [NativeBehavior; [$($id,)* $($p_id,)*].len()] =
+                [$(NativeBehavior::$world,)* $(NativeBehavior::$pattern,)*];
+
+            pub const fn id(self) -> &'static str {
+                match self {
+                    $(NativeBehavior::$world => $id,)*
+                    $(NativeBehavior::$pattern => $p_id,)*
+                }
+            }
+
+            pub(super) const fn label(self) -> &'static str {
+                match self {
+                    $(NativeBehavior::$world => $label,)*
+                    $(NativeBehavior::$pattern => $p_label,)*
+                }
+            }
+
+            pub(super) const fn category_id(self) -> &'static str {
+                match self {
+                    $(NativeBehavior::$world => $category,)*
+                    $(NativeBehavior::$pattern => $p_category,)*
+                }
+            }
+
+            pub fn is_pattern(self) -> bool {
+                matches!(self, $(NativeBehavior::$pattern)|*)
+            }
+
+            pub fn init(self, config: Value) -> Result<NativeBehaviorState, String> {
+                Ok(match self {
+                    $(Self::$world => NativeBehaviorState::$world(<$state>::init(config)?),)*
+                    _ => NativeBehaviorState::Pattern(pattern_init(self.id(), config)?),
+                })
+            }
+
+            pub fn deserialize(self, data: Value) -> Result<NativeBehaviorState, String> {
+                Ok(match self {
+                    $(Self::$world => NativeBehaviorState::$world(<$state>::restore(data)?),)*
+                    _ => NativeBehaviorState::Pattern(pattern_init(self.id(), data)?),
+                })
+            }
+
+            fn check_state(self, state: &NativeBehaviorState) -> Result<(), String> {
+                let holds = match (self, state) {
+                    $((NativeBehavior::$world, NativeBehaviorState::$world(_)) => true,)*
+                    (behavior, NativeBehaviorState::Pattern(_)) => behavior.is_pattern(),
+                    _ => false,
+                };
+                holds
+                    .then_some(())
+                    .ok_or_else(|| format!("state mismatch for behavior {}", self.id()))
+            }
+        }
+
+        impl NativeBehaviorState {
+            fn on_input(self, input: DeviceInput, context: &mut BehaviorContext) -> Self {
+                match self {
+                    $(Self::$world(state) => {
+                        Self::$world(<$state>::on_input(state, input, context))
+                    })*
+                    Self::Pattern(state) => Self::Pattern(pattern_on_input(state, input, context)),
+                }
+            }
+
+            fn on_tick(self, context: &mut BehaviorContext) -> Self {
+                match self {
+                    $(Self::$world(state) => Self::$world(<$state>::on_tick(state, context)),)*
+                    Self::Pattern(state) => Self::Pattern(pattern_on_tick(state, context)),
+                }
+            }
+
+            fn render_model(&self) -> BehaviorRenderModel {
+                match self {
+                    $(Self::$world(state) => <$state>::render_model(state),)*
+                    Self::Pattern(state) => pattern_render_model(state),
+                }
+            }
+
+            fn serialize(&self) -> Result<Value, String> {
+                match self {
+                    $(Self::$world(state) => <$state>::save(state),)*
+                    Self::Pattern(state) => super::native_impl::serialize(state),
+                }
+            }
+
+            fn config_menu(&self) -> Vec<BehaviorConfigItem> {
+                match self {
+                    $(Self::$world(_) => <$state>::config_menu(),)*
+                    Self::Pattern(_) => pattern_config_menu(),
+                }
+            }
+
+            pub(crate) fn reset_transport_phase(&mut self) {
+                match self {
+                    $(Self::$world(state) => <$state>::reset_transport_phase(state),)*
+                    Self::Pattern(state) => pattern_music::reset_transport_phase(state),
+                }
+            }
+        }
+    };
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum NativeBehavior {
-    None,
-    Life,
-    Sequencer,
-    Keys,
-    Looper,
-    Brain,
-    Cyclic,
-    ForestFire,
-    PredatorPrey,
-    Twinkle,
-    Ant,
-    Boids,
-    Bounce,
-    Bubbles,
-    Gravity,
-    LavaLamp,
-    Orbit,
-    SandRipples,
-    FractalExplorer,
-    MazeGrowth,
-    Shapes,
-    Ink,
-    Ising,
-    Kuramoto,
-    Lightning,
-    Wave,
-    Raindrops,
-    ReactionDiffusion,
-    Rivers,
-    Cracks,
-    Coral,
-    CrystalGrowth,
-    Dla,
-    Physarum,
-    Vines,
-    Pong,
-    Blockout,
-    Weave,
-    Polyrhythm,
-    Breaks,
-    Fills,
-    Clave,
-    Groove,
-    Euclid,
-    Ostinato,
-    Motif,
-    Canon,
-    Chords,
-    Contour,
-    Cadence,
-    Phrase,
+native_behaviors! {
+    worlds {
+        None("none", "none", "play", play::none::NoneState),
+        Life("life", "life", "cellular", cellular::life::LifeState),
+        Sequencer("sequencer", "sequencer", "play", play::sequencer::SequencerState),
+        Keys("keys", "keys", "play", play::keys::KeysState),
+        Looper("looper", "looper", "play", play::looper::LooperState),
+        Brain("brain", "brain", "cellular", cellular::brain::BrainState),
+        Cyclic("cyclic", "cyclic", "cellular", cellular::cyclic::CyclicState),
+        ForestFire(
+            "forest_fire", "forest fire", "cellular",
+            cellular::forest_fire::ForestFireState
+        ),
+        PredatorPrey(
+            "predator_prey", "predator prey", "cellular",
+            cellular::predator_prey::PredatorPreyState
+        ),
+        Twinkle("twinkle", "twinkle", "cellular", cellular::twinkle::TwinkleState),
+        Ant("ant", "ant", "cellular", cellular::ant::AntState),
+        Bounce("bounce", "bounce", "motion", motion::bounce::BounceState),
+        Bubbles("bubbles", "bubbles", "motion", motion::bubbles::BubblesState),
+        Gravity("gravity", "gravity", "motion", motion::gravity::GravityState),
+        Boids("boids", "boids", "motion", motion::boids::BoidsState),
+        LavaLamp("lava_lamp", "lava lamp", "motion", motion::lava_lamp::LavaLampState),
+        Orbit("orbit", "orbit", "motion", motion::orbit::OrbitState),
+        SandRipples(
+            "sand_ripples", "sand ripples", "motion",
+            motion::sand_ripples::SandRipplesState
+        ),
+        FractalExplorer(
+            "fractal_explorer", "fractal explorer", "geometry",
+            geometry::fractal_explorer::FractalExplorerState
+        ),
+        MazeGrowth(
+            "maze_growth", "maze growth", "geometry",
+            geometry::maze_growth::MazeGrowthState
+        ),
+        Shapes("shapes", "shapes", "geometry", geometry::shapes::ShapesState),
+        Ink("ink", "ink", "fields", fields::ink::InkState),
+        Ising("ising", "ising", "fields", fields::ising::IsingState),
+        Kuramoto("kuramoto", "kuramoto", "fields", fields::kuramoto::KuramotoState),
+        Lightning("lightning", "lightning", "fields", fields::lightning::LightningState),
+        Raindrops("raindrops", "raindrops", "fields", fields::raindrops::RaindropsState),
+        ReactionDiffusion(
+            "reaction_diffusion", "reaction diffusion", "fields",
+            fields::reaction_diffusion::ReactionDiffusionState
+        ),
+        Rivers("rivers", "rivers", "fields", fields::rivers::RiversState),
+        Wave("wave", "wave", "fields", fields::wave::WaveState),
+        Cracks("cracks", "cracks", "growth", growth::cracks::CracksState),
+        Coral("coral", "coral", "growth", growth::coral::CoralState),
+        CrystalGrowth(
+            "crystal_growth", "crystal growth", "growth",
+            growth::crystal_growth::CrystalGrowthState
+        ),
+        Dla("dla", "dla", "growth", growth::dla::DlaState),
+        Physarum("physarum", "physarum", "growth", growth::physarum::PhysarumState),
+        Vines("vines", "vines", "growth", growth::vines::VinesState),
+        Pong("pong", "pong", "games", games::pong::PongState),
+        Blockout("blockout", "blockout", "games", games::blockout::BlockoutState),
+    }
+    patterns {
+        Weave("weave", "weave", "play"),
+        Polyrhythm("polyrhythm", "polyrhythm", "rhythm"),
+        Breaks("breaks", "breaks", "rhythm"),
+        Fills("fills", "fills", "rhythm"),
+        Clave("clave", "clave", "rhythm"),
+        Groove("groove", "groove", "rhythm"),
+        Euclid("euclid", "euclid", "rhythm"),
+        Ostinato("ostinato", "ostinato", "musical"),
+        Motif("motif", "motif", "musical"),
+        Canon("canon", "canon", "musical"),
+        Chords("chords", "chords", "musical"),
+        Contour("contour", "contour", "musical"),
+        Cadence("cadence", "cadence", "musical"),
+        Phrase("phrase", "phrase", "musical"),
+    }
 }
 
 pub fn get_native_behavior(id: &str) -> Option<NativeBehavior> {
@@ -130,134 +234,84 @@ const NATIVE_BEHAVIOR_IDS: [&str; NativeBehavior::ALL.len()] = {
 };
 
 impl NativeBehavior {
-    /// Every native behavior in registry order.
-    pub const ALL: [NativeBehavior; 51] = [
-        NativeBehavior::None,
-        NativeBehavior::Life,
-        NativeBehavior::Sequencer,
-        NativeBehavior::Keys,
-        NativeBehavior::Looper,
-        NativeBehavior::Brain,
-        NativeBehavior::Cyclic,
-        NativeBehavior::ForestFire,
-        NativeBehavior::PredatorPrey,
-        NativeBehavior::Twinkle,
-        NativeBehavior::Ant,
-        NativeBehavior::Bounce,
-        NativeBehavior::Bubbles,
-        NativeBehavior::Gravity,
-        NativeBehavior::Boids,
-        NativeBehavior::LavaLamp,
-        NativeBehavior::Orbit,
-        NativeBehavior::SandRipples,
-        NativeBehavior::FractalExplorer,
-        NativeBehavior::MazeGrowth,
-        NativeBehavior::Shapes,
-        NativeBehavior::Ink,
-        NativeBehavior::Ising,
-        NativeBehavior::Kuramoto,
-        NativeBehavior::Lightning,
-        NativeBehavior::Raindrops,
-        NativeBehavior::ReactionDiffusion,
-        NativeBehavior::Rivers,
-        NativeBehavior::Wave,
-        NativeBehavior::Cracks,
-        NativeBehavior::Coral,
-        NativeBehavior::CrystalGrowth,
-        NativeBehavior::Dla,
-        NativeBehavior::Physarum,
-        NativeBehavior::Vines,
-        NativeBehavior::Pong,
-        NativeBehavior::Blockout,
-        NativeBehavior::Weave,
-        NativeBehavior::Polyrhythm,
-        NativeBehavior::Breaks,
-        NativeBehavior::Fills,
-        NativeBehavior::Clave,
-        NativeBehavior::Groove,
-        NativeBehavior::Euclid,
-        NativeBehavior::Ostinato,
-        NativeBehavior::Motif,
-        NativeBehavior::Canon,
-        NativeBehavior::Chords,
-        NativeBehavior::Contour,
-        NativeBehavior::Cadence,
-        NativeBehavior::Phrase,
-    ];
+    pub fn on_input(
+        self,
+        state: NativeBehaviorState,
+        input: DeviceInput,
+        context: &mut BehaviorContext,
+    ) -> Result<NativeBehaviorState, String> {
+        self.check_state(&state)?;
+        Ok(state.on_input(input, context))
+    }
 
-    pub const fn id(self) -> &'static str {
+    pub fn on_tick(
+        self,
+        state: NativeBehaviorState,
+        context: &mut BehaviorContext,
+    ) -> Result<NativeBehaviorState, String> {
+        self.check_state(&state)?;
+        Ok(state.on_tick(context))
+    }
+
+    pub fn render_model(self, state: &NativeBehaviorState) -> Result<BehaviorRenderModel, String> {
+        self.check_state(state)?;
+        Ok(state.render_model())
+    }
+
+    pub fn serialize(self, state: &NativeBehaviorState) -> Result<Value, String> {
+        self.check_state(state)?;
+        state.serialize()
+    }
+
+    /// The behavior's settings rows, or none for a behavior without settings.
+    pub fn config_menu(
+        self,
+        state: &NativeBehaviorState,
+    ) -> Result<Option<Vec<BehaviorConfigItem>>, String> {
+        self.check_state(state)?;
+        let items = state.config_menu();
+        Ok((!items.is_empty()).then_some(items))
+    }
+}
+
+impl NativeBehaviorState {
+    /// The page of a Sequencer canvas in view; None for every other behavior.
+    pub(crate) fn page_in_view(&self) -> Option<(usize, usize)> {
         match self {
-            NativeBehavior::None => "none",
-            NativeBehavior::Life => "life",
-            NativeBehavior::Sequencer => "sequencer",
-            NativeBehavior::Keys => "keys",
-            NativeBehavior::Looper => "looper",
-            NativeBehavior::Brain => "brain",
-            NativeBehavior::Cyclic => "cyclic",
-            NativeBehavior::ForestFire => "forest_fire",
-            NativeBehavior::PredatorPrey => "predator_prey",
-            NativeBehavior::Twinkle => "twinkle",
-            NativeBehavior::Ant => "ant",
-            NativeBehavior::Boids => "boids",
-            NativeBehavior::Bounce => "bounce",
-            NativeBehavior::Bubbles => "bubbles",
-            NativeBehavior::Gravity => "gravity",
-            NativeBehavior::LavaLamp => "lava_lamp",
-            NativeBehavior::Orbit => "orbit",
-            NativeBehavior::SandRipples => "sand_ripples",
-            NativeBehavior::FractalExplorer => "fractal_explorer",
-            NativeBehavior::MazeGrowth => "maze_growth",
-            NativeBehavior::Shapes => "shapes",
-            NativeBehavior::Ink => "ink",
-            NativeBehavior::Ising => "ising",
-            NativeBehavior::Kuramoto => "kuramoto",
-            NativeBehavior::Lightning => "lightning",
-            NativeBehavior::Wave => "wave",
-            NativeBehavior::Raindrops => "raindrops",
-            NativeBehavior::ReactionDiffusion => "reaction_diffusion",
-            NativeBehavior::Rivers => "rivers",
-            NativeBehavior::Cracks => "cracks",
-            NativeBehavior::Coral => "coral",
-            NativeBehavior::CrystalGrowth => "crystal_growth",
-            NativeBehavior::Dla => "dla",
-            NativeBehavior::Physarum => "physarum",
-            NativeBehavior::Vines => "vines",
-            NativeBehavior::Pong => "pong",
-            NativeBehavior::Blockout => "blockout",
-            NativeBehavior::Weave => "weave",
-            NativeBehavior::Polyrhythm => "polyrhythm",
-            NativeBehavior::Breaks => "breaks",
-            NativeBehavior::Fills => "fills",
-            NativeBehavior::Clave => "clave",
-            NativeBehavior::Groove => "groove",
-            NativeBehavior::Euclid => "euclid",
-            NativeBehavior::Ostinato => "ostinato",
-            NativeBehavior::Motif => "motif",
-            NativeBehavior::Canon => "canon",
-            NativeBehavior::Chords => "chords",
-            NativeBehavior::Contour => "contour",
-            NativeBehavior::Cadence => "cadence",
-            NativeBehavior::Phrase => "phrase",
+            NativeBehaviorState::Sequencer(state) => Some((state.page_x, state.page_y)),
+            _ => None,
         }
     }
 
-    pub fn is_pattern(self) -> bool {
-        matches!(
-            self,
-            NativeBehavior::Weave
-                | NativeBehavior::Polyrhythm
-                | NativeBehavior::Breaks
-                | NativeBehavior::Fills
-                | NativeBehavior::Clave
-                | NativeBehavior::Groove
-                | NativeBehavior::Euclid
-                | NativeBehavior::Ostinato
-                | NativeBehavior::Motif
-                | NativeBehavior::Canon
-                | NativeBehavior::Chords
-                | NativeBehavior::Contour
-                | NativeBehavior::Cadence
-                | NativeBehavior::Phrase
-        )
+    /// True for a Looper that is overdubbing.
+    pub fn records_outside_tiles(&self) -> bool {
+        matches!(self, NativeBehaviorState::Looper(state)
+            if state.mode == play::looper::LooperMode::Overdub)
+    }
+
+    /// See `play::looper::set_length`; false for every other behavior.
+    pub(crate) fn set_looper_length(&mut self, length_steps: usize) -> bool {
+        match self {
+            NativeBehaviorState::Looper(state) => {
+                play::looper::set_length(state, length_steps);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// See `play::looper::record_outside_tile`; false for every other behavior.
+    pub(crate) fn record_outside_tile(
+        &mut self,
+        tile: usize,
+        pressed: bool,
+        phase: StepPhase,
+    ) -> bool {
+        match self {
+            NativeBehaviorState::Looper(state) => {
+                play::looper::record_outside_tile(state, tile, pressed, phase)
+            }
+            _ => false,
+        }
     }
 }

@@ -5,6 +5,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -55,123 +56,132 @@ struct Config {
     spawn_step: Option<Value>,
 }
 
-pub fn reaction_diffusion_init(config: Value) -> Result<ReactionDiffusionState, String> {
-    let seed_default = config
-        .as_object()
-        .map(|object| !object.contains_key("a") && !object.contains_key("b"))
-        .unwrap_or(true);
-    let mut s = from_config(config);
-    if seed_default && s.b.iter().all(|value| *value == 0) {
-        seed(&mut s);
+impl BehaviorWorld for ReactionDiffusionState {
+    fn init(config: Value) -> Result<ReactionDiffusionState, String> {
+        let seed_default = config
+            .as_object()
+            .map(|object| !object.contains_key("a") && !object.contains_key("b"))
+            .unwrap_or(true);
+        let mut s = from_config(config);
+        if seed_default && s.b.iter().all(|value| *value == 0) {
+            seed(&mut s);
+        }
+        s.trigger_types = triggers(&s.b, &s.b, &[]);
+        Ok(s)
     }
-    s.trigger_types = triggers(&s.b, &s.b, &[]);
-    Ok(s)
-}
-pub fn reaction_diffusion_deserialize(data: Value) -> Result<ReactionDiffusionState, String> {
-    let mut s = from_config(data);
-    s.trigger_types = triggers(&s.b, &s.b, &[]);
-    Ok(s)
-}
-pub fn reaction_diffusion_serialize(state: &ReactionDiffusionState) -> Result<Value, String> {
-    let mut s = state.clone();
-    normalize(&mut s);
-    serde_json::to_value(s).map_err(|e| e.to_string())
-}
 
-pub fn reaction_diffusion_on_input(
-    mut state: ReactionDiffusionState,
-    input: DeviceInput,
-    _: &mut BehaviorContext,
-) -> ReactionDiffusionState {
-    normalize(&mut state);
-    let prev = state.b.clone();
-    let forced = match input {
-        DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-            splash(&mut state, x, y)
+    fn restore(data: Value) -> Result<ReactionDiffusionState, String> {
+        let mut s = from_config(data);
+        s.trigger_types = triggers(&s.b, &s.b, &[]);
+        Ok(s)
+    }
+
+    fn save(state: &ReactionDiffusionState) -> Result<Value, String> {
+        let mut s = state.clone();
+        normalize(&mut s);
+        serde_json::to_value(s).map_err(|e| e.to_string())
+    }
+
+    fn on_input(
+        mut state: ReactionDiffusionState,
+        input: DeviceInput,
+        _: &mut BehaviorContext,
+    ) -> ReactionDiffusionState {
+        normalize(&mut state);
+        let prev = state.b.clone();
+        let forced = match input {
+            DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                splash(&mut state, x, y)
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "seedChemicals" =>
+            {
+                seed(&mut state)
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "clearChemicals" =>
+            {
+                state.a.fill(255);
+                state.b.fill(0);
+                vec![]
+            }
+            _ => return state,
+        };
+        state.trigger_types = triggers(&prev, &state.b, &forced);
+        state
+    }
+
+    fn on_tick(
+        mut state: ReactionDiffusionState,
+        _: &mut BehaviorContext,
+    ) -> ReactionDiffusionState {
+        normalize(&mut state);
+        let pa = state.a.clone();
+        let pb = state.b.clone();
+        let mut na = pa.clone();
+        let mut nb = pb.clone();
+        let feed = band(state.feed_pct, 0.02, 0.06, 0.09);
+        let kill = band(state.kill_pct, 0.056, 0.068, 0.092);
+        let diffusion_a = band(state.diffusion_pct, 0.0, 0.4, 0.8);
+        let diffusion_b = diffusion_a / 3.0;
+        let reaction_scale = band(state.reaction_pct, 0.7, 1.0, 1.08);
+        let mut rng = crate::behavior_random::rng();
+        for y in 0..GRID_HEIGHT {
+            for x in 0..GRID_WIDTH {
+                let i = grid_index(x, y);
+                let (avg_a, avg_b) = avg(&pa, &pb, x, y);
+                let (a, b) = (f32::from(pa[i]), f32::from(pb[i]));
+                let reaction = reaction_scale * a * b * b / (255.0 * 255.0);
+                let da = diffusion_a * (avg_a - a) - reaction + feed * (255.0 - a);
+                let db = diffusion_b * (avg_b - b) + reaction - (kill + feed) * b;
+                na[i] = (a + da + rng.gen::<f32>()).floor().clamp(0.0, 255.0) as u8;
+                nb[i] = (b + db + rng.gen::<f32>()).floor().clamp(0.0, 255.0) as u8;
+            }
         }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "seedChemicals" =>
+        state.a = na;
+        state.b = nb;
+        state.tick_counter = state.tick_counter.wrapping_add(1);
+        let forced = if state.seed_interval > 0
+            && state.tick_counter % u64::from(state.seed_interval)
+                == u64::from(state.spawn_step % state.seed_interval)
         {
-            seed(&mut state)
-        }
-        DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-            if action_type == "clearChemicals" =>
-        {
-            state.a.fill(255);
-            state.b.fill(0);
+            seed_dark_tile(&mut state)
+        } else {
             vec![]
-        }
-        _ => return state,
-    };
-    state.trigger_types = triggers(&prev, &state.b, &forced);
-    state
-}
+        };
+        state.trigger_types = triggers(&pb, &state.b, &forced);
+        state
+    }
 
-pub fn reaction_diffusion_on_tick(
-    mut state: ReactionDiffusionState,
-    _: &mut BehaviorContext,
-) -> ReactionDiffusionState {
-    normalize(&mut state);
-    let pa = state.a.clone();
-    let pb = state.b.clone();
-    let mut na = pa.clone();
-    let mut nb = pb.clone();
-    let feed = band(state.feed_pct, 0.02, 0.06, 0.09);
-    let kill = band(state.kill_pct, 0.056, 0.068, 0.092);
-    let diffusion_a = band(state.diffusion_pct, 0.0, 0.4, 0.8);
-    let diffusion_b = diffusion_a / 3.0;
-    let reaction_scale = band(state.reaction_pct, 0.7, 1.0, 1.08);
-    let mut rng = crate::behavior_random::rng();
-    for y in 0..GRID_HEIGHT {
-        for x in 0..GRID_WIDTH {
-            let i = grid_index(x, y);
-            let (avg_a, avg_b) = avg(&pa, &pb, x, y);
-            let (a, b) = (f32::from(pa[i]), f32::from(pb[i]));
-            let reaction = reaction_scale * a * b * b / (255.0 * 255.0);
-            let da = diffusion_a * (avg_a - a) - reaction + feed * (255.0 - a);
-            let db = diffusion_b * (avg_b - b) + reaction - (kill + feed) * b;
-            na[i] = (a + da + rng.gen::<f32>()).floor().clamp(0.0, 255.0) as u8;
-            nb[i] = (b + db + rng.gen::<f32>()).floor().clamp(0.0, 255.0) as u8;
+    fn render_model(state: &ReactionDiffusionState) -> BehaviorRenderModel {
+        BehaviorRenderModel {
+            tiles: state.b.iter().map(|v| *v >= VISIBLE).collect(),
+            palette: crate::BehaviorRenderPalette {
+                active: [120, 255, 220],
+                inactive: crate::palette::BLACK,
+                stable: [40, 120, 100],
+            },
+            trigger_types: Some(state.trigger_types.clone()),
+            tile_colors: None,
         }
     }
-    state.a = na;
-    state.b = nb;
-    state.tick_counter = state.tick_counter.wrapping_add(1);
-    let forced = if state.seed_interval > 0
-        && state.tick_counter % u64::from(state.seed_interval)
-            == u64::from(state.spawn_step % state.seed_interval)
-    {
-        seed_dark_tile(&mut state)
-    } else {
-        vec![]
-    };
-    state.trigger_types = triggers(&pb, &state.b, &forced);
-    state
-}
 
-pub fn reaction_diffusion_render_model(state: &ReactionDiffusionState) -> BehaviorRenderModel {
-    BehaviorRenderModel {
-        tiles: state.b.iter().map(|v| *v >= VISIBLE).collect(),
-        palette: crate::BehaviorRenderPalette {
-            active: [120, 255, 220],
-            inactive: crate::palette::BLACK,
-            stable: [40, 120, 100],
-        },
-        trigger_types: Some(state.trigger_types.clone()),
-        tile_colors: None,
+    fn config_menu() -> Vec<BehaviorConfigItem> {
+        vec![
+            number_item("feedPct", "Feed", 0, 100, 1),
+            number_item("killPct", "Kill", 0, 100, 1),
+            number_item("diffusionPct", "Diffusion", 0, 100, 1),
+            number_item("reactionPct", "Reaction", 0, 100, 1),
+            number_item("seedInterval", "Seed Interval", 0, 64, 1),
+            number_item("spawnStep", "Spawn Step", 0, 63, 1),
+            action_item("seedChemicals", "Seed Chemicals"),
+            action_item("clearChemicals", "Clear Chemicals"),
+        ]
     }
-}
-pub fn reaction_diffusion_config_menu() -> Vec<BehaviorConfigItem> {
-    vec![
-        number_item("feedPct", "Feed", 0, 100, 1),
-        number_item("killPct", "Kill", 0, 100, 1),
-        number_item("diffusionPct", "Diffusion", 0, 100, 1),
-        number_item("reactionPct", "Reaction", 0, 100, 1),
-        number_item("seedInterval", "Seed Interval", 0, 64, 1),
-        number_item("spawnStep", "Spawn Step", 0, 63, 1),
-        action_item("seedChemicals", "Seed Chemicals"),
-        action_item("clearChemicals", "Clear Chemicals"),
-    ]
+
+    fn reset_transport_phase(state: &mut Self) {
+        state.tick_counter = 0;
+    }
 }
 
 fn from_config(v: Value) -> ReactionDiffusionState {

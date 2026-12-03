@@ -12,7 +12,7 @@ fn context() -> BehaviorContext {
 }
 
 fn rally(ball: Ball, paddles: [u8; 2], plan: CpuPlan) -> PongState {
-    let mut state = init(json!({})).unwrap();
+    let mut state = PongState::init(json!({})).unwrap();
     state.ball = Some(ball);
     state.paddles = paddles;
     state.plan = plan;
@@ -26,14 +26,14 @@ fn trigger(state: &PongState, x: usize, y: usize) -> TileTriggerType {
 #[test]
 fn default_court_has_centered_paddles_and_a_served_ball() {
     seeded(|| {
-        let state = init(Value::Null).unwrap();
+        let state = PongState::init(Value::Null).unwrap();
         assert_eq!(state.paddles, [2, 2]);
         assert_eq!(state.paddle_size, 3);
         assert_eq!(state.cpu_skill_pct, 80);
         let ball = state.ball.unwrap();
         assert!(matches!((ball.x, ball.vx), (3, 1) | (4, -1)));
         assert!((2..=5).contains(&ball.y));
-        let model = render_model(&state);
+        let model = PongState::render_model(&state);
         assert_eq!(model.tiles.iter().filter(|tile| **tile).count(), 7);
         assert_eq!(model.palette.inactive, BLACK);
         assert_eq!(model.palette.active, WHITE);
@@ -44,18 +44,23 @@ fn default_court_has_centered_paddles_and_a_served_ball() {
 #[test]
 fn color_schemes_change_the_court_and_ball() {
     seeded(|| {
-        let lawn = render_model(&init(json!({ "colorScheme": "lawn" })).unwrap()).palette;
+        let lawn =
+            PongState::render_model(&PongState::init(json!({ "colorScheme": "lawn" })).unwrap())
+                .palette;
         assert_eq!(
             (lawn.active, lawn.stable, lawn.inactive),
             (YELLOW, WHITE, BEHAVIOR_DIM_GREEN)
         );
-        let sand = render_model(&init(json!({ "colorScheme": "sandcourt" })).unwrap()).palette;
+        let sand = PongState::render_model(
+            &PongState::init(json!({ "colorScheme": "sandcourt" })).unwrap(),
+        )
+        .palette;
         assert_eq!(
             (sand.active, sand.stable, sand.inactive),
             (YELLOW, WHITE, SAND_COURT)
         );
-        let state = init(json!({ "colorScheme": "lawn" })).unwrap();
-        let colors = render_model(&state).tile_colors.unwrap();
+        let state = PongState::init(json!({ "colorScheme": "lawn" })).unwrap();
+        let colors = PongState::render_model(&state).tile_colors.unwrap();
         let ball = state.ball.unwrap();
         assert_eq!(
             colors[grid_index(usize::from(ball.x), usize::from(ball.y))],
@@ -63,7 +68,7 @@ fn color_schemes_change_the_court_and_ball() {
         );
         assert_eq!(colors[grid_index(0, 2)], WHITE);
         assert_eq!(colors[grid_index(1, 0)], BEHAVIOR_DIM_GREEN);
-        let unknown = init(json!({ "colorScheme": "plaid" })).unwrap();
+        let unknown = PongState::init(json!({ "colorScheme": "plaid" })).unwrap();
         assert_eq!(unknown.color_scheme, "classic");
     });
 }
@@ -81,7 +86,7 @@ fn a_middle_hit_sends_the_ball_back_flat_and_refires_the_struck_tile() {
             miss: false,
             aim: 1,
         };
-        let state = on_tick(rally(ball, [3, 2], plan), &mut context());
+        let state = PongState::on_tick(rally(ball, [3, 2], plan), &mut context());
         assert_eq!(
             state.ball,
             Some(Ball {
@@ -111,7 +116,7 @@ fn an_edge_hit_sends_the_ball_toward_that_edge() {
             miss: false,
             aim: 2,
         };
-        let state = on_tick(rally(ball, [2, 3], plan), &mut context());
+        let state = PongState::on_tick(rally(ball, [2, 3], plan), &mut context());
         assert_eq!(
             state.ball,
             Some(Ball {
@@ -135,14 +140,14 @@ fn a_miss_scores_pauses_and_serves_toward_the_scorer() {
             vy: 0,
         };
         let plan = CpuPlan { miss: true, aim: 0 };
-        let mut state = on_tick(rally(ball, [2, 5], plan), &mut context());
+        let mut state = PongState::on_tick(rally(ball, [2, 5], plan), &mut context());
         assert_eq!(state.ball.map(|ball| (ball.x, ball.y)), Some((7, 3)));
         assert_eq!(state.score, [1, 0]);
-        state = on_tick(state, &mut context());
+        state = PongState::on_tick(state, &mut context());
         assert_eq!(state.ball, None);
-        state = on_tick(state, &mut context());
+        state = PongState::on_tick(state, &mut context());
         assert_eq!(state.ball, None);
-        state = on_tick(state, &mut context());
+        state = PongState::on_tick(state, &mut context());
         let served = state.ball.unwrap();
         assert_eq!((served.x, served.vx), (4, -1));
         assert_eq!(
@@ -155,9 +160,9 @@ fn a_miss_scores_pauses_and_serves_toward_the_scorer() {
 #[test]
 fn a_perfect_cpu_never_misses() {
     LayerRandom::new(Some(7)).scope(|| {
-        let mut state = init(json!({ "cpuSkillPct": 100 })).unwrap();
+        let mut state = PongState::init(json!({ "cpuSkillPct": 100 })).unwrap();
         for _ in 0..3000 {
-            state = on_tick(state, &mut context());
+            state = PongState::on_tick(state, &mut context());
         }
         assert_eq!(state.score, [0, 0]);
     });
@@ -166,9 +171,9 @@ fn a_perfect_cpu_never_misses() {
 #[test]
 fn rallies_end_at_the_default_skill() {
     LayerRandom::new(Some(3)).scope(|| {
-        let mut state = init(Value::Null).unwrap();
+        let mut state = PongState::init(Value::Null).unwrap();
         for _ in 0..3000 {
-            state = on_tick(state, &mut context());
+            state = PongState::on_tick(state, &mut context());
         }
         assert!(state.score[0] + state.score[1] > 20, "{:?}", state.score);
     });
@@ -178,10 +183,10 @@ fn rallies_end_at_the_default_skill() {
 fn seeded_games_replay_exactly() {
     let run = || {
         LayerRandom::new(Some(11)).scope(|| {
-            let mut state = init(Value::Null).unwrap();
+            let mut state = PongState::init(Value::Null).unwrap();
             (0..500)
                 .map(|_| {
-                    state = on_tick(state.clone(), &mut context());
+                    state = PongState::on_tick(state.clone(), &mut context());
                     state.clone()
                 })
                 .collect::<Vec<_>>()
@@ -193,16 +198,19 @@ fn seeded_games_replay_exactly() {
 #[test]
 fn a_paddle_column_press_moves_that_paddle_toward_it() {
     seeded(|| {
-        let state = init(Value::Null).unwrap();
+        let state = PongState::init(Value::Null).unwrap();
         let ball = state.ball;
-        let state = on_input(state, DeviceInput::GridPress { x: 0, y: 7 }, &mut context());
+        let state =
+            PongState::on_input(state, DeviceInput::GridPress { x: 0, y: 7 }, &mut context());
         assert_eq!(state.paddles, [3, 2]);
         assert_eq!(state.ball, ball);
         assert_eq!(trigger(&state, 0, 5), TileTriggerType::Activate);
         assert_eq!(trigger(&state, 0, 2), TileTriggerType::Deactivate);
-        let state = on_input(state, DeviceInput::GridPress { x: 7, y: 0 }, &mut context());
+        let state =
+            PongState::on_input(state, DeviceInput::GridPress { x: 7, y: 0 }, &mut context());
         assert_eq!(state.paddles, [3, 1]);
-        let state = on_input(state, DeviceInput::GridPress { x: 7, y: 2 }, &mut context());
+        let state =
+            PongState::on_input(state, DeviceInput::GridPress { x: 7, y: 2 }, &mut context());
         assert_eq!(state.paddles, [3, 1]);
     });
 }
@@ -217,7 +225,8 @@ fn a_court_press_moves_the_ball_and_keeps_its_direction() {
             vy: -1,
         };
         let state = rally(ball, [2, 2], CpuPlan::default());
-        let state = on_input(state, DeviceInput::GridPress { x: 5, y: 6 }, &mut context());
+        let state =
+            PongState::on_input(state, DeviceInput::GridPress { x: 5, y: 6 }, &mut context());
         assert_eq!(
             state.ball,
             Some(Ball {
@@ -237,10 +246,11 @@ fn a_court_press_moves_the_ball_and_keeps_its_direction() {
 fn a_court_press_out_of_play_serves_from_there_toward_the_nearer_paddle() {
     seeded(|| {
         for (x, vx) in [(2, -1), (5, 1)] {
-            let mut state = init(Value::Null).unwrap();
+            let mut state = PongState::init(Value::Null).unwrap();
             state.ball = None;
             state.serve_pause = SERVE_PAUSE_TICKS;
-            let state = on_input(state, DeviceInput::GridPress { x, y: 1 }, &mut context());
+            let state =
+                PongState::on_input(state, DeviceInput::GridPress { x, y: 1 }, &mut context());
             let ball = state.ball.unwrap();
             assert_eq!((usize::from(ball.x), ball.y, ball.vx), (x, 1, vx));
             assert_eq!(state.serve_pause, 0);
@@ -253,7 +263,8 @@ fn a_court_press_out_of_play_serves_from_there_toward_the_nearer_paddle() {
             vy: 0,
         };
         let state = rally(missed, [0, 0], CpuPlan::default());
-        let state = on_input(state, DeviceInput::GridPress { x: 6, y: 4 }, &mut context());
+        let state =
+            PongState::on_input(state, DeviceInput::GridPress { x: 6, y: 4 }, &mut context());
         let ball = state.ball.unwrap();
         assert_eq!((ball.x, ball.y, ball.vx), (6, 4, 1));
         assert_eq!(trigger(&state, 0, 4), TileTriggerType::Deactivate);
@@ -263,10 +274,10 @@ fn a_court_press_out_of_play_serves_from_there_toward_the_nearer_paddle() {
 #[test]
 fn settings_clamp_and_round_trip() {
     seeded(|| {
-        let state = init(json!({ "paddleSize": 9, "cpuSkillPct": 400 })).unwrap();
+        let state = PongState::init(json!({ "paddleSize": 9, "cpuSkillPct": 400 })).unwrap();
         assert_eq!((state.paddle_size, state.cpu_skill_pct), (4, 100));
         assert_eq!(state.paddles, [2, 2]);
-        let restored = deserialize(serialize(&state).unwrap()).unwrap();
+        let restored = PongState::restore(PongState::save(&state).unwrap()).unwrap();
         assert_eq!(restored, state);
     });
 }
