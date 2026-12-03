@@ -1,5 +1,4 @@
 use super::super::SynthEngine;
-#[cfg(test)]
 use super::carrier_transfer;
 use super::{SourceWorkerMode, SourceWorkerRuntime};
 
@@ -30,7 +29,6 @@ impl SourceWorkerRuntime {
         Some(inspect(engine))
     }
 
-    #[cfg(test)]
     pub(crate) fn with_recovered_routing_tree_owners<R>(
         &mut self,
         engine: &mut SynthEngine,

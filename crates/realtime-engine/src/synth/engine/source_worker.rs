@@ -4,7 +4,9 @@ use super::routing_tree::worker::RoutingTreeOutputBlock;
 use super::source_worker_health::{
     SourceWorkerHealth, SourceWorkerHealthSnapshot, SourceWorkerHealthState,
 };
-use super::source_worker_load::{SourceWorkerLoad, SourceWorkerLoadSnapshot};
+use super::source_worker_load::SourceWorkerLoad;
+#[cfg(test)]
+use super::source_worker_load::SourceWorkerLoadSnapshot;
 use super::source_worker_protocol::{RoutingTreeWork, SourceWorkerMode, WorkStamp};
 use super::source_worker_retirement::{SourceWorkerCloseState, SourceWorkerRetirement};
 use super::SynthEngine;
@@ -80,6 +82,7 @@ impl SourceWorkerRuntime {
         self.health.snapshot()
     }
 
+    #[cfg(test)]
     pub fn load_snapshot(&self) -> Option<SourceWorkerLoadSnapshot> {
         self.load.as_ref().map(SourceWorkerLoad::snapshot)
     }
@@ -135,6 +138,7 @@ mod deadlines;
 
 mod quantum;
 
+#[cfg(test)]
 mod controls;
 
 #[cfg(any(test, feature = "test-support"))]

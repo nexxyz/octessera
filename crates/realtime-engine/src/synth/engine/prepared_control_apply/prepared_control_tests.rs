@@ -73,91 +73,46 @@ fn prepared_apply_does_not_allocate_or_grow_callback_storage() {
 }
 
 #[test]
-fn prepared_single_slot_apply_matches_canonical_single_slot_apply() {
+fn prepared_single_slot_apply_installs_kind_mixer_route_and_resets_revision() {
     const SLOT: usize = 2;
-    let slot = test_slot("synth", true);
-    let mut canonical = single_slot_engine();
-    let mut prepared = single_slot_engine();
-    canonical.synth_render_revisions[SLOT] = u32::MAX;
-    prepared.synth_render_revisions[SLOT] = u32::MAX;
+    let mut engine = single_slot_engine();
+    engine.synth_render_revisions[SLOT] = u32::MAX;
 
-    canonical.apply_prepared_instrument_owner(
+    engine.apply_prepared_instrument_owner(
         SLOT,
-        prepare_instrument_slot_config(slot.clone()),
+        prepare_instrument_slot_config(test_slot("synth", true)),
         None,
     );
-    prepared.apply_prepared_instrument_owner(SLOT, prepare_instrument_slot_config(slot), None);
 
-    assert_eq!(canonical.slot_kind, prepared.slot_kind);
-    assert_eq!(canonical.slot_kind[SLOT], InstrumentKind::Synth);
-    assert_synth_configs_equal(&canonical.instruments[SLOT], &prepared.instruments[SLOT]);
-    assert_eq!(canonical.slot_route, prepared.slot_route);
-    assert_eq!(canonical.slot_pan_pos, prepared.slot_pan_pos);
-    assert_eq!(canonical.slot_volume, prepared.slot_volume);
-    assert_eq!(canonical.slot_pan_gains, prepared.slot_pan_gains);
-    assert_eq!(canonical.slot_route[SLOT], 1);
-    assert_eq!(canonical.slot_pan_pos[SLOT], 8);
-    assert_eq!(canonical.slot_volume[SLOT], 0.375);
-    assert_eq!(
-        canonical.synth_render_revisions,
-        prepared.synth_render_revisions
-    );
-    assert_eq!(canonical.synth_render_revisions[SLOT], 0);
-    assert_eq!(
-        canonical.routed_bus_slot_count,
-        prepared.routed_bus_slot_count
-    );
-    assert_eq!(canonical.routed_bus_slot_count, 1);
+    assert_eq!(engine.slot_kind[SLOT], InstrumentKind::Synth);
+    assert_eq!(engine.slot_route[SLOT], 1);
+    assert_eq!(engine.slot_pan_pos[SLOT], 8);
+    assert_eq!(engine.slot_volume[SLOT], 0.375);
+    assert_eq!(engine.synth_render_revisions[SLOT], 0);
+    assert_eq!(engine.routed_bus_slot_count, 1);
 }
 
 #[test]
 fn prepared_single_non_synth_slot_apply_preserves_partial_state_and_retires_old_voices() {
     const SLOT: usize = 1;
-    let initial = test_slot("synth", true);
     let mut next = test_slot("sampler", false);
     next.synth.filter.cutoff_hz = 320.0;
-    let mut canonical = single_slot_engine();
-    let mut prepared = single_slot_engine();
-    canonical.apply_prepared_instrument_owner(
+    let mut engine = single_slot_engine();
+    engine.apply_prepared_instrument_owner(
         SLOT,
-        prepare_instrument_slot_config(initial.clone()),
+        prepare_instrument_slot_config(test_slot("synth", true)),
         None,
     );
-    prepared.apply_prepared_instrument_owner(SLOT, prepare_instrument_slot_config(initial), None);
-    canonical.note_on(SLOT as u8, 60, 100, 1_000);
-    prepared.note_on(SLOT as u8, 60, 100, 1_000);
-    let canonical_synth = canonical.instruments[SLOT];
-    let prepared_synth = prepared.instruments[SLOT];
-    let canonical_revision = canonical.synth_render_revisions[SLOT];
-    let prepared_revision = prepared.synth_render_revisions[SLOT];
+    engine.note_on(SLOT as u8, 60, 100, 1_000);
+    let synth = engine.instruments[SLOT];
+    let revision = engine.synth_render_revisions[SLOT];
 
-    canonical.apply_prepared_instrument_owner(
-        SLOT,
-        prepare_instrument_slot_config(next.clone()),
-        None,
-    );
-    prepared.apply_prepared_instrument_owner(SLOT, prepare_instrument_slot_config(next), None);
+    engine.apply_prepared_instrument_owner(SLOT, prepare_instrument_slot_config(next), None);
 
-    assert_eq!(canonical.slot_kind, prepared.slot_kind);
-    assert_eq!(canonical.slot_kind[SLOT], InstrumentKind::Sample);
-    assert_synth_configs_equal(&canonical_synth, &canonical.instruments[SLOT]);
-    assert_synth_configs_equal(&prepared_synth, &prepared.instruments[SLOT]);
-    assert_synth_configs_equal(&canonical.instruments[SLOT], &prepared.instruments[SLOT]);
-    assert_eq!(canonical.slot_route, prepared.slot_route);
-    assert_eq!(canonical.slot_pan_pos, prepared.slot_pan_pos);
-    assert_eq!(canonical.slot_volume, prepared.slot_volume);
-    assert_eq!(canonical.slot_pan_gains, prepared.slot_pan_gains);
-    assert_eq!(
-        canonical.synth_render_revisions,
-        prepared.synth_render_revisions
-    );
-    assert_eq!(
-        canonical.synth_render_revisions[SLOT],
-        canonical_revision + 1
-    );
-    assert_eq!(prepared.synth_render_revisions[SLOT], prepared_revision + 1);
-    assert_eq!(canonical.active_voice_count_for_slot(SLOT), 0);
-    assert_eq!(prepared.active_voice_count_for_slot(SLOT), 0);
+    assert_eq!(engine.slot_kind[SLOT], InstrumentKind::Sample);
+    assert_synth_configs_equal(&synth, &engine.instruments[SLOT]);
+    assert_eq!(engine.synth_render_revisions[SLOT], revision + 1);
+    assert_eq!(engine.active_voice_count_for_slot(SLOT), 0);
 }
 
 #[test]
