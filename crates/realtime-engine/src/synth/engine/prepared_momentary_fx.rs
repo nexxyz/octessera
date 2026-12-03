@@ -1,8 +1,8 @@
 use super::super::scalar_param::ScalarMutation;
 use super::momentary_fx_state::{parse_momentary_fx_kind, MomentaryFxKind, MomentaryFxState};
 use super::momentary_fx_voice::{
-    prepare_voice_update, voice_param_keys, CrushParams, DubThrowParams, FilterSweepParams,
-    FreezeParams, HpRiserParams, PitchShiftParams, ReverseParams, StutterParams, TapeStopParams,
+    prepare_voice_update, voice_param_keys, CrushParams, DubThrowParams, FreezeParams,
+    OctaveSweepParams, PitchShiftParams, ReverseParams, StutterParams, TapeStopParams,
     TranceGateParams, WashParams,
 };
 use super::retired_state::{store_retired_momentary, RetiredAudioState};
@@ -30,14 +30,14 @@ pub struct PreparedMomentaryFxUpdate {
 pub enum MomentaryFxParams {
     Stutter(StutterParams),
     Freeze(FreezeParams),
-    FilterSweep(FilterSweepParams),
+    FilterSweep(OctaveSweepParams),
     PitchShift(PitchShiftParams),
     TapeStop(TapeStopParams),
     Reverse(ReverseParams),
     TranceGate(TranceGateParams),
     DubThrow(DubThrowParams),
     Wash(WashParams),
-    HpRiser(HpRiserParams),
+    HpRiser(OctaveSweepParams),
     Crush(CrushParams),
 }
 

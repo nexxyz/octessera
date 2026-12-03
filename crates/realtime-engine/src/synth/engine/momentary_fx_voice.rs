@@ -10,6 +10,7 @@ mod dub_throw;
 mod filter_sweep;
 mod freeze;
 mod hp_riser;
+mod octave_sweep;
 mod pitch_shift;
 mod reverse;
 mod stutter;
@@ -22,14 +23,13 @@ pub use crush::CrushParams;
 use crush::CrushVoice;
 pub use dub_throw::DubThrowParams;
 use dub_throw::DubThrowVoice;
-pub use filter_sweep::FilterSweepParams;
 use filter_sweep::FilterSweepVoice;
 pub use freeze::FreezeParams;
 use freeze::FreezeVoice;
 #[cfg(test)]
 pub(super) use freeze::FREEZE_INJECT_MS;
-pub use hp_riser::HpRiserParams;
 use hp_riser::HpRiserVoice;
+pub use octave_sweep::OctaveSweepParams;
 pub use pitch_shift::PitchShiftParams;
 use pitch_shift::PitchShiftVoice;
 pub(super) use pitch_shift::PitchStopAction;
@@ -87,7 +87,7 @@ impl MomentaryFxVoice {
                 sample_rate,
             ))),
             MomentaryFxKind::FilterSweep => Self::FilterSweep(Box::new(FilterSweepVoice::new(
-                FilterSweepParams::from_map(params, sample_rate),
+                OctaveSweepParams::filter_sweep(params, sample_rate),
                 sample_rate,
             ))),
             MomentaryFxKind::PitchShift => Self::PitchShift(Box::new(PitchShiftVoice::new(
@@ -116,7 +116,7 @@ impl MomentaryFxVoice {
                 sample_rate,
             ))),
             MomentaryFxKind::HpRiser => Self::HpRiser(Box::new(HpRiserVoice::new(
-                HpRiserParams::from_map(params, sample_rate),
+                OctaveSweepParams::hp_riser(params, sample_rate),
                 sample_rate,
             ))),
             MomentaryFxKind::Crush => Self::Crush(Box::new(CrushVoice::new(
@@ -146,7 +146,7 @@ impl MomentaryFxVoice {
         match self {
             Self::Stutter(voice) => voice.release(),
             Self::Freeze(voice) => voice.release(),
-            Self::FilterSweep(voice) => voice.release(),
+            Self::FilterSweep(voice) => voice.sweep.release(),
             Self::PitchShift(voice) => {
                 let _ = voice.stop();
             }
@@ -155,7 +155,7 @@ impl MomentaryFxVoice {
             Self::TranceGate(voice) => voice.release(),
             Self::DubThrow(voice) => voice.release(),
             Self::Wash(voice) => voice.release(),
-            Self::HpRiser(voice) => voice.release(),
+            Self::HpRiser(voice) => voice.sweep.release(),
             Self::Crush(voice) => voice.release(),
         }
     }
@@ -169,7 +169,7 @@ impl MomentaryFxVoice {
             (Self::TranceGate(voice), Self::TranceGate(next)) => voice.revive(next.params),
             (Self::DubThrow(voice), Self::DubThrow(next)) => voice.revive(next.params),
             (Self::Wash(voice), Self::Wash(next)) => voice.revive(next.params),
-            (Self::HpRiser(voice), Self::HpRiser(next)) => voice.revive(next.params),
+            (Self::HpRiser(voice), Self::HpRiser(next)) => voice.sweep.revive(next.sweep.params),
             (Self::Crush(voice), Self::Crush(next)) => voice.revive(next.params),
             _ => return false,
         }
@@ -180,14 +180,14 @@ impl MomentaryFxVoice {
         match self {
             Self::Stutter(voice) => voice.finished(),
             Self::Freeze(voice) => voice.finished(),
-            Self::FilterSweep(voice) => voice.finished(),
+            Self::FilterSweep(voice) => voice.sweep.finished(),
             Self::PitchShift(voice) => voice.finished(),
             Self::TapeStop(voice) => voice.finished(),
             Self::Reverse(voice) => voice.finished(),
             Self::TranceGate(voice) => voice.finished(),
             Self::DubThrow(voice) => voice.finished(),
             Self::Wash(voice) => voice.finished(),
-            Self::HpRiser(voice) => voice.finished(),
+            Self::HpRiser(voice) => voice.sweep.finished(),
             Self::Crush(voice) => voice.finished(),
         }
     }

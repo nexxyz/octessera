@@ -27,7 +27,7 @@ pub(in crate::synth::engine) fn momentary_state(engine: &SynthEngine) -> Vec<Str
                     )
                 ),
                 MomentaryFxVoice::FilterSweep(voice) => {
-                    format!("{:?}", (voice.sweep_pos, voice.filt_l, voice.filt_r))
+                    format!("{:?}", (voice.sweep.pos, voice.filt_l, voice.filt_r))
                 }
                 MomentaryFxVoice::PitchShift(voice) => format!(
                     "{:?}",

@@ -115,8 +115,8 @@ mod voice_block_sum;
 mod voice_budget;
 
 pub use momentary_fx_voice::{
-    CrushParams, DubThrowParams, FilterSweepParams, FreezeParams, HpRiserParams, PitchShiftParams,
-    ReverseParams, StutterParams, TapeStopParams, TranceGateParams, WashParams,
+    CrushParams, DubThrowParams, FreezeParams, OctaveSweepParams, PitchShiftParams, ReverseParams,
+    StutterParams, TapeStopParams, TranceGateParams, WashParams,
 };
 pub use prepared_control_prepare::{
     prepare_audio_config, prepare_fx_bus_slot, prepare_global_fx_slot,

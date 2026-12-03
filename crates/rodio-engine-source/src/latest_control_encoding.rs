@@ -1,10 +1,9 @@
 use realtime_engine::synth::{
-    BusIdleThreshold, CrushParams, DrumParamId, DspRuntimeConfig, DubThrowParams,
-    FilterSweepParams, FmParamId, FreezeParams, FxParamId, HpRiserParams, MomentaryFxParams,
-    PitchShiftParams, PluckParamId, PreparedMomentaryFxUpdate, ReverseParams, SampleBankParamId,
-    StutterParams, SynthParamId, TapeStopParams, TranceGateParams, VoiceStealingMode, WashParams,
-    WorkerWarningThreshold, BUS_COUNT, BUS_SLOTS_PER_BUS, GLOBAL_FX_SLOT_COUNT,
-    INSTRUMENT_SLOT_COUNT,
+    BusIdleThreshold, CrushParams, DrumParamId, DspRuntimeConfig, DubThrowParams, FmParamId,
+    FreezeParams, FxParamId, MomentaryFxParams, OctaveSweepParams, PitchShiftParams, PluckParamId,
+    PreparedMomentaryFxUpdate, ReverseParams, SampleBankParamId, StutterParams, SynthParamId,
+    TapeStopParams, TranceGateParams, VoiceStealingMode, WashParams, WorkerWarningThreshold,
+    BUS_COUNT, BUS_SLOTS_PER_BUS, GLOBAL_FX_SLOT_COUNT, INSTRUMENT_SLOT_COUNT,
 };
 
 pub(super) const MASTER_CELL: usize = 0;
@@ -358,7 +357,7 @@ pub(super) fn decode_momentary(
             mix: float(0),
             release_len: values[1],
         }),
-        2 => MomentaryFxParams::FilterSweep(FilterSweepParams {
+        2 => MomentaryFxParams::FilterSweep(OctaveSweepParams {
             target_octaves: float(0),
             q: float(1),
             sweep_in_step: float(2),
@@ -389,7 +388,7 @@ pub(super) fn decode_momentary(
             mix: float(2),
         }),
         8 => MomentaryFxParams::Wash(WashParams::new(float(0), float(1), values[2].max(1))),
-        9 => MomentaryFxParams::HpRiser(HpRiserParams {
+        9 => MomentaryFxParams::HpRiser(OctaveSweepParams {
             target_octaves: float(0),
             q: float(1),
             sweep_in_step: float(2),

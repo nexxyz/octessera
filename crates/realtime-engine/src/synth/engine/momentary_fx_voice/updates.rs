@@ -2,7 +2,7 @@ use super::super::super::scalar_param::ScalarMutation;
 use super::super::momentary_fx_state::MomentaryFxKind;
 use super::super::{MomentaryFxParams, PreparedMomentaryFxUpdate};
 use super::{
-    CrushParams, DubThrowParams, FilterSweepParams, FreezeParams, HpRiserParams, MomentaryFxVoice,
+    CrushParams, DubThrowParams, FreezeParams, MomentaryFxVoice, OctaveSweepParams,
     PitchShiftParams, ReverseParams, StutterParams, TapeStopParams, TranceGateParams, WashParams,
 };
 use serde_json::Value;
@@ -31,7 +31,9 @@ impl MomentaryFxVoice {
             (Self::Freeze(voice), MomentaryFxParams::Freeze(next)) => {
                 replace(&mut voice.params, next)
             }
-            (Self::FilterSweep(voice), MomentaryFxParams::FilterSweep(next)) => voice.update(next),
+            (Self::FilterSweep(voice), MomentaryFxParams::FilterSweep(next)) => {
+                voice.sweep.update(next)
+            }
             (Self::PitchShift(voice), MomentaryFxParams::PitchShift(next)) => voice.update(next),
             (Self::TapeStop(voice), MomentaryFxParams::TapeStop(next)) => {
                 replace(&mut voice.params, next)
@@ -50,7 +52,7 @@ impl MomentaryFxVoice {
                 replace(&mut voice.params, next)
             }
             (Self::Wash(voice), MomentaryFxParams::Wash(next)) => replace(&mut voice.params, next),
-            (Self::HpRiser(voice), MomentaryFxParams::HpRiser(next)) => voice.update(next),
+            (Self::HpRiser(voice), MomentaryFxParams::HpRiser(next)) => voice.sweep.update(next),
             (Self::Crush(voice), MomentaryFxParams::Crush(next)) => {
                 replace(&mut voice.params, next)
             }
@@ -74,7 +76,7 @@ pub(in crate::synth::engine) fn prepare_voice_update(
             MomentaryFxParams::Freeze(FreezeParams::from_map(params, sample_rate))
         }
         MomentaryFxKind::FilterSweep => {
-            MomentaryFxParams::FilterSweep(FilterSweepParams::from_map(params, sample_rate))
+            MomentaryFxParams::FilterSweep(OctaveSweepParams::filter_sweep(params, sample_rate))
         }
         MomentaryFxKind::PitchShift => {
             MomentaryFxParams::PitchShift(PitchShiftParams::from_map(params, sample_rate))
@@ -93,7 +95,7 @@ pub(in crate::synth::engine) fn prepare_voice_update(
         }
         MomentaryFxKind::Wash => MomentaryFxParams::Wash(WashParams::from_map(params, sample_rate)),
         MomentaryFxKind::HpRiser => {
-            MomentaryFxParams::HpRiser(HpRiserParams::from_map(params, sample_rate))
+            MomentaryFxParams::HpRiser(OctaveSweepParams::hp_riser(params, sample_rate))
         }
         MomentaryFxKind::Crush => MomentaryFxParams::Crush(CrushParams::from_map(params)),
     };
