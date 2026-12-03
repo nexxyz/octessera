@@ -345,3 +345,36 @@ pub(crate) fn behavior_row_uses_the_behavior_layout_for_caps_hints_and_turns() {
     );
     assert_eq!(runner.menu.current_label(), Some("Beh.: life"));
 }
+
+#[test]
+fn shapes_rows_map_life_spawn_interval_and_shape_to_the_aux_encoders() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.skip_startup_splash();
+    select_behavior(&mut runner, "shapes");
+    runner.menu.open_labels(&["Build", "L1: shapes"]);
+    runner.menu.select_label("Lifespan");
+    let _ = runner.messages_with_snapshot().unwrap();
+
+    let hints = runner.aux_hints();
+    assert_eq!(hints.normal[1].turn.as_ref().unwrap().text, "L1 Life");
+    assert_eq!(hints.normal[2].turn.as_ref().unwrap().text, "L1 Interval");
+    assert_eq!(hints.shift[0].turn.as_ref().unwrap().text, "L1 Shape");
+
+    let lifespan = runner.active_layer().behavior_config["lifespan"].as_i64();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "aux2", "delta": 1 }),
+    );
+    assert_eq!(
+        runner.active_layer().behavior_config["lifespan"].as_i64(),
+        Some(lifespan.unwrap_or(3) + 1)
+    );
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "aux3" }),
+    );
+    assert_eq!(
+        runner.display.toast.as_ref().unwrap().message,
+        "Clk-3: Spawn"
+    );
+}

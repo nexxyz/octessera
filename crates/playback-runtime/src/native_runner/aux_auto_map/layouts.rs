@@ -133,7 +133,7 @@ impl NativeRunner {
                 )),
                 None,
             ]),
-            "pulse" => self.with_step_rate([
+            "shapes" => self.with_step_rate([
                 Some(self.turn_slot(format!("{layer_prefix}.lifespan"), "Life")),
                 Some(self.turn_press_slot(
                     format!("{layer_prefix}.autoPulseInterval"),
