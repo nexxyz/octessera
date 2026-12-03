@@ -192,13 +192,16 @@ pub(crate) fn run_hardware_fault_mode(mut fault: Box<HardwareFault>) -> ! {
 }
 
 #[derive(Debug, PartialEq)]
-enum Wake {
+pub(crate) enum Wake {
     Quiet,
     Input,
     Lost,
 }
 
-fn wait_for_wake(events: &crate::runtime_handoff::Receiver<HardwareEvent>, until: Instant) -> Wake {
+pub(crate) fn wait_for_wake(
+    events: &crate::runtime_handoff::Receiver<HardwareEvent>,
+    until: Instant,
+) -> Wake {
     match events.recv_timeout(until.saturating_duration_since(Instant::now())) {
         Ok(_) => {
             while events.try_recv().is_ok() {}
