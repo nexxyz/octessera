@@ -369,6 +369,13 @@ fn shapes_rows_map_life_spawn_interval_and_shape_to_the_aux_encoders() {
         runner.active_layer().behavior_config["lifespan"].as_i64(),
         Some(lifespan.unwrap_or(3) + 1)
     );
+    let shapes = |runner: &NativeRunner| match runner.active_layer().engine.state() {
+        platform_core::NativeBehaviorState::Shapes(state) => {
+            (state.pulses.len(), state.pulse_shape.clone())
+        }
+        _ => panic!("layer 1 is not shapes"),
+    };
+    let before = shapes(&runner).0;
     let _ = device_input(
         &mut runner,
         json!({ "type": "encoder_press", "id": "aux3" }),
@@ -377,4 +384,20 @@ fn shapes_rows_map_life_spawn_interval_and_shape_to_the_aux_encoders() {
         runner.display.toast.as_ref().unwrap().message,
         "Clk-3: Spawn"
     );
+    assert_eq!(shapes(&runner).0, before + 1);
+
+    assert_eq!(shapes(&runner).1, "ring");
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "button_shift", "pressed": true }),
+    );
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 }),
+    );
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "button_shift", "pressed": false }),
+    );
+    assert_eq!(shapes(&runner).1, "filled");
 }
