@@ -30,8 +30,6 @@ pub fn on_tick(state: NoneState, _context: &mut BehaviorContext) -> NoneState {
 
 pub fn render_model(_state: &NoneState) -> BehaviorRenderModel {
     BehaviorRenderModel {
-        name: "none".into(),
-        status_line: "Idle".into(),
         tiles: vec![false; TILE_COUNT],
         palette: crate::BehaviorRenderPalette {
             active: crate::palette::GRAY,
@@ -76,8 +74,6 @@ mod tests {
     fn none_render_and_serialization_match_contract() {
         let state = init(Value::Null).unwrap();
         let model = render_model(&state);
-        assert_eq!(model.name, "none");
-        assert_eq!(model.status_line, "Idle");
         assert!(model.tiles.iter().all(|tile| !tile));
         assert!(model.trigger_types.is_none());
 

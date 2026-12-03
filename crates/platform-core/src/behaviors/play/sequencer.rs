@@ -136,14 +136,7 @@ pub(crate) fn reset_transport_phase(state: &mut SequencerState) {
 }
 
 pub fn render_model(state: &SequencerState) -> BehaviorRenderModel {
-    let status_line = if state.pages_x * state.pages_y > 1 {
-        format!("Page {},{}", state.page_x, state.page_y)
-    } else {
-        "Manual".into()
-    };
     BehaviorRenderModel {
-        name: "sequencer".into(),
-        status_line,
         tiles: state.tiles.clone(),
         palette: crate::BehaviorRenderPalette {
             active: crate::palette::WHITE,

@@ -120,8 +120,6 @@ impl BehaviorContext {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BehaviorRenderModel {
-    pub name: String,
-    pub status_line: String,
     pub tiles: Vec<bool>,
     #[serde(default)]
     pub palette: BehaviorRenderPalette,

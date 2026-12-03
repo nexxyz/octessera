@@ -280,11 +280,7 @@ fn triggers_from_forest_cells(previous: &[u8], next: &[u8]) -> Vec<TileTriggerTy
 }
 
 pub fn forest_fire_render_model(state: &ForestFireState) -> BehaviorRenderModel {
-    let trees = state.cells.iter().filter(|cell| **cell == TREE).count();
-    let fires = state.cells.iter().filter(|cell| **cell == BURNING).count();
     BehaviorRenderModel {
-        name: "forest fire".into(),
-        status_line: format!("T:{trees} F:{fires}"),
         tiles: state.cells.iter().map(|cell| *cell != EMPTY).collect(),
         palette: crate::BehaviorRenderPalette {
             active: crate::palette::YELLOW,

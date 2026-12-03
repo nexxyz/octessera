@@ -200,11 +200,7 @@ pub fn cracks_on_tick(mut state: CracksState, _: &mut BehaviorContext) -> Cracks
 }
 
 pub fn cracks_render_model(state: &CracksState) -> BehaviorRenderModel {
-    let cracks = state.tiles.iter().filter(|c| **c == CRACK).count();
-    let tips = state.tiles.iter().filter(|c| **c == TIP).count();
     BehaviorRenderModel {
-        name: "cracks".into(),
-        status_line: format!("C:{cracks} T:{tips}"),
         tiles: visible_tiles(&state.tiles, &state.stress),
         palette: crate::BehaviorRenderPalette {
             active: [255, 245, 210],

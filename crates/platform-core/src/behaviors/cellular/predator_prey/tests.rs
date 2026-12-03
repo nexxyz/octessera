@@ -30,7 +30,6 @@ fn menu_palette_normalize_and_serialization() {
         v
     );
     let model = predator_prey_render_model(&s);
-    assert_eq!(model.name, "predator prey");
     assert_eq!(model.palette.inactive, crate::palette::BLACK);
     assert_eq!(model.palette.stable, crate::palette::GREEN);
 }

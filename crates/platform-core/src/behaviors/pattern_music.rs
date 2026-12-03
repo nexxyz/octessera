@@ -43,7 +43,6 @@ struct PatternBehaviorConfig {
 #[derive(Clone, Copy)]
 pub struct PatternBehaviorSpec {
     pub id: &'static str,
-    pub label: &'static str,
     pub density_pct: u8,
     pub variation_pct: u8,
     pub cycle_length: u8,
@@ -51,25 +50,24 @@ pub struct PatternBehaviorSpec {
 }
 
 const SPECS: &[PatternBehaviorSpec] = &[
-    spec("weave", "weave", 42, 66, 16, 17),
-    spec("polyrhythm", "polyrhythm", 34, 72, 15, 23),
-    spec("breaks", "breaks", 31, 85, 16, 29),
-    spec("fills", "fills", 28, 78, 8, 31),
-    spec("clave", "clave", 24, 48, 16, 37),
-    spec("groove", "groove", 40, 58, 16, 41),
-    spec("euclid", "euclid", 32, 52, 13, 43),
-    spec("ostinato", "ostinato", 33, 44, 12, 47),
-    spec("motif", "motif", 30, 60, 10, 53),
-    spec("canon", "canon", 35, 50, 14, 59),
-    spec("chords", "chords", 45, 38, 8, 61),
-    spec("contour", "contour", 32, 68, 16, 67),
-    spec("cadence", "cadence", 29, 42, 16, 71),
-    spec("phrase", "phrase", 38, 64, 24, 73),
+    spec("weave", 42, 66, 16, 17),
+    spec("polyrhythm", 34, 72, 15, 23),
+    spec("breaks", 31, 85, 16, 29),
+    spec("fills", 28, 78, 8, 31),
+    spec("clave", 24, 48, 16, 37),
+    spec("groove", 40, 58, 16, 41),
+    spec("euclid", 32, 52, 13, 43),
+    spec("ostinato", 33, 44, 12, 47),
+    spec("motif", 30, 60, 10, 53),
+    spec("canon", 35, 50, 14, 59),
+    spec("chords", 45, 38, 8, 61),
+    spec("contour", 32, 68, 16, 67),
+    spec("cadence", 29, 42, 16, 71),
+    spec("phrase", 38, 64, 24, 73),
 ];
 
 const fn spec(
     id: &'static str,
-    label: &'static str,
     density_pct: u8,
     variation_pct: u8,
     cycle_length: u8,
@@ -77,7 +75,6 @@ const fn spec(
 ) -> PatternBehaviorSpec {
     PatternBehaviorSpec {
         id,
-        label,
         density_pct,
         variation_pct,
         cycle_length,
@@ -160,15 +157,7 @@ pub(crate) fn reset_transport_phase(state: &mut PatternBehaviorState) {
 }
 
 pub fn pattern_render_model(state: &PatternBehaviorState) -> BehaviorRenderModel {
-    let label = pattern_spec(&state.kind)
-        .map(|spec| spec.label)
-        .unwrap_or(state.kind.as_str());
     BehaviorRenderModel {
-        name: label.to_string(),
-        status_line: format!(
-            "{} d{} v{}",
-            state.cycle_length, state.density_pct, state.variation_pct
-        ),
         tiles: state.tiles.clone(),
         palette: Default::default(),
         trigger_types: Some(state.trigger_types.clone()),

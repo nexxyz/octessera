@@ -138,15 +138,7 @@ pub fn gravity_on_tick(mut state: GravityState, _context: &mut BehaviorContext) 
 }
 
 pub fn gravity_render_model(state: &GravityState) -> BehaviorRenderModel {
-    let sand = state.tiles.iter().filter(|tile| **tile == SAND).count();
-    let moving = state
-        .trigger_types
-        .iter()
-        .filter(|t| **t == TileTriggerType::Activate)
-        .count();
     BehaviorRenderModel {
-        name: "gravity".into(),
-        status_line: format!("G:{} M:{moving} S:{sand}", state.gravity_dir),
         tiles: state.tiles.iter().map(|tile| *tile == SAND).collect(),
         palette: crate::BehaviorRenderPalette {
             active: [255, 220, 120],

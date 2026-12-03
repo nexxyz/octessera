@@ -66,8 +66,6 @@ fn ant_render_and_config_menu_match_contract() {
     let mut state = ant_init(serde_json::json!({ "ants": [] })).unwrap();
     state.ants.push(AntAgent { x: 1, y: 2, dir: 0 });
     let model = ant_render_model(&state);
-    assert_eq!(model.name, "ant");
-    assert_eq!(model.status_line, "1 ant");
     assert!(model.tiles[grid_index(1, 2)]);
     let menu = ant_config_menu();
     assert_eq!(

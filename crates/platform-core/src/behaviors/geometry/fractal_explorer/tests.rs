@@ -26,9 +26,7 @@ fn menu_palette_normalize_serialize() {
         v
     );
     let model = fractal_explorer_render_model(&s);
-    assert_eq!(model.name, "fractal explorer");
     assert_eq!(model.palette.active, [255, 220, 180]);
-    assert!(model.status_line.contains("Z:4"));
 }
 
 #[test]

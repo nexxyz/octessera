@@ -169,11 +169,7 @@ pub fn lightning_on_tick(
 }
 
 pub fn lightning_render_model(state: &LightningState) -> BehaviorRenderModel {
-    let leaders = state.leaders.len();
-    let flash = state.tiles.iter().filter(|c| **c == FLASH).count();
     BehaviorRenderModel {
-        name: "lightning".into(),
-        status_line: format!("L:{leaders} F:{flash}"),
         tiles: visible(&state.tiles),
         palette: crate::BehaviorRenderPalette {
             active: [255, 255, 180],

@@ -196,12 +196,6 @@ fn scheduled_ball(step: usize) -> Ball {
 
 pub fn bounce_render_model(state: &BounceState) -> BehaviorRenderModel {
     BehaviorRenderModel {
-        name: "bounce".into(),
-        status_line: format!(
-            "{} ball{}",
-            state.balls.len(),
-            if state.balls.len() == 1 { "" } else { "s" }
-        ),
         tiles: state.tiles.clone(),
         palette: crate::BehaviorRenderPalette {
             active: crate::palette::WHITE,

@@ -32,7 +32,6 @@ fn menu_normalize_serialize_and_restore_quiet() {
     assert!(value.get("tickCounter").is_none());
     let restored = ising_deserialize(value.clone()).unwrap();
     assert_eq!(ising_serialize(&restored).unwrap(), value);
-    assert_eq!(ising_render_model(&restored).name, "ising");
 }
 
 #[test]
@@ -141,7 +140,6 @@ fn tick_uses_neighbors_field_heat_and_clipped_edges() {
             ticked.trigger_types[grid_index(0, 0)],
             TileTriggerType::Deactivate
         );
-        assert!(ising_render_model(&ticked).status_line.starts_with("+:"));
     });
 }
 

@@ -156,8 +156,6 @@ pub fn on_tick(state: LifeState, _context: &mut BehaviorContext) -> LifeState {
 
 pub fn render_model(state: &LifeState) -> BehaviorRenderModel {
     BehaviorRenderModel {
-        name: "game of life".into(),
-        status_line: format!("Gen {}", state.generation),
         tiles: state.cells.clone(),
         palette: crate::BehaviorRenderPalette {
             active: crate::palette::BEHAVIOR_PRIMARY_MAGENTA,

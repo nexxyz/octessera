@@ -81,8 +81,6 @@ pub(crate) fn sequencer_behavior_is_native_and_paintable() {
 
     let model = runner.active_engine().model().unwrap();
     assert_eq!(runner.active_behavior().id(), "sequencer");
-    assert_eq!(model.name, "sequencer");
-    assert_eq!(model.status_line, "Manual");
     assert!(model.tiles[platform_core::grid_index(2, 3)]);
 }
 
@@ -150,7 +148,7 @@ pub(crate) fn behavior_menu_actions_dispatch_selected_action_type() {
     );
 
     let model = runner.active_engine().model().unwrap();
-    assert_eq!(model.name, "ant");
+    assert_eq!(runner.active_behavior().id(), "ant");
     assert!(model.tiles.iter().any(|tile| *tile));
 }
 

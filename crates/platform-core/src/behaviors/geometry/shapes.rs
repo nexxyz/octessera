@@ -248,13 +248,6 @@ pub fn shapes_on_tick(state: ShapesState, _context: &mut BehaviorContext) -> Sha
 
 pub fn shapes_render_model(state: &ShapesState) -> BehaviorRenderModel {
     BehaviorRenderModel {
-        name: "shapes".into(),
-        status_line: format!(
-            "{} pulse{} [{}]",
-            state.pulses.len(),
-            if state.pulses.len() == 1 { "" } else { "s" },
-            state.pulse_shape
-        ),
         tiles: state.lifetimes.iter().map(|life| *life > 0).collect(),
         palette: crate::BehaviorRenderPalette {
             active: crate::palette::WHITE,

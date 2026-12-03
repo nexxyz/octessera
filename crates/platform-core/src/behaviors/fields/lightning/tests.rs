@@ -28,7 +28,6 @@ fn menu_palette_and_normalization_contract() {
     assert_eq!(state.leader_limit, 8);
     assert!(!state.trigger_types.contains(&TileTriggerType::Activate));
     let model = lightning_render_model(&state);
-    assert_eq!(model.name, "lightning");
     assert_eq!(model.palette.inactive, crate::palette::BLACK);
     assert_eq!(model.palette.active, [255, 255, 180]);
 

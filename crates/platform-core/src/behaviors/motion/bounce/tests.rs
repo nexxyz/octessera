@@ -112,8 +112,6 @@ fn both_walls_of_each_axis_reflect_alike() {
 fn bounce_render_and_config_menu_match_contract() {
     let state = bounce_init(serde_json::json!({ "balls": [] })).unwrap();
     let model = bounce_render_model(&state);
-    assert_eq!(model.name, "bounce");
-    assert_eq!(model.status_line, "0 balls");
     assert_eq!(model.trigger_types.as_ref().unwrap().len(), TILE_COUNT);
     assert_eq!(
         bounce_config_menu()

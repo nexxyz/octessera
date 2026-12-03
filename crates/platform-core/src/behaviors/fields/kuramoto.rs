@@ -100,16 +100,8 @@ pub fn kuramoto_on_tick(mut state: KuramotoState, _context: &mut BehaviorContext
 }
 
 pub fn kuramoto_render_model(state: &KuramotoState) -> BehaviorRenderModel {
-    let flash = state
-        .trigger_types
-        .iter()
-        .filter(|trigger| **trigger == TileTriggerType::Activate)
-        .count();
     let visible = visible_tiles(&state.phases);
-    let sync = visible.iter().filter(|tile| **tile).count() * 100 / TILE_COUNT;
     BehaviorRenderModel {
-        name: "kuramoto".into(),
-        status_line: format!("sync:{sync}% flash:{flash}"),
         tiles: visible,
         palette: crate::BehaviorRenderPalette {
             active: [255, 255, 200],

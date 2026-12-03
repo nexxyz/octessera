@@ -93,7 +93,6 @@ fn menu_palette_and_normalization_contract() {
     assert_eq!(cyclic_serialize(&restored).unwrap(), serialized);
 
     let model = cyclic_render_model(&state);
-    assert_eq!(model.name, "cyclic");
     assert_eq!(model.palette.inactive, crate::palette::BLACK);
     assert_eq!(model.palette.active, [255, 120, 220]);
 }

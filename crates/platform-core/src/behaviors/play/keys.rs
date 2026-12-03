@@ -164,13 +164,6 @@ pub fn keys_on_tick(state: KeysState, _context: &mut BehaviorContext) -> KeysSta
 
 pub fn keys_render_model(state: &KeysState) -> BehaviorRenderModel {
     BehaviorRenderModel {
-        name: "keys".into(),
-        status_line: if state.quantize == KeysQuantize::Immediate {
-            "Immediate"
-        } else {
-            "Quantized"
-        }
-        .into(),
         tiles: state.tiles.clone(),
         palette: crate::BehaviorRenderPalette {
             active: crate::palette::WHITE,
@@ -374,8 +367,6 @@ mod tests {
         let mut state = keys_init(serde_json::json!({ "quantize": "step" })).unwrap();
         state.tiles[3] = true;
         let model = keys_render_model(&state);
-        assert_eq!(model.name, "keys");
-        assert_eq!(model.status_line, "Quantized");
         assert_eq!(model.trigger_types.as_ref().unwrap().len(), TILE_COUNT);
 
         let mut raw = serde_json::to_value(&state).unwrap();

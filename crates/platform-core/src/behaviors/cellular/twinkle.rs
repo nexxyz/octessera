@@ -141,10 +141,7 @@ pub fn twinkle_on_tick(mut state: TwinkleState, _context: &mut BehaviorContext) 
 }
 
 pub fn twinkle_render_model(state: &TwinkleState) -> BehaviorRenderModel {
-    let stars = state.tiles.iter().filter(|tile| **tile).count();
     BehaviorRenderModel {
-        name: "twinkle".into(),
-        status_line: format!("S:{stars}/{}", state.density),
         tiles: state.tiles.clone(),
         palette: crate::BehaviorRenderPalette {
             active: [80, 170, 255],

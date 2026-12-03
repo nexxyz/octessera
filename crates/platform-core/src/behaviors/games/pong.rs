@@ -279,8 +279,6 @@ pub fn render_model(state: &PongState) -> BehaviorRenderModel {
         colors[grid_index(usize::from(ball.x), usize::from(ball.y))] = palette.0;
     }
     BehaviorRenderModel {
-        name: "pong".into(),
-        status_line: format!("{} : {}", state.score[0], state.score[1]),
         tiles,
         palette: BehaviorRenderPalette {
             active: palette.0,

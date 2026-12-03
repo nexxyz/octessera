@@ -25,7 +25,6 @@ fn menu_palette_normalize_serialize() {
         v
     );
     let model = cracks_render_model(&s);
-    assert_eq!(model.name, "cracks");
     assert_eq!(model.palette.active, [255, 245, 210]);
 
     let malformed = cracks_deserialize(serde_json::json!({

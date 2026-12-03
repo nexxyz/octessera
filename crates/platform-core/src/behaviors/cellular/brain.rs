@@ -211,8 +211,6 @@ fn seed_scheduled_cells(
 
 pub fn brain_render_model(state: &BrainState) -> BehaviorRenderModel {
     BehaviorRenderModel {
-        name: "brain".into(),
-        status_line: format!("Gen {}", state.generation),
         tiles: state.cells.iter().map(|cell| *cell == 1).collect(),
         palette: crate::BehaviorRenderPalette {
             active: crate::palette::WHITE,

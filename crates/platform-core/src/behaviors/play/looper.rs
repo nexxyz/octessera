@@ -246,13 +246,6 @@ pub(crate) fn reset_transport_phase(state: &mut LooperState) {
 
 pub fn looper_render_model(state: &LooperState) -> BehaviorRenderModel {
     BehaviorRenderModel {
-        name: "looper".into(),
-        status_line: format!(
-            "{} {}/{}",
-            state.mode.as_str(),
-            state.step_index + 1,
-            state.length_steps
-        ),
         tiles: state.tiles.clone(),
         palette: crate::BehaviorRenderPalette {
             active: crate::palette::WHITE,

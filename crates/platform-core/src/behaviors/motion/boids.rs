@@ -171,10 +171,7 @@ pub fn boids_on_tick(mut state: BoidsState, _context: &mut BehaviorContext) -> B
 
 pub fn boids_render_model(state: &BoidsState) -> BehaviorRenderModel {
     let occ = occupancy(state);
-    let tiles = occ.iter().filter(|v| **v).count();
     BehaviorRenderModel {
-        name: "boids".into(),
-        status_line: format!("B:{} T:{tiles}", state.active_count),
         tiles: occ,
         palette: crate::BehaviorRenderPalette {
             active: [255, 240, 160],

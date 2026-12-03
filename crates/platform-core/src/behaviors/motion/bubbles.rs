@@ -310,12 +310,6 @@ pub fn bubbles_on_tick(state: BubblesState, _context: &mut BehaviorContext) -> B
 
 pub fn bubbles_render_model(state: &BubblesState) -> BehaviorRenderModel {
     BehaviorRenderModel {
-        name: "bubbles".into(),
-        status_line: format!(
-            "{} bubble{}",
-            state.bubbles.len(),
-            if state.bubbles.len() == 1 { "" } else { "s" }
-        ),
         tiles: state.tiles.clone(),
         palette: crate::BehaviorRenderPalette {
             active: crate::palette::WHITE,

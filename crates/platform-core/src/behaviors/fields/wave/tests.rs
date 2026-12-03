@@ -62,8 +62,6 @@ fn menu_palette_and_normalization_contract() {
     assert_eq!(state.trigger_types[0], TileTriggerType::Stable);
 
     let model = wave_render_model(&state);
-    assert_eq!(model.name, "wave");
-    assert!(model.status_line.starts_with("energy:"));
     assert_eq!(model.palette.inactive, crate::palette::BLACK);
     assert_eq!(model.palette.active, [180, 240, 255]);
 }

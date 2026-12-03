@@ -332,10 +332,7 @@ pub fn render_model(state: &BlockoutState) -> BehaviorRenderModel {
     if let Some(index) = ball_index(state) {
         colors[index] = YELLOW;
     }
-    let blocks: u32 = state.rows.iter().map(|row| row.blocks.count_ones()).sum();
     BehaviorRenderModel {
-        name: "blockout".into(),
-        status_line: format!("B:{blocks} R:{}", state.rows_cleared),
         tiles: tiles(state),
         palette: BehaviorRenderPalette {
             active: YELLOW,

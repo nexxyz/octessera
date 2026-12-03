@@ -172,7 +172,6 @@ fn config_menu_normalization_serialization_and_render_contract() {
         ),
         (4, 4, 8, 1)
     );
-    assert_eq!(bubbles_render_model(&state).name, "bubbles");
     assert_eq!(bubbles_config_menu().last().unwrap().key, "addBubble");
     let serialized = bubbles_serialize(&state).unwrap();
     assert!(serialized.get("tickCounter").is_none());

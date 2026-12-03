@@ -36,7 +36,6 @@ fn init_creates_seed_cluster_and_grid_press_toggles_the_tiles_cell() {
 fn dla_render_and_config_menu_match_contract() {
     let state = dla_init(Value::Null).unwrap();
     let model = dla_render_model(&state);
-    assert_eq!(model.name, "dla");
     assert_eq!(model.trigger_types.as_ref().unwrap().len(), TILE_COUNT);
     assert_eq!(
         dla_config_menu()

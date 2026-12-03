@@ -268,11 +268,6 @@ fn touches_rim(cells: &[bool]) -> bool {
 
 pub fn dla_render_model(state: &DlaState) -> BehaviorRenderModel {
     BehaviorRenderModel {
-        name: "dla".into(),
-        status_line: format!(
-            "Cells: {}",
-            state.cells.iter().filter(|cell| **cell).count()
-        ),
         tiles: state.cells.clone(),
         palette: crate::BehaviorRenderPalette {
             active: crate::palette::YELLOW,

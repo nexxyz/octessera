@@ -32,7 +32,6 @@ fn menu_palette_normalize_serialize() {
         v
     );
     let model = ink_render_model(&s);
-    assert_eq!(model.name, "ink");
     assert_eq!(model.palette.active, [120, 80, 255]);
     assert_eq!(model.palette.inactive, crate::palette::BLACK);
 }

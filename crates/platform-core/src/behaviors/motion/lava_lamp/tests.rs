@@ -169,7 +169,6 @@ fn tick_merge_split_reflect() {
         lava_lamp_init(json!({"activeCount":1,"blobCount":1,"radius":[40],"heatPct":100})).unwrap();
     let t = lava_lamp_on_tick(s, &mut c);
     assert!(t.active_count >= 1);
-    assert_eq!(lava_lamp_render_model(&t).name, "lava lamp")
 }
 
 #[test]

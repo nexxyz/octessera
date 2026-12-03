@@ -154,8 +154,6 @@ pub fn lava_lamp_on_tick(mut s: LavaLampState, _: &mut BehaviorContext) -> LavaL
 pub fn lava_lamp_render_model(s: &LavaLampState) -> BehaviorRenderModel {
     let f = field(s);
     BehaviorRenderModel {
-        name: "lava lamp".into(),
-        status_line: format!("B:{} M:{}", s.active_count, s.last_merge_count),
         tiles: f.iter().map(|v| *v >= VISIBLE).collect(),
         palette: crate::BehaviorRenderPalette {
             active: [255, 120, 80],

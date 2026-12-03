@@ -184,10 +184,7 @@ pub fn physarum_on_tick(mut state: PhysarumState, _: &mut BehaviorContext) -> Ph
 
 pub fn physarum_render_model(state: &PhysarumState) -> BehaviorRenderModel {
     let tiles = render(state);
-    let t = state.trail.iter().filter(|v| **v >= VISIBLE).count();
     BehaviorRenderModel {
-        name: "physarum".into(),
-        status_line: format!("A:{} T:{t}", state.active_count),
         tiles,
         palette: crate::BehaviorRenderPalette {
             active: [240, 255, 140],

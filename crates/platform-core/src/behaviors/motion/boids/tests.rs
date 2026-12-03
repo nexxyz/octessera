@@ -28,7 +28,6 @@ fn menu_palette_normalize_serialize() {
         v
     );
     let model = boids_render_model(&s);
-    assert_eq!(model.name, "boids");
     assert_eq!(model.palette.active, [255, 240, 160]);
     assert_eq!(model.palette.inactive, crate::palette::BLACK);
 }

@@ -241,12 +241,6 @@ fn scheduled_ant(step: usize) -> AntAgent {
 pub fn ant_render_model(state: &AntState) -> BehaviorRenderModel {
     let cells = ant_cells_with_agents(state);
     BehaviorRenderModel {
-        name: "ant".into(),
-        status_line: format!(
-            "{} ant{}",
-            state.ants.len(),
-            if state.ants.len() == 1 { "" } else { "s" }
-        ),
         tiles: cells,
         palette: crate::BehaviorRenderPalette {
             active: crate::palette::BLACK,

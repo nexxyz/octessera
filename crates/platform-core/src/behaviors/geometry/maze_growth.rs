@@ -197,15 +197,7 @@ pub fn maze_growth_on_tick(mut state: MazeGrowthState, _: &mut BehaviorContext) 
     state
 }
 pub fn maze_growth_render_model(state: &MazeGrowthState) -> BehaviorRenderModel {
-    let p = state
-        .tiles
-        .iter()
-        .filter(|c| **c == PATH || **c == WALKER)
-        .count();
-    let f = state.tiles.iter().filter(|c| **c == FRONTIER).count();
     BehaviorRenderModel {
-        name: "maze growth".into(),
-        status_line: format!("P:{p} F:{f}"),
         tiles: state.tiles.iter().map(|c| *c != WALL).collect(),
         palette: crate::BehaviorRenderPalette {
             active: crate::palette::YELLOW,

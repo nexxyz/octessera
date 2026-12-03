@@ -143,20 +143,7 @@ pub fn wave_on_tick(mut state: WaveState, _context: &mut BehaviorContext) -> Wav
 }
 
 pub fn wave_render_model(state: &WaveState) -> BehaviorRenderModel {
-    let energy = state
-        .displacement
-        .iter()
-        .map(|value| value.unsigned_abs() as usize)
-        .sum::<usize>()
-        / 64;
-    let peaks = state
-        .trigger_types
-        .iter()
-        .filter(|trigger| **trigger == TileTriggerType::Activate)
-        .count();
     BehaviorRenderModel {
-        name: "wave".into(),
-        status_line: format!("energy:{energy} peaks:{peaks}"),
         tiles: state
             .displacement
             .iter()

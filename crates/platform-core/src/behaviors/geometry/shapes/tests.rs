@@ -28,8 +28,6 @@ fn pulse_expands_lifespans_and_wavefront_only_adds_leading_edge() {
 fn shapes_render_and_config_menu_match_contract() {
     let state = shapes_init(Value::Null).unwrap();
     let model = shapes_render_model(&state);
-    assert_eq!(model.name, "shapes");
-    assert!(model.status_line.contains("ring"));
     assert_eq!(model.trigger_types.as_ref().unwrap().len(), TILE_COUNT);
     assert_eq!(
         shapes_config_menu()

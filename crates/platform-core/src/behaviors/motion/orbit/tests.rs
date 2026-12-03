@@ -29,7 +29,6 @@ fn menu_palette_normalize_serialize() {
         v
     );
     let model = orbit_render_model(&s);
-    assert_eq!(model.name, "orbit");
     assert_eq!(model.palette.active, [255, 210, 120]);
     assert_eq!(model.palette.inactive, crate::palette::BLACK);
 

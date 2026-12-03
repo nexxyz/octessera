@@ -150,11 +150,7 @@ pub fn reaction_diffusion_on_tick(
 }
 
 pub fn reaction_diffusion_render_model(state: &ReactionDiffusionState) -> BehaviorRenderModel {
-    let visible = state.b.iter().filter(|v| **v >= VISIBLE).count();
-    let edges = edge_count(&state.b);
     BehaviorRenderModel {
-        name: "reaction diffusion".into(),
-        status_line: format!("B:{visible} E:{edges}"),
         tiles: state.b.iter().map(|v| *v >= VISIBLE).collect(),
         palette: crate::BehaviorRenderPalette {
             active: [120, 255, 220],
@@ -309,29 +305,6 @@ fn triggers(p: &[u8], n: &[u8], forced: &[usize]) -> Vec<TileTriggerType> {
         t[*i] = TileTriggerType::Activate;
     }
     t
-}
-fn edge_count(b: &[u8]) -> usize {
-    let mut count = 0;
-    for y in 0..GRID_HEIGHT {
-        for x in 0..GRID_WIDTH {
-            let i = grid_index(x, y);
-            if b[i] < VISIBLE {
-                continue;
-            }
-            let edge = [(0, 1), (1, 0), (0, -1), (-1, 0)].iter().any(|(dx, dy)| {
-                match (x.checked_add_signed(*dx), y.checked_add_signed(*dy)) {
-                    (Some(nx), Some(ny)) if nx < GRID_WIDTH && ny < GRID_HEIGHT => {
-                        b[grid_index(nx, ny)] < VISIBLE
-                    }
-                    _ => true,
-                }
-            });
-            if edge {
-                count += 1
-            }
-        }
-    }
-    count
 }
 
 #[cfg(test)]

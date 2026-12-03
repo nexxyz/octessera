@@ -64,8 +64,6 @@ fn spread_burnout_growth_input_action_and_render_contract() {
     .contains(&BURNING));
 
     let model = forest_fire_render_model(&next);
-    assert_eq!(model.name, "forest fire");
-    assert!(model.status_line.starts_with("T:"));
     assert_eq!(model.trigger_types.unwrap().len(), TILE_COUNT);
 }
 

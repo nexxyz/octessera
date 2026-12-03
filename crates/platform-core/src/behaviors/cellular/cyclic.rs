@@ -113,10 +113,7 @@ pub fn cyclic_on_tick(mut state: CyclicState, _context: &mut BehaviorContext) ->
 }
 
 pub fn cyclic_render_model(state: &CyclicState) -> BehaviorRenderModel {
-    let active = state.cells.iter().filter(|cell| **cell == FRONT).count();
     BehaviorRenderModel {
-        name: "cyclic".into(),
-        status_line: format!("S:{} T:{} A:{active}", state.states, state.threshold),
         tiles: state.cells.iter().map(|cell| *cell == FRONT).collect(),
         palette: crate::BehaviorRenderPalette {
             active: [255, 120, 220],

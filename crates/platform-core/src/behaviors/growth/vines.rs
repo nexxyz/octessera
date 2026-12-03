@@ -170,11 +170,7 @@ pub fn vines_on_tick(mut state: VinesState, _: &mut BehaviorContext) -> VinesSta
     state
 }
 pub fn vines_render_model(state: &VinesState) -> BehaviorRenderModel {
-    let visible = state.tiles.iter().filter(|c| **c != EMPTY).count();
-    let tips = state.tiles.iter().filter(|c| **c == TIP).count();
     BehaviorRenderModel {
-        name: "vines".into(),
-        status_line: format!("V:{visible} T:{tips}"),
         tiles: state.tiles.iter().map(|c| *c != EMPTY).collect(),
         palette: crate::BehaviorRenderPalette {
             active: [170, 255, 100],

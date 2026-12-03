@@ -78,8 +78,6 @@ fn menu_palette_and_normalization_contract() {
     assert!(!state.trigger_types.contains(&TileTriggerType::Activate));
 
     let model = kuramoto_render_model(&state);
-    assert_eq!(model.name, "kuramoto");
-    assert!(model.status_line.starts_with("sync:"));
     assert_eq!(model.palette.inactive, crate::palette::BLACK);
     assert_eq!(model.palette.active, [255, 255, 200]);
 }

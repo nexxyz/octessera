@@ -44,8 +44,6 @@ fn init_menu_and_palette_contract() {
     assert_eq!(menu[5].key, "seedCrystal");
 
     let model = crystal_growth_render_model(&state);
-    assert_eq!(model.name, "crystal growth");
-    assert!(model.status_line.starts_with("Cr:"));
     assert_eq!(model.palette.active, [220, 255, 255]);
     assert_eq!(model.palette.stable, [40, 180, 255]);
 }

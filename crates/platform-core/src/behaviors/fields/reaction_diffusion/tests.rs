@@ -68,10 +68,6 @@ fn menu_palette_normalize_serialize() {
     assert!(value.get("tickCounter").is_none());
     let restored = reaction_diffusion_deserialize(value.clone()).unwrap();
     assert_eq!(reaction_diffusion_serialize(&restored).unwrap(), value);
-    assert_eq!(
-        reaction_diffusion_render_model(&state).name,
-        "reaction diffusion"
-    );
 }
 
 #[test]
@@ -176,10 +172,7 @@ fn integer_tick_uses_start_snapshot_thresholds_and_edges() {
             edge.trigger_types[grid_index(0, 0)],
             TileTriggerType::Deactivate
         );
-        assert_eq!(
-            reaction_diffusion_render_model(&edge).status_line,
-            "B:0 E:0"
-        );
+        assert!(edge.b.iter().all(|value| *value < VISIBLE));
     });
 }
 

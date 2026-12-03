@@ -88,7 +88,6 @@ fn flow_erosion_evaporation_status() {
     let ticked = rivers_on_tick(state, &mut ctx);
     assert!(ticked.water[grid_index(1, 0)] > 0);
     assert_eq!(ticked.height[grid_index(0, 0)], 99);
-    assert!(rivers_render_model(&ticked).status_line.contains("E:"));
     let mut h = vec![100; TILE_COUNT];
     h[grid_index(0, 0)] = 100;
     h[grid_index(1, 0)] = 0;

@@ -114,10 +114,7 @@ pub fn crystal_growth_on_tick(
 }
 
 pub fn crystal_growth_render_model(state: &CrystalGrowthState) -> BehaviorRenderModel {
-    let count = state.cells.iter().filter(|cell| **cell != EMPTY).count();
     BehaviorRenderModel {
-        name: "crystal growth".into(),
-        status_line: format!("Cr:{count}"),
         tiles: visible(&state.cells),
         palette: crate::BehaviorRenderPalette {
             active: [220, 255, 255],

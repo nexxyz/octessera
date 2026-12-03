@@ -122,7 +122,6 @@ fn growth_branch_reservation_prune_and_edges() {
         removed.trigger_types[grid_index(0, 0)],
         TileTriggerType::Deactivate
     );
-    assert_eq!(vines_render_model(&removed).name, "vines");
 }
 
 #[test]

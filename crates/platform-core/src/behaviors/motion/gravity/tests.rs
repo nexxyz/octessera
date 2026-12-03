@@ -38,7 +38,6 @@ fn menu_palette_normalize_and_serialization() {
         serialized
     );
     let model = gravity_render_model(&state);
-    assert_eq!(model.name, "gravity");
     assert_eq!(model.palette.inactive, crate::palette::BLACK);
     assert_eq!(model.palette.active, [255, 220, 120]);
 }

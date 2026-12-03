@@ -134,15 +134,7 @@ pub fn ink_on_tick(mut state: InkState, _context: &mut BehaviorContext) -> InkSt
 }
 
 pub fn ink_render_model(state: &InkState) -> BehaviorRenderModel {
-    let visible = state.ink.iter().filter(|value| **value >= VISIBLE).count();
-    let flashes = state
-        .trigger_types
-        .iter()
-        .filter(|trigger| **trigger == TileTriggerType::Activate)
-        .count();
     BehaviorRenderModel {
-        name: "ink".into(),
-        status_line: format!("I:{visible} F:{flashes}"),
         tiles: state.ink.iter().map(|value| *value >= VISIBLE).collect(),
         palette: crate::BehaviorRenderPalette {
             active: [120, 80, 255],

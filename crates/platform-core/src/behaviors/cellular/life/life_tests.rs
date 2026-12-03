@@ -108,8 +108,6 @@ fn render_config_and_serialization_match_contract() {
     let mut state = init(serde_json::json!({ "cells": [] })).unwrap();
     state.cells[grid_index(1, 1)] = true;
     let model = render_model(&state);
-    assert_eq!(model.name, "game of life");
-    assert_eq!(model.status_line, "Gen 0");
     assert_eq!(model.trigger_types.as_ref().unwrap().len(), TILE_COUNT);
 
     let menu = config_menu(&state);

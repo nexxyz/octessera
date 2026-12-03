@@ -54,7 +54,6 @@ fn defaults_ranges_menu_and_palette_match_frozen_contract() {
     assert_eq!((menu[5].min, menu[5].max), (Some(0), Some(65535)));
 
     let model = twinkle_render_model(&state);
-    assert_eq!(model.name, "twinkle");
     assert_eq!(model.palette.active, [80, 170, 255]);
     assert_eq!(model.palette.stable, [18, 48, 82]);
     assert_eq!(model.palette.inactive, [0, 0, 0]);

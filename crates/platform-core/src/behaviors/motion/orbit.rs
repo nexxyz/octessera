@@ -157,10 +157,7 @@ pub fn orbit_on_tick(mut state: OrbitState, _: &mut BehaviorContext) -> OrbitSta
 pub fn orbit_render_model(state: &OrbitState) -> BehaviorRenderModel {
     let mut tiles = occupancy(state);
     tiles[attractor_tile(state)] = true;
-    let occupied = tiles.iter().filter(|v| **v).count();
     BehaviorRenderModel {
-        name: "orbit".into(),
-        status_line: format!("P:{} O:{occupied}", state.active_count),
         tiles,
         palette: crate::BehaviorRenderPalette {
             active: [255, 210, 120],

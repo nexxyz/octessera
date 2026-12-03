@@ -183,8 +183,6 @@ pub fn raindrops_on_tick(state: RaindropsState, _context: &mut BehaviorContext) 
 
 pub fn raindrops_render_model(state: &RaindropsState) -> BehaviorRenderModel {
     BehaviorRenderModel {
-        name: "raindrops".into(),
-        status_line: format!("Drops:{} Rings:{}", state.drops.len(), state.rings.len()),
         tiles: state.tiles.clone(),
         palette: crate::BehaviorRenderPalette {
             active: crate::palette::WHITE,
@@ -279,7 +277,6 @@ mod tests {
         let ticked = raindrops_on_tick(state, &mut context);
         assert_eq!(ticked.rings[0].radius, 1);
         let model = raindrops_render_model(&ticked);
-        assert_eq!(model.name, "raindrops");
         assert_eq!(model.trigger_types.as_ref().unwrap().len(), TILE_COUNT);
         assert_eq!(
             raindrops_config_menu()

@@ -175,10 +175,7 @@ pub fn fractal_explorer_on_tick(
 }
 
 pub fn fractal_explorer_render_model(s: &FractalExplorerState) -> BehaviorRenderModel {
-    let d = s.classes.iter().filter(|c| **c != 0).count();
     BehaviorRenderModel {
-        name: "fractal explorer".into(),
-        status_line: format!("D:{d} Z:{}", s.zoom),
         tiles: s.classes.iter().map(|c| *c != 0).collect(),
         palette: crate::BehaviorRenderPalette {
             active: [255, 220, 180],

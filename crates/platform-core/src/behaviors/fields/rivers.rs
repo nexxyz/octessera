@@ -185,10 +185,7 @@ pub fn rivers_on_tick(mut state: RiversState, _: &mut BehaviorContext) -> Rivers
     state
 }
 pub fn rivers_render_model(s: &RiversState) -> BehaviorRenderModel {
-    let w = s.water.iter().filter(|v| **v >= VISIBLE).count();
     BehaviorRenderModel {
-        name: "rivers".into(),
-        status_line: format!("W:{w} E:{}", s.erosion_count),
         tiles: s.water.iter().map(|v| *v >= VISIBLE).collect(),
         palette: crate::BehaviorRenderPalette {
             active: [80, 180, 255],

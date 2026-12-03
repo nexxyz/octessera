@@ -37,8 +37,6 @@ fn grid_press_toggles_tile_and_a_single_page_never_turns() {
 fn render_model_matches_ts_behavior_contract() {
     let state = init(Value::Null).unwrap();
     let model = render_model(&state);
-    assert_eq!(model.name, "sequencer");
-    assert_eq!(model.status_line, "Manual");
     assert_eq!(model.tiles.len(), TILE_COUNT);
 }
 
@@ -68,7 +66,7 @@ fn each_page_keeps_its_own_tiles_and_the_view_shows_one() {
     let state = with_config(&state, json!({ "pageX": 2, "pageY": 2 }));
     assert!(state.tiles.iter().all(|tile| !tile));
     let state = press(state, 7, 7);
-    assert_eq!(render_model(&state).status_line, "Page 2,2");
+    assert_eq!((state.page_x, state.page_y), (2, 2));
     let first = with_config(&state, json!({ "pageX": 1, "pageY": 1 }));
     assert!(first.tiles[grid_index(0, 0)] && !first.tiles[grid_index(7, 7)]);
     let narrower = with_config(&state, json!({ "pagesX": 1, "pagesY": 1 }));

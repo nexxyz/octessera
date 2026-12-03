@@ -179,11 +179,7 @@ pub fn ising_on_tick(mut state: IsingState, _: &mut BehaviorContext) -> IsingSta
 }
 
 pub fn ising_render_model(state: &IsingState) -> BehaviorRenderModel {
-    let positives = state.spins.iter().filter(|s| **s > 0).count();
-    let sign = if state.field_sign > 0 { "+" } else { "-" };
     BehaviorRenderModel {
-        name: "ising".into(),
-        status_line: format!("+:{positives} F:{sign}"),
         tiles: state.spins.iter().map(|s| *s > 0).collect(),
         palette: crate::BehaviorRenderPalette {
             active: [255, 220, 80],

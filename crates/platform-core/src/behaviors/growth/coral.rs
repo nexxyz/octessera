@@ -183,12 +183,7 @@ pub fn coral_on_tick(mut state: CoralState, _: &mut BehaviorContext) -> CoralSta
     state
 }
 pub fn coral_render_model(state: &CoralState) -> BehaviorRenderModel {
-    let a = state.tiles.iter().filter(|c| **c == A).count();
-    let b = state.tiles.iter().filter(|c| **c == B).count();
-    let d = state.tiles.iter().filter(|c| **c == DEAD).count();
     BehaviorRenderModel {
-        name: "coral".into(),
-        status_line: format!("A:{a} B:{b} D:{d}"),
         tiles: state.tiles.iter().map(|c| matches!(*c, A | B)).collect(),
         palette: crate::BehaviorRenderPalette {
             active: [255, 140, 100],

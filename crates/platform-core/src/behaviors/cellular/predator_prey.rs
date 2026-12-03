@@ -194,12 +194,7 @@ pub fn predator_prey_on_tick(
 }
 
 pub fn predator_prey_render_model(state: &PredatorPreyState) -> BehaviorRenderModel {
-    let g = state.tiles.iter().filter(|c| **c == GRASS).count();
-    let h = state.tiles.iter().filter(|c| **c == HERBIVORE).count();
-    let p = state.tiles.iter().filter(|c| **c == PREDATOR).count();
     BehaviorRenderModel {
-        name: "predator prey".into(),
-        status_line: format!("G:{g} H:{h} P:{p}"),
         tiles: state.tiles.iter().map(|c| *c != EMPTY).collect(),
         palette: crate::BehaviorRenderPalette {
             active: [255, 180, 80],

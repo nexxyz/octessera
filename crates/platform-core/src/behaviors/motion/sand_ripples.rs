@@ -164,10 +164,7 @@ pub fn sand_ripples_on_tick(mut s: SandRipplesState, _: &mut BehaviorContext) ->
 }
 pub fn sand_ripples_render_model(s: &SandRipplesState) -> BehaviorRenderModel {
     let r = rendered(s);
-    let d = r.iter().filter(|v| **v >= VISIBLE).count();
     BehaviorRenderModel {
-        name: "sand ripples".into(),
-        status_line: format!("D:{d} W:{}", wind_label(&s.wind_dir)),
         tiles: r.iter().map(|v| *v >= VISIBLE).collect(),
         palette: crate::BehaviorRenderPalette {
             active: [240, 210, 120],
@@ -235,14 +232,6 @@ fn wind(v: Option<String>) -> String {
         _ => "east",
     }
     .into()
-}
-fn wind_label(w: &str) -> &'static str {
-    match w {
-        "west" => "W",
-        "north" => "N",
-        "south" => "S",
-        _ => "E",
-    }
 }
 fn seed_dunes(s: &mut SandRipplesState) -> Vec<usize> {
     let mut forced = Vec::new();

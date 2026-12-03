@@ -25,7 +25,6 @@ fn menu_palette_normalize_serialize() {
         v
     );
     let model = physarum_render_model(&s);
-    assert_eq!(model.name, "physarum");
     assert_eq!(model.palette.active, [240, 255, 140]);
 }
 

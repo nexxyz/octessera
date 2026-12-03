@@ -134,7 +134,6 @@ fn growth_competition_breakaway_and_no_wrap() {
         cleared.trigger_types[grid_index(2, 2)],
         TileTriggerType::None
     );
-    assert!(coral_render_model(&cleared).status_line.starts_with("A:"))
 }
 
 #[test]
