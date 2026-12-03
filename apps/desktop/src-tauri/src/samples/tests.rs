@@ -32,8 +32,9 @@ fn desktop_sample_paths_refuse_traversal_and_the_sd_card() {
     assert!(canonical_sample_relative_path("a/../x").is_err());
     assert!(canonical_sample_relative_path(r"C:\samples").is_err());
     assert!(canonical_sample_relative_path("sd-card/kick.wav").is_err());
+    assert!(canonical_sample_relative_path("samples//kick.wav").is_err());
     assert_eq!(
-        canonical_sample_relative_path(r"samples\Drum//kick.wav").unwrap(),
+        canonical_sample_relative_path(r"samples\Drum\kick.wav").unwrap(),
         "Drum/kick.wav"
     );
 }

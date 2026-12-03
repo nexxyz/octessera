@@ -5,21 +5,22 @@ use crate::SampleEntry;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// A requested sample path as `/`-separated parts, without empty or `.` parts; absolute paths,
-/// drive prefixes and `..` are refused.
+/// A requested sample path as `/`-separated parts without `.` parts; absolute paths, drive
+/// prefixes (any part with `:`), empty parts and `..` are refused. One trailing `/` is fine.
 pub fn sample_relative_path(input: &str) -> Result<String, String> {
     let input = input.trim().replace('\\', "/");
-    if input.starts_with('/')
-        || input
-            .split('/')
-            .next()
-            .is_some_and(|part| part.ends_with(':'))
-    {
+    if input.is_empty() {
+        return Ok(String::new());
+    }
+    if input.starts_with('/') || input.contains(':') {
         return Err("absolute sample path is not allowed".into());
     }
     let mut parts = Vec::new();
-    for part in input.split('/') {
-        if part.is_empty() || part == "." {
+    for part in input.strip_suffix('/').unwrap_or(&input).split('/') {
+        if part.is_empty() {
+            return Err("empty sample path part is not allowed".into());
+        }
+        if part == "." {
             continue;
         }
         if part == ".." {

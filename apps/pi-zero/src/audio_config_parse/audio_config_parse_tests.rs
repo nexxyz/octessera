@@ -53,6 +53,8 @@ fn pi_sample_paths_remain_host_resolved() {
         "kit",
         "missing.wav",
         "samples/kit/kick.aiff",
+        "samples//kit/kick.wav",
+        "samples/C:/kit/kick.wav",
     ] {
         assert!(resolve_sample_path(&root, path).is_none(), "{path}");
     }

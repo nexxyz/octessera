@@ -9,15 +9,25 @@ fn relative_paths_refuse_absolute_drive_and_parent_traversal() {
         r"\abs",
         r"C:\samples",
         "C:/samples",
+        "samples/C:/x.wav",
+        "samples/C:x.wav",
+        "kit/a:b.wav",
     ] {
         assert!(sample_relative_path(path).is_err(), "{path}");
     }
 }
 
 #[test]
-fn relative_paths_normalize_separators_and_dots() {
-    assert_eq!(sample_relative_path(r"a\b//c").unwrap(), "a/b/c");
-    assert_eq!(sample_relative_path(" ./a//b/ ").unwrap(), "a/b");
+fn relative_paths_refuse_empty_parts() {
+    for path in ["samples//x.wav", r"a\\b", "a//b/"] {
+        assert!(sample_relative_path(path).is_err(), "{path}");
+    }
+}
+
+#[test]
+fn relative_paths_normalize_separators_dots_and_a_trailing_slash() {
+    assert_eq!(sample_relative_path(r"a\b\c").unwrap(), "a/b/c");
+    assert_eq!(sample_relative_path(" ./a/./b/ ").unwrap(), "a/b");
     assert_eq!(sample_relative_path("").unwrap(), "");
 }
 
