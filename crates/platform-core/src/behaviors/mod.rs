@@ -34,6 +34,8 @@ mod pattern_music_tests;
 #[cfg(test)]
 mod saved_state_bounds_tests;
 #[cfg(test)]
+mod seeded_behavior_golden_frames;
+#[cfg(test)]
 mod tests;
 
 pub use behavior_config::PlayStyle;
