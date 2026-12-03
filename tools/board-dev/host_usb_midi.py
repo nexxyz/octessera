@@ -80,11 +80,12 @@ def drive(name, segments, sends=(), react=None, clock=True):
     received, ticks, changes, late, sent_log, stalled = [], [], [], [], [], []
     previous, backlog, stall_end = time.perf_counter(), False, float("-inf")
     longest_gap = longest_send = 0.0
+    slow_sends = 0
     origin = time.perf_counter() + 0.5
     pending = sorted((origin + offset, message) for offset, message in sends)
 
     def send(message):
-        nonlocal previous, backlog, stall_end, longest_send
+        nonlocal previous, backlog, stall_end, longest_send, slow_sends
         began = time.perf_counter()
         midi_out.send_message(message)
         done = time.perf_counter()
@@ -93,6 +94,7 @@ def drive(name, segments, sends=(), react=None, clock=True):
         previous += took
         if took > HOST_LATE_S:
             backlog, stall_end = True, done
+            slow_sends += 1
 
     def until(deadline):
         nonlocal previous, backlog, stall_end, longest_gap
@@ -124,7 +126,7 @@ def drive(name, segments, sends=(), react=None, clock=True):
         midi_out.close_port()
         return {"start": origin, "stop": time.perf_counter(), "ticks": [], "changes": [], "received": received,
                 "host_late": [], "host_stalls": stalled, "sent": sent_log, "ccs": [(t, m[2]) for t, m in sent_log if m[0] == 0xB0],
-                "longest_poll_gap_s": longest_gap, "longest_send_s": longest_send}
+                "longest_poll_gap_s": longest_gap, "longest_send_s": longest_send, "slow_sends": slow_sends}
     send([0xFA])
     sent = time.perf_counter()
     due = sent
@@ -145,7 +147,7 @@ def drive(name, segments, sends=(), react=None, clock=True):
     midi_out.close_port()
     return {"start": sent, "origin": origin, "stop": stop, "ticks": ticks, "changes": changes, "received": received,
             "host_late": late, "host_stalls": stalled, "sent": sent_log, "ccs": [(t, message[2]) for t, message in sent_log if message[0] == 0xB0],
-            "longest_poll_gap_s": longest_gap, "longest_send_s": longest_send}
+            "longest_poll_gap_s": longest_gap, "longest_send_s": longest_send, "slow_sends": slow_sends}
 
 
 def board_blocked(seconds):

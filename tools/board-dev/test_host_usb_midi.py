@@ -198,6 +198,11 @@ class CoarseCases(unittest.TestCase):
         self.assertEqual(problems, ["the board took 300 ms to accept one MIDI message"])
         self.assertIsNone(void)
 
+    def test_drive_counts_the_sends_over_1_ms(self):
+        run = drive_with(FakeIn, FakeBlockedOut, seconds=1.0, sends=[(0.01, [0xB0, 1, 2]), (0.02, [0xB0, 1, 3])])
+        self.assertEqual(run["slow_sends"], 2)
+        self.assertEqual(drive_with(FakeIn, sends=[(0.01, [0xB0, 1, 2])])["slow_sends"], 0)
+
     def test_stamps_queued_behind_a_blocked_send_are_unreliable_and_fail_the_fine_timing_case(self):
         run = drive_with(FakeQuietIn, FakeBlockedOut, seconds=1.0, sends=[(0.001, [0xB0, 1, 2])])
         self.assertEqual(len(run["host_stalls"]), 2)
