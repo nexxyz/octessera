@@ -176,6 +176,7 @@ pub(crate) fn major_triad_mapping_precedes_play_transpose_for_synth_and_midi() {
                 mapped_intents: mapped.intents,
                 event_intents: vec![Some(intent)],
                 live_tiles: Vec::new(),
+                waiting_offs: Vec::new(),
                 model: runner.active_engine().model().unwrap(),
             })
             .unwrap();

@@ -3,7 +3,7 @@ use super::link_step_span::StepSpan;
 use super::modulation::sampler::event_channel;
 use super::modulation::{apply_sampler_assignments_for_instruments_routed, RoutedMusicalEvents};
 use super::{LinkEventTiming, NativeRunner};
-use platform_core::{MusicalEvent, TileTriggerIntent, TileTriggerKind};
+use platform_core::{MusicalEvent, TileTriggerIntent, TileTriggerKind, WaitingOffs};
 
 pub(super) struct LinkRoutingInput<'a> {
     pub(super) events: Vec<MusicalEvent>,
@@ -74,6 +74,33 @@ impl NativeRunner {
         let span = self.layer_rest_of_step(layer_index);
         let landed = self.route_events_before_arp(layer_index, input, span)?;
         Ok(self.play_through_arp(layer_index, landed, self.arp_now()))
+    }
+
+    /// Ends at once, whatever the Off row's Delay, the Link notes whose Offs still waited on a
+    /// Looper tile a key went down on, dropping the tile's Retrig copies and Arp key; on the
+    /// key's own Live Inst its strike already ends them, so no release goes there to cut it.
+    /// Take the layer's drain first: its releases go through here unfiltered otherwise.
+    pub(super) fn end_waiting_link_offs(
+        &mut self,
+        layer_index: usize,
+        waiting: WaitingOffs,
+    ) -> Result<RoutedMusicalEvents, String> {
+        if waiting.is_empty() {
+            return Ok(RoutedMusicalEvents::default());
+        }
+        let (events, event_intents): (Vec<_>, Vec<_>) = waiting.into_iter().unzip();
+        let input = LinkRoutingInput {
+            events,
+            event_intents: &event_intents,
+            transpose_offset: self.play_transpose_offset_for_layer(layer_index),
+        };
+        let landed = self.route_events_before_arp(layer_index, input, None)?;
+        let mut ended = self.play_through_arp(layer_index, landed, self.arp_now());
+        let live_slot = self.layers[layer_index].link.live_slot;
+        ended.keys.retain(
+            |key| !matches!(key, KeyEvent::Release { slot, .. } if usize::from(*slot) == live_slot),
+        );
+        Ok(ended)
     }
 
     /// Routes with the runner's instrument slots and layers lent out for the call instead of

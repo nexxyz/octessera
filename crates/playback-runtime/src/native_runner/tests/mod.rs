@@ -58,6 +58,7 @@ pub(super) fn layer_event(
                 mapped_intents: Vec::new(),
                 event_intents: mapped.event_intents.into_iter().map(Some).collect(),
                 live_tiles: Vec::new(),
+                waiting_offs: Vec::new(),
                 model,
             },
         )

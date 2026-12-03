@@ -4,7 +4,6 @@
 //! Transpose on. The layer's Looper, while overdubbing, records them as tile presses. Channels
 //! 9-16 play nothing.
 
-use super::algorithm::LinkRoutingInput;
 use super::held_keys::{KeyEvent, KeyPress};
 use super::live_keys::LiveFinger;
 use super::midi_note_sound::keyboard_sound;
@@ -14,7 +13,7 @@ use super::LAYER_COUNT;
 use super::{InstrumentType, NativeRunner};
 use crate::protocol::RunnerMessage;
 use crate::runtime::MidiNote;
-use platform_core::NativeInputResult;
+use platform_core::WaitingOffs;
 
 /// A keyboard key down that sounds, until its note-off, Notes In turning off, a drain of its
 /// layer, Stop, Panic or a patch load lets it up.
@@ -120,8 +119,13 @@ impl NativeRunner {
             slot,
             recorded_tile,
         });
-        if let Some(waiting) = waiting {
-            played.extend(self.end_waiting_link_offs(layer, waiting)?);
+        match self.end_waiting_link_offs(layer, waiting) {
+            Ok(ended) => played.extend(ended),
+            Err(error) => {
+                self.sound_keys(&mut played);
+                self.pending_note_offs.extend(played);
+                return Err(error);
+            }
         }
         let press = KeyEvent::Press(KeyPress {
             slot,
@@ -232,7 +236,7 @@ impl NativeRunner {
         layer: usize,
         heard: u8,
         stamped_tile: Option<Option<usize>>,
-    ) -> Result<(Option<u8>, Option<NativeInputResult>), String> {
+    ) -> Result<(Option<u8>, WaitingOffs), String> {
         let phase = self.layer_step_phase(layer);
         let offset = self.play_transpose_offset_for_layer(layer);
         let engine = &mut self.layers[layer].engine;
@@ -247,37 +251,11 @@ impl NativeRunner {
         let Some(tile) = tile else {
             return Ok(Default::default());
         };
-        let Some(result) = engine.record_outside_tile(tile, true, phase)? else {
+        let Some(waiting) = engine.record_outside_tile(tile, true, phase)? else {
             return Ok(Default::default());
         };
         self.mark_fast_autosave_dirty();
-        Ok((u8::try_from(tile).ok(), Some(result)))
-    }
-
-    /// Ends at once, whatever the Off row's Delay, the Link notes whose Offs still waited on a
-    /// tile a key went down on, dropping the tile's Retrig copies and Arp key; on the key's own
-    /// Live Inst its strike already ends them, so no release goes there to cut it.
-    fn end_waiting_link_offs(
-        &mut self,
-        layer: usize,
-        waiting: NativeInputResult,
-    ) -> Result<RoutedMusicalEvents, String> {
-        let transpose_offset = self.play_transpose_offset_for_layer(layer);
-        let landed = self.route_events_before_arp(
-            layer,
-            LinkRoutingInput {
-                events: waiting.events,
-                event_intents: &waiting.event_intents,
-                transpose_offset,
-            },
-            None,
-        )?;
-        let mut ended = self.play_through_arp(layer, landed, self.arp_now());
-        let live_slot = self.layers[layer].link.live_slot;
-        ended.keys.retain(
-            |key| !matches!(key, KeyEvent::Release { slot, .. } if usize::from(*slot) == live_slot),
-        );
-        Ok(ended)
+        Ok((u8::try_from(tile).ok(), waiting))
     }
 
     fn record_keyboard_release(&mut self, layer: usize, recorded_tile: Option<u8>) {

@@ -149,6 +149,7 @@ pub(crate) fn mixed_note_off_and_note_on_use_their_own_link_timing() {
             mapped_intents: vec![activate.clone()],
             event_intents: vec![Some(deactivate), Some(activate)],
             live_tiles: Vec::new(),
+            waiting_offs: Vec::new(),
             model,
         })
         .unwrap();
@@ -189,6 +190,7 @@ pub(crate) fn events_without_mapped_intents_bypass_link_timing() {
             mapped_intents: vec![],
             event_intents: vec![None],
             live_tiles: Vec::new(),
+            waiting_offs: Vec::new(),
             model,
         })
         .unwrap();
@@ -221,6 +223,7 @@ pub(crate) fn link_routing_rejects_event_intent_length_mismatch() {
         mapped_intents: vec![],
         event_intents: vec![],
         live_tiles: Vec::new(),
+        waiting_offs: Vec::new(),
         model,
     });
 
@@ -273,6 +276,7 @@ pub(crate) fn same_note_events_with_distinct_link_timing_are_split_before_dedupe
             mapped_intents: vec![activate.clone(), stable.clone()],
             event_intents: vec![Some(activate), Some(stable)],
             live_tiles: Vec::new(),
+            waiting_offs: Vec::new(),
             model,
         })
         .unwrap();
@@ -339,6 +343,7 @@ pub(crate) fn a_retrig_chain_merges_its_first_hit_and_keeps_its_repeats() {
             mapped_intents: vec![activate.clone(), stable.clone()],
             event_intents: vec![Some(activate), Some(stable)],
             live_tiles: Vec::new(),
+            waiting_offs: Vec::new(),
             model,
         })
         .unwrap();

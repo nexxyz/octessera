@@ -26,7 +26,9 @@ pub use behaviors::{
     BehaviorCatalogEntry, BehaviorCategory, KeysQuantize, NativeBehavior, NativeBehaviorState,
     PlayStyle,
 };
-pub use engine::{NativeInputResult, NativeLayerEngine, NativeLayerEngineConfig, NativeTickResult};
+pub use engine::{
+    NativeInputResult, NativeLayerEngine, NativeLayerEngineConfig, NativeTickResult, WaitingOffs,
+};
 pub use events::MusicalEvent;
 pub use grid::{
     grid_index, logical_to_display_index, logical_to_display_tile, GRID_HEIGHT, GRID_WIDTH,

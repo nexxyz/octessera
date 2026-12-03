@@ -92,6 +92,7 @@ fn a_toggle_tile_tapped_twice_in_a_step_plays_no_off_at_the_second_tap() {
         ] {
             let result = engine.on_input_with_events(input, 120.0).unwrap();
             assert!(result.events.is_empty(), "{:?}", result.events);
+            assert!(result.waiting_offs.is_empty(), "{:?}", result.waiting_offs);
         }
     }
 }

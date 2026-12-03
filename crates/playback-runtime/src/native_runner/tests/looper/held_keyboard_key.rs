@@ -155,21 +155,33 @@ fn looper_cleared_on_a_replayed_tile(live_slot: usize) -> NativeRunner {
     runner
 }
 
-/// With Live Inst on another instrument than the Link, a keyboard key pressed on the tile ends
-/// the replayed Link note at once, despite the Off row's Delay, and sounds once on Live Inst until
-/// its key-up, instead of leaving the Link note held.
+/// Presses (`down`) or lets up tile 0 with a pad or with its keyboard key.
+fn press_tile_zero(runner: &mut NativeRunner, pad: bool, down: bool) -> Vec<RunnerMessage> {
+    let note = tile_notes()[0];
+    let kind = if down { "grid_press" } else { "grid_release" };
+    match pad {
+        true => device_input(runner, json!({ "type": kind, "x": 0, "y": 0 })),
+        false => send_note(runner, [if down { 0x90 } else { 0x80 }, note, 100]),
+    }
+}
+
+/// With Live Inst on another instrument than the Link, a pad or keyboard key pressed on the tile
+/// ends the replayed Link note at once, despite the Off row's Delay, and sounds once on Live Inst
+/// until its release, instead of leaving the Link note held.
 #[test]
 fn a_key_on_a_tile_clear_loop_darkened_ends_its_replayed_link_note() {
     let note = tile_notes()[0];
-    let mut runner = looper_cleared_on_a_replayed_tile(MIDI_SLOT);
-    let down = send_note(&mut runner, [0x90, note, 100]);
-    assert_eq!(words(&down, false), [format!("-{note}")]);
-    assert_eq!(words(&down, true), [format!("+{note}")]);
-    let step = internal_pulses(&mut runner, 12);
-    assert!(words(&step, false).is_empty() && words(&step, true).is_empty());
-    let up = send_note(&mut runner, [0x80, note, 0]);
-    assert!(words(&up, false).is_empty());
-    assert_eq!(words(&up, true), [format!("-{note}")]);
+    for pad in [false, true] {
+        let mut runner = looper_cleared_on_a_replayed_tile(MIDI_SLOT);
+        let down = press_tile_zero(&mut runner, pad, true);
+        assert_eq!(words(&down, false), [format!("-{note}")], "pad {pad}");
+        assert_eq!(words(&down, true), [format!("+{note}")], "pad {pad}");
+        let step = internal_pulses(&mut runner, 12);
+        assert!(words(&step, false).is_empty() && words(&step, true).is_empty());
+        let up = press_tile_zero(&mut runner, pad, false);
+        assert!(words(&up, false).is_empty(), "pad {pad}");
+        assert_eq!(words(&up, true), [format!("-{note}")], "pad {pad}");
+    }
 }
 
 /// With Live Inst on the Link's instrument, the key's own strike takes over the replayed note:
@@ -184,4 +196,30 @@ fn a_key_on_its_link_instrument_after_clear_loop_sounds_until_its_key_up() {
     assert!(step.is_empty(), "{step:?}");
     let up = words(&send_note(&mut runner, [0x80, note, 0]), false);
     assert_eq!(up, [format!("-{note}")]);
+}
+
+/// With the Arp on over two octaves and Live Inst on the Link's instrument, the key on the
+/// cleared tile leaves nothing sounding once it is let up.
+#[test]
+fn an_arpeggiated_key_after_clear_loop_leaves_nothing_held() {
+    let note = tile_notes()[0];
+    let mut runner = playing_looper();
+    let arp = &mut runner.layers[0].link.arp;
+    arp.mode = crate::native_runner::ArpMode::Up;
+    arp.speed = crate::native_runner::ArpSpeed::from_wire_name("1/32").unwrap();
+    arp.octave_spread = 2;
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
+    internal_pulses(&mut runner, 12);
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 0, "y": 0 }),
+    );
+    internal_pulses(&mut runner, 9);
+    menu_action(&mut runner, "Clear Loop");
+    let mut played = words(&send_note(&mut runner, [0x90, note, 100]), false);
+    played.extend(words(&internal_pulses(&mut runner, 15), false));
+    played.extend(words(&send_note(&mut runner, [0x80, note, 0]), false));
+    assert!(runner.held_keys.held(0).is_empty(), "{played:?}");
+    let pool = super::super::arp_fixtures::arp_pool_keys(&runner, 0);
+    assert!(pool.is_empty(), "{pool:?} {played:?}");
 }

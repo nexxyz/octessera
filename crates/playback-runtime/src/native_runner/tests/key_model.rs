@@ -87,6 +87,7 @@ pub(super) fn play(runner: &mut NativeRunner, note: u8, velocity: u8, midi: bool
                 mapped_intents: vec![],
                 event_intents: vec![Some(intent)],
                 live_tiles: Vec::new(),
+                waiting_offs: Vec::new(),
                 model,
             },
         )
