@@ -93,6 +93,7 @@ fn platform_request(effect: RuntimePlatformEffect) -> RuntimePlatformRequest {
 
 mod audio;
 mod drum;
+mod failure_identity;
 mod momentary;
 mod platform;
 mod preset_case;

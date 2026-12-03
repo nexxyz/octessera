@@ -18,14 +18,7 @@ impl DesktopPlaybackHostAdapter {
     pub(super) fn load_system_result(&self, request: &RuntimePlatformRequest) -> Vec<HostMessage> {
         let result = match self.load_system_payload() {
             Ok(payload) => RuntimeStoreResult::LoadSystemResult { payload },
-            Err(error) => RuntimeStoreResult::RuntimeFailure {
-                error: RuntimeErrorFacts::new(
-                    RuntimeErrorDomain::Storage,
-                    RuntimeErrorCode::OperationFailed,
-                    RuntimeOperation::StoreLoadSystem,
-                    Some(format!("System load failed: {error}")),
-                ),
-            },
+            Err(error) => request.failure_result(format!("System load failed: {error}")),
         };
         vec![HostMessage::RuntimeResult {
             result: result.with_identity(request.request_id.clone(), request.revision),
@@ -37,14 +30,7 @@ impl DesktopPlaybackHostAdapter {
             Ok(system) => RuntimeStoreResult::LoadSystemResult {
                 payload: Some(system),
             },
-            Err(error) => RuntimeStoreResult::RuntimeFailure {
-                error: RuntimeErrorFacts::new(
-                    RuntimeErrorDomain::Storage,
-                    RuntimeErrorCode::OperationFailed,
-                    RuntimeOperation::StoreLoadSystem,
-                    Some(format!("System reset failed: {error}")),
-                ),
-            },
+            Err(error) => request.failure_result(format!("System reset failed: {error}")),
         };
         vec![HostMessage::RuntimeResult {
             result: result.with_identity(request.request_id.clone(), request.revision),
@@ -209,15 +195,9 @@ impl DesktopPlaybackHostAdapter {
                     .with_identity(request.request_id.clone(), request.revision),
             }]),
             Err(error) => Ok(vec![HostMessage::RuntimeResult {
-                result: RuntimeStoreResult::RuntimeFailure {
-                    error: RuntimeErrorFacts::new(
-                        RuntimeErrorDomain::Storage,
-                        RuntimeErrorCode::OperationFailed,
-                        RuntimeOperation::StoreLoadDefault,
-                        Some(format!("Default load failed: {error}")),
-                    ),
-                }
-                .with_identity(request.request_id.clone(), request.revision),
+                result: request.identified_answer(
+                    request.failure_result(format!("Default load failed: {error}")),
+                ),
             }]),
         }
     }

@@ -16,6 +16,9 @@ fn effect(
         .unwrap()
         .into_iter()
         .map(|message| match message {
+            HostMessage::RuntimeResult {
+                result: RuntimeStoreResult::Identified { result, .. },
+            } => *result,
             HostMessage::RuntimeResult { result } => result,
             other => panic!("unexpected host message {other:?}"),
         })

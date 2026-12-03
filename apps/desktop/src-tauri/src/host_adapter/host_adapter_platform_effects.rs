@@ -35,11 +35,11 @@ impl DesktopPlaybackHostAdapter {
             } => {
                 if mode.is_none() && self.preset_exists(name)? {
                     return Ok(vec![HostMessage::RuntimeResult {
-                        result: RuntimeStoreResult::RuntimeFailure {
-                            error: effect.failure_facts(format!(
+                        result: request.identified_answer(
+                            request.failure_result(format!(
                                 "Save {name} failed: preset already exists"
                             )),
-                        },
+                        ),
                     }]);
                 }
                 let replaced_case_variant = self.save_preset_payload(name, payload)?;
@@ -70,9 +70,7 @@ impl DesktopPlaybackHostAdapter {
                     Ok(replaced) => replaced,
                     Err(message) => {
                         return Ok(vec![HostMessage::RuntimeResult {
-                            result: RuntimeStoreResult::RuntimeFailure {
-                                error: request.effect.failure_facts(message),
-                            },
+                            result: request.identified_answer(request.failure_result(message)),
                         }]);
                     }
                 };

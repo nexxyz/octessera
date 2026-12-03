@@ -1,8 +1,7 @@
 use crate::midi;
 use crate::samples;
 use playback_runtime::{
-    HostMessage, MidiPort, RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorFacts,
-    RuntimeOperation, RuntimePlatformRequest, RuntimeStoreResult, RuntimeSystemInfo,
+    HostMessage, MidiPort, RuntimePlatformRequest, RuntimeStoreResult, RuntimeSystemInfo,
     RuntimeSystemInfoError, SampleEntry,
 };
 use std::path::PathBuf;
@@ -170,14 +169,7 @@ fn shape_save_system_result(
 ) -> Vec<HostMessage> {
     let result = match write_json_atomically(&store_dir.join("system.json"), payload) {
         Ok(()) => RuntimeStoreResult::SaveSystemResult { ok: true },
-        Err(message) => RuntimeStoreResult::RuntimeFailure {
-            error: RuntimeErrorFacts::new(
-                RuntimeErrorDomain::Storage,
-                RuntimeErrorCode::OperationFailed,
-                RuntimeOperation::StoreSaveSystem,
-                Some(message),
-            ),
-        },
+        Err(message) => RuntimeStoreResult::StoreError { message },
     };
     vec![HostMessage::RuntimeResult { result }]
 }
