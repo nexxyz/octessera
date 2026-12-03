@@ -7,7 +7,7 @@ use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::grid_transitions::{activate_tiles, level_trigger_types};
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::behaviors::BehaviorWorld;
-use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -227,16 +227,11 @@ fn drop_splash_at(state: &mut InkState, x: usize, y: usize) -> Vec<usize> {
     let center = grid_index(x, y);
     let mut affected = vec![center];
     add_ink(state, center);
-    for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
-        if let (Some(nx), Some(ny)) = (x.checked_add_signed(dx), y.checked_add_signed(dy)) {
-            if nx < GRID_WIDTH && ny < GRID_HEIGHT {
-                let index = grid_index(nx, ny);
-                let amount = drop_amount(state) / 2;
-                if amount >= VISIBLE {
-                    state.ink[index] = state.ink[index].saturating_add(amount);
-                    affected.push(index);
-                }
-            }
+    for index in cardinal_tiles(x, y) {
+        let amount = drop_amount(state) / 2;
+        if amount >= VISIBLE {
+            state.ink[index] = state.ink[index].saturating_add(amount);
+            affected.push(index);
         }
     }
     affected
@@ -245,13 +240,9 @@ fn drop_splash_at(state: &mut InkState, x: usize, y: usize) -> Vec<usize> {
 fn neighbor_average(values: &[u8], x: usize, y: usize) -> i16 {
     let mut sum = 0;
     let mut count = 0;
-    for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
-        if let (Some(nx), Some(ny)) = (x.checked_add_signed(dx), y.checked_add_signed(dy)) {
-            if nx < GRID_WIDTH && ny < GRID_HEIGHT {
-                sum += i16::from(values[grid_index(nx, ny)]);
-                count += 1;
-            }
-        }
+    for index in cardinal_tiles(x, y) {
+        sum += i16::from(values[index]);
+        count += 1;
     }
     if count == 0 {
         i16::from(values[grid_index(x, y)])

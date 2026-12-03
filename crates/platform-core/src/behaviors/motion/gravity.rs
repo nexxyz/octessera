@@ -8,7 +8,7 @@ use crate::behaviors::native_impl::grid_transitions::lit_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::behaviors::BehaviorWorld;
-use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use crate::grid::{grid_index, offset_tile, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -253,12 +253,6 @@ fn side_vectors(dir: &str) -> [(isize, isize); 2] {
         _ => [(-1, 0), (1, 0)],
     }
 }
-fn offset(x: usize, y: usize, dx: isize, dy: isize) -> Option<usize> {
-    let nx = x.checked_add_signed(dx)?;
-    let ny = y.checked_add_signed(dy)?;
-    (nx < GRID_WIDTH && ny < GRID_HEIGHT).then_some(grid_index(nx, ny))
-}
-
 fn destination(
     state: &GravityState,
     next: &[u8],
@@ -267,7 +261,7 @@ fn destination(
     index: usize,
 ) -> Option<usize> {
     let (gx, gy) = vector(&state.gravity_dir);
-    if let Some(dest) = offset(x, y, gx, gy).filter(|dest| next[*dest] == EMPTY) {
+    if let Some(dest) = offset_tile(x, y, gx, gy).filter(|dest| next[*dest] == EMPTY) {
         return Some(dest);
     }
     if tile_roll_pct(state.tick_counter, index, 7) >= u32::from(state.slide_chance_pct) {
@@ -277,7 +271,7 @@ fn destination(
     let first = ((state.tick_counter + index as u64) & 1) as usize;
     for side in [sides[first], sides[1 - first]] {
         if let Some(dest) =
-            offset(x, y, gx + side.0, gy + side.1).filter(|dest| next[*dest] == EMPTY)
+            offset_tile(x, y, gx + side.0, gy + side.1).filter(|dest| next[*dest] == EMPTY)
         {
             return Some(dest);
         }

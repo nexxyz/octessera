@@ -8,7 +8,7 @@ use crate::behaviors::native_impl::grid_transitions::activate_tiles;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::behaviors::BehaviorWorld;
-use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use crate::grid::{grid_index, offset_tile, surrounding_tiles, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -287,10 +287,8 @@ fn impact(s: &mut CracksState, x: usize, y: usize) -> Vec<usize> {
     s.tiles[idx] = TIP;
     for dy in -1..=1 {
         for dx in -1..=1 {
-            if let (Some(nx), Some(ny)) = (x.checked_add_signed(dx), y.checked_add_signed(dy)) {
-                if nx < GRID_WIDTH && ny < GRID_HEIGHT {
-                    s.stress[grid_index(nx, ny)] = s.stress[grid_index(nx, ny)].saturating_add(96);
-                }
+            if let Some(index) = offset_tile(x, y, dx, dy) {
+                s.stress[index] = s.stress[index].saturating_add(96);
             }
         }
     }
@@ -339,32 +337,10 @@ fn triggers(pc: &[u8], ps: &[u8], nc: &[u8], ns: &[u8], forced: &[usize]) -> Vec
     activate_tiles(&mut t, forced);
     t
 }
-fn neighbors(i: usize) -> Vec<usize> {
-    let x = i % GRID_WIDTH;
-    let y = i / GRID_WIDTH;
-    [
-        (0, 1),
-        (1, 0),
-        (0, -1),
-        (-1, 0),
-        (1, 1),
-        (1, -1),
-        (-1, -1),
-        (-1, 1),
-    ]
-    .into_iter()
-    .filter_map(|(dx, dy)| {
-        let nx = x.checked_add_signed(dx)?;
-        let ny = y.checked_add_signed(dy)?;
-        (nx < GRID_WIDTH && ny < GRID_HEIGHT).then_some(grid_index(nx, ny))
-    })
-    .collect()
-}
 fn best_neighbor(s: &CracksState, i: usize, skip: &[usize]) -> Option<usize> {
     let mut best = None;
     let mut best_stress = 0;
-    for neighbor in neighbors(i)
-        .into_iter()
+    for neighbor in surrounding_tiles(i % GRID_WIDTH, i / GRID_WIDTH)
         .filter(|n| !skip.contains(n) && s.tiles[*n] <= STRESS)
     {
         if best.is_none() || s.stress[neighbor] > best_stress {
@@ -399,7 +375,7 @@ fn connects_edges(s: &CracksState) -> bool {
             bottom |= y == 0;
             left |= x == 0;
             right |= x == GRID_WIDTH - 1;
-            for neighbor in neighbors(index) {
+            for neighbor in surrounding_tiles(x, y) {
                 if !visited[neighbor] && s.tiles[neighbor] >= CRACK {
                     visited[neighbor] = true;
                     stack.push(neighbor);

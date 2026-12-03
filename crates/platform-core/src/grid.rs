@@ -4,6 +4,32 @@ pub const fn grid_index(x: usize, y: usize) -> usize {
     y * GRID_WIDTH + x
 }
 
+/// Up, right, down, left: the order behaviors visit a tile's edge neighbours in.
+pub(crate) const CARDINAL_OFFSETS: [(isize, isize); 4] = [(0, 1), (1, 0), (0, -1), (-1, 0)];
+
+/// The tile `(dx, dy)` away from `(x, y)`, unless that is off the grid.
+pub(crate) fn offset_tile(x: usize, y: usize, dx: isize, dy: isize) -> Option<usize> {
+    let nx = x.checked_add_signed(dx)?;
+    let ny = y.checked_add_signed(dy)?;
+    (nx < GRID_WIDTH && ny < GRID_HEIGHT).then_some(grid_index(nx, ny))
+}
+
+/// The on-grid edge neighbours of `(x, y)` in `CARDINAL_OFFSETS` order.
+pub(crate) fn cardinal_tiles(x: usize, y: usize) -> impl Iterator<Item = usize> {
+    CARDINAL_OFFSETS
+        .into_iter()
+        .filter_map(move |(dx, dy)| offset_tile(x, y, dx, dy))
+}
+
+/// The on-grid edge then corner neighbours of `(x, y)`: up, right, down, left, then up-right,
+/// down-right, down-left, up-left.
+pub(crate) fn surrounding_tiles(x: usize, y: usize) -> impl Iterator<Item = usize> {
+    CARDINAL_OFFSETS
+        .into_iter()
+        .chain([(1, 1), (1, -1), (-1, -1), (-1, 1)])
+        .filter_map(move |(dx, dy)| offset_tile(x, y, dx, dy))
+}
+
 pub const fn logical_to_display_tile(x: usize, y: usize) -> (usize, usize) {
     (x, GRID_HEIGHT - 1 - y)
 }

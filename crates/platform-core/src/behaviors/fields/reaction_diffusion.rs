@@ -7,7 +7,7 @@ use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::grid_transitions::{activate_tiles, level_trigger_types};
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::behaviors::BehaviorWorld;
-use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -238,12 +238,8 @@ fn num(v: Option<Value>, d: u8, max: u8) -> u8 {
 fn splash(s: &mut ReactionDiffusionState, x: usize, y: usize) -> Vec<usize> {
     let mut f = Vec::new();
     apply(s, grid_index(x, y), 160, 80, &mut f);
-    for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
-        if let (Some(nx), Some(ny)) = (x.checked_add_signed(dx), y.checked_add_signed(dy)) {
-            if nx < GRID_WIDTH && ny < GRID_HEIGHT {
-                apply(s, grid_index(nx, ny), 80, 40, &mut f)
-            }
-        }
+    for index in cardinal_tiles(x, y) {
+        apply(s, index, 80, 40, &mut f)
     }
     f
 }
@@ -279,15 +275,10 @@ fn avg(a: &[u8], b: &[u8], x: usize, y: usize) -> (f32, f32) {
     let mut sa = 0;
     let mut sb = 0;
     let mut c = 0;
-    for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
-        if let (Some(nx), Some(ny)) = (x.checked_add_signed(dx), y.checked_add_signed(dy)) {
-            if nx < GRID_WIDTH && ny < GRID_HEIGHT {
-                let i = grid_index(nx, ny);
-                sa += i32::from(a[i]);
-                sb += i32::from(b[i]);
-                c += 1
-            }
-        }
+    for i in cardinal_tiles(x, y) {
+        sa += i32::from(a[i]);
+        sb += i32::from(b[i]);
+        c += 1
     }
     if c == 0 {
         (

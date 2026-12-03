@@ -7,7 +7,7 @@ use crate::behaviors::native_impl::grid_transitions::lit_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::behaviors::BehaviorWorld;
-use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::{Rng, RngCore};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -264,12 +264,8 @@ fn sign(v: Option<Value>, d: i8) -> i8 {
 }
 fn neighbor_sum(spins: &[i8], x: usize, y: usize) -> i32 {
     let mut sum = 0;
-    for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
-        if let (Some(nx), Some(ny)) = (x.checked_add_signed(dx), y.checked_add_signed(dy)) {
-            if nx < GRID_WIDTH && ny < GRID_HEIGHT {
-                sum += i32::from(spins[grid_index(nx, ny)])
-            }
-        }
+    for index in cardinal_tiles(x, y) {
+        sum += i32::from(spins[index])
     }
     sum
 }

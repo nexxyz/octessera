@@ -9,7 +9,7 @@ use crate::behaviors::native_impl::grid_transitions::lit_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::behaviors::BehaviorWorld;
-use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use crate::grid::{grid_index, offset_tile, CARDINAL_OFFSETS, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -417,14 +417,10 @@ fn oldest_path(s: &MazeGrowthState) -> Option<usize> {
 fn neigh(i: usize, rot: u64) -> impl Iterator<Item = usize> {
     let x = i % GRID_WIDTH;
     let y = i / GRID_WIDTH;
-    let dirs = [(0, 1), (1, 0), (0, -1), (-1, 0)];
-    (0..4)
-        .filter_map(move |n| {
-            let (dx, dy) = dirs[(n + (rot % 4) as usize) % 4];
-            Some((x.checked_add_signed(dx)?, y.checked_add_signed(dy)?))
-        })
-        .filter(|(x, y)| *x < GRID_WIDTH && *y < GRID_HEIGHT)
-        .map(|(x, y)| grid_index(x, y))
+    (0..4).filter_map(move |n| {
+        let (dx, dy) = CARDINAL_OFFSETS[(n + (rot % 4) as usize) % 4];
+        offset_tile(x, y, dx, dy)
+    })
 }
 fn wall_neighbor(tiles: &[u8], visited: &[u8], i: usize, tick: u64) -> Option<usize> {
     neigh(i, hash(tick, i)).find(|n| tiles[*n] == WALL && visited[*n] == 0)

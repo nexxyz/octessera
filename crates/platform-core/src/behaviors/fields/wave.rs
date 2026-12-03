@@ -7,7 +7,9 @@ use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::grid_transitions::{activate_tiles, lit_trigger_types};
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::behaviors::BehaviorWorld;
-use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use crate::grid::{
+    cardinal_tiles, grid_index, offset_tile, CARDINAL_OFFSETS, GRID_HEIGHT, GRID_WIDTH,
+};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -249,31 +251,15 @@ fn impulse(state: &mut WaveState, index: usize) {
 
 fn neighbor_average(values: &[i16], x: usize, y: usize) -> i16 {
     let mut sum = 0;
-    for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
-        if let (Some(nx), Some(ny)) = (x.checked_add_signed(dx), y.checked_add_signed(dy)) {
-            if nx < GRID_WIDTH && ny < GRID_HEIGHT {
-                sum += values[grid_index(nx, ny)];
-            } else {
-                sum += values[grid_index(x, y)];
-            }
-        } else {
-            sum += values[grid_index(x, y)];
-        }
+    for (dx, dy) in CARDINAL_OFFSETS {
+        sum += values[offset_tile(x, y, dx, dy).unwrap_or(grid_index(x, y))];
     }
     sum / 4
 }
 
 fn cardinal_with_center(index: usize) -> Vec<usize> {
     let mut indices = vec![index];
-    let x = index % GRID_WIDTH;
-    let y = index / GRID_WIDTH;
-    for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
-        if let (Some(nx), Some(ny)) = (x.checked_add_signed(dx), y.checked_add_signed(dy)) {
-            if nx < GRID_WIDTH && ny < GRID_HEIGHT {
-                indices.push(grid_index(nx, ny));
-            }
-        }
-    }
+    indices.extend(cardinal_tiles(index % GRID_WIDTH, index / GRID_WIDTH));
     indices
 }
 

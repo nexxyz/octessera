@@ -6,7 +6,7 @@ use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::behaviors::BehaviorWorld;
-use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -198,13 +198,9 @@ fn seed_frequencies(state: &mut KuramotoState, spread: u8) {
 fn neighbor_correction(phases: &[u8], x: usize, y: usize) -> i16 {
     let mut sum = 0;
     let mut count = 0;
-    for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
-        if let (Some(nx), Some(ny)) = (x.checked_add_signed(dx), y.checked_add_signed(dy)) {
-            if nx < GRID_WIDTH && ny < GRID_HEIGHT {
-                sum += circular_diff(phases[grid_index(x, y)], phases[grid_index(nx, ny)]);
-                count += 1;
-            }
-        }
+    for index in cardinal_tiles(x, y) {
+        sum += circular_diff(phases[grid_index(x, y)], phases[index]);
+        count += 1;
     }
     if count == 0 {
         0

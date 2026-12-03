@@ -7,7 +7,7 @@ use crate::behaviors::native_impl::grid_transitions::lit_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::{array_field, restore_trigger_types};
 use crate::behaviors::BehaviorWorld;
-use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use crate::grid::{grid_index, offset_tile, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -229,10 +229,8 @@ fn count_neighbors(cells: &[u8], x: usize, y: usize, target: u8, range: u8) -> u
             if dx == 0 && dy == 0 {
                 continue;
             }
-            if let (Some(nx), Some(ny)) = (x.checked_add_signed(dx), y.checked_add_signed(dy)) {
-                if nx < GRID_WIDTH && ny < GRID_HEIGHT && cells[grid_index(nx, ny)] == target {
-                    count += 1;
-                }
+            if offset_tile(x, y, dx, dy).is_some_and(|index| cells[index] == target) {
+                count += 1;
             }
         }
     }

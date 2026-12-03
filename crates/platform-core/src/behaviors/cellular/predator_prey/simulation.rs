@@ -1,6 +1,6 @@
 use crate::behavior::TileTriggerType;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use crate::grid::{cardinal_tiles, grid_index, surrounding_tiles, GRID_WIDTH};
 use rand::Rng;
 
 use super::{PredatorPreyState, EMPTY, GRASS, HERBIVORE, PREDATOR};
@@ -125,45 +125,12 @@ fn find(
     reserved: &[bool],
     f: impl Fn(u8) -> bool,
 ) -> Option<usize> {
-    neighbors(x, y)
-        .into_iter()
-        .find(|index| !reserved[*index] && f(prev[*index]))
-}
-
-fn neighbors(x: usize, y: usize) -> Vec<usize> {
-    [
-        (0, 1),
-        (1, 0),
-        (0, -1),
-        (-1, 0),
-        (1, 1),
-        (1, -1),
-        (-1, -1),
-        (-1, 1),
-    ]
-    .iter()
-    .filter_map(|(dx, dy)| {
-        let nx = x.checked_add_signed(*dx)?;
-        let ny = y.checked_add_signed(*dy)?;
-        (nx < GRID_WIDTH && ny < GRID_HEIGHT).then_some(grid_index(nx, ny))
-    })
-    .collect()
+    surrounding_tiles(x, y).find(|index| !reserved[*index] && f(prev[*index]))
 }
 
 fn burst(index: usize, out: &mut Vec<usize>) {
     out.push(index);
-    let x = index % GRID_WIDTH;
-    let y = index / GRID_WIDTH;
-    for offset in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
-        if let (Some(nx), Some(ny)) = (
-            x.checked_add_signed(offset.0),
-            y.checked_add_signed(offset.1),
-        ) {
-            if nx < GRID_WIDTH && ny < GRID_HEIGHT {
-                out.push(grid_index(nx, ny));
-            }
-        }
-    }
+    out.extend(cardinal_tiles(index % GRID_WIDTH, index / GRID_WIDTH));
 }
 
 pub(super) fn triggers_from_tiles(prev: &[u8], next: &[u8]) -> Vec<TileTriggerType> {

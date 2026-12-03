@@ -8,7 +8,7 @@ use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::grid_transitions::{activate_tiles, lit_trigger_types};
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::behaviors::BehaviorWorld;
-use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use crate::grid::{cardinal_tiles, grid_index, offset_tile, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -319,12 +319,9 @@ fn candidates(tiles: &[u8], x: usize, y: usize, source_energy: u32, sunward: boo
         (-1, -1),
         (0, -1),
     ] {
-        if let (Some(nx), Some(ny)) = (x.checked_add_signed(dx), y.checked_add_signed(dy)) {
-            if nx < GRID_WIDTH && ny < GRID_HEIGHT {
-                let i = grid_index(nx, ny);
-                if tiles[i] == EMPTY && empty_neighbors(tiles, nx, ny) >= 2 {
-                    out.push(i)
-                }
+        if let Some(i) = offset_tile(x, y, dx, dy) {
+            if tiles[i] == EMPTY && empty_neighbors(tiles, i % GRID_WIDTH, i / GRID_WIDTH) >= 2 {
+                out.push(i)
             }
         }
     }
@@ -335,11 +332,9 @@ fn candidates(tiles: &[u8], x: usize, y: usize, source_energy: u32, sunward: boo
 }
 fn empty_neighbors(tiles: &[u8], x: usize, y: usize) -> u32 {
     let mut c = 0;
-    for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
-        if let (Some(nx), Some(ny)) = (x.checked_add_signed(dx), y.checked_add_signed(dy)) {
-            if nx < GRID_WIDTH && ny < GRID_HEIGHT && tiles[grid_index(nx, ny)] == EMPTY {
-                c += 1
-            }
+    for index in cardinal_tiles(x, y) {
+        if tiles[index] == EMPTY {
+            c += 1
         }
     }
     c

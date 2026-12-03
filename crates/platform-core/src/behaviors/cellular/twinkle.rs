@@ -5,7 +5,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::BehaviorWorld;
-use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use crate::grid::{grid_index, offset_tile, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -401,16 +401,9 @@ fn clustered_empty_indices(previous: &[bool]) -> Vec<usize> {
             let y = index / GRID_WIDTH;
             for dy in -1isize..=1 {
                 for dx in -1isize..=1 {
-                    let Some(nx) = x.checked_add_signed(dx) else {
+                    let Some(candidate) = offset_tile(x, y, dx, dy) else {
                         continue;
                     };
-                    let Some(ny) = y.checked_add_signed(dy) else {
-                        continue;
-                    };
-                    if nx >= GRID_WIDTH || ny >= GRID_HEIGHT {
-                        continue;
-                    }
-                    let candidate = grid_index(nx, ny);
                     if !previous[candidate] && !clustered.contains(&candidate) {
                         clustered.push(candidate);
                     }

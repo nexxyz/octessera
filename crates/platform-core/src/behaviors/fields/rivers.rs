@@ -8,7 +8,7 @@ use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::grid_transitions::{activate_tiles, level_trigger_types};
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::behaviors::BehaviorWorld;
-use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -296,13 +296,7 @@ fn num(v: Option<Value>, d: u8) -> u8 {
         .unwrap_or(d)
 }
 fn neigh(i: usize) -> impl Iterator<Item = usize> {
-    let x = i % GRID_WIDTH;
-    let y = i / GRID_WIDTH;
-    [(0, 1), (1, 0), (0, -1), (-1, 0)]
-        .into_iter()
-        .filter_map(move |(dx, dy)| Some((x.checked_add_signed(dx)?, y.checked_add_signed(dy)?)))
-        .filter(|(x, y)| *x < GRID_WIDTH && *y < GRID_HEIGHT)
-        .map(|(x, y)| grid_index(x, y))
+    cardinal_tiles(i % GRID_WIDTH, i / GRID_WIDTH)
 }
 fn lowest(h: &[u8], w: &[u8], i: usize) -> Option<usize> {
     let here = u16::from(h[i]) + u16::from(w[i]);

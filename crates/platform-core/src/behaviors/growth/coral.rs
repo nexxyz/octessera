@@ -8,7 +8,7 @@ use crate::behaviors::native_impl::grid_transitions::lit_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::behaviors::BehaviorWorld;
-use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -17,7 +17,6 @@ const BLEACH_AGE: u8 = 32;
 const A: u8 = 1;
 const B: u8 = 2;
 const DEAD: u8 = 3;
-const CARDINAL_OFFSETS: [(isize, isize); 4] = [(0, 1), (1, 0), (0, -1), (-1, 0)];
 
 struct ForcedTrigger {
     index: usize,
@@ -260,13 +259,7 @@ fn num(v: Option<Value>, d: u8, max: u8) -> u8 {
         .unwrap_or(d)
 }
 fn for_each_cardinal(x: usize, y: usize, mut f: impl FnMut(usize)) {
-    for (dx, dy) in CARDINAL_OFFSETS {
-        if let (Some(nx), Some(ny)) = (x.checked_add_signed(dx), y.checked_add_signed(dy)) {
-            if nx < GRID_WIDTH && ny < GRID_HEIGHT {
-                f(grid_index(nx, ny))
-            }
-        }
-    }
+    cardinal_tiles(x, y).for_each(&mut f);
 }
 fn any_cardinal(x: usize, y: usize, mut f: impl FnMut(usize) -> bool) -> bool {
     let mut found = false;

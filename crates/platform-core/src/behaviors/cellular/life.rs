@@ -6,7 +6,7 @@ use crate::behaviors::native_impl::state_codec::{
     array_field, number_field, restore_trigger_values,
 };
 use crate::behaviors::BehaviorWorld;
-use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use crate::grid::{grid_index, offset_tile, GRID_HEIGHT, GRID_WIDTH};
 use rand::seq::SliceRandom;
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -322,16 +322,7 @@ fn count_neighbors(cells: &[bool], x: usize, y: usize) -> usize {
             if offset_x == 0 && offset_y == 0 {
                 continue;
             }
-            let next_x = x as isize + offset_x;
-            let next_y = y as isize + offset_y;
-            if next_x < 0
-                || next_x >= GRID_WIDTH as isize
-                || next_y < 0
-                || next_y >= GRID_HEIGHT as isize
-            {
-                continue;
-            }
-            if cells[grid_index(next_x as usize, next_y as usize)] {
+            if offset_tile(x, y, offset_x, offset_y).is_some_and(|index| cells[index]) {
                 count += 1;
             }
         }
