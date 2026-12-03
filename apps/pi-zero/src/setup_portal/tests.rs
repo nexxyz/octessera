@@ -132,6 +132,22 @@ fn result(message: HostMessage) -> RuntimeStoreResult {
     result
 }
 
+#[cfg(any(unix, windows))]
+#[test]
+fn stale_marker_temporary_file_from_a_crash_does_not_block_the_next_start() {
+    let directory = TestDirectory::new();
+    directory.prepare();
+    let stale = directory.paths.request.with_file_name(".start.tmp");
+    fs::write(&stale, b"sta").unwrap();
+    let service = SetupPortalService::test(environment(&directory));
+    assert_eq!(
+        service.start(&request("after-crash", 1)).unwrap(),
+        RuntimeSetupPortalDisposition::Accepted
+    );
+    assert_eq!(fs::read(&directory.paths.request).unwrap(), b"start\n");
+    assert!(!stale.exists());
+}
+
 #[cfg(unix)]
 #[test]
 fn fixed_marker_is_exact_private_and_create_new_rejects_existing_and_symlink() {

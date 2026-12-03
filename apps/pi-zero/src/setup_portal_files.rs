@@ -8,6 +8,7 @@ const PUBLIC_DIRECTORY_MODE: u32 = 0o750;
 const STATUS_MODE: u32 = 0o640;
 const REQUEST_DIRECTORY_MODE: u32 = 0o700;
 const MARKER_MODE: u32 = 0o600;
+const START_TEMP_NAME: &str = ".start.tmp";
 const START_CONTENT: &[u8] = b"start\n";
 
 pub(crate) fn read_status_file(
@@ -33,7 +34,11 @@ pub(crate) fn create_request_marker(path: &Path) -> Result<(), RuntimeFileErrorK
         Err(error) if error.kind != RuntimeFileErrorKind::Missing => return Err(error.kind),
         Err(_) => {}
     }
-    match directory.publish(name, ".start.tmp", MARKER_MODE, START_CONTENT, false) {
+    match directory.remove(START_TEMP_NAME) {
+        Err(error) if error.kind != RuntimeFileErrorKind::Missing => return Err(error.kind),
+        _ => {}
+    }
+    match directory.publish(name, START_TEMP_NAME, MARKER_MODE, START_CONTENT, false) {
         Ok(true) => Ok(()),
         Ok(false) => Err(RuntimeFileErrorKind::Exists),
         Err(error) => Err(error.kind),

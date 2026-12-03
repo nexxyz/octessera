@@ -73,7 +73,7 @@ pub(super) fn open_entry(directory: &DirHandle, name: &str, writable: bool) -> i
         libc::openat(
             directory.0.as_raw_fd(),
             name.as_ptr(),
-            access | libc::O_CLOEXEC | libc::O_NOFOLLOW | libc::O_NONBLOCK,
+            access | libc::O_CLOEXEC | libc::O_NOFOLLOW | libc::O_NONBLOCK | libc::O_NOCTTY,
         )
     };
     owned(fd)
@@ -86,7 +86,12 @@ pub(super) fn create_entry(directory: &DirHandle, name: &str, mode: u32) -> io::
         libc::openat(
             directory.0.as_raw_fd(),
             name.as_ptr(),
-            libc::O_RDWR | libc::O_CREAT | libc::O_EXCL | libc::O_CLOEXEC | libc::O_NOFOLLOW,
+            libc::O_RDWR
+                | libc::O_CREAT
+                | libc::O_EXCL
+                | libc::O_CLOEXEC
+                | libc::O_NOFOLLOW
+                | libc::O_NOCTTY,
             mode,
         )
     };
@@ -165,21 +170,27 @@ pub(super) fn entry_names(directory: &DirHandle) -> io::Result<Vec<String>> {
     // SAFETY: `dir` is a non-null DIR from fdopendir.
     unsafe { libc::rewinddir(dir) };
     let mut names = Vec::new();
-    loop {
+    let result = loop {
+        // SAFETY: errno is this thread's own; readdir reports an error only through it.
+        unsafe { *libc::__errno_location() = 0 };
         // SAFETY: `dir` is a non-null DIR from fdopendir, closed only after the loop.
         let entry = unsafe { libc::readdir(dir) };
         if entry.is_null() {
-            break;
+            let error = io::Error::last_os_error();
+            break match error.raw_os_error() {
+                Some(0) | None => Ok(()),
+                _ => Err(error),
+            };
         }
         // SAFETY: a non-null readdir entry has a NUL-terminated d_name until the next readdir.
         let name = unsafe { CStr::from_ptr((*entry).d_name.as_ptr()) }.to_string_lossy();
         if name != "." && name != ".." {
             names.push(name.into_owned());
         }
-    }
+    };
     // SAFETY: `dir` came from fdopendir and is closed exactly once, after its last readdir.
     unsafe { libc::closedir(dir) };
-    Ok(names)
+    result.map(|()| names)
 }
 
 fn owned(fd: libc::c_int) -> io::Result<File> {
