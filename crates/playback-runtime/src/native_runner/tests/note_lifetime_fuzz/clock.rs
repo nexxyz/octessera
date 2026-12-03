@@ -97,8 +97,8 @@ impl Run {
 
     /// `pulses` pulses in one message, its first clock arrived at `first`, with the held keys
     /// checked at every step of 1/16 and the plain layer at each of its own steps. A message of
-    /// several pulses, or that plays two steps of one layer, may end what it started, so its
-    /// births go unwatched. The sinks time what it plays from its first pulse: on the internal
+    /// several pulses, that plays two steps of one layer, or on an external clock steps at more
+    /// than one swung step time, may end what it started, so its births go unwatched. The sinks time what it plays from its first pulse: on the internal
     /// clock where the tempo puts it, on an external one at its first clock's arrival. A stall's
     /// presses strike nothing, so after a long read no tile is settled any more.
     fn read(&mut self, at: &str, pulses: u32, first: std::time::Instant) {
@@ -148,14 +148,25 @@ impl Run {
                 self.counts.stall_one_shots += midi_inst_one_shots(&self.runner, &messages);
             }
         }
-        let after = &self.runner.transport.layer_ticks;
+        let transport = &self.runner.transport;
+        let after = &transport.layer_ticks;
+        // The swung pulse each layer that stepped once stepped at.
+        let step_times = ticks
+            .iter()
+            .zip(after)
+            .zip(&transport.layer_pulse_accumulators)
+            .filter(|((before, after), _)| before != after)
+            .map(|(_, rest)| transport.swung_ppqn_pulse - u64::from(*rest))
+            .collect::<std::collections::BTreeSet<_>>();
         // A read of several pulses plays at once what fell due across them, so a note may start
-        // and end in it.
+        // and end in it, as does an external clock's pulse that swing squeezes several step
+        // times into, since each step sounds at the first clock at or after its time.
         let steps_twice = pulses > 1
             || ticks
                 .iter()
                 .zip(after)
-                .any(|(before, after)| after.saturating_sub(*before) > 1);
+                .any(|(before, after)| after.saturating_sub(*before) > 1)
+            || self.external && step_times.len() > 1;
         let plain_stepped = ticks.get(PLAIN) != after.get(PLAIN);
         self.watch_births(drains, shared);
         if steps_twice {
