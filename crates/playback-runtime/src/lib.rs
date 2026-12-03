@@ -14,6 +14,7 @@ mod runtime;
 mod runtime_audio_command;
 #[cfg(any(test, feature = "test-support"))]
 pub mod scenario;
+mod shipped_default_config;
 mod timed_midi_sender;
 mod timing_units;
 pub mod user_data_bundle;
@@ -54,6 +55,7 @@ pub use runtime::{
 pub use runtime_audio_command::{
     apply_runtime_audio_command, MomentaryFxTypes, RuntimeAudioCommandHost,
 };
+pub use shipped_default_config::{desktop_default_config, pi_default_config};
 pub use timed_midi_sender::{MidiSink, TimedMidiSender};
 pub use user_data_bundle::apply_user_data_patch_and_preferences;
 pub use user_data_bundle::{
