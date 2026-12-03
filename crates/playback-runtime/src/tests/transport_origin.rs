@@ -152,7 +152,7 @@ fn explicit_midi_start_resets_fractional_remainder_without_clearing_duration_que
     let mut runner = FakeRunner::default();
     let mut host = FakeHost::default();
     set_runtime_playing(&mut runtime, &mut host);
-    runtime.advance(500, &mut runner, &mut host).unwrap();
+    runtime.advance(21, &mut runner, &mut host).unwrap();
     let pulse_count_before_start = pulse_steps(&runner.seen);
     runtime
         .advance_duration(std::time::Duration::from_millis(11), &mut runner, &mut host)

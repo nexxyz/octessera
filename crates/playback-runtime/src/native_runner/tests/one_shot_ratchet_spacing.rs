@@ -1,5 +1,6 @@
-//! A One-Shot Retrig whose Gate outlasts its hit spacing keeps its hits evenly spaced on MIDI out
-//! and, with Send MIDI `all`, on the internal synth its copies come from.
+//! One-Shot note timing on MIDI out and, with Send MIDI `all`, on the internal synth its copies
+//! come from: a Retrig whose Gate outlasts its hit spacing keeps its hits evenly spaced, every
+//! hit's Gate is as long as the others, and a catch-up read ends its notes on time.
 
 use super::*;
 use crate::tests::support::FakeHost;
@@ -7,10 +8,12 @@ use crate::{HostMessage, PlaybackRuntime, RuntimeConfig};
 use std::time::{Duration, Instant};
 
 const MS: Duration = Duration::from_millis(1);
+const PULSE: Duration = Duration::from_nanos(20_833_334);
+const DELAY: Duration = Duration::from_millis(8);
 
-/// A scanning Sequencer at 120 BPM stepping every 12 pulses, Retrig 7 on its On, a lit tile on
-/// every step and a One-Shot slot 0 with a 35 ms Gate, on MIDI or on a synth copied to MIDI.
-fn ratcheting_runner(midi: bool) -> NativeRunner {
+/// A scanning Sequencer at 120 BPM stepping every 12 pulses, `retrig` on its On, a lit tile on
+/// every step and a One-Shot slot 0 with a `gate_ms` Gate, on MIDI or on a synth copied to MIDI.
+fn ratcheting_runner(midi: bool, retrig: u8, gate_ms: u16) -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "sequencer".into(),
         ..NativeRunnerConfig::default()
@@ -26,7 +29,7 @@ fn ratcheting_runner(midi: bool) -> NativeRunner {
         instrument.midi_channel = 1;
     }
     instrument.note_behavior = NoteBehavior::Oneshot;
-    instrument.gate.ms = 35;
+    instrument.gate.ms = gate_ms;
     let layer = &mut runner.layers[0].link;
     layer.scan_mode = ScanMode::Scanning;
     layer.scan_axis = ScanAxis::Rows;
@@ -36,7 +39,7 @@ fn ratcheting_runner(midi: bool) -> NativeRunner {
     layer.stable_slot = 0;
     scan_every_lit_step(layer);
     layer.note_preview = false;
-    layer.activate_timing.retrigger_count = 7;
+    layer.activate_timing.retrigger_count = retrig;
     runner.refresh_active_mapping_config();
     runner.refresh_active_interpretation_profile();
     for x in 0..GRID_WIDTH {
@@ -64,52 +67,78 @@ fn input(
         .unwrap();
 }
 
-/// The stamps of the note-ons of the second step: on MIDI out, or on the internal lane.
-fn second_step_note_ons(midi: bool) -> Vec<Instant> {
-    let mut runner = ratcheting_runner(midi);
+/// A runtime playing `runner` from its Start, with the host clock moving along.
+fn started(runner: &mut NativeRunner) -> (PlaybackRuntime, FakeHost) {
     assert_eq!(runner.transport.bpm, 120.0);
     let mut runtime = PlaybackRuntime::new(RuntimeConfig {
         bpm: runner.transport.bpm,
         ..RuntimeConfig::default()
     });
+    runtime.set_sequenced_output_delay(DELAY);
     let mut host = FakeHost {
         clock: Some(Instant::now()),
         ..FakeHost::default()
     };
     input(
         &mut runtime,
-        &mut runner,
+        runner,
         &mut host,
         json!({ "type": "button_s", "pressed": true }),
     );
-    let mut stamps = Vec::new();
-    while runner.transport.current_ppqn_pulse < 23 {
-        host.clock = host.clock.map(|now| now + MS);
-        runtime
-            .advance_duration(MS, &mut runner, &mut host)
-            .unwrap();
+    (runtime, host)
+}
+
+fn advance(
+    runtime: &mut PlaybackRuntime,
+    runner: &mut NativeRunner,
+    host: &mut FakeHost,
+    by: Duration,
+) {
+    host.clock = host.clock.map(|now| now + by);
+    runtime.advance_duration(by, runner, host).unwrap();
+}
+
+fn clear(host: &mut FakeHost) {
+    host.midi_messages.clear();
+    host.midi_message_at.clear();
+    host.musical_events.clear();
+    host.musical_event_at.clear();
+}
+
+/// The MIDI out stamps of the messages whose status is `status`.
+fn midi_stamps(host: &FakeHost, status: u8) -> Vec<Instant> {
+    let messages = host.midi_messages.iter().zip(&host.midi_message_at);
+    messages
+        .filter(|(bytes, _)| bytes[0] & 0xF0 == status)
+        .map(|(_, at)| at.unwrap())
+        .collect()
+}
+
+/// What the host sees of the second step, from pulse 12 until pulse 24.
+fn second_step(runner: &mut NativeRunner) -> FakeHost {
+    let (mut runtime, mut host) = started(runner);
+    while runner.transport.current_ppqn_pulse < 24 {
+        advance(&mut runtime, runner, &mut host, MS);
         if runner.transport.current_ppqn_pulse < 12 {
-            host.midi_messages.clear();
-            host.midi_message_at.clear();
-            host.musical_events.clear();
-            host.musical_event_at.clear();
+            clear(&mut host);
         }
     }
-    if midi {
-        let messages = host.midi_messages.iter().zip(&host.midi_message_at);
-        stamps.extend(
-            messages
-                .filter(|(bytes, _)| bytes[0] == 0x90)
-                .map(|(_, at)| at.unwrap()),
-        );
+    host
+}
+
+/// The stamps of the note-ons of the second step: on MIDI out, or on the internal lane.
+fn second_step_note_ons(midi: bool) -> Vec<Instant> {
+    let host = second_step(&mut ratcheting_runner(midi, 7, 35));
+    let mut stamps = if midi {
+        midi_stamps(&host, 0x90)
     } else {
         let events = host.musical_events.iter().zip(&host.musical_event_at);
-        stamps.extend(
-            events
-                .filter(|(event, _)| matches!(event, MusicalEvent::NoteOn { .. }))
-                .map(|(_, at)| at.unwrap()),
-        );
-    }
+        events
+            .filter(|(event, _)| matches!(event, MusicalEvent::NoteOn { .. }))
+            .map(|(_, at)| at.unwrap())
+            .collect()
+    };
+    stamps.truncate(8);
     stamps
 }
 
@@ -125,5 +154,73 @@ fn a_one_shot_retrig_longer_than_its_spacing_stays_evenly_spaced() {
             let off = spacing.abs_diff(Duration::from_micros(31_250));
             assert!(off < Duration::from_micros(1), "midi {midi}: {stamps:?}");
         }
+    }
+}
+
+/// Retrig 7 with a 25 ms Gate, which ends inside the 31.25 ms to the next hit: every hit's
+/// note-off goes out 25 ms after its note-on, before the next hit's.
+#[test]
+fn a_one_shot_retrig_gives_every_hit_the_same_gate() {
+    for midi in [true, false] {
+        let host = second_step(&mut ratcheting_runner(midi, 7, 25));
+        let ons = midi_stamps(&host, 0x90);
+        let mut offs = midi_stamps(&host, 0x80);
+        offs.sort();
+        assert!(
+            ons.len() >= 8 && offs.len() >= 8,
+            "midi {midi}: {ons:?} {offs:?}"
+        );
+        for hit in 0..8 {
+            assert_eq!(offs[hit] - ons[hit], MS * 25, "midi {midi}: hit {hit}");
+            if hit < 7 {
+                assert!(offs[hit] < ons[hit + 1], "midi {midi}: hit {hit}");
+            }
+        }
+    }
+}
+
+/// A 35 ms Gate One-Shot struck once in one read of `pulses` pulses from pulse `from`: its Gate
+/// on MIDI out, and how long after its note-off sounds the runtime sends it out.
+fn one_read_note(midi: bool, from: u64, pulses: u32) -> (Duration, Duration) {
+    let mut runner = ratcheting_runner(midi, 0, 35);
+    let (mut runtime, mut host) = started(&mut runner);
+    while runner.transport.current_ppqn_pulse < from {
+        advance(&mut runtime, &mut runner, &mut host, MS);
+    }
+    clear(&mut host);
+    let read_start = host.clock.unwrap();
+    advance(&mut runtime, &mut runner, &mut host, PULSE * pulses);
+    let read_pulses = runner.transport.current_ppqn_pulse - from;
+    assert_eq!(read_pulses, u64::from(pulses), "midi {midi}");
+    let ons = midi_stamps(&host, 0x90);
+    assert_eq!(ons.len(), 1, "midi {midi}: {ons:?}");
+    while midi_stamps(&host, 0x80).is_empty() {
+        assert!(host.clock.unwrap() - read_start < Duration::from_secs(2));
+        advance(&mut runtime, &mut runner, &mut host, MS);
+    }
+    let off = midi_stamps(&host, 0x80)[0];
+    let sent_late = host.clock.unwrap() - (off - DELAY);
+    (off - ons[0], sent_late)
+}
+
+/// A catch-up read of 10 pulses strikes a note at its fourth pulse: its note-off goes out at its
+/// own time, rather than as late as the read is long after that pulse.
+#[test]
+fn a_one_shot_struck_in_a_catch_up_read_ends_on_time() {
+    for midi in [true, false] {
+        let (gate, sent_late) = one_read_note(midi, 8, 10);
+        assert_eq!(gate, MS * 35, "midi {midi}");
+        assert!(sent_late < MS, "midi {midi}: {sent_late:?}");
+    }
+}
+
+/// A stall of 30 pulses, whose last pulse is the one that strikes: its note-off goes out its
+/// Gate after that pulse, not a whole stall later.
+#[test]
+fn a_one_shot_struck_at_the_end_of_a_stall_ends_on_time() {
+    for midi in [true, false] {
+        let (gate, sent_late) = one_read_note(midi, 6, 30);
+        assert_eq!(gate, MS * 35, "midi {midi}");
+        assert!(sent_late < MS, "midi {midi}: {sent_late:?}");
     }
 }

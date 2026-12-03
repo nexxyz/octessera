@@ -52,6 +52,19 @@ impl PlaybackRuntime {
         pulse_at.checked_add(self.sequenced_delay)
     }
 
+    /// The runtime time an internal-clock stamp sounds at, the inverse of `pulse_stamp`.
+    pub(super) fn stamp_runtime_time(&self, at: Instant) -> Option<Duration> {
+        if self.config.sync_source != SyncSource::Internal {
+            return None;
+        }
+        let (anchor, anchor_now) = self.clock_anchor?;
+        let sounds_at = at.checked_sub(self.sequenced_delay)?;
+        Some(match sounds_at.checked_duration_since(anchor) {
+            Some(after) => anchor_now.saturating_add(after),
+            None => anchor_now.saturating_sub(anchor.duration_since(sounds_at)),
+        })
+    }
+
     /// Stamp for clock `index` of the `count` a step's status counts: on the internal clock each
     /// at its own pulse after the step's stamp, its first pulse; an external clock's read has no
     /// time for its pulses, so all of them leave at its stamp.

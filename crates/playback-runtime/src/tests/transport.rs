@@ -192,10 +192,11 @@ fn internal_clock_advances_runner_and_schedules_note_offs() {
     ));
     assert_eq!(host.midi_messages[0], vec![0x90, 60, 100]);
     assert_eq!(host.midi_messages[1], vec![0xF8]);
-    assert_eq!(host.midi_messages.len(), 25);
-
-    runtime.advance(30, &mut runner, &mut host).unwrap();
-    assert!(host.midi_messages.contains(&vec![0x80, 60, 0]));
+    assert_eq!(host.midi_messages.len(), 26);
+    assert_eq!(host.midi_messages[25], vec![0x80, 60, 0]);
+    let at = &host.midi_message_at[host.midi_message_at.len() - 26..];
+    let gate = at[25].unwrap() - at[0].unwrap();
+    assert_eq!(gate, std::time::Duration::from_millis(30));
 }
 
 #[test]

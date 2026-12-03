@@ -97,16 +97,19 @@ impl PlaybackRuntime {
                 if !mirrored {
                     self.mirrored_held_notes.remove(&(channel, note));
                 }
-                let pending = self.scheduled_note_offs.len();
-                self.scheduled_note_offs
-                    .retain(|message| message.bytes != note_off);
-                if self.scheduled_note_offs.len() != pending {
-                    self.send_midi_message(
-                        &note_off,
-                        self.sequenced_at,
-                        RuntimeOperation::MidiEvent,
-                        host,
-                    )?;
+                let mut cut = None;
+                self.scheduled_note_offs.retain(|message| {
+                    let pending = message.bytes == note_off;
+                    if pending {
+                        cut = Some(match (message.at, self.sequenced_at) {
+                            (Some(off), Some(on)) => Some(off.min(on)),
+                            _ => self.sequenced_at,
+                        });
+                    }
+                    !pending
+                });
+                if let Some(at) = cut {
+                    self.send_midi_message(&note_off, at, RuntimeOperation::MidiEvent, host)?;
                 }
                 self.send_midi_message(
                     &[
@@ -120,13 +123,18 @@ impl PlaybackRuntime {
                 )?;
                 if let Some(duration_ms) = duration_ms {
                     let duration = Duration::from_millis(u64::from(duration_ms));
-                    let offset = self.sequenced_at.zip(self.ingest_stamp);
-                    let offset = offset.map_or(Duration::ZERO, |(at, pulse)| {
-                        at.saturating_duration_since(pulse)
+                    let at = self.sequenced_at.and_then(|at| at.checked_add(duration));
+                    let due_at = at.and_then(|at| self.stamp_runtime_time(at));
+                    let due_at = due_at.unwrap_or_else(|| {
+                        let offset = self.sequenced_at.zip(self.ingest_stamp);
+                        let offset = offset.map_or(Duration::ZERO, |(at, pulse)| {
+                            at.saturating_duration_since(pulse)
+                        });
+                        self.now + offset + duration
                     });
                     self.scheduled_note_offs.push_back(ScheduledMidiMessage {
-                        due_at: self.now + offset + duration,
-                        at: self.sequenced_at.and_then(|at| at.checked_add(duration)),
+                        due_at,
+                        at,
                         bytes: note_off,
                         mirrored,
                     });
