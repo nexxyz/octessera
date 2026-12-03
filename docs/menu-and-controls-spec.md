@@ -1728,7 +1728,10 @@ Keys (instruments in either Note Mode):
   external clock, whose next pulse time is unknown, each plays on the first clock pulse at or
   after its exact time, as swing does there, but never on the next step's pulse: a hit that would
   snap onto it plays on the last pulse before the step instead, slightly early and in order,
-  together with whatever else lands there (one hit per key, as at any one time). A read of
+  together with whatever else lands there (one hit per key, as at any one time). Under heavy
+  swing two layers' step times can fall on one external clock, so a note one layer strikes and
+  another layer's step releases on the shared key (same slot and pitch) starts and ends at that
+  clock; on the internal clock it sounds until the later step time. A read of
   several clock pulses at once, as a late catch-up or a batched external clock read brings,
   plays each pulse in turn as it would alone. On the internal clock each hit sounds in its own
   tick at its place among the step times, and one on a step's time with that step, whichever
