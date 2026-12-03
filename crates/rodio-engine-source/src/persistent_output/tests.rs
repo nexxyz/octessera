@@ -58,15 +58,14 @@ fn counters_snapshot_contains_only_previous_master_quantum_totals() {
         cache.deadline_miss(44_100, 2, &mut repeated),
         PersistentOutputKind::Repeated
     );
-    let counters = cache.counters();
     assert_eq!(
-        counters,
-        PersistentOutputCounters {
-            rendered_quantums: 1,
-            repeated_quantums: 1,
-            dropped_quantums: 0,
-            deadline_misses: 1,
-            deadline_recoveries: 0,
-        }
+        (
+            cache.rendered_quantums,
+            cache.repeated_quantums,
+            cache.dropped_quantums,
+            cache.deadline_misses,
+            cache.deadline_recoveries,
+        ),
+        (1, 1, 0, 1, 0)
     );
 }

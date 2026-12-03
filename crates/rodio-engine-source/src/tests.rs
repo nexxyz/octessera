@@ -180,17 +180,6 @@ fn idle_source_refills_with_silence() {
 }
 
 #[test]
-fn public_persistent_output_counter_snapshot_is_zero_for_inline_sources() {
-    let (_tx, rx) = event_queue();
-    let source = EngineSource::with_block_frames(rx, 44_100, 128);
-
-    assert_eq!(
-        source.persistent_output_counters(),
-        PersistentOutputCounters::default()
-    );
-}
-
-#[test]
 fn note_on_after_idle_renders_audio() {
     let (tx, rx) = event_queue();
     let mut source = EngineSource::new(rx, 44_100);
@@ -259,7 +248,7 @@ fn control_drain_has_a_fixed_per_block_budget() {
         drained.control_events,
         MAX_CONTROL_EVENTS_PER_CALLBACK as u64
     );
-    assert!(source.control_rx.try_recv_ordered().is_ok());
+    assert!(source.control_rx.try_recv().is_ok());
 }
 
 #[test]

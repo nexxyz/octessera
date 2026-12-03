@@ -52,14 +52,6 @@ impl EngineSourceWorkerState {
         }
     }
 
-    #[cfg(feature = "routing-tree-executor")]
-    pub(super) fn is_routing_tree(&self) -> bool {
-        match self.mode {
-            EngineSourceMode::RoutingTree => true,
-            EngineSourceMode::Inline => false,
-        }
-    }
-
     pub(super) fn lookahead_frames(&self) -> usize {
         #[cfg(not(feature = "routing-tree-executor"))]
         return 0;

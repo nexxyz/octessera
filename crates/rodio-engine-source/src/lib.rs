@@ -6,7 +6,6 @@ mod latest_momentary;
 mod momentary_transport;
 mod pcm_mirror;
 mod persistent_output;
-mod profile_cache;
 mod queue;
 mod queue_types;
 mod retired_audio_backlog;
@@ -28,7 +27,6 @@ pub use pcm_mirror::{
     new_pcm_mirror, PcmMirrorConsumer, PcmMirrorPair, PcmMirrorProducer, PcmMirrorProducers,
     PCM_MIRROR_CAPACITY_FRAMES, PCM_MIRROR_TARGET_OCCUPANCY_FRAMES,
 };
-pub use persistent_output::PersistentOutputCounters;
 use persistent_output::{PreviousMasterQuantum, RefillResult};
 pub use queue::{event_queue, EngineEventReceiver, EngineEventSender, QueueKind, QueueSendError};
 pub use realtime_engine::synth::EngineEvent;
@@ -145,11 +143,6 @@ impl EngineSource {
 
     pub fn source_worker_health(&self) -> SourceWorkerHealth {
         self.worker_state.health()
-    }
-
-    /// Returns cumulative persistent-output counters without changing source state.
-    pub fn persistent_output_counters(&self) -> PersistentOutputCounters {
-        self.persistent_output.counters()
     }
 
     pub fn profile_snapshot(&self) -> realtime_engine::synth::SynthProfileSnapshot {
@@ -300,10 +293,6 @@ impl EngineSource {
         {
             let retired = self.engine.take_pending_render_retired();
             self.retire_state(retired);
-        }
-        #[cfg(feature = "routing-tree-executor")]
-        if self.worker_state.is_routing_tree() {
-            self.refresh_persistent_profile_cache();
         }
         let deferred_status_pending = had_pending || result.defer_status;
         let deferred_status_ready = had_pending && result.fresh;

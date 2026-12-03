@@ -135,7 +135,7 @@ fn a_full_park_holds_further_musical_events_in_the_queue() {
     output.render(&mut source, 4);
 
     assert!(!source.timed.park.has_due(u64::MAX));
-    assert!(source.control_rx.try_recv_musical().is_err());
+    assert!(source.control_rx.try_recv().is_err());
     assert_eq!(source.timed.late_events.count(), 0);
 }
 
@@ -207,6 +207,6 @@ fn dense_ratchets_past_the_parks_size_start_on_time() {
     output.render(&mut source, 40);
 
     assert!(!source.timed.park.has_due(u64::MAX));
-    assert!(source.control_rx.try_recv_musical().is_err());
+    assert!(source.control_rx.try_recv().is_err());
     assert_eq!(source.timed.late_events.count(), 0);
 }

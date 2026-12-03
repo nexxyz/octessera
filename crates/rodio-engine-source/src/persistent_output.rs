@@ -8,21 +8,9 @@ use super::{MAX_BLOCK_FRAMES, MIN_BLOCK_FRAMES, OUTPUT_CHANNELS};
 use realtime_engine::synth::AudioLoadStatus;
 #[cfg(feature = "routing-tree-executor")]
 use realtime_engine::synth::{SourceWorkerRenderDisposition, BLOCK_SLOT_SCRATCH_FRAMES};
-use serde::{Deserialize, Serialize};
 
 #[cfg(feature = "routing-tree-executor")]
 const _: () = assert!(BLOCK_SLOT_SCRATCH_FRAMES == super::MAX_BLOCK_FRAMES);
-
-/// Cumulative output quantum counters from the persistent source cache.
-#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct PersistentOutputCounters {
-    pub rendered_quantums: u64,
-    pub repeated_quantums: u64,
-    pub dropped_quantums: u64,
-    pub deadline_misses: u64,
-    pub deadline_recoveries: u64,
-}
 
 #[cfg(feature = "routing-tree-executor")]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -140,16 +128,6 @@ impl PreviousMasterQuantum {
         status.deadline_misses = self.deadline_misses;
         status.deadline_recoveries = self.deadline_recoveries;
         status.missed_quantum_flash = self.flash_frames_remaining > 0;
-    }
-
-    pub(super) fn counters(&self) -> PersistentOutputCounters {
-        PersistentOutputCounters {
-            rendered_quantums: self.rendered_quantums,
-            repeated_quantums: self.repeated_quantums,
-            dropped_quantums: self.dropped_quantums,
-            deadline_misses: self.deadline_misses,
-            deadline_recoveries: self.deadline_recoveries,
-        }
     }
 
     pub(super) fn consume_frame(&mut self) -> bool {

@@ -219,39 +219,6 @@ impl EngineEventReceiver {
         self.try_recv_classified().map(|(_, event)| event)
     }
 
-    pub fn try_recv_ordered(&mut self) -> Result<EngineEvent, crossbeam_channel::TryRecvError> {
-        self.try_recv()
-    }
-
-    pub fn try_recv_musical(&mut self) -> Result<EngineEvent, crossbeam_channel::TryRecvError> {
-        self.fill_heads();
-        self.fill_pending_emergency();
-        if self.pending_emergency.is_some() {
-            return self.try_recv();
-        }
-        self.discard_fenced_musical();
-        let Some(event) = self.next_musical.take() else {
-            return if self.musical_disconnected {
-                Err(crossbeam_channel::TryRecvError::Disconnected)
-            } else {
-                Err(crossbeam_channel::TryRecvError::Empty)
-            };
-        };
-        Ok(event.event)
-    }
-
-    pub fn try_recv_structural(&mut self) -> Result<EngineEvent, crossbeam_channel::TryRecvError> {
-        self.fill_heads();
-        let Some(event) = self.next_structural.take() else {
-            return if self.structural_disconnected {
-                Err(crossbeam_channel::TryRecvError::Disconnected)
-            } else {
-                Err(crossbeam_channel::TryRecvError::Empty)
-            };
-        };
-        Ok(event.event)
-    }
-
     pub(crate) fn try_take_preview(&mut self) -> Option<EngineEvent> {
         match self.preview_rx.try_recv() {
             Ok(event) => Some(event),

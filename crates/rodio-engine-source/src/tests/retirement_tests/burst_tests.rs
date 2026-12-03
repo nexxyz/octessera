@@ -50,7 +50,7 @@ fn full_sample_burst_replacements_preserve_fifo_and_retirement_ownership() {
     let (allocation_count, deallocation_count) = callback_memory_activity(&mut source);
     assert_eq!(allocation_count, 0);
     assert_eq!(deallocation_count, 0);
-    assert!(source.control_rx.try_recv_ordered().is_err());
+    assert!(source.control_rx.try_recv().is_err());
     let snapshot = source.engine.profile_snapshot();
     assert_eq!(snapshot.active_sample_voices, 0);
     #[cfg(feature = "profiling")]

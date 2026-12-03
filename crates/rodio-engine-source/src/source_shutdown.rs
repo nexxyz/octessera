@@ -1,5 +1,4 @@
 use super::{source_worker_reaper, EngineSource, SourceShutdownEnvelope};
-use crossbeam_channel::TrySendError;
 
 impl Drop for EngineSource {
     fn drop(&mut self) {
@@ -12,23 +11,14 @@ impl Drop for EngineSource {
 
 impl EngineSource {
     pub(super) fn handoff_shutdown(&mut self) {
-        if self.shutdown_tx.is_none() {
+        let Some(shutdown_tx) = self.shutdown_tx.take() else {
             return;
-        }
+        };
         let mut source_state = self.source_owned_drop_state();
         let backlog = source_state
             .retired_backlog
             .take()
             .unwrap_or_else(crate::retired_audio_backlog::RetiredAudioBacklog::new);
-        let Some(shutdown_tx) = self.shutdown_tx.take() else {
-            source_worker_reaper::abort_failed_shutdown_handoff(TrySendError::Disconnected(
-                SourceShutdownEnvelope {
-                    backlog,
-                    retirement: None,
-                    source_state: Some(source_state),
-                },
-            ));
-        };
         let envelope = SourceShutdownEnvelope {
             backlog,
             retirement: None,

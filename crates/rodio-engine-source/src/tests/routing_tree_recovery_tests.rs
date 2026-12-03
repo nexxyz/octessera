@@ -90,7 +90,7 @@ fn reactivates_bus_after_more_than_250ms_of_quiet_output() {
     }
     assert!(reactivated.iter().any(|sample| sample.abs() > 0.0001));
     assert_eq!(source.source_worker_health(), SourceWorkerHealth::Healthy);
-    let counters = source.persistent_output_counters();
+    let counters = &source.persistent_output;
     assert!(counters.rendered_quantums > 0);
     assert_eq!(counters.repeated_quantums, 0);
     assert_eq!(counters.dropped_quantums, 0);

@@ -49,19 +49,6 @@ impl QueueSendError {
     pub(crate) fn disconnected(queue: QueueKind) -> Self {
         Self::Disconnected { queue }
     }
-
-    pub fn is_full(&self) -> bool {
-        matches!(self, Self::Full { .. })
-    }
-
-    pub fn is_structural_full(&self) -> bool {
-        matches!(
-            self,
-            Self::Full {
-                queue: QueueKind::Structural
-            }
-        )
-    }
 }
 
 impl Display for QueueSendError {

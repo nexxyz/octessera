@@ -107,18 +107,23 @@ fn a_musical_queue_full_of_note_ons_still_takes_note_offs_and_tile_releases() {
     for note in 0..MUSICAL_QUEUE_CAPACITY {
         sender.send(note_on((note % 128) as u8)).unwrap();
     }
-    assert!(sender.send(note_on(60)).unwrap_err().is_full());
-    assert!(sender
-        .send(EngineEvent::TileHit {
-            instrument_slot: 1,
-            voice: 0,
-            tile: 3,
-            pitch_cents: 0,
-            velocity: 100,
-            at: None,
-        })
-        .unwrap_err()
-        .is_full());
+    assert!(matches!(
+        sender.send(note_on(60)).unwrap_err(),
+        QueueSendError::Full { .. }
+    ));
+    assert!(matches!(
+        sender
+            .send(EngineEvent::TileHit {
+                instrument_slot: 1,
+                voice: 0,
+                tile: 3,
+                pitch_cents: 0,
+                velocity: 100,
+                at: None,
+            })
+            .unwrap_err(),
+        QueueSendError::Full { .. }
+    ));
 
     for note in 0..16 {
         sender
@@ -169,7 +174,12 @@ fn structural_queue_is_bounded_and_reports_full() {
             config: empty_prepared(),
         })
         .unwrap_err();
-    assert!(error.is_structural_full());
+    assert_eq!(
+        error,
+        QueueSendError::Full {
+            queue: QueueKind::Structural
+        }
+    );
 }
 
 #[test]
@@ -281,11 +291,11 @@ fn accepted_momentary_start_is_idempotent() {
         .unwrap();
 
     assert!(matches!(
-        receiver.try_recv_structural(),
+        receiver.try_recv(),
         Ok(EngineEvent::PreparedMomentaryFxStart { config }) if config.epoch() == 1
     ));
     assert!(matches!(
-        receiver.try_recv_structural(),
+        receiver.try_recv(),
         Err(crossbeam_channel::TryRecvError::Empty)
     ));
 }
@@ -310,24 +320,30 @@ fn failed_momentary_start_enqueue_rolls_back_reservation() {
         44_100,
     )
     .unwrap();
-    assert!(sender
-        .send(EngineEvent::PreparedMomentaryFxStart { config: start })
-        .unwrap_err()
-        .is_structural_full());
-    assert!(sender
-        .send(EngineEvent::MomentaryFxUpdate(
-            realtime_engine::synth::prepare_momentary_fx_update(
-                41,
-                "stutter".into(),
-                std::collections::BTreeMap::new(),
-                44_100,
-            )
-            .unwrap(),
-        ))
-        .unwrap_err()
-        .is_full());
+    assert_eq!(
+        sender
+            .send(EngineEvent::PreparedMomentaryFxStart { config: start })
+            .unwrap_err(),
+        QueueSendError::Full {
+            queue: QueueKind::Structural
+        }
+    );
+    assert!(matches!(
+        sender
+            .send(EngineEvent::MomentaryFxUpdate(
+                realtime_engine::synth::prepare_momentary_fx_update(
+                    41,
+                    "stutter".into(),
+                    std::collections::BTreeMap::new(),
+                    44_100,
+                )
+                .unwrap(),
+            ))
+            .unwrap_err(),
+        QueueSendError::Full { .. }
+    ));
 
-    receiver.try_recv_structural().unwrap();
+    receiver.try_recv().unwrap();
     let start = prepare_momentary_fx_start_with_epoch(
         "fx".into(),
         41,
@@ -377,10 +393,14 @@ fn failed_momentary_stop_enqueue_keeps_reservation() {
             })
             .unwrap();
     }
-    assert!(sender
-        .send(EngineEvent::MomentaryFxStop { epoch: 42 })
-        .unwrap_err()
-        .is_structural_full());
+    assert_eq!(
+        sender
+            .send(EngineEvent::MomentaryFxStop { epoch: 42 })
+            .unwrap_err(),
+        QueueSendError::Full {
+            queue: QueueKind::Structural
+        }
+    );
     assert!(sender
         .send(EngineEvent::MomentaryFxUpdate(
             realtime_engine::synth::prepare_momentary_fx_update(
@@ -393,7 +413,7 @@ fn failed_momentary_stop_enqueue_keeps_reservation() {
         ))
         .is_ok());
 
-    receiver.try_recv_structural().unwrap();
+    receiver.try_recv().unwrap();
     sender
         .send(EngineEvent::MomentaryFxStop { epoch: 42 })
         .unwrap();
