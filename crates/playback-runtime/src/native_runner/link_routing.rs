@@ -63,15 +63,16 @@ impl NativeRunner {
         routed
     }
 
-    /// Routes events outside a step, their Delay and Retrig taking the rest of the layer's step,
-    /// and plays what lands at once through the layer's Arp.
+    /// Routes events outside a step, after the drain waiting for the layer, their Delay and Retrig
+    /// taking the rest of the layer's step, and plays what lands at once through the layer's Arp.
     pub(super) fn route_events_with_link_timing(
         &mut self,
         layer_index: usize,
         input: LinkRoutingInput<'_>,
     ) -> Result<RoutedMusicalEvents, String> {
         let span = self.layer_rest_of_step(layer_index);
-        let landed = self.route_events_before_arp(layer_index, input, span)?;
+        let mut landed = self.take_layer_drain(layer_index);
+        landed.extend(self.route_events_before_arp(layer_index, input, span)?);
         Ok(self.play_through_arp(layer_index, landed, self.arp_now()))
     }
 
@@ -114,8 +115,6 @@ impl NativeRunner {
         span: Option<StepSpan>,
     ) -> Result<RoutedMusicalEvents, String> {
         self.start_link_routing();
-        let mut routed = RoutedMusicalEvents::default();
-        routed.extend(self.take_layer_drain(layer_index));
         let mono_intents;
         let input = match self.mono_lane_events(layer_index, &input.events, input.event_intents) {
             Some((events, event_intents)) => {
@@ -137,11 +136,10 @@ impl NativeRunner {
             transpose_offset: input.transpose_offset,
             span,
         };
-        let step = self.route_with_instruments(input, &context);
+        let routed = self.route_with_instruments(input, &context);
         self.instruments = instruments;
         self.layers = layers;
-        routed.extend(step?);
-        Ok(routed)
+        routed
     }
 
     fn route_with_instruments(

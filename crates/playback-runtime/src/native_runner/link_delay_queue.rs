@@ -100,10 +100,8 @@ impl NativeRunner {
         }
     }
 
-    /// How far landing reaches before the step at warped pulse `step_start`: everything before it,
-    /// at its own offset on the internal clock. On an external one the pulse before the step has
-    /// landed it already, but a pulse of several step times or a swing change can leave some
-    /// that lands now, ahead of the step.
+    /// How far landing reaches on the internal clock before the step at warped pulse
+    /// `step_start`: everything before it, at its own offset.
     pub(super) fn step_landing_limit(step_start: u64) -> LandingLimit {
         LandingLimit::Step(step_start * POSITIONS_PER_PULSE)
     }

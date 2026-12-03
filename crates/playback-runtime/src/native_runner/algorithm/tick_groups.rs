@@ -10,7 +10,7 @@ use crate::native_runner::modulation::RoutedMusicalEvents;
 /// Where a tick plays among what its round plays at one offset.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(in crate::native_runner) enum TickPhase {
-    /// What a Delay queue lands before the round's step time.
+    /// What a Delay queue lands on the internal clock before the round's step time.
     Landed,
     /// The drains the layers due at the step time land before any of them steps.
     Drain,
@@ -18,9 +18,9 @@ pub(in crate::native_runner) enum TickPhase {
     Step,
 }
 
-/// What one layer plays at an offset after the pulse's stamp, in a round and a phase: a round is
-/// twice the position of the step time it plays at among those the pulse holds, or,
-/// landed between two of them, one more than twice its own place.
+/// What one layer plays at an offset after the pulse's stamp, in a round and a phase: a step
+/// time's round is twice its queue position, and what lands on the internal clock between two
+/// step times takes one more than twice its own place, kept between their rounds.
 #[derive(Clone, Debug, PartialEq)]
 pub(in crate::native_runner) struct LayerTick {
     pub(in crate::native_runner) offset: u64,
@@ -32,8 +32,6 @@ pub(in crate::native_runner) struct LayerTick {
 /// The rounds what a Delay queue lands takes among a pulse step's step times.
 #[derive(Clone, Copy, Debug)]
 pub(in crate::native_runner) enum LandingRounds {
-    /// On an external clock, before a step time, in its round.
-    Before(u64),
     /// On an external clock, with the step at the last step time the pulse played, in its round.
     With(u64),
     /// On the internal clock, between two rounds, each place in its own round, and one at the
@@ -45,7 +43,6 @@ impl LandingRounds {
     /// The round and phase what lands at queue position `place` plays in.
     pub(in crate::native_runner) fn of(self, place: u64) -> (u64, TickPhase) {
         match self {
-            Self::Before(round) => (round, TickPhase::Landed),
             Self::With(round) => (round, TickPhase::Step),
             Self::Between { after, before } => {
                 let own = 2 * place;

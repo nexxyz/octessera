@@ -1728,10 +1728,11 @@ Keys (instruments in either Note Mode):
   external clock, whose next pulse time is unknown, each plays on the first clock pulse at or
   after its exact time, as swing does there, but never on the next step's pulse: a hit that would
   snap onto it plays on the last pulse before the step instead, slightly early and in order,
-  together with whatever else lands there (one hit per key, as at any one time); a clock read
-  of several pulses at once lands them ahead of the step too. A late catch-up or a clock read of
-  several pulses lands each hit on its own, at its place among the steps it plays, and one on a
-  step's time with that step, as the pulses would one at a time. A hit that snaps onto the pulse its
+  together with whatever else lands there (one hit per key, as at any one time). A read of
+  several clock pulses at once, as a late catch-up or a batched external clock read brings,
+  plays each pulse in turn as it would alone. On the internal clock each hit sounds in its own
+  tick at its place among the step times, and one on a step's time with that step, whichever
+  layer it comes from. A hit that snaps onto the pulse its
   event plays on, as swing can crowd several warped pulses into one, sounds with the event as one
   hit, its release before any press there, so it never ends a note that starts on that pulse.
   When no clock pulse falls between the pulse an event plays on and the next step's, as on a

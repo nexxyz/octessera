@@ -398,3 +398,34 @@ fn another_layers_step_time_in_a_swung_external_pulse_adds_no_retrig_strike() {
     }
     assert!(failed.is_empty(), "{failed:?}");
 }
+
+/// On an external clock layer 0 scans at 1/8T with Retrig 2 on one Hold key, its hits at 24,
+/// 26.67 and 29.33; a Scan Unit edit to 1/16 just before pulse 30 moves its next step there,
+/// ahead of the hit at 29.33 that pulse 29 could not reach yet: the key strikes once at pulse
+/// 30, with the step, instead of once for the hit and once more for the step.
+#[test]
+fn a_step_moved_onto_an_external_pulse_strikes_its_key_once() {
+    let all = [0, 1, 2, 3, 4, 5, 6, 7];
+    let on = [
+        TriggerAction::NoteOn,
+        TriggerAction::NoteOn,
+        TriggerAction::NoteOff,
+    ];
+    let mut runner = two_scans(&all, &[], on);
+    set_actions(&mut runner, 0, on);
+    let link = &mut runner.layers[0].link;
+    link.scan_unit = "1/8T".into();
+    link.activate_timing.retrigger_count = 2;
+    link.stable_timing.retrigger_count = 2;
+    runner.test_set_midi_enabled(true);
+    runner.midi.clock_in_enabled = true;
+    runner.transport.sync_source = SyncSource::External;
+    read_pulses(&mut runner, 29, false);
+    runner.layers[0].link.scan_unit = "1/16".into();
+    let played = routed_events(&read_pulses(&mut runner, 1, false), false);
+    let strikes = played
+        .iter()
+        .filter(|event| matches!(event, MusicalEvent::NoteOn { .. }))
+        .count();
+    assert_eq!(strikes, 1, "{played:?}");
+}

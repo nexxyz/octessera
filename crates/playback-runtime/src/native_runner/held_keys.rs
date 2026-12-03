@@ -183,7 +183,8 @@ pub(in crate::native_runner) enum KeyEvent {
         midi: bool,
         event: MusicalEvent,
     },
-    /// Where one layer step ends and the next begins, in a pulse step that covers several.
+    /// Where one tick ends and the next begins at one time, as a round or phase of a pulse step
+    /// changes: releases go before presses only within a tick.
     NextTick,
 }
 

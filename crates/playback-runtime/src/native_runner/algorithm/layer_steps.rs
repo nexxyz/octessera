@@ -10,24 +10,19 @@ pub(in crate::native_runner) type ModulationUpdates = Vec<(usize, Vec<TileTrigge
 
 impl NativeRunner {
     /// Steps every due layer into `layer_ticks` one step time at a time, earliest first. Before
-    /// each, every layer on the internal clock, and the layers due there on an external one, land
-    /// what their queues hold before it, on the internal clock each place in its own round
-    /// between the step times; then the due layers land their waiting drains before any of them
-    /// steps, so a drain reaching another layer's keys ends them before that layer strikes them
-    /// again. A step time's modulation lands before the next. With one step time, what lands by
-    /// the end of the pulse plays with its steps, and their intents are returned for runtime
-    /// modulation; with several, the last step time's modulation lands after what lands by the
-    /// end of the pulse. Either way what it brings due, such as the turns of an Arp it turns off
-    /// and on again with the drain that change leaves, lands at the next pulse's first landing.
-    pub(super) fn advance_layers(
-        &mut self,
-        layer_ticks: &mut [LayerTicks],
-    ) -> Result<ModulationUpdates, String> {
+    /// each, on the internal clock, every layer lands what its queue holds before it, each place
+    /// in its own round between the step times; on an external one the pulse before a step
+    /// landed that already, and what a step moved earlier leaves goes with its flush. Then the
+    /// due layers land their waiting drains before any of them steps, so a drain reaching another
+    /// layer's keys ends them before that layer strikes them again. Each step time's modulation, every layer's in layer order, lands before the next
+    /// step time, and the last one's after what lands by the end of the pulse, so what it brings
+    /// due, such as the turns of an Arp it turns off and on again with the drain that change
+    /// leaves, lands at the next pulse's first landing.
+    pub(super) fn advance_layers(&mut self, layer_ticks: &mut [LayerTicks]) -> Result<(), String> {
         for index in 0..layer_ticks.len() {
             self.start_arp_clocks(index);
         }
         let mut modulation_updates = Vec::new();
-        let several = self.catches_up_several_step_times(layer_ticks.len());
         let internal = self.transport.sync_source != SyncSource::External;
         let mut earlier = None;
         while let Some(rest) = (0..layer_ticks.len())
@@ -39,21 +34,16 @@ impl NativeRunner {
             }
             let step_time = self.step_time(rest);
             let round = (2 * step_time * POSITIONS_PER_PULSE).max(earlier.map_or(0, |e| e + 2));
-            let landing = if internal {
-                LandingRounds::Between {
-                    after: earlier,
-                    before: round,
-                }
-            } else {
-                LandingRounds::Before(round)
-            };
             for (index, ticks) in layer_ticks.iter_mut().enumerate() {
-                let due = self.rest_after_next_step(index) == Some(rest);
-                if due || internal {
+                if internal {
                     let limit = Self::step_landing_limit(step_time);
+                    let landing = LandingRounds::Between {
+                        after: earlier,
+                        before: round,
+                    };
                     self.land_link_events(index, limit, landing, ticks);
                 }
-                if due {
+                if self.rest_after_next_step(index) == Some(rest) {
                     self.drain_before_step(index, rest, round, ticks);
                 }
             }
@@ -74,13 +64,11 @@ impl NativeRunner {
             LandingRounds::With(earlier.unwrap_or(0))
         };
         self.land_by_pulse(landing, layer_ticks);
-        if several {
-            self.apply_step_modulation(std::mem::take(&mut modulation_updates));
-        }
+        self.apply_step_modulation(modulation_updates);
         for index in 0..layer_ticks.len() {
             self.close_arp_windows(index);
         }
-        Ok(modulation_updates)
+        Ok(())
     }
 
     /// Lands what every layer has waiting by the end of the clock pulse, in `landing`.
@@ -90,23 +78,6 @@ impl NativeRunner {
             let limit = self.pulse_landing_limit(index, pulse);
             self.land_link_events(index, limit, landing, ticks);
         }
-    }
-
-    /// Whether the due steps of the first `layers` layers fall at more than one step time.
-    fn catches_up_several_step_times(&self, layers: usize) -> bool {
-        let mut first = None;
-        for index in 0..layers {
-            let step = self.step_pulses_for_layer(index);
-            let Some(rest) = self.transport.layer_pulse_accumulators[index].checked_sub(step)
-            else {
-                continue;
-            };
-            if rest >= step || first.is_some_and(|first| first != rest) {
-                return true;
-            }
-            first = Some(rest);
-        }
-        false
     }
 
     /// How many pulses ago layer `index`'s next step fell, if it is due.
