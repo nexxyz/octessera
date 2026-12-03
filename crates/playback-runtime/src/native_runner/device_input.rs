@@ -287,7 +287,7 @@ impl NativeRunner {
             if self.display.ui.combined_modifier_held {
                 return self.messages_with_snapshot();
             } else if self.display.ui.fn_held {
-                return self.reset_stop();
+                return self.send_transport_stop();
             } else if let Some(effect) = self.preview_selected_sample()? {
                 return self.messages_with_effects(vec![effect]);
             } else if self.display.ui.shift_held
@@ -295,7 +295,7 @@ impl NativeRunner {
             {
                 self.transport.pending_resync = true;
             } else if self.display.ui.shift_held {
-                return self.reset_stop();
+                return self.send_transport_stop();
             } else {
                 let starting = self.transport.transport == RuntimeTransportState::Stopped;
                 if starting {
@@ -317,13 +317,6 @@ impl NativeRunner {
                 }
             }
         }
-        self.messages_with_snapshot()
-    }
-
-    fn reset_stop(&mut self) -> Result<Vec<RunnerMessage>, String> {
-        self.transport.transport = RuntimeTransportState::Stopped;
-        self.rewind_keeping_live_keys();
-        self.queue_all_notes_off_for_sounded_midi_channels();
         self.messages_with_snapshot()
     }
 

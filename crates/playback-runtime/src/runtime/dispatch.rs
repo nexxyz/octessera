@@ -293,6 +293,18 @@ impl PlaybackRuntime {
                 }
                 RunnerMessage::OledFrame { .. } => {}
                 RunnerMessage::PresentedRuntimeErrorDismissed => {}
+                RunnerMessage::SilenceInternalAudio => {
+                    if let Err(error) = host.silence_internal_audio() {
+                        self.latch_adapter_failure(
+                            error,
+                            RuntimeErrorDomain::Audio,
+                            RuntimeOperation::TransportStop,
+                            None,
+                            None,
+                        );
+                        self.append_presentations(&mut output);
+                    }
+                }
                 RunnerMessage::PlatformEffects { effects } => {
                     for effect in effects {
                         self.forward_platform_effect(effect, &mut runner, host, &mut output);

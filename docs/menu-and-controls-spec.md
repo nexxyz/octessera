@@ -44,7 +44,7 @@ Data sources the spec relies on:
 
 | Combo | Function | Notes |
 |---|---|---|
-| Shift + Space | Stop | Internal sync: stop/reset and end every held note but those still under a finger or down on a keyboard, without broad panic. |
+| Shift + Space | Stop | Internal sync: stop/reset, silence the internal audio and end every held note, fingers' and keyboard keys' too ([Transport](#transport)). |
 | Shift + Space (external sync) | Resync arm | Arms a one-shot resync at the next 96-PPQN (one-bar) boundary. Playback and the grid continue; at the boundary the transport origins reset to zero and the arm clears. |
 | Shift + Back | Clear active layer | Re-initializes the active layer's behavior state. |
 | Shift + Fn | Combined modifier | Acts as its own logical button. Fn and Shift functions are inactive while both physical buttons are held. |
@@ -53,7 +53,7 @@ Data sources the spec relies on:
 | Fn + Main turn right, outside edit | Single step | While paused or stopped, advances exactly one behavior generation and stays paused/stopped. While playing, shows `Pause first`. Turning left is consumed with no action. Numeric edit takes priority over this gesture. |
 | Main numeric edit turn | Coarse/fine value change | Plain Main is coarse; Fn+Main is fine. Shift+Main and Shift+Fn+Main stay coarse. Fn does not change enum, bool, or text edit turns. |
 | Aux1–3 numeric turn | Coarse/fine bound value change | In the normal custom/auto-map target, a plain turn is coarse and an Fn turn is fine. In the shifted custom/auto-map target, Shift is coarse and Shift+Fn is fine. |
-| Fn + Space | Reset stop | Stops/resets and ends every held note but those still under a finger or down on a keyboard, without broad panic. Takes priority over sample preview. |
+| Fn + Space | Reset stop | Stops/resets as Shift + Space does, under any sync. Takes priority over sample preview. |
 | Combined modifier + Space | Reserved | No-op. |
 | Fn + leftmost grid column | Select layer (1..8) | Makes that layer active and leaves any Play overlay. The menu position does not change. Tiles held on the old layer let go at once ([live presses](#trigger-types)). |
 | Combined modifier + leftmost grid column | Layer trigger gate toggle | Toggles that layer between `0%` and its previous trigger mode without changing the active layer. Turning a layer to `0%` releases every key held on the instruments its note-on rows and Live Inst play, whoever pressed it (other layers, Keys, Notes In and the Looper too), lets go of its Arp's keys and stops its pattern; the key or tile that played a released note sends no second note-off when it lets go; a One-Shot sound still playing ends too, whatever its Note Off says. The Play Trigger Gate page and `Link > Trigger Prob. > Mode` do the same when they set a layer to `0%`. While the gate is closed, triggers mapped to `note off` still pass unless the layer's `Link > Trigger Prob. > Prob Note Off` is on. Other layers are unaffected, and re-enabling does not resurrect released notes. |
@@ -78,8 +78,8 @@ map, so they work on any layout.
 | Main encoder press | Enter / Numpad Enter | Enter group / enter or exit edit / trigger action |
 | Back button | Backspace / Esc | Go back / exit edit / clear grid (with Shift) |
 | Space button | Space | Play / Pause |
-| Shift + Space | Shift+Space | Stop/reset with bounded held-note cleanup; under external sync, arms the next 96-PPQN boundary instead |
-| Fn + Space | Ctrl+Space | Reset stop with bounded held-note cleanup |
+| Shift + Space | Shift+Space | Stop/reset, cutting every sound; under external sync, arms the next 96-PPQN boundary instead |
+| Fn + Space | Ctrl+Space | Reset stop, cutting every sound |
 | Shift + Fn + Space | Shift+Ctrl+Space | Reserved no-op |
 | Shift + Back | Shift+Backspace / Shift+Esc | Clear grid (re-initialize behavior) |
 | Grid tile | 32 grid keys, Left Alt for the top half | Press and release a tile, like the NeoTrellis |
@@ -216,16 +216,19 @@ Aux mappings modal:
   autonomous Build cadence, Pattern phase, and the Looper playback position. Evolved worlds,
   configuration, and recorded loops are kept; other behavior-owned state follows each behavior's
   reset contract.
-- Stop (Shift+Space, Fn+Space, host Stop, accepted MIDI Stop) releases every held key, from every
-  source, except the live keys still under a finger or down on a keyboard, which stay down until
-  their finger-up or key-up so the Arp goes on with them or their note keeps sounding, on internal
-  and MIDI instruments alike, then sends All Notes Off (CC123) once to each external MIDI channel
-  that sounded a note since the previous Stop, except a channel a kept key still sounds on. Pause
-  does the same without the All Notes Off. Neither silences internal audio wholesale: what the
-  released keys sounded ends, latched CC74/CC71 values stay, and a sample preview plays on until
-  its end, Panic, a patch load, a USB SD2 transfer start the Pi takes, the runtime's
-  stop-and-silence recovery from an audio or runtime failure, an Orange DAC recovery, or another
-  preview.
+- Stop (Shift+Space, Fn+Space, host Stop, accepted MIDI Stop) cuts. It silences the internal audio
+  wholesale, as Panic does, which also ends a sample preview and its mark and forgets latched
+  CC74/CC71 values; releases every held key from every source, live keys still under a finger or
+  down on a keyboard included, so their finger-up or key-up ends nothing, an Arp on them stops and
+  a fresh press plays again; drops every press, copy and release still waiting for its Delay or
+  Retrig; stops Looper playback; and sends All Notes Off (CC123) once to each external MIDI channel
+  that sounded a note since the previous Stop.
+- Pause rings out. The live keys still under a finger or down on a keyboard keep sounding, and the
+  Arp goes on with them. Every other key gets its note-off at once, One-Shot notes mid-Gate
+  included, since Gates count transport pulses that stop while paused: synth release tails and bus
+  FX tails ring, and a One-Shot Drum or Sampler hit plays its sample out, while a Hold Sampler tile
+  (looping or not) and Looper playback stop. Nothing waiting for its Delay or Retrig fires later.
+  Pause sends no All Notes Off, keeps latched CC74/CC71 values, and a sample preview plays on.
 - While transport runs, clearing or replacing a behavior reinitializes or restores its own state but
   keeps the transport-owned interpretation cursor, fractional accumulator, and page/section phase.
 - Sequencer alone has static-grid semantics: page 1 step 1 sits on the transport origin, empty
@@ -458,8 +461,8 @@ change; only the distance per detent does.
   echo bookkeeping idle (Send MIDI `all inst.` copies of keys on internal slots still use it).
   Turning Notes Thru off in the menu sends a note-off for every forwarded key still held, as Notes In off does,
   and leaves keys held on internal slots alone. Octessera takes a MIDI keyboard as input; it is not
-  a MIDI thru box, so forwarding stays a convenience with known edges (below). An incoming note-on is taken as an echo and dropped (no sound, no forward, no recording) when Octessera itself played a note-on on that channel and key to MIDI out (a layer's MIDI part, a Keys press, a Send MIDI copy) less than 250 ms before, at any velocity, counting from when it goes on the wire or is due to; the trade-off is that a player really pressing that channel and key within that window is not heard. A key-up releases only a key Notes In pressed, so the echo of Octessera's own note-off ends nothing. A key forwarded from MIDI In drops one identical note-on (channel, note, velocity) as its echo while that key is still down, as a real repeat needs a key-up first, or, once the key is up, until 20 ms after the forwarded note went out, so a tap released before a fast thru sends it back does not loop either. 20 ms covers a fast echo's round trip and stays under 32nds at 240 BPM (31 ms), so a drum machine's 16ths or 32nds go out. Forwarding's known limits, accepted rather than fixed: identical note-ons closer together than 20 ms on a forwarding slot lose every other hit, each second one being taken as the first one's echo; a thru that echoes each note twice loops, as only the first echo is recognized; when the slot's MIDI channel differs from the keyboard channel, the key-up does not clear the forwarded note's echo entry, so one later identical note-on on the slot's channel can be swallowed; a thru whose round trip takes 20 ms or more can loop a short tap; and under Send MIDI `all inst.` the Send MIDI copies of keys played on internal slots are passed on too, so they carry these same limits whatever Notes Thru says. Keep the forwarding device's thru off. Note-offs are never dropped, so a player repeating a key, even at a fixed velocity, plays every hit at least 20 ms apart; an incoming note-off leaves Octessera's own notes remembered, as a device echoes a retrigger's note-off right before its note-on. Panic, a patch load, MIDI Active off and Notes In off send a note-off for every held
-  keyboard note, forwarded ones included; Stop and Pause keep a key still down sounding until its
+  a MIDI thru box, so forwarding stays a convenience with known edges (below). An incoming note-on is taken as an echo and dropped (no sound, no forward, no recording) when Octessera itself played a note-on on that channel and key to MIDI out (a layer's MIDI part, a Keys press, a Send MIDI copy) less than 250 ms before, at any velocity, counting from when it goes on the wire or is due to; the trade-off is that a player really pressing that channel and key within that window is not heard. A key-up releases only a key Notes In pressed, so the echo of Octessera's own note-off ends nothing. A key forwarded from MIDI In drops one identical note-on (channel, note, velocity) as its echo while that key is still down, as a real repeat needs a key-up first, or, once the key is up, until 20 ms after the forwarded note went out, so a tap released before a fast thru sends it back does not loop either. 20 ms covers a fast echo's round trip and stays under 32nds at 240 BPM (31 ms), so a drum machine's 16ths or 32nds go out. Forwarding's known limits, accepted rather than fixed: identical note-ons closer together than 20 ms on a forwarding slot lose every other hit, each second one being taken as the first one's echo; a thru that echoes each note twice loops, as only the first echo is recognized; when the slot's MIDI channel differs from the keyboard channel, the key-up does not clear the forwarded note's echo entry, so one later identical note-on on the slot's channel can be swallowed; a thru whose round trip takes 20 ms or more can loop a short tap; and under Send MIDI `all inst.` the Send MIDI copies of keys played on internal slots are passed on too, so they carry these same limits whatever Notes Thru says. Keep the forwarding device's thru off. Note-offs are never dropped, so a player repeating a key, even at a fixed velocity, plays every hit at least 20 ms apart; an incoming note-off leaves Octessera's own notes remembered, as a device echoes a retrigger's note-off right before its note-on. Panic, a patch load, MIDI Active off, Notes In off and Stop send a note-off for every held
+  keyboard note, forwarded ones included; Pause keeps a key still down sounding until its
   key-up. The key's layer, while its Looper
   overdubs, records the note as a press and release of the lowest-index tile
   its current mapping plays as that note (for Drum, Sampler and MIDI Drum slots: stamped with that voice,
@@ -737,8 +740,8 @@ behavior primary red), so a mute never reads as a section color.
   preview is sounding, its row carries `preview` and shows a 3x5 play triangle at `x=121..123`,
   `y=s+2..s+6`, in the row's value colour; its label stops 4 px before it. The host reports the
   preview's start and length once the decoded file reaches the engine (`sample_preview_started`
-  with `durationMs`); the mark ends with that length: the preview plays on through Pause and
-  Stop, and only Panic, a patch load, a USB SD2 transfer start the Pi takes, an audio recovery
+  with `durationMs`); the mark ends with that length: the preview plays on through Pause,
+  and only Stop, Panic, a patch load, a USB SD2 transfer start the Pi takes, an audio recovery
   that silences the engine or another preview ends it early. Its end is a scene-only display
   step, not a snapshot deadline.
 - Right column: values, `>`, `!` and mini bars end at `x=123` whether or not the page scrolls. `>`
@@ -1355,7 +1358,7 @@ is one of the keys under test.
     stepping, not post-quantize.
   - `Velocity` modulates outgoing `note_on` velocity. `Filter Cutoff` emits CC74 (lowpass cutoff)
     and `Filter Res` emits CC71 (lowpass resonance). An internal instrument keeps the last CC74/CC71
-    value until a patch load, Panic, or a change of its instrument type; Stop and Pause keep it. CC74 moves
+    value until a patch load, Panic, Stop, or a change of its instrument type; Pause keeps it. CC74 moves
     the instrument's own cutoff, with its Filter Env and Key Tracking, evenly in pitch: 64 leaves it
     alone, 0 and 127 take it about 3.5 octaves down or up. CC71 replaces the resonance.
   - Each value lane applies its curve after `Grid Offs`: `linear` maps position `t` directly,
@@ -1691,17 +1694,18 @@ Keys (instruments in either Note Mode):
   pools, drop its queued presses and forget its live keys, mono lanes and scan line. A drain from an edit lands at once; a drain
   that an X/Y binding makes from a step or press, on its own layer or another, lands at the
   drained layer's next step or event, so the notes of the step or press that moved the setting
-  end too. A behavior pick also sets Scan Dir forward. Panic and a patch load (the patch that
-  already plays included) release every key, drop every queued note and forget every live key, so
-  a finger still down ends nothing when it lets go; Stop and Pause do the same but keep the live
-  keys still down, as Play from Stopped does. A note-off still
+  end too. A behavior pick also sets Scan Dir forward. Panic, a patch load (the patch that
+  already plays included) and Stop release every key, drop every queued note and forget every
+  live key, so a finger still down ends nothing when it lets go; Pause, Play from Stopped, an
+  external Start and a resync do the same but keep the live keys still down. A note-off still
   waiting for its row's Delay lands with the drain, and a drain ends every sound, whatever the
-  instrument's Note Off says. Changing an instrument's type, resetting it or changing its MIDI
+  instrument's Note Off says, except that one keeping the live keys lets a One-Shot Drum or
+  Sampler hit play its sample out. Changing an instrument's type, resetting it or changing its MIDI
   route, from the menu or a binding alike, releases its keys, from any source, and drains every
   layer whose note-on rows or Live Inst play it, so no queued press sounds the old instrument and
   a scan strikes its lit tiles again on the new one; from a step's modulation the keys end with
-  those drains, at the layers' next step or event; muting a MIDI slot in Play Mix releases its MIDI keys. Panic and
-  a patch load empty every Arp pool; Stop, Pause and Play from Stopped keep the live keys in theirs.
+  those drains, at the layers' next step or event; muting a MIDI slot in Play Mix releases its MIDI keys. Panic,
+  a patch load and Stop empty every Arp pool; Pause and Play from Stopped keep the live keys in theirs.
 - Within one layer step every release of a key plays before any press of it, whatever layer,
   source or Delay produced them, and the layers sound in layer order, whichever layer is
   selected. After scheduling, presses of one key, or of one sound, that land on one step merge

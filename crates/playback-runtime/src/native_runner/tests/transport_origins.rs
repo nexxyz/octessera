@@ -1,9 +1,10 @@
 use super::*;
 use crate::native_menu::PlatformAction;
 
-/// Stop keeps the fingers still down on two layers; a finger-up ends its note on its route.
+/// Stop ends the notes of fingers still down on two layers on their routes; a finger-up then ends
+/// nothing.
 #[test]
-pub(crate) fn transport_stop_keeps_held_fingers_whose_finger_ups_end_them_on_their_routes() {
+pub(crate) fn transport_stop_ends_held_fingers_on_their_routes_and_finger_ups_end_nothing() {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "keys".into(),
         ..NativeRunnerConfig::default()
@@ -42,20 +43,25 @@ pub(crate) fn transport_stop_keeps_held_fingers_whose_finger_ups_end_them_on_the
     )));
 
     let stopped = runner.send(HostMessage::TransportStop).unwrap();
-    assert!(!stopped.iter().any(|message| matches!(
+    assert!(stopped.iter().any(|message| matches!(
         message,
-        RunnerMessage::MusicalEvents { events } | RunnerMessage::MidiEvents { events }
-            if events.iter().any(|event| matches!(event, MusicalEvent::NoteOff { .. }))
+        RunnerMessage::MusicalEvents { events }
+            if events.iter().any(|event| matches!(event, MusicalEvent::NoteOff { channel: 0, .. }))
     )));
-    assert_eq!(runner.held_keys.held_count(), 2);
+    assert!(stopped.iter().any(|message| matches!(
+        message,
+        RunnerMessage::MidiEvents { events }
+            if events.iter().any(|event| matches!(event, MusicalEvent::NoteOff { channel: 2, .. }))
+    )));
+    assert_eq!(runner.held_keys.held_count(), 0);
     let released = device_input(
         &mut runner,
         json!({ "type": "grid_release", "x": 2, "y": 3 }),
     );
-    assert!(released.iter().any(|message| matches!(
+    assert!(!released.iter().any(|message| matches!(
         message,
-        RunnerMessage::MidiEvents { events }
-            if events.iter().any(|event| matches!(event, MusicalEvent::NoteOff { channel: 2, .. }))
+        RunnerMessage::MusicalEvents { events } | RunnerMessage::MidiEvents { events }
+            if events.iter().any(|event| matches!(event, MusicalEvent::NoteOff { .. }))
     )));
 }
 

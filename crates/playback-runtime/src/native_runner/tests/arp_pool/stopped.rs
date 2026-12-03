@@ -71,11 +71,12 @@ fn stopped_or_paused_held_keys_arpeggiate_at_the_set_tempo() {
     }
 }
 
-/// A chord held down while playing goes on arpeggiating at the patch's tempo through a Pause, a
-/// Stop from the Play key, the host or an external MIDI Stop, as through Play from Stopped: the
-/// keys still down stay in their pool.
+/// A chord held down while playing goes on arpeggiating at the patch's tempo through a Pause, as
+/// through Play from Stopped: the keys still down stay in their pool. A Stop from the Play key,
+/// the host or an external MIDI Stop lets them go: the Arp stops, the key-ups end nothing, and a
+/// key pressed again plays.
 #[test]
-fn a_chord_held_through_pause_or_stop_keeps_arpeggiating() {
+fn a_chord_held_through_pause_keeps_arpeggiating_and_stop_ends_it() {
     for how in ["pause", "shift stop", "host stop", "midi stop"] {
         let mut runner = keyboard_runner("keys");
         runner.layers[0].link.arp.mode = ArpMode::Up;
@@ -104,7 +105,12 @@ fn a_chord_held_through_pause_or_stop_keeps_arpeggiating() {
             RuntimeTransportState::Playing,
             "{how}"
         );
-        assert_eq!(arp_pool_keys(&runner, 0).len(), 2, "{how}");
+        let paused = how == "pause";
+        assert_eq!(
+            arp_pool_keys(&runner, 0).len(),
+            if paused { 2 } else { 0 },
+            "{how}"
+        );
         let start = Instant::now();
         runner.display.transients.set_test_now(start);
         let step = sixteenth(&runner);
@@ -113,10 +119,18 @@ fn a_chord_held_through_pause_or_stop_keeps_arpeggiating() {
             runner.display.transients.set_test_now(start + step * turn);
             played.extend(tick(&mut runner));
         }
-        assert_eq!(played.len(), 4, "{how}: {played:?}");
-        send_note(&mut runner, [0x80, 64, 0]);
-        send_note(&mut runner, [0x80, 60, 0]);
+        assert_eq!(
+            played.len(),
+            if paused { 4 } else { 0 },
+            "{how}: {played:?}"
+        );
+        let mut ups = send_note(&mut runner, [0x80, 64, 0]);
+        ups.extend(send_note(&mut runner, [0x80, 60, 0]));
         assert_eq!(runner.next_arp_deadline(), None, "{how}");
+        if !paused {
+            assert!(routed_events(&ups, false).is_empty(), "{how}: {ups:?}");
+            assert_eq!(down(&mut runner, 60), [60], "{how}");
+        }
     }
 }
 

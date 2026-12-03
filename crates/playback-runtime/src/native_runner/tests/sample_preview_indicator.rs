@@ -167,7 +167,7 @@ fn a_stop_and_silence_recovery_ends_the_preview_mark_with_the_preview() {
     runtime
         .recover_from_facts(failure, &mut runner, &mut host)
         .unwrap();
-    assert_eq!(host.silence_calls, 1);
+    assert_ne!(host.silence_calls, 0);
     let sounding = runner.display.transients.sounding_sample_preview(start);
     assert_eq!(sounding, None);
 }
@@ -420,19 +420,35 @@ fn a_refused_second_usb_sd2_transfer_start_keeps_the_first_one_waiting() {
 }
 
 #[test]
-fn the_preview_and_its_mark_play_on_through_pause_and_stop() {
+fn the_preview_and_its_mark_play_on_through_pause() {
     let start = Instant::now();
     let mut runner = browser_on_pad(start);
     runner.transport.transport = RuntimeTransportState::Playing;
     preview_started(&mut runner, "pad.wav", 5_000);
+    runner.transport.transport = RuntimeTransportState::Paused;
+    runner.messages_with_snapshot().unwrap();
     assert!(selected_row_previews(&runner));
+}
 
-    for transport in [
-        RuntimeTransportState::Paused,
-        RuntimeTransportState::Stopped,
-    ] {
-        runner.transport.transport = transport;
-        runner.messages_with_snapshot().unwrap();
-        assert!(selected_row_previews(&runner));
+/// Stop, from Fn + Play in the browser or from the host, silences the internal audio, which ends
+/// the preview, and its mark with it.
+#[test]
+fn stop_silences_the_preview_and_ends_its_mark() {
+    for fn_stop in [true, false] {
+        let start = Instant::now();
+        let mut runner = browser_on_pad(start);
+        runner.transport.transport = RuntimeTransportState::Playing;
+        preview_started(&mut runner, "pad.wav", 5_000);
+        let messages = if fn_stop {
+            runner.display.ui.fn_held = true;
+            device_input(&mut runner, json!({ "type": "button_s", "pressed": true }))
+        } else {
+            runner.send(HostMessage::TransportStop).unwrap()
+        };
+        assert!(
+            messages.contains(&RunnerMessage::SilenceInternalAudio),
+            "{fn_stop}"
+        );
+        assert!(!selected_row_previews(&runner), "{fn_stop}");
     }
 }

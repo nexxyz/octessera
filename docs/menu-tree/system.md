@@ -302,9 +302,9 @@ A One-Shot note's length is its instrument's Gate (`Shape > Instruments`).
   needs a key-up first, and after the key-up until 20 ms after the note went out, so a short tap
   through a fast thru does not loop. Note-offs
   always get through, so a real key-up is never lost, and pressing the key again plays, unless
-  Octessera itself played that channel and key less than 250 ms before. Stop, Pause,
+  Octessera itself played that channel and key less than 250 ms before. Stop,
   Panic, a patch load, MIDI Active off and Notes In off release every held keyboard note, forwarded
-  ones too; a keyboard's All Notes Off (CC 123) releases the keys still down on its channel. The
+  ones too, and Pause keeps the keys still down; a keyboard's All Notes Off (CC 123) releases the keys still down on its channel. The
   sustain pedal (CC 64) does nothing to Notes In keys. When the MIDI In port goes away or is
   replaced (its keyboard unplugged, another port picked, or USB MIDI switched between the gadget
   and MIDI Host), the host sends that All Notes Off on all 16 channels, so a key held there is

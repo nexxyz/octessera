@@ -420,7 +420,7 @@ fn desktop_rejects_invalid_paths_nonfinite_values_and_fx_types() {
 }
 
 #[test]
-fn musical_and_structural_overload_are_typed_and_panic_without_teardown() {
+fn musical_and_structural_overload_are_typed_and_silence_nothing() {
     let (mut adapter, mut rx) = test_adapter();
     for _ in 0..512_usize {
         adapter
@@ -447,7 +447,7 @@ fn musical_and_structural_overload_are_typed_and_panic_without_teardown() {
         musical_error.facts.operation,
         RuntimeOperation::MusicalEvent
     );
-    assert!(matches!(next_event(&mut rx), EngineEvent::AllNotesOff));
+    assert!(!matches!(next_event(&mut rx), EngineEvent::AllNotesOff));
 
     let (mut adapter, mut rx) = test_adapter();
     adapter
@@ -469,5 +469,5 @@ fn musical_and_structural_overload_are_typed_and_panic_without_teardown() {
         )))
         .unwrap_err();
     assert_eq!(structural_error.facts.domain, RuntimeErrorDomain::Audio);
-    assert!(matches!(next_event(&mut rx), EngineEvent::AllNotesOff));
+    assert!(!matches!(next_event(&mut rx), EngineEvent::AllNotesOff));
 }

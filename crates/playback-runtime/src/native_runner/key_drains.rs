@@ -1,7 +1,7 @@
 //! Drains end held keys outside a source's own note-offs: a layer's gate closing, behavior change,
 //! scan change or pitch move releases every key its target instruments hold, from any source, and
-//! empties its Arp pools; another layer's live key it forgets leaves that layer's pool. Panic and
-//! a patch load release every key and empty every pool; Stop, Pause, Play from Stopped, an
+//! empties its Arp pools; another layer's live key it forgets leaves that layer's pool. Panic,
+//! a patch load and Stop release every key and empty every pool; Pause, Play from Stopped, an
 //! external Start and a resync keep only the live keys and their pool keys. Releases still
 //! waiting for a row's Delay land with the drain. A layer's drain lands before its next step: at
 //! once from an edit, and at that step, before the engine steps, from a pitch move or a step's own
@@ -111,7 +111,7 @@ impl NativeRunner {
 
     /// Drains every layer as Stop does but keeps the live keys down, a finger's or a keyboard's,
     /// what they hold and their keys in the Arp pools, except those a layer's drain still waiting
-    /// for its next step or press lets go, as it would have.
+    /// for its next step or press lets go, as it would have. What it releases rings out.
     pub(super) fn drain_all_but_live_keys(&mut self) {
         for layer_index in 0..self.layers.len() {
             if let Some(slots) = self.layers[layer_index].pending_drain {
@@ -174,11 +174,9 @@ impl NativeRunner {
     }
 
     /// Stop's backstop: All Notes Off on every external MIDI channel that sounded since the last
-    /// Stop, sent after the note-offs the transport reset queued, except the channels of the keys
-    /// it kept down, which stay sounded for the next Stop.
+    /// Stop, sent after the note-offs the transport reset queued.
     pub(super) fn queue_all_notes_off_for_sounded_midi_channels(&mut self) {
-        let kept = self.held_keys.midi_channels();
-        let channels = std::mem::replace(&mut self.transport.midi_channels_sounded, kept) & !kept;
+        let channels = std::mem::take(&mut self.transport.midi_channels_sounded);
         if !self.midi.enabled {
             return;
         }

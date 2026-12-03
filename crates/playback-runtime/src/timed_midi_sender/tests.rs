@@ -60,6 +60,20 @@ fn schedule_flush_keeps_only_note_offs_in_time_order() {
 }
 
 #[test]
+fn flush_keeps_a_note_on_whose_note_no_waiting_note_off_ends() {
+    let origin = Instant::now();
+    let mut schedule = MidiSchedule::default();
+    schedule.push(origin + Duration::from_millis(1), vec![0x90, 60, 100]);
+    schedule.push(origin + Duration::from_millis(1), vec![0x80, 60, 0]);
+    schedule.push(origin + Duration::from_millis(2), vec![0x90, 64, 100]);
+    schedule.push(origin + Duration::from_millis(2), vec![0x91, 60, 100]);
+
+    assert_eq!(schedule.flush(), vec![vec![0x80, 60, 0]]);
+    let kept: Vec<_> = std::iter::from_fn(|| schedule.pop_due(origin + FAR)).collect();
+    assert_eq!(kept, vec![vec![0x90, 64, 100], vec![0x91, 60, 100]]);
+}
+
+#[test]
 fn untimed_messages_send_immediately_in_order() {
     let (mut sender, rx) = channel_sender();
     sender

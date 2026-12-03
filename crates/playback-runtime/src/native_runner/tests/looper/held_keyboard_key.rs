@@ -1,5 +1,5 @@
 //! A keyboard key held down on an overdubbing Looper keeps its tile lit and its note sounding
-//! until its key-up, as a held pad does, through Clear Loop, a Length shrink and Stop.
+//! until its key-up, as a held pad does, through Clear Loop and a Length shrink; Stop ends it.
 
 use super::super::midi_note_in::{playing_looper, send_note, tile_notes};
 use super::*;
@@ -26,12 +26,12 @@ fn tile_lit(runner: &NativeRunner) -> bool {
 
 /// Recorded at step 1 of 2, the key's tile lights at the next step without striking it again,
 /// and stays lit and sounding through each of Clear Loop, a shrink to Length 1, which leaves its
-/// press outside, and Stop, until the key-up ends both.
+/// press outside, until the key-up ends both.
 #[test]
 fn a_held_keyboard_key_stays_lit_and_sounding_until_its_key_up() {
     let note = tile_notes()[0];
     let off = format!("-{note}");
-    for action in ["Clear Loop", "Length", "Stop"] {
+    for action in ["Clear Loop", "Length"] {
         let mut runner = playing_looper();
         internal_pulses(&mut runner, 12);
         assert_eq!(
@@ -43,8 +43,7 @@ fn a_held_keyboard_key_stays_lit_and_sounding_until_its_key_up() {
         played.extend(words(
             &match action {
                 "Clear Loop" => menu_action(&mut runner, action),
-                "Length" => shrink_length(&mut runner),
-                _ => runner.send(HostMessage::TransportStop).unwrap(),
+                _ => shrink_length(&mut runner),
             },
             false,
         ));
@@ -60,6 +59,20 @@ fn a_held_keyboard_key_stays_lit_and_sounding_until_its_key_up() {
         let after = words(&internal_pulses(&mut runner, 12), false);
         assert!(after.is_empty(), "{action}: {after:?}");
     }
+}
+
+/// Stop ends the note of a key still down, whose key-up then ends nothing.
+#[test]
+fn stop_ends_a_held_keyboard_key_whose_key_up_ends_nothing() {
+    let note = tile_notes()[0];
+    let mut runner = playing_looper();
+    internal_pulses(&mut runner, 12);
+    send_note(&mut runner, [0x90, note, 100]);
+    internal_pulses(&mut runner, 12);
+    let stopped = words(&runner.send(HostMessage::TransportStop).unwrap(), false);
+    assert_eq!(stopped, [format!("-{note}")]);
+    assert!(words(&send_note(&mut runner, [0x80, note, 0]), false).is_empty());
+    assert!(words(&internal_pulses(&mut runner, 12), false).is_empty());
 }
 
 /// Punching out with the key still down records its release then, as for a held pad, and the

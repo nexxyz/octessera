@@ -79,10 +79,11 @@ impl Held {
     }
 }
 
-/// A plain Hold note on an internal and on a MIDI instrument, its finger held through Pause or
-/// Stop, keeps sounding until its finger-up, which ends it once.
+/// A plain Hold note on an internal and on a MIDI instrument, its finger held: through Pause it
+/// keeps sounding until its finger-up, which ends it once; Stop silences the internal audio,
+/// ends both notes and sends All Notes Off on the MIDI channel, and the finger-ups end nothing.
 #[test]
-fn pause_and_stop_keep_a_held_note_sounding_until_its_finger_up() {
+fn pause_keeps_a_held_note_under_a_finger_and_stop_ends_it() {
     for stop in [false, true] {
         let mut held = Held::new();
         held.tile(2, true);
@@ -96,20 +97,100 @@ fn pause_and_stop_keep_a_held_note_sounding_until_its_finger_up() {
         }
         held.input(json!({ "type": "button_s", "pressed": true }));
         held.input(json!({ "type": "button_shift", "pressed": false }));
-        assert_eq!(held.host.silence_calls, 0, "stop: {stop}");
-        assert_eq!(
-            (held.synth_offs(), held.midi_ends()),
-            (0, 0),
-            "stop: {stop}"
-        );
+        let (silences, ends) = if stop { (1, (1, 2)) } else { (0, (0, 0)) };
+        assert_eq!(held.host.silence_calls, silences, "stop: {stop}");
+        assert_eq!((held.synth_offs(), held.midi_ends()), ends, "stop: {stop}");
 
         held.tile(2, false);
         held.tile(4, false);
-        assert_eq!(
-            (held.synth_offs(), held.midi_ends()),
-            (1, 1),
-            "stop: {stop}"
-        );
+        let ends = if stop { (1, 2) } else { (1, 1) };
+        assert_eq!((held.synth_offs(), held.midi_ends()), ends, "stop: {stop}");
+    }
+}
+
+fn sampler_runner(note_behavior: NoteBehavior) -> NativeRunner {
+    let mut runner = NativeRunner::new(NativeRunnerConfig {
+        behavior_id: "keys".into(),
+        ..NativeRunnerConfig::default()
+    })
+    .unwrap();
+    runner.instruments[0].kind = InstrumentType::Sampler;
+    runner.instruments[0].note_behavior = note_behavior;
+    runner.instruments[0].sample_assignments = vec![NativeSampleAssignment {
+        x: 0,
+        y: 2,
+        sample_slot: 2,
+        level: None,
+        tune_semis: 0,
+        tune_cents: 0,
+    }];
+    runner.transport.transport = RuntimeTransportState::Playing;
+    runner.sync_engine_runtime_config();
+    runner
+}
+
+fn tile_releases(messages: &[RunnerMessage]) -> usize {
+    let hits = messages.iter().flat_map(|message| match message {
+        RunnerMessage::TileHits { hits } => hits.clone(),
+        _ => Vec::new(),
+    });
+    hits.filter(|hit| hit.velocity == 0).count()
+}
+
+/// A step's Sampler hit: Pause stops a Hold (looping) tile but lets a One-Shot sample play out;
+/// Stop ends both and silences the internal audio.
+#[test]
+fn pause_rings_out_a_one_shot_sample_and_stop_cuts_it() {
+    for (note_behavior, stop, released) in [
+        (NoteBehavior::Hold, false, 1),
+        (NoteBehavior::Oneshot, false, 0),
+        (NoteBehavior::Hold, true, 1),
+        (NoteBehavior::Oneshot, true, 1),
+    ] {
+        let mut runner = sampler_runner(note_behavior);
+        let on = platform_core::TileTriggerKind::Activate;
+        let struck = layer_event(&mut runner, 0, (0, 2), on);
+        assert_eq!(tile_releases(&struck), 0);
+        let ended = if stop {
+            runner.send(HostMessage::TransportStop).unwrap()
+        } else {
+            device_input(&mut runner, json!({ "type": "button_s", "pressed": true }))
+        };
+        let case = format!("{note_behavior:?} stop {stop}");
+        assert_eq!(tile_releases(&ended), released, "{case}");
+        let silenced = ended.contains(&RunnerMessage::SilenceInternalAudio);
+        assert_eq!(silenced, stop, "{case}");
+        assert_eq!(runner.held_keys.held_count(), 0, "{case}");
+    }
+}
+
+/// A step's press waiting for its On row's Delay never sounds after Pause or Stop, nor once the
+/// transport plays again.
+#[test]
+fn pause_and_stop_drop_a_press_waiting_for_its_delay() {
+    for stop in [false, true] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig {
+            behavior_id: "keys".into(),
+            ..NativeRunnerConfig::default()
+        })
+        .unwrap();
+        runner.layers[0].link.activate_timing.delay = link_delay("1/2");
+        runner.transport.transport = RuntimeTransportState::Playing;
+        runner.sync_engine_runtime_config();
+        let on = platform_core::TileTriggerKind::Activate;
+        let pressed = layer_event(&mut runner, 0, (2, 3), on);
+        assert!(musical_note_ons(&pressed).is_empty());
+        assert!(!runner.delayed_link_events[0].is_empty());
+
+        if stop {
+            runner.send(HostMessage::TransportStop).unwrap();
+        } else {
+            device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
+        }
+        assert!(runner.delayed_link_events[0].is_empty(), "stop: {stop}");
+        device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
+        let later = internal_pulses(&mut runner, 96);
+        assert!(musical_note_ons(&later).is_empty(), "stop: {stop}");
     }
 }
 
@@ -163,8 +244,7 @@ fn external_start_from_paused_and_bar_resync_keep_a_held_note() {
 }
 
 /// A keyboard key held on an Arp layer and a scanning layer's lit tile struck on the same Hold
-/// key after the Arp's turn: Stop keeps the keyboard key in its pool but ends the lit tile's
-/// note, which no finger-up or key-up would end.
+/// key after the Arp's turn: Stop ends the key once, and its key-up ends nothing more.
 #[test]
 fn stop_ends_another_layers_note_on_a_key_an_arp_layer_holds() {
     let mut runner = keyboard_runner("keys");

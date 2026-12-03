@@ -261,7 +261,7 @@ fn handle(command: Command, schedule: &mut MidiSchedule, output: &mut Output) {
             bytes,
         } => schedule.push(at, bytes),
         Command::Flush => {
-            for bytes in schedule.take_note_offs() {
+            for bytes in schedule.flush() {
                 output.emit(&bytes);
             }
         }
@@ -314,9 +314,31 @@ impl MidiSchedule {
             .collect()
     }
 
+    /// Takes the note-offs, in time order, and drops what else waits, but a note-on no waiting
+    /// note-off of its note follows, a key kept down through Pause, stays for its time.
+    fn flush(&mut self) -> Vec<Vec<u8>> {
+        let latest_first = std::mem::take(&mut self.heap).into_sorted_vec();
+        let mut note_offs = Vec::new();
+        for Reverse((at, seq, bytes)) in latest_first {
+            if is_note_off(&bytes) {
+                note_offs.push(bytes);
+            } else if bytes.first().is_some_and(|status| status & 0xF0 == 0x90)
+                && !note_offs.iter().any(|off| same_note(off, &bytes))
+            {
+                self.heap.push(Reverse((at, seq, bytes)));
+            }
+        }
+        note_offs.reverse();
+        note_offs
+    }
+
     fn clear(&mut self) {
         self.heap.clear();
     }
+}
+
+fn same_note(a: &[u8], b: &[u8]) -> bool {
+    a[0] & 0x0F == b[0] & 0x0F && a.get(1) == b.get(1)
 }
 
 fn is_note_off(bytes: &[u8]) -> bool {

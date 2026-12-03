@@ -115,4 +115,6 @@ pub enum RunnerMessage {
         config: RuntimeConfig,
     },
     PresentedRuntimeErrorDismissed,
+    /// Stop's cut: the host silences the internal audio at once, as Panic does.
+    SilenceInternalAudio,
 }

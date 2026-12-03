@@ -382,7 +382,7 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   route. Panic, a patch load, a drain of the layer (its trigger gate closing, a behavior change,
   a scan or mapping change that moves its keys, Reset Behavior) empty the pools, and Reset
   Instrument takes that instrument's keys out of every pool; Clone Instrument leaves them alone.
-  Stop, Pause and Play from Stopped keep only the live keys' places in them.
+  Stop empties them too; Pause and Play from Stopped keep only the live keys' places in them.
   Stamping a Drum or Sampler tile with another pad takes that tile's keys on the old pad out.
 - Clamps: `speed` and `timing` one of their values, `gatePct` 1..100, `octaveSpread` 0..3.
 

@@ -410,7 +410,8 @@ impl HeldKeys {
     }
 
     /// Releases every held key but those `keeps` names by slot, pitch, pad and whether it is held
-    /// down.
+    /// down. Notes end, as a pulse-timed Gate would not, but a Drum or Sampler hit not held down
+    /// plays its sample out.
     pub(in crate::native_runner) fn release_all_but(
         &mut self,
         keeps: impl Fn(u8, u8, Option<u8>, bool) -> bool,
@@ -421,19 +422,10 @@ impl HeldKeys {
                 let kept =
                     |key: &mut HeldKey| keeps(slot as u8, key.pitch, key.sound.pad(), key.holds);
                 if let Some(key) = self.keys[slot][index].take_if(|key| !kept(key)) {
-                    self.end_key(&key, true, out);
+                    self.end_key(&key, key.holds || key.sound.pad().is_none(), out);
                 }
             }
         }
-    }
-
-    /// The bit mask of the MIDI channels a held key sounds on.
-    pub(in crate::native_runner) fn midi_channels(&self) -> u16 {
-        let keys = self.keys.iter().flatten().flatten();
-        keys.fold(0, |channels, key| match key.sound {
-            Sound::Midi { channel, .. } => channels | 1 << (channel & 15),
-            _ => channels,
-        })
     }
 
     /// Releases the keys `slot` holds on sample pad `pad`.

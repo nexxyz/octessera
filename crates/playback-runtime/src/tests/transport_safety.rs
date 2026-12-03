@@ -28,7 +28,7 @@ fn stopped_status() -> RunnerMessage {
     status(RuntimeTransportState::Stopped, SyncSource::Internal)
 }
 
-fn assert_device_stop_neither_silences_internal_audio_nor_panics_midi(modifier: Option<&str>) {
+fn assert_device_stop_silences_without_midi_panic(modifier: Option<&str>, silences: usize) {
     let mut runtime = PlaybackRuntime::new(RuntimeConfig::default());
     let mut runner = crate::NativeRunner::new(crate::NativeRunnerConfig::default()).unwrap();
     let mut host = FakeHost::default();
@@ -79,7 +79,7 @@ fn assert_device_stop_neither_silences_internal_audio_nor_panics_midi(modifier: 
             )
             .unwrap();
     }
-    assert_eq!(host.silence_calls, 0);
+    assert_eq!(host.silence_calls, silences);
     assert!(host
         .effects
         .iter()
@@ -87,10 +87,10 @@ fn assert_device_stop_neither_silences_internal_audio_nor_panics_midi(modifier: 
 }
 
 #[test]
-fn pause_and_modifier_stops_neither_silence_internal_audio_nor_panic_midi() {
-    assert_device_stop_neither_silences_internal_audio_nor_panics_midi(None);
-    assert_device_stop_neither_silences_internal_audio_nor_panics_midi(Some("shift"));
-    assert_device_stop_neither_silences_internal_audio_nor_panics_midi(Some("fn"));
+fn pause_silences_nothing_and_modifier_stops_silence_internal_audio_without_midi_panic() {
+    assert_device_stop_silences_without_midi_panic(None, 0);
+    assert_device_stop_silences_without_midi_panic(Some("shift"), 1);
+    assert_device_stop_silences_without_midi_panic(Some("fn"), 1);
 }
 
 #[test]

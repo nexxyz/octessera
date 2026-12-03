@@ -18,7 +18,7 @@ use playback_runtime::{
     RuntimeAudioCommand, RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorFacts, RuntimeIngest,
     RuntimeOperation, RuntimePlatformRequest, RuntimeStoreResult, TimedMidiSender,
 };
-use rodio_engine_source::{EngineEvent, EngineEventSender, QueueKind, QueueSendError};
+use rodio_engine_source::{EngineEvent, EngineEventSender, QueueSendError};
 use std::path::PathBuf;
 use std::sync::mpsc::{Sender, SyncSender};
 use std::time::{Duration, Instant};
@@ -249,20 +249,7 @@ impl DesktopPlaybackHostAdapter {
         result: Result<(), QueueSendError>,
         operation: RuntimeOperation,
     ) -> Result<(), RuntimeAdapterError> {
-        match result {
-            Ok(()) => Ok(()),
-            Err(error) => {
-                if matches!(
-                    error,
-                    QueueSendError::Full {
-                        queue: QueueKind::Musical | QueueKind::Structural
-                    }
-                ) {
-                    let _ = self.audio.engine_tx.send(EngineEvent::AllNotesOff);
-                }
-                Err(audio_queue_error(error, operation))
-            }
-        }
+        result.map_err(|error| audio_queue_error(error, operation))
     }
 }
 
