@@ -1,7 +1,9 @@
 //! The rarer events every seed meets at fixed steps.
 
 use super::super::*;
-use super::changes::{menu_number, menu_pick, menu_pick_value, place_layer, x_binding, CHANGED};
+use super::changes::{
+    menu_bool, menu_number, menu_pick, menu_pick_value, place_layer, x_binding, CHANGED,
+};
 use super::setup::{instrument, pinned, LOOPER, PLAIN_SLOT, SEQUENCER};
 use super::{Run, STEP};
 
@@ -63,11 +65,7 @@ impl Run {
             // Notes Thru off ends only the keys it forwarded, as the menu turns it off.
             4 => {
                 for on in [false, true] {
-                    let runner = &mut self.runner;
-                    runner.menu.rebuild(runner.menu_config());
-                    if runner.menu.set_bool_value_for_key("midi.notesThru", on) {
-                        runner.apply_or_schedule_menu_key("midi.notesThru").unwrap();
-                    }
+                    menu_bool(&mut self.runner, "midi.notesThru", on);
                     let messages = self.runner.messages_without_snapshot().unwrap();
                     self.hear(&at, &messages);
                 }
@@ -91,10 +89,7 @@ impl Run {
             13 if !pinned(self.seed, layer) => {
                 let runner = &mut self.runner;
                 let key = format!("layers.{layer}.link.triggerProbabilityNoteOffs");
-                runner.menu.rebuild(runner.menu_config());
-                if runner.menu.set_bool_value_for_key(&key, true) {
-                    runner.apply_or_schedule_menu_key(&key).unwrap();
-                }
+                menu_bool(runner, &key, true);
                 let key = format!("layers.{layer}.link.triggerProbabilityMode");
                 menu_pick_value(runner, &key, "zero");
             }
@@ -155,9 +150,7 @@ impl Run {
             let prefix = format!("layers.{layer}.link");
             let row = format!("{prefix}.mapping.deactivate");
             let key = format!("{prefix}.triggerProbabilityNoteOffs");
-            runner.menu.rebuild(runner.menu_config());
-            if runner.menu.set_bool_value_for_key(&key, false) {
-                runner.apply_or_schedule_menu_key(&key).unwrap();
+            if menu_bool(runner, &key, false) {
                 menu_pick_value(runner, &format!("{row}.action"), "none");
             }
             menu_pick_value(runner, &format!("{row}.action"), "note_off");
@@ -312,10 +305,7 @@ impl Run {
             ("layers.0.link.notePreview", true),
             ("layers.0.link.x.pitch.enabled", false),
         ] {
-            runner.menu.rebuild(runner.menu_config());
-            if runner.menu.set_bool_value_for_key(key, on) {
-                runner.apply_or_schedule_menu_key(key).unwrap();
-            }
+            menu_bool(runner, key, on);
         }
         self.darken_row(at, 0, 5, step);
         let index = GRID_WIDTH * 5 + 2;

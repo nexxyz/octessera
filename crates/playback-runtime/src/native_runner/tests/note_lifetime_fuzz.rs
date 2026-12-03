@@ -17,7 +17,12 @@
 //! queue keeps anything, a tail of eight steps sounds nothing, every held note ended once per
 //! start, the phases that may return early got through, none of it depends on which layer is
 //! selected, and the same script with every read carrying one pulse plays each voice's starts and
-//! ends alike within each call of the script. An Off row sent nowhere or to another instrument, and Prob Note Off with every
+//! ends alike within each call of the script. A third run of the script, uncompared, takes a few
+//! long reads, catch-ups and stalls past a beat, under swing, a One-Shot MIDI Inst. and a keyboard
+//! key held through them, with its MIDI out through the runtime's timed sender, under the same
+//! checks and dark ending, and no One-Shot MIDI note on the wire longer than its Gate. Right after
+//! Stop and Panic no key is held, and after Pause only those a live key down on a layer without an
+//! Arp holds. An Off row sent nowhere or to another instrument, and Prob Note Off with every
 //! trigger dropped, leave keys sounding by design until the drain that puts them back; otherwise
 //! every layer keeps its Off row on note off, on the instrument its other rows play, and scans in
 //! mono lanes, or on every third seed layer 1 and the Sequencer in poly lanes whose pitch varies
@@ -45,6 +50,7 @@ mod script;
 mod settled;
 mod setup;
 mod sinks;
+mod wire;
 
 use super::*;
 use crate::native_runner::held_keys::Sound;
@@ -69,9 +75,10 @@ struct Run {
     /// How many pulses each clock read carries and when its external clocks arrive, drawn apart
     /// from the script's other choices.
     reads: Rng,
-    /// Whether reads may carry several pulses: the run that plays every pulse alone must sound
-    /// the same, step by step, its clocks arriving at the same instants.
-    batches: bool,
+    /// How the clock reads come.
+    pace: Pace,
+    /// On the stalling run, the runtime and timed sender its MIDI out goes through.
+    wire: Option<wire::Wire>,
     lit: Frames,
     /// The step each lit tile of a Keys layer was pressed at, since anything could last have
     /// moved its key; the plain layer forgets only at a drain.
@@ -117,6 +124,8 @@ struct Run {
     /// How often the phases the floors count got through.
     counts: Counts,
     clock: std::time::Instant,
+    /// How far `clock` moves on per pulse.
+    pulse: std::time::Duration,
     /// When the script's clock started, which the sinks time every event from.
     origin: std::time::Instant,
     /// Where the internal clock is, in nanoseconds since `origin`, at the tempo of each read.
@@ -125,6 +134,17 @@ struct Run {
     selected: usize,
     /// Where the script is, for a failure's report.
     stage: String,
+}
+
+/// How a run's clock reads come: some of several pulses, every pulse alone, which must sound the
+/// same step by step, its clocks arriving at the same instants, or as the batched run with a few
+/// long reads, catch-ups of 13 to 25 pulses and stalls of 26 to 40, whose presses but the last
+/// pulse's strike nothing, uncompared.
+#[derive(Clone, Copy, PartialEq)]
+enum Pace {
+    Batched,
+    OneByOne,
+    Stalling,
 }
 
 /// How often each phase that may return early got through: full chords, loads of another patch
@@ -155,7 +175,15 @@ impl Drop for Run {
 }
 
 impl Run {
+    /// Hears a call other than a clock read, whose output the wire takes through the runtime.
     fn hear(&mut self, at: &str, messages: &[RunnerMessage]) {
+        if let Some(wire) = &mut self.wire {
+            wire.ingest(messages);
+        }
+        self.heard(at, messages);
+    }
+
+    fn heard(&mut self, at: &str, messages: &[RunnerMessage]) {
         self.sinks.hear(&self.runner, at, messages);
         self.unsettle_queued_offs();
     }

@@ -49,6 +49,17 @@ pub(super) fn is_external(seed: u64) -> bool {
     seed_option(seed, 0, 4) == 0
 }
 
+/// How far the script's clock moves on per pulse: a pulse of the seed's external master tempo,
+/// 60 to 200 BPM, or on the internal clock one at 120 BPM.
+pub(super) fn pulse_length(seed: u64) -> std::time::Duration {
+    let bpm = if is_external(seed) {
+        60 + seed_option(seed, 9, 141) as u32
+    } else {
+        120
+    };
+    std::time::Duration::from_secs(60) / (24 * bpm)
+}
+
 /// Every third seed plays poly lanes.
 pub(super) fn is_poly(seed: u64) -> bool {
     seed.is_multiple_of(3)

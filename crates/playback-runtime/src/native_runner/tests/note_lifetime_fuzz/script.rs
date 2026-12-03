@@ -4,7 +4,7 @@
 use super::super::*;
 use super::setup::{fuzz_runner, Rng, KEYS_LAYERS, LIFE, LOOPER, SEQUENCER, WANDERER};
 use super::sinks::Sinks;
-use super::{Counts, Run, STEP};
+use super::{Counts, Pace, Run, STEP};
 use platform_core::DeviceInput;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -16,7 +16,7 @@ const FRAME_CHECKS: usize = 3;
 
 /// Plays `seed`'s script with `selected` as the selected layer, checks that no key is left held,
 /// and returns what the sinks heard and how many steps played Life's waiting presses.
-fn play(seed: u64, selected: usize, batches: bool) -> (Sinks, usize) {
+fn play(seed: u64, selected: usize, pace: Pace) -> (Sinks, usize) {
     let mut folds = 0;
     let origin = std::time::Instant::now();
     let mut run = Run {
@@ -24,7 +24,8 @@ fn play(seed: u64, selected: usize, batches: bool) -> (Sinks, usize) {
         sinks: Sinks::default(),
         rng: Rng(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1),
         reads: Rng(super::setup::seed_option(seed, 8, u64::MAX) | 1),
-        batches,
+        pace,
+        wire: None,
         lit: [[false; GRID_WIDTH * GRID_HEIGHT]; KEYS_LAYERS],
         armed: [[None; GRID_WIDTH * GRID_HEIGHT]; KEYS_LAYERS],
         alone: [false; KEYS_LAYERS],
@@ -47,6 +48,7 @@ fn play(seed: u64, selected: usize, batches: bool) -> (Sinks, usize) {
         keyboard: BTreeSet::new(),
         counts: Default::default(),
         clock: origin,
+        pulse: super::setup::pulse_length(seed),
         origin,
         nanos: 0.0,
         seed,
@@ -57,6 +59,9 @@ fn play(seed: u64, selected: usize, batches: bool) -> (Sinks, usize) {
     if run.external {
         run.runner.transport.sync_source = SyncSource::External;
         run.runner.midi.clock_in_enabled = true;
+    }
+    if pace == Pace::Stalling {
+        run.wire = Some(super::wire::Wire::new(&mut run.runner, origin));
     }
     run.runner.select_active_layer(selected).unwrap();
     run.input("play", json!({ "type": "button_s", "pressed": true }));
@@ -80,6 +85,11 @@ fn play(seed: u64, selected: usize, batches: bool) -> (Sinks, usize) {
             run.transport_or_midi(step);
             run.unsettle_changed(&before);
         }
+        if run.stalls_at(step) {
+            let before = run.fingerprints();
+            run.before_stall(step);
+            run.unsettle_changed(&before);
+        }
         let waiting = run.runner.transport.transport == RuntimeTransportState::Playing
             && run.runner.layers[LIFE].engine.has_unplayed_presses();
         let mut offset = 0;
@@ -92,8 +102,8 @@ fn play(seed: u64, selected: usize, batches: bool) -> (Sinks, usize) {
         run.check_settled(step);
     }
     // Layers 2 and 3 play alone on the schedule, so every seed checks some of their tiles, both
-    // those the frames light and the alone phase's dark row.
-    if run.checks {
+    // those the frames light and the alone phase's dark row; a stall unsettles every tile.
+    if run.checks && pace != Pace::Stalling {
         let (frames, rows) = (run.settled_checks, run.row_checks);
         assert!(
             frames[1] + frames[2] >= FRAME_CHECKS
@@ -136,6 +146,9 @@ fn play(seed: u64, selected: usize, batches: bool) -> (Sinks, usize) {
         &run.sinks.lines[lines..]
     );
     assert_dark(&run);
+    if let Some(wire) = &run.wire {
+        wire.assert_gates_held(seed);
+    }
     (std::mem::take(&mut run.sinks), folds)
 }
 
@@ -311,10 +324,11 @@ fn every_note_ends_once_its_tiles_go_dark_whichever_layer_is_selected() {
     for seed in seeds() {
         std::thread::scope(|scope| {
             let others = (1..LAYER_COUNT)
-                .map(|selected| scope.spawn(move || play(seed, selected, true).0))
+                .map(|selected| scope.spawn(move || play(seed, selected, Pace::Batched).0))
                 .collect::<Vec<_>>();
-            let alone = scope.spawn(move || play(seed, 0, false).0);
-            let (first, folds) = play(seed, 0, true);
+            let alone = scope.spawn(move || play(seed, 0, Pace::OneByOne).0);
+            let stalling = scope.spawn(move || play(seed, 0, Pace::Stalling).0);
+            let (first, folds) = play(seed, 0, Pace::Batched);
             assert!(
                 folds > 0,
                 "seed {seed}: Life's presses never waited for a step"
@@ -324,6 +338,10 @@ fn every_note_ends_once_its_tiles_go_dark_whichever_layer_is_selected() {
                 .join()
                 .unwrap_or_else(|panic| std::panic::resume_unwind(panic));
             alone.assert_all_ended(seed);
+            stalling
+                .join()
+                .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+                .assert_all_ended(seed);
             let (batched, one_by_one) = (by_call(&first.lines), by_call(&alone.lines));
             let ((batched, order), (one_by_one, _)) = (batched, one_by_one);
             let none = BTreeMap::new();

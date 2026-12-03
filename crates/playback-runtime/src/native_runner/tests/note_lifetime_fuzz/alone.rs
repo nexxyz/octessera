@@ -2,7 +2,7 @@
 //! a fresh row must hold their pitches.
 
 use super::super::*;
-use super::changes::{menu_number, menu_pick, menu_pick_value, place_layer};
+use super::changes::{menu_bool, menu_number, menu_pick, menu_pick_value, place_layer};
 use super::setup::{KEYS_LAYERS, LOOPER};
 use super::{Run, STEP, TILES};
 
@@ -50,11 +50,11 @@ impl Run {
         // X Pitch on, so each tile of a row plays its own pitch.
         for layer in [1, 2] {
             let runner = &mut self.runner;
-            let key = format!("layers.{layer}.link.x.pitch.enabled");
-            runner.menu.rebuild(runner.menu_config());
-            if runner.menu.set_bool_value_for_key(&key, true) {
-                runner.apply_or_schedule_menu_key(&key).unwrap();
-            }
+            menu_bool(
+                runner,
+                &format!("layers.{layer}.link.x.pitch.enabled"),
+                true,
+            );
             menu_number(runner, &format!("layers.{layer}.link.x.pitch.steps"), 1);
         }
         let messages = self.runner.messages_without_snapshot().unwrap();

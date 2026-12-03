@@ -2,12 +2,10 @@
 //! when the sinks hear what they play.
 
 use super::super::*;
+use super::changes::{menu_number, menu_pick_value, CHANGED};
 use super::setup::PLAIN;
-use super::{sinks, Run, CHECK_PULSES};
+use super::{sinks, Pace, Run, CHECK_PULSES, STEP};
 use crate::protocol::ClockArrival;
-
-/// A pulse at 120 BPM, which the script's clock moves on by.
-const PULSE: std::time::Duration = std::time::Duration::from_micros(20_833);
 
 impl Run {
     /// One pulse.
@@ -18,9 +16,12 @@ impl Run {
     /// The next of `left` pulses still to play this step: one, or now and then a read of
     /// several at once, up to two steps of 1/16, as a late catch-up on the internal clock or a
     /// batched read of an external one brings them. A read stays under a beat, past which it
-    /// would strike nothing by design. Returns how many it played.
+    /// would strike nothing by design, but on the stalling run, whose step before a stall's
+    /// starts with it. Returns how many it played.
     pub(super) fn step_pulses(&mut self, at: &str, left: u32) -> u32 {
-        let pulses = if self.reads.chance(10) {
+        let pulses = if left == STEP && self.stalls_at(self.step) {
+            self.stall_pulses(self.step)
+        } else if self.reads.chance(10) {
             (2 + self.reads.below(11) as u32).min(left)
         } else {
             1
@@ -29,17 +30,53 @@ impl Run {
         pulses
     }
 
+    /// Whether the stalling run's step `step` starts with a long read: five steps a seed.
+    pub(super) fn stalls_at(&self, step: usize) -> bool {
+        self.pace == Pace::Stalling && step % 32 == 7
+    }
+
+    /// How long a read the stall at `step` is: alternately a stall of 26 to 40 pulses, whose
+    /// presses but the last pulse's strike nothing, and a catch-up of 13 to 25, which strikes
+    /// every pulse's.
+    fn stall_pulses(&mut self, step: usize) -> u32 {
+        if (step / 32).is_multiple_of(2) {
+            26 + self.reads.below(15) as u32
+        } else {
+            13 + self.reads.below(13) as u32
+        }
+    }
+
+    /// Before a stall: a swing of its own, the MIDI Inst. One-Shot, so its Gates meet the stall
+    /// on the wire, and a keyboard key down on a layer's Live Inst. that stays down through it.
+    pub(super) fn before_stall(&mut self, step: usize) {
+        let at = format!("{step}*");
+        self.check_keys(&at, true);
+        for key in ["transport.swingA", "transport.swingB"] {
+            let swing = 1 + self.rng.below(7) as i32;
+            menu_number(&mut self.runner, key, swing);
+        }
+        let runner = &mut self.runner;
+        menu_pick_value(runner, "instruments.4.type", "midi");
+        menu_pick_value(runner, "instruments.4.noteBehavior", "oneshot");
+        let messages = self.runner.messages_without_snapshot().unwrap();
+        self.hear(&at, &messages);
+        let channel = CHANGED[self.rng.below(CHANGED.len() as u64) as usize] as u8;
+        let note = 48 + self.rng.below(24) as u8;
+        self.notes_in(&at, channel, note, 100);
+    }
+
     /// `pulses` pulses, in one read, or one read each on the run that plays every pulse alone.
-    /// Their external clocks arrive a pulse apart in both, the first up to 4 ms before it is
-    /// due, as a host stamps each clock it receives, so the measured tempo moves.
+    /// Their external clocks arrive a pulse of the master tempo apart in both, the first up to
+    /// 4 ms before it is due, as a host stamps each clock it receives, so the measured tempo
+    /// moves.
     fn clock_read(&mut self, at: &str, pulses: u32) {
         let early = std::time::Duration::from_micros(self.reads.below(4001));
-        let first = self.clock + PULSE - early;
-        if self.batches {
+        let first = self.clock + self.pulse - early;
+        if self.pace != Pace::OneByOne {
             self.read(at, pulses, first);
         } else {
             for clock in 0..pulses {
-                self.read(at, 1, first + PULSE * clock);
+                self.read(at, 1, first + self.pulse * clock);
             }
         }
     }
@@ -48,11 +85,12 @@ impl Run {
     /// checked at every step of 1/16 and the plain layer at each of its own steps. A message of
     /// several pulses, or that plays two steps of one layer, may end what it started, so its
     /// births go unwatched. The sinks time what it plays from its first pulse: on the internal
-    /// clock where the tempo puts it, on an external one at its first clock's arrival.
+    /// clock where the tempo puts it, on an external one at its first clock's arrival. A stall's
+    /// presses strike nothing, so after a long read no tile is settled any more.
     fn read(&mut self, at: &str, pulses: u32, first: std::time::Instant) {
         let arrival = ClockArrival {
             at: first,
-            apart: PULSE,
+            apart: self.pulse,
         };
         self.sinks.stamp = if self.external {
             (arrival.at - self.origin).as_nanos() as u64
@@ -61,7 +99,7 @@ impl Run {
         };
         let beat_pulses = crate::timing_units::BEAT_PULSES as f64;
         self.nanos += f64::from(pulses) * 60e9 / (beat_pulses * self.runner.clock_bpm());
-        self.clock += PULSE * pulses;
+        self.clock += self.pulse * pulses;
         let checks_before = self.pulses / CHECK_PULSES;
         self.pulses += u64::from(pulses);
         self.runner.test_set_display_time(self.clock);
@@ -84,7 +122,13 @@ impl Run {
         let turns = self.arp_turn_places();
         self.runner.held_keys.trace.struck.clear();
         self.sinks.swung_from = Some(self.runner.transport.swung_ppqn_pulse);
-        let messages = self.runner.send(message).unwrap();
+        let messages = match &mut self.wire {
+            Some(wire) => wire.read(&mut self.runner, pulses, arrival, self.clock),
+            None => self.runner.send(message).unwrap(),
+        };
+        if pulses > 12 {
+            self.unsettle(true);
+        }
         let after = &self.runner.transport.layer_ticks;
         // A read of several pulses plays at once what fell due across them, so a note may start
         // and end in it.
@@ -98,7 +142,7 @@ impl Run {
         if steps_twice {
             self.sinks.watch_births = None;
         }
-        self.hear(at, &messages);
+        self.heard(at, &messages);
         self.sinks.stamp = self.now_nanos();
         let moved = turns
             .iter()

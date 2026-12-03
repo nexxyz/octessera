@@ -97,6 +97,24 @@ fn assert_shows(runner: &mut NativeRunner, key: &str, expected: &str) {
     assert_eq!(shown.flatten().as_deref(), Some(expected), "menu row {key}");
 }
 
+/// Turns the on/off row `key`, which a fixed setup's row must be, on or off as a menu edit does;
+/// returns whether it changed.
+pub(super) fn menu_bool(runner: &mut NativeRunner, key: &str, on: bool) -> bool {
+    use crate::native_menu::NativeMenuValue;
+    runner.menu.rebuild(runner.menu_config());
+    let changed = runner.menu.set_bool_value_for_key(key, on);
+    if changed {
+        runner.apply_or_schedule_menu_key(key).unwrap();
+    }
+    runner.menu.rebuild(runner.menu_config());
+    let shown = runner.menu.item_for_key(key).map(|item| item.value);
+    assert!(
+        matches!(shown, Some(NativeMenuValue::Bool { value }) if value == on),
+        "menu row {key} shows {shown:?}, not {on}"
+    );
+    changed
+}
+
 /// Sets the number row `key` if it is shown; returns whether it was.
 fn number_if_shown(runner: &mut NativeRunner, key: &str, value: i32) -> bool {
     runner.menu.rebuild(runner.menu_config());
