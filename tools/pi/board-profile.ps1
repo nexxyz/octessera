@@ -5,7 +5,6 @@ $OrangePiZero2WProfileId = "orange-pi-zero-2w"
 $RaspberryPiZero2WSchemaVersion = 1
 $RaspberryPiZero2WBinary = "octessera-pi"
 $RaspberryPiZero2WArchitecture = "aarch64-unknown-linux-gnu"
-$RaspberryPiZero2WRuntimeArchitecture = "aarch64"
 $RaspberryPiZero2WCargoFeature = "hardware-raspberry-pi-zero-2w"
 $OrangePiZero2WCargoFeature = "hardware-orange-pi-zero-2w"
 $PiBinary = $RaspberryPiZero2WBinary
@@ -16,13 +15,6 @@ $RaspberryBoardMetadataFields = @(
   "binary",
   "arch",
   "cargo_feature"
-)
-$RaspberryRuntimeMetadataFields = @(
-  "schema_version",
-  "board_profile",
-  "binary",
-  "arch",
-  "package_version"
 )
 
 function Assert-PiSourceCommit {
@@ -186,70 +178,6 @@ function Assert-RaspberryBoardMetadata {
   $Metadata
 }
 
-function Assert-RaspberryBuildMetadata {
-  param(
-    [Parameter(Mandatory)][object]$Metadata,
-    [Parameter(Mandatory)][string]$SourceCommit,
-    [Parameter(Mandatory)][string]$BinaryPath,
-    [string]$Context = "Raspberry build metadata"
-  )
-  Assert-RaspberryBoardMetadata $Metadata $Context | Out-Null
-  Assert-PiSourceCommit $SourceCommit
-  if ($null -eq $Metadata.PSObject.Properties["source_commit"] -or $Metadata.source_commit -cne $SourceCommit) {
-    throw "$Context source_commit does not match the requested repository HEAD."
-  }
-  $binarySha256 = Get-RaspberryBinarySha256 $BinaryPath
-  if ($Metadata.binary_sha256 -cne $binarySha256) {
-    throw "$Context binary_sha256 does not match the selected local artifact."
-  }
-  $Metadata
-}
-
-function Assert-RaspberrySystemEvidence {
-  param(
-    [Parameter(Mandatory)][string]$Text,
-    [string]$Context = "Raspberry system evidence"
-  )
-  $startupCount = 0
-  $runtimeCount = 0
-  $maximumTemperature = 0
-  $maximumThrottlingMask = 0
-  $startupAbort = $false
-  $runtimeAbort = $false
-  $unsafeSample = $false
-  foreach ($line in @($Text -split "`r?`n")) {
-    if ([string]::IsNullOrWhiteSpace($line)) { continue }
-    if ($line.StartsWith("raspberry_system_error", [StringComparison]::Ordinal)) {
-      throw "$Context reported invalid native system state."
-    }
-    if ($line.StartsWith("raspberry_system_abort", [StringComparison]::Ordinal)) {
-      if ($line -notmatch '^raspberry_system_abort phase=(startup|runtime) reason=undervoltage$') {
-        throw "$Context contains a malformed system-abort record."
-      }
-      if ($Matches[1] -ceq "startup") { $startupAbort = $true } else { $runtimeAbort = $true }
-      continue
-    }
-    if (-not $line.StartsWith("raspberry_system_sample", [StringComparison]::Ordinal)) { continue }
-    if ($line -notmatch '^raspberry_system_sample phase=(startup|runtime) thermal_max_millicelsius=([0-9]+) mem_available_kb=([0-9]+) throttled=(0x[0-9A-Fa-f]+) current_throttled_mask=([0-9]+) undervoltage=(0|1)$') {
-      throw "$Context contains a malformed thermal sample."
-    }
-    $phase = $Matches[1]
-    $temperature = [uint64]$Matches[2]
-    $throttled = $Matches[4]
-    $currentMask = [uint64]$Matches[5]
-    $undervoltage = [uint64]$Matches[6]
-    try { $reportedMask = [Convert]::ToUInt64($throttled.Substring(2), 16) -band 15 } catch { throw "$Context contains a malformed throttling mask." }
-    if ($reportedMask -ne $currentMask -or (($currentMask -band 1) -ne $undervoltage)) { throw "$Context contains inconsistent throttling evidence." }
-    if (($currentMask -band 1) -ne 0 -or $undervoltage -ne 0) { $unsafeSample = $true }
-    if ($phase -ceq "startup") { $startupCount++ } else { $runtimeCount++ }
-    if ($temperature -gt $maximumTemperature) { $maximumTemperature = $temperature }
-    if ($currentMask -gt $maximumThrottlingMask) { $maximumThrottlingMask = $currentMask }
-  }
-  if ($unsafeSample -and -not ($startupAbort -or $runtimeAbort)) { throw "$Context reported active undervoltage." }
-  if ($startupCount -lt 1 -or (-not ($startupAbort -or $runtimeAbort) -and $runtimeCount -lt 1) -or ($runtimeAbort -and $runtimeCount -lt 1)) { throw "$Context is missing startup or continuous runtime thermal evidence." }
-  return [pscustomobject]@{ StartupSampleCount = $startupCount; RuntimeSampleCount = $runtimeCount; MaximumTemperatureMillicelsius = $maximumTemperature; MaximumCurrentThrottlingMask = $maximumThrottlingMask; SafetyAbort = $startupAbort -or $runtimeAbort }
-}
-
 function Write-RaspberryBoardMetadata {
   param(
     [string]$Path,
@@ -280,68 +208,4 @@ function Get-RaspberryBoardMetadataJson {
     $json += ',"source_commit":"' + $SourceCommit + '","binary_sha256":"' + $metadata.binary_sha256 + '"'
   }
   $json + '}'
-}
-
-function Read-RaspberryBoardMetadata {
-  param([string]$Path)
-
-  if (-not (Test-Path -LiteralPath $Path)) {
-    throw "Missing board metadata: $Path"
-  }
-  try {
-    $metadata = [IO.File]::ReadAllText($Path) | ConvertFrom-Json
-  } catch {
-    throw "Raspberry board metadata '$Path' is not valid JSON."
-  }
-  Assert-RaspberryBoardMetadata $metadata "Raspberry board metadata '$Path'"
-}
-
-function Assert-RaspberryRuntimeMetadata {
-  param(
-    [object]$Metadata,
-    [string]$Context = "Raspberry runtime metadata"
-  )
-
-  Assert-JsonObjectFields $Metadata $RaspberryRuntimeMetadataFields $Context
-  if ($Metadata.schema_version -isnot [int] -and $Metadata.schema_version -isnot [long]) {
-    throw "$Context schema_version must be integer $RaspberryPiZero2WSchemaVersion."
-  }
-  if ([long]$Metadata.schema_version -ne $RaspberryPiZero2WSchemaVersion) {
-    throw "$Context schema_version must be $RaspberryPiZero2WSchemaVersion."
-  }
-  Assert-RaspberryBoardProfile ([string]$Metadata.board_profile)
-  if ($Metadata.binary -isnot [string] -or $Metadata.binary -cne $RaspberryPiZero2WBinary) {
-    throw "$Context binary must be $RaspberryPiZero2WBinary."
-  }
-  if ($Metadata.arch -isnot [string] -or $Metadata.arch -cne $RaspberryPiZero2WRuntimeArchitecture) {
-    throw "$Context arch must be $RaspberryPiZero2WRuntimeArchitecture."
-  }
-  if ($Metadata.package_version -isnot [string] -or [string]::IsNullOrWhiteSpace($Metadata.package_version)) {
-    throw "$Context package_version must be a non-empty string."
-  }
-  $Metadata
-}
-
-function Compare-RaspberryRuntimeMetadata {
-  param(
-    [object]$RuntimeMetadata,
-    [object]$ExpectedMetadata
-  )
-
-  Assert-RaspberryRuntimeMetadata $RuntimeMetadata | Out-Null
-  Assert-RaspberryBoardMetadata $ExpectedMetadata | Out-Null
-  if ([long]$RuntimeMetadata.schema_version -ne [long]$ExpectedMetadata.schema_version) {
-    throw "Candidate runtime metadata schema_version does not match local metadata."
-  }
-  if ($RuntimeMetadata.board_profile -cne $ExpectedMetadata.board_profile) {
-    throw "Candidate runtime metadata board_profile does not match local metadata."
-  }
-  if ($RuntimeMetadata.binary -cne $ExpectedMetadata.binary) {
-    throw "Candidate runtime metadata binary does not match local metadata."
-  }
-  $expectedArchitecture = ([string]$ExpectedMetadata.arch).Split("-", 2)[0]
-  if ($RuntimeMetadata.arch -cne $expectedArchitecture) {
-    throw "Candidate runtime metadata arch does not match local metadata."
-  }
-  $RuntimeMetadata
 }

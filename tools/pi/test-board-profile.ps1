@@ -77,7 +77,6 @@ if ($statusCheckIndex -lt 0 -or $backendSwitchIndex -lt 0 -or $statusCheckIndex 
 
 $metadataPath = Join-Path ([IO.Path]::GetTempPath()) "octessera-board-profile-test.json"
 $binaryPath = Join-Path ([IO.Path]::GetTempPath()) "octessera-board-profile-test.bin"
-$swappedBinaryPath = Join-Path ([IO.Path]::GetTempPath()) "octessera-board-profile-test-swapped.bin"
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false, $true)
 
 function Write-TestJson {
@@ -103,6 +102,20 @@ function Assert-Rejected {
   }
 }
 
+function Read-RaspberryBoardMetadata {
+  param([string]$Path)
+
+  if (-not (Test-Path -LiteralPath $Path)) {
+    throw "Missing board metadata: $Path"
+  }
+  try {
+    $metadata = [IO.File]::ReadAllText($Path) | ConvertFrom-Json
+  } catch {
+    throw "Raspberry board metadata '$Path' is not valid JSON."
+  }
+  Assert-RaspberryBoardMetadata $metadata "Raspberry board metadata '$Path'"
+}
+
 try {
   Write-RaspberryBoardMetadata $metadataPath
   $bytes = [IO.File]::ReadAllBytes($metadataPath)
@@ -118,8 +131,7 @@ try {
   $sourceCommit = "a" * 40
   [IO.File]::WriteAllBytes($binaryPath, [byte[]](0x7F, 0x45, 0x4C, 0x46, 0x02, 0xB7, 0x00))
   Write-RaspberryBoardMetadata $metadataPath -SourceCommit $sourceCommit -BinaryPath $binaryPath
-  $buildMetadata = Read-RaspberryBoardMetadata $metadataPath
-  Assert-RaspberryBuildMetadata -Metadata $buildMetadata -SourceCommit $sourceCommit -BinaryPath $binaryPath | Out-Null
+  Read-RaspberryBoardMetadata $metadataPath | Out-Null
   $authoritativeMetadataText = [IO.File]::ReadAllText($metadataPath)
   if ($authoritativeMetadataText -notmatch '"binary_sha256":"[0-9a-f]{64}"') { throw "Raspberry authoritative metadata omitted binary_sha256." }
   $missingBinaryHash = $authoritativeMetadataText -replace ',"binary_sha256":"[0-9a-f]{64}"', ''
@@ -128,41 +140,7 @@ try {
   $malformedBinaryHash = $authoritativeMetadataText -replace '"binary_sha256":"[0-9a-f]{64}"', ('"binary_sha256":"' + ("g" * 64) + '"')
   [IO.File]::WriteAllText($metadataPath, $malformedBinaryHash, $utf8NoBom)
   Assert-Rejected { Read-RaspberryBoardMetadata $metadataPath | Out-Null } "malformed Raspberry artifact hash"
-  Write-RaspberryBoardMetadata $metadataPath -SourceCommit $sourceCommit -BinaryPath $binaryPath
-  [IO.File]::WriteAllBytes($binaryPath, [byte[]](0x7F, 0x45, 0x4C, 0x46, 0x02, 0xB7, 0x01))
-  Assert-Rejected { Assert-RaspberryBuildMetadata -Metadata (Read-RaspberryBoardMetadata $metadataPath) -SourceCommit $sourceCommit -BinaryPath $binaryPath | Out-Null } "changed Raspberry artifact bytes"
-  [IO.File]::WriteAllBytes($binaryPath, [byte[]](0x7F, 0x45, 0x4C, 0x46, 0x02, 0xB7, 0x00))
-  [IO.File]::WriteAllBytes($swappedBinaryPath, [byte[]](0x7F, 0x45, 0x4C, 0x46, 0x02, 0xB7, 0x01))
-  Assert-Rejected { Assert-RaspberryBuildMetadata -Metadata (Read-RaspberryBoardMetadata $metadataPath) -SourceCommit $sourceCommit -BinaryPath $swappedBinaryPath | Out-Null } "swapped Raspberry artifact"
-  $mismatchedBuildMetadata = [regex]::Replace([IO.File]::ReadAllText($metadataPath), '"source_commit":"[0-9a-f]{40}"', ('"source_commit":"' + ("b" * 40) + '"'))
-  [IO.File]::WriteAllText($metadataPath, $mismatchedBuildMetadata, $utf8NoBom)
-  Assert-Rejected { Assert-RaspberryBuildMetadata -Metadata (Read-RaspberryBoardMetadata $metadataPath) -SourceCommit $sourceCommit -BinaryPath $binaryPath | Out-Null } "mismatched Raspberry build commit"
-  $staleBuildMetadata = [regex]::Replace($mismatchedBuildMetadata, '"source_commit":"[0-9a-f]{40}"', ('"source_commit":"' + ("c" * 40) + '"'))
-  [IO.File]::WriteAllText($metadataPath, $staleBuildMetadata, $utf8NoBom)
-  Assert-Rejected { Assert-RaspberryBuildMetadata -Metadata (Read-RaspberryBoardMetadata $metadataPath) -SourceCommit $sourceCommit -BinaryPath $binaryPath | Out-Null } "stale Raspberry artifact metadata"
   Write-RaspberryBoardMetadata $metadataPath
-
-  $validSystemEvidence = @(
-    "raspberry_system_sample phase=startup thermal_max_millicelsius=80000 mem_available_kb=600000 throttled=0x2 current_throttled_mask=2 undervoltage=0",
-    "raspberry_system_sample phase=runtime thermal_max_millicelsius=90000 mem_available_kb=580000 throttled=0x4 current_throttled_mask=4 undervoltage=0",
-    "raspberry_system_sample phase=runtime thermal_max_millicelsius=100000 mem_available_kb=570000 throttled=0x8 current_throttled_mask=8 undervoltage=0",
-    "raspberry_system_sample phase=runtime thermal_max_millicelsius=110000 mem_available_kb=560000 throttled=0x1000e current_throttled_mask=14 undervoltage=0"
-  ) -join "`n"
-  $systemSummary = Assert-RaspberrySystemEvidence $validSystemEvidence
-  if ($systemSummary.StartupSampleCount -ne 1 -or $systemSummary.RuntimeSampleCount -ne 3 -or $systemSummary.MaximumTemperatureMillicelsius -ne 110000 -or $systemSummary.MaximumCurrentThrottlingMask -ne 14) { throw "Valid Raspberry system evidence was not summarized." }
-  $abortEvidence = @(
-    "raspberry_system_sample phase=startup thermal_max_millicelsius=80000 mem_available_kb=600000 throttled=0x0 current_throttled_mask=0 undervoltage=0",
-    "raspberry_system_sample phase=runtime thermal_max_millicelsius=90000 mem_available_kb=580000 throttled=0x1 current_throttled_mask=1 undervoltage=1",
-    "raspberry_system_abort phase=runtime reason=undervoltage"
-  ) -join "`n"
-  $abortSummary = Assert-RaspberrySystemEvidence $abortEvidence
-  if (-not $abortSummary.SafetyAbort) { throw "Expected Raspberry system abort was not retained as safety evidence." }
-  Assert-Rejected { Assert-RaspberrySystemEvidence ($validSystemEvidence.Split("`n")[0]) } "missing runtime thermal evidence"
-  Assert-Rejected { Assert-RaspberrySystemEvidence ($validSystemEvidence.Replace("thermal_max_millicelsius=110000", "thermal_max_millicelsius=bad")) } "malformed thermal evidence"
-  Assert-Rejected { Assert-RaspberrySystemEvidence ($validSystemEvidence.Replace("throttled=0x1000e", "throttled=malformed")) } "malformed throttling evidence"
-  Assert-Rejected { Assert-RaspberrySystemEvidence ($validSystemEvidence.Replace("current_throttled_mask=14", "current_throttled_mask=8")) } "inconsistent throttling evidence"
-  Assert-Rejected { Assert-RaspberrySystemEvidence ($validSystemEvidence.Replace("throttled=0x2 current_throttled_mask=2 undervoltage=0", "throttled=0x1 current_throttled_mask=1 undervoltage=1")) } "active undervoltage evidence"
-  Assert-Rejected { Assert-RaspberrySystemEvidence ($validSystemEvidence.Replace("throttled=0x2 current_throttled_mask=2 undervoltage=0", "throttled=0x2 current_throttled_mask=2 undervoltage=1")) } "inconsistent undervoltage evidence"
 
   $validFields = [ordered]@{
     schema_version = 1
@@ -224,55 +202,12 @@ try {
     Assert-Rejected { Read-RaspberryBoardMetadata $metadataPath | Out-Null } "malformed JSON '$malformed'"
   }
 
-  $expectedMetadata = New-RaspberryBoardMetadata
-  $runtimeFields = [ordered]@{
-    schema_version = 1
-    board_profile = "raspberry-pi-zero-2w"
-    binary = "octessera-pi"
-    arch = "aarch64"
-    package_version = "0.7.0"
-  }
-  $runtimeJson = $runtimeFields | ConvertTo-Json -Compress
-  $runtimeMetadata = $runtimeJson | ConvertFrom-Json
-  Compare-RaspberryRuntimeMetadata $runtimeMetadata $expectedMetadata | Out-Null
-  foreach ($field in $runtimeFields.Keys) {
-    $missing = [ordered]@{}
-    foreach ($name in $runtimeFields.Keys) {
-      if ($name -cne $field) {
-        $missing[$name] = $runtimeFields[$name]
-      }
-    }
-    $missingJson = $missing | ConvertTo-Json -Compress
-    Assert-Rejected {
-      $missingMetadata = $missingJson | ConvertFrom-Json
-      Assert-RaspberryRuntimeMetadata $missingMetadata | Out-Null
-    } "runtime missing $field"
-  }
-  $runtimeInvalidValues = [ordered]@{
-    schema_version = 2
-    board_profile = "orange-pi-zero-2w"
-    binary = "other-binary"
-    arch = "x86_64"
-    package_version = ""
-  }
-  foreach ($field in $runtimeInvalidValues.Keys) {
-    $invalid = [ordered]@{}
-    foreach ($name in $runtimeFields.Keys) {
-      $invalid[$name] = if ($name -ceq $field) { $runtimeInvalidValues[$name] } else { $runtimeFields[$name] }
-    }
-    $invalidJson = $invalid | ConvertTo-Json -Compress
-    Assert-Rejected {
-      $invalidMetadata = $invalidJson | ConvertFrom-Json
-      Assert-RaspberryRuntimeMetadata $invalidMetadata | Out-Null
-    } "runtime invalid $field"
-  }
-
   [IO.File]::WriteAllBytes($metadataPath, [byte[]](0x7B, 0xFF, 0x7D))
   Assert-Rejected { Read-RaspberryBoardMetadata $metadataPath | Out-Null } "invalid UTF-8"
   Assert-Rejected { Write-RaspberryBoardMetadata $metadataPath -Binary "wrong" } "writer binary"
   Assert-Rejected { Write-RaspberryBoardMetadata $metadataPath -CargoFeature "unsupported-feature" } "writer cargo feature"
 } finally {
-  Remove-Item -LiteralPath $metadataPath, $binaryPath, $swappedBinaryPath -Force -ErrorAction SilentlyContinue
+  Remove-Item -LiteralPath $metadataPath, $binaryPath -Force -ErrorAction SilentlyContinue
 }
 
 Write-Output "PowerShell Raspberry board profile validation passed"
