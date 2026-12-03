@@ -168,11 +168,10 @@ calls can still outlast the bound.
 The NeoTrellis needs its exact validated bus, wiring, and addresses; there is
 no alternate bus, address, or fallback. The production image applies the
 input-routing overlay before the service starts, so all four encoder switches
-work. Before that overlay, SW3's switch line is unavailable because physical
-pin 8 (H618 PH0) is UART0 TX; its A/B lines still work. AUX2 A/B (227/269) can
-be requested with UART0 active, while its switch (224) is requested only after
-the overlay disables UART0. All four Orange encoder descriptors reverse literal
-board A/B direction at the Orange event boundary.
+work. SW3's switch is physical pin 8 (H618 PH0, line 224), which is UART0 TX
+until the overlay disables UART0; the runtime always requests it, so without
+the overlay startup fails with a controls error. All four Orange encoder
+descriptors reverse literal board A/B direction at the Orange event boundary.
 
 The shared Seesaw INT net is physical pin 10, H618 PH1 (UART0 RX), line 225.
 Like the Raspberry, the Orange scans the NeoTrellis and NeoKey when INT falls or

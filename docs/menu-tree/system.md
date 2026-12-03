@@ -661,7 +661,7 @@ hostname, and the explicit board profile. The desktop UI only renders the result
   gpiocdev v2 encoder path for all four encoders. Orange HAL descriptors reverse each literal board A/B net at
   the event boundary so every encoder turns in the canonical direction without changing the shared
   quadrature decoding.
-- AUX2 A/B offsets 227/269 are always requested. Switch offset 224 is omitted only while UART0 is
-  active and is requested once the dedicated UART0-disabled input-routing overlay is applied.
-  The Seesaw INT line needs the same overlay; without it, startup fails instead of polling.
+- AUX2 offsets 227/269 and its switch offset 224 are always requested; the switch needs the
+  dedicated UART0-disabled input-routing overlay. The Seesaw INT line needs the same overlay;
+  without it, startup fails instead of polling.
   Lower-left grid and GRB output semantics are unchanged.

@@ -266,7 +266,7 @@ fn qualified_encoder_ids_preserve_main_and_aux_semantics() {
 }
 
 #[test]
-fn orange_runtime_composes_all_encoders_after_uart0_is_disabled() {
+fn orange_runtime_composes_all_four_encoders() {
     assert_eq!(
         qualified_encoder_ids(),
         [

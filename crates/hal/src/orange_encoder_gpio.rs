@@ -37,26 +37,12 @@ impl OrangeEncoderGpio {
         pins: &OrangeEncoderPins,
         tx: HardwareEventSink,
     ) -> Result<Self, String> {
-        Self::new_with_uart0_active(id, pins, true, tx)
-    }
-
-    pub fn new_with_uart0_active(
-        id: &'static str,
-        pins: &OrangeEncoderPins,
-        uart0_active: bool,
-        tx: HardwareEventSink,
-    ) -> Result<Self, String> {
-        let offsets: Vec<u32> = pins
-            .requested_gpio_offsets(uart0_active)
-            .into_iter()
-            .flatten()
-            .collect();
-        let chip_path = find_gpio_chip(ORANGE_PI_ZERO_2W_DEVICES.gpio.chip_label, &offsets)?;
+        let chip_path = find_gpio_chip(
+            ORANGE_PI_ZERO_2W_DEVICES.gpio.chip_label,
+            &[pins.a, pins.b, pins.sw],
+        )?;
         let quadrature = request_quadrature(&chip_path, pins)?;
-        let switch = pins
-            .switch_available(uart0_active)
-            .then(|| request_switch(&chip_path, pins))
-            .transpose()?;
+        let switch = request_switch(&chip_path, pins)?;
         let initial = QuadratureState::new_bits(quadrature_bits(&quadrature, pins)?);
         let stop = Arc::new(AtomicBool::new(false));
         let worker_stop = Arc::clone(&stop);
@@ -129,13 +115,13 @@ fn run_worker(
     id: &'static str,
     descriptor: OrangeEncoderPins,
     quadrature: Request,
-    switch: Option<Request>,
+    switch: Request,
     mut state: QuadratureState,
     stop: Arc<AtomicBool>,
     tx: HardwareEventSink,
 ) {
     let mut quadrature_events = quadrature.edge_events();
-    let mut switch_events = switch.as_ref().map(|request| request.edge_events());
+    let mut switch_events = switch.edge_events();
     while !stop.load(Ordering::Acquire) {
         let mut handled = false;
         match quadrature_events.has_event() {
@@ -165,29 +151,27 @@ fn run_worker(
                 break;
             }
         }
-        if let Some(switch_events) = switch_events.as_mut() {
-            match switch_events.has_event() {
-                Ok(true) => match switch_events.read_event() {
-                    Ok(event) => {
-                        handled = true;
-                        if let Some(message) = switch_event(id, event.kind) {
-                            tx(message);
-                        }
+        match switch_events.has_event() {
+            Ok(true) => match switch_events.read_event() {
+                Ok(event) => {
+                    handled = true;
+                    if let Some(message) = switch_event(id, event.kind) {
+                        tx(message);
                     }
-                    Err(error) => {
-                        eprintln!("{id} Orange encoder switch read failed: {error}");
-                        break;
-                    }
-                },
-                Ok(false) => {}
+                }
                 Err(error) => {
-                    eprintln!("{id} Orange encoder switch wait failed: {error}");
+                    eprintln!("{id} Orange encoder switch read failed: {error}");
                     break;
                 }
+            },
+            Ok(false) => {}
+            Err(error) => {
+                eprintln!("{id} Orange encoder switch wait failed: {error}");
+                break;
             }
         }
         if !handled {
-            wait_for_edges(&quadrature, switch.as_ref());
+            wait_for_edges(&quadrature, &switch);
         }
     }
 }
@@ -195,15 +179,14 @@ fn run_worker(
 /// Sleeps until either request has an edge queued, waking every `STOP_CHECK_MS` so a dropped
 /// encoder's worker notices the stop flag.
 #[cfg(target_os = "linux")]
-fn wait_for_edges(quadrature: &Request, switch: Option<&Request>) {
+fn wait_for_edges(quadrature: &Request, switch: &Request) {
     let poll_fd = |request: &Request| libc::pollfd {
         fd: request.as_raw_fd(),
         events: libc::POLLIN,
         revents: 0,
     };
-    let mut fds = [poll_fd(quadrature), poll_fd(switch.unwrap_or(quadrature))];
-    let count = if switch.is_some() { 2 } else { 1 };
-    unsafe { libc::poll(fds.as_mut_ptr(), count, STOP_CHECK_MS) };
+    let mut fds = [poll_fd(quadrature), poll_fd(switch)];
+    unsafe { libc::poll(fds.as_mut_ptr(), 2, STOP_CHECK_MS) };
 }
 
 #[cfg(target_os = "linux")]
@@ -282,15 +265,6 @@ impl OrangeEncoderGpio {
     pub fn new(
         _id: &'static str,
         _pins: &crate::board_profiles::OrangeEncoderPins,
-        _tx: crate::encoder_gpio::HardwareEventSink,
-    ) -> Result<Self, String> {
-        Err("Orange encoder GPIO requires a Linux target".into())
-    }
-
-    pub fn new_with_uart0_active(
-        _id: &'static str,
-        _pins: &crate::board_profiles::OrangeEncoderPins,
-        _uart0_active: bool,
         _tx: crate::encoder_gpio::HardwareEventSink,
     ) -> Result<Self, String> {
         Err("Orange encoder GPIO requires a Linux target".into())

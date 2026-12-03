@@ -6,13 +6,6 @@ pub struct EncoderPins {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct OrangeUartConflict {
-    pub signal: &'static str,
-    pub physical_pin: u8,
-    pub offset: u32,
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct OrangeEncoderPins {
     pub physical_a: u8,
     pub physical_b: u8,
@@ -20,7 +13,6 @@ pub struct OrangeEncoderPins {
     pub a: u32,
     pub b: u32,
     pub sw: u32,
-    pub uart_conflict: Option<OrangeUartConflict>,
     pub reverse_direction: bool,
 }
 
@@ -40,50 +32,8 @@ impl OrangeEncoderPins {
             a,
             b,
             sw,
-            uart_conflict: None,
             reverse_direction: true,
         }
-    }
-
-    pub const fn with_uart_conflict(
-        physical_a: u8,
-        physical_b: u8,
-        physical_sw: u8,
-        a: u32,
-        b: u32,
-        sw: u32,
-        signal: &'static str,
-    ) -> Self {
-        Self {
-            physical_a,
-            physical_b,
-            physical_sw,
-            a,
-            b,
-            sw,
-            uart_conflict: Some(OrangeUartConflict {
-                signal,
-                physical_pin: physical_sw,
-                offset: sw,
-            }),
-            reverse_direction: true,
-        }
-    }
-
-    pub const fn switch_available(self, uart0_active: bool) -> bool {
-        !uart0_active || self.uart_conflict.is_none()
-    }
-
-    pub const fn requested_gpio_offsets(self, uart0_active: bool) -> [Option<u32>; 3] {
-        [
-            Some(self.a),
-            Some(self.b),
-            if self.switch_available(uart0_active) {
-                Some(self.sw)
-            } else {
-                None
-            },
-        ]
     }
 
     pub const fn canonical_turn_delta(self, delta: i8) -> i8 {
@@ -223,7 +173,7 @@ pub const ORANGE_PI_ZERO_2W: OrangeBoardProfile = OrangeBoardProfile {
         encoders: [
             OrangeEncoderPins::qualified(29, 31, 32, 256, 271, 267),
             OrangeEncoderPins::qualified(33, 22, 11, 268, 262, 226),
-            OrangeEncoderPins::with_uart_conflict(13, 7, 8, 227, 269, 224, "UART0 TX"),
+            OrangeEncoderPins::qualified(13, 7, 8, 227, 269, 224),
             OrangeEncoderPins::qualified(37, 18, 15, 272, 228, 261),
         ],
         alsa_outputs: AlsaOutputPcms {

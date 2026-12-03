@@ -1,6 +1,5 @@
 use super::{
-    OrangeUartConflict, ACTIVE_BOARD_PROFILE, ORANGE_PI_ZERO_2W, ORANGE_PI_ZERO_2W_DEVICES,
-    ORANGE_PI_ZERO_2W_ID,
+    ACTIVE_BOARD_PROFILE, ORANGE_PI_ZERO_2W, ORANGE_PI_ZERO_2W_DEVICES, ORANGE_PI_ZERO_2W_ID,
 };
 
 #[test]
@@ -51,27 +50,6 @@ fn orange_seesaw_int_is_header_pin_10_on_h618_ph1() {
     assert_eq!(
         ORANGE_PI_ZERO_2W_DEVICES.seesaw_int,
         ORANGE_PI_ZERO_2W_DEVICES.encoders[2].sw + 1
-    );
-}
-
-#[test]
-fn orange_uart_switch_is_optional_but_aux2_quadrature_is_always_requested() {
-    let encoders = ORANGE_PI_ZERO_2W_DEVICES.encoders;
-    assert_eq!(
-        encoders[2].uart_conflict,
-        Some(OrangeUartConflict {
-            signal: "UART0 TX",
-            physical_pin: 8,
-            offset: 224,
-        })
-    );
-    assert_eq!(
-        encoders[2].requested_gpio_offsets(true),
-        [Some(227), Some(269), None]
-    );
-    assert_eq!(
-        encoders[2].requested_gpio_offsets(false),
-        [Some(227), Some(269), Some(224)]
     );
 }
 

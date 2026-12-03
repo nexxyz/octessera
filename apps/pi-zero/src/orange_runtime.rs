@@ -27,7 +27,6 @@ pub(crate) use runtime_loop::run_prepared_runtime;
 pub(crate) use startup::{
     prepare_runtime, publish_prepared_initial_scene, OrangeStartupReadinessGate, PreparedRuntime,
 };
-const ORANGE_UART0_ACTIVE: bool = false;
 
 fn startup_failure(code: StartupFatalCode, error: impl Into<String>) -> String {
     if let Err(signal_error) = crate::boot_oled_handoff::publish_startup_fatal(code) {
@@ -112,12 +111,7 @@ pub(crate) fn init_encoders() -> Result<
     let mut encoders = Vec::new();
     for (index, pins) in ORANGE_PI_ZERO_2W_DEVICES.encoders.iter().enumerate() {
         let id = encoder_id(index)?;
-        encoders.push(OrangeEncoderGpio::new_with_uart0_active(
-            id,
-            pins,
-            ORANGE_UART0_ACTIVE,
-            event_sink.clone(),
-        )?);
+        encoders.push(OrangeEncoderGpio::new(id, pins, event_sink.clone())?);
     }
     Ok((event_rx, encoders))
 }

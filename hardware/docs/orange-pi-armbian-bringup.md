@@ -32,13 +32,13 @@ H618 offsets use the established `port base + pin` mapping (`PC12 = 76`,
 | --- | --- | --- | --- | --- |
 | SW1 main | 29 / PI0 / 256 | 31 / PI15 / 271 | 32 / PI11 / 267 | available |
 | SW2 aux1 | 33 / PI12 / 268 | 22 / PI6 / 262 | 11 / PH2 / 226 | available |
-| SW3 aux2 | 13 / PH3 / 227 | 7 / PI13 / 269 | 8 / PH0 / 224 | A/B implemented; switch waits for UART0-disabled routing |
+| SW3 aux2 | 13 / PH3 / 227 | 7 / PI13 / 269 | 8 / PH0 / 224 | available once UART0-disabled routing is applied |
 | SW4 aux3 | 37 / PI16 / 272 | 18 / PH4 / 228 | 15 / PI5 / 261 | available |
 
 The Orange event boundary reverses all four literal board A/B directions; the
-Raspberry path remains `rppal`-based. AUX2 A/B may be requested while UART0 is
-active; its switch request is omitted until input-routing boot. Switch debounce
-is 45 ms.
+Raspberry path remains `rppal`-based. The AUX2 switch line is UART0 TX until
+the input-routing overlay disables UART0; without it, startup fails with a
+controls error. Switch debounce is 45 ms.
 
 ## Ordered bring-up
 
