@@ -170,4 +170,17 @@ else
     printf '%s\n' 'systemd-analyze unavailable; static Raspberry service graph checks passed'
 fi
 
+bad_stage="$fixture/stage4"
+mkdir -p "$bad_stage/02-setup-service" "$bad_stage/files/root/usr/local/sbin" "$bad_stage/files/root/usr/share/doc/octessera" "$fixture/rootfs"
+cp "$setup_stage" "$bad_stage/02-setup-service/00-run.sh"
+: > "$bad_stage/files/root/usr/local/sbin/octessera-update"
+for bad_line in '0644 sometimes image etc/hostname' '0644 both elsewhere etc/hostname'; do
+    printf '%s\n' "$bad_line" > "$bad_stage/files/install-manifest"
+    if bad_output="$(ROOTFS_DIR="$fixture/rootfs" OCTESSERA_REPOSITORY_ROOT="$root" bash "$bad_stage/02-setup-service/00-run.sh" 2>&1)"; then
+        echo "Raspberry setup stage accepted the manifest line: $bad_line" >&2
+        exit 1
+    fi
+    grep -qF 'install-manifest: unknown' <<< "$bad_output"
+done
+
 printf '%s\n' 'Raspberry systemd service and ordering tests passed'

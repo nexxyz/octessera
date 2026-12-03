@@ -137,13 +137,18 @@ install_file() {
 
 install_manifest_files() {
     grep -v '^#' "$IMAGE_MANIFEST" | while read -r mode installer source path; do
-        [ "$installer" = "$1" ] || continue
+        case "$installer" in
+            image|both|initramfs) ;;
+            *) echo "install-manifest: unknown installer '$installer' for $path" >&2; exit 1 ;;
+        esac
         case "$source" in
             image) source_file="$IMAGE_ROOT/$path" ;;
             shared) source_file="$SHARED_ROOT/$path" ;;
             storage) source_file="$STORAGE_ROOT/${path##*/}" ;;
             updater) source_file="$DEVICE_UPDATE_ROOT/${path##*/}" ;;
+            *) echo "install-manifest: unknown source '$source' for $path" >&2; exit 1 ;;
         esac
+        [ "$installer" = "$1" ] || continue
         install_file "$mode" "$source_file" "/$path"
         sudo sed -i 's/\r$//' "$(target_path "/$path")"
     done

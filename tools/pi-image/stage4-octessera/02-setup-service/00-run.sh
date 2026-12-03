@@ -25,12 +25,17 @@ while IFS= read -r -d '' legal_file; do
         "$legal_file" \
         "$ROOTFS_DIR/usr/share/doc/octessera/$legal_relative"
 done < <(find -P "$STAGE_FILES/root/usr/share/doc/octessera" -type f -print0)
-while read -r mode _ source path; do
+while read -r mode installer source path; do
+    case "$installer" in
+        image|both|initramfs) ;;
+        *) echo "install-manifest: unknown installer '$installer' for $path" >&2; exit 1 ;;
+    esac
     case "$source" in
         image) source_file="$STAGE_FILES/root/$path" ;;
         shared) source_file="$SHARED_FILES/$path" ;;
         storage) source_file="$LEGAL_REPOSITORY_ROOT/tools/storage/${path##*/}" ;;
         updater) source_file="$STAGE_FILES/root/usr/local/sbin/${path##*/}" ;;
+        *) echo "install-manifest: unknown source '$source' for $path" >&2; exit 1 ;;
     esac
     test -f "$source_file" && [ ! -L "$source_file" ]
     install -D -o root -g root -m "$mode" "$source_file" "$ROOTFS_DIR/$path"

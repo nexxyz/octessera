@@ -453,7 +453,20 @@ expect_rc "sc7" 75
 expect_err_match "sc7" "GPIO14/15"
 pass "unsafe GPIO state exits 75"
 
-# 11. No host writes anywhere.
+# 11. A manifest line with an unknown installer or source stops provisioning.
+for bad_line in '0644 sometimes image etc/hostname' '0644 both elsewhere etc/hostname'; do
+  rm -f "$PACKAGE/install-manifest"
+  { cat "$ROOT/tools/pi-image/stage4-octessera/files/install-manifest"; printf '%s\n' "$bad_line"; } > "$PACKAGE/install-manifest"
+  new_fixture
+  run_provision default
+  expect_rc "sc9" 1
+  expect_err_match "sc9" "install-manifest: unknown"
+done
+rm -f "$PACKAGE/install-manifest"
+ln -s "$ROOT/tools/pi-image/stage4-octessera/files/install-manifest" "$PACKAGE/install-manifest"
+pass "unknown manifest installer or source fails"
+
+# 12. No host writes anywhere.
 if grep -q "HOST WRITE ATTEMPT" "$TMP"/state-*/sudo-host-writes.log 2>/dev/null; then
   printf 'FAIL[sc8]: fake sudo detected a host write attempt\n' >&2
   exit 1

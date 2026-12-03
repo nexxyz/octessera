@@ -14,6 +14,7 @@
 /userdocs/print/displayPalette.generated.css text eol=lf
 /crates/platform-core/src/display_palette.generated.rs text eol=lf
 /tools/pi-image/fixtures/stock-boot-config.txt text eol=lf
+/tools/pi-image/stage4-octessera/files/install-manifest text eol=lf
 *.ps1 text eol=crlf
 *.exe binary
 /hardware/enclosure/*.step -text -diff
