@@ -154,16 +154,14 @@ impl NativeLayerEngine {
             context.play_tile(x, y, down);
         }
         let live_tiles = self.live_tile_intents(&context.live_tiles);
-        if !self.interpretation_profile.scans() {
-            self.remember_unplayed(&before, &after, &live_tiles);
-        }
+        let offs = self.remember_unplayed(&before, &after, &live_tiles);
         let mapped_intents = live_tiles
             .iter()
             .filter(|intent| intent.kind == TileTriggerKind::Activate)
             .cloned()
             .collect();
         let emitted_events = context.emitted_events;
-        let (events, event_intents) = self.finalize_events(&emitted_events, None)?;
+        let (events, event_intents) = self.finalize_events(&emitted_events, Some(&offs))?;
         Ok(NativeInputResult {
             events,
             emitted_events,
@@ -193,37 +191,26 @@ impl NativeLayerEngine {
             .collect()
     }
 
-    /// Keeps the grid from before the first input since the last step that the step has still to
-    /// play, as `before` an input that led to `after`. Only what a live key covers counts as
-    /// played: a key going down on a tile the input lit, or up on one it darkened, where nothing
-    /// was still waiting. A press that darkens a tile its key strikes again still plays its Off.
+    /// Keeps what the step has still to play after an input led from `before` to `after` on a
+    /// layer that does not scan, and maps the Offs the input's live keys play now; see
+    /// `unplayed_presses::remember_unplayed`.
     fn remember_unplayed(
         &mut self,
         before: &BehaviorRenderModel,
         after: &BehaviorRenderModel,
         live_tiles: &[TileTriggerIntent],
-    ) {
-        let mut unplayed = self
-            .unplayed_before
-            .take()
-            .unwrap_or_else(|| to_snapshot(before));
-        for intent in live_tiles {
-            let index = intent.y * GRID_WIDTH + intent.x;
-            let down = intent.kind == TileTriggerKind::Activate;
-            let (Some(seen), Some(&was), Some(&now)) = (
-                unplayed.tiles.get_mut(index),
-                before.tiles.get(index),
-                after.tiles.get(index),
-            ) else {
-                continue;
-            };
-            if *seen == was && was != now && now == down {
-                *seen = now;
-            }
+    ) -> MappingResult {
+        if self.interpretation_profile.scans() {
+            return map_intents_to_musical_events(&[], &self.mapping_config);
         }
-        if unplayed.tiles != after.tiles {
-            self.unplayed_before = Some(unplayed);
-        }
+        let (unplayed, offs) = unplayed_presses::remember_unplayed(
+            self.unplayed_before.take(),
+            &to_snapshot(before),
+            &to_snapshot(after),
+            live_tiles,
+        );
+        self.unplayed_before = unplayed;
+        map_intents_to_musical_events(&offs, &self.mapping_config)
     }
 
     pub fn tick(&mut self, bpm: f32) -> Result<NativeTickResult, String> {
@@ -440,20 +427,28 @@ impl NativeLayerEngine {
     }
 
     /// Records a press or release of `tile` played elsewhere, which already sounded, so the next
-    /// step does not play it again; false when it records nothing.
-    pub fn record_outside_tile(&mut self, tile: usize, pressed: bool, phase: StepPhase) -> bool {
-        let Ok(before) = self.behavior.render_model(&self.state) else {
-            return false;
-        };
+    /// step does not play it again. None when it records nothing; otherwise the Offs its press
+    /// plays now, for a tile whose Off still waits for the step.
+    pub fn record_outside_tile(
+        &mut self,
+        tile: usize,
+        pressed: bool,
+        phase: StepPhase,
+    ) -> Result<Option<NativeInputResult>, String> {
+        let before = self.behavior.render_model(&self.state);
         let recorded = self.state.record_outside_tile(tile, pressed, phase);
-        if let Ok(after) = self.behavior.render_model(&self.state) {
-            if !self.interpretation_profile.scans() {
-                let live =
-                    self.live_tile_intents(&[(tile % GRID_WIDTH, tile / GRID_WIDTH, pressed)]);
-                self.remember_unplayed(&before, &after, &live);
-            }
-        }
-        recorded
+        let (before, model) = (before?, self.behavior.render_model(&self.state)?);
+        let live = self.live_tile_intents(&[(tile % GRID_WIDTH, tile / GRID_WIDTH, pressed)]);
+        let offs = self.remember_unplayed(&before, &model, &live);
+        let (events, event_intents) = self.finalize_events(&[], Some(&offs))?;
+        Ok(recorded.then_some(NativeInputResult {
+            events,
+            emitted_events: Vec::new(),
+            mapped_intents: Vec::new(),
+            event_intents,
+            live_tiles: Vec::new(),
+            model,
+        }))
     }
 
     fn finalize_events(

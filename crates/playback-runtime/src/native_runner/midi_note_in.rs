@@ -4,6 +4,7 @@
 //! Transpose on. The layer's Looper, while overdubbing, records them as tile presses. Channels
 //! 9-16 play nothing.
 
+use super::algorithm::LinkRoutingInput;
 use super::held_keys::{KeyEvent, KeyPress};
 use super::live_keys::LiveFinger;
 use super::midi_note_sound::keyboard_sound;
@@ -37,7 +38,7 @@ impl NativeRunner {
         // nothing.
         let mut routed = self.let_up_keyboard_note(note.channel, note.note);
         if note.velocity > 0 && plays {
-            routed.extend(self.play_keyboard_note(note));
+            routed.extend(self.play_keyboard_note(note)?);
         }
         self.sound_keys(&mut routed);
         let mut messages = Vec::with_capacity(4);
@@ -71,7 +72,7 @@ impl NativeRunner {
 
     /// Puts the key down on its layer's Live Inst: held until its key-up on a Hold slot or a
     /// MIDI Drum, otherwise played like a One-Shot Link note (its Gate, or the whole sample).
-    fn play_keyboard_note(&mut self, note: MidiNote) -> RoutedMusicalEvents {
+    fn play_keyboard_note(&mut self, note: MidiNote) -> Result<RoutedMusicalEvents, String> {
         let layer = usize::from(note.channel);
         let offset = if self.midi.notes_in_transpose {
             self.play_transpose_offset_for_layer(layer)
@@ -90,7 +91,7 @@ impl NativeRunner {
         });
         // A key its layer plays nothing for is not recorded either.
         let Some((slot, kind, sound, stamped_tile, cuts)) = sounding else {
-            return RoutedMusicalEvents::default();
+            return Ok(RoutedMusicalEvents::default());
         };
         // Another layer takes its Link at its own steps; a key takes it now, and a drain waiting
         // for the layer's step lands first, as at a grid press, so it ends the keys before this
@@ -103,7 +104,8 @@ impl NativeRunner {
             engine.set_mapping_config(mapping);
         }
         let mut played = self.take_layer_drain(layer);
-        let recorded_tile = self.record_keyboard_press(layer, heard, stamped_tile);
+        let (recorded_tile, off) = self.record_keyboard_press(layer, heard, stamped_tile)?;
+        played.extend(off);
         let release = KeyEvent::release(slot, note.note, sound.pad());
         // A drum key records as a tap: the Looper has its press and release at once.
         let recorded_tile = if kind == InstrumentType::Drum {
@@ -140,7 +142,7 @@ impl NativeRunner {
         let span = self.layer_rest_of_step(layer);
         let finger = LiveFinger::Note(note.note);
         played.extend(self.hold_live_key(layer, finger, down, vec![release], span));
-        played
+        Ok(played)
     }
 
     /// The keyboard keys down, as (channel, note).
@@ -221,28 +223,41 @@ impl NativeRunner {
     /// The layer's overdubbing Looper records the key: a Drum, Sampler or MIDI Drum slot on its
     /// lowest tile stamped with what the key played (`stamped_tile`), the other slots on the tile
     /// the layer's mapping plays as the note `heard` under the Play Transpose it replays with.
+    /// Returns the tile with the Link Off the press plays first, of a tile whose Off still waits
+    /// for the step.
     fn record_keyboard_press(
         &mut self,
         layer: usize,
         heard: u8,
         stamped_tile: Option<Option<usize>>,
-    ) -> Option<u8> {
+    ) -> Result<(Option<u8>, RoutedMusicalEvents), String> {
         let phase = self.layer_step_phase(layer);
         let offset = self.play_transpose_offset_for_layer(layer);
         let engine = &mut self.layers[layer].engine;
         if !engine.records_outside_notes() {
-            return None;
+            return Ok(Default::default());
         }
         let mapped = u8::try_from(i16::from(heard) - i16::from(offset)).ok();
         let tile = match stamped_tile {
-            Some(stamped) => stamped?,
-            None => engine.tile_for_note(mapped?)?,
+            Some(stamped) => stamped,
+            None => mapped.and_then(|mapped| engine.tile_for_note(mapped)),
         };
-        if !engine.record_outside_tile(tile, true, phase) {
-            return None;
-        }
+        let Some(tile) = tile else {
+            return Ok(Default::default());
+        };
+        let Some(result) = engine.record_outside_tile(tile, true, phase)? else {
+            return Ok(Default::default());
+        };
         self.mark_fast_autosave_dirty();
-        u8::try_from(tile).ok()
+        let off = self.route_events_with_link_timing(
+            layer,
+            LinkRoutingInput {
+                events: result.events,
+                event_intents: &result.event_intents,
+                transpose_offset: offset,
+            },
+        )?;
+        Ok((u8::try_from(tile).ok(), off))
     }
 
     fn record_keyboard_release(&mut self, layer: usize, recorded_tile: Option<u8>) {
@@ -250,10 +265,11 @@ impl NativeRunner {
             return;
         };
         let phase = self.layer_step_phase(layer);
-        if self.layers[layer]
-            .engine
-            .record_outside_tile(usize::from(tile), false, phase)
-        {
+        let recorded =
+            self.layers[layer]
+                .engine
+                .record_outside_tile(usize::from(tile), false, phase);
+        if !matches!(recorded, Ok(None)) {
             self.mark_fast_autosave_dirty();
         }
     }
