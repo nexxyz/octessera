@@ -236,6 +236,21 @@ impl Run {
         }
         self.darken_row(at, 2, 6, step);
         let tiles = [GRID_WIDTH * 6, GRID_WIDTH * 6 + 1];
+        // A Sampler tile with no pad stamped plays nothing and joins no pool, and the random
+        // stamps may have cleared either tile, so each gets its pad back.
+        let assignments = &mut self.runner.instruments[2].sample_assignments;
+        for (x, y) in tiles.map(|index| (index % GRID_WIDTH, index / GRID_WIDTH)) {
+            if !assignments.iter().any(|stamp| (stamp.x, stamp.y) == (x, y)) {
+                assignments.push(NativeSampleAssignment {
+                    x,
+                    y,
+                    sample_slot: x,
+                    level: None,
+                    tune_semis: 0,
+                    tune_cents: 0,
+                });
+            }
+        }
         let pooled = |run: &Run| {
             run.runner.link_arp.pools[2]
                 .iter()
