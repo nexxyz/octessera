@@ -240,27 +240,32 @@ impl HeadlessSession {
         Ok(())
     }
 
-    /// Waits (in wall time) until sample preparation and other host services have gone quiet
-    /// and a stopped recording has been written, so audio and files that depend on them are
-    /// ready before the clock moves on. Fails when they are still busy after 20 s.
+    /// Waits until the audio worker has prepared everything it was handed and its answers are
+    /// delivered, other host services have gone quiet and a stopped recording has been written,
+    /// so audio and files that depend on them are ready before the clock moves on. Fails when
+    /// they are still busy after 20 s.
     pub fn settle(&mut self) -> Result<(), String> {
         let mut quiet_since = Instant::now();
         let deadline = Instant::now() + Duration::from_secs(20);
-        while quiet_since.elapsed() < Duration::from_millis(250)
-            || self.adapter.inner.recording_stop_pending()
-        {
+        loop {
+            let prep_drained = self.adapter.inner.audio_prep_drained();
+            if self.poll_services()? {
+                quiet_since = Instant::now();
+            }
+            if prep_drained
+                && quiet_since.elapsed() >= Duration::from_millis(250)
+                && !self.adapter.inner.recording_stop_pending()
+            {
+                return Ok(());
+            }
             if Instant::now() >= deadline {
                 return Err(format!(
                     "host services still busy after 20 s; the OLED shows {:?}",
                     self.title()
                 ));
             }
-            if self.poll_services()? {
-                quiet_since = Instant::now();
-            }
             std::thread::sleep(Duration::from_millis(10));
         }
-        Ok(())
     }
 
     /// Renders `frames` of audio, advancing the runtime clock block by block.

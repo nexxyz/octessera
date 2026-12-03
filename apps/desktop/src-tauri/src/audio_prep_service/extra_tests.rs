@@ -203,6 +203,7 @@ fn prep_queue_reports_full_and_disconnected_without_blocking() {
         next_preview_token: Arc::new(AtomicU64::new(0)),
         preview_latest: Arc::new(Mutex::new(None)),
         generations: Arc::new(Mutex::new(AudioGenerationState::default())),
+        progress: Arc::default(),
         preview_prepare_gate: None,
     };
     for revision in 0..AUDIO_PREP_QUEUE_CAPACITY as u64 {
@@ -318,6 +319,7 @@ fn preview_latest_is_processed_after_full_owner_queue_without_new_input() {
         next_preview_token: Arc::new(AtomicU64::new(0)),
         preview_latest: Arc::new(Mutex::new(None)),
         generations: state.generations.clone(),
+        progress: Arc::default(),
         preview_prepare_gate: None,
     };
     for sequence in 0..AUDIO_PREP_QUEUE_CAPACITY as u64 {

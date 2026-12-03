@@ -58,8 +58,17 @@ pub(crate) struct DesktopAudioControl {
     next_preview_token: Arc<AtomicU64>,
     preview_latest: Arc<Mutex<Option<PreviewRequest>>>,
     generations: Arc<Mutex<AudioGenerationState>>,
+    progress: Arc<PrepProgress>,
     #[cfg(test)]
     preview_prepare_gate: Option<Arc<PreviewPrepareTestGate>>,
+}
+
+/// How many requests the worker was handed, and how many of them it had when it last found
+/// nothing left to prepare.
+#[derive(Default)]
+struct PrepProgress {
+    accepted: AtomicU64,
+    drained_at: AtomicU64,
 }
 
 #[cfg(test)]
@@ -131,6 +140,7 @@ pub(crate) fn spawn_desktop_audio_control(
         next_preview_token: Arc::new(AtomicU64::new(0)),
         preview_latest: Arc::new(Mutex::new(None)),
         generations: state.generations.clone(),
+        progress: Arc::default(),
         #[cfg(test)]
         preview_prepare_gate: None,
     };
@@ -229,7 +239,7 @@ impl DesktopAudioControl {
             path,
             velocity,
         };
-        match self
+        let result = match self
             .tx
             .try_send(AudioControlRequest::SamplePreview(request.clone()))
         {
@@ -243,7 +253,23 @@ impl DesktopAudioControl {
                 }
             }
             Err(mpsc::TrySendError::Disconnected(_)) => AudioPrepEnqueueResult::Disconnected,
+        };
+        self.count_accepted(result)
+    }
+
+    /// Whether the worker has prepared everything it was handed, its events queued to the engine
+    /// and its results sent.
+    #[cfg(feature = "headless")]
+    pub(crate) fn is_drained(&self) -> bool {
+        self.progress.drained_at.load(Ordering::SeqCst)
+            == self.progress.accepted.load(Ordering::SeqCst)
+    }
+
+    fn count_accepted(&self, result: AudioPrepEnqueueResult) -> AudioPrepEnqueueResult {
+        if result == AudioPrepEnqueueResult::Accepted {
+            self.progress.accepted.fetch_add(1, Ordering::SeqCst);
         }
+        result
     }
 
     /// Drops a sample preview still loading, as a silence ends the one already sounding.
@@ -256,11 +282,11 @@ impl DesktopAudioControl {
     }
 
     fn try_send(&self, request: AudioControlRequest) -> AudioPrepEnqueueResult {
-        match self.tx.try_send(request) {
+        self.count_accepted(match self.tx.try_send(request) {
             Ok(()) => AudioPrepEnqueueResult::Accepted,
             Err(mpsc::TrySendError::Full(_)) => AudioPrepEnqueueResult::Full,
             Err(mpsc::TrySendError::Disconnected(_)) => AudioPrepEnqueueResult::Disconnected,
-        }
+        })
     }
 
     fn commit_owner_generation(

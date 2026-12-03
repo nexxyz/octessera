@@ -28,6 +28,11 @@ pub(super) fn audio_queue_error(
 }
 
 impl DesktopPlaybackHostAdapter {
+    #[cfg(feature = "headless")]
+    pub(crate) fn audio_prep_drained(&self) -> bool {
+        self.audio.audio_control.is_drained()
+    }
+
     pub(super) fn handle_runtime_audio_command(
         &mut self,
         command: &RuntimeAudioCommand,

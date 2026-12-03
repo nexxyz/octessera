@@ -28,6 +28,7 @@ pub(super) fn audio_control_loop(
 ) {
     let mut pending = VecDeque::with_capacity(AUDIO_PREP_QUEUE_CAPACITY);
     loop {
+        let accepted = control.progress.accepted.load(Ordering::SeqCst);
         if let Some(request) = take_preview_latest(&control) {
             process_preview(
                 request,
@@ -42,7 +43,13 @@ pub(super) fn audio_control_loop(
         }
         let request = match receive_request(&rx, &mut pending) {
             Ok(Some(request)) => request,
-            Ok(None) => continue,
+            Ok(None) => {
+                control
+                    .progress
+                    .drained_at
+                    .store(accepted, Ordering::SeqCst);
+                continue;
+            }
             Err(()) => break,
         };
         match request {

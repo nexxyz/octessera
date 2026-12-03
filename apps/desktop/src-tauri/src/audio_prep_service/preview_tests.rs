@@ -51,6 +51,7 @@ fn superseded_preview_failure_is_silent_but_current_failure_reports() {
         next_preview_token: Arc::new(AtomicU64::new(0)),
         preview_latest: Arc::new(Mutex::new(None)),
         generations: state.generations.clone(),
+        progress: Arc::default(),
         preview_prepare_gate: Some(gate.clone()),
     };
     let worker_control = control.clone();
@@ -102,6 +103,7 @@ fn a_preview_still_loading_when_the_audio_is_silenced_never_sounds() {
         next_preview_token: Arc::new(AtomicU64::new(0)),
         preview_latest: Arc::new(Mutex::new(None)),
         generations: state.generations.clone(),
+        progress: Arc::default(),
         preview_prepare_gate: Some(gate.clone()),
     };
     let worker_control = control.clone();
