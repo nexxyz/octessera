@@ -37,18 +37,8 @@ impl NativeRunner {
         result: RuntimeStoreResult,
     ) -> Result<(), String> {
         match result {
-            RuntimeStoreResult::StoreError { message } => {
-                self.display.usb_sd_transfer_modal = None;
-                self.show_toast(message);
-            }
-            RuntimeStoreResult::UsbSdTransferStatus { active, message } => {
-                self.display.transients.end_sample_preview();
-                if !active {
-                    self.display.usb_sd_transfer_modal = None;
-                }
-                self.show_toast(message);
-            }
             RuntimeStoreResult::DeviceConfigStatus { message, .. }
+            | RuntimeStoreResult::UsbSdTransferStatus { message, .. }
             | RuntimeStoreResult::UserDataExportStatus { message } => {
                 self.show_toast(message);
             }
@@ -118,20 +108,23 @@ impl NativeRunner {
 }
 
 impl NativeRunner {
+    /// The host silenced the internal audio for the transfer start `request_id` answers, which
+    /// ended a sample preview with the rest of the sound.
+    pub(super) fn end_answered_usb_sd_transfer_start(&mut self, request_id: &str) {
+        if self.display.usb_sd_transfer_start.as_deref() == Some(request_id) {
+            self.display.usb_sd_transfer_start = None;
+            self.display.transients.end_sample_preview();
+        }
+    }
+
     /// Closes the transfer screen when `error` answers its start. A host refuses a start before
     /// it silences anything, as unavailable or unsupported; any other failure came after the
     /// silence, which ended a sample preview with the rest of the sound.
     fn end_refused_usb_sd_transfer(&mut self, error: &crate::RuntimeErrorFacts) {
-        let answers_start = self
-            .display
-            .usb_sd_transfer_modal
-            .as_ref()
-            .is_some_and(|modal| {
-                modal.start_request.is_some() && modal.start_request == error.request_id
-            });
-        if !answers_start {
+        if error.request_id.is_none() || self.display.usb_sd_transfer_start != error.request_id {
             return;
         }
+        self.display.usb_sd_transfer_start = None;
         self.display.usb_sd_transfer_modal = None;
         if !matches!(
             error.code,

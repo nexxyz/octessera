@@ -87,7 +87,6 @@ impl NativeRunner {
         self.display.usb_sd_transfer_modal = Some(NativeUsbSdTransferModal {
             title: "SD2 Transfer".into(),
             lines: wrap_help_text("SD2 active/waiting. Eject on host, then Back/Main to stop."),
-            start_request: None,
         });
     }
 

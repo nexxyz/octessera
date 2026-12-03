@@ -43,6 +43,9 @@ impl NativeRunner {
                     );
                     return Ok(());
                 }
+                if let RuntimeStoreResult::UsbSdTransferStatus { .. } = result.as_ref() {
+                    self.end_answered_usb_sd_transfer_start(&request_id);
+                }
                 let operation = result.operation();
                 let succeeded = result.error_facts().is_none();
                 let is_default_save_success = matches!(
@@ -223,8 +226,7 @@ impl NativeRunner {
                 self.apply_bluetooth_result(result);
                 Ok(())
             }
-            result @ (RuntimeStoreResult::StoreError { .. }
-            | RuntimeStoreResult::DeviceUpdateStatus { .. }
+            result @ (RuntimeStoreResult::DeviceUpdateStatus { .. }
             | RuntimeStoreResult::DeviceConfigStatus { .. }
             | RuntimeStoreResult::UserDataExportStatus { .. }
             | RuntimeStoreResult::RecordingStatus { .. }
@@ -255,6 +257,7 @@ impl NativeRunner {
                 Ok(())
             }
             RuntimeStoreResult::Identified { .. }
+            | RuntimeStoreResult::StoreError { .. }
             | RuntimeStoreResult::OperationSucceeded { .. }
             | RuntimeStoreResult::SamplePreviewError { .. } => Ok(()),
             result @ (RuntimeStoreResult::LoadSystemResult { .. }

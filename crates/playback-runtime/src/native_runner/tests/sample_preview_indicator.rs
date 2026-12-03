@@ -231,7 +231,8 @@ fn a_usb_sd2_transfer_start_the_host_takes_ends_the_preview_mark() {
             RuntimeStoreResult::UsbSdTransferStatus {
                 active: true,
                 message: "USB SD2 transfer active".into(),
-            },
+            }
+            .with_identity(start.request_id.clone(), start.revision),
             None,
             true,
         ),
@@ -269,6 +270,66 @@ fn a_usb_sd2_transfer_start_the_host_takes_ends_the_preview_mark() {
         let shown = runner.display.usb_sd_transfer_modal.is_some();
         assert_eq!(shown, transfer_shown, "{expected:?}");
     }
+}
+
+/// A transfer Stop silences nothing, and its screen closed when it was sent, so its answer
+/// leaves both a newer transfer screen and a preview still playing alone.
+#[test]
+fn a_usb_sd2_transfer_stop_answer_keeps_a_newer_screen_and_the_preview_mark() {
+    let begin = Instant::now();
+    let mut runner = browser_on_pad(begin);
+    preview_started(&mut runner, "pad.wav", 5_000);
+    let stopped = RuntimeStoreResult::UsbSdTransferStatus {
+        active: false,
+        message: "USB SD2 transfer stopped".into(),
+    }
+    .with_identity("sd2-stop".into(), None);
+    runner
+        .send(HostMessage::RuntimeResult {
+            result: stopped.clone(),
+        })
+        .unwrap();
+    let sounding = runner.display.transients.sounding_sample_preview(begin);
+    assert_eq!(sounding, Some("pad.wav"));
+
+    let transfer = crate::native_menu::PlatformAction::UsbSdTransferStart;
+    runner
+        .execute_confirmed_action(NativeMenuAction::PlatformEffect(transfer))
+        .unwrap();
+    runner
+        .send(HostMessage::RuntimeResult { result: stopped })
+        .unwrap();
+    assert!(runner.display.usb_sd_transfer_modal.is_some());
+}
+
+/// A transfer start whose job fails after the player closed its screen still silenced the
+/// audio, so its failure ends the preview mark.
+#[test]
+fn a_usb_sd2_transfer_start_failing_after_its_screen_closed_ends_the_preview_mark() {
+    let start = crate::RuntimePlatformRequest::new(
+        RuntimePlatformEffect::UsbSdTransferStart,
+        "sd2-start".into(),
+        None,
+    );
+    let begin = Instant::now();
+    let mut runner = browser_on_pad(begin);
+    preview_started(&mut runner, "pad.wav", 5_000);
+    let transfer = crate::native_menu::PlatformAction::UsbSdTransferStart;
+    runner
+        .execute_confirmed_action(NativeMenuAction::PlatformEffect(transfer))
+        .unwrap();
+    <NativeRunner as crate::CoreRunner>::register_platform_request(&mut runner, &start);
+    device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
+    assert!(runner.display.usb_sd_transfer_modal.is_none());
+
+    let error = start.failure_facts("USB SD2 transfer storage-start failed".into());
+    runner
+        .send(HostMessage::RuntimeResult {
+            result: RuntimeStoreResult::RuntimeFailure { error },
+        })
+        .unwrap();
+    let sounding = runner.display.transients.sounding_sample_preview(begin);
+    assert_eq!(sounding, None);
 }
 
 #[test]

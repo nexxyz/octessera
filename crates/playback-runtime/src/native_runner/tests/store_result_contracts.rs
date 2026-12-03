@@ -135,7 +135,7 @@ fn a_save_after_picking_a_rename_source_deletes_no_preset() {
 }
 
 #[test]
-fn persistence_no_ops_and_store_errors_keep_confirmation_priority() {
+fn persistence_no_ops_keep_confirmation_priority() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.display.confirm_dialog = Some(NativeConfirmDialog {
         title: "Confirm".into(),
@@ -146,12 +146,6 @@ fn persistence_no_ops_and_store_errors_keep_confirmation_priority() {
         cancel_toast: None,
         confirm_before_execute: false,
     });
-    runner.display.usb_sd_transfer_modal = Some(NativeUsbSdTransferModal {
-        title: "Transfer".into(),
-        lines: vec!["Transfer".into()],
-        start_request: None,
-    });
-
     runner
         .apply_store_result(RuntimeStoreResult::SaveBackupResult { ok: false })
         .unwrap();
@@ -166,18 +160,7 @@ fn persistence_no_ops_and_store_errors_keep_confirmation_priority() {
         })
         .unwrap();
     assert!(runner.display.toast.is_none());
-
-    runner
-        .apply_store_result(RuntimeStoreResult::StoreError {
-            message: "Store unavailable".into(),
-        })
-        .unwrap();
     assert!(runner.display.confirm_dialog.is_some());
-    assert!(runner.display.usb_sd_transfer_modal.is_none());
-    assert_eq!(
-        runner.display.toast.as_ref().unwrap().message,
-        "Store unavailable"
-    );
 }
 
 fn library_load_labels(runner: &NativeRunner) -> Vec<String> {

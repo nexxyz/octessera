@@ -401,7 +401,6 @@ pub(crate) fn setup_modal_has_priority_over_other_presentations() {
     runner.display.usb_sd_transfer_modal = Some(NativeUsbSdTransferModal {
         title: "USB".into(),
         lines: vec!["transfer".into()],
-        start_request: None,
     });
     runner.display.system_info_modal = Some(NativeSystemInfoModal::loading());
     runner.display.help_popup = Some(NativeHelpPopup {
