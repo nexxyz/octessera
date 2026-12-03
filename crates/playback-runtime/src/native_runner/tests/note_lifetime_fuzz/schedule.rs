@@ -283,7 +283,8 @@ impl Run {
             let bare = pooled.iter().filter(|(tile, _)| !stamped(self, *tile));
             assert!(
                 pitches == expected && bare.count() == 0 && pitches.is_empty() != lit,
-                "{at}: layer 3's Arp pool holds tiles and pitches {pooled:?}, not {expected:?},                  lit: {lit}"
+                "{at}: layer 3's Arp pool holds tiles and pitches {pooled:?}, not {expected:?}, \
+                 lit: {lit}"
             );
         }
         for offset in 0..STEP * 3 {
