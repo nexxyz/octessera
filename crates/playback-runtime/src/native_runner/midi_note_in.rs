@@ -38,7 +38,14 @@ impl NativeRunner {
         // nothing.
         let mut routed = self.let_up_keyboard_note(note.channel, note.note);
         if note.velocity > 0 && plays {
-            routed.extend(self.play_keyboard_note(note)?);
+            match self.play_keyboard_note(note) {
+                Ok(played) => routed.extend(played),
+                Err(error) => {
+                    self.sound_keys(&mut routed);
+                    self.pending_note_offs.extend(routed);
+                    return Err(error);
+                }
+            }
         }
         self.sound_keys(&mut routed);
         let mut messages = Vec::with_capacity(4);
