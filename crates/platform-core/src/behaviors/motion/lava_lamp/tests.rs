@@ -2,7 +2,7 @@ use super::*;
 use crate::behavior::{BehaviorActionInput, BehaviorContext, DeviceInput, TileTriggerType};
 use serde_json::json;
 fn ctx() -> BehaviorContext {
-    BehaviorContext::new(120.0)
+    BehaviorContext::new()
 }
 #[test]
 fn menu_serialize_restore() {
@@ -206,7 +206,7 @@ fn default_self_sustains_with_bounded_forced_activity() {
 
 #[test]
 fn heat_lifts_a_blob_off_the_floor_and_the_top_cools_it_back_down() {
-    let mut ctx = BehaviorContext::new(120.0);
+    let mut ctx = BehaviorContext::new();
     let mut s = lava_lamp_init(json!({
         "activeCount": 1, "blobCount": 1, "x": [64], "y": [0], "vx": [0], "vy": [0],
         "heatPct": 100, "viscosityPct": 0, "mergePct": 0

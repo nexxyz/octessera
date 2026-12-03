@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn pulse_expands_lifespans_and_wavefront_only_adds_leading_edge() {
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let state = shapes_init(
         serde_json::json!({ "pulseShape": "diamond", "lifespan": 2, "maxRadius": 4, "autoPulseInterval": 0 }),
     )
@@ -47,7 +47,7 @@ fn shapes_render_and_config_menu_match_contract() {
 
 #[test]
 fn default_avoids_consecutive_empty_or_full_frames() {
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let mut state = shapes_init(Value::Null).unwrap();
     let mut empty_run = 0usize;
     let mut full_run = 0usize;
@@ -76,7 +76,7 @@ fn default_avoids_consecutive_empty_or_full_frames() {
 
 #[test]
 fn a_filled_shape_lights_its_whole_disk_while_it_grows() {
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let config = serde_json::json!({ "lifespan": 1, "maxRadius": 4, "autoPulseInterval": 0 });
     for (shape, center_lit) in [("filled", true), ("ring", false)] {
         let mut config = config.clone();

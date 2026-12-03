@@ -69,12 +69,11 @@ pub(crate) fn looper_length_edit_keeps_live_mode_when_config_has_none() {
         .remove("mode");
     runner.layers[runner.active_layer_index]
         .engine
-        .on_input(
-            platform_core::DeviceInput::BehaviorAction(platform_core::BehaviorActionInput {
+        .on_input(platform_core::DeviceInput::BehaviorAction(
+            platform_core::BehaviorActionInput {
                 action_type: "setMode:play".into(),
-            }),
-            runner.transport.bpm as f32,
-        )
+            },
+        ))
         .unwrap();
     assert_eq!(looper_mode_and_step(&runner), ("play".into(), 1));
 

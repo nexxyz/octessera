@@ -22,7 +22,7 @@ fn empty_config_seeds_quiet_default_oscillator_but_deserialized_empty_stays_empt
 
 #[test]
 fn default_seed_does_not_become_terminal_static_over_detector_window() {
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let mut state = init(serde_json::json!({})).unwrap();
     let mut static_frames = 0;
     for _ in 0..300 {
@@ -43,17 +43,16 @@ fn blinker_oscillates() {
     state.cells[grid_index(2, 3)] = true;
     state.cells[grid_index(3, 3)] = true;
     state.cells[grid_index(4, 3)] = true;
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let next = on_tick(state, &mut context);
     assert!(next.cells[grid_index(3, 2)]);
     assert!(next.cells[grid_index(3, 3)]);
     assert!(next.cells[grid_index(3, 4)]);
     assert!(!next.cells[grid_index(2, 3)]);
-    assert!(context.emitted_events.is_empty());
 }
 
 #[test]
-fn twelve_live_cells_do_not_emit_direct_notes() {
+fn twelve_cells_in_blocks_stay_put() {
     let mut state = init(serde_json::json!({ "cells": [] })).unwrap();
     for (x, y) in [
         (1, 1),
@@ -71,12 +70,11 @@ fn twelve_live_cells_do_not_emit_direct_notes() {
     ] {
         state.cells[grid_index(x, y)] = true;
     }
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
 
     let next = on_tick(state, &mut context);
 
     assert_eq!(next.cells.iter().filter(|cell| **cell).count(), 12);
-    assert!(context.emitted_events.is_empty());
 }
 
 #[test]
@@ -85,14 +83,14 @@ fn block_is_stable_and_grid_press_toggles_the_tiles_cell() {
     for (x, y) in [(2, 2), (3, 2), (2, 3), (3, 3)] {
         state.cells[grid_index(x, y)] = true;
     }
-    let next = on_tick(state.clone(), &mut BehaviorContext::new(120.0));
+    let next = on_tick(state.clone(), &mut BehaviorContext::new());
     assert_eq!(next.cells, state.cells);
     assert_eq!(
         next.trigger_types[grid_index(2, 2)],
         TileTriggerType::Stable
     );
 
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let toggled = on_input(
         init(serde_json::json!({ "cells": [] })).unwrap(),
         DeviceInput::GridPress { x: 2, y: 3 },
@@ -131,7 +129,7 @@ fn render_config_and_serialization_match_contract() {
 
 #[test]
 fn spawn_glider_action_adds_glider_pattern() {
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let state = on_input(
         init(serde_json::json!({ "cells": [] })).unwrap(),
         DeviceInput::BehaviorAction(BehaviorActionInput {
@@ -150,7 +148,7 @@ fn spawn_glider_action_adds_glider_pattern() {
 
 #[test]
 fn spawn_random_action_and_random_tick_spawn_activate_cells() {
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let empty = init(serde_json::json!({
         "cells": [],
         "randomCellsPerTick": 4
@@ -201,7 +199,7 @@ fn spawn_random_action_and_random_tick_spawn_activate_cells() {
 
 #[test]
 fn glider_interval_is_disabled_by_default_and_spawn_step_delays_it() {
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let default_state = init(serde_json::json!({ "cells": [] })).unwrap();
     let default_next = on_tick(default_state, &mut context);
     assert!(default_next.cells.iter().all(|cell| !cell));
@@ -235,7 +233,7 @@ fn glider_interval_is_disabled_by_default_and_spawn_step_delays_it() {
 #[test]
 fn automatic_gliders_fly_in_from_every_corner() {
     crate::behavior_random::LayerRandom::new(Some(3)).scope(|| {
-        let mut context = BehaviorContext::new(120.0);
+        let mut context = BehaviorContext::new();
         let mut corners = Vec::new();
         for _ in 0..32 {
             let empty = init(serde_json::json!({ "cells": [], "gliderSpawnInterval": 1 })).unwrap();
@@ -262,7 +260,7 @@ fn glider_moves_diagonally_after_four_generations() {
     for (x, y) in [(2, 1), (3, 2), (1, 3), (2, 3), (3, 3)] {
         state.cells[grid_index(x, y)] = true;
     }
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     for _ in 0..4 {
         state = on_tick(state, &mut context);
     }
@@ -301,7 +299,7 @@ fn malformed_saved_state_normalizes_without_tick_panics() {
     assert_eq!(state.generation, 0);
     assert_eq!(state.tick_counter, 0);
 
-    let next = on_tick(state, &mut BehaviorContext::new(120.0));
+    let next = on_tick(state, &mut BehaviorContext::new());
     assert_eq!(next.cells.len(), TILE_COUNT);
     assert_eq!(next.trigger_types.len(), TILE_COUNT);
 }

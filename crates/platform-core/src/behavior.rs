@@ -1,4 +1,3 @@
-use crate::events::MusicalEvent;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -81,30 +80,16 @@ pub enum StepPhase {
     SecondHalf,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct BehaviorContext {
-    pub bpm: f32,
-    #[serde(skip)]
-    pub emitted_events: Vec<MusicalEvent>,
-    #[serde(skip)]
     pub step_phase: StepPhase,
     /// The tiles the behavior plays live, as (x, y, down); see `play_tile`.
-    #[serde(skip)]
     pub live_tiles: Vec<(usize, usize, bool)>,
 }
 
 impl BehaviorContext {
-    pub fn new(bpm: f32) -> Self {
-        Self {
-            bpm,
-            emitted_events: Vec::new(),
-            step_phase: StepPhase::Stopped,
-            live_tiles: Vec::new(),
-        }
-    }
-
-    pub fn emit(&mut self, event: MusicalEvent) {
-        self.emitted_events.push(event);
+    pub fn new() -> Self {
+        Self::default()
     }
 
     /// The live avenue, any behavior's way to play a tile at once, from an input or from a step:

@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn spread_burnout_growth_input_action_and_render_contract() {
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let mut state = forest_fire_init(serde_json::json!({
         "treeDensityPct": 0, "reseedThresholdPct": 0, "growChancePct": 0,
         "spreadChancePct": 100, "lightningChancePerThousand": 0
@@ -70,7 +70,7 @@ fn spread_burnout_growth_input_action_and_render_contract() {
 #[test]
 fn a_forest_with_no_lightning_still_catches_fire_once_it_fills() {
     crate::behavior_random::LayerRandom::new(Some(3)).scope(|| {
-        let mut context = BehaviorContext::new(120.0);
+        let mut context = BehaviorContext::new();
         let mut state =
             forest_fire_init(serde_json::json!({ "lightningChancePerThousand": 0 })).unwrap();
         let mut fires = 0;
@@ -198,7 +198,7 @@ fn reseed_fills_only_empty_cells() {
 
 #[test]
 fn input_replaces_stale_triggers_and_uses_exact_world_coordinate() {
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let mut state = forest_fire_init(serde_json::json!({
         "treeDensityPct": 0, "reseedThresholdPct": 0, "growChancePct": 0,
         "cells": [1], "triggerTypes": ["deactivate", "activate"]
@@ -225,7 +225,7 @@ fn input_replaces_stale_triggers_and_uses_exact_world_coordinate() {
 
 #[test]
 fn pressing_a_tile_whose_cell_is_burning_does_not_reactivate() {
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let mut state = forest_fire_init(serde_json::json!({
         "treeDensityPct": 0, "reseedThresholdPct": 0, "growChancePct": 0
     }))
@@ -245,7 +245,7 @@ fn pressing_a_tile_whose_cell_is_burning_does_not_reactivate() {
 
 #[test]
 fn edge_spread_does_not_wrap() {
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let mut state = forest_fire_init(serde_json::json!({
         "treeDensityPct": 0, "reseedThresholdPct": 0, "growChancePct": 0,
         "spreadChancePct": 100, "lightningChancePerThousand": 0

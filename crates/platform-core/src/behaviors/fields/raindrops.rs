@@ -217,7 +217,7 @@ mod tests {
 
     #[test]
     fn drop_falls_lands_and_splash_radius_controls_ring_creation() {
-        let mut context = BehaviorContext::new(120.0);
+        let mut context = BehaviorContext::new();
         let state = raindrops_init(serde_json::json!({ "autoDropInterval": 0, "splashRadius": 2 }))
             .unwrap();
         let state = raindrops_on_input(state, DeviceInput::GridPress { x: 2, y: 0 }, &mut context);
@@ -249,7 +249,7 @@ mod tests {
 
     #[test]
     fn auto_spawn_starts_at_top_and_falls_downward() {
-        let mut context = BehaviorContext::new(120.0);
+        let mut context = BehaviorContext::new();
         let state = raindrops_init(serde_json::json!({ "autoDropInterval": 1, "splashRadius": 0 }))
             .unwrap();
 
@@ -268,7 +268,7 @@ mod tests {
 
     #[test]
     fn raindrops_ring_expands_and_render_config_match_contract() {
-        let mut context = BehaviorContext::new(120.0);
+        let mut context = BehaviorContext::new();
         let state = raindrops_on_input(
             raindrops_init(serde_json::json!({ "autoDropInterval": 0 })).unwrap(),
             DeviceInput::GridPress { x: 3, y: 3 },

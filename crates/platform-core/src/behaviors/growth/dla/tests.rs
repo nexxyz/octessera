@@ -10,7 +10,7 @@ fn init_reads_spawn_step_from_config() {
 
 #[test]
 fn init_creates_seed_cluster_and_grid_press_toggles_the_tiles_cell() {
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let state = dla_init(Value::Null).unwrap();
     let cx = GRID_WIDTH / 2;
     let cy = GRID_HEIGHT / 2;
@@ -48,7 +48,7 @@ fn dla_render_and_config_menu_match_contract() {
 
 #[test]
 fn old_payloads_normalize_ages_and_cell_life() {
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let state = DlaState {
         cells: vec![true, false],
         ages: Vec::new(),
@@ -68,7 +68,7 @@ fn old_payloads_normalize_ages_and_cell_life() {
 
 #[test]
 fn old_short_payload_grid_input_normalizes_before_trigger_recompute() {
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let state = DlaState {
         cells: vec![true],
         ages: Vec::new(),
@@ -93,7 +93,7 @@ fn old_short_payload_grid_input_normalizes_before_trigger_recompute() {
 #[test]
 fn seed_cluster_action_and_no_frontier_tick_are_stable() {
     crate::behavior_random::LayerRandom::new(Some(1)).scope(|| {
-        let mut context = BehaviorContext::new(120.0);
+        let mut context = BehaviorContext::new();
         let empty = DlaState {
             cells: vec![false; TILE_COUNT],
             ages: vec![0; TILE_COUNT],
@@ -124,7 +124,7 @@ fn seed_cluster_action_and_no_frontier_tick_are_stable() {
 
 #[test]
 fn cell_life_one_breaks_every_cell_off_and_reseeds_when_empty() {
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let state = DlaState {
         cells: vec![true; TILE_COUNT],
         ages: vec![0; TILE_COUNT],
@@ -145,7 +145,7 @@ fn cell_life_one_breaks_every_cell_off_and_reseeds_when_empty() {
 fn a_full_cluster_keeps_renewing_at_a_rate_set_by_cell_life() {
     let churn = |cell_life: usize| {
         crate::behavior_random::LayerRandom::new(Some(1)).scope(|| {
-            let mut context = BehaviorContext::new(120.0);
+            let mut context = BehaviorContext::new();
             let mut state = dla_init(serde_json::json!({ "cellLife": cell_life })).unwrap();
             let mut changes = 0;
             for tick in 0..400 {
@@ -169,7 +169,7 @@ fn a_full_cluster_keeps_renewing_at_a_rate_set_by_cell_life() {
 
 #[test]
 fn cell_life_zero_disables_aging_and_expiry() {
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let state = DlaState {
         cells: vec![true; TILE_COUNT],
         ages: vec![250; TILE_COUNT],
@@ -192,7 +192,7 @@ fn cell_life_zero_disables_aging_and_expiry() {
 #[test]
 fn default_tail_stays_bounded_and_non_terminal() {
     crate::behavior_random::LayerRandom::new(Some(1)).scope(|| {
-        let mut context = BehaviorContext::new(120.0);
+        let mut context = BehaviorContext::new();
         let mut state = dla_init(Value::Null).unwrap();
         let mut same = 0;
         let mut terminal = 0;
@@ -227,7 +227,7 @@ fn default_tail_stays_bounded_and_non_terminal() {
 fn grown(seed: u64, config: Value, ticks: usize) -> Vec<DlaState> {
     let mut random = crate::behavior_random::LayerRandom::new(Some(seed));
     random.scope(|| {
-        let mut context = BehaviorContext::new(120.0);
+        let mut context = BehaviorContext::new();
         let mut state = dla_init(config).unwrap();
         (0..ticks)
             .map(|_| {
@@ -287,7 +287,7 @@ fn a_saved_cluster_loads_with_or_without_cell_ages() {
             Some(ages) => assert_eq!(resaved["ages"][grid_index(2, 3)], ages[grid_index(2, 3)]),
             None => {
                 let ticked = behavior
-                    .on_tick(state, &mut BehaviorContext::new(120.0))
+                    .on_tick(state, &mut BehaviorContext::new())
                     .unwrap();
                 assert!(behavior.serialize(&ticked).unwrap()["ages"]
                     .as_array()
@@ -317,7 +317,7 @@ fn a_full_cluster_breaks_off_its_oldest_cell_before_a_walker_sticks() {
             cell_life: 60,
             tick_counter: 0,
         };
-        let ticked = dla_on_tick(state, &mut BehaviorContext::new(120.0));
+        let ticked = dla_on_tick(state, &mut BehaviorContext::new());
         assert!(!ticked.cells[oldest] || ticked.ages[oldest] == 0);
         assert!(ticked.trigger_types.contains(&TileTriggerType::Activate));
     });

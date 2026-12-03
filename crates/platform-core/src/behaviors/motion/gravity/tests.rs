@@ -1,7 +1,7 @@
 use super::*;
 
 fn context() -> BehaviorContext {
-    BehaviorContext::new(120.0)
+    BehaviorContext::new()
 }
 fn base() -> GravityState {
     gravity_init(serde_json::json!({"spawnRatePct":0,"slideChancePct":100,"settleAge":8})).unwrap()

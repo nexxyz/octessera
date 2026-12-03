@@ -59,7 +59,7 @@ mod tests {
         assert_eq!(state.tiles.len(), TILE_COUNT);
         assert!(state.tiles.iter().all(|tile| !tile));
 
-        let mut context = BehaviorContext::new(120.0);
+        let mut context = BehaviorContext::new();
         for input in [
             DeviceInput::GridPress { x: 2, y: 3 },
             DeviceInput::GridRelease { x: 2, y: 3 },

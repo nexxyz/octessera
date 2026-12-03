@@ -3,7 +3,7 @@ use crate::behavior::{BehaviorActionInput, BehaviorContext, DeviceInput, TileTri
 use serde_json::json;
 
 fn context() -> BehaviorContext {
-    BehaviorContext::new(120.0)
+    BehaviorContext::new()
 }
 
 fn assert_tail_activity(mut state: ReactionDiffusionState) {

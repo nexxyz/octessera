@@ -1,7 +1,7 @@
 use super::*;
 
 fn context() -> BehaviorContext {
-    BehaviorContext::new(120.0)
+    BehaviorContext::new()
 }
 fn base(edge: &str) -> LightningState {
     lightning_init(serde_json::json!({"branchChancePct":0,"jitterChancePct":0,"decayTicks":2,"leaderLimit":3,"targetEdge":edge})).unwrap()
@@ -117,14 +117,14 @@ fn a_trail_left_without_a_leader_clears_for_a_new_strike() {
     tiles[grid_index(2, 3)] = TRAIL;
     let state =
         lightning_deserialize(serde_json::json!({ "tiles": tiles, "leaders": [] })).unwrap();
-    let ticked = lightning_on_tick(state, &mut BehaviorContext::new(120.0));
+    let ticked = lightning_on_tick(state, &mut BehaviorContext::new());
     assert!(!ticked.tiles.contains(&TRAIL));
     assert_eq!(ticked.leaders.len(), 1);
 }
 
 #[test]
 fn the_default_bolt_flashes_as_one_path_from_edge_to_edge() {
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let mut state = lightning_init(serde_json::json!({})).unwrap();
     for _ in 0..GRID_HEIGHT * 2 {
         state = lightning_on_tick(state, &mut context);

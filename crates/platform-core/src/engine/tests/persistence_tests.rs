@@ -24,16 +24,16 @@ fn captured_persistence_state_preserves_behavior_serialization_and_owns_snapshot
     };
 
     let mut life = make_engine(NativeBehavior::Life, serde_json::json!({ "cells": [] }));
-    life.on_input(DeviceInput::GridPress { x: 2, y: 3 }, 120.0)
+    life.on_input(DeviceInput::GridPress { x: 2, y: 3 })
         .unwrap();
     let expected_life = life.serialized_state().unwrap();
     let (life_behavior, life_state) = life.capture_persistence_state();
     assert_send(&life_state);
     assert_eq!(life_behavior.serialize(&life_state).unwrap(), expected_life);
 
-    life.on_input(DeviceInput::GridPress { x: 3, y: 3 }, 120.0)
+    life.on_input(DeviceInput::GridPress { x: 3, y: 3 })
         .unwrap();
-    life.tick(120.0).unwrap();
+    life.tick().unwrap();
     assert_eq!(life_behavior.serialize(&life_state).unwrap(), expected_life);
 
     let sequencer = make_engine(NativeBehavior::Sequencer, Value::Null);

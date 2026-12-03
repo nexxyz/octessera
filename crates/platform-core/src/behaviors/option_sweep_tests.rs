@@ -74,7 +74,7 @@ fn run(
 ) -> Frames {
     let mut random = LayerRandom::for_seed(Some(seed));
     random.scope(|| {
-        let mut context = BehaviorContext::new(120.0);
+        let mut context = BehaviorContext::new();
         let mut state = behavior.init(config).unwrap();
         let mut frames = Vec::with_capacity(TICKS + 1);
         for tick in 0..TICKS {

@@ -192,7 +192,7 @@ mod tests {
     use super::*;
 
     fn context() -> BehaviorContext {
-        BehaviorContext::new(120.0)
+        BehaviorContext::new()
     }
 
     #[test]

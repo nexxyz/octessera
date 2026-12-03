@@ -93,12 +93,11 @@ pub(crate) fn patch_config_is_authoritative_over_stale_and_explicit_saved_state_
     .unwrap();
     runner.layers[runner.active_layer_index]
         .engine
-        .on_input(
-            platform_core::DeviceInput::BehaviorAction(platform_core::BehaviorActionInput {
+        .on_input(platform_core::DeviceInput::BehaviorAction(
+            platform_core::BehaviorActionInput {
                 action_type: "spawnGlider".into(),
-            }),
-            runner.transport.bpm as f32,
-        )
+            },
+        ))
         .unwrap();
     let saved_state = runner.active_engine().serialized_state().unwrap();
     assert!(saved_state["cells"]
@@ -222,12 +221,11 @@ pub(crate) fn reset_behavior_reseeds_the_target_engine_and_marks_dirty() {
     let expected_state = runner.active_engine().serialized_state().unwrap();
     runner.layers[runner.active_layer_index]
         .engine
-        .on_input(
-            platform_core::DeviceInput::BehaviorAction(platform_core::BehaviorActionInput {
+        .on_input(platform_core::DeviceInput::BehaviorAction(
+            platform_core::BehaviorActionInput {
                 action_type: "spawnGlider".into(),
-            }),
-            runner.transport.bpm as f32,
-        )
+            },
+        ))
         .unwrap();
     assert!(runner.active_engine().serialized_state().unwrap()["cells"]
         .as_array()

@@ -2,13 +2,6 @@ use super::*;
 
 #[test]
 fn finalize_events_applies_global_sound_and_preserves_intents() {
-    let mut context = BehaviorContext::new(120.0);
-    context.emit(MusicalEvent::Cc {
-        channel: 1,
-        controller: 74,
-        value: 90,
-    });
-    let emitted = context.emitted_events;
     let first_intent = TileTriggerIntent {
         x: 2,
         y: 3,
@@ -60,15 +53,10 @@ fn finalize_events_applies_global_sound_and_preserves_intents() {
     };
     let mut engine = NativeLayerEngine::new(config).unwrap();
 
-    let (events, event_intents) = engine.finalize_events(&emitted, Some(&mapped)).unwrap();
+    let (events, event_intents) = engine.finalize_events(&mapped).unwrap();
     assert_eq!(
         events,
         vec![
-            MusicalEvent::Cc {
-                channel: 1,
-                controller: 74,
-                value: 90,
-            },
             MusicalEvent::NoteOn {
                 channel: 0,
                 note: 36,
@@ -83,19 +71,5 @@ fn finalize_events_applies_global_sound_and_preserves_intents() {
             },
         ]
     );
-    assert_eq!(
-        event_intents,
-        vec![None, Some(first_intent), Some(second_intent)]
-    );
-
-    let (emitted_only, emitted_only_intents) = engine.finalize_events(&emitted, None).unwrap();
-    assert_eq!(
-        emitted_only,
-        vec![MusicalEvent::Cc {
-            channel: 1,
-            controller: 74,
-            value: 90,
-        }]
-    );
-    assert_eq!(emitted_only_intents, vec![None]);
+    assert_eq!(event_intents, vec![Some(first_intent), Some(second_intent)]);
 }

@@ -5,7 +5,7 @@ fn state_machine_cycles_firing_refractory_dead_with_threshold() {
     let mut state =
         brain_init(serde_json::json!({ "fireThreshold": 1, "randomSeedCells": 0 })).unwrap();
     state.cells[grid_index(1, 1)] = 1;
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
 
     let next = brain_on_tick(state, &mut context);
     assert_eq!(next.cells[grid_index(0, 0)], 1);
@@ -22,14 +22,14 @@ fn fire_threshold_prevents_insufficient_neighbors() {
     state.cells[grid_index(1, 1)] = 1;
     state.cells[grid_index(0, 1)] = 1;
 
-    let next = brain_on_tick(state, &mut BehaviorContext::new(120.0));
+    let next = brain_on_tick(state, &mut BehaviorContext::new());
     assert_eq!(next.cells[grid_index(0, 0)], 0);
 }
 
 #[test]
 fn render_input_and_config_menu_match_legacy_contract() {
     let state = brain_init(Value::Null).unwrap();
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let toggled = brain_on_input(state, DeviceInput::GridPress { x: 2, y: 3 }, &mut context);
     assert_eq!(toggled.cells[grid_index(2, 3)], 1);
     assert_eq!(
@@ -64,7 +64,7 @@ fn render_input_and_config_menu_match_legacy_contract() {
 #[test]
 fn default_run_avoids_consecutive_empty_or_full_frames() {
     let mut state = brain_init(Value::Null).unwrap();
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let mut empty_run = 0;
     let mut full_run = 0;
 
@@ -112,14 +112,14 @@ fn malformed_saved_state_normalizes_vectors_parameters_and_counters() {
     assert_eq!(state.generation, 0);
     assert_eq!(state.tick_counter, 0);
 
-    let next = brain_on_tick(state, &mut BehaviorContext::new(120.0));
+    let next = brain_on_tick(state, &mut BehaviorContext::new());
     assert_eq!(next.cells.len(), TILE_COUNT);
     assert_eq!(next.trigger_types.len(), TILE_COUNT);
 }
 
 #[test]
 fn manual_seeding_uses_the_spawn_count_and_scheduled_seeding_adds_the_fire_threshold() {
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let state = brain_init(serde_json::json!({
         "cells": [],
         "randomSeedCells": 4,

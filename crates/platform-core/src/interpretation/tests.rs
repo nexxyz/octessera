@@ -36,23 +36,11 @@ fn extracts_transitions() {
     let previous = snapshot(&[0, 1, 0, 0, 1, 1, 0, 0]);
     let next = snapshot(&[1, 1, 0, 0, 0, 1, 1, 0]);
     assert_eq!(
-        extract_transitions(&previous, &next),
+        boolean_transition_candidates(&previous, &next),
         vec![
-            TileTransition {
-                x: 0,
-                y: 0,
-                kind: TileTransitionKind::Activate
-            },
-            TileTransition {
-                x: 0,
-                y: 1,
-                kind: TileTransitionKind::Deactivate
-            },
-            TileTransition {
-                x: 2,
-                y: 1,
-                kind: TileTransitionKind::Activate
-            },
+            (0, 0, TileTriggerKind::Activate),
+            (0, 1, TileTriggerKind::Deactivate),
+            (2, 1, TileTriggerKind::Activate),
         ]
     );
 }

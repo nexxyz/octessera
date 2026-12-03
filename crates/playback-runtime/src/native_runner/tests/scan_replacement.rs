@@ -46,7 +46,7 @@ fn generic_scanning_replacement_restores_transport_cursor() {
     let mut runner = scanning_runner(behavior_id);
     runner.layers[runner.active_layer_index]
         .engine
-        .tick(runner.transport.bpm as f32)
+        .tick()
         .unwrap();
     replace_with_current_behavior(&mut runner, None);
     let canonical_notes = next_boundary_notes(&mut runner);
@@ -88,10 +88,7 @@ fn behavior_owned_state_contracts_remain_separate_from_scan_cursor_replacement()
     .unwrap();
     looper.layers[looper.active_layer_index]
         .engine
-        .on_input(
-            DeviceInput::GridPress { x: 0, y: 0 },
-            looper.transport.bpm as f32,
-        )
+        .on_input(DeviceInput::GridPress { x: 0, y: 0 })
         .unwrap();
     let recorded = looper.active_engine().serialized_state().unwrap()["steps"].clone();
     let saved_state = looper.active_engine().serialized_state().unwrap();

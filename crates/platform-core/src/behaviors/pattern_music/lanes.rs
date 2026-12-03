@@ -5,29 +5,22 @@ const MAX_EXTRA_HITS: usize = 5;
 
 pub(super) fn tile_active(state: &PatternBehaviorState, x: usize, y: usize) -> bool {
     match state.kind.as_str() {
-        "weave" => return diagonal_lanes(state, x, y, 2) || crossing_lanes(state, x, y),
-        "polyrhythm" => return polyrhythm_lanes(state, x, y),
-        "breaks" => return breaks_lanes(state, x, y),
-        "fills" => return fills_lanes(state, x, y),
-        "clave" => return clave_lanes(state, x, y),
-        "groove" => return groove_lanes(state, x, y),
-        "euclid" => return euclid_lanes(state, x, y),
-        "ostinato" => return diagonal_lanes(state, x, y, 3),
-        "motif" => return motif_lanes(state, x, y),
-        "canon" => return canon_lanes(state, x, y),
-        "chords" => return chord_lanes(state, x, y),
-        "contour" => return contour_lanes(state, x, y),
-        "cadence" => return cadence_lanes(state, x, y),
-        "phrase" => return phrase_lanes(state, x, y),
-        _ => {}
+        "weave" => diagonal_lanes(state, x, y, 2) || crossing_lanes(state, x, y),
+        "polyrhythm" => polyrhythm_lanes(state, x, y),
+        "breaks" => breaks_lanes(state, x, y),
+        "fills" => fills_lanes(state, x, y),
+        "clave" => clave_lanes(state, x, y),
+        "groove" => groove_lanes(state, x, y),
+        "euclid" => euclid_lanes(state, x, y),
+        "ostinato" => diagonal_lanes(state, x, y, 3),
+        "motif" => motif_lanes(state, x, y),
+        "canon" => canon_lanes(state, x, y),
+        "chords" => chord_lanes(state, x, y),
+        "contour" => contour_lanes(state, x, y),
+        "cadence" => cadence_lanes(state, x, y),
+        "phrase" => phrase_lanes(state, x, y),
+        _ => false,
     }
-    let cycle = state.cycle_length as u64;
-    let step = (state.phase + x as u64 * 3 + y as u64 * 5) % cycle;
-    let slope = (x as u64 * (state.seed as u64 % 7 + 1) + state.phase + y as u64) % cycle;
-    let pulse = ((step * (y as u64 + 2) + slope) % 100) < state.density_pct as u64;
-    let weave = hash(state.seed, x, y, state.phase / 2) % 100 < state.variation_pct as u32;
-    let accent = (state.phase + x as u64 + (GRID_HEIGHT - 1 - y) as u64).is_multiple_of(cycle);
-    pulse ^ weave || accent
 }
 
 fn diagonal_lanes(state: &PatternBehaviorState, x: usize, y: usize, stride: u64) -> bool {

@@ -63,7 +63,7 @@ pub(crate) fn water_themed_backgrounds_surface_without_hiding_live_tiles() {
         if behavior_id == "raindrops" {
             runner.layers[runner.active_layer_index]
                 .engine
-                .tick(runner.transport.bpm as f32)
+                .tick()
                 .unwrap();
         }
         let active_snapshot = runner.snapshot().unwrap();
@@ -106,7 +106,7 @@ pub(crate) fn ant_palette_keeps_ant_and_trail_visible_in_runtime_snapshot_led_rg
 
     runner.layers[runner.active_layer_index]
         .engine
-        .tick(runner.transport.bpm as f32)
+        .tick()
         .unwrap();
     let tick_snapshot = runner.snapshot().unwrap();
     let tick_leds = led_tiles(&tick_snapshot);

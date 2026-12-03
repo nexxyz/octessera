@@ -73,9 +73,7 @@ fn scanning_engine(tick: TickStrategy) -> NativeLayerEngine {
     .unwrap();
     for y in 0..GRID_HEIGHT {
         for x in (0..GRID_WIDTH).filter(|x| lit(*x, y)) {
-            engine
-                .on_input(DeviceInput::GridPress { x, y }, 120.0)
-                .unwrap();
+            engine.on_input(DeviceInput::GridPress { x, y }).unwrap();
         }
     }
     engine
@@ -140,7 +138,7 @@ fn every_scan_step_section_boundaries_and_lap_wrap_included_follows_the_position
                     let span = walk * sections;
                     for tick in 0..=2 * span {
                         let played = engine
-                            .tick(120.0)
+                            .tick()
                             .unwrap()
                             .mapped_intents
                             .into_iter()

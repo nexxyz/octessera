@@ -8,7 +8,7 @@ fn seeded<R>(test: impl FnOnce() -> R) -> R {
 }
 
 fn context() -> BehaviorContext {
-    BehaviorContext::new(120.0)
+    BehaviorContext::new()
 }
 
 fn rally(ball: Ball, paddles: [u8; 2], plan: CpuPlan) -> PongState {

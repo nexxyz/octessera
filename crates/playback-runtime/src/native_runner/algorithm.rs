@@ -28,7 +28,6 @@ impl NativeRunner {
         layer_index: usize,
         input: DeviceInput,
     ) -> Result<platform_core::NativeInputResult, String> {
-        let bpm = self.clock_bpm() as f32;
         let phase = self.layer_step_phase(layer_index);
         // Another layer's engine takes its Link at its own steps; a press on it takes it now.
         let link_setup = (layer_index != self.active_layer_index).then(|| {
@@ -46,7 +45,7 @@ impl NativeRunner {
             layer.engine.set_mapping_config(mapping);
         }
         layer.engine.set_step_phase(phase);
-        layer.engine.on_input_with_events(input, bpm)
+        layer.engine.on_input_with_events(input)
     }
 
     /// Plays the clock pulse just counted into `current_ppqn_pulse`.

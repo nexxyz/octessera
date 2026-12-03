@@ -5,13 +5,13 @@ fn press(state: SequencerState, x: usize, y: usize) -> SequencerState {
     on_input(
         state,
         DeviceInput::GridPress { x, y },
-        &mut BehaviorContext::new(120.0),
+        &mut BehaviorContext::new(),
     )
 }
 
 fn ticks(mut state: SequencerState, count: usize) -> SequencerState {
     for _ in 0..count {
-        state = on_tick(state, &mut BehaviorContext::new(120.0));
+        state = on_tick(state, &mut BehaviorContext::new());
     }
     state
 }

@@ -1,7 +1,7 @@
 use super::*;
 
 fn context() -> BehaviorContext {
-    BehaviorContext::new(120.0)
+    BehaviorContext::new()
 }
 
 fn active_count(state: &TwinkleState) -> usize {

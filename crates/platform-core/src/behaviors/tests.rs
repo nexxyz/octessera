@@ -190,7 +190,7 @@ fn new_pattern_behaviors_toggle_grid_and_round_trip() {
         "phrase",
     ] {
         let behavior = get_native_behavior(id).unwrap();
-        let mut context = BehaviorContext::new(120.0);
+        let mut context = BehaviorContext::new();
         let state = behavior.init(Value::Null).unwrap();
         let before = behavior.render_model(&state).unwrap().tiles;
         default_frames.insert(before.clone());
@@ -449,7 +449,7 @@ fn every_native_behavior_supports_runtime_contract() {
 fn every_native_behavior_routes_input_and_tick() {
     for id in list_native_behavior_ids() {
         let behavior = get_native_behavior(id).unwrap();
-        let mut context = BehaviorContext::new(120.0);
+        let mut context = BehaviorContext::new();
         let state = behavior.init(Value::Null).unwrap();
         let state = behavior
             .on_input(state, DeviceInput::Other, &mut context)
@@ -478,7 +478,7 @@ fn behavior_metadata_matches_expected_interaction_modes() {
 
 #[test]
 fn behavior_state_mismatches_return_errors() {
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let state = NativeBehavior::Life.init(Value::Null).unwrap();
     assert!(NativeBehavior::Sequencer
         .on_input(state.clone(), DeviceInput::Other, &mut context)

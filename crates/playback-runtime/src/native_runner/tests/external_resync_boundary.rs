@@ -328,10 +328,7 @@ fn resync_ticks_a_pattern_at_the_boundary_but_not_quantized_keys_or_life() {
         if behavior_id == "keys" {
             runner.layers[runner.active_layer_index]
                 .engine
-                .on_input(
-                    DeviceInput::GridPress { x: 0, y: 0 },
-                    runner.transport.bpm as f32,
-                )
+                .on_input(DeviceInput::GridPress { x: 0, y: 0 })
                 .unwrap();
         }
         arm_boundary(&mut runner, 95);

@@ -33,7 +33,7 @@ const CADENCE_BEHAVIORS: &[NativeBehavior] = &[
 #[test]
 fn reset_transport_phase_clears_every_behavior_cadence() {
     for behavior in CADENCE_BEHAVIORS {
-        let mut context = BehaviorContext::new(120.0);
+        let mut context = BehaviorContext::new();
         let state = behavior.init(Value::Null).unwrap();
         let mut state = behavior.on_tick(state, &mut context).unwrap();
         assert!(

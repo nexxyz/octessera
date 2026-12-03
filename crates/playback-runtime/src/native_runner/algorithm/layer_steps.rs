@@ -154,10 +154,9 @@ impl NativeRunner {
     ) -> Result<(RoutedMusicalEvents, Vec<TileTriggerIntent>), String> {
         let flushed = self.flush_link_events(index);
         let mut rng = self.probability_rng(index);
-        let bpm = self.clock_bpm() as f32;
         let layer = &mut self.layers[index];
         let (link, probability_map) = (&layer.link, &layer.trigger_probability_map);
-        let tick = layer.engine.tick_filtered(bpm, |intent| {
+        let tick = layer.engine.tick_filtered(|intent| {
             trigger_probability_allows(Some(link), Some(probability_map), &mut rng, intent)
         })?;
         self.store_probability_rng(index, rng);

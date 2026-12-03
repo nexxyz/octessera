@@ -52,7 +52,6 @@ pub(super) fn layer_event(
             layer,
             platform_core::NativeInputResult {
                 events: mapped.events,
-                emitted_events: Vec::new(),
                 mapped_intents: Vec::new(),
                 event_intents: mapped.event_intents.into_iter().map(Some).collect(),
                 live_tiles: Vec::new(),

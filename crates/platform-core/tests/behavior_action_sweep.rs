@@ -22,7 +22,7 @@ fn behavior_actions_and_grid_edges_route_through_public_runtime_contract() {
             .iter()
             .filter(|item| item.item_type == BehaviorConfigItemType::Action)
         {
-            let mut context = BehaviorContext::new(120.0);
+            let mut context = BehaviorContext::new();
             let state = behavior
                 .on_input(
                     base_state.clone(),
@@ -48,7 +48,7 @@ fn behavior_actions_and_grid_edges_route_through_public_runtime_contract() {
             (0, GRID_HEIGHT),
             (GRID_WIDTH, GRID_HEIGHT),
         ] {
-            let mut context = BehaviorContext::new(120.0);
+            let mut context = BehaviorContext::new();
             let state = behavior
                 .on_input(
                     base_state.clone(),
@@ -104,9 +104,9 @@ fn native_layer_engine_mutators_and_scan_modes_are_publicly_stable() {
     });
 
     let _ = engine
-        .on_input(DeviceInput::GridPress { x: 1, y: 1 }, 120.0)
+        .on_input(DeviceInput::GridPress { x: 1, y: 1 })
         .unwrap();
-    let first = engine.tick(120.0).unwrap();
+    let first = engine.tick().unwrap();
     assert!(!first.events.is_empty());
     assert_eq!(
         engine.model().unwrap().tiles.len(),
@@ -118,6 +118,6 @@ fn native_layer_engine_mutators_and_scan_modes_are_publicly_stable() {
     ));
 
     engine.reset_transport_phase();
-    let second = engine.tick(120.0).unwrap();
+    let second = engine.tick().unwrap();
     assert_eq!(second.model.tiles.len(), GRID_WIDTH * GRID_HEIGHT);
 }

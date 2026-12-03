@@ -26,7 +26,7 @@ const PATTERN_IDS: &[&str] = &[
 fn pattern_behaviors_stay_lively_and_bounded_over_long_scan() {
     for id in PATTERN_IDS {
         let behavior = get_native_behavior(id).unwrap();
-        let mut context = BehaviorContext::new(120.0);
+        let mut context = BehaviorContext::new();
         let mut state = behavior.init(Value::Null).unwrap();
         let mut unique_frames = HashSet::new();
         let mut row_hits = [0usize; GRID_HEIGHT];
@@ -159,7 +159,7 @@ fn reset_transport_phase_rebuilds_phase_zero_frame_and_transitions() {
 fn grid_presses_keep_the_pattern_seed_in_range_across_save_and_reload() {
     let behavior = crate::behaviors::get_native_behavior("weave").unwrap();
     let mut state = behavior.init(serde_json::json!({ "seed": 9999 })).unwrap();
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     for _ in 0..8 {
         state = behavior
             .on_input(
@@ -196,7 +196,7 @@ fn each_lane_rolls_up_to_five_extra_hits_against_variation() {
             for _ in 0..64 {
                 state = crate::behaviors::pattern_music::pattern_on_tick(
                     state,
-                    &mut BehaviorContext::new(120.0),
+                    &mut BehaviorContext::new(),
                 );
                 frames.push(state.tiles.clone());
             }
@@ -212,7 +212,7 @@ fn frames_at(id: &str, config: Value) -> Vec<Vec<bool>> {
         .map(|_| {
             state = crate::behaviors::pattern_music::pattern_on_tick(
                 state.clone(),
-                &mut BehaviorContext::new(120.0),
+                &mut BehaviorContext::new(),
             );
             state.tiles.clone()
         })
@@ -251,7 +251,7 @@ fn a_cycle_8_page_turns_on_the_scan_lap_wrap() {
         "chords",
     ] {
         let behavior = get_native_behavior(id).unwrap();
-        let mut context = BehaviorContext::new(120.0);
+        let mut context = BehaviorContext::new();
         let mut state = behavior
             .init(serde_json::json!({ "cycleLength": 8 }))
             .unwrap();
@@ -278,7 +278,7 @@ fn a_cycle_8_page_turns_on_the_scan_lap_wrap() {
 #[test]
 fn a_settings_rebuild_shows_the_step_that_played_last() {
     let behavior = get_native_behavior("weave").unwrap();
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let config = serde_json::json!({ "cycleLength": 8 });
     let mut state = behavior.init(config.clone()).unwrap();
     for _ in 0..16 {

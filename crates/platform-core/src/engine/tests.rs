@@ -59,16 +59,16 @@ fn ticks_life_behavior_end_to_end() {
     .unwrap();
 
     engine
-        .on_input(DeviceInput::GridPress { x: 2, y: 3 }, 120.0)
+        .on_input(DeviceInput::GridPress { x: 2, y: 3 })
         .unwrap();
     engine
-        .on_input(DeviceInput::GridPress { x: 3, y: 3 }, 120.0)
+        .on_input(DeviceInput::GridPress { x: 3, y: 3 })
         .unwrap();
     engine
-        .on_input(DeviceInput::GridPress { x: 4, y: 3 }, 120.0)
+        .on_input(DeviceInput::GridPress { x: 4, y: 3 })
         .unwrap();
 
-    let tick = engine.tick(120.0).unwrap();
+    let tick = engine.tick().unwrap();
     assert!(tick.model.tiles[crate::grid_index(3, 2)]);
     assert!(!tick.events.is_empty());
 }
@@ -98,10 +98,10 @@ fn cyclic_consecutive_presses_keep_both_activation_intents() {
     .unwrap();
 
     let first = engine
-        .on_input_with_events(DeviceInput::GridPress { x: 2, y: 3 }, 120.0)
+        .on_input_with_events(DeviceInput::GridPress { x: 2, y: 3 })
         .unwrap();
     let second = engine
-        .on_input_with_events(DeviceInput::GridPress { x: 2, y: 3 }, 120.0)
+        .on_input_with_events(DeviceInput::GridPress { x: 2, y: 3 })
         .unwrap();
 
     assert_eq!(first.mapped_intents.len(), 1);
@@ -137,7 +137,7 @@ fn a_sequencer_page_turn_makes_the_new_pages_downbeat_an_on() {
     .unwrap();
     let kinds_at = |engine: &mut NativeLayerEngine| {
         engine
-            .tick(120.0)
+            .tick()
             .unwrap()
             .mapped_intents
             .into_iter()
@@ -146,13 +146,13 @@ fn a_sequencer_page_turn_makes_the_new_pages_downbeat_an_on() {
             .collect::<Vec<_>>()
     };
     engine
-        .on_input_with_events(DeviceInput::GridPress { x: 7, y: 0 }, 120.0)
+        .on_input_with_events(DeviceInput::GridPress { x: 7, y: 0 })
         .unwrap();
     for _ in 0..9 {
         kinds_at(&mut engine);
     }
     engine
-        .on_input_with_events(DeviceInput::GridPress { x: 0, y: 0 }, 120.0)
+        .on_input_with_events(DeviceInput::GridPress { x: 0, y: 0 })
         .unwrap();
     for _ in 9..24 {
         kinds_at(&mut engine);
@@ -190,13 +190,13 @@ fn a_sequencer_page_turn_keeps_the_old_pages_off() {
     .unwrap();
     for x in 0..GRID_WIDTH {
         engine
-            .on_input_with_events(DeviceInput::GridPress { x, y: 0 }, 120.0)
+            .on_input_with_events(DeviceInput::GridPress { x, y: 0 })
             .unwrap();
     }
     for _ in 0..8 {
-        engine.tick(120.0).unwrap();
+        engine.tick().unwrap();
     }
-    let turn = engine.tick(120.0).unwrap();
+    let turn = engine.tick().unwrap();
     assert!(
         turn.event_intents
             .iter()
@@ -231,7 +231,7 @@ fn scan_interpretation_advances_with_engine_ticks() {
     })
     .unwrap();
     let pressed = engine
-        .on_input_with_events(DeviceInput::GridPress { x: 0, y: 1 }, 120.0)
+        .on_input_with_events(DeviceInput::GridPress { x: 0, y: 1 })
         .unwrap();
     assert_eq!(
         pressed.live_tiles.len(),
@@ -240,7 +240,7 @@ fn scan_interpretation_advances_with_engine_ticks() {
     );
     let kinds = |engine: &mut NativeLayerEngine| {
         engine
-            .tick(120.0)
+            .tick()
             .unwrap()
             .event_intents
             .into_iter()
@@ -288,14 +288,14 @@ fn forest_fire_tree_to_burning_and_grid_press_emit_activate_intents() {
     })
     .unwrap();
 
-    let tick = engine.tick(120.0).unwrap();
+    let tick = engine.tick().unwrap();
     assert!(tick.mapped_intents.iter().any(|intent| {
         intent.x == 2 && intent.y == 1 && intent.kind == TileTriggerKind::Activate
     }));
     assert!(!tick.events.is_empty());
 
     let input = engine
-        .on_input_with_events(DeviceInput::GridPress { x: 5, y: 5 }, 120.0)
+        .on_input_with_events(DeviceInput::GridPress { x: 5, y: 5 })
         .unwrap();
     assert_eq!(
         input.mapped_intents,
@@ -329,7 +329,7 @@ fn life_grid_press_still_emits_input_transition_with_trigger_types() {
     .unwrap();
 
     let input = engine
-        .on_input_with_events(DeviceInput::GridPress { x: 2, y: 3 }, 120.0)
+        .on_input_with_events(DeviceInput::GridPress { x: 2, y: 3 })
         .unwrap();
 
     assert_eq!(
@@ -380,7 +380,7 @@ fn life_grid_press_with_legacy_stale_trigger_types_falls_back_to_boolean_transit
     .unwrap();
 
     let input = engine
-        .on_input_with_events(DeviceInput::GridPress { x: 2, y: 3 }, 120.0)
+        .on_input_with_events(DeviceInput::GridPress { x: 2, y: 3 })
         .unwrap();
 
     assert_eq!(
@@ -427,7 +427,7 @@ fn brain_grid_press_clears_stale_trigger_types_before_interpretation() {
     .unwrap();
 
     let input = engine
-        .on_input_with_events(DeviceInput::GridPress { x: 4, y: 4 }, 120.0)
+        .on_input_with_events(DeviceInput::GridPress { x: 4, y: 4 })
         .unwrap();
 
     assert_eq!(

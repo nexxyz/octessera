@@ -30,7 +30,6 @@ pub struct NativeLayerEngineConfig {
 #[derive(Clone, Debug, PartialEq)]
 pub struct NativeTickResult {
     pub events: Vec<MusicalEvent>,
-    pub emitted_events: Vec<MusicalEvent>,
     pub mapped_intents: Vec<TileTriggerIntent>,
     pub event_intents: Vec<Option<TileTriggerIntent>>,
     /// The tiles the step plays live, as an input's: `Activate` down, `Deactivate` up.
@@ -44,7 +43,6 @@ pub type WaitingOffs = Vec<(MusicalEvent, Option<TileTriggerIntent>)>;
 #[derive(Clone, Debug, PartialEq)]
 pub struct NativeInputResult {
     pub events: Vec<MusicalEvent>,
-    pub emitted_events: Vec<MusicalEvent>,
     /// The tiles the input pressed live, for runtime modulation.
     pub mapped_intents: Vec<TileTriggerIntent>,
     pub event_intents: Vec<Option<TileTriggerIntent>>,
@@ -119,12 +117,8 @@ impl NativeLayerEngine {
         (self.behavior, self.state.clone())
     }
 
-    pub fn on_input(
-        &mut self,
-        input: DeviceInput,
-        bpm: f32,
-    ) -> Result<BehaviorRenderModel, String> {
-        Ok(self.on_input_with_events(input, bpm)?.model)
+    pub fn on_input(&mut self, input: DeviceInput) -> Result<BehaviorRenderModel, String> {
+        Ok(self.on_input_with_events(input)?.model)
     }
 
     /// Runs `input` on the behavior. A press or release it plays live comes back as a live tile;
@@ -134,7 +128,6 @@ impl NativeLayerEngine {
     pub fn on_input_with_events(
         &mut self,
         input: DeviceInput,
-        bpm: f32,
     ) -> Result<NativeInputResult, String> {
         let before = self.behavior.render_model(&self.state)?;
         let grid_tile = match input {
@@ -142,7 +135,7 @@ impl NativeLayerEngine {
             DeviceInput::GridRelease { x, y } => Some((x, y, false)),
             _ => None,
         };
-        let mut context = BehaviorContext::new(bpm);
+        let mut context = BehaviorContext::new();
         context.step_phase = self.step_phase;
         let behavior = self.behavior;
         let state = self.state.clone();
@@ -165,13 +158,10 @@ impl NativeLayerEngine {
             .filter(|intent| intent.kind == TileTriggerKind::Activate)
             .cloned()
             .collect();
-        let emitted_events = context.emitted_events;
-        let (events, event_intents) = self.finalize_events(&emitted_events, None)?;
         Ok(NativeInputResult {
-            events,
-            emitted_events,
+            events: Vec::new(),
             mapped_intents,
-            event_intents,
+            event_intents: Vec::new(),
             live_tiles,
             waiting_offs,
             model: after,
@@ -221,20 +211,19 @@ impl NativeLayerEngine {
             return Ok(Vec::new());
         }
         let offs = map_intents_to_musical_events(&offs, &self.mapping_config);
-        let (events, event_intents) = self.finalize_events(&[], Some(&offs))?;
+        let (events, event_intents) = self.finalize_events(&offs)?;
         Ok(events.into_iter().zip(event_intents).collect())
     }
 
-    pub fn tick(&mut self, bpm: f32) -> Result<NativeTickResult, String> {
-        self.tick_filtered(bpm, |_| true)
+    pub fn tick(&mut self) -> Result<NativeTickResult, String> {
+        self.tick_filtered(|_| true)
     }
 
     pub fn tick_filtered(
         &mut self,
-        bpm: f32,
         filter_intent: impl FnMut(&TileTriggerIntent) -> bool,
     ) -> Result<NativeTickResult, String> {
-        self.tick_in(BehaviorContext::new(bpm), filter_intent)
+        self.tick_in(BehaviorContext::new(), filter_intent)
     }
 
     /// Steps the behavior in `context`: what it plays live at the step comes back as live tiles,
@@ -293,12 +282,10 @@ impl NativeLayerEngine {
             .collect::<Vec<_>>();
         self.tick = self.tick.saturating_add(1);
         let mapped = map_intents_to_musical_events(&intents, &self.mapping_config);
-        let emitted_events = context.emitted_events;
-        let (events, event_intents) = self.finalize_events(&emitted_events, Some(&mapped))?;
+        let (events, event_intents) = self.finalize_events(&mapped)?;
 
         let live_tiles = self.live_tile_intents(&context.live_tiles);
         Ok(NativeTickResult {
-            emitted_events,
             events,
             mapped_intents: mapped.intents,
             event_intents,
@@ -457,18 +444,10 @@ impl NativeLayerEngine {
 
     fn finalize_events(
         &mut self,
-        emitted_events: &[MusicalEvent],
-        mapped: Option<&MappingResult>,
+        mapped: &MappingResult,
     ) -> Result<(Vec<MusicalEvent>, Vec<Option<TileTriggerIntent>>), String> {
-        let mapped_event_len = mapped.map(|mapped| mapped.events.len()).unwrap_or(0);
-        let mut events = Vec::with_capacity(emitted_events.len() + mapped_event_len);
-        events.extend(emitted_events.iter().cloned());
-        let mut event_intents = vec![None; emitted_events.len()];
-        if let Some(mapped) = mapped {
-            events.extend(mapped.events.iter().cloned());
-            event_intents.extend(mapped.event_intents.iter().cloned().map(Some));
-        }
-        let events = apply_global_sound(&events, &self.global_sound);
+        let event_intents: Vec<_> = mapped.event_intents.iter().cloned().map(Some).collect();
+        let events = apply_global_sound(&mapped.events, &self.global_sound);
         if events.len() != event_intents.len() {
             return Err("event intent metadata length mismatch after global sound".into());
         }

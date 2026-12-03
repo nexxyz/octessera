@@ -96,7 +96,7 @@ fn apply_input(
     input: DeviceInput,
     bytes: &mut Vec<u8>,
 ) -> NativeBehaviorState {
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let state = behavior.on_input(state, input, &mut context).unwrap();
     model_bytes(&behavior.render_model(&state).unwrap(), &context, bytes);
     state
@@ -123,7 +123,7 @@ fn run(behavior: NativeBehavior, config: Value) -> Run {
                     state = apply_input(behavior, state, input, &mut bytes);
                 }
             }
-            let mut context = BehaviorContext::new(120.0);
+            let mut context = BehaviorContext::new();
             state = behavior.on_tick(state, &mut context).unwrap();
             let model = behavior.render_model(&state).unwrap();
             model_bytes(&model, &context, &mut bytes);

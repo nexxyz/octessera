@@ -14,24 +14,10 @@ pub struct GridSnapshot {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum TileTransitionKind {
-    Activate,
-    Deactivate,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
 pub enum TileTriggerKind {
     Activate,
     Deactivate,
     Stable,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct TileTransition {
-    pub x: usize,
-    pub y: usize,
-    pub kind: TileTransitionKind,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -101,33 +87,6 @@ pub struct TileTriggerIntent {
     pub y: usize,
     pub kind: TileTriggerKind,
     pub degree: i32,
-}
-
-pub(crate) fn extract_transitions(
-    previous: &GridSnapshot,
-    next: &GridSnapshot,
-) -> Vec<TileTransition> {
-    let mut transitions = Vec::new();
-    let len = previous.tiles.len().min(next.tiles.len());
-    for i in 0..len {
-        let before = previous.tiles[i];
-        let after = next.tiles[i];
-        if before == after {
-            continue;
-        }
-        let x = i % previous.width;
-        let y = i / previous.width;
-        transitions.push(TileTransition {
-            x,
-            y,
-            kind: if after {
-                TileTransitionKind::Activate
-            } else {
-                TileTransitionKind::Deactivate
-            },
-        });
-    }
-    transitions
 }
 
 /// What a direct step plays going from `previous` to `next`: the behavior's own trigger markers
@@ -267,17 +226,16 @@ fn boolean_transition_candidates(
     previous: &GridSnapshot,
     next: &GridSnapshot,
 ) -> Vec<(usize, usize, TileTriggerKind)> {
-    extract_transitions(previous, next)
-        .into_iter()
-        .map(|transition| {
-            (
-                transition.x,
-                transition.y,
-                match transition.kind {
-                    TileTransitionKind::Activate => TileTriggerKind::Activate,
-                    TileTransitionKind::Deactivate => TileTriggerKind::Deactivate,
-                },
-            )
+    let len = previous.tiles.len().min(next.tiles.len());
+    (0..len)
+        .filter(|&index| previous.tiles[index] != next.tiles[index])
+        .map(|index| {
+            let kind = if next.tiles[index] {
+                TileTriggerKind::Activate
+            } else {
+                TileTriggerKind::Deactivate
+            };
+            (index % previous.width, index / previous.width, kind)
         })
         .collect()
 }

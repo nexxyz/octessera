@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn empty_config_seeds_deterministic_ball_and_autospawns_are_bounded() {
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let mut a = bounce_init(serde_json::json!({})).unwrap();
     let mut b = bounce_init(serde_json::json!({})).unwrap();
     assert_eq!(a.balls, b.balls);
@@ -24,7 +24,7 @@ fn empty_config_seeds_deterministic_ball_and_autospawns_are_bounded() {
 
 #[test]
 fn ball_moves_bounces_and_max_balls_limits_spawns() {
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let state = BounceState {
         balls: vec![Ball {
             x: 1.0,
@@ -84,7 +84,7 @@ fn one_ball(x: f32, y: f32, vx: f32, vy: f32) -> BounceState {
 
 #[test]
 fn both_walls_of_each_axis_reflect_alike() {
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let last_x = (GRID_WIDTH - 1) as f32;
     let last_y = (GRID_HEIGHT - 1) as f32;
     let mut low = one_ball(0.125, 0.375, -0.75, -0.5);

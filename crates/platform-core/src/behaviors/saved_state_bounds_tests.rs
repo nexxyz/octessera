@@ -6,7 +6,7 @@ use serde_json::{json, Value};
 const HAND_EDITED_VALUES: [i64; 4] = [8, 99, -99, 1_000_000];
 
 fn played_state(behavior: NativeBehavior) -> Value {
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let mut state = behavior.init(Value::Null).unwrap();
     for (x, y) in [(0, 0), (3, 3), (7, 0), (2, 7), (5, 4)] {
         state = behavior
@@ -53,7 +53,7 @@ fn set_numbers(value: &mut Value, target: &str, key: Option<&str>, next: i64) {
 
 fn keeps_playing(behavior: NativeBehavior, saved: Value) -> bool {
     std::panic::catch_unwind(|| {
-        let mut context = BehaviorContext::new(120.0);
+        let mut context = BehaviorContext::new();
         let Ok(mut state) = behavior.deserialize(saved) else {
             return;
         };

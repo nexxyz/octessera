@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn empty_config_seeds_deterministic_ant_and_autospawns_are_bounded() {
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let mut a = ant_init(serde_json::json!({})).unwrap();
     let mut b = ant_init(serde_json::json!({})).unwrap();
     assert_eq!(a.ants, b.ants);
@@ -24,7 +24,7 @@ fn empty_config_seeds_deterministic_ant_and_autospawns_are_bounded() {
 
 #[test]
 fn ant_moves_flips_wraps_and_a_press_at_max_ants_replaces_the_oldest() {
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let mut state = ant_init(serde_json::json!({ "maxAnts": 1, "ants": [] })).unwrap();
     state = ant_on_input(state, DeviceInput::GridPress { x: 0, y: 0 }, &mut context);
     let limited = ant_on_input(
@@ -106,7 +106,7 @@ fn malformed_saved_state_normalizes_vectors_agents_parameters_and_counters() {
     assert_eq!(state.spawn_step, 63);
     assert_eq!(state.tick_counter, 0);
 
-    let next = ant_on_tick(state, &mut BehaviorContext::new(120.0));
+    let next = ant_on_tick(state, &mut BehaviorContext::new());
     assert_eq!(next.cells.len(), TILE_COUNT);
     assert_eq!(next.trigger_types.len(), TILE_COUNT);
 }
@@ -125,7 +125,7 @@ fn missing_saved_state_seeds_default_but_explicit_empty_stays_empty() {
 
 #[test]
 fn scheduled_spawning_stops_at_capacity_and_zero_disables_it() {
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let mut state = ant_init(serde_json::json!({
         "ants": [],
         "maxAnts": 3,

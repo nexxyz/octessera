@@ -1,7 +1,7 @@
 use super::*;
 
 fn ctx() -> BehaviorContext {
-    BehaviorContext::new(120.0)
+    BehaviorContext::new()
 }
 
 #[test]

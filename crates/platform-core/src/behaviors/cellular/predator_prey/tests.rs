@@ -1,7 +1,7 @@
 use super::*;
 
 fn ctx() -> BehaviorContext {
-    BehaviorContext::new(120.0)
+    BehaviorContext::new()
 }
 fn empty() -> PredatorPreyState {
     let mut s=predator_prey_init(serde_json::json!({"grassGrowChancePct":0,"herbivoreReproducePct":0,"predatorReproducePct":0,"starveTicks":3})).unwrap();

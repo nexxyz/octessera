@@ -33,7 +33,7 @@ fn twinkle_engine() -> NativeLayerEngine {
 #[test]
 fn auto_death_birth_then_cap_press_has_only_fresh_events() {
     let mut engine = twinkle_engine();
-    let tick = engine.tick(120.0).unwrap();
+    let tick = engine.tick().unwrap();
     let tick_intents = tick
         .event_intents
         .iter()
@@ -61,13 +61,10 @@ fn auto_death_birth_then_cap_press_has_only_fresh_events() {
         .position(|(_, active)| *active)
         .unwrap();
     let input = engine
-        .on_input_with_events(
-            DeviceInput::GridPress {
-                x: replacement_target % GRID_WIDTH,
-                y: replacement_target / GRID_WIDTH,
-            },
-            120.0,
-        )
+        .on_input_with_events(DeviceInput::GridPress {
+            x: replacement_target % GRID_WIDTH,
+            y: replacement_target / GRID_WIDTH,
+        })
         .unwrap();
     assert_eq!(
         input
@@ -83,7 +80,7 @@ fn auto_death_birth_then_cap_press_has_only_fresh_events() {
         "the press plays its own tile live"
     );
     let step_intents = engine
-        .tick(120.0)
+        .tick()
         .unwrap()
         .event_intents
         .into_iter()
@@ -107,7 +104,7 @@ fn auto_death_birth_then_cap_press_has_only_fresh_events() {
 #[test]
 fn transport_reset_preserves_twinkle_rng_and_world_state() {
     let mut engine = twinkle_engine();
-    engine.tick(120.0).unwrap();
+    engine.tick().unwrap();
     let before = engine.state().clone();
 
     engine.reset_transport_phase();

@@ -165,7 +165,7 @@ fn classify_behavior(metrics: &BehaviorLivenessMetrics) -> &'static str {
 }
 
 fn collect_behavior_liveness(behavior: NativeBehavior, ticks: usize) -> BehaviorLivenessMetrics {
-    let mut context = BehaviorContext::new(120.0);
+    let mut context = BehaviorContext::new();
     let mut state = behavior.init(Value::Null).unwrap();
     let mut frames = Vec::new();
     let mut metrics = BehaviorLivenessMetrics {

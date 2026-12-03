@@ -11,7 +11,7 @@ fn engine(behavior: NativeBehavior, random_seed: Option<u64>) -> NativeLayerEngi
 
 fn run(engine: &mut NativeLayerEngine, ticks: usize) -> Vec<Vec<bool>> {
     (0..ticks)
-        .map(|_| engine.tick(120.0).unwrap().model.tiles)
+        .map(|_| engine.tick().unwrap().model.tiles)
         .collect()
 }
 

@@ -36,7 +36,7 @@ fn snapshot(behavior: NativeBehavior, state: &super::NativeBehaviorState) -> Gri
 fn activate_ticks(behavior: NativeBehavior, salt: u64, ticks: usize) -> Vec<usize> {
     LayerRandom::new(Some(salt)).scope(|| {
         let profile = event_profile();
-        let mut context = BehaviorContext::new(120.0);
+        let mut context = BehaviorContext::new();
         let mut state = behavior.init(Value::Null).unwrap();
         let mut previous = snapshot(behavior, &state);
         let mut activates = Vec::new();

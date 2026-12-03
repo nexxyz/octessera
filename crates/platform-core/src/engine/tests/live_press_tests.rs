@@ -20,7 +20,7 @@ fn a_press_without_note_preview_plays_at_the_next_step() {
     .unwrap();
     let kinds = |engine: &mut NativeLayerEngine| {
         engine
-            .tick(120.0)
+            .tick()
             .unwrap()
             .event_intents
             .into_iter()
@@ -30,7 +30,7 @@ fn a_press_without_note_preview_plays_at_the_next_step() {
     };
     let press = |engine: &mut NativeLayerEngine| {
         engine
-            .on_input_with_events(DeviceInput::GridPress { x: 2, y: 1 }, 120.0)
+            .on_input_with_events(DeviceInput::GridPress { x: 2, y: 1 })
             .unwrap()
             .events
     };
@@ -47,7 +47,7 @@ fn a_press_without_note_preview_plays_at_the_next_step() {
 fn a_tile_a_behavior_plays_live_at_its_step_comes_back_as_a_live_tile() {
     let mut engine = NativeLayerEngine::new(base_config()).unwrap();
     let played = |engine: &mut NativeLayerEngine, down: bool| {
-        let mut context = BehaviorContext::new(120.0);
+        let mut context = BehaviorContext::new();
         context.play_tile(4, 1, down);
         context.play_tile(GRID_WIDTH, 0, down);
         engine
@@ -66,7 +66,7 @@ fn a_tile_a_behavior_plays_live_at_its_step_comes_back_as_a_live_tile() {
         played(&mut engine, false),
         [(4, 1, TileTriggerKind::Deactivate)]
     );
-    assert!(engine.tick(120.0).unwrap().live_tiles.is_empty());
+    assert!(engine.tick().unwrap().live_tiles.is_empty());
 }
 
 /// Keys at immediate quantize and the Looper play every press live, key down at the press and up
@@ -102,7 +102,7 @@ fn keys_and_the_looper_play_their_presses_live_and_a_game_never() {
             DeviceInput::GridPress { x: 3, y: 2 },
             DeviceInput::GridRelease { x: 3, y: 2 },
         ] {
-            let result = engine.on_input_with_events(input, 120.0).unwrap();
+            let result = engine.on_input_with_events(input).unwrap();
             played.extend(
                 result
                     .live_tiles

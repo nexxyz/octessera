@@ -172,7 +172,6 @@ pub(crate) fn major_triad_mapping_precedes_play_transpose_for_synth_and_midi() {
         let messages = runner
             .messages_with_input_result(platform_core::NativeInputResult {
                 events: mapped.events,
-                emitted_events: Vec::new(),
                 mapped_intents: mapped.intents,
                 event_intents: vec![Some(intent)],
                 live_tiles: Vec::new(),
