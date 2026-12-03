@@ -54,9 +54,9 @@ broken_start() {
     "restarts=$(systemctl show -p NRestarts --value "$service") active=$(systemctl is-active "$service")" \
     "files_intact=$([ "$(clone_hashes)" = "$before" ] && echo yes || echo no)" >> stores.log
 }
-# System files with an unknown key (top level and in runtimeConfig) and a truncated patch must each stop at the restore
-# screen and keep the files. The screen's choices take the hardware encoders only, so the uinput
-# keyboard cannot pick one.
+# System files with an unknown key (top level and in runtimeConfig) and a truncated patch must each
+# stop at the restore screen and keep the files. The screen's choices take the hardware encoders
+# only, so the uinput keyboard cannot pick one.
 bad_stores() {
   local start_sandbox=$sandbox setup
   for setup in unknown_key unknown_runtime_key truncated_patch; do

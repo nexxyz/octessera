@@ -1,6 +1,6 @@
 use super::{UserPreferenceDelta, Value};
 use crate::native_runner::system_scalars::{system_scalar, system_scalar_keys};
-use crate::native_runner::validate_user_data_config_payload;
+use crate::native_runner::{is_retired_system_scalar, validate_user_data_config_payload};
 use serde_json::Map;
 use std::collections::BTreeMap;
 
@@ -69,7 +69,7 @@ pub(super) fn overlay_projection(system: &mut Value, restored: &Value) -> Result
 }
 
 pub(super) fn shape(delta: &UserPreferenceDelta) -> Result<(), String> {
-    for (key, value) in &delta.values {
+    for (key, value) in current_values(delta) {
         if system_scalar(key).is_some() {
             if !value.is_boolean() && !value.is_number() && !value.is_string() {
                 return Err(format!("preferences.{key} has an invalid value"));
@@ -109,11 +109,19 @@ pub(super) fn apply(
         .get_mut("runtimeConfig")
         .and_then(Value::as_object_mut)
         .ok_or_else(|| "canonical defaults.runtimeConfig must be an object".to_string())?;
-    for (key, value) in &delta.values {
+    for (key, value) in current_values(delta) {
         merge_value(runtime.entry(key.clone()).or_insert(Value::Null), value);
     }
     validate_user_data_config_payload(&output)?;
     Ok(output)
+}
+
+/// A backup's preferences without the System settings that went since it was made.
+fn current_values(delta: &UserPreferenceDelta) -> impl Iterator<Item = (&String, &Value)> {
+    delta
+        .values
+        .iter()
+        .filter(|(key, _)| !is_retired_system_scalar(key))
 }
 
 fn merge_value(target: &mut Value, source: &Value) {

@@ -44,29 +44,6 @@ pub(crate) fn link_arp_payload_round_trips_and_rejects_out_of_range() {
     }
 }
 
-/// A patch saved with the Arp's whole-step Step and its Length in ms loads at the default Speed
-/// and Synced, the two retired keys dropped.
-#[test]
-fn a_patch_saved_with_the_arp_step_and_length_loads_at_the_default_speed() {
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let mut payload = runner.config_payload();
-    let arp = &mut payload["runtimeConfig"]["layers"][0]["link"]["arp"];
-    arp["stepIntervalSteps"] = json!(3);
-    arp["noteLengthMs"] = json!(400);
-    arp.as_object_mut().unwrap().remove("speed");
-    arp.as_object_mut().unwrap().remove("timing");
-    runner
-        .apply_config_payload(payload)
-        .expect("a patch with the old Arp keys loads");
-    let arp = runner.layers[0].link.arp;
-    assert_eq!(
-        (arp.speed, arp.timing),
-        (ArpSpeed::default(), ArpTiming::Synced)
-    );
-    let saved = &runner.config_payload()["runtimeConfig"]["layers"][0]["link"]["arp"];
-    assert!(saved.get("stepIntervalSteps").is_none() && saved.get("noteLengthMs").is_none());
-}
-
 /// A mode change from the menu lands on both apply paths and leaves the pool's keys down.
 #[test]
 pub(crate) fn link_arp_menu_apply_paths_round_trip_the_mode() {

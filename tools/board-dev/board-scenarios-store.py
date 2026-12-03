@@ -246,22 +246,6 @@ def main():
         owner = os.stat(store)
         (store / "patches").mkdir(exist_ok=True)
         os.chown(store / "patches", owner.st_uid, owner.st_gid)
-        # A store saved before the One-Shot redesign, Live Inst or step-fraction Delays gains the Gate
-        # keys, Live Inst and each event's Delay and loses Link's One-Shot Len, Arp Source and
-        # whole-step Delays at the first save; in the old shape no preset could match the saved patch
-        # again.
-        for instrument in music["instruments"]:
-            for key, default in (("gateMode", "ms"), ("gateMs", 150), ("gateNote", "1/16")):
-                instrument.setdefault(key, default)
-        for layer in music["layers"]:
-            link = layer["link"]
-            link.pop("oneShotLengthMs", None)
-            link.get("arp", {}).pop("source", None)
-            on = link.get("mapping", {}).get("activate", {})
-            link.setdefault("liveInst", on.get("slot", "none") if on.get("action") == "note_on" else "none")
-            for event in link.get("mapping", {}).values():
-                event.pop("delaySteps", None)
-                event.setdefault("delay", "0")
         for name, note_length in (("A", 301), ("AB", 302)):
             preset = json.loads(json.dumps(patch))
             preset["runtimeConfig"]["instruments"][0]["gateMs"] = note_length

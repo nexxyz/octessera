@@ -1,12 +1,9 @@
+use super::config_documents::SYSTEM_DOCUMENT_KIND;
+use super::CONFIG_KIND;
 use serde_json::{Map, Value};
 
-#[cfg(test)]
-pub(super) const SYSTEM_DOCUMENTS: &[&str] = &[
-    super::config_documents::SYSTEM_DOCUMENT_KIND,
-    super::CONFIG_KIND,
-];
-#[cfg(test)]
-pub(super) const PATCH_DOCUMENTS: &[&str] = &[super::PATCH_KIND, super::CONFIG_KIND];
+pub(super) const SYSTEM_DOCUMENTS: &[&str] = &[SYSTEM_DOCUMENT_KIND, CONFIG_KIND];
+pub(super) const PATCH_DOCUMENTS: &[&str] = &[super::PATCH_KIND, CONFIG_KIND];
 
 struct AddedKey {
     kinds: &'static [&'static str],

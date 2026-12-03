@@ -230,7 +230,7 @@ pub(crate) use link_arp_mode::{ArpMode, ArpSpeed, ArpTiming};
 pub(crate) use link_scan::{scan_line_strategy, ScanAxis, ScanDirection, ScanLanes, ScanMode};
 pub(crate) use midi_settings::MidiSendInstruments;
 pub use persistence_intent::NativePersistenceIntent;
-pub(crate) use retired_config_keys::without_retired_keys;
+pub(crate) use retired_config_keys::{is_retired_system_scalar, without_retired_keys};
 pub use runner_config::NativeRunnerConfig;
 pub use signal_view::set_signal_analysis_worker_start;
 pub use snapshot::scene::{

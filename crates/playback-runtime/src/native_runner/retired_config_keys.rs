@@ -1,5 +1,13 @@
-use super::added_config_keys::{for_each_object, is_kind};
-use serde_json::Value;
+use super::added_config_keys::{for_each_object, is_kind, PATCH_DOCUMENTS, SYSTEM_DOCUMENTS};
+use serde_json::{Map, Value};
+
+/// Whether `key` is a System setting that went, as the retired keys below list it: a backup's
+/// preferences skip it, and an Aux turn or a Faders tile on one loads with no target.
+pub(crate) fn is_retired_system_scalar(key: &str) -> bool {
+    RETIRED_RUNTIME_KEYS
+        .iter()
+        .any(|(documents, path, _)| *documents == SYSTEM_DOCUMENTS && *path == [key])
+}
 
 type RetiredKey = (
     &'static [&'static str],
@@ -7,14 +15,45 @@ type RetiredKey = (
     fn(&Value) -> bool,
 );
 
+#[cfg(not(test))]
 const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[];
+/// Unit tests run every retired-key path on one synthetic System setting.
+#[cfg(test)]
+const RETIRED_RUNTIME_KEYS: &[RetiredKey] =
+    &[(SYSTEM_DOCUMENTS, &[tests::RETIRED_TEST_SETTING], |_| true)];
 
 /// Loading drops each runtime key in `RETIRED_RUNTIME_KEYS` from documents of the listed kinds
-/// when its saved value passes the entry's check (a `*` step stands for every array item). Use an
+/// when its saved value passes the entry's check (a `*` step stands for every array item), and a
+/// patch's Aux turns and Faders tiles on a retired System setting load with no target. Use an
 /// entry only for a value that can go; anything a save still needs means normalizing the existing
 /// stores.
 pub(crate) fn without_retired_keys(document: &Value) -> Value {
-    without_runtime_keys(document, RETIRED_RUNTIME_KEYS)
+    let mut cleaned = without_runtime_keys(document, RETIRED_RUNTIME_KEYS);
+    if is_kind(document, PATCH_DOCUMENTS) {
+        if let Some(runtime) = cleaned.get_mut("runtimeConfig") {
+            for bank in ["auxBindings", "shiftAuxBindings"] {
+                for_each_object(runtime, &[bank], &mut |bank| {
+                    for binding in bank.values_mut().filter_map(Value::as_object_mut) {
+                        clear_retired_target(binding, "turnKey");
+                    }
+                });
+            }
+            for_each_object(runtime, &["faders", "tiles", "*"], &mut |tile| {
+                clear_retired_target(tile, "target");
+            });
+        }
+    }
+    cleaned
+}
+
+fn clear_retired_target(object: &mut Map<String, Value>, field: &str) {
+    if object
+        .get(field)
+        .and_then(Value::as_str)
+        .is_some_and(is_retired_system_scalar)
+    {
+        object.insert(field.into(), Value::Null);
+    }
 }
 
 fn without_runtime_keys(document: &Value, keys: &[RetiredKey]) -> Value {
@@ -40,6 +79,21 @@ mod tests {
     use super::super::{compose_local_system_patch_documents, split_system_patch_documents};
     use super::{without_runtime_keys, RetiredKey};
     use serde_json::{json, Value};
+
+    pub(super) const RETIRED_TEST_SETTING: &str = "retiredTestSetting";
+
+    #[test]
+    fn a_system_saved_with_a_retired_setting_loads_without_it() {
+        let full: Value = crate::pi_default_config();
+        let documents = split_system_patch_documents(&full).unwrap();
+        let mut old_system = documents.system.clone();
+        old_system["runtimeConfig"][RETIRED_TEST_SETTING] = json!(true);
+        let composed = compose_local_system_patch_documents(&old_system, &documents.patch)
+            .expect("a System with a retired setting loads");
+        assert!(composed["runtimeConfig"]
+            .get(RETIRED_TEST_SETTING)
+            .is_none());
+    }
 
     #[test]
     fn a_retired_runtime_key_is_dropped_before_the_strict_checks() {

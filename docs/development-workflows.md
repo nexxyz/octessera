@@ -168,7 +168,8 @@ a store from each released version from 0.8.15 on (add `system.json` and
 `default.patch.json` for every new release, split from that release's shipped
 defaults with its own `split_default_config`), and `cargo test -p
 playback-runtime --test saved_store_fixtures` loads them all, along with the
-shipped defaults and the e2e scenario patch.
+shipped defaults and the e2e scenario patch. Regenerate `v0.8.15` from the
+tagged release's defaults when 0.8.15 is cut.
 
 Removing a key a save still needs, renaming, or re-ranging a saved key can still
 stop a board from booting its own store. Until a beta there are no concrete

@@ -350,3 +350,56 @@ fn preference_projection_keeps_every_system_scalar() {
         ]
     );
 }
+
+/// The synthetic System setting the unit tests' retired-key table lists.
+const RETIRED_SETTING: &str = "retiredTestSetting";
+
+/// A backup made before a System setting retired names it in its preferences and may
+/// have an Aux turn or a Faders tile on it; it restores without the setting and those targets.
+#[test]
+fn a_backup_naming_a_retired_system_setting_restores_without_it() {
+    let canonical = canonical_defaults();
+    let mut preferences = UserPreferenceDelta::empty();
+    preferences
+        .values
+        .insert(RETIRED_SETTING.into(), json!(true));
+    preferences
+        .values
+        .insert("displayBrightness".into(), json!(6));
+    let applied = apply_user_preference_delta(&canonical, &preferences).unwrap();
+    assert!(applied["runtimeConfig"].get(RETIRED_SETTING).is_none());
+    assert_eq!(applied["runtimeConfig"]["displayBrightness"], 6);
+
+    let mut old = normalize_user_data_patch_payload(canonical.clone(), &canonical).unwrap();
+    old["runtimeConfig"]["auxBindings"]["aux1"]["turnKey"] = json!(RETIRED_SETTING);
+    let tile = old["runtimeConfig"]["faders"]["tiles"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|tile| tile["type"] == "param")
+        .unwrap();
+    tile["target"] = json!(RETIRED_SETTING);
+    let place = (tile["x"].clone(), tile["y"].clone());
+    validate_canonical_patch(&old, &canonical, "currentState.patch").unwrap();
+    let restored = apply_user_data_patch_and_preferences(&canonical, &old, &preferences).unwrap();
+    let system = split_system_patch_documents(&canonical).unwrap().system;
+    let composed = compose_system_patch_documents(&system, &old).unwrap();
+    for loaded in [&restored, &composed] {
+        let runtime = &loaded["runtimeConfig"];
+        let aux1 = &runtime["auxBindings"]["aux1"];
+        assert!(aux1.is_object(), "{aux1}");
+        assert_eq!(aux1["turnKey"], Value::Null);
+        assert_eq!(
+            aux1["pressAction"],
+            canonical["runtimeConfig"]["auxBindings"]["aux1"]["pressAction"]
+        );
+        let tile = runtime["faders"]["tiles"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|tile| (tile["x"].clone(), tile["y"].clone()) == place)
+            .unwrap();
+        assert_eq!(tile["type"], "param");
+        assert_eq!(tile["target"], Value::Null);
+    }
+}
