@@ -178,6 +178,21 @@ fn bounce_keeps_its_leg_when_the_key_due_next_leaves() {
     assert_eq!(notes(&played), [a, b, c, d, b, a, b, d]);
 }
 
+/// Bounce on its way up turns at the new top when its top note leaves just as it is due, so the
+/// note before it does not play twice in a row.
+#[test]
+fn bounce_turns_at_the_new_top_when_the_top_note_due_leaves() {
+    let [a, b, c, _] = row_notes();
+    let mut runner = arp_keys(ArpMode::Bounce, "1/8");
+    for x in [1, 2, 3, 4] {
+        press(&mut runner, x);
+    }
+    let mut played = turns(&mut runner, 47);
+    release(&mut runner, 4);
+    played.extend(turns(&mut runner, 48));
+    assert_eq!(notes(&played), [a, b, c, b, a, b, c]);
+}
+
 /// Bounce on its way up goes on climbing past a key that joins above its top note just as that
 /// note is due, rather than turning down at once.
 #[test]

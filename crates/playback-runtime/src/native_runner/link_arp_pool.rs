@@ -5,7 +5,7 @@
 use super::held_keys::KeyPress;
 use super::link_arp_clock::ArpTime;
 use super::link_arp_order::{NoteId, Pass, Pattern, PatternNote};
-use super::{ArpSpeed, ArpTiming, NativeLinkArp};
+use super::{ArpMode, ArpSpeed, ArpTiming, NativeLinkArp};
 use platform_core::{INSTRUMENT_COUNT, LAYER_COUNT};
 
 /// A Retrig hit's place among its event's hits, for its key's place in the Arp pool: the time
@@ -98,9 +98,10 @@ impl ArpPool {
     }
 
     /// Goes on after keys joined or left from the first note of `upcoming` still in the
-    /// pattern, so keys leaving before it skip nothing, on Bounce on the leg that note was on; a
-    /// pass that was over, or whose notes still to play all left, is over, so the next turn
-    /// starts a new one.
+    /// pattern, so keys leaving before it skip nothing, on Bounce on the leg that note was on, a
+    /// note on its way down that is the new top skipped, so Bounce turns there without playing
+    /// it twice; a pass that was over, or whose notes still to play all left, is over, so the
+    /// next turn starts a new one.
     pub(super) fn follow(
         &mut self,
         upcoming: Upcoming,
@@ -117,8 +118,10 @@ impl ArpPool {
             .iter()
             .enumerate()
             .find_map(|(index, id)| {
-                let down = 2 * (self.place + index) > turns;
-                pattern.place_of(&self.keys, *id, down)
+                let down = arp.mode == ArpMode::Bounce && 2 * (self.place + index) > turns;
+                pattern
+                    .place_of(&self.keys, *id, down)
+                    .filter(|place| !down || 2 * place > pattern.turns())
             })
             .unwrap_or(pattern.turns());
         self.put_back(pattern);
