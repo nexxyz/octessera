@@ -32,7 +32,7 @@ pub(crate) fn play_xy_binding_updates_native_runtime_config() {
 pub(crate) fn xy_mapping_execute_action_keeps_menu_on_xy_axis_picker() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.play_mode = PlayMode::Xy;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner.menu.focus_item_key("xy:x"));
 
     runner
@@ -332,7 +332,7 @@ pub(crate) fn range_rows_edit_xy_and_param_mod_bindings_only() {
         32.0,
         1.0,
     ));
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     assert!(runner.menu.focus_item_key("xy:x.rangeMin"));
     runner.menu.state.editing = true;
@@ -375,7 +375,7 @@ pub(crate) fn aux_numeric_binding_picker_hides_range_rows() {
             },
         })
         .unwrap();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     assert!(!runner.menu.focus_item_key("aux:0:turn.rangeMin"));
     assert!(!runner.menu.focus_item_key("aux:0:turn.rangeMax"));

@@ -242,7 +242,7 @@ pub(super) fn fuzz_runner(seed: u64) -> NativeRunner {
     }
     runner.skip_startup_splash();
     runner.send(HostMessage::TransportStop).unwrap();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner
 }
 

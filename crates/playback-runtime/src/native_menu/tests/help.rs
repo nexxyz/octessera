@@ -6,11 +6,10 @@ const MENU_HELP_TSV: &str = include_str!("../../../../../resources/menu-help-tex
 #[test]
 pub(crate) fn native_menu_help_targets_resolve_to_specific_tsv_rows() {
     let mut targets = Vec::new();
-    for config in representative_help_configs()
+    for menu in representative_help_menus()
         .into_iter()
-        .chain(super::row_width::behavior_configs())
+        .chain(super::row_width::behavior_menus())
     {
-        let menu = NativeMenuModel::new(config);
         targets.extend(
             menu.help_targets()
                 .into_iter()
@@ -31,9 +30,9 @@ pub(crate) fn native_menu_help_targets_resolve_to_specific_tsv_rows() {
 
 #[test]
 pub(crate) fn configure_wifi_uses_a_stable_resolvable_action_help_key() {
-    let target = representative_help_configs()
+    let target = representative_help_menus()
         .into_iter()
-        .flat_map(|config| NativeMenuModel::new(config).help_targets())
+        .flat_map(|menu| menu.help_targets())
         .find(|target| target.key == "action:system_configure_wifi")
         .expect("configure WiFi help target");
     let entry =
@@ -115,9 +114,11 @@ fn fx_bus_parameter_help_target(
     parameter: &str,
     label: &str,
 ) -> NativeMenuHelpTarget {
+    let mut fx_buses = config().fx_buses.to_vec();
+    fx_buses[0].slots[0].fx_type = slot_type.into();
+    fx_buses[0].slots[0].params = serde_json::json!({});
     let mut config = config();
-    config.fx_buses[0].slot1_type = slot_type.into();
-    config.fx_buses[0].slot1_params = serde_json::json!({});
+    config.fx_buses = &fx_buses;
     NativeMenuModel::new(config)
         .help_targets()
         .into_iter()
@@ -412,14 +413,9 @@ pub(crate) fn native_menu_group_help_rows_match_current_paths() {
 
 #[test]
 pub(crate) fn populated_sample_browser_help_uses_actual_sample_action_keys() {
-    let config = representative_help_configs()
-        .into_iter()
-        .find(|config| config.sample_browser.is_some())
-        .expect("sample browser config");
-    let menu = NativeMenuModel::new(config);
-    let keys = menu
-        .help_targets()
-        .into_iter()
+    let keys = representative_help_menus()
+        .iter()
+        .flat_map(NativeMenuModel::help_targets)
         .filter(|target| target.path.contains("S1 Browse"))
         .map(|target| target.key)
         .collect::<Vec<_>>();

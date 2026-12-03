@@ -55,7 +55,7 @@ pub(crate) fn entering_build_or_link_clears_active_play_overlay_but_keeps_select
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.play_mode = PlayMode::Pan;
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Pan);
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     let build_response = device_input(
         &mut runner,

@@ -1,27 +1,21 @@
-use crate::native_runner::play_pages::PlayMode;
 use crate::native_runner::{
-    ArpMode, ArpSpeed, ArpTiming, AudioOptimization, AudioOutputSet, AuxPriority, InstrumentType,
-    LaneCurve, MidiSendInstruments, ScanAxis, ScanDirection, ScanLanes, ScanMode,
-    TriggerProbabilityMode, UsbDataRole,
+    AudioOptimization, AudioOutputSet, AuxPriority, MidiSendInstruments, NativeFxBus,
+    NativeInstrumentSlot, NativeLinkLayer, NativeSampleBrowser, UsbDataRole,
 };
 use crate::protocol::SyncSource;
-use platform_core::{NoteBehavior, RangeMode, TriggerAction};
-use realtime_engine::synth::{DspRuntimeConfig, MixerRoute, VoiceStealingMode};
+use realtime_engine::synth::{DspRuntimeConfig, VoiceStealingMode};
 
 use super::{NativeMenuAction, NativeMenuItem, NativeParamBindingSpec};
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct NativeMenuConfig {
-    pub behavior_id: String,
+#[derive(Clone, Debug)]
+pub struct NativeMenuConfig<'a> {
     pub build_items: Vec<NativeMenuItem>,
     pub build_items_by_layer: Vec<Vec<NativeMenuItem>>,
     pub random_seed: u16,
     pub behavior_target_items: Vec<Vec<NativeMenuItem>>,
     pub dsp_config: DspRuntimeConfig,
     pub layer_labels: Vec<String>,
-    pub layer_names: Vec<String>,
-    pub layer_auto_names: Vec<bool>,
-    pub link_layers: Vec<NativeLinkLayerConfig>,
+    pub link_layers: Vec<&'a NativeLinkLayer>,
     pub active_layer_index: usize,
     pub link_lfos: [NativeLinkLfoConfig; 8],
     pub midi_cc_mappings: [NativeMidiCcConfig; 8],
@@ -34,55 +28,15 @@ pub struct NativeMenuConfig {
     pub aux_bindings: Vec<NativeAuxBindingConfig>,
     pub shift_aux_bindings: Vec<NativeAuxBindingConfig>,
     pub instrument_labels: Vec<String>,
-    pub instrument_names: Vec<String>,
-    pub instrument_types: Vec<InstrumentType>,
-    pub instrument_auto_names: Vec<bool>,
-    pub instrument_note_behaviors: Vec<NoteBehavior>,
-    pub instrument_routes: Vec<MixerRoute>,
-    pub instrument_volumes: Vec<u8>,
-    pub instrument_pan_positions: Vec<u8>,
-    pub instrument_sample_slots: Vec<usize>,
-    pub instrument_sample_paths: Vec<Vec<Option<String>>>,
-    pub instrument_sample_availability: Vec<Vec<NativeSampleAvailability>>,
-    pub instrument_synth_configs: Vec<serde_json::Value>,
-    pub instrument_fm_configs: Vec<serde_json::Value>,
-    pub instrument_pluck_configs: Vec<serde_json::Value>,
-    pub instrument_drum_configs: Vec<serde_json::Value>,
-    pub instrument_drum_selected_voices: Vec<usize>,
-    pub instrument_synth_osc1_waveforms: Vec<String>,
-    pub instrument_synth_osc2_waveforms: Vec<String>,
-    pub instrument_synth_filter_types: Vec<String>,
-    pub instrument_synth_filter_cutoffs: Vec<u16>,
-    pub instrument_synth_gain_pct: Vec<u8>,
-    pub instrument_synth_filter_resonance: Vec<u8>,
-    pub instrument_sample_tune_semis: Vec<i8>,
-    pub instrument_sample_gain_pct: Vec<u16>,
-    pub instrument_sample_base_velocity: Vec<u8>,
-    pub instrument_sample_amp_velocity_sensitivity_pct: Vec<u8>,
-    pub instrument_sample_velocity_levels_enabled: Vec<bool>,
-    pub instrument_sample_follow_transpose: Vec<bool>,
-    pub instrument_sample_follow_pitch: Vec<bool>,
-    pub instrument_note_off_cuts: Vec<bool>,
-    pub instrument_tile_stamps: Vec<NativeMenuTileStamp>,
-    /// Each instrument's selected sample slot's Start and Loop rows.
-    pub instrument_sample_playback: Vec<NativeSamplePlayback>,
-    pub instrument_midi_drums: Vec<NativeMenuMidiDrum>,
-    pub instrument_note_gates: Vec<NativeMenuNoteGate>,
-    pub instrument_sample_velocity_high: Vec<u8>,
-    pub instrument_sample_velocity_medium: Vec<u8>,
-    pub instrument_sample_velocity_low: Vec<u8>,
-    pub instrument_sample_amp_envs: Vec<serde_json::Value>,
-    pub instrument_sample_filters: Vec<serde_json::Value>,
-    pub instrument_sample_filter_envs: Vec<serde_json::Value>,
-    pub instrument_midi_enabled: Vec<bool>,
-    pub instrument_midi_channels: Vec<u8>,
-    pub instrument_midi_velocity: Vec<u8>,
-    pub fx_buses: Vec<NativeFxBusConfig>,
-    pub global_fx_slots: Vec<String>,
-    pub global_fx_params: Vec<serde_json::Value>,
-    pub sample_browser: Option<NativeSampleBrowserConfig>,
-    pub sample_favourite_dirs: Vec<String>,
-    pub sample_builtin_favourite_dirs: Vec<String>,
+    pub instruments: &'a [NativeInstrumentSlot],
+    pub instrument_sample_availability: &'a [Vec<NativeSampleAvailability>],
+    pub instrument_drum_selected_voices: &'a [usize],
+    pub fx_buses: &'a [NativeFxBus],
+    pub global_fx_slots: &'a [String],
+    pub global_fx_params: &'a [serde_json::Value],
+    pub sample_browser: Option<&'a NativeSampleBrowser>,
+    pub sample_favourite_dirs: &'a [String],
+    pub sample_builtin_favourite_dirs: &'a [String],
     pub master_volume: u8,
     pub velocity_scale_pct: u16,
     pub velocity_curve: String,
@@ -133,7 +87,6 @@ pub struct NativeMenuConfig {
     pub bluetooth_paired: Vec<(String, String)>,
     pub bluetooth_found: Vec<(String, String)>,
     pub bluetooth_searching: bool,
-    pub play_mode: PlayMode,
     pub play_fx_type: String,
     pub play_fx_target: String,
     pub play_fx_params: serde_json::Map<String, serde_json::Value>,
@@ -178,60 +131,6 @@ pub struct NativeAuxBindingConfig {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct NativeLinkLayerConfig {
-    pub scan_mode: ScanMode,
-    pub scan_axis: ScanAxis,
-    pub scan_unit: String,
-    pub scan_direction: ScanDirection,
-    pub scan_sections: u8,
-    pub scan_lanes: ScanLanes,
-    pub note_preview: bool,
-    pub live_slot: usize,
-    pub activate_slot: usize,
-    pub activate_action: TriggerAction,
-    pub activate_timing: LinkEventTimingConfig,
-    pub stable_slot: usize,
-    pub stable_action: TriggerAction,
-    pub stable_timing: LinkEventTimingConfig,
-    pub deactivate_slot: usize,
-    pub deactivate_action: TriggerAction,
-    pub deactivate_timing: LinkEventTimingConfig,
-    pub trigger_probability_mode: TriggerProbabilityMode,
-    pub trigger_probability_low_pct: u8,
-    pub trigger_probability_high_pct: u8,
-    pub trigger_probability_note_offs: bool,
-    pub seeded: bool,
-    pub lowest_note: u8,
-    pub highest_note: u8,
-    pub starting_note: u8,
-    pub scale: String,
-    pub root: String,
-    pub out_of_range: RangeMode,
-    pub x_pitch_enabled: bool,
-    pub x_pitch_steps: i32,
-    pub x_pitch_restart_each_section: bool,
-    pub y_pitch_enabled: bool,
-    pub y_pitch_steps: i32,
-    pub y_pitch_restart_each_section: bool,
-    pub x_velocity: NativeValueLaneConfig,
-    pub x_filter_cutoff: NativeValueLaneConfig,
-    pub x_filter_resonance: NativeValueLaneConfig,
-    pub y_velocity: NativeValueLaneConfig,
-    pub y_filter_cutoff: NativeValueLaneConfig,
-    pub y_filter_resonance: NativeValueLaneConfig,
-    pub arp: NativeLinkArpConfig,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct NativeLinkArpConfig {
-    pub mode: ArpMode,
-    pub speed: ArpSpeed,
-    pub timing: ArpTiming,
-    pub gate_pct: u8,
-    pub octave_spread: u8,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NativeLinkLfoConfig {
     pub enabled: bool,
     pub target: Option<NativeParamBindingSpec>,
@@ -257,50 +156,6 @@ pub struct NativeFadersConfig {
     pub tile_type: String,
     pub tile_actions: [Option<NativeMenuAction>; 2],
     pub tile_target: Option<NativeParamBindingSpec>,
-}
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct LinkEventTimingConfig {
-    pub delay: crate::timing_units::LinkDelay,
-    pub retrigger_count: u8,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct NativeValueLaneConfig {
-    pub enabled: bool,
-    pub from: u8,
-    pub to: u8,
-    pub grid_offset: i32,
-    pub curve: LaneCurve,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct NativeSampleBrowserConfig {
-    pub instrument_slot: usize,
-    pub sample_slot: usize,
-    pub dir: String,
-    pub entries: Vec<NativeSampleEntryConfig>,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct NativeSampleEntryConfig {
-    pub name: String,
-    pub path: String,
-    pub is_dir: bool,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct NativeFxBusConfig {
-    pub name: String,
-    pub slot1_type: String,
-    pub slot1_params: serde_json::Value,
-    pub slot2_type: String,
-    pub slot2_params: serde_json::Value,
-    pub slot3_type: String,
-    pub slot3_params: serde_json::Value,
-    pub pan_pos: u8,
-    pub volume_pct: u8,
-    pub auto_name: bool,
 }
 
 /// What Assign stamps onto grid tiles, as shown in the Sampler and Drum menus.

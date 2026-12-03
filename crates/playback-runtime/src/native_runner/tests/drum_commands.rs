@@ -16,7 +16,7 @@ fn drum_runner() -> NativeRunner {
     let mut payload = runner.config_payload();
     payload["runtimeConfig"]["instruments"][0]["type"] = json!("drum");
     runner.apply_config_payload(payload).unwrap();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let _ = runner.messages_with_snapshot().unwrap();
     runner
 }
@@ -111,7 +111,7 @@ fn sound_is_structural_but_kit_voice_and_common_numeric_edits_are_typed() {
 fn aux_and_xy_next_hit_voice_targets_emit_only_voice_scoped_scalars() {
     let mut runner = drum_runner();
     runner.drum_selected_voices[0] = 2;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner.transport.transport = RuntimeTransportState::Playing;
     assert!(!super::super::modulation::audio::is_live_link_lfo_target(
         "instruments.0.drum.voices.2.tonePct"
@@ -138,7 +138,7 @@ fn aux_and_xy_next_hit_voice_targets_emit_only_voice_scoped_scalars() {
 
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
     runner.xy.smoothing_ms = 0;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner
         .menu
         .focus_item_key("xy:x.instruments.0.drum.voices.2.decayMs"));

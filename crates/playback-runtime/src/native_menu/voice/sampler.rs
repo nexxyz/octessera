@@ -1,5 +1,5 @@
 use super::super::sample_browser_menu::sample_browser_group;
-use super::super::voice_config_read::{cutoff_hz_to_display, sample_number, sample_string};
+use super::super::voice_config_read::{config_number, config_string, cutoff_hz_to_display};
 use super::super::voice_env_groups::sample_env_group;
 use super::tile_stamp_items::tile_stamp_items;
 use super::{
@@ -15,7 +15,7 @@ use crate::native_menu::{FactoryLoadKind, PlatformAction};
 use crate::native_menu::{FILTER_ENV_AMOUNT_PCT, FILTER_KEY_TRACKING_PCT, FILTER_RESONANCE};
 
 pub(super) fn sampler_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> NativeMenuItem {
-    let sample_slot = config.sample_slot.min(7);
+    let sample_slot = config.slot.selected_sample_slot.min(7);
     let mut children = vec![
         factory_load_group(
             FactoryLoadKind::SampleKit,
@@ -32,13 +32,14 @@ pub(super) fn sampler_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> 
         loaded_sample_item(
             config.index,
             sample_slot,
-            config.sample_paths,
+            &config.slot.sample_paths,
             config.sample_availability,
         ),
         sample_browser_group(
             config.index,
             sample_slot,
             config
+                .slot
                 .sample_paths
                 .get(sample_slot)
                 .and_then(Option::as_deref),
@@ -49,12 +50,12 @@ pub(super) fn sampler_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> 
     ];
     children.extend(sample_playback_items(
         &format!("{prefix}.sample.slots.{sample_slot}"),
-        config.sample_playback,
+        config.slot.sample_playback[config.slot.selected_sample_slot],
     ));
     children.extend(tile_stamp_items(
         config,
         prefix,
-        config.sample_velocity_levels_enabled,
+        config.slot.sample_velocity_levels_enabled,
     ));
     children.extend([
         action_item(
@@ -68,7 +69,7 @@ pub(super) fn sampler_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> 
         number_item(
             "Tune",
             format!("{prefix}.sample.tuneSemis"),
-            i32::from(config.sample_tune_semis),
+            i32::from(config.slot.sample_tune_semis),
             -24,
             24,
             1,
@@ -76,17 +77,17 @@ pub(super) fn sampler_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> 
         bool_item(
             "Follow Transp.",
             format!("{prefix}.sample.followTranspose"),
-            config.sample_follow_transpose,
+            config.slot.sample_follow_transpose,
         ),
         bool_item(
             "Follow Pitch",
             format!("{prefix}.sample.followPitch"),
-            config.sample_follow_pitch,
+            config.slot.sample_follow_pitch,
         ),
         number_item(
             "Gain",
             format!("{prefix}.sample.amp.gainPct"),
-            i32::from(config.sample_gain_pct),
+            i32::from(config.slot.sample_gain_pct),
             0,
             i32::from(SAMPLE_GAIN_MAX_PCT),
             1,
@@ -94,7 +95,7 @@ pub(super) fn sampler_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> 
         number_item(
             "Base Vel",
             format!("{prefix}.sample.baseVelocity"),
-            i32::from(config.sample_base_velocity),
+            i32::from(config.slot.sample_base_velocity),
             1,
             127,
             1,
@@ -102,10 +103,10 @@ pub(super) fn sampler_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> 
         bool_item(
             "Vel Levels",
             format!("{prefix}.sample.velocityLevelsEnabled"),
-            config.sample_velocity_levels_enabled,
+            config.slot.sample_velocity_levels_enabled,
         ),
     ]);
-    if config.sample_velocity_levels_enabled {
+    if config.slot.sample_velocity_levels_enabled {
         children.push(velocity_levels_group(config, prefix));
     }
     children.extend([
@@ -118,14 +119,14 @@ pub(super) fn sampler_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> 
                     vec!["lowpass", "highpass", "bandpass", "notch"],
                     selected_index(
                         &["lowpass", "highpass", "bandpass", "notch"],
-                        sample_string(config.sample_filter, &["type"], "lowpass").as_str(),
+                        config_string(&config.slot.sample_filter, &["type"], "lowpass"),
                     ),
                 ),
                 number_item(
                     "Cutoff",
                     format!("{prefix}.sample.filter.cutoffHz"),
-                    cutoff_hz_to_display(sample_number(
-                        config.sample_filter,
+                    cutoff_hz_to_display(config_number(
+                        &config.slot.sample_filter,
                         &["cutoffHz"],
                         20_000,
                     )),
@@ -136,7 +137,7 @@ pub(super) fn sampler_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> 
                 number_item(
                     "Res",
                     format!("{prefix}.sample.filter.resonance"),
-                    sample_number(config.sample_filter, &["resonance"], 0),
+                    config_number(&config.slot.sample_filter, &["resonance"], 0),
                     FILTER_RESONANCE.0,
                     FILTER_RESONANCE.1,
                     1,
@@ -144,7 +145,7 @@ pub(super) fn sampler_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> 
                 number_item(
                     "Env Amount",
                     format!("{prefix}.sample.filter.envAmountPct"),
-                    sample_number(config.sample_filter, &["envAmountPct"], 0),
+                    config_number(&config.slot.sample_filter, &["envAmountPct"], 0),
                     FILTER_ENV_AMOUNT_PCT.0,
                     FILTER_ENV_AMOUNT_PCT.1,
                     1,
@@ -152,7 +153,7 @@ pub(super) fn sampler_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> 
                 number_item(
                     "Key Tracking",
                     format!("{prefix}.sample.filter.keyTrackingPct"),
-                    sample_number(config.sample_filter, &["keyTrackingPct"], 0),
+                    config_number(&config.slot.sample_filter, &["keyTrackingPct"], 0),
                     FILTER_KEY_TRACKING_PCT.0,
                     FILTER_KEY_TRACKING_PCT.1,
                     1,
@@ -162,13 +163,18 @@ pub(super) fn sampler_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> 
         number_item(
             "Vel Sens",
             format!("{prefix}.sample.amp.velocitySensitivityPct"),
-            i32::from(config.sample_amp_velocity_sensitivity_pct),
+            i32::from(config.slot.sample_amp_velocity_sensitivity_pct),
             0,
             100,
             1,
         ),
-        sample_env_group("Amp Env", prefix, "ampEnv", config.sample_amp_env),
-        sample_env_group("Filter Env", prefix, "filterEnv", config.sample_filter_env),
+        sample_env_group("Amp Env", prefix, "ampEnv", &config.slot.sample_amp_env),
+        sample_env_group(
+            "Filter Env",
+            prefix,
+            "filterEnv",
+            &config.slot.sample_filter_env,
+        ),
     ]);
     group("Sampler", children)
 }
@@ -232,7 +238,7 @@ fn velocity_levels_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nat
             number_item(
                 "High",
                 format!("{prefix}.sample.velocityLevels.high"),
-                i32::from(config.sample_velocity_high),
+                i32::from(config.slot.sample_velocity_high),
                 1,
                 127,
                 1,
@@ -240,7 +246,7 @@ fn velocity_levels_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nat
             number_item(
                 "Medium",
                 format!("{prefix}.sample.velocityLevels.medium"),
-                i32::from(config.sample_velocity_medium),
+                i32::from(config.slot.sample_velocity_medium),
                 1,
                 127,
                 1,
@@ -248,7 +254,7 @@ fn velocity_levels_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nat
             number_item(
                 "Low",
                 format!("{prefix}.sample.velocityLevels.low"),
-                i32::from(config.sample_velocity_low),
+                i32::from(config.slot.sample_velocity_low),
                 1,
                 127,
                 1,

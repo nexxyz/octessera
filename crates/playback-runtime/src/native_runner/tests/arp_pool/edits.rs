@@ -52,7 +52,7 @@ fn a_turns_gate_follows_the_swung_length_of_its_turn() {
 fn mode_octaves_and_gate_edits_play_from_the_next_turn() {
     let [a, b, ..] = row_notes();
     let mut runner = arp_keys(ArpMode::Up, "1/8");
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     press(&mut runner, 1);
     press(&mut runner, 2);
     let full = Some(200);
@@ -76,7 +76,7 @@ fn mode_octaves_and_gate_edits_play_from_the_next_turn() {
 #[test]
 fn a_note_preview_edit_keeps_the_pool() {
     let mut runner = arp_keys(ArpMode::Up, "1/16");
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     press(&mut runner, 1);
     press(&mut runner, 2);
     turns(&mut runner, 13);
@@ -97,7 +97,7 @@ fn a_scan_dir_flip_keeps_the_scanned_column_in_the_pool() {
     }
     runner.layers[0].link.arp.mode = ArpMode::Up;
     runner.layers[0].link.arp.speed = ArpSpeed::from_wire_name("1/64").unwrap();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let mut first = Vec::new();
     for _ in 0..48 {
         first = turns(&mut runner, 1);
@@ -132,7 +132,7 @@ fn sampler_keys(note_behavior: &str) -> NativeRunner {
     runner.set_layer_step_rate_pulses(0, 12);
     runner.layers[0].link.arp.mode = ArpMode::Up;
     runner.layers[0].link.arp.speed = ArpSpeed::from_wire_name("1/8").unwrap();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner
 }
 
@@ -274,7 +274,7 @@ fn a_midi_inst_on_a_midi_drums_channel_ends_its_turn_at_its_release() {
     drum.kind = InstrumentType::MidiDrum;
     drum.midi_drum.settings.enabled = true;
     drum.midi_drum.settings.channel = 10;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     press(&mut runner, 1);
     let mut played = routed_events(&pulse_by_pulse(&mut runner, 36), true);
     release(&mut runner, 1);
@@ -308,7 +308,7 @@ fn a_midi_drum_turn_plays_the_current_duration_and_a_cleared_tile_sits_out() {
         note: 38,
         velocity: 90,
     }];
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let lengths = |runner: &mut NativeRunner| {
         routed_events(&pulse_by_pulse(runner, 12), true)
             .into_iter()

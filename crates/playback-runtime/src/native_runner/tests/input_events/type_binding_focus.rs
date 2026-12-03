@@ -10,7 +10,7 @@ use super::*;
 fn synth_focused_on(key: &str, editing: bool) -> NativeRunner {
     let mut runner = arp_runner(ArpMode::None, 0);
     runner.instruments[0].kind = InstrumentType::Synth;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner.menu.focus_item_key(key), "{key}");
     runner.menu.state.editing = editing;
     runner
@@ -56,7 +56,7 @@ fn a_drum_has_its_auto_label_row_at_another_place_than_a_synth() {
     let place = |kind| {
         let mut runner = synth_focused_on("instruments.0.type", false);
         runner.instruments[0].kind = kind;
-        runner.menu.rebuild(runner.menu_config());
+        runner.rebuild_menu();
         assert!(runner.menu.focus_item_key("instruments.0.autoName"));
         runner.menu.state.cursor
     };

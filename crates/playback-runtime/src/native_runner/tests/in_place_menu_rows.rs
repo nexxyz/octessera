@@ -65,7 +65,7 @@ fn assert_detents_match_fresh_build(runner: &mut NativeRunner, key: &str, deltas
 pub(super) fn runner_with_instrument(kind: &str) -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::from_wire_name(kind).unwrap();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner
 }
 
@@ -100,7 +100,7 @@ fn binding_range_detents_update_their_rows_in_place() {
         100.0,
         1.0,
     ));
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     assert_detents_match_fresh_build(&mut runner, "xy:x.rangeMin", &[10, 10, 20]);
     assert_detents_match_fresh_build(&mut runner, "xy:x.rangeMax", &[-30, -40, -20]);

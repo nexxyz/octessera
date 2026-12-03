@@ -184,7 +184,7 @@ fn a_type_binding_ends_its_assign_mode_and_renames_the_slot_like_the_menu() {
 #[test]
 fn a_type_binding_shows_the_slots_rows_for_its_new_type() {
     let mut runner = midi_inst_arp();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let sampler_row = "instruments.0.sample.followPitch";
     assert!(runner.menu.value_for_key(sampler_row).is_none());
 

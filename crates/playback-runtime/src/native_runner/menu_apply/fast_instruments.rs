@@ -185,7 +185,7 @@ impl NativeRunner {
         };
         if route_changed {
             self.release_instrument_keys(index);
-            self.menu.show_instrument_label(&self.menu_config(), index);
+            self.with_menu_config(|menu, config| menu.show_instrument_label(config, index));
         }
         if changed {
             self.rebase_and_recompose_modulation_key(_key);

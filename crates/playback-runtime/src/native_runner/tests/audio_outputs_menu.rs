@@ -59,7 +59,7 @@ pub(crate) fn audio_output_device_input_replays_apply_each_toggle_atomically() {
         })
         .unwrap();
         runner.audio_io.audio_outputs = initial;
-        runner.menu.rebuild(runner.menu_config());
+        runner.rebuild_menu();
         assert!(runner.menu.focus_item_key(key));
         let _ = device_input(
             &mut runner,

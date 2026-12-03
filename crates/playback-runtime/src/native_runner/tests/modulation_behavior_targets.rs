@@ -30,7 +30,7 @@ pub(crate) fn build_layer_menu_uses_selected_layers_behavior_params() {
     runner.layers[2].behavior_id = "brain".into();
     runner.layers[2].name = "brain".into();
     runner.layers[2].behavior_config = json!({ "randomSeedCells": 4 });
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     let _ = runner.menu.press();
     runner.menu.select_label("L3: brain");

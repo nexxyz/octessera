@@ -9,7 +9,7 @@ fn offered_keys(
     kind: &str,
     prefix: &str,
 ) -> Vec<NativeParamBindingSpec> {
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let mut bindings = Vec::new();
     offered_bindings(&runner.menu.browsable_root(), &mut bindings);
     bindings.retain(|binding| binding.kind == kind && binding.key.starts_with(prefix));
@@ -27,7 +27,7 @@ fn assert_binding_writes_what_the_menu_shows(
     for written in [max, min + (max - min) / 2, min] {
         let mut behavior_deltas = BTreeMap::new();
         runner.apply_param_binding_value(key, json!(written), &mut behavior_deltas);
-        runner.menu.rebuild(runner.menu_config());
+        runner.rebuild_menu();
         assert_eq!(
             runner.menu.number_for_key(key),
             Some(written),

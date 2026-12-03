@@ -17,7 +17,7 @@ pub(crate) fn voice_menu_visibility_follows_instrument_type() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::Sampler;
     runner.instruments[0].name = "sampler".into();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     let _ = runner.send(HostMessage::DeviceInput {
         input: json!({ "type": "encoder_turn", "delta": 2, "id": "main" }),
@@ -48,7 +48,7 @@ pub(crate) fn voice_menu_visibility_follows_instrument_type() {
 
     runner.instruments[0].kind = InstrumentType::Midi;
     runner.instruments[0].name = "midi".into();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let midi = runner.snapshot().unwrap();
     let midi_lines = midi["display"]["lines"].as_array().unwrap();
     assert!(midi_lines
@@ -64,7 +64,7 @@ pub(crate) fn midi_instrument_params_edit_through_menu() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::Midi;
     runner.instruments[0].name = "midi".into();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner
         .menu
         .open_labels(&["Shape", "Instruments", "I1: MIDI Inst. ch1", "MIDI"]);

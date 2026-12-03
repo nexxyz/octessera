@@ -273,7 +273,7 @@ pub(crate) fn deferred_bus_name_edit_survives_leaving_row() {
     runner.fx_buses[0].slots[0].fx_type = "delay".into();
     runner.fx_buses[0].slots[1].fx_type = "duck".into();
     runner.fx_buses[0].name = "Delay+Duck".into();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     assert!(runner.menu.focus_item_key("mixer.buses.0.name"));
     runner.menu.state.editing = true;

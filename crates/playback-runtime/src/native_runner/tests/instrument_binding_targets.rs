@@ -6,7 +6,7 @@ use crate::native_runner::modulation::target::{classify_key, TargetMode, TargetV
 fn instrument_scalar_target_matrix_excludes_fm_enums_and_structural_sample_controls() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::Fm;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let tone = runner.resolve_aux_auto_map("", Some("instruments.0.fm.index"), None);
     assert_eq!(
         tone.iter()
@@ -269,7 +269,7 @@ fn sampler_envelope_and_filter_shape_rows_refuse_every_binding() {
     assert!(stored.unwrap_err().contains("xy.x.key is unsupported"));
 
     runner.instruments[0].kind = InstrumentType::Sampler;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner
         .menu
         .focus_item_key("instruments.0.sample.ampEnv.attackMs"));
@@ -295,7 +295,7 @@ fn every_offered_instrument_binding_loads_back_from_its_saved_payload() {
     let mut checked = 0;
     for kind in ["synth", "fm", "pluck", "drum", "sampler", "midi"] {
         runner.instruments[0].kind = InstrumentType::from_wire_name(kind).unwrap();
-        runner.menu.rebuild(runner.menu_config());
+        runner.rebuild_menu();
         let mut offered = Vec::new();
         offered_bindings(&runner.menu.browsable_root(), &mut offered);
         offered.retain(|binding| binding.key.starts_with("instruments.0."));

@@ -64,7 +64,7 @@ fn sample_favorites_save_system_when_set_and_removed() {
             is_dir: false,
         }],
     });
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner.menu.open_labels(&[
         "Shape",
         "Instruments",

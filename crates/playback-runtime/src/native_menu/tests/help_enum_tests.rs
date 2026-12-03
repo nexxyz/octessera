@@ -2,18 +2,17 @@ use super::*;
 
 #[test]
 pub(crate) fn representative_enum_help_resolves_to_specific_entries() {
-    assert_enum_help_for_configs(representative_help_configs());
+    assert_enum_help_for_menus(representative_help_menus());
 }
 
 #[test]
 pub(crate) fn behavior_enum_help_resolves_to_specific_entries_by_active_keys() {
-    assert_enum_help_for_configs(representative_behavior_help_configs());
+    assert_enum_help_for_menus(representative_behavior_help_menus());
 }
 
-fn assert_enum_help_for_configs(configs: Vec<NativeMenuConfig>) {
+fn assert_enum_help_for_menus(menus: Vec<NativeMenuModel>) {
     let mut checked = 0;
-    for config in configs {
-        let menu = NativeMenuModel::new(config);
+    for menu in menus {
         for target in collect_enum_help_targets(&menu) {
             if is_runtime_generated_enum(&target) {
                 continue;
@@ -110,7 +109,7 @@ fn is_runtime_generated_enum(target: &NativeMenuHelpTarget) -> bool {
         || target.path.contains(" Browse")
 }
 
-fn representative_behavior_help_configs() -> Vec<NativeMenuConfig> {
+fn representative_behavior_help_menus() -> Vec<NativeMenuModel> {
     platform_core::list_native_behavior_ids()
         .iter()
         .filter_map(|behavior_id| {
@@ -130,10 +129,9 @@ fn representative_behavior_help_configs() -> Vec<NativeMenuConfig> {
             enum_items.extend(config_items.into_iter().filter_map(behavior_enum_item));
 
             let mut config = config();
-            config.behavior_id = (*behavior_id).into();
             config.layer_labels[0] = format!("L1: {behavior_id}");
             config.build_items_by_layer = vec![enum_items];
-            Some(config)
+            Some(NativeMenuModel::new(config))
         })
         .collect()
 }

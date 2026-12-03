@@ -49,7 +49,7 @@ fn a_hold_synth_cloned_into_an_empty_slot_holds_its_keys_there() {
         runner.instruments[slot].kind = InstrumentType::None;
     }
     runner.sync_engine_runtime_config();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     confirm_key(&mut runner, "instruments.0.clone");
     assert_eq!(runner.instruments[1].kind, InstrumentType::Synth);
 
@@ -62,7 +62,7 @@ fn a_hold_synth_cloned_into_an_empty_slot_holds_its_keys_there() {
 fn a_reset_slot_played_again_as_a_synth_plays_one_shot_notes() {
     let mut runner = keys_runner();
     hold_synth(&mut runner, 0);
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     confirm_key(&mut runner, "instruments.0.reset");
     runner.instruments[0].kind = InstrumentType::Synth;
     runner.instruments[0].gate.ms = 300;

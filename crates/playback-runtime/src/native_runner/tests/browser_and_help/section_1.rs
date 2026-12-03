@@ -6,7 +6,7 @@ pub(crate) fn sample_browser_opens_lists_and_picks_sample() {
     runner.auto_save_default = true;
     runner.instruments[0].kind = InstrumentType::Sampler;
     runner.instruments[0].name = "sampler".into();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner
         .menu
         .open_labels(&["Shape", "Instruments", "I1: Sampler direct", "Sampler"]);
@@ -130,7 +130,7 @@ pub(crate) fn sample_browser_shows_favourite_toggle_and_updates_runtime_config()
             is_dir: false,
         }],
     });
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner.menu.open_labels(&[
         "Shape",
         "Instruments",
@@ -208,7 +208,7 @@ pub(crate) fn sample_browser_shows_non_deletable_builtin_favourites() {
         dir: String::new(),
         entries: vec![],
     });
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner.menu.open_labels(&[
         "Shape",
         "Instruments",
@@ -227,7 +227,7 @@ pub(crate) fn sample_browser_shows_non_deletable_builtin_favourites() {
         dir: "sd-card".into(),
         entries: vec![],
     });
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let snapshot = runner.menu.snapshot();
     assert!(snapshot
         .lines

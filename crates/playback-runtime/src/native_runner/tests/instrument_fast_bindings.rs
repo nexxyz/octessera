@@ -25,7 +25,7 @@ fn fm_real_picker_aux_and_xy_device_inputs_only_emit_targeted_scalars() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::Fm;
     runner.instruments[1].kind = InstrumentType::Synth;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let _ = runner.messages_with_snapshot().unwrap();
     assert!(runner
         .menu
@@ -57,7 +57,7 @@ fn fm_real_picker_aux_and_xy_device_inputs_only_emit_targeted_scalars() {
 
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
     runner.xy.smoothing_ms = 0;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner
         .menu
         .focus_item_key("xy:x.instruments.0.fm.filter.cutoffHz"));
@@ -94,7 +94,7 @@ fn fm_real_picker_aux_and_xy_device_inputs_only_emit_targeted_scalars() {
 fn synth_and_sample_sustained_device_edits_never_replace_instrument_slots() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[1].kind = InstrumentType::Synth;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner.transport.transport = RuntimeTransportState::Playing;
     let _ = runner.messages_with_snapshot().unwrap();
     runner.aux_bindings[0] = Some(NativeAuxBinding {
@@ -138,7 +138,7 @@ fn synth_and_sample_sustained_device_edits_never_replace_instrument_slots() {
         turn_key: Some("instruments.0.sample.amp.gainPct".into()),
         press_action: None,
     });
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let messages = device_input(
         &mut runner,
         json!({ "type": "encoder_turn", "id": "aux1", "delta": -1 }),
@@ -151,7 +151,7 @@ fn synth_and_sample_sustained_device_edits_never_replace_instrument_slots() {
 fn held_fm_xy_menu_edit_takes_over_with_one_command_and_unbinding_keeps_it() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::Fm;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
     runner.xy.smoothing_ms = 0;
     runner.xy.x_binding = Some(numeric_binding("instruments.0.fm.index", 0.0, 100.0));
@@ -231,7 +231,7 @@ fn aux_turn_on_a_kit_level_sample_gain_moves_on_above_100_pct() {
         turn_key: Some("instruments.0.sample.amp.gainPct".into()),
         press_action: None,
     });
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let _ = runner.messages_with_snapshot().unwrap();
     let messages = device_input(
         &mut runner,

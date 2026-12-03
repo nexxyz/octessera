@@ -1,17 +1,16 @@
 use super::{
     action_item, bool_item, enum_item, enum_item_from_strings, group, number_item,
     parameter_picker_group_numeric, selected_index, slot_option_selected, wire_enum_item,
-    NativeLinkArpConfig, NativeLinkLayerConfig, NativeLinkLfoConfig, NativeMenuAction,
-    NativeMenuConfig, NativeMenuItem, PlatformAction,
+    NativeLinkLfoConfig, NativeMenuAction, NativeMenuConfig, NativeMenuItem, PlatformAction,
 };
 use crate::native_runner::{
-    ArpMode, ArpSpeed, ArpTiming, ScanAxis, ScanDirection, ScanLanes, ScanMode,
-    TriggerProbabilityMode,
+    ArpMode, ArpSpeed, ArpTiming, LinkEventTiming, NativeLinkArp, NativeLinkLayer, ScanAxis,
+    ScanDirection, ScanLanes, ScanMode, TriggerProbabilityMode,
 };
 use crate::timing_units::LinkDelay;
 use platform_core::TriggerAction;
 
-pub(super) fn arp_group(prefix: &str, arp: &NativeLinkArpConfig) -> NativeMenuItem {
+pub(super) fn arp_group(prefix: &str, arp: &NativeLinkArp) -> NativeMenuItem {
     group(
         "Arp",
         vec![
@@ -109,7 +108,7 @@ pub(super) fn global_link_lfos_group(config: &NativeMenuConfig) -> NativeMenuIte
     )
 }
 
-pub(super) fn scanning_group(prefix: &str, sense: &NativeLinkLayerConfig) -> NativeMenuItem {
+pub(super) fn scanning_group(prefix: &str, sense: &NativeLinkLayer) -> NativeMenuItem {
     let mut children = vec![wire_enum_item(
         "Scan Mode",
         format!("{prefix}.scanMode"),
@@ -159,7 +158,7 @@ pub(super) fn scanning_group(prefix: &str, sense: &NativeLinkLayerConfig) -> Nat
 
 pub(super) fn events_group(
     prefix: &str,
-    sense: &NativeLinkLayerConfig,
+    sense: &NativeLinkLayer,
     instrument_options: &[String],
 ) -> NativeMenuItem {
     let mut children = vec![
@@ -208,7 +207,7 @@ pub(super) fn events_group(
 pub(super) fn trigger_probability_group(
     index: usize,
     prefix: &str,
-    sense: &NativeLinkLayerConfig,
+    sense: &NativeLinkLayer,
 ) -> NativeMenuItem {
     group(
         "Trigger Prob.",
@@ -256,7 +255,7 @@ fn event_mapping_item(
     key: &str,
     slot: usize,
     action: TriggerAction,
-    timing: super::LinkEventTimingConfig,
+    timing: LinkEventTiming,
     instrument_options: &[String],
 ) -> Vec<NativeMenuItem> {
     let short_label = match label {

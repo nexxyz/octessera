@@ -139,21 +139,21 @@ fn collect_clipped(
     }
 }
 
-pub(super) fn behavior_configs() -> Vec<NativeMenuConfig> {
+pub(super) fn behavior_menus() -> Vec<NativeMenuModel> {
     platform_core::list_native_behavior_ids()
         .iter()
         .map(|behavior_id| {
-            NativeRunner::new(NativeRunnerConfig {
+            let runner = NativeRunner::new(NativeRunnerConfig {
                 behavior_id: (*behavior_id).into(),
                 ..NativeRunnerConfig::default()
             })
-            .unwrap()
-            .menu_config()
+            .unwrap();
+            NativeMenuModel::new(runner.menu_config())
         })
         .collect()
 }
 
-fn system_configs() -> Vec<NativeMenuConfig> {
+fn system_configs() -> Vec<NativeMenuConfig<'static>> {
     [
         crate::native_runner::UsbDataRole::Gadget,
         crate::native_runner::UsbDataRole::Host,
@@ -173,12 +173,11 @@ fn system_configs() -> Vec<NativeMenuConfig> {
 fn every_menu_row_fits_its_oled_slot_in_pixels() {
     let mut seen = std::collections::HashSet::new();
     let mut clipped = std::collections::BTreeMap::new();
-    for config in representative_help_configs()
+    for menu in representative_help_menus()
         .into_iter()
-        .chain(system_configs())
-        .chain(behavior_configs())
+        .chain(system_configs().into_iter().map(NativeMenuModel::new))
+        .chain(behavior_menus())
     {
-        let menu = NativeMenuModel::new(config);
         for child in &menu.root.children {
             collect_clipped(child, "Menu", &mut seen, &mut clipped);
         }

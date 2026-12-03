@@ -117,7 +117,7 @@ fn a_scan_dir_flip_turns_the_line_round_and_keeps_every_note() {
         let first = step(&mut runner);
         let before = step(&mut runner);
         let last = before.last().unwrap().clone();
-        runner.menu.rebuild(runner.menu_config());
+        runner.rebuild_menu();
         runner
             .edit_menu_key("layers.0.link.scanDirection", 1)
             .unwrap();
@@ -141,7 +141,7 @@ fn a_build_edit_after_a_scan_dir_flip_keeps_the_line_where_it_was() {
     for _ in 0..3 {
         step(&mut runner);
     }
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner
         .edit_menu_key("layers.0.link.scanDirection", 1)
         .unwrap();
@@ -177,7 +177,7 @@ fn a_new_scan_axis_releases_everything_and_the_line_starts_fresh() {
     let off = hold_key_on_layer_one(&mut runner);
     step(&mut runner);
     step(&mut runner);
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner
         .menu
         .set_enum_value_for_key("layers.0.link.scanAxis", "columns"));
@@ -195,7 +195,7 @@ fn a_sections_change_drains_the_layers_instruments() {
     let mut runner = melody(&[0, 1, 2, 3, 4, 5, 6, 7], ScanLanes::Mono);
     let other = hold_key_on_layer_one(&mut runner);
     let played = step(&mut runner);
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner
         .edit_menu_key("layers.0.link.scanSections", 1)
         .unwrap();
@@ -209,7 +209,7 @@ fn a_sections_change_drains_the_layers_instruments() {
 fn scan_mode_off_releases_the_layers_notes() {
     let mut runner = melody(&[0, 1, 2, 3, 4, 5, 6, 7], ScanLanes::Mono);
     let played = step(&mut runner);
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner.edit_menu_key("layers.0.link.scanMode", -1).unwrap();
     let released = words_of(&runner.messages_without_snapshot().unwrap());
     assert_eq!(released, [played[0].replace('+', "-")]);

@@ -17,7 +17,7 @@ fn held_keys_runner() -> NativeRunner {
 }
 
 fn edit_menu_key(runner: &mut NativeRunner, key: &str, apply: impl FnOnce(&mut NativeMenuModel)) {
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     apply(&mut runner.menu);
     runner.apply_or_schedule_menu_key(key).unwrap();
 }

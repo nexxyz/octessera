@@ -107,7 +107,7 @@ pub(crate) fn auto_map_fx_slot_uses_effect_specific_param_layout() {
         "baseMs": 8,
         "mixPct": 100
     });
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     let voice_children = &runner.menu.root.children[2].children;
     let fx_buses_group = child_index_by_label(voice_children, "FX Buses");
@@ -146,7 +146,7 @@ pub(crate) fn auto_map_global_fx_covers_vinyl_params() {
         "warpDepthPct": 5,
         "mixPct": 100
     });
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     let voice_children = &runner.menu.root.children[2].children;
     let global_fx_group = child_index_by_label(voice_children, "Global FX");

@@ -29,17 +29,17 @@ fn grid(runner: &mut NativeRunner, kind: &str, x: usize, y: usize) -> Vec<(u8, O
 }
 
 fn pick(runner: &mut NativeRunner, key: &str, value: &str) {
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner.menu.set_enum_value_for_key(key, value), "{key}");
     runner.apply_or_schedule_menu_key(key).unwrap();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 }
 
 #[test]
 pub(crate) fn a_one_shot_note_holds_the_gate_its_instrument_menu_row_shows() {
     let mut runner = keys_runner();
     assert_eq!(runner.instruments[0].kind, InstrumentType::Synth);
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner.menu.focus_item_key("instruments.0.gateMs"));
     runner.menu.state.editing = true;
     device_input(
@@ -138,7 +138,7 @@ fn only_a_one_shot_synth_fm_plucked_or_midi_inst_shows_the_gate_rows() {
         (InstrumentType::MidiDrum, false),
     ] {
         runner.instruments[0].kind = kind;
-        runner.menu.rebuild(runner.menu_config());
+        runner.rebuild_menu();
         assert_eq!(
             runner.menu.item_for_key("instruments.0.gateMode").is_some(),
             shown,

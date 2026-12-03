@@ -20,7 +20,7 @@ fn assert_scalar(messages: &[RunnerMessage], path: &str) {
 fn pluck_menu_numeric_device_edits_emit_only_targeted_scalar() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::Pluck;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let _ = runner.messages_with_snapshot().unwrap();
     for (field, delta) in [
         ("decayMs", 1),
@@ -68,7 +68,7 @@ fn pluck_string_aux_and_xy_picker_composition_do_not_replace_other_slot() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::Pluck;
     runner.instruments[1].kind = InstrumentType::Synth;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let _ = runner.messages_with_snapshot().unwrap();
     let other = runner.instruments[1].clone();
     let mapping = runner.resolve_aux_auto_map("", Some("instruments.0.pluck.decayMs"), None);
@@ -96,7 +96,7 @@ fn pluck_string_aux_and_xy_picker_composition_do_not_replace_other_slot() {
 
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
     runner.xy.smoothing_ms = 0;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner
         .menu
         .focus_item_key("xy:x.instruments.0.pluck.filter.cutoffHz"));
@@ -125,7 +125,7 @@ fn pluck_string_aux_and_xy_picker_composition_do_not_replace_other_slot() {
 fn pluck_held_xy_edit_takes_over_and_pick_position_is_next_pluck_only() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::Pluck;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
     runner.xy.smoothing_ms = 0;
     runner.xy.x_binding = Some(NativeParamBinding {

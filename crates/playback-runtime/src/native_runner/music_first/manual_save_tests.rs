@@ -52,7 +52,7 @@ fn playing_keys_runner(runtime: &mut crate::PlaybackRuntime, host: &mut FakeHost
         ..NativeRunnerConfig::default()
     })
     .unwrap();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     for input in [
         json!({ "type": "button_s", "pressed": true }),
         json!({ "type": "button_s", "pressed": false }),
@@ -88,7 +88,7 @@ fn default_save_confirmation_cancels_or_emits_only_metadata_after_confirm() {
     let mut host = FakeHost::default();
     let mut runner = playing_keys_runner(&mut runtime, &mut host);
     let serialization_calls = runner.behavior_state_serialization_calls.get();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner.menu.focus_item_key("default.save"));
     let _ = press(&mut runner, &mut runtime, &mut host);
     let cancelled = press(&mut runner, &mut runtime, &mut host);
@@ -138,7 +138,7 @@ fn default_save_with_an_accepted_write_keeps_the_save_in_progress_feedback() {
     );
     assert!(runner.register_native_default_write("accepted-default", revision, true));
     assert!(runner.attach_native_default_write_payload("accepted-default", revision, payload,));
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let _ = confirm_action(&mut runner, &mut runtime, &mut host, "default.save");
 
     assert_eq!(
@@ -159,12 +159,12 @@ fn preset_save_actions_freeze_cleaned_target_overwrite_mode_and_rename_source() 
     let mut runner = playing_keys_runner(&mut runtime, &mut host);
     let serialization_calls = runner.behavior_state_serialization_calls.get();
     runner.patch_store.preset_names = vec!["Source".into(), "Other".into()];
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner.menu.focus_item_key("preset.renamePick.Source"));
     let _ = press(&mut runner, &mut runtime, &mut host);
 
     runner.patch_store.preset_draft_name = "  Morning set  ".into();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let save_as = confirm_action(&mut runner, &mut runtime, &mut host, "preset.saveAs.save");
     assert!(save_as
         .messages
@@ -180,7 +180,7 @@ fn preset_save_actions_freeze_cleaned_target_overwrite_mode_and_rename_source() 
     );
 
     runner.patch_store.current_preset_name = Some("Alpha".into());
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let save_current = confirm_action(&mut runner, &mut runtime, &mut host, "preset.saveCurrent");
     assert!(save_current
         .messages
@@ -195,9 +195,9 @@ fn preset_save_actions_freeze_cleaned_target_overwrite_mode_and_rename_source() 
         })
     );
 
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner.patch_store.preset_draft_name = "  Target  ".into();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let rename = confirm_action(&mut runner, &mut runtime, &mut host, "preset.rename.apply");
     assert!(rename
         .messages
@@ -227,7 +227,7 @@ fn save_as_onto_an_existing_preset_name_asks_to_overwrite_it() {
     let mut dialog_for = |runner: &mut NativeRunner, draft: &str| {
         runner.display.confirm_dialog = None;
         runner.patch_store.preset_draft_name = draft.into();
-        runner.menu.rebuild(runner.menu_config());
+        runner.rebuild_menu();
         assert!(runner.menu.focus_item_key("preset.saveAs.save"));
         let _ = press(runner, &mut runtime, &mut host);
         runner
@@ -257,7 +257,7 @@ fn save_as_and_rename_onto_an_existing_preset_request_an_overwrite() {
     runner.patch_store.preset_names = vec!["Source".into(), "Other".into()];
 
     runner.patch_store.preset_draft_name = " Other ".into();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let _ = confirm_action(&mut runner, &mut runtime, &mut host, "preset.saveAs.save");
     assert_eq!(
         runner.take_manual_save_request(),
@@ -268,11 +268,11 @@ fn save_as_and_rename_onto_an_existing_preset_request_an_overwrite() {
         })
     );
 
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner.menu.focus_item_key("preset.renamePick.Source"));
     let _ = press(&mut runner, &mut runtime, &mut host);
     runner.patch_store.preset_draft_name = "Other".into();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner.menu.focus_item_key("preset.rename.apply"));
     let _ = press(&mut runner, &mut runtime, &mut host);
     assert_eq!(
@@ -307,7 +307,7 @@ fn a_default_save_refused_while_a_manual_save_is_pending_keeps_the_shown_save_fa
         .shown_save_failures
         .push(crate::RuntimeOperation::StoreSaveDefault);
     runner.pending.manual_save_request = Some(NativeManualSaveRequest::Default);
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let _ = confirm_action(&mut runner, &mut runtime, &mut host, "default.save");
 
     assert_eq!(

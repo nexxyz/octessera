@@ -20,18 +20,22 @@ fn item_with_label<'a>(item: &'a NativeMenuItem, label: &str) -> Option<&'a Nati
 
 #[test]
 pub(crate) fn invalid_timing_menu_labels_use_the_canonical_default() {
-    let mut config = config();
-    config.link_lfos[0].period = "invalid".into();
-    config.link_layers[0].scan_mode = ScanMode::Scanning;
-    config.link_layers[0].scan_unit = "invalid".into();
-    config.fx_buses[0].slot1_type = "delay".into();
-    config.fx_buses[0].slot1_params = serde_json::json!({
+    let mut link = link_layer();
+    let mut fx_buses = config().fx_buses.to_vec();
+    link.scan_mode = ScanMode::Scanning;
+    link.scan_unit = "invalid".into();
+    fx_buses[0].slots[0].fx_type = "delay".into();
+    fx_buses[0].slots[0].params = serde_json::json!({
         "timeMode": "note",
         "timeMs": 250,
         "timeNote": "invalid",
         "feedback": 0.35,
         "mixPct": 35
     });
+    let mut config = config();
+    config.link_layers[0] = &link;
+    config.fx_buses = &fx_buses;
+    config.link_lfos[0].period = "invalid".into();
 
     let root = NativeMenuModel::new(config).root;
 

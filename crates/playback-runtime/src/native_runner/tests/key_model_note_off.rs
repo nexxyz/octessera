@@ -25,13 +25,13 @@ fn tile_runner(kind: &str) -> NativeRunner {
     runner.layers[0].link.deactivate_action = TriggerAction::NoteOff;
     runner.refresh_active_mapping_config();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner
 }
 
 fn set_note_off(runner: &mut NativeRunner, value: &str) {
     let key = "instruments.0.noteOff";
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner.menu.set_enum_value_for_key(key, value);
     assert_eq!(
         runner.menu.value_for_key(key).as_deref(),
@@ -79,11 +79,11 @@ fn a_one_shot_sampler_lets_a_sample_play_out_until_set_to_cut_and_a_hold_one_alw
     let (_, release) = tap(&mut runner);
     assert_eq!(releases(&release), 1);
     set_note_off(&mut runner, "ignore");
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner
         .edit_menu_key("instruments.0.noteBehavior", 1)
         .unwrap();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner.menu.item_for_key("instruments.0.noteOff").is_none());
     let (_, release) = tap(&mut runner);
     assert_eq!(releases(&release), 1, "a held sample ends on its release");

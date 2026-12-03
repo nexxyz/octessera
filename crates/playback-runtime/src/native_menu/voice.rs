@@ -1,7 +1,7 @@
 use super::{
     action_item, bool_item, enum_item, enum_item_from_strings, group, number_item, pick_list,
     selected_index, signal_item, text_item, NativeMenuAction, NativeMenuItem,
-    NativeSampleAvailability, NativeSampleBrowserConfig,
+    NativeSampleAvailability,
 };
 
 mod drum;
@@ -16,7 +16,7 @@ mod tile_stamp_items;
 
 use crate::instrument_presets::instrument_presets;
 use crate::native_menu::{FactoryLoadKind, PlatformAction};
-use crate::native_runner::InstrumentType;
+use crate::native_runner::{InstrumentType, NativeInstrumentSlot, NativeSampleBrowser};
 use crate::timing_units::{note_unit_selection_index, NOTE_UNIT_OPTIONS};
 use drum::drum_group;
 use fm::fm_group;
@@ -26,7 +26,6 @@ use midi_drum::midi_drum_group;
 use mixer::mixer_group;
 use platform_core::NoteBehavior;
 use pluck::pluck_group;
-use realtime_engine::synth::MixerRoute;
 use realtime_engine::synth::SignalSource;
 use sampler::sampler_group;
 use synth::synth_group;
@@ -48,51 +47,12 @@ pub(crate) const ENV_RELEASE_MS: (i32, i32) = (0, 10000);
 pub(super) struct InstrumentMenuConfig<'a> {
     pub(super) index: usize,
     pub(super) label: String,
-    pub(super) name: &'a str,
-    pub(super) kind: InstrumentType,
-    pub(super) auto_name: bool,
-    pub(super) note_behavior: NoteBehavior,
-    pub(super) route: MixerRoute,
-    pub(super) volume: u8,
-    pub(super) pan_pos: u8,
-    pub(super) sample_slot: usize,
-    pub(super) sample_paths: &'a [Option<String>],
+    pub(super) slot: &'a NativeInstrumentSlot,
     pub(super) sample_availability: &'a [NativeSampleAvailability],
-    pub(super) synth_config: Option<&'a serde_json::Value>,
-    pub(super) fm_config: Option<&'a serde_json::Value>,
-    pub(super) pluck_config: Option<&'a serde_json::Value>,
-    pub(super) drum_config: Option<&'a serde_json::Value>,
     pub(super) drum_voice: usize,
-    pub(super) synth_osc1_waveform: &'a str,
-    pub(super) synth_osc2_waveform: &'a str,
-    pub(super) synth_filter_type: &'a str,
-    pub(super) synth_filter_cutoff: u16,
-    pub(super) synth_gain_pct: u8,
-    pub(super) synth_filter_resonance: u8,
-    pub(super) sample_tune_semis: i8,
-    pub(super) sample_gain_pct: u16,
-    pub(super) sample_base_velocity: u8,
-    pub(super) sample_amp_velocity_sensitivity_pct: u8,
-    pub(super) sample_velocity_levels_enabled: bool,
-    pub(super) sample_follow_transpose: bool,
-    pub(super) sample_follow_pitch: bool,
-    pub(super) note_off_cuts: bool,
-    pub(super) tile_stamp: super::NativeMenuTileStamp,
-    pub(super) sample_playback: super::NativeSamplePlayback,
-    pub(super) midi_drum: super::NativeMenuMidiDrum,
-    pub(super) gate: super::NativeMenuNoteGate,
-    pub(super) sample_velocity_high: u8,
-    pub(super) sample_velocity_medium: u8,
-    pub(super) sample_velocity_low: u8,
-    pub(super) sample_amp_env: Option<&'a serde_json::Value>,
-    pub(super) sample_filter: Option<&'a serde_json::Value>,
-    pub(super) sample_filter_env: Option<&'a serde_json::Value>,
     pub(super) sample_favourite_dirs: &'a [String],
     pub(super) sample_builtin_favourite_dirs: &'a [String],
-    pub(super) midi_enabled: bool,
-    pub(super) midi_channel: u8,
-    pub(super) midi_velocity: u8,
-    pub(super) sample_browser: Option<&'a NativeSampleBrowserConfig>,
+    pub(super) sample_browser: Option<&'a NativeSampleBrowser>,
 }
 
 pub(super) fn factory_load_group<'c>(
@@ -164,7 +124,7 @@ pub(super) fn factory_preset_choices(
 
 pub(super) fn instrument_group(config: InstrumentMenuConfig<'_>) -> NativeMenuItem {
     let prefix = format!("instruments.{}", config.index);
-    let type_selected = match config.kind {
+    let type_selected = match config.slot.kind {
         InstrumentType::None => 0,
         InstrumentType::Synth => 1,
         InstrumentType::Sampler => 2,
@@ -189,66 +149,74 @@ pub(super) fn instrument_group(config: InstrumentMenuConfig<'_>) -> NativeMenuIt
         ],
         type_selected,
     )];
-    if config.kind == InstrumentType::None {
+    if config.slot.kind == InstrumentType::None {
         children.push(bool_item(
             "Auto Label",
             format!("{prefix}.autoName"),
-            config.auto_name,
+            config.slot.auto_name,
         ));
-        children.push(text_item("Name", format!("{prefix}.name"), config.name, 32));
+        children.push(text_item(
+            "Name",
+            format!("{prefix}.name"),
+            &config.slot.name,
+            32,
+        ));
         return group(config.label.clone(), children);
     }
-    let strikes = matches!(config.kind, InstrumentType::Drum | InstrumentType::MidiDrum);
+    let strikes = matches!(
+        config.slot.kind,
+        InstrumentType::Drum | InstrumentType::MidiDrum
+    );
     if !strikes {
         children.push(enum_item(
             "Note Mode",
             format!("{prefix}.noteBehavior"),
             vec!["oneshot", "hold"],
-            selected_index(&["oneshot", "hold"], config.note_behavior.wire_name()),
+            selected_index(&["oneshot", "hold"], config.slot.note_behavior.wire_name()),
         ));
     }
-    if strikes || config.note_behavior != NoteBehavior::Hold {
+    if strikes || config.slot.note_behavior != NoteBehavior::Hold {
         children.push(enum_item(
             "Note Off",
             format!("{prefix}.noteOff"),
             vec!["cut", "ignore"],
-            usize::from(!config.note_off_cuts),
+            usize::from(!config.slot.note_off_cuts),
         ));
     }
-    if config.note_behavior != NoteBehavior::Hold
+    if config.slot.note_behavior != NoteBehavior::Hold
         && matches!(
-            config.kind,
+            config.slot.kind,
             InstrumentType::Synth
                 | InstrumentType::Fm
                 | InstrumentType::Pluck
                 | InstrumentType::Midi
         )
     {
-        children.extend(gate_items(&prefix, config.gate));
+        children.extend(gate_items(&prefix, config.slot.gate));
     }
-    if config.kind == InstrumentType::Synth {
+    if config.slot.kind == InstrumentType::Synth {
         children.push(synth_group(&config, &prefix));
     }
-    if config.kind == InstrumentType::Fm {
+    if config.slot.kind == InstrumentType::Fm {
         children.push(fm_group(&config, &prefix));
     }
-    if config.kind == InstrumentType::Pluck {
+    if config.slot.kind == InstrumentType::Pluck {
         children.push(pluck_group(&config, &prefix));
     }
-    if config.kind == InstrumentType::Drum {
+    if config.slot.kind == InstrumentType::Drum {
         children.push(drum_group(&config, &prefix));
     }
-    if config.kind == InstrumentType::Sampler {
+    if config.slot.kind == InstrumentType::Sampler {
         children.push(sampler_group(&config, &prefix));
     }
-    if config.kind == InstrumentType::Midi {
+    if config.slot.kind == InstrumentType::Midi {
         children.push(midi_group(&config, &prefix));
     }
-    if config.kind == InstrumentType::MidiDrum {
+    if config.slot.kind == InstrumentType::MidiDrum {
         children.push(midi_drum_group(&config, &prefix));
     }
     if matches!(
-        config.kind,
+        config.slot.kind,
         InstrumentType::Synth
             | InstrumentType::Sampler
             | InstrumentType::Fm
@@ -264,9 +232,14 @@ pub(super) fn instrument_group(config: InstrumentMenuConfig<'_>) -> NativeMenuIt
     children.push(bool_item(
         "Auto Label",
         format!("{prefix}.autoName"),
-        config.auto_name,
+        config.slot.auto_name,
     ));
-    children.push(text_item("Name", format!("{prefix}.name"), config.name, 32));
+    children.push(text_item(
+        "Name",
+        format!("{prefix}.name"),
+        &config.slot.name,
+        32,
+    ));
     children.push(group(
         "Slot Actions",
         vec![

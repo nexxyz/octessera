@@ -163,7 +163,7 @@ fn a_live_inst_change_under_a_held_key_leaves_no_note_hanging() {
     runner.instruments[1].kind = InstrumentType::Synth;
     runner.layers[0].link.activate_slot = 1;
     runner.layers[0].link.deactivate_slot = 1;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     send_note(&mut runner, [0x90, 61, 77]);
     runner.edit_menu_key("layers.0.link.liveInst", 1).unwrap();
     assert_eq!(runner.layers[0].link.live_slot, 1);

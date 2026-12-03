@@ -102,7 +102,7 @@ pub(crate) fn play_mode_edits_outside_play_page_do_not_activate_overlay() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.play_mode = PlayMode::Mix;
     runner.active_play_mode = ActivePlayMode::None;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     assert!(runner.menu.focus_item_key("play.page.pan"));
     runner.menu.open_labels(&["Build"]);
@@ -131,7 +131,7 @@ pub(crate) fn play_fx_type_turn_updates_params_immediately() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.play_mode = PlayMode::Fx;
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Fx);
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner.menu.focus_item_key("play.fx.type"));
     runner.menu.state.editing = true;
 
@@ -164,7 +164,7 @@ pub(crate) fn pitch_play_fx_mapping_normalizes_complete_params() {
         "targetKey": "master",
         "params": {}
     }));
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     assert!(runner.apply_play_fx_menu_state());
     let params = &runner.play_fx_selected.params;
@@ -187,7 +187,7 @@ pub(crate) fn play_fx_none_exposes_type_without_effect_params() {
     runner.play_mode = PlayMode::Fx;
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Fx);
     runner.play_fx_selected.fx_type = "none".into();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     assert_eq!(
         runner.menu.value_for_key("play.fx.type").as_deref(),
@@ -237,7 +237,7 @@ pub(crate) fn entering_play_menu_activates_selected_page_and_overlay() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.play_mode = PlayMode::Pan;
     runner.active_play_mode = ActivePlayMode::None;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     for _ in 0..3 {
         let _ = runner.send(HostMessage::DeviceInput {

@@ -38,7 +38,7 @@ fn bound_runner() -> NativeRunner {
     runner
         .execute_menu_action(NativeMenuAction::BehaviorAction("clearStars".into()))
         .unwrap();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     press_key(&mut runner, "aux1.click.behavior.reseedStars");
     assert!(runner
         .menu

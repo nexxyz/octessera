@@ -120,7 +120,7 @@ pub(crate) fn auto_named_layer_renames_when_behavior_changes_to_none() {
     runner.layers[1].name = "sequencer".into();
     runner.layers[1].auto_name = false;
     runner.select_active_layer(1).unwrap();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     runner.edit_menu_key("layers.1.autoName", 1).unwrap();
     assert_eq!(runner.layers[1].name, "sequencer");
@@ -144,7 +144,7 @@ pub(crate) fn auto_named_layer_renames_after_toggling_auto_name_off_and_on() {
     runner.layers[3].name = "sequencer".into();
     runner.layers[3].auto_name = true;
     runner.select_active_layer(3).unwrap();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     assert!(runner.menu.focus_item_key("layers.3.autoName"));
     runner.menu.state.editing = true;

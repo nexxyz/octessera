@@ -77,7 +77,7 @@ pub(super) fn board_runner(usb_data_role_available: bool) -> NativeRunner {
             json!({ "runtimeConfig": { "midi": { "enabled": true } } }),
         ))
         .unwrap();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     device_input(&mut runner, json!({ "type": "other" }));
     runner
 }
@@ -224,7 +224,7 @@ fn host_role_turns_gadget_outputs_off_and_applies_them_together() {
     let mut runner = board_runner(true);
     runner.audio_io.audio_outputs = AudioOutputSet::from_flags(true, true, false).unwrap();
     runner.audio_io.usb_midi_out_enabled = true;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     let messages = commit_setting(&mut runner, "usb.dataRole", 1);
 
@@ -248,7 +248,7 @@ fn scrolling_usb_role_through_host_and_back_keeps_usb_audio_and_midi() {
     let mut runner = board_runner(true);
     runner.audio_io.audio_outputs = AudioOutputSet::from_flags(true, true, false).unwrap();
     runner.audio_io.usb_midi_out_enabled = true;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     enter_edit(&mut runner, "usb.dataRole");
     turn(&mut runner, 1);
@@ -322,7 +322,7 @@ fn selecting_gadget_does_not_restore_host_disabled_outputs() {
     .unwrap();
     runner.audio_io.audio_outputs = AudioOutputSet::from_flags(true, true, false).unwrap();
     runner.audio_io.usb_midi_out_enabled = true;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     let _ = commit_setting(&mut runner, "usb.dataRole", 1);
     let messages = commit_setting(&mut runner, "usb.dataRole", -1);

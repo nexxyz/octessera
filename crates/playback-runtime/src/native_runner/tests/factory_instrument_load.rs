@@ -41,7 +41,7 @@ fn factory_load_cancel_and_back_do_not_change_patch_or_send_audio() {
         ("synth", "synth.preset:0:saw_lead"),
     ] {
         runner.instruments[0].kind = InstrumentType::from_wire_name(kind).unwrap();
-        runner.menu.rebuild(runner.menu_config());
+        runner.rebuild_menu();
         let before = runner.config_payload();
         for use_back in [false, true] {
             let opened = open_action(&mut runner, key);
@@ -90,7 +90,7 @@ fn factory_load_confirm_replaces_one_slot_only_and_schedules_autosave() {
         runner.instruments[2].route = MixerRoute::FxBus(1);
         runner.instruments[2].note_behavior = NoteBehavior::Hold;
         let before = runner.instruments.clone();
-        runner.menu.rebuild(runner.menu_config());
+        runner.rebuild_menu();
         let opened = open_action(&mut runner, key);
         assert!(audio(&opened).is_empty());
         let confirmed = confirm_current_dialog(&mut runner);

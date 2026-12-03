@@ -1,4 +1,4 @@
-use super::{json, synth_default_config, NativeInstrumentSlot, Value};
+use super::{json, synth_default_config, Value};
 
 pub(super) const DRUM_SOUNDS: [&str; 8] = [
     "kick",
@@ -136,13 +136,6 @@ pub(super) fn drum_velocity_level(drum_config: &Value, level: &str) -> Option<u8
             .as_u64()
             .map_or(default, |velocity| velocity.clamp(1, 127) as u8),
     )
-}
-
-pub(super) fn instrument_drum_configs(instruments: &[NativeInstrumentSlot]) -> Vec<Value> {
-    instruments
-        .iter()
-        .map(|instrument| instrument.drum_config.clone())
-        .collect()
 }
 
 pub(super) fn voice_numeric_field(field: &str) -> Option<(usize, &str, i32, i32)> {

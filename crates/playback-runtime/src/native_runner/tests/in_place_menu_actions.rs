@@ -182,7 +182,7 @@ fn clone_and_reset_instrument_update_menu_and_audio() {
     let target = 5;
     runner.instruments[target].kind = InstrumentType::None;
     runner.instruments[target].name = derive_instrument_name(target, InstrumentType::None);
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let rebuilds = runner.menu.rebuild_count;
     let cloned = confirm_key(&mut runner, "instruments.0.clone");
     assert_eq!(runner.instruments[target].kind, InstrumentType::Fm);
@@ -207,7 +207,7 @@ fn factory_sound_and_synth_preset_loads_update_their_instrument_in_place() {
         runner.instruments[2].kind = InstrumentType::from_wire_name(kind).unwrap();
         runner.instruments[2].name =
             derive_instrument_name(2, InstrumentType::from_wire_name(kind).unwrap());
-        runner.menu.rebuild(runner.menu_config());
+        runner.rebuild_menu();
         let rebuilds = runner.menu.rebuild_count;
 
         let loaded = confirm_key(&mut runner, key);
@@ -274,7 +274,7 @@ fn fx_bus_auto_name_updates_the_bus_rows_in_place() {
 fn sample_favourites_and_missing_samples_update_their_instrument_in_place() {
     let mut runner = runner_with_instrument("sampler");
     runner.instruments[0].sample_paths[1] = Some("Drums/snare.wav".into());
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let rebuilds = runner.menu.rebuild_count;
 
     press_key(&mut runner, "sample.choose:0:0");
@@ -311,7 +311,7 @@ fn sample_favourites_and_missing_samples_update_their_instrument_in_place() {
     assert_matches_fresh_build(&runner, rebuilds);
 
     runner.sample_availability[0][1] = NativeSampleAvailability::Available;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     send_store_result(
         &mut runner,
         RuntimeStoreResult::RuntimeFailure {
@@ -383,7 +383,7 @@ fn a_setting_an_action_turned_stays_turned_at_the_next_settings_change() {
     runner
         .execute_menu_action(NativeMenuAction::SelectBehavior("gravity".into()))
         .unwrap();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     press_key(&mut runner, "layers.0.build.behaviorConfig.invertGravity");
     let key = "layers.0.build.behaviorConfig.gravityDir";
     assert_eq!(runner.menu.value_for_key(key).as_deref(), Some("left"));
@@ -405,7 +405,7 @@ fn a_shifted_wind_stays_shifted_at_the_next_settings_change() {
     runner
         .execute_menu_action(NativeMenuAction::SelectBehavior("sand_ripples".into()))
         .unwrap();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     press_key(&mut runner, "layers.0.build.behaviorConfig.shiftWind");
     assert_eq!(runner.layer_behavior_config(0)["windDir"], "north");
 

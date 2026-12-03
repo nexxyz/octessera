@@ -24,7 +24,7 @@ impl Rig {
         runner.test_set_midi_enabled(true);
         runner.midi.output_id = Some("out-1".into());
         runner.transport.transport = RuntimeTransportState::Playing;
-        runner.menu.rebuild(runner.menu_config());
+        runner.rebuild_menu();
         runner.refresh_active_mapping_config();
         runner.sync_engine_runtime_config();
         let mut rig = Self {

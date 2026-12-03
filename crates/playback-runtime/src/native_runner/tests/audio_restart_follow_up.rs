@@ -164,7 +164,7 @@ fn restart_sensitive_system_apply_waits_for_patch_save_then_persists_system_only
     })
     .unwrap();
     runner.auto_save_default = true;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let mut host = ReplayHost::default();
     let patch_request = start_ordinary_write(&mut runtime, &mut runner, &mut host);
 

@@ -2,8 +2,9 @@ use super::*;
 use crate::native_menu::binding_picker::keep_numeric_binding_item;
 
 fn drum_menu() -> NativeMenuModel {
+    let instruments = [instrument(InstrumentType::Drum)];
     let mut cfg = config();
-    cfg.instrument_types[0] = InstrumentType::Drum;
+    cfg.instruments = &instruments;
     NativeMenuModel::new(cfg)
 }
 
@@ -122,9 +123,11 @@ fn drum_voice_labels_follow_current_sound_and_style_defaults() {
         (6, 240, 80, 0, 0, 95, 100),
         (7, 95, 80, 0, 0, 35, 100),
     ] {
+        let instruments = [instrument(InstrumentType::Drum)];
         let mut cfg = config();
-        cfg.instrument_types[0] = InstrumentType::Drum;
-        cfg.instrument_drum_selected_voices[0] = index;
+        cfg.instruments = &instruments;
+        let voices = [index];
+        cfg.instrument_drum_selected_voices = &voices;
         let menu = NativeMenuModel::new(cfg);
         for (field, value, min, max, step) in [
             ("tuneSemis", 0, -12, 12, 1),
@@ -146,11 +149,12 @@ fn drum_voice_labels_follow_current_sound_and_style_defaults() {
         }
     }
 
-    let mut cfg = config();
-    cfg.instrument_types[0] = InstrumentType::Drum;
-    cfg.instrument_drum_configs[0] = serde_json::json!({"voices": [{
+    let mut instruments = [instrument(InstrumentType::Drum)];
+    instruments[0].drum_config = serde_json::json!({"voices": [{
         "sound": "snare", "tuneSemis": -3, "decayMs": 314, "tonePct": 44, "attackMs": 12
     }]});
+    let mut cfg = config();
+    cfg.instruments = &instruments;
     let mut menu = NativeMenuModel::new(cfg.clone());
     assert!(menu.focus_item_key("instruments.0.drum.voices.0.sound"));
     assert!(menu
@@ -177,8 +181,10 @@ fn drum_voice_labels_follow_current_sound_and_style_defaults() {
             Some(value)
         );
     }
-    cfg.instrument_drum_configs[0]["voices"][0] = serde_json::json!({"sound": "clap"});
-    menu.rebuild(cfg);
+    let mut instruments = [instrument(InstrumentType::Drum)];
+    instruments[0].drum_config = serde_json::json!({"voices": [{"sound": "clap"}]});
+    cfg.instruments = &instruments;
+    menu.rebuild(&cfg);
     assert!(menu.focus_item_key("instruments.0.drum.voices.0.sound"));
     assert!(menu
         .snapshot()
@@ -313,8 +319,9 @@ fn drum_slot_filter_volume_actions_and_binding_picker_keep_voice_scope() {
             "{key}"
         );
     }
+    let instruments = [instrument(InstrumentType::Drum)];
     let mut cfg = config();
-    cfg.instrument_types[0] = InstrumentType::Drum;
+    cfg.instruments = &instruments;
     let picker = NativeMenuModel::new(cfg.clone())
         .item_for_key("xy:x")
         .unwrap();
@@ -323,7 +330,7 @@ fn drum_slot_filter_volume_actions_and_binding_picker_keep_voice_scope() {
     assert!(find_item_by_key(&numeric, "xy:x.instruments.0.drum.voice").is_none());
     assert!(find_item_by_key(&numeric, "xy:x.instruments.0.drum.voices.0.sound").is_none());
     assert!(find_item_by_key(&numeric, "xy:x.instruments.0.drum.voices.0.decayMs").is_some());
-    cfg.instrument_drum_selected_voices[0] = 5;
+    cfg.instrument_drum_selected_voices = &[5];
     let menu = NativeMenuModel::new(cfg);
     let picker = menu.item_for_key("aux:0:turn").unwrap();
     let key = "aux:0:turn.instruments.0.drum.voices.5.decayMs";

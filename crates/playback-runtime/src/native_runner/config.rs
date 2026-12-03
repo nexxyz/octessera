@@ -1,43 +1,23 @@
-use super::drum_config::instrument_drum_configs;
 use super::{
-    aux_binding_configs, fx_bus_configs, instrument_auto_names, instrument_fm_configs,
-    instrument_labels, instrument_midi_channels, instrument_midi_enabled, instrument_midi_velocity,
-    instrument_names, instrument_note_behaviors, instrument_pan_positions,
-    instrument_pluck_configs, instrument_routes, instrument_sample_amp_envs,
-    instrument_sample_amp_velocity_sensitivity_pct, instrument_sample_base_velocity,
-    instrument_sample_filter_envs, instrument_sample_filters, instrument_sample_follow_pitch,
-    instrument_sample_follow_transpose, instrument_sample_gain_pct, instrument_sample_paths,
-    instrument_sample_slots, instrument_sample_tune_semis, instrument_sample_velocity_high,
-    instrument_sample_velocity_levels_enabled, instrument_sample_velocity_low,
-    instrument_sample_velocity_medium, instrument_synth_configs, instrument_synth_filter_cutoffs,
-    instrument_synth_filter_resonance, instrument_synth_filter_types, instrument_synth_gain_pct,
-    instrument_synth_osc1_waveforms, instrument_synth_osc2_waveforms, instrument_types,
-    instrument_volumes, link_layer_config, param_binding_spec_from_native, param_mod_configs,
-    velocity_curve_id, NativeLinkLfoConfig, NativeRunner, Value,
+    aux_binding_configs, param_binding_spec_from_native, param_mod_configs, velocity_curve_id,
+    NativeLinkLfoConfig, NativeRunner, Value,
 };
 #[cfg(test)]
 use super::{device_runtime_config, portable_patch_projection, CONFIG_KIND, CONFIG_SCHEMA_VERSION};
-use crate::native_menu::{NativeMenuConfig, NativeSampleBrowserConfig, NativeSampleEntryConfig};
+use crate::native_menu::{NativeMenuConfig, NativeMenuModel};
 #[cfg(test)]
 use serde_json::json;
 
 impl NativeRunner {
-    pub(crate) fn menu_config(&self) -> NativeMenuConfig {
+    pub(crate) fn menu_config(&self) -> NativeMenuConfig<'_> {
         NativeMenuConfig {
-            behavior_id: self.active_behavior().id().into(),
             build_items: self.build_menu_items(),
             build_items_by_layer: self.build_menu_items_by_layer(),
             random_seed: self.random_seed,
             behavior_target_items: self.behavior_target_items(),
             dsp_config: self.dsp_config,
             layer_labels: self.layer_labels(),
-            layer_names: self.layers.iter().map(|layer| layer.name.clone()).collect(),
-            layer_auto_names: self.layers.iter().map(|layer| layer.auto_name).collect(),
-            link_layers: self
-                .layers
-                .iter()
-                .map(|layer| link_layer_config(&layer.link))
-                .collect(),
+            link_layers: self.layers.iter().map(|layer| &layer.link).collect(),
             active_layer_index: self.active_layer_index,
             link_lfos: self.link_lfos.clone().map(|lfo| NativeLinkLfoConfig {
                 enabled: lfo.enabled,
@@ -68,96 +48,21 @@ impl NativeRunner {
             aux_priority: self.aux_priority,
             aux_bindings: aux_binding_configs(&self.aux_bindings),
             shift_aux_bindings: aux_binding_configs(&self.shift_aux_bindings),
-            instrument_labels: instrument_labels(&self.instruments),
-            instrument_names: instrument_names(&self.instruments),
-            instrument_types: instrument_types(&self.instruments),
-            instrument_auto_names: instrument_auto_names(&self.instruments),
-            instrument_note_behaviors: instrument_note_behaviors(&self.instruments),
-            instrument_routes: instrument_routes(&self.instruments),
-            instrument_volumes: instrument_volumes(&self.instruments),
-            instrument_pan_positions: instrument_pan_positions(&self.instruments),
-            instrument_sample_slots: instrument_sample_slots(&self.instruments),
-            instrument_sample_paths: instrument_sample_paths(&self.instruments),
-            instrument_sample_availability: self.sample_availability.clone(),
-            instrument_synth_configs: instrument_synth_configs(&self.instruments),
-            instrument_fm_configs: instrument_fm_configs(&self.instruments),
-            instrument_pluck_configs: instrument_pluck_configs(&self.instruments),
-            instrument_drum_configs: instrument_drum_configs(&self.instruments),
-            instrument_drum_selected_voices: self.drum_selected_voices.clone(),
-            instrument_synth_osc1_waveforms: instrument_synth_osc1_waveforms(&self.instruments),
-            instrument_synth_osc2_waveforms: instrument_synth_osc2_waveforms(&self.instruments),
-            instrument_synth_filter_types: instrument_synth_filter_types(&self.instruments),
-            instrument_synth_filter_cutoffs: instrument_synth_filter_cutoffs(&self.instruments),
-            instrument_synth_gain_pct: instrument_synth_gain_pct(&self.instruments),
-            instrument_synth_filter_resonance: instrument_synth_filter_resonance(&self.instruments),
-            instrument_sample_tune_semis: instrument_sample_tune_semis(&self.instruments),
-            instrument_sample_gain_pct: instrument_sample_gain_pct(&self.instruments),
-            instrument_sample_base_velocity: instrument_sample_base_velocity(&self.instruments),
-            instrument_sample_amp_velocity_sensitivity_pct:
-                instrument_sample_amp_velocity_sensitivity_pct(&self.instruments),
-            instrument_sample_velocity_levels_enabled: instrument_sample_velocity_levels_enabled(
-                &self.instruments,
-            ),
-            instrument_sample_velocity_high: instrument_sample_velocity_high(&self.instruments),
-            instrument_sample_follow_transpose: instrument_sample_follow_transpose(
-                &self.instruments,
-            ),
-            instrument_sample_follow_pitch: instrument_sample_follow_pitch(&self.instruments),
-            instrument_note_off_cuts: self
+            instrument_labels: self
                 .instruments
                 .iter()
-                .map(|instrument| instrument.note_off_cuts)
+                .enumerate()
+                .map(|(index, instrument)| format!("I{}: {}", index + 1, instrument.name))
                 .collect(),
-            instrument_tile_stamps: self
-                .instruments
-                .iter()
-                .map(|instrument| instrument.tile_stamp.menu_value())
-                .collect(),
-            instrument_sample_playback: self
-                .instruments
-                .iter()
-                .map(|instrument| instrument.sample_playback[instrument.selected_sample_slot])
-                .collect(),
-            instrument_midi_drums: self
-                .instruments
-                .iter()
-                .map(|instrument| instrument.midi_drum.settings)
-                .collect(),
-            instrument_note_gates: self
-                .instruments
-                .iter()
-                .map(|instrument| instrument.gate)
-                .collect(),
-            instrument_sample_velocity_medium: instrument_sample_velocity_medium(&self.instruments),
-            instrument_sample_velocity_low: instrument_sample_velocity_low(&self.instruments),
-            instrument_sample_amp_envs: instrument_sample_amp_envs(&self.instruments),
-            instrument_sample_filters: instrument_sample_filters(&self.instruments),
-            instrument_sample_filter_envs: instrument_sample_filter_envs(&self.instruments),
-            instrument_midi_enabled: instrument_midi_enabled(&self.instruments),
-            instrument_midi_channels: instrument_midi_channels(&self.instruments),
-            instrument_midi_velocity: instrument_midi_velocity(&self.instruments),
-            fx_buses: fx_bus_configs(&self.fx_buses),
-            global_fx_slots: self.global_fx_slots.clone(),
-            global_fx_params: self.global_fx_params.clone(),
-            sample_browser: self
-                .sample_browser
-                .as_ref()
-                .map(|browser| NativeSampleBrowserConfig {
-                    instrument_slot: browser.instrument_slot,
-                    sample_slot: browser.sample_slot,
-                    dir: browser.dir.clone(),
-                    entries: browser
-                        .entries
-                        .iter()
-                        .map(|entry| NativeSampleEntryConfig {
-                            name: entry.name.clone(),
-                            path: entry.path.clone(),
-                            is_dir: entry.is_dir,
-                        })
-                        .collect(),
-                }),
-            sample_favourite_dirs: self.sample_favourite_dirs.clone(),
-            sample_builtin_favourite_dirs: self.sample_builtin_favourite_dirs.clone(),
+            instruments: &self.instruments,
+            instrument_sample_availability: &self.sample_availability,
+            instrument_drum_selected_voices: &self.drum_selected_voices,
+            fx_buses: &self.fx_buses,
+            global_fx_slots: &self.global_fx_slots,
+            global_fx_params: &self.global_fx_params,
+            sample_browser: self.sample_browser.as_ref(),
+            sample_favourite_dirs: &self.sample_favourite_dirs,
+            sample_builtin_favourite_dirs: &self.sample_builtin_favourite_dirs,
             master_volume: self.display.ui.master_volume,
             velocity_scale_pct: self.global_sound.velocity_scale_pct,
             velocity_curve: velocity_curve_id(self.global_sound.velocity_curve).into(),
@@ -210,7 +115,6 @@ impl NativeRunner {
             bluetooth_paired: self.bluetooth.paired_rows(),
             bluetooth_found: self.bluetooth.found_rows(),
             bluetooth_searching: self.bluetooth.searching,
-            play_mode: self.play_mode,
             play_fx_type: self.play_fx_selected.fx_type.clone(),
             play_fx_target: self.play_fx_selected.target_key.clone(),
             play_fx_params: self
@@ -228,6 +132,21 @@ impl NativeRunner {
             swing_b: self.transport.swing_b,
             sync_source: self.transport.sync_source.clone(),
         }
+    }
+
+    /// Runs `apply` on the menu with a config that borrows the rest of the runner's state.
+    pub(crate) fn with_menu_config<R>(
+        &mut self,
+        apply: impl FnOnce(&mut NativeMenuModel, &NativeMenuConfig<'_>) -> R,
+    ) -> R {
+        let mut menu = std::mem::replace(&mut self.menu, NativeMenuModel::unbuilt());
+        let result = apply(&mut menu, &self.menu_config());
+        self.menu = menu;
+        result
+    }
+
+    pub(crate) fn rebuild_menu(&mut self) {
+        self.with_menu_config(|menu, config| menu.rebuild(config));
     }
 
     pub(super) fn config_payload(&self) -> Value {

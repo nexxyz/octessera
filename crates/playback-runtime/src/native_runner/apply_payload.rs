@@ -210,7 +210,7 @@ impl NativeRunner {
         let focused_key = self.menu.current_key().map(str::to_owned);
         if self.menu.is_built() {
             self.menu = crate::native_menu::NativeMenuModel::unbuilt();
-            candidate.menu.rebuild(candidate.menu_config());
+            candidate.rebuild_menu();
         }
         candidate.config_revision = self.config_revision;
         candidate.audio_revisions = self.audio_revisions.clone();

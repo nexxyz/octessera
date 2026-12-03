@@ -86,8 +86,7 @@ impl NativeRunner {
     }
 
     pub(in crate::native_runner) fn show_instrument_identity_rows(&mut self, index: usize) {
-        let config = self.menu_config();
-        self.menu.show_instrument_identity(&config, index);
+        self.with_menu_config(|menu, config| menu.show_instrument_identity(config, index));
     }
 
     /// Shows instrument `index`'s rows for its type, as a change from outside the menu does: the
@@ -126,10 +125,11 @@ impl NativeRunner {
         if slots.is_empty() {
             return;
         }
-        let config = self.menu_config();
-        for slot in slots {
-            self.menu.show_instrument_rows(&config, *slot);
-        }
+        self.with_menu_config(|menu, config| {
+            for slot in slots {
+                menu.show_instrument_rows(config, *slot);
+            }
+        });
     }
 
     pub(in crate::native_runner) fn show_instrument_rows_around_key(
@@ -137,7 +137,7 @@ impl NativeRunner {
         index: usize,
         key: &str,
     ) {
-        self.menu.show_instrument_rows(&self.menu_config(), index);
+        self.with_menu_config(|menu, config| menu.show_instrument_rows(config, index));
         self.menu.keep_focus_on_key(key);
     }
 }

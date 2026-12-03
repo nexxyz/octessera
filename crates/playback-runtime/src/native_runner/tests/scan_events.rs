@@ -315,7 +315,7 @@ fn scan_mode_off_axis_and_sections_end_a_held_scan_note() {
         set_actions(&mut runner, 0, ON_OFF);
         let on = step(&mut runner);
         assert_eq!(on.len(), 1, "{key}");
-        runner.menu.rebuild(runner.menu_config());
+        runner.rebuild_menu();
         runner.edit_menu_key(key, delta).unwrap();
         let messages = runner.messages_without_snapshot().unwrap();
         let ended = routed_events(&messages, false)

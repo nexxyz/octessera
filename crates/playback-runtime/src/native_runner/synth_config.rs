@@ -4,27 +4,6 @@ use crate::native_menu::{
     FILTER_KEY_TRACKING_PCT, OSC_DETUNE_CENTS, OSC_LEVEL_PCT, OSC_OCTAVE, OSC_PULSE_WIDTH_PCT,
 };
 
-pub(super) fn instrument_synth_configs(instruments: &[NativeInstrumentSlot]) -> Vec<Value> {
-    instruments
-        .iter()
-        .map(|instrument| instrument.synth_config.clone())
-        .collect()
-}
-
-pub(super) fn instrument_fm_configs(instruments: &[NativeInstrumentSlot]) -> Vec<Value> {
-    instruments
-        .iter()
-        .map(|instrument| instrument.fm_config.clone())
-        .collect()
-}
-
-pub(super) fn instrument_pluck_configs(instruments: &[NativeInstrumentSlot]) -> Vec<Value> {
-    instruments
-        .iter()
-        .map(|instrument| instrument.pluck_config.clone())
-        .collect()
-}
-
 pub(super) fn pluck_default_config() -> Value {
     let synth = synth_default_config();
     json!({
@@ -65,43 +44,7 @@ pub(super) fn fm_default_config() -> Value {
     })
 }
 
-pub(super) fn instrument_synth_osc1_waveforms(instruments: &[NativeInstrumentSlot]) -> Vec<String> {
-    instruments
-        .iter()
-        .map(|instrument| synth_string_at(instrument, &["osc1", "waveform"], "saw"))
-        .collect()
-}
-
-pub(super) fn instrument_synth_osc2_waveforms(instruments: &[NativeInstrumentSlot]) -> Vec<String> {
-    instruments
-        .iter()
-        .map(|instrument| synth_string_at(instrument, &["osc2", "waveform"], "square"))
-        .collect()
-}
-
-pub(super) fn instrument_synth_filter_types(instruments: &[NativeInstrumentSlot]) -> Vec<String> {
-    instruments
-        .iter()
-        .map(|instrument| synth_string_at(instrument, &["filter", "type"], "lowpass"))
-        .collect()
-}
-
-pub(super) fn instrument_synth_filter_cutoffs(instruments: &[NativeInstrumentSlot]) -> Vec<u16> {
-    instruments.iter().map(synth_filter_cutoff).collect()
-}
-
-pub(super) fn instrument_synth_gain_pct(instruments: &[NativeInstrumentSlot]) -> Vec<u8> {
-    instruments
-        .iter()
-        .map(|instrument| instrument.synth_gain_pct)
-        .collect()
-}
-
-pub(super) fn instrument_synth_filter_resonance(instruments: &[NativeInstrumentSlot]) -> Vec<u8> {
-    instruments.iter().map(synth_filter_resonance).collect()
-}
-
-pub(super) fn synth_filter_resonance(instrument: &NativeInstrumentSlot) -> u8 {
+pub(crate) fn synth_filter_resonance(instrument: &NativeInstrumentSlot) -> u8 {
     instrument
         .synth_config
         .get("filter")
@@ -111,7 +54,7 @@ pub(super) fn synth_filter_resonance(instrument: &NativeInstrumentSlot) -> u8 {
         .min(255) as u8
 }
 
-pub(super) fn synth_filter_cutoff(instrument: &NativeInstrumentSlot) -> u16 {
+pub(crate) fn synth_filter_cutoff(instrument: &NativeInstrumentSlot) -> u16 {
     instrument
         .synth_config
         .get("filter")

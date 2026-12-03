@@ -67,8 +67,7 @@ pub(crate) fn play_spec_rows_show_only_selected_play_page_controls() {
         }
     ));
 
-    let mut fx_config = config();
-    fx_config.play_mode = PlayMode::Fx;
+    let fx_config = config();
     let fx_menu = NativeMenuModel::new(fx_config);
     let fx_labels = fx_menu.root.children[3]
         .children
@@ -99,8 +98,7 @@ pub(crate) fn play_spec_rows_show_only_selected_play_page_controls() {
     assert!(fx_labels.contains(&"FX Type"));
     assert!(fx_labels.contains(&"Target"));
 
-    let mut trigger_gate_config = config();
-    trigger_gate_config.play_mode = PlayMode::TriggerGate;
+    let trigger_gate_config = config();
     let trigger_gate_menu = NativeMenuModel::new(trigger_gate_config);
     let trigger_gate_labels = trigger_gate_menu.root.children[3]
         .children
@@ -127,8 +125,7 @@ pub(crate) fn play_spec_rows_show_only_selected_play_page_controls() {
 
 #[test]
 pub(crate) fn xy_menu_orders_and_formats_smoothing() {
-    let mut config = config();
-    config.play_mode = PlayMode::Xy;
+    let config = config();
     let mut menu = NativeMenuModel::new(config);
     let xy = play_page(&menu, "XY");
     let labels = xy
@@ -183,7 +180,6 @@ pub(crate) fn xy_menu_orders_and_formats_smoothing() {
 #[test]
 pub(crate) fn play_fx_page_is_flat_and_shows_selected_type_params() {
     let mut config = config();
-    config.play_mode = PlayMode::Fx;
     config.play_fx_type = "stutter".into();
     config
         .play_fx_params
@@ -217,7 +213,6 @@ pub(crate) fn play_fx_page_is_flat_and_shows_selected_type_params() {
 #[test]
 pub(crate) fn pitch_fx_page_exposes_independent_slide_rows() {
     let mut config = config();
-    config.play_mode = PlayMode::Fx;
     config.play_fx_type = "pitch_shift".into();
     let mut menu = NativeMenuModel::new(config);
     menu.open_labels(&["Play", "FX"]);
@@ -246,7 +241,6 @@ pub(crate) fn pitch_fx_page_exposes_independent_slide_rows() {
 #[test]
 pub(crate) fn play_aux_map_rows_show_the_mapped_controls() {
     let mut config = config();
-    config.play_mode = PlayMode::Fx;
     config.play_fx_type = "stutter".into();
     let menu = NativeMenuModel::new(config);
     let aux_map = play_page(&menu, "FX")
@@ -278,8 +272,7 @@ pub(crate) fn parameter_picker_exposes_binding_actions_for_aux_param_and_xy_targ
         "instruments.0.mixer.volume"
     ));
 
-    let mut xy_config = config();
-    xy_config.play_mode = PlayMode::Xy;
+    let xy_config = config();
     let xy_menu = NativeMenuModel::new(xy_config);
     assert!(contains_set_binding(
         &xy_menu.browsable_root(),
@@ -290,10 +283,12 @@ pub(crate) fn parameter_picker_exposes_binding_actions_for_aux_param_and_xy_targ
 
 #[test]
 pub(crate) fn link_lfo_picker_only_exposes_live_safe_targets() {
-    let mut cfg = config();
-    cfg.fx_buses[0].slot1_type = "delay".into();
-    cfg.fx_buses[0].slot1_params =
+    let mut fx_buses = config().fx_buses.to_vec();
+    fx_buses[0].slots[0].fx_type = "delay".into();
+    fx_buses[0].slots[0].params =
         serde_json::json!({ "feedback": 0.35, "timeMs": 250, "mixPct": 35 });
+    let mut cfg = config();
+    cfg.fx_buses = &fx_buses;
     let menu = NativeMenuModel::new(cfg);
     let target = "linkLfos.0.target";
 
@@ -331,13 +326,18 @@ pub(crate) fn link_lfo_picker_only_exposes_live_safe_targets() {
 
 #[test]
 pub(crate) fn parameter_picker_includes_behavior_link_fx_and_global_fx_families() {
-    let mut cfg = config();
-    cfg.fx_buses[0].slot1_type = "delay".into();
-    cfg.fx_buses[0].slot1_params =
+    let mut fx_buses = config().fx_buses.to_vec();
+    let mut global_fx_slots = config().global_fx_slots.to_vec();
+    let mut global_fx_params = config().global_fx_params.to_vec();
+    fx_buses[0].slots[0].fx_type = "delay".into();
+    fx_buses[0].slots[0].params =
         serde_json::json!({ "feedback": 0.35, "timeMs": 250, "mixPct": 35 });
-    cfg.global_fx_slots[0] = "vinyl".into();
-    cfg.global_fx_params[0] = serde_json::json!({ "cracklePct": 8, "saturationPct": 15, "warpDepthPct": 5, "mixPct": 100 });
-    cfg.play_mode = PlayMode::Xy;
+    global_fx_slots[0] = "vinyl".into();
+    global_fx_params[0] = serde_json::json!({ "cracklePct": 8, "saturationPct": 15, "warpDepthPct": 5, "mixPct": 100 });
+    let mut cfg = config();
+    cfg.fx_buses = &fx_buses;
+    cfg.global_fx_slots = &global_fx_slots;
+    cfg.global_fx_params = &global_fx_params;
     cfg.play_fx_type = "stutter".into();
     let menu = NativeMenuModel::new(cfg);
 

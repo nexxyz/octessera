@@ -37,7 +37,7 @@ fn edit_with_encoder(runner: &mut NativeRunner, key: &str) {
 fn configured_runner(configure: &dyn Fn(&mut NativeRunner)) -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     configure(&mut runner);
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner
 }
 
@@ -136,7 +136,7 @@ fn auto_label_rows_rename_instruments_and_buses_from_the_encoder() {
     runner.fx_buses[0].slots[0].fx_type = "delay".into();
     runner.fx_buses[0].name = "manual bus".into();
     runner.fx_buses[0].auto_name = false;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     edit_with_encoder(&mut runner, "instruments.0.autoName");
     edit_with_encoder(&mut runner, "mixer.buses.0.autoName");
@@ -170,7 +170,7 @@ fn link_axis_invert_and_recording_max_time_apply_from_the_encoder() {
         options: vec![],
         invert: false,
     });
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let max_minutes = runner.audio_io.recording_max_minutes;
 
     edit_with_encoder(&mut runner, "layers.0.paramMods.x.0.invert");
@@ -199,7 +199,7 @@ fn an_lfo_without_a_target_stays_off_and_its_row_says_so() {
 fn a_link_axis_invert_without_a_target_stays_off_and_its_row_says_so() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.layers[0].param_mods.x[0] = None;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     edit_with_encoder(&mut runner, "layers.0.paramMods.x.0.invert");
     assert!(runner.layers[0].param_mods.x[0].is_none());
     assert_eq!(

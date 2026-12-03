@@ -22,9 +22,10 @@ pub(crate) fn instrument_page_breadcrumb_uses_the_short_model_name() {
         ("I1: Synth direct".into(), "/S/Instruments/I1: Synth".into())
     );
 
+    let mut midi_instruments = [instrument(InstrumentType::Midi)];
+    midi_instruments[0].midi_channel = 3;
     let mut midi = config();
-    midi.instrument_types[0] = InstrumentType::Midi;
-    midi.instrument_midi_channels[0] = 3;
+    midi.instruments = &midi_instruments;
     assert_eq!(
         instrument_page(midi),
         (
@@ -33,8 +34,9 @@ pub(crate) fn instrument_page_breadcrumb_uses_the_short_model_name() {
         )
     );
 
+    let none_instruments = [instrument(InstrumentType::None)];
     let mut none = config();
-    none.instrument_types[0] = InstrumentType::None;
+    none.instruments = &none_instruments;
     assert_eq!(
         instrument_page(none),
         ("I1: None".into(), "/S/Instruments/I1: None".into())

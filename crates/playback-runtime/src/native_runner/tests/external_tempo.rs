@@ -88,7 +88,7 @@ fn a_bus_delay_edited_during_a_clock_gap_takes_the_last_measured_tempo() {
     runner.transport.bpm = 120.0;
     runner.fx_buses[0].slots[0].fx_type = "delay".into();
     runner.fx_buses[0].slots[0].params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let mut at = Instant::now();
     runner.observe_external_clock_tempo_at(at);
     clocks(&mut runner, &mut at, 100.0, 96);

@@ -16,7 +16,7 @@ impl NativeRunner {
         self.play_fx_selected =
             PlayFxConfig::sanitized(&fx_type, &target, |key| before.params.get(key).copied());
         if self.play_fx_selected != before {
-            self.menu.show_play_fx_rows(&self.menu_config());
+            self.with_menu_config(|menu, config| menu.show_play_fx_rows(config));
             self.menu.keep_focus_on_key(key);
             self.mark_fast_autosave_dirty();
             if self.play_fx_selected.fx_type != before.fx_type {

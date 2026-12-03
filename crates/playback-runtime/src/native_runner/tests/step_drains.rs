@@ -78,7 +78,7 @@ fn an_instrument_type_change_mid_run_restrikes_the_run_and_drops_queued_presses(
             ..RoutedMusicalEvents::default()
         },
     );
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner.edit_menu_key("instruments.0.type", 3).unwrap();
     assert_eq!(runner.instruments[0].kind, InstrumentType::Fm);
     runner.messages_without_snapshot().unwrap();
@@ -99,7 +99,7 @@ fn hold_row_on_instrument_two(runner: &mut NativeRunner) {
 }
 
 fn change_instrument_two_type(runner: &mut NativeRunner) {
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner.edit_menu_key("instruments.1.type", 3).unwrap();
     runner.messages_without_snapshot().unwrap();
 }

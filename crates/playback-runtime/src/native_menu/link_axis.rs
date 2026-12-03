@@ -1,14 +1,14 @@
-use super::{bool_item, group, number_item, wire_enum_item, NativeMenuItem, NativeValueLaneConfig};
-use crate::native_runner::LaneCurve;
+use super::{bool_item, group, number_item, wire_enum_item, NativeMenuItem};
+use crate::native_runner::{LaneCurve, NativeValueLane};
 
 pub(super) struct AxisMenuConfig<'a> {
     pub(super) offset_limit: i32,
     pub(super) pitch_enabled: bool,
     pub(super) pitch_steps: i32,
     pub(super) restart_each_section: bool,
-    pub(super) velocity: &'a NativeValueLaneConfig,
-    pub(super) filter_cutoff: &'a NativeValueLaneConfig,
-    pub(super) filter_resonance: &'a NativeValueLaneConfig,
+    pub(super) velocity: &'a NativeValueLane,
+    pub(super) filter_cutoff: &'a NativeValueLane,
+    pub(super) filter_resonance: &'a NativeValueLane,
 }
 
 pub(super) fn axis_group(prefix: &str, label: &str, config: AxisMenuConfig<'_>) -> NativeMenuItem {
@@ -63,7 +63,7 @@ pub(super) fn axis_group(prefix: &str, label: &str, config: AxisMenuConfig<'_>) 
 fn lane_group(
     label: &str,
     prefix: &str,
-    lane: &NativeValueLaneConfig,
+    lane: &NativeValueLane,
     offset_limit: i32,
 ) -> NativeMenuItem {
     let mut children = vec![bool_item(

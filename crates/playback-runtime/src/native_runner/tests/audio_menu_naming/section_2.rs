@@ -7,7 +7,7 @@ pub(crate) fn button_back_commits_build_behavior_auto_name_after_manual_auto_nam
     runner.layers[3].name = "sequencer".into();
     runner.layers[3].auto_name = true;
     runner.select_active_layer(3).unwrap();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     assert!(runner.menu.focus_item_key("layers.3.autoName"));
     runner.menu.state.editing = true;
@@ -39,7 +39,7 @@ pub(crate) fn exact_desktop_flow_renames_p4_after_auto_name_toggle_and_behavior_
     runner.layers[3].behavior_id = "sequencer".into();
     runner.layers[3].name = "sequencer".into();
     runner.layers[3].auto_name = true;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     send_encoder_press(&mut runner);
     send_encoder_turn(&mut runner, 1);
@@ -84,7 +84,7 @@ pub(crate) fn auto_name_updates_when_engine_behavior_already_matches_menu_value(
     runner
         .rebuild_engine(platform_core::get_native_behavior("none").unwrap())
         .unwrap();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     select_behavior(&mut runner, "none");
 
@@ -104,7 +104,7 @@ pub(crate) fn layer_four_auto_name_change_is_in_deferred_autosave_payload() {
     runner.layers[3].name = "sequencer".into();
     runner.layers[3].auto_name = true;
     runner.select_active_layer(3).unwrap();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     select_behavior(&mut runner, "none");
 
@@ -145,7 +145,7 @@ pub(crate) fn turning_layer_auto_name_on_replaces_manual_name() {
     runner.layers[1].name = "manual name".into();
     runner.layers[1].auto_name = false;
     runner.select_active_layer(1).unwrap();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     runner.edit_menu_key("layers.1.autoName", 1).unwrap();
 

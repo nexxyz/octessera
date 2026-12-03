@@ -2,50 +2,49 @@ use super::fx_params::fx_param_items;
 use super::options::{FX_BUS_SLOT_OPTIONS, GLOBAL_FX_SLOT_OPTIONS};
 use super::{
     bool_item, enum_item, group, number_item, selected_index, signal_item, text_item,
-    NativeFxBusConfig, NativeMenuItem,
+    NativeMenuItem,
 };
-use platform_core::{BUS_COUNT as FX_BUS_COUNT, GLOBAL_FX_SLOT_COUNT};
+use crate::native_runner::NativeFxBus;
+use platform_core::GLOBAL_FX_SLOT_COUNT;
 use realtime_engine::synth::SignalSource;
 
 pub(crate) const FX_BUSES_LABEL: &str = "FX Buses";
 pub(crate) const GLOBAL_FX_LABEL: &str = "Global FX";
 
-pub(super) fn fx_buses_group(config: &[NativeFxBusConfig], bpm: u16) -> NativeMenuItem {
+pub(super) fn fx_buses_group(buses: &[NativeFxBus], bpm: u16) -> NativeMenuItem {
     group(
         FX_BUSES_LABEL,
-        (0..FX_BUS_COUNT)
-            .map(|bus_index| {
+        buses
+            .iter()
+            .enumerate()
+            .map(|(bus_index, bus)| {
                 let prefix = format!("mixer.buses.{bus_index}");
-                let bus = config
-                    .get(bus_index)
-                    .cloned()
-                    .unwrap_or_else(|| default_fx_bus_config_for_index(bus_index));
                 group(
                     format!("B{}: {}", bus_index + 1, bus.name),
                     vec![
                         fx_slot_group(
-                            slot_group_label(1, &bus.slot1_type),
+                            slot_group_label(1, &bus.slots[0].fx_type),
                             &format!("{prefix}.slot1"),
-                            &bus.slot1_type,
-                            &bus.slot1_params,
+                            &bus.slots[0].fx_type,
+                            &bus.slots[0].params,
                             FX_BUS_SLOT_OPTIONS,
                             Some(bus_index),
                             bpm,
                         ),
                         fx_slot_group(
-                            slot_group_label(2, &bus.slot2_type),
+                            slot_group_label(2, &bus.slots[1].fx_type),
                             &format!("{prefix}.slot2"),
-                            &bus.slot2_type,
-                            &bus.slot2_params,
+                            &bus.slots[1].fx_type,
+                            &bus.slots[1].params,
                             FX_BUS_SLOT_OPTIONS,
                             Some(bus_index),
                             bpm,
                         ),
                         fx_slot_group(
-                            slot_group_label(3, &bus.slot3_type),
+                            slot_group_label(3, &bus.slots[2].fx_type),
                             &format!("{prefix}.slot3"),
-                            &bus.slot3_type,
-                            &bus.slot3_params,
+                            &bus.slots[2].fx_type,
+                            &bus.slots[2].params,
                             FX_BUS_SLOT_OPTIONS,
                             Some(bus_index),
                             bpm,
@@ -176,52 +175,4 @@ fn fx_slot_children(
         bpm,
     ));
     children
-}
-
-pub(super) fn default_fx_bus_config() -> NativeFxBusConfig {
-    NativeFxBusConfig {
-        name: "Delay+Duck".into(),
-        slot1_type: "delay".into(),
-        slot1_params: serde_json::json!({
-            "feedback": 0.35,
-            "mixPct": 35,
-            "spreadPct": 0,
-            "timeMode": "ms",
-            "timeMs": 250,
-            "timeNote": "1/8"
-        }),
-        slot2_type: "duck".into(),
-        slot2_params: serde_json::json!({
-            "amountPct": 60,
-            "attackMs": 8,
-            "releaseMs": 160,
-            "source": "I2",
-            "sourceTap": "pre",
-            "threshold": 0.08
-        }),
-        slot3_type: "none".into(),
-        slot3_params: serde_json::json!({}),
-        pan_pos: 16,
-        volume_pct: 100,
-        auto_name: true,
-    }
-}
-
-fn default_fx_bus_config_for_index(index: usize) -> NativeFxBusConfig {
-    if index == 0 {
-        default_fx_bus_config()
-    } else {
-        NativeFxBusConfig {
-            name: "None".into(),
-            slot1_type: "none".into(),
-            slot1_params: serde_json::json!({}),
-            slot2_type: "none".into(),
-            slot2_params: serde_json::json!({}),
-            slot3_type: "none".into(),
-            slot3_params: serde_json::json!({}),
-            pan_pos: 16,
-            volume_pct: 100,
-            auto_name: true,
-        }
-    }
 }

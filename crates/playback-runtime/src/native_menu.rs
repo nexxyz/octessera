@@ -3,10 +3,6 @@ use crate::protocol::SyncSource;
 use binding_picker::{parameter_picker_group, parameter_picker_group_numeric};
 use bindings::xy_pad_items;
 #[cfg(test)]
-use fx::default_fx_bus_config;
-#[cfg(test)]
-use link::default_link_layer_config;
-#[cfg(test)]
 pub(crate) use options::{FX_BUS_SLOT_OPTIONS, GLOBAL_FX_SLOT_OPTIONS};
 #[cfg(test)]
 use platform_core::{BUS_COUNT as FX_BUS_COUNT, GLOBAL_FX_SLOT_COUNT};

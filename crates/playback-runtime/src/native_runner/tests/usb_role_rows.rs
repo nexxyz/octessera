@@ -11,7 +11,7 @@ fn usb_role_changes_its_rows_in_place_to_match_a_full_rebuild() {
         id: "name:Keys".into(),
         name: "Keys".into(),
     }];
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let rebuilds = runner.menu.rebuild_count;
 
     for delta in [1, -1] {
@@ -30,7 +30,7 @@ fn usb_role_changes_its_rows_in_place_to_match_a_full_rebuild() {
 fn reentering_audio_after_a_usb_role_flip_starts_at_its_first_row() {
     let mut runner = board_runner(true);
     runner.audio_io.audio_outputs = AudioOutputSet::from_flags(true, true, false).unwrap();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner.menu.focus_item_key("audioOutputs.hdmi"));
     back(&mut runner);
 

@@ -1,14 +1,14 @@
 use super::{
-    enum_item, group, mark_active, number_item, selected_index, wire_enum_item,
-    NativeLinkLayerConfig, NativeMenuItem,
+    enum_item, group, mark_active, number_item, selected_index, wire_enum_item, NativeMenuItem,
 };
 use crate::native_menu::{NativeMenuAction, NativeMenuPick, NativeMenuValue};
+use crate::native_runner::NativeLinkLayer;
 use platform_core::RangeMode;
 
 pub(super) fn note_mapping_group(
     layer_index: usize,
     prefix: &str,
-    sense: &NativeLinkLayerConfig,
+    sense: &NativeLinkLayer,
 ) -> NativeMenuItem {
     group(
         "Note Mapping",

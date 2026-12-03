@@ -101,7 +101,7 @@ fn press_main(
 
 fn save_as(runtime: &mut PlaybackRuntime, runner: &mut NativeRunner, host: &mut DesktopStoreHost) {
     runner.patch_store.preset_draft_name = "Jam A".into();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner.menu.focus_item_key("preset.saveAs.save"));
     press_main(runtime, runner, host);
     runner.display.confirm_dialog.as_mut().unwrap().cursor = 1;

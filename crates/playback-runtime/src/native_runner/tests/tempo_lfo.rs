@@ -214,7 +214,7 @@ fn a_bpm_lfo_leaves_note_mode_delays_and_held_play_fx_on_the_set_tempo() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.fx_buses[0].slots[0].fx_type = "delay".into();
     runner.fx_buses[0].slots[0].params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner.play_fx_assignments.push(NativePlayFxAssignment {
         x: 0,
         y: 0,

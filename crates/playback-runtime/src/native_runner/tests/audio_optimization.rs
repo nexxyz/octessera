@@ -152,7 +152,7 @@ fn capacity_menu_selection_is_not_tied_to_jack_policy() {
     })
     .unwrap();
     runner.audio_io.audio_outputs = AudioOutputSet::from_flags(false, true, false).unwrap();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner.menu.focus_item_key("sound.optimizeFor"));
     device_input(
         &mut runner,
@@ -190,7 +190,7 @@ fn capacity_menu_selection_is_not_tied_to_jack_policy() {
 fn jack_menu_is_hidden_when_jack_is_required() {
     let mut runner = capacity_runner();
     runner.audio_io.audio_optimization = AudioOptimization::Capacity;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner.menu_config().board);
     assert!(!runner.menu.focus_item_key("audioOutputs.dac"));
     assert!(runner.menu.focus_item_key("audioOutputs.usb"));

@@ -77,7 +77,7 @@ impl NativeRunner {
         self.commit_configuration_runtime_plan(&plan);
         self.enqueue_configuration_runtime_plan(plan);
         if self.menu.is_built() {
-            self.menu.rebuild(self.menu_config());
+            self.rebuild_menu();
         }
 
         Ok(device_before

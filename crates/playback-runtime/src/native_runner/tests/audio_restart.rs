@@ -4,7 +4,7 @@ use crate::RuntimePlatformRequest;
 fn changed_optimization_runner(auto_save_default: bool) -> NativeRunner {
     let mut runner = optimization_capable_runner();
     runner.auto_save_default = auto_save_default;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner.menu.focus_item_key("sound.optimizeFor"));
     device_input(
         &mut runner,
@@ -288,7 +288,7 @@ fn apply_save_system_settings_writes_a_system_document_only() {
 fn patch_auto_save_policy_does_not_automatically_apply_system_restart_settings() {
     let mut runner = optimization_capable_runner();
     runner.auto_save_default = true;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner.menu.focus_item_key("sound.optimizeFor"));
     device_input(
         &mut runner,

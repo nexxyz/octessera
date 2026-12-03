@@ -70,7 +70,7 @@ impl Ender {
 /// Two tiles down in an Up pool, its first turns played.
 fn held_pool() -> NativeRunner {
     let mut runner = arp_keys(ArpMode::Up, "1/16");
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     press(&mut runner, 1);
     press(&mut runner, 2);
     assert_eq!(turns(&mut runner, 13).len(), 1);
@@ -101,7 +101,7 @@ fn a_live_inst_change_lets_the_live_keys_go_from_the_pool() {
     let mut runner = super::super::midi_note_in::keyboard_runner("keys");
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.layers[0].link.arp.mode = ArpMode::Up;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     send_note(&mut runner, [0x90, 60, 90]);
     send_note(&mut runner, [0x90, 64, 90]);
     assert_eq!(arp_pool_keys(&runner, 0).len(), 2);

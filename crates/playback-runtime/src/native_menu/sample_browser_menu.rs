@@ -1,13 +1,13 @@
 use super::{
-    action_item, NativeMenuAction, NativeMenuItem, NativeMenuPick, NativeMenuValue,
-    NativeSampleBrowserConfig, PlatformAction,
+    action_item, NativeMenuAction, NativeMenuItem, NativeMenuPick, NativeMenuValue, PlatformAction,
 };
+use crate::native_runner::NativeSampleBrowser;
 
 pub(super) fn sample_browser_group(
     instrument_slot: usize,
     sample_slot: usize,
     loaded: Option<&str>,
-    sample_browser: Option<&NativeSampleBrowserConfig>,
+    sample_browser: Option<&NativeSampleBrowser>,
     sample_favourite_dirs: &[String],
     sample_builtin_favourite_dirs: &[String],
 ) -> NativeMenuItem {

@@ -25,7 +25,6 @@ pub(super) fn instrument_binding_source(
     instrument_group(InstrumentMenuConfig {
         sample_browser: config
             .sample_browser
-            .as_ref()
             .filter(|browser| browser.instrument_slot == index),
         ..instrument_menu_config(config, index, label.to_string())
     })

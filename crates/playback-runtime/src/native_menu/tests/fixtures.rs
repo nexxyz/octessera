@@ -1,10 +1,140 @@
 use super::*;
-use crate::native_runner::AudioOutputSet;
-use realtime_engine::synth::{DspRuntimeConfig, MixerRoute};
+use crate::native_runner::{
+    ArpMode, ArpSpeed, ArpTiming, AudioOutputSet, LaneCurve, NativeFxBus, NativeInstrumentSlot,
+    NativeLinkArp, NativeLinkLayer, NativeValueLane, ScanAxis, ScanDirection, ScanLanes, ScanMode,
+    TriggerProbabilityMode,
+};
+use platform_core::{RangeMode, TriggerAction};
+use realtime_engine::synth::DspRuntimeConfig;
+use std::sync::LazyLock;
 
-pub(crate) fn config() -> NativeMenuConfig {
+/// The runner state the fixture config borrows.
+struct FixtureState {
+    instruments: [NativeInstrumentSlot; 1],
+    link_layer: NativeLinkLayer,
+    fx_buses: Vec<NativeFxBus>,
+    global_fx_slots: Vec<String>,
+    global_fx_params: Vec<serde_json::Value>,
+    sample_availability: [Vec<NativeSampleAvailability>; 1],
+}
+
+static FIXTURE_STATE: LazyLock<FixtureState> = LazyLock::new(|| FixtureState {
+    instruments: [instrument(InstrumentType::Synth)],
+    link_layer: link_layer(),
+    fx_buses: vec![fx_bus(); FX_BUS_COUNT],
+    global_fx_slots: vec!["none".into(); GLOBAL_FX_SLOT_COUNT],
+    global_fx_params: vec![serde_json::json!({}); GLOBAL_FX_SLOT_COUNT],
+    sample_availability: [vec![NativeSampleAvailability::Unknown; 8]],
+});
+
+/// The fixture's instrument slot, of type `kind`, with empty sound configs.
+pub(crate) fn instrument(kind: InstrumentType) -> NativeInstrumentSlot {
+    let mut slot = NativeInstrumentSlot::new(0);
+    slot.kind = kind;
+    slot.name = "synth".into();
+    slot.note_off_cuts = true;
+    for config in [
+        &mut slot.synth_config,
+        &mut slot.fm_config,
+        &mut slot.pluck_config,
+        &mut slot.drum_config,
+        &mut slot.sample_amp_env,
+        &mut slot.sample_filter,
+        &mut slot.sample_filter_env,
+    ] {
+        *config = serde_json::json!({});
+    }
+    slot
+}
+
+pub(crate) fn link_layer() -> NativeLinkLayer {
+    let lane = |from, to| NativeValueLane {
+        enabled: false,
+        from,
+        to,
+        grid_offset: 0,
+        curve: LaneCurve::Linear,
+    };
+    NativeLinkLayer {
+        scan_mode: ScanMode::None,
+        scan_axis: ScanAxis::Rows,
+        scan_unit: "1/8".into(),
+        scan_direction: ScanDirection::Forward,
+        scan_sections: 1,
+        scan_lanes: ScanLanes::Poly,
+        note_preview: true,
+        live_slot: 0,
+        activate_slot: 0,
+        activate_action: TriggerAction::NoteOn,
+        activate_timing: Default::default(),
+        stable_slot: 0,
+        stable_action: TriggerAction::NoteOn,
+        stable_timing: Default::default(),
+        deactivate_slot: 0,
+        deactivate_action: TriggerAction::NoteOn,
+        deactivate_timing: Default::default(),
+        trigger_probability_mode: TriggerProbabilityMode::Full,
+        trigger_probability_low_pct: 0,
+        trigger_probability_high_pct: 100,
+        trigger_probability_note_offs: false,
+        seeded: false,
+        lowest_note: 24,
+        highest_note: 84,
+        starting_note: 60,
+        scale: "chromatic".into(),
+        root: "C".into(),
+        out_of_range: RangeMode::Wrap,
+        x_pitch_enabled: true,
+        x_pitch_steps: 1,
+        x_pitch_restart_each_section: false,
+        y_pitch_enabled: true,
+        y_pitch_steps: 3,
+        y_pitch_restart_each_section: false,
+        x_velocity: lane(1, 127),
+        x_filter_cutoff: lane(20, 127),
+        x_filter_resonance: lane(10, 90),
+        y_velocity: lane(1, 127),
+        y_filter_cutoff: lane(20, 127),
+        y_filter_resonance: lane(10, 90),
+        arp: NativeLinkArp {
+            mode: ArpMode::None,
+            speed: ArpSpeed::default(),
+            timing: ArpTiming::default(),
+            gate_pct: 80,
+            octave_spread: 0,
+        },
+    }
+}
+
+pub(crate) fn fx_bus() -> NativeFxBus {
+    let mut bus = NativeFxBus {
+        name: "Delay+Duck".into(),
+        ..Default::default()
+    };
+    bus.slots[0].fx_type = "delay".into();
+    bus.slots[0].params = serde_json::json!({
+        "feedback": 0.35,
+        "mixPct": 35,
+        "spreadPct": 0,
+        "timeMode": "ms",
+        "timeMs": 250,
+        "timeNote": "1/8"
+    });
+    bus.slots[1].fx_type = "duck".into();
+    bus.slots[1].params = serde_json::json!({
+        "amountPct": 60,
+        "attackMs": 8,
+        "releaseMs": 160,
+        "source": "I2",
+        "sourceTap": "pre",
+        "threshold": 0.08
+    });
+    bus
+}
+
+pub(crate) fn config() -> NativeMenuConfig<'static> {
+    let state = &*FIXTURE_STATE;
     NativeMenuConfig {
-        behavior_id: "life".into(),
         build_items: vec![
             NativeMenuItem {
                 label: "Behavior".into(),
@@ -88,9 +218,7 @@ pub(crate) fn config() -> NativeMenuConfig {
         layer_labels: (0..LAYER_COUNT)
             .map(|index| format!("L{}: life", index + 1))
             .collect(),
-        layer_names: vec!["life".into(); LAYER_COUNT],
-        layer_auto_names: vec![true; LAYER_COUNT],
-        link_layers: vec![default_link_layer_config(); LAYER_COUNT],
+        link_layers: vec![&state.link_layer; LAYER_COUNT],
         active_layer_index: 0,
         link_lfos: std::array::from_fn(|_| NativeLinkLfoConfig {
             enabled: false,
@@ -112,54 +240,15 @@ pub(crate) fn config() -> NativeMenuConfig {
         aux_bindings: vec![NativeAuxBindingConfig::default(); AUX_ENCODER_COUNT],
         shift_aux_bindings: vec![NativeAuxBindingConfig::default(); AUX_ENCODER_COUNT],
         instrument_labels: vec!["I1: Synth".into()],
-        instrument_names: vec!["synth".into()],
-        instrument_types: vec![InstrumentType::Synth],
-        instrument_auto_names: vec![true],
-        instrument_note_behaviors: vec![NoteBehavior::Oneshot],
-        instrument_routes: vec![MixerRoute::Direct],
-        instrument_volumes: vec![100],
-        instrument_pan_positions: vec![16],
-        instrument_sample_slots: vec![0],
-        instrument_sample_paths: vec![vec![None; 8]],
-        instrument_sample_availability: vec![vec![NativeSampleAvailability::Unknown; 8]],
-        instrument_synth_configs: vec![serde_json::json!({})],
-        instrument_fm_configs: vec![serde_json::json!({})],
-        instrument_pluck_configs: vec![serde_json::json!({})],
-        instrument_drum_configs: vec![serde_json::json!({})],
-        instrument_drum_selected_voices: vec![0],
-        instrument_synth_osc1_waveforms: vec!["saw".into()],
-        instrument_synth_osc2_waveforms: vec!["square".into()],
-        instrument_synth_filter_types: vec!["lowpass".into()],
-        instrument_synth_filter_cutoffs: vec![8000],
-        instrument_synth_gain_pct: vec![80],
-        instrument_synth_filter_resonance: vec![20],
-        instrument_sample_tune_semis: vec![0],
-        instrument_sample_gain_pct: vec![100],
-        instrument_sample_base_velocity: vec![100],
-        instrument_sample_amp_velocity_sensitivity_pct: vec![100],
-        instrument_sample_velocity_levels_enabled: vec![false],
-        instrument_sample_follow_transpose: vec![false; 4],
-        instrument_sample_follow_pitch: vec![false; 4],
-        instrument_note_off_cuts: vec![true; 4],
-        instrument_tile_stamps: vec![Default::default(); 4],
-        instrument_sample_playback: vec![Default::default(); 4],
-        instrument_midi_drums: vec![Default::default(); 4],
-        instrument_note_gates: vec![Default::default(); 4],
-        instrument_sample_velocity_high: vec![120],
-        instrument_sample_velocity_medium: vec![85],
-        instrument_sample_velocity_low: vec![45],
-        instrument_sample_amp_envs: vec![serde_json::json!({})],
-        instrument_sample_filters: vec![serde_json::json!({})],
-        instrument_sample_filter_envs: vec![serde_json::json!({})],
-        instrument_midi_enabled: vec![false],
-        instrument_midi_channels: vec![1],
-        instrument_midi_velocity: vec![100],
-        fx_buses: vec![default_fx_bus_config(); FX_BUS_COUNT],
-        global_fx_slots: vec!["none".into(); GLOBAL_FX_SLOT_COUNT],
-        global_fx_params: vec![serde_json::json!({}); GLOBAL_FX_SLOT_COUNT],
+        instruments: &state.instruments,
+        instrument_sample_availability: &state.sample_availability,
+        instrument_drum_selected_voices: &[0],
+        fx_buses: &state.fx_buses,
+        global_fx_slots: &state.global_fx_slots,
+        global_fx_params: &state.global_fx_params,
         sample_browser: None,
-        sample_favourite_dirs: vec![],
-        sample_builtin_favourite_dirs: vec![],
+        sample_favourite_dirs: &[],
+        sample_builtin_favourite_dirs: &[],
         master_volume: 100,
         velocity_scale_pct: 100,
         velocity_curve: "linear".into(),
@@ -210,7 +299,6 @@ pub(crate) fn config() -> NativeMenuConfig {
         bluetooth_paired: vec![],
         bluetooth_found: vec![],
         bluetooth_searching: false,
-        play_mode: PlayMode::Mix,
         play_fx_type: "none".into(),
         play_fx_target: "master".into(),
         play_fx_params: serde_json::Map::new(),

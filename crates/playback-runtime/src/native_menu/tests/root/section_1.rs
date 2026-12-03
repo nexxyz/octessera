@@ -38,12 +38,11 @@ pub(crate) fn rebuild_preserves_navigation_state() {
     let _ = menu.press();
     menu.turn(1);
     let mut next = config();
-    next.behavior_id = "brain".into();
     next.build_items[0].value = NativeMenuValue::Enum {
         options: vec!["life".into(), "brain".into(), "none".into()],
         selected: 1,
     };
-    menu.rebuild(next);
+    menu.rebuild(&next);
     let snapshot = menu.snapshot();
     assert_eq!(snapshot.path, "/B/L1: life");
     assert_eq!(snapshot.selected_row, Some(0));
@@ -296,7 +295,7 @@ pub(crate) fn static_navigation_memory_clears_on_rebuild() {
     let _ = menu.press();
     assert_eq!(menu.current_label(), Some("Vel Curve"));
 
-    menu.rebuild(config());
+    menu.rebuild(&config());
     menu.open_labels(&["System"]);
     menu.select_label("Notes");
     let _ = menu.press();

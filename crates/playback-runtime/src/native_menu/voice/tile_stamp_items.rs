@@ -7,7 +7,7 @@ pub(super) fn tile_stamp_items(
     prefix: &str,
     with_level: bool,
 ) -> Vec<NativeMenuItem> {
-    let stamp = config.tile_stamp;
+    let stamp = config.slot.tile_stamp.menu_value();
     let mut items = vec![
         number_item(
             "Tile Tune",

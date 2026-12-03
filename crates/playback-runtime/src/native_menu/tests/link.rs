@@ -116,11 +116,13 @@ pub(crate) fn conditional_rows_follow_scan_lane_and_sampler_state() {
     assert_eq!(velocity.children.len(), 1);
     assert_eq!(velocity.children[0].label, "Enabled");
 
+    let mut link = link_layer();
+    link.scan_mode = ScanMode::Scanning;
+    link.x_velocity.enabled = true;
+    let instruments = [instrument(InstrumentType::Sampler)];
     let mut cfg = config();
-    cfg.link_layers[0].scan_mode = ScanMode::Scanning;
-    cfg.link_layers[0].x_velocity.enabled = true;
-    cfg.instrument_types[0] = InstrumentType::Sampler;
-    cfg.instrument_sample_velocity_levels_enabled[0] = false;
+    cfg.link_layers[0] = &link;
+    cfg.instruments = &instruments;
     let menu = NativeMenuModel::new(cfg);
     let layer = layer_item(&menu, 0);
     let scanning = layer
@@ -167,8 +169,10 @@ pub(crate) fn conditional_rows_follow_scan_lane_and_sampler_state() {
 
 #[test]
 pub(crate) fn note_set_menu_uses_canonical_scale_ids_and_compact_display_labels() {
+    let mut link = link_layer();
+    link.scale = "major_pentatonic".into();
     let mut config = config();
-    config.link_layers[0].scale = "major_pentatonic".into();
+    config.link_layers[0] = &link;
     let mut menu = NativeMenuModel::new(config);
     assert!(menu.focus_item_key("layers.0.link.pitch.scale"));
     let scale = menu.current_item().clone();

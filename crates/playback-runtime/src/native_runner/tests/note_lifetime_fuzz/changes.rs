@@ -63,7 +63,7 @@ fn menu_choose(
     key: &str,
     pick: impl FnOnce(&[String]) -> usize,
 ) -> Option<String> {
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let Some(crate::native_menu::NativeMenuItem {
         value: crate::native_menu::NativeMenuValue::Enum { options, .. },
         ..
@@ -88,7 +88,7 @@ pub(super) fn menu_number(runner: &mut NativeRunner, key: &str, value: i32) {
 /// value of a number row, so a silent clamp or a row of another kind fails.
 fn assert_shows(runner: &mut NativeRunner, key: &str, expected: &str) {
     use crate::native_menu::NativeMenuValue;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let shown = runner.menu.item_for_key(key).map(|item| match item.value {
         NativeMenuValue::Enum { options, selected } => options.get(selected).cloned(),
         NativeMenuValue::Number { value, .. } => Some(value.to_string()),
@@ -101,12 +101,12 @@ fn assert_shows(runner: &mut NativeRunner, key: &str, expected: &str) {
 /// returns whether it changed.
 pub(super) fn menu_bool(runner: &mut NativeRunner, key: &str, on: bool) -> bool {
     use crate::native_menu::NativeMenuValue;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let changed = runner.menu.set_bool_value_for_key(key, on);
     if changed {
         runner.apply_or_schedule_menu_key(key).unwrap();
     }
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let shown = runner.menu.item_for_key(key).map(|item| item.value);
     assert!(
         matches!(shown, Some(NativeMenuValue::Bool { value }) if value == on),
@@ -117,7 +117,7 @@ pub(super) fn menu_bool(runner: &mut NativeRunner, key: &str, on: bool) -> bool 
 
 /// Sets the number row `key` if it is shown; returns whether it was.
 fn number_if_shown(runner: &mut NativeRunner, key: &str, value: i32) -> bool {
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     edit(runner, key, |menu| {
         menu.set_number_value_for_key(key, value)
     })
@@ -305,7 +305,7 @@ impl Run {
                 let key = format!("{prefix}.notePreview");
                 let on = rng.chance(50);
                 if rng.chance(50) {
-                    runner.menu.rebuild(runner.menu_config());
+                    runner.rebuild_menu();
                     if runner.menu.set_bool_value_for_key(&key, on) {
                         runner.apply_or_schedule_menu_key(&key).unwrap();
                     }

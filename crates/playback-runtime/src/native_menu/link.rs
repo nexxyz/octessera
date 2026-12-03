@@ -1,91 +1,20 @@
-use crate::native_runner::{
-    ArpMode, ArpSpeed, ArpTiming, LaneCurve, ScanAxis, ScanDirection, ScanLanes, ScanMode,
-    TriggerProbabilityMode,
-};
-use platform_core::{RangeMode, TriggerAction};
+use crate::native_runner::NativeLinkLayer;
 
 use super::link_axis::{axis_group, AxisMenuConfig};
 use super::link_sections::{
     arp_group, events_group, global_link_lfos_group, scanning_group, trigger_probability_group,
 };
 use super::note_mapping::note_mapping_group;
-use super::{
-    bool_item, group, parameter_picker_group, NativeLinkArpConfig, NativeLinkLayerConfig,
-    NativeMenuConfig, NativeMenuItem, NativeValueLaneConfig,
-};
-pub(super) fn default_link_layer_config() -> NativeLinkLayerConfig {
-    NativeLinkLayerConfig {
-        scan_mode: ScanMode::None,
-        scan_axis: ScanAxis::Rows,
-        scan_unit: "1/8".into(),
-        scan_direction: ScanDirection::Forward,
-        scan_sections: 1,
-        scan_lanes: ScanLanes::Poly,
-        note_preview: true,
-        live_slot: 0,
-        activate_slot: 0,
-        activate_action: TriggerAction::NoteOn,
-        activate_timing: Default::default(),
-        stable_slot: 0,
-        stable_action: TriggerAction::NoteOn,
-        stable_timing: Default::default(),
-        deactivate_slot: 0,
-        deactivate_action: TriggerAction::NoteOn,
-        deactivate_timing: Default::default(),
-        trigger_probability_mode: TriggerProbabilityMode::Full,
-        trigger_probability_low_pct: 0,
-        trigger_probability_high_pct: 100,
-        trigger_probability_note_offs: false,
-        seeded: false,
-        lowest_note: 24,
-        highest_note: 84,
-        starting_note: 60,
-        scale: "chromatic".into(),
-        root: "C".into(),
-        out_of_range: RangeMode::Wrap,
-        x_pitch_enabled: true,
-        x_pitch_steps: 1,
-        x_pitch_restart_each_section: false,
-        y_pitch_enabled: true,
-        y_pitch_steps: 3,
-        y_pitch_restart_each_section: false,
-        x_velocity: value_lane_config(1, 127),
-        x_filter_cutoff: value_lane_config(20, 127),
-        x_filter_resonance: value_lane_config(10, 90),
-        y_velocity: value_lane_config(1, 127),
-        y_filter_cutoff: value_lane_config(20, 127),
-        y_filter_resonance: value_lane_config(10, 90),
-        arp: NativeLinkArpConfig {
-            mode: ArpMode::None,
-            speed: ArpSpeed::default(),
-            timing: ArpTiming::default(),
-            gate_pct: 80,
-            octave_spread: 0,
-        },
-    }
-}
-
-fn value_lane_config(from: u8, to: u8) -> NativeValueLaneConfig {
-    NativeValueLaneConfig {
-        enabled: false,
-        from,
-        to,
-        grid_offset: 0,
-        curve: LaneCurve::Linear,
-    }
-}
-
+use super::{bool_item, group, parameter_picker_group, NativeMenuConfig, NativeMenuItem};
 pub(super) fn link_layer_group(
     index: usize,
     label: String,
     instrument_options: &[String],
-    sense: Option<&NativeLinkLayerConfig>,
+    sense: &NativeLinkLayer,
     config: &NativeMenuConfig,
 ) -> NativeMenuItem {
     let prefix = format!("layers.{index}.link");
     let instrument_options = link_instrument_options(instrument_options);
-    let default_sense = default_link_layer_config();
-    let sense = sense.unwrap_or(&default_sense);
     group(
         label,
         vec![
@@ -115,10 +44,7 @@ pub(super) fn link_layer_group(
     )
 }
 
-pub(super) fn axis_menu_config<'a>(
-    sense: &'a NativeLinkLayerConfig,
-    axis: &str,
-) -> AxisMenuConfig<'a> {
+pub(super) fn axis_menu_config<'a>(sense: &'a NativeLinkLayer, axis: &str) -> AxisMenuConfig<'a> {
     if axis == "x" {
         AxisMenuConfig {
             offset_limit: 7,

@@ -124,7 +124,7 @@ pub(crate) fn midi_panic_and_synth_preset_actions_show_toasts() {
 pub(crate) fn preset_save_as_uses_text_draft_name() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.patch_store.preset_draft_name = "Jam A".into();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner.menu.focus_item_key("preset.saveAs.save"));
 
     let opened = device_input(
@@ -207,7 +207,7 @@ pub(crate) fn is_timestamp_preset_name(name: &str) -> bool {
 pub(crate) fn preset_rename_pick_sets_new_name_and_apply_renames_the_stored_preset() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.patch_store.preset_names = vec!["Alpha".into()];
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner.menu.focus_item_key("preset.renamePick.Alpha"));
 
     let _ = device_input(
@@ -221,7 +221,7 @@ pub(crate) fn preset_rename_pick_sets_new_name_and_apply_renames_the_stored_pres
     );
     assert_eq!(runner.patch_store.preset_draft_name, "Alpha");
     runner.patch_store.preset_draft_name = "Alpha A".into();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner.menu.focus_item_key("preset.rename.apply"));
 
     let opened = device_input(

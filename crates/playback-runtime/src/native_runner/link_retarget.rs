@@ -6,8 +6,8 @@
 //! leave its pools going: each turn plays the Arp as it is then.
 
 use super::{
-    link_layer_config, scan_line_strategy, ArpMode, NativeLinkLayer, NativeRunner, ScanAxis,
-    ScanDirection, ScanLanes, ScanMode, TriggerAction, TriggerProbabilityMode,
+    scan_line_strategy, ArpMode, NativeLinkLayer, NativeRunner, ScanAxis, ScanDirection, ScanLanes,
+    ScanMode, TriggerAction, TriggerProbabilityMode,
 };
 use platform_core::{NativeBehavior, PlayStyle};
 
@@ -138,9 +138,9 @@ impl NativeRunner {
         if LinkRouting::of(link) == before {
             return;
         }
-        let sense = link_layer_config(link);
         self.apply_link_change(index, before);
-        self.menu.show_link_scanning_rows(index, &sense);
+        let sense = &self.layers[index].link;
+        self.menu.show_link_scanning_rows(index, sense);
         self.menu.set_bool_value_for_key(
             &format!("layers.{index}.link.notePreview"),
             sense.note_preview,

@@ -354,8 +354,7 @@ pub(crate) fn every_control_key_names_the_section_that_owns_it() {
         }
     }
     let mut wrong = Vec::new();
-    for config in representative_help_configs() {
-        let menu = NativeMenuModel::new(config);
+    for menu in representative_help_menus() {
         for section in &menu.root.children {
             walk(section, &section.label, &mut wrong);
         }

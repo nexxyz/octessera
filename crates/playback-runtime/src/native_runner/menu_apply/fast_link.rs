@@ -1,6 +1,6 @@
 use super::super::action_bindings::BindingTarget;
 use super::super::modulation::source::ModulationAxis;
-use super::super::{link_layer_config, menu_apply::fast_values::parse_indexed_key, NativeRunner};
+use super::super::{menu_apply::fast_values::parse_indexed_key, NativeRunner};
 
 impl NativeRunner {
     pub(super) fn apply_link_menu_key_fast(&mut self, key: &str) -> Option<bool> {
@@ -72,14 +72,12 @@ impl NativeRunner {
         };
         if changed {
             if suffix == "link.scanMode" {
-                let sense = link_layer_config(layer);
-                self.menu.show_link_scanning_rows(index, &sense);
+                self.menu.show_link_scanning_rows(index, layer);
             }
             if (suffix.starts_with("link.x.") || suffix.starts_with("link.y."))
                 && suffix.ends_with(".enabled")
             {
-                let sense = link_layer_config(layer);
-                self.menu.show_link_axis_rows(index, &sense);
+                self.menu.show_link_axis_rows(index, layer);
             }
             if suffix == "link.seeded" {
                 self.restart_link_random_stream(index);

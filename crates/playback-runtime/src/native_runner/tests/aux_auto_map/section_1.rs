@@ -97,7 +97,7 @@ pub(crate) fn auto_map_updates_synth_filter_and_prefixes_selected_row() {
 pub(crate) fn auto_map_press_enters_sample_assign_and_prefixes_assign_action() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::Sampler;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner
         .menu
         .open_labels(&["Shape", "Instruments", "I1: Sampler direct", "Sampler"]);
@@ -145,7 +145,7 @@ pub(crate) fn auto_map_is_disabled_in_link_and_unbound_toast_uses_short_format()
 pub(crate) fn disabled_auto_map_suppresses_display_prefixes() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.aux_auto_map_enabled = false;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner.menu.state.stack = synth_stack(&runner, "Filter");
     runner.menu.select_label("Cutoff");
 

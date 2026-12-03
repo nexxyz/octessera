@@ -4,7 +4,7 @@ use crate::protocol::SyncSource;
 use super::binding_picker_rows::name_parameter_pickers;
 use super::format_values::compact_route_value;
 use super::fx::{fx_buses_group, global_fx_group};
-use super::instrument_menu_config::{instrument_kind, instrument_menu_config};
+use super::instrument_menu_config::instrument_menu_config;
 use super::link::{link_layer_group, link_root_items};
 use super::play::play_group;
 use super::section_labels::{BUILD_LABEL, LINK_LABEL, SHAPE_LABEL};
@@ -13,7 +13,7 @@ use super::system_aux::name_click_pickers_from_menu;
 use super::voice::instrument_group;
 use super::{number_item, NativeMenuConfig, NativeMenuItem, NativeMenuPick, NativeMenuValue};
 
-pub(super) fn build_root(config: NativeMenuConfig, tree: &[NativeMenuItem]) -> NativeMenuItem {
+pub(super) fn build_root(config: &NativeMenuConfig, tree: &[NativeMenuItem]) -> NativeMenuItem {
     let sync_index = if config.sync_source == SyncSource::External {
         1
     } else {
@@ -25,10 +25,10 @@ pub(super) fn build_root(config: NativeMenuConfig, tree: &[NativeMenuItem]) -> N
         key: None,
         value: NativeMenuValue::Group,
         children: vec![
-            build_group(&config),
-            link_group(&config),
-            shape_group(&config),
-            play_group(&config),
+            build_group(config),
+            link_group(config),
+            shape_group(config),
+            play_group(config),
             NativeMenuItem {
                 label: "".into(),
                 breadcrumb: None,
@@ -37,7 +37,7 @@ pub(super) fn build_root(config: NativeMenuConfig, tree: &[NativeMenuItem]) -> N
                 children: vec![],
                 pick: NativeMenuPick::None,
             },
-            system_group(&config, sync_index),
+            system_group(config, sync_index),
         ],
         pick: NativeMenuPick::None,
     };
@@ -114,14 +114,9 @@ fn link_group(config: &NativeMenuConfig) -> NativeMenuItem {
                 .layer_labels
                 .iter()
                 .enumerate()
-                .map(|(index, label)| {
-                    link_layer_group(
-                        index,
-                        label.clone(),
-                        &instrument_options,
-                        config.link_layers.get(index),
-                        config,
-                    )
+                .zip(&config.link_layers)
+                .map(|((index, label), sense)| {
+                    link_layer_group(index, label.clone(), &instrument_options, sense, config)
                 }),
         )
         .collect(),
@@ -149,12 +144,8 @@ fn shape_group(config: &NativeMenuConfig) -> NativeMenuItem {
                     .collect(),
                 pick: NativeMenuPick::None,
             },
-            fx_buses_group(&config.fx_buses, config.bpm),
-            global_fx_group(
-                &config.global_fx_slots,
-                &config.global_fx_params,
-                config.bpm,
-            ),
+            fx_buses_group(config.fx_buses, config.bpm),
+            global_fx_group(config.global_fx_slots, config.global_fx_params, config.bpm),
         ],
         pick: NativeMenuPick::None,
     }
@@ -180,38 +171,18 @@ pub(super) fn instrument_item_label(
     base_label: &str,
 ) -> String {
     let short = instrument_breadcrumb_label(config, index, base_label);
-    let suffix = match instrument_kind(config, index) {
-        InstrumentType::Midi => format!(
-            "ch{}",
-            config
-                .instrument_midi_channels
-                .get(index)
-                .copied()
-                .unwrap_or(1)
-        ),
-        InstrumentType::MidiDrum => format!(
-            "ch{}",
-            config
-                .instrument_midi_drums
-                .get(index)
-                .copied()
-                .unwrap_or_default()
-                .channel
-        ),
+    let slot = &config.instruments[index];
+    let suffix = match slot.kind {
+        InstrumentType::Midi => format!("ch{}", slot.midi_channel),
+        InstrumentType::MidiDrum => format!("ch{}", slot.midi_drum.settings.channel),
         InstrumentType::None => return short,
         InstrumentType::Synth
         | InstrumentType::Fm
         | InstrumentType::Pluck
         | InstrumentType::Drum
-        | InstrumentType::Sampler => compact_route_value(
-            config
-                .instrument_routes
-                .get(index)
-                .copied()
-                .unwrap_or_default()
-                .wire_name()
-                .unwrap_or_default(),
-        ),
+        | InstrumentType::Sampler => {
+            compact_route_value(slot.route.wire_name().unwrap_or_default())
+        }
     };
     format!("{short} {suffix}")
 }
@@ -223,6 +194,6 @@ fn instrument_breadcrumb_label(
 ) -> String {
     let prefix = base_label.split_whitespace().next().unwrap_or(base_label);
     let kind =
-        super::format_values::instrument_kind_label(instrument_kind(config, index).wire_name());
+        super::format_values::instrument_kind_label(config.instruments[index].kind.wire_name());
     format!("{prefix} {kind}")
 }

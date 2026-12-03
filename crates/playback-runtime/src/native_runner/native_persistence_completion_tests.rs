@@ -172,7 +172,7 @@ fn old_native_success_keeps_newer_patch_edit_dirty() {
 #[test]
 fn older_native_completion_keeps_newer_edit_dirty() {
     let mut runner = playing_default();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner
         .menu
         .focus_item_key("aux:0:turn.instruments.0.synth.osc1.levelPct"));

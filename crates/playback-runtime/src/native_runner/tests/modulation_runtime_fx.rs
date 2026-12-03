@@ -230,7 +230,7 @@ pub(crate) fn overlaid_endpoint_sibling_edit_rematerializes_complete_fx_slot() {
     runner.recompose_lfo_audio(false).unwrap();
     let _ = runner.outbox.drain_audio_commands();
 
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner
         .menu
         .set_number_value_for_key("mixer.buses.0.slot3.params.lowGainDb", 12));
@@ -280,7 +280,7 @@ fn setup_eq_lfo_runner() -> NativeRunner {
 #[test]
 pub(crate) fn physical_fx_menu_sibling_edits_rematerialize_owned_endpoints() {
     let mut runner = setup_eq_lfo_runner();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner
         .menu
         .set_number_value_for_key("mixer.buses.0.slot3.params.lowGainDb", 12));

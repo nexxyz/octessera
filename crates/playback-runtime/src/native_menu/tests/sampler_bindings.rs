@@ -2,9 +2,10 @@ use super::*;
 
 #[test]
 fn sampler_picker_keeps_rendered_targets_but_not_unrendered_filter_or_envelopes() {
+    let mut sampler_config_instruments = [instrument(InstrumentType::Sampler)];
+    sampler_config_instruments[0].sample_velocity_levels_enabled = true;
     let mut sampler_config = config();
-    sampler_config.instrument_types[0] = InstrumentType::Sampler;
-    sampler_config.instrument_sample_velocity_levels_enabled[0] = true;
+    sampler_config.instruments = &sampler_config_instruments;
     let menu = NativeMenuModel::new(sampler_config);
     let picker = menu.item_for_key("aux:0:turn").expect("Aux binding picker");
     for field in [
@@ -45,8 +46,9 @@ fn sampler_picker_keeps_rendered_targets_but_not_unrendered_filter_or_envelopes(
         );
     }
 
+    let fm_config_instruments = [instrument(InstrumentType::Fm)];
     let mut fm_config = config();
-    fm_config.instrument_types[0] = InstrumentType::Fm;
+    fm_config.instruments = &fm_config_instruments;
     let fm_menu = NativeMenuModel::new(fm_config);
     let fm_picker = fm_menu
         .item_for_key("aux:0:turn")

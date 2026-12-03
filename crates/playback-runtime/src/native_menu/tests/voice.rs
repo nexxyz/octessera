@@ -63,13 +63,7 @@ pub(crate) fn voice_menu_exposes_fx_bus_and_global_fx_groups() {
 
 #[test]
 pub(crate) fn missing_instrument_config_shows_runtime_defaults() {
-    let mut config = config();
-    config.instrument_note_behaviors.clear();
-    config.instrument_routes.clear();
-    config.instrument_synth_osc1_waveforms.clear();
-    config.instrument_synth_osc2_waveforms.clear();
-    config.instrument_synth_filter_types.clear();
-    let mut menu = NativeMenuModel::new(config);
+    let mut menu = NativeMenuModel::new(config());
 
     menu.open_labels(&["Shape", "Instruments", "I1: Synth direct"]);
     assert!(menu
@@ -114,69 +108,12 @@ pub(crate) fn missing_instrument_config_shows_runtime_defaults() {
 }
 
 #[test]
-pub(crate) fn missing_fx_bus_config_shows_default_slots_and_params() {
-    let mut config = config();
-    config.fx_buses.clear();
-    let mut menu = NativeMenuModel::new(config);
-
-    menu.open_labels(&["Shape", "FX Buses", "B1: Delay+Duck"]);
-    assert!(menu
-        .current_siblings()
-        .iter()
-        .any(|item| item.label == "Slot 1: Delay"));
-    assert!(menu
-        .current_siblings()
-        .iter()
-        .any(|item| item.label == "Slot 2: Duck"));
-    assert!(menu
-        .current_siblings()
-        .iter()
-        .any(|item| item.label == "Slot 3: None"));
-
-    menu.open_labels(&["Shape", "FX Buses", "B1: Delay+Duck", "Slot 1: Delay"]);
-    assert!(menu
-        .current_siblings()
-        .iter()
-        .any(|item| item.label == "Time Mode"
-            && matches!(item.value, NativeMenuValue::Enum { ref options, selected } if options[selected] == "ms")));
-    assert!(menu
-        .current_siblings()
-        .iter()
-        .any(|item| item.label == "Time"
-            && matches!(item.value, NativeMenuValue::Number { value: 250, .. })));
-    assert!(!menu
-        .current_siblings()
-        .iter()
-        .any(|item| item.label == "Time Note"));
-    assert!(menu
-        .current_siblings()
-        .iter()
-        .any(|item| item.label == "Mix"
-            && matches!(item.value, NativeMenuValue::Number { value: 35, .. })));
-
-    menu.open_labels(&["Shape", "FX Buses", "B1: Delay+Duck", "Slot 2: Duck"]);
-    assert!(menu
-        .current_siblings()
-        .iter()
-        .any(|item| item.label == "Source"
-            && matches!(item.value, NativeMenuValue::Enum { ref options, selected } if options[selected] == "I2")));
-
-    menu.open_labels(&["Shape", "FX Buses", "B2: None"]);
-    assert!(menu
-        .current_siblings()
-        .iter()
-        .any(|item| item.label == "Slot 1: None"));
-    assert!(menu
-        .current_siblings()
-        .iter()
-        .any(|item| item.label == "Slot 2: None"));
-}
-
-#[test]
 pub(crate) fn partial_fx_params_show_effect_defaults() {
+    let mut fx_buses = config().fx_buses.to_vec();
+    fx_buses[0].slots[0].fx_type = "delay".into();
+    fx_buses[0].slots[0].params = serde_json::json!({ "feedback": 0.42 });
     let mut config = config();
-    config.fx_buses[0].slot1_type = "delay".into();
-    config.fx_buses[0].slot1_params = serde_json::json!({ "feedback": 0.42 });
+    config.fx_buses = &fx_buses;
     let mut menu = NativeMenuModel::new(config);
 
     menu.open_labels(&["Shape", "FX Buses", "B1: Delay+Duck", "Slot 1: Delay"]);
@@ -230,9 +167,11 @@ pub(crate) fn number_params_emit_bar_values_and_pan_uses_marker_format() {
 
 #[test]
 pub(crate) fn mixer_menu_uses_current_volume_and_pan_values() {
+    let mut instruments = [instrument(InstrumentType::Synth)];
+    instruments[0].volume = 70;
+    instruments[0].pan_pos = 10;
     let mut config = config();
-    config.instrument_volumes = vec![70];
-    config.instrument_pan_positions = vec![10];
+    config.instruments = &instruments;
     let mut menu = NativeMenuModel::new(config);
     menu.open_labels(&["Shape", "Instruments", "I1: Synth direct", "Mixer"]);
     menu.select_label("Volume");
@@ -248,8 +187,10 @@ pub(crate) fn mixer_menu_uses_current_volume_and_pan_values() {
 
 #[test]
 pub(crate) fn mixer_pan_is_non_editable_when_routed_to_fx_bus() {
+    let mut instruments = [instrument(InstrumentType::Synth)];
+    instruments[0].route = MixerRoute::FxBus(0);
     let mut config = config();
-    config.instrument_routes = vec![MixerRoute::FxBus(0)];
+    config.instruments = &instruments;
     let mut menu = NativeMenuModel::new(config);
     menu.open_labels(&["Shape", "Instruments", "I1: Synth fxb1", "Mixer"]);
     menu.select_label("Pan Pos: from bus");
@@ -271,12 +212,17 @@ pub(crate) fn mixer_pan_is_non_editable_when_routed_to_fx_bus() {
 
 #[test]
 pub(crate) fn fx_slot_groups_show_selected_effect_params() {
+    let mut fx_buses = config().fx_buses.to_vec();
+    let mut global_fx_slots = config().global_fx_slots.to_vec();
+    let mut global_fx_params = config().global_fx_params.to_vec();
+    fx_buses[0].slots[0].fx_type = "delay".into();
+    fx_buses[0].slots[0].params = serde_json::json!({ "timeMode": "note", "timeMs": 333, "feedback": 0.42, "mixPct": 44, "spreadPct": 12 });
+    global_fx_slots[0] = "vinyl".into();
+    global_fx_params[0] = serde_json::json!({ "cracklePct": 9, "warpDepthPct": 6, "mixPct": 80 });
     let mut config = config();
-    config.fx_buses[0].slot1_type = "delay".into();
-    config.fx_buses[0].slot1_params = serde_json::json!({ "timeMode": "note", "timeMs": 333, "feedback": 0.42, "mixPct": 44, "spreadPct": 12 });
-    config.global_fx_slots[0] = "vinyl".into();
-    config.global_fx_params[0] =
-        serde_json::json!({ "cracklePct": 9, "warpDepthPct": 6, "mixPct": 80 });
+    config.fx_buses = &fx_buses;
+    config.global_fx_slots = &global_fx_slots;
+    config.global_fx_params = &global_fx_params;
     let mut menu = NativeMenuModel::new(config);
     menu.open_labels(&["Shape", "FX Buses", "B1: Delay+Duck"]);
     assert!(menu
@@ -322,10 +268,12 @@ pub(crate) fn fx_slot_groups_show_selected_effect_params() {
 
 #[test]
 pub(crate) fn binding_target_tree_excludes_delay_time_note_shortcut() {
-    let mut config = config();
-    config.fx_buses[0].slot1_type = "delay".into();
-    config.fx_buses[0].slot1_params =
+    let mut fx_buses = config().fx_buses.to_vec();
+    fx_buses[0].slots[0].fx_type = "delay".into();
+    fx_buses[0].slots[0].params =
         serde_json::json!({ "timeMs": 333, "feedback": 0.42, "mixPct": 44, "spreadPct": 12 });
+    let mut config = config();
+    config.fx_buses = &fx_buses;
 
     let picker = NativeMenuModel::new(config)
         .item_for_key("aux:0:turn")
@@ -351,9 +299,11 @@ fn binding_action_keys(item: &NativeMenuItem) -> Vec<String> {
 
 #[test]
 pub(crate) fn duck_source_param_displays_source_text() {
+    let mut fx_buses = config().fx_buses.to_vec();
+    fx_buses[0].slots[0].fx_type = "duck".into();
+    fx_buses[0].slots[0].params = serde_json::json!({ "source": "B2" });
     let mut config = config();
-    config.fx_buses[0].slot1_type = "duck".into();
-    config.fx_buses[0].slot1_params = serde_json::json!({ "source": "B2" });
+    config.fx_buses = &fx_buses;
     let mut menu = NativeMenuModel::new(config);
     menu.open_labels(&["Shape", "FX Buses", "B1: Delay+Duck", "Slot 1: Duck"]);
     menu.select_label("Source");

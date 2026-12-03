@@ -25,7 +25,7 @@ pub(in crate::native_menu) fn gm_percussion_name(note: i32) -> Option<&'static s
 }
 
 pub(super) fn midi_drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> NativeMenuItem {
-    let drum = config.midi_drum;
+    let drum = config.slot.midi_drum.settings;
     group(
         "MIDI Drum",
         vec![

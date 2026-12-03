@@ -24,7 +24,7 @@ fn the_shown_scan_line_is_the_column_that_just_sounded() {
     internal_pulses(&mut runner, step);
     internal_pulses(&mut runner, step);
     assert_eq!(shown_columns(&runner), [2]);
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner
         .edit_menu_key("layers.0.link.scanDirection", 1)
         .unwrap();

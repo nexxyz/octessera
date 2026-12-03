@@ -27,7 +27,7 @@ pub(super) fn enter_edit(runner: &mut NativeRunner, key: &str) {
 fn changed_optimization_runner(auto_save: bool) -> NativeRunner {
     let mut runner = optimization_capable_runner();
     runner.auto_save_default = auto_save;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     enter_edit(&mut runner, "sound.optimizeFor");
     turn(&mut runner, 1);
     runner
@@ -420,7 +420,7 @@ fn immediate_autosave_failure_rearms_the_normal_deferred_retry() {
     let mut runtime = PlaybackRuntime::new(crate::RuntimeConfig::default());
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.auto_save_default = true;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let mut host = ImmediateFailureHost::default();
 
     assert!(runner.menu.focus_item_key("transport.bpm"));

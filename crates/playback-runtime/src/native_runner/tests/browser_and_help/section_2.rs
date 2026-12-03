@@ -55,7 +55,7 @@ pub(crate) fn submenu_snapshot_does_not_append_transport_status_line() {
 pub(crate) fn instrument_pan_menu_edit_moves_monotonically_from_current_value() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].pan_pos = 10;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner
         .menu
         .open_labels(&["Shape", "Instruments", "I1: Synth direct", "Mixer"]);

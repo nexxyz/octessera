@@ -1,7 +1,6 @@
 use crate::native_menu::{
-    NativeAuxBindingConfig, NativeFxBusConfig, NativeLinkLayerConfig, NativeLinkLfoConfig,
-    NativeMenuAction, NativeMenuModel, NativeParamBindingSpec, NativeParamModsConfig,
-    NativeSampleAvailability, NativeSamplePlayback, NativeValueLaneConfig,
+    NativeAuxBindingConfig, NativeLinkLfoConfig, NativeMenuAction, NativeMenuModel,
+    NativeParamBindingSpec, NativeParamModsConfig, NativeSampleAvailability, NativeSamplePlayback,
 };
 #[cfg(test)]
 use crate::protocol::{HostMessage, RunnerMessage, RuntimeAudioCommand, RuntimeStoreResult};
@@ -88,7 +87,6 @@ mod display_transients;
 mod drum_config;
 mod drum_control;
 mod factory_payload;
-mod fx_bus_config;
 mod fx_param_codec;
 pub(crate) mod fx_param_specs;
 mod fx_targets;
@@ -98,7 +96,6 @@ mod held_inputs;
 mod held_keys;
 mod help_text;
 mod instrument_audio_payload;
-mod instrument_collections;
 mod instrument_runtime;
 mod instrument_type;
 mod json_path;
@@ -156,7 +153,6 @@ mod aux_view;
 mod error_presentation_results;
 mod hardware_test;
 mod key_drains;
-mod link_config;
 mod link_payload;
 mod link_payload_apply;
 mod midi_results;
@@ -237,7 +233,12 @@ pub use snapshot::scene::{
     NativeControlButtonPresentation, NativeGridPresentation, NativeHardwarePresentation,
     NativeHdmiMode, NativeHdmiPresentation, NativeLedPresentation, PresentationScene,
 };
-pub(crate) use state_link::LaneCurve;
+pub(crate) use state_instrument_types::{NativeInstrumentSlot, NativeSampleBrowser};
+pub(crate) use state_link::{
+    LaneCurve, LinkEventTiming, NativeLinkArp, NativeLinkLayer, NativeValueLane,
+};
+pub(crate) use state_types::NativeFxBus;
+pub(crate) use synth_config::{synth_filter_cutoff, synth_filter_resonance};
 pub use usb_data_role::UsbDataRole;
 pub(crate) use user_data::patch_document::{
     apply_user_data_patch_payload, normalize_user_data_patch_payload,
@@ -262,16 +263,13 @@ use config_schema_validation::*;
 use configuration_transaction::ConfigurationRuntimePlan;
 use display_transients::{DisplayTransientPresentation, TransportFlash};
 use factory_payload::*;
-use fx_bus_config::*;
 use fx_targets::*;
 use grid_coords::*;
 use hardware_test::NativeHardwareTest;
 use help_text::*;
 use instrument_audio_payload::*;
-use instrument_collections::*;
 use instrument_runtime::*;
 use json_path::*;
-use link_config::*;
 use link_payload::*;
 use local_patch_document::*;
 use menu_value_apply::*;

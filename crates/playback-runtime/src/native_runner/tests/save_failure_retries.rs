@@ -108,7 +108,7 @@ fn turning_auto_save_off_clears_the_failing_save_mark() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.skip_startup_splash();
     runner.auto_save_default = true;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     send_save_result(&mut runner, "auto-1", failed_default_save());
     press_main(&mut runner);
     send_save_result(&mut runner, "auto-2", failed_default_save());

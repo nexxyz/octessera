@@ -46,7 +46,7 @@ fn a_master_slot_can_select_and_edit_a_bitcrusher() {
         json!({ "bits": 6, "rateDiv": 4, "mixPct": 100 })
     );
 
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner
         .edit_menu_key("mixer.master.slots.0.params.bits", -2)
         .unwrap();
@@ -69,7 +69,7 @@ pub(crate) fn fx_params_edit_into_config_payload() {
             }
         })))
         .unwrap();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     runner
         .edit_menu_key("mixer.buses.0.slot1.params.feedback", 1)
@@ -106,7 +106,7 @@ fn bind_aux2_to_bus_delay_mix(runner: &mut NativeRunner) -> &'static str {
     runner.fx_buses[0].slots[0].fx_type = "delay".into();
     runner.fx_buses[0].slots[0].params =
         json!({ "timeMode": "ms", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner.aux_bindings[1] = Some(NativeAuxBinding {
         turn_key: Some(key.into()),
         press_action: None,

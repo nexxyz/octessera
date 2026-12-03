@@ -52,8 +52,7 @@ pub(crate) fn fx_bus_and_global_fx_option_sets_only_share_supported_processors()
 
 #[test]
 pub(crate) fn native_menu_snapshot_rows_fit_oled_width() {
-    for config in representative_help_configs() {
-        let mut menu = NativeMenuModel::new(config);
+    for mut menu in representative_help_menus() {
         for cursor in 0..menu.root.children.len() {
             menu.state.stack.clear();
             menu.state.cursor = cursor;
@@ -87,10 +86,10 @@ pub(crate) fn aux_mappings_include_plain_and_shifted_rows() {
     ));
 }
 
-pub(crate) fn representative_help_configs() -> Vec<NativeMenuConfig> {
+pub(crate) fn representative_help_menus() -> Vec<NativeMenuModel> {
     let mut board = config();
     board.board = true;
-    let mut configs = vec![config(), board];
+    let mut menus = vec![NativeMenuModel::new(config()), NativeMenuModel::new(board)];
 
     let mut dynamic = config();
     dynamic.preset_names = vec!["One".into()];
@@ -98,51 +97,56 @@ pub(crate) fn representative_help_configs() -> Vec<NativeMenuConfig> {
     dynamic.midi_outputs = vec![("0".into(), "Out".into())];
     dynamic.midi_inputs = vec![("0".into(), "In".into())];
     dynamic.instrument_labels = vec!["I1: sampler".into()];
-    dynamic.instrument_names = vec!["sampler".into()];
-    dynamic.instrument_types = vec![InstrumentType::Sampler];
-    dynamic.sample_browser = Some(NativeSampleBrowserConfig {
+    let mut dynamic_instruments = [instrument(InstrumentType::Sampler)];
+    dynamic_instruments[0].name = "sampler".into();
+    dynamic.instruments = &dynamic_instruments;
+    let browser = NativeSampleBrowser {
         instrument_slot: 0,
         sample_slot: 0,
         dir: String::new(),
         entries: vec![
-            NativeSampleEntryConfig {
+            SampleEntry {
                 name: "Drums".into(),
                 path: "Drums".into(),
                 is_dir: true,
             },
-            NativeSampleEntryConfig {
+            SampleEntry {
                 name: "kick.wav".into(),
                 path: "kick.wav".into(),
                 is_dir: false,
             },
         ],
-    });
-    dynamic.sample_favourite_dirs = vec![String::new()];
-    configs.push(dynamic);
+    };
+    dynamic.sample_browser = Some(&browser);
+    let favourite_dirs = [String::new()];
+    dynamic.sample_favourite_dirs = &favourite_dirs;
+    menus.push(NativeMenuModel::new(dynamic));
 
     let mut bluetooth = config();
     bluetooth.board = true;
     bluetooth.bluetooth_enabled = true;
     bluetooth.bluetooth_paired = vec![("AA:BB:CC:DD:EE:01".into(), "Keys".into())];
     bluetooth.bluetooth_found = vec![("AA:BB:CC:DD:EE:02".into(), "Speaker".into())];
-    configs.push(bluetooth);
+    menus.push(NativeMenuModel::new(bluetooth));
 
     for tile_type in ["action", "param"] {
         let mut faders = config();
         faders.faders.tile_type = tile_type.into();
-        configs.push(faders);
+        menus.push(NativeMenuModel::new(faders));
     }
 
+    let mut scanning_link = link_layer();
+    scanning_link.scan_mode = ScanMode::Scanning;
+    scanning_link.x_velocity.enabled = true;
+    scanning_link.x_filter_cutoff.enabled = true;
+    scanning_link.x_filter_resonance.enabled = true;
+    scanning_link.y_pitch_enabled = true;
+    scanning_link.y_velocity.enabled = true;
+    scanning_link.y_filter_cutoff.enabled = true;
+    scanning_link.y_filter_resonance.enabled = true;
     let mut scanning = config();
-    scanning.link_layers[0].scan_mode = ScanMode::Scanning;
-    scanning.link_layers[0].x_velocity.enabled = true;
-    scanning.link_layers[0].x_filter_cutoff.enabled = true;
-    scanning.link_layers[0].x_filter_resonance.enabled = true;
-    scanning.link_layers[0].y_pitch_enabled = true;
-    scanning.link_layers[0].y_velocity.enabled = true;
-    scanning.link_layers[0].y_filter_cutoff.enabled = true;
-    scanning.link_layers[0].y_filter_resonance.enabled = true;
-    configs.push(scanning);
+    scanning.link_layers[0] = &scanning_link;
+    menus.push(NativeMenuModel::new(scanning));
 
     for instrument_type in [
         "none",
@@ -154,40 +158,46 @@ pub(crate) fn representative_help_configs() -> Vec<NativeMenuConfig> {
         "drum",
         "midi_drum",
     ] {
+        let mut instruments = [instrument(
+            InstrumentType::from_wire_name(instrument_type).unwrap(),
+        )];
+        instruments[0].sample_velocity_levels_enabled = true;
         let mut cfg = config();
-        cfg.instrument_types[0] = InstrumentType::from_wire_name(instrument_type).unwrap();
-        cfg.instrument_sample_velocity_levels_enabled[0] = true;
-        configs.push(cfg);
+        cfg.instruments = &instruments;
+        menus.push(NativeMenuModel::new(cfg));
     }
 
     for fx_type in FX_BUS_SLOT_OPTIONS {
+        let mut fx_buses = config().fx_buses.to_vec();
+        fx_buses[0].slots[0].fx_type = (*fx_type).into();
+        fx_buses[0].slots[0].params = serde_json::json!({});
         let mut cfg = config();
-        cfg.fx_buses[0].slot1_type = (*fx_type).into();
-        cfg.fx_buses[0].slot1_params = serde_json::json!({});
-        configs.push(cfg);
+        cfg.fx_buses = &fx_buses;
+        menus.push(NativeMenuModel::new(cfg));
     }
 
     for fx_type in GLOBAL_FX_SLOT_OPTIONS {
+        let mut global_fx_slots = config().global_fx_slots.to_vec();
+        let mut global_fx_params = config().global_fx_params.to_vec();
+        global_fx_slots[0] = (*fx_type).into();
+        global_fx_params[0] = serde_json::json!({});
         let mut cfg = config();
-        cfg.global_fx_slots[0] = (*fx_type).into();
-        cfg.global_fx_params[0] = serde_json::json!({});
-        configs.push(cfg);
+        cfg.global_fx_slots = &global_fx_slots;
+        cfg.global_fx_params = &global_fx_params;
+        menus.push(NativeMenuModel::new(cfg));
     }
 
-    for play_mode in ["mix", "pan", "fx", "trigger-gate", "xy"] {
-        let mut cfg = config();
-        cfg.play_mode = PlayMode::from_wire_name(play_mode).unwrap();
-        cfg.play_fx_type = "stutter".into();
-        cfg.play_fx_params
-            .insert("rateHz".into(), serde_json::json!(8));
-        configs.push(cfg);
-    }
+    let mut stutter = config();
+    stutter.play_fx_type = "stutter".into();
+    stutter
+        .play_fx_params
+        .insert("rateHz".into(), serde_json::json!(8));
+    menus.push(NativeMenuModel::new(stutter));
 
     for fx_type in crate::native_runner::play_fx::config::play_fx_types() {
         let mut cfg = config();
-        cfg.play_mode = PlayMode::Fx;
         cfg.play_fx_type = fx_type.into();
-        configs.push(cfg);
+        menus.push(NativeMenuModel::new(cfg));
     }
 
     let mut hardware_rows = config();
@@ -195,19 +205,22 @@ pub(crate) fn representative_help_configs() -> Vec<NativeMenuConfig> {
     hardware_rows.audio_optimization_capacity_available = true;
     hardware_rows.usb_data_role_available = true;
     hardware_rows.hdmi_mode = crate::NativeHdmiMode::CycleBehaviors;
-    configs.push(hardware_rows);
+    menus.push(NativeMenuModel::new(hardware_rows));
 
+    let mut looping_sample_instruments = [instrument(InstrumentType::Sampler)];
+    looping_sample_instruments[0].sample_playback[0].loop_mode = "forward";
     let mut looping_sample = config();
-    looping_sample.instrument_types[0] = InstrumentType::Sampler;
-    looping_sample.instrument_sample_playback[0].loop_mode = "forward";
-    configs.push(looping_sample);
+    looping_sample.instruments = &looping_sample_instruments;
+    menus.push(NativeMenuModel::new(looping_sample));
 
+    let mut third_slot_duck_fx_buses = config().fx_buses.to_vec();
+    third_slot_duck_fx_buses[0].slots[2].fx_type = "duck".into();
+    third_slot_duck_fx_buses[0].slots[2].params = serde_json::json!({});
     let mut third_slot_duck = config();
-    third_slot_duck.fx_buses[0].slot3_type = "duck".into();
-    third_slot_duck.fx_buses[0].slot3_params = serde_json::json!({});
-    configs.push(third_slot_duck);
+    third_slot_duck.fx_buses = &third_slot_duck_fx_buses;
+    menus.push(NativeMenuModel::new(third_slot_duck));
 
-    configs
+    menus
 }
 
 pub(crate) fn contains_set_binding(item: &NativeMenuItem, target: &str, key: &str) -> bool {
@@ -272,19 +285,21 @@ fn find_path_by_key(item: &NativeMenuItem, key: &str) -> Option<Vec<usize>> {
 
 #[test]
 pub(crate) fn sample_browser_label_includes_selected_slot_context_without_body_rows() {
+    let mut instruments = [instrument(InstrumentType::Sampler)];
+    instruments[0].selected_sample_slot = 2;
     let mut cfg = config();
-    cfg.instrument_types[0] = InstrumentType::Sampler;
-    cfg.instrument_sample_slots[0] = 2;
-    cfg.sample_browser = Some(NativeSampleBrowserConfig {
+    cfg.instruments = &instruments;
+    let browser = NativeSampleBrowser {
         instrument_slot: 0,
         sample_slot: 2,
         dir: String::new(),
-        entries: vec![NativeSampleEntryConfig {
+        entries: vec![SampleEntry {
             name: "Long Folder Name".into(),
             path: "Long Folder Name".into(),
             is_dir: true,
         }],
-    });
+    };
+    cfg.sample_browser = Some(&browser);
 
     let root = NativeMenuModel::new(cfg).root;
     let browser = find_item_by_key(&root, "sample.choose:0:2").unwrap();
@@ -296,10 +311,11 @@ pub(crate) fn sample_browser_label_includes_selected_slot_context_without_body_r
 
 #[test]
 pub(crate) fn loaded_sample_row_shows_filename_idle_and_full_path_when_selected() {
+    let mut instruments = [instrument(InstrumentType::Sampler)];
+    instruments[0].selected_sample_slot = 2;
+    instruments[0].sample_paths[2] = Some("Drum/kick/long-sample-file.wav".into());
     let mut cfg = config();
-    cfg.instrument_types[0] = InstrumentType::Sampler;
-    cfg.instrument_sample_slots[0] = 2;
-    cfg.instrument_sample_paths[0][2] = Some("Drum/kick/long-sample-file.wav".into());
+    cfg.instruments = &instruments;
 
     let root = NativeMenuModel::new(cfg.clone()).root;
     let loaded =
@@ -329,11 +345,14 @@ pub(crate) fn loaded_sample_row_shows_filename_idle_and_full_path_when_selected(
 
 #[test]
 pub(crate) fn unavailable_loaded_sample_row_shows_na_filename_but_keeps_source_key() {
+    let mut instruments = [instrument(InstrumentType::Sampler)];
+    instruments[0].selected_sample_slot = 2;
+    instruments[0].sample_paths[2] = Some("userdata/User Kit/missing.wav".into());
+    let mut availability = [vec![NativeSampleAvailability::Unknown; 8]];
+    availability[0][2] = NativeSampleAvailability::Unavailable;
     let mut cfg = config();
-    cfg.instrument_types[0] = InstrumentType::Sampler;
-    cfg.instrument_sample_slots[0] = 2;
-    cfg.instrument_sample_paths[0][2] = Some("userdata/User Kit/missing.wav".into());
-    cfg.instrument_sample_availability[0][2] = NativeSampleAvailability::Unavailable;
+    cfg.instruments = &instruments;
+    cfg.instrument_sample_availability = &availability;
 
     let mut menu = NativeMenuModel::new(cfg);
     let path = find_path_by_key(
@@ -369,16 +388,18 @@ pub(crate) fn unavailable_loaded_sample_row_shows_na_filename_but_keeps_source_k
 
 #[test]
 pub(crate) fn sample_browser_empty_and_long_name_rows_preserve_display_contract() {
+    let instruments = [instrument(InstrumentType::Sampler)];
     let mut cfg = config();
-    cfg.instrument_types[0] = InstrumentType::Sampler;
-    cfg.sample_favourite_dirs.clear();
-    cfg.sample_builtin_favourite_dirs.clear();
-    cfg.sample_browser = Some(NativeSampleBrowserConfig {
+    cfg.instruments = &instruments;
+    cfg.sample_favourite_dirs = &[];
+    cfg.sample_builtin_favourite_dirs = &[];
+    let browser = NativeSampleBrowser {
         instrument_slot: 0,
         sample_slot: 0,
         dir: String::new(),
         entries: vec![],
-    });
+    };
+    cfg.sample_browser = Some(&browser);
 
     let root = NativeMenuModel::new(cfg.clone()).root;
     let browser = find_item_by_key(&root, "sample.choose:0:0").unwrap();
@@ -391,23 +412,24 @@ pub(crate) fn sample_browser_empty_and_long_name_rows_preserve_display_contract(
     assert!(labels.contains(&".."));
     assert!(labels.contains(&"(empty)"));
 
-    cfg.sample_browser = Some(NativeSampleBrowserConfig {
+    let browser = NativeSampleBrowser {
         instrument_slot: 0,
         sample_slot: 0,
         dir: String::new(),
         entries: vec![
-            NativeSampleEntryConfig {
+            SampleEntry {
                 name: "Extremely Long Directory Name".into(),
                 path: "Extremely Long Directory Name".into(),
                 is_dir: true,
             },
-            NativeSampleEntryConfig {
+            SampleEntry {
                 name: "extremely-long-sample-file.wav".into(),
                 path: "extremely-long-sample-file.wav".into(),
                 is_dir: false,
             },
         ],
-    });
+    };
+    cfg.sample_browser = Some(&browser);
 
     let root = NativeMenuModel::new(cfg.clone()).root;
     let browser = find_item_by_key(&root, "sample.choose:0:0").unwrap();

@@ -4,7 +4,7 @@ use super::link_axis::axis_group;
 use super::link_sections::{arp_group, events_group, scanning_group, trigger_probability_group};
 use super::note_mapping::note_mapping_group;
 use super::{NativeMenuConfig, NativeMenuItem};
-use crate::native_runner::ScanMode;
+use crate::native_runner::{NativeLinkLayer, ScanMode};
 
 /// BPM and Swing, which head the Link menu as they head its picker list.
 pub(super) fn tempo_binding_items(target: &str) -> Vec<NativeMenuItem> {
@@ -49,7 +49,7 @@ pub(super) fn link_binding_group(
     config: &NativeMenuConfig,
     target: &str,
 ) -> Option<NativeMenuItem> {
-    let mut sense = config.link_layers.get(index)?.clone();
+    let mut sense = NativeLinkLayer::clone(config.link_layers.get(index)?);
     sense.scan_mode = ScanMode::Scanning;
     sense.x_pitch_enabled = true;
     sense.y_pitch_enabled = true;

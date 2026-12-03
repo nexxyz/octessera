@@ -20,9 +20,9 @@ use super::system_aux::{
     click_none_key, name_click_pickers_from_menu, show_click_binding, ClickPickerSlot,
 };
 use super::{
-    NativeLinkLayerConfig, NativeMenuAction, NativeMenuConfig, NativeMenuModel, NativeMenuValue,
-    NativeParamBindingSpec,
+    NativeMenuAction, NativeMenuConfig, NativeMenuModel, NativeMenuValue, NativeParamBindingSpec,
 };
+use crate::native_runner::NativeLinkLayer;
 
 impl NativeMenuModel {
     /// Shows a parameter picker's binding: its label and its Current and Range rows.
@@ -157,7 +157,7 @@ impl NativeMenuModel {
         self.clamp_cursor_to_siblings();
     }
 
-    pub fn show_link_scanning_rows(&mut self, layer_index: usize, sense: &NativeLinkLayerConfig) {
+    pub fn show_link_scanning_rows(&mut self, layer_index: usize, sense: &NativeLinkLayer) {
         let prefix = format!("layers.{layer_index}.link");
         let scanning = scanning_group(&prefix, sense);
         replace_group_children_containing_direct_key(
@@ -169,7 +169,7 @@ impl NativeMenuModel {
     }
 
     /// Shows or hides an axis group's Pitch Steps and lane rows after their `Enabled` changes.
-    pub fn show_link_axis_rows(&mut self, layer_index: usize, sense: &NativeLinkLayerConfig) {
+    pub fn show_link_axis_rows(&mut self, layer_index: usize, sense: &NativeLinkLayer) {
         let prefix = format!("layers.{layer_index}.link");
         for axis in ["x", "y"] {
             let rows = axis_group(

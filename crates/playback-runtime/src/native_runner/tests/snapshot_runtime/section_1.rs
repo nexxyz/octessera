@@ -184,7 +184,7 @@ pub(crate) fn selected_group_row_scrolls_full_link_target_label() {
         100.0,
         1.0,
     ));
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner.menu.focus_item_key("param:0:x:0"));
 
     runner.display.menu_scroll_offset = 0;

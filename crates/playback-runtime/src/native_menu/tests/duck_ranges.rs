@@ -2,14 +2,16 @@ use super::*;
 
 #[test]
 pub(crate) fn duck_menu_exposes_canonical_parameter_ranges() {
-    let mut config = config();
-    config.fx_buses[0].slot2_params = serde_json::json!({
+    let mut fx_buses = config().fx_buses.to_vec();
+    fx_buses[0].slots[1].params = serde_json::json!({
         "source": "I2",
         "threshold": 1.0,
         "amountPct": 100,
         "attackMs": 500,
         "releaseMs": 5000
     });
+    let mut config = config();
+    config.fx_buses = &fx_buses;
     let mut menu = NativeMenuModel::new(config);
     assert!(menu.focus_item_key("mixer.buses.0.slot2.params.threshold"));
 
@@ -38,12 +40,14 @@ pub(crate) fn duck_menu_exposes_canonical_parameter_ranges() {
 
 #[test]
 pub(crate) fn duck_menu_places_source_tap_after_source_and_displays_labels() {
-    let mut config = config();
-    config.fx_buses[0].slot1_type = "duck".into();
-    config.fx_buses[0].slot1_params = serde_json::json!({
+    let mut fx_buses = config().fx_buses.to_vec();
+    fx_buses[0].slots[0].fx_type = "duck".into();
+    fx_buses[0].slots[0].params = serde_json::json!({
         "source": "I2",
         "sourceTap": "post"
     });
+    let mut config = config();
+    config.fx_buses = &fx_buses;
     let mut menu = NativeMenuModel::new(config);
 
     assert!(menu.focus_item_key("mixer.buses.0.slot1.params.sourceTap"));

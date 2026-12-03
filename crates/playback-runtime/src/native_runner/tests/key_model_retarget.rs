@@ -80,7 +80,7 @@ fn a_release_and_a_press_of_one_key_on_one_tick_leave_the_new_note_sounding() {
 fn a_row_instrument_change_drains_the_instrument_the_layer_played() {
     let mut runner = keys_layers(true);
     let on = tile(&mut runner, 0, "grid_press", 0, 2);
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner
         .edit_menu_key("layers.0.link.mapping.deactivate.slot", 1)
         .unwrap();
@@ -115,7 +115,7 @@ fn a_mapping_change_clears_queued_presses_with_the_arp_off() {
     let mut runner = keys_layers(true);
     runner.layers[0].link.activate_timing.delay = link_delay("1/2");
     tile(&mut runner, 0, "grid_press", 0, 2);
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner.edit_menu_key("layers.0.link.pitch.root", 2).unwrap();
     tile(&mut runner, 0, "grid_release", 0, 2);
     let step = runner.step_pulses_for_layer(0);

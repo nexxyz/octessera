@@ -55,11 +55,11 @@ fn prepare_native_rename() -> (NativeRunner, PlaybackRuntime, FakeHost, NativeSt
     let mut runtime = PlaybackRuntime::new(RuntimeConfig::default());
     let mut host = FakeHost::default();
     runner.patch_store.preset_names = vec!["Source".into(), "Other".into()];
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner.menu.focus_item_key("preset.renamePick.Source"));
     let _ = press(&mut runner, &mut runtime, &mut host);
     runner.patch_store.preset_draft_name = "Target".into();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner.menu.focus_item_key("preset.rename.apply"));
     let _ = press(&mut runner, &mut runtime, &mut host);
     let opened = runner.display.confirm_dialog.as_ref().unwrap();

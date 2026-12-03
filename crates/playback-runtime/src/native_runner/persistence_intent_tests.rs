@@ -87,7 +87,7 @@ fn sixty_user_aux_edits_refresh_only_the_latest_native_persistence_intent() {
     let mut runner = playing_default();
     runner.auto_save_default = true;
     runner.rolling_backups = false;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner
         .menu
         .focus_item_key("aux:0:turn.instruments.0.synth.osc1.levelPct"));

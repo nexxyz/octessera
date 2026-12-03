@@ -4,7 +4,7 @@ use super::*;
 pub(crate) fn entering_build_selects_active_layer_row() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.active_layer_index = 2;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     let entered = device_input(
         &mut runner,
@@ -19,7 +19,7 @@ pub(crate) fn entering_build_selects_active_layer_row() {
 pub(crate) fn entering_link_selects_active_layer_row_after_event_group() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.active_layer_index = 2;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     let _ = device_input(
         &mut runner,
@@ -115,7 +115,7 @@ pub(crate) fn behavior_none_hides_step_config_and_reset_but_preserves_step_rate(
     })
     .unwrap();
     runner.transport.layer_algorithm_step_pulses[runner.active_layer_index] = 48;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let build_items = &runner.menu.root.children[0].children[0].children;
 
     assert!(contains_key_recursive(build_items, "behaviorId"));
@@ -139,7 +139,7 @@ pub(crate) fn behavior_none_hides_step_config_and_reset_but_preserves_step_rate(
 pub(crate) fn instrument_none_hides_note_mode_params_and_slot_actions() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::None;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let instrument_items = &runner.menu.root.children[2].children[0].children[0].children;
 
     assert!(contains_key_recursive(
@@ -186,7 +186,7 @@ pub(crate) fn instrument_list_shows_compact_name_labels() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[1].kind = InstrumentType::Sampler;
     runner.instruments[1].name = "sampler".into();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     let _ = device_input(
         &mut runner,

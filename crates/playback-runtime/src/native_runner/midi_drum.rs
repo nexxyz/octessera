@@ -13,8 +13,8 @@ use platform_core::{MusicalEvent, TileTriggerIntent};
 use serde_json::json;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(super) struct NativeMidiDrum {
-    pub(super) settings: NativeMenuMidiDrum,
+pub(crate) struct NativeMidiDrum {
+    pub(crate) settings: NativeMenuMidiDrum,
     pub(super) assignments: Vec<NativeMidiDrumTile>,
 }
 
@@ -207,7 +207,7 @@ impl NativeRunner {
                 .set_number_value_for_key(key, i32::from(after.duration_ms));
         }
         if (after.enabled, after.channel) != (before.enabled, before.channel) {
-            self.menu.show_instrument_label(&self.menu_config(), slot);
+            self.with_menu_config(|menu, config| menu.show_instrument_label(config, slot));
         }
         if after != before {
             self.mark_fast_autosave_dirty();

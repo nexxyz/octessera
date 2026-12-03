@@ -2,8 +2,9 @@ use super::*;
 use crate::native_menu::binding_picker::keep_numeric_binding_item;
 
 fn pluck_menu() -> NativeMenuModel {
+    let instruments = [instrument(InstrumentType::Pluck)];
     let mut cfg = config();
-    cfg.instrument_types[0] = InstrumentType::Pluck;
+    cfg.instruments = &instruments;
     NativeMenuModel::new(cfg)
 }
 
@@ -160,12 +161,13 @@ fn plucked_defaults_ranges_and_saved_values_stay_in_own_block() {
         NativeMenuValue::Enum { options, selected } if options == &["lowpass", "highpass", "bandpass", "notch"] && options[*selected] == "lowpass")
     );
 
-    let mut cfg = config();
-    cfg.instrument_types[0] = InstrumentType::Pluck;
-    cfg.instrument_pluck_configs[0] = serde_json::json!({
+    let mut instruments = [instrument(InstrumentType::Pluck)];
+    instruments[0].pluck_config = serde_json::json!({
         "decayMs": 2300, "brightnessPct": 37, "pickPositionPct": 12,
         "amp": { "gainPct": 24 }, "filter": { "cutoffHz": 4000, "type": "notch" }
     });
+    let mut cfg = config();
+    cfg.instruments = &instruments;
     let menu = NativeMenuModel::new(cfg);
     assert_eq!(
         menu.number_for_key("instruments.0.pluck.decayMs"),
@@ -272,8 +274,9 @@ fn plucked_picker_offers_six_numeric_controls_without_structural_targets() {
         let key = format!("aux:0:turn.instruments.0.pluck.{field}");
         assert!(find_item_by_key(&picker, &key).is_none(), "{key}");
     }
+    let instruments = [instrument(InstrumentType::Pluck)];
     let mut cfg = config();
-    cfg.instrument_types[0] = InstrumentType::Pluck;
+    cfg.instruments = &instruments;
     let picker = NativeMenuModel::new(cfg).item_for_key("xy:x").unwrap();
     let numeric = keep_numeric_binding_item(picker, "xy:x").unwrap();
     assert!(find_item_by_key(&numeric, "xy:x.instruments.0.type").is_none());

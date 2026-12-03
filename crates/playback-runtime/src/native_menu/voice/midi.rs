@@ -7,12 +7,12 @@ pub(super) fn midi_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nat
             bool_item(
                 "Enabled",
                 format!("{prefix}.midi.enabled"),
-                config.midi_enabled,
+                config.slot.midi_enabled,
             ),
             number_item(
                 "Channel",
                 format!("{prefix}.midi.channel"),
-                i32::from(config.midi_channel),
+                i32::from(config.slot.midi_channel),
                 1,
                 16,
                 1,
@@ -20,7 +20,7 @@ pub(super) fn midi_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nat
             number_item(
                 "Velocity",
                 format!("{prefix}.midi.velocity"),
-                i32::from(config.midi_velocity),
+                i32::from(config.slot.midi_velocity),
                 1,
                 127,
                 1,

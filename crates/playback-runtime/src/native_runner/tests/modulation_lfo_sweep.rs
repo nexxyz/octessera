@@ -64,7 +64,7 @@ fn sweep(target: &str, period: &str, depth: i32) -> Vec<f32> {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     if target.contains(".sample.") {
         runner.instruments[1].kind = InstrumentType::Sampler;
-        runner.menu.rebuild(runner.menu_config());
+        runner.rebuild_menu();
     }
     let Some(crate::native_menu::NativeMenuValue::Number { min, max, .. }) =
         runner.menu.item_for_key(target).map(|item| item.value)

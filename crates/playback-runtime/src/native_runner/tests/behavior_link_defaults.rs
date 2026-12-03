@@ -65,7 +65,7 @@ fn an_edit_after_a_pick_sticks_until_the_next_pick() {
     .unwrap();
     runner.select_behavior("sequencer").unwrap();
     assert_eq!(link_of(&runner, 0), (ScanMode::Scanning, true));
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner
         .edit_menu_key("layers.0.link.notePreview", -1)
         .unwrap();

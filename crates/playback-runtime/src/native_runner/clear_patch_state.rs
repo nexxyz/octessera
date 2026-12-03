@@ -92,7 +92,7 @@ impl NativeRunner {
         self.mark_config_dirty();
         self.commit_full_configuration_runtime_plan();
         self.show_toast("Cleared all");
-        self.menu.rebuild(self.menu_config());
+        self.rebuild_menu();
         Ok(())
     }
 }

@@ -21,7 +21,7 @@ impl NativeMenuModel {
     #[cfg(test)]
     pub fn new(config: NativeMenuConfig) -> Self {
         let mut menu = Self::unbuilt();
-        menu.rebuild(config);
+        menu.rebuild(&config);
         menu.rebuild_count = 0;
         menu
     }
@@ -44,13 +44,13 @@ impl NativeMenuModel {
         !self.root.children.is_empty()
     }
 
-    pub fn rebuild(&mut self, config: NativeMenuConfig) {
+    pub fn rebuild(&mut self, config: &NativeMenuConfig<'_>) {
         #[cfg(any(test, feature = "test-support"))]
         {
             self.rebuild_count = self.rebuild_count.saturating_add(1);
         }
         self.numeric_display_mode = config.numeric_display_mode.clone();
-        self.parameter_tree = parameter_tree_groups("", &config);
+        self.parameter_tree = parameter_tree_groups("", config);
         self.root = build_root(config, &self.parameter_tree);
         self.open_picker = None;
         self.navigation_memory.clear();

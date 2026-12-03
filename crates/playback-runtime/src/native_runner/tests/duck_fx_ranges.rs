@@ -103,7 +103,7 @@ pub(crate) fn duck_source_tap_fast_edit_persists_and_queues_audio_command() {
     let _ = runner.messages_with_snapshot().unwrap();
     runner.fx_buses[0].slots[0].fx_type = "duck".into();
     runner.fx_buses[0].slots[0].params = fx_default_params("duck");
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner
         .menu
         .focus_item_key("mixer.buses.0.slot1.params.sourceTap"));
@@ -147,7 +147,7 @@ pub(crate) fn duck_fx_menu_serializes_accepted_boundaries_without_rescaling() {
         "attackMs": 8,
         "releaseMs": 160
     });
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     for (key, value) in [
         ("threshold", 100),
         ("amountPct", 100),

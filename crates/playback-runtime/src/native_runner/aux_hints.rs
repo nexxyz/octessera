@@ -149,7 +149,7 @@ mod tests {
         runner.skip_startup_splash();
         runner.fx_buses[0].slots[0].fx_type = "delay".into();
         runner.fx_buses[0].slots[0].params = serde_json::json!({ "timeMs": 250, "feedback": 0.35 });
-        runner.menu.rebuild(runner.menu_config());
+        runner.rebuild_menu();
         runner
     }
 

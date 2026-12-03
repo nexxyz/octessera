@@ -114,7 +114,7 @@ pub(crate) fn a_press_with_live_inst_none_is_silent_and_modulates_nothing() {
     .unwrap();
     bind_x_to_instrument_volume(&mut runner);
     runner.instruments[0].volume = 10;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner
         .menu
         .set_enum_value_for_key("layers.0.link.liveInst", "none");
@@ -344,7 +344,7 @@ pub(crate) fn scan_sections_limit_overlay_to_current_section_lane() {
 pub(crate) fn link_scan_menu_keeps_only_the_scan_line_rows() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.layers[0].link.scan_mode = ScanMode::Scanning;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let layer = runner.menu.root.children[1]
         .children
         .iter()

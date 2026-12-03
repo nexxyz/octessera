@@ -136,7 +136,7 @@ pub(crate) fn collect_set_binding_keys(
 pub(crate) fn generated_selector_trees_expose_representative_bindings() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.play_mode = PlayMode::Xy;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     for (target, expected_key) in [
         ("param:0:x:0", "layers.0.link.triggerProbabilityHighPct"),
@@ -175,7 +175,7 @@ pub(crate) fn behavior_target_picker_uses_per_layer_behavior_rows_and_hides_none
     runner.layers[1].name = "life".into();
     runner.layers[2].behavior_id = "none".into();
     runner.layers[2].name = "none".into();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     let picker = runner
         .menu

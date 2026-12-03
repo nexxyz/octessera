@@ -30,7 +30,7 @@ impl Held {
         runner.layers[1].link.activate_slot = 1;
         runner.select_layer_behavior(1, "keys").unwrap();
         runner.transport.transport = RuntimeTransportState::Playing;
-        runner.menu.rebuild(runner.menu_config());
+        runner.rebuild_menu();
         runner.sync_engine_runtime_config();
         let mut held = Self {
             runtime: PlaybackRuntime::new(RuntimeConfig::default()),

@@ -209,7 +209,7 @@ fn entering_drum_assign_ends_the_preview() {
     ] {
         let (mut runner, off) = held_preview();
         runner.instruments[1].kind = kind;
-        runner.menu.rebuild(runner.menu_config());
+        runner.rebuild_menu();
         assert!(runner.menu.focus_item_key(key), "{key}");
         let enter = device_input(
             &mut runner,
@@ -280,7 +280,7 @@ fn a_finger_up_after_note_preview_turned_off_ends_the_preview() {
     runner.refresh_active_interpretation_profile();
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 3, "y": 2 }));
     let on = words(&press, false);
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner
         .edit_menu_key("layers.0.link.notePreview", -1)
         .unwrap();
@@ -326,7 +326,7 @@ fn a_finger_up_takes_its_preview_even_when_its_release_no_longer_maps() {
         runner.layers[0].link.note_preview = true;
         runner.refresh_active_interpretation_profile();
         device_input(&mut runner, json!({ "type": "grid_press", "x": 3, "y": 2 }));
-        runner.menu.rebuild(runner.menu_config());
+        runner.rebuild_menu();
         runner.edit_menu_key(key, delta).unwrap();
         runner.messages_without_snapshot().unwrap();
         device_input(

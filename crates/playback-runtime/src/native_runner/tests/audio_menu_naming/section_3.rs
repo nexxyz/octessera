@@ -10,7 +10,7 @@ pub(crate) fn turning_instrument_and_bus_auto_name_on_replaces_manual_names() {
     runner.fx_buses[0].slots[1].fx_type = "duck".into();
     runner.fx_buses[0].name = "manual bus".into();
     runner.fx_buses[0].auto_name = false;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     runner.edit_menu_key("instruments.0.autoName", 1).unwrap();
     runner.edit_menu_key("mixer.buses.0.autoName", 1).unwrap();
@@ -72,7 +72,7 @@ pub(crate) fn behavior_change_updates_active_layer_auto_name_label() {
 
     assert_eq!(runner.layers[0].behavior_id, "keys");
     runner.menu.back();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let snapshot = runner.snapshot().unwrap();
     let lines = snapshot["display"]["lines"].as_array().unwrap();
     assert!(lines

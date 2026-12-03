@@ -347,7 +347,7 @@ fn a_slider_sets_a_behavior_row_of_an_inactive_layer() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.layers[2].behavior_id = "brain".into();
     runner.layers[2].behavior_config = json!({ "randomSeedCells": 4 });
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     bind(
         &mut runner,
         "play.faders.0.target",

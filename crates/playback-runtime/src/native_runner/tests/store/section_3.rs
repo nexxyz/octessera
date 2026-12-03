@@ -194,7 +194,7 @@ pub(crate) fn recovery_and_backup_payloads_are_patch_only() {
 pub(crate) fn preset_name_edit_counts_multi_byte_characters_as_one_slot() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.patch_store.preset_draft_name = "Café".into();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner.menu.focus_item_key("system.draftName"));
     let edited_row = |runner: &NativeRunner| {
         let snapshot = runner.menu.snapshot();
@@ -284,7 +284,7 @@ fn default_save_mode_keeps_its_deferred_wire_string() {
 pub(crate) fn rename_onto_another_preset_asks_to_overwrite_it_and_renames_with_overwrite() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.patch_store.preset_names = vec!["Alpha".into(), "Beta".into()];
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner.menu.focus_item_key("preset.renamePick.Alpha"));
     let _ = device_input(
         &mut runner,
@@ -292,7 +292,7 @@ pub(crate) fn rename_onto_another_preset_asks_to_overwrite_it_and_renames_with_o
     );
     let confirm_rename = |runner: &mut NativeRunner, draft: &str| {
         runner.patch_store.preset_draft_name = draft.into();
-        runner.menu.rebuild(runner.menu_config());
+        runner.rebuild_menu();
         assert!(runner.menu.focus_item_key("preset.rename.apply"));
         let opened = device_input(runner, json!({ "type": "encoder_press", "id": "main" }));
         let display = snapshot_from(&opened)["display"].clone();

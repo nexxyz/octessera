@@ -156,7 +156,7 @@ fn switching_scanning_on_or_off_ends_the_layers_notes() {
             runner.refresh_active_interpretation_profile();
         }
         let on = tile(&mut runner, 0, "grid_press", false);
-        runner.menu.rebuild(runner.menu_config());
+        runner.rebuild_menu();
         runner
             .edit_menu_key("layers.0.link.scanMode", delta)
             .unwrap();

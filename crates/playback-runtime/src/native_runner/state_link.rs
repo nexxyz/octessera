@@ -49,60 +49,60 @@ impl Default for NativeLinkLayer {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(super) struct NativeLinkLayer {
-    pub(super) scan_mode: ScanMode,
-    pub(super) scan_axis: ScanAxis,
-    pub(super) scan_unit: String,
-    pub(super) scan_direction: ScanDirection,
-    pub(super) scan_sections: u8,
-    pub(super) scan_lanes: ScanLanes,
-    pub(super) note_preview: bool,
+pub(crate) struct NativeLinkLayer {
+    pub(crate) scan_mode: ScanMode,
+    pub(crate) scan_axis: ScanAxis,
+    pub(crate) scan_unit: String,
+    pub(crate) scan_direction: ScanDirection,
+    pub(crate) scan_sections: u8,
+    pub(crate) scan_lanes: ScanLanes,
+    pub(crate) note_preview: bool,
     /// The instrument the layer's live presses play, `usize::MAX` for none.
-    pub(super) live_slot: usize,
-    pub(super) activate_slot: usize,
-    pub(super) activate_action: TriggerAction,
-    pub(super) activate_timing: LinkEventTiming,
-    pub(super) stable_slot: usize,
-    pub(super) stable_action: TriggerAction,
-    pub(super) stable_timing: LinkEventTiming,
-    pub(super) deactivate_slot: usize,
-    pub(super) deactivate_action: TriggerAction,
-    pub(super) deactivate_timing: LinkEventTiming,
-    pub(super) trigger_probability_mode: TriggerProbabilityMode,
-    pub(super) trigger_probability_low_pct: u8,
-    pub(super) trigger_probability_high_pct: u8,
-    pub(super) trigger_probability_note_offs: bool,
-    pub(super) seeded: bool,
-    pub(super) lowest_note: u8,
-    pub(super) highest_note: u8,
-    pub(super) starting_note: u8,
-    pub(super) scale: String,
-    pub(super) root: String,
-    pub(super) out_of_range: RangeMode,
-    pub(super) x_pitch_enabled: bool,
-    pub(super) x_pitch_steps: i32,
-    pub(super) x_pitch_restart_each_section: bool,
-    pub(super) y_pitch_enabled: bool,
-    pub(super) y_pitch_steps: i32,
-    pub(super) y_pitch_restart_each_section: bool,
-    pub(super) x_velocity: NativeValueLane,
-    pub(super) x_filter_cutoff: NativeValueLane,
-    pub(super) x_filter_resonance: NativeValueLane,
-    pub(super) y_velocity: NativeValueLane,
-    pub(super) y_filter_cutoff: NativeValueLane,
-    pub(super) y_filter_resonance: NativeValueLane,
-    pub(super) arp: NativeLinkArp,
+    pub(crate) live_slot: usize,
+    pub(crate) activate_slot: usize,
+    pub(crate) activate_action: TriggerAction,
+    pub(crate) activate_timing: LinkEventTiming,
+    pub(crate) stable_slot: usize,
+    pub(crate) stable_action: TriggerAction,
+    pub(crate) stable_timing: LinkEventTiming,
+    pub(crate) deactivate_slot: usize,
+    pub(crate) deactivate_action: TriggerAction,
+    pub(crate) deactivate_timing: LinkEventTiming,
+    pub(crate) trigger_probability_mode: TriggerProbabilityMode,
+    pub(crate) trigger_probability_low_pct: u8,
+    pub(crate) trigger_probability_high_pct: u8,
+    pub(crate) trigger_probability_note_offs: bool,
+    pub(crate) seeded: bool,
+    pub(crate) lowest_note: u8,
+    pub(crate) highest_note: u8,
+    pub(crate) starting_note: u8,
+    pub(crate) scale: String,
+    pub(crate) root: String,
+    pub(crate) out_of_range: RangeMode,
+    pub(crate) x_pitch_enabled: bool,
+    pub(crate) x_pitch_steps: i32,
+    pub(crate) x_pitch_restart_each_section: bool,
+    pub(crate) y_pitch_enabled: bool,
+    pub(crate) y_pitch_steps: i32,
+    pub(crate) y_pitch_restart_each_section: bool,
+    pub(crate) x_velocity: NativeValueLane,
+    pub(crate) x_filter_cutoff: NativeValueLane,
+    pub(crate) x_filter_resonance: NativeValueLane,
+    pub(crate) y_velocity: NativeValueLane,
+    pub(crate) y_filter_cutoff: NativeValueLane,
+    pub(crate) y_filter_resonance: NativeValueLane,
+    pub(crate) arp: NativeLinkArp,
 }
 
 pub(super) const GLOBAL_LFO_COUNT: usize = 8;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct NativeLinkArp {
-    pub(super) mode: ArpMode,
-    pub(super) speed: ArpSpeed,
-    pub(super) timing: ArpTiming,
-    pub(super) gate_pct: u8,
-    pub(super) octave_spread: u8,
+pub(crate) struct NativeLinkArp {
+    pub(crate) mode: ArpMode,
+    pub(crate) speed: ArpSpeed,
+    pub(crate) timing: ArpTiming,
+    pub(crate) gate_pct: u8,
+    pub(crate) octave_spread: u8,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -115,9 +115,9 @@ pub(super) struct NativeLinkLfo {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) struct LinkEventTiming {
-    pub(super) delay: crate::timing_units::LinkDelay,
-    pub(super) retrigger_count: u8,
+pub(crate) struct LinkEventTiming {
+    pub(crate) delay: crate::timing_units::LinkDelay,
+    pub(crate) retrigger_count: u8,
 }
 
 #[derive(Clone, Debug)]
@@ -132,12 +132,12 @@ pub(super) struct DelayedRoutedEvents {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct NativeValueLane {
-    pub(super) enabled: bool,
-    pub(super) from: u8,
-    pub(super) to: u8,
-    pub(super) grid_offset: i32,
-    pub(super) curve: LaneCurve,
+pub(crate) struct NativeValueLane {
+    pub(crate) enabled: bool,
+    pub(crate) from: u8,
+    pub(crate) to: u8,
+    pub(crate) grid_offset: i32,
+    pub(crate) curve: LaneCurve,
 }
 
 /// How a value lane maps grid position to value: straight, or squared for a gentler start.

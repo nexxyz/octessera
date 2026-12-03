@@ -157,7 +157,7 @@ impl DeviceDriver {
 
     pub(super) fn set_preset_draft_name(&mut self, name: &str) {
         self.runner.patch_store.preset_draft_name = name.into();
-        self.runner.menu.rebuild(self.runner.menu_config());
+        self.runner.rebuild_menu();
         self.refresh_snapshot();
     }
 

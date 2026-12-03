@@ -100,7 +100,7 @@ pub(crate) fn synth_and_sampler_events_route_to_audio_while_midi_routes_to_midi(
 fn a_type_change_decides_whether_the_slot_holds_its_keys() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let pick = |runner: &mut NativeRunner, key: &str, value: &str| {
-        runner.menu.rebuild(runner.menu_config());
+        runner.rebuild_menu();
         assert!(runner.menu.focus_item_key(key), "{key}");
         runner.menu.state.editing = true;
         runner.menu.set_enum_value_for_key(key, value);

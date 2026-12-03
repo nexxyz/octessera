@@ -88,7 +88,7 @@ fn every_drain_releases_the_notes_on_the_layers_instruments_whoever_pressed_them
         }),
         ("scan axis", |runner| {
             runner.layers[0].link.scan_mode = ScanMode::Scanning;
-            runner.menu.rebuild(runner.menu_config());
+            runner.rebuild_menu();
             runner.edit_menu_key("layers.0.link.scanAxis", -1).unwrap();
             runner.messages_without_snapshot().unwrap()
         }),
@@ -132,7 +132,7 @@ fn a_live_inst_change_under_a_held_finger_leaves_no_note_hanging() {
     }
     runner.layers[0].link.activate_slot = 2;
     runner.layers[0].link.deactivate_slot = 2;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let on = tile(&mut runner, 0, "grid_press", 0, 2);
     let [on] = &on[..] else { panic!("{on:?}") };
     runner.edit_menu_key("layers.0.link.liveInst", 1).unwrap();
@@ -151,7 +151,7 @@ fn a_live_inst_change_under_a_held_finger_leaves_no_note_hanging() {
 fn a_live_inst_change_leaves_the_layers_event_notes_and_arp_pool_playing() {
     let mut runner = keys_layers(true);
     runner.instruments[1].kind = InstrumentType::Synth;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let struck = words(
         &layer_event(
             &mut runner,
@@ -168,7 +168,7 @@ fn a_live_inst_change_leaves_the_layers_event_notes_and_arp_pool_playing() {
     assert_eq!(runner.held_keys.held(0).len(), 1);
 
     runner.layers[0].link.arp.mode = ArpMode::Up;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     layer_event(
         &mut runner,
         0,
@@ -201,7 +201,7 @@ fn a_sections_change_under_row_restart_releases_the_moved_notes() {
     runner.refresh_active_interpretation_profile();
     let on = super::scan_events::step(&mut runner);
     let [on] = &on[..] else { panic!("{on:?}") };
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner
         .edit_menu_key("layers.0.link.scanSections", 1)
         .unwrap();

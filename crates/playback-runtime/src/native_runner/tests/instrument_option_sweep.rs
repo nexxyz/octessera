@@ -170,7 +170,7 @@ fn sweep_base(family: &str) -> (Value, NativeMenuModel) {
         sampler.kind = InstrumentType::Sampler;
         sampler.note_behavior = NoteBehavior::from_wire_name("hold").unwrap();
         sampler.sample_playback[0].loop_mode = "forward";
-        runner.menu.rebuild(runner.menu_config());
+        runner.rebuild_menu();
     }
     let mut slot = runner.instrument_audio_config(0).unwrap();
     let config = &mut slot[family];

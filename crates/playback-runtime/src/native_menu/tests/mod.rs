@@ -1,7 +1,6 @@
 use super::*;
-use crate::native_runner::play_pages::PlayMode;
-use crate::native_runner::InstrumentType;
-use platform_core::NoteBehavior;
+use crate::native_runner::{InstrumentType, NativeSampleBrowser};
+use crate::protocol::SampleEntry;
 use platform_core::AUX_ENCODER_COUNT;
 use platform_core::LAYER_COUNT;
 

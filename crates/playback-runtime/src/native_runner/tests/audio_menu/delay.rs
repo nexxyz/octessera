@@ -5,7 +5,7 @@ fn set_bus_delay(runner: &mut NativeRunner, mode: &str, time_ms: i32) {
     runner.fx_buses[0].slots[0].fx_type = "delay".into();
     runner.fx_buses[0].slots[0].params =
         json!({ "timeMode": mode, "timeMs": time_ms, "feedback": 0.35, "mixPct": 35 });
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 }
 
 #[test]
@@ -191,7 +191,7 @@ pub(crate) fn bpm_edit_retimes_note_mode_delay_but_not_ms_mode() {
     runner.fx_buses[0].slots[1].params = json!({ "timeMode": "ms", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
     runner.fx_buses[0].slots[2].fx_type = "delay".into();
     runner.fx_buses[0].slots[2].params = json!({ "timeMode": "note", "timeNote": "1/4", "timeMs": 500, "feedback": 0.35, "mixPct": 35 });
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     assert!(runner.menu.focus_item_key("transport.bpm"));
     runner.menu.state.editing = true;
@@ -314,7 +314,7 @@ pub(crate) fn sparse_delay_payload_defaults_to_ms_mode_and_audio_strips_timing_m
         ))
         .unwrap();
     let _ = runner.messages_with_snapshot().unwrap();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
 
     assert_eq!(runner.fx_buses[0].slots[0].params["timeMode"], "ms");
     assert_eq!(runner.fx_buses[0].slots[0].params["timeNote"], "1/8");

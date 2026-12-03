@@ -28,7 +28,7 @@ pub(crate) fn link_value_lanes_load_into_runner_and_menu_curve_edits_apply() {
     assert_eq!(runner.layers[0].link.x_velocity.curve, LaneCurve::Curve);
     assert!(runner.layers[0].link.y_filter_resonance.enabled);
 
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner
         .edit_menu_key("layers.0.link.x.velocity.curve", -1)
         .unwrap();
@@ -75,7 +75,7 @@ pub(crate) fn global_lfo_menu_uses_keyed_slots_and_target_only_fast_paths() {
         100.0,
         1.0,
     ));
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     for index in 0..8 {
         assert!(runner
             .menu

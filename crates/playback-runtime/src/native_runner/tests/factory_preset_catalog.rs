@@ -129,7 +129,7 @@ fn every_factory_preset_override_is_inside_its_parameter_range() {
             );
             validate_config_payload(&runner.config_payload())
                 .unwrap_or_else(|error| panic!("{family} {}: {error}", preset.id));
-            runner.menu.rebuild(runner.menu_config());
+            runner.rebuild_menu();
             let mut overrides = Vec::new();
             leaves(&preset.set, String::new(), &mut overrides);
             for (field, value) in overrides {

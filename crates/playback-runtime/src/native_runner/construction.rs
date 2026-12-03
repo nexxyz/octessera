@@ -5,14 +5,14 @@ use std::sync::Arc;
 impl NativeRunner {
     pub fn new(config: NativeRunnerConfig) -> Result<Self, String> {
         let mut runner = Self::new_with_unbuilt_menu(config)?;
-        runner.menu.rebuild(runner.menu_config());
+        runner.rebuild_menu();
         Ok(runner)
     }
 
     /// Builds the menu after the startup System and Patch loads have been applied.
     pub fn finish_startup_load(&mut self) {
         if !self.menu.is_built() {
-            self.menu.rebuild(self.menu_config());
+            self.rebuild_menu();
         }
     }
 

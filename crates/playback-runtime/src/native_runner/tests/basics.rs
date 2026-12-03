@@ -200,7 +200,7 @@ pub(crate) fn restart_section_reaches_the_active_scan_profile_on_the_lane_split_
     runner.layers[0].link.scan_mode = ScanMode::Scanning;
     runner.layers[0].link.scan_axis = ScanAxis::Columns;
     runner.layers[0].link.scan_sections = 2;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let key = "layers.0.link.y.pitch.restartEachSection";
     assert!(runner.menu.set_bool_value_for_key(key, true), "{key}");
     runner.apply_or_schedule_menu_key(key).unwrap();

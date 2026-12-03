@@ -280,9 +280,9 @@ pub(super) struct NativeAuxBinding {
 
 /// One FX bus slot: its FX type (`none` when empty) and that type's params.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct FxSlot {
-    pub(super) fx_type: String,
-    pub(super) params: Value,
+pub(crate) struct FxSlot {
+    pub(crate) fx_type: String,
+    pub(crate) params: Value,
 }
 
 impl Default for FxSlot {
@@ -295,12 +295,12 @@ impl Default for FxSlot {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct NativeFxBus {
-    pub(super) name: String,
-    pub(super) slots: [FxSlot; 3],
-    pub(super) pan_pos: u8,
-    pub(super) volume_pct: u8,
-    pub(super) auto_name: bool,
+pub(crate) struct NativeFxBus {
+    pub(crate) name: String,
+    pub(crate) slots: [FxSlot; 3],
+    pub(crate) pan_pos: u8,
+    pub(crate) volume_pct: u8,
+    pub(crate) auto_name: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

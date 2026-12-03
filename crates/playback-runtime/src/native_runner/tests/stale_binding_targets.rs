@@ -3,7 +3,7 @@ use crate::native_menu::NativeParamBindingSpec;
 use std::collections::BTreeMap;
 
 fn offered(runner: &mut NativeRunner, prefix: &str) -> Vec<NativeParamBindingSpec> {
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let mut bindings = Vec::new();
     offered_bindings(&runner.menu.browsable_root(), &mut bindings);
     bindings.retain(|binding| binding.key.starts_with(prefix) && !binding.key.ends_with(".type"));

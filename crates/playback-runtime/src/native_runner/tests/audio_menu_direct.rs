@@ -103,7 +103,7 @@ pub(crate) fn sampler_fast_path_uses_direct_audio_command_without_revision_bump(
     let _ = runner.messages_with_snapshot().unwrap();
     runner.instruments[0].kind = InstrumentType::Sampler;
     runner.instruments[0].name = "sampler".into();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner.menu.focus_item_key("instruments.0.sample.tuneSemis"));
     runner.menu.state.editing = true;
 
@@ -346,7 +346,7 @@ pub(crate) fn sampler_filter_edit_reaches_audio_as_a_direct_sample_bank_command(
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::Sampler;
     runner.instruments[0].name = "sampler".into();
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     let _ = runner.messages_with_snapshot().unwrap();
     runner
         .edit_menu_key("instruments.0.sample.filter.cutoffHz", -10)

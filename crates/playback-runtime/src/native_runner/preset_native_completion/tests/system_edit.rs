@@ -8,7 +8,7 @@ fn edit_master_volume(
     runtime: &mut PlaybackRuntime,
     host: &mut FakeHost,
 ) {
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner.menu.focus_item_key("masterVolume"));
     let revision = runner.config_revision;
     let _ = press(runner, runtime, host);

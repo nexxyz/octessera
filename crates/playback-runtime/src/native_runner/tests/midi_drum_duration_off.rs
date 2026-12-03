@@ -29,7 +29,7 @@ fn midi_drum_runner() -> NativeRunner {
     link.activate_slot = MIDI_SLOT;
     link.deactivate_slot = MIDI_SLOT;
     link.live_slot = MIDI_SLOT;
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     runner.refresh_active_mapping_config();
     runner
 }

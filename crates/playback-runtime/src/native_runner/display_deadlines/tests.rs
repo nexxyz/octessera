@@ -224,7 +224,7 @@ fn continuous_deadline_uses_attempt_time_for_a_long_row() {
         options: vec![],
         invert: false,
     });
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner.menu.focus_item_key("param:0:x:0"));
     assert_eq!(
         runner.next_continuous_display_snapshot_deadline(start, SNAPSHOT_TICK),

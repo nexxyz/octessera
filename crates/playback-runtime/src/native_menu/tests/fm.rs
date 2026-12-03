@@ -1,8 +1,9 @@
 use super::*;
 
 fn fm_menu() -> NativeMenuModel {
+    let instruments = [instrument(InstrumentType::Fm)];
     let mut cfg = config();
-    cfg.instrument_types[0] = InstrumentType::Fm;
+    cfg.instruments = &instruments;
     NativeMenuModel::new(cfg)
 }
 
@@ -101,13 +102,14 @@ fn fm_type_and_eight_group_rows_use_standard_navigation() {
 
 #[test]
 fn fm_picker_exposes_only_selected_continuous_controls() {
-    let mut cfg = config();
-    cfg.instrument_types[0] = InstrumentType::Fm;
-    cfg.instrument_fm_configs[0] = serde_json::json!({
+    let mut instruments = [instrument(InstrumentType::Fm)];
+    instruments[0].fm_config = serde_json::json!({
         "index": 87, "amp": { "gainPct": 23 },
         "filter": { "cutoffHz": 4000, "resonance": 64, "type": "notch" },
         "ratio": "8"
     });
+    let mut cfg = config();
+    cfg.instruments = &instruments;
     let mut menu = NativeMenuModel::new(cfg);
     assert_eq!(menu.number_for_key("instruments.0.fm.index"), Some(87));
     assert_eq!(
@@ -284,12 +286,13 @@ fn fm_defaults_ranges_and_saved_values_are_independent_from_synth() {
         if options == &["lowpass", "highpass", "bandpass", "notch"] && options[*selected] == "lowpass")
     );
 
-    let mut cfg = config();
-    cfg.instrument_types[0] = InstrumentType::Fm;
-    cfg.instrument_fm_configs[0] = serde_json::json!({
+    let mut instruments = [instrument(InstrumentType::Fm)];
+    instruments[0].fm_config = serde_json::json!({
         "ratio": "0.5", "index": 87, "filter": { "type": "notch", "cutoffHz": 4000 },
         "amp": { "gainPct": 23 }, "indexEnv": { "decayMs": 400 }
     });
+    let mut cfg = config();
+    cfg.instruments = &instruments;
     let menu = NativeMenuModel::new(cfg);
     assert_eq!(
         menu.value_for_key("instruments.0.fm.ratio"),

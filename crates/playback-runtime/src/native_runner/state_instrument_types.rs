@@ -5,46 +5,46 @@ pub(super) fn default_sample_availability() -> Vec<Vec<NativeSampleAvailability>
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct NativeInstrumentSlot {
-    pub(super) kind: InstrumentType,
-    pub(super) note_behavior: NoteBehavior,
-    pub(super) auto_name: bool,
-    pub(super) name: String,
-    pub(super) volume: u8,
-    pub(super) pan_pos: u8,
-    pub(super) route: MixerRoute,
-    pub(super) selected_sample_slot: usize,
-    pub(super) sample_paths: Vec<Option<String>>,
-    pub(super) sample_playback: [NativeSamplePlayback; SAMPLE_SLOT_COUNT],
+pub(crate) struct NativeInstrumentSlot {
+    pub(crate) kind: InstrumentType,
+    pub(crate) note_behavior: NoteBehavior,
+    pub(crate) auto_name: bool,
+    pub(crate) name: String,
+    pub(crate) volume: u8,
+    pub(crate) pan_pos: u8,
+    pub(crate) route: MixerRoute,
+    pub(crate) selected_sample_slot: usize,
+    pub(crate) sample_paths: Vec<Option<String>>,
+    pub(crate) sample_playback: [NativeSamplePlayback; SAMPLE_SLOT_COUNT],
     pub(super) sample_assignments: Vec<NativeSampleAssignment>,
-    pub(super) synth_config: Value,
-    pub(super) fm_config: Value,
-    pub(super) pluck_config: Value,
-    pub(super) drum_config: Value,
-    pub(super) synth_gain_pct: u8,
-    pub(super) sample_tune_semis: i8,
-    pub(super) sample_gain_pct: u16,
-    pub(super) sample_amp_env: Value,
-    pub(super) sample_filter: Value,
-    pub(super) sample_filter_env: Value,
-    pub(super) sample_base_velocity: u8,
-    pub(super) sample_amp_velocity_sensitivity_pct: u8,
-    pub(super) sample_velocity_levels_enabled: bool,
-    pub(super) sample_velocity_high: u8,
-    pub(super) sample_velocity_medium: u8,
-    pub(super) sample_velocity_low: u8,
-    pub(super) sample_follow_transpose: bool,
+    pub(crate) synth_config: Value,
+    pub(crate) fm_config: Value,
+    pub(crate) pluck_config: Value,
+    pub(crate) drum_config: Value,
+    pub(crate) synth_gain_pct: u8,
+    pub(crate) sample_tune_semis: i8,
+    pub(crate) sample_gain_pct: u16,
+    pub(crate) sample_amp_env: Value,
+    pub(crate) sample_filter: Value,
+    pub(crate) sample_filter_env: Value,
+    pub(crate) sample_base_velocity: u8,
+    pub(crate) sample_amp_velocity_sensitivity_pct: u8,
+    pub(crate) sample_velocity_levels_enabled: bool,
+    pub(crate) sample_velocity_high: u8,
+    pub(crate) sample_velocity_medium: u8,
+    pub(crate) sample_velocity_low: u8,
+    pub(crate) sample_follow_transpose: bool,
     /// A note-off cuts this One-Shot instrument's sound; off, the sound plays out.
-    pub(super) note_off_cuts: bool,
+    pub(crate) note_off_cuts: bool,
     /// How long a One-Shot Synth, FM, Plucked or MIDI Inst. note holds.
-    pub(super) gate: crate::native_menu::NativeMenuNoteGate,
-    pub(super) sample_follow_pitch: bool,
+    pub(crate) gate: crate::native_menu::NativeMenuNoteGate,
+    pub(crate) sample_follow_pitch: bool,
     /// The Tile Tune / Tile Fine / Tile Level rows: what Assign stamps next.
-    pub(super) tile_stamp: NativeTileStamp,
-    pub(super) midi_enabled: bool,
-    pub(super) midi_channel: u8,
-    pub(super) midi_velocity: u8,
-    pub(super) midi_drum: super::midi_drum::NativeMidiDrum,
+    pub(crate) tile_stamp: NativeTileStamp,
+    pub(crate) midi_enabled: bool,
+    pub(crate) midi_channel: u8,
+    pub(crate) midi_velocity: u8,
+    pub(crate) midi_drum: super::midi_drum::NativeMidiDrum,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -60,14 +60,14 @@ pub(super) struct NativeSampleAssignment {
 /// The values Assign stamps onto the grid tiles it is pressed on: Tile Tune, Tile Fine and
 /// Tile Level. Working state for the menu, not saved; the stamped tiles are.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(super) struct NativeTileStamp {
-    pub(super) tune_semis: i8,
-    pub(super) tune_cents: i8,
-    pub(super) level: Option<String>,
+pub(crate) struct NativeTileStamp {
+    pub(crate) tune_semis: i8,
+    pub(crate) tune_cents: i8,
+    pub(crate) level: Option<String>,
 }
 
 impl NativeTileStamp {
-    pub(super) fn menu_value(&self) -> crate::native_menu::NativeMenuTileStamp {
+    pub(crate) fn menu_value(&self) -> crate::native_menu::NativeMenuTileStamp {
         crate::native_menu::NativeMenuTileStamp {
             tune_semis: self.tune_semis,
             tune_cents: self.tune_cents,
@@ -82,15 +82,15 @@ impl NativeTileStamp {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct NativeSampleBrowser {
-    pub(super) instrument_slot: usize,
-    pub(super) sample_slot: usize,
-    pub(super) dir: String,
-    pub(super) entries: Vec<SampleEntry>,
+pub(crate) struct NativeSampleBrowser {
+    pub(crate) instrument_slot: usize,
+    pub(crate) sample_slot: usize,
+    pub(crate) dir: String,
+    pub(crate) entries: Vec<SampleEntry>,
 }
 
 impl NativeInstrumentSlot {
-    pub(super) fn new(index: usize) -> Self {
+    pub(crate) fn new(index: usize) -> Self {
         let kind = InstrumentType::Synth;
         let synth_config = synth_default_config();
         let sample_amp_env =

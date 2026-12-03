@@ -111,7 +111,7 @@ pub(crate) fn the_loaded_sample_row_opens_the_browser_on_the_loaded_file() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::Sampler;
     runner.instruments[0].sample_paths[0] = Some("Drums/kick.wav".into());
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner
         .menu
         .focus_item_key("sample.loaded:0:0:Drums/kick.wav"));
@@ -220,7 +220,7 @@ pub(crate) fn picker_list_entries_pick_without_an_action_mark() {
         turn_key: Some("layers.0.link.triggerProbabilityHighPct".into()),
         press_action: None,
     });
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert!(runner.menu.focus_item_key("aux:0:turn"));
     let snapshot = press_main(&mut runner);
     assert_eq!(row_kind(&snapshot, "(none)"), "entry");
@@ -258,7 +258,7 @@ pub(crate) fn clk_pickers_show_the_bound_action_name() {
             PlatformAction::DefaultSave,
         )),
     });
-    runner.menu.rebuild(runner.menu_config());
+    runner.rebuild_menu();
     assert_eq!(
         aux_picker_label(&runner, "aux1.click.current").as_deref(),
         Some("Clk: Map FX")
