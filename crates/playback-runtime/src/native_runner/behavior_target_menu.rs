@@ -74,7 +74,7 @@ impl NativeRunner {
             .get(layer_index)
             .map(|layer| &layer.behavior_config)
             .unwrap_or(&Value::Null);
-        behavior_target_menu_item(self, layer_index, behavior, config, &state, item)
+        behavior_target_menu_item(layer_index, behavior, config, &state, item)
     }
 
     pub(super) fn behavior_target_items_for_layer(
@@ -122,7 +122,7 @@ impl NativeRunner {
         if let Ok(Some(config_items)) = behavior.config_menu(&state) {
             for item in config_items {
                 if let Some(menu_item) =
-                    behavior_target_menu_item(self, layer_index, behavior, config, &state, item)
+                    behavior_target_menu_item(layer_index, behavior, config, &state, item)
                 {
                     items.push(menu_item);
                 }
@@ -163,7 +163,6 @@ impl NativeRunner {
 }
 
 fn behavior_target_menu_item(
-    runner: &NativeRunner,
     layer_index: usize,
     behavior: platform_core::NativeBehavior,
     config: &Value,
@@ -224,14 +223,11 @@ fn behavior_target_menu_item(
             children: vec![],
             pick: crate::native_menu::NativeMenuPick::None,
         }),
-        BehaviorConfigItemType::Enum => {
-            enum_target_menu_item(runner, key, behavior, config, state, item)
-        }
+        BehaviorConfigItemType::Enum => enum_target_menu_item(key, behavior, config, state, item),
     }
 }
 
 fn enum_target_menu_item(
-    runner: &NativeRunner,
     key: String,
     behavior: platform_core::NativeBehavior,
     config: &Value,
@@ -244,7 +240,6 @@ fn enum_target_menu_item(
     let selected_value = config
         .get(&item.key)
         .and_then(Value::as_str)
-        .or_else(|| behavior_state_enum_default(runner, &item.key, state))
         .or(serialized_default.as_deref())
         .unwrap_or_else(|| options.first().map(String::as_str).unwrap_or(""));
     let selected = options
@@ -269,21 +264,6 @@ fn behavior_state_number_default(
         ("lengthSteps", platform_core::NativeBehaviorState::Looper(state)) => {
             Some(state.length_steps as i32)
         }
-        _ => None,
-    }
-}
-
-fn behavior_state_enum_default(
-    runner: &NativeRunner,
-    key: &str,
-    state: &platform_core::NativeBehaviorState,
-) -> Option<&'static str> {
-    match (
-        key,
-        super::looper_config::effective_looper_mode(&runner.active_layer().behavior_config, state),
-    ) {
-        ("mode", Some(mode)) if mode == "play" => Some("play"),
-        ("mode", Some(_)) => Some("overdub"),
         _ => None,
     }
 }
