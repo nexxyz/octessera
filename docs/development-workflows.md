@@ -97,6 +97,11 @@ Rust capability constants are generated at build time. Generated TypeScript,
 CSS, Rust palette, and platform default outputs are checked in. Default config
 platform overrides remain limited to device-local brightness values.
 
+After editing `userdocs/print/quick-reference.html` or the palette, re-render
+the printable PDF with headless Chrome:
+`./tools/docs/render_userdocs_pdf.ps1` (pass `-Chrome <path>` if Chrome is not
+in its default location).
+
 ## Focused package and crate checks
 
 Use package- and crate-scoped checks while iterating:
