@@ -237,37 +237,31 @@ impl Run {
         self.darken_row(at, 2, 6, step);
         let tiles = [GRID_WIDTH * 6, GRID_WIDTH * 6 + 1];
         // A Sampler tile with no pad stamped plays nothing and joins no pool, and the random
-        // stamps may have cleared either tile, so each gets its pad back.
-        let assignments = &mut self.runner.instruments[2].sample_assignments;
-        for (x, y) in tiles.map(|index| (index % GRID_WIDTH, index / GRID_WIDTH)) {
-            if !assignments.iter().any(|stamp| (stamp.x, stamp.y) == (x, y)) {
-                assignments.push(NativeSampleAssignment {
-                    x,
-                    y,
-                    sample_slot: x,
-                    level: None,
-                    tune_semis: 0,
-                    tune_cents: 0,
-                });
-            }
+        // stamps may have cleared either tile, so with both bare the first gets a pad on the
+        // assign page.
+        let stamped = |run: &Run, index: usize| {
+            let (x, y) = (index % GRID_WIDTH, index / GRID_WIDTH);
+            let stamps = &run.runner.instruments[2].sample_assignments;
+            stamps.iter().any(|stamp| (stamp.x, stamp.y) == (x, y))
+        };
+        if !tiles.iter().any(|index| stamped(self, *index)) {
+            let (x, y) = (tiles[0] % GRID_WIDTH, tiles[0] / GRID_WIDTH);
+            self.runner.handle_sample_assignment_grid_press(2, 0, x, y);
         }
         let pooled = |run: &Run| {
             run.runner.link_arp.pools[2]
                 .iter()
                 .flat_map(|pool| &pool.keys)
-                .filter(|key| {
-                    key.press.layer == Some(2)
-                        && key
-                            .press
-                            .origin
-                            .is_some_and(|origin| tiles.contains(&usize::from(origin)))
+                .filter(|key| key.press.layer == Some(2))
+                .filter_map(|key| {
+                    let origin = usize::from(key.press.origin?);
+                    tiles.contains(&origin).then_some((origin, key.press.pitch))
                 })
-                .map(|key| key.press.pitch)
                 .collect::<std::collections::BTreeSet<_>>()
         };
-        // Pressed, each tile's pitch joined the pool, so the turns this phase counts are theirs.
-        // Their Offs landed at the layer's first step after the release: no turn of theirs is
-        // left.
+        // Pressed, each stamped tile's pitch joined the pool, and no bare tile's, so the turns
+        // this phase counts are theirs. Their Offs landed at the layer's first step after the
+        // release: no turn of theirs is left.
         for lit in [true, false] {
             for index in tiles {
                 self.set_tile(at, 2, index, lit, step);
@@ -275,12 +269,21 @@ impl Run {
             for offset in 0..STEP {
                 self.pulse(&format!("{at}{offset}"));
             }
-            let pitches = tiles.iter().filter_map(|index| self.pitch_of(2, *index));
-            let expected = pitches.filter(|_| lit).collect();
+            let expected = tiles
+                .into_iter()
+                .filter(|index| lit && stamped(self, *index))
+                .filter_map(|index| self.pitch_of(2, index))
+                .collect();
+            // Tiles of one pitch on one pad share a key, so the pool holds it once.
             let pooled = pooled(self);
+            let pitches = pooled
+                .iter()
+                .map(|(_, pitch)| *pitch)
+                .collect::<std::collections::BTreeSet<_>>();
+            let bare = pooled.iter().filter(|(tile, _)| !stamped(self, *tile));
             assert!(
-                pooled == expected && pooled.is_empty() != lit,
-                "{at}: layer 3's Arp pool holds pitches {pooled:?} of its tiles, lit: {lit}"
+                pitches == expected && bare.count() == 0 && pitches.is_empty() != lit,
+                "{at}: layer 3's Arp pool holds tiles and pitches {pooled:?}, not {expected:?},                  lit: {lit}"
             );
         }
         for offset in 0..STEP * 3 {
