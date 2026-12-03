@@ -338,6 +338,7 @@ jobs:
           shellcheck tools/storage/octessera-sd-card tools/storage/octessera-sd-card-lib.sh tools/armbian-image/test-sd-card-dirty-flag.sh tools/armbian-image/test-orange-storage-lifecycle.sh userpatches/overlay/usr/local/sbin/octessera-orange-storage
 
           python3 -m unittest tools.samples.test_sample_library
+          python3 -m unittest tools/board-dev/test_board_scenarios_usb_checks.py tools/board-dev/test_host_usb_midi.py
           sudo env "PATH=$PATH" "CARGO_HOME=${CARGO_HOME:-$HOME/.cargo}" "RUSTUP_HOME=${RUSTUP_HOME:-$HOME/.rustup}" bash tools/pi-image/test-musical-assets.sh
 
   board_profile_powershell:
