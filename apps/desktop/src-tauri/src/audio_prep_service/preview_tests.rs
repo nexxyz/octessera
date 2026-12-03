@@ -79,3 +79,48 @@ fn superseded_preview_failure_is_silent_but_current_failure_reports() {
                 && error.code == RuntimeErrorCode::NotFound
     ));
 }
+
+#[test]
+fn a_preview_still_loading_when_the_audio_is_silenced_never_sounds() {
+    let (request_tx, request_rx) = mpsc::sync_channel(AUDIO_PREP_QUEUE_CAPACITY);
+    let (engine_tx, _engine_rx) = event_queue();
+    let (result_tx, result_rx) = mpsc::channel();
+    let state = test_state();
+    let gate = Arc::new(PreviewPrepareTestGate {
+        started: AtomicBool::new(false),
+        release: AtomicBool::new(false),
+    });
+    let control = DesktopAudioControl {
+        tx: request_tx,
+        config_revision: state.config_revision.clone(),
+        next_sequence: Arc::new(AtomicU64::new(0)),
+        next_preview_token: Arc::new(AtomicU64::new(0)),
+        preview_latest: Arc::new(Mutex::new(None)),
+        generations: state.generations.clone(),
+        preview_prepare_gate: Some(gate.clone()),
+    };
+    let worker_control = control.clone();
+    std::thread::spawn(move || {
+        audio_control_loop(request_rx, engine_tx, result_tx, state, worker_control)
+    });
+    assert_eq!(
+        control.enqueue_sample_preview(0, "samples/Drum/kick/Kick2.wav".into(), 96),
+        AudioPrepEnqueueResult::Accepted
+    );
+    let deadline = std::time::Instant::now() + Duration::from_secs(1);
+    while !gate.started.load(Ordering::Acquire) {
+        assert!(std::time::Instant::now() < deadline);
+        std::thread::yield_now();
+    }
+    control.drop_pending_preview();
+    gate.release.store(true, Ordering::Release);
+    let invalid = serde_json::json!({ "instruments": "invalid" });
+    assert_eq!(
+        control.enqueue_full_config(7, 7, Some("audio-7".into()), invalid),
+        AudioPrepEnqueueResult::Accepted
+    );
+    assert!(matches!(
+        recv_result(&result_rx),
+        RuntimeStoreResult::Identified { request_id, .. } if request_id == "audio-7"
+    ));
+}

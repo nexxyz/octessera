@@ -246,6 +246,11 @@ impl DesktopAudioControl {
         }
     }
 
+    /// Drops a sample preview still loading, as a silence ends the one already sounding.
+    pub(crate) fn drop_pending_preview(&self) {
+        self.next_preview_token.fetch_add(1, Ordering::SeqCst);
+    }
+
     fn next_sequence(&self) -> u64 {
         self.next_sequence.fetch_add(1, Ordering::Relaxed)
     }

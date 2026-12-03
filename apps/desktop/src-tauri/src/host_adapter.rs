@@ -226,6 +226,7 @@ impl HostAdapter for DesktopPlaybackHostAdapter {
     }
 
     fn silence_internal_audio(&mut self) -> Result<(), RuntimeAdapterError> {
+        self.audio.audio_control.drop_pending_preview();
         self.send_engine_event(EngineEvent::AllNotesOff, RuntimeOperation::AudioCommand)
     }
 
