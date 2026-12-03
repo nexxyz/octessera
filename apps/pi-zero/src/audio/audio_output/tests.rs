@@ -74,21 +74,6 @@ fn raspberry_dsp_profiles_select_the_authoritative_audio_geometry() {
     assert_eq!(capacity.lookahead_frames, 256);
 }
 
-#[cfg(board_not_orange)]
-#[test]
-fn raspberry_timing_probe_profile_applies_only_requested_geometry_overrides() {
-    let profile =
-        super::audio_profile::RaspberryAudioProfile::from_timing_probe(Some(512), Some(64));
-    assert_eq!(profile.output_buffer_frames, 512);
-    assert_eq!(profile.internal_block_frames, 64);
-    assert_eq!(profile.lookahead_frames, 0);
-
-    let clamped =
-        super::audio_profile::RaspberryAudioProfile::from_timing_probe(Some(1), Some(4096));
-    assert_eq!(clamped.output_buffer_frames, 32);
-    assert_eq!(clamped.internal_block_frames, 2_048);
-}
-
 #[cfg(board_orange)]
 #[test]
 fn orange_dsp_profiles_select_the_authoritative_audio_geometry() {

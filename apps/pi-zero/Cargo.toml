@@ -29,7 +29,7 @@ evdev = "0.13.2"
 zbus = "5"
 
 [features]
-# Instrumented diagnostic builds only: DSP profiles and timing probes.
+# Instrumented diagnostic builds only: DSP profiles and the timing load ramp.
 # Production images and fast deploys build without it.
 profiling = ["rodio-engine-source/profiling"]
 hardware-raspberry-pi-zero-2w = [

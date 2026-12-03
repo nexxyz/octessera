@@ -92,8 +92,6 @@ mod test_temp_dir;
 mod timing_input;
 #[cfg(feature = "profiling")]
 mod timing_load;
-#[cfg(all(board_not_orange, feature = "profiling"))]
-mod timing_probe;
 mod ui_profile;
 #[cfg(board_not_orange)]
 #[cfg(test)]

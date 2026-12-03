@@ -53,49 +53,21 @@ octessera-pi --profile-ui
 Summaries include loop cadence, runtime tick lateness/advance, render overruns,
 snapshot/config sync, hardware polling, and LED/NeoKey/OLED phase timings.
 
-Use Pi-side probes for rhythmic timing, trigger latency, audio-drain latency,
-and DSP budget questions. PC/runtime-only probes do not measure hardware audio
-timing. `tools/pi/run-pi-timing-probes.ps1` is Raspberry-only; never point it
-at Orange.
-
-The timing probes and the offline DSP profile (`--profile-dsp`) live only in the
-instrumented `profiling` build; production images and fast deploys leave them
-out and refuse those flags. Build one with
+The offline DSP profile (`--profile-dsp`) lives only in the instrumented
+`profiling` build; production images and fast deploys leave it out and refuse
+the flag. Build one with
 `./tools/pi/build-rpi-opi-cross.ps1 -Profiling` (writes
 `target/pi-cross-diagnostics/profiling/octessera-pi`) or, on the Orange,
 `./tools/orange-pi/build-opi-cross.ps1 -Binary octessera-pi -Profile release -Profiling`
-(`target/orange-pi-cross-diagnostics/profiling/`). Copy it to the board and pass
-its path with `-Binary`. On the Orange, run the DSP profile by hand with the
-service stopped: `sudo systemctl stop octessera.service`, then
-`<binary> --profile-dsp`, then start the service again. The 10-minute
-`board-timing-smoke.sh` runs the production binary; only its load ramp needs the
-profiling build.
-
-```powershell
-$PiTarget = "pi@<PI_HOST>"
-
-# Runtime-only probe; leaves service and live audio untouched.
-./tools/pi/run-pi-timing-probes.ps1 -Target $PiTarget -Mode RuntimeOnly -Durations 15s -Scenarios idle,pulses-stress -WakeIntervalsMs 2,4,6,8,10,12 -Snapshots
-
-# Live-audio probe.
-./tools/pi/run-pi-timing-probes.ps1 -Target $PiTarget -Mode Live -AllowServiceInterruption -Durations 10m -Scenarios idle -WakeIntervalsMs 2,4,6,8,10,12
-
-# Audio-source drain latency probe.
-./tools/pi/run-pi-timing-probes.ps1 -Target $PiTarget -Mode AudioDrain -AllowServiceInterruption -Durations 10m
-
-# FX budget profile.
-./tools/pi/run-pi-timing-probes.ps1 -Target $PiTarget -Mode DspFxLimits -AllowServiceInterruption
-
-# Alternate render quantum.
-./tools/pi/run-pi-timing-probes.ps1 -Target $PiTarget -Mode DspFxLimits -AllowServiceInterruption -AudioRenderQuantumFrames 256
-```
-
-RuntimeOnly leaves the service running; Live, AudioDrain, and DSP modes stop
-`octessera.service`, restart it afterwards, and therefore need
-`-AllowServiceInterruption`. Use `-PrintOnly` to see the remote command first. Both Pi modes pass the actual
-elapsed interval to the shared runtime. These metrics diagnose trigger cadence
-and event batching; use `AudioDrain` separately for queue/control-drain
-measurements.
+(`target/orange-pi-cross-diagnostics/profiling/`), and copy it to the board.
+Run the DSP profile by hand with the service stopped:
+`sudo systemctl stop octessera.service`, then `<binary> --profile-dsp`, then
+start the service again. `OCTESSERA_PI_PROFILE_MODE=fx-limits` or `soak`
+selects the FX budget or soak profile, and `OCTESSERA_AUDIO_RENDER_QUANTUM_FRAMES`
+tries an alternate render quantum. For rhythmic timing on the real loop, use the
+shared-path timing smoke below; PC-side probes do not measure hardware audio
+timing. The 10-minute `board-timing-smoke.sh` runs the production binary; only
+its load ramp needs the profiling build.
 
 ## Shared-path timing smoke
 

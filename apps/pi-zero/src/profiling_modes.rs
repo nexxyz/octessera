@@ -1,7 +1,7 @@
-//! Diagnostic run modes: the DSP profile, timing probes, and timing load ramp exist only in the
-//! instrumented `profiling` build. Production builds refuse their flags instead of starting up.
+//! Diagnostic run modes: the DSP profile and timing load ramp exist only in the instrumented
+//! `profiling` build. Production builds refuse their flags instead of starting up.
 
-#[cfg(all(feature = "profiling", board_orange))]
+#[cfg(feature = "profiling")]
 pub(crate) fn run_requested() {
     use crate::{dsp_profile, exit_code};
     if dsp_profile::profile_requested() {
@@ -9,22 +9,9 @@ pub(crate) fn run_requested() {
     }
 }
 
-#[cfg(all(feature = "profiling", board_not_orange))]
-pub(crate) fn run_requested() {
-    use crate::{dsp_profile, exit_code, timing_probe};
-    if dsp_profile::profile_requested() {
-        std::process::exit(exit_code(dsp_profile::run_dsp_profile().is_ok()));
-    }
-    if timing_probe::requested() {
-        std::process::exit(exit_code(timing_probe::run()));
-    }
-}
-
 #[cfg(not(feature = "profiling"))]
 pub(crate) fn run_requested() {
-    let flagged = std::env::args()
-        .skip(1)
-        .any(|arg| matches!(arg.as_str(), "--profile-dsp" | "--timing-probe"));
+    let flagged = std::env::args().skip(1).any(|arg| arg == "--profile-dsp");
     let dsp_profile = cfg!(board_not_orange)
         && std::env::var("OCTESSERA_PI_PROFILE_DSP").is_ok_and(|value| {
             matches!(
@@ -32,9 +19,8 @@ pub(crate) fn run_requested() {
                 "1" | "true" | "profile" | "dsp"
             )
         });
-    let timing_probe = std::env::var("OCTESSERA_PI_TIMING_PROBE").as_deref() == Ok("1");
     let timing_load = std::env::var_os("OCTESSERA_TIMING_LOAD").is_some();
-    if flagged || dsp_profile || timing_probe || timing_load {
+    if flagged || dsp_profile || timing_load {
         eprintln!("profiling modes need the profiling build (cargo feature `profiling`)");
         std::process::exit(2);
     }

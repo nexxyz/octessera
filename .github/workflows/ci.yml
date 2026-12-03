@@ -362,9 +362,6 @@ jobs:
       - name: Validate fast deployment target handling
         shell: pwsh
         run: ./tools/pi/test-deploy-rpi-fast.ps1
-      - name: Validate Pi timing-probe wrapper
-        shell: pwsh
-        run: ./tools/pi/test-run-pi-timing-probes.ps1
       - name: Validate Pi provisioning wrapper flags
         shell: pwsh
         run: ./tools/pi/test-provision-pi.ps1

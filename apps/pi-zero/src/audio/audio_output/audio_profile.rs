@@ -17,13 +17,6 @@ pub(crate) fn sequenced_output_delay(optimization: AudioOptimization) -> Duratio
     Duration::from_micros(micros)
 }
 
-#[cfg(all(board_not_orange, feature = "profiling"))]
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) struct AudioProfileGeometry {
-    pub(crate) output_buffer_frames: u32,
-    pub(crate) internal_block_frames: usize,
-}
-
 #[cfg(board_not_orange)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct RaspberryAudioProfile {
@@ -52,29 +45,6 @@ impl RaspberryAudioProfile {
                 internal_block_frames: 256,
                 lookahead_frames: 256,
             },
-        }
-    }
-
-    #[cfg(any(test, feature = "profiling"))]
-    pub(crate) fn from_timing_probe(
-        output_buffer_frames: Option<u32>,
-        internal_block_frames: Option<usize>,
-    ) -> Self {
-        let mut profile = Self::from_optimization(AudioOptimization::Latency);
-        if let Some(output_buffer_frames) = output_buffer_frames {
-            profile.output_buffer_frames = output_buffer_frames.clamp(32, 2_048);
-        }
-        if let Some(internal_block_frames) = internal_block_frames {
-            profile.internal_block_frames = internal_block_frames.clamp(32, 2_048);
-        }
-        profile
-    }
-
-    #[cfg(feature = "profiling")]
-    pub(crate) fn geometry(self) -> AudioProfileGeometry {
-        AudioProfileGeometry {
-            output_buffer_frames: self.output_buffer_frames,
-            internal_block_frames: self.internal_block_frames,
         }
     }
 }

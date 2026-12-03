@@ -33,8 +33,6 @@ use audio_output_open::recordings_dir;
 use audio_output_open::screen_recordings_dir;
 use audio_output_open::{AudioConstructionConfig, AudioSinkOpener};
 pub(crate) use audio_profile::sequenced_output_delay;
-#[cfg(all(board_not_orange, feature = "profiling"))]
-pub(crate) use audio_profile::AudioProfileGeometry;
 #[cfg(board_orange)]
 pub(super) use audio_profile::OrangeAudioProfile;
 #[cfg(board_not_orange)]
@@ -129,18 +127,6 @@ impl AudioManager {
             RaspberryAudioProfile::from_optimization(optimization),
             outputs,
         )
-    }
-
-    #[cfg(all(board_not_orange, feature = "profiling"))]
-    pub(crate) fn new_timing_probe<T: Into<AudioOutputSet>>(
-        output_buffer_frames: Option<u32>,
-        internal_block_frames: Option<usize>,
-        outputs: T,
-    ) -> Result<(Self, AudioProfileGeometry), String> {
-        let profile =
-            RaspberryAudioProfile::from_timing_probe(output_buffer_frames, internal_block_frames);
-        let geometry = profile.geometry();
-        Self::new_raspberry_profile(profile, outputs).map(|manager| (manager, geometry))
     }
 
     #[cfg(board_not_orange)]

@@ -80,7 +80,7 @@ impl PiHostAdapter {
         self.sd_card_watch.poll(now)
     }
 
-    #[cfg(all(board_not_orange, any(test, feature = "profiling")))]
+    #[cfg(all(test, board_not_orange))]
     pub fn new<T: Into<AudioOutputSet>>(
         audio: Option<AudioService>,
         store_dir: PathBuf,

@@ -26,7 +26,7 @@ impl PiHostAdapter {
         )
     }
 
-    #[cfg(all(board_not_orange, any(test, feature = "profiling")))]
+    #[cfg(all(test, board_not_orange))]
     pub(super) fn with_platform_service(
         audio: Option<AudioService>,
         samples_dir: PathBuf,
