@@ -18,13 +18,6 @@ rm -f \
     "$ROOTFS_DIR/etc/initramfs-tools/scripts/init-premount/octessera-boot-splash" \
     "$ROOTFS_DIR/etc/systemd/system/multi-user.target.wants/octessera-boot-splash.service"
 
-install -D -m 0644 \
-    "$STAGE_FILES/root/etc/systemd/system/octessera.service" \
-    "$ROOTFS_DIR/etc/systemd/system/octessera.service"
-test -f "$STAGE_FILES/root/etc/profile.d/octessera-welcome.sh" && [ ! -L "$STAGE_FILES/root/etc/profile.d/octessera-welcome.sh" ]
-install -D -o root -g root -m 0644 \
-    "$STAGE_FILES/root/etc/profile.d/octessera-welcome.sh" \
-    "$ROOTFS_DIR/etc/profile.d/octessera-welcome.sh"
 rm -f "$ROOTFS_DIR/usr/local/lib/octessera/rpi_uart_release.py"
 while IFS= read -r -d '' legal_file; do
     legal_relative="${legal_file#"$STAGE_FILES/root/usr/share/doc/octessera/"}"
@@ -32,146 +25,16 @@ while IFS= read -r -d '' legal_file; do
         "$legal_file" \
         "$ROOTFS_DIR/usr/share/doc/octessera/$legal_relative"
 done < <(find -P "$STAGE_FILES/root/usr/share/doc/octessera" -type f -print0)
-install -D -m 0644 \
-    "$STAGE_FILES/root/etc/systemd/system/octessera.service.d/audio-realtime.conf" \
-    "$ROOTFS_DIR/etc/systemd/system/octessera.service.d/audio-realtime.conf"
-install -D -m 0644 \
-    "$STAGE_FILES/root/etc/systemd/system/octessera-usb-gadget.service" \
-    "$ROOTFS_DIR/etc/systemd/system/octessera-usb-gadget.service"
-install -D -m 0644 \
-    "$STAGE_FILES/root/etc/systemd/system/octessera-usb-role@.service" \
-    "$ROOTFS_DIR/etc/systemd/system/octessera-usb-role@.service"
-install -D -m 0644 \
-    "$STAGE_FILES/root/etc/systemd/system/octessera-usb-storage@.service" \
-    "$ROOTFS_DIR/etc/systemd/system/octessera-usb-storage@.service"
-install -D -m 0644 \
-    "$STAGE_FILES/root/etc/modules-load.d/octessera-usb-gadget.conf" \
-    "$ROOTFS_DIR/etc/modules-load.d/octessera-usb-gadget.conf"
-install -D -m 0755 \
-    "$STAGE_FILES/root/usr/local/sbin/octessera-usb-gadget" \
-    "$ROOTFS_DIR/usr/local/sbin/octessera-usb-gadget"
-install -D -o root -g root -m 0755 \
-    "$STAGE_FILES/root/usr/local/sbin/octessera-usb-role" \
-    "$ROOTFS_DIR/usr/local/sbin/octessera-usb-role"
-install -D -o root -g root -m 0644 \
-    "$STAGE_FILES/root/usr/local/lib/octessera/device_config.py" \
-    "$ROOTFS_DIR/usr/local/lib/octessera/device_config.py"
-install -D -m 0755 \
-    "$LEGAL_REPOSITORY_ROOT/tools/storage/octessera-sd-card" \
-    "$ROOTFS_DIR/usr/local/sbin/octessera-sd-card"
-install -D -o root -g root -m 0644 \
-    "$LEGAL_REPOSITORY_ROOT/tools/storage/octessera-sd-card-lib.sh" \
-    "$ROOTFS_DIR/usr/local/lib/octessera/octessera-sd-card-lib.sh"
-install -D -o root -g root -m 0755 \
-    "$SHARED_FILES/usr/local/sbin/octessera-setup" \
-    "$ROOTFS_DIR/usr/local/sbin/octessera-setup"
-install -D -o root -g root -m 0644 \
-    "$SHARED_FILES/usr/local/lib/octessera/setup_config.py" \
-    "$ROOTFS_DIR/usr/local/lib/octessera/setup_config.py"
-install -D -o root -g root -m 0644 \
-    "$SHARED_FILES/usr/local/lib/octessera/setup_http.py" \
-    "$ROOTFS_DIR/usr/local/lib/octessera/setup_http.py"
-install -D -o root -g root -m 0644 \
-    "$SHARED_FILES/usr/local/lib/octessera/setup_hotspot.py" \
-    "$ROOTFS_DIR/usr/local/lib/octessera/setup_hotspot.py"
-install -D -o root -g root -m 0644 \
-    "$SHARED_FILES/usr/local/lib/octessera/setup_status.py" \
-    "$ROOTFS_DIR/usr/local/lib/octessera/setup_status.py"
-install -D -o root -g root -m 0644 \
-    "$SHARED_FILES/usr/local/lib/octessera/setup_wifi_join.py" \
-    "$ROOTFS_DIR/usr/local/lib/octessera/setup_wifi_join.py"
-install -D -o root -g root -m 0644 \
-    "$STAGE_FILES/root/etc/octessera/setup-profile" \
-    "$ROOTFS_DIR/etc/octessera/setup-profile"
-install -D -o root -g root -m 0644 \
-    "$SHARED_FILES/etc/default/locale" \
-    "$ROOTFS_DIR/etc/default/locale"
-install -D -o root -g root -m 0644 \
-    "$STAGE_FILES/root/etc/tmpfiles.d/octessera-setup-request.conf" \
-    "$ROOTFS_DIR/etc/tmpfiles.d/octessera-setup-request.conf"
-install -D -o root -g root -m 0644 \
-    "$SHARED_FILES/etc/systemd/system/octessera-setup.service" \
-    "$ROOTFS_DIR/etc/systemd/system/octessera-setup.service"
-install -D -o root -g root -m 0644 \
-    "$SHARED_FILES/etc/systemd/system/octessera-setup-request.path" \
-    "$ROOTFS_DIR/etc/systemd/system/octessera-setup-request.path"
-install -D -o root -g root -m 0644 \
-    "$STAGE_FILES/root/usr/local/share/octessera-setup-ui/index.html" \
-    "$ROOTFS_DIR/usr/local/share/octessera-setup-ui/index.html"
-install -D -o root -g root -m 0644 \
-    "$SHARED_FILES/usr/local/share/octessera-setup-ui/js/app.js" \
-    "$ROOTFS_DIR/usr/local/share/octessera-setup-ui/js/app.js"
-install -D -o root -g root -m 0644 \
-    "$SHARED_FILES/usr/local/share/octessera-setup-ui/css/styles.css" \
-    "$ROOTFS_DIR/usr/local/share/octessera-setup-ui/css/styles.css"
-install -D -o root -g root -m 0644 \
-    "$SHARED_FILES/usr/local/share/octessera-setup-ui/README.md" \
-    "$ROOTFS_DIR/usr/local/share/octessera-setup-ui/README.md"
-install -D -o root -g root -m 0644 \
-    "$SHARED_FILES/usr/local/share/octessera-setup-ui/img/octessera-mark.svg" \
-    "$ROOTFS_DIR/usr/local/share/octessera-setup-ui/img/octessera-mark.svg"
-install -D -o root -g root -m 0644 \
-    "$SHARED_FILES/usr/local/share/octessera-setup-ui/img/octessera-wordmark.svg" \
-    "$ROOTFS_DIR/usr/local/share/octessera-setup-ui/img/octessera-wordmark.svg"
-install -D -m 0755 \
-    "$STAGE_FILES/root/usr/local/sbin/octessera-update" \
-    "$ROOTFS_DIR/usr/local/sbin/octessera-update"
-install -D -m 0644 \
-    "$SHARED_FILES/etc/systemd/system/octessera-update-switch@.service" \
-    "$ROOTFS_DIR/etc/systemd/system/octessera-update-switch@.service"
-install -D -m 0644 \
-    "$STAGE_FILES/root/etc/systemd/system/octessera-performance-governor.service" \
-    "$ROOTFS_DIR/etc/systemd/system/octessera-performance-governor.service"
-install -D -m 0644 \
-    "$STAGE_FILES/root/etc/systemd/system/octessera-sd-card.service" \
-    "$ROOTFS_DIR/etc/systemd/system/octessera-sd-card.service"
-install -D -m 0644 \
-    "$STAGE_FILES/root/etc/udev/rules.d/99-octessera-sd-card.rules" \
-    "$ROOTFS_DIR/etc/udev/rules.d/99-octessera-sd-card.rules"
-install -D -m 0644 \
-    "$STAGE_FILES/root/etc/systemd/system/octessera-boot-splash.service" \
-    "$ROOTFS_DIR/etc/systemd/system/octessera-boot-splash.service"
-install -D -m 0755 \
-    "$STAGE_FILES/root/usr/lib/systemd/system-shutdown/octessera-oled-off" \
-    "$ROOTFS_DIR/usr/lib/systemd/system-shutdown/octessera-oled-off"
-install -D -m 0644 \
-    "$SHARED_FILES/etc/systemd/journald.conf.d/10-octessera.conf" \
-    "$ROOTFS_DIR/etc/systemd/journald.conf.d/10-octessera.conf"
-install -D -m 0644 \
-    "$STAGE_FILES/root/etc/NetworkManager/conf.d/10-octessera-wifi-powersave.conf" \
-    "$ROOTFS_DIR/etc/NetworkManager/conf.d/10-octessera-wifi-powersave.conf"
-install -D -m 0755 \
-    "$STAGE_FILES/root/usr/local/bin/octessera-network-health" \
-    "$ROOTFS_DIR/usr/local/bin/octessera-network-health"
-install -D -m 0644 \
-    "$STAGE_FILES/root/etc/systemd/system/octessera-network-health.service" \
-    "$ROOTFS_DIR/etc/systemd/system/octessera-network-health.service"
-install -D -m 0644 \
-    "$STAGE_FILES/root/etc/systemd/system/octessera-network-health.timer" \
-    "$ROOTFS_DIR/etc/systemd/system/octessera-network-health.timer"
-install -D -m 0644 "$SHARED_FILES/etc/systemd/system/octessera-show-hold.path" "$ROOTFS_DIR/etc/systemd/system/octessera-show-hold.path"
-install -D -m 0644 "$STAGE_FILES/root/etc/systemd/system/octessera-show-hold.service" "$ROOTFS_DIR/etc/systemd/system/octessera-show-hold.service"
-install -D -m 0755 \
-    "$STAGE_FILES/root/usr/local/sbin/octessera-show-hold-apply" \
-    "$ROOTFS_DIR/usr/local/sbin/octessera-show-hold-apply"
-install -D -m 0440 \
-    "$STAGE_FILES/root/etc/sudoers.d/octessera-shutdown" \
-    "$ROOTFS_DIR/etc/sudoers.d/octessera-shutdown"
-install -D -m 0440 \
-    "$STAGE_FILES/root/etc/sudoers.d/octessera-usb-storage" \
-    "$ROOTFS_DIR/etc/sudoers.d/octessera-usb-storage"
-install -D -o root -g root -m 0440 \
-    "$STAGE_FILES/root/etc/sudoers.d/octessera-usb-role" \
-    "$ROOTFS_DIR/etc/sudoers.d/octessera-usb-role"
-install -D -m 0440 \
-    "$STAGE_FILES/root/etc/sudoers.d/octessera-update" \
-    "$ROOTFS_DIR/etc/sudoers.d/octessera-update"
-install -D -m 0755 \
-    "$STAGE_FILES/root/etc/initramfs-tools/hooks/octessera-boot-splash" \
-    "$ROOTFS_DIR/etc/initramfs-tools/hooks/octessera-boot-splash"
-install -D -m 0755 \
-    "$STAGE_FILES/root/etc/initramfs-tools/scripts/init-premount/octessera-boot-splash" \
-    "$ROOTFS_DIR/etc/initramfs-tools/scripts/init-premount/octessera-boot-splash"
+while read -r mode _ source path; do
+    case "$source" in
+        image) source_file="$STAGE_FILES/root/$path" ;;
+        shared) source_file="$SHARED_FILES/$path" ;;
+        storage) source_file="$LEGAL_REPOSITORY_ROOT/tools/storage/${path##*/}" ;;
+        updater) source_file="$STAGE_FILES/root/usr/local/sbin/${path##*/}" ;;
+    esac
+    test -f "$source_file" && [ ! -L "$source_file" ]
+    install -D -o root -g root -m "$mode" "$source_file" "$ROOTFS_DIR/$path"
+done < <(grep -v '^#' "$STAGE_FILES/install-manifest")
 install -d "$ROOTFS_DIR/etc/systemd/system/multi-user.target.wants"
 install -d "$ROOTFS_DIR/etc/systemd/system/sysinit.target.wants"
 install -d "$ROOTFS_DIR/etc/systemd/system/timers.target.wants"
@@ -226,13 +89,6 @@ sed -i -E \
     "$ROOTFS_DIR/etc/avahi/avahi-daemon.conf"
 for setting in use-ipv6=no publish-workstation=no enable-wide-area=no; do
     grep -qx "$setting" "$ROOTFS_DIR/etc/avahi/avahi-daemon.conf"
-done
-# System daemons share CPU 0 with the app's runtime thread and stay off the audio callback (1)
-# and the DSP workers (2-3): on this kernel the fair server lets an ordinary task run above them.
-# bluez-alsa encodes the Bluetooth audio monitor, so it stays on 2-3 below the audio threads.
-# NetworkManager and wpa_supplicant run on every core: pinned to CPU 0, Wi-Fi scans failed and the link dropped.
-for dropin in "$STAGE_FILES"/root/etc/systemd/system/*.d/10-octessera-background.conf; do
-    install -D -m 0644 "$dropin" "$ROOTFS_DIR${dropin#"$STAGE_FILES/root"}"
 done
 install -d "$ROOTFS_DIR/etc/sysctl.d"
 printf '# Locked audio memory must not be moved by compaction: the callback would stall on it.\nvm.compact_unevictable_allowed = 0\n' > "$ROOTFS_DIR/etc/sysctl.d/60-octessera-audio.conf"

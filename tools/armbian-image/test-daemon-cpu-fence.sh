@@ -27,30 +27,39 @@ orange=("${common[@]}" "rsyslog.service:zero" "systemd-resolved.service:zero" "s
   "aw859a-bluetooth.service:zero" "aw859a-wifi.service:zero")
 
 check_board() {
-  local name="$1" dir="$2"
+  local name="$1" fences="$2"
   shift 2
   local entry unit kind expected found
   for entry in "$@"; do
     unit="${entry%%:*}"
     kind="${entry#*:}"
     expected="${body[$kind]}"
-    [[ -f "$dir/$unit.d/10-octessera-background.conf" ]] || fail "$name has no CPU fence for $unit"
-    [[ "$(cat "$dir/$unit.d/10-octessera-background.conf")" == "$expected" ]] || fail "$name $unit fence is not: ${expected//$'\n'/ }"
+    found="$(grep -F "/$unit.d/10-octessera-background.conf" <<< "$fences" || true)"
+    [[ -n "$found" && -f "$found" ]] || fail "$name has no CPU fence for $unit"
+    [[ "$(cat "$found")" == "$expected" ]] || fail "$name $unit fence is not: ${expected//$'\n'/ }"
   done
   while IFS= read -r found; do
     unit="$(basename "$(dirname "$found")")"
     unit="${unit%.d}"
     printf '%s\n' "$@" | grep -q "^$unit:" || fail "$name has an unexpected CPU fence for $unit"
-  done < <(find "$dir" -path '*.d/10-octessera-background.conf' -print)
+  done <<< "$fences"
 }
 
-check_board Raspberry "$pi_units" "${pi[@]}"
-check_board Orange "$orange_units" "${orange[@]}"
+# The Raspberry installs the fences its install manifest names, from its own tree or the Orange's.
+raspberry_fences="$(awk -v pi="$root/tools/pi-image/stage4-octessera/files/root" -v orange="$root/userpatches/overlay" \
+  '$1 !~ /^#/ && $4 ~ /[.]d[/]10-octessera-background[.]conf$/ { print ($3 == "shared" ? orange : pi) "/" $4 }' \
+  "$root/tools/pi-image/stage4-octessera/files/install-manifest")"
+while IFS= read -r found; do
+  grep -qxF "$found" <<< "$raspberry_fences" || fail "the Raspberry install manifest does not name $found"
+done < <(find "$pi_units" -path '*.d/10-octessera-background.conf' -print)
+check_board Raspberry "$raspberry_fences" "${pi[@]}"
+check_board Orange "$(find "$orange_units" -path '*.d/10-octessera-background.conf' -print)" "${orange[@]}"
 
-installs_every_fence() { grep -qF "for dropin in \"\$$1\"$2/etc/systemd/system/*.d/10-octessera-background.conf; do" "$3"; }
-installs_every_fence STAGE_FILES /root "$root/tools/pi-image/stage4-octessera/02-setup-service/00-run.sh" || fail "the Raspberry image does not install every fence"
-installs_every_fence IMAGE_ROOT "" "$root/tools/pi/provision/provision.sh" || fail "Raspberry provisioning does not install every fence"
-installs_every_fence overlay_dir "" "$root/userpatches/customize-image.sh" || fail "the Orange image does not install every fence"
+# shellcheck disable=SC2016
+grep -qF 'done < <(grep -v '"'^#'"' "$STAGE_FILES/install-manifest")' "$root/tools/pi-image/stage4-octessera/02-setup-service/00-run.sh" || fail "the Raspberry image does not install its manifest"
+grep -qx 'install_manifest_files both' "$root/tools/pi/provision/provision.sh" || fail "Raspberry provisioning does not install its manifest"
+# shellcheck disable=SC2016
+grep -qF 'for dropin in "$overlay_dir"/etc/systemd/system/*.d/10-octessera-background.conf; do' "$root/userpatches/customize-image.sh" || fail "the Orange image does not install every fence"
 # Every Octessera unit except the app itself carries the fence in its own [Service] section.
 service_on_cpu0() {
   awk '/^\[/ { in_service = ($0 == "[Service]") } in_service && $0 == "AllowedCPUs=0" { found = 1 } END { exit !found }' "$1"

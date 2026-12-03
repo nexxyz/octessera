@@ -30,23 +30,11 @@ SD_CARD = {
     "usr/local/sbin/octessera-sd-card": "tools/storage/octessera-sd-card",
     "usr/local/lib/octessera/octessera-sd-card-lib.sh": "tools/storage/octessera-sd-card-lib.sh",
 }
-SHARED_FROM_ORANGE = (
-    "etc/systemd/journald.conf.d/10-octessera.conf",
-    "etc/systemd/system/octessera-show-hold.path",
-    "etc/systemd/system/octessera-setup-request.path",
-    "etc/systemd/system/octessera-setup.service",
-    "etc/systemd/system/octessera-update-switch@.service",
-    "usr/local/lib/octessera/setup_config.py",
-    "usr/local/lib/octessera/setup_hotspot.py",
-    "usr/local/lib/octessera/setup_http.py",
-    "usr/local/lib/octessera/setup_status.py",
-    "usr/local/lib/octessera/setup_wifi_join.py",
-    "usr/local/sbin/octessera-setup",
-    "usr/local/share/octessera-setup-ui/README.md",
-    "usr/local/share/octessera-setup-ui/css/styles.css",
-    "usr/local/share/octessera-setup-ui/img/octessera-mark.svg",
-    "usr/local/share/octessera-setup-ui/img/octessera-wordmark.svg",
-    "usr/local/share/octessera-setup-ui/js/app.js",
+RASPBERRY_INSTALL_MANIFEST = Path(__file__).resolve().parents[1] / "pi-image/stage4-octessera/files/install-manifest"
+SHARED_FROM_ORANGE = tuple(
+    fields[3]
+    for fields in (line.split() for line in RASPBERRY_INSTALL_MANIFEST.read_text(encoding="utf-8").splitlines() if not line.startswith("#"))
+    if fields[2] == "shared" and "octessera" in fields[3] and not fields[3].startswith(IMAGE_ONLY)
 )
 STAGED_FILES = {
     "raspberry-pi-zero-2w": {

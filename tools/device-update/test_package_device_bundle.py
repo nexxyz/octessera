@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-import re
 import shutil
 import subprocess
 import sys
@@ -10,21 +9,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from package_device_bundle import IMAGE_ONLY, IMAGE_TREES, PROFILES, RETIRED_LIST, SHARED_FROM_ORANGE, STAGED_FILES, package_bundle, root_files  # noqa: E402
+from package_device_bundle import IMAGE_TREES, PROFILES, RETIRED_LIST, STAGED_FILES, package_bundle, root_files  # noqa: E402
 
 RASPBERRY = "raspberry-pi-zero-2w"
 ORANGE = "orange-pi-zero-2w"
-IMAGE_INSTALL = HERE.parents[1] / "tools/pi-image/stage4-octessera/02-setup-service/00-run.sh"
-
-
-class RaspberryBundle(unittest.TestCase):
-    def test_an_update_brings_the_shared_files_a_flashed_raspberry_gets(self):
-        """The Raspberry image installs these Orange-tree files; its update bundle must carry the same
-        ones, apart from the files the bundle never ships (no Octessera name, or image-only)."""
-        installed = set(re.findall(r'"\$SHARED_FILES/([^"]+)"', IMAGE_INSTALL.read_text(encoding="utf-8")))
-        shipped = {path for path in installed if "octessera" in path and not path.startswith(IMAGE_ONLY)}
-        self.assertTrue(shipped)
-        self.assertEqual(sorted(SHARED_FROM_ORANGE), sorted(shipped))
 
 
 class DeviceBundle(unittest.TestCase):

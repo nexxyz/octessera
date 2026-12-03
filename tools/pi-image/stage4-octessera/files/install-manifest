@@ -1,0 +1,81 @@
+# Raspberry files, owned by root. Columns: mode, installer, source, path.
+# installer: image = the pi-gen stage only; both = the stage and dev provisioning;
+#            initramfs = the stage, and provisioning only with --update-initramfs.
+# source: image = tools/pi-image/stage4-octessera/files/root, shared = userpatches/overlay
+#         (each at <path>); storage = tools/storage, updater = tools/device-update
+#         (each at the path's file name; the stage takes the updater from its staged copy).
+0644 image image etc/systemd/system/octessera.service
+0644 both image etc/profile.d/octessera-welcome.sh
+0644 both image etc/systemd/system/octessera.service.d/audio-realtime.conf
+0644 both image etc/systemd/system/octessera-usb-gadget.service
+0644 both image etc/systemd/system/octessera-usb-role@.service
+0644 both image etc/systemd/system/octessera-usb-storage@.service
+0644 both image etc/modules-load.d/octessera-usb-gadget.conf
+0755 both image usr/local/sbin/octessera-usb-gadget
+0755 both image usr/local/sbin/octessera-usb-role
+0644 both image usr/local/lib/octessera/device_config.py
+0755 image storage usr/local/sbin/octessera-sd-card
+0644 both storage usr/local/lib/octessera/octessera-sd-card-lib.sh
+0755 image shared usr/local/sbin/octessera-setup
+0644 image shared usr/local/lib/octessera/setup_config.py
+0644 image shared usr/local/lib/octessera/setup_http.py
+0644 image shared usr/local/lib/octessera/setup_hotspot.py
+0644 image shared usr/local/lib/octessera/setup_status.py
+0644 image shared usr/local/lib/octessera/setup_wifi_join.py
+0644 image image etc/octessera/setup-profile
+0644 image shared etc/default/locale
+0644 image image etc/tmpfiles.d/octessera-setup-request.conf
+0644 image shared etc/systemd/system/octessera-setup.service
+0644 image shared etc/systemd/system/octessera-setup-request.path
+0644 image image usr/local/share/octessera-setup-ui/index.html
+0644 image shared usr/local/share/octessera-setup-ui/js/app.js
+0644 image shared usr/local/share/octessera-setup-ui/css/styles.css
+0644 image shared usr/local/share/octessera-setup-ui/README.md
+0644 image shared usr/local/share/octessera-setup-ui/img/octessera-mark.svg
+0644 image shared usr/local/share/octessera-setup-ui/img/octessera-wordmark.svg
+0755 both updater usr/local/sbin/octessera-update
+0644 both shared etc/systemd/system/octessera-update-switch@.service
+0644 both image etc/systemd/system/octessera-performance-governor.service
+0644 image image etc/systemd/system/octessera-sd-card.service
+0644 image image etc/udev/rules.d/99-octessera-sd-card.rules
+0644 both image etc/systemd/system/octessera-boot-splash.service
+0755 both image usr/lib/systemd/system-shutdown/octessera-oled-off
+0644 both shared etc/systemd/journald.conf.d/10-octessera.conf
+0644 both image etc/NetworkManager/conf.d/10-octessera-wifi-powersave.conf
+0755 both image usr/local/bin/octessera-network-health
+0644 both image etc/systemd/system/octessera-network-health.service
+0644 both image etc/systemd/system/octessera-network-health.timer
+0644 both shared etc/systemd/system/octessera-show-hold.path
+0644 both image etc/systemd/system/octessera-show-hold.service
+0755 both image usr/local/sbin/octessera-show-hold-apply
+0440 both image etc/sudoers.d/octessera-shutdown
+0440 both image etc/sudoers.d/octessera-usb-storage
+0440 both image etc/sudoers.d/octessera-usb-role
+0440 both image etc/sudoers.d/octessera-update
+0755 initramfs image etc/initramfs-tools/hooks/octessera-boot-splash
+0755 initramfs image etc/initramfs-tools/scripts/init-premount/octessera-boot-splash
+# System daemons share CPU 0 with the app's runtime thread and stay off the audio callback (1)
+# and the DSP workers (2-3): on this kernel the fair server lets an ordinary task run above them.
+# bluez-alsa encodes the Bluetooth audio monitor, so it stays on 2-3 below the audio threads.
+# NetworkManager and wpa_supplicant run on every core: pinned to CPU 0, Wi-Fi scans failed and the link dropped.
+0644 both shared etc/systemd/system/NetworkManager-dispatcher.service.d/10-octessera-background.conf
+0644 both shared etc/systemd/system/bluealsa-aplay.service.d/10-octessera-background.conf
+0644 both shared etc/systemd/system/bluealsa.service.d/10-octessera-background.conf
+0644 both shared etc/systemd/system/bluetooth.service.d/10-octessera-background.conf
+0644 both shared etc/systemd/system/cron.service.d/10-octessera-background.conf
+0644 both shared etc/systemd/system/dbus.service.d/10-octessera-background.conf
+0644 both shared etc/systemd/system/fstrim.service.d/10-octessera-background.conf
+0644 both shared etc/systemd/system/getty@.service.d/10-octessera-background.conf
+0644 both shared etc/systemd/system/logrotate.service.d/10-octessera-background.conf
+0644 both shared etc/systemd/system/ssh.service.d/10-octessera-background.conf
+0644 both shared etc/systemd/system/systemd-journald.service.d/10-octessera-background.conf
+0644 both shared etc/systemd/system/systemd-logind.service.d/10-octessera-background.conf
+0644 both shared etc/systemd/system/systemd-timesyncd.service.d/10-octessera-background.conf
+0644 both shared etc/systemd/system/systemd-tmpfiles-clean.service.d/10-octessera-background.conf
+0644 both shared etc/systemd/system/systemd-udevd.service.d/10-octessera-background.conf
+0644 both shared etc/systemd/system/user.slice.d/10-octessera-background.conf
+0644 both image etc/systemd/system/ModemManager.service.d/10-octessera-background.conf
+0644 both image etc/systemd/system/avahi-daemon.service.d/10-octessera-background.conf
+0644 both image etc/systemd/system/polkit.service.d/10-octessera-background.conf
+0644 both image etc/systemd/system/triggerhappy.service.d/10-octessera-background.conf
+0644 both image etc/systemd/system/udisks2.service.d/10-octessera-background.conf

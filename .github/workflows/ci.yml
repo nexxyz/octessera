@@ -465,9 +465,6 @@ jobs:
           install -D -m 0644 userpatches/overlay/etc/systemd/system/octessera-update-switch@.service "$root/etc/systemd/system/octessera-update-switch@.service"
           systemd-analyze --root="$root" verify octessera-update-switch@1.2.3.service
           rm -rf "$root"
-      - name: Check files shared by both board images are identical
-        run: |
-          node tools/quality/check-image-tree-parity.mjs
 
   desktop_build_smoke:
     name: Desktop Build Smoke

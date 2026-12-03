@@ -36,6 +36,14 @@ needs the hash-bound Orange runtime bundle (`octessera-pi`,
 `tools/armbian-image/resolve-armbian-extensions.sh` appends any you leave out
 of `extensions`.
 
+The Raspberry stage (`tools/pi-image/stage4-octessera/02-setup-service`) and
+Raspberry dev provisioning (`tools/pi/provision/provision.sh`) install the files
+listed in `tools/pi-image/stage4-octessera/files/install-manifest`: mode,
+which of the two installs it, and whether it comes from the Raspberry tree or
+from `userpatches/overlay`. A file both boards ship byte for byte, such as most
+CPU fences, lives only in `userpatches/overlay`; the Raspberry update ZIP takes
+the same overlay files from the manifest.
+
 The Orange image also merges the `octessera-h618-input-routing` overlay into
 the boot-selected H618 DTB, frees the UART0 pins for input (no serial console
 on `ttyS0`), and leaves SSH alone. Do not enable that overlay on another board

@@ -8,6 +8,7 @@ source "$root/tools/armbian-image/validation-assertions.sh"
 service="$root/tools/pi-image/stage4-octessera/files/root/etc/systemd/system/octessera-boot-splash.service"
 runtime="$root/tools/pi-image/stage4-octessera/files/root/etc/systemd/system/octessera.service"
 setup_stage="$root/tools/pi-image/stage4-octessera/02-setup-service/00-run.sh"
+manifest="$root/tools/pi-image/stage4-octessera/files/install-manifest"
 sanitize_stage="$root/tools/pi-image/stage4-octessera/04-sanitize-release-image/00-run.sh"
 usb_role_helper="$root/tools/pi-image/stage4-octessera/files/root/usr/local/sbin/octessera-usb-role"
 usb_role_sudoers="$root/tools/pi-image/stage4-octessera/files/root/etc/sudoers.d/octessera-usb-role"
@@ -59,7 +60,7 @@ if grep -Eiq '^[[:space:]]*[^#]*\bNOPASSWD[[:space:]]*:[[:space:]]*ALL([[:space:
 fi
 printf '%s\n' 'pi ALL=(root) NOPASSWD: /usr/bin/systemctl start octessera-usb-storage@start.service, /usr/bin/systemctl start octessera-usb-storage@stop.service, /usr/bin/systemctl restart octessera-usb-gadget.service' | cmp -s - "$root/tools/pi-image/stage4-octessera/files/root/etc/sudoers.d/octessera-usb-storage"
 printf '%s\n' '[Unit]' 'Description=octessera USB SD2 transfer %i' 'After=octessera-usb-gadget.service' '' '[Service]' 'AllowedCPUs=0' 'Type=oneshot' 'ExecStart=/usr/local/sbin/octessera-usb-gadget storage-%i' 'TimeoutStartSec=12s' | cmp -s - "$usb_storage_unit"
-grep -qF '"$ROOTFS_DIR/etc/systemd/system/octessera-usb-storage@.service"' "$setup_stage"
+grep -qx '0644 both image etc/systemd/system/octessera-usb-storage@.service' "$manifest"
 oled_hook="$root/tools/pi-image/stage4-octessera/files/root/usr/lib/systemd/system-shutdown/octessera-oled-off"
 [[ ! -e "$root/tools/pi-image/stage4-octessera/files/root/etc/systemd/system/octessera-oled-shutdown.service" ]]
 [[ -x "$oled_hook" ]]
@@ -67,9 +68,7 @@ bash -n "$oled_hook"
 grep -qF 'halt|poweroff|reboot) ;;' "$oled_hook"
 grep -qF '/usr/bin/timeout 2 /usr/local/bin/octessera-pi --oled-off-once' "$oled_hook"
 ! grep -v '^#' "$oled_hook" | grep -Eq 'sync|tee|mount| >> |> /(etc|var|home|boot|opt|usr)'
-grep -qF 'install -D -m 0755' "$setup_stage"
-grep -qF 'usr/lib/systemd/system-shutdown/octessera-oled-off' "$setup_stage"
-grep -qF '"$IMAGE_ROOT/etc/systemd/system/octessera-usb-storage@.service" /etc/systemd/system/octessera-usb-storage@.service' "$root/tools/pi/provision/provision.sh"
+grep -qx '0755 both image usr/lib/systemd/system-shutdown/octessera-oled-off' "$manifest"
 
 for required_line in \
     'Environment=OCTESSERA_OLED_BOOT_HANDOFF=v1' \

@@ -71,12 +71,16 @@ try {
     Remove-Item -LiteralPath $archive -Force
   }
 
+  $sharedFiles = @(Get-Content -LiteralPath (Join-Path $imageFilesParent "install-manifest") | Where-Object { $_ -notmatch '^#' } | ForEach-Object {
+      $fields = -split $_
+      if ($fields[1] -ne "image" -and $fields[2] -eq "shared") { "overlay/$($fields[3])" }
+    })
   tar -czf $archive `
     -C $provisionRoot provision.sh files `
-    -C $imageFilesParent $imageFilesName boot `
+    -C $imageFilesParent $imageFilesName boot install-manifest `
     -C $deviceUpdateParent $deviceUpdateName `
     -C $toolsRoot storage/octessera-sd-card-lib.sh `
-    -C $userpatchesRoot overlay/etc/systemd/system/octessera-update-switch@.service overlay/etc/systemd/system/octessera-show-hold.path overlay/etc/systemd/journald.conf.d/10-octessera.conf
+    -C $userpatchesRoot @sharedFiles
   if ($LASTEXITCODE -ne 0) {
     throw "creating Pi provision archive failed with exit code $LASTEXITCODE"
   }

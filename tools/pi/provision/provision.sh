@@ -4,6 +4,7 @@ set -eu
 PACKAGE_ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 IMAGE_ROOT="$PACKAGE_ROOT/root"
 IMAGE_BOOT_ROOT="$PACKAGE_ROOT/boot"
+IMAGE_MANIFEST="$PACKAGE_ROOT/install-manifest"
 SHARED_ROOT="$PACKAGE_ROOT/overlay"
 PROVISION_ROOT="$PACKAGE_ROOT/files"
 DEVICE_UPDATE_ROOT="$PACKAGE_ROOT/device-update"
@@ -134,6 +135,20 @@ install_file() {
     sudo install -D -m "$mode" "$source" "$(target_path "$destination")"
 }
 
+install_manifest_files() {
+    grep -v '^#' "$IMAGE_MANIFEST" | while read -r mode installer source path; do
+        [ "$installer" = "$1" ] || continue
+        case "$source" in
+            image) source_file="$IMAGE_ROOT/$path" ;;
+            shared) source_file="$SHARED_ROOT/$path" ;;
+            storage) source_file="$STORAGE_ROOT/${path##*/}" ;;
+            updater) source_file="$DEVICE_UPDATE_ROOT/${path##*/}" ;;
+        esac
+        install_file "$mode" "$source_file" "/$path"
+        sudo sed -i 's/\r$//' "$(target_path "/$path")"
+    done
+}
+
 ensure_boot_config_line() {
     line="$1"
     if ! grep -qxF "$line" "$BOOT_CONFIG"; then
@@ -165,9 +180,6 @@ ensure_raspberry_uart_inactive() {
         "$(target_path /etc/avahi/avahi-daemon.conf)"
     for setting in use-ipv6=no publish-workstation=no enable-wide-area=no; do
         grep -qx "$setting" "$(target_path /etc/avahi/avahi-daemon.conf)"
-    done
-    for dropin in "$IMAGE_ROOT"/etc/systemd/system/*.d/10-octessera-background.conf; do
-        install_file 0644 "$dropin" "${dropin#"$IMAGE_ROOT"}"
     done
     sudo install -d "$(target_path /etc/sysctl.d)"
     printf '# Locked audio memory must not be moved by compaction: the callback would stall on it.\nvm.compact_unevictable_allowed = 0\n' | sudo tee "$(target_path /etc/sysctl.d/60-octessera-audio.conf)" >/dev/null
@@ -328,54 +340,10 @@ sudo rm -f \
     "$(target_path /etc/initramfs-tools/scripts/init-premount/octessera-boot-splash)" \
     "$(target_path /etc/systemd/system/multi-user.target.wants/octessera-boot-splash.service)"
 
-install_file 0755 "$IMAGE_ROOT/usr/local/sbin/octessera-usb-gadget" /usr/local/sbin/octessera-usb-gadget
-install_file 0755 "$IMAGE_ROOT/usr/local/sbin/octessera-usb-role" /usr/local/sbin/octessera-usb-role
-install_file 0644 "$IMAGE_ROOT/usr/local/lib/octessera/device_config.py" /usr/local/lib/octessera/device_config.py
-install_file 0644 "$STORAGE_ROOT/octessera-sd-card-lib.sh" /usr/local/lib/octessera/octessera-sd-card-lib.sh
-install_file 0755 "$DEVICE_UPDATE_ROOT/octessera-update" /usr/local/sbin/octessera-update
-install_file 0644 "$SHARED_ROOT/etc/systemd/system/octessera-update-switch@.service" /etc/systemd/system/octessera-update-switch@.service
-install_file 0644 "$IMAGE_ROOT/etc/systemd/system/octessera-usb-gadget.service" /etc/systemd/system/octessera-usb-gadget.service
-install_file 0644 "$IMAGE_ROOT/etc/systemd/system/octessera-usb-role@.service" /etc/systemd/system/octessera-usb-role@.service
-install_file 0644 "$IMAGE_ROOT/etc/systemd/system/octessera-usb-storage@.service" /etc/systemd/system/octessera-usb-storage@.service
-install_file 0644 "$IMAGE_ROOT/etc/modules-load.d/octessera-usb-gadget.conf" /etc/modules-load.d/octessera-usb-gadget.conf
-install_file 0440 "$IMAGE_ROOT/etc/sudoers.d/octessera-usb-storage" /etc/sudoers.d/octessera-usb-storage
-install_file 0440 "$IMAGE_ROOT/etc/sudoers.d/octessera-usb-role" /etc/sudoers.d/octessera-usb-role
 sudo install -d -m 0755 "$SERVICE_TARGET.d"
-install_file 0644 "$IMAGE_ROOT/etc/systemd/system/octessera.service.d/audio-realtime.conf" "/etc/systemd/system/$SERVICE.d/audio-realtime.conf"
-install_file 0644 "$IMAGE_ROOT/etc/systemd/system/octessera-boot-splash.service" /etc/systemd/system/octessera-boot-splash.service
-install_file 0755 "$IMAGE_ROOT/usr/lib/systemd/system-shutdown/octessera-oled-off" /usr/lib/systemd/system-shutdown/octessera-oled-off
-install_file 0644 "$IMAGE_ROOT/etc/systemd/system/octessera-performance-governor.service" /etc/systemd/system/octessera-performance-governor.service
-install_file 0644 "$IMAGE_ROOT/etc/systemd/system/octessera-network-health.service" /etc/systemd/system/octessera-network-health.service
-install_file 0644 "$IMAGE_ROOT/etc/systemd/system/octessera-network-health.timer" /etc/systemd/system/octessera-network-health.timer
-install_file 0644 "$SHARED_ROOT/etc/systemd/system/octessera-show-hold.path" /etc/systemd/system/octessera-show-hold.path
-install_file 0644 "$IMAGE_ROOT/etc/systemd/system/octessera-show-hold.service" /etc/systemd/system/octessera-show-hold.service
-install_file 0755 "$IMAGE_ROOT/usr/local/sbin/octessera-show-hold-apply" /usr/local/sbin/octessera-show-hold-apply
-install_file 0644 "$SHARED_ROOT/etc/systemd/journald.conf.d/10-octessera.conf" /etc/systemd/journald.conf.d/10-octessera.conf
-install_file 0644 "$IMAGE_ROOT/etc/NetworkManager/conf.d/10-octessera-wifi-powersave.conf" /etc/NetworkManager/conf.d/10-octessera-wifi-powersave.conf
-install_file 0755 "$IMAGE_ROOT/usr/local/bin/octessera-network-health" /usr/local/bin/octessera-network-health
-install_file 0440 "$IMAGE_ROOT/etc/sudoers.d/octessera-shutdown" /etc/sudoers.d/octessera-shutdown
-install_file 0440 "$IMAGE_ROOT/etc/sudoers.d/octessera-update" /etc/sudoers.d/octessera-update
-install_file 0644 "$IMAGE_ROOT/etc/profile.d/octessera-welcome.sh" /etc/profile.d/octessera-welcome.sh
+install_manifest_files both
 sudo install -d -m 0755 "$(target_path /etc/octessera)"
 printf 'OCTESSERA_BOARD_PROFILE_ID=%s\n' "$BOARD_PROFILE" | sudo tee "$(target_path /etc/octessera/board-profile.env)" >/dev/null
-
-sudo sed -i 's/\r$//' \
-    "$(target_path /usr/local/sbin/octessera-usb-gadget)" \
-    "$(target_path /usr/local/sbin/octessera-update)" \
-    "$(target_path /usr/local/bin/octessera-network-health)" \
-    "$(target_path /etc/systemd/system/octessera-usb-gadget.service)" \
-    "$(target_path /etc/systemd/system/octessera-update-switch@.service)" \
-    "$(target_path /etc/systemd/system/octessera-boot-splash.service)" \
-    "$(target_path /usr/lib/systemd/system-shutdown/octessera-oled-off)" \
-    "$(target_path /etc/systemd/system/octessera-performance-governor.service)" \
-    "$(target_path /etc/systemd/system/octessera-network-health.service)" \
-    "$(target_path /etc/systemd/system/octessera-network-health.timer)" \
-    "$(target_path /etc/systemd/system/octessera-show-hold.path)" \
-    "$(target_path /etc/systemd/system/octessera-show-hold.service)" \
-    "$(target_path /usr/local/sbin/octessera-show-hold-apply)" \
-    "$(target_path /etc/systemd/journald.conf.d/10-octessera.conf)" \
-    "$(target_path /etc/NetworkManager/conf.d/10-octessera-wifi-powersave.conf)" \
-    "$(target_path /etc/profile.d/octessera-welcome.sh)"
 
 pi_record="$(getent passwd pi)"
 IFS=: read -r pi_user _ pi_uid pi_gid _ pi_home pi_shell <<EOF
@@ -427,11 +395,7 @@ if [ "$UPDATE_INITRAMFS" = "1" ]; then
         sudo apt-get update
         sudo apt-get install -y --no-install-recommends initramfs-tools
     fi
-    install_file 0755 "$IMAGE_ROOT/etc/initramfs-tools/hooks/octessera-boot-splash" /etc/initramfs-tools/hooks/octessera-boot-splash
-    install_file 0755 "$IMAGE_ROOT/etc/initramfs-tools/scripts/init-premount/octessera-boot-splash" /etc/initramfs-tools/scripts/init-premount/octessera-boot-splash
-    sudo sed -i 's/\r$//' \
-        "$(target_path /etc/initramfs-tools/hooks/octessera-boot-splash)" \
-        "$(target_path /etc/initramfs-tools/scripts/init-premount/octessera-boot-splash)"
+    install_manifest_files initramfs
     sudo install -d -m 0755 "$(target_path /etc/initramfs-tools)"
     grep -qxF "spi-bcm2835" "$(target_path /etc/initramfs-tools/modules)" || printf '%s\n' "spi-bcm2835" | sudo tee -a "$(target_path /etc/initramfs-tools/modules)" >/dev/null
     grep -qxF "spidev" "$(target_path /etc/initramfs-tools/modules)" || printf '%s\n' "spidev" | sudo tee -a "$(target_path /etc/initramfs-tools/modules)" >/dev/null

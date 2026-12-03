@@ -89,10 +89,13 @@ exit /b %ERRORLEVEL%
   Invoke-ProvisionCase "explicit" @("-Target", "pi@pi.test.invalid", "-UpdateInitramfs") 0 "1"
   $tarArguments = Get-Content -Raw -LiteralPath $tarLog
   $userpatchesRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..\..\userpatches")).Path
-  $provisionShell = [IO.File]::ReadAllText((Join-Path $PSScriptRoot "provision\provision.sh"))
-  $sharedReads = @([regex]::Matches($provisionShell, '"\$SHARED_ROOT/([^"]+)"') | ForEach-Object { "overlay/$($_.Groups[1].Value)" })
+  $manifest = [IO.File]::ReadAllText((Join-Path $PSScriptRoot "..\pi-image\stage4-octessera\files\install-manifest"))
+  $sharedReads = @([regex]::Matches($manifest, '(?m)^\S+ (both|initramfs) shared (\S+)$') | ForEach-Object { "overlay/$($_.Groups[2].Value)" })
   if ($sharedReads.Count -eq 0) {
-    throw "provision.sh reads no shared overlay files; the upload check would pass vacuously."
+    throw "Provisioning installs no shared overlay files; the upload check would pass vacuously."
+  }
+  if ($tarArguments.IndexOf(" install-manifest", [StringComparison]::Ordinal) -lt 0) {
+    throw "Pi provisioning does not upload the install manifest: $tarArguments"
   }
   foreach ($shared in $sharedReads) {
     if ($tarArguments.IndexOf(" $shared", [StringComparison]::Ordinal) -lt 0 -or -not (Test-Path -LiteralPath (Join-Path $userpatchesRoot $shared) -PathType Leaf)) {
