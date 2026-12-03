@@ -193,7 +193,7 @@ fn shape_sample_list_result(
     instrument_slot: usize,
     sample_slot: usize,
     dir: String,
-    list: impl FnOnce(String) -> Result<Vec<samples::SampleEntry>, String>,
+    list: impl FnOnce(String) -> Result<Vec<SampleEntry>, String>,
 ) -> Vec<HostMessage> {
     match list(dir.clone()) {
         Ok(entries) => vec![HostMessage::RuntimeResult {
@@ -201,7 +201,7 @@ fn shape_sample_list_result(
                 instrument_slot,
                 sample_slot,
                 dir,
-                entries: sample_entries(entries),
+                entries,
             },
         }],
         Err(message) => vec![HostMessage::RuntimeResult {
@@ -265,17 +265,6 @@ fn midi_ports(ports: Vec<midi::MidiPortInfo>) -> Vec<MidiPort> {
         .map(|port| MidiPort {
             id: port.id,
             name: port.name,
-        })
-        .collect()
-}
-
-fn sample_entries(entries: Vec<samples::SampleEntry>) -> Vec<SampleEntry> {
-    entries
-        .into_iter()
-        .map(|entry| SampleEntry {
-            name: entry.name,
-            path: entry.path,
-            is_dir: entry.is_dir,
         })
         .collect()
 }

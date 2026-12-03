@@ -1,3 +1,7 @@
+use playback_runtime::sample_sandbox::{
+    canonical_sample_root, is_wav_sample, reject_symlink_components, sample_relative_path,
+    sample_root_relative, sort_sample_entries,
+};
 use playback_runtime::SampleEntry;
 #[cfg(test)]
 use playback_runtime::{
@@ -58,25 +62,12 @@ pub(crate) fn assert_builtin_favourite_menu(runner: &mut NativeRunner) {
 }
 
 pub fn sample_entries(samples_dir: &Path, dir: &str) -> Result<Vec<SampleEntry>, String> {
-    let dir = normalize_sample_dir(dir)?;
+    let dir = sample_relative_path(dir)?;
     if sd_card_path_requested(&dir) && !sd_card_samples_available(samples_dir) {
         return Err(sd_card_unavailable_message(Path::new(SD_CARD_REPAIR_MARKER)).into());
     }
-    if std::fs::symlink_metadata(samples_dir)
-        .map_err(|error| format!("sample root metadata failed: {error}"))?
-        .file_type()
-        .is_symlink()
-    {
-        return Err("sample root is symlinked".into());
-    }
-    let root = samples_dir
-        .canonicalize()
-        .map_err(|error| format!("sample root resolve failed: {error}"))?;
-    let relative = if dir == "samples" {
-        ""
-    } else {
-        dir.strip_prefix("samples/").unwrap_or(&dir)
-    };
+    let root = canonical_sample_root(samples_dir)?;
+    let relative = sample_root_relative(&dir);
     reject_symlink_components(&root, relative)?;
     let requested_path = root.join(relative);
     let requested = match requested_path.canonicalize() {
@@ -91,11 +82,7 @@ pub fn sample_entries(samples_dir: &Path, dir: &str) -> Result<Vec<SampleEntry>,
         return Ok(Vec::new());
     }
     let mut entries = sample_dir_entries(&root, &requested)?;
-    entries.sort_by(|a, b| {
-        b.is_dir
-            .cmp(&a.is_dir)
-            .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
-    });
+    sort_sample_entries(&mut entries);
     Ok(entries)
 }
 
@@ -111,11 +98,7 @@ fn sample_dir_entries(root: &Path, requested: &Path) -> Result<Vec<SampleEntry>,
         }
         let path = entry.path();
         let is_dir = path.is_dir();
-        if !is_dir
-            && path
-                .extension()
-                .is_none_or(|ext| !ext.to_string_lossy().eq_ignore_ascii_case("wav"))
-        {
+        if !is_dir && !is_wav_sample(&path) {
             continue;
         }
         let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
@@ -166,49 +149,6 @@ pub(crate) fn is_packaged_library_file(relative: &str) -> bool {
 
 pub(crate) fn is_packaged_library_folder(name: &str) -> bool {
     PACKAGED_LIBRARY_FOLDERS.contains(&name)
-}
-
-fn normalize_sample_dir(input: &str) -> Result<String, String> {
-    let input = input.trim().replace('\\', "/");
-    if input.is_empty() {
-        return Ok(String::new());
-    }
-    if input.starts_with('/')
-        || input
-            .split('/')
-            .next()
-            .is_some_and(|part| part.ends_with(':'))
-    {
-        return Err("absolute sample path is not allowed".into());
-    }
-    let mut parts = Vec::new();
-    for part in input.split('/') {
-        if part.is_empty() || part == "." {
-            continue;
-        }
-        if part == ".." {
-            return Err("sample path traversal is not allowed".into());
-        }
-        parts.push(part);
-    }
-    Ok(parts.join("/"))
-}
-
-fn reject_symlink_components(root: &Path, relative: &str) -> Result<(), String> {
-    let mut current = root.to_path_buf();
-    for component in relative.split('/').filter(|part| !part.is_empty()) {
-        current.push(component);
-        if std::fs::symlink_metadata(&current)
-            .map(|metadata| metadata.file_type().is_symlink())
-            .unwrap_or(false)
-        {
-            return Err(format!(
-                "sample tree contains a symlink: {}",
-                current.display()
-            ));
-        }
-    }
-    Ok(())
 }
 
 fn sd_card_samples_available(samples_dir: &Path) -> bool {

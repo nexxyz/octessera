@@ -2,6 +2,7 @@ use crate::native_menu::{
     sample_display_name, NativeMenuAction, NativeSampleAvailability, PlatformAction,
 };
 use crate::protocol::{RuntimeAudioCommand, RuntimePlatformEffect, SampleEntry};
+use crate::sample_sandbox::sort_sample_entries;
 
 use super::{
     parent_dir, parse_sample_choose_slots, same_sample_path, NativeRunner, NativeSampleBrowser,
@@ -263,13 +264,4 @@ impl NativeRunner {
             },
         }))
     }
-}
-
-fn sort_sample_entries(entries: &mut [SampleEntry]) {
-    entries.sort_by(|a, b| {
-        if a.is_dir != b.is_dir {
-            return b.is_dir.cmp(&a.is_dir);
-        }
-        a.name.to_lowercase().cmp(&b.name.to_lowercase())
-    });
 }

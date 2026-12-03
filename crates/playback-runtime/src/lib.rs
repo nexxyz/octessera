@@ -12,6 +12,7 @@ mod preset_name_policy;
 mod protocol;
 mod runtime;
 mod runtime_audio_command;
+pub mod sample_sandbox;
 #[cfg(any(test, feature = "test-support"))]
 pub mod scenario;
 mod shipped_default_config;

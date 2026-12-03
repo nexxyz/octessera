@@ -1,4 +1,7 @@
 use crate::audio::AudioService;
+use playback_runtime::sample_sandbox::{
+    contained_sample_file, sample_relative_path, sample_root_relative,
+};
 use playback_runtime::SampleLoadError;
 use realtime_engine::synth::{
     normalize_audio_config, normalize_instrument_slot_config, NormalizedAudioConfig,
@@ -6,7 +9,7 @@ use realtime_engine::synth::{
     INSTRUMENT_SLOT_COUNT, SAMPLE_SLOTS_PER_INSTRUMENT,
 };
 use rodio_engine_source::EngineEvent;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 #[cfg(test)]
 mod audio_config_parse_tests;
@@ -85,49 +88,8 @@ pub(crate) fn prepare_sample_preview(
 }
 
 pub(crate) fn resolve_sample_path(samples_dir: &Path, path: &str) -> Option<PathBuf> {
-    let normalized = path.trim().replace('\\', "/");
-    let relative = Path::new(pi_relative_sample_path(&normalized));
-    if relative.is_absolute()
-        || relative
-            .components()
-            .any(|component| matches!(component, Component::ParentDir | Component::Prefix(_)))
-        || relative
-            .to_str()
-            .and_then(|value| value.split('/').next())
-            .is_some_and(|part| part.ends_with(':'))
-    {
-        return None;
-    }
-    if std::fs::symlink_metadata(samples_dir)
-        .ok()?
-        .file_type()
-        .is_symlink()
-    {
-        return None;
-    }
-    let root = samples_dir.canonicalize().ok()?;
-    let mut component_root = root.clone();
-    for component in relative.components() {
-        let Component::Normal(component) = component else {
-            continue;
-        };
-        component_root.push(component);
-        if std::fs::symlink_metadata(&component_root)
-            .ok()
-            .is_some_and(|metadata| metadata.file_type().is_symlink())
-        {
-            return None;
-        }
-    }
-    let target = root.join(relative).canonicalize().ok()?;
-    if !target.starts_with(&root) || !target.is_file() {
-        return None;
-    }
-    target
-        .extension()
-        .and_then(|extension| extension.to_str())
-        .is_some_and(|extension| extension.eq_ignore_ascii_case("wav"))
-        .then_some(target)
+    let relative = sample_relative_path(path).ok()?;
+    contained_sample_file(samples_dir, sample_root_relative(&relative))
 }
 
 fn cached_sample_buffer(
@@ -142,10 +104,4 @@ fn cached_sample_buffer(
         }
         Ok(None) | Err(_) => Err(SampleLoadError::Undecodable(display_path.into())),
     }
-}
-
-fn pi_relative_sample_path(path: &str) -> &str {
-    path.strip_prefix("samples/")
-        .or_else(|| path.strip_prefix(r"samples\"))
-        .unwrap_or(path)
 }

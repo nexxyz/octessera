@@ -28,19 +28,14 @@ fn symlink_dir(link: &Path, target: &Path) -> std::io::Result<()> {
 }
 
 #[test]
-fn sanitize_relative_dir_rejects_absolute_and_parent_traversal() {
-    assert!(sanitize_relative_dir("../x").is_err());
-    assert!(sanitize_relative_dir("a/../x").is_err());
-    assert!(sanitize_relative_dir("/abs").is_err());
-    assert!(sanitize_relative_dir(r"\abs").is_err());
-    assert!(sanitize_relative_dir(r"C:\samples").is_err());
+fn desktop_sample_paths_refuse_traversal_and_the_sd_card() {
+    assert!(canonical_sample_relative_path("a/../x").is_err());
+    assert!(canonical_sample_relative_path(r"C:\samples").is_err());
     assert!(canonical_sample_relative_path("sd-card/kick.wav").is_err());
-}
-
-#[test]
-fn sanitize_relative_dir_normalizes_separator_and_dots() {
-    assert_eq!(sanitize_relative_dir(r"a\b//c").expect("sanitize"), "a/b/c");
-    assert_eq!(sanitize_relative_dir(" ./a//b/ ").expect("sanitize"), "a/b");
+    assert_eq!(
+        canonical_sample_relative_path(r"samples\Drum//kick.wav").unwrap(),
+        "Drum/kick.wav"
+    );
 }
 
 #[test]
