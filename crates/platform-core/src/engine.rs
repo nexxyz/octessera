@@ -439,9 +439,21 @@ impl NativeLayerEngine {
         self.state.set_looper_length(length_steps)
     }
 
-    /// Records a press or release of `tile` played elsewhere; false unless overdubbing.
+    /// Records a press or release of `tile` played elsewhere, which already sounded, so the next
+    /// step does not play it again; false when it records nothing.
     pub fn record_outside_tile(&mut self, tile: usize, pressed: bool, phase: StepPhase) -> bool {
-        self.state.record_outside_tile(tile, pressed, phase)
+        let Ok(before) = self.behavior.render_model(&self.state) else {
+            return false;
+        };
+        let recorded = self.state.record_outside_tile(tile, pressed, phase);
+        if let Ok(after) = self.behavior.render_model(&self.state) {
+            if !self.interpretation_profile.scans() {
+                let live =
+                    self.live_tile_intents(&[(tile % GRID_WIDTH, tile / GRID_WIDTH, pressed)]);
+                self.remember_unplayed(&before, &after, &live);
+            }
+        }
+        recorded
     }
 
     fn finalize_events(

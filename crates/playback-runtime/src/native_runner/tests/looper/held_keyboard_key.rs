@@ -75,6 +75,37 @@ fn stop_ends_a_held_keyboard_key_whose_key_up_ends_nothing() {
     assert!(words(&internal_pulses(&mut runner, 12), false).is_empty());
 }
 
+/// A key pressed in the step Clear Loop darkened a replayed tile in sounds once, where it was
+/// played, and ends at its key-up, instead of the step striking its tile again.
+#[test]
+fn a_keyboard_key_pressed_after_clear_loop_in_its_step_sounds_once() {
+    let notes = tile_notes();
+    let (note, looped) = (notes[0], notes[GRID_WIDTH]);
+    assert_ne!(note, looped);
+    let mut runner = playing_looper();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 1 }));
+    internal_pulses(&mut runner, 12);
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 0, "y": 1 }),
+    );
+    let replayed = words(&internal_pulses(&mut runner, 12), false);
+    assert!(replayed.contains(&format!("+{looped}")), "{replayed:?}");
+    let mut played = words(&menu_action(&mut runner, "Clear Loop"), false);
+    assert_eq!(
+        words(&send_note(&mut runner, [0x90, note, 100]), false),
+        [format!("+{note}")]
+    );
+    played.extend(words(&internal_pulses(&mut runner, 12), false));
+    assert_eq!(played, [format!("-{looped}")]);
+    assert!(tile_lit(&runner), "lit while the key is down");
+    let up = words(&send_note(&mut runner, [0x80, note, 0]), false);
+    assert_eq!(up, [format!("-{note}")]);
+    assert!(!tile_lit(&runner), "dark at the key-up");
+    let after = words(&internal_pulses(&mut runner, 24), false);
+    assert_eq!(after, [format!("+{note}"), format!("-{note}")]);
+}
+
 /// Punching out with the key still down records its release then, as for a held pad, and the
 /// key's tile stays lit and its note sounding until the key-up, which records nothing more.
 #[test]
