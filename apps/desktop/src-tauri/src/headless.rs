@@ -295,7 +295,7 @@ impl HeadlessSession {
         )?;
         self.absorb(output)?;
         self.poll_services()?;
-        self.wait_for_recorder();
+        self.wait_for_recorder()?;
         for _ in 0..frames * 2 {
             self.audio.push(self.source.next().unwrap_or(0.0));
         }
@@ -304,15 +304,21 @@ impl HeadlessSession {
 
     /// The session renders faster than real time, so it holds the clock until a running take's
     /// writer has taken every chunk handed to it, instead of letting the machine's load decide
-    /// whether the recorder's bounded queue overflows.
-    fn wait_for_recorder(&self) {
+    /// whether the recorder's bounded queue overflows. Fails when the writer still has not taken
+    /// them after 20 s.
+    fn wait_for_recorder(&self) -> Result<(), String> {
         let tap = self.recording_tap.read().ok().and_then(|tap| tap.clone());
+        let deadline = Instant::now() + Duration::from_secs(20);
         while tap
             .as_ref()
             .is_some_and(|tap| tap.is_active() && tap.queued_chunks() > 0)
         {
+            if Instant::now() >= deadline {
+                return Err("the recorder's writer took no audio for 20 s".into());
+            }
             std::thread::sleep(Duration::from_millis(1));
         }
+        Ok(())
     }
 
     fn absorb(&mut self, output: RuntimeIngest) -> Result<(), String> {
