@@ -1,19 +1,9 @@
-use super::{
-    RecordingError, RecordingOutcome, RecordingStatus, BITS_PER_SAMPLE, CHANNELS, VIDEO_FPS,
-};
+use super::take_writing::publish_take;
+pub(crate) use super::take_writing::FinishStats;
+use super::{RecordingError, RecordingOutcome, BITS_PER_SAMPLE, CHANNELS, VIDEO_FPS};
 use std::fs::{self, File};
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
-
-pub(crate) struct FinishStats {
-    pub(crate) frames: u64,
-    pub(crate) gap_count: u64,
-    pub(crate) gap_frames: u64,
-    pub(crate) overflow_count: u64,
-    pub(crate) overflow_frames: u64,
-    pub(crate) incomplete: bool,
-    pub(crate) size_limited: bool,
-}
 
 pub(crate) struct AviWriter {
     file: File,
@@ -304,38 +294,8 @@ impl AviWriter {
         self.file
             .sync_all()
             .map_err(|error| recording_error(&self.partial_path, error))?;
-        let final_path = if stats.incomplete {
-            self.final_path.with_extension("incomplete.avi")
-        } else {
-            self.final_path.clone()
-        };
-        if final_path.exists() {
-            return Err(recording_error(
-                &self.partial_path,
-                format!(
-                    "final recording path already exists: {}",
-                    final_path.display()
-                ),
-            ));
-        }
-        fs::rename(&self.partial_path, &final_path)
-            .map_err(|error| recording_error(&self.partial_path, error))?;
-        let status = if !stats.incomplete {
-            RecordingStatus::Complete
-        } else {
-            RecordingStatus::Incomplete {
-                gap_count: stats.gap_count,
-                gap_frames: stats.gap_frames,
-                overflow_count: stats.overflow_count,
-                overflow_frames: stats.overflow_frames,
-            }
-        };
-        Ok(RecordingOutcome {
-            path: final_path,
-            frames_written: stats.frames,
-            status,
-            size_limited: stats.size_limited,
-        })
+        publish_take(&self.partial_path, &self.final_path, stats)
+            .map_err(|error| recording_error(&self.partial_path, error))
     }
 
     fn max_buffer(&self) -> u64 {

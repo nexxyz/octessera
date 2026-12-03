@@ -9,14 +9,19 @@ mod avi_writer;
 mod led_frame;
 mod oled_ingress;
 mod partial_takes;
+mod recording_session;
 mod service;
+mod take_writing;
 mod video_frame;
 mod wav;
 
 pub use led_frame::{LedColors, LedFrame, GRID_LED_COUNT, NEOKEY_COUNT};
 use oled_ingress::OledIngressState;
 pub use oled_ingress::{OledFrame, OledFrameError, OledIngress, OledSubmission};
-pub use partial_takes::{partial_take_paths, repair_partial_take};
+pub use partial_takes::{
+    partial_take_paths, repair_partial_take, repair_partial_takes, spawn_partial_take_repair,
+};
+pub use recording_session::RecordingSession;
 pub use service::RecorderService;
 
 pub const SAMPLE_RATE: u32 = 44_100;

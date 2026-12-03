@@ -1,7 +1,4 @@
-use media_recording::{
-    AudioOledRecording, OledIngress, RecorderService, RecordingError, RecordingOutcome,
-    RecordingStartError, RecordingStatus, RecordingTap,
-};
+use media_recording::{OledIngress, RecordingSession, RecordingStartError, RecordingStatus};
 use playback_runtime::{
     HostMessage, RuntimeAdapterError, RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorFacts,
     RuntimeOperation, RuntimePlatformRequest, RuntimeStoreResult,
@@ -12,149 +9,21 @@ use std::sync::{Arc, Mutex, RwLock};
 #[cfg(test)]
 use crate::audio::AudioSink;
 
-#[derive(Clone, Copy)]
-enum RecordingMode {
-    Audio,
-    AudioOled,
+/// Takes save to the given directories; every writer thread keeps off the audio core.
+pub(crate) fn recording_session(
+    audio_directory: PathBuf,
+    audio_oled_directory: PathBuf,
+) -> RecordingSession {
+    RecordingSession::new(audio_directory, audio_oled_directory)
+        .with_worker_start(pin_writer_off_audio_core)
 }
 
-pub(crate) struct RecordingServices {
-    audio: RecorderService,
-    audio_oled: RecorderService,
-    active: Option<RecordingMode>,
-    stop_requested: bool,
-}
-
-impl RecordingServices {
-    pub(crate) fn new(audio_directory: PathBuf, audio_oled_directory: PathBuf) -> Self {
-        Self {
-            audio: RecorderService::new(audio_directory)
-                .with_worker_start(pin_writer_off_audio_core),
-            audio_oled: RecorderService::new(audio_oled_directory)
-                .with_worker_start(pin_writer_off_audio_core),
-            active: None,
-            stop_requested: false,
-        }
-    }
-
-    #[cfg(test)]
-    pub(crate) fn with_writer_start(self, writer_start: fn()) -> Self {
-        Self {
-            audio: self.audio.with_worker_start(writer_start),
-            audio_oled: self.audio_oled.with_worker_start(writer_start),
-            active: self.active,
-            stop_requested: self.stop_requested,
-        }
-    }
-
-    pub(crate) fn start_audio(
-        &mut self,
-        max_minutes: u16,
-    ) -> Result<RecordingTap, RecordingStartError> {
-        self.prepare_start()?;
-        let tap = self.audio.start_audio(max_minutes)?;
-        self.active = Some(RecordingMode::Audio);
-        Ok(tap)
-    }
-
-    pub(crate) fn start_audio_oled(
-        &mut self,
-        max_minutes: u16,
-    ) -> Result<AudioOledRecording, RecordingStartError> {
-        self.prepare_start()?;
-        let recording = self.audio_oled.start_audio_oled(max_minutes)?;
-        self.active = Some(RecordingMode::AudioOled);
-        Ok(recording)
-    }
-
-    /// A manual Stop: the writer finalizes in the background, so the runtime
-    /// thread never waits on the file system; `poll_completed` reports it.
-    pub(crate) fn request_stop(&mut self) {
-        let Some(mode) = self.active else {
-            return;
-        };
-        match mode {
-            RecordingMode::Audio => self.audio.request_stop(),
-            RecordingMode::AudioOled => self.audio_oled.request_stop(),
-        }
-        self.stop_requested = true;
-    }
-
-    pub(crate) fn stop_audio(&mut self) -> Result<Option<RecordingOutcome>, RecordingError> {
-        self.stop_requested = false;
-        let Some(mode) = self.active.take() else {
-            return Ok(None);
-        };
-        match mode {
-            RecordingMode::Audio => self.audio.stop_audio(),
-            RecordingMode::AudioOled => self.audio_oled.stop_audio(),
-        }
-    }
-
-    pub(crate) fn poll_completed(&mut self) -> Result<Option<RecordingOutcome>, RecordingError> {
-        let Some(mode) = self.active else {
-            return Ok(None);
-        };
-        let result = match mode {
-            RecordingMode::Audio => self.audio.poll_completed(),
-            RecordingMode::AudioOled => self.audio_oled.poll_completed(),
-        };
-        if !matches!(&result, Ok(None)) {
-            self.active = None;
-            self.stop_requested = false;
-        }
-        result
-    }
-
-    pub(crate) fn is_recording(&self) -> bool {
-        match self.active {
-            Some(RecordingMode::Audio) => self.audio.is_recording(),
-            Some(RecordingMode::AudioOled) => self.audio_oled.is_recording(),
-            None => false,
-        }
-    }
-
-    fn prepare_start(&mut self) -> Result<(), RecordingStartError> {
-        if self.active.is_some() {
-            if self.is_recording() {
-                return Err(RecordingStartError::AlreadyActive);
-            }
-            self.stop_audio()
-                .map_err(|error| RecordingStartError::Io(error.to_string()))?;
-        }
-        Ok(())
-    }
-}
-
-/// Saves Audio and Audio+Video takes a power cut left as `.partial.wav` or `.partial.avi`. They
-/// are listed here, before any take can start; walking a long take's chunks can take a while on
-/// the SD card, so that runs on a short-lived thread instead of holding up startup.
+/// Saves Audio and Audio+Video takes a power cut left as `.partial.wav` or `.partial.avi`.
 pub(crate) fn spawn_partial_take_repair(dirs: [PathBuf; 2]) {
-    let partials = dirs
-        .iter()
-        .flat_map(|dir| media_recording::partial_take_paths(dir))
-        .collect::<Vec<_>>();
-    if partials.is_empty() {
-        return;
-    }
-    let spawned = std::thread::Builder::new()
-        .name("octessera-avi-repair".into())
-        .spawn(move || {
-            pin_writer_off_audio_core();
-            for partial in partials {
-                match media_recording::repair_partial_take(&partial) {
-                    Ok(outcome) => eprintln!(
-                        "interrupted recording saved: path={} frames={}",
-                        outcome.path.display(),
-                        outcome.frames_written
-                    ),
-                    Err(error) => eprintln!("interrupted recording left as is: {error}"),
-                }
-            }
-        });
-    if let Err(error) = spawned {
-        eprintln!("interrupted recording repair could not start: {error}");
-    }
+    media_recording::spawn_partial_take_repair(
+        dirs.iter().map(PathBuf::as_path),
+        pin_writer_off_audio_core,
+    );
 }
 
 fn pin_writer_off_audio_core() {
@@ -163,7 +32,7 @@ fn pin_writer_off_audio_core() {
 }
 
 pub(crate) fn poll_recording_status(
-    recorder: &Arc<Mutex<RecordingServices>>,
+    recorder: &Arc<Mutex<RecordingSession>>,
     mix_taps: &crate::audio::MixTapState,
     recording_oled: &Arc<RwLock<Option<OledIngress>>>,
 ) -> Option<RuntimeStoreResult> {
@@ -177,7 +46,7 @@ pub(crate) fn poll_recording_status(
             )));
         }
     };
-    let stop_requested = recorder.stop_requested;
+    let stop_requested = recorder.stop_requested();
     let result = recorder.poll_completed();
     if !matches!(&result, Ok(None)) {
         if let Err(error) = clear_recording_ingress(mix_taps, recording_oled) {

@@ -125,7 +125,7 @@ pub(crate) fn test_service_with_prep_result_sender() -> (AudioService, Sender<Ho
         #[cfg(board_not_orange)]
         required_jack_health: None,
         prep_result_rx: Arc::new(Mutex::new(prep_result_rx)),
-        recorder: Arc::new(Mutex::new(RecordingServices::new(
+        recorder: Arc::new(Mutex::new(crate::audio_recording::recording_session(
             std::env::temp_dir().join("octessera-sample-prep-recordings"),
             std::env::temp_dir().join("octessera-sample-prep-screen-recordings"),
         ))),
@@ -156,7 +156,7 @@ pub(crate) fn test_service_with_prep_worker() -> AudioService {
         selected_outputs: crate::audio_route::SelectedOutputs::new(AudioOutputSet::jack()),
         required_jack_health: None,
         prep_result_rx: Arc::new(Mutex::new(prep_result_rx)),
-        recorder: Arc::new(Mutex::new(RecordingServices::new(
+        recorder: Arc::new(Mutex::new(crate::audio_recording::recording_session(
             std::env::temp_dir().join("octessera-sample-prep-recordings"),
             std::env::temp_dir().join("octessera-sample-prep-screen-recordings"),
         ))),
@@ -199,12 +199,15 @@ pub(crate) fn test_service_with_recording_dir(
     EngineEventReceiver,
     Sender<HostMessage>,
 ) {
-    test_service_with_recorder(RecordingServices::new(recording_dir.clone(), recording_dir))
+    test_service_with_recorder(crate::audio_recording::recording_session(
+        recording_dir.clone(),
+        recording_dir,
+    ))
 }
 
 #[cfg(test)]
 pub(crate) fn test_service_with_recorder(
-    recorder: RecordingServices,
+    recorder: media_recording::RecordingSession,
 ) -> (
     AudioService,
     Receiver<AudioControlRequest>,

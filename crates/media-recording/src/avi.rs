@@ -1,5 +1,6 @@
-use super::avi_writer::{AviWriter, FinishStats};
+use super::avi_writer::AviWriter;
 use super::led_frame::bound_pending_leds;
+use super::take_writing::{write_take_audio, FinishStats, TakeAudioSink};
 use super::video_frame::encode_video_frame;
 use super::{
     IngressState, LedColors, LedFrame, OledFrame, OledIngress, RecordingChunk, RecordingError,
@@ -7,12 +8,10 @@ use super::{
 };
 use std::fs::File;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{self, Receiver};
+use std::sync::atomic::AtomicBool;
+use std::sync::mpsc::Receiver;
 use std::sync::Arc;
-use std::time::Duration;
 
-const RECEIVE_TIMEOUT: Duration = Duration::from_millis(100);
 const VIDEO_UNIT_FRAMES: usize = SAMPLE_RATE as usize / VIDEO_FPS as usize;
 const TIMELINE_PENDING_CAP: usize = super::OLED_QUEUE_CAPACITY;
 
@@ -44,78 +43,8 @@ pub(crate) fn write_recording(
     } = input;
     let writer = AviWriter::new(file, partial_path, final_path, file_limit)?;
     let mut timeline = Timeline::new(writer, oled.clone());
-    let mut next_input_frame = 0_u64;
-    let mut gap_count = 0_u64;
-    let mut gap_frames = 0_u64;
-    let mut size_limited = false;
-    let mut lag = WriterLag::default();
-
-    loop {
-        let chunk = if stop.load(Ordering::Acquire) {
-            match rx.try_recv() {
-                Ok(chunk) => chunk,
-                Err(mpsc::TryRecvError::Empty | mpsc::TryRecvError::Disconnected) => break,
-            }
-        } else {
-            match rx.recv_timeout(RECEIVE_TIMEOUT) {
-                Ok(chunk) => chunk,
-                Err(mpsc::RecvTimeoutError::Timeout) => continue,
-                Err(mpsc::RecvTimeoutError::Disconnected) => break,
-            }
-        };
-        state.queued_chunks.fetch_sub(1, Ordering::AcqRel);
-        lag.observe(
-            state.next_frame.load(Ordering::Relaxed),
-            chunk.frame_offset(),
-        );
-        if chunk.frame_offset() > next_input_frame {
-            let gap = chunk.frame_offset() - next_input_frame;
-            eprintln!(
-                "recording lost {} ms of audio at take time {:.1} s",
-                gap * 1_000 / u64::from(SAMPLE_RATE),
-                next_input_frame as f64 / f64::from(SAMPLE_RATE)
-            );
-            gap_count = gap_count.saturating_add(1);
-            gap_frames = gap_frames.saturating_add(gap);
-            let inserted = gap.min(max_frames.saturating_sub(next_input_frame));
-            size_limited |= timeline.push_silence(inserted as usize);
-            next_input_frame = next_input_frame.saturating_add(inserted);
-        }
-        if size_limited || next_input_frame >= max_frames {
-            break;
-        }
-        let skip = next_input_frame.saturating_sub(chunk.frame_offset()) as usize;
-        let available = chunk.frame_count().saturating_sub(skip);
-        let frames = available.min((max_frames - next_input_frame) as usize);
-        if frames != 0 {
-            let samples = &chunk.samples()[skip * 2..(skip + frames) * 2];
-            size_limited |= timeline.push_samples(samples);
-            next_input_frame = next_input_frame.saturating_add(frames as u64);
-        }
-        if size_limited || next_input_frame >= max_frames {
-            break;
-        }
-    }
-
-    if !size_limited {
-        let cursor = state.next_frame.load(Ordering::Acquire).min(max_frames);
-        if cursor > next_input_frame {
-            let gap = cursor - next_input_frame;
-            gap_count = gap_count.saturating_add(1);
-            gap_frames = gap_frames.saturating_add(gap);
-            let _ = timeline.push_silence(gap as usize);
-        }
-    }
-
-    let stats = FinishStats {
-        frames: timeline.audio_frames(),
-        gap_count,
-        gap_frames,
-        overflow_count: state.overflow_chunks.load(Ordering::Acquire),
-        overflow_frames: state.overflow_frames.load(Ordering::Acquire),
-        incomplete: gap_count != 0 || state.overflow_chunks.load(Ordering::Acquire) != 0,
-        size_limited,
-    };
+    let mut stats = write_take_audio(&mut timeline, &rx, &stop, &state, max_frames)?;
+    stats.frames = timeline.audio_frames();
     timeline.finish(stats, oled.material_loss_count())
 }
 
@@ -139,6 +68,27 @@ impl WriterLag {
     }
 }
 
+impl TakeAudioSink for Timeline {
+    fn write_silence(&mut self, frames: u64) -> Result<bool, RecordingError> {
+        Ok(self.push_silence(frames as usize))
+    }
+
+    fn write_samples(&mut self, samples: &[i16]) -> Result<bool, RecordingError> {
+        Ok(self.push_samples(samples))
+    }
+
+    fn chunk_received(&mut self, callback_cursor: u64, chunk_offset: u64, take_frame: u64) {
+        self.lag.observe(callback_cursor, chunk_offset);
+        if chunk_offset > take_frame {
+            eprintln!(
+                "recording lost {} ms of audio at take time {:.1} s",
+                (chunk_offset - take_frame) * 1_000 / u64::from(SAMPLE_RATE),
+                take_frame as f64 / f64::from(SAMPLE_RATE)
+            );
+        }
+    }
+}
+
 struct Timeline {
     writer: AviWriter,
     oled: OledIngress,
@@ -149,6 +99,7 @@ struct Timeline {
     current_leds: LedColors,
     encoded_pixels: Option<Vec<u8>>,
     material_loss: u64,
+    lag: WriterLag,
 }
 
 impl Timeline {
@@ -163,6 +114,7 @@ impl Timeline {
             current_leds: LedColors::DARK,
             encoded_pixels: None,
             material_loss: 0,
+            lag: WriterLag::default(),
         }
     }
 

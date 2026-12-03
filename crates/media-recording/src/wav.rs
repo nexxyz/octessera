@@ -1,3 +1,4 @@
+use super::take_writing::{publish_take, write_take_audio, FinishStats, TakeAudioSink};
 use super::{
     IngressState, RecordingChunk, RecordingError, RecordingOutcome, RecordingStatus,
     BITS_PER_SAMPLE, CHANNELS, SAMPLE_RATE,
@@ -5,12 +6,10 @@ use super::{
 use std::fs::{self, File, OpenOptions};
 use std::io::{Cursor, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{self, Receiver};
+use std::sync::atomic::AtomicBool;
+use std::sync::mpsc::Receiver;
 use std::sync::Arc;
-use std::time::Duration;
 
-const RECEIVE_TIMEOUT: Duration = Duration::from_millis(100);
 const WRITE_BUFFER_BYTES: usize = 4_096;
 pub(crate) const PARTIAL_WAV_SUFFIX: &str = ".partial.wav";
 const HEADER_BYTES: u64 = 44;
@@ -26,16 +25,8 @@ pub(crate) fn write_recording(
     max_frames: u64,
 ) -> Result<RecordingOutcome, RecordingError> {
     let writer = WavWriter::new(file, partial_path, final_path)?;
-    let (writer, frames, gap_count, gap_frames) =
-        write_take(writer, &rx, &stop, &state, max_frames)?;
-    state.accepting.store(false, Ordering::Release);
-    writer.finish(
-        frames,
-        gap_count,
-        gap_frames,
-        state.overflow_chunks.load(Ordering::Acquire),
-        state.overflow_frames.load(Ordering::Acquire),
-    )
+    let (writer, stats) = write_take(writer, &rx, &stop, &state, max_frames)?;
+    writer.finish(stats)
 }
 
 /// Writes the take's audio. A take that fails before a whole audio frame reached the file
@@ -46,72 +37,14 @@ pub(crate) fn write_take<W: Write + Seek>(
     stop: &AtomicBool,
     state: &IngressState,
     max_frames: u64,
-) -> Result<(WavWriter<W>, u64, u64, u64), RecordingError> {
-    match write_frames(&mut writer, rx, stop, state, max_frames) {
-        Ok((frames, gap_count, gap_frames)) => Ok((writer, frames, gap_count, gap_frames)),
+) -> Result<(WavWriter<W>, FinishStats), RecordingError> {
+    match write_take_audio(&mut writer, rx, stop, state, max_frames) {
+        Ok(stats) => Ok((writer, stats)),
         Err(error) => {
             writer.discard_if_silent();
             Err(error)
         }
     }
-}
-
-fn write_frames<W: Write + Seek>(
-    writer: &mut WavWriter<W>,
-    rx: &Receiver<RecordingChunk>,
-    stop: &AtomicBool,
-    state: &IngressState,
-    max_frames: u64,
-) -> Result<(u64, u64, u64), RecordingError> {
-    let mut next_frame = 0_u64;
-    let mut gap_count = 0_u64;
-    let mut gap_frames = 0_u64;
-    loop {
-        let chunk = if stop.load(Ordering::Acquire) {
-            match rx.try_recv() {
-                Ok(chunk) => chunk,
-                Err(mpsc::TryRecvError::Empty | mpsc::TryRecvError::Disconnected) => break,
-            }
-        } else {
-            match rx.recv_timeout(RECEIVE_TIMEOUT) {
-                Ok(chunk) => chunk,
-                Err(mpsc::RecvTimeoutError::Timeout) => continue,
-                Err(mpsc::RecvTimeoutError::Disconnected) => break,
-            }
-        };
-        state.queued_chunks.fetch_sub(1, Ordering::AcqRel);
-        if chunk.frame_offset() > next_frame {
-            let gap = chunk.frame_offset() - next_frame;
-            gap_count = gap_count.saturating_add(1);
-            gap_frames = gap_frames.saturating_add(gap);
-            let inserted = gap.min(max_frames.saturating_sub(next_frame));
-            writer.write_silence(inserted)?;
-            next_frame = next_frame.saturating_add(inserted);
-        }
-        if next_frame < max_frames {
-            let skip = next_frame.saturating_sub(chunk.frame_offset()) as usize;
-            let available = chunk.frame_count().saturating_sub(skip);
-            let frames = available.min((max_frames - next_frame) as usize);
-            if frames > 0 {
-                let samples = &chunk.samples()[skip * 2..(skip + frames) * 2];
-                writer.write_samples(samples)?;
-                next_frame = next_frame.saturating_add(frames as u64);
-            }
-        }
-        if next_frame >= max_frames {
-            state.accepting.store(false, Ordering::Release);
-            break;
-        }
-    }
-    let cursor = state.next_frame.load(Ordering::Acquire).min(max_frames);
-    if cursor > next_frame {
-        let gap = cursor - next_frame;
-        gap_count = gap_count.saturating_add(1);
-        gap_frames = gap_frames.saturating_add(gap);
-        writer.write_silence(gap)?;
-        next_frame = cursor;
-    }
-    Ok((next_frame, gap_count, gap_frames))
 }
 
 pub(crate) struct WavWriter<W> {
@@ -177,16 +110,19 @@ impl<W: Write + Seek> WavWriter<W> {
     }
 }
 
+impl<W: Write + Seek> TakeAudioSink for WavWriter<W> {
+    fn write_silence(&mut self, frames: u64) -> Result<bool, RecordingError> {
+        self.write_silence(frames).map(|()| false)
+    }
+
+    fn write_samples(&mut self, samples: &[i16]) -> Result<bool, RecordingError> {
+        self.write_samples(samples).map(|()| false)
+    }
+}
+
 impl WavWriter<File> {
-    fn finish(
-        mut self,
-        frames: u64,
-        gap_count: u64,
-        gap_frames: u64,
-        overflow_count: u64,
-        overflow_frames: u64,
-    ) -> Result<RecordingOutcome, RecordingError> {
-        write_header(&mut self.file, frames)
+    fn finish(mut self, stats: FinishStats) -> Result<RecordingOutcome, RecordingError> {
+        write_header(&mut self.file, stats.frames)
             .map_err(|error| recording_error(&self.partial_path, error))?;
         self.file
             .flush()
@@ -194,39 +130,8 @@ impl WavWriter<File> {
         self.file
             .sync_all()
             .map_err(|error| recording_error(&self.partial_path, error))?;
-        let incomplete = gap_count != 0 || overflow_count != 0;
-        let final_path = if incomplete {
-            self.final_path.with_extension("incomplete.wav")
-        } else {
-            self.final_path.clone()
-        };
-        if final_path.exists() {
-            return Err(recording_error(
-                &self.partial_path,
-                format!(
-                    "final recording path already exists: {}",
-                    final_path.display()
-                ),
-            ));
-        }
-        fs::rename(&self.partial_path, &final_path)
-            .map_err(|error| recording_error(&self.partial_path, error))?;
-        let status = if !incomplete {
-            RecordingStatus::Complete
-        } else {
-            RecordingStatus::Incomplete {
-                gap_count,
-                gap_frames,
-                overflow_count,
-                overflow_frames,
-            }
-        };
-        Ok(RecordingOutcome {
-            path: final_path,
-            frames_written: frames,
-            status,
-            size_limited: false,
-        })
+        publish_take(&self.partial_path, &self.final_path, stats)
+            .map_err(|error| recording_error(&self.partial_path, error))
     }
 }
 

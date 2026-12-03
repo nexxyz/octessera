@@ -1,6 +1,5 @@
 use media_recording::{
-    AudioOledRecording, LedColors, LedFrame, OledFrame, RecorderService, RecordingOutcome,
-    RecordingStartError, RecordingTap,
+    LedColors, LedFrame, OledFrame, RecordingOutcome, RecordingSession, RecordingTap,
 };
 use playback_runtime::PlaybackRuntime;
 use rodio::Source;
@@ -13,108 +12,9 @@ use tauri::Manager;
 pub(crate) type RecordingTapState = Arc<RwLock<Option<RecordingTap>>>;
 type AcceptedOledFrameState = Arc<RwLock<Option<(u64, Arc<[u8]>)>>>;
 
-#[derive(Clone, Copy)]
-enum RecordingMode {
-    Audio,
-    AudioOled,
-}
-
-struct DesktopRecorderServices {
-    audio: RecorderService,
-    audio_oled: RecorderService,
-    active: Option<RecordingMode>,
-    stop_requested: bool,
-}
-
-impl DesktopRecorderServices {
-    fn new(audio_directory: PathBuf, audio_oled_directory: PathBuf) -> Self {
-        Self {
-            audio: RecorderService::new(audio_directory),
-            audio_oled: RecorderService::new(audio_oled_directory),
-            active: None,
-            stop_requested: false,
-        }
-    }
-
-    fn start_audio(&mut self, max_minutes: u16) -> Result<RecordingTap, RecordingStartError> {
-        self.prepare_start()?;
-        let tap = self.audio.start_audio(max_minutes)?;
-        self.active = Some(RecordingMode::Audio);
-        Ok(tap)
-    }
-
-    fn start_audio_oled(
-        &mut self,
-        max_minutes: u16,
-    ) -> Result<AudioOledRecording, RecordingStartError> {
-        self.prepare_start()?;
-        let recording = self.audio_oled.start_audio_oled(max_minutes)?;
-        self.active = Some(RecordingMode::AudioOled);
-        Ok(recording)
-    }
-
-    fn prepare_start(&mut self) -> Result<(), RecordingStartError> {
-        if self.active.is_some() {
-            if self.is_recording() {
-                return Err(RecordingStartError::AlreadyActive);
-            }
-            self.stop_active()
-                .map_err(|error| RecordingStartError::Io(error.to_string()))?;
-        }
-        Ok(())
-    }
-
-    fn is_recording(&self) -> bool {
-        match self.active {
-            Some(RecordingMode::Audio) => self.audio.is_recording(),
-            Some(RecordingMode::AudioOled) => self.audio_oled.is_recording(),
-            None => false,
-        }
-    }
-
-    fn request_stop(&mut self) {
-        let Some(mode) = self.active else {
-            return;
-        };
-        match mode {
-            RecordingMode::Audio => self.audio.request_stop(),
-            RecordingMode::AudioOled => self.audio_oled.request_stop(),
-        }
-        self.stop_requested = true;
-    }
-
-    fn stop_active(&mut self) -> Result<Option<RecordingOutcome>, media_recording::RecordingError> {
-        self.stop_requested = false;
-        let Some(mode) = self.active.take() else {
-            return Ok(None);
-        };
-        match mode {
-            RecordingMode::Audio => self.audio.stop_audio(),
-            RecordingMode::AudioOled => self.audio_oled.stop_audio(),
-        }
-    }
-
-    fn poll_completed(
-        &mut self,
-    ) -> Result<Option<RecordingOutcome>, media_recording::RecordingError> {
-        let Some(mode) = self.active else {
-            return Ok(None);
-        };
-        let result = match mode {
-            RecordingMode::Audio => self.audio.poll_completed(),
-            RecordingMode::AudioOled => self.audio_oled.poll_completed(),
-        };
-        if !matches!(&result, Ok(None)) {
-            self.active = None;
-            self.stop_requested = false;
-        }
-        result
-    }
-}
-
 #[derive(Clone)]
 pub(crate) struct DesktopRecording {
-    recorder: Arc<Mutex<DesktopRecorderServices>>,
+    recorder: Arc<Mutex<RecordingSession>>,
     tap: RecordingTapState,
     oled: Arc<RwLock<Option<media_recording::OledIngress>>>,
     accepted_oled: AcceptedOledFrameState,
@@ -132,7 +32,7 @@ impl DesktopRecording {
         audio_oled_directory: PathBuf,
     ) -> Self {
         Self {
-            recorder: Arc::new(Mutex::new(DesktopRecorderServices::new(
+            recorder: Arc::new(Mutex::new(RecordingSession::new(
                 audio_directory,
                 audio_oled_directory,
             ))),
@@ -207,7 +107,7 @@ impl DesktopRecording {
             .lock()
             .map_err(|_| "recorder lock poisoned".to_string())?;
         self.clear_ingress()?;
-        recorder.stop_active().map_err(|error| error.to_string())
+        recorder.stop_audio().map_err(|error| error.to_string())
     }
 
     /// A manual Stop: the writer finalizes in the background, so the runtime
@@ -227,7 +127,7 @@ impl DesktopRecording {
     pub(crate) fn stop_pending(&self) -> bool {
         self.recorder
             .lock()
-            .is_ok_and(|recorder| recorder.active.is_some() && recorder.stop_requested)
+            .is_ok_and(|recorder| recorder.stop_requested())
     }
 
     /// The finished take, if any, and whether a manual Stop ended it.
@@ -242,7 +142,7 @@ impl DesktopRecording {
                 ));
             }
         };
-        let stop_requested = recorder.stop_requested;
+        let stop_requested = recorder.stop_requested();
         let result = recorder.poll_completed().map_err(|error| error.to_string());
         if !matches!(&result, Ok(None)) {
             self.clear_ingress()?;
@@ -460,8 +360,7 @@ fn parse_snapshot_led_colors(snapshot: &serde_json::Value) -> Option<LedColors> 
     )
 }
 
-mod partial_take_repair;
-pub(crate) use partial_take_repair::spawn_partial_take_repair;
-
+#[cfg(test)]
+mod partial_take_repair_tests;
 #[cfg(test)]
 mod recording_tests;

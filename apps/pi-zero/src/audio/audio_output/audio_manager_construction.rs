@@ -1,5 +1,5 @@
 use super::*;
-use crate::audio_recording::RecordingServices;
+use crate::audio_recording::recording_session;
 
 impl AudioManager {
     pub(super) fn new_with_opener(
@@ -22,7 +22,7 @@ impl AudioManager {
             }
         }
         let engine = AudioEngineOwner::new(ReplayCache::default());
-        let recorder = Arc::new(Mutex::new(RecordingServices::new(
+        let recorder = Arc::new(Mutex::new(recording_session(
             recordings_dir(),
             screen_recordings_dir(),
         )));

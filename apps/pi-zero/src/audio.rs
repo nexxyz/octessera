@@ -1,5 +1,4 @@
 use crate::audio_engine_owner::AudioEngineOwner;
-use crate::audio_recording::RecordingServices;
 #[cfg(board_not_orange)]
 use crate::audio_route::readiness as route_readiness;
 #[cfg(board_orange)]
@@ -8,6 +7,7 @@ use crate::audio_route::{AudioRouteRegistry, SelectedOutputs};
 #[cfg(board_not_orange)]
 pub(crate) use crate::audio_stream_health::AudioStreamHealth;
 use media_recording::OledIngress;
+use media_recording::RecordingSession;
 mod audio_defaults;
 mod audio_error;
 mod audio_output;
@@ -72,7 +72,7 @@ pub struct AudioService {
     #[cfg(board_not_orange)]
     required_jack_health: Option<AudioStreamHealth>,
     prep_result_rx: Arc<Mutex<Receiver<HostMessage>>>,
-    recorder: Arc<Mutex<RecordingServices>>,
+    recorder: Arc<Mutex<RecordingSession>>,
     mix_taps: audio_output::MixTapState,
     recording_oled: Arc<RwLock<Option<OledIngress>>>,
     accepted_oled_frame: Arc<RwLock<Option<PhysicalOledFrame>>>,

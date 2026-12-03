@@ -167,8 +167,8 @@ fn colliding_source_revisions_through_terminal_advance_physical_frames() {
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     let (audio, _, _, _) = crate::audio::test_service_with_recorder(
-        crate::audio_recording::RecordingServices::new(root.clone(), root.clone())
-            .with_writer_start(wait_for_recording_writer_gate),
+        crate::audio_recording::recording_session(root.clone(), root.clone())
+            .with_worker_start(wait_for_recording_writer_gate),
     );
     audio.start_recording_audio_oled_with_seed(1, None).unwrap();
     let mut cache = HardwareRenderCache::default();

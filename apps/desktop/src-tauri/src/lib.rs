@@ -103,7 +103,10 @@ pub fn run() {
                 }
                 Err(error) => eprintln!("second-instance hand-off unavailable: {error}"),
             }
-            recording::spawn_partial_take_repair([&recording_dir, &screen_recording_dir]);
+            media_recording::spawn_partial_take_repair(
+                [recording_dir.as_path(), screen_recording_dir.as_path()],
+                || {},
+            );
             let recording = recording::DesktopRecording::with_screen_directory(
                 recording_dir,
                 screen_recording_dir,
