@@ -247,46 +247,12 @@ impl SynthEngine {
     }
 
     pub(super) fn observe_bus_chain(&mut self, bus_idx: usize, input: f32, output: f32) {
-        let threshold = self.dsp_config.bus_idle_threshold;
-        let was_unassigned = self.bus_mix.chains[bus_idx].assigned_worker.is_none();
-        self.bus_mix.chains[bus_idx].observe(input, output, threshold, self.sample_rate);
-        if was_unassigned
-            && self.bus_mix.chains[bus_idx].assigned_worker.is_none()
-            && self.bus_mix.chains[bus_idx].cost_units() > 0
-            && BusChainOwner::is_loud(input, output, threshold)
-        {
-            if let Some(worker) = self.choose_bus_worker(self.bus_mix.chains[bus_idx].cost_units())
-            {
-                self.bus_mix.chains[bus_idx].assigned_worker = Some(worker);
-            }
-        }
-    }
-
-    pub(super) fn choose_bus_worker(&self, chain_cost: u16) -> Option<usize> {
-        let mut active_cost_units = self.source_worker_active_cost_units();
-        for chain in &self.bus_mix.chains {
-            let Some(worker) = chain.assigned_worker else {
-                continue;
-            };
-            if worker < active_cost_units.len() {
-                active_cost_units[worker] =
-                    active_cost_units[worker].saturating_add(chain.cost_units());
-            }
-        }
-        let load = self.source_worker_load.as_ref()?;
-        let projected: [u64; 2] = std::array::from_fn(|worker| {
-            let mut candidate = active_cost_units;
-            candidate[worker] = candidate[worker].saturating_add(chain_cost);
-            load.projected_ns(candidate)[worker]
-        });
-        Some(
-            projected
-                .into_iter()
-                .enumerate()
-                .min_by_key(|(_, value)| *value)
-                .map(|(worker, _)| worker)
-                .unwrap_or(0),
-        )
+        self.bus_mix.chains[bus_idx].observe(
+            input,
+            output,
+            self.dsp_config.bus_idle_threshold,
+            self.sample_rate,
+        );
     }
 
     pub(super) fn apply_master_fx_slots(&mut self, mut left: f32, mut right: f32) -> (f32, f32) {

@@ -1,7 +1,6 @@
 use super::retired_state::{
     store_retired_preview, store_retired_preview_buffer, PREVIEW_AUDITION_SLOTS,
 };
-use super::source_worker_placement;
 use super::voice_budget::split_steal;
 use super::*;
 
@@ -238,21 +237,7 @@ impl SynthEngine {
             None
         };
         let (victim_lane, faded_victim) = split_steal(victim_lane, first_inactive_lane);
-        let Some(lane) = source_worker_placement::admission_lane(
-            self,
-            slot,
-            SOURCE_WORKER_SYNTH_COST_UNITS,
-            victim_lane,
-            first_inactive_lane,
-            |engine| {
-                [
-                    engine.synth_voice_pool.first_inactive_lane_for_parity(0),
-                    engine.synth_voice_pool.first_inactive_lane_for_parity(1),
-                ]
-            },
-        ) else {
-            return;
-        };
+        let lane = victim_lane.or(first_inactive_lane).unwrap_or(0);
         let cfg = self.instruments[slot];
         let amp_env = EnvState::note_on(cfg.amp_env, self.sample_rate);
         let filt_env = EnvState::note_on(cfg.filter_env, self.sample_rate);

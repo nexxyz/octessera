@@ -11,23 +11,18 @@ pub(in crate::synth::engine) struct SourceWorkerLoad {
     quantum_ns: u64,
     pub(in crate::synth::engine) ewma_coefficient_ppm: u32,
     busy_ns_ewma: [u64; super::SOURCE_WORKER_COUNT],
-    ns_per_unit_ewma: [u64; super::SOURCE_WORKER_COUNT],
     observed_active_cost_units: [u16; super::SOURCE_WORKER_COUNT],
-    has_useful_measurement: [bool; super::SOURCE_WORKER_COUNT],
     observed: [bool; super::SOURCE_WORKER_COUNT],
 }
 
 impl SourceWorkerLoad {
     pub(in crate::synth::engine) fn new(frames: usize, sample_rate: u32) -> Self {
         let quantum_ns = render_quantum_ns(frames, sample_rate);
-        let seed_ns_per_unit = quantum_ns / u64::from(super::SOURCE_WORKER_MAX_COST_UNITS);
         Self {
             quantum_ns,
             ewma_coefficient_ppm: ewma_coefficient_ppm(quantum_ns),
             busy_ns_ewma: [0; super::SOURCE_WORKER_COUNT],
-            ns_per_unit_ewma: [seed_ns_per_unit; super::SOURCE_WORKER_COUNT],
             observed_active_cost_units: [0; super::SOURCE_WORKER_COUNT],
-            has_useful_measurement: [false; super::SOURCE_WORKER_COUNT],
             observed: [false; super::SOURCE_WORKER_COUNT],
         }
     }
@@ -57,17 +52,6 @@ impl SourceWorkerLoad {
                 observation.dsp_duration_ns,
                 self.ewma_coefficient_ppm,
             );
-            if observation.active_cost_units != 0 {
-                let sample_ns_per_unit = observation
-                    .dsp_duration_ns
-                    .saturating_div(u64::from(observation.active_cost_units));
-                self.ns_per_unit_ewma[worker] = ewma(
-                    self.ns_per_unit_ewma[worker],
-                    sample_ns_per_unit,
-                    self.ewma_coefficient_ppm,
-                );
-                self.has_useful_measurement[worker] = true;
-            }
             self.observed_active_cost_units[worker] = observation.active_cost_units;
             self.observed[worker] = true;
         }
@@ -89,9 +73,7 @@ impl SourceWorkerLoad {
             quantum_ns: self.quantum_ns,
             ewma_coefficient_ppm: self.ewma_coefficient_ppm,
             busy_ns_ewma: self.busy_ns_ewma,
-            ns_per_unit_ewma: self.ns_per_unit_ewma,
             observed_active_cost_units: self.observed_active_cost_units,
-            has_useful_measurement: self.has_useful_measurement,
             utilization_ppm,
             observed: self.observed,
         }

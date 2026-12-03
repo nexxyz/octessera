@@ -1,7 +1,6 @@
 use super::sample_voice_loop::{Hermite, SampleInterpolation, SampleVoiceLoop};
 #[cfg(test)]
 use super::sample_voice_renderer::render_sample_voice_frame;
-use super::source_worker_placement;
 use super::voice_budget::split_steal;
 use super::*;
 
@@ -129,21 +128,7 @@ impl SynthEngine {
             None
         };
         let (victim_lane, faded_victim) = split_steal(victim_lane, first_inactive_lane);
-        let Some(lane) = source_worker_placement::admission_lane(
-            self,
-            slot,
-            SOURCE_WORKER_SAMPLE_COST_UNITS,
-            victim_lane,
-            first_inactive_lane,
-            |engine| {
-                [
-                    engine.sample_voice_pool.first_inactive_lane_for_parity(0),
-                    engine.sample_voice_pool.first_inactive_lane_for_parity(1),
-                ]
-            },
-        ) else {
-            return;
-        };
+        let lane = victim_lane.or(first_inactive_lane).unwrap_or(0);
         let declick = victim_lane
             .and_then(|victim| self.sample_voice_pool.lane(victim))
             .filter(|victim| usize::from(victim.instrument_slot) == slot)

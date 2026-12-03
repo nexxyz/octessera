@@ -1,5 +1,4 @@
 use super::super::SynthEngine;
-use super::lease::OwnerLease;
 use super::lifecycle::SourceLanePartitionBundle;
 
 pub(super) fn take_source_partition_bundle(
@@ -32,17 +31,6 @@ pub(in crate::synth::engine) fn source_partitions_vacant(engine: &SynthEngine) -
     (0..2).all(|parity| {
         engine.synth_voice_pool.partition_is_vacant(parity)
             && engine.sample_voice_pool.partition_is_vacant(parity)
-    })
-}
-
-pub(super) fn with_both_source_partitions_read_only<R>(
-    engine: &mut SynthEngine,
-    first: &mut OwnerLease,
-    second: &mut OwnerLease,
-    inspect: impl FnOnce(&SynthEngine) -> R,
-) -> Result<R, ()> {
-    super::carrier_transfer::with_both_source_owners(engine, first, second, |engine, _| {
-        inspect(engine)
     })
 }
 

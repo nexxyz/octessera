@@ -26,73 +26,9 @@ pub struct SourceWorkerLoadSnapshot {
     pub quantum_ns: u64,
     pub ewma_coefficient_ppm: u32,
     pub busy_ns_ewma: [u64; SOURCE_WORKER_COUNT],
-    pub ns_per_unit_ewma: [u64; SOURCE_WORKER_COUNT],
     pub observed_active_cost_units: [u16; SOURCE_WORKER_COUNT],
-    pub has_useful_measurement: [bool; SOURCE_WORKER_COUNT],
     pub utilization_ppm: Option<u32>,
     pub observed: [bool; SOURCE_WORKER_COUNT],
-}
-
-impl SourceWorkerLoadSnapshot {
-    pub(super) fn choose_worker(
-        &self,
-        current_active_cost_units: [u16; SOURCE_WORKER_COUNT],
-        new_cost_units: u16,
-        prospective_victim: Option<(usize, u16)>,
-        inactive_lanes: [bool; SOURCE_WORKER_COUNT],
-    ) -> Option<usize> {
-        let mut active_cost_units = current_active_cost_units;
-        if let Some((victim_worker, victim_cost_units)) = prospective_victim {
-            if victim_worker >= SOURCE_WORKER_COUNT {
-                return None;
-            }
-            active_cost_units[victim_worker] =
-                active_cost_units[victim_worker].saturating_sub(victim_cost_units);
-        }
-        let victim_worker = prospective_victim.map(|(worker, _)| worker);
-        let mut selected_worker = None;
-        let mut selected_projection = u64::MAX;
-        for worker in 0..SOURCE_WORKER_COUNT {
-            if !inactive_lanes[worker] && victim_worker != Some(worker) {
-                continue;
-            }
-            let mut projected_active_cost_units = active_cost_units;
-            projected_active_cost_units[worker] =
-                projected_active_cost_units[worker].saturating_add(new_cost_units);
-            let projected_ns = self.projected_ns(projected_active_cost_units)[worker];
-            if selected_worker.is_none() || projected_ns < selected_projection {
-                selected_worker = Some(worker);
-                selected_projection = projected_ns;
-            }
-        }
-        selected_worker
-    }
-
-    pub fn projected_ns(
-        &self,
-        active_cost_units: [u16; SOURCE_WORKER_COUNT],
-    ) -> [u64; SOURCE_WORKER_COUNT] {
-        std::array::from_fn(|worker| self.projected_worker_ns(worker, active_cost_units[worker]))
-    }
-
-    fn projected_worker_ns(&self, worker: usize, active_cost_units: u16) -> u64 {
-        let baseline_units = self.observed_active_cost_units[worker];
-        let ns_per_unit = if self.has_useful_measurement[worker] {
-            self.ns_per_unit_ewma[worker]
-        } else {
-            self.quantum_ns / u64::from(SOURCE_WORKER_MAX_COST_UNITS)
-        };
-        let busy_ns = self.busy_ns_ewma[worker];
-        if active_cost_units >= baseline_units {
-            busy_ns.saturating_add(
-                ns_per_unit.saturating_mul(u64::from(active_cost_units - baseline_units)),
-            )
-        } else {
-            busy_ns.saturating_sub(
-                ns_per_unit.saturating_mul(u64::from(baseline_units - active_cost_units)),
-            )
-        }
-    }
 }
 
 #[cfg(all(test, feature = "routing-tree-executor"))]
@@ -126,24 +62,6 @@ mod tests {
         }
         assert_eq!(ewma_coefficient_ppm(EWMA_WINDOW_NS), EWMA_SCALE as u32);
         assert_eq!(ewma_coefficient_ppm(EWMA_WINDOW_NS + 1), EWMA_SCALE as u32);
-    }
-
-    #[test]
-    fn unseen_calibration_is_seeded_and_empty_observations_retain_it() {
-        let mut load = SourceWorkerLoad::new(128, 48_000);
-        let seed = render_quantum_ns(128, 48_000) / u64::from(SOURCE_WORKER_MAX_COST_UNITS);
-        assert_eq!(load.snapshot().ns_per_unit_ewma, [seed; 2]);
-        assert!(load.observe_pair([
-            SourceWorkerLoadObservation {
-                dsp_duration_ns: 20_000,
-                active_cost_units: 0,
-            },
-            SourceWorkerLoadObservation {
-                dsp_duration_ns: 30_000,
-                active_cost_units: 0,
-            },
-        ]));
-        assert_eq!(load.snapshot().ns_per_unit_ewma, [seed; 2]);
     }
 
     #[test]
@@ -188,87 +106,6 @@ mod tests {
     }
 
     #[test]
-    fn seed_and_projection_use_nanoseconds_only() {
-        let load = SourceWorkerLoad::new(128, 48_000);
-        let snapshot = load.snapshot();
-        let seed = snapshot.quantum_ns / u64::from(SOURCE_WORKER_MAX_COST_UNITS);
-        assert_eq!(snapshot.quantum_ns, 2_666_666);
-        assert_eq!(snapshot.ns_per_unit_ewma, [seed; 2]);
-        assert_eq!(snapshot.projected_ns([3, 160]), [seed * 3, seed * 160]);
-    }
-
-    #[test]
-    fn empty_baseline_keeps_measured_scratch_time_and_uses_seed_for_units() {
-        let snapshot = SourceWorkerLoadSnapshot {
-            quantum_ns: 1_000_000,
-            ewma_coefficient_ppm: 1_000_000,
-            busy_ns_ewma: [1_000, 2_000],
-            ns_per_unit_ewma: [9, 9],
-            observed_active_cost_units: [0, 0],
-            has_useful_measurement: [false, false],
-            utilization_ppm: None,
-            observed: [true, true],
-        };
-        let seed = snapshot.quantum_ns / u64::from(SOURCE_WORKER_MAX_COST_UNITS);
-        assert_eq!(
-            snapshot.projected_ns([3, 4]),
-            [1_000 + seed * 3, 2_000 + seed * 4]
-        );
-    }
-
-    #[test]
-    fn worker_choice_ties_at_zero_and_uses_measured_ns_per_unit() {
-        let snapshot = SourceWorkerLoadSnapshot {
-            quantum_ns: 1_000_000,
-            ewma_coefficient_ppm: 1_000_000,
-            busy_ns_ewma: [0, 0],
-            ns_per_unit_ewma: [100, 10],
-            observed_active_cost_units: [0, 0],
-            has_useful_measurement: [true, true],
-            utilization_ppm: None,
-            observed: [true, true],
-        };
-        assert_eq!(
-            snapshot.choose_worker([0, 0], 3, None, [true, true]),
-            Some(1)
-        );
-        assert_eq!(
-            SourceWorkerLoadSnapshot {
-                ns_per_unit_ewma: [10, 10],
-                ..snapshot
-            }
-            .choose_worker([0, 0], 3, None, [true, true]),
-            Some(0)
-        );
-        assert_eq!(
-            SourceWorkerLoadSnapshot {
-                ns_per_unit_ewma: [u64::MAX, 10],
-                ..snapshot
-            }
-            .choose_worker([0, 0], 3, None, [true, false]),
-            Some(0)
-        );
-    }
-
-    #[test]
-    fn worker_choice_subtracts_victim_before_adding_new_cost() {
-        let snapshot = SourceWorkerLoadSnapshot {
-            quantum_ns: 1_000_000,
-            ewma_coefficient_ppm: 1_000_000,
-            busy_ns_ewma: [0, 0],
-            ns_per_unit_ewma: [10, 10],
-            observed_active_cost_units: [0, 0],
-            has_useful_measurement: [true, true],
-            utilization_ppm: None,
-            observed: [true, true],
-        };
-        assert_eq!(
-            snapshot.choose_worker([3, 0], 3, Some((0, 3)), [false, true]),
-            Some(0)
-        );
-    }
-
-    #[test]
     fn utilization_uses_the_full_render_quantum_and_max_worker() {
         let mut load = SourceWorkerLoad::new(12000, 48_000);
         assert!(load.observe_pair([
@@ -282,60 +119,6 @@ mod tests {
             },
         ]));
         assert_eq!(load.snapshot().utilization_ppm, Some(2_000_000));
-    }
-
-    #[test]
-    fn fixed_scratch_overhead_does_not_make_a_full_worker_appear_cheaper() {
-        let snapshot = SourceWorkerLoadSnapshot {
-            quantum_ns: 1_000_000,
-            ewma_coefficient_ppm: 1_000_000,
-            busy_ns_ewma: [1_250, 1_000],
-            ns_per_unit_ewma: [1, 200],
-            observed_active_cost_units: [100, 1],
-            has_useful_measurement: [true, true],
-            utilization_ppm: None,
-            observed: [true, true],
-        };
-        assert_eq!(snapshot.projected_ns([100, 1]), [1_250, 1_000]);
-        assert_eq!(snapshot.projected_ns([101, 2]), [1_251, 1_200]);
-        assert_eq!(
-            snapshot.choose_worker([100, 1], 1, None, [true, true]),
-            Some(1)
-        );
-    }
-
-    #[test]
-    fn projection_saturates_bounded_addition_and_subtraction() {
-        let snapshot = SourceWorkerLoadSnapshot {
-            quantum_ns: 1_000_000,
-            ewma_coefficient_ppm: 1_000_000,
-            busy_ns_ewma: [u64::MAX, 0],
-            ns_per_unit_ewma: [u64::MAX, u64::MAX],
-            observed_active_cost_units: [0, u16::MAX],
-            has_useful_measurement: [true, true],
-            utilization_ppm: None,
-            observed: [true, true],
-        };
-        assert_eq!(snapshot.projected_ns([u16::MAX, 0]), [u64::MAX, 0]);
-    }
-
-    #[test]
-    fn projection_anchors_at_measured_busy_and_applies_only_unit_delta() {
-        let mut load = SourceWorkerLoad::new(12_000, 48_000);
-        assert!(load.observe_pair([
-            SourceWorkerLoadObservation {
-                dsp_duration_ns: 100_000,
-                active_cost_units: 10,
-            },
-            SourceWorkerLoadObservation {
-                dsp_duration_ns: 200_000,
-                active_cost_units: 20,
-            },
-        ]));
-        let snapshot = load.snapshot();
-        assert_eq!(snapshot.projected_ns([10, 20]), [100_000, 200_000]);
-        assert_eq!(snapshot.projected_ns([13, 17]), [130_000, 170_000]);
-        assert_eq!(snapshot.projected_ns([7, 23]), [70_000, 230_000]);
     }
 
     #[test]

@@ -23,7 +23,6 @@ impl SynthEngine {
             preview_sample_next_order: 0,
             pending_render_retired: RetiredAudioState::default(),
             render_plan: RenderPlan::new(),
-            source_worker_load: None,
             slot_route: [0; INSTRUMENT_SLOT_COUNT],
             slot_pan_pos: [DEFAULT_PAN_POSITIONS / 2; INSTRUMENT_SLOT_COUNT],
             slot_pan_gains: [pan_gains(DEFAULT_PAN_POSITIONS / 2, DEFAULT_PAN_POSITIONS);

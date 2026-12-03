@@ -44,10 +44,6 @@ impl SampleVoicePartition {
         &mut self.lanes
     }
 
-    pub(super) fn active_count(&self) -> usize {
-        self.lanes.iter().filter(|voice| voice.active).count()
-    }
-
     fn rebuild_render_lanes(&mut self, lane_slots: &[Option<usize>; SAMPLE_VOICE_LANE_CAPACITY]) {
         let mut count = 0;
         for (global_lane, owner) in lane_slots.iter().enumerate() {
@@ -171,27 +167,11 @@ impl SampleVoicePool {
         )
     }
 
-    pub(super) fn active_count_for_parity(&self, parity: usize) -> Option<usize> {
-        self.partitions
-            .get(parity)?
-            .as_ref()
-            .map(|partition| partition.active_count())
-    }
-
     pub(super) fn first_inactive_lane(&self) -> Option<usize> {
         if !self.partitions_home() {
             return None;
         }
         (0..SAMPLE_VOICE_LANE_CAPACITY)
-            .find(|lane| self.lane(*lane).is_some_and(|voice| !voice.active))
-    }
-
-    pub(super) fn first_inactive_lane_for_parity(&self, parity: usize) -> Option<usize> {
-        if parity >= VOICE_PARTITION_COUNT || !self.partitions_home() {
-            return None;
-        }
-        (parity..SAMPLE_VOICE_LANE_CAPACITY)
-            .step_by(VOICE_PARTITION_COUNT)
             .find(|lane| self.lane(*lane).is_some_and(|voice| !voice.active))
     }
 

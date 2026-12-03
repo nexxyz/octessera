@@ -261,22 +261,6 @@ fn duck_reads_pre_chain_inputs_independently_of_bus_processing_order() {
 }
 
 #[test]
-fn projected_assignment_is_sticky_and_ties_choose_worker_zero() {
-    let mut engine = SynthEngine::new(48_000);
-    engine.source_worker_load = Some(load([0, 0], [1, 1]));
-    engine.bus_mix.chains = vec![test_owner(2), test_owner(2)];
-    assert_eq!(engine.choose_bus_worker(2), Some(0));
-    engine.bus_mix.chains[0].assigned_worker = Some(0);
-    assert_eq!(engine.choose_bus_worker(2), Some(1));
-
-    engine.observe_bus_chain(1, 1.0, 1.0);
-    assert_eq!(engine.bus_mix.chains[1].assigned_worker, Some(1));
-    engine.source_worker_load = Some(load([0, 0], [100, 1]));
-    engine.observe_bus_chain(1, 1.0, 1.0);
-    assert_eq!(engine.bus_mix.chains[1].assigned_worker, Some(1));
-}
-
-#[test]
 fn inactivity_boundaries_and_signal_rules_are_exact_at_both_rates() {
     for sample_rate in [44_100, 48_000] {
         let required = (u64::from(sample_rate) * 250 / 1000) as usize;
@@ -423,19 +407,6 @@ fn test_owner(cost: u16) -> BusChainOwner {
         [FxBusState::None, FxBusState::None, FxBusState::None],
         [cost, 0, 0],
     )
-}
-
-fn load(busy_ns_ewma: [u64; 2], ns_per_unit_ewma: [u64; 2]) -> SourceWorkerLoadSnapshot {
-    SourceWorkerLoadSnapshot {
-        quantum_ns: 1_000_000,
-        ewma_coefficient_ppm: 1_000_000,
-        busy_ns_ewma,
-        ns_per_unit_ewma,
-        observed_active_cost_units: [0, 0],
-        has_useful_measurement: [true, true],
-        utilization_ppm: None,
-        observed: [true, true],
-    }
 }
 
 fn four_bus_config() -> InstrumentsConfig {

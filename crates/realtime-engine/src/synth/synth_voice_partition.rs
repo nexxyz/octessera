@@ -51,10 +51,6 @@ impl SynthVoicePartition {
         ))
     }
 
-    pub(super) fn active_count(&self) -> usize {
-        self.lanes.iter().filter(|voice| voice.active).count()
-    }
-
     pub(super) fn rebuild_render_lanes(
         &mut self,
         lane_slots: &[Option<usize>; SYNTH_VOICE_LANE_CAPACITY],

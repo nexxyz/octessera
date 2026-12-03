@@ -20,18 +20,6 @@ struct OwnerReturnData {
     routing_tree: Option<super::super::routing_tree::worker::RoutingTreeOwnerData>,
 }
 
-pub(super) fn with_both_source_owners<R>(
-    engine: &mut SynthEngine,
-    first: &mut OwnerLease,
-    second: &mut OwnerLease,
-    operation: impl FnOnce(
-        &mut SynthEngine,
-        &mut [Option<BusChainCarrier>; super::super::super::types::BUS_COUNT],
-    ) -> R,
-) -> Result<R, ()> {
-    with_both_source_owners_inner(engine, first, second, false, operation)
-}
-
 pub(super) fn with_both_source_owners_for_routing_tree_controls<R>(
     engine: &mut SynthEngine,
     first: &mut OwnerLease,
@@ -41,7 +29,7 @@ pub(super) fn with_both_source_owners_for_routing_tree_controls<R>(
         &mut [Option<BusChainCarrier>; super::super::super::types::BUS_COUNT],
     ) -> Result<R, ()>,
 ) -> Result<R, ()> {
-    with_both_source_owners_inner(engine, first, second, true, |engine, carriers| {
+    with_both_source_owners_inner(engine, first, second, |engine, carriers| {
         if !super::super::routing_tree::state::sync_routing_tree_spread_states_to_engine(
             engine, carriers,
         ) {
@@ -61,7 +49,6 @@ fn with_both_source_owners_inner<R>(
     engine: &mut SynthEngine,
     first: &mut OwnerLease,
     second: &mut OwnerLease,
-    routing_tree_controls: bool,
     operation: impl FnOnce(
         &mut SynthEngine,
         &mut [Option<BusChainCarrier>; super::super::super::types::BUS_COUNT],
@@ -84,32 +71,30 @@ fn with_both_source_owners_inner<R>(
         second.restore_owner(second_owner);
         return Err(());
     }
-    if routing_tree_controls {
-        let Some(assignment) = engine.routing_tree_assignment() else {
-            first.restore_owner(first_owner);
-            second.restore_owner(second_owner);
-            return Err(());
-        };
-        let Some(first_routing_tree) = first_owner.routing_tree.as_ref() else {
-            first.restore_owner(first_owner);
-            second.restore_owner(second_owner);
-            return Err(());
-        };
-        let Some(second_routing_tree) = second_owner.routing_tree.as_ref() else {
-            first.restore_owner(first_owner);
-            second.restore_owner(second_owner);
-            return Err(());
-        };
-        if !super::super::routing_tree::state::preflight_owner_state(
-            engine,
-            &assignment,
-            first_routing_tree,
-            second_routing_tree,
-        ) {
-            first.restore_owner(first_owner);
-            second.restore_owner(second_owner);
-            return Err(());
-        }
+    let Some(assignment) = engine.routing_tree_assignment() else {
+        first.restore_owner(first_owner);
+        second.restore_owner(second_owner);
+        return Err(());
+    };
+    let Some(first_routing_tree) = first_owner.routing_tree.as_ref() else {
+        first.restore_owner(first_owner);
+        second.restore_owner(second_owner);
+        return Err(());
+    };
+    let Some(second_routing_tree) = second_owner.routing_tree.as_ref() else {
+        first.restore_owner(first_owner);
+        second.restore_owner(second_owner);
+        return Err(());
+    };
+    if !super::super::routing_tree::state::preflight_owner_state(
+        engine,
+        &assignment,
+        first_routing_tree,
+        second_routing_tree,
+    ) {
+        first.restore_owner(first_owner);
+        second.restore_owner(second_owner);
+        return Err(());
     }
     let OwnerEnvelope {
         parity: first_parity,
@@ -130,40 +115,30 @@ fn with_both_source_owners_inner<R>(
         install_source_partition_bundle_after_check(engine, first_parity, first_partitions);
         install_source_partition_bundle_after_check(engine, second_parity, second_partitions);
         install_bus_chain_owners_after_check(engine, &mut bus_carriers);
-        if routing_tree_controls {
-            let Some(first_routing_tree) = first_routing_tree.as_mut() else {
-                panic!("routing-tree owner state missing");
-            };
-            let Some(second_routing_tree) = second_routing_tree.as_mut() else {
-                panic!("routing-tree owner state missing");
-            };
-            if !super::super::routing_tree::state::move_owner_state_to_engine(
-                engine,
-                first_routing_tree,
-                second_routing_tree,
-            ) {
-                panic!("routing-tree owner state transfer failed");
-            }
+        let Some(first_routing_tree) = first_routing_tree.as_mut() else {
+            panic!("routing-tree owner state missing");
+        };
+        let Some(second_routing_tree) = second_routing_tree.as_mut() else {
+            panic!("routing-tree owner state missing");
+        };
+        if !super::super::routing_tree::state::move_owner_state_to_engine(
+            engine,
+            first_routing_tree,
+            second_routing_tree,
+        ) {
+            panic!("routing-tree owner state transfer failed");
         }
         let result = operation(engine, &mut bus_carriers);
-        if routing_tree_controls {
-            let Some(assignment) = engine.routing_tree_assignment() else {
-                panic!("routing-tree assignment missing after control");
-            };
-            let Some(first_routing_tree) = first_routing_tree.as_mut() else {
-                panic!("routing-tree owner state missing");
-            };
-            let Some(second_routing_tree) = second_routing_tree.as_mut() else {
-                panic!("routing-tree owner state missing");
-            };
-            if !super::super::routing_tree::state::move_engine_state_to_owners(
-                engine,
-                &assignment,
-                first_routing_tree,
-                second_routing_tree,
-            ) {
-                panic!("routing-tree owner state transfer failed");
-            }
+        let Some(assignment) = engine.routing_tree_assignment() else {
+            panic!("routing-tree assignment missing after control");
+        };
+        if !super::super::routing_tree::state::move_engine_state_to_owners(
+            engine,
+            &assignment,
+            first_routing_tree,
+            second_routing_tree,
+        ) {
+            panic!("routing-tree owner state transfer failed");
         }
         let partitions = take_source_partition_bundles(engine);
         let carriers = take_bus_chain_owners(engine, &mut bus_carriers);

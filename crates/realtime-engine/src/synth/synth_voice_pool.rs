@@ -125,27 +125,11 @@ impl SynthVoicePool {
         )
     }
 
-    pub(super) fn active_count_for_parity(&self, parity: usize) -> Option<usize> {
-        self.partitions
-            .get(parity)?
-            .as_ref()
-            .map(|partition| partition.active_count())
-    }
-
     pub(super) fn first_inactive_lane(&self) -> Option<usize> {
         if !self.partitions_home() {
             return None;
         }
         (0..SYNTH_VOICE_LANE_CAPACITY)
-            .find(|lane| self.lane(*lane).is_some_and(|voice| !voice.active))
-    }
-
-    pub(super) fn first_inactive_lane_for_parity(&self, parity: usize) -> Option<usize> {
-        if parity >= VOICE_PARTITION_COUNT || !self.partitions_home() {
-            return None;
-        }
-        (parity..SYNTH_VOICE_LANE_CAPACITY)
-            .step_by(VOICE_PARTITION_COUNT)
             .find(|lane| self.lane(*lane).is_some_and(|voice| !voice.active))
     }
 

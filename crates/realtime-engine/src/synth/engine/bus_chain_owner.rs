@@ -462,17 +462,6 @@ impl BusChainOwner {
         self.render_hold_frames > 0
     }
 
-    pub(super) fn is_loud(
-        routed_input: f32,
-        post_chain_output: f32,
-        threshold: BusIdleThreshold,
-    ) -> bool {
-        !(routed_input.is_finite()
-            && post_chain_output.is_finite()
-            && routed_input.abs() <= threshold.amplitude()
-            && post_chain_output.abs() <= threshold.amplitude())
-    }
-
     fn refresh_active_slots(&mut self) {
         let (active_slot_indices, active_slot_count) = active_slots(&self.slot_params);
         self.active_slot_indices = active_slot_indices;

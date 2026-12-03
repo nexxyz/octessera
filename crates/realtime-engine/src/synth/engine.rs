@@ -105,9 +105,6 @@ mod source_lane_prefix_tests;
 mod source_worker;
 mod source_worker_health;
 mod source_worker_load;
-mod source_worker_placement;
-#[cfg(test)]
-mod source_worker_placement_tests;
 mod source_worker_protocol;
 mod source_worker_retirement;
 #[cfg(test)]
@@ -156,8 +153,10 @@ pub use source_worker_retirement::SourceWorkerHoldControl;
 pub use source_worker_retirement::SourceWorkerRetirement;
 
 use block_slot_scratch::BlockSlotScratch;
+use bus_chain_owner::BusChainFrameOutput;
+#[cfg(test)]
+use bus_chain_owner::BusChainOwner;
 pub use bus_chain_owner::BUS_CHAIN_SLOT_COST_UNITS;
-use bus_chain_owner::{BusChainFrameOutput, BusChainOwner};
 use bus_mix_state::BusMixState;
 use control::MOMENTARY_FX_CAPACITY;
 #[cfg(test)]
@@ -199,7 +198,6 @@ pub struct SynthEngine {
     preview_sample_next_order: u64,
     pending_render_retired: RetiredAudioState,
     render_plan: RenderPlan,
-    source_worker_load: Option<SourceWorkerLoadSnapshot>,
     slot_route: [usize; INSTRUMENT_SLOT_COUNT],
     slot_pan_pos: [usize; INSTRUMENT_SLOT_COUNT],
     slot_pan_gains: [(f32, f32); INSTRUMENT_SLOT_COUNT],

@@ -1,7 +1,6 @@
 use super::super::SynthEngine;
 #[cfg(test)]
 use super::carrier_transfer;
-use super::transfer;
 use super::{SourceWorkerMode, SourceWorkerRuntime};
 
 impl SourceWorkerRuntime {
@@ -28,31 +27,7 @@ impl SourceWorkerRuntime {
                 Ok(inspect(engine))
             });
         }
-        if self.mode == SourceWorkerMode::Inline {
-            return Some(inspect(engine));
-        }
-        self.reclaim_available(engine);
-        if !self.home_is_ready() {
-            return None;
-        }
-        let mut first = self.lease_home(0)?;
-        let Some(mut second) = self.lease_home(1) else {
-            first.return_fault();
-            return None;
-        };
-        match transfer::with_both_source_partitions_read_only(
-            engine,
-            &mut first,
-            &mut second,
-            inspect,
-        ) {
-            Ok(result) => {
-                first.return_home();
-                second.return_home();
-                Some(result)
-            }
-            Err(()) => None,
-        }
+        Some(inspect(engine))
     }
 
     #[cfg(test)]

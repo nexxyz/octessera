@@ -3,8 +3,7 @@ use super::super::source_worker_health::SourceWorkerHealth;
 use super::super::source_worker_protocol::SourceWorkerMode;
 use super::super::SynthEngine;
 use super::carrier_transfer;
-use super::{SourceWorkerLoadSnapshot, SourceWorkerRuntime};
-use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
+use super::SourceWorkerRuntime;
 
 impl SourceWorkerRuntime {
     pub(in crate::synth::engine) fn with_routing_tree_controls_ready<R>(
@@ -41,16 +40,12 @@ impl SourceWorkerRuntime {
             &mut second,
             &context,
         );
-        let load = self.load_snapshot();
         let result = carrier_transfer::with_both_source_owners_for_routing_tree_controls(
             engine,
             &mut first,
             &mut second,
             |engine, _| {
-                engine.with_source_worker_load(load, |engine| {
-                    engine
-                        .with_routing_tree_source_event_sample_clock(effective_sample_clock, apply)
-                })
+                engine.with_routing_tree_source_event_sample_clock(effective_sample_clock, apply)
             },
         );
         match result {
@@ -63,23 +58,6 @@ impl SourceWorkerRuntime {
                 self.latch_completion_failure(0b11);
                 None
             }
-        }
-    }
-}
-
-impl SynthEngine {
-    fn with_source_worker_load<R>(
-        &mut self,
-        load: Option<SourceWorkerLoadSnapshot>,
-        apply: impl FnOnce(&mut SynthEngine) -> R,
-    ) -> R {
-        let previous = self.source_worker_load;
-        self.source_worker_load = load;
-        let result = catch_unwind(AssertUnwindSafe(|| apply(self)));
-        self.source_worker_load = previous;
-        match result {
-            Ok(result) => result,
-            Err(payload) => resume_unwind(payload),
         }
     }
 }
