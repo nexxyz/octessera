@@ -76,7 +76,7 @@ fn publish_fatal_at(path: &Path, code: StartupFatalCode) -> Result<(), String> {
     directory.validate_entries()?;
     write_fatal(
         &directory,
-        &StartupFatal::new(directory.identity.boot_id.clone(), code),
+        &StartupFatal::new(directory.boot_id.clone(), code),
     )
 }
 
@@ -102,7 +102,7 @@ fn native_attach_at(path: &Path) -> Result<NativeOledGuard, String> {
     let lock = open_lock(&directory, false)?;
     acquire_native_lock(&lock)?;
     let status = read_status(&directory)?.ok_or_else(|| "OLED status disappeared".to_string())?;
-    if status.boot_id != directory.identity.boot_id {
+    if status.boot_id != directory.boot_id {
         return Err("OLED status belongs to a different boot".into());
     }
     if !matches!(
@@ -124,7 +124,7 @@ fn native_attach_at(path: &Path) -> Result<NativeOledGuard, String> {
     if stop.boot_id != status.boot_id || stop.request_id != request {
         return Err("OLED stop request does not match status".into());
     }
-    let boot_id = directory.identity.boot_id.clone();
+    let boot_id = directory.boot_id.clone();
     let cycle_count = status.cycle_count;
     write_status(
         &directory,
@@ -151,7 +151,7 @@ pub(crate) fn native_guard_for_test(path: &Path) -> Result<NativeOledGuard, Stri
     let directory = HandoffDirectory::open_runtime_at(path)?;
     let status = HandoffStatus::new(
         HandoffPhase::Released,
-        directory.identity.boot_id.clone(),
+        directory.boot_id.clone(),
         7,
         Some("0123456789abcdef0123456789abcdef".into()),
     );

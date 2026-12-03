@@ -1,8 +1,5 @@
 use super::*;
-use crate::setup_portal_files::{
-    create_request_marker_with_publisher_for_test, validate_public_metadata, SetupFileError,
-    SetupFileKind, SetupMetadata, SetupPortalPaths,
-};
+use crate::setup_portal_files::SetupPortalPaths;
 use playback_runtime::{
     RuntimePlatformEffect, RuntimeSetupPortalDisposition, RuntimeSetupPortalErrorCode,
     RuntimeSetupPortalPhase, RuntimeStoreResult,
@@ -135,36 +132,6 @@ fn result(message: HostMessage) -> RuntimeStoreResult {
     result
 }
 
-#[test]
-fn metadata_seam_rejects_wrong_owner_group_mode_and_types() {
-    let valid = SetupMetadata::regular(0, 7, 0o640, 10);
-    assert!(validate_public_metadata(valid, 0, 7, 0o640, false).is_ok());
-    for metadata in [
-        SetupMetadata {
-            uid: Some(1),
-            ..valid
-        },
-        SetupMetadata {
-            gid: Some(8),
-            ..valid
-        },
-        SetupMetadata {
-            mode: 0o644,
-            ..valid
-        },
-        SetupMetadata { nlink: 2, ..valid },
-        SetupMetadata {
-            kind: SetupFileKind::Symlink,
-            ..valid
-        },
-    ] {
-        assert!(validate_public_metadata(metadata, 0, 7, 0o640, false).is_err());
-    }
-    assert!(
-        validate_public_metadata(SetupMetadata::directory(0, 7, 0o750), 0, 7, 0o750, true).is_ok()
-    );
-}
-
 #[cfg(unix)]
 #[test]
 fn fixed_marker_is_exact_private_and_create_new_rejects_existing_and_symlink() {
@@ -183,32 +150,14 @@ fn fixed_marker_is_exact_private_and_create_new_rejects_existing_and_symlink() {
     );
     assert_eq!(
         create_request_marker(&directory.paths.request),
-        Err(SetupFileError::Exists)
+        Err(RuntimeFileErrorKind::Exists)
     );
     fs::remove_file(&directory.paths.request).unwrap();
     std::os::unix::fs::symlink(directory.root.join("missing"), &directory.paths.request).unwrap();
     assert_eq!(
         create_request_marker(&directory.paths.request),
-        Err(SetupFileError::Unsafe)
+        Err(RuntimeFileErrorKind::Unsafe)
     );
-}
-
-#[cfg(any(unix, windows))]
-#[test]
-fn marker_publication_never_exposes_partial_final_content() {
-    let directory = TestDirectory::new();
-    prepare_request_parent(directory.paths.request.parent().unwrap());
-    let result = create_request_marker_with_publisher_for_test(
-        &directory.paths.request,
-        |source, destination| {
-            assert_eq!(fs::read(source).unwrap(), b"start\n");
-            assert!(!destination.exists());
-            fs::rename(source, destination).unwrap();
-            Ok(())
-        },
-    );
-    assert_eq!(result, Ok(()));
-    assert_eq!(fs::read(&directory.paths.request).unwrap(), b"start\n");
 }
 
 #[cfg(unix)]
@@ -221,7 +170,7 @@ fn marker_parent_requires_current_private_real_directory() {
     fs::set_permissions(parent, fs::Permissions::from_mode(0o750)).unwrap();
     assert_eq!(
         create_request_marker(&directory.paths.request),
-        Err(SetupFileError::Unsafe)
+        Err(RuntimeFileErrorKind::Unsafe)
     );
 }
 
@@ -432,7 +381,7 @@ fn status_envelope_is_single_current_file_and_rejects_identity_fields() {
 fn start_failure_is_identified() {
     let message = start_failure_message(
         &request("local-failure", 6),
-        SetupPortalFailure::from_file(SetupFileError::Permission),
+        SetupPortalFailure::from_file(RuntimeFileErrorKind::Permission),
     );
     let result = result(message);
     assert!(matches!(

@@ -18,12 +18,12 @@ pub(super) fn animator_start_at(path: &Path) -> Result<AnimatorHandoff, String> 
     flock(&lock, true)?;
     directory.validate_entries()?;
     match read_status(&directory)? {
-        Some(status) if status.boot_id == directory.identity.boot_id => {
+        Some(status) if status.boot_id == directory.boot_id => {
             return Err("OLED handoff already exists for this boot; refusing to clobber it".into())
         }
         Some(status) => {
             if let Some(stop) = read_stop(&directory)? {
-                if stop.boot_id == directory.identity.boot_id {
+                if stop.boot_id == directory.boot_id {
                     return Err("OLED stop request already exists for this boot".into());
                 }
                 if stop.boot_id != status.boot_id {
@@ -34,7 +34,7 @@ pub(super) fn animator_start_at(path: &Path) -> Result<AnimatorHandoff, String> 
         }
         None => {
             if let Some(stop) = read_stop(&directory)? {
-                if stop.boot_id == directory.identity.boot_id {
+                if stop.boot_id == directory.boot_id {
                     return Err("OLED stop request already exists for this boot".into());
                 }
                 cleanup_previous_state(&directory)?;
@@ -42,7 +42,7 @@ pub(super) fn animator_start_at(path: &Path) -> Result<AnimatorHandoff, String> 
         }
     }
     cleanup_temporary_files(&directory)?;
-    let boot_id = directory.identity.boot_id.clone();
+    let boot_id = directory.boot_id.clone();
     write_status(
         &directory,
         &HandoffStatus::new(HandoffPhase::Animating, boot_id.clone(), 0, None),

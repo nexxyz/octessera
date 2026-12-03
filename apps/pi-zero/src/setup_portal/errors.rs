@@ -1,4 +1,4 @@
-use crate::setup_portal_files::SetupFileError;
+use crate::validated_runtime_dir::RuntimeFileErrorKind;
 use playback_runtime::RuntimeSetupPortalErrorCode;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -17,16 +17,16 @@ pub(crate) struct SetupPortalFailure {
 }
 
 impl SetupPortalFailure {
-    pub(crate) fn from_file(error: SetupFileError) -> Self {
+    pub(crate) fn from_file(error: RuntimeFileErrorKind) -> Self {
         Self {
             kind: match error {
-                SetupFileError::Missing => SetupPortalFailureKind::Unavailable,
-                SetupFileError::Exists => SetupPortalFailureKind::AlreadyRunning,
-                SetupFileError::Permission => SetupPortalFailureKind::Permission,
-                SetupFileError::Unsafe => SetupPortalFailureKind::Unsafe,
-                SetupFileError::Oversized => SetupPortalFailureKind::Malformed,
-                SetupFileError::Io => SetupPortalFailureKind::Operation,
-                SetupFileError::Published => SetupPortalFailureKind::Operation,
+                RuntimeFileErrorKind::Missing => SetupPortalFailureKind::Unavailable,
+                RuntimeFileErrorKind::Exists => SetupPortalFailureKind::AlreadyRunning,
+                RuntimeFileErrorKind::Permission => SetupPortalFailureKind::Permission,
+                RuntimeFileErrorKind::Unsafe => SetupPortalFailureKind::Unsafe,
+                RuntimeFileErrorKind::Oversized => SetupPortalFailureKind::Malformed,
+                RuntimeFileErrorKind::Io => SetupPortalFailureKind::Operation,
+                RuntimeFileErrorKind::Published => SetupPortalFailureKind::Operation,
             },
         }
     }

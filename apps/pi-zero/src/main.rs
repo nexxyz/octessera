@@ -107,6 +107,7 @@ mod user_data_archive;
 mod user_data_restore;
 mod user_data_transfer;
 mod utility_mode;
+mod validated_runtime_dir;
 
 #[cfg(board_orange)]
 use orange_runtime as board_startup;

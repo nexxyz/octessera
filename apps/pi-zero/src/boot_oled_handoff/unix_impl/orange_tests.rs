@@ -133,10 +133,7 @@ fn fatal_is_not_cleared_when_native_attach_fails() {
     let directory = HandoffDirectory::open_existing_at(&path).unwrap();
     write_fatal(
         &directory,
-        &StartupFatal::new(
-            directory.identity.boot_id.clone(),
-            StartupFatalCode::OledUnavailable,
-        ),
+        &StartupFatal::new(directory.boot_id.clone(), StartupFatalCode::OledUnavailable),
     )
     .unwrap();
 

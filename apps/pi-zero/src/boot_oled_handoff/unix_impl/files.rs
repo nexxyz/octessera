@@ -11,25 +11,18 @@ use atomic::atomic_write;
 pub(crate) use atomic::{inject_atomic_failure, AtomicFailure};
 
 mod directory;
+use crate::validated_runtime_dir::RuntimeFileErrorKind;
 #[cfg(board_not_orange)]
 pub(super) use directory::cleanup_temporary_files;
 #[cfg(test)]
 pub(super) use directory::current_boot_id;
 pub(super) use directory::HandoffDirectory;
-#[cfg(all(test, board_not_orange))]
-pub(super) use directory::RuntimeIdentity;
-use directory::{create_named, io_error, open_named, unlink_named, validate_metadata};
 
 pub(super) fn open_lock(directory: &HandoffDirectory, create: bool) -> Result<File, String> {
-    match open_named(directory, LOCK_NAME, libc::O_RDWR) {
-        Ok(file) => {
-            validate_metadata(&file, true, LOCK_MODE, &directory.identity)?;
-            Ok(file)
-        }
-        Err(error) if create && error.kind() == std::io::ErrorKind::NotFound => {
-            let file = create_named(directory, LOCK_NAME, LOCK_MODE)?;
-            validate_metadata(&file, true, LOCK_MODE, &directory.identity)?;
-            Ok(file)
+    match directory.dir.open_file(LOCK_NAME, LOCK_MODE, true) {
+        Ok(file) => Ok(file),
+        Err(error) if create && error.kind == RuntimeFileErrorKind::Missing => {
+            Ok(directory.dir.create_file(LOCK_NAME, LOCK_MODE)?)
         }
         Err(error) => Err(format!("cannot open OLED lock: {error}")),
     }
@@ -41,7 +34,7 @@ pub(super) fn flock(file: &File, nonblocking: bool) -> Result<(), String> {
     if unsafe { libc::flock(file.as_raw_fd(), operation) } == 0 {
         return Ok(());
     }
-    let error = io_error();
+    let error = std::io::Error::last_os_error();
     if nonblocking
         && error
             .raw_os_error()
@@ -83,7 +76,7 @@ pub(super) fn create_or_attach_stop(
     match write_stop(
         directory,
         &StopRequest {
-            boot_id: directory.identity.boot_id.clone(),
+            boot_id: directory.boot_id.clone(),
             pid: std::process::id(),
             request_id: request_id.clone(),
         },
@@ -93,7 +86,7 @@ pub(super) fn create_or_attach_stop(
             let Some(existing) = read_stop(directory)? else {
                 return Err("OLED stop request disappeared after no-clobber publish".into());
             };
-            if existing.boot_id != directory.identity.boot_id
+            if existing.boot_id != directory.boot_id
                 || (status.request_id.is_some() && existing.request_id != request_id)
             {
                 return Err("OLED stop request is already claimed".into());
@@ -142,20 +135,20 @@ pub(super) fn clear_fatal(directory: &HandoffDirectory) -> Result<(), String> {
     let Some(_file) = open_validated_named(directory, FATAL_NAME, FATAL_MODE)? else {
         return Ok(());
     };
-    unlink_named(directory, FATAL_NAME)?;
-    directory
-        .file
-        .sync_all()
-        .map_err(|error| format!("cannot sync OLED handoff directory: {error}"))
+    directory.dir.remove(FATAL_NAME)?;
+    Ok(directory.dir.sync()?)
 }
 
 #[cfg(test)]
 pub(super) fn read_fatal(directory: &HandoffDirectory) -> Result<Option<StartupFatal>, String> {
-    let Some(bytes) = read_named(directory, FATAL_NAME, FATAL_MODE, MAX_FATAL_BYTES)? else {
+    let Some(bytes) = directory
+        .dir
+        .read(FATAL_NAME, FATAL_MODE, MAX_FATAL_BYTES)?
+    else {
         return Ok(None);
     };
     let fatal = parse_fatal(&bytes)?;
-    if fatal.boot_id != directory.identity.boot_id {
+    if fatal.boot_id != directory.boot_id {
         return Err("OLED fatal.json belongs to a different boot".into());
     }
     Ok(Some(fatal))
@@ -174,54 +167,33 @@ fn write_stop(directory: &HandoffDirectory, request: &StopRequest) -> Result<boo
 }
 
 pub(super) fn read_status(directory: &HandoffDirectory) -> Result<Option<HandoffStatus>, String> {
-    let Some(bytes) = read_named(directory, STATUS_NAME, STATUS_MODE, MAX_STATUS_BYTES)? else {
+    let Some(bytes) = directory
+        .dir
+        .read(STATUS_NAME, STATUS_MODE, MAX_STATUS_BYTES)?
+    else {
         return Ok(None);
     };
     parse_status(&bytes).map(Some)
 }
 
 pub(super) fn read_stop(directory: &HandoffDirectory) -> Result<Option<StopRequest>, String> {
-    let Some(bytes) = read_named(directory, STOP_NAME, STOP_MODE, MAX_STOP_BYTES)? else {
+    let Some(bytes) = directory.dir.read(STOP_NAME, STOP_MODE, MAX_STOP_BYTES)? else {
         return Ok(None);
     };
     parse_stop(&bytes).map(Some)
 }
 
-fn read_named(
-    directory: &HandoffDirectory,
-    name: &str,
-    mode: u32,
-    max: usize,
-) -> Result<Option<Vec<u8>>, String> {
-    let Some(file) = open_validated_named(directory, name, mode)? else {
-        return Ok(None);
-    };
-    if file.metadata().map_err(|error| error.to_string())?.len() > max as u64 {
-        return Err(format!("OLED handoff {name} exceeds {max} bytes"));
-    }
-    let mut bytes = Vec::new();
-    (&file)
-        .take((max + 1) as u64)
-        .read_to_end(&mut bytes)
-        .map_err(|error| error.to_string())?;
-    if bytes.len() > max {
-        return Err(format!("OLED handoff {name} exceeds {max} bytes"));
-    }
-    Ok(Some(bytes))
-}
-
+#[cfg(any(test, board_orange))]
 fn open_validated_named(
     directory: &HandoffDirectory,
     name: &str,
     mode: u32,
 ) -> Result<Option<File>, String> {
-    let file = match open_named(directory, name, libc::O_RDONLY) {
-        Ok(file) => file,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => return Err(format!("cannot open OLED handoff {name}: {error}")),
-    };
-    validate_metadata(&file, true, mode, &directory.identity)?;
-    Ok(Some(file))
+    match directory.dir.open_file(name, mode, false) {
+        Ok(file) => Ok(Some(file)),
+        Err(error) if error.kind == RuntimeFileErrorKind::Missing => Ok(None),
+        Err(error) => Err(error.into()),
+    }
 }
 
 mod contract;
@@ -237,7 +209,7 @@ pub(super) fn cleanup_previous_state(directory: &HandoffDirectory) -> Result<(),
         (STATUS_NAME, STATUS_MODE, MAX_STATUS_BYTES),
         (STOP_NAME, STOP_MODE, MAX_STOP_BYTES),
     ] {
-        let Some(bytes) = read_named(directory, name, mode, max)? else {
+        let Some(bytes) = directory.dir.read(name, mode, max)? else {
             continue;
         };
         if name == STATUS_NAME {
@@ -245,7 +217,7 @@ pub(super) fn cleanup_previous_state(directory: &HandoffDirectory) -> Result<(),
         } else {
             let _ = parse_stop(&bytes)?;
         }
-        unlink_named(directory, name)?;
+        directory.dir.remove(name)?;
     }
     Ok(())
 }

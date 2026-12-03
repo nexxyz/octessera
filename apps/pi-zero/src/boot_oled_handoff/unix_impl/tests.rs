@@ -39,7 +39,7 @@ fn status_contract_rejects_unknown_keys_and_missing_request_id() {
 fn startup_fatal_contract_is_exact_and_allowlisted() {
     let path = test_directory("fatal-contract");
     let directory = HandoffDirectory::open_existing_at(&path).unwrap();
-    let boot_id = directory.identity.boot_id.clone();
+    let boot_id = directory.boot_id.clone();
     for code in [
         StartupFatalCode::OledUnavailable,
         StartupFatalCode::StartupFailed,

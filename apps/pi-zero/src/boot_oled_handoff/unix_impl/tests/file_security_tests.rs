@@ -1,5 +1,6 @@
 use super::super::*;
 use super::test_directory;
+use crate::validated_runtime_dir::RuntimeOwner;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 
@@ -7,7 +8,7 @@ use std::os::unix::fs::PermissionsExt;
 fn startup_fatal_replacement_is_atomic_and_leaves_no_temporary_file() {
     let path = test_directory("fatal-replacement");
     let directory = HandoffDirectory::open_existing_at(&path).unwrap();
-    let boot_id = directory.identity.boot_id.clone();
+    let boot_id = directory.boot_id.clone();
     write_fatal(
         &directory,
         &StartupFatal::new(boot_id.clone(), StartupFatalCode::OledUnavailable),
@@ -59,7 +60,7 @@ fn startup_fatal_rejects_malformed_and_wrong_boot_payloads() {
         &fatal_path,
         serde_json::to_vec(&serde_json::json!({
             "schema": 1,
-            "bootId": directory.identity.boot_id.clone(),
+            "bootId": directory.boot_id.clone(),
             "code": "free_text",
         }))
         .unwrap(),
@@ -72,7 +73,7 @@ fn startup_fatal_rejects_malformed_and_wrong_boot_payloads() {
         &fatal_path,
         serde_json::to_vec(&serde_json::json!({
             "schema": 1,
-            "bootId": directory.identity.boot_id.clone(),
+            "bootId": directory.boot_id.clone(),
             "code": "startup_failed",
             "extra": false,
         }))
@@ -93,7 +94,7 @@ fn startup_fatal_rejects_malformed_and_wrong_boot_payloads() {
     )
     .unwrap();
     set_mode(&fatal_path, FATAL_MODE);
-    if directory.identity.boot_id == "01234567-89ab-cdef-0123-456789abcdef" {
+    if directory.boot_id == "01234567-89ab-cdef-0123-456789abcdef" {
         panic!("test boot ID unexpectedly matched the kernel boot ID");
     }
     assert!(read_fatal(&directory).is_err());
@@ -132,7 +133,7 @@ fn startup_fatal_symlink_and_hardlink_entries_are_not_accepted() {
     let target = path.with_extension("fatal-target");
     let payload = serde_json::to_vec(&serde_json::json!({
         "schema": 1,
-        "bootId": directory.identity.boot_id.clone(),
+        "bootId": directory.boot_id.clone(),
         "code": "startup_failed",
     }))
     .unwrap();
@@ -157,51 +158,42 @@ fn startup_fatal_wrong_mode_and_owner_are_rejected_without_reading_content() {
     fs::write(&fatal_path, vec![b'x'; MAX_FATAL_BYTES + 1]).unwrap();
     set_mode(&fatal_path, FATAL_MODE);
 
-    let wrong_uid = RuntimeIdentity {
-        uid: if directory.identity.uid == u32::MAX {
-            0
-        } else {
-            directory.identity.uid + 1
-        },
-        gid: directory.identity.gid,
-        boot_id: directory.identity.boot_id.clone(),
-    };
+    let owner = directory.dir.owner();
     let wrong_uid_directory = HandoffDirectory {
-        file: directory.file.try_clone().unwrap(),
-        identity: wrong_uid,
+        dir: directory.dir.with_owner(RuntimeOwner {
+            uid: if owner.uid == u32::MAX {
+                0
+            } else {
+                owner.uid + 1
+            },
+            gid: owner.gid,
+        }),
+        boot_id: directory.boot_id.clone(),
     };
     assert!(write_fatal(
         &wrong_uid_directory,
-        &StartupFatal::new(
-            directory.identity.boot_id.clone(),
-            StartupFatalCode::StartupFailed
-        ),
+        &StartupFatal::new(directory.boot_id.clone(), StartupFatalCode::StartupFailed),
     )
     .is_err());
     assert!(clear_fatal(&wrong_uid_directory).is_err());
 
-    let wrong_gid = RuntimeIdentity {
-        uid: directory.identity.uid,
-        gid: if directory.identity.gid == u32::MAX {
-            0
-        } else {
-            directory.identity.gid + 1
-        },
-        boot_id: directory.identity.boot_id.clone(),
-    };
     let wrong_gid_directory = HandoffDirectory {
-        file: directory.file.try_clone().unwrap(),
-        identity: wrong_gid,
+        dir: directory.dir.with_owner(RuntimeOwner {
+            uid: owner.uid,
+            gid: if owner.gid == u32::MAX {
+                0
+            } else {
+                owner.gid + 1
+            },
+        }),
+        boot_id: directory.boot_id.clone(),
     };
     assert!(clear_fatal(&wrong_gid_directory).is_err());
 
     set_mode(&fatal_path, 0o640);
     assert!(write_fatal(
         &directory,
-        &StartupFatal::new(
-            directory.identity.boot_id.clone(),
-            StartupFatalCode::StartupFailed
-        ),
+        &StartupFatal::new(directory.boot_id.clone(), StartupFatalCode::StartupFailed),
     )
     .is_err());
     assert!(clear_fatal(&directory).is_err());
@@ -236,19 +228,12 @@ fn atomic_write_failures_remove_scoped_temporary_files() {
         let path = test_directory("atomic-failure");
         let directory = HandoffDirectory::open_existing_at(&path).unwrap();
         inject_atomic_failure(failure);
-        let status = HandoffStatus::new(
-            HandoffPhase::Animating,
-            directory.identity.boot_id.clone(),
-            0,
-            None,
-        );
+        let status =
+            HandoffStatus::new(HandoffPhase::Animating, directory.boot_id.clone(), 0, None);
         assert!(write_status(&directory, &status).is_err());
         assert_no_temporary_files(&path);
 
-        let fatal = StartupFatal::new(
-            directory.identity.boot_id.clone(),
-            StartupFatalCode::StartupFailed,
-        );
+        let fatal = StartupFatal::new(directory.boot_id.clone(), StartupFatalCode::StartupFailed);
         inject_atomic_failure(failure);
         assert!(write_fatal(&directory, &fatal).is_err());
         assert_no_temporary_files(&path);

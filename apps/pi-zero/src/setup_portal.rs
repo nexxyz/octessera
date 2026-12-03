@@ -2,8 +2,9 @@ mod errors;
 mod protocol;
 
 use crate::setup_portal_files::{
-    create_request_marker, create_stop_marker, read_status_file, remove_stop_marker, SetupFileError,
+    create_request_marker, create_stop_marker, read_status_file, remove_stop_marker,
 };
+use crate::validated_runtime_dir::RuntimeFileErrorKind;
 pub(crate) use errors::SetupPortalFailure;
 use playback_runtime::{
     HostMessage, RuntimePlatformRequest, RuntimeSetupPortalDisposition, RuntimeSetupPortalPhase,
@@ -77,10 +78,10 @@ impl SetupPortalService {
         }
         let (disposition, observed_starting) =
             match create_request_marker(&self.environment.paths.request) {
-                Ok(()) | Err(SetupFileError::Published) => {
+                Ok(()) | Err(RuntimeFileErrorKind::Published) => {
                     (RuntimeSetupPortalDisposition::Accepted, false)
                 }
-                Err(SetupFileError::Exists) => {
+                Err(RuntimeFileErrorKind::Exists) => {
                     (RuntimeSetupPortalDisposition::AlreadyRunning, true)
                 }
                 Err(error) => {
@@ -185,7 +186,7 @@ impl SetupPortalService {
         ) {
             Ok(Some(bytes)) => bytes,
             Ok(None) => return Ok(None),
-            Err(SetupFileError::Missing) => return Ok(None),
+            Err(RuntimeFileErrorKind::Missing) => return Ok(None),
             Err(error) => return Err(SetupPortalFailure::from_file(error)),
         };
         serde_json::from_slice::<protocol::ValidatedStatusEnvelope>(&bytes)
