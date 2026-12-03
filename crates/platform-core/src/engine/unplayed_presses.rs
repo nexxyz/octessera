@@ -2,7 +2,6 @@
 //! a tile a press darkened, other tiles a press changed, a behavior action) plays at its next
 //! step: it plays each changed tile's change since before the input, so a tile that ends where
 //! it started plays no On or Off, and a press that turns off a sounding tile still ends its note.
-//! A live key going down on a tile whose Off still waits plays that Off at once instead.
 
 use crate::interpretation::{
     GridSnapshot, InterpretationProfile, TileTriggerIntent, TileTriggerKind,
@@ -11,10 +10,10 @@ use crate::interpretation_scan::compute_degree;
 
 /// The grid from before the first input since the last step that the step has still to play
 /// (`unplayed`, none when it plays from the grid it holds), after an input led from `before` to
-/// `after`, with the Offs to play now. Only what a live key covers counts as played: a key going
-/// down on a tile the input lit, or up on one it darkened, where nothing was still waiting. A
-/// press that darkens a tile its key strikes again still plays its Off at the step; a key going
-/// down on a tile whose Off is still waiting plays that Off now, before its own note.
+/// `after`. Only what a live key covers counts as played: a key going down on a tile the input
+/// lit, or up on one it darkened, where nothing was still waiting. A press that darkens a tile
+/// its key strikes again still plays its Off at the step. Also returns the Offs still waiting on
+/// tiles a key went down on, which the step no longer plays while the tile stays lit.
 pub(super) fn remember_unplayed(
     unplayed: Option<GridSnapshot>,
     before: &GridSnapshot,

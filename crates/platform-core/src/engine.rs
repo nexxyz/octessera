@@ -154,14 +154,14 @@ impl NativeLayerEngine {
             context.play_tile(x, y, down);
         }
         let live_tiles = self.live_tile_intents(&context.live_tiles);
-        let offs = self.remember_unplayed(&before, &after, &live_tiles);
+        self.remember_unplayed(&before, &after, &live_tiles);
         let mapped_intents = live_tiles
             .iter()
             .filter(|intent| intent.kind == TileTriggerKind::Activate)
             .cloned()
             .collect();
         let emitted_events = context.emitted_events;
-        let (events, event_intents) = self.finalize_events(&emitted_events, Some(&offs))?;
+        let (events, event_intents) = self.finalize_events(&emitted_events, None)?;
         Ok(NativeInputResult {
             events,
             emitted_events,
@@ -192,16 +192,16 @@ impl NativeLayerEngine {
     }
 
     /// Keeps what the step has still to play after an input led from `before` to `after` on a
-    /// layer that does not scan, and maps the Offs the input's live keys play now; see
-    /// `unplayed_presses::remember_unplayed`.
+    /// layer that does not scan, and returns the Offs still waiting on tiles a live key went down
+    /// on; see `unplayed_presses::remember_unplayed`.
     fn remember_unplayed(
         &mut self,
         before: &BehaviorRenderModel,
         after: &BehaviorRenderModel,
         live_tiles: &[TileTriggerIntent],
-    ) -> MappingResult {
+    ) -> Vec<TileTriggerIntent> {
         if self.interpretation_profile.scans() {
-            return map_intents_to_musical_events(&[], &self.mapping_config);
+            return Vec::new();
         }
         let (unplayed, offs) = unplayed_presses::remember_unplayed(
             self.unplayed_before.take(),
@@ -210,7 +210,7 @@ impl NativeLayerEngine {
             live_tiles,
         );
         self.unplayed_before = unplayed;
-        map_intents_to_musical_events(&offs, &self.mapping_config)
+        offs
     }
 
     pub fn tick(&mut self, bpm: f32) -> Result<NativeTickResult, String> {
@@ -428,18 +428,20 @@ impl NativeLayerEngine {
 
     /// Records a press or release of `tile` played elsewhere, which already sounded, so the next
     /// step does not play it again. None when it records nothing; otherwise the Offs its press
-    /// plays now, for a tile whose Off still waits for the step.
+    /// plays now, for a tile whose Off still waits for the step, as after Clear Loop: the key
+    /// holds the tile from here on, and the step would find it lit throughout.
     pub fn record_outside_tile(
         &mut self,
         tile: usize,
         pressed: bool,
         phase: StepPhase,
     ) -> Result<Option<NativeInputResult>, String> {
-        let before = self.behavior.render_model(&self.state);
+        let before = self.behavior.render_model(&self.state)?;
         let recorded = self.state.record_outside_tile(tile, pressed, phase);
-        let (before, model) = (before?, self.behavior.render_model(&self.state)?);
+        let model = self.behavior.render_model(&self.state)?;
         let live = self.live_tile_intents(&[(tile % GRID_WIDTH, tile / GRID_WIDTH, pressed)]);
         let offs = self.remember_unplayed(&before, &model, &live);
+        let offs = map_intents_to_musical_events(&offs, &self.mapping_config);
         let (events, event_intents) = self.finalize_events(&[], Some(&offs))?;
         Ok(recorded.then_some(NativeInputResult {
             events,

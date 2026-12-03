@@ -78,3 +78,20 @@ fn a_pressed_tile_lit_again_by_the_step_plays_a_stable() {
         "{played:?}"
     );
 }
+
+/// With Note Preview on, a lit Life tile tapped twice in one step, dark then lit again, plays only
+/// its previews: the Off the first tap left waiting does not play at the second tap.
+#[test]
+fn a_toggle_tile_tapped_twice_in_a_step_plays_no_off_at_the_second_tap() {
+    let mut engine = life_with_a_block(TriggerAction::None);
+    engine.interpretation_profile.event.enabled = true;
+    for _ in 0..2 {
+        for input in [
+            DeviceInput::GridPress { x: 0, y: 0 },
+            DeviceInput::GridRelease { x: 0, y: 0 },
+        ] {
+            let result = engine.on_input_with_events(input, 120.0).unwrap();
+            assert!(result.events.is_empty(), "{:?}", result.events);
+        }
+    }
+}

@@ -137,38 +137,51 @@ fn punching_out_keeps_a_held_keyboard_key_lit_and_sounding_until_its_key_up() {
     );
 }
 
-fn press_tile_zero(runner: &mut NativeRunner, pad: bool, down: bool) -> Vec<RunnerMessage> {
+/// A Looper with a half-step Delay on its Off row and Live Inst on `live_slot`, its tile 0 lit by
+/// the replay, then cleared by Clear Loop in the same step.
+fn looper_cleared_on_a_replayed_tile(live_slot: usize) -> NativeRunner {
+    let mut runner = playing_looper();
+    runner.layers[0].link.live_slot = live_slot;
+    runner.layers[0].link.deactivate_timing.delay = super::super::step_landing::link_delay("1/2");
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
+    internal_pulses(&mut runner, 12);
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 0, "y": 0 }),
+    );
     let note = tile_notes()[0];
-    match (pad, down) {
-        (true, true) => device_input(runner, json!({ "type": "grid_press", "x": 0, "y": 0 })),
-        (true, false) => device_input(runner, json!({ "type": "grid_release", "x": 0, "y": 0 })),
-        (false, true) => send_note(runner, [0x90, note, 100]),
-        (false, false) => send_note(runner, [0x80, note, 0]),
-    }
+    assert!(words(&internal_pulses(&mut runner, 12), false).contains(&format!("+{note}")));
+    assert!(words(&menu_action(&mut runner, "Clear Loop"), false).is_empty());
+    runner
 }
 
-/// With Live Inst on another instrument than the Link, a pad or keyboard key pressed on a
-/// replayed tile in the step Clear Loop darkened it ends the replayed Link note as it goes down,
-/// and sounds once on Live Inst until its release, instead of leaving the Link note held.
+/// With Live Inst on another instrument than the Link, a keyboard key pressed on the tile ends
+/// the replayed Link note at once, despite the Off row's Delay, and sounds once on Live Inst until
+/// its key-up, instead of leaving the Link note held.
 #[test]
 fn a_key_on_a_tile_clear_loop_darkened_ends_its_replayed_link_note() {
     let note = tile_notes()[0];
-    for pad in [false, true] {
-        let mut runner = playing_looper();
-        runner.layers[0].link.live_slot = MIDI_SLOT;
-        press_tile_zero(&mut runner, true, true);
-        internal_pulses(&mut runner, 12);
-        press_tile_zero(&mut runner, true, false);
-        let replayed = internal_pulses(&mut runner, 12);
-        assert_eq!(words(&replayed, false), [format!("+{note}")]);
-        assert!(words(&menu_action(&mut runner, "Clear Loop"), false).is_empty());
-        let down = press_tile_zero(&mut runner, pad, true);
-        assert_eq!(words(&down, false), [format!("-{note}")], "pad {pad}");
-        assert_eq!(words(&down, true), [format!("+{note}")], "pad {pad}");
-        let step = internal_pulses(&mut runner, 12);
-        assert!(words(&step, false).is_empty() && words(&step, true).is_empty());
-        let released = press_tile_zero(&mut runner, pad, false);
-        assert!(words(&released, false).is_empty(), "pad {pad}");
-        assert_eq!(words(&released, true), [format!("-{note}")], "pad {pad}");
-    }
+    let mut runner = looper_cleared_on_a_replayed_tile(MIDI_SLOT);
+    let down = send_note(&mut runner, [0x90, note, 100]);
+    assert_eq!(words(&down, false), [format!("-{note}")]);
+    assert_eq!(words(&down, true), [format!("+{note}")]);
+    let step = internal_pulses(&mut runner, 12);
+    assert!(words(&step, false).is_empty() && words(&step, true).is_empty());
+    let up = send_note(&mut runner, [0x80, note, 0]);
+    assert!(words(&up, false).is_empty());
+    assert_eq!(words(&up, true), [format!("-{note}")]);
+}
+
+/// With Live Inst on the Link's instrument, the key's own strike takes over the replayed note:
+/// no Off, delayed or not, cuts the key before its key-up.
+#[test]
+fn a_key_on_its_link_instrument_after_clear_loop_sounds_until_its_key_up() {
+    let note = tile_notes()[0];
+    let mut runner = looper_cleared_on_a_replayed_tile(0);
+    let down = words(&send_note(&mut runner, [0x90, note, 100]), false);
+    assert_eq!(down.last(), Some(&format!("+{note}")), "{down:?}");
+    let step = words(&internal_pulses(&mut runner, 12), false);
+    assert!(step.is_empty(), "{step:?}");
+    let up = words(&send_note(&mut runner, [0x80, note, 0]), false);
+    assert_eq!(up, [format!("-{note}")]);
 }
