@@ -52,8 +52,7 @@ fn setup_portal_survives_shared_queue_saturation_and_publishes_status() {
         "schema": 1,
         "status": {"type":"setup_portal_status","phase":"starting","disposition":"accepted","rebootRequired":false}
     });
-    std::fs::write(&paths.current, serde_json::to_vec(&starting).unwrap()).unwrap();
-    set_mode(&paths.current, 0o640);
+    publish_status(&paths, &starting);
     let mut found_starting = false;
     for _ in 0..200 {
         found_starting |= service.drain_results(64).into_iter().any(|message| {
@@ -77,8 +76,7 @@ fn setup_portal_survives_shared_queue_saturation_and_publishes_status() {
         "schema": 1,
         "status": {"type":"setup_portal_status","phase":"portal_ready","portalSuffix":"abcd","rebootRequired":false}
     });
-    std::fs::write(&paths.current, serde_json::to_vec(&ready).unwrap()).unwrap();
-    set_mode(&paths.current, 0o640);
+    publish_status(&paths, &ready);
     let mut found = false;
     for _ in 0..200 {
         found |= service.drain_results(64).into_iter().any(|message| {
@@ -99,6 +97,14 @@ fn setup_portal_survives_shared_queue_saturation_and_publishes_status() {
     }
     assert!(found);
     let _ = std::fs::remove_dir_all(root);
+}
+
+#[cfg(any(unix, windows))]
+fn publish_status(paths: &crate::setup_portal_files::SetupPortalPaths, status: &serde_json::Value) {
+    let staged = paths.public.join("current.json.tmp");
+    std::fs::write(&staged, serde_json::to_vec(status).unwrap()).unwrap();
+    set_mode(&staged, 0o640);
+    std::fs::rename(&staged, &paths.current).unwrap();
 }
 
 fn set_mode(path: &Path, mode: u32) {
