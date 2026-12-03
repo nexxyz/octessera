@@ -247,8 +247,7 @@ fn prepared_runtime(
         adapter,
         candidate_readiness: CandidateReadiness::new(marker, "pi-recording-test".into()),
         keyboard: crate::keyboard_capture::KeyboardCapture::spawn(input_tx, false),
-        #[cfg(board_raspberry)]
-        audio_load_rx: None,
+        audio_manager: None,
     }
 }
 

@@ -17,9 +17,9 @@ pub(crate) fn sequenced_output_delay(optimization: AudioOptimization) -> Duratio
     Duration::from_micros(micros)
 }
 
-#[cfg(board_not_orange)]
+/// The Jack stream's geometry for each Audio Optimization mode; the numbers differ per board.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) struct RaspberryAudioProfile {
+pub(crate) struct AudioProfile {
     pub(super) optimization: AudioOptimization,
     pub(super) output_buffer_frames: u32,
     pub(super) expected_alsa_period_frames: u32,
@@ -27,8 +27,8 @@ pub(crate) struct RaspberryAudioProfile {
     pub(super) lookahead_frames: usize,
 }
 
-#[cfg(board_not_orange)]
-impl RaspberryAudioProfile {
+impl AudioProfile {
+    #[cfg(board_not_orange)]
     pub(crate) fn from_optimization(optimization: AudioOptimization) -> Self {
         match optimization {
             AudioOptimization::Latency => Self {
@@ -47,20 +47,8 @@ impl RaspberryAudioProfile {
             },
         }
     }
-}
 
-#[cfg(board_orange)]
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) struct OrangeAudioProfile {
-    pub(super) optimization: AudioOptimization,
-    pub(super) output_buffer_frames: u32,
-    pub(super) expected_alsa_period_frames: u32,
-    pub(super) internal_block_frames: usize,
-    pub(super) lookahead_frames: usize,
-}
-
-#[cfg(board_orange)]
-impl OrangeAudioProfile {
+    #[cfg(board_orange)]
     pub(crate) fn from_optimization(optimization: AudioOptimization) -> Self {
         match optimization {
             AudioOptimization::Latency => Self {

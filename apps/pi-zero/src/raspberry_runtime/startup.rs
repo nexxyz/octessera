@@ -23,8 +23,7 @@ pub(crate) struct PreparedRuntime {
     pub(super) adapter: PiHostAdapter,
     pub(super) candidate_readiness: CandidateReadiness,
     pub(super) keyboard: crate::keyboard_capture::KeyboardCapture,
-    #[cfg(board_raspberry)]
-    pub(super) audio_load_rx: Option<rodio_engine_source::AudioLoadStatusReceiver>,
+    pub(super) audio_manager: Option<crate::audio::AudioManager>,
 }
 
 pub(crate) fn prepare(config: RaspberryRuntimeConfig) -> Result<PreparedRuntime, String> {
@@ -37,8 +36,6 @@ pub(crate) fn prepare(config: RaspberryRuntimeConfig) -> Result<PreparedRuntime,
         audio_outputs,
         usb_data_role,
         audio_optimization,
-        #[cfg(board_raspberry)]
-        audio_load_rx,
         midi_rx,
         input_rx,
         encoder_rx,
@@ -48,7 +45,7 @@ pub(crate) fn prepare(config: RaspberryRuntimeConfig) -> Result<PreparedRuntime,
     let (mut playback, mut runner) = crate::runtime_init::new_runtime(audio_optimization, true)?;
     runner.skip_startup_splash();
     let mut adapter = PiHostAdapter::new_with_data_role(
-        audio,
+        audio.as_ref().map(crate::audio::AudioManager::service),
         store_dir,
         samples_dir,
         midi_handler,
@@ -73,8 +70,7 @@ pub(crate) fn prepare(config: RaspberryRuntimeConfig) -> Result<PreparedRuntime,
         adapter,
         candidate_readiness: CandidateReadiness::from_env(),
         keyboard,
-        #[cfg(board_raspberry)]
-        audio_load_rx,
+        audio_manager: audio,
     })
 }
 
@@ -92,6 +88,12 @@ impl PreparedRuntime {
     }
 
     pub(crate) fn mark_candidate_ready(&mut self) -> Result<(), String> {
+        if self.audio_manager.as_ref().is_some_and(|audio| {
+            audio.required_jack_runtime_status()
+                != crate::audio_stream_health::AudioStreamStatus::Healthy
+        }) {
+            return Err("required Jack audio stream faulted".into());
+        }
         if let Some(audio) = self.adapter.audio_service() {
             audio.ensure_route_readiness()?;
         }
@@ -229,8 +231,7 @@ mod tests {
                 "pi-route-readiness".into(),
             ),
             keyboard: crate::keyboard_capture::KeyboardCapture::spawn(input_tx, false),
-            #[cfg(board_raspberry)]
-            audio_load_rx: None,
+            audio_manager: None,
         };
 
         let error = prepared.mark_candidate_ready().unwrap_err();

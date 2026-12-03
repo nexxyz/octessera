@@ -32,7 +32,13 @@ pub(crate) fn run_utility_mode(utility_mode: UtilityMode) -> Option<ExitCode> {
     None
 }
 
+/// Runs startup and the runtime loop on the runtime thread, which owns the Jack stream and
+/// services its recovery.
 pub(crate) fn run_normal_startup() {
+    crate::runtime_thread::run_on_runtime_thread(run);
+}
+
+fn run() {
     let _ = simple_logger::init();
 
     if let Err(error) = boot_oled_handoff::require_handoff() {
@@ -72,19 +78,12 @@ pub(crate) fn run_normal_startup() {
             hardware_fault::run_hardware_fault_mode(Box::new(fault));
         }
     };
-    #[cfg(board_raspberry)]
-    let mut audio = audio;
-    #[cfg(board_raspberry)]
-    let audio_load_rx = audio
-        .as_mut()
-        .and_then(AudioManager::take_load_status_receiver);
-
     let (midi_handler, midi_rx) = crate::input::midi_input_channel();
 
     let samples_dir = default_samples_dir();
     ensure_runtime_dirs(&store_dir, &samples_dir);
     let runtime_config = raspberry_runtime::RaspberryRuntimeConfig {
-        audio: audio.as_ref().map(AudioManager::service),
+        audio,
         store_dir,
         samples_dir,
         midi_handler,
@@ -92,8 +91,6 @@ pub(crate) fn run_normal_startup() {
         audio_outputs: usb_config.audio_outputs,
         usb_data_role: usb_config.data_role,
         audio_optimization,
-        #[cfg(board_raspberry)]
-        audio_load_rx,
         midi_rx,
         keyboard: seesaw_io.spawn_keyboard(usb_config.data_role),
         input_rx: seesaw_io.input_rx,
@@ -109,6 +106,11 @@ fn init_audio(
 ) -> Result<Option<AudioManager>, String> {
     match AudioManager::new(audio_optimization, audio_outputs) {
         Ok(audio) => {
+            if audio.required_jack_runtime_status()
+                != crate::audio_stream_health::AudioStreamStatus::Healthy
+            {
+                return Err("required Jack audio stream faulted".into());
+            }
             audio.service().ensure_route_readiness()?;
             println!("Audio ready");
             Ok(Some(audio))

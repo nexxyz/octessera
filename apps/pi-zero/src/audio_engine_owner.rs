@@ -68,7 +68,6 @@ impl AudioEngineOwner {
         Ok(())
     }
 
-    #[cfg(board_orange)]
     pub(crate) fn detach(&self) {
         if let Ok(mut state) = self.state.lock() {
             state.tx = None;

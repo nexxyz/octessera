@@ -1,4 +1,4 @@
-use crate::audio::{AudioManager, AudioService};
+use crate::audio::AudioManager;
 use crate::audio_stream_health::AudioStreamStatus as OrangeDacStatus;
 use crate::boot_oled_handoff::StartupFatalCode;
 use crate::candidate_readiness::CandidateReadiness;
@@ -72,9 +72,8 @@ pub fn run() -> Result<(), String> {
     crate::user_data_restore::finish_interrupted_restore_at_boot();
     let (usb_config, audio_optimization) =
         crate::store_fault::read_boot_runtime_config_or_restore(&store_dir);
-    let profile = crate::audio::orange_profile(audio_optimization);
     let (midi_handler, midi_rx) = crate::input::midi_input_channel();
-    let audio = match AudioManager::new_orange(profile, usb_config.audio_outputs) {
+    let audio = match AudioManager::new(audio_optimization, usb_config.audio_outputs) {
         Ok(audio) => audio,
         Err(error) => {
             let mut fault = HardwareFault::new();

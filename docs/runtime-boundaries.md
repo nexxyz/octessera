@@ -21,10 +21,18 @@ are in [`board-profiles.md`](board-profiles.md).
   own and their libraries' read-only mappings up front, so memory pressure or
   first use cannot page audio-path code in from the SD card. The services grant
   `LimitMEMLOCK=infinity`.
-- Per-board hooks cover only audio upkeep (Orange recovery, health, and
-  readiness; Raspberry load status and Jack fault) and what a power request
-  does. An Orange recovery that lets go of the playing engine tells the runner
-  the internal audio went silent, so a sample preview's mark ends with its sound.
+- Both boards open, run and watch the required Jack stream through one path
+  (`audio/audio_output/jack_stream_recovery.rs`, driven from each board loop's
+  audio upkeep); only the ALSA device and stream-config selection and the
+  buffer geometry are per board. Each board starts on the runtime thread, which
+  owns the Jack stream. A Jack stream error is terminal on both boards: the
+  recovery lets go of the playing engine, tells the runner the internal audio
+  went silent (so a sample preview's mark ends with its sound), and the board
+  loop ends with the Jack audio fault (the Raspberry fault screen; the Orange
+  service restarts). The same path can reopen a lost stream, up to three tries,
+  but only for a health that reports the loss as recoverable, which the Jack's
+  does not. Per-board hooks otherwise cover only the fault presentation and what
+  a power request does.
 
 ### Runtime scheduler
 
@@ -49,7 +57,7 @@ Unnamed threads have no `Builder::name`.
 
 | Thread | Spawned by | Channels | Stops | Priority / CPU |
 | --- | --- | --- | --- | --- |
-| `octessera-runtime` | `apps/pi-zero/src/runtime_thread.rs`, from both board startups | input `HostMessage` channel, platform result lane, audio control requests | runtime loop returns; `main` joins it | `SCHED_FIFO` 1 with reset-on-fork while its loop runs (`audio_priority::promote_runtime_thread` / `demote_runtime_thread`), CPU0; 8 MiB stack |
+| `octessera-runtime` | `apps/pi-zero/src/runtime_thread.rs`, from both board startups (each runs its whole startup there) | input `HostMessage` channel, platform result lane, audio control requests | runtime loop returns; `main` joins it | `SCHED_FIFO` 1 with reset-on-fork while its loop runs (`audio_priority::promote_runtime_thread` / `demote_runtime_thread`), CPU0; 8 MiB stack |
 | Jack callback (cpal) | cpal stream, `audio/audio_output/cpal_audio_output.rs` | engine event queue into `EngineSource` | stream dropped | `SCHED_FIFO` 70, CPU1, set on its first callback |
 | USB/HDMI mirror callback (cpal) | cpal mirror stream, `cpal_audio_output/cpal_audio_mirror.rs` | PCM mirror ring | stream dropped | `SCHED_FIFO` 60, CPU0 |
 | `oct-dsp-tree-0`, `oct-dsp-tree-1` | `realtime-engine` `source_worker/lifecycle/worker.rs` (routing tree, Capacity mode) | work and completion mailboxes | work channel closes at engine shutdown | `SCHED_FIFO` 70, CPU2 / CPU3 (`pi_worker_start_hook`) |

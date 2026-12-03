@@ -1,44 +1,39 @@
 use super::*;
 
-impl OrangeRecoveryController {
+impl JackRecoveryController {
     pub(super) fn try_open(
         &mut self,
         attempts: usize,
         before_open: &mut impl FnMut(),
         load_tx: Option<AudioLoadStatusSender>,
-    ) -> OrangeRecoveryPhase {
+    ) -> JackRecoveryPhase {
         let attempt = attempts + 1;
         if self.health.external_status() == AudioStreamStatus::Terminal {
-            return OrangeRecoveryPhase::Terminal;
+            return JackRecoveryPhase::Terminal;
         }
         before_open();
         self.health.clear_recoverable_fault();
         let opened = match (self.opener)(
             self.profile,
-            self.sink,
             self.health.clone(),
             self.mix_taps.clone(),
             load_tx,
             self.mirror_producers.clone(),
-            None,
         ) {
             Ok(opened) => opened,
             Err(error) => {
-                eprintln!(
-                    "Orange {:?} recovery attempt {attempt} failed: {error}",
-                    self.sink
-                );
+                eprintln!("Jack recovery attempt {attempt} failed: {error}");
                 if !error.is_waiting() {
                     self.health.mark_terminal();
-                    return OrangeRecoveryPhase::Terminal;
+                    return JackRecoveryPhase::Terminal;
                 }
                 return self.failed_attempt(attempt);
             }
         };
-        OrangeRecoveryPhase::Stabilizing {
+        JackRecoveryPhase::Stabilizing {
             opened,
             attempts: attempt,
-            stable_until: (self.clock)() + ORANGE_RECOVERY_STABLE_GRACE,
+            stable_until: (self.clock)() + JACK_RECOVERY_STABLE_GRACE,
         }
     }
 }

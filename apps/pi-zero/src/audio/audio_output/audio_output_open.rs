@@ -1,12 +1,6 @@
-#[cfg(board_orange)]
-use super::audio_profile::OrangeAudioProfile;
-#[cfg(board_not_orange)]
-use super::audio_profile::RaspberryAudioProfile;
+use super::audio_profile::AudioProfile;
 use super::audio_stream_lifecycle::{AudioStreamShutdownError, AudioStreamShutdownReport};
-#[cfg(board_not_orange)]
 use super::cpal_audio_output::build_cpal_stream;
-#[cfg(board_orange)]
-use super::cpal_audio_output::build_orange_cpal_stream;
 use super::cpal_audio_output::AudioSourceExecutionMode;
 use super::cpal_audio_output::BuiltAudioStream;
 use super::cpal_audio_output::EngineSourceOptions;
@@ -19,14 +13,12 @@ use realtime_engine::synth::{prepare_instruments_config, DEFAULT_AUDIO_SAMPLE_RA
 #[cfg(test)]
 use rodio_engine_source::EngineEventReceiver;
 use rodio_engine_source::{
-    event_queue, AudioLoadStatusSender, EngineEvent, EngineEventSender, PcmMirrorConsumer,
-    PcmMirrorProducers,
+    event_queue, AudioLoadStatusSender, EngineEvent, EngineEventSender, PcmMirrorProducers,
 };
+use std::sync::Arc;
 use std::time::Duration;
 
 pub(super) const CALLBACK_SCHEDULING_STARTUP_TIMEOUT: Duration = Duration::from_millis(250);
-#[cfg(board_not_orange)]
-const USB_AUDIO_STARTUP_FAULT_GRACE: Duration = Duration::from_millis(250);
 
 pub(crate) struct OpenedAudioSink {
     pub(crate) engine_tx: Option<EngineEventSender>,
@@ -36,261 +28,72 @@ pub(crate) struct OpenedAudioSink {
     pub(crate) _test_engine_rx: Option<std::sync::Arc<std::sync::Mutex<EngineEventReceiver>>>,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum AudioConstructionConfig {
-    #[cfg(board_not_orange)]
-    Raspberry(RaspberryAudioProfile),
-    #[cfg(board_orange)]
-    Orange(OrangeAudioProfile),
+/// Opens the required Jack stream, at startup and on every reopen.
+pub(super) type JackStreamOpener = Arc<
+    dyn Fn(
+            AudioProfile,
+            AudioStreamHealth,
+            Option<MixTapState>,
+            Option<AudioLoadStatusSender>,
+            PcmMirrorProducers,
+        ) -> Result<OpenedAudioSink, RouteOpenError>
+        + Send
+        + Sync,
+>;
+
+/// The health of the required Jack stream: a stream error on it is terminal and ends in the fault
+/// screen. `AudioStreamHealth::optional` would make a lost stream recoverable and let
+/// `JackRecoveryController` reopen it instead.
+pub(super) fn jack_stream_health() -> AudioStreamHealth {
+    AudioStreamHealth::new("Jack".into())
 }
 
-impl AudioConstructionConfig {
-    #[cfg(board_not_orange)]
-    pub(super) const fn raspberry(profile: RaspberryAudioProfile) -> Self {
-        Self::Raspberry(profile)
-    }
-
-    #[cfg(board_orange)]
-    pub(super) const fn orange(profile: OrangeAudioProfile) -> Self {
-        Self::Orange(profile)
-    }
-}
-
-#[cfg(not(board_host))]
-pub(super) fn load_status_sender_for_sink(
-    sink: AudioSink,
-    load_tx: &AudioLoadStatusSender,
-) -> Option<AudioLoadStatusSender> {
-    (sink == AudioSink::Jack).then(|| load_tx.clone())
-}
-
-pub(super) type AudioSinkOpener = fn(
-    AudioConstructionConfig,
-    AudioSink,
-    Option<MixTapState>,
-    Option<AudioLoadStatusSender>,
-    PcmMirrorProducers,
-    Option<PcmMirrorConsumer>,
-) -> Result<OpenedAudioSink, RouteOpenError>;
-
-pub(super) fn source_execution_mode(
-    sink: AudioSink,
-    config: AudioConstructionConfig,
-) -> AudioSourceExecutionMode {
-    #[cfg(board_not_orange)]
-    if sink == AudioSink::Jack
-        && matches!(
-            config,
-            AudioConstructionConfig::Raspberry(RaspberryAudioProfile {
-                optimization: playback_runtime::AudioOptimization::Capacity,
-                ..
-            })
-        )
-    {
-        #[cfg(board_raspberry)]
+pub(super) fn source_execution_mode(profile: AudioProfile) -> AudioSourceExecutionMode {
+    #[cfg(not(board_host))]
+    if profile.optimization == playback_runtime::AudioOptimization::Capacity {
         return AudioSourceExecutionMode::RoutingTree;
     }
-    #[cfg(board_orange)]
-    if sink == AudioSink::Jack
-        && matches!(
-            config,
-            AudioConstructionConfig::Orange(OrangeAudioProfile {
-                optimization: playback_runtime::AudioOptimization::Capacity,
-                ..
-            })
-        )
-    {
-        return AudioSourceExecutionMode::RoutingTree;
-    }
+    #[cfg(board_host)]
+    let _ = profile;
     AudioSourceExecutionMode::Inline
 }
 
-#[cfg(board_not_orange)]
-pub(super) fn open_audio_sink(
-    config: AudioConstructionConfig,
-    sink: AudioSink,
-    mix_taps: Option<MixTapState>,
-    load_tx: Option<AudioLoadStatusSender>,
-    mirror_producers: PcmMirrorProducers,
-    mirror_consumer: Option<PcmMirrorConsumer>,
-) -> Result<OpenedAudioSink, RouteOpenError> {
-    let AudioConstructionConfig::Raspberry(profile) = config;
-    let health = if sink == AudioSink::Jack {
-        AudioStreamHealth::new(format!("{sink:?}"))
-    } else {
-        AudioStreamHealth::optional(format!("{sink:?}"))
-    };
-    let (built, engine_tx) = if sink == AudioSink::Jack {
-        let (engine_tx, engine_rx) = event_queue();
-        let built = build_cpal_stream(
-            engine_rx,
-            profile,
-            sink,
-            EngineSourceOptions {
-                mix_taps,
-                load_tx,
-                mirror_producers,
-            },
-            health.clone(),
-            source_execution_mode(sink, config),
-        )?;
-        (built, Some(engine_tx))
-    } else {
-        let consumer = mirror_consumer.ok_or_else(|| {
-            RouteOpenError::Fault(format!("{sink:?} audio mirror is not configured"))
-        })?;
-        (
-            super::cpal_audio_output::build_cpal_mirror_stream(
-                profile.output_buffer_frames,
-                sink,
-                consumer,
-                health.clone(),
-            )?,
-            None,
-        )
-    };
-    if let Err(error) = built.play() {
-        if let Err(status) = built.teardown() {
-            return Err(super::cpal_audio_output::map_shutdown_error(status));
-        }
-        return Err(super::cpal_audio_output::map_play_stream_error(error));
-    }
-    let built = if sink == AudioSink::Jack {
-        let scheduler = built.scheduler.clone();
-        qualify_jack_or_teardown(&scheduler, built, |built| built.teardown())?
-    } else {
-        qualify_callback_scheduler(
-            sink.scheduler_label(),
-            &built.scheduler,
-            CALLBACK_SCHEDULING_STARTUP_TIMEOUT,
-        )
-        .map_err(RouteOpenError::Fault)?;
-        built
-    };
-    if sink != AudioSink::Jack {
-        std::thread::sleep(USB_AUDIO_STARTUP_FAULT_GRACE);
-        if health.external_is_faulted() {
-            return Err(RouteOpenError::Fault(format!(
-                "{sink:?} audio stream entered a high-rate error loop"
-            )));
-        }
-    }
-    if let Some(engine_tx) = engine_tx.as_ref() {
-        engine_tx
-            .send(EngineEvent::SetPreparedInstruments {
-                generation: 0,
-                config: prepare_instruments_config(
-                    default_pi_instruments(),
-                    DEFAULT_AUDIO_SAMPLE_RATE,
-                ),
-            })
-            .map_err(|error| RouteOpenError::Fault(error.to_string()))?;
-    }
-    Ok(OpenedAudioSink {
-        engine_tx,
-        _stream: Some(Box::new(built)),
-        health,
-        #[cfg(test)]
-        _test_engine_rx: None,
-    })
-}
-
-#[cfg(board_orange)]
-pub(super) fn open_orange_audio_sink(
-    config: AudioConstructionConfig,
-    sink: AudioSink,
-    mix_taps: Option<MixTapState>,
-    load_tx: Option<AudioLoadStatusSender>,
-    mirror_producers: PcmMirrorProducers,
-    mirror_consumer: Option<PcmMirrorConsumer>,
-) -> Result<OpenedAudioSink, RouteOpenError> {
-    let health = match sink {
-        AudioSink::Jack => AudioStreamHealth::new("Jack".into()),
-        AudioSink::Usb => AudioStreamHealth::optional("UAC2Gadget".into()),
-        AudioSink::Hdmi => AudioStreamHealth::optional("HDMI".into()),
-    };
-    open_orange_audio_sink_with_health(
-        config,
-        sink,
-        health,
-        mix_taps,
-        load_tx,
-        mirror_producers,
-        mirror_consumer,
-    )
-}
-
-#[cfg(board_orange)]
-pub(super) fn open_orange_audio_sink_with_health(
-    config: AudioConstructionConfig,
-    sink: AudioSink,
+pub(super) fn open_jack_sink(
+    profile: AudioProfile,
     health: AudioStreamHealth,
     mix_taps: Option<MixTapState>,
     load_tx: Option<AudioLoadStatusSender>,
     mirror_producers: PcmMirrorProducers,
-    mirror_consumer: Option<PcmMirrorConsumer>,
 ) -> Result<OpenedAudioSink, RouteOpenError> {
-    let AudioConstructionConfig::Orange(profile) = config;
-    let (built, engine_tx) = if sink == AudioSink::Jack {
-        let (engine_tx, engine_rx) = event_queue();
-        let built = build_orange_cpal_stream(
-            engine_rx,
-            profile,
-            sink,
-            EngineSourceOptions {
-                mix_taps,
-                load_tx,
-                mirror_producers,
-            },
-            health.clone(),
-            source_execution_mode(sink, AudioConstructionConfig::Orange(profile)),
-        )?;
-        (built, Some(engine_tx))
-    } else {
-        let consumer = mirror_consumer.ok_or_else(|| {
-            RouteOpenError::Fault(format!("{sink:?} audio mirror is not configured"))
-        })?;
-        (
-            super::cpal_audio_output::build_orange_cpal_mirror_stream(
-                profile,
-                sink,
-                consumer,
-                health.clone(),
-            )?,
-            None,
-        )
-    };
+    let (engine_tx, engine_rx) = event_queue();
+    let built = build_cpal_stream(
+        engine_rx,
+        profile,
+        AudioSink::Jack,
+        EngineSourceOptions {
+            mix_taps,
+            load_tx,
+            mirror_producers,
+        },
+        health.clone(),
+        source_execution_mode(profile),
+    )?;
     if let Err(error) = built.play() {
         if let Err(status) = built.teardown() {
             return Err(super::cpal_audio_output::map_shutdown_error(status));
         }
         return Err(super::cpal_audio_output::map_play_stream_error(error));
     }
-    let built = if sink == AudioSink::Jack {
-        let scheduler = built.scheduler.clone();
-        qualify_jack_or_teardown(&scheduler, built, |built| built.teardown())?
-    } else {
-        qualify_callback_scheduler(
-            sink.scheduler_label(),
-            &built.scheduler,
-            CALLBACK_SCHEDULING_STARTUP_TIMEOUT,
-        )
-        .map_err(RouteOpenError::Fault)?;
-        built
-    };
-    if let Some(engine_tx) = engine_tx.as_ref() {
-        engine_tx
-            .send(EngineEvent::SetPreparedInstruments {
-                generation: 0,
-                config: prepare_instruments_config(
-                    default_pi_instruments(),
-                    DEFAULT_AUDIO_SAMPLE_RATE,
-                ),
-            })
-            .map_err(|error| RouteOpenError::Fault(error.to_string()))?;
-    }
+    let scheduler = built.scheduler.clone();
+    let built = qualify_jack_or_teardown(&scheduler, built, |built| built.teardown())?;
+    engine_tx
+        .send(EngineEvent::SetPreparedInstruments {
+            generation: 0,
+            config: prepare_instruments_config(default_pi_instruments(), DEFAULT_AUDIO_SAMPLE_RATE),
+        })
+        .map_err(|error| RouteOpenError::Fault(error.to_string()))?;
     Ok(OpenedAudioSink {
-        engine_tx,
+        engine_tx: Some(engine_tx),
         _stream: Some(Box::new(built)),
         health,
         #[cfg(test)]

@@ -120,10 +120,9 @@ pub(crate) fn test_service_with_prep_result_sender() -> (AudioService, Sender<Ho
         next_sequence: Arc::new(AtomicU64::new(0)),
         latest_full_sequence: Arc::new(AtomicU64::new(0)),
         generations: Arc::new(Mutex::new(AudioGenerationState::default())),
+        #[cfg(board_not_orange)]
         route_registry: crate::audio_route::new_registry(AudioOutputSet::jack()),
         selected_outputs: crate::audio_route::SelectedOutputs::new(AudioOutputSet::jack()),
-        #[cfg(board_not_orange)]
-        required_jack_health: None,
         prep_result_rx: Arc::new(Mutex::new(prep_result_rx)),
         recorder: Arc::new(Mutex::new(crate::audio_recording::recording_session(
             std::env::temp_dir().join("octessera-sample-prep-recordings"),
@@ -152,9 +151,9 @@ pub(crate) fn test_service_with_prep_worker() -> AudioService {
         next_sequence: Arc::new(AtomicU64::new(0)),
         latest_full_sequence: Arc::new(AtomicU64::new(0)),
         generations: Arc::new(Mutex::new(AudioGenerationState::default())),
+        #[cfg(board_not_orange)]
         route_registry: crate::audio_route::new_registry(AudioOutputSet::jack()),
         selected_outputs: crate::audio_route::SelectedOutputs::new(AudioOutputSet::jack()),
-        required_jack_health: None,
         prep_result_rx: Arc::new(Mutex::new(prep_result_rx)),
         recorder: Arc::new(Mutex::new(crate::audio_recording::recording_session(
             std::env::temp_dir().join("octessera-sample-prep-recordings"),
@@ -228,10 +227,9 @@ pub(crate) fn test_service_with_recorder(
         next_sequence: Arc::new(AtomicU64::new(0)),
         latest_full_sequence: Arc::new(AtomicU64::new(0)),
         generations: Arc::new(Mutex::new(AudioGenerationState::default())),
+        #[cfg(board_not_orange)]
         route_registry: crate::audio_route::new_registry(AudioOutputSet::jack()),
         selected_outputs: crate::audio_route::SelectedOutputs::new(AudioOutputSet::jack()),
-        #[cfg(board_not_orange)]
-        required_jack_health: None,
         prep_result_rx: Arc::new(Mutex::new(prep_result_rx)),
         recorder: Arc::new(Mutex::new(recorder)),
         mix_taps: Arc::new(RwLock::new(super::audio_output::MixTaps::default())),
@@ -268,23 +266,6 @@ fn raspberry_optional_route_fault_does_not_block_jack_readiness() {
     );
 
     assert!(service.ensure_route_readiness().is_ok());
-}
-
-#[cfg(board_not_orange)]
-#[test]
-fn raspberry_required_jack_worker_terminal_health_reaches_runtime_fault_path() {
-    for reason in [
-        realtime_engine::synth::SourceWorkerHealth::DispatchFailed,
-        realtime_engine::synth::SourceWorkerHealth::CompletionFailed,
-        realtime_engine::synth::SourceWorkerHealth::WorkerExited,
-    ] {
-        let mut service = test_service_for_sample_prep();
-        let health = AudioStreamHealth::new("Jack".into());
-        health.mark_worker_health(reason);
-        service.required_jack_health = Some(health);
-
-        assert!(service.required_jack_failed());
-    }
 }
 
 #[test]

@@ -22,20 +22,17 @@ pub(crate) fn run_prepared_runtime(
         mut runner,
         mut host,
     } = prepared;
-    let audio = host
-        .audio_service()
-        .expect("Orange host always owns its audio service");
     let mut scheduler =
         HardwareRuntimeScheduler::new(Instant::now(), playback.last_snapshot_revision());
     let mut readiness_gate = OrangeStartupReadinessGate::default();
-    check_orange_audio(audio_manager, &audio)?;
+    check_orange_audio(audio_manager)?;
     let result = (|| {
         let initial_audio_prep = wait_for_initial_audio_prep(&mut playback, &mut runner, &mut host);
         readiness_gate.acknowledge_initial_audio_prep(initial_audio_prep)?;
         let metrics = audio_manager.drain_audio_load_status(&mut playback);
         process_runtime_output(&mut playback, &mut runner, &mut host, metrics)?;
         scheduler.observe_snapshot(Instant::now(), &playback);
-        check_orange_audio(audio_manager, &audio)?;
+        check_orange_audio(audio_manager)?;
         #[cfg(feature = "profiling")]
         let timing_autoaux = crate::timing_input::validate_startup(&playback)?;
         readiness_gate.try_mark_ready(
@@ -56,7 +53,6 @@ pub(crate) fn run_prepared_runtime(
         state.start_study(timing_input);
         let mut board = OrangeBoardLoop {
             audio_manager: &mut *audio_manager,
-            audio: &audio,
             readiness_gate: &mut readiness_gate,
             candidate_readiness: &mut *candidate_readiness,
         };
@@ -116,21 +112,14 @@ pub(crate) fn run_prepared_runtime(
     }
 }
 
-/// Reports terminal audio diagnostics, then fails unless Jack is healthy and every selected route
-/// is ready.
-fn check_orange_audio(
-    audio_manager: &mut AudioManager,
-    audio: &AudioService,
-) -> Result<(), String> {
+/// Reports terminal audio diagnostics, then fails once the Jack stream is terminal.
+fn check_orange_audio(audio_manager: &AudioManager) -> Result<(), String> {
     audio_manager.report_runtime_terminal_diagnostics();
-    ensure_required_audio_health(audio_manager.required_jack_runtime_status())?;
-    audio.ensure_route_readiness()?;
-    audio_manager.ensure_selected_routes()
+    ensure_required_audio_health(audio_manager.required_jack_runtime_status())
 }
 
 struct OrangeBoardLoop<'a> {
     audio_manager: &'a mut AudioManager,
-    audio: &'a AudioService,
     readiness_gate: &'a mut OrangeStartupReadinessGate,
     candidate_readiness: &'a mut CandidateReadiness,
 }
@@ -153,7 +142,7 @@ impl BoardLoop for OrangeBoardLoop<'_> {
                 error,
             );
         }
-        check_orange_audio(self.audio_manager, self.audio)?;
+        check_orange_audio(self.audio_manager)?;
         self.readiness_gate.try_mark_ready(
             self.audio_manager.required_jack_runtime_status(),
             self.candidate_readiness,

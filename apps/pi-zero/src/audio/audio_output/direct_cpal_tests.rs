@@ -1,8 +1,5 @@
-use super::audio_output_open::{source_execution_mode, AudioConstructionConfig};
-#[cfg(board_orange)]
-use super::audio_profile::OrangeAudioProfile;
-#[cfg(board_not_orange)]
-use super::audio_profile::RaspberryAudioProfile;
+use super::audio_output_open::source_execution_mode;
+use super::audio_profile::AudioProfile;
 use super::cpal_audio_output::{
     build_engine_source, AudioSourceExecutionMode, EngineSourceOptions, StreamBuildOptions,
 };
@@ -53,20 +50,14 @@ fn latency_jack_source_reports_output_clipping_on_the_load_status_channel() {
     }
 }
 
-pub(super) fn latency_config() -> AudioConstructionConfig {
-    let latency = playback_runtime::AudioOptimization::Latency;
-    #[cfg(board_orange)]
-    let config = AudioConstructionConfig::orange(OrangeAudioProfile::from_optimization(latency));
-    #[cfg(board_not_orange)]
-    let config =
-        AudioConstructionConfig::raspberry(RaspberryAudioProfile::from_optimization(latency));
-    config
+pub(super) fn latency_config() -> AudioProfile {
+    AudioProfile::from_optimization(playback_runtime::AudioOptimization::Latency)
 }
 
 pub(super) fn play_clipping_latency_jack_source(load_tx: Option<AudioLoadStatusSender>) {
     let options = StreamBuildOptions::new(
         AudioSink::Jack,
-        source_execution_mode(AudioSink::Jack, latency_config()),
+        source_execution_mode(latency_config()),
         EngineSourceOptions {
             mix_taps: None,
             load_tx,
@@ -117,60 +108,23 @@ pub(super) fn play_clipping_latency_jack_source(load_tx: Option<AudioLoadStatusS
 }
 
 #[test]
-fn cpal_uses_routing_tree_only_for_capacity_jack() {
-    #[cfg(board_orange)]
-    let config = AudioConstructionConfig::orange(OrangeAudioProfile::from_optimization(
-        playback_runtime::AudioOptimization::Capacity,
-    ));
-    #[cfg(board_not_orange)]
-    let config = AudioConstructionConfig::raspberry(RaspberryAudioProfile::from_optimization(
-        playback_runtime::AudioOptimization::Latency,
-    ));
-    #[cfg(board_orange)]
-    assert_eq!(
-        source_execution_mode(AudioSink::Jack, config),
-        AudioSourceExecutionMode::RoutingTree
-    );
-    #[cfg(board_not_orange)]
-    assert_eq!(
-        source_execution_mode(AudioSink::Jack, config),
-        AudioSourceExecutionMode::Inline
-    );
-    #[cfg(board_orange)]
-    assert_eq!(
-        source_execution_mode(
-            AudioSink::Jack,
-            AudioConstructionConfig::orange(OrangeAudioProfile::from_optimization(
-                playback_runtime::AudioOptimization::Latency,
-            )),
-        ),
-        AudioSourceExecutionMode::Inline
-    );
-    for sink in [AudioSink::Usb, AudioSink::Hdmi] {
-        assert_eq!(
-            source_execution_mode(sink, config),
-            AudioSourceExecutionMode::Inline
-        );
-    }
-}
-
-#[cfg(board_raspberry)]
-#[test]
-fn raspberry_capacity_uses_routing_tree_only_for_jack() {
-    let config = AudioConstructionConfig::raspberry(RaspberryAudioProfile::from_optimization(
-        playback_runtime::AudioOptimization::Capacity,
-    ));
+fn cpal_jack_uses_routing_tree_only_for_capacity_on_the_boards() {
+    let mode = |optimization| source_execution_mode(AudioProfile::from_optimization(optimization));
 
     assert_eq!(
-        source_execution_mode(AudioSink::Jack, config),
+        mode(playback_runtime::AudioOptimization::Latency),
+        AudioSourceExecutionMode::Inline
+    );
+    #[cfg(not(board_host))]
+    assert_eq!(
+        mode(playback_runtime::AudioOptimization::Capacity),
         AudioSourceExecutionMode::RoutingTree
     );
-    for sink in [AudioSink::Usb, AudioSink::Hdmi] {
-        assert_eq!(
-            source_execution_mode(sink, config),
-            AudioSourceExecutionMode::Inline
-        );
-    }
+    #[cfg(board_host)]
+    assert_eq!(
+        mode(playback_runtime::AudioOptimization::Capacity),
+        AudioSourceExecutionMode::Inline
+    );
 }
 
 #[test]

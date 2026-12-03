@@ -1,7 +1,6 @@
-use super::audio_output_open::AudioConstructionConfig;
 use super::audio_output_open::OpenedAudioSink;
-use super::audio_profile::OrangeAudioProfile;
-use super::{AudioManager, AudioOpenPolicy, AudioSink};
+use super::audio_profile::AudioProfile;
+use super::{AudioManager, AudioOpenPolicy};
 use crate::audio_route::new_registry;
 use crate::audio_stream_health::AudioStreamHealth;
 use crate::host_adapter::PiHostAdapter;
@@ -19,11 +18,9 @@ use std::time::{Duration, Instant};
 fn orange_jack_status_reaches_the_runtime_snapshot_and_oled() {
     let outputs = playback_runtime::AudioOutputSet::jack();
     let mut manager = AudioManager::new_with_opener(
-        AudioConstructionConfig::orange(OrangeAudioProfile::from_optimization(
-            playback_runtime::AudioOptimization::Capacity,
-        )),
+        AudioProfile::from_optimization(playback_runtime::AudioOptimization::Capacity),
         AudioOpenPolicy::Outputs(outputs),
-        test_opener,
+        Arc::new(test_opener),
         new_registry(outputs),
     )
     .unwrap();
@@ -81,11 +78,9 @@ fn orange_jack_status_reaches_the_runtime_snapshot_and_oled() {
 fn orange_status_drain_keeps_newest_and_absent_evidence_stays_hidden() {
     let outputs = playback_runtime::AudioOutputSet::jack();
     let mut manager = AudioManager::new_with_opener(
-        AudioConstructionConfig::orange(OrangeAudioProfile::from_optimization(
-            playback_runtime::AudioOptimization::Capacity,
-        )),
+        AudioProfile::from_optimization(playback_runtime::AudioOptimization::Capacity),
         AudioOpenPolicy::Outputs(outputs),
-        test_opener,
+        Arc::new(test_opener),
         new_registry(outputs),
     )
     .unwrap();
@@ -128,7 +123,7 @@ fn orange_latency_jack_clipping_reaches_the_runtime() {
     let mut manager = AudioManager::new_with_opener(
         super::direct_cpal_tests::latency_config(),
         AudioOpenPolicy::Outputs(outputs),
-        load_tx_capturing_opener,
+        Arc::new(load_tx_capturing_opener),
         new_registry(outputs),
     )
     .unwrap();
@@ -217,18 +212,17 @@ fn runtime_with_snapshot(
 }
 
 fn test_opener(
-    _construction: AudioConstructionConfig,
-    sink: AudioSink,
+    _profile: AudioProfile,
+    health: AudioStreamHealth,
     _recording_tap: Option<super::MixTapState>,
     _load_tx: Option<AudioLoadStatusSender>,
     _mirror_producers: rodio_engine_source::PcmMirrorProducers,
-    _mirror_consumer: Option<rodio_engine_source::PcmMirrorConsumer>,
 ) -> Result<OpenedAudioSink, crate::audio_route::RouteOpenError> {
     let (engine_tx, engine_rx) = event_queue();
     Ok(OpenedAudioSink {
         engine_tx: Some(engine_tx),
         _stream: None,
-        health: AudioStreamHealth::new(format!("{sink:?}")),
+        health,
         _test_engine_rx: Some(Arc::new(std::sync::Mutex::new(engine_rx))),
     })
 }
@@ -239,22 +233,12 @@ thread_local! {
 }
 
 fn load_tx_capturing_opener(
-    construction: AudioConstructionConfig,
-    sink: AudioSink,
+    profile: AudioProfile,
+    health: AudioStreamHealth,
     recording_tap: Option<super::MixTapState>,
     load_tx: Option<AudioLoadStatusSender>,
     mirror_producers: rodio_engine_source::PcmMirrorProducers,
-    mirror_consumer: Option<rodio_engine_source::PcmMirrorConsumer>,
 ) -> Result<OpenedAudioSink, crate::audio_route::RouteOpenError> {
-    if sink == AudioSink::Jack {
-        OPENED_JACK_LOAD_TX.set(load_tx.clone());
-    }
-    test_opener(
-        construction,
-        sink,
-        recording_tap,
-        load_tx,
-        mirror_producers,
-        mirror_consumer,
-    )
+    OPENED_JACK_LOAD_TX.set(load_tx.clone());
+    test_opener(profile, health, recording_tap, load_tx, mirror_producers)
 }

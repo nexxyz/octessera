@@ -116,6 +116,7 @@ pub(crate) fn set_status(registry: &AudioRouteRegistry, sink: AudioSink, status:
     }
 }
 
+#[cfg(any(test, board_not_orange))]
 pub(crate) fn status(registry: &AudioRouteRegistry, sink: AudioSink) -> AudioRouteStatus {
     registry
         .lock()

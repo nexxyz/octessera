@@ -1,11 +1,5 @@
 #[cfg(board_orange)]
-use crate::audio_engine_owner::AudioEngineOwner;
-#[cfg(board_orange)]
-use crate::audio_replay::ReplayCache;
-#[cfg(board_orange)]
 use media_recording::RecorderService;
-#[cfg(board_orange)]
-use rodio_engine_source::event_queue;
 
 #[test]
 fn scheduler_labels_preserve_sink_identity() {
@@ -44,9 +38,8 @@ fn raspberry_cpal_errors_preserve_route_classification() {
     );
 }
 
-#[cfg(board_not_orange)]
 #[test]
-fn raspberry_audio_manager_rejects_missing_jack_before_device_access() {
+fn audio_manager_rejects_missing_jack_before_device_access() {
     let outputs = playback_runtime::AudioOutputSet::from_flags(false, true, false).unwrap();
     match super::AudioManager::new(playback_runtime::AudioOptimization::Latency, outputs) {
         Err(error) => assert_eq!(error, "Jack Audio is always on"),
@@ -57,7 +50,7 @@ fn raspberry_audio_manager_rejects_missing_jack_before_device_access() {
 #[cfg(board_not_orange)]
 #[test]
 fn raspberry_dsp_profiles_select_the_authoritative_audio_geometry() {
-    let latency = super::audio_profile::RaspberryAudioProfile::from_optimization(
+    let latency = super::audio_profile::AudioProfile::from_optimization(
         playback_runtime::AudioOptimization::Latency,
     );
     assert_eq!(latency.output_buffer_frames, 256);
@@ -65,7 +58,7 @@ fn raspberry_dsp_profiles_select_the_authoritative_audio_geometry() {
     assert_eq!(latency.internal_block_frames, 128);
     assert_eq!(latency.lookahead_frames, 0);
 
-    let capacity = super::audio_profile::RaspberryAudioProfile::from_optimization(
+    let capacity = super::audio_profile::AudioProfile::from_optimization(
         playback_runtime::AudioOptimization::Capacity,
     );
     assert_eq!(capacity.output_buffer_frames, 256);
@@ -77,7 +70,7 @@ fn raspberry_dsp_profiles_select_the_authoritative_audio_geometry() {
 #[cfg(board_orange)]
 #[test]
 fn orange_dsp_profiles_select_the_authoritative_audio_geometry() {
-    let latency = super::audio_profile::OrangeAudioProfile::from_optimization(
+    let latency = super::audio_profile::AudioProfile::from_optimization(
         playback_runtime::AudioOptimization::Latency,
     );
     assert_eq!(latency.output_buffer_frames, 128);
@@ -85,26 +78,13 @@ fn orange_dsp_profiles_select_the_authoritative_audio_geometry() {
     assert_eq!(latency.internal_block_frames, 32);
     assert_eq!(latency.lookahead_frames, 0);
 
-    let capacity = super::audio_profile::OrangeAudioProfile::from_optimization(
+    let capacity = super::audio_profile::AudioProfile::from_optimization(
         playback_runtime::AudioOptimization::Capacity,
     );
     assert_eq!(capacity.output_buffer_frames, 256);
     assert_eq!(capacity.expected_alsa_period_frames, 64);
     assert_eq!(capacity.internal_block_frames, 128);
     assert_eq!(capacity.lookahead_frames, 128);
-}
-
-#[cfg(board_orange)]
-#[test]
-fn orange_audio_manager_rejects_missing_jack_before_device_access() {
-    let outputs = playback_runtime::AudioOutputSet::from_flags(false, true, false).unwrap();
-    let profile = super::audio_profile::OrangeAudioProfile::from_optimization(
-        playback_runtime::AudioOptimization::Latency,
-    );
-    match super::AudioManager::new_orange(profile, outputs) {
-        Err(error) => assert_eq!(error.to_string(), "Jack Audio is always on"),
-        Ok(_) => panic!("missing Jack should be rejected"),
-    }
 }
 
 #[cfg(board_orange)]
@@ -116,36 +96,6 @@ fn orange_render_quantum_uses_the_capability_default() {
         ),
         128
     );
-}
-
-#[cfg(board_orange)]
-#[test]
-fn orange_required_controller_detaches_after_device_loss_without_opening_hardware() {
-    let (tx, _rx) = event_queue();
-    let engine = AudioEngineOwner::new(ReplayCache::default());
-    let health = crate::audio_stream_health::AudioStreamHealth::new("Jack".into());
-    let initial = crate::audio::audio_output::audio_output_open::OpenedAudioSink {
-        engine_tx: Some(tx),
-        _stream: None,
-        health: health.clone(),
-        _test_engine_rx: None,
-    };
-    let mut controller = super::orange_audio_recovery::OrangeRecoveryController::new_required(
-        initial,
-        super::audio_profile::OrangeAudioProfile::from_optimization(
-            playback_runtime::AudioOptimization::Latency,
-        ),
-        engine.clone(),
-        None,
-        [None, None],
-    )
-    .unwrap();
-
-    health.mark_terminal();
-    controller.recover_if_due();
-
-    assert_eq!(controller.device_status(), super::OrangeDacStatus::Terminal);
-    assert!(!engine.is_attached());
 }
 
 #[cfg(board_orange)]

@@ -1,11 +1,7 @@
 use crate::audio_engine_owner::AudioEngineOwner;
+use crate::audio_route::SelectedOutputs;
 #[cfg(board_not_orange)]
-use crate::audio_route::readiness as route_readiness;
-#[cfg(board_orange)]
-use crate::audio_route::status as route_status;
-use crate::audio_route::{AudioRouteRegistry, SelectedOutputs};
-#[cfg(board_not_orange)]
-pub(crate) use crate::audio_stream_health::AudioStreamHealth;
+use crate::audio_route::{readiness as route_readiness, AudioRouteRegistry};
 use media_recording::OledIngress;
 use media_recording::RecordingSession;
 mod audio_defaults;
@@ -14,15 +10,9 @@ mod audio_output;
 mod audio_recording_service;
 pub(crate) use audio_defaults::default_pi_instruments;
 use audio_error::{audio_queue_error, prep_queue_error};
-#[cfg(board_raspberry)]
-pub(crate) use audio_output::drain_audio_load_status;
 #[cfg(test)]
 pub(crate) use audio_output::MixTaps;
-#[cfg(board_orange)]
-use audio_output::OrangeAudioProfile;
 pub(crate) use audio_output::{sequenced_output_delay, AudioManager, AudioSink, MixTapState};
-#[cfg(board_orange)]
-use playback_runtime::AudioOptimization;
 use playback_runtime::AudioOutputSet;
 use playback_runtime::{HostMessage, RuntimeAdapterError};
 use realtime_engine::synth::INSTRUMENT_SLOT_COUNT;
@@ -67,10 +57,9 @@ pub struct AudioService {
     pub(crate) next_sequence: Arc<AtomicU64>,
     pub(crate) latest_full_sequence: Arc<AtomicU64>,
     pub(crate) generations: Arc<Mutex<AudioGenerationState>>,
+    #[cfg(board_not_orange)]
     route_registry: AudioRouteRegistry,
     selected_outputs: Arc<SelectedOutputs>,
-    #[cfg(board_not_orange)]
-    required_jack_health: Option<AudioStreamHealth>,
     prep_result_rx: Arc<Mutex<Receiver<HostMessage>>>,
     recorder: Arc<Mutex<RecordingSession>>,
     mix_taps: audio_output::MixTapState,
@@ -124,11 +113,6 @@ pub enum AudioControlRequest {
         samples_dir: PathBuf,
         preview_token: u64,
     },
-}
-
-#[cfg(board_orange)]
-pub(crate) fn orange_profile(optimization: AudioOptimization) -> OrangeAudioProfile {
-    OrangeAudioProfile::from_optimization(optimization)
 }
 
 impl AudioService {
@@ -310,24 +294,9 @@ impl AudioService {
             })
     }
 
+    #[cfg(board_not_orange)]
     pub(crate) fn ensure_route_readiness(&self) -> Result<(), String> {
-        #[cfg(board_not_orange)]
-        if self.required_jack_health.as_ref().is_some_and(|health| {
-            health.runtime_status() != crate::audio_stream_health::AudioStreamStatus::Healthy
-        }) {
-            return Err("required Jack audio stream faulted".into());
-        }
-        #[cfg(board_orange)]
-        if route_status(&self.route_registry, AudioSink::Jack)
-            == crate::audio_route::AudioRouteStatus::Faulted
-        {
-            return Err("selected Jack audio route faulted".into());
-        }
-        #[cfg(board_orange)]
-        let result = Ok(());
-        #[cfg(board_not_orange)]
-        let result = route_readiness(self.audio_outputs(), &self.route_registry);
-        result
+        route_readiness(self.audio_outputs(), &self.route_registry)
     }
 
     pub(crate) fn audio_outputs(&self) -> AudioOutputSet {
@@ -337,13 +306,6 @@ impl AudioService {
     /// Starts and stops the USB and HDMI side outputs; the Jack stream keeps running.
     pub(crate) fn set_audio_outputs(&self, outputs: AudioOutputSet) {
         self.selected_outputs.set(outputs);
-    }
-
-    #[cfg(board_not_orange)]
-    pub(crate) fn required_jack_failed(&self) -> bool {
-        self.required_jack_health.as_ref().is_some_and(|health| {
-            health.runtime_status() == crate::audio_stream_health::AudioStreamStatus::Terminal
-        })
     }
 }
 

@@ -1,8 +1,5 @@
-use super::audio_output_open::AudioConstructionConfig;
-#[cfg(board_not_orange)]
+use super::audio_profile::AudioProfile;
 use super::cpal_audio_output::build_cpal_mirror_stream;
-#[cfg(board_orange)]
-use super::cpal_audio_output::build_orange_cpal_mirror_stream;
 use super::AudioSink;
 use crate::audio_route::{
     set_status, AudioRouteRegistry, AudioRouteStatus, RouteOpenError, SelectedOutputs,
@@ -48,7 +45,7 @@ impl Drop for OptionalRecoveryWorker {
 }
 
 pub(super) fn spawn(
-    construction: AudioConstructionConfig,
+    profile: AudioProfile,
     route_registry: AudioRouteRegistry,
     sink: AudioSink,
     mirror_producer: PcmMirrorProducer,
@@ -59,7 +56,7 @@ pub(super) fn spawn(
         sink,
         mirror_producer,
         selected,
-        Box::new(move |consumer| open(construction, sink, consumer)),
+        Box::new(move |consumer| open(profile, sink, consumer)),
     )
 }
 
@@ -179,21 +176,12 @@ fn service(
 }
 
 fn open(
-    construction: AudioConstructionConfig,
+    profile: AudioProfile,
     sink: AudioSink,
     consumer: PcmMirrorConsumer,
 ) -> Result<ManagedStream, RouteOpenError> {
     let health = AudioStreamHealth::optional(format!("{sink:?}"));
-    let built = match construction {
-        #[cfg(board_not_orange)]
-        AudioConstructionConfig::Raspberry(profile) => {
-            build_cpal_mirror_stream(profile.output_buffer_frames, sink, consumer, health.clone())
-        }
-        #[cfg(board_orange)]
-        AudioConstructionConfig::Orange(profile) => {
-            build_orange_cpal_mirror_stream(profile, sink, consumer, health.clone())
-        }
-    }?;
+    let built = build_cpal_mirror_stream(profile, sink, consumer, health.clone())?;
     if let Err(error) = built.play() {
         if let Err(status) = built.teardown() {
             return Err(super::cpal_audio_output::map_shutdown_error(status));

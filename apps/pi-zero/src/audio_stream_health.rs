@@ -26,7 +26,6 @@ pub(crate) struct AudioStreamHealth {
     state: Arc<Mutex<AudioStreamHealthState>>,
     callback_terminal: Arc<AtomicBool>,
     worker_health: Arc<AtomicU8>,
-    #[cfg_attr(board_not_orange, allow(dead_code))]
     worker_terminal_logged: Arc<AtomicBool>,
 }
 
@@ -60,11 +59,6 @@ impl AudioStreamHealth {
         }
     }
 
-    #[cfg_attr(board_orange, allow(dead_code))]
-    pub(crate) fn external_is_faulted(&self) -> bool {
-        self.external_status() != AudioStreamStatus::Healthy
-    }
-
     pub(crate) fn external_status(&self) -> AudioStreamStatus {
         if self.callback_terminal.load(Ordering::Acquire) {
             return AudioStreamStatus::Terminal;
@@ -75,7 +69,6 @@ impl AudioStreamHealth {
             .unwrap_or(AudioStreamStatus::Terminal)
     }
 
-    #[cfg_attr(board_not_orange, allow(dead_code))]
     pub(crate) fn runtime_status(&self) -> AudioStreamStatus {
         if self.worker_health().is_terminal() {
             AudioStreamStatus::Terminal
@@ -109,7 +102,6 @@ impl AudioStreamHealth {
         SourceWorkerHealth::from_u8(self.worker_health.load(Ordering::Acquire))
     }
 
-    #[cfg_attr(board_not_orange, allow(dead_code))]
     pub(crate) fn log_worker_terminal_once(&self) -> Option<SourceWorkerHealth> {
         let health = self.worker_health();
         if health.is_terminal() && !self.worker_terminal_logged.swap(true, Ordering::AcqRel) {
@@ -130,7 +122,6 @@ impl AudioStreamHealth {
         operation()
     }
 
-    #[cfg_attr(board_not_orange, allow(dead_code))]
     pub(crate) fn external_is_terminal(&self) -> bool {
         self.external_status() == AudioStreamStatus::Terminal
     }
@@ -146,7 +137,6 @@ impl AudioStreamHealth {
         }
     }
 
-    #[cfg_attr(board_not_orange, allow(dead_code))]
     pub(crate) fn mark_terminal(&self) {
         self.callback_terminal.store(true, Ordering::Release);
         if let Ok(mut state) = self.state.lock() {
@@ -210,7 +200,7 @@ mod tests {
 
         health.log(StreamError::DeviceNotAvailable);
 
-        assert!(health.external_is_faulted());
+        assert_ne!(health.external_status(), AudioStreamStatus::Healthy);
     }
 
     #[test]
@@ -219,13 +209,13 @@ mod tests {
 
         health.log(StreamError::DeviceNotAvailable);
 
-        assert!(health.external_is_faulted());
+        assert_ne!(health.external_status(), AudioStreamStatus::Healthy);
         assert!(!health.external_is_terminal());
         assert_eq!(health.external_status(), AudioStreamStatus::Recovering);
     }
 
     #[test]
-    fn device_loss_is_terminal_for_orange_recovery() {
+    fn required_jack_device_loss_is_terminal() {
         let health = AudioStreamHealth::new("Jack".into());
 
         health.log(StreamError::DeviceNotAvailable);

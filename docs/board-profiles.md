@@ -98,6 +98,13 @@ no-op Jack toggle (desktop keeps its own). A missing, waiting, or faulted
 mirror stays local to that route. Mirrors run on independent clocks and can
 drift or echo; nothing aligns them.
 
+Both boards open and watch the Jack stream through the same code, and a lost
+or failed Jack stream is terminal on both: the internal audio goes silent and
+the runtime ends with the Jack audio fault. Only the device and stream-config
+selection differ: the Raspberry forces stereo at the project rate onto the
+HiFiBerry PCM's default config, and the Orange picks the best supported stereo
+config of the `octessera-dac` PCM.
+
 - The Orange Jack route is exactly `hw:CARD=octesseradac,DEV=0`, built during
   image construction from the AHUB0 vendor dummy-codec route. No manual or
   experimental overlay is involved.

@@ -1,7 +1,4 @@
-#[cfg(board_orange)]
-use super::audio_profile::OrangeAudioProfile;
-#[cfg(board_not_orange)]
-use super::audio_profile::RaspberryAudioProfile;
+use super::audio_profile::AudioProfile;
 use super::audio_stream_lifecycle::{
     AudioStreamBuildError, AudioStreamLifecycle, AudioStreamShutdownError,
     AudioStreamShutdownReport, PlayableAudioStream,
@@ -24,10 +21,7 @@ use rodio_engine_source::{
 };
 
 mod cpal_audio_mirror;
-#[cfg(board_not_orange)]
 pub(super) use cpal_audio_mirror::build_cpal_mirror_stream;
-#[cfg(board_orange)]
-pub(super) use cpal_audio_mirror::build_orange_cpal_mirror_stream;
 
 impl PlayableAudioStream for Stream {
     type Error = cpal::PlayStreamError;
@@ -131,9 +125,7 @@ pub(super) fn build_engine_source(
 
 #[cfg(board_not_orange)]
 pub(super) fn probe_cpal_sink(sink: AudioSink) -> Result<(), RouteOpenError> {
-    ensure_connector(sink)?;
-    let device = cpal::alsa_exact_output_device(raspberry_pcm_name(sink))
-        .map_err(|error| RouteOpenError::Fault(error.to_string()))?;
+    let device = raspberry_output_device(sink)?;
     let supported = device
         .default_output_config()
         .map_err(map_default_config_error)?;
@@ -151,26 +143,55 @@ pub(super) fn probe_cpal_sink(sink: AudioSink) -> Result<(), RouteOpenError> {
     Ok(())
 }
 
+#[cfg(board_orange)]
+pub(super) fn probe_cpal_sink(sink: AudioSink) -> Result<(), RouteOpenError> {
+    select_output_stream(sink).map(|_| ())
+}
+
+/// The sink's exact ALSA device with the stream format it plays: the Raspberry forces stereo at
+/// the project rate onto the device's default config.
 #[cfg(board_not_orange)]
-pub(super) fn build_cpal_stream(
-    engine_rx: EngineEventReceiver,
-    profile: RaspberryAudioProfile,
+fn select_output_stream(
     sink: AudioSink,
-    source_options: EngineSourceOptions,
-    stream_health: AudioStreamHealth,
-    execution_mode: AudioSourceExecutionMode,
-) -> Result<BuiltAudioStream, RouteOpenError> {
-    let host = cpal::default_host();
-    let device = select_output_device(&host, sink)?;
+) -> Result<(cpal::Device, SampleFormat, StreamConfig), RouteOpenError> {
+    let device = raspberry_output_device(sink)?;
     let supported = device
         .default_output_config()
         .map_err(map_default_config_error)?;
     let mut config: StreamConfig = supported.config();
     config.channels = 2;
     config.sample_rate = cpal::SampleRate(DEFAULT_AUDIO_SAMPLE_RATE);
+    Ok((device, supported.sample_format(), config))
+}
+
+/// The sink's exact ALSA device with the stream format it plays: the Orange picks the best
+/// supported stereo config at the project rate.
+#[cfg(board_orange)]
+fn select_output_stream(
+    sink: AudioSink,
+) -> Result<(cpal::Device, SampleFormat, StreamConfig), RouteOpenError> {
+    ensure_connector(sink)?;
+    let device = match sink {
+        AudioSink::Jack => crate::orange_audio::select_orange_output_device()?,
+        AudioSink::Usb => crate::orange_audio::select_orange_uac2_output_device()?,
+        AudioSink::Hdmi => crate::orange_audio::select_orange_hdmi_output_device()?,
+    };
+    let (sample_format, config) = crate::orange_audio::select_orange_stream_config(&device)?;
+    Ok((device, sample_format, config))
+}
+
+pub(super) fn build_cpal_stream(
+    engine_rx: EngineEventReceiver,
+    profile: AudioProfile,
+    sink: AudioSink,
+    source_options: EngineSourceOptions,
+    stream_health: AudioStreamHealth,
+    execution_mode: AudioSourceExecutionMode,
+) -> Result<BuiltAudioStream, RouteOpenError> {
+    let (device, sample_format, mut config) = select_output_stream(sink)?;
     config.buffer_size = BufferSize::Fixed(profile.output_buffer_frames);
     let options = StreamBuildOptions::new(sink, execution_mode, source_options, stream_health);
-    match supported.sample_format() {
+    match sample_format {
         SampleFormat::F32 => build_stream_with_mode::<f32>(
             &device,
             &config,
@@ -198,69 +219,8 @@ pub(super) fn build_cpal_stream(
     }
 }
 
-#[cfg(board_orange)]
-pub(super) fn build_orange_cpal_stream(
-    engine_rx: EngineEventReceiver,
-    profile: OrangeAudioProfile,
-    sink: AudioSink,
-    source_options: EngineSourceOptions,
-    stream_health: AudioStreamHealth,
-    execution_mode: AudioSourceExecutionMode,
-) -> Result<BuiltAudioStream, RouteOpenError> {
-    ensure_connector(sink)?;
-    let device = match sink {
-        AudioSink::Jack => crate::orange_audio::select_orange_output_device()?,
-        AudioSink::Usb => crate::orange_audio::select_orange_uac2_output_device()?,
-        AudioSink::Hdmi => crate::orange_audio::select_orange_hdmi_output_device()?,
-    };
-    let (sample_format, mut config) = crate::orange_audio::select_orange_stream_config(&device)?;
-    config.buffer_size = BufferSize::Fixed(profile.output_buffer_frames);
-    let options = StreamBuildOptions::new(sink, execution_mode, source_options, stream_health);
-    match sample_format {
-        SampleFormat::F32 => build_stream_with_mode::<f32>(
-            &device,
-            &config,
-            engine_rx,
-            options,
-            profile.internal_block_frames,
-        ),
-        SampleFormat::I16 => build_stream_with_mode::<i16>(
-            &device,
-            &config,
-            engine_rx,
-            options,
-            profile.internal_block_frames,
-        ),
-        SampleFormat::U16 => build_stream_with_mode::<u16>(
-            &device,
-            &config,
-            engine_rx,
-            options,
-            profile.internal_block_frames,
-        ),
-        format => Err(RouteOpenError::Unsupported(format!(
-            "unsupported Orange audio sample format: {format:?}"
-        ))),
-    }
-}
-
-#[cfg(board_orange)]
-pub(super) fn probe_cpal_sink(sink: AudioSink) -> Result<(), RouteOpenError> {
-    ensure_connector(sink)?;
-    let device = match sink {
-        AudioSink::Jack => crate::orange_audio::select_orange_output_device()?,
-        AudioSink::Usb => crate::orange_audio::select_orange_uac2_output_device()?,
-        AudioSink::Hdmi => crate::orange_audio::select_orange_hdmi_output_device()?,
-    };
-    crate::orange_audio::select_orange_stream_config(&device).map(|_| ())
-}
-
 #[cfg(board_not_orange)]
-fn select_output_device(
-    host: &cpal::Host,
-    sink: AudioSink,
-) -> Result<cpal::Device, RouteOpenError> {
-    let _ = host;
+fn raspberry_output_device(sink: AudioSink) -> Result<cpal::Device, RouteOpenError> {
     ensure_connector(sink)?;
     cpal::alsa_exact_output_device(raspberry_pcm_name(sink))
         .map_err(|error| RouteOpenError::Fault(error.to_string()))

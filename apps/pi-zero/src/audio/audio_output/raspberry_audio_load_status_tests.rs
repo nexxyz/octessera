@@ -1,6 +1,5 @@
-use super::audio_output_open::load_status_sender_for_sink;
+use super::audio_load_status::drain_audio_load_status;
 use super::direct_cpal_tests::play_clipping_latency_jack_source;
-use super::AudioSink;
 use crate::host_adapter::PiHostAdapter;
 use playback_runtime::{
     AudioOutputSet, NativeRunner, NativeRunnerConfig, PlaybackRuntime, RuntimeConfig, SyncSource,
@@ -10,21 +9,12 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 #[test]
-fn raspberry_load_status_sender_is_jack_only() {
-    let (load_tx, _load_rx) = rodio_engine_source::audio_load_status_channel();
-
-    assert!(load_status_sender_for_sink(AudioSink::Jack, &load_tx).is_some());
-    assert!(load_status_sender_for_sink(AudioSink::Usb, &load_tx).is_none());
-    assert!(load_status_sender_for_sink(AudioSink::Hdmi, &load_tx).is_none());
-}
-
-#[test]
 fn raspberry_capacity_load_status_presentation_drains_status() {
     let (mut playback, mut runner, mut host, root) = runtime_with_snapshot();
 
     let (load_tx, load_rx) = rodio_engine_source::audio_load_status_channel();
     assert!(load_tx.try_send(status(Some(0.9), true)));
-    let output = crate::audio::drain_audio_load_status(&load_rx, &mut playback, false);
+    let output = drain_audio_load_status(&load_rx, &mut playback, false);
     crate::runtime_dispatch::process_runtime_output(&mut playback, &mut runner, &mut host, output)
         .unwrap();
 
@@ -42,8 +32,8 @@ fn raspberry_latency_jack_clipping_reaches_the_runtime() {
     let (mut playback, mut runner, mut host, root) = runtime_with_snapshot();
 
     let (load_tx, load_rx) = rodio_engine_source::audio_load_status_channel();
-    play_clipping_latency_jack_source(load_status_sender_for_sink(AudioSink::Jack, &load_tx));
-    let output = crate::audio::drain_audio_load_status(&load_rx, &mut playback, false);
+    play_clipping_latency_jack_source(Some(load_tx));
+    let output = drain_audio_load_status(&load_rx, &mut playback, false);
     crate::runtime_dispatch::process_runtime_output(&mut playback, &mut runner, &mut host, output)
         .unwrap();
 

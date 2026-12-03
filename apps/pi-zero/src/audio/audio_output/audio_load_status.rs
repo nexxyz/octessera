@@ -1,4 +1,3 @@
-#[cfg(board_orange)]
 use super::AudioManager;
 use playback_runtime::{
     PlaybackRuntime, RuntimeIngest, RuntimePresentationMetrics, RuntimeTransportState,
@@ -9,7 +8,6 @@ use std::time::Instant;
 
 static MISSED_QUANTUM_SHOWN: AtomicBool = AtomicBool::new(false);
 
-#[cfg(board_orange)]
 impl AudioManager {
     pub(crate) fn drain_audio_load_status(
         &mut self,
@@ -24,7 +22,7 @@ impl AudioManager {
     }
 }
 
-pub(crate) fn drain_audio_load_status(
+pub(super) fn drain_audio_load_status(
     load_rx: &AudioLoadStatusReceiver,
     playback: &mut PlaybackRuntime,
     reset_pending: bool,

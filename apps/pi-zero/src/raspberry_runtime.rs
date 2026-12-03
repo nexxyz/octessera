@@ -1,4 +1,5 @@
-use crate::audio::AudioService;
+use crate::audio::AudioManager;
+use crate::audio_stream_health::AudioStreamStatus;
 use crate::hardware_runtime_scheduler::HardwareRuntimeScheduler;
 use crate::host_adapter::PiHostAdapter;
 use crate::input::MidiMessage;
@@ -9,7 +10,7 @@ use crate::runtime_output::process_runtime_output;
 #[cfg(feature = "profiling")]
 use crate::timing_input::{fail_study, TimingInput};
 use octessera_hal::encoder_gpio::HardwareEvent;
-use playback_runtime::{AudioOptimization, HostMessage, NativeRunner, PlaybackRuntime};
+use playback_runtime::{AudioOptimization, CoreRunner, HostMessage, NativeRunner, PlaybackRuntime};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -22,7 +23,7 @@ mod timing_input_tests;
 pub(crate) use startup::{prepare, PreparedRuntime};
 
 pub(crate) struct RaspberryRuntimeConfig {
-    pub(crate) audio: Option<AudioService>,
+    pub(crate) audio: Option<AudioManager>,
     pub(crate) store_dir: PathBuf,
     pub(crate) samples_dir: PathBuf,
     pub(crate) midi_handler: Arc<dyn Fn(Vec<u8>) + Send + Sync>,
@@ -30,8 +31,6 @@ pub(crate) struct RaspberryRuntimeConfig {
     pub(crate) audio_outputs: playback_runtime::AudioOutputSet,
     pub(crate) usb_data_role: playback_runtime::UsbDataRole,
     pub(crate) audio_optimization: AudioOptimization,
-    #[cfg(board_raspberry)]
-    pub(crate) audio_load_rx: Option<rodio_engine_source::AudioLoadStatusReceiver>,
     pub(crate) midi_rx: crate::runtime_handoff::Receiver<MidiMessage>,
     pub(crate) input_rx: crate::runtime_handoff::Receiver<HostMessage>,
     pub(crate) encoder_rx: crate::runtime_handoff::Receiver<HardwareEvent>,
@@ -46,9 +45,7 @@ fn run_scheduler(
     if let Err(error) = crate::shutdown_signal::install_signal_handlers() {
         eprintln!("pi shutdown signal handler startup failed: {error}");
     }
-    crate::runtime_thread::run_on_runtime_thread(move || {
-        scheduler_loop(prepared, render_worker, initial_rendered_revision)
-    });
+    scheduler_loop(prepared, render_worker, initial_rendered_revision);
 }
 
 fn scheduler_loop(
@@ -65,8 +62,7 @@ fn scheduler_loop(
         mut adapter,
         candidate_readiness: _,
         keyboard,
-        #[cfg(board_raspberry)]
-        audio_load_rx,
+        audio_manager,
     } = prepared;
     #[cfg(feature = "profiling")]
     let timing = crate::timing_input::validate_startup(&playback).and_then(|auto_aux| {
@@ -91,11 +87,7 @@ fn scheduler_loop(
     if let Ok(timing) = timing {
         state.start_study(timing);
     }
-    let mut board = RaspberryBoardLoop {
-        audio: adapter.audio_service(),
-        #[cfg(board_raspberry)]
-        audio_load_rx,
-    };
+    let mut board = RaspberryBoardLoop { audio_manager };
     let inputs = LoopInputs {
         midi_rx: &midi_rx,
         input_rx: &input_rx,
@@ -129,35 +121,35 @@ fn scheduler_loop(
 }
 
 struct RaspberryBoardLoop {
-    audio: Option<AudioService>,
-    #[cfg(board_raspberry)]
-    audio_load_rx: Option<rodio_engine_source::AudioLoadStatusReceiver>,
+    audio_manager: Option<AudioManager>,
 }
 
 impl BoardLoop for RaspberryBoardLoop {
     fn service_audio(
         &mut self,
-        _playback: &mut PlaybackRuntime,
-        _runner: &mut NativeRunner,
-        _adapter: &mut PiHostAdapter,
+        playback: &mut PlaybackRuntime,
+        runner: &mut NativeRunner,
+        adapter: &mut PiHostAdapter,
     ) -> Result<(), String> {
-        #[cfg(board_raspberry)]
-        if let Some(load_rx) = self.audio_load_rx.as_ref() {
-            let output = crate::audio::drain_audio_load_status(load_rx, _playback, false);
-            if let Err(error) = process_runtime_output(_playback, _runner, _adapter, output) {
-                crate::runtime_dispatch::report_runtime_failure(
-                    _adapter,
-                    "pi audio load-status output processing failed",
-                    error,
-                );
-            }
+        let Some(audio_manager) = self.audio_manager.as_mut() else {
+            return Ok(());
+        };
+        if audio_manager.recover_audio_if_due() {
+            runner.internal_audio_silenced();
         }
-        match &self.audio {
-            Some(audio) if audio.required_jack_failed() => {
-                Err("required Jack audio stream faulted".into())
-            }
-            _ => Ok(()),
+        let output = audio_manager.drain_audio_load_status(playback);
+        if let Err(error) = process_runtime_output(playback, runner, adapter, output) {
+            crate::runtime_dispatch::report_runtime_failure(
+                adapter,
+                "pi audio load-status output processing failed",
+                error,
+            );
         }
+        audio_manager.report_runtime_terminal_diagnostics();
+        if audio_manager.required_jack_runtime_status() == AudioStreamStatus::Terminal {
+            return Err("required Jack audio stream faulted".into());
+        }
+        Ok(())
     }
 
     fn handle_power_request(
