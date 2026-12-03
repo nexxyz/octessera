@@ -16,7 +16,6 @@ pub(crate) fn run_prepared_runtime(
     audio_manager: &mut AudioManager,
     candidate_readiness: &mut CandidateReadiness,
     midi_rx: crate::runtime_handoff::Receiver<MidiMessage>,
-    initial_rendered: bool,
 ) -> Result<(), String> {
     let PreparedRuntime {
         mut playback,
@@ -26,13 +25,9 @@ pub(crate) fn run_prepared_runtime(
     let audio = host
         .audio_service()
         .expect("Orange host always owns its audio service");
-    let initial_published_revision = if initial_rendered {
-        playback.last_snapshot_revision()
-    } else {
-        0
-    };
-    let mut scheduler = HardwareRuntimeScheduler::new(Instant::now(), initial_published_revision);
-    let mut readiness_gate = OrangeStartupReadinessGate::new(initial_rendered);
+    let mut scheduler =
+        HardwareRuntimeScheduler::new(Instant::now(), playback.last_snapshot_revision());
+    let mut readiness_gate = OrangeStartupReadinessGate::default();
     check_orange_audio(audio_manager, &audio)?;
     let result = (|| {
         let initial_audio_prep = wait_for_initial_audio_prep(&mut playback, &mut runner, &mut host);
@@ -40,18 +35,6 @@ pub(crate) fn run_prepared_runtime(
         let metrics = audio_manager.drain_audio_load_status(&mut playback);
         process_runtime_output(&mut playback, &mut runner, &mut host, metrics)?;
         scheduler.observe_snapshot(Instant::now(), &playback);
-        if !initial_rendered {
-            let rendered = crate::runtime_init::publish_initial_scene(
-                &playback,
-                &mut runner,
-                &mut host,
-                render,
-            );
-            if let Ok(revision) = rendered {
-                scheduler.record_native_scene_capture(Instant::now(), revision);
-            }
-            readiness_gate.acknowledge_initial_write(rendered.map(|_| ()))?;
-        }
         check_orange_audio(audio_manager, &audio)?;
         #[cfg(feature = "profiling")]
         let timing_autoaux = crate::timing_input::validate_startup(&playback)?;

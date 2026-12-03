@@ -10,7 +10,6 @@ use crate::hardware_fault::{switch_fault_screen, HardwareFault, FAULT_SCREEN_AWA
 use crate::render::{fault_oled_frame_into, OLED_FRAME_BYTES};
 use crate::usb_config::UsbRuntimeConfig;
 use octessera_hal::encoder_gpio::HardwareEvent;
-use octessera_hal::OledSsd1351;
 use playback_runtime::AudioOptimization;
 use std::path::Path;
 use std::sync::mpsc::RecvTimeoutError;
@@ -29,27 +28,19 @@ enum Choice {
 
 pub(crate) fn read_boot_runtime_config_or_restore(
     store_dir: &Path,
-    boot_handoff: bool,
 ) -> (UsbRuntimeConfig, AudioOptimization) {
     match crate::usb_config::read_boot_runtime_config(store_dir) {
         Ok(config) => config,
-        Err(error) => run_store_fault_mode(&error.to_string(), store_dir, boot_handoff),
+        Err(error) => run_store_fault_mode(&error.to_string(), store_dir),
     }
 }
 
-fn run_store_fault_mode(error: &str, store_dir: &Path, boot_handoff: bool) -> ! {
+fn run_store_fault_mode(error: &str, store_dir: &Path) -> ! {
     eprintln!("saved settings won't load ({error}); showing the restore screen");
     #[cfg(board_orange)]
     crate::shutdown_signal::restore_default_handlers();
     let mut devices = HardwareFault::new();
-    if boot_handoff {
-        devices.adopt_boot_handoff_oled();
-    } else {
-        match OledSsd1351::new() {
-            Ok(oled) => devices.attach_outputs(Some(oled), None, None),
-            Err(error) => eprintln!("restore screen OLED unavailable: {error}"),
-        }
-    }
+    devices.adopt_boot_handoff_oled();
     devices.open_wake_encoders();
     let choices = available_choices(store_dir);
     let mut choice = choices[0];

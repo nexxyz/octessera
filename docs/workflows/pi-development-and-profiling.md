@@ -43,11 +43,14 @@ not a production image or its `production-runtime` bundle.
 
 ## Pi UI and audio profiling
 
-Pi UI/render profiling is quiet by default. Enable summaries with either form:
+Pi UI/render profiling is quiet by default. Enable summaries with
+`OCTESSERA_PI_UI_PROFILE=1` or `--profile-ui`, usually through an
+`octessera.service` drop-in. The binary starts only through the boot OLED
+handoff, which the service sets up; a run by hand with the service stopped
+needs the same variable:
 
 ```bash
-OCTESSERA_PI_UI_PROFILE=1 octessera-pi
-octessera-pi --profile-ui
+OCTESSERA_OLED_BOOT_HANDOFF=v1 OCTESSERA_PI_UI_PROFILE=1 octessera-pi
 ```
 
 Summaries include loop cadence, runtime tick lateness/advance, render overruns,

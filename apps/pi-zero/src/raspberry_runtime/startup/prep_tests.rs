@@ -155,7 +155,7 @@ fn pi_prepared_startup_write_failure_keeps_recording_seed_and_ready_marker_absen
     let (audio, control_rx, _event_rx, prep_result_tx) =
         test_service_with_recording_dir(root.join("recording"));
     crate::host_audio_prep::spawn_audio_control_worker(control_rx, audio.clone(), prep_result_tx);
-    let prepared = prepared_runtime(
+    let mut prepared = prepared_runtime(
         audio.clone(),
         &root,
         Some(marker.clone()),
@@ -164,10 +164,11 @@ fn pi_prepared_startup_write_failure_keeps_recording_seed_and_ready_marker_absen
     let worker = render_worker();
     worker.fail_next_startup_oled_write_for_test();
 
-    prepared.run(worker);
+    assert!(prepared.publish_initial_scene(&worker).is_err());
 
     assert!(audio.latest_physical_oled_frame().is_none());
     assert!(!marker.exists());
+    let _ = worker.abort();
     let _ = std::fs::remove_dir_all(root);
 }
 

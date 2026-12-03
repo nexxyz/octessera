@@ -99,6 +99,16 @@ pub(crate) fn mode_from_env() -> Result<HandoffMode, String> {
     }
 }
 
+/// The instrument starts only through the boot OLED handoff; its service unit sets the variable.
+pub(crate) fn require_handoff() -> Result<(), String> {
+    match mode_from_env()? {
+        HandoffMode::V1 => Ok(()),
+        HandoffMode::Direct => Err(format!(
+            "{HANDOFF_ENV}=v1 is required: the instrument starts only through the boot OLED handoff"
+        )),
+    }
+}
+
 fn parse_mode_value(value: Option<&str>) -> Result<HandoffMode, String> {
     match value {
         Some("v1") => Ok(HandoffMode::V1),

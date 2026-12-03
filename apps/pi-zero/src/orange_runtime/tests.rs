@@ -232,13 +232,7 @@ fn orange_preparation_starts_with_a_canonical_normal_snapshot() {
 fn orange_readiness_gate_requires_ack_and_healthy_dac() {
     let path = crate::test_temp_dir::unique_temp_path("octessera-orange-readiness");
     let mut readiness = CandidateReadiness::new(Some(path.clone()), "orange-test".into());
-    let mut gate = OrangeStartupReadinessGate::new(false);
-    assert!(gate
-        .acknowledge_initial_write(Err("OLED write failed".into()))
-        .is_err());
-    assert!(!path.exists());
-
-    gate.acknowledge_initial_write(Ok(())).unwrap();
+    let mut gate = OrangeStartupReadinessGate::default();
     gate.try_mark_ready(
         crate::audio_stream_health::AudioStreamStatus::Recovering,
         &mut readiness,

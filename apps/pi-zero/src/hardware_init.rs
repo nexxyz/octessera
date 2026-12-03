@@ -1,37 +1,25 @@
 #![cfg(board_not_orange)]
 
 use octessera_hal::{
-    encoder_gpio::HardwareEvent, EncoderGpio, I2CBus, NeoKey, NeoTrellis, OledSsd1351,
-    SeesawInterrupt,
+    encoder_gpio::HardwareEvent, EncoderGpio, I2CBus, NeoKey, NeoTrellis, SeesawInterrupt,
 };
 
 use crate::hardware_fault::HardwareFault;
 
 pub(crate) struct HardwareDevices {
     pub(crate) _i2c_bus: I2CBus,
-    pub(crate) oled: Option<OledSsd1351>,
     pub(crate) trellis: NeoTrellis,
     pub(crate) neokey: NeoKey,
     pub(crate) input_interrupt: SeesawInterrupt,
 }
 
-pub(crate) fn init_hardware(open_oled: bool) -> Result<HardwareDevices, Box<HardwareFault>> {
+pub(crate) fn init_hardware() -> Result<HardwareDevices, Box<HardwareFault>> {
     let mut fault = HardwareFault::new();
     let i2c_bus = init_device(
         "I2C",
         I2CBus::new(octessera_hal::pinmap::I2C_BUS),
         &mut fault,
     );
-    let mut oled = if open_oled {
-        init_device("OLED", OledSsd1351::new(), &mut fault)
-    } else {
-        None
-    };
-    if let Some(oled) = oled.as_mut() {
-        if let Err(error) = crate::render::render_boot_splash(oled) {
-            eprintln!("pi OLED boot splash render failed: {error}");
-        }
-    }
     let trellis = init_device(
         "TRELLIS",
         NeoTrellis::new(octessera_hal::pinmap::I2C_PATH),
@@ -44,20 +32,19 @@ pub(crate) fn init_hardware(open_oled: bool) -> Result<HardwareDevices, Box<Hard
     );
     let input_interrupt = init_device("SEESAW_INT", SeesawInterrupt::new(), &mut fault);
 
-    match (i2c_bus, oled, trellis, neokey, input_interrupt) {
-        (Some(_i2c_bus), oled, Some(trellis), Some(neokey), Some(input_interrupt))
+    match (i2c_bus, trellis, neokey, input_interrupt) {
+        (Some(_i2c_bus), Some(trellis), Some(neokey), Some(input_interrupt))
             if fault.is_empty() =>
         {
             Ok(HardwareDevices {
                 _i2c_bus,
-                oled,
                 trellis,
                 neokey,
                 input_interrupt,
             })
         }
-        (_, oled, trellis, neokey, _) => {
-            fault.attach_outputs(oled, trellis, neokey);
+        (_, trellis, neokey, _) => {
+            fault.attach_outputs(trellis, neokey);
             Err(Box::new(fault))
         }
     }

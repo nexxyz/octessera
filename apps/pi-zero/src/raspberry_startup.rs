@@ -1,8 +1,6 @@
 use crate::audio::AudioManager;
 use crate::hardware_init::{init_encoders, init_hardware, HardwareDevices};
 use crate::main_paths::{default_samples_dir, default_store_dir, ensure_runtime_dirs};
-use crate::render::HardwareRenderTargets;
-use crate::render_loop::RenderWorker;
 use crate::utility_mode::UtilityMode;
 use crate::{
     boot_oled_handoff, exit_code, hardware_fault, oled_utility, profiling_modes, raspberry_runtime,
@@ -37,13 +35,10 @@ pub(crate) fn run_utility_mode(utility_mode: UtilityMode) -> Option<ExitCode> {
 pub(crate) fn run_normal_startup() {
     let _ = simple_logger::init();
 
-    let handoff_mode = match boot_oled_handoff::mode_from_env() {
-        Ok(mode) => mode,
-        Err(error) => {
-            eprintln!("{error}");
-            std::process::exit(2);
-        }
-    };
+    if let Err(error) = boot_oled_handoff::require_handoff() {
+        eprintln!("{error}");
+        std::process::exit(2);
+    }
 
     if let Err(error) = board_profile::validate_runtime_profile() {
         eprintln!("{error}");
@@ -54,23 +49,21 @@ pub(crate) fn run_normal_startup() {
 
     let store_dir = default_store_dir();
     crate::user_data_restore::finish_interrupted_restore_at_boot();
-    let boot_handoff = handoff_mode == boot_oled_handoff::HandoffMode::V1;
     let (usb_config, audio_optimization) =
-        store_fault::read_boot_runtime_config_or_restore(&store_dir, boot_handoff);
-    let hardware = match init_hardware(!boot_handoff) {
+        store_fault::read_boot_runtime_config_or_restore(&store_dir);
+    let hardware = match init_hardware() {
         Ok(devices) => devices,
-        Err(fault) => hardware_fault::run_hardware_fault_mode(fault, boot_handoff),
+        Err(fault) => hardware_fault::run_hardware_fault_mode(fault),
     };
     let (event_rx, _encoders) = match init_encoders() {
         Ok(encoders) => encoders,
         Err(mut fault) => {
-            fault.attach_outputs(hardware.oled, Some(hardware.trellis), Some(hardware.neokey));
-            hardware_fault::run_hardware_fault_mode(fault, boot_handoff);
+            fault.attach_outputs(Some(hardware.trellis), Some(hardware.neokey));
+            hardware_fault::run_hardware_fault_mode(fault);
         }
     };
     let HardwareDevices {
         _i2c_bus,
-        oled,
         trellis,
         neokey,
         input_interrupt,
@@ -81,9 +74,8 @@ pub(crate) fn run_normal_startup() {
         Err(error) => {
             let mut fault = hardware_fault::HardwareFault::new();
             fault.push("AUDIO", format!("Audio init failed: {error}"));
-            fault.attach_outputs(oled, None, None);
             fault.attach_wake_encoders(event_rx, _encoders);
-            hardware_fault::run_hardware_fault_mode(Box::new(fault), boot_handoff);
+            hardware_fault::run_hardware_fault_mode(Box::new(fault));
         }
     };
     #[cfg(board_raspberry)]
@@ -112,23 +104,9 @@ pub(crate) fn run_normal_startup() {
         keyboard: seesaw_io.spawn_keyboard(usb_config.data_role),
         input_rx: seesaw_io.input_rx,
         encoder_rx: event_rx,
-        early_boot_splash: handoff_mode == boot_oled_handoff::HandoffMode::V1,
     };
     let hdmi = render::hdmi::HdmiFramebuffer::new();
-    if handoff_mode == boot_oled_handoff::HandoffMode::V1 {
-        rpi_oled_handoff_runtime::run(runtime_config, seesaw_io.command_tx.clone(), hdmi);
-    } else {
-        let oled = oled.expect("direct startup must initialize OLED");
-        #[cfg(test)]
-        let oled = render::test_oled_output::real_oled_output(oled);
-        let render_worker = RenderWorker::spawn(HardwareRenderTargets {
-            oled,
-            seesaw_tx: seesaw_io.command_tx.clone(),
-            oled_handoff: None,
-            hdmi,
-        });
-        raspberry_runtime::run(runtime_config, render_worker);
-    }
+    rpi_oled_handoff_runtime::run(runtime_config, seesaw_io.command_tx.clone(), hdmi);
 }
 
 fn init_audio(

@@ -55,13 +55,7 @@ impl HardwareFault {
         self.failures.push(HardwareFailure { name, message });
     }
 
-    pub(crate) fn attach_outputs(
-        &mut self,
-        oled: Option<OledSsd1351>,
-        trellis: Option<NeoTrellis>,
-        neokey: Option<NeoKey>,
-    ) {
-        self.oled = oled;
+    pub(crate) fn attach_outputs(&mut self, trellis: Option<NeoTrellis>, neokey: Option<NeoKey>) {
         self.trellis = trellis;
         self.neokey = neokey;
     }
@@ -143,7 +137,7 @@ impl HardwareFault {
     }
 }
 
-pub(crate) fn run_hardware_fault_mode(mut fault: Box<HardwareFault>, boot_handoff: bool) -> ! {
+pub(crate) fn run_hardware_fault_mode(mut fault: Box<HardwareFault>) -> ! {
     let retry_audio = retries_audio(&fault);
     if retry_audio {
         eprintln!("entering audio fault mode; restarting to retry in {AUDIO_RETRY_AFTER:?}");
@@ -152,7 +146,7 @@ pub(crate) fn run_hardware_fault_mode(mut fault: Box<HardwareFault>, boot_handof
         #[cfg(board_not_orange)]
         bus_lines::record(&fault.failure_names());
     }
-    if boot_handoff && fault.oled.is_none() {
+    if fault.oled.is_none() {
         fault.adopt_boot_handoff_oled();
     }
     if fault.wake.is_none() {

@@ -29,7 +29,7 @@ pub(crate) fn run(
                 (trellis, neokey, encoders, interrupt)
             }
             (trellis, neokey, encoders, _) => {
-                fault.attach_outputs(None, trellis, neokey);
+                fault.attach_outputs(trellis, neokey);
                 if let Some((events, encoders)) = encoders {
                     fault.attach_wake_encoders(events, encoders);
                 }
@@ -54,7 +54,6 @@ pub(crate) fn run(
             Err(error) => {
                 let _ = seesaw.shutdown();
                 return Err(startup_failure(
-                    crate::boot_oled_handoff::HandoffMode::V1,
                     crate::boot_oled_handoff::StartupFatalCode::StartupFailed,
                     format!("Orange runtime preparation failed: {error}"),
                 ));
@@ -65,7 +64,6 @@ pub(crate) fn run(
         Err(error) => {
             let _ = seesaw.shutdown();
             return Err(startup_failure(
-                crate::boot_oled_handoff::HandoffMode::V1,
                 crate::boot_oled_handoff::StartupFatalCode::StartupFailed,
                 format!("Orange OLED boot handoff attach failed: {error}"),
             ));
@@ -125,7 +123,6 @@ pub(crate) fn run(
         &mut audio,
         &mut candidate_readiness,
         midi_rx,
-        true,
     );
     let keyboard_result = keyboard.shutdown();
     let render_result = lifecycle::teardown_render(&result, &render);

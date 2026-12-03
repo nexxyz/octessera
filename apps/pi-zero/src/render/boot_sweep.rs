@@ -1,5 +1,4 @@
-use super::{OledSsd1351, OLED_FRAME_BYTES, SPLASH_BOOT};
-use std::thread;
+use super::{OLED_FRAME_BYTES, SPLASH_BOOT};
 use std::time::{Duration, Instant};
 
 pub(crate) const BOOT_SWEEP_FRAMES: usize = 30;
@@ -13,20 +12,6 @@ pub(crate) const BOOT_SWEEP_TRAIN_WIDTH: i32 = 48;
 pub(crate) const BOOT_SWEEP_LEAN_NUMERATOR: i32 = -1;
 pub(crate) const BOOT_SWEEP_LEAN_DENOMINATOR: i32 = 1;
 pub(crate) const BOOT_SWEEP_COLORS: [u16; 4] = [0xFFE0, 0x07FF, 0xF81F, 0x07E0];
-
-pub(crate) fn render_boot_splash(oled: &mut OledSsd1351) -> Result<(), String> {
-    let frames = boot_sweep_frames();
-    let clean_frame = boot_sweep_base_frame();
-    oled.display_on()?;
-    let cycle_start = Instant::now();
-    for (frame_index, frame) in frames.iter().enumerate() {
-        sleep_until(boot_sweep_deadline(cycle_start, frame_index));
-        oled.write_frame(frame)?;
-    }
-    sleep_until(cycle_start + Duration::from_nanos(BOOT_SWEEP_CYCLE_NS));
-    oled.write_frame(&clean_frame)?;
-    Ok(())
-}
 
 pub(crate) fn boot_sweep_deadline(cycle_start: Instant, frame_index: usize) -> Instant {
     cycle_start + Duration::from_nanos(boot_sweep_deadline_offset_ns(frame_index))
@@ -124,11 +109,4 @@ fn copy_pixel(
     let destination_offset = (destination_y * 128 + destination_x) * 2;
     destination[destination_offset..destination_offset + 2]
         .copy_from_slice(&source[source_offset..source_offset + 2]);
-}
-
-fn sleep_until(deadline: Instant) {
-    let remaining = deadline.saturating_duration_since(Instant::now());
-    if !remaining.is_zero() {
-        thread::sleep(remaining);
-    }
 }

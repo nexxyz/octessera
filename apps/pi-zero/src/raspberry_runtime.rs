@@ -35,18 +35,7 @@ pub(crate) struct RaspberryRuntimeConfig {
     pub(crate) midi_rx: crate::runtime_handoff::Receiver<MidiMessage>,
     pub(crate) input_rx: crate::runtime_handoff::Receiver<HostMessage>,
     pub(crate) encoder_rx: crate::runtime_handoff::Receiver<HardwareEvent>,
-    pub(crate) early_boot_splash: bool,
     pub(crate) keyboard: KeyboardCapture,
-}
-
-pub(crate) fn run(config: RaspberryRuntimeConfig, render_worker: RenderWorker) {
-    match prepare(config) {
-        Ok(prepared) => prepared.run(render_worker),
-        Err(error) => {
-            eprintln!("pi runtime preparation failed: {error}");
-            let _ = render_worker.publish_shutdown();
-        }
-    }
 }
 
 fn run_scheduler(

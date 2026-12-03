@@ -7,30 +7,13 @@ pub(crate) struct PreparedRuntime {
     pub(super) host: PiHostAdapter,
 }
 
+#[derive(Default)]
 pub(crate) struct OrangeStartupReadinessGate {
-    acknowledged_initial_write: bool,
     acknowledged_initial_audio_prep: bool,
     ready: bool,
 }
 
 impl OrangeStartupReadinessGate {
-    pub(crate) fn new(initial_rendered: bool) -> Self {
-        Self {
-            acknowledged_initial_write: initial_rendered,
-            acknowledged_initial_audio_prep: false,
-            ready: false,
-        }
-    }
-
-    pub(crate) fn acknowledge_initial_write(
-        &mut self,
-        result: Result<(), String>,
-    ) -> Result<(), String> {
-        result?;
-        self.acknowledged_initial_write = true;
-        Ok(())
-    }
-
     pub(crate) fn acknowledge_initial_audio_prep(
         &mut self,
         result: Result<(), String>,
@@ -46,7 +29,6 @@ impl OrangeStartupReadinessGate {
         candidate_readiness: &mut CandidateReadiness,
     ) -> Result<(), String> {
         if self.ready
-            || !self.acknowledged_initial_write
             || !self.acknowledged_initial_audio_prep
             || route_status != OrangeDacStatus::Healthy
         {

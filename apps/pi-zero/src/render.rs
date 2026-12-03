@@ -1,5 +1,4 @@
 use crate::seesaw_io::SeesawCommand;
-use octessera_hal::OledSsd1351;
 use std::sync::mpsc::Sender;
 use std::time::Instant;
 
@@ -19,7 +18,7 @@ pub(crate) mod test_oled_output;
 #[cfg(all(test, board_not_orange))]
 pub(crate) type OledRenderOutput = test_oled_output::TestOledOutput;
 #[cfg(any(not(test), board_orange))]
-pub(crate) type OledRenderOutput = OledSsd1351;
+pub(crate) type OledRenderOutput = octessera_hal::OledSsd1351;
 
 pub(crate) const OLED_FRAME_BYTES: usize = 128 * 128 * 2;
 #[cfg(test)]
@@ -69,6 +68,8 @@ pub(crate) fn shutdown_splash_base_frame() -> Vec<u8> {
 
 #[cfg(board_not_orange)]
 mod boot_sweep;
+#[cfg(board_not_orange)]
+pub(crate) use boot_sweep::boot_sweep_deadline;
 #[cfg(all(test, board_not_orange))]
 pub(crate) use boot_sweep::{
     boot_sweep_base_frame, boot_sweep_bottom_row_origin, boot_sweep_deadline_offset_ns,
@@ -83,8 +84,6 @@ pub(crate) use boot_sweep::{
     boot_sweep_base_frame, boot_sweep_frames, BOOT_SWEEP_CYCLE_NS, BOOT_SWEEP_FRAMES,
     BOOT_SWEEP_REST_CHECK_NS, BOOT_SWEEP_REST_NS,
 };
-#[cfg(board_not_orange)]
-pub(crate) use boot_sweep::{boot_sweep_deadline, render_boot_splash};
 
 pub struct HardwareRenderTargets {
     pub oled: OledRenderOutput,

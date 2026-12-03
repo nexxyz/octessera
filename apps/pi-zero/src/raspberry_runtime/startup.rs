@@ -42,14 +42,11 @@ pub(crate) fn prepare(config: RaspberryRuntimeConfig) -> Result<PreparedRuntime,
         midi_rx,
         input_rx,
         encoder_rx,
-        early_boot_splash,
         keyboard,
     } = config;
     ensure_samples_dir(&samples_dir)?;
     let (mut playback, mut runner) = crate::runtime_init::new_runtime(audio_optimization, true)?;
-    if early_boot_splash {
-        runner.skip_startup_splash();
-    }
+    runner.skip_startup_splash();
     let mut adapter = PiHostAdapter::new_with_data_role(
         audio,
         store_dir,
@@ -103,24 +100,6 @@ impl PreparedRuntime {
 
     pub(crate) fn run_after_initial(self, render_worker: RenderWorker, revision: u64) {
         super::run_scheduler(self, render_worker, revision);
-    }
-
-    pub(crate) fn run(mut self, render_worker: RenderWorker) {
-        match self.publish_initial_scene(&render_worker) {
-            Ok(revision) => {
-                if let Err(error) = self.mark_candidate_ready() {
-                    eprintln!("pi candidate readiness publication failed: {error}");
-                    let _ = render_worker.abort();
-                    return;
-                }
-                super::run_scheduler(self, render_worker, revision);
-            }
-            Err(error) => {
-                let _ = render_worker.mark_oled_failed();
-                eprintln!("pi initial OLED render failed: {error}");
-                let _ = render_worker.abort();
-            }
-        }
     }
 }
 
