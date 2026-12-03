@@ -149,6 +149,34 @@ fn clock_jitter_and_one_outlier_bar_leave_a_bus_delay_alone() {
     }
 }
 
+/// One late clock at a bar line reads one bar slow and the next as fast by the same amount; that
+/// leaves a bus Delay's time alone, at 120 and at 240 BPM.
+#[test]
+fn one_late_clock_at_a_bar_line_leaves_a_bus_delay_alone() {
+    for (master, late, time_ms) in [(120.0, 0.014, 250), (240.0, 0.0035, 125)] {
+        let mut runner = external_runner();
+        runner.fx_buses[0].slots[0].fx_type = "delay".into();
+        runner.fx_buses[0].slots[0].params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
+        let mut at = Instant::now();
+        runner.observe_external_clock_tempo_at(at);
+        clocks(&mut runner, &mut at, master, 24 + 96);
+        runner.outbox.drain_audio_commands();
+        let pulse = Duration::from_secs_f64(60.0 / master / 24.0);
+        let late = Duration::from_secs_f64(late);
+        clocks(&mut runner, &mut at, master, 95);
+        at += pulse + late;
+        runner.observe_external_clock_tempo_at(at);
+        at += pulse - late;
+        runner.observe_external_clock_tempo_at(at);
+        clocks(&mut runner, &mut at, master, 95 + 96 * 3);
+        assert_eq!(
+            runner.fx_buses[0].slots[0].params["timeMs"], time_ms,
+            "{master}"
+        );
+        assert!(runner.outbox.drain_audio_commands().is_empty(), "{master}");
+    }
+}
+
 /// A config apply keeps the measured master tempo instead of measuring it anew from the set BPM.
 #[test]
 fn a_config_apply_keeps_the_measured_clock_tempo() {
