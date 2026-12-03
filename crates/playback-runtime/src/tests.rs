@@ -10,6 +10,7 @@ mod one_shot_note_off_stamp;
 mod presented_runtime_error;
 mod recording;
 mod retried_save_failure;
+mod runner_message_dispatch;
 mod setup_portal;
 mod stopped_snapshot;
 pub(crate) mod support;
