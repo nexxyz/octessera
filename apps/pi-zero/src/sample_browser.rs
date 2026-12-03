@@ -91,7 +91,11 @@ pub fn sample_entries(samples_dir: &Path, dir: &str) -> Result<Vec<SampleEntry>,
         return Ok(Vec::new());
     }
     let mut entries = sample_dir_entries(&root, &requested)?;
-    entries.sort_by(|a, b| b.is_dir.cmp(&a.is_dir).then_with(|| a.name.cmp(&b.name)));
+    entries.sort_by(|a, b| {
+        b.is_dir
+            .cmp(&a.is_dir)
+            .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+    });
     Ok(entries)
 }
 
@@ -339,6 +343,35 @@ mod tests {
             ]
         );
         assert!(sample_entries(root, "Drums/Loops").unwrap().is_empty());
+    }
+
+    #[test]
+    fn sample_entries_list_folders_then_files_each_ignoring_case() {
+        let directory = TestDirectory::new();
+        let root = &directory.root;
+        for folder in ["bass", "Drums", "ambient"] {
+            std::fs::create_dir(root.join(folder)).unwrap();
+        }
+        for file in ["snare.wav", "Kick.wav", "clap.wav"] {
+            std::fs::write(root.join(file), b"wav").unwrap();
+        }
+
+        let names = sample_entries(root, "")
+            .unwrap()
+            .into_iter()
+            .map(|entry| entry.name)
+            .collect::<Vec<_>>();
+        assert_eq!(
+            names,
+            [
+                "ambient",
+                "bass",
+                "Drums",
+                "clap.wav",
+                "Kick.wav",
+                "snare.wav"
+            ]
+        );
     }
 
     #[test]
