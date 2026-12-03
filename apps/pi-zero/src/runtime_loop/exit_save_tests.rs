@@ -129,10 +129,10 @@ fn a_termination_signal_writes_the_coalesced_autosave_before_the_loop_ends() {
         oled_handoff: None,
         hdmi: crate::render::hdmi::HdmiFramebuffer::new(),
     });
-    let mut state = LoopState::new(
-        HardwareRuntimeScheduler::new(Instant::now(), playback.last_snapshot_revision()),
-        None,
-    );
+    let mut state = LoopState::new(HardwareRuntimeScheduler::new(
+        Instant::now(),
+        playback.last_snapshot_revision(),
+    ));
     let (_midi_tx, midi_rx) = crate::runtime_handoff::channel();
     let (_input_tx, input_rx) = crate::runtime_handoff::channel();
     let (_encoder_tx, encoder_rx) = crate::runtime_handoff::channel();
@@ -378,10 +378,10 @@ fn a_termination_signal_applies_a_deferred_menu_edit_and_saves_it() {
         oled_handoff: None,
         hdmi: crate::render::hdmi::HdmiFramebuffer::new(),
     });
-    let mut state = LoopState::new(
-        HardwareRuntimeScheduler::new(Instant::now(), playback.last_snapshot_revision()),
-        None,
-    );
+    let mut state = LoopState::new(HardwareRuntimeScheduler::new(
+        Instant::now(),
+        playback.last_snapshot_revision(),
+    ));
     let (_midi_tx, midi_rx) = crate::runtime_handoff::channel();
     let (_input_tx, input_rx) = crate::runtime_handoff::channel();
     let (_encoder_tx, encoder_rx) = crate::runtime_handoff::channel();

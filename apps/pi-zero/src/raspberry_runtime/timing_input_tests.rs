@@ -132,7 +132,7 @@ fn native_worker_save_result_produces_the_receipt() {
     }
     adapter.timing_evidence = Some(TimingStudyEvidence::default());
     let mut scenes = NativeScenePump::new(Instant::now());
-    scenes.set_timing_cutoff_targets(targets);
+    scenes.study_cutoffs.set_targets(targets);
     let mut timing = TimingInput::for_test(AutoAuxSequence::new(Instant::now()), original);
     let deadline = Instant::now() + Duration::from_secs(17);
     loop {
@@ -167,7 +167,7 @@ fn native_worker_save_result_produces_the_receipt() {
     assert!(elapsed < crate::autoaux_sequence::SAVE_COMPLETION_TIMEOUT);
     assert!(timing.sequence.final_revision.is_some());
     assert!(root.join("store/default.patch.json").is_file());
-    complete_study(&timing, &mut adapter, scenes.timing_cutoff_acceptances()).unwrap();
+    complete_study(&timing, &mut adapter, scenes.study_cutoffs.acceptances()).unwrap();
     assert!(adapter.timing_evidence.is_none());
 
     adapter.timing_evidence = Some(TimingStudyEvidence::default());
@@ -179,7 +179,7 @@ fn native_worker_save_result_produces_the_receipt() {
     assert!(complete_study(
         &no_commands,
         &mut adapter,
-        scenes.timing_cutoff_acceptances()
+        scenes.study_cutoffs.acceptances()
     )
     .unwrap_err()
     .contains("two distinct synth Cutoff values"));
@@ -262,7 +262,7 @@ fn completed_save_cannot_pass_without_physical_scene_acknowledgements() {
     timing.sequence.final_revision = Some(8);
     timing.sequence.save_completion = Some(("save-8".into(), Duration::from_secs(1)));
     assert!(
-        complete_study(&timing, &mut adapter, scenes.timing_cutoff_acceptances())
+        complete_study(&timing, &mut adapter, scenes.study_cutoffs.acceptances())
             .unwrap_err()
             .contains("physically publish both Cutoff plateaus")
     );

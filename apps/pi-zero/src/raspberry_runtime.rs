@@ -6,6 +6,7 @@ use crate::keyboard_capture::KeyboardCapture;
 use crate::render_loop::RenderWorker;
 use crate::runtime_loop::{run_runtime_loop, BoardLoop, LoopInputs, LoopState};
 use crate::runtime_output::process_runtime_output;
+#[cfg(feature = "profiling")]
 use crate::timing_input::{fail_study, TimingInput};
 use octessera_hal::encoder_gpio::HardwareEvent;
 use playback_runtime::{AudioOptimization, HostMessage, NativeRunner, PlaybackRuntime};
@@ -16,7 +17,7 @@ use std::time::{Duration, Instant};
 const FAULT_SCENE_TIMEOUT: Duration = Duration::from_millis(750);
 
 mod startup;
-#[cfg(test)]
+#[cfg(all(test, feature = "profiling"))]
 mod timing_input_tests;
 pub(crate) use startup::{prepare, PreparedRuntime};
 
@@ -78,23 +79,29 @@ fn scheduler_loop(
         #[cfg(board_raspberry)]
         audio_load_rx,
     } = prepared;
+    #[cfg(feature = "profiling")]
     let timing = crate::timing_input::validate_startup(&playback).and_then(|auto_aux| {
         TimingInput::prepare(auto_aux, &mut playback, &mut runner, &mut adapter)
     });
-    let timing = match timing {
-        Ok(timing) => timing,
-        Err(error) if std::env::var_os("OCTESSERA_TIMING_AUTOAUX").is_some() => {
-            fail_study::<PiHostAdapter>(error)
+    #[cfg(not(feature = "profiling"))]
+    let timing =
+        crate::timing_autoplay::start_if_requested(&mut playback, &mut runner, &mut adapter);
+    if let Err(error) = &timing {
+        #[cfg(feature = "profiling")]
+        if std::env::var_os("OCTESSERA_TIMING_AUTOAUX").is_some() {
+            fail_study::<PiHostAdapter>(error);
         }
-        Err(error) => {
-            eprintln!("pi timing input setup failed: {error}");
-            let _ = keyboard.shutdown();
-            let _ = render_worker.publish_shutdown();
-            return;
-        }
-    };
+        eprintln!("pi timing input setup failed: {error}");
+        let _ = keyboard.shutdown();
+        let _ = render_worker.publish_shutdown();
+        return;
+    }
     let scheduler = HardwareRuntimeScheduler::new(Instant::now(), initial_rendered_revision);
-    let mut state = LoopState::new(scheduler, timing);
+    let mut state = LoopState::new(scheduler);
+    #[cfg(feature = "profiling")]
+    if let Ok(timing) = timing {
+        state.start_study(timing);
+    }
     let mut board = RaspberryBoardLoop {
         audio: adapter.audio_service(),
         #[cfg(board_raspberry)]

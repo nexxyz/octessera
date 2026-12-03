@@ -5,8 +5,8 @@ use crate::render::HardwareRenderTargets;
 use crate::render_loop::RenderWorker;
 use crate::utility_mode::UtilityMode;
 use crate::{
-    boot_oled_handoff, exit_code, hardware_fault, hardware_test, oled_utility, profiling_modes,
-    raspberry_runtime, render, rpi_oled_handoff_runtime, seesaw_io, store_fault,
+    boot_oled_handoff, exit_code, hardware_fault, oled_utility, profiling_modes, raspberry_runtime,
+    render, rpi_oled_handoff_runtime, seesaw_io, store_fault,
 };
 use octessera_pi::board_profile;
 use std::process::ExitCode;
@@ -17,7 +17,15 @@ pub(crate) fn run_utility_mode(utility_mode: UtilityMode) -> Option<ExitCode> {
         return Some(ExitCode::SUCCESS);
     }
     if utility_mode == UtilityMode::InteractiveNoise {
-        std::process::exit(exit_code(hardware_test::run_noise_only()))
+        #[cfg(feature = "profiling")]
+        std::process::exit(exit_code(crate::hardware_test::run_noise_only()));
+        #[cfg(not(feature = "profiling"))]
+        {
+            eprintln!(
+                "the hardware noise test needs the profiling build (cargo feature `profiling`)"
+            );
+            std::process::exit(2);
+        }
     }
     profiling_modes::run_requested();
     if oled_utility::requested() {

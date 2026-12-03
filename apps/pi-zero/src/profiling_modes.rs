@@ -1,5 +1,6 @@
-//! Diagnostic run modes: the DSP profile and timing load ramp exist only in the instrumented
-//! `profiling` build. Production builds refuse their flags instead of starting up.
+//! Diagnostic run modes: the DSP profile, timing load ramp, Aux timing study and hardware noise
+//! test exist only in the instrumented `profiling` build. Production builds refuse their flags
+//! instead of starting up.
 
 #[cfg(feature = "profiling")]
 pub(crate) fn run_requested() {
@@ -19,7 +20,13 @@ pub(crate) fn run_requested() {
                 "1" | "true" | "profile" | "dsp"
             )
         });
-    let timing_load = std::env::var_os("OCTESSERA_TIMING_LOAD").is_some();
+    let timing_load = [
+        "OCTESSERA_TIMING_LOAD",
+        "OCTESSERA_TIMING_AUTOAUX",
+        "OCTESSERA_TIMING_KEEP_AWAKE",
+    ]
+    .iter()
+    .any(|name| std::env::var_os(name).is_some());
     if flagged || dsp_profile || timing_load {
         eprintln!("profiling modes need the profiling build (cargo feature `profiling`)");
         std::process::exit(2);

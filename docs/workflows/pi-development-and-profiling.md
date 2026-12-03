@@ -53,9 +53,10 @@ octessera-pi --profile-ui
 Summaries include loop cadence, runtime tick lateness/advance, render overruns,
 snapshot/config sync, hardware polling, and LED/NeoKey/OLED phase timings.
 
-The offline DSP profile (`--profile-dsp`) lives only in the instrumented
-`profiling` build; production images and fast deploys leave it out and refuse
-the flag. Build one with
+The offline DSP profile (`--profile-dsp`), the Aux timing study, and the
+Raspberry hardware noise test (`--hardware-noise-test`) live only in the
+instrumented `profiling` build; production images and fast deploys leave them
+out and refuse those flags. Build one with
 `./tools/pi/build-rpi-opi-cross.ps1 -Profiling` (writes
 `target/pi-cross-diagnostics/profiling/octessera-pi`) or, on the Orange,
 `./tools/orange-pi/build-opi-cross.ps1 -Binary octessera-pi -Profile release -Profiling`
@@ -67,7 +68,7 @@ selects the FX budget or soak profile, and `OCTESSERA_AUDIO_RENDER_QUANTUM_FRAME
 tries an alternate render quantum. For rhythmic timing on the real loop, use the
 shared-path timing smoke below; PC-side probes do not measure hardware audio
 timing. The 10-minute `board-timing-smoke.sh` runs the production binary; only
-its load ramp needs the profiling build.
+its Aux study and load ramp need the profiling build.
 
 ## Shared-path timing smoke
 
@@ -104,11 +105,12 @@ is the whole reason this smoke exists.
 
 The smoke passes extra `OCTESSERA_TIMING_*=value` arguments (after the seconds)
 to the candidate, and its cloned store is a valid study store, so the same
-script runs the two opt-in studies on either board:
+script runs the two opt-in studies on either board. Both need a `-Profiling`
+candidate; a production binary refuses to start with them:
 
 ```bash
 # Aux timing: scripted Cutoff turns through the real menu, then an automatic save.
-tools/pi/board-timing-smoke.sh rpi "$PiTarget" target/pi-cross/octessera-pi 60   OCTESSERA_TIMING_AUTOAUX=1 OCTESSERA_TIMING_KEEP_AWAKE=1
+tools/pi/board-timing-smoke.sh rpi "$PiTarget" target/pi-cross-diagnostics/profiling/octessera-pi 60   OCTESSERA_TIMING_AUTOAUX=1 OCTESSERA_TIMING_KEEP_AWAKE=1
 # Load ramp (profiling build only): held notes from 8 to 64 in steps of 8, 20 seconds each.
 tools/pi/board-timing-smoke.sh opi "$OrangeTarget" target/orange-pi-cross-diagnostics/profiling/octessera-pi 600   OCTESSERA_TIMING_LOAD=8,8,64,20
 ```

@@ -279,10 +279,16 @@ them and reports any input that shows up anyway. The passive board check runs
 from the workstation instead and installs nothing on the board; see
 [the deployment workflow](../../docs/workflows/deployment.md#how-a-development-deploy-works-both-boards).
 
+The noise test lives only in the instrumented profiling build; the installed
+binary refuses it. Build one on the workstation with
+`./tools/pi/build-rpi-opi-cross.ps1 -Profiling`, copy
+`target/pi-cross-diagnostics/profiling/octessera-pi` to the board (here as
+`/tmp/octessera-pi`), then on the board:
+
 ```bash
 sudo systemctl disable octessera.service
 sudo systemctl stop octessera.service
-/usr/local/bin/octessera-pi --hardware-noise-test
+/tmp/octessera-pi --hardware-noise-test
 ```
 
 For unattended launch, set `OCTESSERA_PI_HARDWARE_NOISE_TEST=1`. The command
@@ -291,7 +297,7 @@ prints a final `SUMMARY`.
 Use skip flags to isolate one hardware family while another is disconnected or suspect:
 
 ```bash
-/usr/local/bin/octessera-pi --hardware-noise-test --skip-trellis
-/usr/local/bin/octessera-pi --hardware-noise-test --skip-neokey
-/usr/local/bin/octessera-pi --hardware-noise-test --skip-encoders
+/tmp/octessera-pi --hardware-noise-test --skip-trellis
+/tmp/octessera-pi --hardware-noise-test --skip-neokey
+/tmp/octessera-pi --hardware-noise-test --skip-encoders
 ```

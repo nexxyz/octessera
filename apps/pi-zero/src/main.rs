@@ -15,7 +15,9 @@ mod audio_recording;
 mod audio_replay;
 mod audio_route;
 mod audio_stream_health;
+#[cfg(feature = "profiling")]
 mod autoaux_menu;
+#[cfg(feature = "profiling")]
 mod autoaux_sequence;
 mod bluetooth;
 mod boot_oled_handoff;
@@ -33,9 +35,9 @@ mod hardware_fault;
 #[cfg(board_not_orange)]
 mod hardware_init;
 mod hardware_runtime_scheduler;
-#[cfg(board_not_orange)]
+#[cfg(all(board_not_orange, feature = "profiling"))]
 mod hardware_test;
-#[cfg(board_not_orange)]
+#[cfg(all(board_not_orange, feature = "profiling"))]
 mod hardware_test_noise;
 mod hdmi_connector;
 mod host_adapter;
@@ -89,6 +91,8 @@ mod store_fault;
 mod test_media;
 #[cfg(test)]
 mod test_temp_dir;
+mod timing_autoplay;
+#[cfg(feature = "profiling")]
 mod timing_input;
 #[cfg(feature = "profiling")]
 mod timing_load;

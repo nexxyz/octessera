@@ -1,5 +1,6 @@
 use serde_json::Value;
 
+#[cfg(any(test, feature = "profiling"))]
 pub(crate) fn is_normal_menu_snapshot(snapshot: &Value) -> bool {
     is_normal_menu_display(snapshot) && snapshot.get("runtimeError").is_none_or(Value::is_null)
 }

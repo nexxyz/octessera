@@ -77,6 +77,7 @@ impl PiHostAdapter {
             audio_outputs,
             usb_data_role,
             power_request: None,
+            #[cfg(feature = "profiling")]
             timing_evidence: None,
             #[cfg(feature = "profiling")]
             note_sent_probe: None,

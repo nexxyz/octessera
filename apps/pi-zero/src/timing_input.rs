@@ -1,16 +1,19 @@
 use crate::autoaux_menu;
 use crate::autoaux_sequence::{AutoAuxAction, AutoAuxSequence};
-use crate::input::{encoder_turn_message, neokey_message};
+use crate::hardware_runtime_scheduler::is_playing;
+use crate::input::encoder_turn_message;
 use crate::normal_menu::is_normal_menu_snapshot;
 use crate::runtime_output::PiRuntimeHost;
+use crate::timing_autoplay::{start_playback, AUTOPLAY_ENV};
 use playback_runtime::{
     HostMessage, NativeRunner, PlaybackRuntime, RuntimeAudioCommand, RuntimeStoreResult,
-    RuntimeTransportState,
 };
 use std::time::{Duration, Instant};
 
+mod cutoff_frames;
+pub(crate) use cutoff_frames::CutoffFrames;
+
 const AUTOAUX_ENV: &str = "OCTESSERA_TIMING_AUTOAUX";
-const AUTOPLAY_ENV: &str = "OCTESSERA_TIMING_AUTOPLAY";
 const KEEP_AWAKE_ENV: &str = "OCTESSERA_TIMING_KEEP_AWAKE";
 const UI_PROFILE_ENV: &str = "OCTESSERA_PI_UI_PROFILE";
 const STUDY_STORE_PREFIX: &str = "/var/lib/octessera/study-stores/";
@@ -125,9 +128,7 @@ impl TimingInput {
         host: &mut H,
     ) -> Result<Option<Self>, String> {
         if !auto_aux {
-            if std::env::var(AUTOPLAY_ENV).as_deref() == Ok("1") {
-                start_playback(playback, runner, host)?;
-            }
+            crate::timing_autoplay::start_if_requested(playback, runner, host)?;
             return Ok(None);
         }
         autoaux_menu::require_stopped_normal_menu(playback, H::STUDY_BOARD)?;
@@ -305,28 +306,6 @@ pub(crate) fn is_awake_menu_snapshot(snapshot: &serde_json::Value) -> bool {
         && snapshot["settings"]["ledsDimmed"] == false
 }
 
-fn is_playing(playback: &PlaybackRuntime) -> bool {
-    playback
-        .last_status()
-        .is_some_and(|status| status.transport == RuntimeTransportState::Playing)
-}
-
-fn start_playback<H: TimingHost>(
-    playback: &mut PlaybackRuntime,
-    runner: &mut NativeRunner,
-    host: &mut H,
-) -> Result<(), String> {
-    for pressed in [true, false] {
-        let message =
-            neokey_message(1, pressed).ok_or("timing autoplay NeoKey index 1 unavailable")?;
-        H::dispatch(playback, runner, host, message)?;
-    }
-    if !is_playing(playback) {
-        return Err("timing autoplay did not enter Playing".into());
-    }
-    Ok(())
-}
-
 pub(crate) fn is_study_store(path: &str) -> bool {
     let Some(unit) = path.strip_prefix(STUDY_STORE_PREFIX) else {
         return false;
@@ -338,4 +317,29 @@ pub(crate) fn is_study_store(path: &str) -> bool {
         return false;
     };
     id.len() == 32 && id.bytes().all(|byte| byte.is_ascii_hexdigit())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_awake_menu_snapshot;
+    use serde_json::json;
+
+    #[test]
+    fn awake_candidate_requires_both_zero_timers_and_lit_normal_menu() {
+        let awake = json!({
+            "settings": { "dimTimerSeconds": 0, "screenSleepSeconds": 0, "ledsDimmed": false },
+            "display": { "off": false, "splash": "", "title": "Build", "lines": ["ready"] }
+        });
+        assert!(is_awake_menu_snapshot(&awake));
+        for (path, value) in [
+            ("/settings/dimTimerSeconds", json!(60)),
+            ("/settings/screenSleepSeconds", json!(60)),
+            ("/settings/ledsDimmed", json!(true)),
+            ("/display/off", json!(true)),
+        ] {
+            let mut rejected = awake.clone();
+            *rejected.pointer_mut(path).unwrap() = value;
+            assert!(!is_awake_menu_snapshot(&rejected), "{path}");
+        }
+    }
 }

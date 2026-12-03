@@ -37,6 +37,7 @@ pub struct PiHostAdapter {
     audio_outputs: AudioOutputSet,
     usb_data_role: UsbDataRole,
     power_request: Option<PowerRequest>,
+    #[cfg(feature = "profiling")]
     pub(crate) timing_evidence: Option<crate::timing_input::TimingStudyEvidence>,
     #[cfg(feature = "profiling")]
     pub(crate) note_sent_probe: Option<crate::timing_load::NoteSentProbe>,
@@ -230,6 +231,7 @@ impl PiHostAdapter {
     }
 }
 
+#[cfg(feature = "profiling")]
 impl crate::timing_input::TimingHost for PiHostAdapter {
     #[cfg(board_not_orange)]
     const STUDY_BOARD: &'static str = "Raspberry";
@@ -340,6 +342,7 @@ impl HostAdapter for PiHostAdapter {
             command,
             &self.samples_dir,
         )?;
+        #[cfg(feature = "profiling")]
         if let Some(evidence) = self.timing_evidence.as_mut() {
             evidence.record_command(command);
         }

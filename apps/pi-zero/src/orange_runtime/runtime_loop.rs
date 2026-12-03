@@ -4,7 +4,7 @@ use playback_runtime::CoreRunner;
 
 #[cfg(test)]
 mod keyboard_tests;
-#[cfg(test)]
+#[cfg(all(test, feature = "profiling"))]
 mod timing_input_tests;
 
 #[allow(clippy::too_many_arguments)]
@@ -53,18 +53,24 @@ pub(crate) fn run_prepared_runtime(
             readiness_gate.acknowledge_initial_write(rendered.map(|_| ()))?;
         }
         check_orange_audio(audio_manager, &audio)?;
+        #[cfg(feature = "profiling")]
         let timing_autoaux = crate::timing_input::validate_startup(&playback)?;
         readiness_gate.try_mark_ready(
             audio_manager.required_jack_runtime_status(),
             candidate_readiness,
         )?;
+        #[cfg(feature = "profiling")]
         let timing_input = crate::timing_input::TimingInput::prepare(
             timing_autoaux,
             &mut playback,
             &mut runner,
             &mut host,
         )?;
-        let mut state = LoopState::new(scheduler, timing_input);
+        #[cfg(not(feature = "profiling"))]
+        crate::timing_autoplay::start_if_requested(&mut playback, &mut runner, &mut host)?;
+        let mut state = LoopState::new(scheduler);
+        #[cfg(feature = "profiling")]
+        state.start_study(timing_input);
         let mut board = OrangeBoardLoop {
             audio_manager: &mut *audio_manager,
             audio: &audio,

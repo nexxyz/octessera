@@ -89,7 +89,9 @@ pub fn dispatch_runtime_message(
     Ok(())
 }
 
+#[cfg_attr(not(feature = "profiling"), allow(unused_variables))]
 pub fn report_runtime_failure(adapter: &PiHostAdapter, prefix: &str, error: String) {
+    #[cfg(feature = "profiling")]
     if adapter.timing_evidence.is_some() {
         crate::timing_input::fail_study::<PiHostAdapter>(error);
     }
@@ -140,6 +142,7 @@ pub fn handle_deferred_host_work(
         return Ok(());
     }
     for result in adapter.flush_native_persistence_at(playback, runner, Instant::now(), false) {
+        #[cfg(feature = "profiling")]
         if let Some(evidence) = adapter.timing_evidence.as_mut() {
             evidence.record_host_message(&result);
         }
@@ -152,6 +155,7 @@ pub fn handle_deferred_host_work(
         if adapter.shutdown_pending() {
             break;
         }
+        #[cfg(feature = "profiling")]
         if let Some(evidence) = adapter.timing_evidence.as_mut() {
             evidence.record_host_message(&result);
         }

@@ -182,7 +182,7 @@ It prints one `PASS`/`FAIL` line each for identity, service, readiness,
 storage, setup status, OLED handoff, audio route, and USB state, without
 binding USB, playing audio, or actuating the control surface. A development
 deploy runs the same check automatically. `--hardware-noise-test` is a
-Raspberry-only mode and is rejected on Orange.
+Raspberry-only profiling-build mode and is rejected on Orange.
 
 ### 6. Fault handling
 

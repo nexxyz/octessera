@@ -13,6 +13,7 @@ use crate::render_loop::RenderWorker;
 use crate::runtime_dispatch::{
     handle_deferred_host_work, process_runtime_output, report_runtime_failure, RepeatedFailureLog,
 };
+#[cfg(feature = "profiling")]
 use crate::timing_input::{fail_study, TimingInput};
 #[cfg(feature = "profiling")]
 use crate::timing_load::TimingLoad;
@@ -57,6 +58,7 @@ pub(crate) struct LoopState {
     pending_encoder_turns: PendingEncoderTurns,
     pub(crate) ui_profiler: UiProfiler,
     pub(crate) native_scenes: NativeScenePump,
+    #[cfg(feature = "profiling")]
     pub(crate) timing: Option<TimingInput>,
     late_timed_events: LateTimedEventLog,
     tick_failures: RepeatedFailureLog,
@@ -65,25 +67,33 @@ pub(crate) struct LoopState {
 }
 
 impl LoopState {
-    pub(crate) fn new(scheduler: HardwareRuntimeScheduler, timing: Option<TimingInput>) -> Self {
+    pub(crate) fn new(scheduler: HardwareRuntimeScheduler) -> Self {
         let ui_profiler = UiProfiler::from_process();
         let mut native_scenes = NativeScenePump::new(Instant::now());
         native_scenes.set_capture_profile_enabled(ui_profiler.enabled());
-        if let Some(timing) = &timing {
-            native_scenes.set_timing_cutoff_targets(timing.plateau_values());
-        }
         Self {
             scheduler,
             pending_encoder_turns: PendingEncoderTurns::default(),
             ui_profiler,
             native_scenes,
-            timing,
+            #[cfg(feature = "profiling")]
+            timing: None,
             late_timed_events: LateTimedEventLog::new(Instant::now()),
             tick_failures: RepeatedFailureLog::default(),
             #[cfg(feature = "profiling")]
             load: TimingLoad::from_env(Instant::now())
                 .unwrap_or_else(|error| fail_study::<PiHostAdapter>(error)),
         }
+    }
+
+    #[cfg(feature = "profiling")]
+    pub(crate) fn start_study(&mut self, timing: Option<TimingInput>) {
+        if let Some(timing) = &timing {
+            self.native_scenes
+                .study_cutoffs
+                .set_targets(timing.plateau_values());
+        }
+        self.timing = timing;
     }
 }
 
@@ -122,12 +132,12 @@ pub(crate) fn run_runtime_loop(
         if advance(state, playback, runner, adapter, render_worker, board) {
             return Ok(());
         }
-        if let Err(error) = board.service_audio(playback, runner, adapter) {
-            if state.timing.is_some() {
-                fail_study::<PiHostAdapter>(&error);
-            }
-            return Err(error);
+        let audio = board.service_audio(playback, runner, adapter);
+        #[cfg(feature = "profiling")]
+        if let (Err(error), Some(_)) = (&audio, &state.timing) {
+            fail_study::<PiHostAdapter>(error);
         }
+        audio?;
         state.late_timed_events.log_increase(Instant::now());
         crate::midi_host::drain_midi_messages(inputs.midi_rx, playback, runner, adapter);
         let host_input_started = profile_enabled.then(Instant::now);
@@ -145,12 +155,13 @@ pub(crate) fn run_runtime_loop(
             runner,
             adapter,
         );
+        #[cfg(feature = "profiling")]
         if let Err(error) = crate::timing_input::tick_if_active(
             &mut state.timing,
             playback,
             runner,
             adapter,
-            state.native_scenes.timing_cutoff_acceptances(),
+            state.native_scenes.study_cutoffs.acceptances(),
         ) {
             fail_study::<PiHostAdapter>(error);
         }
@@ -210,6 +221,7 @@ fn advance(
     board: &mut impl BoardLoop,
 ) -> bool {
     let stop = maybe_advance_runtime(state, playback, runner, adapter, render_worker, board);
+    #[cfg(feature = "profiling")]
     if stop && state.timing.is_some() {
         fail_study::<PiHostAdapter>("runtime requested shutdown during the study");
     }

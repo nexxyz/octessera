@@ -47,10 +47,7 @@ fn stopped_animation_steps_reach_the_oled_as_scene_captures_without_runtime_snap
         .unwrap();
     let worker = worker();
     let presented = playback.last_snapshot_revision();
-    let mut state = LoopState::new(
-        HardwareRuntimeScheduler::new(Instant::now(), presented),
-        None,
-    );
+    let mut state = LoopState::new(HardwareRuntimeScheduler::new(Instant::now(), presented));
 
     while playback.last_snapshot_revision() == presented
         || state.scheduler.snapshot_unpresented(&playback)
@@ -129,10 +126,10 @@ fn a_long_layer_toast_scrolls_on_the_oled_while_stopped() {
         )
         .unwrap();
     let worker = worker();
-    let mut state = LoopState::new(
-        HardwareRuntimeScheduler::new(Instant::now(), playback.last_snapshot_revision()),
-        None,
-    );
+    let mut state = LoopState::new(HardwareRuntimeScheduler::new(
+        Instant::now(),
+        playback.last_snapshot_revision(),
+    ));
     let settle_until = Instant::now() + Duration::from_millis(200);
     while Instant::now() < settle_until {
         advance(

@@ -94,27 +94,6 @@ pub(crate) fn publish_prepared_initial_scene(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::timing_input::is_awake_menu_snapshot;
-    use serde_json::json;
-
-    #[test]
-    fn awake_candidate_requires_both_zero_timers_and_lit_normal_menu() {
-        let awake = json!({
-            "settings": { "dimTimerSeconds": 0, "screenSleepSeconds": 0, "ledsDimmed": false },
-            "display": { "off": false, "splash": "", "title": "Build", "lines": ["ready"] }
-        });
-        assert!(is_awake_menu_snapshot(&awake));
-        for (path, value) in [
-            ("/settings/dimTimerSeconds", json!(60)),
-            ("/settings/screenSleepSeconds", json!(60)),
-            ("/settings/ledsDimmed", json!(true)),
-            ("/display/off", json!(true)),
-        ] {
-            let mut rejected = awake.clone();
-            *rejected.pointer_mut(path).unwrap() = value;
-            assert!(!is_awake_menu_snapshot(&rejected), "{path}");
-        }
-    }
 
     #[test]
     fn orange_startup_builds_the_saved_patch_menu_once() {

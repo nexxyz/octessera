@@ -54,7 +54,7 @@ fn playing_save_error_and_dismissal_snapshots_reach_the_physical_worker() {
             .expect("test clock should accommodate the initial Play interval"),
         initial_revision,
     );
-    let mut state = crate::runtime_loop::LoopState::new(scheduler, None);
+    let mut state = crate::runtime_loop::LoopState::new(scheduler);
     let (input_tx, input_rx) = crate::runtime_handoff::channel();
     for message in [
         HostMessage::DeviceInput {
