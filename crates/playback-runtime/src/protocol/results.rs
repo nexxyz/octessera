@@ -166,7 +166,6 @@ pub enum RuntimeStoreResult {
         message: String,
     },
     UsbSdTransferStatus {
-        active: bool,
         message: String,
     },
     BluetoothStatus {

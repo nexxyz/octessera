@@ -109,27 +109,40 @@ impl NativeRunner {
 
 impl NativeRunner {
     /// The host silenced the internal audio for the transfer start `request_id` answers, which
-    /// ended a sample preview with the rest of the sound.
+    /// ended a sample preview requested before it with the rest of the sound.
     pub(super) fn end_answered_usb_sd_transfer_start(&mut self, request_id: &str) {
-        if self.display.usb_sd_transfer_start.as_deref() == Some(request_id) {
-            self.display.usb_sd_transfer_start = None;
+        if self.forget_usb_sd_transfer_start(request_id) {
             self.display.transients.end_sample_preview();
         }
+    }
+
+    fn forget_usb_sd_transfer_start(&mut self, request_id: &str) -> bool {
+        let starts = &mut self.display.usb_sd_transfer_starts;
+        let waiting = starts.len();
+        starts.retain(|start| start != request_id);
+        starts.len() != waiting
     }
 
     /// Closes the transfer screen when `error` answers its start. A host refuses a start before
     /// it silences anything, as unavailable or unsupported; any other failure came after the
     /// silence, which ended a sample preview with the rest of the sound.
     fn end_refused_usb_sd_transfer(&mut self, error: &crate::RuntimeErrorFacts) {
-        if error.request_id.is_none() || self.display.usb_sd_transfer_start != error.request_id {
+        let Some(request_id) = error.request_id.as_deref() else {
             return;
+        };
+        let answers_screen = self
+            .display
+            .usb_sd_transfer_modal
+            .as_ref()
+            .is_some_and(|modal| modal.start_request.as_deref() == Some(request_id));
+        if answers_screen {
+            self.display.usb_sd_transfer_modal = None;
         }
-        self.display.usb_sd_transfer_start = None;
-        self.display.usb_sd_transfer_modal = None;
-        if !matches!(
+        let silenced = !matches!(
             error.code,
             crate::RuntimeErrorCode::Unavailable | crate::RuntimeErrorCode::Unsupported
-        ) {
+        );
+        if self.forget_usb_sd_transfer_start(request_id) && silenced {
             self.display.transients.end_sample_preview();
         }
     }

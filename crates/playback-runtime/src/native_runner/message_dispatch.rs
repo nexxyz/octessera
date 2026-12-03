@@ -178,8 +178,18 @@ impl super::CoreRunner for NativeRunner {
     }
 
     fn register_platform_request(&mut self, request: &RuntimePlatformRequest) {
-        if request.effect == crate::RuntimePlatformEffect::UsbSdTransferStart {
-            self.display.usb_sd_transfer_start = Some(request.request_id.clone());
+        match &request.effect {
+            crate::RuntimePlatformEffect::UsbSdTransferStart => {
+                let id = request.request_id.clone();
+                if let Some(modal) = self.display.usb_sd_transfer_modal.as_mut() {
+                    modal.start_request = Some(id.clone());
+                }
+                self.display.usb_sd_transfer_starts.push(id);
+            }
+            crate::RuntimePlatformEffect::AudioCommand {
+                command: crate::RuntimeAudioCommand::SamplePreview { .. },
+            } => self.display.usb_sd_transfer_starts.clear(),
+            _ => {}
         }
         if request.operation() == crate::RuntimeOperation::StoreSaveDefault {
             self.register_default_write_request(&request.request_id, request.revision);

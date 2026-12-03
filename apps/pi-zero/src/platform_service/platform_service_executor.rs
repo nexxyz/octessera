@@ -145,7 +145,6 @@ fn run_usb_storage_command(action: &str) -> RuntimeStoreResult {
         );
         match crate::device_apply::run_unit("start", &unit) {
             Ok(()) => RuntimeStoreResult::UsbSdTransferStatus {
-                active: action == "storage-start",
                 message: usb_storage_message(action, Path::new("/sys/class/udc")),
             },
             Err(error) => store_error(format!("USB SD2 transfer {action} failed: {error}")),
@@ -215,7 +214,6 @@ fn parse_orange_storage_response(action: &str, response: &[u8]) -> RuntimeStoreR
             "USB SD2 transfer stopped"
         };
         return RuntimeStoreResult::UsbSdTransferStatus {
-            active: action == "storage-start",
             message: message.into(),
         };
     }

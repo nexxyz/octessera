@@ -229,7 +229,6 @@ fn a_usb_sd2_transfer_start_the_host_takes_ends_the_preview_mark() {
     let outcomes = [
         (
             RuntimeStoreResult::UsbSdTransferStatus {
-                active: true,
                 message: "USB SD2 transfer active".into(),
             }
             .with_identity(start.request_id.clone(), start.revision),
@@ -280,7 +279,6 @@ fn a_usb_sd2_transfer_stop_answer_keeps_a_newer_screen_and_the_preview_mark() {
     let mut runner = browser_on_pad(begin);
     preview_started(&mut runner, "pad.wav", 5_000);
     let stopped = RuntimeStoreResult::UsbSdTransferStatus {
-        active: false,
         message: "USB SD2 transfer stopped".into(),
     }
     .with_identity("sd2-stop".into(), None);
@@ -326,6 +324,89 @@ fn a_usb_sd2_transfer_start_failing_after_its_screen_closed_ends_the_preview_mar
     runner
         .send(HostMessage::RuntimeResult {
             result: RuntimeStoreResult::RuntimeFailure { error },
+        })
+        .unwrap();
+    let sounding = runner.display.transients.sounding_sample_preview(begin);
+    assert_eq!(sounding, None);
+}
+
+fn sd2_start(id: &str) -> crate::RuntimePlatformRequest {
+    crate::RuntimePlatformRequest::new(RuntimePlatformEffect::UsbSdTransferStart, id.into(), None)
+}
+
+fn send_sd2_start(runner: &mut NativeRunner, request: &crate::RuntimePlatformRequest) {
+    let transfer = crate::native_menu::PlatformAction::UsbSdTransferStart;
+    runner
+        .execute_confirmed_action(NativeMenuAction::PlatformEffect(transfer))
+        .unwrap();
+    <NativeRunner as crate::CoreRunner>::register_platform_request(runner, request);
+}
+
+fn sd2_started(request: &crate::RuntimePlatformRequest) -> RuntimeStoreResult {
+    RuntimeStoreResult::UsbSdTransferStatus {
+        message: "USB SD2 transfer active".into(),
+    }
+    .with_identity(request.request_id.clone(), request.revision)
+}
+
+/// The host silenced an earlier start before a preview requested after it plays, so that
+/// start's late answer leaves the newer preview's mark alone.
+#[test]
+fn a_late_usb_sd2_transfer_start_answer_keeps_a_newer_preview_mark() {
+    let begin = Instant::now();
+    let mut runner = browser_on_pad(begin);
+    let start = sd2_start("sd2-start");
+    send_sd2_start(&mut runner, &start);
+    device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
+    let preview = crate::RuntimePlatformRequest::new(
+        RuntimePlatformEffect::AudioCommand {
+            command: crate::RuntimeAudioCommand::SamplePreview {
+                instrument_slot: 0,
+                sample_slot: 0,
+                path: "pad.wav".into(),
+                velocity: 100,
+            },
+        },
+        "preview".into(),
+        None,
+    );
+    <NativeRunner as crate::CoreRunner>::register_platform_request(&mut runner, &preview);
+    preview_started(&mut runner, "pad.wav", 5_000);
+
+    runner
+        .send(HostMessage::RuntimeResult {
+            result: sd2_started(&start),
+        })
+        .unwrap();
+    let sounding = runner.display.transients.sounding_sample_preview(begin);
+    assert_eq!(sounding, Some("pad.wav"));
+}
+
+/// A second start the host refuses leaves the first one waiting, so the first one's answer
+/// still ends the mark of the preview its silence cut.
+#[test]
+fn a_refused_second_usb_sd2_transfer_start_keeps_the_first_one_waiting() {
+    let begin = Instant::now();
+    let mut runner = browser_on_pad(begin);
+    preview_started(&mut runner, "pad.wav", 5_000);
+    let first = sd2_start("sd2-first");
+    send_sd2_start(&mut runner, &first);
+    device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
+    let second = sd2_start("sd2-second");
+    send_sd2_start(&mut runner, &second);
+    let refused = second.unsupported_facts("USB SD2 transfer is Pi-only".into());
+    runner
+        .send(HostMessage::RuntimeResult {
+            result: RuntimeStoreResult::RuntimeFailure { error: refused },
+        })
+        .unwrap();
+    assert!(runner.display.usb_sd_transfer_modal.is_none());
+    let sounding = runner.display.transients.sounding_sample_preview(begin);
+    assert_eq!(sounding, Some("pad.wav"));
+
+    runner
+        .send(HostMessage::RuntimeResult {
+            result: sd2_started(&first),
         })
         .unwrap();
     let sounding = runner.display.transients.sounding_sample_preview(begin);

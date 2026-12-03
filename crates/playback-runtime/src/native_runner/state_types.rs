@@ -88,8 +88,9 @@ pub(super) struct NativeDisplayState {
     pub(super) sd_card_repair_pending: bool,
     pub(super) confirm_dialog: Option<NativeConfirmDialog>,
     pub(super) usb_sd_transfer_modal: Option<NativeUsbSdTransferModal>,
-    /// The request id of the transfer start still waiting on its answer, kept past its screen.
-    pub(super) usb_sd_transfer_start: Option<String>,
+    /// The transfer starts whose answer may still end a preview's mark, kept past their screen
+    /// until answered or until a later preview was requested.
+    pub(super) usb_sd_transfer_starts: Vec<String>,
     pub(super) system_info_modal: Option<NativeSystemInfoModal>,
     pub(super) hardware_test: Option<NativeHardwareTest>,
     pub(super) setup_portal: Option<NativeSetupPortalState>,
@@ -140,7 +141,7 @@ impl NativeDisplayState {
             sd_card_repair_pending: false,
             confirm_dialog: None,
             usb_sd_transfer_modal: None,
-            usb_sd_transfer_start: None,
+            usb_sd_transfer_starts: Vec::new(),
             system_info_modal: None,
             hardware_test: None,
             setup_portal: None,
@@ -324,6 +325,8 @@ pub(super) struct NativeConfirmDialog {
 pub(super) struct NativeUsbSdTransferModal {
     pub(super) title: String,
     pub(super) lines: Vec<String>,
+    /// The request id of the start the screen waits on, once the runtime sent it.
+    pub(super) start_request: Option<String>,
 }
 
 #[derive(Clone, Debug)]
