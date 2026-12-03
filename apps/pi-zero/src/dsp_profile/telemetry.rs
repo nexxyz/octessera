@@ -89,13 +89,6 @@ pub(crate) fn apply_events(
                 let _ =
                     engine.set_instrument_mixer((*instrument_slot).into(), *volume_pct, *pan_pos);
             }
-            EngineEvent::SetPreparedInstrumentSlot {
-                instrument_slot,
-                config,
-                ..
-            } => retired.push(
-                engine.apply_prepared_instrument_slot((*instrument_slot).into(), config.clone()),
-            ),
             EngineEvent::SetPreparedInstrumentOwner {
                 instrument_slot,
                 config,

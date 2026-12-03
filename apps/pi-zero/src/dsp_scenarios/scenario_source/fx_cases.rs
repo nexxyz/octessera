@@ -1,5 +1,5 @@
 use realtime_engine::synth::{
-    default_synth_config, prepare_audio_config, prepare_momentary_fx_start, FxBusConfig,
+    default_synth_config, prepare_audio_config, prepare_momentary_fx_start_with_epoch, FxBusConfig,
     FxBusSlotConfig, InstrumentMixerConfig, InstrumentSlotConfig, InstrumentsConfig,
     MasterFxConfig, MixerConfig, MixerRoute, MomentaryFxTarget, VoiceStealingMode,
     DEFAULT_PAN_POSITIONS, INSTRUMENT_SLOT_COUNT,
@@ -211,8 +211,9 @@ fn fx_limit_momentary_events(momentary: usize) -> Vec<EngineEvent> {
         .take(momentary.clamp(0, 2))
         .map(
             |(id, fx_type, target)| EngineEvent::PreparedMomentaryFxStart {
-                config: prepare_momentary_fx_start(
+                config: prepare_momentary_fx_start_with_epoch(
                     id.into(),
+                    0,
                     fx_type.into(),
                     BTreeMap::new(),
                     target,

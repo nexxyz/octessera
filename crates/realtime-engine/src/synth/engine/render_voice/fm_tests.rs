@@ -50,9 +50,10 @@ fn held_fm_index_scalar_matches_prepared_patch_depth_and_audio() {
         let before = *live.synth_voice_pool.lane(0).unwrap();
         let mut patched = fm;
         patched.index = value;
-        let _ = prepared.apply_prepared_instrument_slot(
+        let _ = prepared.apply_prepared_instrument_owner(
             0,
             prepare_instrument_slot_config(fm_slot(patched, "direct")),
+            None,
         );
         let mutation = live.set_fm_param_typed(0, FmParamId::Index, value as f32);
         assert_eq!(
@@ -275,11 +276,15 @@ fn fm_uses_synth_admission_and_retires_voices_on_type_switch() {
     assert!(engine.synth_voice_pool.lane(0).is_some());
     let mut synth = fm_slot(fm, "direct");
     synth.kind = "synth".into();
-    engine.set_instrument_slot(0, synth);
+    engine.apply_prepared_instrument_owner(0, prepare_instrument_slot_config(synth), None);
     assert_eq!(engine.profile_snapshot().active_synth_voices, 0);
     engine.note_on(0, 69, 127, 1000);
     assert!(!engine.synth_voice_pool.lane(0).unwrap().fm);
-    engine.set_instrument_slot(0, fm_slot(fm, "direct"));
+    engine.apply_prepared_instrument_owner(
+        0,
+        prepare_instrument_slot_config(fm_slot(fm, "direct")),
+        None,
+    );
     assert_eq!(engine.profile_snapshot().active_synth_voices, 0);
 }
 

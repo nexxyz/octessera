@@ -133,26 +133,6 @@ impl SynthEngine {
         retired
     }
 
-    pub fn apply_prepared_instrument_slot(
-        &mut self,
-        index: usize,
-        prepared: PreparedInstrumentSlot,
-    ) -> RetiredAudioState {
-        let retired = RetiredAudioState::default();
-        if index >= INSTRUMENT_SLOT_COUNT {
-            return retired;
-        }
-        #[cfg(feature = "routing-tree-executor")]
-        if self.routing_tree_assignment.is_some()
-            && !self.routing_tree_prepared_instrument_slot_allowed(index, &prepared)
-        {
-            self.reject_routing_tree_mutation_for_control();
-            return retired;
-        }
-        self.install_prepared_instrument_slot(index, prepared);
-        retired
-    }
-
     fn install_prepared_instrument_slot(&mut self, index: usize, prepared: PreparedInstrumentSlot) {
         self.finish_mixer_gain_ramps();
         let has_mixer = prepared.route.is_some();

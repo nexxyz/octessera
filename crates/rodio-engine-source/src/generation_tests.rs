@@ -123,7 +123,7 @@ fn drum_scalar(generation: u64) -> EngineEvent {
 #[test]
 fn drum_instrument_generation_rejects_stale_voice_scalar_after_replacement() {
     run_sequence(
-        EngineEvent::SetPreparedInstrumentSlot {
+        EngineEvent::SetPreparedInstrumentOwner {
             instrument_slot: 0,
             generation: 21,
             config: prepare_instrument_slot_config(InstrumentSlotConfig {
@@ -134,6 +134,7 @@ fn drum_instrument_generation_rejects_stale_voice_scalar_after_replacement() {
                 drum: Some(DrumConfig::default()),
                 mixer: None,
             }),
+            sample_bank: None,
         },
         drum_scalar,
         instrument_owner,
@@ -143,7 +144,7 @@ fn drum_instrument_generation_rejects_stale_voice_scalar_after_replacement() {
 #[test]
 fn pluck_instrument_generation_rejects_stale_scalar_after_replacement() {
     run_sequence(
-        EngineEvent::SetPreparedInstrumentSlot {
+        EngineEvent::SetPreparedInstrumentOwner {
             instrument_slot: 0,
             generation: 21,
             config: prepare_instrument_slot_config(InstrumentSlotConfig {
@@ -154,6 +155,7 @@ fn pluck_instrument_generation_rejects_stale_scalar_after_replacement() {
                 drum: None,
                 mixer: None,
             }),
+            sample_bank: None,
         },
         pluck_scalar,
         instrument_owner,
@@ -163,7 +165,7 @@ fn pluck_instrument_generation_rejects_stale_scalar_after_replacement() {
 #[test]
 fn fm_instrument_generation_rejects_stale_scalar_after_replacement() {
     run_sequence(
-        EngineEvent::SetPreparedInstrumentSlot {
+        EngineEvent::SetPreparedInstrumentOwner {
             instrument_slot: 0,
             generation: 21,
             config: prepare_instrument_slot_config(InstrumentSlotConfig {
@@ -174,6 +176,7 @@ fn fm_instrument_generation_rejects_stale_scalar_after_replacement() {
                 drum: None,
                 mixer: None,
             }),
+            sample_bank: None,
         },
         fm_scalar,
         instrument_owner,
@@ -252,7 +255,7 @@ fn scalar_waiting_for_its_owner_is_scanned_once_per_drain() {
     assert_eq!(source.drain_control_events().config_events, 0);
     assert!(tx.latest_candidate_calls() - before <= 2);
 
-    tx.send(EngineEvent::SetPreparedInstrumentSlot {
+    tx.send(EngineEvent::SetPreparedInstrumentOwner {
         instrument_slot: 0,
         generation: 21,
         config: prepare_instrument_slot_config(InstrumentSlotConfig {
@@ -263,6 +266,7 @@ fn scalar_waiting_for_its_owner_is_scanned_once_per_drain() {
             synth: default_synth_config(),
             mixer: None,
         }),
+        sample_bank: None,
     })
     .unwrap();
     source.drain_control_events();
@@ -272,7 +276,7 @@ fn scalar_waiting_for_its_owner_is_scanned_once_per_drain() {
 #[test]
 fn instrument_generation_sequence_preserves_scalar_parity() {
     run_sequence(
-        EngineEvent::SetPreparedInstrumentSlot {
+        EngineEvent::SetPreparedInstrumentOwner {
             instrument_slot: 0,
             generation: 21,
             config: prepare_instrument_slot_config(InstrumentSlotConfig {
@@ -283,6 +287,7 @@ fn instrument_generation_sequence_preserves_scalar_parity() {
                 synth: default_synth_config(),
                 mixer: None,
             }),
+            sample_bank: None,
         },
         instrument_scalar,
         instrument_owner,
@@ -388,7 +393,7 @@ fn an_out_of_range_slot_is_ignored_instead_of_replacing_the_last_slot() {
         bank: SampleBankConfig::default(),
     })
     .unwrap();
-    tx.send(EngineEvent::SetPreparedInstrumentSlot {
+    tx.send(EngineEvent::SetPreparedInstrumentOwner {
         instrument_slot,
         generation: 21,
         config: prepare_instrument_slot_config(InstrumentSlotConfig {
@@ -399,6 +404,7 @@ fn an_out_of_range_slot_is_ignored_instead_of_replacing_the_last_slot() {
             drum: None,
             mixer: None,
         }),
+        sample_bank: None,
     })
     .unwrap();
     tx.send(EngineEvent::SetPreparedFxBusSlot {

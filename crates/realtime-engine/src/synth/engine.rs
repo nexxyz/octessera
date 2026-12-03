@@ -120,8 +120,8 @@ pub use prepared_control_prepare::{
     PreparedFxBusSlot, PreparedGlobalFxSlot, PreparedInstrumentSlot, PreparedInstrumentsConfig,
 };
 pub use prepared_momentary_fx::{
-    prepare_momentary_fx_start, prepare_momentary_fx_start_with_epoch, prepare_momentary_fx_update,
-    PreparedMomentaryFxStart, PreparedMomentaryFxUpdate,
+    prepare_momentary_fx_start_with_epoch, prepare_momentary_fx_update, PreparedMomentaryFxStart,
+    PreparedMomentaryFxUpdate,
 };
 pub use retired_state::RetiredAudioState;
 use retired_state::PREVIEW_AUDITION_SLOTS;

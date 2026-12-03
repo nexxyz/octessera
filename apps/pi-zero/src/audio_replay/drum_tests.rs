@@ -82,7 +82,7 @@ fn drum_scalar_replay_respects_slot_and_full_owner_generations() {
         param: DrumParamId::TuneSemis,
         value: 5.0,
     });
-    cache.remember(&EngineEvent::SetPreparedInstrumentSlot {
+    cache.remember(&EngineEvent::SetPreparedInstrumentOwner {
         instrument_slot: 0,
         generation: 11,
         config: prepare_instrument_slot_config(InstrumentSlotConfig {
@@ -93,6 +93,7 @@ fn drum_scalar_replay_respects_slot_and_full_owner_generations() {
             drum: Some(DrumConfig::default()),
             mixer: None,
         }),
+        sample_bank: None,
     });
     cache.remember(&EngineEvent::SetDrumParam {
         instrument_slot: 0,

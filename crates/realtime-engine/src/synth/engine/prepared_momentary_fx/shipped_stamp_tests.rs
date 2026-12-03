@@ -57,12 +57,13 @@ fn engine_accepts_every_shipped_play_fx_stamp() {
             );
         }
         assert!(
-            prepare_momentary_fx_start(
+            prepare_momentary_fx_start_with_epoch(
                 "stamp".into(),
+                0,
                 fx_type.clone(),
                 params.clone(),
                 MomentaryFxTarget::Global,
-                48_000,
+                48_000
             )
             .is_some(),
             "{fx_type} start {params:?}"

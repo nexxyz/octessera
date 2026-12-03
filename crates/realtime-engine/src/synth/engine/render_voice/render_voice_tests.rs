@@ -123,7 +123,11 @@ fn held_synth_and_fm_tracking_edits_refresh_before_static_block_filter() {
         let mut block = SynthEngine::new(44_100);
         let mut scalar = SynthEngine::new(44_100);
         for engine in [&mut block, &mut scalar] {
-            engine.set_instrument_slot(0, slot.clone());
+            engine.apply_prepared_instrument_owner(
+                0,
+                prepare_instrument_slot_config(slot.clone()),
+                None,
+            );
             engine.note_on(0, 72, 120, 10_000);
         }
         let mut left = Vec::new();

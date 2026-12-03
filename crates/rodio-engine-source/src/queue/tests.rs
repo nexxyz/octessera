@@ -251,8 +251,9 @@ fn disconnected_latest_sink_is_not_reported_as_full() {
 
 #[test]
 fn prepared_momentary_start_remains_structural() {
-    let prepared = realtime_engine::synth::prepare_momentary_fx_start(
+    let prepared = realtime_engine::synth::prepare_momentary_fx_start_with_epoch(
         "fx".into(),
+        0,
         "stutter".into(),
         std::collections::BTreeMap::new(),
         MomentaryFxTarget::Global,

@@ -19,7 +19,11 @@ fn pluck_slot(cfg: PluckConfig, route: &str) -> InstrumentSlotConfig {
 
 pub(super) fn pluck_engine(cfg: PluckConfig, sample_rate: u32) -> SynthEngine {
     let mut engine = SynthEngine::new(sample_rate);
-    engine.set_instrument_slot(0, pluck_slot(cfg, "direct"));
+    engine.apply_prepared_instrument_owner(
+        0,
+        prepare_instrument_slot_config(pluck_slot(cfg, "direct")),
+        None,
+    );
     engine
 }
 
@@ -211,11 +215,15 @@ fn pluck_type_switch_retires_the_old_string_voice() {
     let mut synth = pluck_slot(cfg, "direct");
     synth.kind = "synth".into();
     synth.pluck = None;
-    engine.set_instrument_slot(0, synth);
+    engine.apply_prepared_instrument_owner(0, prepare_instrument_slot_config(synth), None);
     assert_eq!(engine.active_voice_count_for_slot(0), 0);
     engine.note_on(0, 69, 127, 10_000);
     assert!(!engine.synth_voice_pool.lane(0).unwrap().pluck_voice);
-    engine.set_instrument_slot(0, pluck_slot(cfg, "direct"));
+    engine.apply_prepared_instrument_owner(
+        0,
+        prepare_instrument_slot_config(pluck_slot(cfg, "direct")),
+        None,
+    );
     assert_eq!(engine.active_voice_count_for_slot(0), 0);
 }
 
@@ -292,9 +300,10 @@ fn pluck_prepared_and_live_controls_match_with_held_ring_continuity() {
             PluckParamId::PickPositionPct => patch.pick_position_pct = value,
             _ => unreachable!(),
         }
-        let _ = prepared.apply_prepared_instrument_slot(
+        let _ = prepared.apply_prepared_instrument_owner(
             0,
             prepare_instrument_slot_config(pluck_slot(patch, "direct")),
+            None,
         );
         assert_eq!(
             live.set_pluck_param_typed(0, param, value),

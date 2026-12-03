@@ -90,10 +90,11 @@ fn retirement_disconnect_fails_closed_for_structural_work() {
             drop_probe: None,
         });
     drop(retired_rx);
-    tx.send(EngineEvent::SetPreparedInstrumentSlot {
+    tx.send(EngineEvent::SetPreparedInstrumentOwner {
         instrument_slot: 0,
         generation: 1,
         config: prepared_slot(),
+        sample_bank: None,
     })
     .unwrap();
     tx.send(EngineEvent::NoteOn {

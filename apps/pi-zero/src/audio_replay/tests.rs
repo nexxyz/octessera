@@ -101,7 +101,7 @@ fn owner_replacement_drops_old_matching_scalars() {
         volume_pct: Some(12.0),
         pan_pos: None,
     });
-    cache.remember(&EngineEvent::SetPreparedInstrumentSlot {
+    cache.remember(&EngineEvent::SetPreparedInstrumentOwner {
         instrument_slot: 0,
         generation: 2,
         config: realtime_engine::synth::prepare_instrument_slot_config(
@@ -114,6 +114,7 @@ fn owner_replacement_drops_old_matching_scalars() {
                 mixer: None,
             },
         ),
+        sample_bank: None,
     });
     let replay = collect_replay_events(&cache);
     assert!(!replay.iter().any(|event| matches!(
@@ -226,7 +227,7 @@ fn fm_and_pluck_replay_obeys_slot_and_full_owner_generations() {
         (0, "fm", Some(FmConfig::default()), None),
         (1, "pluck", None, Some(PluckConfig::default())),
     ] {
-        cache.remember(&EngineEvent::SetPreparedInstrumentSlot {
+        cache.remember(&EngineEvent::SetPreparedInstrumentOwner {
             instrument_slot: slot,
             generation: 11,
             config: prepare_instrument_slot_config(InstrumentSlotConfig {
@@ -237,6 +238,7 @@ fn fm_and_pluck_replay_obeys_slot_and_full_owner_generations() {
                 drum: None,
                 mixer: None,
             }),
+            sample_bank: None,
         });
     }
     for event in [

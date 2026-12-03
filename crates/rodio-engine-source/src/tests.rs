@@ -1,7 +1,7 @@
 use super::*;
 use crossbeam_channel::bounded;
 use realtime_engine::synth::{
-    default_synth_config, prepare_audio_config, prepare_momentary_fx_start,
+    default_synth_config, prepare_audio_config, prepare_momentary_fx_start_with_epoch,
     prepare_momentary_fx_update, InstrumentSlotConfig, InstrumentsConfig, MomentaryFxTarget,
     SampleBankConfig, SampleBankParamId, SampleBuffer, SynthParamId,
     DEFAULT_AUDIO_RENDER_QUANTUM_FRAMES, DEFAULT_PAN_POSITIONS, MAX_CONTROL_EVENTS_PER_CALLBACK,
@@ -317,8 +317,9 @@ fn mixed_lifecycle_callback_path_does_not_allocate_or_drop_heap_state() {
         channels: 1,
         sample_rate: 44_100,
     };
-    let momentary_start = prepare_momentary_fx_start(
+    let momentary_start = prepare_momentary_fx_start_with_epoch(
         "filter".into(),
+        0,
         "filter_sweep".into(),
         BTreeMap::from([
             ("sweepInMs".into(), json!(1.0)),

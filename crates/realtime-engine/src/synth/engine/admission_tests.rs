@@ -51,16 +51,17 @@ fn none_allows_ninth_same_slot_synth_admission_without_stealing() {
 #[test]
 fn none_allows_ninth_same_slot_sample_admission_without_stealing() {
     let mut engine = SynthEngine::new(48_000);
-    engine.set_instrument_slot(
+    engine.apply_prepared_instrument_owner(
         0,
-        InstrumentSlotConfig {
+        prepare_instrument_slot_config(InstrumentSlotConfig {
             fm: None,
             pluck: None,
             drum: None,
             kind: "sampler".into(),
             synth: default_synth_config(),
             mixer: None,
-        },
+        }),
+        None,
     );
     engine.set_sample_banks(vec![sample_bank(); INSTRUMENT_SLOT_COUNT]);
     engine.set_voice_stealing_mode(VoiceStealingMode::None);
@@ -106,16 +107,17 @@ fn none_rejects_synth_admission_at_physical_capacity_without_mutation() {
 #[test]
 fn none_rejects_sample_admission_at_physical_capacity_without_mutation() {
     let mut engine = SynthEngine::new(48_000);
-    engine.set_instrument_slot(
+    engine.apply_prepared_instrument_owner(
         0,
-        InstrumentSlotConfig {
+        prepare_instrument_slot_config(InstrumentSlotConfig {
             fm: None,
             pluck: None,
             drum: None,
             kind: "sampler".into(),
             synth: default_synth_config(),
             mixer: None,
-        },
+        }),
+        None,
     );
     engine.set_sample_banks(vec![sample_bank(); INSTRUMENT_SLOT_COUNT]);
     engine.set_voice_stealing_mode(VoiceStealingMode::None);
@@ -150,16 +152,17 @@ fn steady_level_across_a_steal(kind: &str, block: bool) -> (f32, f32) {
     synth.amp_env.sustain_pct = 100.0;
     synth.osc1.waveform = WaveformId::Sine;
     synth.osc2.level_pct = 0.0;
-    engine.set_instrument_slot(
+    engine.apply_prepared_instrument_owner(
         0,
-        InstrumentSlotConfig {
+        prepare_instrument_slot_config(InstrumentSlotConfig {
             fm: None,
             pluck: None,
             drum: None,
             kind: kind.into(),
             synth,
             mixer: None,
-        },
+        }),
+        None,
     );
     let mut bank = SampleBankConfig::default();
     bank.slots[0].buffer = Some(SampleBuffer {

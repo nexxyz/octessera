@@ -192,8 +192,9 @@ fn routing_tree_local_momentary_fx_runs_through_source_control_gate() {
     })
     .unwrap();
     tx.send(EngineEvent::PreparedMomentaryFxStart {
-        config: realtime_engine::synth::prepare_momentary_fx_start(
+        config: realtime_engine::synth::prepare_momentary_fx_start_with_epoch(
             "local".into(),
+            0,
             "filter_sweep".into(),
             BTreeMap::new(),
             MomentaryFxTarget::Instrument { index: 0 },
@@ -242,8 +243,9 @@ fn routing_tree_global_momentary_starts_with_the_next_source_note() {
     assert!(first.iter().all(|sample| sample.to_bits() == 0));
 
     tx.send(EngineEvent::PreparedMomentaryFxStart {
-        config: realtime_engine::synth::prepare_momentary_fx_start(
+        config: realtime_engine::synth::prepare_momentary_fx_start_with_epoch(
             "global-freeze".into(),
+            0,
             "freeze".into(),
             BTreeMap::from([("releaseMs".into(), serde_json::json!(1.0))]),
             MomentaryFxTarget::Global,

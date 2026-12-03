@@ -77,7 +77,11 @@ fn read_sample(path: &str) -> SampleBuffer {
 fn engine_for(config: &Value) -> SynthEngine {
     let normalized = normalize_instrument_slot_config(config).unwrap();
     let mut engine = SynthEngine::new(SAMPLE_RATE);
-    engine.set_instrument_slot(0, normalized.slot.clone());
+    engine.apply_prepared_instrument_owner(
+        0,
+        realtime_engine::synth::prepare_instrument_slot_config(normalized.slot.clone()),
+        None,
+    );
     if let Some(sample) = normalized.active_sample() {
         let slots = (0..SAMPLE_SLOTS_PER_INSTRUMENT)
             .map(|index| SampleSlotConfig {

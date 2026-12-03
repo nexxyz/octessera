@@ -18,7 +18,11 @@ pub(super) fn drum_slot(cfg: DrumConfig, route: &str) -> InstrumentSlotConfig {
 
 pub(super) fn drum_engine(cfg: DrumConfig, sample_rate: u32) -> SynthEngine {
     let mut engine = SynthEngine::new(sample_rate);
-    engine.set_instrument_slot(0, drum_slot(cfg, "direct"));
+    engine.apply_prepared_instrument_owner(
+        0,
+        prepare_instrument_slot_config(drum_slot(cfg, "direct")),
+        None,
+    );
     engine
 }
 
@@ -248,7 +252,11 @@ fn drum_prepared_and_scalar_next_hit_controls_match_without_morphing_first_hit()
     patch.voices[2].decay_ms = 700.0;
     patch.voices[2].tone_pct = 20.0;
     patch.voices[2].attack_ms = 8.0;
-    prepared.set_instrument_slot(0, drum_slot(patch, "direct"));
+    prepared.apply_prepared_instrument_owner(
+        0,
+        prepare_instrument_slot_config(drum_slot(patch, "direct")),
+        None,
+    );
     for (param, value) in [
         (DrumParamId::TuneSemis, 12.0),
         (DrumParamId::DecayMs, 700.0),

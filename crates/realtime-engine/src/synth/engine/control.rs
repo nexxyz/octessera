@@ -1,4 +1,4 @@
-use super::prepared_control_prepare::{prepare_instrument_slot_config, prepare_instruments_config};
+use super::prepared_control_prepare::prepare_instruments_config;
 use super::retired_state::{store_retired_momentary, RetiredAudioState};
 use super::*;
 
@@ -65,11 +65,6 @@ impl SynthEngine {
     pub fn set_instruments(&mut self, cfg: InstrumentsConfig) {
         let prepared = prepare_instruments_config(cfg, self.sample_rate);
         drop(self.apply_prepared_instruments_config(prepared));
-    }
-
-    pub fn set_instrument_slot(&mut self, index: usize, slot: InstrumentSlotConfig) {
-        let prepared = prepare_instrument_slot_config(slot);
-        drop(self.apply_prepared_instrument_slot(index, prepared));
     }
 
     pub(super) fn refresh_master_active_slot_indices(&mut self) {

@@ -1,10 +1,11 @@
 use super::*;
 use realtime_engine::synth::{
     default_synth_config, prepare_audio_config, prepare_fx_bus_slot,
-    prepare_instrument_slot_config, prepare_momentary_fx_start, prepare_momentary_fx_update,
-    FxBusConfig, FxBusSlotConfig, InstrumentSlotConfig, InstrumentsConfig, MixerConfig, MixerRoute,
-    MomentaryFxTarget, SampleBankConfig, SampleBankParamId, SampleBuffer, SourceWorkerHealth,
-    SynthParamId, DEFAULT_PAN_POSITIONS, INSTRUMENT_SLOT_COUNT,
+    prepare_instrument_slot_config, prepare_momentary_fx_start_with_epoch,
+    prepare_momentary_fx_update, FxBusConfig, FxBusSlotConfig, InstrumentSlotConfig,
+    InstrumentsConfig, MixerConfig, MixerRoute, MomentaryFxTarget, SampleBankConfig,
+    SampleBankParamId, SampleBuffer, SourceWorkerHealth, SynthParamId, DEFAULT_PAN_POSITIONS,
+    INSTRUMENT_SLOT_COUNT,
 };
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -65,8 +66,9 @@ fn routing_tree_full_bank_controls_previews_and_momentary_fx_run_through_rodio()
     })
     .unwrap();
     tx.send(EngineEvent::PreparedMomentaryFxStart {
-        config: prepare_momentary_fx_start(
+        config: prepare_momentary_fx_start_with_epoch(
             "local-filter".into(),
+            0,
             "filter_sweep".into(),
             BTreeMap::new(),
             MomentaryFxTarget::Instrument { index: 0 },
@@ -122,10 +124,11 @@ fn routing_tree_full_bank_controls_previews_and_momentary_fx_run_through_rodio()
         at: None,
     })
     .unwrap();
-    tx.send(EngineEvent::SetPreparedInstrumentSlot {
+    tx.send(EngineEvent::SetPreparedInstrumentOwner {
         instrument_slot: 2,
         generation: 0,
         config: prepare_instrument_slot_config(instrument("sampler", "fx_bus_1")),
+        sample_bank: None,
     })
     .unwrap();
     tx.send(EngineEvent::SetPreparedFxBusSlot {

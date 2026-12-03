@@ -33,14 +33,22 @@ fn dynamic_fx_bus_slot_accepts_third_slot_and_ignores_fourth() {
         master_volume: 100.0,
     });
 
-    engine.set_fx_bus_slot(0, 2, "tremolo".into(), BTreeMap::new());
+    engine.apply_prepared_fx_bus_slot(
+        0,
+        2,
+        prepare_fx_bus_slot("tremolo".into(), BTreeMap::new(), engine.sample_rate),
+    );
     assert_eq!(engine.bus_mix.chains[0].active_slot_count, 1);
     assert!(matches!(
         engine.bus_mix.chains[0].slot_params[2],
         FxBusParams::Tremolo { .. }
     ));
 
-    engine.set_fx_bus_slot(0, 3, "delay".into(), BTreeMap::new());
+    engine.apply_prepared_fx_bus_slot(
+        0,
+        3,
+        prepare_fx_bus_slot("delay".into(), BTreeMap::new(), engine.sample_rate),
+    );
     assert_eq!(engine.bus_mix.chains[0].active_slot_count, 1);
 }
 
@@ -89,52 +97,67 @@ fn dynamic_render_plan_tracks_fx_structure_not_parameters() {
     });
     let initial_generation = engine.render_plan.generation;
 
-    engine.set_fx_bus_slot(
+    engine.apply_prepared_fx_bus_slot(
         0,
         0,
-        "delay".into(),
-        [("timeMs".into(), serde_json::json!(400.0))]
-            .into_iter()
-            .collect(),
+        prepare_fx_bus_slot(
+            "delay".into(),
+            [("timeMs".into(), serde_json::json!(400.0))]
+                .into_iter()
+                .collect(),
+            engine.sample_rate,
+        ),
     );
-    engine.set_global_fx_slot(
+    engine.apply_prepared_global_fx_slot(
         0,
-        "compressor".into(),
-        [("thresholdDb".into(), serde_json::json!(-8.0))]
-            .into_iter()
-            .collect(),
+        prepare_global_fx_slot(
+            "compressor".into(),
+            [("thresholdDb".into(), serde_json::json!(-8.0))]
+                .into_iter()
+                .collect(),
+        ),
     );
     assert_eq!(engine.render_plan.generation, initial_generation);
 
-    engine.set_fx_bus_slot(0, 0, "reverb".into(), BTreeMap::new());
+    engine.apply_prepared_fx_bus_slot(
+        0,
+        0,
+        prepare_fx_bus_slot("reverb".into(), BTreeMap::new(), engine.sample_rate),
+    );
     let changed_generation = engine.render_plan.generation;
     assert!(changed_generation > initial_generation);
 
-    engine.set_global_fx_slot(
+    engine.apply_prepared_global_fx_slot(
         0,
-        "duck".into(),
-        [("source".into(), serde_json::json!("I1"))]
-            .into_iter()
-            .collect(),
+        prepare_global_fx_slot(
+            "duck".into(),
+            [("source".into(), serde_json::json!("I1"))]
+                .into_iter()
+                .collect(),
+        ),
     );
     let duck_generation = engine.render_plan.generation;
-    engine.set_global_fx_slot(
+    engine.apply_prepared_global_fx_slot(
         0,
-        "duck".into(),
-        [
-            ("source".into(), serde_json::json!("I1")),
-            ("amountPct".into(), serde_json::json!(25.0)),
-        ]
-        .into_iter()
-        .collect(),
-    );
-    assert_eq!(engine.render_plan.generation, duck_generation);
-    engine.set_global_fx_slot(
-        0,
-        "duck".into(),
-        [("source".into(), serde_json::json!("B1"))]
+        prepare_global_fx_slot(
+            "duck".into(),
+            [
+                ("source".into(), serde_json::json!("I1")),
+                ("amountPct".into(), serde_json::json!(25.0)),
+            ]
             .into_iter()
             .collect(),
+        ),
+    );
+    assert_eq!(engine.render_plan.generation, duck_generation);
+    engine.apply_prepared_global_fx_slot(
+        0,
+        prepare_global_fx_slot(
+            "duck".into(),
+            [("source".into(), serde_json::json!("B1"))]
+                .into_iter()
+                .collect(),
+        ),
     );
     assert!(engine.render_plan.generation > duck_generation);
 }
@@ -165,16 +188,19 @@ fn duck_source_tap_change_preserves_plan_generation_and_state() {
     let initial_plan = engine.render_plan.clone();
     engine.bus_mix.chains[0].slot_state[0] = FxBusState::Duck { env: 0.37 };
 
-    engine.set_fx_bus_slot(
+    engine.apply_prepared_fx_bus_slot(
         0,
         0,
-        "duck".into(),
-        [
-            ("source".into(), serde_json::json!("I1")),
-            ("sourceTap".into(), serde_json::json!("post")),
-        ]
-        .into_iter()
-        .collect(),
+        prepare_fx_bus_slot(
+            "duck".into(),
+            [
+                ("source".into(), serde_json::json!("I1")),
+                ("sourceTap".into(), serde_json::json!("post")),
+            ]
+            .into_iter()
+            .collect(),
+            engine.sample_rate,
+        ),
     );
 
     assert_eq!(engine.render_plan, initial_plan);

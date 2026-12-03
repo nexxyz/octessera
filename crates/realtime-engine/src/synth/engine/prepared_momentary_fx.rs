@@ -193,16 +193,6 @@ impl SynthEngine {
     }
 }
 
-pub fn prepare_momentary_fx_start(
-    id: String,
-    fx_type: String,
-    params: BTreeMap<String, Value>,
-    target: MomentaryFxTarget,
-    sample_rate: u32,
-) -> Option<PreparedMomentaryFxStart> {
-    prepare_momentary_fx_start_with_epoch(id, 0, fx_type, params, target, sample_rate)
-}
-
 pub fn prepare_momentary_fx_start_with_epoch(
     id: String,
     epoch: u64,

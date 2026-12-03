@@ -33,29 +33,31 @@ fn all_notes_off_releases_all_slots() {
 fn note_off_after_synth_to_sample_to_none_finds_no_old_synth_voice() {
     let mut engine = SynthEngine::new(48_000);
     engine.note_on(0, 36, 100, 50_000);
-    engine.set_instrument_slot(
+    engine.apply_prepared_instrument_owner(
         0,
-        InstrumentSlotConfig {
+        prepare_instrument_slot_config(InstrumentSlotConfig {
             fm: None,
             pluck: None,
             drum: None,
             kind: "sampler".into(),
             synth: default_synth_config(),
             mixer: None,
-        },
+        }),
+        None,
     );
     engine.set_sample_banks(vec![sample_bank(vec![1.0; 16_384]); INSTRUMENT_SLOT_COUNT]);
     engine.note_on(0, 36, 100, 50_000);
-    engine.set_instrument_slot(
+    engine.apply_prepared_instrument_owner(
         0,
-        InstrumentSlotConfig {
+        prepare_instrument_slot_config(InstrumentSlotConfig {
             fm: None,
             pluck: None,
             drum: None,
             kind: "none".into(),
             synth: default_synth_config(),
             mixer: None,
-        },
+        }),
+        None,
     );
 
     engine.note_off(0, 36);
@@ -72,28 +74,30 @@ fn note_off_after_synth_to_sample_to_none_finds_no_old_synth_voice() {
 fn note_off_after_sample_to_synth_to_none_finds_no_old_synth_voice() {
     let mut engine = multi_slot_sample_voice_engine();
     engine.note_on(0, 36, 100, 50_000);
-    engine.set_instrument_slot(
+    engine.apply_prepared_instrument_owner(
         0,
-        InstrumentSlotConfig {
+        prepare_instrument_slot_config(InstrumentSlotConfig {
             fm: None,
             pluck: None,
             drum: None,
             kind: "synth".into(),
             synth: default_synth_config(),
             mixer: None,
-        },
+        }),
+        None,
     );
     engine.note_on(0, 36, 100, 50_000);
-    engine.set_instrument_slot(
+    engine.apply_prepared_instrument_owner(
         0,
-        InstrumentSlotConfig {
+        prepare_instrument_slot_config(InstrumentSlotConfig {
             fm: None,
             pluck: None,
             drum: None,
             kind: "none".into(),
             synth: default_synth_config(),
             mixer: None,
-        },
+        }),
+        None,
     );
 
     engine.note_off(0, 36);

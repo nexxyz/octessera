@@ -27,7 +27,11 @@ fn factory_slot(kind: FactoryLoadKind, id: &str) -> InstrumentSlotConfig {
 
 fn render(slot: InstrumentSlotConfig, drum: bool) -> (Vec<f32>, Vec<usize>) {
     let mut engine = SynthEngine::new(SAMPLE_RATE);
-    engine.set_instrument_slot(0, slot);
+    engine.apply_prepared_instrument_owner(
+        0,
+        realtime_engine::synth::prepare_instrument_slot_config(slot),
+        None,
+    );
     let (mut left, mut right, mut out) = (Vec::new(), Vec::new(), Vec::new());
     let mut mono = Vec::new();
     let mut onsets = Vec::new();

@@ -6,8 +6,9 @@ use serde_json::json;
 fn prepared_momentary_start_fits_fixed_control_budget() {
     let mut engine = SynthEngine::new(44_100);
     for index in 0..2 {
-        let prepared = prepare_momentary_fx_start(
+        let prepared = prepare_momentary_fx_start_with_epoch(
             format!("fx-{index}"),
+            0,
             "stutter".into(),
             BTreeMap::new(),
             MomentaryFxTarget::Global,

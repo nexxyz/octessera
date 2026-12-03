@@ -3,7 +3,8 @@ use super::*;
 use crate::synth::fx_params::{DuckSource, FxKind};
 use crate::synth::{
     default_synth_config, FxBusConfig, FxBusSlotConfig, InstrumentMixerConfig,
-    InstrumentSlotConfig, MasterFxConfig, MixerConfig, SampleBankConfig,
+    InstrumentSlotConfig, MasterFxConfig, MixerConfig, SampleBankConfig, SampleBankParamId,
+    SynthParamId,
 };
 use serde_json::json;
 
@@ -80,8 +81,12 @@ fn prepared_single_slot_apply_matches_canonical_single_slot_apply() {
     canonical.synth_render_revisions[SLOT] = u32::MAX;
     prepared.synth_render_revisions[SLOT] = u32::MAX;
 
-    canonical.set_instrument_slot(SLOT, slot.clone());
-    prepared.apply_prepared_instrument_slot(SLOT, prepare_instrument_slot_config(slot));
+    canonical.apply_prepared_instrument_owner(
+        SLOT,
+        prepare_instrument_slot_config(slot.clone()),
+        None,
+    );
+    prepared.apply_prepared_instrument_owner(SLOT, prepare_instrument_slot_config(slot), None);
 
     assert_eq!(canonical.slot_kind, prepared.slot_kind);
     assert_eq!(canonical.slot_kind[SLOT], InstrumentKind::Synth);
@@ -113,8 +118,12 @@ fn prepared_single_non_synth_slot_apply_preserves_partial_state_and_retires_old_
     next.synth.filter.cutoff_hz = 320.0;
     let mut canonical = single_slot_engine();
     let mut prepared = single_slot_engine();
-    canonical.set_instrument_slot(SLOT, initial.clone());
-    prepared.apply_prepared_instrument_slot(SLOT, prepare_instrument_slot_config(initial));
+    canonical.apply_prepared_instrument_owner(
+        SLOT,
+        prepare_instrument_slot_config(initial.clone()),
+        None,
+    );
+    prepared.apply_prepared_instrument_owner(SLOT, prepare_instrument_slot_config(initial), None);
     canonical.note_on(SLOT as u8, 60, 100, 1_000);
     prepared.note_on(SLOT as u8, 60, 100, 1_000);
     let canonical_synth = canonical.instruments[SLOT];
@@ -122,8 +131,12 @@ fn prepared_single_non_synth_slot_apply_preserves_partial_state_and_retires_old_
     let canonical_revision = canonical.synth_render_revisions[SLOT];
     let prepared_revision = prepared.synth_render_revisions[SLOT];
 
-    canonical.set_instrument_slot(SLOT, next.clone());
-    prepared.apply_prepared_instrument_slot(SLOT, prepare_instrument_slot_config(next));
+    canonical.apply_prepared_instrument_owner(
+        SLOT,
+        prepare_instrument_slot_config(next.clone()),
+        None,
+    );
+    prepared.apply_prepared_instrument_owner(SLOT, prepare_instrument_slot_config(next), None);
 
     assert_eq!(canonical.slot_kind, prepared.slot_kind);
     assert_eq!(canonical.slot_kind[SLOT], InstrumentKind::Sample);
@@ -158,8 +171,8 @@ fn prepared_full_plan_ignores_parameter_and_mixer_changes() {
         RenderPlanRoute::Bus(0)
     );
     engine.set_instrument_mixer(0, Some(35.0), Some(4));
-    engine.set_synth_param(0, "synth.filter.cutoffHz", 320.0);
-    engine.set_sample_bank_param(0, "sample.tuneSemis", 3.0);
+    engine.set_synth_param_typed(0, SynthParamId::FilterCutoffHz, 320.0);
+    engine.set_sample_bank_param_typed(0, SampleBankParamId::TuneSemis, 3.0);
     assert_eq!(engine.render_plan, before);
 
     let mut parameter_only = config.clone();
@@ -305,7 +318,7 @@ fn individual_prepared_plan_updates_still_increment_once() {
     let before_instrument = engine.render_plan.generation;
     let mut slot = test_slot("sampler", true);
     slot.mixer.as_mut().unwrap().route = MixerRoute::Direct;
-    drop(engine.apply_prepared_instrument_slot(0, prepare_instrument_slot_config(slot)));
+    drop(engine.apply_prepared_instrument_owner(0, prepare_instrument_slot_config(slot), None));
     assert_eq!(
         engine.render_plan.generation,
         before_instrument.wrapping_add(1)

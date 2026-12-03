@@ -34,7 +34,11 @@ fn changing_the_instrument_kind_clears_the_latched_filter_ccs() {
     let mut engine = SynthEngine::new(48_000);
     latch_filter_ccs(&mut engine);
 
-    engine.set_instrument_slot(0, slot_config("fm"));
+    engine.apply_prepared_instrument_owner(
+        0,
+        prepare_instrument_slot_config(slot_config("fm")),
+        None,
+    );
 
     assert_eq!(engine.mod_values_for_slot(0), (None, None));
 }
@@ -42,11 +46,19 @@ fn changing_the_instrument_kind_clears_the_latched_filter_ccs() {
 #[test]
 fn reapplying_the_same_instrument_kind_keeps_the_latched_filter_ccs() {
     let mut engine = SynthEngine::new(48_000);
-    engine.set_instrument_slot(0, slot_config("synth"));
+    engine.apply_prepared_instrument_owner(
+        0,
+        prepare_instrument_slot_config(slot_config("synth")),
+        None,
+    );
     latch_filter_ccs(&mut engine);
     let latched = engine.mod_values_for_slot(0);
 
-    engine.set_instrument_slot(0, slot_config("synth"));
+    engine.apply_prepared_instrument_owner(
+        0,
+        prepare_instrument_slot_config(slot_config("synth")),
+        None,
+    );
 
     assert_eq!(engine.mod_values_for_slot(0), latched);
 }

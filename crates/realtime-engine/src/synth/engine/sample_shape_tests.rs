@@ -5,16 +5,17 @@ const RATE: u32 = 48_000;
 
 fn sampler_engine(shape: SampleShapeConfig, samples: Vec<f32>) -> SynthEngine {
     let mut engine = SynthEngine::new(RATE);
-    engine.set_instrument_slot(
+    engine.apply_prepared_instrument_owner(
         0,
-        InstrumentSlotConfig {
+        prepare_instrument_slot_config(InstrumentSlotConfig {
             fm: None,
             pluck: None,
             drum: None,
             kind: "sampler".into(),
             synth: default_synth_config(),
             mixer: None,
-        },
+        }),
+        None,
     );
     let mut bank = SampleBankConfig::default();
     bank.slots[0].buffer = Some(SampleBuffer {

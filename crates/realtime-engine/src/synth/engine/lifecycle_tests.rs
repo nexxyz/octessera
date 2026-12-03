@@ -176,16 +176,17 @@ fn sample_lane_reuse_moves_previous_handle_to_pending_retirement() {
 #[test]
 fn active_sample_partition_round_trip_preserves_voice_and_metadata() {
     let mut engine = sample_engine();
-    engine.set_instrument_slot(
+    engine.apply_prepared_instrument_owner(
         1,
-        InstrumentSlotConfig {
+        prepare_instrument_slot_config(InstrumentSlotConfig {
             fm: None,
             pluck: None,
             drum: None,
             kind: "sampler".into(),
             synth: default_synth_config(),
             mixer: None,
-        },
+        }),
+        None,
     );
     let _ = engine.set_sample_banks(vec![sample_bank(1.0); INSTRUMENT_SLOT_COUNT]);
     engine.note_on(0, 36, 100, 2_000);
@@ -320,16 +321,17 @@ fn active_synth_partition_round_trip_preserves_voice_and_metadata() {
 
 fn sample_engine() -> SynthEngine {
     let mut engine = SynthEngine::new(48_000);
-    engine.set_instrument_slot(
+    engine.apply_prepared_instrument_owner(
         0,
-        InstrumentSlotConfig {
+        prepare_instrument_slot_config(InstrumentSlotConfig {
             fm: None,
             pluck: None,
             drum: None,
             kind: "sampler".into(),
             synth: default_synth_config(),
             mixer: None,
-        },
+        }),
+        None,
     );
     engine
 }

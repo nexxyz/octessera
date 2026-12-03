@@ -1,4 +1,5 @@
 use super::super::*;
+use crate::synth::SampleBankParamId;
 
 #[test]
 fn sample_instrument_routes_through_bus_fx_delay_tail() {
@@ -189,8 +190,8 @@ fn sample_filter_cutoff_changes_active_voices_but_never_the_preview() {
 #[test]
 fn sample_filter_params_update_from_dynamic_control() {
     let mut engine = sample_filter_engine(8_000.0, 20.0);
-    engine.set_sample_bank_param(0, "sample.filter.cutoffHz", 1234.0);
-    engine.set_sample_bank_param(0, "sample.filter.resonance", 42.0);
+    engine.set_sample_bank_param_typed(0, SampleBankParamId::FilterCutoffHz, 1234.0);
+    engine.set_sample_bank_param_typed(0, SampleBankParamId::FilterResonance, 42.0);
     engine.note_on(0, 36, 127, 1_000);
 
     assert!(engine.next_sample().is_finite());

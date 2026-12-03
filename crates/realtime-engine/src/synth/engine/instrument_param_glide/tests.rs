@@ -181,16 +181,17 @@ fn slot_config_lands_a_running_glide_and_then_snaps_to_the_config() {
 
     let mut synth = default_synth_config();
     synth.filter.cutoff_hz = 300.0;
-    engine.set_instrument_slot(
+    engine.apply_prepared_instrument_owner(
         0,
-        InstrumentSlotConfig {
+        prepare_instrument_slot_config(InstrumentSlotConfig {
             fm: None,
             pluck: None,
             drum: None,
             kind: "synth".into(),
             synth,
             mixer: None,
-        },
+        }),
+        None,
     );
     assert_eq!(engine.instruments[0].filter.cutoff_hz, 300.0);
     render(&mut engine, GLIDE_FRAMES);

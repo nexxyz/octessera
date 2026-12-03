@@ -97,8 +97,11 @@ fn assert_live_controls_match_patches<Id: Copy + PartialEq + std::fmt::Debug>(
                 return false;
             };
             let mut prepared = held_engine(kind);
-            let _ =
-                prepared.apply_prepared_instrument_slot(0, prepare_instrument_slot_config(patch));
+            let _ = prepared.apply_prepared_instrument_owner(
+                0,
+                prepare_instrument_slot_config(patch),
+                None,
+            );
             for sample in 0..512 {
                 assert_eq!(
                     prepared.next_sample().to_bits(),

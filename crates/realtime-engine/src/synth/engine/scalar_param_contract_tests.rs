@@ -175,27 +175,6 @@ fn typed_scalar_nonfinite_values_reject_without_mutation_or_revision_churn() {
     }
 }
 
-#[test]
-fn legacy_scalar_wrappers_parse_only_canonical_paths() {
-    let mut engine = SynthEngine::new(48_000);
-    assert_eq!(
-        engine.set_synth_param(0, "synth.filter.cutoffHz", 320.0),
-        ScalarMutation::Changed
-    );
-    assert_eq!(
-        engine.set_sample_bank_param(0, "sample.filter.cutoffHz", 1_234.0),
-        ScalarMutation::Changed
-    );
-    assert_eq!(
-        engine.set_synth_param(0, "synth.filter.unknown", 1.0),
-        ScalarMutation::Rejected
-    );
-    assert_eq!(
-        engine.set_sample_bank_param(0, "sample.unknown", 1.0),
-        ScalarMutation::Rejected
-    );
-}
-
 fn synth_scalar_values(engine: &SynthEngine, slot: usize) -> [f32; 14] {
     let synth = engine.instruments[slot];
     [

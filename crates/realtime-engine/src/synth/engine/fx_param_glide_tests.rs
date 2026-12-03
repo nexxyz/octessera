@@ -75,13 +75,16 @@ fn a_bus_slot_config_drops_a_running_glide_and_keeps_its_own_values() {
     let mut engine = fx_engine();
     engine.set_fx_bus_param(0, 0, FxParamId::MixPct, 95.0);
     render(&mut engine, GLIDE_FRAMES / 4);
-    engine.set_fx_bus_slot(
+    engine.apply_prepared_fx_bus_slot(
         0,
         0,
-        "delay".into(),
-        [("mixPct".to_string(), serde_json::json!(10))]
-            .into_iter()
-            .collect(),
+        prepare_fx_bus_slot(
+            "delay".into(),
+            [("mixPct".to_string(), serde_json::json!(10))]
+                .into_iter()
+                .collect(),
+            engine.sample_rate,
+        ),
     );
     assert_eq!(bus_mix(&engine), 0.1);
     render(&mut engine, GLIDE_FRAMES);
@@ -102,12 +105,14 @@ fn a_live_master_makeup_glides_and_a_master_slot_config_drops_it() {
 
     engine.set_global_fx_param(0, FxParamId::MakeupDb, start);
     render(&mut engine, GLIDE_FRAMES / 4);
-    engine.set_global_fx_slot(
+    engine.apply_prepared_global_fx_slot(
         0,
-        "compressor".into(),
-        [("makeupDb".to_string(), serde_json::json!(2))]
-            .into_iter()
-            .collect(),
+        prepare_global_fx_slot(
+            "compressor".into(),
+            [("makeupDb".to_string(), serde_json::json!(2))]
+                .into_iter()
+                .collect(),
+        ),
     );
     assert_eq!(makeup_db(&engine), 2.0);
     render(&mut engine, GLIDE_FRAMES);

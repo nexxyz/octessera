@@ -5,6 +5,7 @@ use super::render_tests::{
 use super::*;
 use crate::synth::{
     InstrumentMixerConfig, InstrumentSlotConfig, InstrumentsConfig, SampleBankConfig,
+    SampleBankParamId, SynthParamId,
 };
 
 #[test]
@@ -116,8 +117,16 @@ fn mixed_full_voice_pool_inline_render_matches_serial_at_supported_quanta() {
                 synth: default_synth_config(),
                 mixer: None,
             };
-            block.set_instrument_slot(slot, sampler.clone());
-            reference.set_instrument_slot(slot, sampler);
+            block.apply_prepared_instrument_owner(
+                slot,
+                prepare_instrument_slot_config(sampler.clone()),
+                None,
+            );
+            reference.apply_prepared_instrument_owner(
+                slot,
+                prepare_instrument_slot_config(sampler),
+                None,
+            );
             for _ in 0..8 {
                 block.note_on(slot as u8, 36, 96, 5_000);
                 reference.note_on(slot as u8, 36, 96, 5_000);
@@ -140,9 +149,9 @@ fn inline_source_kernels_match_serial_with_dynamic_voice_state_at_supported_quan
         reference.note_on(1, 60, 97, 5_000);
 
         for engine in [&mut block, &mut reference] {
-            engine.set_sample_bank_param(0, "sample.filter.cutoffHz", 1_700.0);
-            engine.set_sample_bank_param(0, "sample.filter.resonance", 61.0);
-            engine.set_synth_param(1, "synth.filter.cutoffHz", 2_300.0);
+            engine.set_sample_bank_param_typed(0, SampleBankParamId::FilterCutoffHz, 1_700.0);
+            engine.set_sample_bank_param_typed(0, SampleBankParamId::FilterResonance, 61.0);
+            engine.set_synth_param_typed(1, SynthParamId::FilterCutoffHz, 2_300.0);
             engine.cc(1, 74, 91);
             engine.cc(1, 71, 83);
             engine.land_live_param_glides();
@@ -243,8 +252,8 @@ fn inline_quantum_preserves_active_voices_across_omitted_type_and_route_edits() 
             volume: 100.0,
         }),
     };
-    block.set_instrument_slot(0, next.clone());
-    reference.set_instrument_slot(0, next);
+    block.apply_prepared_instrument_owner(0, prepare_instrument_slot_config(next.clone()), None);
+    reference.apply_prepared_instrument_owner(0, prepare_instrument_slot_config(next), None);
     assert_block_matches_reference(&mut block, &mut reference, 128);
 }
 

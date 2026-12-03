@@ -91,25 +91,6 @@ impl<'a> ControlDrain<'a> {
                     }
                 }
             }
-            EngineEvent::SetPreparedInstrumentSlot {
-                instrument_slot,
-                generation,
-                config,
-            } => {
-                let slot = usize::from(instrument_slot);
-                if slot >= INSTRUMENT_SLOT_COUNT || generation < self.generations.instrument[slot] {
-                    self.retire_event(EngineEvent::SetPreparedInstrumentSlot {
-                        instrument_slot,
-                        generation,
-                        config,
-                    });
-                } else {
-                    drained.config_events += 1;
-                    let retired = engine.apply_prepared_instrument_slot(slot, config);
-                    self.retire_state(retired);
-                    self.generations.instrument[slot] = generation;
-                }
-            }
             EngineEvent::SetPreparedFxBusSlot {
                 bus_index,
                 slot_index,

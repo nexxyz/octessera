@@ -187,9 +187,9 @@ fn synth_block_matches_scalar_across_config_and_mod_changes_and_release() {
     render_pair(&mut block, &mut scalar, 32);
 
     for engine in [&mut block, &mut scalar] {
-        engine.set_synth_param(0, "synth.filter.cutoffHz", 2_300.0);
-        engine.set_synth_param(0, "synth.filter.resonance", 61.0);
-        engine.set_synth_param(0, "synth.filter.envAmountPct", -35.0);
+        engine.set_synth_param_typed(0, SynthParamId::FilterCutoffHz, 2_300.0);
+        engine.set_synth_param_typed(0, SynthParamId::FilterResonance, 61.0);
+        engine.set_synth_param_typed(0, SynthParamId::FilterEnvAmountPct, -35.0);
         engine.cc(0, 71, 83);
         engine.land_live_param_glides();
     }

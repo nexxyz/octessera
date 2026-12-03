@@ -39,7 +39,7 @@ pub use engine::{
 };
 pub use engine::{
     prepare_audio_config, prepare_fx_bus_slot, prepare_global_fx_slot,
-    prepare_instrument_slot_config, prepare_instruments_config, prepare_momentary_fx_start,
+    prepare_instrument_slot_config, prepare_instruments_config,
     prepare_momentary_fx_start_with_epoch, prepare_momentary_fx_update, PreparedAudioConfig,
     PreparedFxBusSlot, PreparedGlobalFxSlot, PreparedInstrumentSlot, PreparedInstrumentsConfig,
     PreparedMomentaryFxStart, PreparedMomentaryFxUpdate, RetiredAudioState, SourceWorkerHealth,

@@ -24,7 +24,11 @@ fn steady_slot(kind: &str) -> InstrumentSlotConfig {
 fn steady_engine(kind: &str, slots: usize) -> SynthEngine {
     let mut engine = SynthEngine::new(RATE);
     for slot in 0..slots {
-        engine.set_instrument_slot(slot, steady_slot(kind));
+        engine.apply_prepared_instrument_owner(
+            slot,
+            prepare_instrument_slot_config(steady_slot(kind)),
+            None,
+        );
     }
     let mut bank = SampleBankConfig::default();
     bank.slots[0].buffer = Some(SampleBuffer {
@@ -143,7 +147,11 @@ fn a_stolen_sample_voice_fades_while_the_new_note_sounds_on_its_first_frame() {
 fn a_global_budget_cut_fades_instead_of_cutting_and_counts_until_silent() {
     for block in [false, true] {
         let mut engine = steady_engine("synth", 1);
-        engine.set_instrument_slot(1, steady_slot("synth"));
+        engine.apply_prepared_instrument_owner(
+            1,
+            prepare_instrument_slot_config(steady_slot("synth")),
+            None,
+        );
         engine.set_voice_stealing_mode(VoiceStealingMode::Fixed12);
         for _ in 0..4 {
             engine.note_on(1, 0, 100, 50_000);

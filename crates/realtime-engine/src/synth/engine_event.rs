@@ -79,11 +79,6 @@ pub enum EngineEvent {
         volume_pct: Option<f32>,
         pan_pos: Option<usize>,
     },
-    SetPreparedInstrumentSlot {
-        instrument_slot: u8,
-        generation: u64,
-        config: PreparedInstrumentSlot,
-    },
     SetFxBusMixer {
         bus_index: u8,
         generation: u64,

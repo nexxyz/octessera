@@ -1,9 +1,9 @@
 use super::fx_cases::{fx_mixer, fx_routes};
 use crate::dsp_profile::samples::all_sample_banks;
 use realtime_engine::synth::{
-    default_synth_config, prepare_audio_config, prepare_momentary_fx_start, InstrumentMixerConfig,
-    InstrumentSlotConfig, InstrumentsConfig, MixerConfig, MixerRoute, VoiceStealingMode,
-    DEFAULT_AUDIO_SAMPLE_RATE, DEFAULT_PAN_POSITIONS, INSTRUMENT_SLOT_COUNT,
+    default_synth_config, prepare_audio_config, prepare_momentary_fx_start_with_epoch,
+    InstrumentMixerConfig, InstrumentSlotConfig, InstrumentsConfig, MixerConfig, MixerRoute,
+    VoiceStealingMode, DEFAULT_AUDIO_SAMPLE_RATE, DEFAULT_PAN_POSITIONS, INSTRUMENT_SLOT_COUNT,
 };
 use rodio_engine_source::EngineEvent;
 use std::collections::BTreeMap;
@@ -111,7 +111,15 @@ pub(super) fn momentary_events(mode: usize, sample_rate: u32) -> Vec<EngineEvent
     }
     for (id, fx_type, params, target) in momentary_fx_specs(mode) {
         events.push(EngineEvent::PreparedMomentaryFxStart {
-            config: prepare_momentary_fx_start(id, fx_type, params, target, sample_rate).unwrap(),
+            config: prepare_momentary_fx_start_with_epoch(
+                id,
+                0,
+                fx_type,
+                params,
+                target,
+                sample_rate,
+            )
+            .unwrap(),
         });
     }
     events

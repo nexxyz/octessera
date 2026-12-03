@@ -61,7 +61,11 @@ fn render(synth: &InstrumentSlotConfig, fx_type: &str, key: &str, value: i64) ->
     let mut released = false;
     let mut stabs = 0;
     let mut engine = SynthEngine::new(SAMPLE_RATE);
-    engine.set_instrument_slot(0, synth.clone());
+    engine.apply_prepared_instrument_owner(
+        0,
+        realtime_engine::synth::prepare_instrument_slot_config(synth.clone()),
+        None,
+    );
     let (mut left, mut right, mut out) = (Vec::new(), Vec::new(), Vec::new());
     let mut rendered = Vec::with_capacity(FRAMES * 2);
     while rendered.len() < FRAMES * 2 {

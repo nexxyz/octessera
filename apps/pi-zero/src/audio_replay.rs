@@ -297,7 +297,6 @@ fn event_generation(event: &EngineEvent) -> u64 {
         | EngineEvent::SetDspConfig { generation, .. }
         | EngineEvent::SetMasterVolume { generation, .. }
         | EngineEvent::SetInstrumentMixer { generation, .. }
-        | EngineEvent::SetPreparedInstrumentSlot { generation, .. }
         | EngineEvent::SetFxBusMixer { generation, .. }
         | EngineEvent::SetSynthParam { generation, .. }
         | EngineEvent::SetFmParam { generation, .. }
@@ -326,9 +325,6 @@ fn replay_key(event: &EngineEvent) -> Option<ReplayKey> {
         EngineEvent::SetInstrumentMixer {
             instrument_slot, ..
         } => Some(ReplayKey::InstrumentMixer(usize::from(*instrument_slot))),
-        EngineEvent::SetPreparedInstrumentSlot {
-            instrument_slot, ..
-        } => Some(ReplayKey::InstrumentSlot(usize::from(*instrument_slot))),
         EngineEvent::SetFxBusMixer { bus_index, .. } => {
             Some(ReplayKey::FxBusMixer(usize::from(*bus_index)))
         }

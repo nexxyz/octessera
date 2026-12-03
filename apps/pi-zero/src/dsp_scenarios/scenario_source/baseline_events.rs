@@ -1,5 +1,5 @@
 use realtime_engine::synth::{
-    default_synth_config, prepare_audio_config, prepare_momentary_fx_start, FxBusConfig,
+    default_synth_config, prepare_audio_config, prepare_momentary_fx_start_with_epoch, FxBusConfig,
     FxBusSlotConfig, InstrumentMixerConfig, InstrumentSlotConfig, InstrumentsConfig,
     MasterFxConfig, MixerConfig, MixerRoute, MomentaryFxTarget, SampleBankConfig,
     VoiceStealingMode, DEFAULT_PAN_POSITIONS, INSTRUMENT_SLOT_COUNT,
@@ -262,8 +262,9 @@ fn default_capacity_momentary_events(sample_rate: u32) -> Vec<EngineEvent> {
     ]
     .into_iter()
     .map(|(id, kind, params)| EngineEvent::PreparedMomentaryFxStart {
-        config: prepare_momentary_fx_start(
+        config: prepare_momentary_fx_start_with_epoch(
             id.into(),
+            0,
             kind.into(),
             params,
             MomentaryFxTarget::Global,
@@ -318,8 +319,9 @@ fn momentary_events(count: usize, sample_rate: u32) -> Vec<EngineEvent> {
     .into_iter()
     .take(count.min(2))
     .map(|(id, kind, target)| EngineEvent::PreparedMomentaryFxStart {
-        config: prepare_momentary_fx_start(
+        config: prepare_momentary_fx_start_with_epoch(
             id.into(),
+            0,
             kind.into(),
             BTreeMap::new(),
             target,

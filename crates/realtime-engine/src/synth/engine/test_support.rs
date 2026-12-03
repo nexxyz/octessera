@@ -168,9 +168,14 @@ impl SynthEngine {
         params: BTreeMap<String, Value>,
         target: MomentaryFxTarget,
     ) {
-        let Some(start) =
-            super::prepare_momentary_fx_start(id, fx_type, params, target, self.sample_rate)
-        else {
+        let Some(start) = super::prepare_momentary_fx_start_with_epoch(
+            id,
+            0,
+            fx_type,
+            params,
+            target,
+            self.sample_rate,
+        ) else {
             return;
         };
         drop(self.apply_prepared_momentary_fx_start(start));

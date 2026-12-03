@@ -13,16 +13,17 @@ fn sample_bank() -> SampleBankConfig {
 #[test]
 fn deterministic_voice_pool_stress_preserves_invariants() {
     let mut engine = SynthEngine::new(48_000);
-    engine.set_instrument_slot(
+    engine.apply_prepared_instrument_owner(
         1,
-        InstrumentSlotConfig {
+        prepare_instrument_slot_config(InstrumentSlotConfig {
             fm: None,
             pluck: None,
             drum: None,
             kind: "sampler".into(),
             synth: default_synth_config(),
             mixer: None,
-        },
+        }),
+        None,
     );
     engine.set_sample_banks(vec![sample_bank(); INSTRUMENT_SLOT_COUNT]);
     engine.set_voice_stealing_mode(VoiceStealingMode::Fixed12);

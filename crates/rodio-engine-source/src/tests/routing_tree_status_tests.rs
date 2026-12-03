@@ -46,8 +46,9 @@ fn routing_tree_status_waits_for_fresh_profile_after_controls() {
     })
     .unwrap();
     tx.send(EngineEvent::PreparedMomentaryFxStart {
-        config: realtime_engine::synth::prepare_momentary_fx_start(
+        config: realtime_engine::synth::prepare_momentary_fx_start_with_epoch(
             "global-freeze".into(),
+            0,
             "freeze".into(),
             BTreeMap::new(),
             MomentaryFxTarget::Global,

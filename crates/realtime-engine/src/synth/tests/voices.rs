@@ -97,16 +97,17 @@ fn voice_steal_is_scoped_to_instrument_slot() {
 #[test]
 fn all_notes_off_clears_synth_sample_and_preview_voices() {
     let mut engine = SynthEngine::new(48_000);
-    engine.set_instrument_slot(
+    engine.apply_prepared_instrument_owner(
         1,
-        InstrumentSlotConfig {
+        prepare_instrument_slot_config(InstrumentSlotConfig {
             fm: None,
             pluck: None,
             drum: None,
             kind: "sampler".into(),
             synth: default_synth_config(),
             mixer: None,
-        },
+        }),
+        None,
     );
     engine.set_sample_banks(vec![sample_bank(vec![1.0; 16_384]); INSTRUMENT_SLOT_COUNT]);
     engine.note_on(0, 60, 100, 50_000);
@@ -279,16 +280,17 @@ fn omitted_slots_preserve_voices_but_type_edits_retire_old_synth_voices() {
     });
     assert_eq!(engine.active_voice_count_for_slot(0), 1);
 
-    engine.set_instrument_slot(
+    engine.apply_prepared_instrument_owner(
         0,
-        InstrumentSlotConfig {
+        prepare_instrument_slot_config(InstrumentSlotConfig {
             fm: None,
             pluck: None,
             drum: None,
             kind: "sampler".into(),
             synth: default_synth_config(),
             mixer: None,
-        },
+        }),
+        None,
     );
     assert_eq!(engine.active_voice_count_for_slot(0), 0);
 }
@@ -447,8 +449,12 @@ fn sample_routing_and_type_edits_retire_old_voices_with_prepared_parity() {
             volume: 100.0,
         }),
     };
-    canonical.set_instrument_slot(0, next.clone());
-    prepared.apply_prepared_instrument_slot(0, prepare_instrument_slot_config(next));
+    canonical.apply_prepared_instrument_owner(
+        0,
+        prepare_instrument_slot_config(next.clone()),
+        None,
+    );
+    prepared.apply_prepared_instrument_owner(0, prepare_instrument_slot_config(next), None);
 
     assert_eq!(
         canonical.profile_snapshot().active_sample_voices,

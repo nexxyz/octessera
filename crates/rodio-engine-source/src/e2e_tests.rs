@@ -2,7 +2,7 @@ use super::*;
 use crate::queue::{MUSICAL_QUEUE_CAPACITY, STRUCTURAL_QUEUE_CAPACITY};
 use realtime_engine::synth::{
     default_synth_config, prepare_audio_config, prepare_instrument_slot_config,
-    prepare_momentary_fx_start, FxBusConfig, FxBusSlotConfig, InstrumentMixerConfig,
+    prepare_momentary_fx_start_with_epoch, FxBusConfig, FxBusSlotConfig, InstrumentMixerConfig,
     InstrumentSlotConfig, InstrumentsConfig, MasterFxConfig, MixerConfig, MixerRoute,
     MomentaryFxTarget, SampleBankConfig, SampleBuffer, DEFAULT_PAN_POSITIONS,
 };
@@ -163,10 +163,11 @@ fn ordered_note_off_after_synth_to_sample_to_none_has_no_old_voice() {
     .unwrap();
     let _ = block(&mut source);
 
-    tx.send(EngineEvent::SetPreparedInstrumentSlot {
+    tx.send(EngineEvent::SetPreparedInstrumentOwner {
         instrument_slot: 0,
         generation: 0,
         config: prepare_instrument_slot_config(sample),
+        sample_bank: None,
     })
     .unwrap();
     tx.send(EngineEvent::NoteOn {
@@ -178,10 +179,11 @@ fn ordered_note_off_after_synth_to_sample_to_none_has_no_old_voice() {
     })
     .unwrap();
     let _ = block(&mut source);
-    tx.send(EngineEvent::SetPreparedInstrumentSlot {
+    tx.send(EngineEvent::SetPreparedInstrumentOwner {
         instrument_slot: 0,
         generation: 0,
         config: prepare_instrument_slot_config(none_slot()),
+        sample_bank: None,
     })
     .unwrap();
     tx.send(EngineEvent::NoteOff {
@@ -215,10 +217,11 @@ fn ordered_note_off_after_sample_to_synth_to_none_has_no_old_voice() {
     .unwrap();
     let _ = block(&mut source);
 
-    tx.send(EngineEvent::SetPreparedInstrumentSlot {
+    tx.send(EngineEvent::SetPreparedInstrumentOwner {
         instrument_slot: 0,
         generation: 0,
         config: prepare_instrument_slot_config(synth),
+        sample_bank: None,
     })
     .unwrap();
     tx.send(EngineEvent::NoteOn {
@@ -230,10 +233,11 @@ fn ordered_note_off_after_sample_to_synth_to_none_has_no_old_voice() {
     })
     .unwrap();
     let _ = block(&mut source);
-    tx.send(EngineEvent::SetPreparedInstrumentSlot {
+    tx.send(EngineEvent::SetPreparedInstrumentOwner {
         instrument_slot: 0,
         generation: 0,
         config: prepare_instrument_slot_config(none_slot()),
+        sample_bank: None,
     })
     .unwrap();
     tx.send(EngineEvent::NoteOff {
@@ -341,8 +345,9 @@ fn momentary_fx_start_and_stop_follow_block_lifecycle() {
     .unwrap();
     let _ = block(&mut source);
     tx.send(EngineEvent::PreparedMomentaryFxStart {
-        config: prepare_momentary_fx_start(
+        config: prepare_momentary_fx_start_with_epoch(
             "test".into(),
+            0,
             "stutter".into(),
             BTreeMap::new(),
             MomentaryFxTarget::Global,

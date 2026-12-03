@@ -230,7 +230,11 @@ fn render(slot: &Value, voice: Option<u8>) -> Vec<f32> {
     let mut release_at = None;
     if slot["type"] == "sampler" {
         let normalized = normalize_instrument_slot_config(slot).unwrap();
-        engine.set_instrument_slot(0, normalized.slot.clone());
+        engine.apply_prepared_instrument_owner(
+            0,
+            realtime_engine::synth::prepare_instrument_slot_config(normalized.slot.clone()),
+            None,
+        );
         let mut slots = vec![SampleSlotConfig::default(); SAMPLE_SLOTS_PER_INSTRUMENT];
         slots[0].buffer = Some(held_sample());
         let _ = engine.set_sample_bank(0, normalized.active_sample().unwrap().bank(slots));
@@ -238,7 +242,11 @@ fn render(slot: &Value, voice: Option<u8>) -> Vec<f32> {
         release_at = Some(note_frames * 2);
     } else {
         let config: InstrumentSlotConfig = serde_json::from_value(slot.clone()).unwrap();
-        engine.set_instrument_slot(0, config);
+        engine.apply_prepared_instrument_owner(
+            0,
+            realtime_engine::synth::prepare_instrument_slot_config(config),
+            None,
+        );
         match voice {
             Some(voice) => engine.tile_hit(0, voice, voice, 0, 110),
             None => engine.note_on(0, NOTE, 110, NOTE_MS),

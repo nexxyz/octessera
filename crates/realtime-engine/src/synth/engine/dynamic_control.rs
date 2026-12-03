@@ -3,7 +3,6 @@ use super::super::fx_param::{FxParamId, FxParamMutation};
 use super::super::fx_param_glide::fx_param_glide_frames;
 use super::super::scalar_param::{SampleBankParamId, ScalarMutation, SynthParamId};
 use super::instrument_param_glide::InstrumentGlideParam as Glide;
-use super::prepared_control_prepare::{prepare_fx_bus_slot, prepare_global_fx_slot};
 use super::*;
 
 mod drum_param_control;
@@ -184,18 +183,6 @@ impl SynthEngine {
         mutation
     }
 
-    pub fn set_synth_param(
-        &mut self,
-        instrument_slot: usize,
-        path: &str,
-        value: f32,
-    ) -> ScalarMutation {
-        let Some(id) = SynthParamId::from_path(path) else {
-            return ScalarMutation::Rejected;
-        };
-        self.set_synth_param_typed(instrument_slot, id, value)
-    }
-
     pub fn set_sample_bank_param_typed(
         &mut self,
         instrument_slot: usize,
@@ -234,39 +221,6 @@ impl SynthEngine {
                 }
             }
         }
-    }
-
-    pub fn set_sample_bank_param(
-        &mut self,
-        instrument_slot: usize,
-        path: &str,
-        value: f32,
-    ) -> ScalarMutation {
-        let Some(id) = SampleBankParamId::from_path(path) else {
-            return ScalarMutation::Rejected;
-        };
-        self.set_sample_bank_param_typed(instrument_slot, id, value)
-    }
-
-    pub fn set_fx_bus_slot(
-        &mut self,
-        bus_index: usize,
-        slot_index: usize,
-        fx_type: String,
-        params: BTreeMap<String, Value>,
-    ) {
-        let prepared = prepare_fx_bus_slot(fx_type, params, self.sample_rate);
-        drop(self.apply_prepared_fx_bus_slot(bus_index, slot_index, prepared));
-    }
-
-    pub fn set_global_fx_slot(
-        &mut self,
-        slot_index: usize,
-        fx_type: String,
-        params: BTreeMap<String, Value>,
-    ) {
-        let prepared = prepare_global_fx_slot(fx_type, params);
-        drop(self.apply_prepared_global_fx_slot(slot_index, prepared));
     }
 
     pub fn set_fx_bus_param(
