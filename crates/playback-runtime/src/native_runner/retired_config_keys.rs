@@ -12,23 +12,6 @@ pub(crate) fn is_retired_system_scalar(key: &str) -> bool {
         .any(|(documents, path, _)| *documents == SYSTEM_DOCUMENTS && *path == [key])
 }
 
-/// A System object of a backup's preferences without the fields that went from it.
-pub(crate) fn without_retired_system_fields(key: &str, value: &Value) -> Value {
-    without_retired_fields_in(&RETIRED_RUNTIME_KEYS, key, value)
-}
-
-fn without_retired_fields_in(keys: &[RetiredKey], key: &str, value: &Value) -> Value {
-    let mut kept = value.clone();
-    if let Some(fields) = kept.as_object_mut() {
-        fields.retain(|field, _| {
-            !keys.iter().any(|(documents, path, _)| {
-                *documents == SYSTEM_DOCUMENTS && *path == [key, field.as_str()]
-            })
-        });
-    }
-    kept
-}
-
 type RetiredKey = (
     &'static [&'static str],
     &'static [&'static str],
@@ -205,21 +188,6 @@ fn without_runtime_keys(document: &Value, keys: &[RetiredKey]) -> Value {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    fn a_retired_nested_system_field_is_dropped_and_its_siblings_stay() {
-        let keys: [super::RetiredKey; 1] =
-            [(super::SYSTEM_DOCUMENTS, &["midi", "retiredField"], |_| true)];
-        let value = json!({ "retiredField": true, "enabled": true });
-        assert_eq!(
-            super::without_retired_fields_in(&keys, "midi", &value),
-            json!({ "enabled": true })
-        );
-        assert_eq!(
-            super::without_retired_fields_in(&keys, "usb", &value),
-            value
-        );
-    }
-
     use super::super::added_config_keys::SYSTEM_DOCUMENTS;
     use super::super::{compose_local_system_patch_documents, split_system_patch_documents};
     use super::without_runtime_keys;
