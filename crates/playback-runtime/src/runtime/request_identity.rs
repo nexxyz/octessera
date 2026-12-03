@@ -94,11 +94,6 @@ impl PlaybackRuntime {
         match message {
             HostMessage::RuntimeResult { result } => {
                 let result = match result {
-                    RuntimeStoreResult::StoreError { message } => {
-                        RuntimeStoreResult::RuntimeFailure {
-                            error: request.failure_facts(message),
-                        }
-                    }
                     RuntimeStoreResult::Identified {
                         result,
                         request_id,
@@ -107,20 +102,17 @@ impl PlaybackRuntime {
                         && revision == request.revision
                         && !matches!(result.as_ref(), RuntimeStoreResult::Identified { .. }) =>
                     {
-                        return HostMessage::RuntimeResult {
-                            result: RuntimeStoreResult::Identified {
-                                result,
-                                request_id,
-                                revision,
-                            },
-                        };
+                        RuntimeStoreResult::Identified {
+                            result,
+                            request_id,
+                            revision,
+                        }
                     }
-                    RuntimeStoreResult::Identified { .. } => invalid_identified_result(request),
-                    result => result,
+                    RuntimeStoreResult::Identified { .. } => invalid_identified_result(request)
+                        .with_identity(request.request_id.clone(), request.revision),
+                    result => request.identified_answer(result),
                 };
-                HostMessage::RuntimeResult {
-                    result: result.with_identity(request.request_id.clone(), request.revision),
-                }
+                HostMessage::RuntimeResult { result }
             }
             other => other,
         }

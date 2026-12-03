@@ -376,3 +376,48 @@ fn two_latched_errors_dismiss_one_top_error_at_a_time() {
         .get("runtimeError")
         .is_none());
 }
+
+#[test]
+fn two_refused_preset_saves_in_a_row_are_each_dismissed_as_on_the_boards() {
+    let (mut runtime, mut runner, mut host) = initialized_runtime();
+    for request_id in ["platform-1", "platform-2"] {
+        let request = crate::RuntimePlatformRequest::new(
+            crate::RuntimePlatformEffect::StoreSavePreset {
+                name: "Song".into(),
+                payload: json!({}),
+                mode: None,
+                revision: 0,
+            },
+            request_id.into(),
+            Some(0),
+        );
+        runtime
+            .dispatch_host_message(
+                HostMessage::RuntimeResult {
+                    result: request.identified_answer(
+                        request.failure_result("Save Song failed: preset already exists".into()),
+                    ),
+                },
+                &mut runner,
+                &mut host,
+            )
+            .unwrap();
+    }
+    assert_eq!(runtime.latched_errors().len(), 2);
+
+    for remaining in [1, 0] {
+        dispatch_input(
+            &mut runtime,
+            &mut runner,
+            &mut host,
+            json!({ "type": "encoder_press", "id": "main" }),
+            false,
+        );
+        assert_eq!(runtime.latched_errors().len(), remaining);
+    }
+    assert!(runtime
+        .last_snapshot()
+        .unwrap()
+        .get("runtimeError")
+        .is_none());
+}
