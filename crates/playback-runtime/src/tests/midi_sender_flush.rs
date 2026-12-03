@@ -1,0 +1,152 @@
+use crate::{
+    HostAdapter, MusicalEvent, PlaybackRuntime, RunnerMessage, RuntimeAdapterError,
+    RuntimeAudioCommand, RuntimeConfig, RuntimePlatformRequest, RuntimeStatus, RuntimeStatusState,
+    RuntimeTransportState, SyncSource, TimedMidiSender,
+};
+use std::sync::mpsc::{self, Receiver};
+use std::time::{Duration, Instant};
+
+const DELAY: Duration = Duration::from_millis(200);
+const MARKER: [u8; 1] = [0xFE];
+
+/// A host whose MIDI goes through a real timed sender, to see the order on the wire.
+struct SenderHost {
+    sender: TimedMidiSender,
+}
+
+impl HostAdapter for SenderHost {
+    fn handle_musical_event(
+        &mut self,
+        _event: &MusicalEvent,
+        _at: Option<Instant>,
+    ) -> Result<(), RuntimeAdapterError> {
+        Ok(())
+    }
+
+    fn handle_platform_effect(
+        &mut self,
+        _request: &RuntimePlatformRequest,
+    ) -> Result<Vec<crate::HostMessage>, RuntimeAdapterError> {
+        Ok(Vec::new())
+    }
+
+    fn handle_audio_command(
+        &mut self,
+        _command: &RuntimeAudioCommand,
+    ) -> Result<(), RuntimeAdapterError> {
+        Ok(())
+    }
+
+    fn handle_midi_message(
+        &mut self,
+        bytes: &[u8],
+        at: Option<Instant>,
+    ) -> Result<(), RuntimeAdapterError> {
+        Ok(self.sender.send(at, bytes)?)
+    }
+
+    fn flush_external_midi(&mut self) -> Result<(), RuntimeAdapterError> {
+        Ok(self.sender.flush()?)
+    }
+
+    fn silence_internal_audio(&mut self) -> Result<(), RuntimeAdapterError> {
+        Ok(())
+    }
+
+    fn panic_external_midi(&mut self) -> Result<(), RuntimeAdapterError> {
+        Ok(self.sender.panic()?)
+    }
+}
+
+fn sender_host() -> (SenderHost, Receiver<Vec<u8>>) {
+    let (tx, rx) = mpsc::channel();
+    let mut sender = TimedMidiSender::new("midi-flush-test", || {});
+    sender
+        .set_sink(Some(Box::new(move |bytes| {
+            tx.send(bytes.to_vec()).map_err(|error| error.to_string())
+        })))
+        .unwrap();
+    (SenderHost { sender }, rx)
+}
+
+fn status(transport: RuntimeTransportState) -> RunnerMessage {
+    RunnerMessage::RuntimeStatus {
+        status: RuntimeStatus {
+            state: match transport {
+                RuntimeTransportState::Playing => RuntimeStatusState::Running,
+                RuntimeTransportState::Paused => RuntimeStatusState::Paused,
+                RuntimeTransportState::Stopped => RuntimeStatusState::Idle,
+            },
+            transport,
+            current_ppqn_pulse: 0,
+            pending_resync: false,
+            sync_source: SyncSource::Internal,
+            message: None,
+            error: None,
+        },
+    }
+}
+
+/// A One-Shot note sounded on Play waits in the sender for its stamp, its note-off in the
+/// runtime for its length; Pause or Stop before the stamp ends it rather than letting the
+/// note-on out after its note-off, and nothing sounds after Stop's All Notes Off.
+#[test]
+fn pause_and_stop_never_send_a_waiting_one_shot_note_on_after_its_note_off() {
+    for stop in [false, true] {
+        let (mut host, rx) = sender_host();
+        let mut runtime = PlaybackRuntime::new(RuntimeConfig::default());
+        runtime.set_sequenced_output_delay(DELAY);
+        let note_on = MusicalEvent::NoteOn {
+            channel: 0,
+            note: 60,
+            velocity: 100,
+            duration_ms: Some(1_000),
+        };
+        let played = vec![
+            status(RuntimeTransportState::Playing),
+            RunnerMessage::MidiEvents {
+                events: vec![note_on],
+            },
+        ];
+        runtime.ingest_runner_messages(played, &mut host).unwrap();
+        let mut ended = Vec::new();
+        if stop {
+            ended.push(RunnerMessage::MidiEvents {
+                events: vec![MusicalEvent::Cc {
+                    channel: 0,
+                    controller: 123,
+                    value: 0,
+                }],
+            });
+        }
+        ended.push(status(if stop {
+            RuntimeTransportState::Stopped
+        } else {
+            RuntimeTransportState::Paused
+        }));
+        runtime.ingest_runner_messages(ended, &mut host).unwrap();
+        host.sender
+            .send(Some(Instant::now() + DELAY * 2), &MARKER)
+            .unwrap();
+
+        let mut wire = Vec::new();
+        loop {
+            let bytes = rx.recv_timeout(Duration::from_secs(5)).unwrap();
+            if bytes == MARKER {
+                break;
+            }
+            wire.push(bytes);
+        }
+        let notes: Vec<_> = wire
+            .iter()
+            .filter(|bytes| bytes.len() == 3 && bytes[0] & 0xE0 == 0x80 && bytes[1] == 60)
+            .collect();
+        let last_on = notes.last().is_some_and(|bytes| bytes[0] & 0xF0 == 0x90);
+        assert!(!last_on, "stop {stop}: {wire:?}");
+        if let Some(cc) = wire.iter().position(|bytes| bytes[..] == [0xB0, 123, 0]) {
+            let after = &wire[cc + 1..];
+            let on_after = after.iter().any(|bytes| bytes[0] & 0xF0 == 0x90);
+            assert!(!on_after, "stop {stop}: {wire:?}");
+        }
+    }
+}

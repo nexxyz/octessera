@@ -137,7 +137,7 @@ fn enabled_transport_stop_sends_bounded_note_cleanup_without_midi_panic() {
         .ingest_runner_messages(vec![stopped_status()], &mut host)
         .unwrap();
 
-    assert_eq!(host.midi_messages, vec![vec![0xFC], vec![0x82, 64, 0]]);
+    assert_eq!(host.midi_messages, vec![vec![0x82, 64, 0], vec![0xFC]]);
     assert!(host
         .midi_messages
         .iter()

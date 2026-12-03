@@ -199,16 +199,6 @@ impl PlaybackRuntime {
         let previous = self.last_good_status.replace(status.clone());
         self.refresh_presented_status();
         let needs_note_cleanup = transport_requires_note_cleanup(previous.as_ref(), &status);
-        let flush_error = needs_note_cleanup
-            .then(|| host.flush_external_midi())
-            .transpose()
-            .err();
-        let transport_error =
-            if self.config.midi_out_enabled && status.sync_source == SyncSource::Internal {
-                self.send_transport_midi(previous, &status, host).err()
-            } else {
-                None
-            };
         let cleanup_error = if needs_note_cleanup {
             if self.config.midi_out_enabled {
                 self.flush_scheduled_midi_now(host).err()
@@ -219,7 +209,17 @@ impl PlaybackRuntime {
         } else {
             None
         };
-        if let Some(error) = flush_error.or(transport_error).or(cleanup_error) {
+        let flush_error = needs_note_cleanup
+            .then(|| host.flush_external_midi())
+            .transpose()
+            .err();
+        let transport_error =
+            if self.config.midi_out_enabled && status.sync_source == SyncSource::Internal {
+                self.send_transport_midi(previous, &status, host).err()
+            } else {
+                None
+            };
+        if let Some(error) = cleanup_error.or(flush_error).or(transport_error) {
             return Err(error);
         }
         Ok(())
@@ -377,12 +377,14 @@ impl PlaybackRuntime {
             self.clear_scheduled_midi();
             return Ok(());
         }
-        while let Some(bytes) = self
+        // Each note-off keeps its stamp, after its note-on, so the sender's flush that follows
+        // drops a note-on still waiting along with it.
+        while let Some((bytes, at)) = self
             .scheduled_note_offs
             .front()
-            .map(|message| message.bytes)
+            .map(|message| (message.bytes, message.at))
         {
-            self.send_midi_message(&bytes, None, RuntimeOperation::MidiMessage, host)?;
+            self.send_midi_message(&bytes, at, RuntimeOperation::MidiMessage, host)?;
             self.scheduled_note_offs.pop_front();
         }
         self.scheduled_note_offs_dirty = false;

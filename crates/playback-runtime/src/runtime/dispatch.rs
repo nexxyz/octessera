@@ -394,8 +394,8 @@ impl PlaybackRuntime {
                     let disable_error =
                         if self.config().midi_out_enabled && !config.midi_out_enabled {
                             mirror_error
-                                .or(host.flush_external_midi().err())
                                 .or_else(|| self.flush_scheduled_midi_now(host).err())
+                                .or(host.flush_external_midi().err())
                         } else {
                             mirror_error
                         };
