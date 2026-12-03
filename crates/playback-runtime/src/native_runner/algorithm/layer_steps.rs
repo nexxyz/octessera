@@ -14,10 +14,11 @@ impl NativeRunner {
     /// in its own round between the step times; on an external one the pulse before a step
     /// landed that already, and what a step moved earlier leaves goes with its flush. Then the
     /// due layers land their waiting drains before any of them steps, so a drain reaching another
-    /// layer's keys ends them before that layer strikes them again. Each step time's modulation, every layer's in layer order, lands before the next
-    /// step time, and the last one's after what lands by the end of the pulse, so what it brings
-    /// due, such as the turns of an Arp it turns off and on again with the drain that change
-    /// leaves, lands at the next pulse's first landing.
+    /// layer's keys ends them before that layer strikes them again. Each step time's modulation,
+    /// every layer's in layer order, lands before the next step time, and the last one's after
+    /// what lands by the end of the pulse, so what it brings due, such as the turns of an Arp it
+    /// turns off and on again with the drain that change leaves, lands at the next pulse's first
+    /// landing.
     pub(super) fn advance_layers(&mut self, layer_ticks: &mut [LayerTicks]) -> Result<(), String> {
         for index in 0..layer_ticks.len() {
             self.start_arp_clocks(index);

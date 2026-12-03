@@ -344,8 +344,9 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   plays the new Speed's next turn when that comes sooner than the one waiting.
 - A key joining or leaving keeps the pattern's place: the next turn plays the note that was due
   next, or, if its key left, the next one of the pass still down, `bounce` staying on its way up
-  or down; when `bounce`'s top note leaves just as it is due, it turns at the new top, so no note
-  plays twice in a row (`B C B A`, not `B C C B`). The pattern starts again from its first note, and `free` its grid, only when a key
+  or down; when `bounce`'s top or bottom note leaves just as it is due, it turns at the new top
+  or bottom, so no note plays twice in a row (`B C B A`, not `B C C B`; `C B C D`, not
+  `C B B C`). The pattern starts again from its first note, and `free` its grid, only when a key
   goes into a pool that was empty before: keys leaving and joining at one instant, as a scan line
   moving on or a tile handing its pitch to another, keep the place and the grid. A pass ends
   after its last turn and the next one starts afresh: `rotating` one place further along, `random`

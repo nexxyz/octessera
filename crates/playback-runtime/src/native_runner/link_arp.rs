@@ -227,6 +227,7 @@ impl NativeRunner {
     ) {
         let pool = &mut self.link_arp.pools[layer_index][slot];
         pool.place = 0;
+        pool.last = None;
         pool.rotation = 0;
         match now {
             Some(now) => pool.clock(arp, first_turn(arp, now)),
@@ -284,17 +285,20 @@ impl NativeRunner {
         }
         pool.clock(arp, turn_after(arp, due, now, bpm));
         let mut pattern = pool.pattern(arp, struck);
-        // A pass that played its last turn, or that keys leaving made shorter, starts anew.
+        // A pass that played its last turn, or that keys leaving made shorter, starts anew; Bounce
+        // turns at a new bottom rather than play the note it played last again.
         if pool.place >= pattern.turns() {
             pool.put_back(pattern);
             self.start_arp_pass(layer_index, slot, arp.mode, 1);
             let pool = &mut self.link_arp.pools[layer_index][slot];
-            pool.place = 0;
             pattern = pool.pattern(arp, struck);
+            let repeats = pool.last.is_some() && pattern.id_at(&pool.keys, 0) == pool.last;
+            pool.place = usize::from(arp.mode == ArpMode::Bounce && repeats && pattern.turns() > 1);
         }
         let pool = &mut self.link_arp.pools[layer_index][slot];
         let place = pool.place;
         pool.place += 1;
+        pool.last = pattern.id_at(&pool.keys, place);
         let swing = match due {
             ArpTime::At(at) => self.swing_at(at),
             ArpTime::Stopped(_) => self.transport.applied_swing,

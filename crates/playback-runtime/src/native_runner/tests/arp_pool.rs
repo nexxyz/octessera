@@ -193,6 +193,36 @@ fn bounce_turns_at_the_new_top_when_the_top_note_due_leaves() {
     assert_eq!(notes(&played), [a, b, c, b, a, b, c]);
 }
 
+/// Bounce whose top note leaves once it played goes on down from the new top, which it has not
+/// just played.
+#[test]
+fn bounce_goes_down_from_the_new_top_when_the_top_note_played_leaves() {
+    let [a, b, c, d] = row_notes();
+    let mut runner = arp_keys(ArpMode::Bounce, "1/16");
+    for x in [1, 2, 3, 4] {
+        press(&mut runner, x);
+    }
+    let mut played = turns(&mut runner, 35);
+    release(&mut runner, 4);
+    played.extend(turns(&mut runner, 24));
+    assert_eq!(notes(&played), [a, b, c, d, c, b, a, b]);
+}
+
+/// Bounce whose bottom note leaves just as a new pass starts with it turns at the new bottom,
+/// so the note before it does not play twice in a row.
+#[test]
+fn bounce_turns_at_the_new_bottom_when_the_bottom_note_due_leaves() {
+    let [a, b, c, d] = row_notes();
+    let mut runner = arp_keys(ArpMode::Bounce, "1/16");
+    for x in [1, 2, 3, 4] {
+        press(&mut runner, x);
+    }
+    let mut played = turns(&mut runner, 47);
+    release(&mut runner, 1);
+    played.extend(turns(&mut runner, 24));
+    assert_eq!(notes(&played), [a, b, c, d, c, b, c, d, c, b]);
+}
+
 /// Bounce on its way up goes on climbing past a key that joins above its top note just as that
 /// note is due, rather than turning down at once.
 #[test]

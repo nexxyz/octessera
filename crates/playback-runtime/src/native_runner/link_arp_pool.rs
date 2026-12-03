@@ -37,12 +37,13 @@ pub(super) struct PoolKey {
 }
 
 /// One instrument's keys down on one layer, in the order they joined, with where its pattern is:
-/// the turn it plays next, the pass's Rotating step and Random draw, when that turn falls and the
-/// Speed and Timing that placed it, and a buffer to build the pattern in.
+/// the turn it plays next, the note it played last, the pass's Rotating step and Random draw, when
+/// that turn falls and the Speed and Timing that placed it, and a buffer to build the pattern in.
 #[derive(Clone, Debug, Default)]
 pub(super) struct ArpPool {
     pub(super) keys: Vec<PoolKey>,
     pub(super) place: usize,
+    pub(super) last: Option<NoteId>,
     pub(super) rotation: usize,
     pub(super) seed: u32,
     pub(super) next: Option<ArpTime>,
@@ -98,10 +99,10 @@ impl ArpPool {
     }
 
     /// Goes on after keys joined or left from the first note of `upcoming` still in the
-    /// pattern, so keys leaving before it skip nothing, on Bounce on the leg that note was on, a
-    /// note on its way down that is the new top skipped, so Bounce turns there without playing
-    /// it twice; a pass that was over, or whose notes still to play all left, is over, so the
-    /// next turn starts a new one.
+    /// pattern, so keys leaving before it skip nothing, on Bounce on the leg that note was on and
+    /// never the note it played last, so it turns at a new top without playing it twice; a pass
+    /// that was over, or whose notes still to play all left, is over, so the next turn starts a
+    /// new one.
     pub(super) fn follow(
         &mut self,
         upcoming: Upcoming,
@@ -118,10 +119,12 @@ impl ArpPool {
             .iter()
             .enumerate()
             .find_map(|(index, id)| {
-                let down = arp.mode == ArpMode::Bounce && 2 * (self.place + index) > turns;
-                pattern
-                    .place_of(&self.keys, *id, down)
-                    .filter(|place| !down || 2 * place > pattern.turns())
+                let bounce = arp.mode == ArpMode::Bounce;
+                if bounce && self.last == Some(*id) {
+                    return None;
+                }
+                let down = bounce && 2 * (self.place + index) > turns;
+                pattern.place_of(&self.keys, *id, down)
             })
             .unwrap_or(pattern.turns());
         self.put_back(pattern);
