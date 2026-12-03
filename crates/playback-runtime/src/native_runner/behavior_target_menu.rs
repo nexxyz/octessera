@@ -89,24 +89,10 @@ impl NativeRunner {
         if behavior_id == "none" {
             return vec![];
         }
-        let step_pulses = self.layer_step_rate_pulses(layer_index);
-        let mut items = vec![crate::native_menu::NativeMenuItem {
-            label: "Step Rate".into(),
-            breadcrumb: None,
-            key: Some(format!("layers.{layer_index}.algorithmStep")),
-            value: crate::native_menu::NativeMenuValue::Enum {
-                options: crate::timing_units::NOTE_UNIT_OPTIONS
-                    .iter()
-                    .copied()
-                    .map(String::from)
-                    .collect(),
-                selected: crate::timing_units::note_unit_selection_index(
-                    crate::timing_units::note_unit_from_pulses(step_pulses),
-                ),
-            },
-            children: vec![],
-            pick: crate::native_menu::NativeMenuPick::None,
-        }];
+        let mut items = vec![step_rate_menu_item(
+            format!("layers.{layer_index}.algorithmStep"),
+            self.layer_step_rate_pulses(layer_index),
+        )];
         let Some(behavior) = platform_core::get_native_behavior(behavior_id) else {
             return items;
         };
@@ -162,7 +148,28 @@ impl NativeRunner {
     }
 }
 
-fn behavior_target_menu_item(
+/// A layer's Step Rate row: the pulses per behavior step, shown as a note unit.
+pub(super) fn step_rate_menu_item(key: String, pulses: u32) -> crate::native_menu::NativeMenuItem {
+    crate::native_menu::NativeMenuItem {
+        label: "Step Rate".into(),
+        breadcrumb: None,
+        key: Some(key),
+        value: crate::native_menu::NativeMenuValue::Enum {
+            options: crate::timing_units::NOTE_UNIT_OPTIONS
+                .iter()
+                .copied()
+                .map(String::from)
+                .collect(),
+            selected: crate::timing_units::note_unit_selection_index(
+                crate::timing_units::note_unit_from_pulses(pulses),
+            ),
+        },
+        children: vec![],
+        pick: crate::native_menu::NativeMenuPick::None,
+    }
+}
+
+pub(super) fn behavior_target_menu_item(
     layer_index: usize,
     behavior: platform_core::NativeBehavior,
     config: &Value,
@@ -182,9 +189,7 @@ fn behavior_target_menu_item(
                     .map(|value| value as i32)
                     .or_else(|| behavior_state_number_default(&item.key, state))
                     .or_else(|| {
-                        super::behavior_menu::serialized_behavior_state_number_default(
-                            behavior, state, &item.key,
-                        )
+                        serialized_behavior_state_number_default(behavior, state, &item.key)
                     })
                     .unwrap_or(item.min.unwrap_or(0)),
                 min: item.min.unwrap_or(0),
@@ -213,11 +218,7 @@ fn behavior_target_menu_item(
                 value: config
                     .get(&item.key)
                     .and_then(Value::as_bool)
-                    .or_else(|| {
-                        super::behavior_menu::serialized_behavior_state_bool_default(
-                            behavior, state, &item.key,
-                        )
-                    })
+                    .or_else(|| serialized_behavior_state_bool_default(behavior, state, &item.key))
                     .unwrap_or(false),
             },
             children: vec![],
@@ -235,8 +236,7 @@ fn enum_target_menu_item(
     item: BehaviorConfigItem,
 ) -> Option<crate::native_menu::NativeMenuItem> {
     let options = item.options.unwrap_or_default();
-    let serialized_default =
-        super::behavior_menu::serialized_behavior_state_enum_default(behavior, state, &item.key);
+    let serialized_default = serialized_behavior_state_enum_default(behavior, state, &item.key);
     let selected_value = config
         .get(&item.key)
         .and_then(Value::as_str)
@@ -266,6 +266,40 @@ fn behavior_state_number_default(
         }
         _ => None,
     }
+}
+
+fn serialized_behavior_state_number_default(
+    behavior: platform_core::NativeBehavior,
+    state: &platform_core::NativeBehaviorState,
+    key: &str,
+) -> Option<i32> {
+    behavior
+        .serialize(state)
+        .ok()?
+        .get(key)?
+        .as_i64()
+        .map(|value| value as i32)
+}
+
+fn serialized_behavior_state_bool_default(
+    behavior: platform_core::NativeBehavior,
+    state: &platform_core::NativeBehaviorState,
+    key: &str,
+) -> Option<bool> {
+    behavior.serialize(state).ok()?.get(key)?.as_bool()
+}
+
+fn serialized_behavior_state_enum_default(
+    behavior: platform_core::NativeBehavior,
+    state: &platform_core::NativeBehaviorState,
+    key: &str,
+) -> Option<String> {
+    behavior
+        .serialize(state)
+        .ok()?
+        .get(key)?
+        .as_str()
+        .map(str::to_owned)
 }
 
 /// The layer of a Build target (`layers.N.build.*` or `layers.N.algorithmStep`); a Link or Play
