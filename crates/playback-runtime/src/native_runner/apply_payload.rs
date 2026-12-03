@@ -181,6 +181,7 @@ impl NativeRunner {
             .clone()
             .filter(|assign| !matches!(assign, GridAssign::PlayFx(_) | GridAssign::FaderTiles));
         self.drum_selected_voices = source.drum_selected_voices.clone();
+        self.play_live.external_clock = source.play_live.external_clock.clone();
     }
 
     fn copy_transport_runtime_state_from(&mut self, source: &NativeRunner) {

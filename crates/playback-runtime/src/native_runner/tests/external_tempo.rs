@@ -80,10 +80,10 @@ fn loading_a_patch_retimes_a_note_mode_bus_delay_to_the_measured_clock() {
     assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 300);
 }
 
-/// A bus Delay edited while the clock is stopped takes the measured tempo again once its first beat
-/// is timed, even if that is the tempo the Delay was last timed to.
+/// A bus Delay edited while the clock is stopped takes the last measured tempo, and the new one
+/// once the first beat after the restart is timed.
 #[test]
-fn a_bus_delay_edited_during_a_clock_gap_takes_the_measured_tempo_at_the_first_beat() {
+fn a_bus_delay_edited_during_a_clock_gap_takes_the_last_measured_tempo() {
     let mut runner = external_runner();
     runner.transport.bpm = 120.0;
     runner.fx_buses[0].slots[0].fx_type = "delay".into();
@@ -98,9 +98,9 @@ fn a_bus_delay_edited_during_a_clock_gap_takes_the_measured_tempo_at_the_first_b
     let key = "mixer.buses.0.slot1.params.timeNote";
     runner.menu.set_enum_value_for_key(key, "1/4");
     runner.apply_or_schedule_menu_key(key).unwrap();
-    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 500);
-    clocks(&mut runner, &mut at, 100.0, 24);
     assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 600);
+    clocks(&mut runner, &mut at, 90.0, 24);
+    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 667);
 }
 
 /// A master moving one whole BPM retimes the bus Delay, though that is less than 1% of it.
@@ -115,6 +115,38 @@ fn a_one_bpm_master_change_retimes_a_bus_delay() {
     assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 250);
     clocks(&mut runner, &mut at, 121.0, 96);
     assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 248);
+}
+
+/// A config apply keeps the measured master tempo instead of measuring it anew from the set BPM.
+#[test]
+fn a_config_apply_keeps_the_measured_clock_tempo() {
+    let mut runner = external_runner();
+    runner.transport.bpm = 120.0;
+    let mut at = Instant::now();
+    runner.observe_external_clock_tempo_at(at);
+    clocks(&mut runner, &mut at, 100.0, 96);
+    runner
+        .apply_config_payload(runner.config_payload())
+        .unwrap();
+    assert_eq!(runner.clock_bpm().round(), 100.0);
+}
+
+/// After a clock restart the last measured tempo holds until the first beat is timed; the set
+/// BPM is used only before the clock was ever measured.
+#[test]
+fn the_last_measured_tempo_holds_across_a_clock_restart() {
+    let mut runner = external_runner();
+    runner.transport.bpm = 120.0;
+    let mut at = Instant::now();
+    runner.observe_external_clock_tempo_at(at);
+    assert_eq!(runner.clock_bpm(), 120.0);
+    clocks(&mut runner, &mut at, 100.0, 96);
+    at += Duration::from_secs(5);
+    runner.observe_external_clock_tempo_at(at);
+    clocks(&mut runner, &mut at, 90.0, 23);
+    assert_eq!(runner.clock_bpm().round(), 100.0);
+    clocks(&mut runner, &mut at, 90.0, 1);
+    assert_eq!(runner.clock_bpm().round(), 90.0);
 }
 
 /// Switching to external sync retimes a note-mode bus Delay to the clock already measured.

@@ -22,8 +22,8 @@ fn moved_off(bpm: f64, timed: Option<f64>) -> bool {
 }
 
 /// The external MIDI clock's tempo, measured over each whole 4/4 bar of clock pulses, and over
-/// its first beat after the clock starts again.
-#[derive(Debug, Default)]
+/// its first beat after the clock starts again; the last measured tempo holds until then.
+#[derive(Clone, Debug, Default)]
 pub(in crate::native_runner) struct ExternalClockTempo {
     beat_start: Option<Instant>,
     last_clock: Option<Instant>,
@@ -46,7 +46,6 @@ impl ExternalClockTempo {
             self.beat_start = Some(now);
             self.pulses = 0;
             self.restarted = true;
-            self.bpm = None;
             return None;
         }
         self.pulses += 1;
@@ -210,22 +209,22 @@ mod tests {
     }
 
     #[test]
-    fn the_previous_tempo_is_dropped_until_the_first_beat_after_a_gap_is_measured() {
+    fn the_previous_tempo_holds_until_the_first_beat_after_a_gap_is_measured() {
         let mut tempo = ExternalClockTempo::default();
         let start = Instant::now();
         let _ = clocks(&mut tempo, start, 120.0, 97);
-        assert!(tempo.bpm().is_some());
+        let before = tempo.bpm().unwrap();
         let resumed = start + Duration::from_secs(5);
         assert_eq!(tempo.observe(resumed), None);
-        assert_eq!(tempo.bpm(), None);
+        assert_eq!(tempo.bpm(), Some(before));
         let _ = clocks(&mut tempo, resumed, 90.0, 23);
-        assert_eq!(tempo.bpm(), None);
+        assert_eq!(tempo.bpm(), Some(before));
         let _ = clocks(
             &mut tempo,
             resumed + Duration::from_secs_f64(23.0 * 60.0 / 90.0 / 24.0),
             90.0,
             1,
         );
-        assert!(tempo.bpm().is_some());
+        assert!((tempo.bpm().unwrap() - 90.0).abs() < 0.01);
     }
 }
