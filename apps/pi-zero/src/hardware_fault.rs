@@ -146,9 +146,7 @@ pub(crate) fn run_hardware_fault_mode(mut fault: Box<HardwareFault>) -> ! {
         #[cfg(board_not_orange)]
         bus_lines::record(&fault.failure_names());
     }
-    if fault.oled.is_none() {
-        fault.adopt_boot_handoff_oled();
-    }
+    fault.adopt_boot_handoff_oled();
     if fault.wake.is_none() {
         fault.open_wake_encoders();
     }

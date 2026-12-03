@@ -121,7 +121,6 @@ fn orange_prepare_runtime_preserves_audio_prep_for_startup_wait() {
     let mut prepared = prepare_runtime(
         default_store_host(audio),
         playback_runtime::AudioOptimization::Latency,
-        true,
         None,
     )
     .unwrap();
@@ -210,7 +209,6 @@ fn orange_preparation_starts_with_a_canonical_normal_snapshot() {
     let prepared = prepare_runtime(
         default_store_host(audio),
         playback_runtime::AudioOptimization::Latency,
-        true,
         None,
     )
     .unwrap();

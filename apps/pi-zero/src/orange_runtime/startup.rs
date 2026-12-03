@@ -43,13 +43,10 @@ impl OrangeStartupReadinessGate {
 pub(crate) fn prepare_runtime(
     mut host: PiHostAdapter,
     audio_optimization: AudioOptimization,
-    skip_startup_splash: bool,
     keyboard_control: Option<crate::keyboard_capture::KeyboardCaptureControl>,
 ) -> Result<PreparedRuntime, String> {
     let (mut playback, mut runner) = crate::runtime_init::new_runtime(audio_optimization, false)?;
-    if skip_startup_splash {
-        runner.skip_startup_splash();
-    }
+    runner.skip_startup_splash();
     if let Some(control) = keyboard_control {
         host.core.set_keyboard_capture_control(control);
     }
@@ -83,7 +80,6 @@ mod tests {
         let prepared = prepare_runtime(
             crate::orange_runtime::tests::default_store_host(audio),
             AudioOptimization::Latency,
-            true,
             None,
         )
         .unwrap();
@@ -100,7 +96,6 @@ mod tests {
         let mut prepared = prepare_runtime(
             crate::orange_runtime::tests::default_store_host(audio),
             AudioOptimization::Latency,
-            true,
             None,
         )
         .unwrap();

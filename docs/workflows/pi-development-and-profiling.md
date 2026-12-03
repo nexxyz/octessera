@@ -44,17 +44,17 @@ not a production image or its `production-runtime` bundle.
 ## Pi UI and audio profiling
 
 Pi UI/render profiling is quiet by default. Enable summaries with
-`OCTESSERA_PI_UI_PROFILE=1` or `--profile-ui`, usually through an
-`octessera.service` drop-in. The binary starts only through the boot OLED
-handoff, which the service sets up; a run by hand with the service stopped
-needs the same variable:
+`OCTESSERA_PI_UI_PROFILE=1` or `--profile-ui`, through an `octessera.service`
+drop-in (`Environment=OCTESSERA_PI_UI_PROFILE=1`). Summaries include loop cadence, runtime tick lateness/advance, render overruns, snapshot/config sync, hardware polling, and LED/NeoKey/OLED phase timings.
 
-```bash
-OCTESSERA_OLED_BOOT_HANDOFF=v1 OCTESSERA_PI_UI_PROFILE=1 octessera-pi
-```
-
-Summaries include loop cadence, runtime tick lateness/advance, render overruns,
-snapshot/config sync, hardware polling, and LED/NeoKey/OLED phase timings.
+The binary starts only through the boot OLED handoff and refuses to start
+without `OCTESSERA_OLED_BOOT_HANDOFF=v1`. A run outside the service works only
+once the service has run this boot and is stopped: it takes the OLED over from
+the handoff state in `/run/octessera-boot` that the stopped service left behind,
+without waiting for the boot splash. That directory's owner and mode checks mean
+it must run as the service user (`pi` on the Raspberry, `octessera-runtime` on
+the Orange) with the unit's environment. `tools/pi/board-timing-smoke.sh` starts
+its candidate that way, through `systemd-run`.
 
 The offline DSP profile (`--profile-dsp`), the Aux timing study, and the
 Raspberry hardware noise test (`--hardware-noise-test`) live only in the
