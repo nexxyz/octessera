@@ -3,6 +3,7 @@ use super::executor::RoutingTreeAssignment;
 use crate::synth::pluck_string::PluckRings;
 use crate::synth::runtime_state::Voice;
 use crate::synth::types::{SAMPLE_VOICE_LANE_CAPACITY, SYNTH_VOICE_LANE_CAPACITY};
+use crate::synth::voice_pool::PooledVoice;
 
 pub(in crate::synth::engine) struct RoutingTreeSourceBank {
     pub(in crate::synth::engine) synth: Box<[Voice; SYNTH_VOICE_LANE_CAPACITY]>,

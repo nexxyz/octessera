@@ -1,16 +1,10 @@
-use super::{SynthVoicePartition, SynthVoicePool};
+use super::{VoicePartition, VoicePool};
 
-impl SynthVoicePartition {
-    pub(crate) fn parity(&self) -> usize {
-        self.parity
-    }
-}
-
-impl SynthVoicePool {
+impl<P: VoicePartition, const LANES: usize> VoicePool<P, LANES> {
     pub(crate) fn install_partition_after_vacancy_check(
         &mut self,
         parity: usize,
-        partition: Box<SynthVoicePartition>,
+        partition: Box<P>,
     ) {
         self.partitions[parity] = Some(partition);
     }

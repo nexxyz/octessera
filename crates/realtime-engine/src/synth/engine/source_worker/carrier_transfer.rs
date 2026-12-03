@@ -7,6 +7,7 @@ use super::transfer::{
     can_install_source_partition_bundle, install_source_partition_bundle_after_check,
     source_partitions_vacant, take_source_partition_bundles,
 };
+use crate::synth::voice_pool::VoicePartition;
 use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 
 pub(in crate::synth::engine) use super::carrier_transfer_bus::{

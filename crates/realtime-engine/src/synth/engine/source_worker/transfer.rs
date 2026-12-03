@@ -1,5 +1,6 @@
 use super::super::SynthEngine;
 use super::lifecycle::SourceLanePartitionBundle;
+use crate::synth::voice_pool::VoicePartition;
 
 pub(super) fn take_source_partition_bundle(
     engine: &mut SynthEngine,

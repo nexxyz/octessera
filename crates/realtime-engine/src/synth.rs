@@ -21,6 +21,7 @@ mod synth_voice_pool;
 #[cfg(test)]
 mod tests;
 mod types;
+mod voice_pool;
 
 pub use audio_config::{
     normalize_audio_config, normalize_fx_slot, normalize_instrument_slot_config,

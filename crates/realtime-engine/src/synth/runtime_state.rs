@@ -4,6 +4,7 @@ mod filter;
 use super::drum_state::DrumState;
 use super::pluck_string::PluckState;
 pub(super) use super::steal_declick::StealDeclick;
+use super::voice_pool::PooledVoice;
 #[cfg(test)]
 pub(super) use envelope::EnvStage;
 pub(super) use envelope::{ms_to_samples, EnvState};
@@ -56,11 +57,6 @@ pub(super) struct Voice {
 }
 
 impl Voice {
-    /// Active, but its output or filter history went non-finite, so it would never recover.
-    pub(super) fn is_poisoned(&self) -> bool {
-        self.active && !(self.last_output.is_finite() && self.filt.is_finite())
-    }
-
     pub(super) fn off() -> Self {
         Self {
             active: false,
@@ -100,6 +96,33 @@ impl Voice {
             last_output: 0.0,
             declick: StealDeclick::default(),
         }
+    }
+}
+
+impl PooledVoice for Voice {
+    fn is_active(&self) -> bool {
+        self.active
+    }
+
+    fn deactivate(&mut self) {
+        self.active = false;
+    }
+
+    fn instrument_slot(&self) -> usize {
+        self.instrument_slot as usize
+    }
+
+    fn declick(&self) -> &StealDeclick {
+        &self.declick
+    }
+
+    fn declick_mut(&mut self) -> &mut StealDeclick {
+        &mut self.declick
+    }
+
+    /// Active, but its output or filter history went non-finite, so it would never recover.
+    fn is_poisoned(&self) -> bool {
+        self.active && !(self.last_output.is_finite() && self.filt.is_finite())
     }
 }
 

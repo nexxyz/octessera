@@ -16,6 +16,7 @@ use crate::synth::types::{
     BUS_COUNT, BUS_SLOTS_PER_BUS, INSTRUMENT_SLOT_COUNT, SAMPLE_VOICE_LANE_CAPACITY,
     SYNTH_VOICE_LANE_CAPACITY,
 };
+use crate::synth::voice_pool::VoicePartition;
 
 pub(super) const ROUTING_TREE_WORKER_COUNT: usize = 2;
 pub(in crate::synth::engine) const ROUTING_TREE_MAX_COST_UNITS: u16 = (SYNTH_VOICE_LANE_CAPACITY

@@ -1,3 +1,4 @@
+use super::super::super::voice_pool::VoicePartition;
 use super::*;
 
 const TEST_LANES: usize = 9;
@@ -59,7 +60,7 @@ fn repeated_assignment_compaction_clearing_and_reuse_preserve_invariants() {
 fn parity_mapping_is_complete_and_disjoint() {
     let mut seen = [false; SAMPLE_VOICE_LANE_CAPACITY];
     for (lane, mapped) in seen.iter_mut().enumerate() {
-        let (parity, local) = partition_lane(lane).expect("mapped lane");
+        let (parity, local) = SampleVoicePool::partition_lane(lane).expect("mapped lane");
         assert_eq!(parity, lane % 2);
         assert_eq!(local, lane / 2);
         assert!(!*mapped);

@@ -2,6 +2,7 @@ use super::super::pluck_string::PluckRing;
 use super::super::runtime_state::Voice;
 use super::super::synth_voice_pool::SynthVoicePartition;
 use super::super::types::INSTRUMENT_SLOT_COUNT;
+use super::super::voice_pool::VoicePartition;
 use super::render_voice::synth_voice_render::{
     render_synth_voice_block, SynthSourceContext, SynthVoiceFrameContext,
 };

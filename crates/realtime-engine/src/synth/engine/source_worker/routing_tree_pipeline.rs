@@ -3,6 +3,7 @@ use super::super::source_worker_health::SourceWorkerHealth;
 use super::super::source_worker_protocol::{RoutingTreeWork, SourceWorkerRenderDisposition};
 use super::super::{SynthEngine, BLOCK_SLOT_SCRATCH_FRAMES};
 use super::{OwnerLease, SourceWorkerRuntime, SOURCE_WORKER_COUNT};
+use crate::synth::voice_pool::VoicePartition;
 use crossbeam_channel::TrySendError;
 
 impl SourceWorkerRuntime {

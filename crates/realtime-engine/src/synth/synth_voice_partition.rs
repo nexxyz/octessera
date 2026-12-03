@@ -1,8 +1,7 @@
 use super::pluck_string::{PluckRing, RING_LEN};
 use super::runtime_state::Voice;
-use super::types::{
-    SYNTH_VOICE_LANE_CAPACITY, SYNTH_VOICE_PARTITION_LANE_CAPACITY, VOICE_PARTITION_COUNT,
-};
+use super::types::SYNTH_VOICE_PARTITION_LANE_CAPACITY;
+use super::voice_pool::{collect_render_lanes, VoicePartition};
 
 pub(super) struct SynthVoicePartition {
     pub(super) parity: usize,
@@ -13,34 +12,6 @@ pub(super) struct SynthVoicePartition {
 }
 
 impl SynthVoicePartition {
-    /// Ends every voice whose output or filter history went non-finite.
-    pub(super) fn end_poisoned_voices(&mut self) {
-        for voice in self.lanes.iter_mut().filter(|voice| voice.is_poisoned()) {
-            voice.active = false;
-        }
-    }
-
-    pub(super) fn new(parity: usize) -> Self {
-        Self {
-            parity,
-            lanes: [Voice::off(); SYNTH_VOICE_PARTITION_LANE_CAPACITY],
-            rings: std::array::from_fn(|_| Some(Box::new([0.0; RING_LEN]))),
-            render_lanes: [0; SYNTH_VOICE_PARTITION_LANE_CAPACITY],
-            render_lane_count: 0,
-        }
-    }
-
-    #[cfg(feature = "routing-tree-executor")]
-    pub(super) fn empty(parity: usize) -> Self {
-        Self {
-            parity,
-            lanes: [Voice::off(); SYNTH_VOICE_PARTITION_LANE_CAPACITY],
-            rings: std::array::from_fn(|_| None),
-            render_lanes: [0; SYNTH_VOICE_PARTITION_LANE_CAPACITY],
-            render_lane_count: 0,
-        }
-    }
-
     pub(super) fn lane_and_ring_mut(
         &mut self,
         lane: usize,
@@ -50,18 +21,54 @@ impl SynthVoicePartition {
             self.rings.get_mut(lane)?.as_deref_mut()?,
         ))
     }
+}
 
-    pub(super) fn rebuild_render_lanes(
-        &mut self,
-        lane_slots: &[Option<usize>; SYNTH_VOICE_LANE_CAPACITY],
-    ) {
-        let mut count = 0;
-        for (global_lane, owner) in lane_slots.iter().enumerate() {
-            if owner.is_some() && global_lane % VOICE_PARTITION_COUNT == self.parity {
-                self.render_lanes[count] = global_lane / VOICE_PARTITION_COUNT;
-                count += 1;
-            }
+impl VoicePartition for SynthVoicePartition {
+    type Voice = Voice;
+
+    fn new(parity: usize) -> Self {
+        Self {
+            parity,
+            lanes: [Voice::off(); SYNTH_VOICE_PARTITION_LANE_CAPACITY],
+            rings: std::array::from_fn(|_| Some(Box::new([0.0; RING_LEN]))),
+            render_lanes: [0; SYNTH_VOICE_PARTITION_LANE_CAPACITY],
+            render_lane_count: 0,
         }
-        self.render_lane_count = count;
+    }
+
+    fn parity(&self) -> usize {
+        self.parity
+    }
+
+    fn lanes(&self) -> &[Voice] {
+        &self.lanes
+    }
+
+    fn lanes_mut(&mut self) -> &mut [Voice] {
+        &mut self.lanes
+    }
+
+    fn rebuild_render_lanes(&mut self, lane_slots: &[Option<usize>]) {
+        self.render_lane_count =
+            collect_render_lanes(self.parity, lane_slots, &mut self.render_lanes);
+    }
+
+    /// The rings stay in the routing bank, so the home partition has none.
+    #[cfg(feature = "routing-tree-executor")]
+    fn routing_home(parity: usize) -> Self {
+        Self {
+            parity,
+            lanes: [Voice::off(); SYNTH_VOICE_PARTITION_LANE_CAPACITY],
+            rings: std::array::from_fn(|_| None),
+            render_lanes: [0; SYNTH_VOICE_PARTITION_LANE_CAPACITY],
+            render_lane_count: 0,
+        }
+    }
+
+    #[cfg(feature = "routing-tree-executor")]
+    fn clear_lanes(&mut self) {
+        self.lanes.fill(Voice::off());
+        self.render_lanes.fill(0);
+        self.render_lane_count = 0;
     }
 }

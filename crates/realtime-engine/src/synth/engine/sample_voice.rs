@@ -1,3 +1,4 @@
+use super::super::voice_pool::PooledVoice;
 use super::*;
 #[cfg(test)]
 use std::cell::Cell;
@@ -83,12 +84,6 @@ pub(super) struct SampleVoice {
 }
 
 impl SampleVoice {
-    /// Active, but its filter history went non-finite, so it would never recover. A non-finite
-    /// output alone can be one bad sample in the source data, which the next sample replaces.
-    pub(super) fn is_poisoned(&self) -> bool {
-        self.active && !self.filt.is_finite()
-    }
-
     pub(super) fn off() -> Self {
         Self {
             active: false,
@@ -109,6 +104,34 @@ impl SampleVoice {
             start_delay: 0,
             started_sample: 0,
         }
+    }
+}
+
+impl PooledVoice for SampleVoice {
+    fn is_active(&self) -> bool {
+        self.active
+    }
+
+    fn deactivate(&mut self) {
+        self.active = false;
+    }
+
+    fn instrument_slot(&self) -> usize {
+        self.instrument_slot as usize
+    }
+
+    fn declick(&self) -> &StealDeclick {
+        &self.declick
+    }
+
+    fn declick_mut(&mut self) -> &mut StealDeclick {
+        &mut self.declick
+    }
+
+    /// Active, but its filter history went non-finite, so it would never recover. A non-finite
+    /// output alone can be one bad sample in the source data, which the next sample replaces.
+    fn is_poisoned(&self) -> bool {
+        self.active && !self.filt.is_finite()
     }
 }
 
