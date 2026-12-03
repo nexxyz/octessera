@@ -103,28 +103,20 @@ test("OLED framebuffer uses device contract rgb565be dimensions", () => {
   assert.equal(frame.pixels.length, OLED_WIDTH * OLED_HEIGHT * 2);
 });
 
-test("grid domain clamps/floors and preserves immutability", () => {
+test("grid domain clamps and floors input tiles", () => {
   const a = GRID_DOMAIN.toLogicalTile({ x: -1.4, y: 999.2 });
   assert.equal(a.x, 0);
   assert.equal(a.y, 0);
-
-  const tiles = new Array(GRID_WIDTH * GRID_HEIGHT).fill(false);
-  const set = GRID_DOMAIN.set(tiles, { x: 2, y: 3 }, true);
-  assert.equal(tiles[GRID_DOMAIN.indexOf({ x: 2, y: 3 })], false);
-  assert.equal(set[GRID_DOMAIN.indexOf({ x: 2, y: 3 })], true);
-
-  const toggled = GRID_DOMAIN.toggle(set, { x: 2, y: 3 });
-  assert.equal(toggled[GRID_DOMAIN.indexOf({ x: 2, y: 3 })], false);
 });
 
-test("grid domain index conversion is consistent", () => {
-  const idx = GRID_DOMAIN.toLogicalIndex({ x: 1, y: 2 });
-  const tile = GRID_DOMAIN.tileOf(idx);
+test("grid domain display conversion is consistent", () => {
+  const tile = GRID_DOMAIN.toLogicalTile({ x: 1, y: 2 });
   assert.equal(tile.x, 1);
   assert.equal(tile.y, 5);
   const back = GRID_DOMAIN.toDisplayTile(tile);
   assert.equal(back.x, 1);
   assert.equal(back.y, 2);
+  assert.equal(GRID_DOMAIN.toDisplayIndex(tile), 2 * GRID_WIDTH + 1);
 });
 
 test("grid display conversion preserves lower-left logical origin", () => {

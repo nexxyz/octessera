@@ -60,13 +60,9 @@ function assertGridProjectionTile(
   assert.ok(display.x >= 0 && display.x < GRID_WIDTH);
   assert.ok(display.y >= 0 && display.y < GRID_HEIGHT);
   assert.ok(display.index >= 0 && display.index < GRID_WIDTH * GRID_HEIGHT);
-  assert.equal(GRID_DOMAIN.indexOf(logical), logical.index);
-  assert.deepEqual(GRID_DOMAIN.tileOf(logical.index), { x: logical.x, y: logical.y });
   assert.deepEqual(GRID_DOMAIN.toDisplayTile(logical), { x: display.x, y: display.y });
   assert.equal(GRID_DOMAIN.toDisplayIndex(logical), display.index);
   assert.deepEqual(GRID_DOMAIN.toLogicalTile(display), { x: logical.x, y: logical.y });
-  assert.equal(GRID_DOMAIN.toLogicalIndex(display), logical.index);
-  assert.deepEqual(GRID_DOMAIN.displayTileOf(logical.index), { x: display.x, y: display.y });
   assert.equal(neotrellis.address, addresses[neotrellis.device_index]);
   assert.ok(neotrellis.device_index >= 0 && neotrellis.device_index < 4);
   assert.ok(neotrellis.key >= 0 && neotrellis.key < 16);

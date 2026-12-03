@@ -5,14 +5,7 @@ export type GridDomain = {
   height: number;
   toLogicalTile(inputTile: GridTile): GridTile;
   toDisplayTile(logicalTile: GridTile): GridTile;
-  indexOf(logicalTile: GridTile): number;
-  tileOf(index: number): GridTile;
-  toLogicalIndex(inputTile: GridTile): number;
   toDisplayIndex(logicalTile: GridTile): number;
-  displayTileOf(index: number): GridTile;
-  get(tiles: boolean[], logicalTile: GridTile): boolean;
-  set(tiles: boolean[], logicalTile: GridTile, value: boolean): boolean[];
-  toggle(tiles: boolean[], logicalTile: GridTile): boolean[];
 };
 
 export function createGridDomain(width: number, height: number): GridDomain {
@@ -29,39 +22,12 @@ export function createGridDomain(width: number, height: number): GridDomain {
     y: clampY((height - 1) - logicalTile.y)
   });
 
-  const indexOf = (logicalTile: GridTile): number => clampY(logicalTile.y) * width + clampX(logicalTile.x);
-
-  const tileOf = (index: number): GridTile => {
-    const i = clampInt(index, 0, width * height - 1);
-    return { x: i % width, y: Math.floor(i / width) };
-  };
-
-  const toLogicalIndex = (inputTile: GridTile): number => indexOf(toLogicalTile(inputTile));
-
   const toDisplayIndex = (logicalTile: GridTile): number => {
     const display = toDisplayTile(logicalTile);
     return display.y * width + display.x;
   };
 
-  const displayTileOf = (index: number): GridTile => toDisplayTile(tileOf(index));
-
-  const get = (tiles: boolean[], logicalTile: GridTile): boolean => !!tiles[indexOf(logicalTile)];
-
-  const set = (tiles: boolean[], logicalTile: GridTile, value: boolean): boolean[] => {
-    const idx = indexOf(logicalTile);
-    const next = tiles.slice();
-    next[idx] = value;
-    return next;
-  };
-
-  const toggle = (tiles: boolean[], logicalTile: GridTile): boolean[] => {
-    const idx = indexOf(logicalTile);
-    const next = tiles.slice();
-    next[idx] = !next[idx];
-    return next;
-  };
-
-  return { width, height, toLogicalTile, toDisplayTile, indexOf, tileOf, toLogicalIndex, toDisplayIndex, displayTileOf, get, set, toggle };
+  return { width, height, toLogicalTile, toDisplayTile, toDisplayIndex };
 }
 
 function clampInt(value: number, min: number, max: number): number {
