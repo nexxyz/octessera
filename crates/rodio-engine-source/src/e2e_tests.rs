@@ -380,6 +380,26 @@ fn sample_preview_is_deterministic_for_the_same_fixture() {
 }
 
 #[test]
+fn a_preview_queued_before_all_notes_off_never_sounds() {
+    let (tx, mut source) = source();
+    tx.send(EngineEvent::SetPreparedAudioConfig {
+        generation: 0,
+        config: prepared(sample_config()),
+    })
+    .unwrap();
+    let _ = block(&mut source);
+    tx.send(EngineEvent::PreviewSample {
+        instrument_slot: 0,
+        generation: 0,
+        buffer: sample_bank().slots[0].buffer.clone().unwrap(),
+        velocity: 127,
+    })
+    .unwrap();
+    tx.send(EngineEvent::AllNotesOff).unwrap();
+    assert_eq!(energy(&block(&mut source)), 0.0);
+}
+
+#[test]
 fn superseding_coalesced_controls_are_applied_before_rendering() {
     let (tx, mut source) = source();
     tx.send(EngineEvent::SetPreparedAudioConfig {

@@ -41,6 +41,9 @@ impl EngineEventSender {
 
     fn send_general(&self, event: EngineEvent) -> Result<(), QueueSendError> {
         if matches!(event, EngineEvent::AllNotesOff) {
+            // A preview still queued would sound after the silence; it is freed here, off the
+            // audio thread.
+            while self.preview_drop_rx.try_recv().is_ok() {}
             let sequence = self.next_sequence.fetch_add(1, Ordering::Relaxed);
             return self.send_emergency(sequence);
         }
