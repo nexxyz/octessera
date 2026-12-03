@@ -182,10 +182,9 @@ impl TimingInput {
             .map(|evidence| std::mem::take(&mut evidence.store_results))
             .unwrap_or_default();
         for (result, accepted_at) in store_results {
-            self.sequence.refresh_final_revision(now, runner);
             self.sequence.accept_store_result(&result, accepted_at)?;
         }
-        match self.sequence.next_action(now, runner)? {
+        match self.sequence.next_action(now)? {
             AutoAuxAction::Turn(delta) => {
                 H::dispatch(
                     playback,
@@ -193,7 +192,8 @@ impl TimingInput {
                     host,
                     encoder_turn_message("encoder_aux_1", delta),
                 )?;
-                self.sequence.turn_issued(now);
+                self.sequence
+                    .turn_issued(now, runner.exit_default_autosave_revision());
                 Ok(false)
             }
             AutoAuxAction::Completed => Ok(true),

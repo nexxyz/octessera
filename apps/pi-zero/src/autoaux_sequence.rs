@@ -1,4 +1,4 @@
-use playback_runtime::{NativeRunner, RuntimeOperation, RuntimeStoreResult};
+use playback_runtime::{RuntimeOperation, RuntimeStoreResult};
 use std::time::{Duration, Instant};
 
 pub(super) const BASELINE: Duration = Duration::from_secs(5);
@@ -57,11 +57,7 @@ impl AutoAuxSequence {
         }
     }
 
-    pub(super) fn next_action(
-        &mut self,
-        now: Instant,
-        runner: &NativeRunner,
-    ) -> Result<AutoAuxAction, String> {
+    pub(super) fn next_action(&mut self, now: Instant) -> Result<AutoAuxAction, String> {
         match self.phase {
             Phase::Baseline { started } if now.duration_since(started) >= BASELINE => {
                 Ok(AutoAuxAction::Turn(1))
@@ -85,7 +81,6 @@ impl AutoAuxSequence {
                 next_turn, delta, ..
             } if now >= next_turn => Ok(AutoAuxAction::Turn(delta)),
             Phase::AwaitSave { started } => {
-                self.refresh_final_revision(now, runner);
                 if self
                     .save_completion
                     .as_ref()
@@ -104,17 +99,13 @@ impl AutoAuxSequence {
         }
     }
 
-    pub(super) fn refresh_final_revision(&mut self, now: Instant, runner: &NativeRunner) {
-        if self.final_revision.is_some() || !matches!(self.phase, Phase::AwaitSave { .. }) {
-            return;
+    pub(super) fn turn_issued(&mut self, now: Instant, owed_revision: Option<u64>) {
+        if let Some(revision) =
+            owed_revision.filter(|revision| self.final_revision != Some(*revision))
+        {
+            self.final_revision = Some(revision);
+            self.save_completion = None;
         }
-        self.final_revision = runner
-            .persistence_intent_at(now)
-            .filter(|intent| intent.default_eligible())
-            .map(|intent| intent.revision());
-    }
-
-    pub(super) fn turn_issued(&mut self, now: Instant) {
         match self.phase {
             Phase::Baseline { .. } => {
                 self.aux_turns = self.aux_turns.saturating_add(1);
@@ -165,13 +156,11 @@ impl AutoAuxSequence {
                 ok: true,
                 is_auto: Some(true),
             } => {
-                let Phase::AwaitSave { started } = self.phase else {
-                    return Ok(());
+                let elapsed = match self.phase {
+                    Phase::AwaitSave { started } => accepted_at.saturating_duration_since(started),
+                    _ => Duration::ZERO,
                 };
-                self.save_completion = Some((
-                    request_id.clone(),
-                    accepted_at.saturating_duration_since(started),
-                ));
+                self.save_completion = Some((request_id.clone(), elapsed));
                 Ok(())
             }
             RuntimeStoreResult::SaveDefaultResult {

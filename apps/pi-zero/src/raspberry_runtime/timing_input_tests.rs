@@ -189,6 +189,69 @@ fn native_worker_save_result_produces_the_receipt() {
 }
 
 #[test]
+fn final_save_the_host_finishes_before_the_sequence_looks_still_completes_the_study() {
+    let root = root();
+    let (mut playback, mut runner, mut adapter, _audio_keep_alive) = runtime(&root);
+    let (original, _) = {
+        let mut send =
+            |playback: &mut PlaybackRuntime, runner: &mut NativeRunner, message: HostMessage| {
+                crate::runtime_dispatch::dispatch_runtime_message(
+                    playback,
+                    runner,
+                    &mut adapter,
+                    message,
+                )
+            };
+        autoaux_menu::enable_study_auto_save(&mut playback, &mut runner, &mut send, "Raspberry")
+            .unwrap();
+        autoaux_menu::navigate_to_cutoff(&mut playback, &mut runner, &mut send, "Raspberry")
+            .unwrap();
+        autoaux_menu::preflight_aux_cutoff(&mut playback, &mut runner, &mut send, "Raspberry")
+            .unwrap()
+    };
+    for pressed in [true, false] {
+        dispatch(
+            &mut playback,
+            &mut runner,
+            &mut adapter,
+            crate::input::neokey_message(1, pressed).unwrap(),
+        )
+        .unwrap();
+    }
+    adapter.timing_evidence = Some(TimingStudyEvidence::default());
+    let rapid_started = Instant::now();
+    let mut timing = TimingInput::for_test(AutoAuxSequence::new(rapid_started), original);
+    timing.sequence.phase = Phase::Rapid {
+        started: rapid_started,
+        next_turn: rapid_started,
+        delta: -1,
+    };
+    assert!(!timing
+        .tick(Instant::now(), &mut playback, &mut runner, &mut adapter)
+        .unwrap());
+    assert_eq!(timing.sequence.rapid_turns, 1);
+
+    std::thread::sleep(Duration::from_millis(160));
+    assert!(adapter
+        .flush_native_persistence_at(&mut playback, &mut runner, Instant::now(), true)
+        .is_empty());
+    crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
+    crate::runtime_dispatch::handle_deferred_host_work(&mut playback, &mut runner, &mut adapter)
+        .unwrap();
+    assert!(!runner.owes_default_autosave());
+
+    timing.sequence.phase = Phase::AwaitSave {
+        started: Instant::now(),
+    };
+    assert!(timing
+        .tick(Instant::now(), &mut playback, &mut runner, &mut adapter)
+        .unwrap());
+    assert!(timing.sequence.final_revision.is_some());
+    assert!(!timing.sequence.save_completion.unwrap().0.is_empty());
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[test]
 fn completed_save_cannot_pass_without_physical_scene_acknowledgements() {
     let root = root();
     let (_playback, _runner, mut adapter, _audio_keep_alive) = runtime(&root);
