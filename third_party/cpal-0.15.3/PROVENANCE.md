@@ -27,6 +27,7 @@ files. Each change is limited to Octessera's fixed hardware/audio contracts:
 Files Octessera never compiles are pruned from the package: the `asio`,
 `coreaudio`, `emscripten`, `jack`, `oboe`, and `webaudio` backends under
 `src/host/`, `examples/`, `.github/`, `CHANGELOG.md`, `README.md`,
-`Dockerfile`, and `Cross.toml`. `Cargo.toml` drops the `readme` key and the
-`[[example]]` entries to match; its dependencies and features are unchanged,
-so enabling the `asio` or `jack` feature no longer builds.
+`Dockerfile`, and `Cross.toml`. To match, `Cargo.toml` drops the `readme` key,
+the `[[example]]` entries, the `asio` and `jack` features and their optional
+dependencies, `src/host/mod.rs` and `src/platform/mod.rs` drop the `asio` and
+`jack` declarations, and `Cargo.lock` drops the packages only they needed.
