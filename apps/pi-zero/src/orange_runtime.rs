@@ -13,7 +13,7 @@ use crate::render_loop::RenderWorker;
 use crate::seesaw_io::{self, SeesawIo};
 use octessera_hal::board_profiles::ORANGE_PI_ZERO_2W_DEVICES;
 use octessera_hal::encoder_gpio::HardwareEvent;
-use octessera_hal::{NeoKey, NeoTrellis, OledSsd1351, OrangeEncoderGpio, SeesawInterrupt};
+use octessera_hal::{NeoKey, NeoTrellis, OledSsd1351};
 use playback_runtime::{HostAdapter, NativeRunner, PlaybackRuntime};
 use std::sync::Arc;
 use std::time::Instant;
@@ -97,40 +97,6 @@ fn ensure_required_audio_health(status: OrangeDacStatus) -> Result<(), String> {
         Err("Orange Jack audio stream faulted".into())
     } else {
         Ok(())
-    }
-}
-pub(crate) fn init_encoders() -> Result<
-    (
-        crate::runtime_handoff::Receiver<HardwareEvent>,
-        Vec<OrangeEncoderGpio>,
-    ),
-    String,
-> {
-    let (event_tx, event_rx) = crate::runtime_handoff::channel();
-    let event_sink = crate::encoder_queue::event_sink(event_tx);
-    let mut encoders = Vec::new();
-    for (index, pins) in ORANGE_PI_ZERO_2W_DEVICES.encoders.iter().enumerate() {
-        let id = encoder_id(index)?;
-        encoders.push(OrangeEncoderGpio::new(id, pins, event_sink.clone())?);
-    }
-    Ok((event_rx, encoders))
-}
-#[cfg(test)]
-fn qualified_encoder_ids() -> Vec<&'static str> {
-    ORANGE_PI_ZERO_2W_DEVICES
-        .encoders
-        .iter()
-        .enumerate()
-        .map(|(index, _)| encoder_id(index).expect("Orange encoder descriptor index is valid"))
-        .collect()
-}
-fn encoder_id(index: usize) -> Result<&'static str, String> {
-    match index {
-        0 => Ok("encoder_main"),
-        1 => Ok("encoder_aux_1"),
-        2 => Ok("encoder_aux_2"),
-        3 => Ok("encoder_aux_3"),
-        _ => Err(format!("unknown Orange encoder index {index}")),
     }
 }
 #[cfg(test)]

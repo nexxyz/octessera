@@ -169,8 +169,10 @@ The NeoTrellis needs its exact validated bus, wiring, and addresses; there is
 no alternate bus, address, or fallback. The production image applies the
 input-routing overlay before the service starts, so all four encoder switches
 work. SW3's switch is physical pin 8 (H618 PH0, line 224), which is UART0 TX
-until the overlay disables UART0; the runtime always requests it, so without
-the overlay startup fails with a controls error. All four Orange encoder
+until the overlay disables UART0. The rule is the same on both boards: the
+runtime claims every encoder A/B/switch line and the Seesaw INT line at
+startup, and any line it cannot claim enters hardware fault mode with
+`HARDWARE FAULT` naming `Encoders` or `Key signal`. All four Orange encoder
 descriptors reverse literal board A/B direction at the Orange event boundary.
 
 The shared Seesaw INT net is physical pin 10, H618 PH1 (UART0 RX), line 225.
@@ -180,8 +182,8 @@ while one of its keys is inside the 10 ms debounce the scan repeats every 4 ms
 until it settles. A line that is still low after a scan found no input is held,
 not signalling, and is rescanned at most every 10 ms until it rises or a new edge
 arrives. The line is only free once the overlay
-has released UART0; if it cannot be requested, startup fails with a controls
-error instead of falling back to polling.
+has released UART0; if it cannot be requested, startup enters the same
+hardware fault mode as the Raspberry instead of falling back to polling.
 
 On the Raspberry the Seesaw bus is the hardware I2C controller at 400 kHz. Its
 clock-stretching defect can hang a Seesaw so that SDA and SCL stay low until a

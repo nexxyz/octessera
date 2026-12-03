@@ -84,7 +84,7 @@ map, so they work on any layout.
 | Shift + Back | Shift+Backspace / Shift+Esc | Clear grid (re-initialize behavior) |
 | Grid tile | 32 grid keys, Left Alt for the top half | Press and release a tile, like the NeoTrellis |
 | Aux encoder 1-3 turn | `1`/`3`, `Q`/`E`, `A`/`D` | Adjust a numeric target coarsely; enum/bool targets keep ordinary discrete turns. Orange SW1/SW2/SW4 use the native GPIO event path |
-| Aux encoder 1-3 press | `2`, `W`, `S` | Trigger the bound press mapping. Orange AUX2's switch line needs the input-routing overlay that disables UART0 TX |
+| Aux encoder 1-3 press | `2`, `W`, `S` | Trigger the bound press mapping. On both boards AUX2's switch line is the UART TX pin, which the image keeps free by disabling the UART; an unclaimable encoder line shows `HARDWARE FAULT` / `Encoders` on both boards |
 | Fn + Aux encoder press | Ctrl + Aux key | Alternate action: bind the current value as Turn target or the current action as `!` press target |
 | Fn + Main encoder press | Fn+Enter | Open/close the Aux mappings modal; holding Fn alone does not open it |
 | Shift + Aux encoder turn/press | Shift + Aux key | Numeric turns are coarse; uses only the shifted aux binding bank |

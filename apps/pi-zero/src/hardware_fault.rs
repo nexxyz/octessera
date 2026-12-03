@@ -72,15 +72,9 @@ impl HardwareFault {
     }
 
     pub(crate) fn open_wake_encoders(&mut self) {
-        #[cfg(board_not_orange)]
-        let opened = crate::hardware_init::init_encoders().map_err(|fault| fault.summary());
-        #[cfg(board_orange)]
-        let opened = crate::orange_runtime::init_encoders();
-        match opened {
-            Ok((events, encoders)) => self.attach_wake_encoders(events, encoders),
-            Err(error) => {
-                eprintln!("hardware fault encoders unavailable; screen stays on: {error}")
-            }
+        match crate::control_inputs::claim_encoders(&mut HardwareFault::new()) {
+            Some((events, encoders)) => self.attach_wake_encoders(events, encoders),
+            None => eprintln!("hardware fault encoders unavailable; screen stays on"),
         }
     }
 
@@ -127,7 +121,7 @@ impl HardwareFault {
             .join(",")
     }
 
-    #[cfg(board_not_orange)]
+    #[cfg(all(board_not_orange, feature = "profiling"))]
     pub(crate) fn summary(&self) -> String {
         self.failures
             .iter()
@@ -220,7 +214,7 @@ fn wait_for_wake(events: &crate::runtime_handoff::Receiver<HardwareEvent>, until
 const FAULT_LINE_CHARS: usize = 19;
 const MAX_FAULT_LINES: usize = 7;
 
-fn fault_screen(fault: &HardwareFault) -> (&'static str, Vec<String>) {
+pub(crate) fn fault_screen(fault: &HardwareFault) -> (&'static str, Vec<String>) {
     let mut parts: Vec<&str> = Vec::new();
     for failure in &fault.failures {
         if let Some(part) = part_name(failure.name) {
@@ -305,7 +299,7 @@ pub(crate) fn switch_fault_screen(
     true
 }
 
-fn retries_audio(fault: &HardwareFault) -> bool {
+pub(crate) fn retries_audio(fault: &HardwareFault) -> bool {
     fault
         .failures
         .iter()
@@ -320,9 +314,7 @@ fn part_name(name: &'static str) -> Option<&'static str> {
         "SEESAW_INT" => "Key signal",
         "OLED" => "Screen",
         "I2C" => "I2C bus",
-        "ENCODERS" | "encoder_main" | "encoder_aux_1" | "encoder_aux_2" | "encoder_aux_3" => {
-            "Encoders"
-        }
+        "encoder_main" | "encoder_aux_1" | "encoder_aux_2" | "encoder_aux_3" => "Encoders",
         "AUDIO" => return None,
         _ => name,
     })

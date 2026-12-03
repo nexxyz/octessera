@@ -63,9 +63,7 @@ impl SeesawInterrupt {
             .with_bias(Bias::PullUp)
             .with_edge_detection(EdgeDetection::FallingEdge)
             .request()
-            .map_err(|e| {
-                format!("Seesaw INT PH1 line {offset} request failed (UART0 active?): {e}")
-            })?;
+            .map_err(|e| format!("Seesaw INT PH1 line {offset} request failed: {e}"))?;
         Ok(Self { request, offset })
     }
 

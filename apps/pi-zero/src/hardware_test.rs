@@ -1,6 +1,7 @@
 use octessera_hal::{I2CBus, NeoKey, NeoTrellis};
 
-use crate::hardware_init::init_encoders;
+use crate::control_inputs::claim_encoders;
+use crate::hardware_fault::HardwareFault;
 use crate::hardware_test_noise::input_idle_noise_check;
 
 pub(crate) fn run_noise_only() -> bool {
@@ -32,9 +33,10 @@ pub(crate) fn run_noise_only() -> bool {
         println!("SKIP encoder noise source");
         None
     } else {
-        match init_encoders() {
-            Ok(encoders) => Some(encoders),
-            Err(fault) => return fail(format!("encoder init failed: {}", fault.summary())),
+        let mut fault = HardwareFault::new();
+        match claim_encoders(&mut fault) {
+            Some(encoders) => Some(encoders),
+            None => return fail(format!("encoder init failed: {}", fault.summary())),
         }
     };
     let outcome = input_idle_noise_check(

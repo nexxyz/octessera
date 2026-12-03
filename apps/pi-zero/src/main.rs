@@ -24,6 +24,7 @@ mod boot_oled_handoff;
 #[cfg(board_not_orange)]
 mod boot_startup_delayed;
 mod candidate_readiness;
+mod control_inputs;
 mod device_apply;
 mod device_update;
 #[cfg(feature = "profiling")]

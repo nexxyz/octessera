@@ -1,5 +1,5 @@
 use crate::audio::AudioManager;
-use crate::hardware_init::{init_encoders, init_hardware, HardwareDevices};
+use crate::hardware_init::{init_hardware, HardwareDevices};
 use crate::main_paths::{default_samples_dir, default_store_dir, ensure_runtime_dirs};
 use crate::utility_mode::UtilityMode;
 use crate::{
@@ -55,18 +55,12 @@ pub(crate) fn run_normal_startup() {
         Ok(devices) => devices,
         Err(fault) => hardware_fault::run_hardware_fault_mode(fault),
     };
-    let (event_rx, _encoders) = match init_encoders() {
-        Ok(encoders) => encoders,
-        Err(mut fault) => {
-            fault.attach_outputs(Some(hardware.trellis), Some(hardware.neokey));
-            hardware_fault::run_hardware_fault_mode(fault);
-        }
-    };
     let HardwareDevices {
         _i2c_bus,
         trellis,
         neokey,
         input_interrupt,
+        encoders: (event_rx, _encoders),
     } = hardware;
     let seesaw_io = seesaw_io::spawn_interrupt(trellis, neokey, input_interrupt);
     let audio = match init_audio(audio_optimization, usb_config.audio_outputs) {

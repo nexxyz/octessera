@@ -80,7 +80,10 @@ side to match the other.
 
 `SW3` uses `GPIO14` / physical pin 8, which is also Raspberry UART TX. The
 image leaves the UART inactive (`enable_uart=0` and no serial-console kernel
-token) so GPIO14 remains an encoder input. `GPIO20` is reserved for OLED
+token) so GPIO14 remains an encoder input; the Orange image does the same for
+its UART0 pins. On both boards, an encoder or Seesaw INT line the runtime
+cannot claim at startup shows `HARDWARE FAULT` naming `Encoders` or
+`Key signal`. `GPIO20` is reserved for OLED
 microSD card detect; keep it free from I2S overlays and encoder inputs.
 The Raspberry image's `octessera-oled-sd` overlay turns SPI0 CS1 into the
 SD2 slot with `GPIO20` as its card detect (high when a card is present).

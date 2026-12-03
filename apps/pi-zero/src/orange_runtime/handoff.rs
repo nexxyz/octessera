@@ -17,12 +17,7 @@ pub(crate) fn run(
     let neokey = NeoKey::new_at(devices.i2c.path, devices.neokey_addr)
         .map_err(|error| fault.push("NEOKEY", error))
         .ok();
-    let encoders = init_encoders()
-        .map_err(|error| fault.push("ENCODERS", error))
-        .ok();
-    let interrupt = SeesawInterrupt::new()
-        .map_err(|error| fault.push("SEESAW_INT", error))
-        .ok();
+    let (interrupt, encoders) = crate::control_inputs::claim_control_inputs(&mut fault);
     let (trellis, neokey, (encoder_rx, _encoders), interrupt) =
         match (trellis, neokey, encoders, interrupt) {
             (Some(trellis), Some(neokey), Some(encoders), Some(interrupt)) => {

@@ -1,7 +1,4 @@
-use super::{
-    encoder_id, prepare_runtime, qualified_encoder_ids, wait_for_initial_audio_prep,
-    OrangeStartupReadinessGate,
-};
+use super::{prepare_runtime, wait_for_initial_audio_prep, OrangeStartupReadinessGate};
 use crate::audio::test_service_with_prep_sender;
 use crate::audio_stream_health::{AudioStreamHealth, AudioStreamStatus};
 use crate::candidate_readiness::CandidateReadiness;
@@ -252,28 +249,6 @@ fn orange_readiness_gate_requires_ack_and_healthy_dac() {
     assert!(path.is_file());
     drop(readiness);
     let _ = std::fs::remove_dir_all(path);
-}
-
-#[test]
-fn qualified_encoder_ids_preserve_main_and_aux_semantics() {
-    assert_eq!(encoder_id(0), Ok("encoder_main"));
-    assert_eq!(encoder_id(1), Ok("encoder_aux_1"));
-    assert_eq!(encoder_id(2), Ok("encoder_aux_2"));
-    assert_eq!(encoder_id(3), Ok("encoder_aux_3"));
-    assert!(encoder_id(4).is_err());
-}
-
-#[test]
-fn orange_runtime_composes_all_four_encoders() {
-    assert_eq!(
-        qualified_encoder_ids(),
-        [
-            "encoder_main",
-            "encoder_aux_1",
-            "encoder_aux_2",
-            "encoder_aux_3"
-        ]
-    );
 }
 
 #[test]
