@@ -148,21 +148,6 @@ fn slot_loops_survive_a_local_save_and_reload() {
         "forward"
     );
 
-    let mut before_loop_fade = documents.patch.clone();
-    before_loop_fade["runtimeConfig"]["instruments"][0]["sample"]["slots"][0]
-        .as_object_mut()
-        .unwrap()
-        .remove("loopFadeMs");
-    let old = crate::native_runner::compose_local_system_patch_documents(
-        &documents.system,
-        &before_loop_fade,
-    )
-    .unwrap();
-    assert_eq!(
-        old["runtimeConfig"]["instruments"][0]["sample"]["slots"][0]["loopFadeMs"],
-        10
-    );
-
     let mut missing = documents.patch.clone();
     missing["runtimeConfig"]["instruments"][0]["sample"]["slots"][0]
         .as_object_mut()

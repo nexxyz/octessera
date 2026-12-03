@@ -19,7 +19,6 @@ setups:
                   Live Inst, L1 steps slot 5, a MIDI Inst. on channel 1, on tile (0, 0), which plays note 60
   resets          Auto Save on, View on Back off, keyboard capture allowed, USB and audio outputs at
                   their factory values (so Factory System changes no device setting)
-  old_system      keyboard capture allowed, System without midi.notesIn and midi.notesThru (as saved before they existed)
   unknown_key     System with an unknown top-level key
   unknown_runtime_key  System with an unknown key in runtimeConfig
   truncated_patch the patch cut to half its bytes
@@ -269,14 +268,11 @@ def main():
             path = store / "patches" / f"{name}.json"
             path.write_text(json.dumps(preset, separators=(",", ":")))
             os.chown(path, owner.st_uid, owner.st_gid)
-    elif setup in ("resets", "old_system", "unknown_key", "unknown_runtime_key", "truncated_patch", "full_card"):
+    elif setup in ("resets", "unknown_key", "unknown_runtime_key", "truncated_patch", "full_card"):
         allow_keyboard(config)
         config.update(autoSaveDefault=setup in ("resets", "full_card"), perfViewOnBack=False)
         if setup == "resets":
             config.update(json.loads(json.dumps(FACTORY_DEVICE)))
-        if setup == "old_system":
-            del config["midi"]["notesIn"]
-            config["midi"].pop("notesThru", None)
         if setup == "unknown_key":
             system["fromTheFuture"] = True
         if setup == "unknown_runtime_key":

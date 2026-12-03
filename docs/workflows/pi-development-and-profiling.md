@@ -413,10 +413,9 @@ usb_audio_fx usb_audio_hold`.
   System turns Bluetooth off and with it the uinput keyboard, so the decline
   is never typed and the dialog stays open; the app's MainPID must be the same
   before and after Factory System either way.
-- `bad_stores` starts on four clones. A System file without `midi.notesIn`
-  (as saved before the key existed) must load, and a Save System must write
-  Notes In on. A System file with an unknown top-level key, one with an
-  unknown key in `runtimeConfig`, and a patch cut to half its bytes must each
+- `bad_stores` starts on three clones. A System file with an unknown
+  top-level key, one with an unknown key in
+  `runtimeConfig`, and a patch cut to half its bytes must each
   stop at the restore screen: the journal announces it once, systemd does not
   restart the app, and the files stay byte-identical. The screen's choices
   take only the hardware encoders, so the scenario cannot pick one;

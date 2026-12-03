@@ -54,15 +54,11 @@ broken_start() {
     "restarts=$(systemctl show -p NRestarts --value "$service") active=$(systemctl is-active "$service")" \
     "files_intact=$([ "$(clone_hashes)" = "$before" ] && echo yes || echo no)" >> stores.log
 }
-# A 0.8.15-style System file without midi.notesIn must load and save Notes In on; System files with
-# an unknown key (top level and in runtimeConfig) and a truncated patch must each stop at the restore
+# System files with an unknown key (top level and in runtimeConfig) and a truncated patch must each stop at the restore
 # screen and keep the files. The screen's choices take the hardware encoders only, so the uinput
 # keyboard cannot pick one.
 bad_stores() {
   local start_sandbox=$sandbox setup
-  prepare old_system
-  start || return
-  store_step old_system_saved "$system down enter up*5 down*2 enter up*5 enter $confirm"
   for setup in unknown_key unknown_runtime_key truncated_patch; do
     prepare "$setup"
     broken_start "$setup"

@@ -58,8 +58,6 @@ def store_facts(store, label):
     try:
         system = json.loads((store / "system.json").read_text())["runtimeConfig"]
         facts += [f"{key}={json.dumps(system[key], separators=(',', ':'))}" for key in SYSTEM_KEYS]
-        facts.append(f"notesIn={json.dumps(system['midi'].get('notesIn'))}")
-        facts.append(f"notesThru={json.dumps(system['midi'].get('notesThru'))}")
         facts.append(f"system_inode={(store / 'system.json').stat().st_ino}")
     except (OSError, ValueError, KeyError) as error:
         facts.append(f"system_error={type(error).__name__}")

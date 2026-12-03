@@ -319,23 +319,13 @@ fn loading_a_patch_whose_tile_stamp_has_base_level_clears_an_earlier_level() {
     leveled["runtimeConfig"]["instruments"][0]["tileStamp"] =
         json!({ "tuneSemis": 3, "tuneCents": 0, "level": "low" });
     let saved = portable_patch_payload_for_save(&canonical_factory_payload()).unwrap();
-    let mut older = saved.clone();
-    older["runtimeConfig"]["instruments"][0]["tileStamp"] =
-        json!({ "tuneSemis": 0, "tuneCents": 0 });
-    let mut factory = saved.clone();
-    factory["runtimeConfig"]["instruments"][0]
-        .as_object_mut()
-        .unwrap()
-        .remove("tileStamp");
 
-    for patch in [saved, older, factory] {
-        runner.apply_config_payload(leveled.clone()).unwrap();
-        runner.apply_patch_payload_preserving_device(patch).unwrap();
-        assert_eq!(
-            runner.config_payload()["runtimeConfig"]["instruments"][0]["tileStamp"],
-            json!({ "tuneSemis": 0, "tuneCents": 0, "level": null })
-        );
-    }
+    runner.apply_config_payload(leveled).unwrap();
+    runner.apply_patch_payload_preserving_device(saved).unwrap();
+    assert_eq!(
+        runner.config_payload()["runtimeConfig"]["instruments"][0]["tileStamp"],
+        json!({ "tuneSemis": 0, "tuneCents": 0, "level": null })
+    );
 }
 
 fn opaque_scalar_collision_fixture() -> Value {

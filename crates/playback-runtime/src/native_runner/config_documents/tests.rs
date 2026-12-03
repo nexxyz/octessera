@@ -209,11 +209,10 @@ fn present_null_or_empty_midi_ids_and_omitted_saved_state_round_trip() {
 }
 
 #[test]
-fn a_patch_saved_with_tile_stamps_with_or_without_a_base_level_still_composes() {
+fn a_patch_saved_with_tile_stamps_composes() {
     let full: Value = crate::pi_default_config();
     let documents = split_system_patch_documents(&full).unwrap();
     for stamp in [
-        json!({ "tuneSemis": 2, "tuneCents": 0 }),
         json!({ "tuneSemis": 2, "tuneCents": 0, "level": null }),
         json!({ "tuneSemis": 2, "tuneCents": 0, "level": "low" }),
     ] {

@@ -9,11 +9,6 @@
     "autoSaveDefault": false,
     "auxAutoHints": true,
     "auxAutoMapEnabled": true,
-    "auxBindings": {
-      "aux1": null,
-      "aux2": null,
-      "aux3": null
-    },
     "auxManualHints": true,
     "auxPriority": "manual",
     "bluetooth": {
@@ -35,7 +30,6 @@
       "showGridlines": false
     },
     "homeVisual": "scope",
-    "inputEventsWhilePaused": true,
     "mainFont": "octessera",
     "masterVolume": 73,
     "midi": {
@@ -43,22 +37,23 @@
       "clockOutEnabled": false,
       "enabled": false,
       "inId": null,
+      "notesIn": true,
+      "notesInTranspose": false,
+      "notesThru": false,
       "outId": null,
       "respondToStartStop": true,
+      "sendInstruments": "midi",
       "syncMode": "internal"
     },
     "numericDisplayMode": "bar",
+    "perfViewAtBoot": false,
+    "perfViewOnBack": true,
     "recording": {
       "maxMinutes": 10
     },
     "rollingBackups": true,
     "sampleFavouriteDirs": [],
     "screenSleepSeconds": 60,
-    "shiftAuxBindings": {
-      "aux1": null,
-      "aux2": null,
-      "aux3": null
-    },
     "smallFont": "octessera",
     "sound": {
       "optimizeFor": "latency"

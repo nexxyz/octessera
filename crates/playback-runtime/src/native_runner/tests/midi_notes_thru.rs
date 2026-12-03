@@ -90,23 +90,6 @@ fn notes_thru_is_off_by_default_and_a_key_on_a_midi_slot_then_sends_nothing() {
 }
 
 #[test]
-fn a_system_saved_before_notes_thru_loads_with_it_off() {
-    let system: Value = serde_json::from_str(include_str!(
-        "../../../tests/fixtures/saved_stores/v0.8.14/system.json"
-    ))
-    .unwrap();
-    assert!(system["runtimeConfig"]["midi"].get("notesThru").is_none());
-    let factory = split_system_patch_documents(&crate::pi_default_config()).unwrap();
-    let full = compose_local_system_patch_documents(&system, &factory.patch).unwrap();
-    assert_eq!(full["runtimeConfig"]["midi"]["notesThru"], json!(false));
-
-    let mut runner = keyboard_runner("keys");
-    assert!(runner.midi.notes_thru);
-    runner.apply_config_payload(full).unwrap();
-    assert!(!runner.midi.notes_thru);
-}
-
-#[test]
 fn switching_notes_thru_off_ends_only_the_forwarded_keys() {
     let mut runner = keyboard_runner("keys");
     send_note(&mut runner, [0x90, 60, 100]);

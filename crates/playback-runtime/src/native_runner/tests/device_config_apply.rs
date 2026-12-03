@@ -264,29 +264,6 @@ fn scrolling_usb_role_through_host_and_back_keeps_usb_audio_and_midi() {
 }
 
 #[test]
-fn missing_usb_role_defaults_to_gadget() {
-    let mut runner = NativeRunner::new(NativeRunnerConfig {
-        jack_audio_required: true,
-        usb_data_role_available: true,
-        ..NativeRunnerConfig::default()
-    })
-    .unwrap();
-    let mut host_payload = runner.config_payload();
-    host_payload["runtimeConfig"]["usb"]["dataRole"] = json!("host");
-    runner.apply_config_payload(host_payload).unwrap();
-    let mut payload = runner.config_payload();
-    payload["runtimeConfig"]["usb"]
-        .as_object_mut()
-        .unwrap()
-        .remove("dataRole");
-    runner.apply_config_payload(payload).unwrap();
-    assert_eq!(
-        runner.config_payload()["runtimeConfig"]["usb"]["dataRole"],
-        "gadget"
-    );
-}
-
-#[test]
 fn host_payload_rejects_usb_audio_without_mutating_runner() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let mut payload = runner.config_payload();

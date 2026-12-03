@@ -96,17 +96,13 @@ def bad_stores(board, out):
     rows = store_rows(out)
     broken = ("unknown_key", "unknown_runtime_key", "truncated_patch")
     problems = []
-    old = rows["old_system_saved"]
-    if (old.get("notesIn"), old.get("notesThru")) != ("true", "false"):
-        problems.append(f"a System file without notesIn and notesThru saved notesIn {old.get('notesIn')}, "
-                        f"notesThru {old.get('notesThru')}")
     for name in broken:
         row = rows[name]
         if (row["announced"], row["restarts"], row["active"], row["files_intact"]) != ("1", "0", "active", "yes"):
             problems.append(f"{name}: announced {row['announced']}x, {row['restarts']} restarts, {row['active']}, "
                             f"files intact {row['files_intact']}")
     shown = "; ".join(f"{name} {dict((k, v) for k, v in rows[name].items() if k != 'message')}" for name in broken)
-    return problems, f"{shown}; old System file saved notesIn {old.get('notesIn')}, notesThru {old.get('notesThru')}"
+    return problems, shown
 
 
 def full_card(board, out):

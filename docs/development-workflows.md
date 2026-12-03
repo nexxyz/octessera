@@ -161,13 +161,14 @@ default in `native_runner/added_config_keys.rs`, and loading fills it in for eve
 System or Patch saved before it existed (boot composes the saved documents, and
 preset load, backup restore and export all prepare a patch through
 `prepare_patch_payload`; both apply the two lists). A key that only needs to
-go gets an entry in `native_runner/retired_config_keys.rs`. Both lists keep their
-entries for good. `crates/playback-runtime/tests/fixtures/saved_stores/` keeps a
-store from each released version (add `system.json` and `default.patch.json` for
-every new release, split from that release's shipped defaults with its own
-`split_default_config`), and `cargo test -p playback-runtime --test
-saved_store_fixtures` loads them all. Only 0.8.14 keeps just its System: no 0.8.14
-patch loads.
+go gets an entry in `native_runner/retired_config_keys.rs`. Both lists start
+empty at 0.8.15, and an entry stays for as long as any released store may
+carry the old shape. `crates/playback-runtime/tests/fixtures/saved_stores/` keeps
+a store from each released version from 0.8.15 on (add `system.json` and
+`default.patch.json` for every new release, split from that release's shipped
+defaults with its own `split_default_config`), and `cargo test -p
+playback-runtime --test saved_store_fixtures` loads them all, along with the
+shipped defaults and the e2e scenario patch.
 
 Removing a key a save still needs, renaming, or re-ranging a saved key can still
 stop a board from booting its own store. Until a beta there are no concrete

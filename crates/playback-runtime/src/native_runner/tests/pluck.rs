@@ -143,8 +143,8 @@ fn old_complete_pluck_config_resets_only_missing_fields_and_rejects_invalid_valu
 }
 
 #[test]
-fn old_complete_portable_pluck_resets_missing_fields_and_partial_patch_inherits() {
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+fn a_partial_pluck_patch_inherits_the_current_fields() {
+    let runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let mut current = runner.config_payload();
     current["runtimeConfig"]["instruments"][0]["type"] = json!("pluck");
     for (field, value) in [
@@ -155,37 +155,6 @@ fn old_complete_portable_pluck_resets_missing_fields_and_partial_patch_inherits(
     ] {
         current["runtimeConfig"]["instruments"][0]["pluck"][field] = json!(value);
     }
-    runner.apply_config_payload(current.clone()).unwrap();
-    let mut legacy = portable_patch_projection(&current).unwrap();
-    for slot in legacy["runtimeConfig"]["instruments"]
-        .as_array_mut()
-        .unwrap()
-    {
-        if let Some(pluck) = slot.get_mut("pluck").and_then(Value::as_object_mut) {
-            for field in [
-                "pickDepthPct",
-                "dispersionPct",
-                "bodyAmountPct",
-                "bodyFrequencyHz",
-            ] {
-                pluck.remove(field);
-            }
-        }
-    }
-    let prepared = prepare_patch_payload(legacy.clone(), &current).unwrap();
-    let pluck = &prepared.payload["runtimeConfig"]["instruments"][0]["pluck"];
-    assert_eq!(pluck["pickDepthPct"], 65);
-    assert_eq!(pluck["dispersionPct"], 0);
-    assert_eq!(pluck["bodyAmountPct"], 0);
-    assert_eq!(pluck["bodyFrequencyHz"], 500);
-    runner
-        .apply_patch_payload_preserving_device(legacy)
-        .unwrap();
-    assert_eq!(
-        runner.instruments[0].pluck_config,
-        super::super::synth_config::pluck_default_config()
-    );
-
     let mut partial = portable_patch_projection(&current).unwrap();
     partial["runtimeConfig"]["instruments"][0]["pluck"] = json!({"bodyAmountPct": 73});
     let prepared = prepare_patch_payload(partial, &current).unwrap();

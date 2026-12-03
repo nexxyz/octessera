@@ -30,7 +30,6 @@
     },
     "startingMidiNote": 24
   },
-  "revision": 0,
   "runtimeConfig": {
     "activeBehavior": "life",
     "activeLayerIndex": 0,
@@ -40,19 +39,18 @@
       "usb": false
     },
     "autoSaveDefault": false,
+    "auxAutoHints": true,
     "auxAutoMapEnabled": true,
-    "auxPriority": "manual",
     "auxBindings": {
       "aux1": null,
       "aux2": null,
       "aux3": null
     },
+    "auxManualHints": true,
+    "auxPriority": "manual",
     "bluetooth": {
       "audio": false,
       "enabled": false
-    },
-    "wifi": {
-      "enabled": true
     },
     "buttonBrightness": 100,
     "dimTimerSeconds": 60,
@@ -62,59 +60,229 @@
       "workerWarningThreshold": "85"
     },
     "faders": {
+      "actionCols": 0,
       "sliders": [
         {
-          "target": null,
-          "shiftTarget": null
+          "shiftTarget": null,
+          "target": null
         },
         {
-          "target": null,
-          "shiftTarget": null
+          "shiftTarget": null,
+          "target": null
         },
         {
-          "target": null,
-          "shiftTarget": null
+          "shiftTarget": null,
+          "target": null
         },
         {
-          "target": null,
-          "shiftTarget": null
+          "shiftTarget": null,
+          "target": null
         },
         {
-          "target": null,
-          "shiftTarget": null
+          "shiftTarget": null,
+          "target": null
         },
         {
-          "target": null,
-          "shiftTarget": null
+          "shiftTarget": null,
+          "target": null
         },
         {
-          "target": null,
-          "shiftTarget": null
+          "shiftTarget": null,
+          "target": null
         },
         {
-          "target": null,
-          "shiftTarget": null
+          "shiftTarget": null,
+          "target": null
         }
       ],
-      "actionCols": 0,
       "tiles": []
     },
     "ghostTiles": false,
-    "auxAutoHints": true,
-    "auxManualHints": true,
     "gridBrightness": 100,
     "hdmi": {
       "cycleMeasures": 4,
       "mode": "live-grid",
       "showGridlines": false
     },
+    "homeVisual": "scope",
     "instruments": [
       {
         "autoName": true,
+        "drum": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 0,
+            "releaseMs": 30,
+            "sustainPct": 100
+          },
+          "assignments": [],
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "followPitch": false,
+          "followTranspose": false,
+          "velocityLevels": {
+            "high": 120,
+            "low": 45,
+            "medium": 85
+          },
+          "voices": [
+            {
+              "attackMs": 0,
+              "decayMs": 420,
+              "levelPct": 100,
+              "noiseMixPct": 12,
+              "sound": "kick",
+              "sweepMs": 55,
+              "sweepSemis": 24,
+              "tonePct": 35,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 220,
+              "levelPct": 100,
+              "noiseMixPct": 80,
+              "sound": "snare",
+              "sweepMs": 25,
+              "sweepSemis": 3,
+              "tonePct": 70,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 85,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "closed_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 90,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 650,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "open_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 85,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 500,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "low_tom",
+              "sweepMs": 70,
+              "sweepSemis": 8,
+              "tonePct": 50,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 320,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "high_tom",
+              "sweepMs": 50,
+              "sweepSemis": 6,
+              "tonePct": 60,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 240,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "clap",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 95,
+              "levelPct": 100,
+              "noiseMixPct": 35,
+              "sound": "rim",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            }
+          ]
+        },
+        "fm": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 5,
+            "decayMs": 300,
+            "releaseMs": 350,
+            "sustainPct": 70
+          },
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "index": 50,
+          "indexEnv": {
+            "attackMs": 0,
+            "decayMs": 250,
+            "releaseMs": 120,
+            "sustainPct": 20
+          },
+          "modMixPct": 0,
+          "modShapePct": 0,
+          "ratio": "2",
+          "ratioFineCents": 0,
+          "velocityToIndexPct": 0
+        },
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
         "midi": {
           "channel": 1,
           "enabled": false,
           "velocity": 100
+        },
+        "midiDrum": {
+          "assignments": [],
+          "channel": 10,
+          "durationMs": 100,
+          "enabled": false,
+          "tileNote": 36,
+          "tileVelocity": 100
         },
         "mixer": {
           "panPos": 16,
@@ -124,9 +292,38 @@
         "name": "Synth",
         "noteBehavior": "oneshot",
         "noteOff": "cut",
-        "gateMode": "ms",
-        "gateMs": 150,
-        "gateNote": "1/16",
+        "pluck": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 300,
+            "releaseMs": 900,
+            "sustainPct": 100
+          },
+          "bodyAmountPct": 0,
+          "bodyFrequencyHz": 500,
+          "brightnessPct": 65,
+          "decayMs": 1070,
+          "dispersionPct": 0,
+          "filter": {
+            "cutoffHz": 8000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "pickDepthPct": 65,
+          "pickPositionPct": 25
+        },
         "sample": {
           "amp": {
             "gainPct": 286,
@@ -158,6 +355,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -165,6 +363,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -172,6 +371,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -179,6 +379,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -186,6 +387,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -193,6 +395,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -200,6 +403,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -207,6 +411,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -259,14 +464,190 @@
             "waveform": "square"
           }
         },
+        "tileStamp": {
+          "level": null,
+          "tuneCents": 0,
+          "tuneSemis": 0
+        },
         "type": "synth"
       },
       {
         "autoName": true,
+        "drum": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 0,
+            "releaseMs": 30,
+            "sustainPct": 100
+          },
+          "assignments": [],
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "followPitch": false,
+          "followTranspose": false,
+          "velocityLevels": {
+            "high": 120,
+            "low": 45,
+            "medium": 85
+          },
+          "voices": [
+            {
+              "attackMs": 0,
+              "decayMs": 420,
+              "levelPct": 100,
+              "noiseMixPct": 12,
+              "sound": "kick",
+              "sweepMs": 55,
+              "sweepSemis": 24,
+              "tonePct": 35,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 220,
+              "levelPct": 100,
+              "noiseMixPct": 80,
+              "sound": "snare",
+              "sweepMs": 25,
+              "sweepSemis": 3,
+              "tonePct": 70,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 85,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "closed_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 90,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 650,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "open_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 85,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 500,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "low_tom",
+              "sweepMs": 70,
+              "sweepSemis": 8,
+              "tonePct": 50,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 320,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "high_tom",
+              "sweepMs": 50,
+              "sweepSemis": 6,
+              "tonePct": 60,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 240,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "clap",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 95,
+              "levelPct": 100,
+              "noiseMixPct": 35,
+              "sound": "rim",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            }
+          ]
+        },
+        "fm": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 5,
+            "decayMs": 300,
+            "releaseMs": 350,
+            "sustainPct": 70
+          },
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "index": 50,
+          "indexEnv": {
+            "attackMs": 0,
+            "decayMs": 250,
+            "releaseMs": 120,
+            "sustainPct": 20
+          },
+          "modMixPct": 0,
+          "modShapePct": 0,
+          "ratio": "2",
+          "ratioFineCents": 0,
+          "velocityToIndexPct": 0
+        },
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
         "midi": {
           "channel": 1,
           "enabled": false,
           "velocity": 100
+        },
+        "midiDrum": {
+          "assignments": [],
+          "channel": 10,
+          "durationMs": 100,
+          "enabled": false,
+          "tileNote": 36,
+          "tileVelocity": 100
         },
         "mixer": {
           "panPos": 16,
@@ -276,9 +657,38 @@
         "name": "Sampler",
         "noteBehavior": "oneshot",
         "noteOff": "cut",
-        "gateMode": "ms",
-        "gateMs": 150,
-        "gateNote": "1/16",
+        "pluck": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 300,
+            "releaseMs": 900,
+            "sustainPct": 100
+          },
+          "bodyAmountPct": 0,
+          "bodyFrequencyHz": 500,
+          "brightnessPct": 65,
+          "decayMs": 1070,
+          "dispersionPct": 0,
+          "filter": {
+            "cutoffHz": 8000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "pickDepthPct": 65,
+          "pickPositionPct": 25
+        },
         "sample": {
           "amp": {
             "gainPct": 286,
@@ -455,6 +865,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": "samples/Drum/kick/Kick2.wav",
               "startPct": 0
@@ -462,6 +873,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": "samples/Drum/clap/448221__toxicfilmzsrsounds__hip-hop-clap.wav",
               "startPct": 0
@@ -469,6 +881,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": "samples/Drum/hihat open/165027__rodrigo-the-mad__mini-open-hihat.wav",
               "startPct": 0
@@ -476,6 +889,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -483,6 +897,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -490,6 +905,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -497,6 +913,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -504,6 +921,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -556,14 +974,190 @@
             "waveform": "square"
           }
         },
+        "tileStamp": {
+          "level": null,
+          "tuneCents": 0,
+          "tuneSemis": 0
+        },
         "type": "sampler"
       },
       {
         "autoName": true,
+        "drum": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 0,
+            "releaseMs": 30,
+            "sustainPct": 100
+          },
+          "assignments": [],
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "followPitch": false,
+          "followTranspose": false,
+          "velocityLevels": {
+            "high": 120,
+            "low": 45,
+            "medium": 85
+          },
+          "voices": [
+            {
+              "attackMs": 0,
+              "decayMs": 420,
+              "levelPct": 100,
+              "noiseMixPct": 12,
+              "sound": "kick",
+              "sweepMs": 55,
+              "sweepSemis": 24,
+              "tonePct": 35,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 220,
+              "levelPct": 100,
+              "noiseMixPct": 80,
+              "sound": "snare",
+              "sweepMs": 25,
+              "sweepSemis": 3,
+              "tonePct": 70,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 85,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "closed_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 90,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 650,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "open_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 85,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 500,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "low_tom",
+              "sweepMs": 70,
+              "sweepSemis": 8,
+              "tonePct": 50,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 320,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "high_tom",
+              "sweepMs": 50,
+              "sweepSemis": 6,
+              "tonePct": 60,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 240,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "clap",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 95,
+              "levelPct": 100,
+              "noiseMixPct": 35,
+              "sound": "rim",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            }
+          ]
+        },
+        "fm": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 5,
+            "decayMs": 300,
+            "releaseMs": 350,
+            "sustainPct": 70
+          },
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "index": 50,
+          "indexEnv": {
+            "attackMs": 0,
+            "decayMs": 250,
+            "releaseMs": 120,
+            "sustainPct": 20
+          },
+          "modMixPct": 0,
+          "modShapePct": 0,
+          "ratio": "2",
+          "ratioFineCents": 0,
+          "velocityToIndexPct": 0
+        },
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
         "midi": {
           "channel": 1,
           "enabled": false,
           "velocity": 100
+        },
+        "midiDrum": {
+          "assignments": [],
+          "channel": 10,
+          "durationMs": 100,
+          "enabled": false,
+          "tileNote": 36,
+          "tileVelocity": 100
         },
         "mixer": {
           "panPos": 16,
@@ -573,9 +1167,6 @@
         "name": "Plucked",
         "noteBehavior": "hold",
         "noteOff": "cut",
-        "gateMode": "ms",
-        "gateMs": 150,
-        "gateNote": "1/16",
         "pluck": {
           "amp": {
             "gainPct": 80,
@@ -639,6 +1230,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -646,6 +1238,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -653,6 +1246,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -660,6 +1254,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -667,6 +1262,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -674,6 +1270,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -681,6 +1278,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -688,6 +1286,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -740,26 +1339,138 @@
             "waveform": "saw"
           }
         },
+        "tileStamp": {
+          "level": null,
+          "tuneCents": 0,
+          "tuneSemis": 0
+        },
         "type": "pluck"
       },
       {
         "autoName": true,
-        "midi": {
-          "channel": 1,
-          "enabled": false,
-          "velocity": 100
+        "drum": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 0,
+            "releaseMs": 30,
+            "sustainPct": 100
+          },
+          "assignments": [],
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "followPitch": false,
+          "followTranspose": false,
+          "velocityLevels": {
+            "high": 120,
+            "low": 45,
+            "medium": 85
+          },
+          "voices": [
+            {
+              "attackMs": 0,
+              "decayMs": 420,
+              "levelPct": 100,
+              "noiseMixPct": 12,
+              "sound": "kick",
+              "sweepMs": 55,
+              "sweepSemis": 24,
+              "tonePct": 35,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 220,
+              "levelPct": 100,
+              "noiseMixPct": 80,
+              "sound": "snare",
+              "sweepMs": 25,
+              "sweepSemis": 3,
+              "tonePct": 70,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 85,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "closed_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 90,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 650,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "open_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 85,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 500,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "low_tom",
+              "sweepMs": 70,
+              "sweepSemis": 8,
+              "tonePct": 50,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 320,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "high_tom",
+              "sweepMs": 50,
+              "sweepSemis": 6,
+              "tonePct": 60,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 240,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "clap",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 95,
+              "levelPct": 100,
+              "noiseMixPct": 35,
+              "sound": "rim",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            }
+          ]
         },
-        "mixer": {
-          "panPos": 16,
-          "route": "fx_bus_2",
-          "volume": 100
-        },
-        "name": "FM",
-        "noteBehavior": "oneshot",
-        "noteOff": "cut",
-        "gateMode": "ms",
-        "gateMs": 150,
-        "gateNote": "1/16",
         "fm": {
           "amp": {
             "gainPct": 80,
@@ -797,6 +1508,62 @@
           "ratioFineCents": 0,
           "velocityToIndexPct": 0
         },
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
+        "midi": {
+          "channel": 1,
+          "enabled": false,
+          "velocity": 100
+        },
+        "midiDrum": {
+          "assignments": [],
+          "channel": 10,
+          "durationMs": 100,
+          "enabled": false,
+          "tileNote": 36,
+          "tileVelocity": 100
+        },
+        "mixer": {
+          "panPos": 16,
+          "route": "fx_bus_2",
+          "volume": 100
+        },
+        "name": "FM",
+        "noteBehavior": "oneshot",
+        "noteOff": "cut",
+        "pluck": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 300,
+            "releaseMs": 900,
+            "sustainPct": 100
+          },
+          "bodyAmountPct": 0,
+          "bodyFrequencyHz": 500,
+          "brightnessPct": 65,
+          "decayMs": 1070,
+          "dispersionPct": 0,
+          "filter": {
+            "cutoffHz": 8000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "pickDepthPct": 65,
+          "pickPositionPct": 25
+        },
         "sample": {
           "amp": {
             "gainPct": 286,
@@ -828,6 +1595,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -835,6 +1603,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -842,6 +1611,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -849,6 +1619,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -856,6 +1627,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -863,6 +1635,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -870,6 +1643,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -877,6 +1651,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -929,14 +1704,190 @@
             "waveform": "triangle"
           }
         },
+        "tileStamp": {
+          "level": null,
+          "tuneCents": 0,
+          "tuneSemis": 0
+        },
         "type": "fm"
       },
       {
         "autoName": true,
+        "drum": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 0,
+            "releaseMs": 30,
+            "sustainPct": 100
+          },
+          "assignments": [],
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "followPitch": false,
+          "followTranspose": false,
+          "velocityLevels": {
+            "high": 120,
+            "low": 45,
+            "medium": 85
+          },
+          "voices": [
+            {
+              "attackMs": 0,
+              "decayMs": 420,
+              "levelPct": 100,
+              "noiseMixPct": 12,
+              "sound": "kick",
+              "sweepMs": 55,
+              "sweepSemis": 24,
+              "tonePct": 35,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 220,
+              "levelPct": 100,
+              "noiseMixPct": 80,
+              "sound": "snare",
+              "sweepMs": 25,
+              "sweepSemis": 3,
+              "tonePct": 70,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 85,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "closed_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 90,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 650,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "open_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 85,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 500,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "low_tom",
+              "sweepMs": 70,
+              "sweepSemis": 8,
+              "tonePct": 50,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 320,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "high_tom",
+              "sweepMs": 50,
+              "sweepSemis": 6,
+              "tonePct": 60,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 240,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "clap",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 95,
+              "levelPct": 100,
+              "noiseMixPct": 35,
+              "sound": "rim",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            }
+          ]
+        },
+        "fm": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 5,
+            "decayMs": 300,
+            "releaseMs": 350,
+            "sustainPct": 70
+          },
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "index": 50,
+          "indexEnv": {
+            "attackMs": 0,
+            "decayMs": 250,
+            "releaseMs": 120,
+            "sustainPct": 20
+          },
+          "modMixPct": 0,
+          "modShapePct": 0,
+          "ratio": "2",
+          "ratioFineCents": 0,
+          "velocityToIndexPct": 0
+        },
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
         "midi": {
           "channel": 1,
           "enabled": false,
           "velocity": 100
+        },
+        "midiDrum": {
+          "assignments": [],
+          "channel": 10,
+          "durationMs": 100,
+          "enabled": false,
+          "tileNote": 36,
+          "tileVelocity": 100
         },
         "mixer": {
           "panPos": 16,
@@ -946,9 +1897,38 @@
         "name": "None",
         "noteBehavior": "oneshot",
         "noteOff": "cut",
-        "gateMode": "ms",
-        "gateMs": 150,
-        "gateNote": "1/16",
+        "pluck": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 300,
+            "releaseMs": 900,
+            "sustainPct": 100
+          },
+          "bodyAmountPct": 0,
+          "bodyFrequencyHz": 500,
+          "brightnessPct": 65,
+          "decayMs": 1070,
+          "dispersionPct": 0,
+          "filter": {
+            "cutoffHz": 8000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "pickDepthPct": 65,
+          "pickPositionPct": 25
+        },
         "sample": {
           "amp": {
             "gainPct": 286,
@@ -980,6 +1960,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -987,6 +1968,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -994,6 +1976,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1001,6 +1984,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1008,6 +1992,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1015,6 +2000,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1022,6 +2008,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1029,6 +2016,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1080,15 +2068,191 @@
             "pulseWidthPct": 50,
             "waveform": "square"
           }
+        },
+        "tileStamp": {
+          "level": null,
+          "tuneCents": 0,
+          "tuneSemis": 0
         },
         "type": "none"
       },
       {
         "autoName": true,
+        "drum": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 0,
+            "releaseMs": 30,
+            "sustainPct": 100
+          },
+          "assignments": [],
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "followPitch": false,
+          "followTranspose": false,
+          "velocityLevels": {
+            "high": 120,
+            "low": 45,
+            "medium": 85
+          },
+          "voices": [
+            {
+              "attackMs": 0,
+              "decayMs": 420,
+              "levelPct": 100,
+              "noiseMixPct": 12,
+              "sound": "kick",
+              "sweepMs": 55,
+              "sweepSemis": 24,
+              "tonePct": 35,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 220,
+              "levelPct": 100,
+              "noiseMixPct": 80,
+              "sound": "snare",
+              "sweepMs": 25,
+              "sweepSemis": 3,
+              "tonePct": 70,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 85,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "closed_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 90,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 650,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "open_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 85,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 500,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "low_tom",
+              "sweepMs": 70,
+              "sweepSemis": 8,
+              "tonePct": 50,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 320,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "high_tom",
+              "sweepMs": 50,
+              "sweepSemis": 6,
+              "tonePct": 60,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 240,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "clap",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 95,
+              "levelPct": 100,
+              "noiseMixPct": 35,
+              "sound": "rim",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            }
+          ]
+        },
+        "fm": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 5,
+            "decayMs": 300,
+            "releaseMs": 350,
+            "sustainPct": 70
+          },
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "index": 50,
+          "indexEnv": {
+            "attackMs": 0,
+            "decayMs": 250,
+            "releaseMs": 120,
+            "sustainPct": 20
+          },
+          "modMixPct": 0,
+          "modShapePct": 0,
+          "ratio": "2",
+          "ratioFineCents": 0,
+          "velocityToIndexPct": 0
+        },
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
         "midi": {
           "channel": 1,
           "enabled": false,
           "velocity": 100
+        },
+        "midiDrum": {
+          "assignments": [],
+          "channel": 10,
+          "durationMs": 100,
+          "enabled": false,
+          "tileNote": 36,
+          "tileVelocity": 100
         },
         "mixer": {
           "panPos": 16,
@@ -1098,9 +2262,38 @@
         "name": "None",
         "noteBehavior": "oneshot",
         "noteOff": "cut",
-        "gateMode": "ms",
-        "gateMs": 150,
-        "gateNote": "1/16",
+        "pluck": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 300,
+            "releaseMs": 900,
+            "sustainPct": 100
+          },
+          "bodyAmountPct": 0,
+          "bodyFrequencyHz": 500,
+          "brightnessPct": 65,
+          "decayMs": 1070,
+          "dispersionPct": 0,
+          "filter": {
+            "cutoffHz": 8000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "pickDepthPct": 65,
+          "pickPositionPct": 25
+        },
         "sample": {
           "amp": {
             "gainPct": 286,
@@ -1132,6 +2325,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1139,6 +2333,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1146,6 +2341,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1153,6 +2349,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1160,6 +2357,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1167,6 +2365,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1174,6 +2373,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1181,6 +2381,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1232,15 +2433,191 @@
             "pulseWidthPct": 50,
             "waveform": "square"
           }
+        },
+        "tileStamp": {
+          "level": null,
+          "tuneCents": 0,
+          "tuneSemis": 0
         },
         "type": "none"
       },
       {
         "autoName": true,
+        "drum": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 0,
+            "releaseMs": 30,
+            "sustainPct": 100
+          },
+          "assignments": [],
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "followPitch": false,
+          "followTranspose": false,
+          "velocityLevels": {
+            "high": 120,
+            "low": 45,
+            "medium": 85
+          },
+          "voices": [
+            {
+              "attackMs": 0,
+              "decayMs": 420,
+              "levelPct": 100,
+              "noiseMixPct": 12,
+              "sound": "kick",
+              "sweepMs": 55,
+              "sweepSemis": 24,
+              "tonePct": 35,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 220,
+              "levelPct": 100,
+              "noiseMixPct": 80,
+              "sound": "snare",
+              "sweepMs": 25,
+              "sweepSemis": 3,
+              "tonePct": 70,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 85,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "closed_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 90,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 650,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "open_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 85,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 500,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "low_tom",
+              "sweepMs": 70,
+              "sweepSemis": 8,
+              "tonePct": 50,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 320,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "high_tom",
+              "sweepMs": 50,
+              "sweepSemis": 6,
+              "tonePct": 60,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 240,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "clap",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 95,
+              "levelPct": 100,
+              "noiseMixPct": 35,
+              "sound": "rim",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            }
+          ]
+        },
+        "fm": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 5,
+            "decayMs": 300,
+            "releaseMs": 350,
+            "sustainPct": 70
+          },
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "index": 50,
+          "indexEnv": {
+            "attackMs": 0,
+            "decayMs": 250,
+            "releaseMs": 120,
+            "sustainPct": 20
+          },
+          "modMixPct": 0,
+          "modShapePct": 0,
+          "ratio": "2",
+          "ratioFineCents": 0,
+          "velocityToIndexPct": 0
+        },
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
         "midi": {
           "channel": 1,
           "enabled": false,
           "velocity": 100
+        },
+        "midiDrum": {
+          "assignments": [],
+          "channel": 10,
+          "durationMs": 100,
+          "enabled": false,
+          "tileNote": 36,
+          "tileVelocity": 100
         },
         "mixer": {
           "panPos": 16,
@@ -1250,9 +2627,38 @@
         "name": "None",
         "noteBehavior": "oneshot",
         "noteOff": "cut",
-        "gateMode": "ms",
-        "gateMs": 150,
-        "gateNote": "1/16",
+        "pluck": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 300,
+            "releaseMs": 900,
+            "sustainPct": 100
+          },
+          "bodyAmountPct": 0,
+          "bodyFrequencyHz": 500,
+          "brightnessPct": 65,
+          "decayMs": 1070,
+          "dispersionPct": 0,
+          "filter": {
+            "cutoffHz": 8000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "pickDepthPct": 65,
+          "pickPositionPct": 25
+        },
         "sample": {
           "amp": {
             "gainPct": 286,
@@ -1284,6 +2690,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1291,6 +2698,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1298,6 +2706,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1305,6 +2714,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1312,6 +2722,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1319,6 +2730,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1326,6 +2738,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1333,6 +2746,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1384,15 +2798,191 @@
             "pulseWidthPct": 50,
             "waveform": "square"
           }
+        },
+        "tileStamp": {
+          "level": null,
+          "tuneCents": 0,
+          "tuneSemis": 0
         },
         "type": "none"
       },
       {
         "autoName": true,
+        "drum": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 0,
+            "releaseMs": 30,
+            "sustainPct": 100
+          },
+          "assignments": [],
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "followPitch": false,
+          "followTranspose": false,
+          "velocityLevels": {
+            "high": 120,
+            "low": 45,
+            "medium": 85
+          },
+          "voices": [
+            {
+              "attackMs": 0,
+              "decayMs": 420,
+              "levelPct": 100,
+              "noiseMixPct": 12,
+              "sound": "kick",
+              "sweepMs": 55,
+              "sweepSemis": 24,
+              "tonePct": 35,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 220,
+              "levelPct": 100,
+              "noiseMixPct": 80,
+              "sound": "snare",
+              "sweepMs": 25,
+              "sweepSemis": 3,
+              "tonePct": 70,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 85,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "closed_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 90,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 650,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "open_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 85,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 500,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "low_tom",
+              "sweepMs": 70,
+              "sweepSemis": 8,
+              "tonePct": 50,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 320,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "high_tom",
+              "sweepMs": 50,
+              "sweepSemis": 6,
+              "tonePct": 60,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 240,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "clap",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 95,
+              "levelPct": 100,
+              "noiseMixPct": 35,
+              "sound": "rim",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            }
+          ]
+        },
+        "fm": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 5,
+            "decayMs": 300,
+            "releaseMs": 350,
+            "sustainPct": 70
+          },
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "index": 50,
+          "indexEnv": {
+            "attackMs": 0,
+            "decayMs": 250,
+            "releaseMs": 120,
+            "sustainPct": 20
+          },
+          "modMixPct": 0,
+          "modShapePct": 0,
+          "ratio": "2",
+          "ratioFineCents": 0,
+          "velocityToIndexPct": 0
+        },
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
         "midi": {
           "channel": 1,
           "enabled": false,
           "velocity": 100
+        },
+        "midiDrum": {
+          "assignments": [],
+          "channel": 10,
+          "durationMs": 100,
+          "enabled": false,
+          "tileNote": 36,
+          "tileVelocity": 100
         },
         "mixer": {
           "panPos": 16,
@@ -1402,9 +2992,38 @@
         "name": "None",
         "noteBehavior": "oneshot",
         "noteOff": "cut",
-        "gateMode": "ms",
-        "gateMs": 150,
-        "gateNote": "1/16",
+        "pluck": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 300,
+            "releaseMs": 900,
+            "sustainPct": 100
+          },
+          "bodyAmountPct": 0,
+          "bodyFrequencyHz": 500,
+          "brightnessPct": 65,
+          "decayMs": 1070,
+          "dispersionPct": 0,
+          "filter": {
+            "cutoffHz": 8000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "pickDepthPct": 65,
+          "pickPositionPct": 25
+        },
         "sample": {
           "amp": {
             "gainPct": 286,
@@ -1436,6 +3055,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1443,6 +3063,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1450,6 +3071,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1457,6 +3079,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1464,6 +3087,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1471,6 +3095,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1478,6 +3103,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1485,6 +3111,7 @@
             {
               "loop": "off",
               "loopEndPct": 100,
+              "loopFadeMs": 10,
               "loopStartPct": 0,
               "path": null,
               "startPct": 0
@@ -1536,6 +3163,11 @@
             "pulseWidthPct": 50,
             "waveform": "square"
           }
+        },
+        "tileStamp": {
+          "level": null,
+          "tuneCents": 0,
+          "tuneSemis": 0
         },
         "type": "none"
       }
@@ -1543,186 +3175,6 @@
     "layers": [
       {
         "autoName": true,
-        "name": "life",
-        "paramMods": {
-          "x": [
-            null,
-            null
-          ],
-          "y": [
-            null,
-            null
-          ]
-        },
-        "link": {
-          "arp": {
-            "gatePct": 80,
-            "mode": "none",
-            "octaveSpread": 0,
-            "speed": "1/16",
-            "timing": "synced"
-          },
-          "mapping": {
-            "activate": {
-              "action": "note_on",
-              "delay": "0",
-              "retriggerCount": 0,
-              "slot": 0
-            },
-            "deactivate": {
-              "action": "note_off",
-              "delay": "0",
-              "retriggerCount": 0,
-              "slot": 0
-            },
-            "stable": {
-              "action": "none",
-              "delay": "0",
-              "retriggerCount": 0,
-              "slot": 0
-            }
-          },
-          "pitch": {
-            "highestNote": 74,
-            "lowestNote": 36,
-            "outOfRange": "clamp",
-            "root": "D",
-            "scale": "major_pentatonic",
-            "startingNote": 60
-          },
-          "scanAxis": "columns",
-          "scanDirection": "forward",
-          "scanMode": "none",
-          "scanSections": 1,
-          "scanUnit": "1/16",
-          "triggerProbabilityHighPct": 75,
-          "triggerProbabilityLowPct": 25,
-          "triggerProbabilityMap": [
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full",
-            "full"
-          ],
-          "triggerProbabilityMode": "full",
-          "x": {
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "gridOffset": 0,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "gridOffset": 0,
-              "to": 90
-            },
-            "pitch": {
-              "enabled": true,
-              "restartEachSection": false,
-              "steps": 0
-            },
-            "velocity": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 1,
-              "gridOffset": 0,
-              "to": 127
-            }
-          },
-          "y": {
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "gridOffset": 0,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "gridOffset": 0,
-              "to": 90
-            },
-            "pitch": {
-              "enabled": true,
-              "restartEachSection": false,
-              "steps": 1
-            },
-            "velocity": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 1,
-              "gridOffset": 0,
-              "to": 127
-            }
-          },
-          "seeded": false,
-          "notePreview": true
-        },
         "build": {
           "behaviorConfig": null,
           "behaviorConfigHistory": {
@@ -1874,22 +3326,8 @@
             ],
             "width": 8
           },
-          "stepRate": "1/16",
-          "seeded": false
-        }
-      },
-      {
-        "autoName": true,
-        "name": "sequencer",
-        "paramMods": {
-          "x": [
-            null,
-            null
-          ],
-          "y": [
-            null,
-            null
-          ]
+          "seeded": false,
+          "stepRate": "1/16"
         },
         "link": {
           "arp": {
@@ -1899,26 +3337,28 @@
             "speed": "1/16",
             "timing": "synced"
           },
+          "liveInst": 0,
           "mapping": {
             "activate": {
               "action": "note_on",
               "delay": "0",
               "retriggerCount": 0,
-              "slot": 1
+              "slot": 0
             },
             "deactivate": {
               "action": "note_off",
               "delay": "0",
               "retriggerCount": 0,
-              "slot": 1
+              "slot": 0
             },
             "stable": {
-              "action": "note_on",
+              "action": "none",
               "delay": "0",
               "retriggerCount": 0,
-              "slot": 1
+              "slot": 0
             }
           },
+          "notePreview": true,
           "pitch": {
             "highestNote": 74,
             "lowestNote": 36,
@@ -1929,9 +3369,11 @@
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
-          "scanMode": "scanning",
+          "scanLanes": "poly",
+          "scanMode": "none",
           "scanSections": 1,
-          "scanUnit": "1/8",
+          "scanUnit": "1/16",
+          "seeded": false,
           "triggerProbabilityHighPct": 75,
           "triggerProbabilityLowPct": 25,
           "triggerProbabilityMap": [
@@ -2056,15 +3498,28 @@
               "gridOffset": 0,
               "to": 127
             }
-          },
-          "seeded": false,
-          "notePreview": false
+          }
         },
+        "name": "life",
+        "paramMods": {
+          "x": [
+            null,
+            null
+          ],
+          "y": [
+            null,
+            null
+          ]
+        }
+      },
+      {
+        "autoName": true,
         "build": {
           "behaviorConfig": null,
           "behaviorConfigHistory": {},
           "behaviorId": "sequencer",
           "savedState": {
+            "height": 8,
             "tiles": [
               true,
               false,
@@ -2131,25 +3586,10 @@
               false,
               false
             ],
-            "height": 8,
             "width": 8
           },
-          "stepRate": "1/8",
-          "seeded": false
-        }
-      },
-      {
-        "autoName": true,
-        "name": "looper",
-        "paramMods": {
-          "x": [
-            null,
-            null
-          ],
-          "y": [
-            null,
-            null
-          ]
+          "seeded": false,
+          "stepRate": "1/8"
         },
         "link": {
           "arp": {
@@ -2159,26 +3599,28 @@
             "speed": "1/16",
             "timing": "synced"
           },
+          "liveInst": 1,
           "mapping": {
             "activate": {
               "action": "note_on",
               "delay": "0",
               "retriggerCount": 0,
-              "slot": 2
+              "slot": 1
             },
             "deactivate": {
               "action": "note_off",
               "delay": "0",
               "retriggerCount": 0,
-              "slot": 2
+              "slot": 1
             },
             "stable": {
-              "action": "none",
+              "action": "note_on",
               "delay": "0",
               "retriggerCount": 0,
-              "slot": 2
+              "slot": 1
             }
           },
+          "notePreview": false,
           "pitch": {
             "highestNote": 74,
             "lowestNote": 36,
@@ -2189,9 +3631,11 @@
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
-          "scanMode": "none",
+          "scanLanes": "poly",
+          "scanMode": "scanning",
           "scanSections": 1,
-          "scanUnit": "1/16",
+          "scanUnit": "1/8",
+          "seeded": false,
           "triggerProbabilityHighPct": 75,
           "triggerProbabilityLowPct": 25,
           "triggerProbabilityMap": [
@@ -2316,10 +3760,22 @@
               "gridOffset": 0,
               "to": 127
             }
-          },
-          "seeded": false,
-          "notePreview": true
+          }
         },
+        "name": "sequencer",
+        "paramMods": {
+          "x": [
+            null,
+            null
+          ],
+          "y": [
+            null,
+            null
+          ]
+        }
+      },
+      {
+        "autoName": true,
         "build": {
           "behaviorConfig": {
             "lengthSteps": 32,
@@ -2345,58 +3801,58 @@
               [],
               [
                 {
-                  "tile": 49,
-                  "kind": "press"
+                  "kind": "press",
+                  "tile": 49
                 }
               ],
               [
                 {
-                  "tile": 49,
-                  "kind": "release"
+                  "kind": "release",
+                  "tile": 49
                 },
                 {
-                  "tile": 42,
-                  "kind": "press"
+                  "kind": "press",
+                  "tile": 42
                 },
                 {
-                  "tile": 42,
-                  "kind": "press"
+                  "kind": "press",
+                  "tile": 42
                 }
               ],
               [],
               [
                 {
-                  "tile": 49,
-                  "kind": "press"
+                  "kind": "press",
+                  "tile": 49
                 },
                 {
-                  "tile": 42,
-                  "kind": "release"
+                  "kind": "release",
+                  "tile": 42
                 },
                 {
-                  "tile": 42,
-                  "kind": "release"
+                  "kind": "release",
+                  "tile": 42
                 }
               ],
               [],
               [
                 {
-                  "tile": 49,
-                  "kind": "release"
+                  "kind": "release",
+                  "tile": 49
                 }
               ],
               [],
               [],
               [
                 {
-                  "tile": 49,
-                  "kind": "press"
+                  "kind": "press",
+                  "tile": 49
                 }
               ],
               [
                 {
-                  "tile": 49,
-                  "kind": "release"
+                  "kind": "release",
+                  "tile": 49
                 }
               ],
               [],
@@ -2408,35 +3864,35 @@
               [],
               [
                 {
-                  "tile": 49,
-                  "kind": "press"
+                  "kind": "press",
+                  "tile": 49
                 },
                 {
-                  "tile": 49,
-                  "kind": "release"
+                  "kind": "release",
+                  "tile": 49
                 },
                 {
-                  "tile": 42,
-                  "kind": "press"
+                  "kind": "press",
+                  "tile": 42
                 }
               ],
               [],
               [
                 {
-                  "tile": 42,
-                  "kind": "release"
+                  "kind": "release",
+                  "tile": 42
                 }
               ],
               [
                 {
-                  "tile": 49,
-                  "kind": "press"
+                  "kind": "press",
+                  "tile": 49
                 }
               ],
               [
                 {
-                  "tile": 49,
-                  "kind": "release"
+                  "kind": "release",
+                  "tile": 49
                 }
               ],
               [],
@@ -2444,22 +3900,8 @@
               []
             ]
           },
-          "stepRate": "1/16",
-          "seeded": false
-        }
-      },
-      {
-        "autoName": true,
-        "name": "sequencer",
-        "paramMods": {
-          "x": [
-            null,
-            null
-          ],
-          "y": [
-            null,
-            null
-          ]
+          "seeded": false,
+          "stepRate": "1/16"
         },
         "link": {
           "arp": {
@@ -2469,39 +3911,43 @@
             "speed": "1/16",
             "timing": "synced"
           },
+          "liveInst": 2,
           "mapping": {
             "activate": {
               "action": "note_on",
               "delay": "0",
               "retriggerCount": 0,
-              "slot": 3
+              "slot": 2
             },
             "deactivate": {
               "action": "note_off",
               "delay": "0",
               "retriggerCount": 0,
-              "slot": 3
+              "slot": 2
             },
             "stable": {
-              "action": "note_on",
+              "action": "none",
               "delay": "0",
               "retriggerCount": 0,
-              "slot": 3
+              "slot": 2
             }
           },
+          "notePreview": true,
           "pitch": {
             "highestNote": 74,
-            "lowestNote": 31,
+            "lowestNote": 36,
             "outOfRange": "clamp",
             "root": "D",
             "scale": "major_pentatonic",
-            "startingNote": 36
+            "startingNote": 60
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
-          "scanMode": "scanning",
+          "scanLanes": "poly",
+          "scanMode": "none",
           "scanSections": 1,
           "scanUnit": "1/16",
+          "seeded": false,
           "triggerProbabilityHighPct": 75,
           "triggerProbabilityLowPct": 25,
           "triggerProbabilityMap": [
@@ -2626,15 +4072,28 @@
               "gridOffset": 0,
               "to": 127
             }
-          },
-          "seeded": false,
-          "notePreview": false
+          }
         },
+        "name": "looper",
+        "paramMods": {
+          "x": [
+            null,
+            null
+          ],
+          "y": [
+            null,
+            null
+          ]
+        }
+      },
+      {
+        "autoName": true,
         "build": {
           "behaviorConfig": null,
           "behaviorConfigHistory": {},
           "behaviorId": "sequencer",
           "savedState": {
+            "height": 8,
             "tiles": [
               false,
               true,
@@ -2701,25 +4160,10 @@
               false,
               false
             ],
-            "height": 8,
             "width": 8
           },
-          "stepRate": "1/1",
-          "seeded": false
-        }
-      },
-      {
-        "autoName": true,
-        "name": "none",
-        "paramMods": {
-          "x": [
-            null,
-            null
-          ],
-          "y": [
-            null,
-            null
-          ]
+          "seeded": false,
+          "stepRate": "1/1"
         },
         "link": {
           "arp": {
@@ -2729,6 +4173,198 @@
             "speed": "1/16",
             "timing": "synced"
           },
+          "liveInst": 3,
+          "mapping": {
+            "activate": {
+              "action": "note_on",
+              "delay": "0",
+              "retriggerCount": 0,
+              "slot": 3
+            },
+            "deactivate": {
+              "action": "note_off",
+              "delay": "0",
+              "retriggerCount": 0,
+              "slot": 3
+            },
+            "stable": {
+              "action": "note_on",
+              "delay": "0",
+              "retriggerCount": 0,
+              "slot": 3
+            }
+          },
+          "notePreview": false,
+          "pitch": {
+            "highestNote": 74,
+            "lowestNote": 31,
+            "outOfRange": "clamp",
+            "root": "D",
+            "scale": "major_pentatonic",
+            "startingNote": 36
+          },
+          "scanAxis": "columns",
+          "scanDirection": "forward",
+          "scanLanes": "poly",
+          "scanMode": "scanning",
+          "scanSections": 1,
+          "scanUnit": "1/16",
+          "seeded": false,
+          "triggerProbabilityHighPct": 75,
+          "triggerProbabilityLowPct": 25,
+          "triggerProbabilityMap": [
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full"
+          ],
+          "triggerProbabilityMode": "full",
+          "x": {
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "gridOffset": 0,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "gridOffset": 0,
+              "to": 90
+            },
+            "pitch": {
+              "enabled": true,
+              "restartEachSection": false,
+              "steps": 0
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "gridOffset": 0,
+              "to": 127
+            }
+          },
+          "y": {
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "gridOffset": 0,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "gridOffset": 0,
+              "to": 90
+            },
+            "pitch": {
+              "enabled": true,
+              "restartEachSection": false,
+              "steps": 1
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "gridOffset": 0,
+              "to": 127
+            }
+          }
+        },
+        "name": "sequencer",
+        "paramMods": {
+          "x": [
+            null,
+            null
+          ],
+          "y": [
+            null,
+            null
+          ]
+        }
+      },
+      {
+        "autoName": true,
+        "build": {
+          "behaviorConfig": null,
+          "behaviorConfigHistory": {},
+          "behaviorId": "none",
+          "seeded": false
+        },
+        "link": {
+          "arp": {
+            "gatePct": 80,
+            "mode": "none",
+            "octaveSpread": 0,
+            "speed": "1/16",
+            "timing": "synced"
+          },
+          "liveInst": 4,
           "mapping": {
             "activate": {
               "action": "note_on",
@@ -2749,6 +4385,7 @@
               "slot": 4
             }
           },
+          "notePreview": false,
           "pitch": {
             "highestNote": 74,
             "lowestNote": 36,
@@ -2759,9 +4396,11 @@
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
+          "scanLanes": "poly",
           "scanMode": "none",
           "scanSections": 1,
           "scanUnit": "1/16",
+          "seeded": false,
           "triggerProbabilityHighPct": 75,
           "triggerProbabilityLowPct": 25,
           "triggerProbabilityMap": [
@@ -2886,19 +4525,8 @@
               "gridOffset": 0,
               "to": 127
             }
-          },
-          "seeded": false,
-          "notePreview": false
+          }
         },
-        "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {},
-          "behaviorId": "none",
-          "seeded": false
-        }
-      },
-      {
-        "autoName": true,
         "name": "none",
         "paramMods": {
           "x": [
@@ -2909,6 +4537,15 @@
             null,
             null
           ]
+        }
+      },
+      {
+        "autoName": true,
+        "build": {
+          "behaviorConfig": null,
+          "behaviorConfigHistory": {},
+          "behaviorId": "none",
+          "seeded": false
         },
         "link": {
           "arp": {
@@ -2918,6 +4555,7 @@
             "speed": "1/16",
             "timing": "synced"
           },
+          "liveInst": 5,
           "mapping": {
             "activate": {
               "action": "note_on",
@@ -2938,6 +4576,7 @@
               "slot": 5
             }
           },
+          "notePreview": false,
           "pitch": {
             "highestNote": 74,
             "lowestNote": 36,
@@ -2948,9 +4587,11 @@
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
+          "scanLanes": "poly",
           "scanMode": "none",
           "scanSections": 1,
           "scanUnit": "1/16",
+          "seeded": false,
           "triggerProbabilityHighPct": 75,
           "triggerProbabilityLowPct": 25,
           "triggerProbabilityMap": [
@@ -3075,19 +4716,8 @@
               "gridOffset": 0,
               "to": 127
             }
-          },
-          "seeded": false,
-          "notePreview": false
+          }
         },
-        "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {},
-          "behaviorId": "none",
-          "seeded": false
-        }
-      },
-      {
-        "autoName": true,
         "name": "none",
         "paramMods": {
           "x": [
@@ -3098,6 +4728,15 @@
             null,
             null
           ]
+        }
+      },
+      {
+        "autoName": true,
+        "build": {
+          "behaviorConfig": null,
+          "behaviorConfigHistory": {},
+          "behaviorId": "none",
+          "seeded": false
         },
         "link": {
           "arp": {
@@ -3107,6 +4746,7 @@
             "speed": "1/16",
             "timing": "synced"
           },
+          "liveInst": 6,
           "mapping": {
             "activate": {
               "action": "note_on",
@@ -3127,6 +4767,7 @@
               "slot": 6
             }
           },
+          "notePreview": false,
           "pitch": {
             "highestNote": 74,
             "lowestNote": 36,
@@ -3137,9 +4778,11 @@
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
+          "scanLanes": "poly",
           "scanMode": "none",
           "scanSections": 1,
           "scanUnit": "1/16",
+          "seeded": false,
           "triggerProbabilityHighPct": 75,
           "triggerProbabilityLowPct": 25,
           "triggerProbabilityMap": [
@@ -3264,19 +4907,8 @@
               "gridOffset": 0,
               "to": 127
             }
-          },
-          "seeded": false,
-          "notePreview": false
+          }
         },
-        "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {},
-          "behaviorId": "none",
-          "seeded": false
-        }
-      },
-      {
-        "autoName": true,
         "name": "none",
         "paramMods": {
           "x": [
@@ -3287,6 +4919,15 @@
             null,
             null
           ]
+        }
+      },
+      {
+        "autoName": true,
+        "build": {
+          "behaviorConfig": null,
+          "behaviorConfigHistory": {},
+          "behaviorId": "none",
+          "seeded": false
         },
         "link": {
           "arp": {
@@ -3296,6 +4937,7 @@
             "speed": "1/16",
             "timing": "synced"
           },
+          "liveInst": 7,
           "mapping": {
             "activate": {
               "action": "note_on",
@@ -3316,6 +4958,7 @@
               "slot": 7
             }
           },
+          "notePreview": false,
           "pitch": {
             "highestNote": 74,
             "lowestNote": 36,
@@ -3326,9 +4969,11 @@
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
+          "scanLanes": "poly",
           "scanMode": "none",
           "scanSections": 1,
           "scanUnit": "1/16",
+          "seeded": false,
           "triggerProbabilityHighPct": 75,
           "triggerProbabilityLowPct": 25,
           "triggerProbabilityMap": [
@@ -3453,15 +5098,18 @@
               "gridOffset": 0,
               "to": 127
             }
-          },
-          "seeded": false,
-          "notePreview": false
+          }
         },
-        "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {},
-          "behaviorId": "none",
-          "seeded": false
+        "name": "none",
+        "paramMods": {
+          "x": [
+            null,
+            null
+          ],
+          "y": [
+            null,
+            null
+          ]
         }
       }
     ],
@@ -3515,6 +5163,7 @@
         "target": null
       }
     ],
+    "mainFont": "octessera",
     "masterVolume": 73,
     "midi": {
       "clockInEnabled": false,
@@ -3522,6 +5171,8 @@
       "enabled": false,
       "inId": null,
       "notesIn": true,
+      "notesInTranspose": false,
+      "notesThru": false,
       "outId": null,
       "respondToStartStop": true,
       "sendInstruments": "midi",
@@ -3685,28 +5336,8 @@
       }
     },
     "numericDisplayMode": "bar",
-    "mainFont": "octessera",
-    "smallFont": "octessera",
-    "homeVisual": "scope",
-    "perfViewOnBack": true,
     "perfViewAtBoot": false,
-    "recording": {
-      "maxMinutes": 10
-    },
-    "rollingBackups": true,
-    "sampleFavouriteDirs": [],
-    "screenSleepSeconds": 60,
-    "shiftAuxBindings": {
-      "aux1": null,
-      "aux2": null,
-      "aux3": null
-    },
-    "sound": {
-      "optimizeFor": "latency",
-      "velocityCurve": "linear",
-      "velocityScalePct": 100,
-      "voiceStealingMode": "auto-balanced"
-    },
+    "perfViewOnBack": true,
     "playFx": {
       "assignments": [
         {
@@ -3816,6 +5447,25 @@
       }
     },
     "playMode": "fx",
+    "randomSeed": 1,
+    "recording": {
+      "maxMinutes": 10
+    },
+    "rollingBackups": true,
+    "sampleFavouriteDirs": [],
+    "screenSleepSeconds": 60,
+    "shiftAuxBindings": {
+      "aux1": null,
+      "aux2": null,
+      "aux3": null
+    },
+    "smallFont": "octessera",
+    "sound": {
+      "optimizeFor": "latency",
+      "velocityCurve": "linear",
+      "velocityScalePct": 100,
+      "voiceStealingMode": "auto-balanced"
+    },
     "transport": {
       "bpm": 120,
       "swingA": 4,
@@ -3825,6 +5475,9 @@
       "dataRole": "gadget",
       "midiOutEnabled": false
     },
+    "wifi": {
+      "enabled": true
+    },
     "xy": {
       "smoothingMs": 80,
       "x": null,
@@ -3832,8 +5485,7 @@
       "y": null,
       "yInvert": false
     },
-    "xyRelease": "sample-hold",
-    "randomSeed": 1
+    "xyRelease": "sample-hold"
   },
   "schemaVersion": 2,
   "system": {

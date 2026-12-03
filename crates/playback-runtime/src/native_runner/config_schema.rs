@@ -7,11 +7,7 @@ use super::{
 mod derived_names;
 mod missing_field_defaults;
 
-pub(super) use missing_field_defaults::normalize_missing_tile_stamps;
-use missing_field_defaults::{
-    default_missing_instrument_blocks_in_full_config, normalize_missing_fm_fields,
-    normalize_missing_pluck_fields, normalize_missing_usb_data_role,
-};
+use missing_field_defaults::default_missing_instrument_blocks_in_full_config;
 
 pub(super) const CONFIG_KIND: &str = "octessera.config";
 pub(super) const PATCH_KIND: &str = "octessera.patch";
@@ -34,13 +30,9 @@ pub(super) fn prepare_config_payload(
     if !has_global_lfo_bank(&input) {
         return Err("runtimeConfig.linkLfos must be supplied in a v2 full config".into());
     }
-    normalize_missing_usb_data_role(&mut input);
     validate_supplied_audio_outputs(&input)?;
     default_missing_instrument_blocks_in_full_config(&mut input);
-    normalize_missing_tile_stamps(&mut input);
-    normalize_missing_pluck_fields(&mut input);
     super::drum_config::normalize_complete_voice_bank(&mut input);
-    normalize_missing_fm_fields(&mut input);
     let mut payload = merge_values(current, &input);
     derived_names::canonicalize_merged_payload_names(&mut payload, &input);
     discard_incompatible_layer_state(&mut payload, &input, current);
@@ -66,16 +58,10 @@ pub(super) fn prepare_patch_payload(
     validate_canonical_lfo_bank_shape(&input)?;
     let mut validation_template = current.clone();
     default_missing_instrument_blocks_in_full_config(&mut validation_template);
-    normalize_missing_pluck_fields(&mut validation_template);
     super::drum_config::normalize_complete_voice_bank(&mut validation_template);
-    normalize_missing_fm_fields(&mut validation_template);
-    normalize_missing_pluck_fields(&mut input);
     validate_portable_patch_fields(&input, &validation_template)?;
-    normalize_missing_usb_data_role(&mut input);
     strip_device_audio_fields(&mut input);
     super::drum_config::normalize_complete_voice_bank(&mut input);
-    normalize_missing_fm_fields(&mut input);
-    normalize_missing_tile_stamps(&mut input);
     let mut patch = patch_payload_from_payload(input)?;
     super::random_streams::default_missing_seed_fields(&mut patch);
     let mut payload = merge_values(current, &patch);
