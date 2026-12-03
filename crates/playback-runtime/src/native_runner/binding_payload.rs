@@ -147,7 +147,7 @@ pub(super) fn supported_param_binding_key(key: &str) -> bool {
         return true;
     }
     parse_instrument_binding_key(key)
-        .is_some_and(|(_, field)| super::modulation::instrument_field_kind(field).is_some())
+        .is_some_and(|(_, field)| super::modulation::instrument_field_target(field).is_some())
 }
 
 pub(super) fn supported_aux_turn_key(key: &str) -> bool {

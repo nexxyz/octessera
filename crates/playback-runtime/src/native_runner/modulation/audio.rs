@@ -31,37 +31,8 @@ pub(crate) fn is_live_link_lfo_target(key: &str) -> bool {
             .strip_prefix("params.")
             .is_some_and(|field| realtime_safe_fx_param_id(field).is_some());
     }
-    parse_instrument_binding_key(key).is_some_and(|(_index, field)| {
-        matches!(
-            field,
-            "mixer.volume"
-                | "mixer.panPos"
-                | "fm.index"
-                | "fm.amp.gainPct"
-                | "fm.filter.cutoffHz"
-                | "fm.filter.resonance"
-                | "pluck.amp.gainPct"
-                | "pluck.decayMs"
-                | "pluck.brightnessPct"
-                | "pluck.filter.cutoffHz"
-                | "pluck.filter.resonance"
-                | "drum.amp.gainPct"
-                | "drum.filter.cutoffHz"
-                | "drum.filter.resonance"
-                | "synth.osc1.levelPct"
-                | "synth.osc2.levelPct"
-                | "synth.osc1.detuneCents"
-                | "synth.osc2.detuneCents"
-                | "synth.osc1.pulseWidthPct"
-                | "synth.osc2.pulseWidthPct"
-                | "synth.amp.gainPct"
-                | "synth.filter.cutoffHz"
-                | "synth.filter.resonance"
-                | "sample.amp.gainPct"
-                | "sample.filter.cutoffHz"
-                | "sample.filter.resonance"
-        )
-    })
+    parse_instrument_binding_key(key)
+        .is_some_and(|(_index, field)| super::target_table::instrument_field_is_live(field))
 }
 
 pub(in crate::native_runner) fn realtime_safe_fx_param_id(field: &str) -> Option<FxParamId> {

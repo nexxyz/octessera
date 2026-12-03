@@ -92,7 +92,7 @@ fn classify_instrument_key(
     if index >= INSTRUMENT_COUNT {
         return None;
     }
-    let (value_kind, additive) = super::target_table::instrument_field_kind(field)?;
+    let (value_kind, mode) = super::target_table::instrument_field_target(field)?;
     let endpoint = if matches!(field, "mixer.volume" | "mixer.panPos") {
         Endpoint::InstrumentMixer { index }
     } else {
@@ -101,15 +101,7 @@ fn classify_instrument_key(
             field: field.into(),
         }
     };
-    Some((
-        value_kind,
-        if additive {
-            TargetMode::Numeric
-        } else {
-            TargetMode::Discrete
-        },
-        endpoint,
-    ))
+    Some((value_kind, mode, endpoint))
 }
 
 fn classify_bus_key(index: usize, field: &str) -> Option<(TargetValueKind, TargetMode, Endpoint)> {
@@ -127,16 +119,8 @@ fn classify_bus_key(index: usize, field: &str) -> Option<(TargetValueKind, Targe
         (slot, TargetValueKind::Enum, TargetMode::Discrete)
     } else {
         let (slot, field) = parse_fx_slot_field(field)?;
-        let (value_kind, exclusive) = super::target_table::fx_field_kind(field)?;
-        (
-            slot,
-            value_kind,
-            if exclusive {
-                TargetMode::Discrete
-            } else {
-                TargetMode::Numeric
-            },
-        )
+        let (value_kind, mode) = super::target_table::fx_field_target(field)?;
+        (slot, value_kind, mode)
     };
     Some((
         value_kind,
@@ -158,16 +142,7 @@ fn classify_global_fx_key(
     let (value_kind, mode) = if field == "type" {
         (TargetValueKind::Enum, TargetMode::Discrete)
     } else {
-        let field = field.strip_prefix("params.")?;
-        let (value_kind, exclusive) = super::target_table::fx_field_kind(field)?;
-        (
-            value_kind,
-            if exclusive {
-                TargetMode::Discrete
-            } else {
-                TargetMode::Numeric
-            },
-        )
+        super::target_table::fx_field_target(field.strip_prefix("params.")?)?
     };
     Some((value_kind, mode, Endpoint::GlobalFxSlot { slot: index }))
 }
@@ -177,16 +152,9 @@ fn classify_play_key(key: &str) -> Option<(TargetValueKind, TargetMode)> {
         return Some((TargetValueKind::Enum, TargetMode::Discrete));
     }
     let field = key.strip_prefix("play.fx.params.")?;
-    if !super::target_table::play_field_is_known(field) {
-        return None;
-    }
     Some((
         TargetValueKind::Numeric,
-        if super::target_table::play_field_is_exclusive(field) {
-            TargetMode::Discrete
-        } else {
-            TargetMode::Numeric
-        },
+        super::target_table::play_field_mode(field)?,
     ))
 }
 
