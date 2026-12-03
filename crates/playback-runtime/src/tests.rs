@@ -6,6 +6,7 @@ mod oled_runtime;
 mod oled_runtime_compat;
 mod oled_runtime_fixtures;
 mod oled_runtime_invariant;
+mod one_shot_note_off_stamp;
 mod presented_runtime_error;
 mod recording;
 mod retried_save_failure;

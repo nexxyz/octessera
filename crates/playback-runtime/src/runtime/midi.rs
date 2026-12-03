@@ -143,19 +143,22 @@ impl PlaybackRuntime {
                 }
             }
             MusicalEvent::NoteOff { channel, note } => {
-                // A note-off that cuts a one-shot before its length is its end; the one it had
-                // scheduled must not send a second.
+                // A note-off that reaches a one-shot before its length ends is its only end, at
+                // the earlier of its own stamp and the one-shot's scheduled end.
                 let note_off = [0x80 | (channel & 0x0F), note.min(127), 0];
                 let pending = self.scheduled_note_offs.len();
-                self.scheduled_note_offs
-                    .retain(|message| message.bytes != note_off);
+                let mut at = self.sequenced_at;
+                self.scheduled_note_offs.retain(|message| {
+                    let pending = message.bytes == note_off;
+                    if pending {
+                        if let (Some(off), Some(cut)) = (message.at, at) {
+                            at = Some(off.min(cut));
+                        }
+                    }
+                    !pending
+                });
                 self.scheduled_note_offs_dirty |= self.scheduled_note_offs.len() != pending;
-                self.send_midi_message(
-                    &note_off,
-                    self.sequenced_at,
-                    RuntimeOperation::MidiEvent,
-                    host,
-                )?;
+                self.send_midi_message(&note_off, at, RuntimeOperation::MidiEvent, host)?;
             }
             MusicalEvent::Cc {
                 channel,
