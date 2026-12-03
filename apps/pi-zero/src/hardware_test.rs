@@ -34,9 +34,9 @@ pub(crate) fn run_noise_only() -> bool {
         None
     } else {
         let mut fault = HardwareFault::new();
-        match claim_encoders(&mut fault) {
-            Some(encoders) => Some(encoders),
-            None => return fail(format!("encoder init failed: {}", fault.summary())),
+        match claim_encoders(|id, error| fault.push(id, error)) {
+            Ok(encoders) => Some(encoders),
+            Err(_) => return fail(format!("encoder init failed: {}", fault.summary())),
         }
     };
     let outcome = input_idle_noise_check(

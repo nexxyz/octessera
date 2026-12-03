@@ -36,7 +36,7 @@ H618 offsets use the established `port base + pin` mapping (`PC12 = 76`,
 | SW4 aux3 | 37 / PI16 / 272 | 18 / PH4 / 228 | 15 / PI5 / 261 | available |
 
 The Orange event boundary reverses all four literal board A/B directions; the
-Raspberry path remains `rppal`-based. The AUX2 switch line is UART0 TX until
+Raspberry path remains `rppal`-based. The `SW3` (aux2) switch line is UART0 TX until
 the input-routing overlay disables UART0; without it, startup shows
 `HARDWARE FAULT` naming the encoders and the key signal, as a Raspberry does
 for any control line it cannot claim. Switch debounce is 45 ms.

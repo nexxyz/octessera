@@ -20,14 +20,13 @@ pub(crate) fn run(
     let (interrupt, encoders) = crate::control_inputs::claim_control_inputs(&mut fault);
     let (trellis, neokey, (encoder_rx, _encoders), interrupt) =
         match (trellis, neokey, encoders, interrupt) {
-            (Some(trellis), Some(neokey), Some(encoders), Some(interrupt)) => {
+            (Some(trellis), Some(neokey), Ok(encoders), Some(interrupt)) => {
                 (trellis, neokey, encoders, interrupt)
             }
             (trellis, neokey, encoders, _) => {
                 fault.attach_outputs(trellis, neokey);
-                if let Some((events, encoders)) = encoders {
-                    fault.attach_wake_encoders(events, encoders);
-                }
+                let (events, encoders) = encoders.unwrap_or_else(|opened| opened);
+                fault.attach_wake_encoders(events, encoders);
                 enter_hardware_fault_mode(fault);
             }
         };

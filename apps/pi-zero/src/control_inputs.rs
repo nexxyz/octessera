@@ -27,39 +27,52 @@ pub(crate) type EncoderInputs = (
 /// be claimed adds its named failure to `fault`, and the caller enters hardware fault mode.
 pub(crate) fn claim_control_inputs(
     fault: &mut HardwareFault,
-) -> (Option<SeesawInterrupt>, Option<EncoderInputs>) {
+) -> (
+    Option<SeesawInterrupt>,
+    Result<EncoderInputs, EncoderInputs>,
+) {
     let interrupt = SeesawInterrupt::new()
         .map_err(|error| fault.push("SEESAW_INT", error))
         .ok();
-    (interrupt, claim_encoders(fault))
+    (interrupt, claim_encoders(|id, error| fault.push(id, error)))
 }
 
-pub(crate) fn claim_encoders(fault: &mut HardwareFault) -> Option<EncoderInputs> {
+/// Claims every encoder; `Err` carries the encoders that did open, which can still wake the
+/// hardware fault screen.
+pub(crate) fn claim_encoders(
+    on_failure: impl FnMut(&'static str, String),
+) -> Result<EncoderInputs, EncoderInputs> {
     let (event_tx, event_rx) = crate::runtime_handoff::channel();
     let event_sink = crate::encoder_queue::event_sink(event_tx);
-    let encoders = claim_each(&ENCODER_PINS, fault, |id, pins| {
+    match claim_each(&ENCODER_PINS, on_failure, |id, pins| {
         BoardEncoder::new(id, pins, event_sink.clone())
-    })?;
-    Some((event_rx, encoders))
+    }) {
+        Ok(encoders) => Ok((event_rx, encoders)),
+        Err(opened) => Err((event_rx, opened)),
+    }
 }
 
 fn claim_each<P, E>(
     pins: &[P; 1 + platform_core::AUX_ENCODER_COUNT],
-    fault: &mut HardwareFault,
+    mut on_failure: impl FnMut(&'static str, String),
     mut claim: impl FnMut(&'static str, &P) -> Result<E, String>,
-) -> Option<Vec<E>> {
+) -> Result<Vec<E>, Vec<E>> {
     let mut encoders = Vec::new();
     let mut complete = true;
     for (id, pins) in ENCODER_IDS.into_iter().zip(pins) {
         match claim(id, pins) {
             Ok(encoder) => encoders.push(encoder),
             Err(error) => {
-                fault.push(id, error);
+                on_failure(id, error);
                 complete = false;
             }
         }
     }
-    complete.then_some(encoders)
+    if complete {
+        Ok(encoders)
+    } else {
+        Err(encoders)
+    }
 }
 
 #[cfg(test)]

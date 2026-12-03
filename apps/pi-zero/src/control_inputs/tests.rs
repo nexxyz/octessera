@@ -19,29 +19,57 @@ fn encoders_not_found() -> (&'static str, Vec<String>) {
 }
 
 #[test]
-fn a_failed_encoder_line_enters_hardware_fault_mode_naming_the_encoders() {
+fn a_failed_encoder_line_enters_hardware_fault_mode_and_the_opened_encoders_wake_it() {
     let mut fault = HardwareFault::new();
+    let (event_tx, event_rx) = crate::runtime_handoff::channel();
+    let event_sink = crate::encoder_queue::event_sink(event_tx);
     let mut tried = Vec::new();
-    let claimed = claim_each(&ENCODER_PINS, &mut fault, |id, _| {
-        tried.push(id);
-        if id == "encoder_aux_2" {
-            Err(BUSY.to_string())
-        } else {
-            Ok(id)
-        }
-    });
-    assert!(claimed.is_none());
+    let claimed = claim_each(
+        &ENCODER_PINS,
+        |id, error| fault.push(id, error),
+        |id, _| {
+            tried.push(id);
+            if id == "encoder_aux_2" {
+                Err(BUSY.to_string())
+            } else {
+                Ok((id, event_sink.clone()))
+            }
+        },
+    );
+    drop(event_sink);
+    let Err(opened) = claimed else {
+        panic!("a failed encoder line must not claim the encoders as complete");
+    };
     assert_eq!(tried, ENCODER_IDS);
+    assert_eq!(
+        opened.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
+        ["encoder_main", "encoder_aux_1", "encoder_aux_3"]
+    );
     assert!(!retries_audio(&fault));
     assert_eq!(fault_screen(&fault), encoders_not_found());
+
+    let (_, aux_3) = &opened[2];
+    aux_3(HardwareEvent::EncoderPress {
+        id: "encoder_aux_3",
+    });
+    fault.attach_wake_encoders(event_rx, opened);
+    assert!(matches!(
+        fault.wake_events().map(|events| events.try_recv()),
+        Some(Ok(HardwareEvent::EncoderPress {
+            id: "encoder_aux_3"
+        }))
+    ));
 }
 
 #[test]
 fn every_encoder_claims_in_main_then_aux_order() {
-    let mut fault = HardwareFault::new();
-    let claimed = claim_each(&ENCODER_PINS, &mut fault, |id, _| Ok(id));
+    let claimed = claim_each(
+        &ENCODER_PINS,
+        |id, error| panic!("{id} failed: {error}"),
+        |id, _| Ok(id),
+    );
     assert_eq!(
-        claimed,
+        claimed.ok(),
         Some(vec![
             "encoder_main",
             "encoder_aux_1",
@@ -52,7 +80,7 @@ fn every_encoder_claims_in_main_then_aux_order() {
 }
 
 #[test]
-fn a_failed_seesaw_interrupt_line_enters_hardware_fault_mode_naming_the_key_signal() {
+fn the_seesaw_interrupt_fault_screen_names_the_key_signal() {
     let mut fault = HardwareFault::new();
     fault.push("SEESAW_INT", BUSY.to_string());
     assert!(!retries_audio(&fault));

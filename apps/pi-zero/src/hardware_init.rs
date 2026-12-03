@@ -33,7 +33,7 @@ pub(crate) fn init_hardware() -> Result<HardwareDevices, Box<HardwareFault>> {
     let (input_interrupt, encoders) = claim_control_inputs(&mut fault);
 
     match (i2c_bus, trellis, neokey, input_interrupt, encoders) {
-        (Some(_i2c_bus), Some(trellis), Some(neokey), Some(input_interrupt), Some(encoders))
+        (Some(_i2c_bus), Some(trellis), Some(neokey), Some(input_interrupt), Ok(encoders))
             if fault.is_empty() =>
         {
             Ok(HardwareDevices {
@@ -46,9 +46,8 @@ pub(crate) fn init_hardware() -> Result<HardwareDevices, Box<HardwareFault>> {
         }
         (_, trellis, neokey, _, encoders) => {
             fault.attach_outputs(trellis, neokey);
-            if let Some((events, encoders)) = encoders {
-                fault.attach_wake_encoders(events, encoders);
-            }
+            let (events, encoders) = encoders.unwrap_or_else(|opened| opened);
+            fault.attach_wake_encoders(events, encoders);
             Err(Box::new(fault))
         }
     }

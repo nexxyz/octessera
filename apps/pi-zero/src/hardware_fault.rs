@@ -72,10 +72,11 @@ impl HardwareFault {
     }
 
     pub(crate) fn open_wake_encoders(&mut self) {
-        match crate::control_inputs::claim_encoders(&mut HardwareFault::new()) {
-            Some((events, encoders)) => self.attach_wake_encoders(events, encoders),
-            None => eprintln!("hardware fault encoders unavailable; screen stays on"),
-        }
+        let (events, encoders) = crate::control_inputs::claim_encoders(|id, error| {
+            eprintln!("hardware fault wake input {id} unavailable: {error}")
+        })
+        .unwrap_or_else(|opened| opened);
+        self.attach_wake_encoders(events, encoders);
     }
 
     pub(crate) fn adopt_boot_handoff_oled(&mut self) {
