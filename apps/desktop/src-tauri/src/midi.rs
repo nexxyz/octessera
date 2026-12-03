@@ -143,12 +143,14 @@ fn open_input(
 /// Lists the inputs once a second while a Notes In port is picked, as the boards watch their
 /// MIDI devices (midir reports no disconnects), and when that port's device was unplugged or is
 /// plugged back in opens it again here, off the runtime's thread, and hands `plug_change` the
-/// port and whether it connected.
+/// port and whether it connected when that differs from the last time; a listed port that fails
+/// to open is tried again each check without another report.
 pub(crate) fn spawn_input_watch(
     midi_in: MidiInputSlot,
     handler: MidiInputHandler,
     plug_change: impl Fn(String, Result<bool, String>) + Send + 'static,
 ) {
+    let mut reported = None;
     let watch = move || loop {
         std::thread::sleep(INPUT_CHECK_INTERVAL);
         let Some(before) = midi_in.lock().ok().and_then(|guard| picked_port(&guard)) else {
@@ -164,7 +166,9 @@ pub(crate) fn spawn_input_watch(
             .and_then(|guard| plug_changed(&guard, &before, &listed));
         if let Some(id) = changed {
             if let Some(connected) = reconnect_input(&id, &midi_in, &handler) {
-                plug_change(id, connected);
+                if outcome_changed(&mut reported, &id, &connected) {
+                    plug_change(id, connected);
+                }
             }
         }
     };
@@ -174,6 +178,21 @@ pub(crate) fn spawn_input_watch(
     {
         eprintln!("MIDI input watch unavailable: {error}");
     }
+}
+
+/// Whether reopening `id` turned out other than it last `reported`, which then takes it.
+fn outcome_changed(
+    reported: &mut Option<(String, Result<bool, String>)>,
+    id: &str,
+    outcome: &Result<bool, String>,
+) -> bool {
+    let changed = reported
+        .as_ref()
+        .is_none_or(|(last_id, last)| last_id != id || last != outcome);
+    if changed {
+        *reported = Some((id.to_string(), outcome.clone()));
+    }
+    changed
 }
 
 /// The picked port and whether it is connected.

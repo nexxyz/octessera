@@ -1,4 +1,4 @@
-use super::{close_input, keep_picked, plug_changed, port_ids, port_position};
+use super::{close_input, keep_picked, outcome_changed, plug_changed, port_ids, port_position};
 use std::cell::RefCell;
 
 fn names(names: &[&str]) -> Vec<String> {
@@ -101,4 +101,17 @@ fn a_picked_port_that_failed_to_open_stays_picked_for_the_next_check() {
 
     assert_eq!(result, Err("busy".into()));
     assert_eq!(slot, Some(("name:Keys".into(), None)));
+}
+
+/// A port listed but held by another program fails to reopen on every check; only a change in
+/// how the reopen turns out is reported.
+#[test]
+fn a_failed_reopen_is_reported_only_when_its_outcome_changes() {
+    let mut reported = None;
+    let busy = Err::<bool, String>("port busy".into());
+    assert!(outcome_changed(&mut reported, "name:Keys", &busy));
+    assert!(!outcome_changed(&mut reported, "name:Keys", &busy));
+    assert!(outcome_changed(&mut reported, "name:Keys", &Ok(true)));
+    assert!(outcome_changed(&mut reported, "name:Keys", &busy));
+    assert!(outcome_changed(&mut reported, "name:Pads", &busy));
 }
