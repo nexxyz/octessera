@@ -2,10 +2,10 @@ use super::{host_adapter_recording, DesktopPlaybackHostAdapter};
 use crate::desktop_platform_service::DesktopPlatformServiceKind;
 use crate::midi;
 use playback_runtime::{
-    HostAdapter, HostMessage, RuntimeAdapterError, RuntimeErrorCode, RuntimeErrorDomain,
-    RuntimeErrorFacts, RuntimeOperation, RuntimePlatformEffect, RuntimePlatformRequest,
-    RuntimeSetupPortalErrorCode, RuntimeSetupPortalPhase, RuntimeSetupPortalStatus,
-    RuntimeStoreResult, RuntimeUserDataTransferPhase, RuntimeUserDataTransferStatus,
+    HostAdapter, HostMessage, RuntimeAdapterError, RuntimeOperation, RuntimePlatformEffect,
+    RuntimePlatformRequest, RuntimeSetupPortalErrorCode, RuntimeSetupPortalPhase,
+    RuntimeSetupPortalStatus, RuntimeStoreResult, RuntimeUserDataTransferPhase,
+    RuntimeUserDataTransferStatus,
 };
 use std::process::Command;
 
@@ -36,13 +36,9 @@ impl DesktopPlaybackHostAdapter {
                 if mode.is_none() && self.preset_exists(name)? {
                     return Ok(vec![HostMessage::RuntimeResult {
                         result: RuntimeStoreResult::RuntimeFailure {
-                            error: RuntimeErrorFacts::new(
-                                RuntimeErrorDomain::Storage,
-                                RuntimeErrorCode::OperationFailed,
-                                RuntimeOperation::StoreSavePreset,
-                                Some(format!("Save {name} failed: preset already exists")),
-                            )
-                            .with_preset_name(Some(name.clone())),
+                            error: effect.failure_facts(format!(
+                                "Save {name} failed: preset already exists"
+                            )),
                         },
                     }]);
                 }
@@ -134,9 +130,7 @@ impl DesktopPlaybackHostAdapter {
             .collect()),
             RuntimePlatformEffect::UsbSdTransferStart
             | RuntimePlatformEffect::UsbSdTransferStop => Ok(vec![HostMessage::RuntimeResult {
-                result: RuntimeStoreResult::RuntimeFailure {
-                    error: request.unsupported_facts("USB SD2 transfer is Pi-only".into()),
-                },
+                result: request.unsupported_result("USB SD2 transfer is Pi-only".into()),
             }]),
             RuntimePlatformEffect::MaintenanceHold { .. } => Ok(vec![HostMessage::RuntimeResult {
                 result: RuntimeStoreResult::StoreError {
@@ -233,31 +227,23 @@ impl DesktopPlaybackHostAdapter {
                 result: open_releases_page(),
             }]),
             RuntimePlatformEffect::RestartApp => Ok(vec![HostMessage::RuntimeResult {
-                result: RuntimeStoreResult::RuntimeFailure {
-                    error: request.unsupported_facts("App restart is Pi-only".into()),
-                },
+                result: request.unsupported_result("App restart is Pi-only".into()),
             }]),
             RuntimePlatformEffect::ApplyDeviceConfig { .. } => {
                 Ok(vec![HostMessage::RuntimeResult {
-                    result: RuntimeStoreResult::RuntimeFailure {
-                        error: request.unsupported_facts("USB and HDMI apply is Pi-only".into()),
-                    },
+                    result: request.unsupported_result("USB and HDMI apply is Pi-only".into()),
                 }])
             }
             RuntimePlatformEffect::BluetoothScan { .. }
             | RuntimePlatformEffect::BluetoothDevice { .. } => {
                 Ok(vec![HostMessage::RuntimeResult {
-                    result: RuntimeStoreResult::RuntimeFailure {
-                        error: request.unsupported_facts("Bluetooth is Pi-only".into()),
-                    },
+                    result: request.unsupported_result("Bluetooth is Pi-only".into()),
                 }])
             }
             RuntimePlatformEffect::UpdateApply => Ok(vec![HostMessage::RuntimeResult {
-                result: RuntimeStoreResult::RuntimeFailure {
-                    error: request.unsupported_facts(
-                        "Desktop update apply is unsupported; use the releases page".into(),
-                    ),
-                },
+                result: request.unsupported_result(
+                    "Desktop update apply is unsupported; use the releases page".into(),
+                ),
             }]),
             RuntimePlatformEffect::Rollback => Ok(vec![HostMessage::RuntimeResult {
                 result: RuntimeStoreResult::StoreError {

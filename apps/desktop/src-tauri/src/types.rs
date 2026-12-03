@@ -1,5 +1,4 @@
 use crate::contained_audio_source::ContainedAudioSource;
-use crate::late_timed_events::late_timed_events_counter;
 use crate::recording::{RecordingEngineSource, RecordingTapState};
 use playback_runtime::{RunnerMessage, RuntimeAdapterError};
 use realtime_engine::synth::DEFAULT_AUDIO_SAMPLE_RATE;
@@ -26,7 +25,7 @@ impl SharedEngine {
     ) -> Self {
         let mut engine =
             EngineSource::with_load_status_tx(control_rx, DEFAULT_AUDIO_SAMPLE_RATE, Some(load_tx));
-        engine.set_late_timed_events_counter(late_timed_events_counter());
+        engine.set_late_timed_events_counter(rodio_engine_source::late_timed_events_counter());
         let block_samples = engine.block_frames() * usize::from(engine.channels());
         Self {
             source: Arc::new(Mutex::new(RecordingEngineSource::new(

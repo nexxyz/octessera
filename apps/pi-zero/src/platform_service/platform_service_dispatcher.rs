@@ -142,8 +142,6 @@ pub(crate) fn enqueue_job(
 
 fn failure_message(request: &RuntimePlatformRequest, message: String) -> HostMessage {
     HostMessage::RuntimeResult {
-        result: playback_runtime::RuntimeStoreResult::RuntimeFailure {
-            error: request.failure_facts(message),
-        },
+        result: request.failure_result(message),
     }
 }

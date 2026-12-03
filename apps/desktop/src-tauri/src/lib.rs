@@ -9,7 +9,6 @@ mod desktop_platform_service;
 pub mod headless;
 mod host_adapter;
 mod instance_handoff;
-mod late_timed_events;
 mod midi;
 mod persistence;
 mod recording;

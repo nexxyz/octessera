@@ -2,29 +2,24 @@ use crate::audio_prep_service::AudioPrepEnqueueResult;
 use crate::host_adapter::DesktopPlaybackHostAdapter;
 use playback_runtime::{
     apply_runtime_audio_command, MomentaryFxTypes, RuntimeAdapterError, RuntimeAudioCommand,
-    RuntimeAudioCommandHost, RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorFacts,
-    RuntimeOperation,
+    RuntimeAudioCommandHost, RuntimeOperation,
 };
-use rodio_engine_source::EngineEvent;
+use rodio_engine_source::{EngineEvent, QueueSendError};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
 pub(super) fn audio_queue_error(
-    error: rodio_engine_source::QueueSendError,
+    error: QueueSendError,
     operation: RuntimeOperation,
 ) -> RuntimeAdapterError {
-    let code = match error {
-        rodio_engine_source::QueueSendError::Full { .. } => RuntimeErrorCode::OperationFailed,
-        rodio_engine_source::QueueSendError::Disconnected { .. } => {
-            RuntimeErrorCode::AudioThreadFailed
+    match error {
+        QueueSendError::Full { .. } => {
+            RuntimeAdapterError::audio_queue_full(operation, error.to_string())
         }
-    };
-    RuntimeAdapterError::from_facts(RuntimeErrorFacts::new(
-        RuntimeErrorDomain::Audio,
-        code,
-        operation,
-        Some(error.to_string()),
-    ))
+        QueueSendError::Disconnected { .. } => {
+            RuntimeAdapterError::audio_thread_stopped(operation, error.to_string())
+        }
+    }
 }
 
 impl DesktopPlaybackHostAdapter {
@@ -128,25 +123,11 @@ impl RuntimeAudioCommandHost for DesktopPlaybackHostAdapter {
 fn prep_result(result: AudioPrepEnqueueResult, operation: &str) -> Result<(), RuntimeAdapterError> {
     match result {
         AudioPrepEnqueueResult::Accepted => Ok(()),
-        AudioPrepEnqueueResult::Full => Err(prep_queue_error(
-            playback_runtime::RuntimeErrorCode::OperationFailed,
-            format!("{operation} preparation queue is full"),
-        )),
-        AudioPrepEnqueueResult::Disconnected => Err(prep_queue_error(
-            playback_runtime::RuntimeErrorCode::AudioThreadFailed,
-            format!("{operation} preparation queue disconnected"),
-        )),
+        AudioPrepEnqueueResult::Full => {
+            Err(RuntimeAdapterError::audio_preparation_queue_full(operation))
+        }
+        AudioPrepEnqueueResult::Disconnected => Err(
+            RuntimeAdapterError::audio_preparation_queue_disconnected(operation),
+        ),
     }
-}
-
-fn prep_queue_error(
-    code: playback_runtime::RuntimeErrorCode,
-    message: String,
-) -> RuntimeAdapterError {
-    RuntimeAdapterError::from_facts(playback_runtime::RuntimeErrorFacts::new(
-        playback_runtime::RuntimeErrorDomain::Audio,
-        code,
-        playback_runtime::RuntimeOperation::AudioCommand,
-        Some(message),
-    ))
 }

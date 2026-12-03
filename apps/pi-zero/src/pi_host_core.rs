@@ -222,7 +222,7 @@ impl PiHostCore {
                 if self.pending_default_save.has_default_pending()
                     && !self.platform_service.store_writes_blocked()
                 {
-                    pending_save_failure(request)
+                    request.failure_result("Save pending, try again".into())
                 } else {
                     store_result(
                         request,
@@ -233,7 +233,7 @@ impl PiHostCore {
             }
             RuntimePlatformEffect::StoreLoadPreset { name } => {
                 if self.pending_default_save.has_default_pending() {
-                    pending_save_failure(request)
+                    request.failure_result("Save pending, try again".into())
                 } else {
                     store_result(
                         request,
@@ -367,37 +367,21 @@ pub(crate) fn usb_sd_transfer_refused(
 ) -> HostMessage {
     HostMessage::RuntimeResult {
         result: RuntimeStoreResult::RuntimeFailure {
-            error: playback_runtime::RuntimeErrorFacts::new(
-                playback_runtime::RuntimeErrorDomain::Runtime,
-                playback_runtime::RuntimeErrorCode::Unavailable,
-                playback_runtime::RuntimeOperation::RuntimeDispatch,
-                Some(message.into()),
-            )
-            .with_identity(Some(request.request_id.clone()), request.revision),
+            error: request.unavailable_facts(message.into()),
         },
     }
 }
 
 pub(crate) fn failure_message(request: &RuntimePlatformRequest, message: String) -> HostMessage {
     HostMessage::RuntimeResult {
-        result: RuntimeStoreResult::RuntimeFailure {
-            error: request.failure_facts(message),
-        },
+        result: request.failure_result(message),
     }
 }
 
 pub(crate) fn unsupported_messages(request: &RuntimePlatformRequest) -> Vec<HostMessage> {
     vec![HostMessage::RuntimeResult {
-        result: RuntimeStoreResult::RuntimeFailure {
-            error: request.unsupported_facts("unsupported on this board".into()),
-        },
+        result: request.unsupported_result("unsupported on this board".into()),
     }]
-}
-
-fn pending_save_failure(request: &RuntimePlatformRequest) -> RuntimeStoreResult {
-    RuntimeStoreResult::RuntimeFailure {
-        error: request.failure_facts("Save pending, try again".into()),
-    }
 }
 
 fn store_result<T>(
@@ -407,8 +391,6 @@ fn store_result<T>(
 ) -> RuntimeStoreResult {
     match loaded {
         Ok(value) => success(value),
-        Err(message) => RuntimeStoreResult::RuntimeFailure {
-            error: request.failure_facts(message),
-        },
+        Err(message) => request.failure_result(message),
     }
 }

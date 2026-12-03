@@ -27,6 +27,59 @@ fn system_info_job_returns_identified_typed_result() {
 }
 
 #[test]
+fn a_failed_job_answers_with_the_requests_id_and_revision() {
+    let root = crate::test_temp_dir::unique_temp_path("octessera-platform-failure-identity");
+    let store = root.join("store");
+    let path = super::super::platform_service_store::preset_patch_path(&store, "taken").unwrap();
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(&path, b"{}").unwrap();
+    let update_executor = device_update::production_executor();
+    let result = handle_job(
+        &store,
+        &root,
+        PlatformJob::new(
+            RuntimePlatformRequest::new(
+                playback_runtime::RuntimePlatformEffect::StoreSavePreset {
+                    name: "taken".into(),
+                    payload: serde_json::json!({}),
+                    mode: None,
+                    revision: 9,
+                },
+                "save-taken".into(),
+                Some(9),
+            ),
+            PlatformJobKind::SavePreset {
+                name: "taken".into(),
+                payload: serde_json::json!({}),
+                overwrite: false,
+            },
+        ),
+        update_executor.as_ref(),
+    );
+
+    let RuntimeStoreResult::Identified {
+        result,
+        request_id,
+        revision,
+    } = result
+    else {
+        panic!("expected an identified failure, got {result:?}");
+    };
+    assert_eq!((request_id.as_str(), revision), ("save-taken", Some(9)));
+    let RuntimeStoreResult::RuntimeFailure { error } = *result else {
+        panic!("expected a runtime failure, got {result:?}");
+    };
+    assert_eq!(error.request_id.as_deref(), Some("save-taken"));
+    assert_eq!(error.revision, Some(9));
+    assert_eq!(
+        error.operation,
+        playback_runtime::RuntimeOperation::StoreSavePreset
+    );
+    assert_eq!(error.preset_name.as_deref(), Some("taken"));
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[test]
 fn a_preset_save_job_refuses_to_overwrite_unless_told_to() {
     let root = crate::test_temp_dir::unique_temp_path("octessera-platform-save-overwrite");
     let store = root.join("store");

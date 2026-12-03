@@ -1,7 +1,6 @@
 //! The runtime loop both boards run on the octessera-runtime thread. Board
 //! differences are limited to audio upkeep and what a power request does.
 
-use crate::audio::LateTimedEventLog;
 use crate::encoder_queue::PendingEncoderTurns;
 use crate::hardware_runtime_scheduler::{
     is_playing, runner_tick_deadline, DisplaySnapshotDue, HardwareRuntimeScheduler,
@@ -20,6 +19,7 @@ use crate::timing_load::TimingLoad;
 use crate::ui_profile::UiProfiler;
 use octessera_hal::encoder_gpio::HardwareEvent;
 use playback_runtime::{HostMessage, NativeRunner, PlaybackRuntime};
+use rodio_engine_source::LateTimedEventLog;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
@@ -78,7 +78,7 @@ impl LoopState {
             native_scenes,
             #[cfg(feature = "profiling")]
             timing: None,
-            late_timed_events: LateTimedEventLog::new(Instant::now()),
+            late_timed_events: LateTimedEventLog::new(Instant::now(), ""),
             tick_failures: RepeatedFailureLog::default(),
             #[cfg(feature = "profiling")]
             load: TimingLoad::from_env(Instant::now())

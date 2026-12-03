@@ -118,3 +118,18 @@ pub enum RunnerMessage {
     /// Stop's cut: the host silences the internal audio at once, as Panic does.
     SilenceInternalAudio,
 }
+
+impl RunnerMessage {
+    /// What every host loads at startup before the runner builds its first menu.
+    pub fn startup_store_loads() -> Self {
+        Self::PlatformEffects {
+            effects: vec![
+                RuntimePlatformEffect::StoreLoadSystem,
+                RuntimePlatformEffect::StoreLoadDefault,
+                RuntimePlatformEffect::StoreListPresets,
+                RuntimePlatformEffect::MidiListOutputsRequest,
+                RuntimePlatformEffect::MidiListInputsRequest,
+            ],
+        }
+    }
+}

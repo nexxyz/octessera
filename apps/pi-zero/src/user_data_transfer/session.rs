@@ -20,19 +20,11 @@ impl UserDataTransferService {
             Ok(status) => identified_transfer_status(status, request),
             Err(OpenError::Unavailable(error)) => HostMessage::RuntimeResult {
                 result: RuntimeStoreResult::RuntimeFailure {
-                    error: RuntimeErrorFacts::new(
-                        RuntimeErrorDomain::Runtime,
-                        RuntimeErrorCode::Unavailable,
-                        RuntimeOperation::UserDataTransfer,
-                        Some(error),
-                    )
-                    .with_identity(Some(request.request_id.clone()), request.revision),
+                    error: request.unavailable_facts(error),
                 },
             },
             Err(OpenError::Failed(error)) => HostMessage::RuntimeResult {
-                result: RuntimeStoreResult::RuntimeFailure {
-                    error: request.failure_facts(error),
-                },
+                result: request.failure_result(error),
             },
         }
     }

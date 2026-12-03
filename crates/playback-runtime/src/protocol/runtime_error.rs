@@ -350,6 +350,39 @@ impl RuntimeAdapterError {
         Self { facts }
     }
 
+    /// A full audio queue fails only this send; the audio thread is still running.
+    pub fn audio_queue_full(operation: RuntimeOperation, message: String) -> Self {
+        Self::audio_queue(RuntimeErrorCode::OperationFailed, operation, message)
+    }
+
+    /// A disconnected audio queue means the audio thread stopped.
+    pub fn audio_thread_stopped(operation: RuntimeOperation, message: String) -> Self {
+        Self::audio_queue(RuntimeErrorCode::AudioThreadFailed, operation, message)
+    }
+
+    pub fn audio_preparation_queue_full(what: &str) -> Self {
+        Self::audio_queue_full(
+            RuntimeOperation::AudioCommand,
+            format!("{what} preparation queue is full"),
+        )
+    }
+
+    pub fn audio_preparation_queue_disconnected(what: &str) -> Self {
+        Self::audio_thread_stopped(
+            RuntimeOperation::AudioCommand,
+            format!("{what} preparation queue disconnected"),
+        )
+    }
+
+    fn audio_queue(code: RuntimeErrorCode, operation: RuntimeOperation, message: String) -> Self {
+        Self::from_facts(RuntimeErrorFacts::new(
+            RuntimeErrorDomain::Audio,
+            code,
+            operation,
+            Some(message),
+        ))
+    }
+
     pub fn into_metadata(
         self,
         domain: RuntimeErrorDomain,

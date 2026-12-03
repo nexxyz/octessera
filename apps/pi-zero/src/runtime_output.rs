@@ -3,7 +3,7 @@ use crate::initial_audio_prep::{interpret_initial_audio_prep, InitialAudioPrepBo
 use crate::pi_host_core::PiHostCore;
 use playback_runtime::{
     HostAdapter, HostMessage, NativeRunner, PlaybackRuntime, RunnerMessage, RuntimeIngest,
-    RuntimePlatformEffect, RuntimeStoreResult,
+    RuntimeStoreResult,
 };
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
@@ -36,15 +36,7 @@ pub(crate) fn initialize_host_state<H: PiRuntimeHost>(
     host: &mut H,
 ) -> Result<(), String> {
     let output = playback.dispatch_runner_messages(
-        vec![RunnerMessage::PlatformEffects {
-            effects: vec![
-                RuntimePlatformEffect::StoreLoadSystem,
-                RuntimePlatformEffect::StoreLoadDefault,
-                RuntimePlatformEffect::StoreListPresets,
-                RuntimePlatformEffect::MidiListOutputsRequest,
-                RuntimePlatformEffect::MidiListInputsRequest,
-            ],
-        }],
+        vec![RunnerMessage::startup_store_loads()],
         runner,
         host,
     )?;

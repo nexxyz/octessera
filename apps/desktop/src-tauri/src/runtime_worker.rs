@@ -1,5 +1,4 @@
 use crate::host_adapter::DesktopPlaybackHostAdapter;
-use crate::late_timed_events::LateTimedEventLog;
 use crate::types::{
     encode_runtime_responses, RuntimeMessagesPayload, RUNTIME_MESSAGES_EVENT, RUNTIME_UI_REFRESH_MS,
 };
@@ -7,6 +6,7 @@ use playback_runtime::{
     HostMessage, NativeRunner, PlaybackRuntime, RunnerMessage, RuntimeAdapterError,
     RuntimePresentationMetrics,
 };
+use rodio_engine_source::LateTimedEventLog;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -108,7 +108,7 @@ impl RuntimeWorker {
             last_ui_refresh_at: Instant::now(),
             last_snapshot_cadence_at: Instant::now(),
             last_observed_snapshot_revision: 0,
-            late_timed_events: LateTimedEventLog::new(Instant::now()),
+            late_timed_events: LateTimedEventLog::new(Instant::now(), "[runtime-perf] "),
             #[cfg(debug_assertions)]
             perf: RuntimePerfCounters::new(),
         }
@@ -337,15 +337,7 @@ pub(crate) fn load_startup_stores(
     adapter: &mut DesktopPlaybackHostAdapter,
 ) -> Result<playback_runtime::RuntimeIngest, String> {
     let output = playback.dispatch_runner_messages(
-        vec![RunnerMessage::PlatformEffects {
-            effects: vec![
-                playback_runtime::RuntimePlatformEffect::StoreLoadSystem,
-                playback_runtime::RuntimePlatformEffect::StoreLoadDefault,
-                playback_runtime::RuntimePlatformEffect::StoreListPresets,
-                playback_runtime::RuntimePlatformEffect::MidiListOutputsRequest,
-                playback_runtime::RuntimePlatformEffect::MidiListInputsRequest,
-            ],
-        }],
+        vec![RunnerMessage::startup_store_loads()],
         runner,
         adapter,
     );

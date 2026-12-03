@@ -1,6 +1,6 @@
 use super::{
-    RuntimeAudioCommand, RuntimeBluetoothDeviceAction, RuntimeErrorDomain, RuntimeErrorFacts,
-    RuntimeOperation,
+    RuntimeAudioCommand, RuntimeBluetoothDeviceAction, RuntimeErrorCode, RuntimeErrorDomain,
+    RuntimeErrorFacts, RuntimeOperation, RuntimeStoreResult,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -163,23 +163,16 @@ impl RuntimePlatformEffect {
     }
 
     pub fn failure_facts(&self, message: String) -> RuntimeErrorFacts {
-        RuntimeErrorFacts::new(
-            self.error_domain(),
-            crate::RuntimeErrorCode::OperationFailed,
-            self.operation(),
-            Some(message),
-        )
-        .with_preset_name(self.preset_name())
+        self.error_facts(RuntimeErrorCode::OperationFailed, message)
     }
 
     pub fn unsupported_facts(&self, message: String) -> RuntimeErrorFacts {
-        RuntimeErrorFacts::new(
-            self.error_domain(),
-            crate::RuntimeErrorCode::Unsupported,
-            self.operation(),
-            Some(message),
-        )
-        .with_preset_name(self.preset_name())
+        self.error_facts(RuntimeErrorCode::Unsupported, message)
+    }
+
+    fn error_facts(&self, code: RuntimeErrorCode, message: String) -> RuntimeErrorFacts {
+        RuntimeErrorFacts::new(self.error_domain(), code, self.operation(), Some(message))
+            .with_preset_name(self.preset_name())
     }
 
     pub fn preset_name(&self) -> Option<String> {
@@ -264,14 +257,43 @@ impl RuntimePlatformRequest {
     }
 
     pub fn failure_facts(&self, message: String) -> RuntimeErrorFacts {
-        self.effect
-            .failure_facts(message)
-            .with_identity(Some(self.request_id.clone()), self.revision)
+        self.identified_facts(RuntimeErrorCode::OperationFailed, message)
     }
 
     pub fn unsupported_facts(&self, message: String) -> RuntimeErrorFacts {
+        self.identified_facts(RuntimeErrorCode::Unsupported, message)
+    }
+
+    /// A refusal before the request did anything, such as a busy or missing service.
+    pub fn unavailable_facts(&self, message: String) -> RuntimeErrorFacts {
+        self.identified_facts(RuntimeErrorCode::Unavailable, message)
+    }
+
+    pub fn failure_result(&self, message: String) -> RuntimeStoreResult {
+        RuntimeStoreResult::RuntimeFailure {
+            error: self.failure_facts(message),
+        }
+    }
+
+    pub fn unsupported_result(&self, message: String) -> RuntimeStoreResult {
+        RuntimeStoreResult::RuntimeFailure {
+            error: self.unsupported_facts(message),
+        }
+    }
+
+    /// The host's answer to this request carrying its id and revision; a store error becomes
+    /// this request's failure.
+    pub fn identified_answer(&self, result: RuntimeStoreResult) -> RuntimeStoreResult {
+        let result = match result {
+            RuntimeStoreResult::StoreError { message } => self.failure_result(message),
+            result => result,
+        };
+        result.with_identity(self.request_id.clone(), self.revision)
+    }
+
+    fn identified_facts(&self, code: RuntimeErrorCode, message: String) -> RuntimeErrorFacts {
         self.effect
-            .unsupported_facts(message)
+            .error_facts(code, message)
             .with_identity(Some(self.request_id.clone()), self.revision)
     }
 }

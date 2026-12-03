@@ -208,3 +208,31 @@ fn system_save_admission_failures_are_identified_storage_failures() {
             && error.message.as_deref() == Some("Desktop platform service unavailable"))
     );
 }
+
+#[test]
+fn a_failed_service_request_answers_with_the_requests_id_and_revision() {
+    let request = DesktopPlatformServiceRequest::new(
+        RuntimePlatformRequest::new(
+            RuntimePlatformEffect::MidiListOutputsRequest,
+            "midi-outputs".into(),
+            Some(9),
+        ),
+        DesktopPlatformServiceKind::MidiListOutputs,
+    );
+
+    let (request_id, revision, result) = identified_result(shape_service_unavailable_result(
+        request,
+        "MIDI unavailable".into(),
+    ));
+    assert_eq!((request_id.as_str(), revision), ("midi-outputs", Some(9)));
+    let RuntimeStoreResult::RuntimeFailure { error } = result else {
+        panic!("expected a runtime failure, got {result:?}");
+    };
+    assert_eq!(error.request_id.as_deref(), Some("midi-outputs"));
+    assert_eq!(error.revision, Some(9));
+    assert_eq!(
+        error.operation,
+        playback_runtime::RuntimeOperation::MidiListOutputs
+    );
+    assert_eq!(error.message.as_deref(), Some("MIDI unavailable"));
+}

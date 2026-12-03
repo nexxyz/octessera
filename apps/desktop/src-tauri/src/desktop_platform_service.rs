@@ -156,9 +156,7 @@ pub(crate) fn shape_service_unavailable_result(
             },
         }],
         DesktopPlatformServiceKind::SaveSystem { .. } => vec![HostMessage::RuntimeResult {
-            result: RuntimeStoreResult::RuntimeFailure {
-                error: runtime_request.failure_facts(message),
-            },
+            result: runtime_request.failure_result(message),
         }],
         #[cfg(test)]
         DesktopPlatformServiceKind::WorkerGate { .. } => Vec::new(),
@@ -191,19 +189,9 @@ fn identify_service_messages(
     messages
         .into_iter()
         .map(|message| match message {
-            HostMessage::RuntimeResult { result } => {
-                let result = match result {
-                    RuntimeStoreResult::StoreError { message } => {
-                        RuntimeStoreResult::RuntimeFailure {
-                            error: request.failure_facts(message),
-                        }
-                    }
-                    result => result,
-                };
-                HostMessage::RuntimeResult {
-                    result: result.with_identity(request.request_id.clone(), request.revision),
-                }
-            }
+            HostMessage::RuntimeResult { result } => HostMessage::RuntimeResult {
+                result: request.identified_answer(result),
+            },
             other => other,
         })
         .collect()

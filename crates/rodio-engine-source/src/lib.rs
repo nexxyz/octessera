@@ -1,5 +1,6 @@
 mod audio_quantum;
 mod control_drain;
+mod late_timed_event_log;
 mod latest_control_encoding;
 mod latest_controls;
 mod latest_momentary;
@@ -23,6 +24,7 @@ use audio_quantum::audio_render_quantum_frames;
 #[cfg(test)]
 use audio_quantum::resolve_audio_render_quantum_frames;
 use crossbeam_channel::Sender;
+pub use late_timed_event_log::{late_timed_events_counter, LateTimedEventLog};
 pub use pcm_mirror::{
     new_pcm_mirror, PcmMirrorConsumer, PcmMirrorPair, PcmMirrorProducer, PcmMirrorProducers,
     PCM_MIRROR_CAPACITY_FRAMES, PCM_MIRROR_TARGET_OCCUPANCY_FRAMES,

@@ -123,13 +123,7 @@ pub(super) fn handle_job(
             unreachable!("test synchronization job is handled by worker")
         }
     };
-    let result = match result {
-        RuntimeStoreResult::StoreError { message } => RuntimeStoreResult::RuntimeFailure {
-            error: request.failure_facts(message),
-        },
-        result => result,
-    };
-    result.with_identity(request.request_id, request.revision)
+    request.identified_answer(result)
 }
 
 fn run_usb_storage_command(action: &str) -> RuntimeStoreResult {

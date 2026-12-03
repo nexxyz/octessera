@@ -15,8 +15,8 @@ use host_adapter_audio::audio_queue_error;
 use playback_runtime::{
     DeferredDefaultSave, HostAdapter, HostMessage, MomentaryFxTypes,
     MusicalEvent as RuntimeMusicalEvent, NativeRunner, PlaybackRuntime, RuntimeAdapterError,
-    RuntimeAudioCommand, RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorFacts, RuntimeIngest,
-    RuntimeOperation, RuntimePlatformRequest, RuntimeStoreResult, TimedMidiSender,
+    RuntimeAudioCommand, RuntimeIngest, RuntimeOperation, RuntimePlatformRequest,
+    RuntimeStoreResult, TimedMidiSender,
 };
 use rodio_engine_source::{EngineEvent, EngineEventSender, QueueSendError};
 use std::path::PathBuf;
@@ -280,15 +280,6 @@ fn saved_default_result(request: RuntimePlatformRequest) -> HostMessage {
 
 fn failed_default_result(request: &RuntimePlatformRequest, error: String) -> HostMessage {
     HostMessage::RuntimeResult {
-        result: RuntimeStoreResult::RuntimeFailure {
-            error: RuntimeErrorFacts::new(
-                RuntimeErrorDomain::Storage,
-                RuntimeErrorCode::OperationFailed,
-                RuntimeOperation::StoreSaveDefault,
-                Some(error),
-            )
-            .with_identity(Some(request.request_id.clone()), request.revision),
-        }
-        .with_identity(request.request_id.clone(), request.revision),
+        result: request.identified_answer(request.failure_result(error)),
     }
 }

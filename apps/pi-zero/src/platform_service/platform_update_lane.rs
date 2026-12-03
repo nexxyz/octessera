@@ -42,11 +42,9 @@ impl UpdateLane {
                 Ok(worker) => self.worker.insert(worker),
                 Err(error) => {
                     self.busy.store(false, Ordering::Release);
-                    let result = RuntimeStoreResult::RuntimeFailure {
-                        error: job
-                            .request
-                            .failure_facts(format!("device update could not start: {error}")),
-                    };
+                    let result = job
+                        .request
+                        .failure_result(format!("device update could not start: {error}"));
                     send_update_result(results, &job.request, result);
                     return;
                 }
@@ -55,11 +53,9 @@ impl UpdateLane {
         if let Err(mpsc::SendError(job)) = jobs.send(job) {
             self.worker = None;
             self.busy.store(false, Ordering::Release);
-            let result = RuntimeStoreResult::RuntimeFailure {
-                error: job
-                    .request
-                    .failure_facts("device update worker stopped".into()),
-            };
+            let result = job
+                .request
+                .failure_result("device update worker stopped".into());
             send_update_result(results, &job.request, result);
         }
     }
