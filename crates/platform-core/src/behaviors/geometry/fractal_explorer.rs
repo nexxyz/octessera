@@ -3,6 +3,7 @@ use crate::behavior::{
     TileTriggerType,
 };
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
+use crate::behaviors::native_impl::grid_transitions::activate_tiles;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::behaviors::BehaviorWorld;
@@ -479,9 +480,7 @@ fn triggers(p: &[u8], n: &[u8], forced: &[usize]) -> Vec<TileTriggerType> {
             }
         })
         .collect::<Vec<_>>();
-    for i in forced {
-        t[*i] = TileTriggerType::Activate;
-    }
+    activate_tiles(&mut t, forced);
     t
 }
 

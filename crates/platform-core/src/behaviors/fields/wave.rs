@@ -4,6 +4,7 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
+use crate::behaviors::native_impl::grid_transitions::{activate_tiles, lit_trigger_types};
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -277,24 +278,8 @@ fn cardinal_with_center(index: usize) -> Vec<usize> {
 }
 
 fn triggers(old: &[i16], next: &[i16], force_activate: &[usize]) -> Vec<TileTriggerType> {
-    let mut triggers = (0..TILE_COUNT)
-        .map(|index| {
-            let was_hot = old[index].abs() >= THRESHOLD;
-            let is_hot = next[index].abs() >= THRESHOLD;
-            if !was_hot && is_hot {
-                TileTriggerType::Activate
-            } else if was_hot && !is_hot {
-                TileTriggerType::Deactivate
-            } else if is_hot {
-                TileTriggerType::Stable
-            } else {
-                TileTriggerType::None
-            }
-        })
-        .collect::<Vec<_>>();
-    for index in force_activate {
-        triggers[*index] = TileTriggerType::Activate;
-    }
+    let mut triggers = lit_trigger_types(old, next, |level| level.abs() >= THRESHOLD);
+    activate_tiles(&mut triggers, force_activate);
     triggers
 }
 

@@ -5,6 +5,7 @@ use crate::behavior::{
 use crate::behavior_random::tile_roll_pct;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
+use crate::behaviors::native_impl::grid_transitions::{activate_tiles, lit_trigger_types};
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -347,25 +348,11 @@ fn first_unreserved(candidates: &[usize], reserved: &[bool; TILE_COUNT]) -> Opti
     candidates.iter().copied().find(|i| !reserved[*i])
 }
 fn triggers(p: &[u8], n: &[u8]) -> Vec<TileTriggerType> {
-    (0..TILE_COUNT)
-        .map(|i| {
-            if p[i] == EMPTY && n[i] != EMPTY {
-                TileTriggerType::Activate
-            } else if p[i] != EMPTY && n[i] == EMPTY {
-                TileTriggerType::Deactivate
-            } else if n[i] != EMPTY {
-                TileTriggerType::Stable
-            } else {
-                TileTriggerType::None
-            }
-        })
-        .collect()
+    lit_trigger_types(p, n, |tile| tile != EMPTY)
 }
 fn triggers_with_forced(p: &[u8], n: &[u8], forced: &[usize]) -> Vec<TileTriggerType> {
     let mut trigger_types = triggers(p, n);
-    for index in forced {
-        trigger_types[*index] = TileTriggerType::Activate;
-    }
+    activate_tiles(&mut trigger_types, forced);
     trigger_types
 }
 

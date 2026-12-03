@@ -4,6 +4,7 @@ use crate::behavior::{
 };
 use crate::behavior_random::tile_roll_pct;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
+use crate::behaviors::native_impl::grid_transitions::lit_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::behaviors::BehaviorWorld;
@@ -340,15 +341,7 @@ fn break_action(s: &mut CoralState) {
     }
 }
 fn triggers(p: &[u8], n: &[u8], forced: &[ForcedTrigger]) -> Vec<TileTriggerType> {
-    let live = |tile: u8| matches!(tile, A | B);
-    let mut t = (0..TILE_COUNT)
-        .map(|i| match (live(p[i]), live(n[i])) {
-            (false, true) => TileTriggerType::Activate,
-            (true, false) => TileTriggerType::Deactivate,
-            (true, true) => TileTriggerType::Stable,
-            (false, false) => TileTriggerType::None,
-        })
-        .collect::<Vec<_>>();
+    let mut t = lit_trigger_types(p, n, |tile| matches!(tile, A | B));
     for i in forced {
         t[i.index] = i.trigger_type;
     }

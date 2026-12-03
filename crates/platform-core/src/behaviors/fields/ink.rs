@@ -4,6 +4,7 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
+use crate::behaviors::native_impl::grid_transitions::{activate_tiles, level_trigger_types};
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -259,24 +260,10 @@ fn neighbor_average(values: &[u8], x: usize, y: usize) -> i16 {
     }
 }
 
-fn triggers(previous: &[u8], next: &[u8], forced: &[usize]) -> Vec<TileTriggerType> {
-    let mut triggers = (0..TILE_COUNT)
-        .map(|index| {
-            if previous[index] < ACTIVATE && next[index] >= ACTIVATE {
-                TileTriggerType::Activate
-            } else if previous[index] >= VISIBLE && next[index] < VISIBLE {
-                TileTriggerType::Deactivate
-            } else if next[index] >= VISIBLE {
-                TileTriggerType::Stable
-            } else {
-                TileTriggerType::None
-            }
-        })
-        .collect::<Vec<_>>();
-    for index in forced {
-        triggers[*index] = TileTriggerType::Activate;
-    }
-    triggers
+fn triggers(p: &[u8], n: &[u8], forced: &[usize]) -> Vec<TileTriggerType> {
+    let mut t = level_trigger_types(p, n, VISIBLE, ACTIVATE);
+    activate_tiles(&mut t, forced);
+    t
 }
 
 #[cfg(test)]

@@ -5,6 +5,7 @@ use crate::behavior::{
 use crate::behavior_random::tile_hash as hash;
 use crate::behavior_random::tile_roll_pct;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
+use crate::behaviors::native_impl::grid_transitions::lit_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::behaviors::BehaviorWorld;
@@ -437,19 +438,7 @@ fn visible_neighbor(
     neigh(i, hash(tick, i)).find(|n| tiles[*n] != WALL && available(*n))
 }
 fn triggers(p: &[u8], n: &[u8], forced: &[usize]) -> Vec<TileTriggerType> {
-    let mut t = (0..TILE_COUNT)
-        .map(|i| {
-            if p[i] == WALL && n[i] != WALL {
-                TileTriggerType::Activate
-            } else if p[i] != WALL && n[i] == WALL {
-                TileTriggerType::Deactivate
-            } else if n[i] != WALL {
-                TileTriggerType::Stable
-            } else {
-                TileTriggerType::None
-            }
-        })
-        .collect::<Vec<_>>();
+    let mut t = lit_trigger_types(p, n, |tile| tile != WALL);
     for i in forced {
         t[*i] = if n[*i] == WALL {
             TileTriggerType::Deactivate

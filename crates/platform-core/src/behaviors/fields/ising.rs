@@ -3,6 +3,7 @@ use crate::behavior::{
     TileTriggerType,
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
+use crate::behaviors::native_impl::grid_transitions::lit_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::behaviors::BehaviorWorld;
@@ -279,14 +280,7 @@ fn randomize(s: &mut IsingState) {
     }
 }
 fn triggers(p: &[i8], n: &[i8]) -> Vec<TileTriggerType> {
-    (0..TILE_COUNT)
-        .map(|i| match (p[i], n[i]) {
-            (-1, 1) => TileTriggerType::Activate,
-            (1, -1) => TileTriggerType::Deactivate,
-            (1, 1) => TileTriggerType::Stable,
-            _ => TileTriggerType::None,
-        })
-        .collect()
+    lit_trigger_types(p, n, |spin| spin == 1)
 }
 
 #[cfg(test)]

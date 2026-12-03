@@ -3,6 +3,7 @@ use crate::behavior::{
     TileTriggerType,
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
+use crate::behaviors::native_impl::grid_transitions::lit_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::{array_field, restore_trigger_types};
 use crate::behaviors::BehaviorWorld;
@@ -239,16 +240,7 @@ fn count_neighbors(cells: &[u8], x: usize, y: usize, target: u8, range: u8) -> u
 }
 
 fn triggers(previous: &[u8], next: &[u8]) -> Vec<TileTriggerType> {
-    (0..TILE_COUNT)
-        .map(
-            |index| match (previous[index] == FRONT, next[index] == FRONT) {
-                (false, true) => TileTriggerType::Activate,
-                (true, false) => TileTriggerType::Deactivate,
-                (true, true) => TileTriggerType::Stable,
-                (false, false) => TileTriggerType::None,
-            },
-        )
-        .collect()
+    lit_trigger_types(previous, next, |cell| cell == FRONT)
 }
 
 #[cfg(test)]

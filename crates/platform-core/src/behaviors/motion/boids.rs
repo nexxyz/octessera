@@ -4,6 +4,7 @@ use crate::behavior::{
 };
 use crate::behavior_random::dithered_pct;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
+use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::behaviors::BehaviorWorld;
@@ -62,13 +63,13 @@ impl BehaviorWorld for BoidsState {
     fn init(config: Value) -> Result<BoidsState, String> {
         let mut s = from_config(config);
         seed_if_empty(&mut s);
-        s.trigger_types = triggers(&occupancy(&s), &occupancy(&s));
+        s.trigger_types = trigger_types_from_tiles(&occupancy(&s), &occupancy(&s));
         Ok(s)
     }
 
     fn restore(data: Value) -> Result<BoidsState, String> {
         let mut s = from_config(data);
-        s.trigger_types = triggers(&occupancy(&s), &occupancy(&s));
+        s.trigger_types = trigger_types_from_tiles(&occupancy(&s), &occupancy(&s));
         Ok(s)
     }
 
@@ -95,7 +96,7 @@ impl BehaviorWorld for BoidsState {
                 if action_type == "scatterFlock" =>
             {
                 scatter(&mut state);
-                state.trigger_types = triggers(&prev, &prev);
+                state.trigger_types = trigger_types_from_tiles(&prev, &prev);
                 return state;
             }
             DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
@@ -105,7 +106,7 @@ impl BehaviorWorld for BoidsState {
             }
             _ => return state,
         }
-        state.trigger_types = triggers(&prev, &occupancy(&state));
+        state.trigger_types = trigger_types_from_tiles(&prev, &occupancy(&state));
         if let Some(index) = force_activate {
             state.trigger_types[index] = TileTriggerType::Activate;
         }
@@ -169,7 +170,7 @@ impl BehaviorWorld for BoidsState {
             reflect(&mut state, i);
         }
         state.tick_counter = state.tick_counter.wrapping_add(1);
-        state.trigger_types = triggers(&prev_occ, &occupancy(&state));
+        state.trigger_types = trigger_types_from_tiles(&prev_occ, &occupancy(&state));
         state
     }
 
@@ -288,16 +289,6 @@ fn occupancy(s: &BoidsState) -> Vec<bool> {
         o[tile(s.x[i], s.y[i])] = true
     }
     o
-}
-fn triggers(p: &[bool], n: &[bool]) -> Vec<TileTriggerType> {
-    (0..TILE_COUNT)
-        .map(|i| match (p[i], n[i]) {
-            (false, true) => TileTriggerType::Activate,
-            (true, false) => TileTriggerType::Deactivate,
-            (true, true) => TileTriggerType::Stable,
-            _ => TileTriggerType::None,
-        })
-        .collect()
 }
 fn heading(i: usize) -> (i16, i16) {
     match i % 4 {

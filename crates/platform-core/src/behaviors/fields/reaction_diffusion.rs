@@ -4,6 +4,7 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
+use crate::behaviors::native_impl::grid_transitions::{activate_tiles, level_trigger_types};
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -298,22 +299,8 @@ fn avg(a: &[u8], b: &[u8], x: usize, y: usize) -> (f32, f32) {
     }
 }
 fn triggers(p: &[u8], n: &[u8], forced: &[usize]) -> Vec<TileTriggerType> {
-    let mut t = (0..TILE_COUNT)
-        .map(|i| {
-            if p[i] < ACTIVATE && n[i] >= ACTIVATE {
-                TileTriggerType::Activate
-            } else if p[i] >= VISIBLE && n[i] < VISIBLE {
-                TileTriggerType::Deactivate
-            } else if n[i] >= VISIBLE {
-                TileTriggerType::Stable
-            } else {
-                TileTriggerType::None
-            }
-        })
-        .collect::<Vec<_>>();
-    for i in forced {
-        t[*i] = TileTriggerType::Activate;
-    }
+    let mut t = level_trigger_types(p, n, VISIBLE, ACTIVATE);
+    activate_tiles(&mut t, forced);
     t
 }
 

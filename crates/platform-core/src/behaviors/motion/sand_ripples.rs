@@ -4,6 +4,7 @@ use crate::behavior::{
 };
 use crate::behavior_random::tile_roll_pct;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
+use crate::behaviors::native_impl::grid_transitions::level_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::behaviors::BehaviorWorld;
@@ -306,19 +307,7 @@ fn rendered_tile(s: &SandRipplesState, i: usize) -> u8 {
     s.sand[i].max(s.crest[i])
 }
 fn triggers(p: &[u8], n: &[u8], forced: &[usize]) -> Vec<TileTriggerType> {
-    let mut t = (0..TILE_COUNT)
-        .map(|i| {
-            if p[i] < ACTIVATE && n[i] >= ACTIVATE {
-                TileTriggerType::Activate
-            } else if p[i] >= VISIBLE && n[i] < VISIBLE {
-                TileTriggerType::Deactivate
-            } else if n[i] >= VISIBLE {
-                TileTriggerType::Stable
-            } else {
-                TileTriggerType::None
-            }
-        })
-        .collect::<Vec<_>>();
+    let mut t = level_trigger_types(p, n, VISIBLE, ACTIVATE);
     for i in forced {
         if n[*i] >= VISIBLE {
             t[*i] = TileTriggerType::Activate

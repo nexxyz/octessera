@@ -4,6 +4,7 @@ use crate::behavior::{
 };
 use crate::behavior_random::tile_hash as hash;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
+use crate::behaviors::native_impl::grid_transitions::activate_tiles;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::behaviors::BehaviorWorld;
@@ -366,9 +367,7 @@ fn triggers(
             }
         })
         .collect::<Vec<_>>();
-    for i in forced {
-        t[*i] = TileTriggerType::Activate;
-    }
+    activate_tiles(&mut t, forced);
     for i in 0..TILE_COUNT {
         if pt[i] < ACTIVATE && nt[i] >= ACTIVATE {
             t[i] = TileTriggerType::Activate;

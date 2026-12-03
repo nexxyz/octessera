@@ -3,6 +3,7 @@ use crate::behavior::{
     TileTriggerType,
 };
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
+use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::behaviors::BehaviorWorld;
@@ -286,20 +287,15 @@ fn visible_any(tiles: &[u8]) -> bool {
     tiles.iter().any(|c| *c != EMPTY)
 }
 fn triggers(prev: &[bool], next: &[bool], flash: bool) -> Vec<TileTriggerType> {
-    (0..TILE_COUNT)
-        .map(|i| {
-            if flash && next[i] {
-                TileTriggerType::Activate
-            } else {
-                match (prev[i], next[i]) {
-                    (false, true) => TileTriggerType::Activate,
-                    (true, false) => TileTriggerType::Deactivate,
-                    (true, true) => TileTriggerType::Stable,
-                    _ => TileTriggerType::None,
-                }
+    let mut t = trigger_types_from_tiles(prev, next);
+    if flash {
+        for (trigger, lit) in t.iter_mut().zip(next) {
+            if *lit {
+                *trigger = TileTriggerType::Activate;
             }
-        })
-        .collect()
+        }
+    }
+    t
 }
 fn clear(s: &mut LightningState) {
     s.tiles.fill(EMPTY);

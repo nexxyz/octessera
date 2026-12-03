@@ -2,6 +2,7 @@ use crate::behavior::{
     BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput, TileTriggerType,
 };
 use crate::behaviors::native_impl::config_items::number_item;
+use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
@@ -116,7 +117,7 @@ pub fn pattern_init(kind: &str, config: Value) -> Result<PatternBehaviorState, S
     state.trigger_types = if restored_tiles {
         restored_trigger_types(&state.tiles)
     } else {
-        trigger_types(&[false; TILE_COUNT], &state.tiles)
+        trigger_types_from_tiles(&[false; TILE_COUNT], &state.tiles)
     };
     Ok(state)
 }
@@ -134,7 +135,7 @@ pub fn pattern_on_input(
             state.seed = (state.seed.clamp(1, 9999) - 1 + (index as u32 + 1) * 97) % 9999 + 1;
         }
     }
-    state.trigger_types = trigger_types(&previous, &state.tiles);
+    state.trigger_types = trigger_types_from_tiles(&previous, &state.tiles);
     state
 }
 
@@ -145,7 +146,7 @@ pub fn pattern_on_tick(
     let previous = state.tiles.clone();
     recompute_tiles(&mut state);
     state.phase = state.phase.wrapping_add(1);
-    state.trigger_types = trigger_types(&previous, &state.tiles);
+    state.trigger_types = trigger_types_from_tiles(&previous, &state.tiles);
     state
 }
 
@@ -153,7 +154,7 @@ pub(crate) fn reset_transport_phase(state: &mut PatternBehaviorState) {
     let previous = state.tiles.clone();
     state.phase = 0;
     recompute_tiles(state);
-    state.trigger_types = trigger_types(&previous, &state.tiles);
+    state.trigger_types = trigger_types_from_tiles(&previous, &state.tiles);
 }
 
 pub fn pattern_render_model(state: &PatternBehaviorState) -> BehaviorRenderModel {
@@ -186,7 +187,7 @@ fn seeded(spec: PatternBehaviorSpec) -> PatternBehaviorState {
         seed: spec.seed,
     };
     recompute_tiles(&mut state);
-    state.trigger_types = trigger_types(&[false; TILE_COUNT], &state.tiles);
+    state.trigger_types = trigger_types_from_tiles(&[false; TILE_COUNT], &state.tiles);
     state
 }
 
@@ -226,19 +227,6 @@ fn seed_field(value: Option<Value>, default: u32) -> u32 {
         .and_then(|value| value.as_i64())
         .map(|value| value.clamp(1, 9999) as u32)
         .unwrap_or(default)
-}
-
-fn trigger_types(previous: &[bool], next: &[bool]) -> Vec<TileTriggerType> {
-    previous
-        .iter()
-        .zip(next.iter())
-        .map(|(a, b)| match (*a, *b) {
-            (false, true) => TileTriggerType::Activate,
-            (true, false) => TileTriggerType::Deactivate,
-            (true, true) => TileTriggerType::Stable,
-            (false, false) => TileTriggerType::None,
-        })
-        .collect()
 }
 
 fn restored_trigger_types(tiles: &[bool]) -> Vec<TileTriggerType> {

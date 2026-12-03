@@ -4,6 +4,7 @@ use crate::behavior::{
 };
 use crate::behavior_random::tile_hash as hash;
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
+use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::behaviors::BehaviorWorld;
@@ -73,7 +74,7 @@ impl BehaviorWorld for CrystalGrowthState {
         normalize_state(&mut state);
         force_reseed_if_empty(&mut state, &[]);
         let empty = [false; TILE_COUNT];
-        state.trigger_types = triggers_from_visible(&empty, &visible(&state.cells));
+        state.trigger_types = trigger_types_from_tiles(&empty, &visible(&state.cells));
         Ok(state)
     }
 
@@ -95,7 +96,7 @@ impl BehaviorWorld for CrystalGrowthState {
             }
             _ => return state,
         }
-        state.trigger_types = triggers_from_visible(&previous, &visible(&state.cells));
+        state.trigger_types = trigger_types_from_tiles(&previous, &visible(&state.cells));
         state
     }
 
@@ -111,7 +112,7 @@ impl BehaviorWorld for CrystalGrowthState {
         force_reseed_if_empty(&mut state, &previous);
         thin_if_nearly_full(&mut state);
         state.tick_counter = state.tick_counter.saturating_add(1);
-        state.trigger_types = triggers_from_visible(&previous, &visible(&state.cells));
+        state.trigger_types = trigger_types_from_tiles(&previous, &visible(&state.cells));
         state
     }
 
@@ -224,17 +225,6 @@ fn normalize_symmetry(symmetry: Option<String>) -> String {
 
 fn visible(cells: &[u8]) -> Vec<bool> {
     cells.iter().map(|cell| *cell != EMPTY).collect()
-}
-
-fn triggers_from_visible(previous: &[bool], next: &[bool]) -> Vec<TileTriggerType> {
-    (0..TILE_COUNT)
-        .map(|index| match (previous[index], next[index]) {
-            (false, true) => TileTriggerType::Activate,
-            (true, false) => TileTriggerType::Deactivate,
-            (true, true) => TileTriggerType::Stable,
-            (false, false) => TileTriggerType::None,
-        })
-        .collect()
 }
 
 fn seed_at(state: &mut CrystalGrowthState, index: usize) {

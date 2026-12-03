@@ -4,6 +4,7 @@ use crate::behavior::{
 };
 use crate::behavior_random::tile_roll_pct;
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
+use crate::behaviors::native_impl::grid_transitions::lit_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::restore_trigger_types;
 use crate::behaviors::BehaviorWorld;
@@ -382,14 +383,7 @@ fn dest_edge(dir: &str) -> Vec<usize> {
     }
 }
 fn triggers(prev: &[u8], next: &[u8]) -> Vec<TileTriggerType> {
-    (0..TILE_COUNT)
-        .map(|i| match (prev[i], next[i]) {
-            (EMPTY, SAND) => TileTriggerType::Activate,
-            (SAND, EMPTY) => TileTriggerType::Deactivate,
-            (SAND, SAND) => TileTriggerType::Stable,
-            _ => TileTriggerType::None,
-        })
-        .collect()
+    lit_trigger_types(prev, next, |tile| tile == SAND)
 }
 
 #[cfg(test)]
