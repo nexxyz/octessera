@@ -1,4 +1,4 @@
-use super::{close_input, keep_picked, outcome_changed, plug_changed, port_ids, port_position};
+use super::{close_input, keep_picked, plug_changed, port_ids, port_position, worth_reporting};
 use std::cell::RefCell;
 
 fn names(names: &[&str]) -> Vec<String> {
@@ -109,9 +109,20 @@ fn a_picked_port_that_failed_to_open_stays_picked_for_the_next_check() {
 fn a_failed_reopen_is_reported_only_when_its_outcome_changes() {
     let mut reported = None;
     let busy = Err::<bool, String>("port busy".into());
-    assert!(outcome_changed(&mut reported, "name:Keys", &busy));
-    assert!(!outcome_changed(&mut reported, "name:Keys", &busy));
-    assert!(outcome_changed(&mut reported, "name:Keys", &Ok(true)));
-    assert!(outcome_changed(&mut reported, "name:Keys", &busy));
-    assert!(outcome_changed(&mut reported, "name:Pads", &busy));
+    assert!(worth_reporting(&mut reported, "name:Keys", &busy));
+    assert!(!worth_reporting(&mut reported, "name:Keys", &busy));
+    assert!(worth_reporting(&mut reported, "name:Keys", &Ok(true)));
+    assert!(worth_reporting(&mut reported, "name:Keys", &busy));
+    assert!(worth_reporting(&mut reported, "name:Pads", &busy));
+}
+
+/// A menu pick reopens the port without the watch seeing it, so every plug change the watch sees is
+/// reported, even one that turns out as the last it reported.
+#[test]
+fn every_plug_change_is_reported_even_when_it_matches_the_last_report() {
+    let mut reported = None;
+    assert!(worth_reporting(&mut reported, "name:Keys", &Ok(false)));
+    assert!(worth_reporting(&mut reported, "name:Keys", &Ok(false)));
+    assert!(worth_reporting(&mut reported, "name:Keys", &Ok(true)));
+    assert!(worth_reporting(&mut reported, "name:Keys", &Ok(true)));
 }

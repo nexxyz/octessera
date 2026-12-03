@@ -143,8 +143,8 @@ fn open_input(
 /// Lists the inputs once a second while a Notes In port is picked, as the boards watch their
 /// MIDI devices (midir reports no disconnects), and when that port's device was unplugged or is
 /// plugged back in opens it again here, off the runtime's thread, and hands `plug_change` the
-/// port and whether it connected when that differs from the last time; a listed port that fails
-/// to open is tried again each check without another report.
+/// port and whether it connected; a listed port that keeps failing to open the same way is tried
+/// again each check without another report.
 pub(crate) fn spawn_input_watch(
     midi_in: MidiInputSlot,
     handler: MidiInputHandler,
@@ -166,7 +166,7 @@ pub(crate) fn spawn_input_watch(
             .and_then(|guard| plug_changed(&guard, &before, &listed));
         if let Some(id) = changed {
             if let Some(connected) = reconnect_input(&id, &midi_in, &handler) {
-                if outcome_changed(&mut reported, &id, &connected) {
+                if worth_reporting(&mut reported, &id, &connected) {
                     plug_change(id, connected);
                 }
             }
@@ -180,19 +180,19 @@ pub(crate) fn spawn_input_watch(
     }
 }
 
-/// Whether reopening `id` turned out other than it last `reported`, which then takes it.
-fn outcome_changed(
+/// Whether to report reopening `id`: not when it failed as the last one `reported` did, since a
+/// port another program holds fails each check; a plug change the watch sees is always reported.
+fn worth_reporting(
     reported: &mut Option<(String, Result<bool, String>)>,
     id: &str,
     outcome: &Result<bool, String>,
 ) -> bool {
-    let changed = reported
-        .as_ref()
-        .is_none_or(|(last_id, last)| last_id != id || last != outcome);
-    if changed {
-        *reported = Some((id.to_string(), outcome.clone()));
-    }
-    changed
+    let repeated_failure = outcome.is_err()
+        && reported
+            .as_ref()
+            .is_some_and(|(last_id, last)| last_id == id && last == outcome);
+    *reported = Some((id.to_string(), outcome.clone()));
+    !repeated_failure
 }
 
 /// The picked port and whether it is connected.
