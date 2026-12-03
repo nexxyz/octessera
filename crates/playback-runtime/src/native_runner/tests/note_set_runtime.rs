@@ -142,36 +142,35 @@ pub(crate) fn changed_note_set_drops_held_modulation_clears_link_state_and_delay
 #[test]
 pub(crate) fn major_triad_mapping_precedes_play_transpose_for_synth_and_midi() {
     for midi in [false, true] {
-        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        let mut runner = NativeRunner::new(NativeRunnerConfig {
+            behavior_id: "sequencer".into(),
+            ..NativeRunnerConfig::default()
+        })
+        .unwrap();
         let layer = &mut runner.layers[0].link;
         layer.lowest_note = 60;
         layer.highest_note = 67;
         layer.starting_note = 60;
         layer.scale = "major_triad".into();
         layer.root = "C".into();
+        layer.note_preview = false;
         runner.instruments[0].kind = if midi {
             InstrumentType::Midi
         } else {
             InstrumentType::Synth
         };
         runner.instruments[0].midi_enabled = midi;
+        runner.test_set_midi_enabled(midi);
+        runner.transport.transport = RuntimeTransportState::Playing;
         runner.refresh_active_mapping_config();
-        let intent = platform_core::TileTriggerIntent {
-            x: 0,
-            y: 0,
-            kind: platform_core::TileTriggerKind::Activate,
-            degree: 0,
-        };
-        let mapped = platform_core::map_intents_to_musical_events(
-            std::slice::from_ref(&intent),
-            runner.active_engine().mapping_config(),
-        );
+        runner.refresh_active_interpretation_profile();
         runner.transpose.enabled[0] = true;
         runner.transpose.selected[0] = true;
         runner.transpose.offsets[0] = 1;
-        let messages = runner
-            .routed_event_messages(0, mapped.events, &[Some(intent)])
-            .unwrap();
+        let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
+        assert!(musical_note_ons(&press).is_empty(), "midi {midi}");
+        let pulses = runner.layer_step_rate_pulses(0);
+        let messages = internal_pulses(&mut runner, pulses);
         let audio_notes = musical_note_ons(&messages);
         let midi_notes = messages
             .iter()
