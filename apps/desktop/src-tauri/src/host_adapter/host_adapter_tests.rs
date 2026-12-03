@@ -63,6 +63,7 @@ fn test_adapter_with_recording_dir(
         store_dir: PathBuf::new(),
         pending_default_save: playback_runtime::DeferredDefaultSave::default(),
         platform_service_tx,
+        platform_jobs_admitted: std::cell::Cell::new(0),
         selected_midi_output_id: None,
         selected_midi_input_id: None,
         midi_output_missing: false,

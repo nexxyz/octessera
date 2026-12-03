@@ -31,6 +31,7 @@ pub(crate) struct DesktopPlaybackHostAdapter {
     pub(crate) store_dir: PathBuf,
     pending_default_save: DeferredDefaultSave,
     platform_service_tx: SyncSender<DesktopPlatformServiceRequest>,
+    platform_jobs_admitted: std::cell::Cell<u64>,
     selected_midi_output_id: Option<String>,
     selected_midi_input_id: Option<String>,
     midi_output_missing: bool,
@@ -70,6 +71,7 @@ impl DesktopPlaybackHostAdapter {
             store_dir,
             pending_default_save: DeferredDefaultSave::default(),
             platform_service_tx,
+            platform_jobs_admitted: std::cell::Cell::new(0),
             selected_midi_output_id: None,
             selected_midi_input_id: None,
             midi_output_missing: false,
@@ -176,9 +178,19 @@ impl DesktopPlaybackHostAdapter {
     ) -> Vec<HostMessage> {
         let request = DesktopPlatformServiceRequest::new(runtime_request.clone(), kind);
         match admit_platform_service_request(&self.platform_service_tx, request) {
-            Ok(()) => Vec::new(),
+            Ok(()) => {
+                self.platform_jobs_admitted
+                    .set(self.platform_jobs_admitted.get() + 1);
+                Vec::new()
+            }
             Err(messages) => messages,
         }
+    }
+
+    /// Platform service jobs handed to its worker so far; each one is answered with one batch.
+    #[cfg(feature = "headless")]
+    pub(crate) fn platform_jobs_admitted(&self) -> u64 {
+        self.platform_jobs_admitted.get()
     }
 }
 

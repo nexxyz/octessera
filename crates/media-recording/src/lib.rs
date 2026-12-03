@@ -149,7 +149,12 @@ impl RecordingTap {
             .frame_offset()
             .saturating_add(chunk.frame_count() as u64);
         advance_cursor(&self.state.next_frame, end);
-        match self.tx.try_send(chunk) {
+        self.state.queued_chunks.fetch_add(1, Ordering::AcqRel);
+        let sent = self.tx.try_send(chunk);
+        if sent.is_err() {
+            self.state.queued_chunks.fetch_sub(1, Ordering::AcqRel);
+        }
+        match sent {
             Ok(()) => {}
             Err(TrySendError::Full(chunk)) => {
                 self.state.overflow_chunks.fetch_add(1, Ordering::Relaxed);
@@ -165,6 +170,11 @@ impl RecordingTap {
 
     pub fn is_active(&self) -> bool {
         self.state.accepting.load(Ordering::Acquire)
+    }
+
+    /// Chunks handed to the writer that it has not taken yet.
+    pub fn queued_chunks(&self) -> u64 {
+        self.state.queued_chunks.load(Ordering::Acquire)
     }
 
     pub fn audio_frame_cursor(&self) -> u64 {
@@ -211,6 +221,7 @@ struct IngressState {
     next_frame: AtomicU64,
     overflow_chunks: AtomicU64,
     overflow_frames: AtomicU64,
+    queued_chunks: AtomicU64,
     pending_chunk: Mutex<Option<RecordingChunk>>,
 }
 
@@ -221,6 +232,7 @@ impl IngressState {
             next_frame: AtomicU64::new(0),
             overflow_chunks: AtomicU64::new(0),
             overflow_frames: AtomicU64::new(0),
+            queued_chunks: AtomicU64::new(0),
             pending_chunk: Mutex::new(None),
         }
     }

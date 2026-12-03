@@ -61,6 +61,7 @@ pub struct HeadlessSession {
     recording_started_frame: Option<usize>,
     last_snapshot_at: f64,
     midi_port_scan_answered: bool,
+    platform_batches_answered: u64,
     _store_lock: StoreLock,
 }
 
@@ -128,6 +129,7 @@ impl HeadlessSession {
             recording_started_frame: None,
             last_snapshot_at: 0.0,
             midi_port_scan_answered: false,
+            platform_batches_answered: 0,
             _store_lock: store_lock,
         };
         let output = session.playback.dispatch_runner_messages(
@@ -240,10 +242,11 @@ impl HeadlessSession {
         Ok(())
     }
 
-    /// Waits until the audio worker has prepared everything it was handed and its answers are
-    /// delivered, other host services have gone quiet and a stopped recording has been written,
-    /// so audio and files that depend on them are ready before the clock moves on. Fails when
-    /// they are still busy after 20 s.
+    /// Waits until the audio worker has prepared everything it was handed, the platform service
+    /// has answered every job, their answers are delivered, a stopped recording has been written
+    /// and the runner's own short timers (a deferred menu edit) have had 250 ms to fire, so
+    /// audio and files that depend on them are ready before the clock moves on. Fails when they
+    /// are still busy after 20 s.
     pub fn settle(&mut self) -> Result<(), String> {
         let mut quiet_since = Instant::now();
         let deadline = Instant::now() + Duration::from_secs(20);
@@ -253,6 +256,7 @@ impl HeadlessSession {
                 quiet_since = Instant::now();
             }
             if prep_drained
+                && self.platform_batches_answered == self.adapter.inner.platform_jobs_admitted()
                 && quiet_since.elapsed() >= Duration::from_millis(250)
                 && !self.adapter.inner.recording_stop_pending()
             {
@@ -291,10 +295,24 @@ impl HeadlessSession {
         )?;
         self.absorb(output)?;
         self.poll_services()?;
+        self.wait_for_recorder();
         for _ in 0..frames * 2 {
             self.audio.push(self.source.next().unwrap_or(0.0));
         }
         Ok(())
+    }
+
+    /// The session renders faster than real time, so it holds the clock until a running take's
+    /// writer has taken every chunk handed to it, instead of letting the machine's load decide
+    /// whether the recorder's bounded queue overflows.
+    fn wait_for_recorder(&self) {
+        let tap = self.recording_tap.read().ok().and_then(|tap| tap.clone());
+        while tap
+            .as_ref()
+            .is_some_and(|tap| tap.is_active() && tap.queued_chunks() > 0)
+        {
+            std::thread::sleep(Duration::from_millis(1));
+        }
     }
 
     fn absorb(&mut self, output: RuntimeIngest) -> Result<(), String> {
@@ -337,6 +355,7 @@ impl HeadlessSession {
         }
         while let Ok(messages) = self.platform_rx.try_recv() {
             any = true;
+            self.platform_batches_answered += 1;
             for message in messages {
                 if let HostMessage::RuntimeResult { result } = &message {
                     self.midi_port_scan_answered |= matches!(

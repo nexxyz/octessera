@@ -63,6 +63,7 @@ pub(crate) fn write_recording(
                 Err(mpsc::RecvTimeoutError::Disconnected) => break,
             }
         };
+        state.queued_chunks.fetch_sub(1, Ordering::AcqRel);
         lag.observe(
             state.next_frame.load(Ordering::Relaxed),
             chunk.frame_offset(),

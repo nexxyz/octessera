@@ -79,6 +79,7 @@ fn write_frames<W: Write + Seek>(
                 Err(mpsc::RecvTimeoutError::Disconnected) => break,
             }
         };
+        state.queued_chunks.fetch_sub(1, Ordering::AcqRel);
         if chunk.frame_offset() > next_frame {
             let gap = chunk.frame_offset() - next_frame;
             gap_count = gap_count.saturating_add(1);
