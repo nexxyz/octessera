@@ -24,6 +24,16 @@ fn recv_result(rx: &Receiver<HostMessage>) -> RuntimeStoreResult {
     }
 }
 
+fn wait_for_prepare_start(gate: &PreviewPrepareTestGate, worker: &std::thread::JoinHandle<()>) {
+    while !gate.started.load(Ordering::Acquire) {
+        assert!(
+            !worker.is_finished(),
+            "audio prep worker stopped before preparing"
+        );
+        std::thread::yield_now();
+    }
+}
+
 #[test]
 fn superseded_preview_failure_is_silent_but_current_failure_reports() {
     let (request_tx, request_rx) = mpsc::sync_channel(AUDIO_PREP_QUEUE_CAPACITY);
@@ -44,16 +54,14 @@ fn superseded_preview_failure_is_silent_but_current_failure_reports() {
         preview_prepare_gate: Some(gate.clone()),
     };
     let worker_control = control.clone();
-    std::thread::spawn(move || {
+    let worker = std::thread::spawn(move || {
         audio_control_loop(request_rx, engine_tx, result_tx, state, worker_control)
     });
     assert_eq!(
         control.enqueue_sample_preview(0, "../missing.wav".into(), 96),
         AudioPrepEnqueueResult::Accepted
     );
-    while !gate.started.load(Ordering::Acquire) {
-        std::thread::yield_now();
-    }
+    wait_for_prepare_start(&gate, &worker);
     assert_eq!(
         control.enqueue_sample_preview(0, "samples/Drum/kick/Kick2.wav".into(), 96),
         AudioPrepEnqueueResult::Accepted
@@ -97,18 +105,14 @@ fn a_preview_still_loading_when_the_audio_is_silenced_never_sounds() {
         preview_prepare_gate: Some(gate.clone()),
     };
     let worker_control = control.clone();
-    std::thread::spawn(move || {
+    let worker = std::thread::spawn(move || {
         audio_control_loop(request_rx, engine_tx, result_tx, state, worker_control)
     });
     assert_eq!(
         control.enqueue_sample_preview(0, "samples/Drum/kick/Kick2.wav".into(), 96),
         AudioPrepEnqueueResult::Accepted
     );
-    let deadline = std::time::Instant::now() + Duration::from_secs(1);
-    while !gate.started.load(Ordering::Acquire) {
-        assert!(std::time::Instant::now() < deadline);
-        std::thread::yield_now();
-    }
+    wait_for_prepare_start(&gate, &worker);
     control.drop_pending_preview();
     gate.release.store(true, Ordering::Release);
     let invalid = serde_json::json!({ "instruments": "invalid" });

@@ -41,6 +41,7 @@ fn recv_result(rx: &Receiver<HostMessage>) -> RuntimeStoreResult {
 
 fn wait_for_generations(
     generations: &Arc<Mutex<AudioGenerationState>>,
+    worker_results: &Receiver<HostMessage>,
     instrument: u64,
     sample: u64,
 ) {
@@ -49,6 +50,13 @@ fn wait_for_generations(
         .map(|current| current.instrument[0] == instrument && current.sample[0] == sample)
         .unwrap_or(false)
     {
+        assert!(
+            !matches!(
+                worker_results.try_recv(),
+                Err(mpsc::TryRecvError::Disconnected)
+            ),
+            "audio prep worker stopped before committing the generation"
+        );
         std::thread::yield_now();
     }
 }
@@ -109,7 +117,7 @@ fn owner_generation_contract_is_atomic_and_non_sampler_keeps_sample_baseline() {
     state.generations.lock().unwrap().instrument[0] = 5;
     state.generations.lock().unwrap().sample[0] = 5;
     let generations = state.generations.clone();
-    let (control, _result_rx) = spawn_desktop_audio_control(engine_tx, state);
+    let (control, result_rx) = spawn_desktop_audio_control(engine_tx, state);
 
     assert_eq!(
         control.enqueue_instrument_slot(0, 7, sampler_config("samples/Drum/kick/Kick2.wav")),
@@ -123,7 +131,7 @@ fn owner_generation_contract_is_atomic_and_non_sampler_keeps_sample_baseline() {
             ..
         }
     ));
-    wait_for_generations(&generations, 7, 7);
+    wait_for_generations(&generations, &result_rx, 7, 7);
 
     assert_eq!(
         control.enqueue_instrument_slot(0, 8, serde_json::json!({ "type": "synth" })),
@@ -137,7 +145,7 @@ fn owner_generation_contract_is_atomic_and_non_sampler_keeps_sample_baseline() {
             ..
         }
     ));
-    wait_for_generations(&generations, 8, 7);
+    wait_for_generations(&generations, &result_rx, 8, 7);
     assert_eq!(
         control
             .config_revision
@@ -268,15 +276,17 @@ fn full_barrier_discards_older_persistent_owner_requests() {
         &state,
     );
     assert!(matches!(
-        next_event(&mut engine_rx),
-        EngineEvent::SetPreparedAudioConfig { generation: 2, .. }
+        engine_rx.try_recv(),
+        Ok(EngineEvent::SetPreparedAudioConfig { generation: 2, .. })
     ));
     assert!(matches!(
-        recv_result(&result_rx),
-        RuntimeStoreResult::OperationSucceeded {
-            operation: RuntimeOperation::AudioCommand,
-            ..
-        }
+        result_rx.try_recv(),
+        Ok(HostMessage::RuntimeResult {
+            result: RuntimeStoreResult::OperationSucceeded {
+                operation: RuntimeOperation::AudioCommand,
+                ..
+            }
+        })
     ));
     assert!(engine_rx.try_recv().is_err());
 }
@@ -417,15 +427,17 @@ fn full_barrier_leaves_channel_entries_when_pending_capacity_is_exhausted() {
         }))
     ));
     assert!(matches!(
-        next_event(&mut engine_rx),
-        EngineEvent::SetPreparedAudioConfig { generation: 0, .. }
+        engine_rx.try_recv(),
+        Ok(EngineEvent::SetPreparedAudioConfig { generation: 0, .. })
     ));
     assert!(matches!(
-        recv_result(&result_rx),
-        RuntimeStoreResult::OperationSucceeded {
-            operation: RuntimeOperation::AudioCommand,
-            ..
-        }
+        result_rx.try_recv(),
+        Ok(HostMessage::RuntimeResult {
+            result: RuntimeStoreResult::OperationSucceeded {
+                operation: RuntimeOperation::AudioCommand,
+                ..
+            }
+        })
     ));
 }
 
