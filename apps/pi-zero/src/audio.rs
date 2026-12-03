@@ -142,6 +142,12 @@ impl AudioService {
         self.engine.send(event).map_err(audio_queue_error)
     }
 
+    /// Ends every note and drops a sample preview still loading, so nothing sounds after it.
+    pub fn silence(&self) -> Result<(), RuntimeAdapterError> {
+        self.preview_generation.fetch_add(1, Ordering::AcqRel);
+        self.send_realtime(EngineEvent::AllNotesOff)
+    }
+
     pub(crate) fn next_sequence(&self) -> u64 {
         self.next_sequence.fetch_add(1, Ordering::Relaxed)
     }

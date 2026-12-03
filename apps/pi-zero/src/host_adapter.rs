@@ -22,7 +22,6 @@ use playback_runtime::{
     RuntimeAdapterError, RuntimeAudioCommand, RuntimePlatformEffect, RuntimePlatformRequest,
     RuntimeStoreResult, TileHit, UsbDataRole,
 };
-use rodio_engine_source::EngineEvent;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Instant;
@@ -363,7 +362,7 @@ impl HostAdapter for PiHostAdapter {
 
     fn silence_internal_audio(&mut self) -> Result<(), RuntimeAdapterError> {
         if let Some(audio) = &self.audio {
-            audio.send_realtime(EngineEvent::AllNotesOff)?;
+            audio.silence()?;
         }
         Ok(())
     }

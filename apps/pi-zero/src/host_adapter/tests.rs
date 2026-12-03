@@ -4,6 +4,7 @@ use playback_runtime::{
     HostMessage, RuntimeErrorCode, RuntimeErrorDomain, RuntimePlatformEffect,
     RuntimePlatformRequest, RuntimeSetupPortalPhase, RuntimeStoreResult,
 };
+use rodio_engine_source::EngineEvent;
 use std::time::{Duration, Instant};
 
 #[test]

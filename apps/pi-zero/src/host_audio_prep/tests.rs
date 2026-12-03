@@ -209,6 +209,26 @@ fn stale_preview_is_dropped_without_a_failure_result() {
 }
 
 #[test]
+fn a_preview_still_loading_when_the_audio_is_silenced_never_sounds() {
+    let audio = crate::audio::test_service_for_sample_prep();
+    audio
+        .preview_generation
+        .store(1, std::sync::atomic::Ordering::Release);
+    audio.silence().unwrap();
+    let (result_tx, result_rx) = mpsc::channel();
+    preview_prep::process_request(
+        &audio,
+        0,
+        "missing.wav",
+        100,
+        Path::new("samples"),
+        1,
+        &result_tx,
+    );
+    assert!(result_rx.try_recv().is_err());
+}
+
+#[test]
 fn preview_event_uses_sample_owner_generation_not_preview_token() {
     let root = crate::test_temp_dir::unique_temp_path("octessera-pi-preview");
     std::fs::create_dir_all(&root).unwrap();

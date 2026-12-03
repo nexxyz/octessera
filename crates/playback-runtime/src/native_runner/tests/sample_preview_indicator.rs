@@ -355,27 +355,33 @@ fn sd2_started(request: &crate::RuntimePlatformRequest) -> RuntimeStoreResult {
 fn a_late_usb_sd2_transfer_start_answer_keeps_a_newer_preview_mark() {
     let begin = Instant::now();
     let mut runner = browser_on_pad(begin);
-    let start = sd2_start("sd2-start");
-    send_sd2_start(&mut runner, &start);
+    let mut runtime = crate::PlaybackRuntime::new(crate::RuntimeConfig::default());
+    let mut host = crate::tests::support::FakeHost::default();
+    let transfer = crate::native_menu::PlatformAction::UsbSdTransferStart;
+    let effect = runner
+        .execute_confirmed_action(NativeMenuAction::PlatformEffect(transfer))
+        .unwrap()
+        .unwrap();
+    let effects = vec![RunnerMessage::PlatformEffects {
+        effects: vec![effect],
+    }];
+    runtime
+        .dispatch_runner_messages(effects, &mut runner, &mut host)
+        .unwrap();
+    let start = runner.display.usb_sd_transfer_starts[0].clone();
     device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
-    let preview = crate::RuntimePlatformRequest::new(
-        RuntimePlatformEffect::AudioCommand {
-            command: crate::RuntimeAudioCommand::SamplePreview {
-                instrument_slot: 0,
-                sample_slot: 0,
-                path: "pad.wav".into(),
-                velocity: 100,
-            },
-        },
-        "preview".into(),
-        None,
-    );
-    <NativeRunner as crate::CoreRunner>::register_platform_request(&mut runner, &preview);
+    let play = device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
+    runtime
+        .dispatch_runner_messages(play, &mut runner, &mut host)
+        .unwrap();
     preview_started(&mut runner, "pad.wav", 5_000);
 
+    let answer = RuntimeStoreResult::UsbSdTransferStatus {
+        message: "USB SD2 transfer active".into(),
+    };
     runner
         .send(HostMessage::RuntimeResult {
-            result: sd2_started(&start),
+            result: answer.with_identity(start, None),
         })
         .unwrap();
     let sounding = runner.display.transients.sounding_sample_preview(begin);
