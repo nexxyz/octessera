@@ -110,6 +110,7 @@ pub(super) fn write_status(
         false,
     )
     .map(|_| ())
+    .map_err(|error| format!("cannot publish OLED handoff {STATUS_NAME}: {error}"))
 }
 
 #[cfg(any(test, board_orange))]
