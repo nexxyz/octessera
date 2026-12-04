@@ -1,6 +1,5 @@
 use super::AudioService;
 use crate::audio_engine_owner::AudioEngineOwner;
-use crate::audio_replay::ReplayCache;
 use crate::audio_route::{new_registry, set_status, AudioRouteRegistry, SelectedOutputs};
 mod audio_sink;
 pub(crate) use audio_sink::AudioSink;
@@ -14,17 +13,17 @@ mod cpal_audio_callback;
 mod cpal_audio_output;
 #[cfg(test)]
 mod direct_cpal_tests;
-mod jack_recovery_service;
-mod jack_stream_recovery;
+mod jack_stream;
+mod jack_stream_service;
 #[cfg(test)]
-mod jack_stream_recovery_tests;
+mod jack_stream_tests;
+use audio_output_open::open_jack_sink;
 use audio_output_open::recordings_dir;
 use audio_output_open::screen_recordings_dir;
-use audio_output_open::{open_jack_sink, JackStreamOpener};
 pub(crate) use audio_profile::sequenced_output_delay;
 use audio_profile::AudioProfile;
 use cpal_audio_output::probe_cpal_sink;
-use jack_stream_recovery::JackRecoveryController;
+use jack_stream::JackStream;
 use media_recording::RecordingTap;
 use playback_runtime::AudioOutputSet;
 use playback_runtime::HostMessage;
@@ -39,7 +38,7 @@ const JACK_AUDIO_REQUIRED_ERROR: &str = "Jack Audio is always on";
 pub struct AudioManager {
     service: AudioService,
     route_registry: AudioRouteRegistry,
-    jack_recovery: JackRecoveryController,
+    jack_stream: JackStream,
     load_rx: Option<AudioLoadStatusReceiver>,
     _optional_recovery: [audio_optional_recovery::OptionalRecoveryWorker; 2],
 }
@@ -92,7 +91,7 @@ impl AudioManager {
         Self::new_with_opener(
             AudioProfile::from_optimization(optimization),
             AudioOpenPolicy::Outputs(outputs),
-            Arc::new(open_jack_sink),
+            open_jack_sink,
             route_registry,
         )
     }

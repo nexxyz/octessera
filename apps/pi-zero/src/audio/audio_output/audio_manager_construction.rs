@@ -1,11 +1,21 @@
+use super::audio_output_open::OpenedAudioSink;
 use super::*;
 use crate::audio_recording::recording_session;
+use crate::audio_route::RouteOpenError;
+use crate::audio_stream_health::AudioStreamHealth;
+use rodio_engine_source::{AudioLoadStatusSender, PcmMirrorProducers};
 
 impl AudioManager {
     pub(super) fn new_with_opener(
         profile: AudioProfile,
         policy: AudioOpenPolicy,
-        open_jack: JackStreamOpener,
+        open_jack: impl FnOnce(
+            AudioProfile,
+            AudioStreamHealth,
+            Option<MixTapState>,
+            Option<AudioLoadStatusSender>,
+            PcmMirrorProducers,
+        ) -> Result<OpenedAudioSink, RouteOpenError>,
         route_registry: AudioRouteRegistry,
     ) -> Result<Self, String> {
         let AudioOpenPolicy::Outputs(outputs) = policy;
@@ -20,7 +30,7 @@ impl AudioManager {
                 side_producers[mirror_index(sink).expect("side mirror index")].invalidate();
             }
         }
-        let engine = AudioEngineOwner::new(ReplayCache::default());
+        let engine = AudioEngineOwner::new();
         let recorder = Arc::new(Mutex::new(recording_session(
             recordings_dir(),
             screen_recordings_dir(),
@@ -69,11 +79,11 @@ impl AudioManager {
                 selected_outputs.clone(),
             )
         });
-        let jack_recovery = JackRecoveryController::new(jack, engine)?;
+        let jack_stream = JackStream::new(jack, engine)?;
         Ok(Self {
             service,
             route_registry,
-            jack_recovery,
+            jack_stream,
             load_rx: Some(load_rx),
             _optional_recovery: optional_recovery,
         })

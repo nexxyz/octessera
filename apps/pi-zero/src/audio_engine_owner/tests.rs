@@ -78,21 +78,14 @@ fn disconnected_engine_is_detached_and_preserves_queue_kind() {
 }
 
 #[test]
-fn sends_without_an_engine_are_remembered_and_replayed_on_attach() {
-    let owner = AudioEngineOwner::new(ReplayCache::default());
+fn a_send_without_an_engine_is_a_no_op() {
+    let owner = AudioEngineOwner::new();
     owner.send(master_volume(1, 64.0)).unwrap();
     assert!(!owner.is_attached());
-    assert!(owner
-        .replay_events()
-        .iter()
-        .any(|event| matches!(event, EngineEvent::SetMasterVolume { generation: 1, .. })));
 
     let (tx, mut rx) = event_queue();
     owner.attach(tx).unwrap();
 
     assert!(owner.is_attached());
-    assert!(matches!(
-        rx.try_recv().unwrap(),
-        EngineEvent::SetPreparedInstruments { .. }
-    ));
+    assert!(rx.try_recv().is_err());
 }

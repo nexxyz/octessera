@@ -11,7 +11,6 @@ mod audio_engine_owner;
 mod audio_event;
 mod audio_priority;
 mod audio_recording;
-mod audio_replay;
 mod audio_route;
 mod audio_stream_health;
 #[cfg(feature = "profiling")]

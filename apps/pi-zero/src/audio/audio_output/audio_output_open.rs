@@ -15,7 +15,6 @@ use rodio_engine_source::EngineEventReceiver;
 use rodio_engine_source::{
     event_queue, AudioLoadStatusSender, EngineEvent, EngineEventSender, PcmMirrorProducers,
 };
-use std::sync::Arc;
 use std::time::Duration;
 
 pub(super) const CALLBACK_SCHEDULING_STARTUP_TIMEOUT: Duration = Duration::from_millis(250);
@@ -27,19 +26,6 @@ pub(crate) struct OpenedAudioSink {
     #[cfg(test)]
     pub(crate) _test_engine_rx: Option<std::sync::Arc<std::sync::Mutex<EngineEventReceiver>>>,
 }
-
-/// Opens the required Jack stream at startup.
-pub(super) type JackStreamOpener = Arc<
-    dyn Fn(
-            AudioProfile,
-            AudioStreamHealth,
-            Option<MixTapState>,
-            Option<AudioLoadStatusSender>,
-            PcmMirrorProducers,
-        ) -> Result<OpenedAudioSink, RouteOpenError>
-        + Send
-        + Sync,
->;
 
 /// The health of the required Jack stream: a stream error on it is terminal and ends in the audio
 /// fault.

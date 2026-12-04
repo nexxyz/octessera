@@ -4,13 +4,13 @@ use crate::audio_stream_health::{AudioStreamHealth, AudioStreamStatus};
 
 /// Owns the required Jack stream on both boards. A lost stream is terminal: the controller lets
 /// go of the playing engine once, and the board loop ends in the audio fault.
-pub(super) struct JackRecoveryController {
+pub(super) struct JackStream {
     health: AudioStreamHealth,
     current: Option<OpenedAudioSink>,
     engine: AudioEngineOwner,
 }
 
-impl JackRecoveryController {
+impl JackStream {
     /// Takes the opened Jack stream and attaches the engine to it.
     pub(super) fn new(initial: OpenedAudioSink, engine: AudioEngineOwner) -> Result<Self, String> {
         let engine_tx = initial

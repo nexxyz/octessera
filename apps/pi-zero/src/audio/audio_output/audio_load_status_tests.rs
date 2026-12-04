@@ -20,7 +20,7 @@ fn orange_jack_status_reaches_the_runtime_snapshot_and_oled() {
     let mut manager = AudioManager::new_with_opener(
         AudioProfile::from_optimization(playback_runtime::AudioOptimization::Capacity),
         AudioOpenPolicy::Outputs(outputs),
-        Arc::new(load_tx_capturing_opener),
+        load_tx_capturing_opener,
         new_registry(outputs),
     )
     .unwrap();
@@ -77,7 +77,7 @@ fn orange_status_drain_keeps_newest_and_absent_evidence_stays_hidden() {
     let mut manager = AudioManager::new_with_opener(
         AudioProfile::from_optimization(playback_runtime::AudioOptimization::Capacity),
         AudioOpenPolicy::Outputs(outputs),
-        Arc::new(load_tx_capturing_opener),
+        load_tx_capturing_opener,
         new_registry(outputs),
     )
     .unwrap();
@@ -121,7 +121,7 @@ fn orange_latency_jack_clipping_reaches_the_runtime() {
     let mut manager = AudioManager::new_with_opener(
         super::direct_cpal_tests::latency_config(),
         AudioOpenPolicy::Outputs(outputs),
-        Arc::new(load_tx_capturing_opener),
+        load_tx_capturing_opener,
         new_registry(outputs),
     )
     .unwrap();

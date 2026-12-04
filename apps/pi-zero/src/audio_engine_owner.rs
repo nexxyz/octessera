@@ -1,19 +1,13 @@
-use crate::audio_replay::{is_replay_event, ReplayCache};
 use rodio_engine_source::{EngineEvent, EngineEventSender, QueueKind, QueueSendError};
 use std::sync::{Arc, Mutex, MutexGuard};
 
-/// The DAC stream's engine event queue, if the stream is open, plus the state
-/// replayed into a newly opened engine. One lock keeps replay-then-attach atomic
-/// with respect to concurrent sends.
+/// The DAC stream's engine event queue, while the stream is open.
 #[derive(Clone)]
 pub(crate) struct AudioEngineOwner {
     state: Arc<Mutex<EngineOwnerState>>,
 }
 
-struct EngineOwnerState {
-    tx: Option<EngineEventSender>,
-    replay: ReplayCache,
-}
+type EngineOwnerState = Option<EngineEventSender>;
 
 #[derive(Debug)]
 pub(crate) enum AudioSendError {
@@ -31,9 +25,9 @@ impl std::fmt::Display for AudioSendError {
 }
 
 impl AudioEngineOwner {
-    pub(crate) fn new(replay: ReplayCache) -> Self {
+    pub(crate) fn new() -> Self {
         Self {
-            state: Arc::new(Mutex::new(EngineOwnerState { tx: None, replay })),
+            state: Arc::new(Mutex::new(None)),
         }
     }
 
@@ -43,44 +37,32 @@ impl AudioEngineOwner {
 
     pub(crate) fn send(&self, event: EngineEvent) -> Result<(), AudioSendError> {
         let mut state = self.lock()?;
-        if is_replay_event(&event) {
-            state.replay.remember(&event);
-        }
-        let Some(tx) = state.tx.as_ref() else {
+        let Some(tx) = state.as_ref() else {
             return Ok(());
         };
         let (result, disconnected) =
             send_result(tx.send(event), || tx.send(EngineEvent::AllNotesOff));
         if disconnected {
-            state.tx = None;
+            *state = None;
         }
         result
     }
 
-    /// Replays the remembered state into a freshly opened engine, then makes it
-    /// the owner.
     pub(crate) fn attach(&self, tx: EngineEventSender) -> Result<(), String> {
-        let mut state = self.lock().map_err(|error| error.to_string())?;
-        for event in state.replay.events() {
-            tx.send(event).map_err(|error| error.to_string())?;
-        }
-        state.tx = Some(tx);
+        *self.lock().map_err(|error| error.to_string())? = Some(tx);
         Ok(())
     }
 
     pub(crate) fn detach(&self) {
         if let Ok(mut state) = self.state.lock() {
-            state.tx = None;
+            *state = None;
         }
     }
 
     #[cfg(test)]
     pub(crate) fn attached(tx: EngineEventSender) -> Self {
         Self {
-            state: Arc::new(Mutex::new(EngineOwnerState {
-                tx: Some(tx),
-                replay: ReplayCache::default(),
-            })),
+            state: Arc::new(Mutex::new(Some(tx))),
         }
     }
 
@@ -88,13 +70,8 @@ impl AudioEngineOwner {
     pub(crate) fn is_attached(&self) -> bool {
         self.state
             .lock()
-            .map(|state| state.tx.is_some())
+            .map(|state| state.is_some())
             .unwrap_or(false)
-    }
-
-    #[cfg(test)]
-    pub(crate) fn replay_events(&self) -> Vec<EngineEvent> {
-        crate::audio_replay::collect_replay_events(&self.state.lock().unwrap().replay)
     }
 }
 

@@ -1,95 +1,6 @@
 use super::*;
 use std::sync::mpsc::Sender;
 
-#[test]
-fn host_fm_and_pluck_scalar_commands_reach_replay_for_later_sink() {
-    use playback_runtime::RuntimeAudioCommand;
-    use realtime_engine::synth::{
-        prepare_audio_config, DrumConfig, DrumParamId, FmConfig, FmParamId, PluckConfig,
-        PluckParamId, DEFAULT_AUDIO_SAMPLE_RATE,
-    };
-
-    let audio = test_service_for_sample_prep();
-    let mut momentary = playback_runtime::MomentaryFxTypes::new();
-    let mut instruments = default_pi_instruments();
-    instruments.instruments[0].kind = "fm".into();
-    instruments.instruments[0].fm = Some(FmConfig::default());
-    instruments.instruments[1].kind = "pluck".into();
-    instruments.instruments[1].pluck = Some(PluckConfig::default());
-    instruments.instruments[2].kind = "drum".into();
-    instruments.instruments[2].drum = Some(DrumConfig::default());
-    audio
-        .send(EngineEvent::SetPreparedAudioConfig {
-            generation: 42,
-            config: prepare_audio_config(instruments, None, None, DEFAULT_AUDIO_SAMPLE_RATE),
-        })
-        .unwrap();
-
-    crate::host_audio_command::send_audio_command(
-        Some(&audio),
-        &mut momentary,
-        &RuntimeAudioCommand::SetFmParam {
-            instrument_slot: 0,
-            generation: 42,
-            path: "fm.index".into(),
-            value: 51.0,
-        },
-        std::path::Path::new("samples"),
-    )
-    .unwrap();
-    crate::host_audio_command::send_audio_command(
-        Some(&audio),
-        &mut momentary,
-        &RuntimeAudioCommand::SetPluckParam {
-            instrument_slot: 1,
-            generation: 42,
-            path: "pluck.decayMs".into(),
-            value: 220.0,
-        },
-        std::path::Path::new("samples"),
-    )
-    .unwrap();
-    crate::host_audio_command::send_audio_command(
-        Some(&audio),
-        &mut momentary,
-        &RuntimeAudioCommand::SetDrumParam {
-            instrument_slot: 2,
-            voice: 4,
-            generation: 42,
-            path: "drum.decayMs".into(),
-            value: 350.0,
-        },
-        std::path::Path::new("samples"),
-    )
-    .unwrap();
-    audio
-        .send_realtime(EngineEvent::TileHit {
-            instrument_slot: 2,
-            voice: 4,
-            tile: 0,
-            pitch_cents: 0,
-            velocity: 100,
-            at: None,
-        })
-        .unwrap();
-    let events = audio.engine.replay_events();
-    assert!(events.iter().any(|event| matches!(event,
-        EngineEvent::SetFmParam {
-            instrument_slot: 0, generation: 42, param: FmParamId::Index, value,
-        } if *value == 51.0)));
-    assert!(events.iter().any(|event| matches!(event,
-        EngineEvent::SetPluckParam {
-            instrument_slot: 1, generation: 42, param: PluckParamId::DecayMs, value,
-        } if *value == 220.0)));
-    assert!(events.iter().any(|event| matches!(event,
-        EngineEvent::SetDrumParam {
-            instrument_slot: 2, voice: 4, generation: 42, param: DrumParamId::DecayMs, value,
-        } if *value == 350.0)));
-    assert!(!events
-        .iter()
-        .any(|event| matches!(event, EngineEvent::TileHit { .. })));
-}
-
 #[cfg(all(test, board_orange))]
 pub(crate) fn test_service() -> (AudioService, AudioControlReceiver, EngineEventReceiver) {
     let (service, control_rx, event_rx, _) = test_service_with_prep_sender();
@@ -106,7 +17,7 @@ pub(crate) fn test_service_with_prep_result_sender() -> (AudioService, Sender<Ho
     let (prep, _control_rx) = playback_runtime::audio_prep::audio_prep_channel();
     let (prep_result_tx, prep_result_rx) = std::sync::mpsc::channel();
     let service = AudioService {
-        engine: crate::audio_engine_owner::AudioEngineOwner::new(Default::default()),
+        engine: crate::audio_engine_owner::AudioEngineOwner::new(),
         prep,
         sample_cache: rodio_engine_source::SampleDecodeCache::new(),
         #[cfg(board_not_orange)]
@@ -130,7 +41,7 @@ pub(crate) fn test_service_with_prep_worker() -> AudioService {
     let (prep, control_rx) = playback_runtime::audio_prep::audio_prep_channel();
     let (prep_result_tx, prep_result_rx) = std::sync::mpsc::channel();
     let service = AudioService {
-        engine: crate::audio_engine_owner::AudioEngineOwner::new(Default::default()),
+        engine: crate::audio_engine_owner::AudioEngineOwner::new(),
         prep,
         sample_cache: rodio_engine_source::SampleDecodeCache::new(),
         #[cfg(board_not_orange)]

@@ -1,9 +1,8 @@
-use super::audio_output_open::{jack_stream_health, JackStreamOpener, OpenedAudioSink};
+use super::audio_output_open::{jack_stream_health, OpenedAudioSink};
 use super::audio_profile::AudioProfile;
-use super::jack_stream_recovery::JackRecoveryController;
+use super::jack_stream::JackStream;
 use super::{AudioManager, AudioOpenPolicy, AudioSink};
 use crate::audio_engine_owner::AudioEngineOwner;
-use crate::audio_replay::ReplayCache;
 use crate::audio_route::AudioRouteStatus;
 use crate::audio_stream_health::{AudioStreamHealth, AudioStreamStatus};
 use realtime_engine::synth::SourceWorkerHealth;
@@ -23,13 +22,12 @@ fn opened(
 }
 
 #[test]
-fn worker_terminal_stays_separate_from_jack_route_recovery() {
+fn worker_terminal_stays_separate_from_a_lost_jack_stream() {
     let (jack_tx, _jack_rx) = event_queue();
-    let jack_engine = AudioEngineOwner::new(ReplayCache::default());
+    let jack_engine = AudioEngineOwner::new();
     let jack_health = jack_stream_health();
     let mut jack_controller =
-        JackRecoveryController::new(opened(jack_tx, jack_health.clone()), jack_engine.clone())
-            .unwrap();
+        JackStream::new(opened(jack_tx, jack_health.clone()), jack_engine.clone()).unwrap();
 
     jack_health.mark_worker_health(SourceWorkerHealth::DeadlineMiss);
     assert!(!jack_controller.detach_if_lost());
@@ -56,10 +54,10 @@ fn worker_terminal_stays_separate_from_jack_route_recovery() {
 #[test]
 fn a_lost_jack_stream_lets_go_of_the_engine_once_and_turns_terminal() {
     let (engine_tx, _engine_rx) = event_queue();
-    let engine = AudioEngineOwner::new(ReplayCache::default());
+    let engine = AudioEngineOwner::new();
     let health = jack_stream_health();
     let mut controller =
-        JackRecoveryController::new(opened(engine_tx, health.clone()), engine.clone()).unwrap();
+        JackStream::new(opened(engine_tx, health.clone()), engine.clone()).unwrap();
     assert!(!controller.detach_if_lost());
 
     health.log(cpal::StreamError::DeviceNotAvailable);
@@ -101,19 +99,18 @@ impl AudioManager {
     /// A Jack-only manager whose Jack stream reports through `health` and opens no hardware.
     pub(crate) fn with_test_jack(health: AudioStreamHealth) -> Self {
         let outputs = playback_runtime::AudioOutputSet::jack();
-        let opener: JackStreamOpener = Arc::new(move |_, _, _, _, _| {
-            let (engine_tx, engine_rx) = event_queue();
-            Ok(OpenedAudioSink {
-                engine_tx: Some(engine_tx),
-                _stream: None,
-                health: health.clone(),
-                _test_engine_rx: Some(Arc::new(Mutex::new(engine_rx))),
-            })
-        });
         AudioManager::new_with_opener(
             AudioProfile::from_optimization(playback_runtime::AudioOptimization::Latency),
             AudioOpenPolicy::Outputs(outputs),
-            opener,
+            move |_, _, _, _, _| {
+                let (engine_tx, engine_rx) = event_queue();
+                Ok(OpenedAudioSink {
+                    engine_tx: Some(engine_tx),
+                    _stream: None,
+                    health,
+                    _test_engine_rx: Some(Arc::new(Mutex::new(engine_rx))),
+                })
+            },
             crate::audio_route::new_registry(outputs),
         )
         .unwrap()
