@@ -141,7 +141,6 @@ fn a_long_layer_toast_scrolls_on_the_oled_while_stopped() {
         );
     }
 
-    let input_at = Instant::now();
     for input in [
         serde_json::json!({"type": "button_fn", "pressed": true}),
         serde_json::json!({"type": "grid_press", "x": 0, "y": 1}),
@@ -159,9 +158,11 @@ fn a_long_layer_toast_scrolls_on_the_oled_while_stopped() {
         )
         .unwrap();
     }
+    let first_window = shown_toast(&playback);
+    assert!(!first_window.is_empty(), "the layer switch shows its toast");
     let mut scroll_captures = 0;
     let mut captures = state.native_scenes.capture_count;
-    while input_at.elapsed() < Duration::from_millis(1_900) {
+    while scroll_captures < 4 && !shown_toast(&playback).is_empty() {
         advance(
             &mut state,
             &mut playback,
@@ -171,7 +172,8 @@ fn a_long_layer_toast_scrolls_on_the_oled_while_stopped() {
         );
         if state.native_scenes.capture_count > captures {
             captures = state.native_scenes.capture_count;
-            if input_at.elapsed() > Duration::from_millis(850) {
+            let window = shown_toast(&playback);
+            if !window.is_empty() && window != first_window {
                 scroll_captures += 1;
             }
         }
@@ -183,6 +185,13 @@ fn a_long_layer_toast_scrolls_on_the_oled_while_stopped() {
     );
     worker.abort().unwrap();
     let _ = std::fs::remove_dir_all(root);
+}
+
+fn shown_toast(playback: &PlaybackRuntime) -> String {
+    playback.last_snapshot().unwrap()["display"]["toast"]
+        .as_str()
+        .unwrap()
+        .to_owned()
 }
 
 fn advance(

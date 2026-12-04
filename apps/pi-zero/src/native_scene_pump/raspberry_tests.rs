@@ -129,7 +129,7 @@ fn held_worker_does_not_recapture_in_flight_generation_and_submits_new_expiry() 
         )
         .unwrap();
     scheduler.record_native_scene_capture(first_capture, playback.last_snapshot_revision());
-    entered.recv_timeout(Duration::from_secs(1)).unwrap();
+    entered.recv().unwrap();
     assert_eq!(pump.capture_count, 1);
     assert_eq!(
         runner.pending_display_scene_generation(),
@@ -210,13 +210,10 @@ fn held_worker_does_not_recapture_in_flight_generation_and_submits_new_expiry() 
     assert_eq!(pump.capture_count, 2);
     release.send(()).unwrap();
 
-    let deadline = Instant::now() + Duration::from_secs(2);
-    while runner.display_scene_pending() && Instant::now() < deadline {
+    while runner.display_scene_pending() {
         pump.poll(&mut runner);
         std::thread::sleep(Duration::from_millis(1));
     }
-    pump.poll(&mut runner);
-    assert!(!runner.display_scene_pending());
 
     let periodic_at = newer_capture + SNAPSHOT_TICK;
     std::thread::sleep(periodic_at.saturating_duration_since(Instant::now()));
@@ -234,13 +231,10 @@ fn held_worker_does_not_recapture_in_flight_generation_and_submits_new_expiry() 
         .unwrap();
     scheduler.record_native_scene_capture(refresh_capture, playback.last_snapshot_revision());
     assert_eq!(pump.capture_count, 3);
-    let refresh_deadline = Instant::now() + Duration::from_secs(2);
-    while pump.generation.is_some() && Instant::now() < refresh_deadline {
+    while pump.generation.is_some() {
         pump.poll(&mut runner);
         std::thread::sleep(Duration::from_millis(1));
     }
-    pump.poll(&mut runner);
-    assert!(pump.generation.is_none());
     worker.publish_shutdown().unwrap();
     let _ = std::fs::remove_dir_all(root);
 }

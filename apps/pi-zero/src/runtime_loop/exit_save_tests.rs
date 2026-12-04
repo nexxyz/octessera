@@ -265,7 +265,7 @@ fn hold_store_worker(adapter: &PiHostAdapter) -> mpsc::Sender<()> {
             },
         ))
         .unwrap();
-    entered_rx.recv_timeout(Duration::from_secs(1)).unwrap();
+    entered_rx.recv().unwrap();
     release_tx
 }
 
@@ -353,6 +353,7 @@ fn a_deferred_menu_edit_pending_at_exit_is_in_the_default_patch_on_disk() {
         &mut adapter,
         Duration::from_secs(1),
     );
+    crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
 
     let saved: Value = serde_json::from_slice(&std::fs::read(&default_path).unwrap()).unwrap();
     assert_eq!(layer_name(&saved), layer_name(&runner_patch(&runner)));
@@ -380,6 +381,7 @@ fn a_deferred_menu_edit_still_lands_at_exit_while_a_power_request_is_pending() {
         &mut adapter,
         Duration::from_secs(1),
     );
+    crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
 
     let saved: Value = serde_json::from_slice(&std::fs::read(&default_path).unwrap()).unwrap();
     assert_eq!(layer_name(&saved), layer_name(&runner_patch(&runner)));

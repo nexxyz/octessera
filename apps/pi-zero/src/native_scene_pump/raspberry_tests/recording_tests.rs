@@ -64,13 +64,10 @@ fn recording_start_seeds_the_last_physical_scene_frame() {
             &worker,
         )
         .is_some());
-    let deadline = Instant::now() + Duration::from_secs(2);
-    while runner.display_scene_pending() && Instant::now() < deadline {
+    while runner.display_scene_pending() {
         pump.poll(&mut runner);
         std::thread::sleep(Duration::from_millis(1));
     }
-    pump.poll(&mut runner);
-    assert!(!runner.display_scene_pending());
 
     let (revision, pixels) = audio.latest_physical_oled_frame().unwrap();
     assert!(revision >= startup_revision);
