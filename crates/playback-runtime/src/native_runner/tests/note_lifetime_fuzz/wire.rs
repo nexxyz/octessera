@@ -60,12 +60,12 @@ impl CoreRunner for Heard<'_> {
     }
 }
 
-/// Where the host's counts stood before a call.
-#[derive(Clone, Copy)]
+/// Where the host's counts and the runtime's config stood before a call.
 struct Mark {
     messages: usize,
     flushes: usize,
     effects: usize,
+    config: RuntimeConfig,
 }
 
 impl Wire {
@@ -97,6 +97,7 @@ impl Wire {
             messages: self.host.midi_messages.len(),
             flushes: self.host.midi_flush_at.len(),
             effects: self.host.effects.len(),
+            config: self.runtime.config().clone(),
         }
     }
 
@@ -228,7 +229,11 @@ impl Wire {
     fn wire(&mut self, mark: Mark, messages: &[RunnerMessage]) {
         let config = self.runtime.config().clone();
         let mut gates = gates(messages, &config);
-        let (keys, channels) = cuts(messages, &config);
+        let (keys, mut channels) = cuts(messages, &config);
+        // A channel Send MIDI stops copying ends the held copies on it.
+        channels |= (0..16_u8)
+            .filter(|channel| copies(&mark.config, *channel) && !copies(&config, *channel))
+            .fold(0, |channels, channel| channels | 1 << channel);
         let now = self.host.clock.unwrap();
         self.wakes.push(now);
         self.send_due(now);

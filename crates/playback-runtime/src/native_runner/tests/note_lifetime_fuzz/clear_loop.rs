@@ -2,7 +2,10 @@
 //! keyboard key for the replayed pad going down before the step that ends its sample.
 
 use super::super::*;
-use super::changes::{menu_bool, menu_number, menu_pick, menu_pick_value, place_layer};
+use super::changes::{
+    menu_bool, menu_number, menu_pick, menu_pick_value, menu_shown, number_if_shown,
+    pick_value_if_shown, place_layer,
+};
 use super::setup::LOOPER;
 use super::{Run, TILES};
 use platform_core::DeviceInput;
@@ -11,15 +14,47 @@ use platform_core::DeviceInput;
 const PAD: u8 = 0;
 const PAD_NOTE: u8 = 36 + PAD;
 
+/// The Looper's Link rows the phase sets beyond its slots, restored after it.
+const LOOPER_ROWS: [&str; 13] = [
+    "mapping.activate.action",
+    "mapping.stable.action",
+    "mapping.deactivate.action",
+    "mapping.activate.delay",
+    "mapping.stable.delay",
+    "mapping.deactivate.delay",
+    "mapping.activate.retriggerCount",
+    "mapping.stable.retriggerCount",
+    "mapping.deactivate.retriggerCount",
+    "triggerProbabilityNoteOffs",
+    "scanMode",
+    "triggerProbabilityMode",
+    "arp.mode",
+];
+
+fn looper_key(row: &str) -> String {
+    format!("layers.{LOOPER}.link.{row}")
+}
+
 impl Run {
     /// The Looper records a press on the Sampler's first tile of the pad and plays it back; while
     /// the loop lights that tile, Clear Loop darkens it, its Off waiting for the step, and the
     /// keyboard key for the pad goes down before that step: once the step has passed, the
-    /// replayed sample is no longer held. The Looper goes back on its own slots after.
+    /// replayed sample is no longer held. The Looper's Link, X bindings and mode go back to what
+    /// they were after.
     pub(super) fn clear_loop_under_a_keyboard_key(&mut self, at: &str, step: usize) {
         if self.runner.transport.transport != RuntimeTransportState::Playing {
             self.input(at, json!({ "type": "button_s", "pressed": true }));
         }
+        let link = &self.runner.layers[LOOPER].link;
+        let slots = [
+            ("mapping.activate.slot", link.activate.slot),
+            ("mapping.stable.slot", link.stable.slot),
+            ("mapping.deactivate.slot", link.deactivate.slot),
+            ("liveInst", link.live_slot),
+        ];
+        let rows = LOOPER_ROWS.map(|row| menu_shown(&mut self.runner, &looper_key(row)));
+        let bindings = self.runner.layers[LOOPER].param_mods.x.clone();
+        let mode = self.runner.layers[LOOPER].behavior_config["mode"].clone();
         self.loop_on_the_sampler(at);
         let tile = self.pad_tile();
         let action = |action_type: &str| {
@@ -58,8 +93,34 @@ impl Run {
         self.notes_in(at, LOOPER as u8, PAD_NOTE, 0);
         self.pulses_for(at, looper_step);
         let runner = &mut self.runner;
-        place_layer(runner, LOOPER, 5);
-        menu_pick(runner, &format!("layers.{LOOPER}.link.liveInst"), 4);
+        for (row, slot) in slots
+            .into_iter()
+            .filter(|(_, slot)| *slot < INSTRUMENT_COUNT)
+        {
+            menu_pick(runner, &looper_key(row), slot as u64 + 1);
+        }
+        for (row, shown) in LOOPER_ROWS.into_iter().zip(rows) {
+            let (key, Some(shown)) = (looper_key(row), shown) else {
+                continue;
+            };
+            match shown.as_str() {
+                "true" | "false" => {
+                    menu_bool(runner, &key, shown == "true");
+                }
+                number if row.ends_with("retriggerCount") => {
+                    number_if_shown(runner, &key, number.parse().unwrap());
+                }
+                option => {
+                    pick_value_if_shown(runner, &key, option);
+                }
+            }
+        }
+        runner.layers[LOOPER].param_mods.x = bindings;
+        if let Some(mode) = mode.as_str() {
+            self.press(at, LOOPER, action(&format!("setMode:{mode}")));
+        }
+        let messages = self.runner.messages_without_snapshot().unwrap();
+        self.hear(at, &messages);
     }
 
     /// The Looper's rows and Live Inst on the Hold Sampler of slot 3, each press on at once and

@@ -203,23 +203,26 @@ impl Run {
         }
     }
 
-    /// A long read while playing: past a beat it strikes nothing before its last pulse, on
-    /// either clock; a catch-up strikes the One-Shot MIDI Inst. note of the tile pressed before.
+    /// A long read while playing: past a beat it strikes nothing before its last pulse, but on
+    /// an external clock, where each clock counts from its own arrival, those of its last beat
+    /// may still strike, late; a catch-up strikes the One-Shot MIDI Inst. note of the tile
+    /// pressed before.
     fn long_read(&mut self, at: &str, pulses: u32, messages: &[RunnerMessage]) {
         self.counts.stall_reads += 1;
         let one_shots = midi_inst_one_shots(&self.runner, messages);
         self.counts.stall_one_shots += one_shots;
-        if pulses > crate::timing_units::BEAT_PULSES as u32 + 1 {
-            let last = if self.external {
-                self.pulse * (pulses - 1)
+        let beat_pulses = crate::timing_units::BEAT_PULSES as u32;
+        if pulses > beat_pulses + 1 {
+            let past = if self.external {
+                self.pulse * (pulses - 1 - beat_pulses)
             } else {
                 let beat = 60.0 / self.runner.clock_bpm();
                 std::time::Duration::from_secs_f64(beat * f64::from(pulses - 1) / 24.0)
             };
-            let early = strikes_before(messages, last.as_nanos() as u64 - 1000);
+            let early = strikes_before(messages, past.as_nanos() as u64 - 1000);
             assert!(
                 early.is_empty(),
-                "{at}: a stall of {pulses} pulses strikes {early:?} before its last pulse"
+                "{at}: a stall of {pulses} pulses strikes {early:?} more than a beat before its                  last pulse"
             );
         } else {
             assert!(

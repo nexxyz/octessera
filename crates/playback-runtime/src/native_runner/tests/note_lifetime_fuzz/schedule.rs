@@ -23,6 +23,8 @@ impl Run {
         }
         match step {
             20 => self.one_shot_turning_hold(&at, step),
+            // The catch-up read at step 39 struck a One-Shot MIDI Inst. note, so on the stalling
+            // run a MIDI channel has sounded and the wire owes All Notes Off.
             40 => self.stop(&at, step, true),
             60 => self.clear_loop_under_a_keyboard_key(&at, step),
             90 => self.pause(&at),

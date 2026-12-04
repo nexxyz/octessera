@@ -47,7 +47,7 @@ pub(super) fn menu_pick_value(runner: &mut NativeRunner, key: &str, value: &str)
 
 /// Picks the option `value` of the menu row `key`, if the row is shown and offers it; returns
 /// whether it did.
-fn pick_value_if_shown(runner: &mut NativeRunner, key: &str, value: &str) -> bool {
+pub(super) fn pick_value_if_shown(runner: &mut NativeRunner, key: &str, value: &str) -> bool {
     menu_choose(runner, key, |options| {
         options
             .iter()
@@ -84,17 +84,25 @@ pub(super) fn menu_number(runner: &mut NativeRunner, key: &str, value: i32) {
     assert_shows(runner, key, &value.to_string());
 }
 
+/// What the menu row `key` shows, if it is shown: the option of an enum row, the value of a
+/// number row, `true` or `false` for an on/off row.
+pub(super) fn menu_shown(runner: &mut NativeRunner, key: &str) -> Option<String> {
+    use crate::native_menu::NativeMenuValue;
+    runner.rebuild_menu();
+    let item = runner.menu.item_for_key(key)?;
+    match item.value {
+        NativeMenuValue::Enum { options, selected } => options.get(selected).cloned(),
+        NativeMenuValue::Number { value, .. } => Some(value.to_string()),
+        NativeMenuValue::Bool { value } => Some(value.to_string()),
+        _ => None,
+    }
+}
+
 /// The menu row `key` shows `expected` once its edit applied: the option of an enum row, the
 /// value of a number row, so a silent clamp or a row of another kind fails.
 fn assert_shows(runner: &mut NativeRunner, key: &str, expected: &str) {
-    use crate::native_menu::NativeMenuValue;
-    runner.rebuild_menu();
-    let shown = runner.menu.item_for_key(key).map(|item| match item.value {
-        NativeMenuValue::Enum { options, selected } => options.get(selected).cloned(),
-        NativeMenuValue::Number { value, .. } => Some(value.to_string()),
-        _ => None,
-    });
-    assert_eq!(shown.flatten().as_deref(), Some(expected), "menu row {key}");
+    let shown = menu_shown(runner, key);
+    assert_eq!(shown.as_deref(), Some(expected), "menu row {key}");
 }
 
 /// Turns the on/off row `key`, which a fixed setup's row must be, on or off as a menu edit does;
@@ -116,7 +124,7 @@ pub(super) fn menu_bool(runner: &mut NativeRunner, key: &str, on: bool) -> bool 
 }
 
 /// Sets the number row `key` if it is shown; returns whether it was.
-fn number_if_shown(runner: &mut NativeRunner, key: &str, value: i32) -> bool {
+pub(super) fn number_if_shown(runner: &mut NativeRunner, key: &str, value: i32) -> bool {
     runner.rebuild_menu();
     edit(runner, key, |menu| {
         menu.set_number_value_for_key(key, value)

@@ -4,6 +4,7 @@
 use super::super::*;
 use super::changes::CHANGED;
 use super::Run;
+use crate::native_runner::held_keys::KeyEvent;
 use std::collections::BTreeSet;
 
 /// How long the transport stays stopped or paused: two steps of 1/16.
@@ -16,6 +17,7 @@ impl Run {
     /// stopped, a keyboard key comes up, which strikes nothing, a Keys tile is pressed, and on
     /// Play only a Note Preview press still under its finger sounds.
     pub(super) fn stop(&mut self, at: &str, step: usize, midi: bool) {
+        self.ensure_playing(at);
         let sounded = if self.runner.midi.enabled {
             self.runner.transport.midi_channels_sounded
         } else {
@@ -83,6 +85,7 @@ impl Run {
     /// a layer without an Arp holds, also while time passes paused; the key's key-up then lets
     /// go of the keys only it held, and Play resumes.
     pub(super) fn pause(&mut self, at: &str) {
+        self.ensure_playing(at);
         let channel = CHANGED[self.rng.below(CHANGED.len() as u64) as usize] as u8;
         let note = 48 + self.rng.below(24) as u8;
         self.notes_in(at, channel, note, 100);
@@ -150,6 +153,13 @@ impl Run {
         }
     }
 
+    /// Play, unless already playing, so a Stop or Pause always takes.
+    fn ensure_playing(&mut self, at: &str) {
+        if self.runner.transport.transport != RuntimeTransportState::Playing {
+            self.input(at, json!({ "type": "button_s", "pressed": true }));
+        }
+    }
+
     /// Every key held down, as (slot, pitch, pad).
     pub(super) fn holding_keys(&self) -> Vec<(u8, u8, Option<u8>)> {
         (0..INSTRUMENT_COUNT as u8)
@@ -162,26 +172,37 @@ impl Run {
     }
 
     /// The held keys a live key down on a layer without an Arp holds, which ring through Pause,
-    /// but for those of a layer whose drain still waits for its next step, or on a slot such a
-    /// drain releases: Pause lands it.
+    /// but for the live keys a drain still waiting for its layer's next step forgets, as Pause
+    /// lands it: those of that layer and those releasing a key on a slot it drains.
     fn ringing_keys(&self) -> BTreeSet<(u8, u8, Option<u8>)> {
         let runner = &self.runner;
-        let draining = |layer: usize, slot: u8| {
-            runner.layers.iter().enumerate().any(|(index, drained)| {
-                drained
-                    .pending_drain
-                    .is_some_and(|slots| index == layer || slots & 1 << slot != 0)
+        let pending = runner
+            .layers
+            .iter()
+            .enumerate()
+            .filter_map(|(layer, state)| Some((layer, state.pending_drain?)))
+            .collect::<Vec<_>>();
+        let forgotten = |layer: usize, releases: &[KeyEvent]| {
+            pending.iter().any(|(drained, slots)| {
+                *drained == layer
+                    || releases.iter().any(|release| {
+                        matches!(release, KeyEvent::Release { slot, .. } if slots >> slot & 1 == 1)
+                    })
             })
         };
+        let live = runner
+            .live_keys
+            .iter()
+            .zip(runner.live_key_releases())
+            .filter(|(key, (layer, releases))| {
+                runner.layers[key.layer].link.arp.mode == ArpMode::None
+                    && !forgotten(*layer, releases)
+            })
+            .map(|(key, _)| key)
+            .collect::<Vec<_>>();
         self.holding_keys()
             .into_iter()
-            .filter(|(slot, pitch, pad)| {
-                runner.live_keys.iter().any(|key| {
-                    key.holds(*slot, *pitch, *pad)
-                        && runner.layers[key.layer].link.arp.mode == ArpMode::None
-                        && !draining(key.layer, *slot)
-                })
-            })
+            .filter(|(slot, pitch, pad)| live.iter().any(|key| key.holds(*slot, *pitch, *pad)))
             .collect()
     }
 

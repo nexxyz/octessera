@@ -15,10 +15,12 @@ impl Wire {
     /// then, as a stall or a catch-up read keeps it from running, as soon as it ran again. A
     /// note-on of a key still sounding, as a live note-on, which leaves at once, can overtake a
     /// sequenced one, which waits for its stamp, strikes it again: the key may then sound until
-    /// the later of the two Gates ends, and a Hold note-on, before or after it, keeps it sounding
-    /// until its own note-off. Nor does any end before the Gate of the key's first strike, from
-    /// its stamp, but one the runner asked for in that call, a flush or a Panic. And at the end
-    /// no note-on is left without a note-off or All Notes Off after it.
+    /// the later of the two Gates ends. A Hold note-on after it keeps the key sounding until its
+    /// own note-off, which nothing but the runner, a flush or a Panic sends: no One-Shot's
+    /// scheduled end silences it; a One-Shot note-on after a Hold one ends that held sound and
+    /// runs its own Gate. Nor does any One-Shot end before the Gate of the key's first strike,
+    /// from its stamp, but by an end the runner asked for in that call, a flush or a Panic. And
+    /// at the end no note-on is left without a note-off or All Notes Off after it.
     pub(super) fn assert_gates_held(&mut self, seed: u64) {
         self.drain();
         let mut sent = self.sent.clone();
@@ -26,7 +28,7 @@ impl Wire {
         let mut sounding = BTreeMap::new();
         // Every key sounding on the wire, and whether a Hold note-on holds it.
         let mut on_wire = BTreeMap::new();
-        let (mut long, mut short) = (Vec::new(), Vec::new());
+        let (mut long, mut short, mut silenced) = (Vec::new(), Vec::new(), Vec::new());
         let mut ended_one_shots = 0;
         for Sent {
             at,
@@ -39,17 +41,16 @@ impl Wire {
             let ended = match status & 0xF0 {
                 0x90 if value > 0 => {
                     let key = (channel, data);
-                    let held = on_wire.get(&key) == Some(&true);
-                    on_wire.insert(key, held || gate.is_none());
+                    on_wire.insert(key, gate.is_none());
                     match gate {
-                        Some((gate, stamp)) if !held => {
+                        Some((gate, stamp)) => {
                             let gate = Duration::from_millis(u64::from(gate));
                             let (due, earliest) = (at + gate, stamp + gate);
                             let (on, until, first) =
                                 sounding.get(&key).copied().unwrap_or((at, due, earliest));
                             sounding.insert(key, (on, until.max(due), first.min(earliest)));
                         }
-                        _ => {
+                        None => {
                             sounding.remove(&key);
                         }
                     }
@@ -64,7 +65,9 @@ impl Wire {
                 _ => continue,
             };
             for key in ended {
-                on_wire.remove(&key);
+                if on_wire.remove(&key) == Some(true) && !cut {
+                    silenced.push(format!("m{}.{} at {:?}", key.0, key.1, at - self.wakes[0]));
+                }
                 let Some((on, due, earliest)) = sounding.remove(&key) else {
                     continue;
                 };
@@ -93,6 +96,10 @@ impl Wire {
         assert!(
             short.is_empty(),
             "seed {seed}: One-Shot MIDI notes shorter on the wire than their Gate: {short:?}"
+        );
+        assert!(
+            silenced.is_empty(),
+            "seed {seed}: Hold notes a scheduled end silenced on the wire: {silenced:?}"
         );
         let left = on_wire.keys().collect::<BTreeSet<_>>();
         assert!(
