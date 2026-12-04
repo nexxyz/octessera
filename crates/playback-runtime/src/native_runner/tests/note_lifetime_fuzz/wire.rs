@@ -388,9 +388,9 @@ fn gates(messages: &[RunnerMessage], config: &RuntimeConfig) -> Vec<((u8, u8), O
 
 /// The keys, as (channel, note), the runner struck or ended for the wire in `messages`, and
 /// the channels it sent All Notes Off on: a note of theirs may end before its Gate. A note-on
-/// is copied as Send MIDI stood when the runtime took it, and joins `copied`; an internal
-/// note-off of a key in `copied` ends the copy still sounding there even after Send MIDI stopped
-/// copying its channel.
+/// is copied as Send MIDI stood when the runtime took it, and joins `copied`; the next internal
+/// note-off of a key in `copied` ends the copy still sounding there, even after Send MIDI stopped
+/// copying its channel, and takes the key out of it.
 fn cuts(
     messages: &[RunnerMessage],
     config: &RuntimeConfig,
@@ -413,12 +413,12 @@ fn cuts(
                             }
                             keys.insert((channel & 15, note));
                         }
-                        MusicalEvent::NoteOff { channel, note }
-                            if midi
-                                || copies(config, channel)
-                                || copied.contains(&(channel & 15, note)) =>
-                        {
-                            keys.insert((channel & 15, note));
+                        MusicalEvent::NoteOff { channel, note } => {
+                            let key = (channel & 15, note);
+                            let ended_copy = !midi && copied.remove(&key);
+                            if midi || copies(config, channel) || ended_copy {
+                                keys.insert(key);
+                            }
                         }
                         MusicalEvent::Cc {
                             channel,
