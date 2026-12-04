@@ -17,7 +17,7 @@ pub mod sample_sandbox;
 #[cfg(any(test, feature = "test-support"))]
 pub mod scenario;
 mod shipped_default_config;
-mod timed_midi_sender;
+pub(crate) mod timed_midi_sender;
 mod timing_units;
 pub mod user_data_bundle;
 

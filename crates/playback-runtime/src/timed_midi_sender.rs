@@ -171,7 +171,7 @@ impl TimedMidiSender {
     }
 }
 
-fn midi_panic_messages() -> impl Iterator<Item = Vec<u8>> {
+pub(crate) fn midi_panic_messages() -> impl Iterator<Item = Vec<u8>> {
     std::iter::once(vec![0xFC]).chain((0..16_u8).flat_map(|channel| {
         [
             vec![0xB0 | channel, 120, 0],
@@ -282,22 +282,22 @@ fn handle(command: Command, schedule: &mut MidiSchedule, output: &mut Output) {
 }
 
 #[derive(Default)]
-struct MidiSchedule {
+pub(crate) struct MidiSchedule {
     heap: BinaryHeap<Reverse<(Instant, u64, Vec<u8>)>>,
     next_seq: u64,
 }
 
 impl MidiSchedule {
-    fn push(&mut self, at: Instant, bytes: Vec<u8>) {
+    pub(crate) fn push(&mut self, at: Instant, bytes: Vec<u8>) {
         self.heap.push(Reverse((at, self.next_seq, bytes)));
         self.next_seq = self.next_seq.wrapping_add(1);
     }
 
-    fn next_due(&self) -> Option<Instant> {
+    pub(crate) fn next_due(&self) -> Option<Instant> {
         self.heap.peek().map(|Reverse((at, _, _))| *at)
     }
 
-    fn pop_due(&mut self, now: Instant) -> Option<Vec<u8>> {
+    pub(crate) fn pop_due(&mut self, now: Instant) -> Option<Vec<u8>> {
         if self.next_due()? > now {
             return None;
         }
@@ -317,7 +317,7 @@ impl MidiSchedule {
     /// Takes the note-offs, in time order, then the All Notes Offs, as a MIDI Stop stamps ahead,
     /// and drops what else waits, but a note-on no waiting note-off of its note follows, a key
     /// kept down through Pause, stays for its time.
-    fn flush(&mut self) -> Vec<Vec<u8>> {
+    pub(crate) fn flush(&mut self) -> Vec<Vec<u8>> {
         let latest_first = std::mem::take(&mut self.heap).into_sorted_vec();
         let mut note_offs = Vec::new();
         let mut all_notes_offs = Vec::new();

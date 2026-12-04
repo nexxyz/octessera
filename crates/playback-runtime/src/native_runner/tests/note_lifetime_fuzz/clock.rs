@@ -2,7 +2,7 @@
 //! when the sinks hear what they play.
 
 use super::super::*;
-use super::changes::{menu_number, menu_pick_value, place_layer, CHANGED};
+use super::changes::{menu_number, menu_pick, menu_pick_value, place_layer, CHANGED};
 use super::setup::PLAIN;
 use super::{sinks, Pace, Run, CHECK_PULSES, STEP, TILES};
 use crate::protocol::ClockArrival;
@@ -36,23 +36,26 @@ impl Run {
     }
 
     /// How long a read the stall at `step` is: alternately a stall of 26 to 40 pulses, whose
-    /// presses but the last pulse's strike nothing, and a catch-up of 13 to 25, which strikes
-    /// every pulse's.
+    /// presses but the last pulse's strike nothing, and a catch-up of 13 to 24, which strikes
+    /// every pulse's, its first clock on an external one still within a beat.
     fn stall_pulses(&mut self, step: usize) -> u32 {
         if (step / 32).is_multiple_of(2) {
             26 + self.reads.below(15) as u32
         } else {
-            13 + self.reads.below(13) as u32
+            13 + self.reads.below(12) as u32
         }
     }
 
-    /// Before a stall: a swing of its own, the MIDI Inst. One-Shot with layer 2 on it and a tile
-    /// of layer 2 pressed, which strikes at its next step, inside the long read, so Gates meet
-    /// the read on the wire, and a keyboard key down on a layer's Live Inst. that stays down
-    /// through it.
+    /// Before a stall, while playing: a swing of its own, the MIDI Inst. One-Shot with layer 2
+    /// on it, striking on note-on at once, and a tile of layer 2 pressed, which strikes at its
+    /// next step, inside the long read, so Gates meet the read on the wire, and a keyboard key
+    /// down on a layer's Live Inst. that stays down through it.
     pub(super) fn before_stall(&mut self, step: usize) {
         let at = format!("{step}*");
         self.check_keys(&at, true);
+        if self.runner.transport.transport != RuntimeTransportState::Playing {
+            self.input(&at, json!({ "type": "button_s", "pressed": true }));
+        }
         for key in ["transport.swingA", "transport.swingB"] {
             let swing = 1 + self.rng.below(7) as i32;
             menu_number(&mut self.runner, key, swing);
@@ -66,9 +69,22 @@ impl Run {
         if runner.layers[1].engine.behavior() != NativeBehavior::Keys {
             runner.select_layer_behavior(1, "keys").unwrap();
         }
+        runner.layers[1]
+            .param_mods
+            .x
+            .iter_mut()
+            .for_each(|x| *x = None);
         place_layer(runner, 1, 5);
-        menu_pick_value(runner, "layers.1.link.triggerProbabilityMode", "full");
-        menu_pick_value(runner, "layers.1.build.behaviorConfig.quantize", "step");
+        menu_pick(runner, "layers.1.link.mapping.activate.action", 1);
+        menu_pick_value(runner, "layers.1.link.mapping.activate.delay", "0");
+        for (field, value) in [
+            ("link.triggerProbabilityMode", "full"),
+            ("link.scanMode", "none"),
+            ("link.arp.mode", "none"),
+            ("build.behaviorConfig.quantize", "step"),
+        ] {
+            menu_pick_value(runner, &format!("layers.1.{field}"), value);
+        }
         let messages = self.runner.messages_without_snapshot().unwrap();
         self.hear(&at, &messages);
         if let Some(index) = (0..TILES).find(|index| !self.lit[1][*index]) {
@@ -144,8 +160,7 @@ impl Run {
         if pulses > 12 {
             self.unsettle(true);
             if playing {
-                self.counts.stall_reads += 1;
-                self.counts.stall_one_shots += midi_inst_one_shots(&self.runner, &messages);
+                self.long_read(at, pulses, &messages);
             }
         }
         let transport = &self.runner.transport;
@@ -185,6 +200,32 @@ impl Run {
         }
         if plain_stepped {
             self.check_plain(self.step);
+        }
+    }
+
+    /// A long read while playing: past a beat it strikes nothing before its last pulse, on
+    /// either clock; a catch-up strikes the One-Shot MIDI Inst. note of the tile pressed before.
+    fn long_read(&mut self, at: &str, pulses: u32, messages: &[RunnerMessage]) {
+        self.counts.stall_reads += 1;
+        let one_shots = midi_inst_one_shots(&self.runner, messages);
+        self.counts.stall_one_shots += one_shots;
+        if pulses > crate::timing_units::BEAT_PULSES as u32 + 1 {
+            let last = if self.external {
+                self.pulse * (pulses - 1)
+            } else {
+                let beat = 60.0 / self.runner.clock_bpm();
+                std::time::Duration::from_secs_f64(beat * f64::from(pulses - 1) / 24.0)
+            };
+            let early = strikes_before(messages, last.as_nanos() as u64 - 1000);
+            assert!(
+                early.is_empty(),
+                "{at}: a stall of {pulses} pulses strikes {early:?} before its last pulse"
+            );
+        } else {
+            assert!(
+                one_shots > 0,
+                "{at}: a catch-up of {pulses} pulses strikes no One-Shot MIDI Inst. note"
+            );
         }
     }
 
@@ -231,4 +272,39 @@ fn midi_inst_one_shots(runner: &NativeRunner, messages: &[RunnerMessage]) -> usi
                 if *sent == channel)
         })
         .count()
+}
+
+/// The notes `messages` strikes before `nanos` after its stamp, as (channel, note, offset).
+fn strikes_before(messages: &[RunnerMessage], nanos: u64) -> Vec<(u8, u8, u64)> {
+    let mut offset = 0;
+    let mut struck = Vec::new();
+    for message in messages {
+        match message {
+            RunnerMessage::SequencedOffset { nanos } => offset = *nanos,
+            RunnerMessage::MusicalEvents { events } | RunnerMessage::MidiEvents { events } => {
+                for event in events {
+                    if let MusicalEvent::NoteOn {
+                        channel,
+                        note,
+                        velocity,
+                        ..
+                    } = *event
+                    {
+                        if velocity > 0 && offset < nanos {
+                            struck.push((channel, note, offset));
+                        }
+                    }
+                }
+            }
+            RunnerMessage::TileHits { hits } => {
+                for hit in hits {
+                    if hit.velocity > 0 && offset < nanos {
+                        struck.push((hit.instrument_slot, hit.tile, offset));
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    struck
 }

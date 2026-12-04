@@ -12,14 +12,21 @@ impl Run {
     /// turned off and on under them, their key-ups, a late Off Delay, a long Retrig, an X binding
     /// on Lanes or Arp Mode, a chord, echoes of keys the slots hold, a new Root under the
     /// Sampler's lit tiles, a quantized tile tapped twice on a scan, layers 1 to 3 picked again
-    /// as Keys, layers 2 and 3 alone on Hold Synths, straight swing, and once a One-Shot press that
-    /// lands on a slot gone Hold; and Prob Note Off on with every trigger dropped until the Off
+    /// as Keys, layers 2 and 3 alone on Hold Synths, straight swing, and once each a One-Shot
+    /// press that lands on a slot gone Hold, a MIDI Stop, Clear Loop under a keyboard key and a
+    /// Pause; and Prob Note Off on with every trigger dropped until the Off
     /// rows go back, another patch loaded, and the Drum turned MIDI Drum until the slots go home.
     pub(super) fn scheduled(&mut self, step: usize) {
         let at = format!("{step}#");
-        if step == 20 {
+        if [20, 40, 60, 90].contains(&step) {
             self.check_keys(&at, true);
-            self.one_shot_turning_hold(&at, step);
+        }
+        match step {
+            20 => self.one_shot_turning_hold(&at, step),
+            40 => self.stop(&at, step, true),
+            60 => self.clear_loop_under_a_keyboard_key(&at, step),
+            90 => self.pause(&at),
+            _ => {}
         }
         let phase = (step + self.seed as usize * 7) % 40;
         if ![3, 4, 5, 8, 10, 13, 15, 18, 20, 23, 25, 28, 30, 33, 36, 38].contains(&phase) {

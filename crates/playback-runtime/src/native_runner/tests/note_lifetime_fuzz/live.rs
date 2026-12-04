@@ -25,50 +25,9 @@ impl Run {
         let at = format!("{step}!");
         self.check_keys(&at, true);
         match self.rng.below(14) {
-            0 => {
-                let messages = self.runner.send(HostMessage::TransportStop).unwrap();
-                self.hear(&at, &messages);
-                self.assert_after_stop(&at);
-                self.unsettle(true);
-                let x = self.rng.below(8) as usize;
-                self.set_tile(&at, 0, x, true, step);
-                self.clock += std::time::Duration::from_millis(400);
-                self.runner.test_set_display_time(self.clock);
-                self.input(&at, json!({ "type": "button_s", "pressed": true }));
-                // Stop ended every key, and a Keys tile pressed while stopped stays silent on Play;
-                // only a Note Preview press still under its finger keeps sounding through it.
-                let live_keys = &self.runner.live_keys;
-                let pressed = (0..INSTRUMENT_COUNT as u8)
-                    .flat_map(|slot| {
-                        let keys = self.runner.held_keys.keys_of(slot);
-                        keys.into_iter().map(move |key| (slot, key))
-                    })
-                    .filter(|(slot, (pitch, sound, holds, (layer, _), _, _))| {
-                        *holds
-                            && *layer == Some(0)
-                            && !live_keys
-                                .iter()
-                                .any(|key| key.holds(*slot, *pitch, sound.pad()))
-                    })
-                    .collect::<Vec<_>>();
-                assert!(pressed.is_empty(), "{at}: Play sounds {pressed:?}");
-            }
-            1 => {
-                self.input(&at, json!({ "type": "button_s", "pressed": true }));
-                self.assert_after_pause(&at);
-                self.unsettle(true);
-                self.input(&at, json!({ "type": "button_s", "pressed": true }));
-            }
-            2 => {
-                self.runner
-                    .execute_platform_action(crate::native_menu::PlatformAction::MidiPanic)
-                    .unwrap();
-                let held = self.holding_keys();
-                assert!(held.is_empty(), "{at}: Panic leaves {held:?} held");
-                self.unsettle(true);
-                let messages = self.runner.messages_without_snapshot().unwrap();
-                self.hear(&at, &messages);
-            }
+            0 => self.stop(&at, step, false),
+            1 => self.pause(&at),
+            2 => self.panic(&at),
             3 | 4 => self.notes_in_key(&at),
             5 | 11..=13 => {
                 let slot = if self.rng.chance(50) {
@@ -90,50 +49,6 @@ impl Run {
             10 => self.chord(&at),
             _ => {}
         }
-    }
-
-    /// Every key held down, as (slot, pitch, pad).
-    fn holding_keys(&self) -> Vec<(u8, u8, Option<u8>)> {
-        (0..INSTRUMENT_COUNT as u8)
-            .flat_map(|slot| {
-                let keys = self.runner.held_keys.keys_of(slot).into_iter();
-                keys.filter(|(_, _, holds, ..)| *holds)
-                    .map(move |(pitch, sound, ..)| (slot, pitch, sound.pad()))
-            })
-            .collect()
-    }
-
-    /// Stop cuts: no key stays held, nor any live key down, a finger's or a keyboard's.
-    fn assert_after_stop(&self, at: &str) {
-        if self.runner.transport.transport != RuntimeTransportState::Stopped {
-            return;
-        }
-        let held = self.holding_keys();
-        let live = self.runner.live_key_fingers().collect::<Vec<_>>();
-        assert!(
-            held.is_empty() && live.is_empty(),
-            "{at}: Stop leaves {held:?} held and live keys {live:?} down"
-        );
-    }
-
-    /// Pause rings out: the only keys still held are those a live key down on a layer without
-    /// an Arp holds.
-    fn assert_after_pause(&self, at: &str) {
-        if self.runner.transport.transport != RuntimeTransportState::Paused {
-            return;
-        }
-        let runner = &self.runner;
-        let unheld = self
-            .holding_keys()
-            .into_iter()
-            .filter(|(slot, pitch, pad)| {
-                !runner.live_keys.iter().any(|key| {
-                    key.holds(*slot, *pitch, *pad)
-                        && runner.layers[key.layer].link.arp.mode == ArpMode::None
-                })
-            })
-            .collect::<Vec<_>>();
-        assert!(unheld.is_empty(), "{at}: Pause leaves {unheld:?} held");
     }
 
     /// A keyboard key: half the time one that is down goes up, else a new one comes down.

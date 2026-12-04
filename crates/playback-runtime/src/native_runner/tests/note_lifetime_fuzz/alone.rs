@@ -82,10 +82,17 @@ impl Run {
         self.row_alone(at, step);
     }
 
-    /// Layers 2 and 3, alone on their Hold Synths, also light the dark tiles of a row the frames
-    /// leave dark, and once their On Delay is out, with nothing else of theirs still waiting, every
-    /// one of those tiles holds its key.
+    /// Layers 2 and 3, alone on their Hold Synths, also light a row each that the frames leave
+    /// dark, let go first on every Keys layer a full frame lit it on, and once their On Delay is
+    /// out, with nothing else of theirs still waiting, every one of those tiles holds its key.
     fn row_alone(&mut self, at: &str, step: usize) {
+        for layer in 0..KEYS_LAYERS {
+            for index in GRID_WIDTH * 6..GRID_WIDTH * 8 {
+                if self.lit[layer][index] {
+                    self.set_tile(at, layer, index, false, step);
+                }
+            }
+        }
         // Their Notes In keys let up and their waiting events played out first, and every press
         // and release their steps still quantize landed, so both play alone with nothing of
         // theirs still waiting that may end a key the row shares.

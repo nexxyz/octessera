@@ -1,22 +1,40 @@
-//! The stall run's MIDI out: what the runner plays goes through a `PlaybackRuntime` to a host's
-//! timed sender, its clock reads as the runtime's own clock or an external one brings them, so
-//! each One-Shot MIDI note's gate on the wire can be held to the Gate the runner gave it.
+//! The stall run's MIDI out: what the runner plays goes through a `PlaybackRuntime` to a host
+//! whose timed sender holds each stamped message in the product's own schedule until it is due,
+//! flushes it where the runtime flushes and clears it at Panic, its clock reads as the runtime's
+//! own clock or an external one brings them, so what leaves the sender, and when, can be held to
+//! the Gate the runner gave each note.
 
 use super::super::*;
 use crate::protocol::ClockArrival;
 use crate::runtime::{CoreRunner, RuntimeConfig};
 use crate::tests::support::FakeHost;
+use crate::timed_midi_sender::{midi_panic_messages, MidiSchedule};
 use crate::PlaybackRuntime;
+use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
+
+/// A message that left the sender.
+#[derive(Clone)]
+pub(super) struct Sent {
+    pub(super) at: Instant,
+    pub(super) bytes: [u8; 3],
+    /// For a One-Shot note-on, the Gate the runner gave it and when the runtime was to sound it.
+    pub(super) gate: Option<(u32, Instant)>,
+    /// Whether the runner ended its notes in the call that sent it, or a flush or Panic did, so
+    /// a note it ends may be shorter than its Gate.
+    pub(super) cut: bool,
+}
 
 pub(super) struct Wire {
     runtime: PlaybackRuntime,
     host: FakeHost,
-    /// Every message on the wire: when it leaves the sender, its bytes, and for a One-Shot
-    /// note-on the Gate the runner gave it, in ms.
-    sent: Vec<(Instant, [u8; 3], Option<u32>)>,
+    sender: MidiSchedule,
+    /// What each message the host got is, by the tag it carries in the sender after its bytes:
+    /// its Gate and whether it cuts.
+    tags: Vec<(Option<(u32, Instant)>, bool)>,
+    pub(super) sent: Vec<Sent>,
     /// When the runtime ran, each time handing the sender the note-offs fallen due by then.
-    wakes: Vec<Instant>,
+    pub(super) wakes: Vec<Instant>,
 }
 
 /// The runner, as the runtime sends it host messages, keeping every answer for the sinks.
@@ -42,6 +60,14 @@ impl CoreRunner for Heard<'_> {
     }
 }
 
+/// Where the host's counts stood before a call.
+#[derive(Clone, Copy)]
+struct Mark {
+    messages: usize,
+    flushes: usize,
+    effects: usize,
+}
+
 impl Wire {
     /// A runtime and host for `runner`, its MIDI out to a port, the host's clock at `origin`.
     pub(super) fn new(runner: &mut NativeRunner, origin: Instant) -> Self {
@@ -59,18 +85,28 @@ impl Wire {
         Self {
             runtime,
             host,
+            sender: MidiSchedule::default(),
+            tags: Vec::new(),
             sent: Vec::new(),
             wakes: Vec::new(),
         }
     }
 
+    fn mark(&self) -> Mark {
+        Mark {
+            messages: self.host.midi_messages.len(),
+            flushes: self.host.midi_flush_at.len(),
+            effects: self.host.effects.len(),
+        }
+    }
+
     /// Hands the runtime what a call other than a clock read played.
     pub(super) fn ingest(&mut self, messages: &[RunnerMessage]) {
-        let before = self.host.midi_messages.len();
+        let mark = self.mark();
         self.runtime
             .ingest_runner_messages(messages.to_vec(), &mut self.host)
             .unwrap();
-        self.wire(before, messages);
+        self.wire(mark, messages);
     }
 
     /// A clock read of `pulses` through the runtime: on the internal clock the runtime's own
@@ -83,7 +119,7 @@ impl Wire {
         arrival: ClockArrival,
         now: Instant,
     ) -> Vec<RunnerMessage> {
-        let before = self.host.midi_messages.len();
+        let mark = self.mark();
         let from = runner.transport.current_ppqn_pulse;
         let mut heard = Heard {
             runner: &mut *runner,
@@ -124,117 +160,231 @@ impl Wire {
                 "the runtime played {played} pulses"
             );
         }
-        self.wire(before, &messages);
+        self.wire(mark, &messages);
         messages
     }
 
-    /// Notes when each message the host got from `before` on leaves the sender: at its stamp, or
-    /// at once when that is past. Each note-on on the wire is the runner's next note-on of its
-    /// key in `messages`, in order, so a Notes Thru or Hold note-on, with no length, bounds
-    /// nothing; a One-Shot's takes the length the runner gave it, which the sinks hold to the set
-    /// Gate, Duration or Arp turn: an Arp turn's own length may outlast the Gate.
-    fn wire(&mut self, before: usize, messages: &[RunnerMessage]) {
-        let mut gates = messages
+    /// Time passing with the internal clock stopped or paused: the runtime runs, the sender
+    /// sends what falls due. Returns what the runner played.
+    pub(super) fn idle(
+        &mut self,
+        runner: &mut NativeRunner,
+        length: Duration,
+    ) -> Vec<RunnerMessage> {
+        let mark = self.mark();
+        let mut heard = Heard {
+            runner,
+            messages: Vec::new(),
+        };
+        self.host.clock = self.host.clock.map(|clock| clock + length);
+        self.runtime
+            .advance_duration(length, &mut heard, &mut self.host)
+            .unwrap();
+        let messages = heard.messages;
+        self.wire(mark, &messages);
+        messages
+    }
+
+    /// A MIDI Stop arriving now, as a host hands the runtime its realtime bytes with their
+    /// arrival. Returns what the runner played.
+    pub(super) fn midi_stop(&mut self, runner: &mut NativeRunner) -> Vec<RunnerMessage> {
+        let mark = self.mark();
+        let mut heard = Heard {
+            runner,
+            messages: Vec::new(),
+        };
+        let now = self.host.clock;
+        self.runtime
+            .handle_midi_realtime_bytes_with_output(&[0xFC], now, &mut heard, &mut self.host)
+            .unwrap();
+        let messages = heard.messages;
+        self.wire(mark, &messages);
+        messages
+    }
+
+    /// The channels an All Notes Off went out on since the `from`th message on the wire.
+    pub(super) fn all_notes_off_since(&self, from: usize) -> u16 {
+        self.sent[from..]
             .iter()
-            .flat_map(|message| match message {
-                RunnerMessage::MidiEvents { events } => &events[..],
-                _ => &[],
-            })
-            .filter_map(|event| match *event {
-                MusicalEvent::NoteOn {
-                    channel,
-                    note,
-                    duration_ms,
-                    ..
-                } => Some(((channel & 15, note), duration_ms)),
-                _ => None,
-            })
-            .collect::<Vec<_>>();
+            .filter(|sent| sent.bytes[0] & 0xF0 == 0xB0 && sent.bytes[1] == 123)
+            .fold(0, |channels, sent| channels | 1 << (sent.bytes[0] & 15))
+    }
+
+    /// The sender sends what it still holds, each at its time, as its thread would.
+    pub(super) fn drain(&mut self) {
+        let end = self.host.clock.unwrap() + Duration::from_secs(3600);
+        self.send_due(end);
+    }
+
+    /// Takes what the host got since `mark` through the sender as its thread does: first what
+    /// fell due since the last call leaves at its time; then, in order, each flush sends the
+    /// waiting note-offs, keeps a note-on no waiting note-off of its note follows and drops the
+    /// rest; a stamped message waits for its time; anything else leaves now. A Panic clears the
+    /// sender and sends its own messages. Each note-on on the wire is the runner's next note-on
+    /// of its key in `messages`, a Send MIDI copy's included, in order, so a Notes Thru or Hold
+    /// note-on, with no length, bounds nothing; a One-Shot's takes the length the runner gave it,
+    /// which the sinks hold to the set Gate, Duration or Arp turn: an Arp turn's own length may
+    /// outlast the Gate.
+    fn wire(&mut self, mark: Mark, messages: &[RunnerMessage]) {
+        let config = self.runtime.config().clone();
+        let mut gates = gates(messages, &config);
+        let (keys, channels) = cuts(messages, &config);
         let now = self.host.clock.unwrap();
         self.wakes.push(now);
-        let host = &self.host;
-        for (bytes, at) in host.midi_messages[before..]
-            .iter()
-            .zip(&host.midi_message_at[before..])
-        {
+        self.send_due(now);
+        let flushes = self.host.midi_flush_at[mark.flushes..].to_vec();
+        let flushed = !flushes.is_empty();
+        for index in mark.messages..=self.host.midi_messages.len() {
+            for _ in flushes.iter().filter(|at| **at == index) {
+                for tagged in self.sender.flush() {
+                    self.leave(now, &tagged, true);
+                }
+            }
+            let Some(bytes) = self.host.midi_messages.get(index) else {
+                break;
+            };
             let mut message = [0; 3];
             for (byte, sent) in message.iter_mut().zip(bytes) {
                 *byte = *sent;
             }
-            let gate = (bytes[0] & 0xF0 == 0x90)
+            let stamp = self.host.midi_message_at[index];
+            let [status, data, value] = message;
+            let channel = status & 15;
+            let gate = (status & 0xF0 == 0x90 && value > 0)
                 .then(|| {
-                    let key = (bytes[0] & 15, bytes[1]);
-                    let index = gates.iter().position(|(note, _)| *note == key)?;
-                    gates.remove(index).1
+                    let index = gates.iter().position(|(key, _)| *key == (channel, data))?;
+                    let ms = gates.remove(index).1?;
+                    Some((ms, stamp.unwrap_or(now)))
                 })
                 .flatten();
-            self.sent
-                .push((at.map_or(now, |at| at.max(now)), message, gate));
+            let cut = flushed
+                || channels & 1 << channel != 0
+                || matches!(status & 0xF0, 0x80 | 0x90) && keys.contains(&(channel, data))
+                || status & 0xF0 == 0xB0 && [120, 123].contains(&data);
+            let mut tagged = message.to_vec();
+            tagged.extend((self.tags.len() as u32).to_le_bytes());
+            self.tags.push((gate, cut));
+            match stamp {
+                Some(at) if at > now => self.sender.push(at, tagged),
+                _ => self.leave(now, &tagged, false),
+            }
+        }
+        let effects = &self.host.effects[mark.effects..];
+        if effects.contains(&RuntimePlatformEffect::MidiPanic) {
+            self.sender = MidiSchedule::default();
+            for bytes in midi_panic_messages() {
+                let mut message = [0; 3];
+                message[..bytes.len()].copy_from_slice(&bytes);
+                self.sent.push(Sent {
+                    at: now,
+                    bytes: message,
+                    gate: None,
+                    cut: true,
+                });
+            }
         }
     }
 
-    /// Every One-Shot MIDI note leaves the wire within its Gate: its note-off, a later note-off
-    /// of its key or All Notes Off on its channel goes out no later than its Gate after its
-    /// note-on did, or, when the runtime did not run then, as a stall or a catch-up read keeps it
-    /// from running, as soon as it ran again. A note-on of a key still sounding, as a live
-    /// note-on, which leaves at once, can overtake a sequenced one, which waits for its stamp,
-    /// strikes it again: the key may then sound until the later of the two Gates ends, and a
-    /// Hold note-on keeps it sounding until its own note-off.
-    pub(super) fn assert_gates_held(&self, seed: u64) {
-        let mut sent = self.sent.clone();
-        sent.sort_by_key(|(at, ..)| *at);
-        let mut sounding = std::collections::BTreeMap::new();
-        let mut long = Vec::new();
-        let mut ended_one_shots = 0;
-        for (at, [status, data, value], gate) in sent {
-            let channel = status & 15;
-            let ended = match status & 0xF0 {
-                0x90 if value > 0 => {
-                    let key = (channel, data);
-                    match gate {
-                        Some(gate) => {
-                            let due = at + Duration::from_millis(u64::from(gate));
-                            let (on, until) = sounding.get(&key).copied().unwrap_or((at, due));
-                            sounding.insert(key, (on, until.max(due)));
-                        }
-                        None => {
-                            sounding.remove(&key);
+    /// Sends what is due by `now`, each at its time.
+    fn send_due(&mut self, now: Instant) {
+        while let Some(at) = self.sender.next_due().filter(|at| *at <= now) {
+            let tagged = self.sender.pop_due(now).unwrap();
+            self.leave(at, &tagged, false);
+        }
+    }
+
+    /// Sends a tagged message at `at`; one a flush sends, `flushed`, cuts what it ends.
+    fn leave(&mut self, at: Instant, tagged: &[u8], flushed: bool) {
+        let tag = u32::from_le_bytes(tagged[3..7].try_into().unwrap());
+        let (gate, cut) = self.tags[tag as usize];
+        self.sent.push(Sent {
+            at,
+            bytes: [tagged[0], tagged[1], tagged[2]],
+            gate,
+            cut: cut || flushed,
+        });
+    }
+}
+
+/// Whether the runtime copies `slot`'s internal notes to MIDI out: Send MIDI all inst.
+fn copies(config: &RuntimeConfig, slot: u8) -> bool {
+    config.midi_out_enabled
+        && config
+            .midi_out_internal_channels
+            .checked_shr(u32::from(slot))
+            .is_some_and(|channels| channels & 1 != 0)
+}
+
+/// Each note-on the runner played for the wire, in order, as its (channel, note) and length:
+/// its MIDI notes and the Send MIDI copies of its internal notes and tile hits.
+fn gates(messages: &[RunnerMessage], config: &RuntimeConfig) -> Vec<((u8, u8), Option<u32>)> {
+    let mut gates = Vec::new();
+    for message in messages {
+        match message {
+            RunnerMessage::MidiEvents { events } | RunnerMessage::MusicalEvents { events } => {
+                let midi = matches!(message, RunnerMessage::MidiEvents { .. });
+                for event in events {
+                    if let MusicalEvent::NoteOn {
+                        channel,
+                        note,
+                        duration_ms,
+                        ..
+                    } = *event
+                    {
+                        if midi || copies(config, channel) {
+                            gates.push(((channel & 15, note), duration_ms));
                         }
                     }
-                    continue;
-                }
-                0x80 | 0x90 => vec![(channel, data)],
-                0xB0 if [120, 123].contains(&data) => sounding
-                    .keys()
-                    .filter(|(sounded, _)| *sounded == channel)
-                    .copied()
-                    .collect(),
-                _ => continue,
-            };
-            for key in ended {
-                let Some((on, due)) = sounding.remove(&key) else {
-                    continue;
-                };
-                ended_one_shots += 1;
-                let woke = self.wakes[self.wakes.partition_point(|wake| *wake < due)..]
-                    .first()
-                    .copied();
-                if at > due && Some(at) > woke {
-                    let (length, gate) = (at - on, due - on);
-                    long.push(format!(
-                        "m{}.{} {length:?} for a {gate:?} Gate",
-                        key.0, key.1
-                    ));
                 }
             }
+            RunnerMessage::TileHits { hits } => {
+                for hit in hits {
+                    if hit.velocity > 0 && copies(config, hit.instrument_slot) {
+                        let key = (hit.instrument_slot & 15, hit.midi_note);
+                        gates.push((key, Some(100)));
+                    }
+                }
+            }
+            _ => {}
         }
-        assert!(
-            ended_one_shots > 0,
-            "seed {seed}: no One-Shot MIDI note on the wire"
-        );
-        assert!(
-            long.is_empty(),
-            "seed {seed}: One-Shot MIDI notes longer on the wire than their Gate: {long:?}"
-        );
     }
+    gates
+}
+
+/// The keys, as (channel, note), the runner struck or ended for the wire in `messages`, and
+/// the channels it sent All Notes Off on: a note of theirs may end before its Gate.
+fn cuts(messages: &[RunnerMessage], config: &RuntimeConfig) -> (BTreeSet<(u8, u8)>, u16) {
+    let (mut keys, mut channels) = (BTreeSet::new(), 0_u16);
+    for message in messages {
+        match message {
+            RunnerMessage::MidiEvents { events } | RunnerMessage::MusicalEvents { events } => {
+                let midi = matches!(message, RunnerMessage::MidiEvents { .. });
+                for event in events {
+                    match *event {
+                        MusicalEvent::NoteOn { channel, note, .. }
+                        | MusicalEvent::NoteOff { channel, note }
+                            if midi || copies(config, channel) =>
+                        {
+                            keys.insert((channel & 15, note));
+                        }
+                        MusicalEvent::Cc {
+                            channel,
+                            controller: 120 | 123,
+                            ..
+                        } if midi => channels |= 1 << (channel & 15),
+                        _ => {}
+                    }
+                }
+            }
+            RunnerMessage::TileHits { hits } => {
+                for hit in hits {
+                    if copies(config, hit.instrument_slot) {
+                        keys.insert((hit.instrument_slot & 15, hit.midi_note));
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    (keys, channels)
 }

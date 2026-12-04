@@ -175,6 +175,8 @@ pub(crate) struct FakeHost {
     pub musical_event_at: Vec<Option<Instant>>,
     pub midi_message_at: Vec<Option<Instant>>,
     pub midi_flushes: usize,
+    /// How many MIDI messages the host had got at each flush.
+    pub midi_flush_at: Vec<usize>,
 }
 
 impl HostAdapter for FakeHost {
@@ -276,6 +278,7 @@ impl HostAdapter for FakeHost {
 
     fn flush_external_midi(&mut self) -> Result<(), RuntimeAdapterError> {
         self.midi_flushes += 1;
+        self.midi_flush_at.push(self.midi_messages.len());
         Ok(())
     }
 
