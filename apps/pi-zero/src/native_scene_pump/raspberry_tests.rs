@@ -183,17 +183,18 @@ fn held_worker_does_not_recapture_in_flight_generation_and_submits_new_expiry() 
         .any(|message| matches!(message, RunnerMessage::Snapshot { .. })));
     assert!(
         scheduler
-            .display_snapshot_due(start + SNAPSHOT_TICK, &runner, &playback)
+            .display_snapshot_due(first_capture + SNAPSHOT_TICK, &runner, &playback)
             .continuous
     );
-    let scheduler_now = Instant::now();
+    let scheduler_now = start + PLAYBACK_TICK;
     scheduler.record_runtime_advance_complete(scheduler_now, &playback, None);
     assert!(!scheduler
         .sleep_duration(scheduler_now, &playback, &runner)
         .is_zero());
 
-    std::thread::sleep(Duration::from_millis(55));
-    runner.test_advance_display_time(Duration::from_millis(100));
+    let display_moves_at = first_capture + Duration::from_millis(100);
+    std::thread::sleep(display_moves_at.saturating_duration_since(Instant::now()));
+    runner.test_set_display_time(Instant::now());
     let newer_generation = runner.pending_display_scene_generation().unwrap();
     assert!(newer_generation > initial_generation);
     let expiry_due = scheduler.display_snapshot_due(Instant::now(), &runner, &playback);

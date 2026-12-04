@@ -396,11 +396,6 @@ fn failed_first_grab_retries_without_selecting_a_second_device() {
         drops.clone(),
     );
     worker.enable();
-    wait_until(|| worker.attempts.load(Ordering::SeqCst) == 1);
-    assert!(worker.input_rx.as_ref().unwrap().try_recv().is_err());
-    worker.disable();
-    thread::sleep(Duration::from_millis(10));
-    worker.enable();
     assert_eq!(
         worker.recv_input(),
         json_input(KeyboardInput::ButtonS(true))

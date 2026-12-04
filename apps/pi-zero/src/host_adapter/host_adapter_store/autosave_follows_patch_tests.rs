@@ -150,6 +150,14 @@ fn with_auto_save_on_the_factory_patch_after_the_empty_patch_is_saved_as_the_def
         std::thread::sleep(Duration::from_millis(50));
     }
     assert_eq!(behavior(&rig), json!("none"));
+    while rig.adapter.core.pending_default_save.has_default_pending() {
+        assert!(
+            Instant::now() < deadline,
+            "the cleared patch save never settled"
+        );
+        tick(&mut rig);
+        std::thread::sleep(Duration::from_millis(50));
+    }
 
     confirm_menu_item(&mut rig, "factory.load");
     let deadline = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;

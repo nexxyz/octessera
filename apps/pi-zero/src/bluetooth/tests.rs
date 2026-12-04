@@ -270,8 +270,9 @@ fn a_scan_after_the_worker_is_gone_answers_unavailable_so_searching_ends() {
     assert!(!status.scanning);
     assert_eq!(status.message.as_deref(), Some("Bluetooth unavailable"));
 
+    handle.status.drain_queued();
     assert!(handle.handle_effect(&RuntimePlatformEffect::BluetoothScan { active: false }));
-    assert!(handle.drain_status().next().is_none());
+    assert!(handle.status.drain_queued().is_empty());
 }
 
 #[test]
