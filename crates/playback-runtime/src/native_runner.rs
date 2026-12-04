@@ -99,6 +99,7 @@ mod instrument_audio_payload;
 mod instrument_runtime;
 mod instrument_type;
 mod json_path;
+pub(crate) mod json_voice_fields;
 mod layer_behavior_config;
 mod layer_replacement;
 mod layer_state;

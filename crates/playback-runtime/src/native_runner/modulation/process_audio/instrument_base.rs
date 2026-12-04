@@ -1,4 +1,4 @@
-use super::super::super::voice_shaping_rows::JsonVoice;
+use super::super::super::json_voice_fields::JsonVoice;
 use super::super::super::{
     cutoff_hz_to_display, synth_i32_at, synth_scalar_field, NativeInstrumentSlot, Value,
 };

@@ -384,7 +384,8 @@ fn validate_voice_shaping(parent: &Map<String, Value>, path: &str) -> Result<(),
     validate_env(parent, "filterEnv", path)
 }
 
-/// Top-level rows of a voice; a row that may go below zero takes signed integers.
+/// One-level rows (`index`, not `ampEnv.decayMs`) of a voice; a row that may go below zero
+/// takes signed integers.
 fn validate_rows(
     voice: &Map<String, Value>,
     rows: &[ShapingRow],

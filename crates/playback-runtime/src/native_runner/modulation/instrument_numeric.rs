@@ -1,4 +1,5 @@
-use super::super::voice_shaping_rows::{shaping_row, JsonVoice, NumericField, ShapingRow};
+use super::super::json_voice_fields::{JsonVoice, NumericField};
+use super::super::voice_shaping_rows::{shaping_row, ShapingRow};
 use super::super::{
     set_json_path_number, synth_numeric_field, NativeInstrumentSlot, Value, PAN_POSITION_COUNT,
 };

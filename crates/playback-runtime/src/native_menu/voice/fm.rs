@@ -6,8 +6,7 @@ use super::{
     InstrumentMenuConfig, NativeMenuItem,
 };
 use crate::native_menu::FactoryLoadKind;
-use crate::native_runner::voice_param_rows::FM_TONE_ROWS;
-use crate::native_runner::voice_shaping_rows::INDEX_ENV_ROWS;
+use crate::native_runner::voice_param_rows::{FM_TONE_ROWS, INDEX_ENV_ROWS};
 
 pub(super) fn fm_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> NativeMenuItem {
     let fm = &config.slot.fm_config;

@@ -39,7 +39,7 @@ pub(super) fn fm_default_config() -> Value {
     )
 }
 
-/// `config` with each top-level row set to its default.
+/// `config` with each one-level row (`decayMs`, not `ampEnv.decayMs`) set to its default.
 fn with_row_defaults(rows: &[ShapingRow], mut config: Value) -> Value {
     for row in rows {
         config[row.path[0]] = json!(row.default);

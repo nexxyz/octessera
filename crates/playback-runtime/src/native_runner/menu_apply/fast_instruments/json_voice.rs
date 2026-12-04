@@ -1,4 +1,4 @@
-use super::super::super::voice_shaping_rows::JsonVoice;
+use super::super::super::json_voice_fields::JsonVoice;
 use super::super::super::{set_json_path_number, value_i32_at, NativeRunner};
 
 /// Applies the menu value of an FM, Plucked or Drum kit number row (`suffix` is `fm.index`):

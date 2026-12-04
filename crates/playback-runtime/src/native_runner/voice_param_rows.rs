@@ -1,7 +1,5 @@
 use super::modulation::target_table::FieldTag::{Live, Stepped};
-use super::voice_shaping_rows::{
-    bindable, plain, row, row_in, shaping_row, ShapingRow, INDEX_ENV_ROWS,
-};
+use super::voice_shaping_rows::{bindable, env_rows, plain, row, row_in, shaping_row, ShapingRow};
 
 /// FM's Tone rows after its Ratio choice.
 pub(crate) const FM_TONE_ROWS: [ShapingRow; 5] = [
@@ -28,6 +26,13 @@ pub(crate) const PLUCK_STRING_ROWS: [ShapingRow; 7] = [
     plain(&["bodyAmountPct"], "Body Amt", (0, 100), 1, 0),
     plain(&["bodyFrequencyHz"], "Body Freq", (100, 2000), 1, 500),
 ];
+
+pub(crate) const INDEX_ENV_ROWS: [ShapingRow; 4] = env_rows(&[
+    ["indexEnv", "attackMs"],
+    ["indexEnv", "decayMs"],
+    ["indexEnv", "sustainPct"],
+    ["indexEnv", "releaseMs"],
+]);
 
 /// The FM row at `field` (`index`, `indexEnv.decayMs`, `filter.cutoffHz`).
 pub(crate) fn fm_row(field: &str) -> Option<&'static ShapingRow> {

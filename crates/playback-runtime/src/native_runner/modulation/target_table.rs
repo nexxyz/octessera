@@ -57,6 +57,7 @@ fn instrument_field_tag(field: &str) -> Option<FieldTag> {
         _ => None,
     };
     match row {
+        // A found row answers alone, even with no tag: it is not a modulation target.
         Some(row) => row.tag,
         None => field_tag(INSTRUMENT_FIELDS, field),
     }

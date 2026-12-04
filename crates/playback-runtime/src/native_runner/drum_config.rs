@@ -1,4 +1,5 @@
-use super::voice_shaping_rows::{shaping_row, NumericField, ShapingRow};
+use super::json_voice_fields::NumericField;
+use super::voice_shaping_rows::{shaping_row, ShapingRow};
 use super::{json, synth_default_config, Value};
 
 pub(super) const DRUM_SOUNDS: [&str; 8] = [
