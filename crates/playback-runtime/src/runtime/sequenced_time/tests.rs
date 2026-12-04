@@ -26,7 +26,14 @@ impl CoreRunner for PulseRunner {
             _ => return Ok(Vec::new()),
         };
         self.pulse += u64::from(pulses);
-        let events = if pulses > 0 { vec![NOTE] } else { Vec::new() };
+        // A key of its own each pulse, so no press waits for the one before.
+        let note = MusicalEvent::NoteOn {
+            note: 60 + (self.pulse % 60) as u8,
+            channel: 0,
+            velocity: 100,
+            duration_ms: None,
+        };
+        let events = if pulses > 0 { vec![note] } else { Vec::new() };
         Ok(vec![
             RunnerMessage::MusicalEvents { events },
             status_from(RuntimeTransportState::Playing, self.pulse, source),
@@ -155,7 +162,14 @@ fn output_outside_pulses_and_starts_is_untimed() {
 
     runtime
         .ingest_runner_messages(
-            vec![RunnerMessage::MusicalEvents { events: vec![NOTE] }],
+            vec![RunnerMessage::MusicalEvents {
+                events: vec![MusicalEvent::NoteOn {
+                    channel: 0,
+                    note: 61,
+                    velocity: 100,
+                    duration_ms: None,
+                }],
+            }],
             &mut host,
         )
         .unwrap();

@@ -17,8 +17,9 @@ impl SoundingNotes {
     /// Records note-ons and returns false for a note-off whose note is not sounding. A note-on
     /// or note-off without a stamp `at` sounds at `host_now`. A note-off that would sound before
     /// the latest note-on of its key, one sent ahead of its pulse, is stamped with it instead,
-    /// and a note-on that would sound before the latest note-off of its key is stamped with that,
-    /// so a release and a press of one key never overtake each other.
+    /// and a note-on that would sound before the latest note-off of its key, or unstamped before
+    /// its latest note-on, is stamped with that, so a release and a press of one key never
+    /// overtake each other.
     pub(super) fn admit(
         &mut self,
         audio: bool,
@@ -127,7 +128,13 @@ fn keep_order<K: Ord + Copy>(
 ) {
     let sounds_at = at.unwrap_or(host_now);
     let times = latest.entry(key).or_insert((host_now, host_now));
-    let floor = if pressing { times.1 } else { times.0 };
+    // A live press, unstamped, also waits for a press of its key still to sound, so it never
+    // overtakes a sequenced note-on and leaves that one to cut it.
+    let floor = match (pressing, at.is_none()) {
+        (true, true) => times.0.max(times.1),
+        (true, false) => times.1,
+        (false, _) => times.0,
+    };
     if floor > sounds_at {
         *at = Some(floor);
     }
@@ -254,5 +261,24 @@ mod tests {
         let mut at = None;
         notes.admit(true, &other, Duration::ZERO, &mut at, host_now);
         assert_eq!(at, None);
+    }
+
+    /// A live press of a key whose sequenced One-Shot note-on still waits for its stamp sounds
+    /// with it, not before it, so the key sends no note-on, note-on, note-off.
+    #[test]
+    fn a_press_never_sounds_before_its_keys_waiting_note_on() {
+        let host_now = Instant::now();
+        let struck = host_now + MS * 15;
+        let mut notes = SoundingNotes::default();
+        notes.admit(
+            true,
+            &note_on(Some(100)),
+            Duration::ZERO,
+            &mut Some(struck),
+            host_now,
+        );
+        let mut at = None;
+        notes.admit(true, &note_on(Some(100)), Duration::ZERO, &mut at, host_now);
+        assert_eq!(at, Some(struck));
     }
 }
