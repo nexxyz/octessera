@@ -319,7 +319,7 @@ Instrument rows offered as modulation, XY, and Aux targets:
 - Plucked: Decay, Brightness, Pick Pos, Stiffness, Body Amt, Body Freq, Gain, Filter Cutoff, Filter
   Res. Decay and Brightness adjust ringing strings; Pick Pos, Stiffness and the Body rows shape the
   next pluck.
-- Synth, FM, Plucked and MIDI Inst.: Gate, while Gate Mode is `ms`.
+- Synth, FM, Plucked and MIDI Inst. in One-Shot: Gate, while Gate Mode is `ms`.
 - Drum: the slot's Gain, Filter Cutoff, and Res (live), plus each voice's Tune, Decay, Tone, and
   Attack, which change the next hits and never ringing ones.
 - Sampler: every Sampler row except Start, Loop, Loop Start, Loop End, Follow Transp., Follow

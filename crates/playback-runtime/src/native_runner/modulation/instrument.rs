@@ -65,7 +65,13 @@ pub(super) fn apply_instrument_binding_value(
             let Some(value) = value.as_str().filter(|value| FM_RATIOS.contains(value)) else {
                 return false;
             };
-            if instrument.fm_config.get("ratio").and_then(Value::as_str) != Some(value) {
+            if instrument
+                .fm_config
+                .get("ratio")
+                .and_then(Value::as_str)
+                .unwrap_or("2")
+                != value
+            {
                 set_json_path_string(&mut instrument.fm_config, &["ratio"], value);
             } else {
                 return false;

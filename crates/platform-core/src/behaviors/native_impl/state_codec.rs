@@ -14,6 +14,7 @@ pub fn deserialize<T: for<'de> Deserialize<'de>>(data: Value) -> Result<T, Strin
 }
 
 /// Settings a behavior keeps in its state under another name: Boids' and Orbit's counts.
+/// A setting missing here only goes unchecked: its wrong-kind value is not reported.
 const STATE_NAMES: [(&str, &str); 2] = [
     ("flockSize", "activeCount"),
     ("particleCount", "activeCount"),
@@ -42,7 +43,8 @@ pub fn unreadable_fields(saved: &Value, loaded: &Value) -> Vec<String> {
 }
 
 /// Whether `value` reads as the kind `loaded` has, item by item and key by key: null reads as
-/// missing, a null part of `loaded` takes any value, and a fraction is no whole number.
+/// missing, a null part of `loaded` takes any value, items past the loaded ones go unchecked, and
+/// a fraction is no whole number.
 fn reads_as(value: &Value, loaded: &Value) -> bool {
     match (value, loaded) {
         (Value::Null, _) | (_, Value::Null) => true,
@@ -51,7 +53,6 @@ fn reads_as(value: &Value, loaded: &Value) -> bool {
             items.iter().enumerate().all(|(index, item)| {
                 loaded
                     .get(index)
-                    .or(loaded.first())
                     .is_none_or(|loaded| reads_as(item, loaded))
             })
         }
