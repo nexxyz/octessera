@@ -137,13 +137,6 @@ impl AudioStreamHealth {
         }
     }
 
-    pub(crate) fn mark_terminal(&self) {
-        self.callback_terminal.store(true, Ordering::Release);
-        if let Ok(mut state) = self.state.lock() {
-            state.status = AudioStreamStatus::Terminal;
-        }
-    }
-
     pub(crate) fn mark_callback_terminal(&self) {
         self.callback_terminal.store(true, Ordering::Release);
     }
@@ -326,7 +319,7 @@ mod tests {
         assert_eq!(health.external_status(), AudioStreamStatus::Recovering);
         health.clear_recoverable_fault();
         assert_eq!(health.external_status(), AudioStreamStatus::Healthy);
-        health.mark_terminal();
+        health.log(StreamError::Unsupported("unsupported".into()));
         health.clear_recoverable_fault();
         assert_eq!(health.external_status(), AudioStreamStatus::Terminal);
     }

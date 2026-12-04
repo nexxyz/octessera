@@ -1,4 +1,3 @@
-use super::jack_stream_recovery::{system_clock, JackRecoveryDependencies};
 use super::*;
 use crate::audio_recording::recording_session;
 
@@ -70,24 +69,12 @@ impl AudioManager {
                 selected_outputs.clone(),
             )
         });
-        let jack_recovery = JackRecoveryController::new(
-            jack,
-            JackRecoveryDependencies {
-                profile,
-                engine,
-                mix_taps: Some(mix_taps),
-                mirror_producers: side_producers.map(Some),
-                opener: open_jack,
-                clock: system_clock(),
-            },
-        )?;
+        let jack_recovery = JackRecoveryController::new(jack, engine)?;
         Ok(Self {
             service,
             route_registry,
             jack_recovery,
-            load_tx,
             load_rx: Some(load_rx),
-            load_status_reset_pending: false,
             _optional_recovery: optional_recovery,
         })
     }

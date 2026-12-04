@@ -133,7 +133,7 @@ impl BoardLoop for OrangeBoardLoop<'_> {
         runner: &mut NativeRunner,
         adapter: &mut PiHostAdapter,
     ) -> Result<(), String> {
-        if self.audio_manager.recover_audio_if_due() {
+        if self.audio_manager.detach_audio_if_lost() {
             runner.internal_audio_silenced();
         }
         let metrics = self.audio_manager.drain_audio_load_status(playback);

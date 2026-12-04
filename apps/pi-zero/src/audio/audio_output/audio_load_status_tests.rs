@@ -20,20 +20,17 @@ fn orange_jack_status_reaches_the_runtime_snapshot_and_oled() {
     let mut manager = AudioManager::new_with_opener(
         AudioProfile::from_optimization(playback_runtime::AudioOptimization::Capacity),
         AudioOpenPolicy::Outputs(outputs),
-        Arc::new(test_opener),
+        Arc::new(load_tx_capturing_opener),
         new_registry(outputs),
     )
     .unwrap();
+    let load_tx = OPENED_JACK_LOAD_TX.take();
     let (mut playback, mut runner, mut host, root) = runtime_with_snapshot(manager.service());
 
     let (source_tx, source_rx) = event_queue();
-    let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
-        source_rx,
-        48_000,
-        128,
-        Some(manager.load_tx.clone()),
-    )
-    .unwrap();
+    let (mut source, shutdown) =
+        EngineSource::with_routing_tree_persistent_workers(source_rx, 48_000, 128, load_tx)
+            .unwrap();
     source_tx
         .send(EngineEvent::NoteOn {
             instrument_slot: 0,
@@ -80,14 +77,15 @@ fn orange_status_drain_keeps_newest_and_absent_evidence_stays_hidden() {
     let mut manager = AudioManager::new_with_opener(
         AudioProfile::from_optimization(playback_runtime::AudioOptimization::Capacity),
         AudioOpenPolicy::Outputs(outputs),
-        Arc::new(test_opener),
+        Arc::new(load_tx_capturing_opener),
         new_registry(outputs),
     )
     .unwrap();
+    let load_tx = OPENED_JACK_LOAD_TX.take().unwrap();
     let (mut playback, mut runner, mut host, root) = runtime_with_snapshot(manager.service());
 
-    manager.load_tx.try_send(status(Some(0.8), true));
-    manager.load_tx.try_send(status(Some(0.9), true));
+    load_tx.try_send(status(Some(0.8), true));
+    load_tx.try_send(status(Some(0.9), true));
     let output = manager.drain_audio_load_status(&mut playback);
     crate::orange_runtime::process_runtime_output(&mut playback, &mut runner, &mut host, output)
         .unwrap();
@@ -104,7 +102,7 @@ fn orange_status_drain_keeps_newest_and_absent_evidence_stays_hidden() {
         true
     );
 
-    manager.load_tx.try_send(status(None, false));
+    load_tx.try_send(status(None, false));
     let output = manager.drain_audio_load_status(&mut playback);
     crate::orange_runtime::process_runtime_output(&mut playback, &mut runner, &mut host, output)
         .unwrap();

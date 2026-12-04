@@ -136,7 +136,7 @@ impl BoardLoop for RaspberryBoardLoop {
         let Some(audio_manager) = self.audio_manager.as_mut() else {
             return Ok(());
         };
-        if audio_manager.recover_audio_if_due() {
+        if audio_manager.detach_audio_if_lost() {
             runner.internal_audio_silenced();
         }
         let output = audio_manager.drain_audio_load_status(playback);

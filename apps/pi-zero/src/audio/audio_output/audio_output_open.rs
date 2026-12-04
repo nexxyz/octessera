@@ -28,7 +28,7 @@ pub(crate) struct OpenedAudioSink {
     pub(crate) _test_engine_rx: Option<std::sync::Arc<std::sync::Mutex<EngineEventReceiver>>>,
 }
 
-/// Opens the required Jack stream, at startup and on every reopen.
+/// Opens the required Jack stream at startup.
 pub(super) type JackStreamOpener = Arc<
     dyn Fn(
             AudioProfile,
@@ -41,9 +41,8 @@ pub(super) type JackStreamOpener = Arc<
         + Sync,
 >;
 
-/// The health of the required Jack stream: a stream error on it is terminal and ends in the fault
-/// screen. `AudioStreamHealth::optional` would make a lost stream recoverable and let
-/// `JackRecoveryController` reopen it instead.
+/// The health of the required Jack stream: a stream error on it is terminal and ends in the audio
+/// fault.
 pub(super) fn jack_stream_health() -> AudioStreamHealth {
     AudioStreamHealth::new("Jack".into())
 }

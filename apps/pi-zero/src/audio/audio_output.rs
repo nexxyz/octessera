@@ -29,7 +29,7 @@ use media_recording::RecordingTap;
 use playback_runtime::AudioOutputSet;
 use playback_runtime::HostMessage;
 use rodio_engine_source::new_pcm_mirror;
-use rodio_engine_source::{AudioLoadStatusReceiver, AudioLoadStatusSender};
+use rodio_engine_source::AudioLoadStatusReceiver;
 use std::sync::mpsc;
 use std::sync::RwLock;
 use std::sync::{Arc, Mutex};
@@ -40,9 +40,7 @@ pub struct AudioManager {
     service: AudioService,
     route_registry: AudioRouteRegistry,
     jack_recovery: JackRecoveryController,
-    load_tx: AudioLoadStatusSender,
     load_rx: Option<AudioLoadStatusReceiver>,
-    load_status_reset_pending: bool,
     _optional_recovery: [audio_optional_recovery::OptionalRecoveryWorker; 2],
 }
 

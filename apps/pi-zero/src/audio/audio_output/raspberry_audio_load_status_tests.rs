@@ -14,7 +14,7 @@ fn raspberry_capacity_load_status_presentation_drains_status() {
 
     let (load_tx, load_rx) = rodio_engine_source::audio_load_status_channel();
     assert!(load_tx.try_send(status(Some(0.9), true)));
-    let output = drain_audio_load_status(&load_rx, &mut playback, false);
+    let output = drain_audio_load_status(&load_rx, &mut playback);
     crate::runtime_dispatch::process_runtime_output(&mut playback, &mut runner, &mut host, output)
         .unwrap();
 
@@ -33,7 +33,7 @@ fn raspberry_latency_jack_clipping_reaches_the_runtime() {
 
     let (load_tx, load_rx) = rodio_engine_source::audio_load_status_channel();
     play_clipping_latency_jack_source(Some(load_tx));
-    let output = drain_audio_load_status(&load_rx, &mut playback, false);
+    let output = drain_audio_load_status(&load_rx, &mut playback);
     crate::runtime_dispatch::process_runtime_output(&mut playback, &mut runner, &mut host, output)
         .unwrap();
 

@@ -3,30 +3,14 @@ use crate::audio_route::AudioRouteStatus;
 use crate::audio_stream_health::AudioStreamStatus;
 
 impl AudioManager {
-    /// Moves the Jack stream's recovery on; true when it let go of the playing engine, which
+    /// Lets go of the playing engine once the Jack stream is lost; true on that step, which
     /// silences it.
-    pub(crate) fn recover_audio_if_due(&mut self) -> bool {
-        let load_rx = &self.load_rx;
-        let reset_pending = &mut self.load_status_reset_pending;
-        let detached = self.jack_recovery.recover_if_due_with(
-            || {
-                if !*reset_pending {
-                    if let Some(load_rx) = load_rx.as_ref() {
-                        while load_rx.try_recv().is_ok() {}
-                    }
-                    *reset_pending = true;
-                }
-            },
-            Some(self.load_tx.clone()),
-        );
-        let status = self.jack_recovery.device_status();
-        if status == AudioStreamStatus::Healthy {
-            self.load_status_reset_pending = false;
-        }
+    pub(crate) fn detach_audio_if_lost(&mut self) -> bool {
+        let detached = self.jack_recovery.detach_if_lost();
         crate::audio_route::set_status(
             &self.route_registry,
             AudioSink::Jack,
-            match status {
+            match self.jack_recovery.device_status() {
                 AudioStreamStatus::Healthy => AudioRouteStatus::Active,
                 AudioStreamStatus::Recovering => AudioRouteStatus::Waiting,
                 AudioStreamStatus::Terminal => AudioRouteStatus::Faulted,

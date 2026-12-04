@@ -26,13 +26,12 @@ are in [`board-profiles.md`](board-profiles.md).
   audio upkeep); only the ALSA device and stream-config selection and the
   buffer geometry are per board. Each board starts on the runtime thread, which
   owns the Jack stream. A Jack stream error is terminal on both boards: the
-  recovery lets go of the playing engine, tells the runner the internal audio
+  controller lets go of the playing engine, tells the runner the internal audio
   went silent (so a sample preview's mark ends with its sound), and the board
   loop writes the pending autosave, as on a stop signal, and ends with the Jack
-  audio fault (the Raspberry fault screen; the Orange service restarts). The same path can reopen a lost stream, up to three tries,
-  but only for a health that reports the loss as recoverable, which the Jack's
-  does not. Per-board hooks otherwise cover only the fault presentation and what
-  a power request does.
+  audio fault (the Raspberry fault screen; the Orange service restarts). A lost
+  stream is never reopened. Per-board hooks otherwise cover only the fault
+  presentation and what a power request does.
 
 ### Runtime scheduler
 
@@ -248,7 +247,7 @@ The engine owns live-parameter smoothing: instrument and bus volume and pan ramp
 ## Orange production service
 
 The Orange image keeps the same native ownership through the shared Pi host
-adapter, plus Orange-specific construction, audio recovery, and power handling.
+adapter, plus Orange-specific construction and power handling.
 
 - `octessera.service` runs the native runtime as the locked
   `octessera-runtime` account; the separate `octessera` account is for

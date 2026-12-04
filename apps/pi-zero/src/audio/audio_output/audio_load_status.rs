@@ -13,45 +13,31 @@ impl AudioManager {
         &mut self,
         playback: &mut PlaybackRuntime,
     ) -> RuntimeIngest {
-        let reset_pending = self.load_status_reset_pending;
-        self.load_status_reset_pending = false;
         let Some(load_rx) = self.load_rx.as_ref() else {
             return RuntimeIngest::default();
         };
-        drain_audio_load_status(load_rx, playback, reset_pending)
+        drain_audio_load_status(load_rx, playback)
     }
 }
 
 pub(super) fn drain_audio_load_status(
     load_rx: &AudioLoadStatusReceiver,
     playback: &mut PlaybackRuntime,
-    reset_pending: bool,
 ) -> RuntimeIngest {
+    let Some(metrics) = drain_newest_metrics(load_rx) else {
+        return RuntimeIngest::default();
+    };
     let now = Instant::now();
-    let updates = reset_pending
-        .then(RuntimePresentationMetrics::default)
-        .into_iter()
-        .chain(drain_newest_metrics(load_rx));
     if playback
         .last_status()
         .is_some_and(|status| status.transport == RuntimeTransportState::Playing)
     {
-        let mut changed = false;
-        for metrics in updates {
-            changed |= playback.update_native_presentation_metrics(metrics, now);
-        }
-        if changed {
+        if playback.update_native_presentation_metrics(metrics, now) {
             playback.request_next_snapshot();
         }
         return RuntimeIngest::default();
     }
-    let mut output = RuntimeIngest::default();
-    for metrics in updates {
-        let next = playback.update_presentation_metrics(metrics, now);
-        output.messages.extend(next.messages);
-        output.follow_ups.extend(next.follow_ups);
-    }
-    output
+    playback.update_presentation_metrics(metrics, now)
 }
 
 /// Logs every queued status and keeps the newest, with CLIP set when any block clipped.
