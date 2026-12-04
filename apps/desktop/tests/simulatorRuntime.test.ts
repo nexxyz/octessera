@@ -14,20 +14,6 @@ import type {
   NeoKeyLeds,
   RuntimeRunnerMessage,
 } from '@octessera/device-contracts';
-import type { RuntimeScheduler } from '../src/runtime/runtimeScheduler';
-
-class FakeScheduler implements RuntimeScheduler {
-  private onTick: ((nowMs: number, elapsedMs: number) => void) | null = null;
-  start(onTick: (nowMs: number, elapsedMs: number) => void): void {
-    this.onTick = onTick;
-  }
-  stop(): void {
-    this.onTick = null;
-  }
-  tick(nowMs: number, elapsedMs: number): void {
-    this.onTick?.(nowMs, elapsedMs);
-  }
-}
 
 function waitMicrotask(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
@@ -85,7 +71,7 @@ function snapshotMessage(
 
 test('runtime requires Tauri native runtime or injected dispatch', () => {
   assert.throws(
-    () => createSimulatorRuntime(new FakeScheduler()),
+    () => createSimulatorRuntime(),
     /requires Tauri native runtime or an injected native dispatch/,
   );
 });
@@ -118,7 +104,7 @@ test('fault-bearing runtime batches bypass stale display suppression', () => {
 
 test('runtime dispatches hardware input through native dispatch', async () => {
   const seen: any[] = [];
-  const runtime = createSimulatorRuntime(new FakeScheduler(), {
+  const runtime = createSimulatorRuntime({
     runtimeDispatch: async (message) => {
       seen.push(message);
       return { seq: 0, messages: [snapshotMessage()] };
@@ -135,10 +121,9 @@ test('runtime dispatches hardware input through native dispatch', async () => {
 });
 
 test('runtime start requests an initial native snapshot', async () => {
-  const scheduler = new FakeScheduler();
   const seen: any[] = [];
   let snapshots = 0;
-  const runtime = createSimulatorRuntime(scheduler, {
+  const runtime = createSimulatorRuntime({
     runtimeDispatch: async (message) => {
       seen.push(message);
       return { seq: 0, messages: [snapshotMessage()] };
@@ -147,7 +132,6 @@ test('runtime start requests an initial native snapshot', async () => {
   runtime.subscribe(() => (snapshots += 1));
 
   runtime.start();
-  scheduler.tick(1000, 16);
   await waitMicrotask();
 
   assert.equal(seen[0].type, 'transport_pulse_step');
@@ -156,7 +140,7 @@ test('runtime start requests an initial native snapshot', async () => {
 
 test('runtime coalesces encoder turn bursts', async () => {
   const seen: any[] = [];
-  const runtime = createSimulatorRuntime(new FakeScheduler(), {
+  const runtime = createSimulatorRuntime({
     runtimeDispatch: async (message) => {
       seen.push(message);
       return { seq: 0, messages: [snapshotMessage()] };
@@ -182,7 +166,7 @@ test('runtime coalesces encoder turn bursts', async () => {
 
 test('runtime preserves encoder direction reversals for main and aux', async () => {
   const seen: any[] = [];
-  const runtime = createSimulatorRuntime(new FakeScheduler(), {
+  const runtime = createSimulatorRuntime({
     runtimeDispatch: async (message) => {
       seen.push(message);
       return { seq: 0, messages: [snapshotMessage()] };
@@ -220,7 +204,7 @@ test('runtime preserves encoder direction reversals for main and aux', async () 
 test('runtime coalesces encoder turns while a dispatch is in flight', async () => {
   const seen: any[] = [];
   const releaseFirst: Array<() => void> = [];
-  const runtime = createSimulatorRuntime(new FakeScheduler(), {
+  const runtime = createSimulatorRuntime({
     runtimeDispatch: (message) =>
       new Promise((resolve) => {
         seen.push(message);
@@ -265,7 +249,7 @@ test('runtime coalesces encoder turns while a dispatch is in flight', async () =
 });
 
 test('runtime applies native ledsDimmed to desktop NeoKey LEDs', async () => {
-  const runtime = createSimulatorRuntime(new FakeScheduler(), {
+  const runtime = createSimulatorRuntime({
     runtimeDispatch: async () => ({
       seq: 0,
       messages: [snapshotMessage({ ledsDimmed: true })],
@@ -284,7 +268,7 @@ test('runtime applies native ledsDimmed to desktop NeoKey LEDs', async () => {
 });
 
 test('display off does not dim desktop NeoKey LEDs', async () => {
-  const runtime = createSimulatorRuntime(new FakeScheduler(), {
+  const runtime = createSimulatorRuntime({
     runtimeDispatch: async () => ({
       seq: 0,
       messages: [snapshotMessage({ ledsDimmed: false })],
@@ -333,7 +317,7 @@ test('a direct reply without a snapshot keeps queued async batches until they ap
     messages: RuntimeRunnerMessage[],
   ) => void = () => {};
   let release: () => void = () => {};
-  const runtime = createSimulatorRuntime(new FakeScheduler(), {
+  const runtime = createSimulatorRuntime({
     runtimeDispatch: () =>
       new Promise((resolve) => {
         release = () => resolve({ seq: 5, messages: [] });

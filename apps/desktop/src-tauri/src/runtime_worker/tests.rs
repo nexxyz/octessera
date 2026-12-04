@@ -1,12 +1,10 @@
-use super::queue::{
-    queue_by_priority, retain_runtime_outbox_batch, run_command_batch, BatchStep,
-    RETAINED_RUNTIME_OUTBOX_BATCHES,
-};
+use super::commands::include_shown_oled_frame;
+use super::queue::{queue_by_priority, run_command_batch, BatchStep};
 use super::{
     observe_accepted_snapshot_revision, periodic_snapshot_due, timed_display_snapshot_due,
     xy_glide_tick_due, WorkerCommand, PLAYING_SNAPSHOT_INTERVAL_MS,
 };
-use crate::types::{encode_runtime_responses, RuntimeMessagesPayload};
+use crate::types::encode_runtime_responses;
 use playback_runtime::{
     CoreRunner, HostAdapter, HostMessage, MusicalEvent, NativeRunner, NativeRunnerConfig,
     PlaybackRuntime, RunnerMessage, RuntimeAdapterError, RuntimeConfig, RuntimeErrorCode,
@@ -36,27 +34,6 @@ fn desktop_xy_glide_tick_decision_is_bounded_and_deadline_driven() {
         start,
         None,
     ));
-}
-
-#[test]
-fn runtime_outbox_retains_capped_monotonic_tail() {
-    let mut outbox = Vec::new();
-    for seq in 1..=RETAINED_RUNTIME_OUTBOX_BATCHES as u64 + 2 {
-        retain_runtime_outbox_batch(
-            &mut outbox,
-            RuntimeMessagesPayload {
-                seq,
-                messages: vec![serde_json::json!(seq)],
-            },
-        );
-    }
-
-    assert_eq!(outbox.len(), RETAINED_RUNTIME_OUTBOX_BATCHES);
-    assert_eq!(outbox.first().map(|payload| payload.seq), Some(3));
-    assert_eq!(
-        outbox.last().map(|payload| payload.seq),
-        Some(RETAINED_RUNTIME_OUTBOX_BATCHES as u64 + 2)
-    );
 }
 
 #[test]
@@ -423,4 +400,47 @@ fn all_notes_off_runs_in_arrival_order_with_the_keys() {
     );
 
     assert_eq!(steps, ["off", "key"]);
+}
+
+/// The runtime sent the frame on show before the UI listened, so the UI's start reply carries it.
+#[test]
+fn the_start_reply_carries_the_oled_frame_already_sent() {
+    let mut playback = PlaybackRuntime::new(RuntimeConfig::default());
+    let mut host = WorkerTestHost::default();
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let step = HostMessage::TransportPulseStep {
+        pulses: 0,
+        source: SyncSource::Internal,
+        at_ppqn_pulse: None,
+        request_snapshot: Some(true),
+    };
+    let is_frame = |message: &RunnerMessage| matches!(message, RunnerMessage::OledFrame { .. });
+    let startup = playback
+        .ingest_runner_messages_with_output(runner.send(step.clone()).unwrap(), &mut host)
+        .unwrap();
+    assert!(startup.messages.iter().any(is_frame));
+    let mut reply = playback
+        .ingest_runner_messages_with_output(runner.send(step).unwrap(), &mut host)
+        .unwrap()
+        .messages;
+    assert!(!reply.iter().any(is_frame));
+
+    include_shown_oled_frame(&playback, &mut reply);
+    include_shown_oled_frame(&playback, &mut reply);
+
+    assert_eq!(reply.iter().filter(|message| is_frame(message)).count(), 1);
+    let values = encode_runtime_responses(reply).unwrap();
+    let frame_index = values
+        .iter()
+        .position(|value| value["type"] == "oled_frame")
+        .unwrap();
+    let snapshot_index = values
+        .iter()
+        .position(|value| value["type"] == "snapshot")
+        .unwrap();
+    assert!(frame_index < snapshot_index);
+    assert_eq!(
+        values[frame_index]["revision"],
+        values[snapshot_index]["snapshot"]["oledFrameRevision"]
+    );
 }

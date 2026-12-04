@@ -9,7 +9,7 @@ type RuntimeLifecycle = {
   start(): void;
   publish(): void;
   subscribe(listener: (snapshot: SimulatorSnapshot) => void): () => void;
-  stop(stopTransport: (beforeSchedulerStop: () => void) => void): void;
+  stop(stopTransport: () => void): void;
 };
 
 type RuntimeLifecycleOptions = {
@@ -75,10 +75,9 @@ export function createRuntimeLifecycle(
     },
     stop(stopTransport) {
       stopAudioLoad();
-      stopTransport(() => {
-        options.cleanupPresentation();
-        publish();
-      });
+      stopTransport();
+      options.cleanupPresentation();
+      publish();
     },
   };
 }

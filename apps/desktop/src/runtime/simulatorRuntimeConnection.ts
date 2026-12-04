@@ -8,10 +8,6 @@ import {
   createAsyncRuntimeBatchSuppression,
 } from './asyncRuntimeBatchSuppression';
 import {
-  createIntervalRuntimeScheduler,
-  type RuntimeScheduler,
-} from './runtimeScheduler';
-import {
   tauriCoreRunner,
   type RuntimeMessagesBatch,
 } from './runner/tauriCoreRunner';
@@ -24,11 +20,10 @@ type RuntimeConnection = {
   dispatchEncoderTurn(input: EncoderTurnInput): void;
   enqueue(message: RuntimeHostMessage): void;
   start(): void;
-  stop(beforeSchedulerStop: () => void): void;
+  stop(): void;
 };
 
 export type RuntimeConnectionOptions = {
-  scheduler?: RuntimeScheduler;
   runtimeDispatch?: (
     message: RuntimeHostMessage,
   ) => Promise<RuntimeMessagesBatch>;
@@ -55,12 +50,9 @@ export function shouldApplyRuntimeBatch(
   );
 }
 
-const TAURI_DISPLAY_DRAIN_MS = 66;
-
 export function createRuntimeConnection(
   options: RuntimeConnectionOptions,
 ): RuntimeConnection {
-  const scheduler = options.scheduler ?? createIntervalRuntimeScheduler(8);
   const isTauri =
     typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
   const runtimeDispatch =
@@ -77,10 +69,8 @@ export function createRuntimeConnection(
   const dispatchRuntime = runtimeDispatch;
   let lastAsyncRuntimeSeq = 0;
   let directReplySeq = 0;
-  let lastTauriDrainAt = 0;
-  let tauriDrainInFlight = false;
   let runtimeListenerActive = true;
-  let runtimeListenerPending = false;
+  let runtimeListenerReady: Promise<void> | null = null;
   let runtimeUnlisten: (() => void) | null = null;
   const asyncBatchSuppression = createAsyncRuntimeBatchSuppression(
     (batch) =>
@@ -136,34 +126,28 @@ export function createRuntimeConnection(
     return reply.messages;
   }
 
-  function listenForTauriRuntimeMessages(): void {
-    if (
-      !isTauri ||
-      options.runtimeDispatch ||
-      runtimeListenerPending ||
-      runtimeUnlisten !== null
-    )
-      return;
-    runtimeListenerPending = true;
-    void tauriCoreRunner
+  function listenForTauriRuntimeMessages(): Promise<void> {
+    if (!isTauri || options.runtimeDispatch) return Promise.resolve();
+    runtimeListenerReady ??= tauriCoreRunner
       .listenRuntimeMessages((batch) => {
         if (!runtimeListenerActive) return;
         applyAsyncRuntimeBatch(batch.seq, batch.messages, performance.now());
       })
       .then((unlisten) => {
-        runtimeListenerPending = false;
         if (!runtimeListenerActive) {
+          runtimeListenerReady = null;
           unlisten();
           return;
         }
         runtimeUnlisten = unlisten;
       })
       .catch((err) => {
-        runtimeListenerPending = false;
+        runtimeListenerReady = null;
         console.error('[Runtime] listenRuntimeMessages failed:', err);
         options.reportIpcFailure('Could not listen to the runtime.');
         options.publishSnapshot();
       });
+    return runtimeListenerReady;
   }
 
   if (options.asyncRuntimeBatchListener) {
@@ -172,7 +156,7 @@ export function createRuntimeConnection(
         applyAsyncRuntimeBatch(seq, messages, performance.now());
     });
   } else {
-    listenForTauriRuntimeMessages();
+    void listenForTauriRuntimeMessages();
   }
 
   function drainQueuedRuntimeMessages(): void {
@@ -250,27 +234,6 @@ export function createRuntimeConnection(
     drainQueuedRuntimeMessages();
   }
 
-  function maybeDrainTauriRuntimeMessages(nowMs: number): void {
-    if (!isTauri || options.runtimeDispatch || tauriDrainInFlight) return;
-    if (nowMs - lastTauriDrainAt < TAURI_DISPLAY_DRAIN_MS) return;
-    tauriDrainInFlight = true;
-    lastTauriDrainAt = nowMs;
-    void tauriCoreRunner
-      .drainRuntimeMessages()
-      .then((batches) => {
-        for (const batch of batches)
-          applyAsyncRuntimeBatch(batch.seq, batch.messages, nowMs);
-      })
-      .catch((err) => {
-        console.error('[Runtime] drainRuntimeMessages failed:', err);
-        options.reportIpcFailure('Lost contact with the runtime.');
-        options.publishSnapshot();
-      })
-      .finally(() => {
-        tauriDrainInFlight = false;
-      });
-  }
-
   return {
     dispatchInput(input) {
       flushPendingEncoderTurns(true);
@@ -280,14 +243,16 @@ export function createRuntimeConnection(
     enqueue,
     start() {
       runtimeListenerActive = true;
-      listenForTauriRuntimeMessages();
-      asyncBatchSuppression.beginDirectDispatch(performance.now());
-      void dispatchRuntime({
-        type: 'transport_pulse_step',
-        pulses: 0,
-        source: 'internal',
-        requestSnapshot: true,
-      })
+      void listenForTauriRuntimeMessages()
+        .then(() => {
+          asyncBatchSuppression.beginDirectDispatch(performance.now());
+          return dispatchRuntime({
+            type: 'transport_pulse_step',
+            pulses: 0,
+            source: 'internal',
+            requestSnapshot: true,
+          });
+        })
         .then((reply) => {
           options.processMessages(takeDirectReply(reply), false);
           asyncBatchSuppression.completeDirectDispatch(true);
@@ -298,19 +263,17 @@ export function createRuntimeConnection(
           options.reportIpcFailure('The runtime did not start.');
           options.publishSnapshot();
         });
-      scheduler.start((nowMs) => {
-        maybeDrainTauriRuntimeMessages(nowMs);
-      });
       options.publishSnapshot();
     },
-    stop(beforeSchedulerStop) {
+    stop() {
       flushPendingEncoderTurns(true);
       asyncBatchSuppression.clear();
       runtimeListenerActive = false;
-      runtimeUnlisten?.();
-      runtimeUnlisten = null;
-      beforeSchedulerStop();
-      scheduler.stop();
+      if (runtimeUnlisten !== null) {
+        runtimeUnlisten();
+        runtimeUnlisten = null;
+        runtimeListenerReady = null;
+      }
     },
   };
 }

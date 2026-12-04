@@ -3,17 +3,6 @@ use crate::types::{encode_runtime_responses, RuntimeMessagesPayload};
 use playback_runtime::HostMessage;
 use serde_json::Value;
 
-#[tauri::command]
-pub(crate) fn runtime_drain_messages(
-    state: tauri::State<crate::AppState>,
-) -> Result<Vec<RuntimeMessagesPayload>, String> {
-    let mut guard = state
-        .runtime_outbox
-        .lock()
-        .map_err(|_| "runtime outbox mutex poisoned".to_string())?;
-    Ok(std::mem::take(&mut *guard))
-}
-
 /// Runs off the main thread, so a slow or stuck worker never freezes the window.
 #[tauri::command(async)]
 pub(crate) fn runtime_dispatch(

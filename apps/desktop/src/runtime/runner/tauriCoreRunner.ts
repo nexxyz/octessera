@@ -15,9 +15,7 @@ type RuntimePayloadRecord = {
   messages?: unknown;
 };
 
-type RuntimePayloadKind = 'batch' | 'batches';
-
-function normalizeRuntimeBatch(payload: unknown): RuntimeMessagesBatch {
+export function normalizeRuntimeBatch(payload: unknown): RuntimeMessagesBatch {
   const record = (
     typeof payload === 'object' && payload !== null ? payload : {}
   ) as RuntimePayloadRecord;
@@ -28,26 +26,6 @@ function normalizeRuntimeBatch(payload: unknown): RuntimeMessagesBatch {
       ? (record.messages as RuntimeRunnerMessage[])
       : [],
   };
-}
-
-export function normalizeRuntimePayload(
-  payload: unknown,
-  kind: 'batch',
-): RuntimeMessagesBatch;
-export function normalizeRuntimePayload(
-  payload: unknown,
-  kind: 'batches',
-): RuntimeMessagesBatch[];
-export function normalizeRuntimePayload(
-  payload: unknown,
-  kind: RuntimePayloadKind,
-): RuntimeMessagesBatch | RuntimeMessagesBatch[] {
-  if (kind === 'batches') {
-    return Array.isArray(payload)
-      ? payload.map((batch) => normalizeRuntimeBatch(batch))
-      : [];
-  }
-  return normalizeRuntimeBatch(payload);
 }
 
 const IPC_TIMEOUT = 4_000;
@@ -71,15 +49,7 @@ class TauriCoreRunnerClient {
       invoke<unknown>('runtime_dispatch', { message }),
       IPC_TIMEOUT,
     );
-    return normalizeRuntimePayload(payload, 'batch');
-  }
-
-  async drainRuntimeMessages(): Promise<RuntimeMessagesBatch[]> {
-    const payload = await withTimeout(
-      invoke<unknown>('runtime_drain_messages'),
-      IPC_TIMEOUT,
-    );
-    return normalizeRuntimePayload(payload, 'batches');
+    return normalizeRuntimeBatch(payload);
   }
 
   async listenRuntimeMessages(
@@ -88,7 +58,7 @@ class TauriCoreRunnerClient {
     if (typeof window === 'undefined' || !('__TAURI_INTERNALS__' in window))
       return () => {};
     const unlisten = await listen<unknown>('runtime_messages', (evt) => {
-      handler(normalizeRuntimePayload(evt.payload, 'batch'));
+      handler(normalizeRuntimeBatch(evt.payload));
     });
     return unlisten;
   }

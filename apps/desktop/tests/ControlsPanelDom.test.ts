@@ -10,13 +10,10 @@ const { createSimulatorRuntime } =
   await import('../src/runtime/simulatorRuntime');
 
 function mountControls() {
-  const snapshot = createSimulatorRuntime(
-    { start() {}, stop() {} },
-    {
-      runtimeDispatch: async () => ({ seq: 0, messages: [] }),
-      audioLoadService: { listenAudioLoad: async () => () => {} },
-    },
-  ).getSnapshot();
+  const snapshot = createSimulatorRuntime({
+    runtimeDispatch: async () => ({ seq: 0, messages: [] }),
+    audioLoadService: { listenAudioLoad: async () => () => {} },
+  }).getSnapshot();
   const dispatched: DeviceInput[] = [];
   const app = mount(
     createElement(ControlsPanel, {

@@ -11,10 +11,6 @@ import {
 import { decodeRuntimeMessages } from './simulatorRuntimeInbound';
 import { createRuntimeLifecycle } from './simulatorRuntimeLifecycle';
 import { createRuntimeReconciliation } from './simulatorRuntimeReconciliation';
-import {
-  createIntervalRuntimeScheduler,
-  type RuntimeScheduler,
-} from './runtimeScheduler';
 import type { RuntimeListener, SimulatorSnapshot } from './types';
 
 export { shouldApplyRuntimeBatch } from './simulatorRuntimeConnection';
@@ -34,7 +30,6 @@ type RuntimeDeps = {
 };
 
 export function createSimulatorRuntime(
-  scheduler: RuntimeScheduler = createIntervalRuntimeScheduler(8),
   deps: RuntimeDeps = {},
 ): SimulatorRuntime {
   let audioLoad: AudioLoadStatus = {
@@ -64,7 +59,6 @@ export function createSimulatorRuntime(
   });
 
   const connectionOptions: RuntimeConnectionOptions = {
-    scheduler,
     runtimeDispatch: deps.runtimeDispatch,
     asyncRuntimeBatchListener: deps.asyncRuntimeBatchListener,
     processMessages: (messages, allowAsyncOledSplit) => {
@@ -103,9 +97,7 @@ export function createSimulatorRuntime(
       connection.start();
     },
     stop() {
-      lifecycle.stop((beforeSchedulerStop) =>
-        connection.stop(beforeSchedulerStop),
-      );
+      lifecycle.stop(() => connection.stop());
     },
     subscribe: lifecycle.subscribe,
     getSnapshot() {

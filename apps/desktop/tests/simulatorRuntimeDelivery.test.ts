@@ -16,13 +16,12 @@ let nextCallback = 1;
 let calls: string[] = [];
 let replies: DispatchReply[] = [];
 let emitRuntime: (batch: Batch) => void = () => {};
+let runtimeListenGate: Promise<void> = Promise.resolve();
 
 Object.defineProperty(globalThis, 'window', {
   configurable: true,
   writable: true,
   value: {
-    setInterval: globalThis.setInterval,
-    clearInterval: globalThis.clearInterval,
     __TAURI_EVENT_PLUGIN_INTERNALS__: { unregisterListener() {} },
     __TAURI_INTERNALS__: {
       transformCallback: (callback: (event: unknown) => void) => {
@@ -38,6 +37,7 @@ Object.defineProperty(globalThis, 'window', {
           const callback = callbacks.get(args?.handler as number);
           emitRuntime = (payload) =>
             callback?.({ event, id: 2, payload } as unknown);
+          await runtimeListenGate;
           calls.push('listening:runtime_messages');
           return 2;
         }
@@ -48,7 +48,6 @@ Object.defineProperty(globalThis, 'window', {
           if (reply instanceof Error) throw reply;
           return reply;
         }
-        if (command === 'runtime_drain_messages') return [];
         return undefined;
       },
     },
@@ -61,6 +60,7 @@ const { createSimulatorRuntime } =
 function reset(): void {
   calls = [];
   replies = [];
+  runtimeListenGate = Promise.resolve();
 }
 
 async function startedRuntime(startReply: Batch) {
@@ -84,6 +84,34 @@ test('start shows the snapshot and OLED frame its first request returns', async 
   assert.equal(shown.oledFrameAvailable, true);
   assert.equal(shown.oledFrameFault, null);
   assert.equal(shown.frame.oled.pixels[0], 0x22);
+  runtime.stop();
+});
+
+test('start sends its first request only once the runtime events are heard', async () => {
+  reset();
+  let openGate: () => void = () => {};
+  runtimeListenGate = new Promise((resolve) => {
+    openGate = resolve;
+  });
+  const runtime = createSimulatorRuntime();
+  runtime.start();
+  await wait(20);
+  assert.equal(calls.includes('dispatch:transport_pulse_step'), false);
+
+  openGate();
+  await wait();
+
+  assert.deepEqual(
+    calls.filter(
+      (call) =>
+        call.includes('runtime_messages') || call.startsWith('dispatch'),
+    ),
+    [
+      'listen:runtime_messages',
+      'listening:runtime_messages',
+      'dispatch:transport_pulse_step',
+    ],
+  );
   runtime.stop();
 });
 

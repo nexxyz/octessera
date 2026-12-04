@@ -9,7 +9,6 @@ const sentInputs: DeviceInput[] = [];
 const tauriInternals = {
   transformCallback: () => 1,
   invoke: async (command: string, args?: Record<string, unknown>) => {
-    if (command === 'runtime_drain_messages') return [];
     if (command === 'runtime_dispatch') {
       const message = args?.message as { type: string; input?: DeviceInput };
       if (message.type === 'device_input' && message.input)

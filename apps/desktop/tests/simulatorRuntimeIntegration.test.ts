@@ -6,7 +6,6 @@ import {
 } from '@octessera/device-contracts';
 import { createSimulatorRuntime } from '../src/runtime/simulatorRuntime';
 import type { AudioLoadStatus } from '../src/audio/audioLoadEvents';
-import type { RuntimeScheduler } from '../src/runtime/runtimeScheduler';
 import type { RuntimeMessagesBatch } from '../src/runtime/runner/tauriCoreRunner';
 import { oledFrame, snapshot } from './simulatorRuntimeOledHarness';
 
@@ -62,19 +61,6 @@ function getRunnerMessage<T extends RuntimeRunnerMessage['type']>(
   return message;
 }
 
-class RecordingScheduler implements RuntimeScheduler {
-  starts = 0;
-  stops = 0;
-
-  start(): void {
-    this.starts += 1;
-  }
-
-  stop(): void {
-    this.stops += 1;
-  }
-}
-
 function waitTurn(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
@@ -86,7 +72,7 @@ test('simulator preserves native message ordering in one published response', as
     oledAvailable: boolean;
     runtimeStatus: string | null;
   }> = [];
-  const runtime = createSimulatorRuntime(new RecordingScheduler(), {
+  const runtime = createSimulatorRuntime({
     runtimeDispatch: async (message) => {
       seen.push({ type: message.type });
       return { seq: 0, messages: CONTRACT_RUNNER_MESSAGES };
@@ -112,7 +98,7 @@ test('simulator preserves native message ordering in one published response', as
 });
 
 test('simulator routes native OLED and status updates without desktop interpretation', async () => {
-  const runtime = createSimulatorRuntime(new RecordingScheduler(), {
+  const runtime = createSimulatorRuntime({
     runtimeDispatch: async () => ({
       seq: 0,
       messages: [
@@ -156,7 +142,7 @@ test('simulator does not create a desktop fallback for native output messages', 
     },
     { type: 'audio_commands', commands: [] },
   ] as unknown as RuntimeRunnerMessage[];
-  const runtime = createSimulatorRuntime(new RecordingScheduler(), {
+  const runtime = createSimulatorRuntime({
     runtimeDispatch: async () => ({ seq: 0, messages: outputMessages }),
   });
 
@@ -170,14 +156,13 @@ test('simulator does not create a desktop fallback for native output messages', 
 });
 
 test('simulator teardown stops transport and native subscriptions', async () => {
-  const scheduler = new RecordingScheduler();
   let emitAsync: (
     seq: number,
     messages: RuntimeRunnerMessage[],
   ) => void = () => {};
   let emitAudioLoad: (status: AudioLoadStatus) => void = () => {};
   let unlistenCount = 0;
-  const runtime = createSimulatorRuntime(scheduler, {
+  const runtime = createSimulatorRuntime({
     runtimeDispatch: async () => ({ seq: 0, messages: [] }),
     asyncRuntimeBatchListener: (handler) => {
       emitAsync = handler;
@@ -205,8 +190,6 @@ test('simulator teardown stops transport and native subscriptions', async () => 
   });
   await waitTurn();
 
-  assert.equal(scheduler.starts, 1);
-  assert.equal(scheduler.stops, 1);
   assert.equal(unlistenCount, 1);
   assert.equal(runtime.getSnapshot().runtimeStatus, afterStop.runtimeStatus);
   assert.deepEqual(runtime.getSnapshot().audioLoad, {
@@ -218,7 +201,7 @@ test('simulator teardown stops transport and native subscriptions', async () => 
 
 test('semantic encoder actions use the direct encoder batching route', async () => {
   const seen: Array<{ type: string; input?: unknown }> = [];
-  const runtime = createSimulatorRuntime(new RecordingScheduler(), {
+  const runtime = createSimulatorRuntime({
     runtimeDispatch: async (message) => {
       seen.push(message);
       return { seq: 0, messages: [] };
@@ -240,7 +223,7 @@ test('semantic encoder actions use the direct encoder batching route', async () 
 
 test('desktop applies an audio load message to aggregate and missed-quantum presentation', async () => {
   let emitAudioLoad: (status: AudioLoadStatus) => void = () => {};
-  const runtime = createSimulatorRuntime(new RecordingScheduler(), {
+  const runtime = createSimulatorRuntime({
     runtimeDispatch: async () => ({ seq: 0, messages: [] }),
     audioLoadService: {
       listenAudioLoad: async (handler) => {
@@ -277,7 +260,7 @@ function deferredDispatchRuntime() {
     messages: RuntimeRunnerMessage[],
   ) => void = () => {};
   let reply: (batch: RuntimeMessagesBatch) => void = () => {};
-  const runtime = createSimulatorRuntime(new RecordingScheduler(), {
+  const runtime = createSimulatorRuntime({
     runtimeDispatch: () =>
       new Promise((resolve) => {
         reply = resolve;
@@ -330,13 +313,13 @@ test('an older async batch arriving after a direct reply keeps only its frame', 
 
 test('simulator requires the native dispatch boundary', () => {
   assert.throws(
-    () => createSimulatorRuntime(new RecordingScheduler()),
+    () => createSimulatorRuntime(),
     /requires Tauri native runtime or an injected native dispatch/,
   );
 });
 
 test('simulator surfaces a failed runtime dispatch as a status toast error', async () => {
-  const runtime = createSimulatorRuntime(new RecordingScheduler(), {
+  const runtime = createSimulatorRuntime({
     runtimeDispatch: async () => {
       throw new Error('ipc down');
     },

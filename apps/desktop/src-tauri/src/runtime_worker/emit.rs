@@ -1,6 +1,5 @@
 use super::{
-    encode_runtime_responses, retain_runtime_outbox_batch, RuntimeMessagesPayload, RuntimeWorker,
-    RUNTIME_MESSAGES_EVENT,
+    encode_runtime_responses, RuntimeMessagesPayload, RuntimeWorker, RUNTIME_MESSAGES_EVENT,
 };
 use playback_runtime::{
     HostMessage, RunnerMessage, RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorFacts,
@@ -109,18 +108,6 @@ impl RuntimeWorker {
             seq: self.next_runtime_seq,
             messages: values,
         };
-        let outbox_lock_failed = {
-            match self.runtime_outbox.lock() {
-                Ok(mut guard) => {
-                    retain_runtime_outbox_batch(&mut guard, payload.clone());
-                    false
-                }
-                Err(_) => true,
-            }
-        };
-        if outbox_lock_failed {
-            self.handle_persistence_error("runtime outbox lock failed".into());
-        }
         self.app_handle
             .emit(RUNTIME_MESSAGES_EVENT, payload)
             .map_err(|e| format!("failed to emit runtime messages: {e}"))?;

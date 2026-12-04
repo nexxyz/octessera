@@ -1,5 +1,6 @@
 use super::{run_command_batch, BatchStep, DispatchReply, RuntimeWorker, WorkerCommand};
-use playback_runtime::SyncSource;
+use playback_runtime::oled_frame::{OLED_HEIGHT, OLED_WIDTH};
+use playback_runtime::{HostMessage, PlaybackRuntime, RunnerMessage, SyncSource};
 use std::sync::mpsc::Receiver;
 use std::time::Instant;
 
@@ -45,6 +46,7 @@ impl RuntimeWorker {
         let was_playing = self.is_transport_playing();
         match command {
             WorkerCommand::Dispatch(message, reply) => {
+                let starts_ui = matches!(message, HostMessage::TransportPulseStep { .. });
                 let output = self.playback.dispatch(
                     playback_runtime::RuntimeDispatchInput::HostMessage(message),
                     &mut self.runner,
@@ -53,9 +55,15 @@ impl RuntimeWorker {
                 if output.is_ok() {
                     self.observe_accepted_snapshot_revision();
                 }
-                let result = output.map(|output| DispatchReply {
-                    seq: self.next_runtime_seq,
-                    messages: output.messages,
+                let result = output.map(|output| {
+                    let mut messages = output.messages;
+                    if starts_ui {
+                        include_shown_oled_frame(&self.playback, &mut messages);
+                    }
+                    DispatchReply {
+                        seq: self.next_runtime_seq,
+                        messages,
+                    }
                 });
                 if let Err(err) = &result {
                     let _ = reply.send(Err(err.clone()));
@@ -117,4 +125,38 @@ impl RuntimeWorker {
         self.perf.record_command(started_at.elapsed());
         Ok(())
     }
+}
+
+/// The runtime sends a frame only when it changes, so the UI's start request also carries the
+/// frame its snapshot shows: a window that starts listening after that frame went out still has it.
+pub(super) fn include_shown_oled_frame(
+    playback: &PlaybackRuntime,
+    messages: &mut Vec<RunnerMessage>,
+) {
+    let revision = playback.oled_frame_revision();
+    let Some(snapshot_at) = messages.iter().position(|message| {
+        matches!(message, RunnerMessage::Snapshot { snapshot }
+            if snapshot.get("oledFrameRevision").and_then(serde_json::Value::as_u64) == Some(revision))
+    }) else {
+        return;
+    };
+    if messages
+        .iter()
+        .any(|message| matches!(message, RunnerMessage::OledFrame { .. }))
+    {
+        return;
+    }
+    let Some(pixels) = playback.last_oled_frame() else {
+        return;
+    };
+    messages.insert(
+        snapshot_at,
+        RunnerMessage::OledFrame {
+            revision,
+            width: OLED_WIDTH,
+            height: OLED_HEIGHT,
+            format: "rgb565be".into(),
+            pixels: pixels.to_vec(),
+        },
+    );
 }

@@ -10,14 +10,8 @@ import {
 } from '@octessera/device-contracts';
 import type { AudioLoadStatus } from '../src/audio/audioLoadEvents';
 import { createSimulatorRuntime } from '../src/runtime/simulatorRuntime';
-import type { RuntimeScheduler } from '../src/runtime/runtimeScheduler';
 
 const FRAME_BYTES = OLED_WIDTH * OLED_HEIGHT * 2;
-
-class FakeScheduler implements RuntimeScheduler {
-  start(): void {}
-  stop(): void {}
-}
 
 export type Harness = {
   runtime: ReturnType<typeof createSimulatorRuntime>;
@@ -106,7 +100,7 @@ export function harness(): Harness {
   let response: RuntimeRunnerMessage[] = [];
   let emitAsync: Harness['emitAsync'] = () => {};
   let emitAudioLoad: Harness['emitAudioLoad'] = () => {};
-  const runtime = createSimulatorRuntime(new FakeScheduler(), {
+  const runtime = createSimulatorRuntime({
     runtimeDispatch: async () => ({ seq: 0, messages: response }),
     asyncRuntimeBatchListener: (handler) => {
       emitAsync = handler;

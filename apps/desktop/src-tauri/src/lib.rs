@@ -30,7 +30,6 @@ use tauri::Manager;
 
 pub(crate) struct AppState {
     worker_tx: mpsc::Sender<crate::runtime_worker::WorkerCommand>,
-    runtime_outbox: Arc<Mutex<Vec<crate::types::RuntimeMessagesPayload>>>,
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -42,7 +41,6 @@ pub fn run() {
     let (audio_failure_tx, audio_failure_rx) =
         mpsc::channel::<playback_runtime::RuntimeAdapterError>();
     let midi_in = Arc::new(Mutex::new(None));
-    let runtime_outbox = Arc::new(Mutex::new(Vec::new()));
 
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -121,7 +119,6 @@ pub fn run() {
             });
             let worker_tx = RuntimeWorker::spawn(
                 app_handle.clone(),
-                runtime_outbox.clone(),
                 audio_failure_rx,
                 output_back_rx,
                 audio_prep_result_rx,
@@ -160,16 +157,10 @@ pub fn run() {
                 }
             });
             spawn_load_listener(load_rx, app_handle, worker_tx.clone());
-            app.manage(AppState {
-                worker_tx,
-                runtime_outbox,
-            });
+            app.manage(AppState { worker_tx });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![
-            commands::runtime_dispatch,
-            commands::runtime_drain_messages
-        ])
+        .invoke_handler(tauri::generate_handler![commands::runtime_dispatch])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|app, event| {

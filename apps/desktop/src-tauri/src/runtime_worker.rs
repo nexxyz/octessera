@@ -8,7 +8,6 @@ use playback_runtime::{
 };
 use rodio_engine_source::LateTimedEventLog;
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -28,7 +27,7 @@ mod tests;
 pub(crate) use config::desktop_native_runner_config;
 #[cfg(debug_assertions)]
 use perf::RuntimePerfCounters;
-use queue::{retain_runtime_outbox_batch, run_command_batch, BatchStep};
+use queue::{run_command_batch, BatchStep};
 pub(crate) use requests::{
     request_worker_dispatch, request_worker_exit_preparation, DISPATCH_REPLY_TIMEOUT,
     EXIT_PREPARATION_TIMEOUT,
@@ -61,7 +60,6 @@ pub(crate) enum WorkerCommand {
 
 pub(crate) struct RuntimeWorker {
     app_handle: tauri::AppHandle,
-    runtime_outbox: Arc<Mutex<Vec<RuntimeMessagesPayload>>>,
     audio_failure_rx: Receiver<RuntimeAdapterError>,
     /// The audio thread's word that the output plays again.
     output_back_rx: Receiver<()>,
@@ -84,7 +82,6 @@ pub(crate) struct RuntimeWorker {
 impl RuntimeWorker {
     fn new(
         app_handle: tauri::AppHandle,
-        runtime_outbox: Arc<Mutex<Vec<RuntimeMessagesPayload>>>,
         audio_failure_rx: Receiver<RuntimeAdapterError>,
         output_back_rx: Receiver<()>,
         audio_prep_result_rx: Receiver<HostMessage>,
@@ -93,7 +90,6 @@ impl RuntimeWorker {
     ) -> Self {
         Self {
             app_handle,
-            runtime_outbox,
             audio_failure_rx,
             output_back_rx,
             audio_prep_result_rx,
@@ -116,7 +112,6 @@ impl RuntimeWorker {
 
     pub(crate) fn spawn(
         app_handle: tauri::AppHandle,
-        runtime_outbox: Arc<Mutex<Vec<RuntimeMessagesPayload>>>,
         audio_failure_rx: Receiver<RuntimeAdapterError>,
         output_back_rx: Receiver<()>,
         audio_prep_result_rx: Receiver<HostMessage>,
@@ -127,7 +122,6 @@ impl RuntimeWorker {
         thread::spawn(move || {
             let mut worker = RuntimeWorker::new(
                 app_handle,
-                runtime_outbox,
                 audio_failure_rx,
                 output_back_rx,
                 audio_prep_result_rx,
