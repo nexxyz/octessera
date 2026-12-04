@@ -16,7 +16,6 @@ mod runtime_state;
 mod scalar_param;
 mod signal_tap;
 mod steal_declick;
-mod synth_voice_partition;
 mod synth_voice_pool;
 #[cfg(test)]
 mod tests;

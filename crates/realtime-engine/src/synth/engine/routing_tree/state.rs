@@ -7,49 +7,48 @@ use super::worker::RoutingTreeOwnerData;
 
 pub(super) fn take_source_bank(engine: &mut SynthEngine) -> Option<Box<RoutingTreeSourceBank>> {
     let mut bank = RoutingTreeSourceBank::empty();
-    if !engine
-        .synth_voice_pool
-        .take_routing_bank_into(&mut bank.synth, &mut bank.rings)
-    {
-        return None;
+    take_into_bank(engine, &mut bank).then_some(bank)
+}
+
+/// Moves the home voices into the empty `bank`; on failure every voice stays home.
+fn take_into_bank(engine: &mut SynthEngine, bank: &mut RoutingTreeSourceBank) -> bool {
+    if !engine.synth_voice_pool.take_routing_bank_into(
+        &mut engine.synth_voice_rings,
+        &mut bank.synth,
+        &mut bank.rings,
+    ) {
+        return false;
     }
-    if !engine
-        .sample_voice_pool
-        .take_routing_bank_into(&mut bank.sample)
-    {
+    if !engine.sample_voice_pool.take_lanes_into(&mut bank.sample) {
         assert!(
-            engine
-                .synth_voice_pool
-                .install_routing_bank(&mut bank.synth, &mut bank.rings),
+            engine.synth_voice_pool.install_routing_bank(
+                &mut engine.synth_voice_rings,
+                &mut bank.synth,
+                &mut bank.rings,
+            ),
             "failed to restore synth routing bank after sample bank extraction failure"
         );
-        return None;
+        return false;
     }
-    Some(bank)
+    true
 }
 
 pub(super) fn install_source_bank(
     engine: &mut SynthEngine,
     bank: &mut RoutingTreeSourceBank,
 ) -> bool {
-    engine
-        .synth_voice_pool
-        .install_routing_bank(&mut bank.synth, &mut bank.rings)
-        && engine
-            .sample_voice_pool
-            .install_routing_bank(&mut bank.sample)
+    engine.synth_voice_pool.install_routing_bank(
+        &mut engine.synth_voice_rings,
+        &mut bank.synth,
+        &mut bank.rings,
+    ) && engine
+        .sample_voice_pool
+        .install_lanes_from(&mut bank.sample)
 }
 
-pub(super) fn restore_source_bank(
-    engine: &mut SynthEngine,
-    bank: &mut RoutingTreeSourceBank,
-) -> bool {
-    if !engine.synth_voice_pool.restore_empty_routing_home()
-        || !engine.sample_voice_pool.restore_empty_routing_home()
-    {
-        return false;
-    }
-    install_source_bank(engine, bank)
+/// Whether the voices are away in the owners' routing banks.
+pub(in crate::synth::engine) fn source_voices_away(engine: &SynthEngine) -> bool {
+    !engine.synth_voice_pool.has_home() && !engine.sample_voice_pool.has_home()
 }
 
 pub(in crate::synth::engine) fn move_owner_state_to_engine(
@@ -155,20 +154,10 @@ pub(in crate::synth::engine) fn move_engine_state_to_owners(
     let Some(second_bank) = second.source_bank.as_mut() else {
         return false;
     };
-    if !preflight_engine_source_state(engine, assignment, first_bank, second_bank) {
-        return false;
-    }
-    if !engine
-        .synth_voice_pool
-        .take_routing_bank_into(&mut first_bank.synth, &mut first_bank.rings)
-        || !engine
-            .sample_voice_pool
-            .take_routing_bank_into(&mut first_bank.sample)
+    if !preflight_engine_source_state(engine, assignment, first_bank, second_bank)
+        || !take_into_bank(engine, first_bank)
+        || !first_bank.reassign_to(second_bank, assignment)
     {
-        return false;
-    }
-    second_bank.clear();
-    if !first_bank.reassign_to(second_bank, assignment) {
         return false;
     }
     move_engine_aux_to_owners(engine, assignment, first, second)
@@ -180,7 +169,7 @@ pub(in crate::synth::engine) fn preflight_owner_state(
     first: &RoutingTreeOwnerData,
     second: &RoutingTreeOwnerData,
 ) -> bool {
-    let result = super::super::source_worker::transfer::source_partitions_vacant(engine)
+    let result = source_voices_away(engine)
         && engine.bus_mix.chains.is_empty()
         && engine.preview_sample_voices.iter().all(Option::is_none)
         && owner_state_matches(first, 0, assignment)
@@ -195,8 +184,7 @@ fn preflight_owner_state_installed(
     first: &RoutingTreeOwnerData,
     second: &RoutingTreeOwnerData,
 ) -> bool {
-    engine.synth_voice_pool.has_home()
-        && engine.sample_voice_pool.has_home()
+    source_voices_away(engine)
         && engine.preview_sample_voices.iter().all(Option::is_none)
         && owner_state_matches(first, 0, assignment)
         && owner_state_matches(second, 1, assignment)

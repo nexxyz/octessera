@@ -353,14 +353,15 @@ fn pluck_stolen_ring_does_not_leak_prior_voice_samples() {
     let mut fresh = pluck_engine(cfg, 44_100);
     fresh.note_on(0, 80, 120, 10_000);
     for frame in 0..256 {
-        let a = reused
-            .synth_voice_pool
-            .lane_and_ring_mut(victim_lane)
+        let a = reused.synth_voice_pool.lane_mut(victim_lane).unwrap();
+        let a_ring = reused.synth_voice_rings[victim_lane]
+            .as_deref_mut()
             .unwrap();
-        let b = fresh.synth_voice_pool.lane_and_ring_mut(0).unwrap();
+        let b = fresh.synth_voice_pool.lane_mut(0).unwrap();
+        let b_ring = fresh.synth_voice_rings[0].as_deref_mut().unwrap();
         assert_eq!(
-            a.0.pluck.next(a.1).to_bits(),
-            b.0.pluck.next(b.1).to_bits(),
+            a.pluck.next(a_ring).to_bits(),
+            b.pluck.next(b_ring).to_bits(),
             "frame {frame}"
         );
     }

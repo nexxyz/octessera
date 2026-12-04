@@ -109,12 +109,6 @@ impl RoutingTreeSourceBank {
         true
     }
 
-    pub(super) fn clear(&mut self) {
-        debug_assert!(self.rings.iter().all(Option::is_none));
-        self.synth.fill(Voice::off());
-        self.sample.fill(SampleVoice::off());
-    }
-
     pub(super) fn reassign_to(
         &mut self,
         other: &mut Self,

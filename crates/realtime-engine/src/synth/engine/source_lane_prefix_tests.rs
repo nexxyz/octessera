@@ -1,4 +1,4 @@
-use super::voice_block_sum::{sum_sample_partition, sum_synth_partition, SlotBlockSum};
+use super::voice_block_sum::{sum_sample_pool, sum_synth_pool, SlotBlockSum};
 use super::*;
 
 /// A one-sample note, then the shortest release: 2 ms at 48 kHz.
@@ -80,16 +80,8 @@ fn finished_voices_leave_the_render_lists_and_survivors_render_the_next_block() 
     assert!(engine.sample_voice_pool.assign_lane(2, 1));
     *engine.sample_voice_pool.lane_mut(2).expect("sample lane") = sample_survivor;
 
-    let mut synth_partition = engine
-        .synth_voice_pool
-        .take_partition(0)
-        .expect("synth partition");
-    let mut sample_partition = engine
-        .sample_voice_pool
-        .take_partition(0)
-        .expect("sample partition");
-    assert_eq!(&synth_partition.render_lanes[..2], &[0, 1]);
-    assert_eq!(&sample_partition.render_lanes[..2], &[0, 1]);
+    assert_eq!(engine.synth_voice_pool.slot_lanes(0), Some(&[0, 2][..]));
+    assert_eq!(engine.sample_voice_pool.slot_lanes(1), Some(&[0, 2][..]));
     let synth_context = engine.synth_source_context();
     let mut voice_block = vec![0.0; 128];
 
@@ -98,16 +90,17 @@ fn finished_voices_leave_the_render_lists_and_survivors_render_the_next_block() 
             std::array::from_fn(|_| vec![0.0; frames]);
         let mut sum = SlotBlockSum::new(&mut slot_out);
         super::voice_block_sum::reset_rendered_voices_for_test();
-        sum_synth_partition(
-            &mut synth_partition,
+        sum_synth_pool(
+            &mut engine.synth_voice_pool,
+            &mut engine.synth_voice_rings,
             frames,
             clock,
             &synth_context,
             &mut voice_block,
             &mut sum,
         );
-        sum_sample_partition(
-            &mut sample_partition,
+        sum_sample_pool(
+            &mut engine.sample_voice_pool,
             frames,
             48_000,
             &mut voice_block,
@@ -116,14 +109,10 @@ fn finished_voices_leave_the_render_lists_and_survivors_render_the_next_block() 
         assert_eq!(super::voice_block_sum::rendered_voices_for_test(), rendered);
         assert_eq!(sum.rendered_prefixes[0], prefix);
         assert_eq!(sum.rendered_prefixes[1], prefix);
-        assert_eq!(
-            &synth_partition.render_lanes[..synth_partition.render_lane_count],
-            &[1]
-        );
-        assert_eq!(
-            &sample_partition.render_lanes[..sample_partition.render_lane_count],
-            &[1]
-        );
+        assert!(engine.synth_voice_pool.compact_slot_lanes(0));
+        assert!(engine.sample_voice_pool.compact_slot_lanes(1));
+        assert_eq!(engine.synth_voice_pool.slot_lanes(0), Some(&[2][..]));
+        assert_eq!(engine.sample_voice_pool.slot_lanes(1), Some(&[2][..]));
     }
 }
 
@@ -146,24 +135,8 @@ fn completed_prefix_does_not_leak_into_the_next_block() {
     assert_prefix(&engine.block_slot_scratch.sample_active[1], 3, 128);
     assert_eq!(super::voice_block_sum::rendered_voices_for_test(), [1, 1]);
 
-    let synth_partition = engine
-        .synth_voice_pool
-        .take_partition(0)
-        .expect("synth partition");
-    let sample_partition = engine
-        .sample_voice_pool
-        .take_partition(0)
-        .expect("sample partition");
-    assert_eq!(synth_partition.render_lane_count, 0);
-    assert_eq!(sample_partition.render_lane_count, 0);
-    assert!(engine
-        .synth_voice_pool
-        .install_partition(0, synth_partition)
-        .is_ok());
-    assert!(engine
-        .sample_voice_pool
-        .install_partition(0, sample_partition)
-        .is_ok());
+    assert_eq!(engine.synth_voice_pool.slot_lanes(0), Some(&[][..]));
+    assert_eq!(engine.sample_voice_pool.slot_lanes(1), Some(&[][..]));
 
     let mut second_left = Vec::new();
     let mut second_right = Vec::new();

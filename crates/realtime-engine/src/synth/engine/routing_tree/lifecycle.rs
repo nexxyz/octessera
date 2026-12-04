@@ -1,9 +1,6 @@
 use super::super::bus_chain_owner::BusChainCarrier;
 use super::super::source_worker::carrier_transfer;
-use super::super::source_worker::lifecycle::{
-    OwnerEnvelope, SourceLanePartitionBundle, SourceWorkerLifecycle,
-};
-use super::super::source_worker::transfer;
+use super::super::source_worker::lifecycle::{OwnerEnvelope, SourceWorkerLifecycle};
 use super::super::source_worker_protocol::{SourceWorkerSetupError, SourceWorkerStartHook};
 use super::super::{SourceWorkerRuntime, SynthEngine};
 use super::executor::RoutingTreeAssignment;
@@ -50,13 +47,6 @@ fn start_prewarmed_with_hold(
         lifecycle.mark_runtime_closed();
         return Err(SourceWorkerSetupError::PartitionsUnavailable);
     };
-    let Some(home_partitions) = transfer::take_source_partition_bundles(engine) else {
-        let mut source_bank = source_bank;
-        let _ = state::restore_source_bank(engine, &mut source_bank);
-        carrier_transfer::restore_bus_carriers_to_engine(engine, bus_carriers);
-        lifecycle.mark_runtime_closed();
-        return Err(SourceWorkerSetupError::PartitionsUnavailable);
-    };
     if engine
         .block_slot_scratch
         .inline_source_executor
@@ -64,8 +54,7 @@ fn start_prewarmed_with_hold(
         .is_none()
     {
         let mut source_bank = source_bank;
-        restore_partitions(engine, home_partitions);
-        let _ = state::restore_source_bank(engine, &mut source_bank);
+        let _ = state::install_source_bank(engine, &mut source_bank);
         carrier_transfer::restore_bus_carriers_to_engine(engine, bus_carriers);
         lifecycle.mark_runtime_closed();
         return Err(SourceWorkerSetupError::InlineSourceExecutorUnavailable);
@@ -78,8 +67,7 @@ fn start_prewarmed_with_hold(
     }
     let Some(assignment) = engine.routing_tree_assignment() else {
         let mut source_bank = source_bank;
-        restore_partitions(engine, home_partitions);
-        let _ = state::restore_source_bank(engine, &mut source_bank);
+        let _ = state::install_source_bank(engine, &mut source_bank);
         carrier_transfer::restore_bus_carriers_to_engine(engine, bus_carriers);
         lifecycle.mark_runtime_closed();
         return Err(SourceWorkerSetupError::RoutingTreeAdmissionUnavailable);
@@ -88,8 +76,7 @@ fn start_prewarmed_with_hold(
     let [first_bank, second_bank] = match source_bank.split_for_assignment(&assignment) {
         Some(banks) => banks,
         None => {
-            restore_partitions(engine, home_partitions);
-            let _ = state::restore_source_bank(engine, &mut source_bank);
+            let _ = state::install_source_bank(engine, &mut source_bank);
             carrier_transfer::restore_bus_carriers_to_engine(engine, bus_carriers);
             lifecycle.mark_runtime_closed();
             let _ = lifecycle.shutdown_after_runtime_drop();
@@ -100,7 +87,6 @@ fn start_prewarmed_with_hold(
     let mut first_owner = OwnerEnvelope {
         runtime_generation: lifecycle.runtime_generation(),
         parity: 0,
-        partitions: home_partitions.0,
         bus_carriers: first_carriers,
         routing_tree: Some(RoutingTreeOwnerData::new(
             first_bank,
@@ -110,7 +96,6 @@ fn start_prewarmed_with_hold(
     let mut second_owner = OwnerEnvelope {
         runtime_generation: lifecycle.runtime_generation(),
         parity: 1,
-        partitions: home_partitions.1,
         bus_carriers: second_carriers,
         routing_tree: Some(RoutingTreeOwnerData::new(
             second_bank,
@@ -183,12 +168,4 @@ fn split_initial_carriers(
         result[worker][bus] = carrier;
     }
     result
-}
-
-fn restore_partitions(
-    engine: &mut SynthEngine,
-    partitions: (SourceLanePartitionBundle, SourceLanePartitionBundle),
-) {
-    transfer::restore_source_partition_bundle(engine, partitions.0);
-    transfer::restore_source_partition_bundle(engine, partitions.1);
 }

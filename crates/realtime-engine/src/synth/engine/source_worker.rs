@@ -179,5 +179,3 @@ mod render;
 mod routing_deadline_tests;
 #[cfg(all(test, feature = "routing-tree-executor"))]
 pub(super) mod test_fixtures;
-#[cfg(feature = "routing-tree-executor")]
-pub(super) mod transfer;

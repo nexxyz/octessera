@@ -1,17 +1,9 @@
-use super::super::super::synth_voice_pool::SynthVoicePartition;
 use super::super::routing_tree::worker::{RoutingTreeOwnerData, RoutingTreeWorkerContext};
-use super::super::sample_voice_pool::SampleVoicePartition;
 use super::super::source_worker_protocol::WorkStamp;
-
-pub(in crate::synth::engine) struct SourceLanePartitionBundle {
-    pub(in crate::synth::engine) synth: Box<SynthVoicePartition>,
-    pub(in crate::synth::engine) sample: Box<SampleVoicePartition>,
-}
 
 pub(in crate::synth::engine) struct OwnerEnvelope {
     pub(in crate::synth::engine) runtime_generation: u64,
     pub(in crate::synth::engine) parity: usize,
-    pub(in crate::synth::engine) partitions: SourceLanePartitionBundle,
     pub(in crate::synth::engine) bus_carriers: [Option<
         super::super::bus_chain_owner::BusChainCarrier,
     >; super::super::super::types::BUS_COUNT],

@@ -1,5 +1,5 @@
-//! The lane bookkeeping shared by the synth and sample voice pools: two parity partitions that
-//! can move to a source worker, and per-slot sorted lane lists kept in step with the voices.
+//! The lane bookkeeping shared by the synth and sample voice pools: one flat bank of voices that
+//! can move to the routing-tree workers, and per-slot sorted lane lists kept in step with them.
 
 use super::steal_declick::StealDeclick;
 use super::types::{INSTRUMENT_SLOT_COUNT, VOICE_PARTITION_COUNT};
@@ -9,13 +9,9 @@ mod invariants;
 mod lane_lifecycle;
 #[cfg(feature = "routing-tree-executor")]
 mod routing;
-#[cfg(feature = "routing-tree-executor")]
-mod worker;
-
-#[cfg(feature = "routing-tree-executor")]
-pub(super) use routing::routing_bank_is_valid;
 
 pub(crate) trait PooledVoice {
+    fn off() -> Self;
     fn is_active(&self) -> bool;
     fn deactivate(&mut self);
     fn instrument_slot(&self) -> usize;
@@ -24,124 +20,71 @@ pub(crate) trait PooledVoice {
     fn is_poisoned(&self) -> bool;
 }
 
-pub(crate) trait VoicePartition {
-    type Voice: PooledVoice;
-
-    fn new(parity: usize) -> Self;
-    fn parity(&self) -> usize;
-    fn lanes(&self) -> &[Self::Voice];
-    fn lanes_mut(&mut self) -> &mut [Self::Voice];
-    fn rebuild_render_lanes(&mut self, lane_slots: &[Option<usize>]);
-    /// The partition left at home while the routing bank holds the voices.
-    #[cfg(feature = "routing-tree-executor")]
-    fn routing_home(parity: usize) -> Self;
-    /// Leaves every lane off and no render lanes, keeping any per-lane storage.
-    #[cfg(feature = "routing-tree-executor")]
-    fn clear_lanes(&mut self);
-
-    /// Ends every voice whose output or filter history went non-finite.
-    fn end_poisoned_voices(&mut self) {
-        for voice in self
-            .lanes_mut()
-            .iter_mut()
-            .filter(|voice| voice.is_poisoned())
-        {
-            voice.deactivate();
-        }
-    }
+/// Lanes in render order: every even lane, then every odd lane. The bit-exact parity tests pin
+/// this order, because each instrument's voices are summed in it.
+pub(super) fn partition_order(lanes: usize) -> impl Iterator<Item = usize> {
+    (0..VOICE_PARTITION_COUNT)
+        .flat_map(move |parity| (parity..lanes).step_by(VOICE_PARTITION_COUNT))
 }
 
-/// Fills `render_lanes` with the partition-local lanes a slot owns, in lane order.
-pub(super) fn collect_render_lanes(
-    parity: usize,
-    lane_slots: &[Option<usize>],
-    render_lanes: &mut [usize],
-) -> usize {
-    let mut count = 0;
-    for (global_lane, owner) in lane_slots.iter().enumerate() {
-        if owner.is_some() && global_lane % VOICE_PARTITION_COUNT == parity {
-            render_lanes[count] = global_lane / VOICE_PARTITION_COUNT;
-            count += 1;
-        }
-    }
-    count
-}
-
-pub(crate) struct VoicePool<P, const LANES: usize> {
-    pub(super) partitions: [Option<Box<P>>; VOICE_PARTITION_COUNT],
+pub(crate) struct VoicePool<V, const LANES: usize> {
+    voices: Box<[V; LANES]>,
+    /// False while a routing bank holds the voices; `voices` then holds that bank's empty lanes.
+    home: bool,
     slot_lanes: [[usize; LANES]; INSTRUMENT_SLOT_COUNT],
     slot_lane_counts: [usize; INSTRUMENT_SLOT_COUNT],
     lane_slots: [Option<usize>; LANES],
 }
 
-impl<P: VoicePartition, const LANES: usize> VoicePool<P, LANES> {
+impl<V: PooledVoice, const LANES: usize> VoicePool<V, LANES> {
     pub(super) fn new() -> Self {
         Self {
-            partitions: std::array::from_fn(|parity| Some(Box::new(P::new(parity)))),
+            voices: Box::new(std::array::from_fn(|_| V::off())),
+            home: true,
             slot_lanes: [[0; LANES]; INSTRUMENT_SLOT_COUNT],
             slot_lane_counts: [0; INSTRUMENT_SLOT_COUNT],
             lane_slots: [None; LANES],
         }
     }
 
-    #[cfg(any(test, feature = "routing-tree-executor"))]
-    pub(super) fn take_partition(&mut self, parity: usize) -> Option<Box<P>> {
-        let partition = self.partitions.get_mut(parity)?.as_mut()?;
-        partition.rebuild_render_lanes(&self.lane_slots);
-        self.partitions[parity].take()
-    }
-
-    /// A home partition with its render lanes rebuilt, rendered where it lives.
-    pub(super) fn render_partition(&mut self, parity: usize) -> Option<&mut P> {
-        let partition = self.partitions.get_mut(parity)?.as_deref_mut()?;
-        partition.rebuild_render_lanes(&self.lane_slots);
-        Some(partition)
-    }
-
-    #[cfg(test)]
-    pub(super) fn install_partition(
-        &mut self,
-        parity: usize,
-        partition: Box<P>,
-    ) -> Result<(), Box<P>> {
-        let Some(slot) = self.partitions.get_mut(parity) else {
-            return Err(partition);
-        };
-        if partition.parity() != parity || slot.is_some() {
-            return Err(partition);
+    /// Hands every owned lane to `render` in partition order.
+    pub(super) fn for_each_owned_lane(&mut self, mut render: impl FnMut(usize, &mut V)) {
+        if !self.home {
+            return;
         }
-        *slot = Some(partition);
-        Ok(())
+        for lane in partition_order(LANES) {
+            if self.lane_slots[lane].is_some() {
+                render(lane, &mut self.voices[lane]);
+            }
+        }
     }
 
-    /// Ends the non-finite voices of the partitions at home; a worker sweeps the ones it holds.
+    /// Ends the non-finite voices at home; a worker sweeps the ones its bank holds.
     pub(super) fn end_poisoned_voices(&mut self) {
-        for partition in self.partitions.iter_mut().flatten() {
-            partition.end_poisoned_voices();
+        if !self.home {
+            return;
+        }
+        for voice in self.voices.iter_mut().filter(|voice| voice.is_poisoned()) {
+            voice.deactivate();
         }
     }
 
-    pub(super) fn lane(&self, lane: usize) -> Option<&P::Voice> {
-        if !self.has_home() {
+    pub(super) fn lane(&self, lane: usize) -> Option<&V> {
+        if !self.home {
             return None;
         }
-        let (parity, local_lane) = Self::partition_lane(lane)?;
-        self.partitions[parity].as_deref()?.lanes().get(local_lane)
+        self.voices.get(lane)
     }
 
-    pub(super) fn lane_mut(&mut self, lane: usize) -> Option<&mut P::Voice> {
-        if !self.has_home() {
+    pub(super) fn lane_mut(&mut self, lane: usize) -> Option<&mut V> {
+        if !self.home {
             return None;
         }
-        let (parity, local_lane) = Self::partition_lane(lane)?;
-        self.partitions[parity]
-            .as_deref_mut()?
-            .lanes_mut()
-            .get_mut(local_lane)
+        self.voices.get_mut(lane)
     }
 
     pub(super) fn active_total(&self) -> Option<usize> {
-        if !self.has_home() {
+        if !self.home {
             return None;
         }
         #[cfg(debug_assertions)]
@@ -150,41 +93,41 @@ impl<P: VoicePartition, const LANES: usize> VoicePool<P, LANES> {
     }
 
     pub(super) fn active_count_for_slot(&self, slot: usize) -> Option<usize> {
-        if !self.has_home() {
+        if !self.home {
             return None;
         }
         let lanes = self.slot_lanes.get(slot)?;
         Some(
             lanes[..self.slot_lane_counts[slot]]
                 .iter()
-                .filter(|lane| self.lane(**lane).is_some_and(P::Voice::is_active))
+                .filter(|lane| self.lane(**lane).is_some_and(V::is_active))
                 .count(),
         )
     }
 
     pub(super) fn first_inactive_lane(&self) -> Option<usize> {
-        if !self.has_home() {
+        if !self.home {
             return None;
         }
-        (0..LANES).find(|lane| self.lane(*lane).is_some_and(|voice| !voice.is_active()))
+        self.voices.iter().position(|voice| !voice.is_active())
     }
 
     pub(super) fn slot_lanes(&self, slot: usize) -> Option<&[usize]> {
-        if !self.has_home() {
+        if !self.home {
             return None;
         }
         Some(&self.slot_lanes.get(slot)?[..self.slot_lane_counts[slot]])
     }
 
     pub(super) fn compact_slot_lanes(&mut self, slot: usize) -> bool {
-        if !self.has_home() || slot >= INSTRUMENT_SLOT_COUNT {
+        if !self.home || slot >= INSTRUMENT_SLOT_COUNT {
             return false;
         }
         let mut write = 0;
         let count = self.slot_lane_counts[slot];
         for read in 0..count {
             let lane = self.slot_lanes[slot][read];
-            if self.lane(lane).is_some_and(P::Voice::is_active) {
+            if self.voices[lane].is_active() {
                 self.slot_lanes[slot][write] = lane;
                 write += 1;
             } else {
@@ -196,8 +139,7 @@ impl<P: VoicePartition, const LANES: usize> VoicePool<P, LANES> {
     }
 
     pub(super) fn assign_lane(&mut self, lane: usize, slot: usize) -> bool {
-        if !self.has_home() || Self::partition_lane(lane).is_none() || slot >= INSTRUMENT_SLOT_COUNT
-        {
+        if !self.home || lane >= LANES || slot >= INSTRUMENT_SLOT_COUNT {
             return false;
         }
         if self.lane_slots[lane] == Some(slot) {
@@ -229,18 +171,17 @@ impl<P: VoicePartition, const LANES: usize> VoicePool<P, LANES> {
         slot: usize,
         victim_lane: Option<usize>,
     ) -> bool {
-        if !self.has_home() || Self::partition_lane(lane).is_none() || slot >= INSTRUMENT_SLOT_COUNT
-        {
+        if !self.home || lane >= LANES || slot >= INSTRUMENT_SLOT_COUNT {
             return false;
         }
         if victim_lane.is_some_and(|victim| victim != lane) {
             return false;
         }
         if victim_lane == Some(lane) {
-            if !self.lane(lane).is_some_and(P::Voice::is_active) {
+            if !self.voices[lane].is_active() {
                 return false;
             }
-        } else if self.lane(lane).is_some_and(P::Voice::is_active) {
+        } else if self.voices[lane].is_active() {
             return false;
         }
         if victim_lane.is_some_and(|victim| self.lane_slots[victim].is_none()) {
@@ -282,13 +223,6 @@ impl<P: VoicePartition, const LANES: usize> VoicePool<P, LANES> {
     }
 
     pub(super) fn has_home(&self) -> bool {
-        matches!(
-            (&self.partitions[0], &self.partitions[1]),
-            (Some(first), Some(second)) if first.parity() == 0 && second.parity() == 1
-        )
-    }
-
-    pub(super) fn partition_lane(lane: usize) -> Option<(usize, usize)> {
-        (lane < LANES).then_some((lane % VOICE_PARTITION_COUNT, lane / VOICE_PARTITION_COUNT))
+        self.home
     }
 }

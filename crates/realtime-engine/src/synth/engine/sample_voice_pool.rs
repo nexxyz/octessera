@@ -1,79 +1,15 @@
 #[cfg(test)]
 use super::super::types::SampleBuffer;
 use super::super::types::{
-    INSTRUMENT_SLOT_COUNT, SAMPLE_VOICE_LANE_CAPACITY, SAMPLE_VOICE_PARTITION_LANE_CAPACITY,
-    SAMPLE_VOICE_RETIREMENT_CAPACITY,
+    INSTRUMENT_SLOT_COUNT, SAMPLE_VOICE_LANE_CAPACITY, SAMPLE_VOICE_RETIREMENT_CAPACITY,
 };
-use super::super::voice_pool::{collect_render_lanes, VoicePartition, VoicePool};
+use super::super::voice_pool::VoicePool;
 use super::retired_state::RetiredSampleVoices;
 use super::sample_voice::SampleVoice;
 
 mod filter;
-#[cfg(feature = "routing-tree-executor")]
-mod routing;
 
-pub(super) struct SampleVoicePartition {
-    parity: usize,
-    lanes: [SampleVoice; SAMPLE_VOICE_PARTITION_LANE_CAPACITY],
-    pub(super) render_lanes: [usize; SAMPLE_VOICE_PARTITION_LANE_CAPACITY],
-    pub(super) render_lane_count: usize,
-}
-
-impl SampleVoicePartition {
-    #[cfg(all(any(test, feature = "test-support"), feature = "routing-tree-executor"))]
-    pub(super) fn active_sample_buffer_address_for_test(&self) -> Option<usize> {
-        self.lanes.iter().find_map(|voice| {
-            voice
-                .buffer
-                .as_ref()
-                .map(|buffer| std::sync::Arc::as_ptr(&buffer.samples) as *const f32 as usize)
-        })
-    }
-}
-
-impl VoicePartition for SampleVoicePartition {
-    type Voice = SampleVoice;
-
-    fn new(parity: usize) -> Self {
-        Self {
-            parity,
-            lanes: std::array::from_fn(|_| SampleVoice::off()),
-            render_lanes: [0; SAMPLE_VOICE_PARTITION_LANE_CAPACITY],
-            render_lane_count: 0,
-        }
-    }
-
-    fn parity(&self) -> usize {
-        self.parity
-    }
-
-    fn lanes(&self) -> &[SampleVoice] {
-        &self.lanes
-    }
-
-    fn lanes_mut(&mut self) -> &mut [SampleVoice] {
-        &mut self.lanes
-    }
-
-    fn rebuild_render_lanes(&mut self, lane_slots: &[Option<usize>]) {
-        self.render_lane_count =
-            collect_render_lanes(self.parity, lane_slots, &mut self.render_lanes);
-    }
-
-    #[cfg(feature = "routing-tree-executor")]
-    fn routing_home(parity: usize) -> Self {
-        Self::new(parity)
-    }
-
-    #[cfg(feature = "routing-tree-executor")]
-    fn clear_lanes(&mut self) {
-        self.lanes.fill(SampleVoice::off());
-        self.render_lanes.fill(0);
-        self.render_lane_count = 0;
-    }
-}
-
-pub(super) type SampleVoicePool = VoicePool<SampleVoicePartition, SAMPLE_VOICE_LANE_CAPACITY>;
+pub(super) type SampleVoicePool = VoicePool<SampleVoice, SAMPLE_VOICE_LANE_CAPACITY>;
 
 /// Sample-only pool work: oldest-first stealing, and clearing or replacing voices that hold a
 /// sample buffer, whose handles go to the retirement queue instead of being dropped here.

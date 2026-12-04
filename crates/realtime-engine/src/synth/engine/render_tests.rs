@@ -64,12 +64,9 @@ fn note_on_keeps_synth_voice_instrument_slot_aligned_with_pool() {
         for &lane in engine
             .synth_voice_pool
             .slot_lanes(slot)
-            .expect("home partition lanes")
+            .expect("home lanes")
         {
-            let voice = engine
-                .synth_voice_pool
-                .lane(lane)
-                .expect("home partition lane");
+            let voice = engine.synth_voice_pool.lane(lane).expect("home lane");
             assert_eq!(voice.instrument_slot as usize, slot);
         }
     }

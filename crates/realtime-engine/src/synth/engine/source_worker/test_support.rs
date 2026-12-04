@@ -6,7 +6,7 @@ impl SourceWorkerRuntime {
     pub(crate) fn home_owner_identities_for_test(&self) -> [SourceWorkerOwnerIdentity; 2] {
         std::array::from_fn(|parity| {
             let owner = self.take_home_owner_for_test(parity).expect("worker home");
-            let identity = owner_identity(&owner);
+            let identity = super::observer::owner_identity(&owner);
             self.return_home_owner_for_test(owner);
             identity
         })
@@ -91,16 +91,4 @@ impl SourceWorkerRuntime {
             .try_send(owner)
             .expect("home mailbox");
     }
-}
-
-fn owner_identity(owner: &OwnerEnvelope) -> SourceWorkerOwnerIdentity {
-    (
-        owner.parity,
-        (&*owner.partitions.synth) as *const _ as usize,
-        (&*owner.partitions.sample) as *const _ as usize,
-        owner
-            .partitions
-            .sample
-            .active_sample_buffer_address_for_test(),
-    )
 }

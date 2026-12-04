@@ -3,9 +3,7 @@ mod startup;
 use super::super::source_worker_health::{SourceWorkerHealth, SourceWorkerHealthState};
 use super::super::source_worker_protocol::SourceWorkerRetirementError;
 use super::super::source_worker_retirement::{SourceWorkerCloseState, SourceWorkerRetirement};
-pub(in crate::synth::engine) use super::owner::{
-    CompletedEnvelope, OwnerEnvelope, SourceLanePartitionBundle, WorkerExit,
-};
+pub(in crate::synth::engine) use super::owner::{CompletedEnvelope, OwnerEnvelope, WorkerExit};
 use crossbeam_channel::{Receiver, Sender};
 use owner_routing::{route_completion, route_owner, worker_mask};
 #[cfg(any(test, feature = "test-support"))]
@@ -317,20 +315,9 @@ impl Drop for SourceWorkerLifecycle {
 
 #[cfg(test)]
 pub(super) fn owner_for_test(parity: usize) -> OwnerEnvelope {
-    let mut engine = super::super::SynthEngine::new(48_000);
     OwnerEnvelope {
         runtime_generation: 1,
         parity,
-        partitions: SourceLanePartitionBundle {
-            synth: engine
-                .synth_voice_pool
-                .take_partition(parity)
-                .expect("synth partition"),
-            sample: engine
-                .sample_voice_pool
-                .take_partition(parity)
-                .expect("sample partition"),
-        },
         bus_carriers: std::array::from_fn(|_| None),
         routing_tree: None,
     }

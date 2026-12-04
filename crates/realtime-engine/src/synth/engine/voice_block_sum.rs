@@ -1,13 +1,12 @@
-use super::super::pluck_string::PluckRing;
+use super::super::pluck_string::{PluckRing, PluckRings};
 use super::super::runtime_state::Voice;
-use super::super::synth_voice_pool::SynthVoicePartition;
+use super::super::synth_voice_pool::SynthVoicePool;
 use super::super::types::INSTRUMENT_SLOT_COUNT;
-use super::super::voice_pool::VoicePartition;
 use super::render_voice::synth_voice_render::{
     render_synth_voice_block, SynthSourceContext, SynthVoiceFrameContext,
 };
 use super::sample_voice::SampleVoice;
-use super::sample_voice_pool::SampleVoicePartition;
+use super::sample_voice_pool::SampleVoicePool;
 use super::sample_voice_renderer::render_sample_voice_block;
 #[cfg(test)]
 use std::cell::Cell;
@@ -114,24 +113,19 @@ pub(super) fn sum_sample_voice(
     rendered
 }
 
-/// Renders a partition's owned synth voices into `sum`, dropping lanes that went silent.
-pub(super) fn sum_synth_partition(
-    partition: &mut SynthVoicePartition,
+/// Renders the pool's owned synth voices into `sum` in partition order.
+pub(super) fn sum_synth_pool(
+    pool: &mut SynthVoicePool,
+    rings: &mut PluckRings,
     frames: usize,
     base_sample_clock: u64,
     context: &SynthSourceContext,
     voice_block: &mut [f32],
     sum: &mut SlotBlockSum<'_>,
 ) {
-    let mut survivor_count = 0;
-    for read in 0..partition.render_lane_count {
-        let lane = partition.render_lanes[read];
-        let (voice, ring) = partition.lane_and_ring_mut(lane).expect("source lane ring");
-        let remains_active = if !voice.active {
-            false
-        } else if voice.instrument_slot as usize >= INSTRUMENT_SLOT_COUNT {
-            true
-        } else {
+    pool.for_each_owned_lane(|lane, voice| {
+        if voice.active && (voice.instrument_slot as usize) < INSTRUMENT_SLOT_COUNT {
+            let ring = rings[lane].as_deref_mut().expect("source lane ring");
             sum_synth_voice(
                 voice,
                 ring,
@@ -141,42 +135,23 @@ pub(super) fn sum_synth_partition(
                 voice_block,
                 sum,
             );
-            voice.active
-        };
-        if remains_active {
-            partition.render_lanes[survivor_count] = lane;
-            survivor_count += 1;
         }
-    }
-    partition.render_lane_count = survivor_count;
+    });
 }
 
-/// Renders a partition's owned sample voices into `sum`, dropping lanes that went silent.
-pub(super) fn sum_sample_partition(
-    partition: &mut SampleVoicePartition,
+/// Renders the pool's owned sample voices into `sum` in partition order.
+pub(super) fn sum_sample_pool(
+    pool: &mut SampleVoicePool,
     frames: usize,
     sample_rate: u32,
     voice_block: &mut [f32],
     sum: &mut SlotBlockSum<'_>,
 ) {
-    let mut survivor_count = 0;
-    for read in 0..partition.render_lane_count {
-        let lane = partition.render_lanes[read];
-        let voice = &mut partition.lanes_mut()[lane];
-        let remains_active = if !voice.active {
-            false
-        } else if voice.instrument_slot as usize >= INSTRUMENT_SLOT_COUNT {
-            true
-        } else {
+    pool.for_each_owned_lane(|_, voice| {
+        if voice.active && (voice.instrument_slot as usize) < INSTRUMENT_SLOT_COUNT {
             sum_sample_voice(voice, frames, sample_rate, voice_block, sum);
-            voice.active
-        };
-        if remains_active {
-            partition.render_lanes[survivor_count] = lane;
-            survivor_count += 1;
         }
-    }
-    partition.render_lane_count = survivor_count;
+    });
 }
 
 #[cfg(test)]
@@ -209,30 +184,23 @@ mod tests {
         let sample = engine.sample_voice_pool.lane_mut(4).expect("sample lane");
         sample.instrument_slot = invalid;
         sample.active = true;
-        let mut synth_partition = engine
-            .synth_voice_pool
-            .take_partition(0)
-            .expect("synth home");
-        let mut sample_partition = engine
-            .sample_voice_pool
-            .take_partition(0)
-            .expect("sample home");
         let context = engine.synth_source_context();
         let mut slot_out: [Vec<f32>; INSTRUMENT_SLOT_COUNT] =
             std::array::from_fn(|_| vec![0.0; 32]);
         let mut voice_block = vec![0.0; 32];
         let mut sum = SlotBlockSum::new(&mut slot_out);
 
-        sum_synth_partition(
-            &mut synth_partition,
+        sum_synth_pool(
+            &mut engine.synth_voice_pool,
+            &mut engine.synth_voice_rings,
             32,
             0,
             &context,
             &mut voice_block,
             &mut sum,
         );
-        sum_sample_partition(
-            &mut sample_partition,
+        sum_sample_pool(
+            &mut engine.sample_voice_pool,
             32,
             48_000,
             &mut voice_block,
@@ -240,13 +208,15 @@ mod tests {
         );
 
         assert_eq!(sum.rendered_prefixes, [0; INSTRUMENT_SLOT_COUNT]);
-        assert_eq!(
-            &synth_partition.render_lanes[..synth_partition.render_lane_count],
-            &[2]
-        );
-        assert_eq!(
-            &sample_partition.render_lanes[..sample_partition.render_lane_count],
-            &[2]
-        );
+        assert_eq!(engine.synth_voice_pool.slot_lanes(0), Some(&[4][..]));
+        assert_eq!(engine.sample_voice_pool.slot_lanes(0), Some(&[4][..]));
+        assert!(engine
+            .synth_voice_pool
+            .lane(4)
+            .is_some_and(|voice| voice.active));
+        assert!(engine
+            .sample_voice_pool
+            .lane(4)
+            .is_some_and(|voice| voice.active));
     }
 }

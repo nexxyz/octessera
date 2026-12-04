@@ -47,7 +47,10 @@ impl SynthEngine {
         let mut sample = 0.0;
         let mut active = false;
         for lane in lane_indices.into_iter().take(lane_count) {
-            let Some((voice, ring)) = self.synth_voice_pool.lane_and_ring_mut(lane) else {
+            let (Some(voice), Some(ring)) = (
+                self.synth_voice_pool.lane_mut(lane),
+                self.synth_voice_rings[lane].as_deref_mut(),
+            ) else {
                 return SlotFrameOutput::default();
             };
             if let Some(rendered) =

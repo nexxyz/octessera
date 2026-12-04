@@ -4,8 +4,8 @@ use super::super::BLOCK_SLOT_SCRATCH_FRAMES;
 use super::source_bank::RoutingTreeSourceBank;
 use crate::synth::types::{
     INSTRUMENT_SLOT_COUNT, SAMPLE_VOICE_LANE_CAPACITY, SYNTH_VOICE_LANE_CAPACITY,
-    VOICE_PARTITION_COUNT,
 };
+use crate::synth::voice_pool::partition_order;
 
 pub(super) struct RoutingTreeSourceBlockScratch {
     voice_block: Vec<f32>,
@@ -28,7 +28,7 @@ impl RoutingTreeSourceBlockScratch {
 }
 
 /// Renders the bank's voices, adding each straight into its instrument's `slot_out` in the inline
-/// executor's order (sample voices, then synth voices, every partition's lanes in turn), so both
+/// executor's order (sample voices, then synth voices, each in partition order), so both
 /// paths round their sums alike.
 pub(super) fn render_routing_tree_sources(
     bank: &mut RoutingTreeSourceBank,
@@ -75,9 +75,4 @@ pub(super) fn render_routing_tree_sources(
         );
     }
     scratch.rendered_prefix = sum.longest_prefix().max(sample_prefix).min(frames);
-}
-
-fn partition_order(lanes: usize) -> impl Iterator<Item = usize> {
-    (0..VOICE_PARTITION_COUNT)
-        .flat_map(move |parity| (parity..lanes).step_by(VOICE_PARTITION_COUNT))
 }

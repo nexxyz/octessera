@@ -1,6 +1,6 @@
-use super::{PooledVoice, VoicePartition, VoicePool};
+use super::{PooledVoice, VoicePool};
 
-impl<P: VoicePartition, const LANES: usize> VoicePool<P, LANES> {
+impl<V: PooledVoice, const LANES: usize> VoicePool<V, LANES> {
     pub(in crate::synth) fn deactivate_lane(&mut self, lane: usize) -> bool {
         let slot = self.lane_slots.get(lane).copied().flatten();
         if let Some(slot) = slot {

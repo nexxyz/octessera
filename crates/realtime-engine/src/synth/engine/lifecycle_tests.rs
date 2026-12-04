@@ -153,7 +153,7 @@ fn all_notes_off_retires_lane_held_sample_state() {
     assert!(engine
         .sample_voice_pool
         .lane(0)
-        .expect("home partition lane")
+        .expect("home lane")
         .buffer
         .is_none());
 }
@@ -173,8 +173,9 @@ fn sample_lane_reuse_moves_previous_handle_to_pending_retirement() {
     assert_eq!(engine.pending_render_retired.sample_voices.len(), 1);
 }
 
+#[cfg(feature = "routing-tree-executor")]
 #[test]
-fn active_sample_partition_round_trip_preserves_voice_and_metadata() {
+fn active_sample_routing_bank_round_trip_preserves_voice_and_metadata() {
     let mut engine = sample_engine();
     engine.apply_prepared_instrument_owner(
         1,
@@ -196,7 +197,7 @@ fn active_sample_partition_round_trip_preserves_voice_and_metadata() {
             engine
                 .sample_voice_pool
                 .slot_lanes(slot)
-                .expect("home partition lanes")
+                .expect("home lanes")
                 .to_vec()
         })
         .collect();
@@ -217,26 +218,17 @@ fn active_sample_partition_round_trip_preserves_voice_and_metadata() {
         })
         .collect();
 
-    for parity in 0..2 {
-        let partition = engine
-            .sample_voice_pool
-            .take_partition(parity)
-            .expect("active partition home");
-        let address = (&*partition) as *const _ as usize;
-        assert!(engine
-            .sample_voice_pool
-            .install_partition(parity, partition)
-            .is_ok());
-        let partition = engine
-            .sample_voice_pool
-            .take_partition(parity)
-            .expect("round-trip partition home");
-        assert_eq!((&*partition) as *const _ as usize, address);
-        assert!(engine
-            .sample_voice_pool
-            .install_partition(parity, partition)
-            .is_ok());
+    let address = engine.sample_voice_pool.lane(0).expect("home lane") as *const _ as usize;
+    let mut bank = Box::new(std::array::from_fn(|_| sample_voice::SampleVoice::off()));
+    for _ in 0..2 {
+        assert!(engine.sample_voice_pool.take_lanes_into(&mut bank));
+        assert!(engine.sample_voice_pool.lane(0).is_none());
+        assert!(engine.sample_voice_pool.install_lanes_from(&mut bank));
     }
+    assert_eq!(
+        engine.sample_voice_pool.lane(0).expect("home lane") as *const _ as usize,
+        address
+    );
 
     assert_eq!(
         metadata,
@@ -269,8 +261,9 @@ fn active_sample_partition_round_trip_preserves_voice_and_metadata() {
     engine.sample_voice_pool.assert_invariants();
 }
 
+#[cfg(feature = "routing-tree-executor")]
 #[test]
-fn active_synth_partition_round_trip_preserves_voice_and_metadata() {
+fn active_synth_routing_bank_round_trip_preserves_voice_and_metadata() {
     let mut engine = SynthEngine::new(48_000);
     engine.note_on(0, 60, 100, 2_000);
     engine.note_on(1, 72, 100, 2_000);
@@ -282,26 +275,26 @@ fn active_synth_partition_round_trip_preserves_voice_and_metadata() {
         .map(|lane| format!("{:?}", engine.synth_voice_pool.lane(lane)))
         .collect();
 
-    for parity in 0..2 {
-        let partition = engine
-            .synth_voice_pool
-            .take_partition(parity)
-            .expect("active partition home");
-        let address = (&*partition) as *const _ as usize;
-        assert!(engine
-            .synth_voice_pool
-            .install_partition(parity, partition)
-            .is_ok());
-        let partition = engine
-            .synth_voice_pool
-            .take_partition(parity)
-            .expect("round-trip partition home");
-        assert_eq!((&*partition) as *const _ as usize, address);
-        assert!(engine
-            .synth_voice_pool
-            .install_partition(parity, partition)
-            .is_ok());
+    let address = engine.synth_voice_pool.lane(0).expect("home lane") as *const _ as usize;
+    let mut bank = Box::new([crate::synth::runtime_state::Voice::off(); SYNTH_VOICE_LANE_CAPACITY]);
+    let mut bank_rings = std::array::from_fn(|_| None);
+    for _ in 0..2 {
+        assert!(engine.synth_voice_pool.take_routing_bank_into(
+            &mut engine.synth_voice_rings,
+            &mut bank,
+            &mut bank_rings,
+        ));
+        assert!(engine.synth_voice_pool.lane(0).is_none());
+        assert!(engine.synth_voice_pool.install_routing_bank(
+            &mut engine.synth_voice_rings,
+            &mut bank,
+            &mut bank_rings,
+        ));
     }
+    assert_eq!(
+        engine.synth_voice_pool.lane(0).expect("home lane") as *const _ as usize,
+        address
+    );
 
     assert_eq!(
         metadata,

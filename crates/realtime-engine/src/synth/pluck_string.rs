@@ -1,7 +1,11 @@
 pub(super) const RING_LEN: usize = 8192;
 pub(super) type PluckRing = [f32; RING_LEN];
-#[cfg(feature = "routing-tree-executor")]
+/// One ring per synth lane; the rings travel with the lanes' voices.
 pub(super) type PluckRings = [Option<Box<PluckRing>>; super::types::SYNTH_VOICE_LANE_CAPACITY];
+
+pub(super) fn new_pluck_rings() -> PluckRings {
+    std::array::from_fn(|_| Some(Box::new([0.0; RING_LEN])))
+}
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct PluckStringSettings {

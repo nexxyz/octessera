@@ -100,6 +100,10 @@ impl Voice {
 }
 
 impl PooledVoice for Voice {
+    fn off() -> Self {
+        Voice::off()
+    }
+
     fn is_active(&self) -> bool {
         self.active
     }

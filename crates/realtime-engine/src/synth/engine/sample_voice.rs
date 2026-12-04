@@ -108,6 +108,10 @@ impl SampleVoice {
 }
 
 impl PooledVoice for SampleVoice {
+    fn off() -> Self {
+        SampleVoice::off()
+    }
+
     fn is_active(&self) -> bool {
         self.active
     }

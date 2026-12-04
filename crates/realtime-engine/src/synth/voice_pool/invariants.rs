@@ -1,7 +1,7 @@
 use super::super::types::INSTRUMENT_SLOT_COUNT;
-use super::{PooledVoice, VoicePartition, VoicePool};
+use super::{PooledVoice, VoicePool};
 
-impl<P: VoicePartition, const LANES: usize> VoicePool<P, LANES> {
+impl<V: PooledVoice, const LANES: usize> VoicePool<V, LANES> {
     pub(in crate::synth) fn assert_invariants(&self) {
         assert!(self.has_home());
         let mut ownership_counts = [0; LANES];
@@ -12,7 +12,7 @@ impl<P: VoicePartition, const LANES: usize> VoicePool<P, LANES> {
                 assert!(lane < LANES);
                 ownership_counts[lane] += 1;
                 assert_eq!(self.lane_slots[lane], Some(slot));
-                let voice = self.lane(lane).expect("home partition lane");
+                let voice = self.lane(lane).expect("home lane");
                 assert!(voice.is_active());
                 assert_eq!(voice.instrument_slot(), slot);
             }
@@ -25,7 +25,7 @@ impl<P: VoicePartition, const LANES: usize> VoicePool<P, LANES> {
                 }
                 None => {
                     assert_eq!(ownership_count, 0);
-                    let voice = self.lane(lane).expect("home partition lane");
+                    let voice = self.lane(lane).expect("home lane");
                     assert!(!voice.is_active());
                 }
             }

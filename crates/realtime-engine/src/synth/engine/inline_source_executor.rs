@@ -1,9 +1,10 @@
+use super::super::pluck_string::PluckRings;
 use super::super::synth_voice_pool::SynthVoicePool;
-use super::super::types::{INSTRUMENT_SLOT_COUNT, VOICE_PARTITION_COUNT};
+use super::super::types::INSTRUMENT_SLOT_COUNT;
 use super::render_voice::synth_voice_render::SynthSourceContext;
 use super::sample_voice_pool::SampleVoicePool;
 use super::sample_voice_renderer::SampleSourceContext;
-use super::voice_block_sum::{sum_sample_partition, sum_synth_partition, SlotBlockSum};
+use super::voice_block_sum::{sum_sample_pool, sum_synth_pool, SlotBlockSum};
 use super::BLOCK_SLOT_SCRATCH_FRAMES;
 #[cfg(test)]
 use std::cell::Cell;
@@ -53,23 +54,20 @@ impl InlineSourceExecutor {
         frames: usize,
         base_sample_clock: u64,
         pool: &mut SynthVoicePool,
+        rings: &mut PluckRings,
         context: SynthSourceContext,
         output: SourceRenderOutput<'_>,
     ) {
         let mut sum = SlotBlockSum::new(output.slot_out);
-        for parity in 0..VOICE_PARTITION_COUNT {
-            let Some(partition) = pool.render_partition(parity) else {
-                continue;
-            };
-            sum_synth_partition(
-                partition,
-                frames,
-                base_sample_clock,
-                &context,
-                &mut self.voice_block,
-                &mut sum,
-            );
-        }
+        sum_synth_pool(
+            pool,
+            rings,
+            frames,
+            base_sample_clock,
+            &context,
+            &mut self.voice_block,
+            &mut sum,
+        );
         for slot in 0..INSTRUMENT_SLOT_COUNT {
             pool.compact_slot_lanes(slot);
         }
@@ -89,18 +87,13 @@ impl InlineSourceExecutor {
         output: SourceRenderOutput<'_>,
     ) {
         let mut sum = SlotBlockSum::new(output.slot_out);
-        for parity in 0..VOICE_PARTITION_COUNT {
-            let Some(partition) = pool.render_partition(parity) else {
-                continue;
-            };
-            sum_sample_partition(
-                partition,
-                frames,
-                context.sample_rate,
-                &mut self.voice_block,
-                &mut sum,
-            );
-        }
+        sum_sample_pool(
+            pool,
+            frames,
+            context.sample_rate,
+            &mut self.voice_block,
+            &mut sum,
+        );
         for slot in 0..INSTRUMENT_SLOT_COUNT {
             pool.compact_slot_lanes(slot);
         }

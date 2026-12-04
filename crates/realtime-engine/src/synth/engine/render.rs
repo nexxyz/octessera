@@ -133,6 +133,7 @@ impl SynthEngine {
             frames,
             self.sample_clock,
             &mut self.synth_voice_pool,
+            &mut self.synth_voice_rings,
             SynthSourceContext {
                 sample_rate: self.sample_rate,
                 configs: self.instruments,

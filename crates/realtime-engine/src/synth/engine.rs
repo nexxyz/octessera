@@ -4,6 +4,7 @@ use super::fx::{
 };
 use super::fx_param_glide::FxSlotGlides;
 use super::fx_params::FxBusParams;
+use super::pluck_string::PluckRings;
 use super::runtime_state::*;
 use super::signal_tap::{master_signal_tap, SignalSource, SignalTap};
 use super::synth_voice_pool::SynthVoicePool;
@@ -196,6 +197,7 @@ pub struct SynthEngine {
     sample_banks: Vec<SampleBankConfig>,
     mods: [InstrumentMod; INSTRUMENT_SLOT_COUNT],
     synth_voice_pool: SynthVoicePool,
+    synth_voice_rings: PluckRings,
     sample_voice_pool: SampleVoicePool,
     active_synth_slots: [bool; INSTRUMENT_SLOT_COUNT],
     active_sample_slots: [bool; INSTRUMENT_SLOT_COUNT],

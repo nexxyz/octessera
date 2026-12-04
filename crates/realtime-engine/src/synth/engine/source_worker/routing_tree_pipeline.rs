@@ -3,7 +3,6 @@ use super::super::source_worker_health::SourceWorkerHealth;
 use super::super::source_worker_protocol::{RoutingTreeWork, SourceWorkerRenderDisposition};
 use super::super::{SynthEngine, BLOCK_SLOT_SCRATCH_FRAMES};
 use super::{OwnerLease, SourceWorkerRuntime, SOURCE_WORKER_COUNT};
-use crate::synth::voice_pool::VoicePartition;
 use crossbeam_channel::TrySendError;
 
 impl SourceWorkerRuntime {
@@ -352,29 +351,28 @@ fn routing_owner_pair_valid(
     let Some(second) = second.owner.as_ref() else {
         return false;
     };
-    [first, second].iter().enumerate().all(|(parity, owner)| {
-        owner.parity == parity
-            && owner.routing_tree.is_some()
-            && owner.partitions.synth.parity() == parity
-            && owner.partitions.sample.parity() == parity
-    }) && (0..context.bus_count).all(|bus| {
-        let first_carrier = first.bus_carriers[bus].as_ref();
-        let second_carrier = second.bus_carriers[bus].as_ref();
-        let Some((carrier, parity)) = first_carrier
-            .map(|carrier| (carrier, 0))
-            .or_else(|| second_carrier.map(|carrier| (carrier, 1)))
-        else {
-            return false;
-        };
-        first_carrier.is_some() != second_carrier.is_some()
-            && parity == usize::from(context.bus_worker[bus])
-            && carrier.logical_bus_id == bus
-            && carrier.routing_tree_spread_state.is_some()
-            && carrier
-                .owner
-                .as_ref()
-                .is_some_and(|owner| owner.assigned_worker == Some(parity))
-    })
+    [first, second]
+        .iter()
+        .enumerate()
+        .all(|(parity, owner)| owner.parity == parity && owner.routing_tree.is_some())
+        && (0..context.bus_count).all(|bus| {
+            let first_carrier = first.bus_carriers[bus].as_ref();
+            let second_carrier = second.bus_carriers[bus].as_ref();
+            let Some((carrier, parity)) = first_carrier
+                .map(|carrier| (carrier, 0))
+                .or_else(|| second_carrier.map(|carrier| (carrier, 1)))
+            else {
+                return false;
+            };
+            first_carrier.is_some() != second_carrier.is_some()
+                && parity == usize::from(context.bus_worker[bus])
+                && carrier.logical_bus_id == bus
+                && carrier.routing_tree_spread_state.is_some()
+                && carrier
+                    .owner
+                    .as_ref()
+                    .is_some_and(|owner| owner.assigned_worker == Some(parity))
+        })
 }
 
 pub(super) fn reassert_routing_tree_bus_assignments(

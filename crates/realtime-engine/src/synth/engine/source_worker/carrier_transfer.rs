@@ -1,13 +1,9 @@
 use super::super::bus_chain_owner::BusChainCarrier;
+use super::super::routing_tree::state::source_voices_away;
 use super::super::SynthEngine;
 use super::carrier_transfer_bus::combine_bus_carriers;
 use super::lease::OwnerLease;
-use super::lifecycle::{OwnerEnvelope, SourceLanePartitionBundle};
-use super::transfer::{
-    can_install_source_partition_bundle, install_source_partition_bundle_after_check,
-    source_partitions_vacant, take_source_partition_bundles,
-};
-use crate::synth::voice_pool::VoicePartition;
+use super::lifecycle::OwnerEnvelope;
 use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 
 pub(in crate::synth::engine) use super::carrier_transfer_bus::{
@@ -17,7 +13,6 @@ pub(in crate::synth::engine) use super::carrier_transfer_bus::{
 struct OwnerReturnData {
     generation: u64,
     parity: usize,
-    partitions: SourceLanePartitionBundle,
     routing_tree: Option<super::super::routing_tree::worker::RoutingTreeOwnerData>,
 }
 
@@ -100,21 +95,17 @@ fn with_both_source_owners_inner<R>(
     let OwnerEnvelope {
         parity: first_parity,
         runtime_generation: first_generation,
-        partitions: first_partitions,
         bus_carriers: first_carriers,
         routing_tree: mut first_routing_tree,
     } = first_owner;
     let OwnerEnvelope {
         parity: second_parity,
         runtime_generation: second_generation,
-        partitions: second_partitions,
         bus_carriers: second_carriers,
         routing_tree: mut second_routing_tree,
     } = second_owner;
     let mut bus_carriers = combine_bus_carriers(first_carriers, second_carriers);
     let operation_result = catch_unwind(AssertUnwindSafe(|| {
-        install_source_partition_bundle_after_check(engine, first_parity, first_partitions);
-        install_source_partition_bundle_after_check(engine, second_parity, second_partitions);
         install_bus_chain_owners_after_check(engine, &mut bus_carriers);
         let Some(first_routing_tree) = first_routing_tree.as_mut() else {
             panic!("routing-tree owner state missing");
@@ -141,75 +132,32 @@ fn with_both_source_owners_inner<R>(
         ) {
             panic!("routing-tree owner state transfer failed");
         }
-        let partitions = take_source_partition_bundles(engine);
         let carriers = take_bus_chain_owners(engine, &mut bus_carriers);
-        (result, partitions, carriers)
+        (result, carriers)
     }));
+    let first_data = OwnerReturnData {
+        generation: first_generation,
+        parity: first_parity,
+        routing_tree: first_routing_tree,
+    };
+    let second_data = OwnerReturnData {
+        generation: second_generation,
+        parity: second_parity,
+        routing_tree: second_routing_tree,
+    };
     match operation_result {
-        Ok((result, Some((first_partitions, second_partitions)), true)) => {
-            restore_owner_pair(
-                first,
-                second,
-                OwnerReturnData {
-                    generation: first_generation,
-                    parity: first_parity,
-                    partitions: first_partitions,
-                    routing_tree: first_routing_tree,
-                },
-                OwnerReturnData {
-                    generation: second_generation,
-                    parity: second_parity,
-                    partitions: second_partitions,
-                    routing_tree: second_routing_tree,
-                },
-                bus_carriers,
-            );
+        Ok((result, true)) => {
+            restore_owner_pair(first, second, first_data, second_data, bus_carriers);
             Ok(result)
         }
-        Ok((_, Some((first_partitions, second_partitions)), false)) => {
+        Ok((_, false)) => {
             let _ = take_bus_chain_owners(engine, &mut bus_carriers);
-            restore_owner_pair(
-                first,
-                second,
-                OwnerReturnData {
-                    generation: first_generation,
-                    parity: first_parity,
-                    partitions: first_partitions,
-                    routing_tree: first_routing_tree,
-                },
-                OwnerReturnData {
-                    generation: second_generation,
-                    parity: second_parity,
-                    partitions: second_partitions,
-                    routing_tree: second_routing_tree,
-                },
-                bus_carriers,
-            );
+            restore_owner_pair(first, second, first_data, second_data, bus_carriers);
             Err(())
         }
-        Ok((_, None, false)) | Ok((_, None, true)) => Err(()),
         Err(payload) => {
-            let partitions = take_source_partition_bundles(engine);
             let _ = take_bus_chain_owners(engine, &mut bus_carriers);
-            if let Some((first_partitions, second_partitions)) = partitions {
-                restore_owner_pair(
-                    first,
-                    second,
-                    OwnerReturnData {
-                        generation: first_generation,
-                        parity: first_parity,
-                        partitions: first_partitions,
-                        routing_tree: first_routing_tree,
-                    },
-                    OwnerReturnData {
-                        generation: second_generation,
-                        parity: second_parity,
-                        partitions: second_partitions,
-                        routing_tree: second_routing_tree,
-                    },
-                    bus_carriers,
-                );
-            }
+            restore_owner_pair(first, second, first_data, second_data, bus_carriers);
             resume_unwind(payload);
         }
     }
@@ -225,13 +173,7 @@ fn valid_owner_pair(
         && second.parity == 1
         && first.runtime_generation == runtime_generation
         && second.runtime_generation == runtime_generation
-        && first.partitions.synth.parity() == first.parity
-        && first.partitions.sample.parity() == first.parity
-        && second.partitions.synth.parity() == second.parity
-        && second.partitions.sample.parity() == second.parity
-        && can_install_source_partition_bundle(engine, first.parity)
-        && can_install_source_partition_bundle(engine, second.parity)
-        && source_partitions_vacant(engine)
+        && source_voices_away(engine)
         && engine.bus_mix.chains.is_empty()
         && engine.bus_mix.pan_pos.len() <= super::super::super::types::BUS_COUNT
         && valid_bus_carrier_pair(first, second, engine.bus_mix.pan_pos.len())
@@ -345,14 +287,12 @@ fn restore_owner_pair(
     first.restore_owner(OwnerEnvelope {
         runtime_generation: first_data.generation,
         parity: first_data.parity,
-        partitions: first_data.partitions,
         bus_carriers: first_carriers,
         routing_tree: first_data.routing_tree,
     });
     second.restore_owner(OwnerEnvelope {
         runtime_generation: second_data.generation,
         parity: second_data.parity,
-        partitions: second_data.partitions,
         bus_carriers: second_carriers,
         routing_tree: second_data.routing_tree,
     });

@@ -1,13 +1,10 @@
-#[cfg(test)]
-use super::pluck_string::PluckRing;
 use super::runtime_state::Voice;
-pub(super) use super::synth_voice_partition::SynthVoicePartition;
 #[cfg(test)]
 use super::types::INSTRUMENT_SLOT_COUNT;
 use super::types::SYNTH_VOICE_LANE_CAPACITY;
 use super::voice_pool::VoicePool;
 
-pub(super) type SynthVoicePool = VoicePool<SynthVoicePartition, SYNTH_VOICE_LANE_CAPACITY>;
+pub(super) type SynthVoicePool = VoicePool<Voice, SYNTH_VOICE_LANE_CAPACITY>;
 
 #[cfg(feature = "routing-tree-executor")]
 mod routing;
@@ -31,25 +28,10 @@ impl SynthVoicePool {
         *self.lane_mut(lane).expect("validated target lane") = voice;
         true
     }
-
-    #[cfg(test)]
-    pub(super) fn lane_and_ring_mut(
-        &mut self,
-        lane: usize,
-    ) -> Option<(&mut Voice, &mut PluckRing)> {
-        if !self.has_home() {
-            return None;
-        }
-        let (parity, local_lane) = Self::partition_lane(lane)?;
-        self.partitions[parity]
-            .as_deref_mut()?
-            .lane_and_ring_mut(local_lane)
-    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::super::voice_pool::VoicePartition;
     use super::*;
 
     const TEST_LANES: usize = 9;
@@ -60,7 +42,7 @@ mod tests {
         let mut pool = SynthVoicePool::new();
         for lane in 0..TEST_LANES {
             assert!(pool.assign_lane(lane, 0));
-            pool.lane_mut(lane).expect("home partition lane").active = true;
+            pool.lane_mut(lane).expect("home lane").active = true;
         }
 
         assert_eq!(
@@ -78,13 +60,13 @@ mod tests {
             for lane in 0..SYNTH_VOICE_LANE_CAPACITY {
                 let slot = (lane + round) % INSTRUMENT_SLOT_COUNT;
                 assert!(pool.assign_lane(lane, slot));
-                let voice = pool.lane_mut(lane).expect("home partition lane");
+                let voice = pool.lane_mut(lane).expect("home lane");
                 voice.instrument_slot = slot as u8;
                 voice.active = true;
             }
             for lane in 0..SYNTH_VOICE_LANE_CAPACITY {
                 if (lane + round) % 3 == 0 {
-                    pool.lane_mut(lane).expect("home partition lane").active = false;
+                    pool.lane_mut(lane).expect("home lane").active = false;
                 }
             }
             for slot in 0..INSTRUMENT_SLOT_COUNT {
@@ -94,7 +76,7 @@ mod tests {
         }
 
         for lane in 0..SYNTH_VOICE_LANE_CAPACITY {
-            pool.lane_mut(lane).expect("home partition lane").active = false;
+            pool.lane_mut(lane).expect("home lane").active = false;
         }
         for slot in 0..INSTRUMENT_SLOT_COUNT {
             assert!(pool.compact_slot_lanes(slot));
@@ -103,7 +85,7 @@ mod tests {
 
         for lane in 0..TEST_LANES {
             assert!(pool.assign_lane(lane, 0));
-            let voice = pool.lane_mut(lane).expect("home partition lane");
+            let voice = pool.lane_mut(lane).expect("home lane");
             voice.instrument_slot = 0;
             voice.active = true;
         }
@@ -111,35 +93,35 @@ mod tests {
     }
 
     #[test]
-    fn parity_mapping_is_complete_and_disjoint() {
-        let mut seen = [false; SYNTH_VOICE_LANE_CAPACITY];
-        for (lane, mapped) in seen.iter_mut().enumerate() {
-            let (parity, local) = SynthVoicePool::partition_lane(lane).expect("mapped lane");
-            assert_eq!(parity, lane % 2);
-            assert_eq!(local, lane / 2);
-            assert!(!*mapped);
-            *mapped = true;
-        }
-        assert!(seen.into_iter().all(|mapped| mapped));
+    fn partition_order_visits_every_even_lane_then_every_odd_lane() {
+        let order: Vec<_> = super::super::voice_pool::partition_order(6).collect();
+        assert_eq!(order, [0, 2, 4, 1, 3, 5]);
     }
 
+    #[cfg(feature = "routing-tree-executor")]
     #[test]
-    fn partition_take_install_rejects_wrong_duplicate_and_missing_ownership() {
+    fn lanes_away_in_a_routing_bank_leave_no_home_until_installed() {
         let mut pool = SynthVoicePool::new();
-        let partition = pool.take_partition(0).expect("partition 0 home");
+        assert!(pool.assign_lane(3, 2));
+        let voice = pool.lane_mut(3).expect("home lane");
+        voice.active = true;
+        voice.instrument_slot = 2;
+        let mut bank = Box::new([Voice::off(); SYNTH_VOICE_LANE_CAPACITY]);
+
+        assert!(pool.take_lanes_into(&mut bank));
         assert!(!pool.has_home());
         assert!(pool.lane(0).is_none());
         assert!(pool.slot_lanes(0).is_none());
         assert!(!pool.assign_lane(0, 0));
-        let partition = pool
-            .install_partition(1, partition)
-            .expect_err("wrong parity must be rejected");
-        assert!(pool.install_partition(0, partition).is_ok());
-        assert!(pool
-            .install_partition(0, Box::new(SynthVoicePartition::new(0)))
-            .is_err());
+        assert!(bank[3].active);
+        assert!(!pool.take_lanes_into(&mut bank));
+
+        assert!(pool.install_lanes_from(&mut bank));
         assert!(pool.has_home());
-        assert!(pool.take_partition(2).is_none());
+        assert!(!pool.install_lanes_from(&mut bank));
+        assert_eq!(pool.slot_lanes(2), Some(&[3][..]));
+        assert!(bank.iter().all(|voice| !voice.active));
+        pool.assert_invariants();
     }
 }
 

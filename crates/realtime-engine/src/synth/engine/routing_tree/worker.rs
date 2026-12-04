@@ -16,7 +16,6 @@ use crate::synth::types::{
     BUS_COUNT, BUS_SLOTS_PER_BUS, INSTRUMENT_SLOT_COUNT, SAMPLE_VOICE_LANE_CAPACITY,
     SYNTH_VOICE_LANE_CAPACITY,
 };
-use crate::synth::voice_pool::VoicePartition;
 
 pub(super) const ROUTING_TREE_WORKER_COUNT: usize = 2;
 pub(in crate::synth::engine) const ROUTING_TREE_MAX_COST_UNITS: u16 = (SYNTH_VOICE_LANE_CAPACITY
@@ -216,10 +215,6 @@ pub(in crate::synth::engine) fn render_owner(
 ) -> Result<u16, ()> {
     if owner.parity >= ROUTING_TREE_WORKER_COUNT
         || owner.runtime_generation != stamp.runtime_generation
-        || owner.partitions.synth.parity() != owner.parity
-        || owner.partitions.sample.parity() != owner.parity
-        || owner.partitions.synth.render_lane_count > owner.partitions.synth.render_lanes.len()
-        || owner.partitions.sample.render_lane_count > owner.partitions.sample.render_lanes.len()
         || context.bus_count > BUS_COUNT
     {
         return Err(());
@@ -237,8 +232,6 @@ pub(in crate::synth::engine) fn render_owner(
         for carrier in owner.bus_carriers.iter_mut().flatten() {
             carrier.silence();
         }
-        owner.partitions.synth.end_poisoned_voices();
-        owner.partitions.sample.end_poisoned_voices();
         if let Some(bank) = routing.source_bank.as_mut() {
             bank.end_poisoned_voices();
         }
