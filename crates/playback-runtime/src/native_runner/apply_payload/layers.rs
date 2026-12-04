@@ -22,7 +22,7 @@ impl NativeRunner {
             .enumerate()
         {
             apply_layer_identity_payload(self, index, layer);
-            apply_layer_link_payload(self, index, layer);
+            apply_layer_link_payload(self, index, layer)?;
             apply_layer_build_payload(self, index, layer.build.as_ref())?;
             apply_layer_param_mods_payload(self, index, layer);
         }
@@ -88,14 +88,19 @@ fn apply_layer_identity_payload(runner: &mut NativeRunner, index: usize, layer: 
     }
 }
 
-fn apply_layer_link_payload(runner: &mut NativeRunner, index: usize, layer: &LayerDto) {
+fn apply_layer_link_payload(
+    runner: &mut NativeRunner,
+    index: usize,
+    layer: &LayerDto,
+) -> Result<(), String> {
     let (Some(link), Some(target)) = (&layer.link, runner.layers.get_mut(index)) else {
-        return;
+        return Ok(());
     };
-    apply_link_payload(&mut target.link, link);
+    apply_link_payload(&mut target.link, link)?;
     if let Some(map) = &link.trigger_probability_map {
         apply_trigger_probability_map_payload(&mut target.trigger_probability_map, map);
     }
+    Ok(())
 }
 
 fn apply_layer_build_payload(
