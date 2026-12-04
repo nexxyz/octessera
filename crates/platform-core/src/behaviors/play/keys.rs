@@ -25,6 +25,7 @@ pub struct KeysState {
 crate::wire_name_enum! {
     /// Whether a Keys press sounds at once or waits for the next step.
     #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+    // Loads through rename_all and saves through the names below; wire_name_enum_tables pins that they agree.
     #[serde(rename_all = "lowercase")]
     pub enum KeysQuantize {
         Immediate => "immediate",

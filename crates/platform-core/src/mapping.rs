@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 crate::wire_name_enum! {
     #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+    // Loads through rename_all and saves through the names below; wire_name_enum_tables pins that they agree.
     #[serde(rename_all = "snake_case")]
     pub enum TriggerAction {
         None => "none",
@@ -23,6 +24,7 @@ pub struct TriggerTarget {
 
 crate::wire_name_enum! {
     #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+    // Loads through rename_all and saves through the names below; wire_name_enum_tables pins that they agree.
     #[serde(rename_all = "snake_case")]
     pub enum RangeMode {
         Clamp => "clamp",

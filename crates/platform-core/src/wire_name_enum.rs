@@ -1,6 +1,7 @@
 /// Declares a fieldless enum whose variants are saved and sent as fixed wire names, each written
 /// `Variant => "wire_name"`. The enum gets `ALL` in declaration order, `wire_name`,
 /// `from_wire_name` (exact, case-sensitive) and a `Serialize` that writes the wire name.
+/// Callers depend on `serde` themselves; the generated impl names `::serde`.
 #[macro_export]
 macro_rules! wire_name_enum {
     (

@@ -252,11 +252,12 @@ fn core_enums_keep_their_wire_names_and_serde_errors() {
         (KeysQuantize::Immediate, "immediate"),
         (KeysQuantize::Step, "step"),
     ];
-    assert_eq!(KeysQuantize::ALL.as_slice(), variants(&quantize).as_slice());
-    for (variant, wire) in quantize {
-        assert_eq!(variant.wire_name(), wire);
-        assert_eq!(json!(variant), json!(wire));
-    }
+    assert_wire_names(
+        &KeysQuantize::ALL,
+        &quantize,
+        KeysQuantize::wire_name,
+        KeysQuantize::from_wire_name,
+    );
     assert_deserializes(
         &quantize,
         "unknown variant `bogus`, expected `immediate` or `step`",
