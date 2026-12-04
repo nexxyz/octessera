@@ -73,7 +73,7 @@ fn option_range(family: &str, field: &str, menu: &NativeMenuModel) -> Option<(f6
             _ => None,
         },
         "synth" => synth_config::synth_numeric_field(&format!("synth.{field}"))
-            .map(|(_, min, max)| (min, max))
+            .map(|row| row.range)
             .or(match field {
                 // The rows `menu_apply/instrument_synth.rs` clamps on its own.
                 "amp.gainPct" | "filter.resonance" => Some((0, 100)),

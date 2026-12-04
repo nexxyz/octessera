@@ -1,7 +1,6 @@
-use super::super::voice_param_rows::{FM_TONE_ROWS, PLUCK_STRING_ROWS};
+use super::super::voice_param_rows::{FM_TONE_ROWS, OSC1_ROWS, OSC2_ROWS, PLUCK_STRING_ROWS};
 use super::super::voice_shaping_rows::{ShapingRow, AMP_ENV_ROWS as ENV_ROWS};
 use super::super::InstrumentType;
-use super::super::SYNTH_OSC_FIELDS;
 use super::canonical::{
     array_field, bool_field, enum_field, object_field, object_value, signed_field, string_field,
     unsigned_field,
@@ -180,17 +179,19 @@ fn validate_synth(instrument: &Map<String, Value>, path: &str) -> Result<(), Str
         return Ok(());
     };
     let path = format!("{path}.synth");
-    for osc in ["osc1", "osc2"] {
+    for (osc, rows) in [("osc1", &OSC1_ROWS), ("osc2", &OSC2_ROWS)] {
         if let Some(value) = object_field(synth, osc, &path)? {
             let osc_path = format!("{path}.{osc}");
             enum_field(value, "waveform", &osc_path, OSC_WAVEFORMS)?;
-            for (suffix, _, (min, max)) in SYNTH_OSC_FIELDS {
-                if let Some(field) = suffix
-                    .strip_prefix(osc)
-                    .and_then(|rest| rest.strip_prefix('.'))
-                {
-                    signed_field(value, field, &osc_path, i64::from(*min), i64::from(*max))?;
-                }
+            for row in rows {
+                let (min, max) = row.range;
+                signed_field(
+                    value,
+                    row.path[1],
+                    &osc_path,
+                    i64::from(min),
+                    i64::from(max),
+                )?;
             }
         }
     }

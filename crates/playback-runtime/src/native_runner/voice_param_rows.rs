@@ -1,6 +1,35 @@
 use super::modulation::target_table::FieldTag::{Live, Stepped};
 use super::voice_shaping_rows::{bindable, env_rows, plain, row, row_in, shaping_row, ShapingRow};
 
+/// A Synth oscillator's number rows after its Wave choice; an Octave change rebuilds the voice.
+pub(crate) const OSC1_ROWS: [ShapingRow; 4] = osc_rows(
+    &[
+        ["osc1", "octave"],
+        ["osc1", "levelPct"],
+        ["osc1", "detuneCents"],
+        ["osc1", "pulseWidthPct"],
+    ],
+    80,
+);
+pub(crate) const OSC2_ROWS: [ShapingRow; 4] = osc_rows(
+    &[
+        ["osc2", "octave"],
+        ["osc2", "levelPct"],
+        ["osc2", "detuneCents"],
+        ["osc2", "pulseWidthPct"],
+    ],
+    72,
+);
+
+const fn osc_rows(paths: &'static [[&'static str; 2]; 4], level: i32) -> [ShapingRow; 4] {
+    [
+        row(&paths[0], "Octave", (-2, 2), 1, 0, Stepped),
+        row(&paths[1], "Level", (0, 100), 1, level, Live),
+        row(&paths[2], "Detune", (-50, 50), 1, 0, Live),
+        row(&paths[3], "Pulse Width", (5, 95), 1, 50, Live),
+    ]
+}
+
 /// FM's Tone rows after its Ratio choice.
 pub(crate) const FM_TONE_ROWS: [ShapingRow; 5] = [
     plain(&["ratioFineCents"], "Fine", (-100, 100), 1, 0),
@@ -33,6 +62,13 @@ pub(crate) const INDEX_ENV_ROWS: [ShapingRow; 4] = env_rows(&[
     ["indexEnv", "sustainPct"],
     ["indexEnv", "releaseMs"],
 ]);
+
+/// The Synth row at `field` (`osc1.levelPct`, `filter.cutoffHz`).
+pub(crate) fn synth_row(field: &str) -> Option<&'static ShapingRow> {
+    row_in(&OSC1_ROWS, field)
+        .or_else(|| row_in(&OSC2_ROWS, field))
+        .or_else(|| shaping_row(field, true))
+}
 
 /// The FM row at `field` (`index`, `indexEnv.decayMs`, `filter.cutoffHz`).
 pub(crate) fn fm_row(field: &str) -> Option<&'static ShapingRow> {

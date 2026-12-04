@@ -46,12 +46,12 @@ pub(super) fn instrument_field_is_live(field: &str) -> bool {
     instrument_field_tag(field) == Some(Live)
 }
 
-/// A Synth shaping row's and an FM or Plucked row's tag comes from its row; every other
-/// field's from `INSTRUMENT_FIELDS`.
+/// A Synth, FM or Plucked row's tag comes from its row; every other field's from
+/// `INSTRUMENT_FIELDS`.
 fn instrument_field_tag(field: &str) -> Option<FieldTag> {
-    use super::super::voice_param_rows::{fm_row, pluck_row};
+    use super::super::voice_param_rows::{fm_row, pluck_row, synth_row};
     let row = match field.split_once('.') {
-        Some(("synth", field)) => super::super::voice_shaping_rows::shaping_row(field, true),
+        Some(("synth", field)) => synth_row(field),
         Some(("fm", field)) => fm_row(field),
         Some(("pluck", field)) => pluck_row(field),
         _ => None,

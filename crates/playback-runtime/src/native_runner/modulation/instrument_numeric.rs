@@ -1,8 +1,7 @@
-use super::super::json_voice_fields::{JsonVoice, NumericField};
+use super::super::json_voice_fields::JsonVoice;
+use super::super::voice_param_rows::synth_row;
 use super::super::voice_shaping_rows::{shaping_row, ShapingRow};
-use super::super::{
-    set_json_path_number, synth_numeric_field, NativeInstrumentSlot, Value, PAN_POSITION_COUNT,
-};
+use super::super::{set_json_path_number, NativeInstrumentSlot, Value, PAN_POSITION_COUNT};
 use crate::native_menu::SAMPLE_GAIN_MAX_PCT;
 
 pub(in crate::native_runner) fn apply_instrument_numeric_binding_value(
@@ -49,10 +48,7 @@ pub(in crate::native_runner) fn apply_instrument_numeric_binding_value(
                 super::super::json!(value.round().clamp(f64::from(min), f64::from(max)) as i32);
         }
         field if field.starts_with("synth.") => {
-            let Some(numeric) = shaping_row(&field[6..], true)
-                .map(ShapingRow::numeric)
-                .or_else(|| synth_numeric_field(field).map(NumericField::from))
-            else {
+            let Some(numeric) = synth_row(&field[6..]).map(ShapingRow::numeric) else {
                 return false;
             };
             set_json_path_number(

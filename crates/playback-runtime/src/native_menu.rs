@@ -68,8 +68,7 @@ pub(crate) use numeric_edit::{curve_fraction, curve_value, curved_edit_value};
 pub(crate) use system::HOME_VISUALS;
 pub(crate) use voice::{
     ENV_ATTACK_MS, ENV_DECAY_MS, ENV_RELEASE_MS, ENV_SUSTAIN_PCT, FILTER_ENV_AMOUNT_PCT,
-    FILTER_KEY_TRACKING_PCT, FILTER_RESONANCE, OSC_DETUNE_CENTS, OSC_LEVEL_PCT, OSC_OCTAVE,
-    OSC_PULSE_WIDTH_PCT,
+    FILTER_KEY_TRACKING_PCT, FILTER_RESONANCE,
 };
 mod voice_config_read;
 mod voice_shaping_groups;

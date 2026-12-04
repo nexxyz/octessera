@@ -23,15 +23,6 @@ pub(crate) struct NumericField {
     pub(crate) range: (i32, i32),
 }
 
-impl From<(&'static [&'static str], i32, i32)> for NumericField {
-    fn from((path, min, max): (&'static [&'static str], i32, i32)) -> Self {
-        Self {
-            path,
-            range: (min, max),
-        }
-    }
-}
-
 impl NumericField {
     pub(crate) fn is_cutoff(self) -> bool {
         self.path == ["filter", "cutoffHz"]

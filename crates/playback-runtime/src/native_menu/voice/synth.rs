@@ -1,11 +1,11 @@
 use super::super::voice_config_read::{config_number, config_string};
-use super::super::voice_shaping_groups::{filter_group, shaping_group};
+use super::super::voice_shaping_groups::{filter_group, shaping_group, shaping_item};
 use super::{
-    enum_item, factory_load_group, factory_preset_choices, group, number_item, selected_index,
+    enum_item, factory_load_group, factory_preset_choices, group, selected_index,
     InstrumentMenuConfig, NativeMenuItem,
 };
 use crate::native_menu::FactoryLoadKind;
-use crate::native_menu::{OSC_DETUNE_CENTS, OSC_LEVEL_PCT, OSC_OCTAVE, OSC_PULSE_WIDTH_PCT};
+use crate::native_runner::voice_param_rows::{OSC1_ROWS, OSC2_ROWS};
 use crate::native_runner::voice_shaping_rows::{
     ShapingRow, AMP_ENV_ROWS, AMP_ROWS, FILTER_ENV_ROWS,
 };
@@ -31,19 +31,19 @@ pub(super) fn synth_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Na
             ),
             oscillator_group(
                 config,
-                prefix,
+                &voice_key,
                 "Osc 1",
                 "osc1",
                 config_string(&config.slot.synth_config, &["osc1", "waveform"], "saw"),
-                80,
+                &OSC1_ROWS,
             ),
             oscillator_group(
                 config,
-                prefix,
+                &voice_key,
                 "Osc 2",
                 "osc2",
                 config_string(&config.slot.synth_config, &["osc2", "waveform"], "square"),
-                72,
+                &OSC2_ROWS,
             ),
             filter_group(
                 &voice_key,
@@ -59,53 +59,21 @@ pub(super) fn synth_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Na
 
 fn oscillator_group(
     config: &InstrumentMenuConfig<'_>,
-    prefix: &str,
+    voice_key: &str,
     label: &str,
     osc: &str,
     waveform: &str,
-    default_level: i32,
+    rows: &'static [ShapingRow],
 ) -> NativeMenuItem {
-    group(
-        label,
-        vec![
-            enum_item(
-                "Wave",
-                format!("{prefix}.synth.{osc}.waveform"),
-                vec!["sine", "triangle", "saw", "square", "pulse"],
-                selected_index(&["sine", "triangle", "saw", "square", "pulse"], waveform),
-            ),
-            number_item(
-                "Octave",
-                format!("{prefix}.synth.{osc}.octave"),
-                config_number(&config.slot.synth_config, &[osc, "octave"], 0),
-                OSC_OCTAVE.0,
-                OSC_OCTAVE.1,
-                1,
-            ),
-            number_item(
-                "Level",
-                format!("{prefix}.synth.{osc}.levelPct"),
-                config_number(&config.slot.synth_config, &[osc, "levelPct"], default_level),
-                OSC_LEVEL_PCT.0,
-                OSC_LEVEL_PCT.1,
-                1,
-            ),
-            number_item(
-                "Detune",
-                format!("{prefix}.synth.{osc}.detuneCents"),
-                config_number(&config.slot.synth_config, &[osc, "detuneCents"], 0),
-                OSC_DETUNE_CENTS.0,
-                OSC_DETUNE_CENTS.1,
-                1,
-            ),
-            number_item(
-                "Pulse Width",
-                format!("{prefix}.synth.{osc}.pulseWidthPct"),
-                config_number(&config.slot.synth_config, &[osc, "pulseWidthPct"], 50),
-                OSC_PULSE_WIDTH_PCT.0,
-                OSC_PULSE_WIDTH_PCT.1,
-                1,
-            ),
-        ],
-    )
+    let synth = &config.slot.synth_config;
+    let wave = enum_item(
+        "Wave",
+        format!("{voice_key}.{osc}.waveform"),
+        vec!["sine", "triangle", "saw", "square", "pulse"],
+        selected_index(&["sine", "triangle", "saw", "square", "pulse"], waveform),
+    );
+    let numbers = rows
+        .iter()
+        .map(|row| shaping_item(voice_key, row, config_number(synth, row.path, row.default)));
+    group(label, [wave].into_iter().chain(numbers).collect())
 }

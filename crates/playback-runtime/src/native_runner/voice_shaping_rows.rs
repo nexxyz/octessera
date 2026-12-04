@@ -147,10 +147,3 @@ pub(crate) fn row_in(rows: &'static [ShapingRow], field: &str) -> Option<&'stati
     rows.iter()
         .find(|row| row.path.iter().copied().eq(field.split('.')))
 }
-
-impl ShapingRow {
-    /// The (path, min, max) the Synth's numeric field lookup answers.
-    pub(crate) fn field(&'static self) -> (&'static [&'static str], i32, i32) {
-        (self.path, self.range.0, self.range.1)
-    }
-}

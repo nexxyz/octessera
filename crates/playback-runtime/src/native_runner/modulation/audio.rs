@@ -1,4 +1,4 @@
-use super::super::json_voice_fields::{JsonVoice, NumericField};
+use super::super::json_voice_fields::JsonVoice;
 use super::super::voice_shaping_rows::{shaping_row, ShapingRow};
 use super::super::Value;
 use super::keys::{
@@ -124,8 +124,8 @@ pub(in crate::native_runner) fn instrument_modulation_audio_command(
         }),
         field if field.starts_with("synth.") => {
             let numeric = shaping_row(&field[6..], true)
-                .map(ShapingRow::numeric)
-                .or_else(|| super::super::synth_scalar_field(field).map(NumericField::from))?;
+                .or_else(|| super::super::synth_scalar_field(field))?
+                .numeric();
             Some(RuntimeAudioCommand::SetSynthParam {
                 instrument_slot: index,
                 generation: 0,

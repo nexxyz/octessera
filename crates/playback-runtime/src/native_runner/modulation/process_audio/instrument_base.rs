@@ -24,7 +24,8 @@ pub(super) fn instrument_numeric_value(
             .get(param)?
             .as_f64();
     }
-    if let Some((path, _, _)) = synth_scalar_field(field) {
+    if let Some(row) = synth_scalar_field(field) {
+        let path = row.path;
         return match path {
             ["osc1" | "osc2", _] => json_number(&instrument.synth_config, path),
             [_, param] => Some(f64::from(synth_i32_at(

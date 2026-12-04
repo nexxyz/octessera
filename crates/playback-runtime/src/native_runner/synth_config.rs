@@ -1,9 +1,6 @@
-use super::voice_param_rows::{FM_TONE_ROWS, PLUCK_STRING_ROWS};
-use super::voice_shaping_rows::{
-    shaping_row, ShapingRow, AMP_ENV_ROWS, AMP_ROWS, FILTER_ENV_ROWS, FILTER_ROWS,
-};
+use super::voice_param_rows::{synth_row, FM_TONE_ROWS, OSC1_ROWS, OSC2_ROWS, PLUCK_STRING_ROWS};
+use super::voice_shaping_rows::{ShapingRow, AMP_ENV_ROWS, AMP_ROWS, FILTER_ENV_ROWS, FILTER_ROWS};
 use super::*;
-use crate::native_menu::{OSC_DETUNE_CENTS, OSC_LEVEL_PCT, OSC_OCTAVE, OSC_PULSE_WIDTH_PCT};
 
 pub(super) fn pluck_default_config() -> Value {
     let synth = synth_default_config();
@@ -39,10 +36,17 @@ pub(super) fn fm_default_config() -> Value {
     )
 }
 
-/// `config` with each one-level row (`decayMs`, not `ampEnv.decayMs`) set to its default.
-fn with_row_defaults(rows: &[ShapingRow], mut config: Value) -> Value {
+/// `config` with each row set to its default.
+fn with_row_defaults<'r>(
+    rows: impl IntoIterator<Item = &'r ShapingRow>,
+    mut config: Value,
+) -> Value {
     for row in rows {
-        config[row.path[0]] = json!(row.default);
+        let node = row
+            .path
+            .iter()
+            .fold(&mut config, |node, key| &mut node[*key]);
+        *node = json!(row.default);
     }
     config
 }
@@ -79,71 +83,31 @@ pub(super) fn synth_string_at(
     value_string_at(&instrument.synth_config, path, fallback)
 }
 
-/// The numeric oscillator rows: their menu suffix, JSON path, and range.
-pub(super) const SYNTH_OSC_FIELDS: &[(&str, &[&str], (i32, i32))] = &[
-    ("osc1.octave", &["osc1", "octave"], OSC_OCTAVE),
-    ("osc1.levelPct", &["osc1", "levelPct"], OSC_LEVEL_PCT),
-    (
-        "osc1.detuneCents",
-        &["osc1", "detuneCents"],
-        OSC_DETUNE_CENTS,
-    ),
-    (
-        "osc1.pulseWidthPct",
-        &["osc1", "pulseWidthPct"],
-        OSC_PULSE_WIDTH_PCT,
-    ),
-    ("osc2.octave", &["osc2", "octave"], OSC_OCTAVE),
-    ("osc2.levelPct", &["osc2", "levelPct"], OSC_LEVEL_PCT),
-    (
-        "osc2.detuneCents",
-        &["osc2", "detuneCents"],
-        OSC_DETUNE_CENTS,
-    ),
-    (
-        "osc2.pulseWidthPct",
-        &["osc2", "pulseWidthPct"],
-        OSC_PULSE_WIDTH_PCT,
-    ),
-];
-
-/// The JSON path and range of a synth row the engine takes as a scalar param
-/// (`synth.osc1.levelPct`); an octave change rebuilds the slot instead.
-pub(super) fn synth_scalar_field(suffix: &str) -> Option<(&'static [&'static str], i32, i32)> {
+/// The synth row the engine takes as a scalar param (`synth.osc1.levelPct`); an octave change
+/// rebuilds the slot instead.
+pub(super) fn synth_scalar_field(suffix: &str) -> Option<&'static ShapingRow> {
     if suffix.ends_with(".octave") {
         return None;
     }
     synth_numeric_field(suffix)
 }
 
-/// The JSON path and range of any plain numeric synth row (`synth.osc1.octave` included).
-pub(super) fn synth_numeric_field(suffix: &str) -> Option<(&'static [&'static str], i32, i32)> {
-    let field = suffix.strip_prefix("synth.")?;
-    SYNTH_OSC_FIELDS
-        .iter()
-        .find(|(name, ..)| *name == field)
-        .map(|&(_, path, (min, max))| (path, min, max))
-        .or_else(|| {
-            shaping_row(field, true)
-                .filter(|row| synth_config_only(row))
-                .map(ShapingRow::field)
-        })
+/// Any plain numeric synth row (`synth.osc1.octave` included).
+pub(super) fn synth_numeric_field(suffix: &str) -> Option<&'static ShapingRow> {
+    synth_row(suffix.strip_prefix("synth.")?).filter(|row| synth_config_only(row))
 }
 
 /// The plain numeric synth rows: the oscillator rows, then the shaping rows only its config
 /// holds. Gain also has a slot field, and Cutoff and Res their own readers.
-pub(super) fn synth_numeric_fields() -> impl Iterator<Item = (&'static [&'static str], i32, i32)> {
-    let shaping = FILTER_ROWS
+pub(super) fn synth_numeric_fields() -> impl Iterator<Item = &'static ShapingRow> {
+    OSC1_ROWS
         .iter()
+        .chain(&OSC2_ROWS)
+        .chain(&FILTER_ROWS)
         .chain(&AMP_ROWS)
         .chain(&AMP_ENV_ROWS)
         .chain(&FILTER_ENV_ROWS)
         .filter(|row| synth_config_only(row))
-        .map(ShapingRow::field);
-    SYNTH_OSC_FIELDS
-        .iter()
-        .map(|&(_, path, (min, max))| (path, min, max))
-        .chain(shaping)
 }
 
 fn synth_config_only(row: &ShapingRow) -> bool {
@@ -169,12 +133,15 @@ pub(crate) fn cutoff_hz_to_display(hz: i32) -> i32 {
 }
 
 pub(super) fn synth_default_config() -> Value {
-    json!({
-        "osc1": { "waveform": "saw", "levelPct": 80, "octave": 0, "detuneCents": 0, "pulseWidthPct": 50 },
-        "osc2": { "waveform": "square", "levelPct": 72, "octave": 0, "detuneCents": 0, "pulseWidthPct": 50 },
-        "amp": { "gainPct": 80, "velocitySensitivityPct": 100 },
-        "ampEnv": { "attackMs": 5, "decayMs": 120, "sustainPct": 70, "releaseMs": 180 },
-        "filter": { "type": "lowpass", "cutoffHz": 8000, "resonance": 0, "envAmountPct": 0, "keyTrackingPct": 0 },
-        "filterEnv": { "attackMs": 5, "decayMs": 120, "sustainPct": 70, "releaseMs": 180 }
-    })
+    with_row_defaults(
+        OSC1_ROWS.iter().chain(&OSC2_ROWS),
+        json!({
+            "osc1": { "waveform": "saw" },
+            "osc2": { "waveform": "square" },
+            "amp": { "gainPct": 80, "velocitySensitivityPct": 100 },
+            "ampEnv": { "attackMs": 5, "decayMs": 120, "sustainPct": 70, "releaseMs": 180 },
+            "filter": { "type": "lowpass", "cutoffHz": 8000, "resonance": 0, "envAmountPct": 0, "keyTrackingPct": 0 },
+            "filterEnv": { "attackMs": 5, "decayMs": 120, "sustainPct": 70, "releaseMs": 180 }
+        }),
+    )
 }

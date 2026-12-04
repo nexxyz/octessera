@@ -120,12 +120,12 @@ fn apply_synth_numeric_fields(
     instrument: &mut NativeInstrumentSlot,
 ) -> bool {
     let mut changed = false;
-    for (path, min, max) in synth_numeric_fields() {
-        let key = format!("instruments.{index}.synth.{}", path.join("."));
+    for row in synth_numeric_fields() {
+        let key = format!("instruments.{index}.synth.{}", row.path.join("."));
         if let Some(value) = menu.number_for_key(&key) {
-            let value = value.clamp(min, max);
-            if synth_i32_at(instrument, path, i32::MIN) != value {
-                set_json_path_number(&mut instrument.synth_config, path, f64::from(value));
+            let value = value.clamp(row.range.0, row.range.1);
+            if synth_i32_at(instrument, row.path, i32::MIN) != value {
+                set_json_path_number(&mut instrument.synth_config, row.path, f64::from(value));
                 changed = true;
             }
         }

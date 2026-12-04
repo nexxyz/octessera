@@ -276,14 +276,13 @@ impl NativeRunner {
         value: Option<i32>,
         command_path: &str,
     ) -> bool {
-        let (Some(value), Some((json_path, min, max))) =
-            (value, super::super::synth_scalar_field(command_path))
+        let (Some(value), Some(row)) = (value, super::super::synth_scalar_field(command_path))
         else {
             return false;
         };
         let Some(audio_value) = (|| {
             let instrument = self.instruments.get_mut(index)?;
-            fast_instrument_synth_number(value, instrument, json_path, min, max)
+            fast_instrument_synth_number(value, instrument, row.path, row.range.0, row.range.1)
         })() else {
             return false;
         };
