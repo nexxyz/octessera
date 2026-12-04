@@ -43,6 +43,7 @@ Nice=-10
 ExecStartPre=+-/bin/systemctl set-property --runtime init.scope AllowedCPUs=0
 # Deferred interrupt work outranks the runtime thread's SCHED_FIFO 1, as on the Raspberry.
 ExecStartPre=+-/bin/sh -c 'for pid in $(pgrep -x "ksoftirqd/[0-9]+"); do chrt -f -p 2 "$pid"; done'
+ExecStartPre=+-/bin/sh -c 'for pid in $(pgrep -x "irq/[0-9]+-6000000[.]hdmi"); do chrt -o -p 0 "$pid"; done'
 ExecStart=/usr/local/bin/octessera-pi
 ExecStopPost=-+/usr/bin/python3 -c 'import fcntl;t=open("/dev/tty1","w");fcntl.ioctl(t,0x4B3A,0);fcntl.ioctl(t,0x5606,2)'
 Restart=on-failure

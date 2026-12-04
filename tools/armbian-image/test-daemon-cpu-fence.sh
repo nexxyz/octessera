@@ -90,4 +90,7 @@ for unit in "$pi_units/octessera.service" "$orange_units/octessera.service" \
     || fail "$unit does not run ksoftirqd at SCHED_FIFO 2"
 done
 
+# The Orange demotes its HDMI interrupt thread, whose hot-plug EDID reads preempt the runtime thread on CPU 0.
+grep -qxF "ExecStartPre=+-/bin/sh -c 'for pid in \$(pgrep -x \"irq/[0-9]+-6000000[.]hdmi\"); do chrt -o -p 0 \"\$pid\"; done'"   "$orange_units/octessera.service" || fail "the Orange does not demote its HDMI interrupt thread"
+
 printf 'Daemon CPU fence tests passed for both images\n'

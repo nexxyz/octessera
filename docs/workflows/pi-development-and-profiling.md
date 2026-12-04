@@ -262,7 +262,10 @@ entry says what to look for if it comes back.
   start, gives the `ksoftirqd` threads
   `SCHED_FIFO` 2, below the callback's 70 but above writeback and the FIFO 1
   runtime thread. Look for: `ksoftirqd` threads back at `SCHED_OTHER`
-  (`ps -eo pid,cls,rtprio,comm | grep ksoftirqd`).
+  (`ps -eo pid,cls,rtprio,comm | grep ksoftirqd`). On the Orange, the same
+  unit also demotes the `irq/*-6000000.hdmi` thread to `SCHED_OTHER`: it runs
+  at FIFO 50 on CPU 0 and spends about 24 ms re-reading EDID on each monitor
+  hot-plug, which delayed the runtime thread by up to 7 ms.
 - **Memory compaction during recording.** Symptom: the callback waits in
   state `D` while a long take fills the page cache and the kernel moves locked
   pages as it compacts. Fix: `/etc/sysctl.d/60-octessera-audio.conf` sets
