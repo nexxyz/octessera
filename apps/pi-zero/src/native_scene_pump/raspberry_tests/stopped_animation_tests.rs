@@ -98,6 +98,8 @@ fn stopped_animation_steps_reach_the_oled_as_scene_captures_without_runtime_snap
         }
     }
 
+    assert_eq!(playback.last_snapshot_revision(), snapshot_revision);
+    assert_eq!(playback.oled_frame_revision(), raster_revision);
     let first_capture_at = first_capture_at.unwrap();
     if first_capture_at.duration_since(input_at) < Duration::from_millis(30) {
         assert!(

@@ -166,11 +166,7 @@ impl device_update::UpdateExecutor for HeldUpdate {
         &self,
         _command: &mut std::process::Command,
     ) -> std::io::Result<std::process::Output> {
-        let _ = self
-            .release
-            .lock()
-            .unwrap()
-            .recv_timeout(std::time::Duration::from_secs(10));
+        let _ = self.release.lock().unwrap().recv();
         Err(std::io::Error::other("held update released"))
     }
 }
@@ -209,7 +205,7 @@ fn a_running_update_does_not_hold_back_store_jobs() {
         ))
         .unwrap();
     completed_rx
-        .recv_timeout(std::time::Duration::from_secs(3))
+        .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
         .expect("store job waited behind the update");
 
     release_tx.send(()).unwrap();
