@@ -25,8 +25,8 @@ are in [`board-profiles.md`](board-profiles.md).
   (`audio/audio_output/jack_stream.rs`, driven from each board loop's
   audio upkeep); only the ALSA device and stream-config selection and the
   buffer geometry are per board. Each board starts on the runtime thread, which
-  owns the Jack stream. A Jack stream error is terminal on both boards: the
-  controller lets go of the playing engine, tells the runner the internal audio
+  owns the Jack stream. A Jack stream error is terminal on both boards:
+  `JackStream` lets go of the playing engine, tells the runner the internal audio
   went silent (so a sample preview's mark ends with its sound), and the board
   loop ends with the Jack audio fault (the Raspberry fault screen; the Orange
   service restarts). A lost stream is never reopened. On any audio fault (a

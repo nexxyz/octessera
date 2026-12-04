@@ -26,26 +26,23 @@ fn worker_terminal_stays_separate_from_a_lost_jack_stream() {
     let (jack_tx, _jack_rx) = event_queue();
     let jack_engine = AudioEngineOwner::new();
     let jack_health = jack_stream_health();
-    let mut jack_controller =
+    let mut jack_stream =
         JackStream::new(opened(jack_tx, jack_health.clone()), jack_engine.clone()).unwrap();
 
     jack_health.mark_worker_health(SourceWorkerHealth::DeadlineMiss);
-    assert!(!jack_controller.detach_if_lost());
+    assert!(!jack_stream.detach_if_lost());
 
-    assert_eq!(jack_controller.device_status(), AudioStreamStatus::Healthy);
-    assert_eq!(jack_controller.runtime_status(), AudioStreamStatus::Healthy);
+    assert_eq!(jack_stream.device_status(), AudioStreamStatus::Healthy);
+    assert_eq!(jack_stream.runtime_status(), AudioStreamStatus::Healthy);
     assert_eq!(jack_health.external_status(), AudioStreamStatus::Healthy);
     assert_eq!(jack_health.runtime_status(), AudioStreamStatus::Healthy);
     assert_eq!(jack_health.worker_health(), SourceWorkerHealth::Healthy);
     assert!(jack_engine.is_attached());
 
     jack_health.mark_worker_health(SourceWorkerHealth::CompletionFailed);
-    assert!(!jack_controller.detach_if_lost());
+    assert!(!jack_stream.detach_if_lost());
 
-    assert_eq!(
-        jack_controller.runtime_status(),
-        AudioStreamStatus::Terminal
-    );
+    assert_eq!(jack_stream.runtime_status(), AudioStreamStatus::Terminal);
     assert!(jack_engine.is_attached());
 }
 
@@ -56,17 +53,16 @@ fn a_lost_jack_stream_lets_go_of_the_engine_once_and_turns_terminal() {
     let (engine_tx, _engine_rx) = event_queue();
     let engine = AudioEngineOwner::new();
     let health = jack_stream_health();
-    let mut controller =
-        JackStream::new(opened(engine_tx, health.clone()), engine.clone()).unwrap();
-    assert!(!controller.detach_if_lost());
+    let mut stream = JackStream::new(opened(engine_tx, health.clone()), engine.clone()).unwrap();
+    assert!(!stream.detach_if_lost());
 
     health.log(cpal::StreamError::DeviceNotAvailable);
-    assert!(controller.detach_if_lost());
+    assert!(stream.detach_if_lost());
     assert!(!engine.is_attached());
-    assert!(!controller.detach_if_lost());
+    assert!(!stream.detach_if_lost());
 
-    assert_eq!(controller.device_status(), AudioStreamStatus::Terminal);
-    assert_eq!(controller.runtime_status(), AudioStreamStatus::Terminal);
+    assert_eq!(stream.device_status(), AudioStreamStatus::Terminal);
+    assert_eq!(stream.runtime_status(), AudioStreamStatus::Terminal);
 }
 
 /// The board loops' view of a lost Jack stream: the manager lets go of the engine once, marks the

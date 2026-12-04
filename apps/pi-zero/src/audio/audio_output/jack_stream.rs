@@ -2,8 +2,8 @@ use super::audio_output_open::OpenedAudioSink;
 use crate::audio_engine_owner::AudioEngineOwner;
 use crate::audio_stream_health::{AudioStreamHealth, AudioStreamStatus};
 
-/// Owns the required Jack stream on both boards. A lost stream is terminal: the controller lets
-/// go of the playing engine once, and the board loop ends in the audio fault.
+/// Owns the required Jack stream on both boards. A lost stream is terminal: it lets go of the
+/// playing engine once, and the board loop ends in the audio fault.
 pub(super) struct JackStream {
     health: AudioStreamHealth,
     current: Option<OpenedAudioSink>,
