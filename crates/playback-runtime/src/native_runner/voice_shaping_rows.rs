@@ -149,8 +149,7 @@ pub(crate) fn row_in(rows: &'static [ShapingRow], field: &str) -> Option<&'stati
 }
 
 impl ShapingRow {
-    /// Whether the row sits at `field` (`filter.cutoffHz`), compared in place on the modulation
-    /// path rather than split into segments.
+    /// Whether the row sits at `field` (`filter.cutoffHz`).
     pub(crate) fn is_at(&self, field: &str) -> bool {
         let rest = self.path.split_first().and_then(|(first, rest)| {
             rest.iter()
@@ -159,5 +158,57 @@ impl ShapingRow {
                 })
         });
         rest == Some("")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::voice_param_rows::{
+        synth_row, DRUM_VOICE_ROWS, FM_TONE_ROWS, INDEX_ENV_ROWS, OSC1_ROWS, OSC2_ROWS,
+        PLUCK_STRING_ROWS, SAMPLE_GAIN_ROW, SAMPLE_TUNE_ROW,
+    };
+    use super::*;
+
+    #[test]
+    fn a_row_matches_only_its_exact_dotted_path() {
+        let cutoff = row_in(&FILTER_ROWS, "filter.cutoffHz").expect("cutoff row");
+        assert_eq!(cutoff.path, ["filter", "cutoffHz"]);
+        for field in [
+            "filter",
+            "filter.cutoffHzX",
+            "filter.cutoffHz.",
+            "filter..cutoffHz",
+            "synth.filter.cutoffHz",
+        ] {
+            assert!(row_in(&FILTER_ROWS, field).is_none(), "{field}");
+        }
+        assert!(synth_row("osc1.levelPct").is_some());
+        assert!(synth_row("osc10.levelPct").is_none());
+    }
+
+    #[test]
+    fn no_row_path_segment_holds_a_dot() {
+        let tables: [&[ShapingRow]; 11] = [
+            &FILTER_ROWS,
+            &AMP_ROWS,
+            &AMP_ENV_ROWS,
+            &FILTER_ENV_ROWS,
+            &OSC1_ROWS,
+            &OSC2_ROWS,
+            &FM_TONE_ROWS,
+            &INDEX_ENV_ROWS,
+            &PLUCK_STRING_ROWS,
+            &DRUM_VOICE_ROWS,
+            &[VEL_SENS_ROW, SAMPLE_TUNE_ROW, SAMPLE_GAIN_ROW],
+        ];
+        for row in tables.into_iter().flatten() {
+            assert!(
+                row.path
+                    .iter()
+                    .all(|key| !key.is_empty() && !key.contains('.')),
+                "{:?}",
+                row.path
+            );
+        }
     }
 }
