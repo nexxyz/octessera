@@ -18,7 +18,7 @@ impl<R> AudioPrepQueue<R> {
     }
 
     /// Whether the worker has prepared everything it was handed, its events sent to the engine
-    /// and its results sent.
+    /// and its results sent: it waits idle having taken as many requests as were accepted.
     pub fn is_drained(&self) -> bool {
         self.shared.drained_at.load(Ordering::SeqCst) == self.shared.accepted.load(Ordering::SeqCst)
     }
@@ -158,15 +158,32 @@ impl<R> AudioPrepQueue<R> {
                 Ok(())
             }
             Err(TrySendError::Full(AudioPrepRequest::SamplePreview(request))) => {
-                let Ok(mut latest) = self.shared.preview_latest.lock() else {
-                    return Err(queue_error(TrySendError::Full(()), "sample preview"));
-                };
-                *latest = Some(request);
-                self.accept();
-                Ok(())
+                self.hold_overflow_preview(request)
             }
             Err(error) => Err(queue_error(error, "sample preview")),
         }
+    }
+
+    /// Sends the preview again under the lock the worker checks before it waits, and keeps it
+    /// beside the queue only while the queue is still full, so it never waits on a sleeping worker.
+    pub(super) fn hold_overflow_preview(
+        &self,
+        request: PreviewRequest<R>,
+    ) -> Result<(), RuntimeAdapterError> {
+        let Ok(mut latest) = self.shared.preview_latest.lock() else {
+            return Err(queue_error(TrySendError::Full(()), "sample preview"));
+        };
+        match self.tx.try_send(AudioPrepRequest::SamplePreview(request)) {
+            Ok(()) => {}
+            Err(TrySendError::Full(AudioPrepRequest::SamplePreview(request))) => {
+                if latest.replace(request).is_some() {
+                    return Ok(());
+                }
+            }
+            Err(error) => return Err(queue_error(error, "sample preview")),
+        }
+        self.accept();
+        Ok(())
     }
 }
 

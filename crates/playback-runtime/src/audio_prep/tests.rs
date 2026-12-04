@@ -323,3 +323,52 @@ fn a_preview_waiting_beside_a_full_queue_plays_without_further_input() {
         .iter()
         .any(|event| matches!(event, EngineEvent::PreviewSample { .. })));
 }
+
+#[test]
+fn a_request_the_worker_takes_before_its_send_is_counted_still_drains() {
+    let (queue, mut worker, _) = idle_worker(AUDIO_PREP_QUEUE_CAPACITY);
+    let owner = OwnerRequest::Instrument {
+        sequence: 0,
+        instrument_slot: 0,
+        generation: 1,
+        config: synth(),
+        samples: (),
+    };
+    queue.tx.try_send(AudioPrepRequest::Owner(owner)).unwrap();
+
+    assert!(worker.next_ready().is_some());
+    assert!(worker.next_ready().is_none());
+    queue
+        .shared
+        .accepted
+        .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+
+    assert!(queue.is_drained());
+}
+
+#[test]
+fn a_preview_refused_by_a_queue_the_worker_has_since_emptied_wakes_the_worker() {
+    let (queue, mut worker, _) = idle_worker(1);
+    queue.enqueue_instrument_slot(0, 1, synth(), ()).unwrap();
+    assert!(worker.next_ready().is_some());
+    assert!(worker.next_ready().is_none());
+
+    let preview = PreviewRequest {
+        sequence: 1,
+        instrument_slot: 0,
+        path: "kick.wav".into(),
+        velocity: 96,
+        samples: (),
+        preview_token: 1,
+    };
+    queue.hold_overflow_preview(preview).unwrap();
+
+    assert!(queue.shared.preview_latest.lock().unwrap().is_none());
+    assert!(!queue.is_drained());
+    assert!(matches!(
+        worker.next_ready(),
+        Some(AudioPrepRequest::SamplePreview(preview)) if preview.path == "kick.wav"
+    ));
+    assert!(worker.next_ready().is_none());
+    assert!(queue.is_drained());
+}

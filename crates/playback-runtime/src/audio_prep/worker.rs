@@ -12,8 +12,8 @@ use super::{
 use crate::HostMessage;
 use std::collections::VecDeque;
 use std::sync::atomic::Ordering;
-use std::sync::mpsc::{Receiver, Sender, TryRecvError};
-use std::sync::Arc;
+use std::sync::mpsc::{Receiver, Sender};
+use std::sync::{Arc, PoisonError};
 
 const PREP_DRAIN_BATCH: usize = 8;
 
@@ -27,6 +27,7 @@ pub(super) struct AudioPrepWorker<H: AudioPrepHost> {
     result_tx: Sender<HostMessage>,
     pub(super) pending_owners: VecDeque<OwnerRequest<H::SampleRoot>>,
     pending_preview: Option<PreviewRequest<H::SampleRoot>>,
+    taken: u64,
 }
 
 impl<H: AudioPrepHost> AudioPrepWorker<H> {
@@ -42,34 +43,45 @@ impl<H: AudioPrepHost> AudioPrepWorker<H> {
             result_tx,
             pending_owners: VecDeque::new(),
             pending_preview: None,
+            taken: 0,
         }
     }
 
     pub(super) fn run(mut self) {
         loop {
-            let accepted = self.shared.accepted.load(Ordering::SeqCst);
-            let latest = self
-                .shared
-                .preview_latest
-                .lock()
-                .ok()
-                .and_then(|mut latest| latest.take());
-            if let Some(preview) = latest {
-                self.preview(preview);
-            }
-            let request = match self.rx.try_recv() {
-                Ok(request) => request,
-                Err(TryRecvError::Empty) => {
-                    self.shared.drained_at.store(accepted, Ordering::SeqCst);
+            let request = match self.next_ready() {
+                Some(request) => request,
+                None => {
                     let Ok(request) = self.rx.recv() else {
                         break;
                     };
+                    self.taken += 1;
                     request
                 }
-                Err(TryRecvError::Disconnected) => break,
             };
             self.process(request);
         }
+    }
+
+    /// The preview held beside a full queue, else the next queued request. With neither it marks
+    /// the worker drained before it waits, under the lock the queue holds an overflow preview
+    /// under, so a preview cannot land unseen once the worker decides to sleep.
+    pub(super) fn next_ready(&mut self) -> Option<AudioPrepRequest<H::SampleRoot>> {
+        let mut latest = self
+            .shared
+            .preview_latest
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let request = latest
+            .take()
+            .map(AudioPrepRequest::SamplePreview)
+            .or_else(|| self.rx.try_recv().ok());
+        if request.is_some() {
+            self.taken += 1;
+        } else {
+            self.shared.drained_at.store(self.taken, Ordering::SeqCst);
+        }
+        request
     }
 
     fn process(&mut self, request: AudioPrepRequest<H::SampleRoot>) {
@@ -168,6 +180,7 @@ impl<H: AudioPrepHost> AudioPrepWorker<H> {
             let Ok(request) = self.rx.try_recv() else {
                 break;
             };
+            self.taken += 1;
             match request {
                 AudioPrepRequest::FullConfig(next) => {
                     self.shared
