@@ -223,13 +223,12 @@ Aux mappings modal:
   a fresh press plays again; drops every press, copy and release still waiting for its Delay or
   Retrig; stops Looper playback; and sends All Notes Off (CC123) once to each external MIDI channel
   that sounded a note since the previous Stop.
-- Pause rings out. The live keys still under a finger or down on a keyboard keep sounding, and the
-  Arp goes on with them. Every other key gets its note-off at once, One-Shot notes mid-Gate
-  included, since Gates count transport pulses that stop while paused: synth release tails and bus
-  FX tails ring, and a One-Shot Drum or Sampler hit plays its sample out, while a Hold Sampler tile
-  (looping or not) and Looper playback stop. A live key's One-Shot note ends too, except a One-Shot
-  MIDI note, an Arp turn of a held key included, whose instrument's Note Off is `ignore`, which
-  rings out its Gate (MIDI Gates count time, not pulses). Nothing waiting for its Delay or Retrig fires later. Pause sends no All Notes Off, keeps latched CC74/CC71 values, and a sample preview plays on.
+- Pause stops playback and rings out. The live keys still under a finger or down on a keyboard
+  keep sounding, and the Arp goes on with them. Every other key gets its note-off at once, which
+  does what its instrument's Note Off says: a Hold note, a Hold Sampler tile (looping or not) and a
+  One-Shot whose Note Off is `cut` end, a live key's One-Shot and an Arp turn included, while a
+  One-Shot whose Note Off is `ignore`, internal or MIDI, rings out its Gate or plays its sample out.
+  Synth release tails and bus FX tails ring, and Looper playback stops. Nothing waiting for its Delay or Retrig fires later. Pause sends no All Notes Off, keeps latched CC74/CC71 values, and a sample preview plays on.
 - While transport runs, clearing or replacing a behavior reinitializes or restores its own state but
   keeps the transport-owned interpretation cursor, fractional accumulator, and page/section phase.
 - Sequencer alone has static-grid semantics: page 1 step 1 sits on the transport origin, empty
@@ -1723,8 +1722,8 @@ Keys (instruments in either Note Mode):
   live key, so a finger still down ends nothing when it lets go; Pause, Play from Stopped, an
   external Start and a resync do the same but keep the live keys still down. A note-off still
   waiting for its row's Delay lands with the drain, and a drain ends every sound, whatever the
-  instrument's Note Off says, except that one keeping the live keys lets a One-Shot Drum or
-  Sampler hit play its sample out. Changing an instrument's type, resetting it or changing its MIDI
+  instrument's Note Off says, except that one keeping the live keys sends plain note-offs, so a
+  One-Shot whose Note Off is `ignore` plays out. Changing an instrument's type, resetting it or changing its MIDI
   route, from the menu or a binding alike, releases its keys, from any source, and drains every
   layer whose note-on rows or Live Inst play it, so no queued press sounds the old instrument and
   a scan strikes its lit tiles again on the new one; from a step's modulation the keys end with

@@ -111,7 +111,8 @@ impl NativeRunner {
 
     /// Drains every layer as Stop does but keeps the live keys down, a finger's or a keyboard's,
     /// what they hold and their keys in the Arp pools, except those a layer's drain still waiting
-    /// for its next step or press lets go, as it would have. What it releases rings out.
+    /// for its next step or press lets go, as it would have. Everything else gets its note-off,
+    /// which a One-Shot that ignores note-offs lets ring out.
     pub(super) fn drain_all_but_live_keys(&mut self) {
         for layer_index in 0..self.layers.len() {
             if let Some(slots) = self.layers[layer_index].pending_drain {
@@ -123,14 +124,11 @@ impl NativeRunner {
         self.keep_live_arp_keys();
         let mut released = RoutedMusicalEvents::default();
         let live_keys = std::mem::take(&mut self.live_keys);
-        // A live key holds its own key down, or on an Arp layer only strikes turns, so a key held
-        // down there, or one only remembered elsewhere, is another sound for the drain to end.
-        // A One-Shot MIDI note, an Arp turn too, rings out its Gate unless a note-off cuts it.
-        let arp_layer = |layer: usize| self.layers[layer].link.arp.mode != ArpMode::None;
-        let held_live = |slot, pitch, pad, down, midi_one_shot: Option<bool>| {
+        // A live key holds its own key down, or on an Arp layer only strikes turns, so a key
+        // held down there, or one only remembered, gets its note-off like every other key.
+        let held_live = |slot, pitch, pad| {
             live_keys.iter().any(|key| {
-                key.holds(slot, pitch, pad)
-                    && midi_one_shot.map_or(down != arp_layer(key.layer), |cuts| !cuts)
+                self.layers[key.layer].link.arp.mode == ArpMode::None && key.holds(slot, pitch, pad)
             })
         };
         self.held_keys.release_all_but(held_live, &mut released);

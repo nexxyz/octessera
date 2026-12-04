@@ -205,8 +205,8 @@ impl PlaybackRuntime {
         let previous = self.last_good_status.replace(status.clone());
         self.refresh_presented_status();
         let needs_note_cleanup = transport_requires_note_cleanup(previous.as_ref(), &status);
-        // Stop ends every scheduled One-Shot end at once; at Pause the runner ends what Pause
-        // cuts, and a live key's One-Shot MIDI note that ignores note-offs rings out its Gate.
+        // Stop ends every scheduled One-Shot end at once; at Pause the runner sends its note-offs,
+        // and a One-Shot MIDI note that ignores note-offs rings out its Gate.
         let cleanup_error = if needs_note_cleanup && !self.config.midi_out_enabled {
             self.clear_scheduled_midi();
             None

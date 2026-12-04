@@ -108,7 +108,7 @@ fn pause_keeps_a_held_note_under_a_finger_and_stop_ends_it() {
     }
 }
 
-fn sampler_runner(note_behavior: NoteBehavior) -> NativeRunner {
+fn sampler_runner(note_behavior: NoteBehavior, note_off_cuts: bool) -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "keys".into(),
         ..NativeRunnerConfig::default()
@@ -116,6 +116,7 @@ fn sampler_runner(note_behavior: NoteBehavior) -> NativeRunner {
     .unwrap();
     runner.instruments[0].kind = InstrumentType::Sampler;
     runner.instruments[0].note_behavior = note_behavior;
+    runner.instruments[0].note_off_cuts = note_off_cuts;
     runner.instruments[0].sample_assignments = vec![NativeSampleAssignment {
         x: 0,
         y: 2,
@@ -137,17 +138,19 @@ fn tile_releases(messages: &[RunnerMessage]) -> usize {
     hits.filter(|hit| hit.velocity == 0).count()
 }
 
-/// A step's Sampler hit: Pause stops a Hold (looping) tile but lets a One-Shot sample play out;
-/// Stop ends both and silences the internal audio.
+/// A step's Sampler hit: Pause stops a Hold (looping) tile and cuts a One-Shot sample whose
+/// Note Off cuts, but lets one that ignores note-offs play out; Stop ends them all and silences
+/// the internal audio.
 #[test]
 fn pause_rings_out_a_one_shot_sample_and_stop_cuts_it() {
-    for (note_behavior, stop, released) in [
-        (NoteBehavior::Hold, false, 1),
-        (NoteBehavior::Oneshot, false, 0),
-        (NoteBehavior::Hold, true, 1),
-        (NoteBehavior::Oneshot, true, 1),
+    for (note_behavior, cuts, stop, released) in [
+        (NoteBehavior::Hold, false, false, 1),
+        (NoteBehavior::Oneshot, false, false, 0),
+        (NoteBehavior::Oneshot, true, false, 1),
+        (NoteBehavior::Hold, false, true, 1),
+        (NoteBehavior::Oneshot, false, true, 1),
     ] {
-        let mut runner = sampler_runner(note_behavior);
+        let mut runner = sampler_runner(note_behavior, cuts);
         let on = platform_core::TileTriggerKind::Activate;
         let struck = layer_event(&mut runner, 0, (0, 2), on);
         assert_eq!(tile_releases(&struck), 0);
@@ -156,7 +159,7 @@ fn pause_rings_out_a_one_shot_sample_and_stop_cuts_it() {
         } else {
             device_input(&mut runner, json!({ "type": "button_s", "pressed": true }))
         };
-        let case = format!("{note_behavior:?} stop {stop}");
+        let case = format!("{note_behavior:?} cuts {cuts} stop {stop}");
         assert_eq!(tile_releases(&ended), released, "{case}");
         let silenced = ended.contains(&RunnerMessage::SilenceInternalAudio);
         assert_eq!(silenced, stop, "{case}");
@@ -285,33 +288,69 @@ fn stop_ends_another_layers_note_on_a_key_an_arp_layer_holds() {
     assert_eq!(runner.held_keys.held_count(), 0);
 }
 
-/// A finger held on a One-Shot synth that ignores note-offs: Pause and Stop drain its sound, as
-/// every drain does whatever Note Off says, rather than letting it play its length.
+/// A step's synth note: Pause sends it its note-off, which ends a Hold note and a One-Shot whose
+/// Note Off cuts, while a One-Shot that ignores note-offs plays its Gate out.
 #[test]
-fn pause_and_stop_end_a_one_shot_sound_under_a_finger() {
-    for stop in [false, true] {
+fn pause_ends_a_steps_note_as_its_note_off_does() {
+    for (note_behavior, cuts, ended) in [
+        (NoteBehavior::Hold, false, 1),
+        (NoteBehavior::Oneshot, true, 1),
+        (NoteBehavior::Oneshot, false, 0),
+    ] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig {
+            behavior_id: "keys".into(),
+            ..NativeRunnerConfig::default()
+        })
+        .unwrap();
+        runner.instruments[0].note_behavior = note_behavior;
+        runner.instruments[0].note_off_cuts = cuts;
+        runner.instruments[0].gate.ms = 30_000;
+        runner.transport.transport = RuntimeTransportState::Playing;
+        runner.sync_engine_runtime_config();
+        let on = platform_core::TileTriggerKind::Activate;
+        let struck = layer_event(&mut runner, 0, (2, 3), on);
+        assert_eq!(musical_note_ons(&struck).len(), 1);
+
+        let paused = device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
+        let case = format!("{note_behavior:?} cuts {cuts}");
+        assert_eq!(synth_note_offs(&paused), ended, "{case}");
+        assert!(
+            !paused.contains(&RunnerMessage::SilenceInternalAudio),
+            "{case}"
+        );
+        assert_eq!(runner.held_keys.held_count(), 0, "{case}");
+    }
+}
+
+/// A finger held on a One-Shot synth: Pause sends its sound a note-off, which a One-Shot that
+/// ignores note-offs lets play its Gate out and one whose Note Off cuts ends; Stop cuts both.
+/// The finger-up then ends nothing.
+#[test]
+fn pause_rings_out_a_one_shot_sound_under_a_finger_and_stop_cuts_it() {
+    for (cuts, stop, ended) in [(false, false, 0), (true, false, 1), (false, true, 1)] {
         let mut runner = NativeRunner::new(NativeRunnerConfig {
             behavior_id: "keys".into(),
             ..NativeRunnerConfig::default()
         })
         .unwrap();
         runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
-        runner.instruments[0].note_off_cuts = false;
+        runner.instruments[0].note_off_cuts = cuts;
         runner.instruments[0].gate.ms = 30_000;
         runner.transport.transport = RuntimeTransportState::Playing;
         runner.sync_engine_runtime_config();
         device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
 
-        let ended = if stop {
+        let ended_by = if stop {
             runner.send(HostMessage::TransportStop).unwrap()
         } else {
             device_input(&mut runner, json!({ "type": "button_s", "pressed": true }))
         };
-        assert_eq!(synth_note_offs(&ended), 1, "stop: {stop}");
+        let case = format!("cuts {cuts} stop {stop}");
+        assert_eq!(synth_note_offs(&ended_by), ended, "{case}");
         let released = device_input(
             &mut runner,
             json!({ "type": "grid_release", "x": 2, "y": 3 }),
         );
-        assert_eq!(synth_note_offs(&released), 0, "stop: {stop}");
+        assert_eq!(synth_note_offs(&released), 0, "{case}");
     }
 }
