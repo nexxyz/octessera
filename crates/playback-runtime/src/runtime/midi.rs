@@ -1,3 +1,4 @@
+use super::internal_note_mirror::copies_channel;
 use super::{HostAdapter, MidiNote, PlaybackRuntime, ScheduledMidiMessage};
 use crate::protocol::{
     RuntimeAdapterError, RuntimeErrorDomain, RuntimeOperation, RuntimeStatus, RuntimeStatusState,
@@ -16,9 +17,11 @@ impl PlaybackRuntime {
         let mut result = Ok(());
         for event in events {
             let mut at = step_at;
+            let copied = matches!(event, MusicalEvent::NoteOn { channel, .. }
+                if copies_channel(&self.config, channel));
             if !self
                 .sounding_notes
-                .admit(true, &event, self.now, &mut at, host.now())
+                .admit(true, copied, &event, self.now, &mut at, host.now())
             {
                 continue;
             }
@@ -64,9 +67,11 @@ impl PlaybackRuntime {
         let mut result = Ok(());
         for event in events {
             let mut at = step_at;
+            let copied = matches!(event, MusicalEvent::NoteOn { channel, .. }
+                if copies_channel(&self.config, channel));
             if !self
                 .sounding_notes
-                .admit(false, &event, self.now, &mut at, host.now())
+                .admit(false, copied, &event, self.now, &mut at, host.now())
             {
                 continue;
             }
@@ -363,8 +368,7 @@ impl PlaybackRuntime {
             self.scheduled_note_offs.pop_front();
             // A press of the key sent after this, stamped before it, would be cut by it.
             if let Some(at) = at {
-                let copied =
-                    super::internal_note_mirror::copies_channel(&self.config, bytes[0] & 0x0F);
+                let copied = copies_channel(&self.config, bytes[0] & 0x0F);
                 self.sounding_notes
                     .note_off_sent(bytes[0] & 0x0F, bytes[1], at, copied);
             }

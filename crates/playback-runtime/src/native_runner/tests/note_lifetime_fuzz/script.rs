@@ -351,7 +351,6 @@ fn seeds() -> std::ops::RangeInclusive<u64> {
 /// Each seed plays with layer 1 selected, which checks, while the other selections play alongside
 /// on their own threads.
 #[test]
-#[ignore = "open product bugs: external stalls drop their last beat (runtime_io.rs play_clock_pulses), and a live MIDI Inst. One-Shot overtaking a stamped Send MIDI copy Hold strike of its key ends it at its scheduled end (seeds 15, 22)"]
 fn every_note_ends_once_its_tiles_go_dark_whichever_layer_is_selected() {
     for seed in seeds() {
         std::thread::scope(|scope| {

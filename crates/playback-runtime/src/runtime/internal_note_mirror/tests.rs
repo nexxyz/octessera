@@ -140,6 +140,51 @@ fn a_tile_hits_midi_copy_never_sounds_before_its_keys_latest_note_off() {
     );
 }
 
+/// A live MIDI Inst. One-Shot on the channel and pitch of a held note's MIDI copy that still
+/// waits for its stamp sounds no earlier than the copy, so its scheduled end cannot silence the
+/// later Hold.
+#[test]
+fn a_live_midi_note_never_sounds_before_a_waiting_copy_of_its_key() {
+    let (mut runtime, mut host, _) = copying();
+    let note = |velocity, duration_ms| MusicalEvent::NoteOn {
+        channel: 1,
+        note: 60,
+        velocity,
+        duration_ms,
+    };
+    let held = RunnerMessage::MusicalEvents {
+        events: vec![note(100, None)],
+    };
+    let mut runner = ScriptRunner {
+        pulse: 0,
+        script: vec![(1, held)],
+    };
+    advance(
+        &mut runtime,
+        &mut runner,
+        &mut host,
+        Duration::from_micros(20_834),
+    );
+    let live = RunnerMessage::MidiEvents {
+        events: vec![note(90, Some(50))],
+    };
+    runtime
+        .ingest_runner_messages(vec![live], &mut host)
+        .unwrap();
+
+    let now = host.clock.unwrap();
+    let copy = sent_at(&host, &[0x91, 60, 100], now);
+    let one_shot = sent_at(&host, &[0x91, 60, 90], now);
+    assert_eq!((copy.len(), one_shot.len()), (1, 1));
+    assert!(copy[0] > now, "the copy {:?} does not wait", copy[0]);
+    assert!(
+        one_shot[0] >= copy[0],
+        "One-Shot {:?} before the copy {:?}",
+        one_shot[0],
+        copy[0]
+    );
+}
+
 /// A slot muted just after its held note's MIDI copy went out ahead of its pulse: the copy's
 /// note-off sounds no earlier than the copy, so it cannot leave the copy sounding.
 #[test]

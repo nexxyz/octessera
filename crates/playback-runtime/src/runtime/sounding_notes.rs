@@ -19,10 +19,11 @@ impl SoundingNotes {
     /// the latest note-on of its key, one sent ahead of its pulse, is stamped with it instead,
     /// and a note-on that would sound before the latest note-off of its key, or unstamped before
     /// its latest note-on, is stamped with that, so a release and a press of one key never
-    /// overtake each other.
+    /// overtake each other. `copied` is whether Send MIDI copies the event's channel.
     pub(super) fn admit(
         &mut self,
         audio: bool,
+        copied: bool,
         event: &MusicalEvent,
         now: Duration,
         at: &mut Option<Instant>,
@@ -55,6 +56,14 @@ impl SoundingNotes {
             return false;
         }
         let pressing = matches!(event, MusicalEvent::NoteOn { .. });
+        // While Send MIDI copies the channel, a copy and a MIDI Inst. note share its channel and
+        // pitch on the wire, so a live press also waits for the other lane's waiting press.
+        let shared = (!audio, key.1, key.2);
+        if let Some((pressed, _)) = self.latest.get(&shared).filter(|_| copied) {
+            if pressing && at.is_none() && *pressed > host_now {
+                *at = Some(*pressed);
+            }
+        }
         keep_order(&mut self.latest, key, pressing, at, host_now);
         true
     }
@@ -160,7 +169,7 @@ mod tests {
     const MS: Duration = Duration::from_millis(1);
 
     fn admit(notes: &mut SoundingNotes, audio: bool, event: &MusicalEvent, now: Duration) -> bool {
-        notes.admit(audio, event, now, &mut None, Instant::now())
+        notes.admit(audio, false, event, now, &mut None, Instant::now())
     }
 
     fn note_on(duration_ms: Option<u32>) -> MusicalEvent {
@@ -218,19 +227,34 @@ mod tests {
             let mut notes = SoundingNotes::default();
             notes.admit(
                 true,
+                false,
                 &note_on(None),
                 Duration::ZERO,
                 &mut Some(struck),
                 host_now,
             );
             let mut at = off_at;
-            assert!(notes.admit(true, &NOTE_OFF, Duration::ZERO, &mut at, host_now));
+            assert!(notes.admit(true, false, &NOTE_OFF, Duration::ZERO, &mut at, host_now));
             assert_eq!(at, Some(struck), "{off_at:?}");
         }
         let mut notes = SoundingNotes::default();
-        notes.admit(true, &note_on(None), Duration::ZERO, &mut None, host_now);
+        notes.admit(
+            true,
+            false,
+            &note_on(None),
+            Duration::ZERO,
+            &mut None,
+            host_now,
+        );
         let mut at = None;
-        assert!(notes.admit(true, &NOTE_OFF, Duration::ZERO, &mut at, host_now + MS));
+        assert!(notes.admit(
+            true,
+            false,
+            &NOTE_OFF,
+            Duration::ZERO,
+            &mut at,
+            host_now + MS
+        ));
         assert_eq!(
             at, None,
             "a note-on already sounding leaves the note-off unstamped"
@@ -246,14 +270,22 @@ mod tests {
         let mut notes = SoundingNotes::default();
         notes.admit(
             true,
+            false,
             &note_on(None),
             Duration::ZERO,
             &mut Some(struck),
             host_now,
         );
-        notes.admit(true, &NOTE_OFF, Duration::ZERO, &mut None, host_now);
+        notes.admit(true, false, &NOTE_OFF, Duration::ZERO, &mut None, host_now);
         let mut at = None;
-        notes.admit(true, &note_on(None), Duration::ZERO, &mut at, host_now);
+        notes.admit(
+            true,
+            false,
+            &note_on(None),
+            Duration::ZERO,
+            &mut at,
+            host_now,
+        );
         assert_eq!(at, Some(struck));
         let other = MusicalEvent::NoteOn {
             channel: 1,
@@ -262,7 +294,7 @@ mod tests {
             duration_ms: None,
         };
         let mut at = None;
-        notes.admit(true, &other, Duration::ZERO, &mut at, host_now);
+        notes.admit(true, false, &other, Duration::ZERO, &mut at, host_now);
         assert_eq!(at, None);
     }
 
@@ -275,13 +307,21 @@ mod tests {
         let mut notes = SoundingNotes::default();
         notes.admit(
             true,
+            false,
             &note_on(Some(100)),
             Duration::ZERO,
             &mut Some(struck),
             host_now,
         );
         let mut at = None;
-        notes.admit(true, &note_on(Some(100)), Duration::ZERO, &mut at, host_now);
+        notes.admit(
+            true,
+            false,
+            &note_on(Some(100)),
+            Duration::ZERO,
+            &mut at,
+            host_now,
+        );
         assert_eq!(at, Some(struck));
     }
 
@@ -301,7 +341,14 @@ mod tests {
             let mut notes = SoundingNotes::default();
             notes.note_off_sent(1, 60, ended, copied);
             let mut at = Some(pressed);
-            notes.admit(audio, &note_on(None), Duration::ZERO, &mut at, host_now);
+            notes.admit(
+                audio,
+                false,
+                &note_on(None),
+                Duration::ZERO,
+                &mut at,
+                host_now,
+            );
             let expected = if floored { ended } else { pressed };
             assert_eq!(
                 at,
