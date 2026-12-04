@@ -101,12 +101,15 @@ impl SoundingNotes {
     }
 
     /// Records that a note's scheduled note-off went out stamped `at`, so a later press of its key
-    /// sounds no earlier.
-    pub(super) fn note_off_sent(&mut self, audio: bool, channel: u8, note: u8, at: Instant) {
-        if let Some(times) = self.latest.get_mut(&(audio, channel, note)) {
+    /// sounds no earlier, on both lanes: a Send MIDI copy and a MIDI Inst. can share a channel
+    /// and pitch on the wire.
+    pub(super) fn note_off_sent(&mut self, channel: u8, note: u8, at: Instant) {
+        for audio in [true, false] {
+            let times = self
+                .latest
+                .entry((audio, channel, note))
+                .or_insert((at, at));
             times.1 = times.1.max(at);
-        } else {
-            self.latest.insert((audio, channel, note), (at, at));
         }
     }
 
@@ -280,5 +283,20 @@ mod tests {
         let mut at = None;
         notes.admit(true, &note_on(Some(100)), Duration::ZERO, &mut at, host_now);
         assert_eq!(at, Some(struck));
+    }
+
+    /// A Send MIDI copy and a MIDI Inst. can share a channel and pitch: a scheduled note-off
+    /// sent on either lane holds back a press of that key on both, so it cannot cut the new note.
+    #[test]
+    fn a_note_off_sent_on_one_lane_holds_back_a_press_on_the_other() {
+        let host_now = Instant::now();
+        let ended = host_now + MS * 15;
+        for audio in [true, false] {
+            let mut notes = SoundingNotes::default();
+            notes.note_off_sent(1, 60, ended);
+            let mut at = Some(host_now + MS * 10);
+            notes.admit(!audio, &note_on(None), Duration::ZERO, &mut at, host_now);
+            assert_eq!(at, Some(ended), "sent on audio {audio}");
+        }
     }
 }
