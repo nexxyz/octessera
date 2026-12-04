@@ -5,7 +5,8 @@
 //! Run the same way through a layer engine, each tick's and input's intents, events and live
 //! tiles must hash as recorded in `engine_golden.txt`. A change to neighbor order, random draws,
 //! init order, an option's effect, an action or the interpretation of a step shows up as the
-//! first hash that differs.
+//! first hash that differs; a failing test prints the whole actual file, to paste over the
+//! golden once the change is intended. Every option run must also render unlike its base config.
 use super::{NativeBehavior, NativeBehaviorState};
 use crate::behavior::{
     BehaviorContext, BehaviorRenderModel, DeviceInput, StepPhase, TileTriggerType,
@@ -19,7 +20,7 @@ use crate::interpretation::{
 use crate::mapping::{default_mapping_config, TriggerAction};
 use crate::transforms::{GlobalSoundConfig, VelocityCurve};
 use crate::{MusicalEvent, NativeLayerEngine, NativeLayerEngineConfig};
-use cases::{cases, Case, Detail};
+use cases::{base_of, cases, Case, Detail};
 use serde_json::Value;
 use std::fmt::Write;
 
@@ -284,8 +285,11 @@ fn golden_text(run: fn(&Case) -> Run) -> String {
         .collect()
 }
 
-fn assert_golden(golden: &str, actual: &str) {
+fn assert_golden(file: &str, golden: &str, actual: &str) {
     let golden = golden.replace("\r\n", "\n");
+    if golden.trim_end() != actual.trim_end() {
+        eprintln!("whole actual {file}:\n{actual}");
+    }
     for (expected, actual) in golden
         .split_inclusive("\n\n")
         .zip(actual.split_inclusive("\n\n"))
@@ -297,10 +301,22 @@ fn assert_golden(golden: &str, actual: &str) {
 
 #[test]
 fn seeded_behaviors_render_their_golden_frames() {
-    assert_golden(GOLDEN, &golden_text(run));
+    assert_golden("golden.txt", GOLDEN, &golden_text(run));
 }
 
 #[test]
 fn seeded_behaviors_play_their_golden_engine_steps() {
-    assert_golden(ENGINE_GOLDEN, &golden_text(engine_run));
+    assert_golden("engine_golden.txt", ENGINE_GOLDEN, &golden_text(engine_run));
+}
+
+#[test]
+fn every_option_block_renders_unlike_its_base_config() {
+    let all = cases();
+    let options = all
+        .iter()
+        .filter(|case| case.detail == Detail::Compact && case.label.contains('='));
+    for case in options {
+        let base = run(&base_of(case)).hashes;
+        assert_ne!(run(case).hashes, base, "{} renders as its base", case.label);
+    }
 }

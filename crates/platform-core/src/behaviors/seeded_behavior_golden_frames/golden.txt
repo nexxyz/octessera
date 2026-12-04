@@ -479,14 +479,14 @@ life spawning
   tick 96 frame: ..ASA... .dS.dS.. ...ASS.. ...AA... .AdS.... .ddd.... .dd..... .ASS....
 
 life glider
-  ticks  1-16: 3afe6942 4e6cc5f1 fc6f8c95 619a9753 5bece052 93231c6b 83cc4562 8c7b4906 d6c847aa 85c9eac6 57d7fa96 8fb424a8 2f14c012 2f14c012 2f14c012 2f14c012
-  ticks 17-32: 6b239248 b33a10ef e70e6e7c 65703bb7 473ad9a1 8328da83 a1b68f48 c7876ab5 b46d5ece e7fd791e e7fd791e e7fd791e e7fd791e e7fd791e e7fd791e e7fd791e
-  ticks 33-48: 77ce860e 51561035 054c9cf4 f543d0c6 d8bab33c 8a3222bb 1f6b1186 89c5b17f d419f37f 86794cb4 92b04747 de0f5f15 53f86a33 3ecd64ec 8321602f de283520
-  ticks 49-64: e24e170d ccb4c3d3 d5a312c9 7dbdb2b3 6fe03ce0 7f8c35e0 6acaebc4 cd9aae14 37f71c36 844b028b 9416a936 104c21cd 826cf831 7a48f6b3 e7fd791e e7fd791e
-  ticks 65-80: 77ce860e 51561035 054c9cf4 f543d0c6 d8bab33c 8a3222bb 1f6b1186 89c5b17f d419f37f 86794cb4 92b04747 de0f5f15 53f86a33 3ecd64ec 8321602f de283520
-  ticks 81-96: e24e170d ccb4c3d3 d5a312c9 7dbdb2b3 6fe03ce0 7f8c35e0 6acaebc4 cd9aae14 37f71c36 844b028b 9416a936 104c21cd 826cf831 7a48f6b3 e7fd791e e7fd791e
+  ticks  1-16: 3afe6942 4e6cc5f1 fc6f8c95 619a9753 5bece052 93231c6b 83cc4562 8c7b4906 d6c847aa 85c9eac6 0e36a4f4 fee380b7 c905276c 7374320d 1709a6b7 2176a110
+  ticks 17-32: 2176a110 2176a110 2176a110 2176a110 4543ab30 c8ac3b3b a17a54d2 ce7ffd74 f7136290 f408b32d a4e892d0 a6c57163 1cf55ac5 63150351 6b3e3e28 e18bde8b
+  ticks 33-48: d66d3ed1 06aa7b6e 25f44df8 f3bb3e1e b06ad70f 01c8f5ff 49707853 ac5fff74 697546e7 0acb0702 8caf8756 e52a8acd 84daf422 65cf4001 3c53ab5d a770c645
+  ticks 49-64: a1d0cbee abd06339 1b99575b 301a2064 309a0df4 028a86a7 cd36fc45 90d38277 c8151f83 a96b8415 21cdf7f8 cfe172d5 6e21be35 9a79395f cc184e55 dbd9eaf3
+  ticks 65-80: dbd9eaf3 dbd9eaf3 dbd9eaf3 dbd9eaf3 dbd9eaf3 dbd9eaf3 9e390602 721e63e7 0ed5aba4 5e7a56bd 49d8243e 0b55fad7 abb31043 efcac338 e0d629f8 b585e05a
+  ticks 81-96: 91209d44 875502e5 db14cde0 2aa8c151 b4625d11 d48fd418 155740d8 875395e4 78b0c331 fcd4c563 676a9522 f61c584d f05ca806 d82c29d7 9b8d500f d711dcbc
   tick  8 frame: ........ ........ ........ ..S.AA.. ..SdddS. ....ddS. .....A.. ........
-  tick 96 frame: ........ ........ ........ ........ ........ ........ ........ ........
+  tick 96 frame: .AS..... AdS..... Sd...AS. AS.AASS. ..SSSA.. ...dA... ..S...S. ..SSSSS.
 
 keys
   ticks  1-16: 76c12859 38059130 f4f714f3 b077b238 09a0aa59 ccc5b8c4 ccc5b8c4 ccc5b8c4 707a6afa 76c12859 76c12859 595e90e4 76c12859 76c12859 76c12859 76c12859

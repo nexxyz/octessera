@@ -1,7 +1,8 @@
 //! The runs the golden files record: every behavior that runs on its own at its defaults, Life
 //! spawning and with a glider, each such behavior once per menu option at a value other than its
 //! default, each one firing all its actions, and tap scripts that play, record and draw on Keys,
-//! Looper and Sequencer.
+//! Looper and Sequencer. Option and action blocks follow behavior and menu order, so adding,
+//! removing or moving a menu item shifts every later block in the golden files.
 use crate::behavior::{
     BehaviorActionInput, BehaviorConfigItem, BehaviorConfigItemType, DeviceInput, StepPhase,
 };
@@ -16,8 +17,8 @@ const TAPS: [(usize, (usize, usize)); 2] = [(8, (3, 4)), (24, (6, 1))];
 /// The tick before which a behavior fires its first action, and the ticks between its actions.
 const FIRST_ACTION: usize = 40;
 const ACTION_SPACING: usize = 12;
-/// A glider crosses the grid and leaves it within this many ticks, so Life gets a new one.
-const GLIDER_SPACING: usize = 16;
+/// Life gets a new glider this often; with the taps, every tick of the run has a live cell.
+const GLIDER_SPACING: usize = 10;
 /// Options whose value halfway up changes nothing within the run: caps above what it reaches,
 /// a lifetime longer than it, a reseed floor it never drops under, and a bias whose rolls pick
 /// the same tiles.
@@ -181,6 +182,18 @@ fn option_cases(id: &'static str) -> Vec<Case> {
     cases
 }
 
+/// An option block's run at its behavior's base config, with the same script.
+pub(super) fn base_of(case: &Case) -> Case {
+    let id = case.label.split(' ').next().unwrap();
+    Case {
+        label: format!("{id} base"),
+        behavior: case.behavior,
+        config: Value::Object(base_config(id)),
+        script: case.script.clone(),
+        detail: case.detail,
+    }
+}
+
 fn action_case(id: &'static str) -> Option<Case> {
     let (menu, _) = menu(id);
     let script = taps_and_actions(&menu);
@@ -256,6 +269,16 @@ fn sequencer_script() -> Vec<Step> {
         script.push(release(tick + 1, FirstHalf, tile));
     }
     script
+}
+
+#[test]
+fn every_option_value_names_an_option_of_its_behavior() {
+    for (id, key, _) in OPTION_VALUES {
+        assert!(
+            menu(id).0.iter().any(|item| item.key == key),
+            "{id} has no {key}"
+        );
+    }
 }
 
 fn play_cases() -> Vec<Case> {
