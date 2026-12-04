@@ -354,7 +354,9 @@ fn orange_playing_save_as_uses_shared_worker_and_keeps_audio_pulses_live() {
             },
         ))
         .unwrap();
-    entered_rx.recv_timeout(Duration::from_secs(1)).unwrap();
+    entered_rx
+        .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
+        .expect("store gate entered");
 
     runner.test_focus_menu_item("preset.saveAs.save").unwrap();
     for input in [

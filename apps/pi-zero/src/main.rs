@@ -88,6 +88,8 @@ mod show_hold;
 mod shutdown_signal;
 mod store_fault;
 #[cfg(test)]
+mod test_hang_guard;
+#[cfg(test)]
 mod test_media;
 #[cfg(test)]
 mod test_temp_dir;

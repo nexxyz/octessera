@@ -16,8 +16,6 @@ use serde_json::json;
 #[cfg(board_not_orange)]
 use std::sync::mpsc;
 #[cfg(board_not_orange)]
-use std::time::Duration;
-
 #[cfg(board_not_orange)]
 fn adapter() -> (PiHostAdapter, std::path::PathBuf) {
     let root = crate::test_temp_dir::unique_temp_path("octessera-pi-native-save");
@@ -79,7 +77,9 @@ fn malformed_current_completions_clear_pending_and_stale_success_cannot_clear_re
             },
         ))
         .unwrap();
-    entered_rx.recv_timeout(Duration::from_secs(1)).unwrap();
+    entered_rx
+        .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
+        .expect("store gate entered");
 
     let mut requests = Vec::new();
     for malformed_kind in 0..3 {
@@ -263,7 +263,9 @@ fn playing_manual_default_save_queues_before_worker_serialization_and_reloads() 
             },
         ))
         .unwrap();
-    entered_rx.recv_timeout(Duration::from_secs(1)).unwrap();
+    entered_rx
+        .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
+        .expect("store gate entered");
 
     runner.test_focus_menu_item("default.save").unwrap();
     for input in [

@@ -118,7 +118,7 @@ fn confirm_and_wait_for_load(
         json!({"type":"encoder_press","id":"main"}),
     );
     assert!(!runner.test_confirmation_is_open());
-    let deadline = Instant::now() + Duration::from_secs(2);
+    let deadline = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     while bpm(runner) != json!(expected_bpm) && Instant::now() < deadline {
         handle_deferred_host_work(playback, runner, adapter).unwrap();
         std::thread::sleep(Duration::from_millis(2));

@@ -64,7 +64,12 @@ fn recording_start_seeds_the_last_physical_scene_frame() {
             &worker,
         )
         .is_some());
+    let hung_at = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     while runner.display_scene_pending() {
+        assert!(
+            Instant::now() < hung_at,
+            "the typed scene was never acknowledged"
+        );
         pump.poll(&mut runner);
         std::thread::sleep(Duration::from_millis(1));
     }

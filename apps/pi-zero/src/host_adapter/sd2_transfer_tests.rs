@@ -4,7 +4,6 @@ use playback_runtime::{
     HostMessage, RuntimeErrorCode, RuntimePlatformEffect, RuntimePlatformRequest,
     RuntimeStoreResult,
 };
-use std::time::Duration;
 
 fn assert_sd2_store_error(response: &[HostMessage], message: &str) {
     let [HostMessage::RuntimeResult {
@@ -147,7 +146,9 @@ fn raspberry_sd2_start_answers_a_full_queue_as_a_failed_transfer() {
     };
     let job = crate::platform_service::PlatformJob::new;
     service.enqueue(job(info("gate".into()), gate)).unwrap();
-    entered_rx.recv_timeout(Duration::from_secs(1)).unwrap();
+    entered_rx
+        .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
+        .expect("store gate entered");
     for index in 0..32 {
         let fill = job(
             info(format!("fill-{index}")),

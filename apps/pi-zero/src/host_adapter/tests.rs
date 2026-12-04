@@ -330,8 +330,7 @@ fn wait_for_setup_portal_phase(
     expected_phase: RuntimeSetupPortalPhase,
     expected_suffix: Option<&str>,
 ) {
-    let timeout = Duration::from_secs(5);
-    let deadline = Instant::now() + timeout;
+    let deadline = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     let mut responses = Vec::new();
     let mut found = false;
     while Instant::now() < deadline {
@@ -383,7 +382,7 @@ fn wait_for_setup_portal_phase(
     }
     assert!(
         found,
-        "timed out after {timeout:?} waiting for pi-setup revision 2 {expected_phase:?} status; drained responses: {responses:?}"
+        "timed out waiting for pi-setup revision 2 {expected_phase:?} status; drained responses: {responses:?}"
     );
 }
 

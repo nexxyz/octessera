@@ -71,7 +71,7 @@ fn wait_for_setup_status(
     loop {
         let result = service
             .results
-            .recv_timeout(crate::pi_store_test_support::STORE_WORKER_HANG_GUARD)
+            .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
             .expect("setup portal worker did not publish the status");
         if matches!(
             result,

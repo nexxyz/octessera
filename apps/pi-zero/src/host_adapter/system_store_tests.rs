@@ -6,7 +6,6 @@ use playback_runtime::{
 use serde_json::json;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::Duration;
 
 fn adapter(label: &str) -> (PiHostAdapter, PathBuf) {
     let root =
@@ -164,7 +163,9 @@ fn system_save_reports_identified_queue_full_failure() {
             },
         ))
         .unwrap();
-    entered_rx.recv_timeout(Duration::from_secs(1)).unwrap();
+    entered_rx
+        .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
+        .expect("store gate entered");
     for index in 0..32 {
         adapter
             .core

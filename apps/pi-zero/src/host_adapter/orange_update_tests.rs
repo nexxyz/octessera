@@ -82,7 +82,7 @@ fn orange_update_effects_use_the_native_updater_worker() {
         assert!(response.is_empty());
         assert!(!adapter.shutdown_pending());
 
-        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        let deadline = std::time::Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
         let mut results = Vec::new();
         while results.is_empty() && std::time::Instant::now() < deadline {
             results.extend(adapter.drain_platform_results(8));

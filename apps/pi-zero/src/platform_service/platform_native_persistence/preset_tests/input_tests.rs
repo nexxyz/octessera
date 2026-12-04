@@ -3,6 +3,7 @@
 use super::*;
 use playback_runtime::{RuntimePlatformEffect, RuntimeTransportState};
 use std::sync::mpsc;
+use std::time::Duration;
 
 fn input(
     playback: &mut PlaybackRuntime,
@@ -112,7 +113,9 @@ fn gate_worker(host: &crate::host_adapter::PiHostAdapter) -> mpsc::Sender<()> {
             },
         ))
         .unwrap();
-    entered_rx.recv_timeout(Duration::from_secs(1)).unwrap();
+    entered_rx
+        .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
+        .expect("store gate entered");
     release_tx
 }
 

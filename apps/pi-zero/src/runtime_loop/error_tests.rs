@@ -128,7 +128,12 @@ fn advance_until_presented(
     adapter: &mut PiHostAdapter,
     worker: &RenderWorker,
 ) {
+    let hung_at = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     while state.scheduler.snapshot_unpresented(playback) {
+        assert!(
+            Instant::now() < hung_at,
+            "snapshot revision was never presented"
+        );
         assert!(!crate::runtime_loop::maybe_advance_runtime(
             state,
             playback,
@@ -145,7 +150,8 @@ fn wait_for_latest_frame(
     audio: &crate::audio::AudioService,
     matches: impl Fn(u64, &[u8]) -> bool,
 ) -> (u64, Vec<u8>) {
-    loop {
+    let hung_at = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
+    while Instant::now() < hung_at {
         if let Some((revision, pixels)) = audio.latest_physical_oled_frame() {
             if matches(revision, &pixels) {
                 return (revision, pixels.to_vec());
@@ -153,6 +159,7 @@ fn wait_for_latest_frame(
         }
         std::thread::sleep(Duration::from_millis(1));
     }
+    panic!("render worker did not accept the expected physical OLED frame");
 }
 
 struct NoPowerBoard;

@@ -2,8 +2,6 @@ use super::*;
 
 #[test]
 fn restore_barrier_cancels_store_writes_already_waiting_in_worker() {
-    use std::time::Duration;
-
     let root = crate::test_temp_dir::unique_temp_path("octessera-platform-restore-barrier");
     let store = root.join("store");
     let service = PiPlatformService::new(store.clone(), root.join("samples"));
@@ -37,7 +35,9 @@ fn restore_barrier_cancels_store_writes_already_waiting_in_worker() {
             },
         ))
         .unwrap();
-    entered_rx.recv_timeout(Duration::from_secs(1)).unwrap();
+    entered_rx
+        .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
+        .expect("store gate entered");
     service
         .enqueue(PlatformJob::new(
             RuntimePlatformRequest::new(
@@ -270,7 +270,9 @@ fn native_default_queue_rejection_clears_pending_and_allows_retry() {
             },
         ))
         .unwrap();
-    entered_rx.recv_timeout(Duration::from_secs(1)).unwrap();
+    entered_rx
+        .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
+        .expect("store gate entered");
     for index in 0..32 {
         adapter
             .core
@@ -332,7 +334,7 @@ fn native_default_queue_rejection_clears_pending_and_allows_retry() {
         Some(retry.clone())
     );
 
-    let deadline = Instant::now() + Duration::from_secs(2);
+    let deadline = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     let mut saved = false;
     while Instant::now() < deadline && !saved {
         for message in adapter.drain_platform_results_for_runner(&mut runner, 4) {
@@ -445,7 +447,7 @@ fn a_store_write_stamped_with_the_restore_generation_is_cancelled_while_restore_
         ))
         .unwrap();
     entered_rx
-        .recv_timeout(crate::pi_store_test_support::STORE_WORKER_HANG_GUARD)
+        .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
         .unwrap();
     let mut payload = restored.clone();
     payload["runtimeConfig"]["transport"]["bpm"] = serde_json::json!(99);

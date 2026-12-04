@@ -14,7 +14,7 @@ fn save_as_through_menu(rig: &mut Rig) {
             json!({"type":"encoder_press","id":"main"}),
         ],
     );
-    let deadline = Instant::now() + Duration::from_secs(6);
+    let deadline = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     while !rig.root.join("store/patches").is_dir() && Instant::now() < deadline {
         tick(rig);
         std::thread::sleep(Duration::from_millis(50));
@@ -78,7 +78,7 @@ fn tick(rig: &mut Rig) {
 }
 
 fn wait_for_default_bpm(rig: &mut Rig, bpm: &serde_json::Value) -> bool {
-    let deadline = Instant::now() + Duration::from_secs(6);
+    let deadline = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     while Instant::now() < deadline {
         tick(rig);
         if saved_bpm(rig) == *bpm {
@@ -144,7 +144,7 @@ fn with_auto_save_on_the_factory_patch_after_the_empty_patch_is_saved_as_the_def
     assert_ne!(factory, json!("none"));
 
     confirm_menu_item(&mut rig, "system.clearAll");
-    let deadline = Instant::now() + Duration::from_secs(6);
+    let deadline = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     while behavior(&rig) != json!("none") && Instant::now() < deadline {
         tick(&mut rig);
         std::thread::sleep(Duration::from_millis(50));
@@ -152,7 +152,7 @@ fn with_auto_save_on_the_factory_patch_after_the_empty_patch_is_saved_as_the_def
     assert_eq!(behavior(&rig), json!("none"));
 
     confirm_menu_item(&mut rig, "factory.load");
-    let deadline = Instant::now() + Duration::from_secs(6);
+    let deadline = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     while behavior(&rig) == json!("none") && Instant::now() < deadline {
         tick(&mut rig);
         std::thread::sleep(Duration::from_millis(50));

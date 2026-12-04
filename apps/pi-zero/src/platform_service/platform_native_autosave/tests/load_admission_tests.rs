@@ -21,7 +21,9 @@ fn queued_native_autosave_blocks_default_load_until_its_write_finishes() {
             },
         ))
         .unwrap();
-    entered_rx.recv_timeout(Duration::from_secs(1)).unwrap();
+    entered_rx
+        .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
+        .expect("store gate entered");
 
     let payload = runner
         .capture_config_snapshot()
@@ -80,7 +82,9 @@ fn queued_native_manual_default_save_blocks_default_load_until_its_write_finishe
             },
         ))
         .unwrap();
-    entered_rx.recv_timeout(Duration::from_secs(1)).unwrap();
+    entered_rx
+        .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
+        .expect("store gate entered");
 
     let payload = runner
         .capture_config_snapshot()

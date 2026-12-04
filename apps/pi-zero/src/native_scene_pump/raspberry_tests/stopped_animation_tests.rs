@@ -80,8 +80,10 @@ fn stopped_animation_steps_reach_the_oled_as_scene_captures_without_runtime_snap
     let raster_revision = playback.oled_frame_revision();
     let captures = state.native_scenes.capture_count;
 
+    let hung_at = input_at + crate::test_hang_guard::TEST_HANG_GUARD;
     let mut first_capture_at = None;
-    while input_at.elapsed() < Duration::from_millis(400) {
+    while first_capture_at.is_none() || input_at.elapsed() < Duration::from_millis(400) {
+        assert!(Instant::now() < hung_at, "the move never reached the OLED");
         advance(
             &mut state,
             &mut playback,
@@ -89,14 +91,14 @@ fn stopped_animation_steps_reach_the_oled_as_scene_captures_without_runtime_snap
             &mut adapter,
             &worker,
         );
-        if state.native_scenes.capture_count > captures {
-            first_capture_at.get_or_insert_with(Instant::now);
+        if first_capture_at.is_none() && state.native_scenes.capture_count > captures {
+            first_capture_at = Some(Instant::now());
+            assert_eq!(playback.last_snapshot_revision(), snapshot_revision);
+            assert_eq!(playback.oled_frame_revision(), raster_revision);
         }
     }
 
-    assert_eq!(playback.last_snapshot_revision(), snapshot_revision);
-    assert_eq!(playback.oled_frame_revision(), raster_revision);
-    let first_capture_at = first_capture_at.expect("the move reaches the OLED");
+    let first_capture_at = first_capture_at.unwrap();
     if first_capture_at.duration_since(input_at) < Duration::from_millis(30) {
         assert!(
             state.native_scenes.capture_count >= captures + 2,
@@ -161,6 +163,7 @@ fn a_long_layer_toast_scrolls_on_the_oled_while_stopped() {
     let first_window = shown_toast(&playback);
     assert!(!first_window.is_empty(), "the layer switch shows its toast");
     let mut scroll_captures = 0;
+    let mut scrolled_windows = std::collections::HashSet::new();
     let mut captures = state.native_scenes.capture_count;
     while scroll_captures < 4 && !shown_toast(&playback).is_empty() {
         advance(
@@ -175,6 +178,7 @@ fn a_long_layer_toast_scrolls_on_the_oled_while_stopped() {
             let window = shown_toast(&playback);
             if !window.is_empty() && window != first_window {
                 scroll_captures += 1;
+                scrolled_windows.insert(window);
             }
         }
     }
@@ -182,6 +186,10 @@ fn a_long_layer_toast_scrolls_on_the_oled_while_stopped() {
     assert!(
         scroll_captures >= 4,
         "the scroll steps after the start pause reach the OLED: {scroll_captures}"
+    );
+    assert!(
+        scrolled_windows.len() >= 2,
+        "the OLED shows the toast moving: {scrolled_windows:?}"
     );
     worker.abort().unwrap();
     let _ = std::fs::remove_dir_all(root);

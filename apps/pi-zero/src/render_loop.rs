@@ -33,16 +33,17 @@ const INITIAL_RENDER_ACK_TIMEOUT: Duration = Duration::from_millis(750);
 pub struct RenderWorker {
     state: Arc<(Mutex<RenderState>, Condvar)>,
     worker: Arc<Mutex<Option<thread::JoinHandle<()>>>>,
+    #[cfg(test)]
     bounded_acks: bool,
 }
 
 impl RenderWorker {
     fn ack_timeout(&self, deadline: Duration) -> Duration {
-        if self.bounded_acks {
-            deadline
-        } else {
-            Duration::MAX
+        #[cfg(test)]
+        if !self.bounded_acks {
+            return crate::test_hang_guard::TEST_HANG_GUARD;
         }
+        deadline
     }
 
     #[cfg(all(test, board_not_orange))]
@@ -172,6 +173,7 @@ impl RenderWorker {
         Self {
             state,
             worker: Arc::new(Mutex::new(Some(worker))),
+            #[cfg(test)]
             bounded_acks: true,
         }
     }

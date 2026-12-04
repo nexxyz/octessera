@@ -1,3 +1,4 @@
+use crate::test_hang_guard::TEST_HANG_GUARD;
 use playback_runtime::{split_system_patch_documents, SystemPatchDocuments};
 use serde_json::Value;
 use std::path::Path;
@@ -18,16 +19,12 @@ pub(crate) fn write_pair(store_dir: &Path, full_config: &Value) -> SystemPatchDo
     documents
 }
 
-/// How long a test waits on the store worker before calling it hung. The worker runs at nice 10 on
-/// Linux, so a loaded machine can hold a job off for seconds; this bound is not a timing budget.
-pub(crate) const STORE_WORKER_HANG_GUARD: std::time::Duration = std::time::Duration::from_secs(60);
-
 /// Returns once the store worker has finished every job queued so far, with their results ready to
 /// drain. A test that filled the job queue gets its barrier in as soon as the worker makes room.
 pub(crate) fn wait_for_store_worker(service: &crate::platform_service::PiPlatformService) {
-    let hung_at = std::time::Instant::now() + STORE_WORKER_HANG_GUARD;
+    let hung_at = std::time::Instant::now() + TEST_HANG_GUARD;
     loop {
-        match service.wait_for_queued_jobs(STORE_WORKER_HANG_GUARD) {
+        match service.wait_for_queued_jobs(TEST_HANG_GUARD) {
             Ok(()) => return,
             Err(error)
                 if error.contains("queue is full") && std::time::Instant::now() < hung_at =>

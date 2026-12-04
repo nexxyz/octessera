@@ -134,7 +134,7 @@ fn system_info_does_not_wait_for_store_lock() {
             PlatformJobKind::SystemInfo,
         ))
         .unwrap();
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+    let deadline = std::time::Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     let mut found = false;
     while !found && std::time::Instant::now() < deadline {
         found = service.drain_results(4).into_iter().any(|message| {
@@ -213,7 +213,7 @@ fn a_running_update_does_not_hold_back_store_jobs() {
         .expect("store job waited behind the update");
 
     release_tx.send(()).unwrap();
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+    let deadline = std::time::Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     let mut found = false;
     while !found && std::time::Instant::now() < deadline {
         found = service.drain_results(4).into_iter().any(|message| {
@@ -234,7 +234,7 @@ fn a_running_update_does_not_hold_back_store_jobs() {
 }
 
 fn wait_for_update_status(service: &PiPlatformService, id: &str) -> Option<(bool, String)> {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+    let deadline = std::time::Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     while std::time::Instant::now() < deadline {
         for message in service.drain_results(4) {
             if let HostMessage::RuntimeResult {
@@ -325,7 +325,7 @@ fn waiting_for_queued_jobs_hands_their_results_to_the_next_drain() {
         ))
         .unwrap();
     service
-        .wait_for_queued_jobs(std::time::Duration::from_secs(5))
+        .wait_for_queued_jobs(crate::test_hang_guard::TEST_HANG_GUARD)
         .unwrap();
     assert!(service.results.try_recv().is_err());
     assert!(service.drain_results(4).into_iter().any(|message| matches!(
@@ -372,7 +372,7 @@ fn a_store_save_queues_while_the_worker_holds_the_store_lock() {
         let _ = queued_tx.send(queued);
     });
 
-    let queued = queued_rx.recv_timeout(Duration::from_secs(1));
+    let queued = queued_rx.recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD);
 
     release_tx.send(()).unwrap();
     holder.join().unwrap();

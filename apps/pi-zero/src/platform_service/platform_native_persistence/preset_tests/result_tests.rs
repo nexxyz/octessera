@@ -29,7 +29,9 @@ fn stale_preset_result_does_not_attach_catalog_or_clear_newer_rename() {
             },
         ))
         .unwrap();
-    entered_rx.recv_timeout(Duration::from_secs(1)).unwrap();
+    entered_rx
+        .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
+        .expect("store gate entered");
 
     let old = enqueue_preset(
         &service,

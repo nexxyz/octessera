@@ -79,7 +79,10 @@ fn orange_default_load_runs_native_patch_and_audio_sample_parity() {
         )
         .unwrap();
     let full_config = loop {
-        match control_rx.recv_timeout(Duration::from_secs(1)).unwrap() {
+        match control_rx
+            .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
+            .expect("audio control request")
+        {
             AudioPrepRequest::FullConfig(full) => break full,
             AudioPrepRequest::Owner(_) => {}
             AudioPrepRequest::SamplePreview(_) => panic!("unexpected sample preview"),

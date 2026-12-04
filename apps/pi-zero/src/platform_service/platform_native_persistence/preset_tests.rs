@@ -5,7 +5,6 @@ use playback_runtime::{
 };
 use serde_json::json;
 use std::path::PathBuf;
-use std::time::Duration;
 
 #[cfg(test)]
 mod input_tests;
@@ -242,7 +241,9 @@ fn preset_queue_rejection_and_restore_generation_never_delete_rename_source() {
             },
         ))
         .unwrap();
-    entered_rx.recv_timeout(Duration::from_secs(1)).unwrap();
+    entered_rx
+        .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
+        .expect("store gate entered");
     for index in 0..32 {
         service
             .enqueue(crate::platform_service::PlatformJob::new(

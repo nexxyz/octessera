@@ -35,7 +35,9 @@ fn queue_failure_returns_an_identified_error_without_retrying() {
             },
         ))
         .unwrap();
-    entered_rx.recv_timeout(Duration::from_secs(1)).unwrap();
+    entered_rx
+        .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
+        .expect("store gate entered");
     let mut completed = Vec::new();
     for index in 0..32 {
         let (completed_tx, completed_rx) = crate::runtime_handoff::bounded(1);

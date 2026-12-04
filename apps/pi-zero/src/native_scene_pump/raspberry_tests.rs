@@ -129,7 +129,9 @@ fn held_worker_does_not_recapture_in_flight_generation_and_submits_new_expiry() 
         )
         .unwrap();
     scheduler.record_native_scene_capture(first_capture, playback.last_snapshot_revision());
-    entered.recv().unwrap();
+    entered
+        .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
+        .expect("render gate entered");
     assert_eq!(pump.capture_count, 1);
     assert_eq!(
         runner.pending_display_scene_generation(),
@@ -210,7 +212,12 @@ fn held_worker_does_not_recapture_in_flight_generation_and_submits_new_expiry() 
     assert_eq!(pump.capture_count, 2);
     release.send(()).unwrap();
 
+    let hung_at = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     while runner.display_scene_pending() {
+        assert!(
+            Instant::now() < hung_at,
+            "the expiry scene was never acknowledged"
+        );
         pump.poll(&mut runner);
         std::thread::sleep(Duration::from_millis(1));
     }
@@ -231,7 +238,12 @@ fn held_worker_does_not_recapture_in_flight_generation_and_submits_new_expiry() 
         .unwrap();
     scheduler.record_native_scene_capture(refresh_capture, playback.last_snapshot_revision());
     assert_eq!(pump.capture_count, 3);
+    let hung_at = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     while pump.generation.is_some() {
+        assert!(
+            Instant::now() < hung_at,
+            "the refresh scene was never acknowledged"
+        );
         pump.poll(&mut runner);
         std::thread::sleep(Duration::from_millis(1));
     }

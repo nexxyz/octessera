@@ -12,7 +12,7 @@ use realtime_engine::synth::AudioLoadStatus;
 use rodio_engine_source::{event_queue, AudioLoadStatusSender, EngineEvent, EngineSource};
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 #[test]
 fn orange_jack_status_reaches_the_runtime_snapshot_and_oled() {
@@ -40,7 +40,7 @@ fn orange_jack_status_reaches_the_runtime_snapshot_and_oled() {
             at: None,
         })
         .unwrap();
-    let status_deadline = Instant::now() + Duration::from_secs(1);
+    let status_deadline = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     while Instant::now() < status_deadline
         && !playback
             .last_snapshot()

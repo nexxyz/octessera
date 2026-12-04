@@ -120,7 +120,8 @@ fn flush(rig: &mut Rig, now: Instant) {
 }
 
 fn finished_operation(rig: &mut Rig, operation: RuntimeOperation) -> Vec<HostMessage> {
-    for _ in 0..1000 {
+    let hung_at = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
+    while Instant::now() < hung_at {
         let messages = rig
             .adapter
             .core

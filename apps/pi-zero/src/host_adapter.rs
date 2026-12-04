@@ -133,7 +133,7 @@ impl PiHostAdapter {
 
     #[cfg(test)]
     pub(crate) fn await_recording_status(&self) -> RuntimeStoreResult {
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        let deadline = std::time::Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
         loop {
             if let Some(result) = self.poll_recording_status() {
                 return result;

@@ -1,4 +1,6 @@
 use super::*;
+#[cfg(board_not_orange)]
+use crate::test_hang_guard::TEST_HANG_GUARD;
 use playback_runtime::{oled_frame::OledPresentationMetrics, NativeRunner, NativeRunnerConfig};
 #[cfg(board_not_orange)]
 use playback_runtime::{
@@ -157,7 +159,7 @@ fn native_worker_returns_physically_accepted_typed_frame() {
     let ack = worker
         .publish_native_scene(scene, OledPresentationMetrics::default(), None)
         .unwrap();
-    let accepted = ack.recv().unwrap();
+    let accepted = ack.recv_timeout(TEST_HANG_GUARD).expect("typed frame ack");
     assert_eq!(accepted.generation, generation);
     assert!(accepted.result.is_ok());
     let revision = accepted.frame_revision.unwrap();
@@ -184,7 +186,11 @@ fn native_worker_sends_master_contrast_once_per_brightness_change() {
         let ack = worker
             .publish_native_scene(scene, OledPresentationMetrics::default(), None)
             .unwrap();
-        assert!(ack.recv().unwrap().result.is_ok());
+        assert!(ack
+            .recv_timeout(TEST_HANG_GUARD)
+            .expect("contrast scene ack")
+            .result
+            .is_ok());
     };
     publish(&mut runner);
     publish(&mut runner);
@@ -247,7 +253,9 @@ fn unchanged_scene_generation_is_acknowledged_without_a_new_frame_revision() {
     let first_ack = worker
         .publish_native_scene(first, OledPresentationMetrics::default(), None)
         .unwrap();
-    let accepted_first = first_ack.recv().unwrap();
+    let accepted_first = first_ack
+        .recv_timeout(TEST_HANG_GUARD)
+        .expect("first scene ack");
     assert!(accepted_first.result.is_ok());
 
     playback
@@ -263,7 +271,9 @@ fn unchanged_scene_generation_is_acknowledged_without_a_new_frame_revision() {
     let second_ack = worker
         .publish_native_scene(second, OledPresentationMetrics::default(), None)
         .unwrap();
-    let accepted_second = second_ack.recv().unwrap();
+    let accepted_second = second_ack
+        .recv_timeout(TEST_HANG_GUARD)
+        .expect("second scene ack");
 
     assert_ne!(first_generation, second_generation);
     assert_eq!(accepted_second.generation, second_generation);
@@ -298,7 +308,9 @@ fn native_to_terminal_source_revision_collision_acknowledges_preserving_teardown
     let native_ack = worker
         .publish_native_scene(scene, OledPresentationMetrics::default(), None)
         .unwrap();
-    let accepted = native_ack.recv().unwrap();
+    let accepted = native_ack
+        .recv_timeout(TEST_HANG_GUARD)
+        .expect("native scene ack");
     assert!(accepted.result.is_ok());
 
     worker
@@ -339,7 +351,9 @@ fn worker_submits_accepted_native_frame_to_existing_audio_recording_ingress() {
     let ack = worker
         .publish_native_scene(scene, OledPresentationMetrics::default(), None)
         .unwrap();
-    let result = ack.recv().unwrap();
+    let result = ack
+        .recv_timeout(TEST_HANG_GUARD)
+        .expect("recorded scene ack");
     assert!(result.result.is_ok());
     assert!(result.frame_revision.is_some());
     let mut sentinel = media_recording::LedColors::DARK;
@@ -349,7 +363,11 @@ fn worker_submits_accepted_native_frame_to_existing_audio_recording_ingress() {
     let ack = worker
         .publish_native_scene(unchanged_oled, OledPresentationMetrics::default(), None)
         .unwrap();
-    assert!(ack.recv().unwrap().result.is_ok());
+    assert!(ack
+        .recv_timeout(TEST_HANG_GUARD)
+        .expect("second recorded scene ack")
+        .result
+        .is_ok());
     assert_ne!(audio.latest_led_colors(), Some(sentinel));
     audio.test_push_recording_samples(&vec![0; 8_820]).unwrap();
     let recording = audio.stop_recording_with_outcome().unwrap().unwrap();
@@ -419,7 +437,9 @@ fn blocked_worker_publishes_beat_onset_then_expiry_without_blocking_scene_submit
     let onset_ack = worker
         .publish_native_scene(onset, OledPresentationMetrics::default(), None)
         .unwrap();
-    entered_rx.recv().unwrap();
+    entered_rx
+        .recv_timeout(TEST_HANG_GUARD)
+        .expect("render gate entered");
 
     std::thread::sleep(Duration::from_millis(20));
     let pulse_before = playback.last_status().unwrap().current_ppqn_pulse;
@@ -439,7 +459,9 @@ fn blocked_worker_publishes_beat_onset_then_expiry_without_blocking_scene_submit
     assert!(playback.last_status().unwrap().current_ppqn_pulse > pulse_before);
     assert!(onset_ack.try_recv().is_err());
     release_tx.send(()).unwrap();
-    let onset_frame = onset_ack.recv().unwrap();
+    let onset_frame = onset_ack
+        .recv_timeout(TEST_HANG_GUARD)
+        .expect("onset scene ack");
 
     std::thread::sleep(Duration::from_millis(220));
     let expiry_messages = runner
@@ -458,7 +480,9 @@ fn blocked_worker_publishes_beat_onset_then_expiry_without_blocking_scene_submit
     let expiry_ack = worker
         .publish_native_scene(expiry, OledPresentationMetrics::default(), None)
         .unwrap();
-    let expiry_frame = expiry_ack.recv().unwrap();
+    let expiry_frame = expiry_ack
+        .recv_timeout(TEST_HANG_GUARD)
+        .expect("expiry scene ack");
     assert_eq!(onset_frame.generation, onset_generation);
     assert_eq!(expiry_frame.generation, expiry_generation);
     assert!(onset_frame.result.is_ok());

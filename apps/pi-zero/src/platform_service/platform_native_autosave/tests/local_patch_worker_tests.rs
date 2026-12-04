@@ -19,7 +19,9 @@ fn gate_worker(service: &PiPlatformService) -> mpsc::Sender<()> {
             },
         ))
         .unwrap();
-    entered_rx.recv_timeout(Duration::from_secs(1)).unwrap();
+    entered_rx
+        .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
+        .expect("store gate entered");
     release_tx
 }
 

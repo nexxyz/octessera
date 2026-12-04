@@ -135,8 +135,8 @@ fn default_load_rejects_queued_legacy_save_without_cancelling_it() {
         ))
         .unwrap();
     entered_rx
-        .recv_timeout(std::time::Duration::from_secs(1))
-        .unwrap();
+        .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
+        .expect("store gate entered");
     let mut payload = documents.patch;
     payload["runtimeConfig"]["transport"]["bpm"] = serde_json::json!(111);
     service
@@ -169,7 +169,7 @@ fn default_load_rejects_queued_legacy_save_without_cancelling_it() {
         "System Load must not be blocked by a patch save"
     );
     release_tx.send(()).unwrap();
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    let deadline = std::time::Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     let mut completed = false;
     while std::time::Instant::now() < deadline && !completed {
         completed = service.drain_results(4).iter().any(|message| {
@@ -229,8 +229,8 @@ fn named_preset_load_rejects_queued_named_save_without_cancelling_it() {
         ))
         .unwrap();
     entered_rx
-        .recv_timeout(std::time::Duration::from_secs(1))
-        .unwrap();
+        .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
+        .expect("store gate entered");
     let mut payload = documents.patch;
     payload["runtimeConfig"]["transport"]["bpm"] = serde_json::json!(111);
     service
@@ -257,7 +257,7 @@ fn named_preset_load_rejects_queued_named_save_without_cancelling_it() {
         "Save pending, try again"
     );
     release_tx.send(()).unwrap();
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    let deadline = std::time::Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     let mut completed = false;
     while std::time::Instant::now() < deadline && !completed {
         completed = service.drain_results(4).iter().any(|message| {
@@ -318,8 +318,8 @@ fn system_save_runs_off_thread_and_returns_one_identified_completion() {
         ))
         .unwrap();
     entered_rx
-        .recv_timeout(std::time::Duration::from_secs(1))
-        .unwrap();
+        .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
+        .expect("store gate entered");
     service
         .enqueue(PlatformJob::new(
             RuntimePlatformRequest::new(
@@ -340,7 +340,7 @@ fn system_save_runs_off_thread_and_returns_one_identified_completion() {
     );
     release_tx.send(()).unwrap();
 
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    let deadline = std::time::Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     let mut completions = Vec::new();
     while std::time::Instant::now() < deadline && completions.is_empty() {
         completions.extend(service.drain_results(4));
@@ -385,8 +385,8 @@ fn queued_system_save_is_cancelled_by_restore_generation() {
         ))
         .unwrap();
     entered_rx
-        .recv_timeout(std::time::Duration::from_secs(1))
-        .unwrap();
+        .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
+        .expect("store gate entered");
     service
         .enqueue(PlatformJob::new(
             RuntimePlatformRequest::new(
@@ -403,7 +403,7 @@ fn queued_system_save_is_cancelled_by_restore_generation() {
         .unwrap();
     service.store_write_barrier.invalidate();
     release_tx.send(()).unwrap();
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    let deadline = std::time::Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     let mut completion = None;
     while std::time::Instant::now() < deadline && completion.is_none() {
         completion = service.drain_results(4).into_iter().find(|message| {

@@ -84,7 +84,7 @@ fn initial_ack_and_handoff_complete_before_blocking_hdmi_failure_and_retry() {
         .try_recv()
         .expect_err("HDMI attempt began before the initial OLED acknowledgement");
     let oled_ack = result_rx
-        .recv()
+        .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
         .expect("initial OLED acknowledgement did not complete");
     assert_eq!(oled_ack, Ok(()));
     publish.join().unwrap();
@@ -97,13 +97,13 @@ fn initial_ack_and_handoff_complete_before_blocking_hdmi_failure_and_retry() {
             .unwrap();
     });
     let handoff_result = handoff_result_rx
-        .recv()
+        .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
         .expect("first-menu handoff acknowledgement did not complete");
     assert_eq!(handoff_result, Ok(()));
     handoff.join().unwrap();
 
     entered_rx
-        .recv()
+        .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
         .expect("HDMI worker did not reach its blocking open after handoff");
     {
         let (lock, ready) = &*release;
@@ -112,7 +112,7 @@ fn initial_ack_and_handoff_complete_before_blocking_hdmi_failure_and_retry() {
     }
 
     entered_rx
-        .recv()
+        .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
         .expect("HDMI retry did not retain its retry deadline");
     worker.abort().unwrap();
 }
