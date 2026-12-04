@@ -163,18 +163,22 @@ fn a_one_shot_retrig_longer_than_its_spacing_stays_evenly_spaced() {
 fn a_one_shot_retrig_gives_every_hit_the_same_gate() {
     for midi in [true, false] {
         let host = second_step(&mut ratcheting_runner(midi, 7, 25));
-        let ons = midi_stamps(&host, 0x90);
-        let mut offs = midi_stamps(&host, 0x80);
-        offs.sort();
-        assert!(
-            ons.len() >= 8 && offs.len() >= 8,
-            "midi {midi}: {ons:?} {offs:?}"
-        );
-        for hit in 0..8 {
-            assert_eq!(offs[hit] - ons[hit], MS * 25, "midi {midi}: hit {hit}");
-            if hit < 7 {
-                assert!(offs[hit] < ons[hit + 1], "midi {midi}: hit {hit}");
-            }
+        // The wire's order: by stamp, then, as the sender keeps it, by hand-over.
+        let mut on_wire = host
+            .midi_messages
+            .iter()
+            .zip(&host.midi_message_at)
+            .enumerate()
+            .map(|(handed, (bytes, at))| (at.unwrap(), handed, bytes[0] & 0xF0))
+            .filter(|(_, _, status)| matches!(status, 0x80 | 0x90))
+            .collect::<Vec<_>>();
+        on_wire.sort();
+        assert!(on_wire.len() >= 16, "midi {midi}: {on_wire:?}");
+        for (hit, pair) in on_wire.chunks(2).take(8).enumerate() {
+            let [(on, _, 0x90), (off, _, 0x80)] = pair else {
+                panic!("midi {midi}: hit {hit} is not a note-on then its note-off: {on_wire:?}");
+            };
+            assert_eq!(*off - *on, MS * 25, "midi {midi}: hit {hit}");
         }
     }
 }

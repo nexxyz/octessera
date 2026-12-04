@@ -146,20 +146,33 @@ fn wire(case: Case) -> (Vec<Instant>, Vec<Instant>) {
             .unwrap();
         left.resize(host.midi_messages.len(), host.clock.unwrap());
     }
-    let times = |status: u8| {
-        let messages = host.midi_messages.iter().zip(&host.midi_message_at);
-        let mut times = messages
-            .zip(&left)
-            .filter(|((bytes, _), _)| bytes.starts_with(&[status, 62]))
-            .map(|((_, at), handed)| at.map_or(*handed, |at| at.max(*handed)))
-            .collect::<Vec<_>>();
-        times.sort();
-        times
-    };
-    let (ons, offs) = (times(0x92), times(0x82));
+    // The wire's order: by when each leaves, then, as the sender keeps it, by hand-over.
+    let mut on_wire = host
+        .midi_messages
+        .iter()
+        .zip(&host.midi_message_at)
+        .zip(&left)
+        .enumerate()
+        .filter(|(_, ((bytes, _), _))| bytes[1..].starts_with(&[62]))
+        .map(|(handed, ((bytes, at), left))| {
+            (at.map_or(*left, |at| at.max(*left)), handed, bytes[0])
+        })
+        .collect::<Vec<_>>();
+    on_wire.sort();
     let notes = 1 + usize::from(case.cut_by_note_on);
-    assert_eq!((ons.len(), offs.len()), (notes, notes), "{ons:?} {offs:?}");
-    (ons, offs)
+    let statuses = on_wire.iter().map(|(_, _, status)| *status);
+    assert!(
+        statuses.eq([0x92, 0x82].repeat(notes)),
+        "each note-off leaves after its note-on and before the next: {on_wire:?}"
+    );
+    let times = |status: u8| {
+        on_wire
+            .iter()
+            .filter(|(_, _, sent)| *sent == status)
+            .map(|(at, _, _)| *at)
+            .collect::<Vec<_>>()
+    };
+    (times(0x92), times(0x82))
 }
 
 /// How long the first note sounds on the wire.
@@ -218,7 +231,6 @@ fn an_unstamped_one_shot_midi_note_struck_again_before_a_stall_ends_before_the_n
         ..unstamped(true, 25_000)
     };
     let (ons, offs) = wire(case);
-    assert!(offs[0] <= ons[1], "{ons:?} {offs:?}");
     let gate = offs[0] - ons[0];
     assert!(gate.abs_diff(GATE) <= MS, "{gate:?}");
 }
