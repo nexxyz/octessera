@@ -28,8 +28,8 @@ are in [`board-profiles.md`](board-profiles.md).
   owns the Jack stream. A Jack stream error is terminal on both boards: the
   recovery lets go of the playing engine, tells the runner the internal audio
   went silent (so a sample preview's mark ends with its sound), and the board
-  loop ends with the Jack audio fault (the Raspberry fault screen; the Orange
-  service restarts). The same path can reopen a lost stream, up to three tries,
+  loop writes the pending autosave, as on a stop signal, and ends with the Jack
+  audio fault (the Raspberry fault screen; the Orange service restarts). The same path can reopen a lost stream, up to three tries,
   but only for a health that reports the loss as recoverable, which the Jack's
   does not. Per-board hooks otherwise cover only the fault presentation and what
   a power request does.

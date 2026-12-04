@@ -34,6 +34,33 @@ impl BoardLoop for InterruptedBoard {
     }
 }
 
+struct LostStreamBoard;
+
+impl BoardLoop for LostStreamBoard {
+    fn service_audio(
+        &mut self,
+        _playback: &mut PlaybackRuntime,
+        _runner: &mut NativeRunner,
+        _adapter: &mut PiHostAdapter,
+    ) -> Result<(), String> {
+        Err("required Jack audio stream faulted".into())
+    }
+
+    fn handle_power_request(
+        &mut self,
+        _playback: &PlaybackRuntime,
+        _runner: &mut NativeRunner,
+        _adapter: &mut PiHostAdapter,
+        _render_worker: &RenderWorker,
+    ) -> bool {
+        false
+    }
+
+    fn interrupted(&self) -> bool {
+        false
+    }
+}
+
 struct EditedStore {
     root: std::path::PathBuf,
     default_path: std::path::PathBuf,
@@ -405,6 +432,53 @@ fn a_termination_signal_applies_a_deferred_menu_edit_and_saves_it() {
     let saved: Value = serde_json::from_slice(&std::fs::read(&default_path).unwrap()).unwrap();
     assert_eq!(saved, runner_patch(&runner));
     assert_ne!(layer_name(&saved), layer_name(&edited));
+    worker.abort().unwrap();
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[test]
+fn a_lost_audio_stream_writes_the_coalesced_autosave_before_the_loop_fails() {
+    let EditedStore {
+        root,
+        default_path,
+        edited,
+        mut playback,
+        mut runner,
+        mut adapter,
+    } = edited_store("octessera-exit-save-lost-stream");
+    let (seesaw_tx, _seesaw_rx) = mpsc::channel();
+    let worker = RenderWorker::spawn(HardwareRenderTargets {
+        oled: crate::render::test_oled_output::fake_oled_output(),
+        seesaw_tx,
+        oled_handoff: None,
+        hdmi: crate::render::hdmi::HdmiFramebuffer::new(),
+    });
+    let mut state = LoopState::new(HardwareRuntimeScheduler::new(
+        Instant::now(),
+        playback.last_snapshot_revision(),
+    ));
+    let (_midi_tx, midi_rx) = crate::runtime_handoff::channel();
+    let (_input_tx, input_rx) = crate::runtime_handoff::channel();
+    let (_encoder_tx, encoder_rx) = crate::runtime_handoff::channel();
+    let inputs = LoopInputs {
+        midi_rx: &midi_rx,
+        input_rx: &input_rx,
+        encoder_rx: &encoder_rx,
+    };
+
+    let result = run_runtime_loop(
+        &mut state,
+        &mut playback,
+        &mut runner,
+        &mut adapter,
+        &worker,
+        &inputs,
+        &mut LostStreamBoard,
+    );
+
+    assert_eq!(result, Err("required Jack audio stream faulted".into()));
+    let saved: Value = serde_json::from_slice(&std::fs::read(&default_path).unwrap()).unwrap();
+    assert_eq!(saved, edited);
     worker.abort().unwrap();
     let _ = std::fs::remove_dir_all(root);
 }

@@ -103,9 +103,9 @@ pub(crate) struct LoopInputs<'a> {
     pub(crate) encoder_rx: &'a crate::runtime_handoff::Receiver<HardwareEvent>,
 }
 
-/// Runs until a power request or a termination signal ends it (`Ok`; the
-/// signal path writes the pending autosave first) or audio upkeep fails (`Err`
-/// with the fault).
+/// Runs until a power request or a termination signal ends it (`Ok`) or audio
+/// upkeep fails (`Err` with the fault). The signal and audio-fault paths write
+/// the pending autosave first.
 pub(crate) fn run_runtime_loop(
     state: &mut LoopState,
     playback: &mut PlaybackRuntime,
@@ -137,7 +137,12 @@ pub(crate) fn run_runtime_loop(
         if let (Err(error), Some(_)) = (&audio, &state.timing) {
             fail_study::<PiHostAdapter>(error);
         }
-        audio?;
+        if let Err(error) = audio {
+            crate::host_power_lifecycle::save_pending_persistence_for_exit(
+                playback, runner, adapter,
+            );
+            return Err(error);
+        }
         state.late_timed_events.log_increase(Instant::now());
         crate::midi_host::drain_midi_messages(inputs.midi_rx, playback, runner, adapter);
         let host_input_started = profile_enabled.then(Instant::now);
