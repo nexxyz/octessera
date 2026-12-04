@@ -1,5 +1,5 @@
 use super::super::voice_config_read::config_number;
-use super::super::voice_shaping_groups::json_filter_and_volume_groups;
+use super::super::voice_shaping_groups::{json_filter_and_volume_groups, shaping_item};
 use super::tile_stamp_items::tile_stamp_items;
 use super::{
     action_item, bool_item, enum_item, enum_item_from_strings, factory_load_group,
@@ -7,39 +7,16 @@ use super::{
     NativeMenuAction, NativeMenuItem,
 };
 use crate::native_menu::{FactoryLoadKind, PlatformAction};
-
-const SOUNDS: [&str; 8] = [
-    "kick",
-    "snare",
-    "closed_hat",
-    "open_hat",
-    "low_tom",
-    "high_tom",
-    "clap",
-    "rim",
-];
-const DECAY_DEFAULTS: [i32; 8] = [420, 220, 85, 650, 500, 320, 240, 95];
-const TONE_DEFAULTS: [i32; 8] = [35, 70, 90, 85, 50, 60, 80, 80];
-
-fn sweep_defaults(style: usize) -> (i32, i32, i32, i32) {
-    match style {
-        0 => (24, 55, 12, 100),
-        1 => (3, 25, 80, 100),
-        2 | 3 => (0, 0, 95, 100),
-        4 => (8, 70, 15, 100),
-        5 => (6, 50, 15, 100),
-        6 => (0, 0, 95, 100),
-        _ => (0, 0, 35, 100),
-    }
-}
+use crate::native_runner::voice_param_rows::DRUM_VOICE_ROWS;
+use crate::native_runner::{drum_voice_default, DRUM_SOUNDS};
 
 pub(super) fn drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> NativeMenuItem {
     let drum = &config.slot.drum_config;
     let selected_voice = config.drum_voice.min(7);
     let voice = drum_voice(drum, selected_voice).unwrap_or(&serde_json::Value::Null);
     let sound = voice_sound(drum, selected_voice);
-    let style = selected_index(&SOUNDS, sound);
-    let (sweep_semis, sweep_ms, noise_mix_pct, level_pct) = sweep_defaults(style);
+    let style = selected_index(&DRUM_SOUNDS, sound);
+    let defaults = drum_voice_default(DRUM_SOUNDS[style]).expect("fixed drum sound");
     let voice_key = format!("{prefix}.drum.voices.{selected_voice}");
     let voice_labels = (0..8)
         .map(|index| format!("V{}: {}", index + 1, sound_label(voice_sound(drum, index))))
@@ -59,78 +36,18 @@ pub(super) fn drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nat
         ),
         group(
             "Edit",
-            vec![
-                enum_item(
-                    "Sound",
-                    format!("{voice_key}.sound"),
-                    SOUNDS.to_vec(),
-                    style,
-                ),
-                number_item(
-                    "Tune",
-                    format!("{voice_key}.tuneSemis"),
-                    config_number(voice, &["tuneSemis"], 0),
-                    -12,
-                    12,
-                    1,
-                ),
-                number_item(
-                    "Decay",
-                    format!("{voice_key}.decayMs"),
-                    config_number(voice, &["decayMs"], DECAY_DEFAULTS[style]),
-                    20,
-                    2000,
-                    5,
-                ),
-                number_item(
-                    "Tone",
-                    format!("{voice_key}.tonePct"),
-                    config_number(voice, &["tonePct"], TONE_DEFAULTS[style]),
-                    0,
-                    100,
-                    1,
-                ),
-                number_item(
-                    "Attack",
-                    format!("{voice_key}.attackMs"),
-                    config_number(voice, &["attackMs"], 0),
-                    0,
-                    50,
-                    1,
-                ),
-                number_item(
-                    "Sweep Pitch",
-                    format!("{voice_key}.sweepSemis"),
-                    config_number(voice, &["sweepSemis"], sweep_semis),
-                    0,
-                    36,
-                    1,
-                ),
-                number_item(
-                    "Sweep Time",
-                    format!("{voice_key}.sweepMs"),
-                    config_number(voice, &["sweepMs"], sweep_ms),
-                    0,
-                    200,
-                    1,
-                ),
-                number_item(
-                    "Noise",
-                    format!("{voice_key}.noiseMixPct"),
-                    config_number(voice, &["noiseMixPct"], noise_mix_pct),
-                    0,
-                    100,
-                    1,
-                ),
-                number_item(
-                    "Level",
-                    format!("{voice_key}.levelPct"),
-                    config_number(voice, &["levelPct"], level_pct),
-                    0,
-                    100,
-                    1,
-                ),
-            ],
+            [enum_item(
+                "Sound",
+                format!("{voice_key}.sound"),
+                DRUM_SOUNDS.to_vec(),
+                style,
+            )]
+            .into_iter()
+            .chain(DRUM_VOICE_ROWS.iter().map(|row| {
+                let fallback = config_number(&defaults, row.path, row.default);
+                shaping_item(&voice_key, row, config_number(voice, row.path, fallback))
+            }))
+            .collect(),
         ),
     ];
     children.extend(tile_stamp_items(config, prefix, true));
@@ -205,7 +122,7 @@ fn voice_sound(drum: &serde_json::Value, index: usize) -> &str {
     drum_voice(drum, index)
         .and_then(|voice| voice.get("sound"))
         .and_then(serde_json::Value::as_str)
-        .unwrap_or(SOUNDS[index])
+        .unwrap_or(DRUM_SOUNDS[index])
 }
 
 fn sound_label(sound: &str) -> &str {

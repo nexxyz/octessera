@@ -1,8 +1,8 @@
 use super::{
     action_item, group, NativeMenuAction, NativeMenuItem, NativeMenuValue, NativeParamBindingSpec,
 };
-use crate::native_runner::voice_param_rows::{fm_row, pluck_row};
-use crate::native_runner::voice_shaping_rows::shaping_row;
+use crate::native_runner::voice_param_rows::{fm_row, pluck_row, DRUM_VOICE_ROWS};
+use crate::native_runner::voice_shaping_rows::{row_in, shaping_row};
 
 pub(super) fn binding_group_from_items(
     label: &str,
@@ -147,9 +147,9 @@ fn is_bindable_drum_key(key: &str) -> bool {
         return false;
     };
     is_bindable_shaping_field(field)
-        || drum_voice_field(key).is_some_and(|(_, field)| {
-            matches!(field, "tuneSemis" | "decayMs" | "tonePct" | "attackMs")
-        })
+        || drum_voice_field(key)
+            .and_then(|(_, field)| row_in(&DRUM_VOICE_ROWS, field))
+            .is_some_and(|row| row.bindable)
 }
 
 /// Drum kits offer their shaping rows' bindable ones; Synth offers every row.

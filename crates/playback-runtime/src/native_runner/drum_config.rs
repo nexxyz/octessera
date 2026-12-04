@@ -1,8 +1,9 @@
 use super::json_voice_fields::NumericField;
-use super::voice_shaping_rows::{shaping_row, ShapingRow};
+use super::voice_param_rows::DRUM_VOICE_ROWS;
+use super::voice_shaping_rows::{row_in, shaping_row, ShapingRow};
 use super::{json, synth_default_config, Value};
 
-pub(super) const DRUM_SOUNDS: [&str; 8] = [
+pub(crate) const DRUM_SOUNDS: [&str; 8] = [
     "kick",
     "snare",
     "closed_hat",
@@ -34,7 +35,7 @@ pub(super) fn drum_voice_midi_note(drum: &Value, voice: u8) -> u8 {
     DRUM_SOUND_MIDI_NOTES[index]
 }
 
-pub(super) fn drum_voice_default(sound: &str) -> Option<Value> {
+pub(crate) fn drum_voice_default(sound: &str) -> Option<Value> {
     let index = DRUM_SOUNDS.iter().position(|id| *id == sound)?;
     Some(json!({
         "sound": sound,
@@ -140,23 +141,14 @@ pub(super) fn drum_velocity_level(drum_config: &Value, level: &str) -> Option<u8
     )
 }
 
-pub(super) fn voice_numeric_field(field: &str) -> Option<(usize, &str, i32, i32)> {
+/// The voice and row of a kit voice's Edit row (`drum.voices.0.decayMs`).
+pub(super) fn voice_numeric_field(field: &str) -> Option<(usize, &'static ShapingRow)> {
     let (voice, param) = field.strip_prefix("drum.voices.")?.split_once('.')?;
     let voice = voice.parse::<usize>().ok()?;
     if voice >= DRUM_SOUNDS.len() {
         return None;
     }
-    let (min, max) = match param {
-        "tuneSemis" => (-12, 12),
-        "decayMs" => (20, 2000),
-        "tonePct" => (0, 100),
-        "attackMs" => (0, 50),
-        "sweepSemis" => (0, 36),
-        "sweepMs" => (0, 200),
-        "noiseMixPct" | "levelPct" => (0, 100),
-        _ => return None,
-    };
-    Some((voice, param, min, max))
+    Some((voice, row_in(&DRUM_VOICE_ROWS, param)?))
 }
 
 /// A Drum kit's shared Filter and Volume rows (`drum.filter.cutoffHz`); it has no envelopes.

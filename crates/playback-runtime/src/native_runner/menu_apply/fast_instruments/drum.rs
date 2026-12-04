@@ -81,8 +81,12 @@ fn apply_drum_voice_numeric(
     key: &str,
     field: &str,
 ) -> Option<bool> {
-    let (voice, param, min, max) = drum_config::voice_numeric_field(field)?;
-    let value = runner.menu.number_for_key(key)?.clamp(min, max);
+    let (voice, row) = drum_config::voice_numeric_field(field)?;
+    let param = row.path[0];
+    let value = runner
+        .menu
+        .number_for_key(key)?
+        .clamp(row.range.0, row.range.1);
     let current = runner
         .instruments
         .get_mut(slot)?

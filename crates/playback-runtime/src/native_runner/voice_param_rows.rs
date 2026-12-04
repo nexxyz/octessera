@@ -56,6 +56,19 @@ pub(crate) const PLUCK_STRING_ROWS: [ShapingRow; 7] = [
     plain(&["bodyFrequencyHz"], "Body Freq", (100, 2000), 1, 500),
 ];
 
+/// A Drum kit voice's Edit rows after its Sound choice. Each Sound brings its own defaults
+/// (`drum_voice_default`); the ones here are the Kick's.
+pub(crate) const DRUM_VOICE_ROWS: [ShapingRow; 8] = [
+    bindable(row(&["tuneSemis"], "Tune", (-12, 12), 1, 0, Stepped)),
+    bindable(row(&["decayMs"], "Decay", (20, 2000), 5, 420, Stepped)),
+    bindable(row(&["tonePct"], "Tone", (0, 100), 1, 35, Stepped)),
+    bindable(row(&["attackMs"], "Attack", (0, 50), 1, 0, Stepped)),
+    row(&["sweepSemis"], "Sweep Pitch", (0, 36), 1, 24, Stepped),
+    row(&["sweepMs"], "Sweep Time", (0, 200), 1, 55, Stepped),
+    row(&["noiseMixPct"], "Noise", (0, 100), 1, 12, Stepped),
+    row(&["levelPct"], "Level", (0, 100), 1, 100, Stepped),
+];
+
 pub(crate) const INDEX_ENV_ROWS: [ShapingRow; 4] = env_rows(&[
     ["indexEnv", "attackMs"],
     ["indexEnv", "decayMs"],

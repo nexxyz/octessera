@@ -15,14 +15,8 @@ pub(super) fn instrument_numeric_value(
             stored
         });
     }
-    if let Some((voice, param, _, _)) = super::super::super::drum_config::voice_numeric_field(field)
-    {
-        return instrument
-            .drum_config
-            .get("voices")?
-            .get(voice)?
-            .get(param)?
-            .as_f64();
+    if let Some((voice, row)) = super::super::super::drum_config::voice_numeric_field(field) {
+        return json_number(instrument.drum_config.get("voices")?.get(voice)?, row.path);
     }
     if let Some(row) = synth_scalar_field(field) {
         let path = row.path;

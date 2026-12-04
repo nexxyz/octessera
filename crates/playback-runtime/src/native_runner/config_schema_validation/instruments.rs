@@ -1,4 +1,6 @@
-use super::super::voice_param_rows::{FM_TONE_ROWS, OSC1_ROWS, OSC2_ROWS, PLUCK_STRING_ROWS};
+use super::super::voice_param_rows::{
+    DRUM_VOICE_ROWS, FM_TONE_ROWS, OSC1_ROWS, OSC2_ROWS, PLUCK_STRING_ROWS,
+};
 use super::super::voice_shaping_rows::{ShapingRow, AMP_ENV_ROWS as ENV_ROWS};
 use super::super::InstrumentType;
 use super::canonical::{
@@ -250,14 +252,7 @@ fn validate_drum(instrument: &Map<String, Value>, path: &str) -> Result<(), Stri
                 &voice_path,
                 &super::super::drum_config::DRUM_SOUNDS,
             )?;
-            signed_field(voice, "tuneSemis", &voice_path, -12, 12)?;
-            unsigned_field(voice, "decayMs", &voice_path, 20, 2000)?;
-            unsigned_field(voice, "tonePct", &voice_path, 0, 100)?;
-            unsigned_field(voice, "attackMs", &voice_path, 0, 50)?;
-            unsigned_field(voice, "sweepSemis", &voice_path, 0, 36)?;
-            unsigned_field(voice, "sweepMs", &voice_path, 0, 200)?;
-            unsigned_field(voice, "noiseMixPct", &voice_path, 0, 100)?;
-            unsigned_field(voice, "levelPct", &voice_path, 0, 100)?;
+            validate_rows(voice, &DRUM_VOICE_ROWS, &voice_path)?;
         }
     }
     if let Some(assignments) = array_field(drum, "assignments", &path, 64)? {

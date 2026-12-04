@@ -73,9 +73,9 @@ fn assert_in_menu_range(runner: &NativeRunner, family: &str, field: &str, value:
         assert!((20..=20_000).contains(&hz), "{context}");
         return;
     }
-    if let Some((_, _, min, max)) =
-        super::super::drum_config::voice_numeric_field(&format!("drum.{field}"))
+    if let Some((_, row)) = super::super::drum_config::voice_numeric_field(&format!("drum.{field}"))
     {
+        let (min, max) = row.range;
         let number = value.as_i64().unwrap();
         assert!(
             (i64::from(min)..=i64::from(max)).contains(&number),

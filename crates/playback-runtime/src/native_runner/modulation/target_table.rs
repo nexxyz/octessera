@@ -36,9 +36,6 @@ fn field_tag(table: &[(&str, FieldTag)], field: &str) -> Option<FieldTag> {
 pub(in crate::native_runner) fn instrument_field_target(
     field: &str,
 ) -> Option<(TargetValueKind, TargetMode)> {
-    if super::super::drum_config::voice_numeric_field(field).is_some() {
-        return Some((TargetValueKind::Numeric, TargetMode::Discrete));
-    }
     instrument_field_tag(field).map(FieldTag::target)
 }
 
@@ -46,7 +43,7 @@ pub(super) fn instrument_field_is_live(field: &str) -> bool {
     instrument_field_tag(field) == Some(Live)
 }
 
-/// A Synth, FM or Plucked row's tag comes from its row; every other field's from
+/// A Synth, FM, Plucked or kit voice row's tag comes from its row; every other field's from
 /// `INSTRUMENT_FIELDS`.
 fn instrument_field_tag(field: &str) -> Option<FieldTag> {
     use super::super::voice_param_rows::{fm_row, pluck_row, synth_row};
@@ -54,7 +51,7 @@ fn instrument_field_tag(field: &str) -> Option<FieldTag> {
         Some(("synth", field)) => synth_row(field),
         Some(("fm", field)) => fm_row(field),
         Some(("pluck", field)) => pluck_row(field),
-        _ => None,
+        _ => super::super::drum_config::voice_numeric_field(field).map(|(_, row)| row),
     };
     match row {
         // A found row answers alone, even with no tag: it is not a modulation target.

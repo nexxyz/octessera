@@ -88,12 +88,13 @@ pub(in crate::native_runner) fn instrument_modulation_audio_command(
     value: &Value,
 ) -> Option<RuntimeAudioCommand> {
     let value = value.as_f64()?;
-    if let Some((voice, param, min, max)) = super::super::drum_config::voice_numeric_field(field) {
+    if let Some((voice, row)) = super::super::drum_config::voice_numeric_field(field) {
+        let (min, max) = row.range;
         return Some(RuntimeAudioCommand::SetDrumParam {
             instrument_slot: index,
             voice: voice as u8,
             generation: 0,
-            path: format!("drum.{param}"),
+            path: format!("drum.{}", row.path[0]),
             value: value.round().clamp(f64::from(min), f64::from(max)) as f32,
         });
     }

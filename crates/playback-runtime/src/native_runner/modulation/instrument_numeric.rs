@@ -31,11 +31,10 @@ pub(in crate::native_runner) fn apply_instrument_numeric_binding_value(
             );
         }
         field if field.starts_with("drum.voices.") => {
-            let Some((voice, param, min, max)) =
-                super::super::drum_config::voice_numeric_field(field)
-            else {
+            let Some((voice, row)) = super::super::drum_config::voice_numeric_field(field) else {
                 return false;
             };
+            let (min, max) = row.range;
             let Some(selected) = instrument
                 .drum_config
                 .get_mut("voices")
@@ -44,7 +43,7 @@ pub(in crate::native_runner) fn apply_instrument_numeric_binding_value(
             else {
                 return false;
             };
-            selected[param] =
+            selected[row.path[0]] =
                 super::super::json!(value.round().clamp(f64::from(min), f64::from(max)) as i32);
         }
         field if field.starts_with("synth.") => {

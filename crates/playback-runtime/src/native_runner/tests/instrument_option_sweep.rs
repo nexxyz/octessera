@@ -83,7 +83,7 @@ fn option_range(family: &str, field: &str, menu: &NativeMenuModel) -> Option<(f6
         "fm" => voice_param_rows::fm_row(field).map(|row| row.range),
         "pluck" => voice_param_rows::pluck_row(field).map(|row| row.range),
         "drum" => drum_config::voice_numeric_field(&format!("drum.{field}"))
-            .map(|(_, _, min, max)| (min, max))
+            .map(|(_, row)| row.range)
             .or_else(|| {
                 drum_config::common_numeric_field(&format!("drum.{field}")).map(|field| field.range)
             }),
