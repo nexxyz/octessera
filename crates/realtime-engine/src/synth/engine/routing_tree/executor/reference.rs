@@ -1,8 +1,10 @@
-use super::super::super::super::types::{MomentaryFxTarget, BUS_COUNT, INSTRUMENT_SLOT_COUNT};
+use super::super::super::super::types::{BUS_COUNT, INSTRUMENT_SLOT_COUNT};
 use super::super::super::bus_chain_owner::BusChainOwner;
-use super::super::super::duck_source::resolve_duck_source;
 use super::super::super::inline_source_executor::SourceRenderOutput;
-use super::super::super::render_plan::RenderPlanRoute;
+use super::super::super::mix_stage::{
+    stage_mix_block, MixStageBlock, MixStageBus, MixStageContext,
+};
+use super::super::super::render_samples::render_preview_sample_voices_block_into;
 use super::super::super::render_voice::synth_voice_render::SynthSourceContext;
 use super::super::super::sample_voice_renderer::SampleSourceContext;
 use super::super::super::{SynthEngine, BLOCK_SLOT_SCRATCH_FRAMES};
@@ -82,55 +84,129 @@ impl SynthEngine {
             right[..frames].fill(0.0);
             return false;
         }
+        if !self.mix_routing_tree_workers(frames) {
+            left[..frames].fill(0.0);
+            right[..frames].fill(0.0);
+            return false;
+        }
         for frame in 0..frames {
-            let mut slot_out = [0.0_f32; INSTRUMENT_SLOT_COUNT];
-            let mut sample_active = false;
-            let mut synth_active = false;
-            for (slot, output) in slot_out.iter_mut().enumerate() {
-                *output = self.block_slot_scratch.slot_out[slot][frame];
-                sample_active |= self.block_slot_scratch.sample_active[slot][frame];
-                synth_active |= self.block_slot_scratch.synth_active[slot][frame];
+            let scratch = &self.routing_tree_scratch;
+            left[frame] = scratch.worker_left[0][frame] + scratch.worker_left[1][frame];
+            right[frame] = scratch.worker_right[0][frame] + scratch.worker_right[1][frame];
+        }
+        self.finish_master_block(frames, left, right);
+        true
+    }
+
+    /// Runs the shared mix stage once per worker over that worker's instruments and buses, the
+    /// preview on the first worker, as the routing-tree owners hold them.
+    fn mix_routing_tree_workers(&mut self, frames: usize) -> bool {
+        static SILENT_PREVIEW: [f32; BLOCK_SLOT_SCRATCH_FRAMES] = [0.0; BLOCK_SLOT_SCRATCH_FRAMES];
+        let bus_count = self.bus_mix.chains.len();
+        let slot_worker = std::array::from_fn(|slot| {
+            self.routing_tree_scratch
+                .worker_for_slot(slot)
+                .map_or(u8::MAX, |worker| worker as u8)
+        });
+        let mut bus_worker = [u8::MAX; BUS_COUNT];
+        for (bus, worker) in bus_worker.iter_mut().enumerate().take(bus_count) {
+            let Some(assigned) = self.routing_tree_scratch.worker_for_bus(bus) else {
+                return false;
+            };
+            *worker = assigned as u8;
+        }
+        let slot_route = std::array::from_fn(|slot| self.render_plan.instrument_slots[slot].route);
+        let scratch = &mut self.block_slot_scratch;
+        render_preview_sample_voices_block_into(
+            &mut self.preview_sample_voices,
+            frames,
+            &mut scratch.preview_out,
+            &mut scratch.preview_active,
+            &mut self.pending_render_retired.preview_sample_voices,
+        );
+        for frame in 0..frames {
+            scratch.source_active[frame] = scratch.preview_active[frame]
+                || (0..INSTRUMENT_SLOT_COUNT).any(|slot| {
+                    scratch.sample_active[slot][frame] || scratch.synth_active[slot][frame]
+                });
+        }
+        for worker in 0..2_u8 {
+            for (slot, out) in self
+                .routing_tree_scratch
+                .worker_slot_out
+                .iter_mut()
+                .enumerate()
+            {
+                if slot_worker[slot] == worker {
+                    out[..frames].copy_from_slice(&scratch.slot_out[slot][..frames]);
+                } else {
+                    out[..frames].fill(0.0);
+                }
             }
-            let (preview, preview_active) = self.render_preview_sample_voices();
-            self.block_slot_scratch.source_active[frame] =
-                sample_active || preview_active || synth_active;
-            self.stage_routing_tree_frame(frame, &slot_out);
-            if !self.process_routing_tree_buses(frame, &slot_out) {
-                left[..frames].fill(0.0);
-                right[..frames].fill(0.0);
+            let mut buses: [Option<MixStageBus<'_>>; BUS_COUNT] = std::array::from_fn(|_| None);
+            for (bus, (((lane, chain), bus_scratch), spread)) in buses
+                .iter_mut()
+                .zip(&mut self.bus_mix.chains)
+                .zip(&mut scratch.bus_chains)
+                .zip(&mut self.bus_mix.output_spread_state)
+                .enumerate()
+            {
+                if bus_worker[bus] == worker {
+                    *lane = Some(MixStageBus {
+                        chain,
+                        scratch: bus_scratch,
+                        spread,
+                    });
+                }
+            }
+            let staged = stage_mix_block(
+                &MixStageContext {
+                    worker,
+                    slot_worker: &slot_worker,
+                    bus_worker: &bus_worker,
+                    slot_route: &slot_route,
+                    slot_volume: &self.slot_volume,
+                    slot_pan_gains: &self.slot_pan_gains,
+                    bus_volume: &self.bus_mix.volume,
+                    bus_pan_gains: &self.bus_mix.pan_gains,
+                    ramps: &self.mixer_gain_ramps,
+                    bus_count,
+                    sample_rate: self.sample_rate,
+                    bus_idle_threshold: self.dsp_config.bus_idle_threshold,
+                    fx_activity_hold_frames: self.fx_activity_hold_frames,
+                    signal: None,
+                    signal_tap: self.signal_tap,
+                },
+                MixStageBlock {
+                    frames,
+                    slot_out: &self.routing_tree_scratch.worker_slot_out,
+                    preview_out: if worker == 0 {
+                        &scratch.preview_out
+                    } else {
+                        &SILENT_PREVIEW
+                    },
+                    bus_input: &mut self.routing_tree_scratch.bus_input,
+                    momentary_fx: &mut self.momentary_fx,
+                    retired_momentary_fx: &mut self.pending_render_retired.displaced_momentary_fx,
+                    left: &mut self.routing_tree_scratch.worker_left[usize::from(worker)],
+                    right: &mut self.routing_tree_scratch.worker_right[usize::from(worker)],
+                    source_active: &mut scratch.source_active,
+                    bus_active: &mut scratch.bus_active,
+                },
+                &mut buses,
+            );
+            if staged.is_err() {
                 return false;
             }
-            let (mut frame_left, mut frame_right) = {
-                let scratch = &self.routing_tree_scratch;
-                (
-                    scratch.worker_left[0][frame] + scratch.worker_left[1][frame] + preview,
-                    scratch.worker_right[0][frame] + scratch.worker_right[1][frame] + preview,
-                )
-            };
-            let master_signal = self.signal_present(frame_left, frame_right)
-                || sample_active
-                || synth_active
-                || preview_active
-                || !self.momentary_fx.is_empty()
-                || self.active_bus_activity_count > 0;
-            let master_active = master_signal || self.master_activity_frames > 0;
-            if master_active {
-                (frame_left, frame_right) = self.apply_master_fx_slots(frame_left, frame_right);
-                (frame_left, frame_right) = self.process_momentary_fx_target(
-                    MomentaryFxTarget::Global,
-                    frame_left,
-                    frame_right,
-                );
-                self.master_activity_frames =
-                    if master_signal || self.signal_present(frame_left, frame_right) {
-                        self.fx_activity_hold_frames
-                    } else {
-                        self.master_activity_frames.saturating_sub(1)
-                    };
-            }
-            self.sample_clock = self.sample_clock.saturating_add(1);
-            left[frame] = (frame_left * self.master_volume).clamp(-1.0, 1.0);
-            right[frame] = (frame_right * self.master_volume).clamp(-1.0, 1.0);
+        }
+        self.active_bus_activity_count = self
+            .bus_mix
+            .chains
+            .iter()
+            .filter(|chain| chain.is_active())
+            .count();
+        if self.mixer_gain_ramps.mix_active() {
+            self.advance_mix_gain_ramps(frames as u32);
         }
         true
     }
@@ -188,108 +264,6 @@ impl SynthEngine {
                 active_slots: &mut self.active_synth_slots,
             },
         );
-        true
-    }
-
-    fn stage_routing_tree_frame(&mut self, frame: usize, slot_out: &[f32; INSTRUMENT_SLOT_COUNT]) {
-        let process_momentary = !self.momentary_fx.is_empty();
-        for (slot, raw_sample) in slot_out.iter().enumerate() {
-            let mut sample = *raw_sample * self.slot_volume[slot];
-            if process_momentary {
-                let (left, right) = self.process_momentary_fx_target(
-                    MomentaryFxTarget::Instrument { index: slot },
-                    sample,
-                    sample,
-                );
-                sample = (left + right) * 0.5;
-            }
-            let Some(worker) = self.routing_tree_scratch.worker_for_slot(slot) else {
-                continue;
-            };
-            match self.render_plan.instrument_slots[slot].route {
-                RenderPlanRoute::Direct => {
-                    let (pan_left, pan_right) = self.slot_pan_gains[slot];
-                    self.routing_tree_scratch.worker_left[worker][frame] += sample * pan_left;
-                    self.routing_tree_scratch.worker_right[worker][frame] += sample * pan_right;
-                }
-                RenderPlanRoute::Bus(bus) => {
-                    self.routing_tree_scratch.bus_input[bus][frame] += sample;
-                }
-            }
-        }
-    }
-
-    fn process_routing_tree_buses(
-        &mut self,
-        frame: usize,
-        raw_slot_out: &[f32; INSTRUMENT_SLOT_COUNT],
-    ) -> bool {
-        let bus_input_snapshot: [f32; BUS_COUNT] =
-            std::array::from_fn(|bus| self.routing_tree_scratch.bus_input[bus][frame]);
-        for bus in 0..self.bus_mix.chains.len() {
-            let input = self.routing_tree_scratch.bus_input[bus][frame];
-            let bus_active =
-                self.signal_present_mono(input) || self.bus_mix.chains[bus].is_active();
-            if !bus_active {
-                self.observe_bus_chain(bus, input, 0.0);
-                let target = MomentaryFxTarget::FxBus { index: bus };
-                if !self.momentary_fx.iter().any(|fx| fx.target == target) {
-                    continue;
-                }
-                let (left, right) = self.process_momentary_fx_target(target, 0.0, 0.0);
-                let tail = super::super::super::bus_chain_owner::BusChainFrameOutput {
-                    mono: (left + right) * 0.5,
-                    ..Default::default()
-                };
-                let (left, right) = self.fx_bus_stereo_output(bus, tail);
-                let Some(worker) = self.routing_tree_scratch.worker_for_bus(bus) else {
-                    return false;
-                };
-                self.routing_tree_scratch.worker_left[worker][frame] += left;
-                self.routing_tree_scratch.worker_right[worker][frame] += right;
-                continue;
-            }
-            let resolved_duck = std::array::from_fn(|slot| {
-                resolve_duck_source(
-                    self.bus_mix.chains[bus].slot_params[slot],
-                    raw_slot_out,
-                    &self.slot_volume,
-                    &bus_input_snapshot,
-                    &self.bus_mix.volume,
-                )
-            });
-            let output = self.bus_mix.chains[bus].process(input, &resolved_duck, self.sample_rate);
-            self.observe_bus_chain(bus, input, output.mono);
-            let input_present = self.signal_present_mono(input);
-            let output_present = self.signal_present_mono(output.mono);
-            self.bus_mix.chains[bus].observe_render_hold(
-                input_present,
-                output_present,
-                self.fx_activity_hold_frames,
-            );
-            let mut output = output;
-            if !self.momentary_fx.is_empty() {
-                let (left, right) = self.process_momentary_fx_target(
-                    MomentaryFxTarget::FxBus { index: bus },
-                    output.mono,
-                    output.mono,
-                );
-                output.mono = (left + right) * 0.5;
-            }
-            let (left, right) = self.fx_bus_stereo_output(bus, output);
-            let Some(worker) = self.routing_tree_scratch.worker_for_bus(bus) else {
-                return false;
-            };
-            self.routing_tree_scratch.worker_left[worker][frame] += left;
-            self.routing_tree_scratch.worker_right[worker][frame] += right;
-        }
-        self.active_bus_activity_count = self
-            .bus_mix
-            .chains
-            .iter()
-            .filter(|chain| chain.is_active())
-            .count();
-        self.block_slot_scratch.bus_active[frame] = self.active_bus_activity_count > 0;
         true
     }
 }

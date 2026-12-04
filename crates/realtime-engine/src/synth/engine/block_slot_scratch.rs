@@ -1,4 +1,5 @@
-use super::super::types::INSTRUMENT_SLOT_COUNT;
+use super::super::types::{BUS_COUNT, INSTRUMENT_SLOT_COUNT};
+use super::bus_chain_owner::BusChainBlockScratch;
 use super::inline_source_executor::InlineSourceExecutor;
 use super::BLOCK_SLOT_SCRATCH_FRAMES;
 
@@ -9,8 +10,10 @@ pub(super) struct BlockSlotScratch {
     pub(super) synth_active: [Vec<bool>; INSTRUMENT_SLOT_COUNT],
     pub(super) source_active: Vec<bool>,
     pub(super) preview_out: Vec<f32>,
+    pub(super) preview_active: Vec<bool>,
+    pub(super) bus_input: [Vec<f32>; BUS_COUNT],
+    pub(super) bus_chains: [BusChainBlockScratch; BUS_COUNT],
     pub(super) bus_active: Vec<bool>,
-    pub(super) signal: Vec<f32>,
 }
 
 impl BlockSlotScratch {
@@ -22,8 +25,10 @@ impl BlockSlotScratch {
             synth_active: std::array::from_fn(|_| vec![false; BLOCK_SLOT_SCRATCH_FRAMES]),
             source_active: vec![false; BLOCK_SLOT_SCRATCH_FRAMES],
             preview_out: vec![0.0; BLOCK_SLOT_SCRATCH_FRAMES],
+            preview_active: vec![false; BLOCK_SLOT_SCRATCH_FRAMES],
+            bus_input: std::array::from_fn(|_| vec![0.0; BLOCK_SLOT_SCRATCH_FRAMES]),
+            bus_chains: std::array::from_fn(|_| BusChainBlockScratch::new()),
             bus_active: vec![false; BLOCK_SLOT_SCRATCH_FRAMES],
-            signal: vec![0.0; BLOCK_SLOT_SCRATCH_FRAMES],
         }
     }
 
@@ -42,6 +47,9 @@ impl BlockSlotScratch {
         }
         self.source_active[..frames].fill(false);
         self.preview_out[..frames].fill(0.0);
+        for buffer in &mut self.bus_input {
+            buffer[..frames].fill(0.0);
+        }
         self.bus_active[..frames].fill(false);
         true
     }

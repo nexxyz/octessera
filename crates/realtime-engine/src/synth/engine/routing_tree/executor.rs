@@ -168,6 +168,8 @@ pub(in crate::synth::engine) struct RoutingTreeBlockScratch {
     worker_right: [Vec<f32>; WORKER_COUNT],
     #[cfg(test)]
     bus_input: [Vec<f32>; BUS_COUNT],
+    #[cfg(test)]
+    worker_slot_out: [Vec<f32>; INSTRUMENT_SLOT_COUNT],
     component_worker: [u8; ROUTING_NODE_COUNT],
     slot_worker: [u8; INSTRUMENT_SLOT_COUNT],
     plan: RoutingTreePlan,
@@ -186,6 +188,10 @@ impl RoutingTreeBlockScratch {
             }),
             #[cfg(test)]
             bus_input: std::array::from_fn(|_| vec![0.0; super::super::BLOCK_SLOT_SCRATCH_FRAMES]),
+            #[cfg(test)]
+            worker_slot_out: std::array::from_fn(|_| {
+                vec![0.0; super::super::BLOCK_SLOT_SCRATCH_FRAMES]
+            }),
             component_worker: [INVALID_WORKER; ROUTING_NODE_COUNT],
             slot_worker: [INVALID_WORKER; INSTRUMENT_SLOT_COUNT],
             plan: RoutingTreePlan::from_render_plan(&RenderPlan::new()),

@@ -2,7 +2,7 @@ use super::bus_chain_owner::BusChainOwner;
 use super::render_routing::FxBusOutputSpreadState;
 
 /// Per-bus mixer state, one entry per bus in every vec. Kept as parallel vecs
-/// because the sample loop reads `mono_snapshot` and `volume` across all buses.
+/// because the mix stage reads `volume` and `pan_gains` across all buses.
 #[derive(Clone, Default)]
 pub(super) struct BusMixState {
     pub(super) chains: Vec<BusChainOwner>,
@@ -10,8 +10,6 @@ pub(super) struct BusMixState {
     pub(super) pan_gains: Vec<(f32, f32)>,
     pub(super) volume: Vec<f32>,
     pub(super) output_spread_state: Vec<FxBusOutputSpreadState>,
-    pub(super) mono_scratch: Vec<f32>,
-    pub(super) mono_snapshot: Vec<f32>,
 }
 
 impl BusMixState {
@@ -21,8 +19,6 @@ impl BusMixState {
             && self.pan_gains.is_empty()
             && self.volume.is_empty()
             && self.output_spread_state.is_empty()
-            && self.mono_scratch.is_empty()
-            && self.mono_snapshot.is_empty()
     }
 
     /// Carries running chain and spread state over from `previous` by logical bus.

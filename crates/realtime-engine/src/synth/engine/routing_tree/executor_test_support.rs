@@ -293,7 +293,7 @@ pub(super) fn engine_state_signature(engine: &SynthEngine) -> String {
     let bus_chains = bus_chain_state(engine);
     let momentary = momentary_state(engine);
     format!(
-        "{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}",
+        "{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}",
         engine.sample_clock,
         synth_voices,
         sample_voices,
@@ -302,8 +302,6 @@ pub(super) fn engine_state_signature(engine: &SynthEngine) -> String {
         format!("{:?}", engine.preview_sample_voices),
         bus_chains,
         format!("{:?}", engine.bus_mix.output_spread_state),
-        engine.bus_mix.mono_scratch,
-        engine.bus_mix.mono_snapshot,
         engine.master_slot_params,
         format!("{:?}", engine.master_slot_state),
         engine.master_active_slot_indices,

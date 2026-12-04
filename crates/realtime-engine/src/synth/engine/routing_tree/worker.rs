@@ -33,7 +33,6 @@ pub(super) struct RoutingTreeWorkerScratch {
     pub(super) source: RoutingTreeSourceBlockScratch,
     pub(super) preview_active: Vec<bool>,
     pub(super) preview_out: Vec<f32>,
-    pub(super) momentary_active: Vec<bool>,
 }
 
 impl RoutingTreeWorkerScratch {
@@ -44,7 +43,6 @@ impl RoutingTreeWorkerScratch {
             source: RoutingTreeSourceBlockScratch::new(),
             preview_active: vec![false; super::super::BLOCK_SLOT_SCRATCH_FRAMES],
             preview_out: vec![0.0; super::super::BLOCK_SLOT_SCRATCH_FRAMES],
-            momentary_active: vec![false; super::super::BLOCK_SLOT_SCRATCH_FRAMES],
         }
     }
 
@@ -60,7 +58,6 @@ impl RoutingTreeWorkerScratch {
         }
         self.preview_active[..frames].fill(false);
         self.preview_out[..frames].fill(0.0);
-        self.momentary_active[..frames].fill(false);
         self.source.prepare(frames)
     }
 }

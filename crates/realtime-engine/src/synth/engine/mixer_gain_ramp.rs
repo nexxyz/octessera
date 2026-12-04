@@ -72,7 +72,6 @@ impl GainRamp {
     }
 }
 
-#[cfg(feature = "routing-tree-executor")]
 fn pair_value(ramps: &[GainRamp; 2], settled: (f32, f32), offset: u32, len: u32) -> (f32, f32) {
     (
         ramps[0].value(settled.0, offset, len),
@@ -131,7 +130,6 @@ impl MixerGainRamps {
         self.mix_active
     }
 
-    #[cfg(feature = "routing-tree-executor")]
     pub(super) fn slot_gains_at(
         &self,
         offset: u32,
@@ -151,7 +149,6 @@ impl MixerGainRamps {
         )
     }
 
-    #[cfg(feature = "routing-tree-executor")]
     pub(super) fn bus_gains_at(
         &self,
         bus: usize,

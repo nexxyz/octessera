@@ -67,7 +67,6 @@ impl SynthEngine {
             dsp_config: DspRuntimeConfig::default(),
             worker_utilization_ppm: None,
             signal_tap: master_signal_tap(),
-            tapped_bus_sample: 0.0,
             output_clipped: false,
             master_nonfinite: false,
             #[cfg(feature = "routing-tree-executor")]

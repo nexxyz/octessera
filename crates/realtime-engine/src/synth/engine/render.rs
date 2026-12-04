@@ -1,4 +1,7 @@
 use super::inline_source_executor::SourceRenderOutput;
+use super::mix_stage::{stage_mix_block, MixStageBlock, MixStageBus, MixStageContext};
+use super::render_plan::RenderPlanRoute;
+use super::render_samples::render_preview_sample_voices_block_into;
 use super::render_voice::synth_voice_render::SynthSourceContext;
 use super::sample_voice_renderer::SampleSourceContext;
 use super::*;
@@ -28,40 +31,6 @@ impl SynthEngine {
         debug_assert!(prepared);
         self.block_slot_frame_graph(1, &mut left, &mut right);
         (left[0], right[0])
-    }
-
-    /// One frame's mix down to the master output; with `TAP` it also keeps `tapped_bus`'s
-    /// chain output in `tapped_bus_sample`.
-    pub(super) fn finish_serial_frame<const TAP: bool>(
-        &mut self,
-        slot_out: [f32; INSTRUMENT_SLOT_COUNT],
-        sample_active: bool,
-        preview: f32,
-        preview_active: bool,
-        synth_active: bool,
-        tapped_bus: usize,
-    ) -> (f32, f32) {
-        let process_buses = self.should_process_fx_buses();
-        if process_buses {
-            self.prepare_bus_buffers();
-        }
-        let (mut left, mut right) = self.mix_instrument_slots(&slot_out);
-        if TAP {
-            self.tapped_bus_sample = 0.0;
-        }
-        if process_buses {
-            (left, right) = self.mix_fx_buses::<TAP>(&slot_out, left, right, tapped_bus);
-        }
-        if self.mixer_gain_ramps.mix_active() {
-            self.advance_mix_gain_ramps(1);
-        }
-        left += preview;
-        right += preview;
-        let sources_active =
-            synth_active || sample_active || preview_active || self.active_bus_activity_count > 0;
-        let (left, right, clipped) = self.finish_master_frame(left, right, sources_active);
-        self.output_clipped |= clipped;
-        (left, right)
     }
 
     /// The master stage of one frame: master FX and Global momentary FX while the master is
@@ -149,59 +118,141 @@ impl SynthEngine {
             },
         );
         scratch.inline_source_executor = Some(executor);
-        let signal = self.signal_tap.selected();
-        if let Some(SignalSource::Instrument(slot)) = signal {
-            let block = self.block_slot_scratch.slot_out[slot][..frames]
-                .iter()
-                .copied();
-            self.signal_tap.publish_mono(block, self.sample_rate);
+        render_preview_sample_voices_block_into(
+            &mut self.preview_sample_voices,
+            frames,
+            &mut scratch.preview_out,
+            &mut scratch.preview_active,
+            &mut self.pending_render_retired.preview_sample_voices,
+        );
+        left_out[..frames].fill(0.0);
+        right_out[..frames].fill(0.0);
+        if self.mix_inline_block(frames, left_out, right_out).is_err() {
+            left_out[..frames].fill(0.0);
+            right_out[..frames].fill(0.0);
+            return;
         }
-        match signal {
-            Some(SignalSource::Bus(bus)) => {
-                self.finish_block_slot_frame_graph::<true>(frames, left_out, right_out, bus);
-                let block = self.block_slot_scratch.signal[..frames].iter().copied();
-                self.signal_tap.publish_mono(block, self.sample_rate);
-            }
-            _ => self.finish_block_slot_frame_graph::<false>(frames, left_out, right_out, 0),
-        }
+        self.finish_master_block(frames, left_out, right_out);
     }
 
-    fn finish_block_slot_frame_graph<const TAP: bool>(
+    /// Mixes the rendered block through the shared mix stage as the owner of every instrument
+    /// and bus; buses run only while one is routed, active or assigned.
+    fn mix_inline_block(
         &mut self,
         frames: usize,
-        left_out: &mut [f32],
-        right_out: &mut [f32],
-        tapped_bus: usize,
-    ) {
+        left: &mut [f32],
+        right: &mut [f32],
+    ) -> Result<(), ()> {
+        const SLOT_WORKER: [u8; INSTRUMENT_SLOT_COUNT] = [0; INSTRUMENT_SLOT_COUNT];
+        const BUS_WORKER: [u8; BUS_COUNT] = [0; BUS_COUNT];
+        let process_buses = self.should_process_fx_buses();
+        let bus_count = if process_buses {
+            self.bus_mix.chains.len().min(BUS_COUNT)
+        } else {
+            0
+        };
+        let slot_route = std::array::from_fn(|slot| match self.slot_route[slot] {
+            route if route > 0 && route <= bus_count => RenderPlanRoute::Bus(route - 1),
+            _ => RenderPlanRoute::Direct,
+        });
+        let signal = self.signal_tap.selected();
+        let scratch = &mut self.block_slot_scratch;
         for frame in 0..frames {
-            let mut slot_out = [0.0_f32; INSTRUMENT_SLOT_COUNT];
-            let mut sample_active = false;
-            let mut synth_active = false;
-            for (slot, out) in slot_out.iter_mut().enumerate() {
-                *out += self.block_slot_scratch.slot_out[slot][frame];
-                sample_active |= self.block_slot_scratch.sample_active[slot][frame];
-                synth_active |= self.block_slot_scratch.synth_active[slot][frame];
-            }
-            let (preview, preview_active) = self.render_preview_sample_voices();
-            let (left, right) = self.finish_serial_frame::<TAP>(
-                slot_out,
-                sample_active,
-                preview,
-                preview_active,
-                synth_active,
-                tapped_bus,
-            );
-            if TAP {
-                self.block_slot_scratch.signal[frame] = self.tapped_bus_sample;
-            }
-            left_out[frame] = left;
-            right_out[frame] = right;
+            scratch.source_active[frame] = scratch.preview_active[frame]
+                || (0..INSTRUMENT_SLOT_COUNT).any(|slot| {
+                    scratch.sample_active[slot][frame] || scratch.synth_active[slot][frame]
+                });
         }
-        self.recover_from_nonfinite_output();
+        let mut buses: [Option<MixStageBus<'_>>; BUS_COUNT] = std::array::from_fn(|_| None);
+        for (((lane, chain), bus_scratch), spread) in buses
+            .iter_mut()
+            .zip(&mut self.bus_mix.chains)
+            .zip(&mut scratch.bus_chains)
+            .zip(&mut self.bus_mix.output_spread_state)
+            .take(bus_count)
+        {
+            *lane = Some(MixStageBus {
+                chain,
+                scratch: bus_scratch,
+                spread,
+            });
+        }
+        stage_mix_block(
+            &MixStageContext {
+                worker: 0,
+                slot_worker: &SLOT_WORKER,
+                bus_worker: &BUS_WORKER,
+                slot_route: &slot_route,
+                slot_volume: &self.slot_volume,
+                slot_pan_gains: &self.slot_pan_gains,
+                bus_volume: &self.bus_mix.volume,
+                bus_pan_gains: &self.bus_mix.pan_gains,
+                ramps: &self.mixer_gain_ramps,
+                bus_count,
+                sample_rate: self.sample_rate,
+                bus_idle_threshold: self.dsp_config.bus_idle_threshold,
+                fx_activity_hold_frames: self.fx_activity_hold_frames,
+                signal,
+                signal_tap: self.signal_tap,
+            },
+            MixStageBlock {
+                frames,
+                slot_out: &scratch.slot_out,
+                preview_out: &scratch.preview_out,
+                bus_input: &mut scratch.bus_input,
+                momentary_fx: &mut self.momentary_fx,
+                retired_momentary_fx: &mut self.pending_render_retired.displaced_momentary_fx,
+                left,
+                right,
+                source_active: &mut scratch.source_active,
+                bus_active: &mut scratch.bus_active,
+            },
+            &mut buses,
+        )?;
+        if let Some(SignalSource::Bus(bus)) = signal {
+            if bus >= bus_count {
+                self.signal_tap
+                    .publish_mono(std::iter::repeat_n(0.0, frames), self.sample_rate);
+            }
+        }
+        if process_buses {
+            self.active_bus_activity_count = self
+                .bus_mix
+                .chains
+                .iter()
+                .filter(|chain| chain.is_active())
+                .count();
+        }
+        if self.mixer_gain_ramps.mix_active() {
+            self.advance_mix_gain_ramps(frames as u32);
+        }
+        Ok(())
     }
 
-    #[cfg(feature = "routing-tree-executor")]
-    pub(super) fn finish_persistent_block(
+    /// Mixes one frame of instrument outputs and an active preview through the inline path.
+    #[cfg(test)]
+    pub(super) fn mix_frame_for_test(
+        &mut self,
+        slot_out: [f32; INSTRUMENT_SLOT_COUNT],
+        preview: f32,
+    ) -> (f32, f32) {
+        let (mut left, mut right) = ([0.0], [0.0]);
+        let prepared = self.block_slot_scratch.prepare_output(1);
+        debug_assert!(prepared);
+        let scratch = &mut self.block_slot_scratch;
+        for (slot, sample) in slot_out.into_iter().enumerate() {
+            scratch.slot_out[slot][0] = sample;
+        }
+        scratch.preview_out[0] = preview;
+        scratch.preview_active[0] = true;
+        self.mix_inline_block(1, &mut left, &mut right)
+            .expect("inline mix");
+        self.finish_master_block(1, &mut left, &mut right);
+        (left[0], right[0])
+    }
+
+    /// The master stage over a mixed block, frame by frame.
+    pub(super) fn finish_master_block(
         &mut self,
         frames: usize,
         left: &mut [f32],

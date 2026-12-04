@@ -48,6 +48,7 @@ mod live_param_glide_cost_tests;
 mod live_pitch_shift;
 #[cfg(test)]
 mod master_chain_tests;
+mod mix_stage;
 mod mixer_gain_ramp;
 mod momentary_fx_state;
 mod momentary_fx_voice;
@@ -246,7 +247,6 @@ pub struct SynthEngine {
     dsp_config: DspRuntimeConfig,
     worker_utilization_ppm: Option<u32>,
     signal_tap: &'static SignalTap,
-    tapped_bus_sample: f32,
     output_clipped: bool,
     master_nonfinite: bool,
     #[cfg(feature = "routing-tree-executor")]

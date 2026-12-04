@@ -95,7 +95,7 @@ impl SourceWorkerRuntime {
                     _output_stamp.base_sample_clock,
                 );
             }
-            engine.finish_persistent_block(frames, left, right);
+            engine.finish_master_block(frames, left, right);
         }
         let output_ready = std::mem::take(&mut self.routing_output_ready);
         self.routing_output_stamp = None;

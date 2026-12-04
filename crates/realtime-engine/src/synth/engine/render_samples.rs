@@ -254,6 +254,7 @@ impl SynthEngine {
     }
 
     /// The browser preview's mono contribution to this frame, already at unity, for the master.
+    #[cfg(test)]
     pub(super) fn render_preview_sample_voices(&mut self) -> (f32, bool) {
         let (sample, active) = render_preview_frame(&mut self.preview_sample_voices);
         retire_completed_previews(
@@ -264,7 +265,6 @@ impl SynthEngine {
     }
 }
 
-#[cfg(feature = "routing-tree-executor")]
 pub(super) fn render_preview_sample_voices_block_into(
     voices: &mut [Option<PreviewSampleVoice>; PREVIEW_AUDITION_SLOTS],
     frames: usize,

@@ -366,12 +366,10 @@ fn config_with_duck_source(source: &str) -> InstrumentsConfig {
     config
 }
 
-fn capacities(engine: &SynthEngine) -> (usize, usize, usize, usize, usize, usize) {
+fn capacities(engine: &SynthEngine) -> (usize, usize, usize, usize) {
     (
         engine.bus_mix.pan_pos.capacity(),
         engine.bus_mix.chains.capacity(),
-        engine.bus_mix.mono_scratch.capacity(),
-        engine.bus_mix.mono_snapshot.capacity(),
         engine.master_slot_state.capacity(),
         engine.bus_mix.output_spread_state.capacity(),
     )

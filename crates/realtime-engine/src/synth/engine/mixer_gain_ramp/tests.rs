@@ -9,7 +9,7 @@ const RAMP_FRAMES: usize = 221;
 fn frame(engine: &mut SynthEngine, slot_level: f32, preview: f32) -> (f32, f32) {
     let mut slot_out = [0.0_f32; INSTRUMENT_SLOT_COUNT];
     slot_out[0] = slot_level;
-    engine.finish_serial_frame::<false>(slot_out, true, preview, true, false, 0)
+    engine.mix_frame_for_test(slot_out, preview)
 }
 
 fn assert_monotonic_ramp(outputs: &[f32], from: f32, to: f32) {

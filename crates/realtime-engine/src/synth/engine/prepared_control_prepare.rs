@@ -228,8 +228,6 @@ fn prepare_bus_mixer_state(
         output_spread_state: (0..bus_count)
             .map(|_| FxBusOutputSpreadState::new(sample_rate))
             .collect(),
-        mono_scratch: vec![0.0; bus_count],
-        mono_snapshot: vec![0.0; bus_count],
     };
     for (bus_idx, bus) in mixer.buses.iter().enumerate() {
         let pan_pos = bus.pan_pos.min(pan_positions - 1);

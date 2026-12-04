@@ -173,9 +173,7 @@ pub(super) fn sample_buffer(samples: Vec<f32>) -> SampleBuffer {
 fn serial_frames_flag_output_over_full_scale_until_taken() {
     let mut engine = SynthEngine::new(48_000);
     let silent = [0.0_f32; INSTRUMENT_SLOT_COUNT];
-    let frame = |engine: &mut SynthEngine, preview: f32| {
-        engine.finish_serial_frame::<false>(silent, false, preview, true, false, 0)
-    };
+    let frame = |engine: &mut SynthEngine, preview: f32| engine.mix_frame_for_test(silent, preview);
     assert_eq!(frame(&mut engine, 1.0), (1.0, 1.0));
     assert!(!engine.take_output_clipped());
 
@@ -197,7 +195,7 @@ fn persistent_blocks_flag_output_over_full_scale_until_taken() {
     let block = |engine: &mut SynthEngine, peak: f32| {
         let mut left = [0.25, -peak, 0.5];
         let mut right = [0.0, 0.25, peak];
-        engine.finish_persistent_block(3, &mut left, &mut right);
+        engine.finish_master_block(3, &mut left, &mut right);
         (left, right)
     };
     block(&mut engine, 1.0);

@@ -30,7 +30,6 @@ pub(super) struct BusChainFrameOutput {
     pub(super) spread: f32,
 }
 
-#[cfg(feature = "routing-tree-executor")]
 pub(super) struct BusChainBlockScratch {
     pub(super) input: Vec<f32>,
     pub(super) resolved_duck: [Vec<f32>; BUS_SLOTS_PER_BUS],
@@ -44,7 +43,6 @@ pub(super) struct BusChainBlockScratch {
     pub(super) executed: bool,
 }
 
-#[cfg(feature = "routing-tree-executor")]
 impl BusChainBlockScratch {
     pub(super) fn new() -> Self {
         Self {
@@ -60,6 +58,7 @@ impl BusChainBlockScratch {
         }
     }
 
+    #[cfg(feature = "routing-tree-executor")]
     pub(super) fn prepare(&mut self, frames: usize) -> bool {
         if frames > super::BLOCK_SLOT_SCRATCH_FRAMES {
             return false;
@@ -190,18 +189,21 @@ impl BusChainOwner {
         owner
     }
 
-    pub(super) fn process(
+    /// One frame through the active slots; raises `spread` to the largest Delay spread times mix
+    /// and returns the output with the AutoPan position, NaN without AutoPan.
+    #[inline(always)]
+    fn process_frame(
         &mut self,
         input: f32,
-        resolved_duck: &[f32; BUS_SLOTS_PER_BUS],
+        resolved_duck: impl Fn(usize) -> f32,
         sample_rate: u32,
-    ) -> BusChainFrameOutput {
+        spread: &mut f32,
+    ) -> (f32, f32) {
         if self.param_glides.is_active() {
             self.param_glides.advance(&mut self.slot_params);
         }
         let mut processed = input;
-        let mut auto_pan_pos = None;
-        let mut spread = 0.0_f32;
+        let mut auto_pan_pos = f32::NAN;
         for slot_index in self
             .active_slot_indices
             .iter()
@@ -212,7 +214,7 @@ impl BusChainOwner {
                 &self.slot_params[slot_index],
                 &mut self.slot_state[slot_index],
                 processed,
-                resolved_duck[slot_index],
+                resolved_duck(slot_index),
                 sample_rate,
             );
             match (&self.slot_params[slot_index], &self.slot_state[slot_index]) {
@@ -224,22 +226,34 @@ impl BusChainOwner {
                     },
                     _,
                 ) => {
-                    spread = spread.max(slot_spread * mix);
+                    *spread = spread.max(slot_spread * mix);
                 }
                 (_, FxBusState::AutoPan { pos, .. }) => {
-                    auto_pan_pos = Some(pos.clamp(0.0, 1.0));
+                    auto_pan_pos = pos.clamp(0.0, 1.0);
                 }
                 _ => {}
             }
         }
+        (processed, auto_pan_pos)
+    }
+
+    #[cfg(test)]
+    pub(super) fn process(
+        &mut self,
+        input: f32,
+        resolved_duck: &[f32; BUS_SLOTS_PER_BUS],
+        sample_rate: u32,
+    ) -> BusChainFrameOutput {
+        let mut spread = 0.0;
+        let (mono, auto_pan_pos) =
+            self.process_frame(input, |slot| resolved_duck[slot], sample_rate, &mut spread);
         BusChainFrameOutput {
-            mono: processed,
-            auto_pan_pos,
+            mono,
+            auto_pan_pos: (!auto_pan_pos.is_nan()).then_some(auto_pan_pos),
             spread,
         }
     }
 
-    #[cfg(feature = "routing-tree-executor")]
     pub(super) fn process_block(
         &mut self,
         scratch: &mut BusChainBlockScratch,
@@ -263,43 +277,14 @@ impl BusChainOwner {
             }
             scratch.executed = true;
             scratch.chain_ran[frame] = true;
-            if self.param_glides.is_active() {
-                self.param_glides.advance(&mut self.slot_params);
-            }
-            let mut processed = input;
-            let mut auto_pan_pos = None;
-            for slot_index in self
-                .active_slot_indices
-                .iter()
-                .take(self.active_slot_count)
-                .copied()
-            {
-                processed = process_fx_bus_slot(
-                    &self.slot_params[slot_index],
-                    &mut self.slot_state[slot_index],
-                    processed,
-                    scratch.resolved_duck[slot_index][frame],
-                    sample_rate,
-                );
-                match (&self.slot_params[slot_index], &self.slot_state[slot_index]) {
-                    (
-                        FxBusParams::Delay {
-                            mix,
-                            spread: slot_spread,
-                            ..
-                        },
-                        _,
-                    ) => {
-                        scratch.spread = scratch.spread.max(slot_spread * mix);
-                    }
-                    (_, FxBusState::AutoPan { pos, .. }) => {
-                        auto_pan_pos = Some(pos.clamp(0.0, 1.0));
-                    }
-                    _ => {}
-                }
-            }
+            let (processed, auto_pan_pos) = self.process_frame(
+                input,
+                |slot| scratch.resolved_duck[slot][frame],
+                sample_rate,
+                &mut scratch.spread,
+            );
             scratch.mono_output[frame] = processed;
-            scratch.auto_pan_pos[frame] = auto_pan_pos.unwrap_or(f32::NAN);
+            scratch.auto_pan_pos[frame] = auto_pan_pos;
             self.observe(input, processed, threshold, sample_rate);
             let input_present = input.abs() > 1.0e-5;
             let output_present = processed.abs() > 1.0e-5;

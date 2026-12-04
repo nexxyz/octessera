@@ -5,6 +5,7 @@ use crate::synth::{
 };
 
 mod fx_chains;
+mod mix_stage;
 mod voice_kinds;
 
 /// Test samples are recorded at 44.1 kHz, so the 48 kHz cases resample them.
@@ -65,6 +66,18 @@ fn assert_worker_render_matches_inline(
     label: &str,
     control: impl Fn(&mut SynthEngine, usize, bool),
 ) {
+    assert_worker_render_within(routed, inline, label, 0.0, control);
+}
+
+/// As [`assert_worker_render_matches_inline`], but each sample may differ by `tolerance`; at 0.0
+/// the samples must be bit-identical.
+fn assert_worker_render_within(
+    routed: &mut SynthEngine,
+    inline: &mut SynthEngine,
+    label: &str,
+    tolerance: f32,
+    control: impl Fn(&mut SynthEngine, usize, bool),
+) {
     let (lifecycle, mut runtime) =
         SourceWorkerLifecycle::start_routing_tree_prewarmed(routed, BLOCK)
             .expect("routing-tree runtime");
@@ -100,9 +113,13 @@ fn assert_worker_render_matches_inline(
             &mut inline_out,
         );
         for (index, (routed, inline)) in routed_out.iter().zip(&inline_out).enumerate() {
-            assert_eq!(
-                routed.to_bits(),
-                inline.to_bits(),
+            let matches = if tolerance == 0.0 {
+                routed.to_bits() == inline.to_bits()
+            } else {
+                (routed - inline).abs() <= tolerance
+            };
+            assert!(
+                matches,
                 "{label} block {block} sample {index}: {routed} vs {inline}"
             );
             peak = peak.max(inline.abs());
