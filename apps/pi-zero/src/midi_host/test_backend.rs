@@ -1,8 +1,8 @@
 //! A fake MIDI backend for the connection worker tests: fixed port names and
 //! queued connect results instead of ALSA.
 
-use super::port_identity::{resolve_selected_port_id, stable_port_ids};
-use playback_runtime::MidiSink;
+use super::port_identity::resolve_selected_port_id;
+use playback_runtime::{midi_port_ids, MidiSink};
 use std::collections::VecDeque;
 
 pub(super) struct TestMidiBackend {
@@ -25,7 +25,7 @@ impl TestMidiBackend {
         } else {
             &self.input_names
         };
-        let ids = stable_port_ids(names);
+        let ids = midi_port_ids(names);
         match resolve_selected_port_id(requested, names, &ids, usb_midi_out_enabled, direction)? {
             None => Ok(None),
             Some(id) => self

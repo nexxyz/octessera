@@ -5,15 +5,15 @@
 
 use midir::MidiInputConnection;
 use playback_runtime::{
-    MidiPort, MidiSink, RuntimePlatformEffect, RuntimePlatformRequest, RuntimeStoreResult,
+    midi_port_ids, midi_port_names, midi_ports, MidiPort, MidiSink, RuntimePlatformEffect,
+    RuntimePlatformRequest, RuntimeStoreResult,
 };
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use super::port_identity::{
-    midi_inputs, midi_outputs, midi_ports_from_names, port_names, resolve_selected_port_id,
-    stable_port_ids,
+    host_midi_port_names, midi_inputs, midi_outputs, resolve_selected_port_id,
 };
 use super::port_watch::PortWatch;
 #[cfg(test)]
@@ -176,11 +176,11 @@ impl MidiConnections {
     }
 
     pub(super) fn list_outputs(&self) -> Result<Vec<MidiPort>, String> {
-        Ok(midi_ports_from_names(&self.output_port_names()?))
+        Ok(midi_ports(host_midi_port_names(&self.output_port_names()?)))
     }
 
     pub(super) fn list_inputs(&self) -> Result<Vec<MidiPort>, String> {
-        Ok(midi_ports_from_names(&self.input_port_names()?))
+        Ok(midi_ports(host_midi_port_names(&self.input_port_names()?)))
     }
 
     fn output_port_names(&self) -> Result<Vec<String>, String> {
@@ -189,7 +189,7 @@ impl MidiConnections {
             return Ok(backend.output_names.clone());
         }
         let (out, ports) = midi_outputs()?;
-        Ok(port_names(&out, &ports))
+        Ok(midi_port_names(&ports, |port| out.port_name(port)))
     }
 
     fn input_port_names(&self) -> Result<Vec<String>, String> {
@@ -201,7 +201,7 @@ impl MidiConnections {
             };
         }
         let (input, ports) = midi_inputs()?;
-        Ok(port_names(&input, &ports))
+        Ok(midi_port_names(&ports, |port| input.port_name(port)))
     }
 
     pub(super) fn select_output(&mut self, requested: Option<String>) -> Result<(), String> {
@@ -338,8 +338,8 @@ impl MidiConnections {
         requested: Option<&str>,
     ) -> Result<Option<MidiSink>, String> {
         let (out, ports) = midi_outputs()?;
-        let names = port_names(&out, &ports);
-        let ids = stable_port_ids(&names);
+        let names = midi_port_names(&ports, |port| out.port_name(port));
+        let ids = midi_port_ids(&names);
         let Some(id) =
             resolve_selected_port_id(requested, &names, &ids, self.usb_midi_out_enabled, "output")?
         else {
@@ -364,8 +364,8 @@ impl MidiConnections {
     fn select_input_native(&mut self, requested: Option<&str>) -> Result<Option<String>, String> {
         let (mut input, ports) = midi_inputs()?;
         input.ignore(midir::Ignore::None);
-        let names = port_names(&input, &ports);
-        let ids = stable_port_ids(&names);
+        let names = midi_port_names(&ports, |port| input.port_name(port));
+        let ids = midi_port_ids(&names);
         let Some(id) =
             resolve_selected_port_id(requested, &names, &ids, self.usb_midi_out_enabled, "input")?
         else {

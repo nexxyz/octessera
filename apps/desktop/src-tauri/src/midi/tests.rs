@@ -1,4 +1,5 @@
-use super::{close_input, keep_picked, plug_changed, port_ids, port_position, worth_reporting};
+use super::{close_input, keep_picked, plug_changed, port_position, worth_reporting};
+use playback_runtime::midi_port_ids;
 use std::cell::RefCell;
 
 fn names(names: &[&str]) -> Vec<String> {
@@ -6,17 +7,9 @@ fn names(names: &[&str]) -> Vec<String> {
 }
 
 #[test]
-fn port_ids_are_names_with_an_occurrence_suffix_for_duplicates() {
-    assert_eq!(
-        port_ids(&names(&["Synth", "Drums", "Synth"])),
-        ["name:Synth", "name:Drums", "name:Synth#1"]
-    );
-}
-
-#[test]
 fn a_saved_port_is_found_by_name_after_the_ports_reorder() {
     let before = names(&["Synth", "Drums"]);
-    let saved = port_ids(&before)[1].clone();
+    let saved = midi_port_ids(&before)[1].clone();
 
     let after = names(&["Drums", "Keys", "Synth"]);
 

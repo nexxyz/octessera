@@ -93,7 +93,7 @@ fn a_port_list_answers_with_its_request_id_and_named_port_ids() {
         midi_list_request(playback_runtime::RuntimePlatformEffect::MidiListOutputsRequest);
     let names = ["Synth", "Drums", "Synth"].map(String::from).to_vec();
     let answer = identify_service_messages(
-        shape_midi_outputs_result(|| Ok(midi::port_infos(names))),
+        shape_midi_outputs_result(|| Ok(playback_runtime::midi_ports(names))),
         &request,
     );
     let [HostMessage::RuntimeResult {

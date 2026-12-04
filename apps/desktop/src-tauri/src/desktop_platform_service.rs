@@ -216,13 +216,11 @@ fn shape_sample_list_result(
 }
 
 fn shape_midi_outputs_result(
-    list: impl FnOnce() -> Result<Vec<midi::MidiPortInfo>, String>,
+    list: impl FnOnce() -> Result<Vec<MidiPort>, String>,
 ) -> Vec<HostMessage> {
     match list() {
         Ok(outputs) => vec![HostMessage::RuntimeResult {
-            result: RuntimeStoreResult::MidiListOutputsResult {
-                outputs: midi_ports(outputs),
-            },
+            result: RuntimeStoreResult::MidiListOutputsResult { outputs },
         }],
         Err(message) => vec![HostMessage::RuntimeResult {
             result: RuntimeStoreResult::StoreError { message },
@@ -231,13 +229,11 @@ fn shape_midi_outputs_result(
 }
 
 fn shape_midi_inputs_result(
-    list: impl FnOnce() -> Result<Vec<midi::MidiPortInfo>, String>,
+    list: impl FnOnce() -> Result<Vec<MidiPort>, String>,
 ) -> Vec<HostMessage> {
     match list() {
         Ok(inputs) => vec![HostMessage::RuntimeResult {
-            result: RuntimeStoreResult::MidiListInputsResult {
-                inputs: midi_ports(inputs),
-            },
+            result: RuntimeStoreResult::MidiListInputsResult { inputs },
         }],
         Err(message) => vec![HostMessage::RuntimeResult {
             result: RuntimeStoreResult::StoreError { message },
@@ -257,16 +253,6 @@ fn shape_system_info_result(
         },
     };
     vec![HostMessage::RuntimeResult { result }]
-}
-
-fn midi_ports(ports: Vec<midi::MidiPortInfo>) -> Vec<MidiPort> {
-    ports
-        .into_iter()
-        .map(|port| MidiPort {
-            id: port.id,
-            name: port.name,
-        })
-        .collect()
 }
 
 #[cfg(test)]
