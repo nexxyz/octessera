@@ -242,11 +242,11 @@ impl NativeRunner {
         };
         self.midi.apply(midi);
         if let Some(sync_mode) = &midi.sync_mode {
-            self.transport.sync_source = if sync_mode == "external" {
+            self.set_sync_source(if sync_mode == "external" {
                 SyncSource::External
             } else {
                 SyncSource::Internal
-            };
+            });
         }
         self.queue_midi_selection_effects();
     }

@@ -209,6 +209,32 @@ fn the_last_measured_tempo_holds_across_a_clock_restart() {
     assert_eq!(runner.clock_bpm().round(), 90.0);
 }
 
+/// Leaving external sync, by the menu or a config apply, forgets the measured tempo: back on
+/// External the set BPM holds until the first beat is timed.
+#[test]
+fn returning_to_external_sync_starts_from_the_set_bpm() {
+    for by_menu in [true, false] {
+        let mut runner = external_runner();
+        runner.transport.bpm = 100.0;
+        let mut at = Instant::now();
+        runner.observe_external_clock_tempo_at(at);
+        clocks(&mut runner, &mut at, 140.0, 96);
+        assert_eq!(runner.clock_bpm().round(), 140.0);
+        for mode in ["internal", "external"] {
+            if by_menu {
+                runner.menu.set_enum_value_for_key("midiSyncMode", mode);
+                runner.apply_or_schedule_menu_key("midiSyncMode").unwrap();
+            } else {
+                let mut payload = runner.config_payload();
+                payload["runtimeConfig"]["midi"]["syncMode"] = json!(mode);
+                runner.apply_config_payload(payload).unwrap();
+            }
+        }
+        assert_eq!(runner.transport.sync_source, SyncSource::External);
+        assert_eq!(runner.clock_bpm(), 100.0, "by menu {by_menu}");
+    }
+}
+
 /// Switching to external sync retimes a note-mode bus Delay to the clock already measured.
 #[test]
 fn switching_to_external_sync_retimes_a_note_mode_bus_delay() {

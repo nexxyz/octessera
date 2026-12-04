@@ -255,9 +255,10 @@ Aux mappings modal:
   and does not repeat the origin tick.
 - External clock tempo: under external sync, tempo-following lengths (Gate as a note, Link Arp
   turns, a bus Delay's note Time, tempo-synced Play FX) use the measured clock tempo; the set BPM
-  is used only before the clock's first beat is ever timed. The last measured tempo holds across a
+  is used only before the clock's first beat is timed. The last measured tempo holds across a
   config or patch load and across a clock restart (the clock gone for a moment), where the first
-  full beat after the restart sets the tempo. A bus Delay is retimed once the measured tempo has
+  full beat after the restart sets the tempo. Leaving external sync forgets it, so switching back
+  starts from the set BPM until the first beat is timed again. A bus Delay is retimed once the measured tempo has
   moved by more than 1% from the whole BPM it was timed to, or more than 0.75 BPM off it to the
   same side in two readings in a row, so one outlier bar, or one late clock that reads a bar slow
   and the next fast, leaves it alone, and also when the sync source switches;
