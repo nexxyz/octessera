@@ -105,3 +105,89 @@ fn retirement_engine() -> SynthEngine {
     });
     engine
 }
+
+fn second_worker_sample_buffers(runtime: &SourceWorkerRuntime) -> usize {
+    let owners = runtime.take_home_owners_for_test().expect("worker owners");
+    let held = owners[1]
+        .routing_tree
+        .as_ref()
+        .and_then(|routing| routing.source_bank.as_ref())
+        .map_or(0, |bank| {
+            bank.sample
+                .iter()
+                .filter(|voice| voice.buffer.is_some())
+                .count()
+        });
+    runtime.return_home_owners_for_test(owners);
+    held
+}
+
+#[test]
+fn routing_tree_finished_second_worker_sample_buffer_goes_to_retirement_at_the_next_gate() {
+    let samples: Arc<[f32]> = Arc::from(vec![0.25; 32]);
+    let mut engine = SynthEngine::new(48_000);
+    engine.set_instruments(InstrumentsConfig {
+        instruments: (0..INSTRUMENT_SLOT_COUNT)
+            .map(|_| InstrumentSlotConfig {
+                fm: None,
+                pluck: None,
+                drum: None,
+                kind: "sampler".into(),
+                synth: default_synth_config(),
+                mixer: None,
+            })
+            .collect(),
+        mixer: None,
+        pan_positions: DEFAULT_PAN_POSITIONS,
+        master_volume: 100.0,
+    });
+    let mut bank = SampleBankConfig::default();
+    bank.slots[0].buffer = Some(SampleBuffer {
+        samples: Arc::clone(&samples),
+        channels: 1,
+        sample_rate: 48_000,
+    });
+    drop(engine.set_sample_banks(vec![bank; INSTRUMENT_SLOT_COUNT]));
+    let (lifecycle, mut runtime) =
+        SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut engine, 128)
+            .expect("routing-tree runtime");
+    runtime.set_deadline_for_test(Duration::from_secs(1));
+    let slot = (0..INSTRUMENT_SLOT_COUNT)
+        .find(|slot| {
+            engine
+                .routing_tree_assignment()
+                .and_then(|assignment| assignment.worker_for_slot(*slot))
+                == Some(1)
+        })
+        .expect("a slot on the second worker");
+    assert!(runtime
+        .with_controls_ready(&mut engine, |engine| engine
+            .note_on(slot as u8, 36, 100, 5_000))
+        .is_some());
+    let (mut left, mut right, mut out) = (Vec::new(), Vec::new(), Vec::new());
+    for _ in 0..2 {
+        engine.render_interleaved_block_with_source_runtime(
+            &mut runtime,
+            128,
+            &mut left,
+            &mut right,
+            &mut out,
+        );
+        assert!(runtime.collect_wait_for_test(&mut engine));
+    }
+    assert_eq!(second_worker_sample_buffers(&runtime), 1);
+    let _ = engine.take_pending_render_retired();
+
+    assert!(runtime.with_controls_ready(&mut engine, |_| ()).is_some());
+
+    assert_eq!(second_worker_sample_buffers(&runtime), 0);
+    let retired = engine.take_pending_render_retired();
+    assert_eq!(retired.sample_voices.len(), 1);
+    assert!(Arc::ptr_eq(
+        retired.sample_voices.get(0).expect("retired buffer"),
+        &samples
+    ));
+    drop(retired);
+    let report = lifecycle.shutdown(runtime.retire());
+    assert_eq!(report.joined_workers, 2);
+}

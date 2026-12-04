@@ -61,7 +61,7 @@ fn prefix_metadata_and_activity_application_are_not_per_frame_operations() {
 }
 
 #[test]
-fn finished_voices_leave_the_render_lists_and_survivors_render_the_next_block() {
+fn finished_voices_stop_rendering_and_leave_their_slot_lanes_on_compaction() {
     let mut engine = prefix_engine();
     engine.note_on(0, 60, 96, 0);
     let mut synth_survivor = *engine.synth_voice_pool.lane(0).expect("synth lane");

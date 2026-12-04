@@ -62,7 +62,7 @@ pub enum SourceWorkerSetupError {
     },
     PrewarmFailed,
     InlineSourceExecutorUnavailable,
-    PartitionsUnavailable,
+    SourceVoicesUnavailable,
     WorkerChannelsUnavailable,
     WorkerThreadUnavailable,
     RetirementReaperUnavailable,

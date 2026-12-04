@@ -108,20 +108,19 @@ fn inline_allocation_digest(mode: VoiceStealingMode) -> u64 {
     digest
 }
 
-const MODES: [VoiceStealingMode; 3] = [
-    VoiceStealingMode::None,
-    VoiceStealingMode::Fixed12,
-    VoiceStealingMode::AutoHard,
-];
-
+/// One digest per `VoiceStealingMode::ALL` entry; the three Auto modes share one budget at the
+/// zero load these runs report.
 #[test]
 fn inline_voice_allocation_and_stealing_pick_the_same_lanes() {
-    let digests = MODES.map(inline_allocation_digest);
+    let digests = VoiceStealingMode::ALL.map(inline_allocation_digest);
     assert_eq!(
         digests,
         [
             18_422_257_704_142_792_583,
             14_647_916_898_656_215_308,
+            7_866_363_550_360_379_346,
+            4_719_317_858_371_983_449,
+            4_719_317_858_371_983_449,
             4_719_317_858_371_983_449
         ]
     );
@@ -161,12 +160,15 @@ fn routing_tree_allocation_digest(mode: VoiceStealingMode) -> u64 {
 #[cfg(feature = "routing-tree-executor")]
 #[test]
 fn routing_tree_voice_allocation_and_stealing_pick_the_same_lanes() {
-    let digests = MODES.map(routing_tree_allocation_digest);
+    let digests = VoiceStealingMode::ALL.map(routing_tree_allocation_digest);
     assert_eq!(
         digests,
         [
             10_869_772_237_058_568_583,
             17_246_373_325_344_774_924,
+            17_146_008_192_764_625_618,
+            15_275_943_569_932_194_905,
+            15_275_943_569_932_194_905,
             15_275_943_569_932_194_905
         ]
     );

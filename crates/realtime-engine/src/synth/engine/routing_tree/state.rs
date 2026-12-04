@@ -69,7 +69,11 @@ pub(in crate::synth::engine) fn move_owner_state_to_engine(
     let Some(second_bank) = second.source_bank.as_mut() else {
         return false;
     };
-    if !first_bank.merge_from(second_bank) || !install_source_bank(engine, first_bank) {
+    if !first_bank.merge_from(
+        second_bank,
+        &mut engine.pending_render_retired.sample_voices,
+    ) || !install_source_bank(engine, first_bank)
+    {
         return false;
     }
     for index in 0..first.preview_sample_voices.len() {

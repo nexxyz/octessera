@@ -1,3 +1,4 @@
+use super::super::retired_state::RetiredSampleVoices;
 use super::super::sample_voice::SampleVoice;
 use super::executor::RoutingTreeAssignment;
 use crate::synth::pluck_string::PluckRings;
@@ -79,7 +80,13 @@ impl RoutingTreeSourceBank {
         Some(banks)
     }
 
-    pub(super) fn merge_from(&mut self, other: &mut Self) -> bool {
+    /// Moves `other`'s voices and rings here. A finished sample voice left in `other` hands its
+    /// buffer to `retired`, so the audio thread never drops it and it does not stay pinned there.
+    pub(super) fn merge_from(
+        &mut self,
+        other: &mut Self,
+        retired: &mut RetiredSampleVoices,
+    ) -> bool {
         for lane in 0..SYNTH_VOICE_LANE_CAPACITY {
             if !other.synth[lane].active {
                 continue;
@@ -97,14 +104,17 @@ impl RoutingTreeSourceBank {
                 self.rings[lane] = Some(ring);
             }
         }
-        for lane in 0..SAMPLE_VOICE_LANE_CAPACITY {
-            if !other.sample[lane].active {
-                continue;
+        for (own, moved) in self.sample.iter_mut().zip(other.sample.iter_mut()) {
+            if moved.active {
+                if own.active {
+                    return false;
+                }
+                std::mem::swap(own, moved);
             }
-            if self.sample[lane].active {
-                return false;
+            if moved.buffer.is_some() && retired.can_push_count(1) {
+                let pushed = retired.push(moved);
+                debug_assert!(pushed);
             }
-            self.sample[lane] = std::mem::replace(&mut other.sample[lane], SampleVoice::off());
         }
         true
     }
@@ -142,7 +152,7 @@ impl RoutingTreeSourceBank {
                 if other.sample[lane].active {
                     return false;
                 }
-                other.sample[lane] = std::mem::replace(&mut self.sample[lane], SampleVoice::off());
+                std::mem::swap(&mut other.sample[lane], &mut self.sample[lane]);
             }
         }
         true

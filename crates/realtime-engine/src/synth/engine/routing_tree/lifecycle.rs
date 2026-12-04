@@ -45,7 +45,7 @@ fn start_prewarmed_with_hold(
     let Some(source_bank) = state::take_source_bank(engine) else {
         carrier_transfer::restore_bus_carriers_to_engine(engine, bus_carriers);
         lifecycle.mark_runtime_closed();
-        return Err(SourceWorkerSetupError::PartitionsUnavailable);
+        return Err(SourceWorkerSetupError::SourceVoicesUnavailable);
     };
     if engine
         .block_slot_scratch

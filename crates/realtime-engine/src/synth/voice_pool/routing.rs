@@ -17,7 +17,7 @@ impl<V: PooledVoice, const LANES: usize> VoicePool<V, LANES> {
     }
 
     /// Swaps the routing `bank` home, leaving it the empty lanes, and gives every active lane to
-    /// its slot.
+    /// its slot. It refuses only before swapping, so a caller can move per-lane state after it.
     pub(in crate::synth) fn install_lanes_from(&mut self, bank: &mut Box<[V; LANES]>) -> bool {
         if self.home || !routing_bank_is_valid(bank.as_slice()) {
             return false;
@@ -30,8 +30,9 @@ impl<V: PooledVoice, const LANES: usize> VoicePool<V, LANES> {
                 self.voices[lane].is_active(),
                 self.voices[lane].instrument_slot(),
             );
-            if active && !self.assign_lane(lane, slot) {
-                return false;
+            if active {
+                let assigned = self.assign_lane(lane, slot);
+                debug_assert!(assigned, "a valid bank lane always fits its slot");
             }
         }
         true
