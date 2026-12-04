@@ -12,7 +12,7 @@ fn malformed_documents(document: &Value) -> Vec<(String, &'static str, Value)> {
             .pointer_mut(&pointer)
             .and_then(Value::as_object_mut)
             .unwrap()
-            .insert("corpusUnknownKey".into(), json!(1));
+            .insert("unknownTestKey".into(), json!(1));
         documents.push((pointer.clone(), "unknown key", unknown));
         let keys = document
             .pointer(&pointer)
@@ -57,35 +57,58 @@ fn wrong_type(value: &Value) -> Value {
         Value::String(_) => json!(7),
         Value::Object(_) => json!([]),
         Value::Array(_) => json!({}),
-        _ => json!("corpus"),
+        _ => json!("wrong"),
     }
+}
+
+/// Runs every malformed form of `base` through the desktop and the Pi load, checks each with
+/// `compare`, and returns the case count and the desktop rejections.
+fn check_malformed(
+    base: &Value,
+    desktop: impl Fn(&Value) -> Result<Value, String>,
+    pi: impl Fn(&Value) -> Result<Value, String>,
+    compare: impl Fn(bool, bool) -> bool,
+) -> (usize, usize) {
+    assert!(desktop(base).is_ok() && pi(base).is_ok());
+    let mut rejected = 0;
+    let cases = malformed_documents(base);
+    for (pointer, mutation, document) in &cases {
+        let desktop_ok = desktop(document).is_ok();
+        rejected += usize::from(!desktop_ok);
+        assert!(
+            compare(desktop_ok, pi(document).is_ok()),
+            "{pointer} {mutation}"
+        );
+    }
+    (cases.len(), rejected)
 }
 
 #[test]
 fn the_pi_rejects_every_malformed_document_the_desktop_rejects() {
     let full = crate::pi_default_config();
     let documents = split_system_patch_documents(&full).unwrap();
-    for (pointer, mutation, system) in malformed_documents(&documents.system) {
-        assert_eq!(
-            compose_system_patch_documents(&system, &documents.patch).is_ok(),
-            compose_local_system_patch_documents(&system, &documents.patch).is_ok(),
-            "system {pointer} {mutation}"
-        );
-    }
-    for (pointer, mutation, patch) in malformed_documents(&documents.patch) {
-        if compose_system_patch_documents(&documents.system, &patch).is_err() {
-            assert!(
-                compose_local_system_patch_documents(&documents.system, &patch).is_err(),
-                "patch {pointer} {mutation}"
-            );
-        }
-    }
-    for (pointer, mutation, full) in malformed_documents(&full) {
-        if split_system_patch_documents(&full).is_err() {
-            assert!(
-                split_local_system_patch_documents(&full).is_err(),
-                "full config {pointer} {mutation}"
-            );
-        }
-    }
+    let (cases, rejected) = check_malformed(
+        &documents.system,
+        |system| compose_system_patch_documents(system, &documents.patch),
+        |system| compose_local_system_patch_documents(system, &documents.patch),
+        |desktop, pi| desktop == pi,
+    );
+    assert!(cases >= 100 && rejected >= 100, "system {cases} {rejected}");
+    let (cases, rejected) = check_malformed(
+        &documents.patch,
+        |patch| compose_system_patch_documents(&documents.system, patch),
+        |patch| compose_local_system_patch_documents(&documents.system, patch),
+        |desktop, pi| desktop || !pi,
+    );
+    assert!(cases >= 1000 && rejected >= 600, "patch {cases} {rejected}");
+    let (cases, rejected) = check_malformed(
+        &full,
+        |full| split_system_patch_documents(full).map(|documents| documents.patch),
+        |full| split_local_system_patch_documents(full).map(|documents| documents.patch),
+        |desktop, pi| desktop || !pi,
+    );
+    assert!(
+        cases >= 900 && rejected >= 600,
+        "full config {cases} {rejected}"
+    );
 }
