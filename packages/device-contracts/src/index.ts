@@ -8,12 +8,6 @@ export type {
   RuntimeSnapshot,
 } from "./coreTypes";
 export {
-  BLACK_COLOR,
-  GREEN_COLOR,
-  MAGENTA_COLOR,
-  YELLOW_COLOR,
-} from "./displayPalette.generated";
-export {
   AUX_ENCODER_COUNT,
   GRID_HEIGHT,
   GRID_WIDTH,

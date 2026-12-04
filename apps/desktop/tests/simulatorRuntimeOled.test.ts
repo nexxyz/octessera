@@ -235,10 +235,9 @@ test('malformed, missing, future, stale, and conflicting OLED data retain the la
   assert.ok(pixelBytes(missing).every((byte) => byte === 0x11));
 
   const future = await acceptedHarness();
-  await send(future, [snapshot(3, 'Future', true, 3)]);
+  await send(future, [snapshot(3, 'Future', 3)]);
   assert.equal(future.runtime.getSnapshot().oledFrameFault, 'future');
   assert.equal(future.runtime.getSnapshot().frame.display.title, 'Future');
-  assert.equal(future.runtime.getSnapshot().frame.transport.playing, true);
   assert.equal(future.runtime.getSnapshot().displayBrightness, 3);
   assert.ok(pixelBytes(future).every((byte) => byte === 0x11));
 
@@ -246,9 +245,8 @@ test('malformed, missing, future, stale, and conflicting OLED data retain the la
   await send(stale, [oledFrame(1, 0x33)]);
   assert.equal(stale.runtime.getSnapshot().oledFrameFault, 'stale');
   assert.ok(pixelBytes(stale).every((byte) => byte === 0x11));
-  await send(stale, [snapshot(1, 'Stale', true, 4)]);
+  await send(stale, [snapshot(1, 'Stale', 4)]);
   assert.equal(stale.runtime.getSnapshot().frame.display.title, 'Stale');
-  assert.equal(stale.runtime.getSnapshot().frame.transport.playing, true);
   assert.equal(stale.runtime.getSnapshot().displayBrightness, 4);
   assert.ok(pixelBytes(stale).every((byte) => byte === 0x11));
 
@@ -256,11 +254,10 @@ test('malformed, missing, future, stale, and conflicting OLED data retain the la
   await send(conflict, [
     oledFrame(2, 0x22),
     oledFrame(2, 0x33),
-    snapshot(2, 'Conflict', true, 5),
+    snapshot(2, 'Conflict', 5),
   ]);
   assert.equal(conflict.runtime.getSnapshot().oledFrameFault, 'conflict');
   assert.equal(conflict.runtime.getSnapshot().frame.display.title, 'Conflict');
-  assert.equal(conflict.runtime.getSnapshot().frame.transport.playing, true);
   assert.equal(conflict.runtime.getSnapshot().displayBrightness, 5);
   assert.ok(pixelBytes(conflict).every((byte) => byte === 0x11));
 
@@ -276,26 +273,23 @@ test('malformed, missing, future, stale, and conflicting OLED data retain the la
 test('OLED reference faults preserve semantic snapshot fields', async () => {
   const result = await acceptedHarness();
 
-  await send(result, [snapshot(null, 'Missing', true, 1)]);
+  await send(result, [snapshot(null, 'Missing', 1)]);
   let current = result.runtime.getSnapshot();
   assert.equal(current.frame.display.title, 'Missing');
-  assert.equal(current.frame.transport.playing, true);
   assert.equal(current.displayBrightness, 1);
   assert.equal(current.oledFrameFault, 'missing');
   assert.ok(pixelBytes(result).every((byte) => byte === 0x11));
 
-  await send(result, [snapshot(0, 'Malformed', false, 2)]);
+  await send(result, [snapshot(0, 'Malformed', 2)]);
   current = result.runtime.getSnapshot();
   assert.equal(current.frame.display.title, 'Malformed');
-  assert.equal(current.frame.transport.playing, false);
   assert.equal(current.displayBrightness, 2);
   assert.equal(current.oledFrameFault, 'malformed');
   assert.ok(pixelBytes(result).every((byte) => byte === 0x11));
 
-  await send(result, [oledFrame(2, 0x22), snapshot(2, 'Recovered', true)]);
+  await send(result, [oledFrame(2, 0x22), snapshot(2, 'Recovered')]);
   current = result.runtime.getSnapshot();
   assert.equal(current.frame.display.title, 'Recovered');
-  assert.equal(current.frame.transport.playing, true);
   assert.equal(current.oledFrameFault, null);
   assert.ok(pixelBytes(result).every((byte) => byte === 0x22));
 });
@@ -303,18 +297,16 @@ test('OLED reference faults preserve semantic snapshot fields', async () => {
 test('OLED reference faults preserve semantic state before the first accepted frame', async () => {
   const result = harness();
 
-  await send(result, [snapshot(null, 'Missing', true, 6)]);
+  await send(result, [snapshot(null, 'Missing', 6)]);
   let current = result.runtime.getSnapshot();
   assert.equal(current.frame.display.title, 'Missing');
-  assert.equal(current.frame.transport.playing, true);
   assert.equal(current.displayBrightness, 6);
   assert.equal(current.oledFrameFault, 'missing');
   assert.ok(pixelBytes(result).every((byte) => byte === 0));
 
-  await send(result, [snapshot(0, 'Malformed', false, 7)]);
+  await send(result, [snapshot(0, 'Malformed', 7)]);
   current = result.runtime.getSnapshot();
   assert.equal(current.frame.display.title, 'Malformed');
-  assert.equal(current.frame.transport.playing, false);
   assert.equal(current.displayBrightness, 7);
   assert.equal(current.oledFrameFault, 'malformed');
   assert.ok(pixelBytes(result).every((byte) => byte === 0));

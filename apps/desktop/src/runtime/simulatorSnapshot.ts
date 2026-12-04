@@ -36,15 +36,7 @@ export function createInitialRuntimeSnapshot(): LocalBootstrapSnapshot {
       rgb: Array.from({ length: ledCount * 3 }, () => 0),
       active: Array.from({ length: ledCount }, () => false),
     },
-    transport: { playing: false, bpm: 120, tick: 0, ppqnPulse: 0 },
-    display: {
-      page: 'boot',
-      bodyLayout: 'rows',
-      title: 'Boot',
-      lines: [],
-      editing: false,
-    },
-    activeBehavior: 'life',
+    display: { title: 'Boot' },
     gridInteraction: 'paint',
     neoKeyLeds: {
       back: [221, 130, 205],
@@ -52,9 +44,6 @@ export function createInitialRuntimeSnapshot(): LocalBootstrapSnapshot {
       shift: [67, 68, 71],
       fn: [67, 68, 71],
     },
-    eventDotLevel: 0,
-    transportIcon: 'stop',
-    transportFlash: 'none',
   };
 }
 

@@ -1,13 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BLACK_COLOR,
   GRID_HEIGHT,
   GRID_WIDTH,
   OLED_HEIGHT,
   OLED_WIDTH,
-  YELLOW_COLOR,
-  GREEN_COLOR,
   type RuntimeSnapshot,
 } from '@octessera/device-contracts';
 import { gridLedColor } from '../src/ui/gridLedColor';
@@ -36,24 +33,13 @@ function frame(
       ],
       active: Array.from({ length: GRID_WIDTH * GRID_HEIGHT }, () => active),
     },
-    transport: { playing: false, bpm: 120, tick: 0, ppqnPulse: 0 },
-    display: {
-      page: 'boot',
-      bodyLayout: 'rows',
-      title: 'Boot',
-      lines: [],
-      editing: false,
-    },
+    display: { title: 'Boot' },
     neoKeyLeds: {
       back: [0, 0, 0],
       space: [0, 0, 0],
       shift: [0, 0, 0],
       fn: [0, 0, 0],
     },
-    eventDotLevel: 0,
-    transportIcon: 'stop',
-    transportFlash: 'none',
-    activeBehavior: 'life',
     gridInteraction: 'paint',
     settings,
   };
@@ -70,14 +56,14 @@ const settings = (
 
 test('desktop grid LED color applies grid brightness', () => {
   assert.deepEqual(
-    gridLedColor(frame(YELLOW_COLOR, settings({ gridBrightness: 50 })), 0),
+    gridLedColor(frame([255, 212, 71], settings({ gridBrightness: 50 })), 0),
     { r: 128, g: 106, b: 36 },
   );
 });
 
 test('desktop grid LED color keeps black black', () => {
   assert.deepEqual(
-    gridLedColor(frame(BLACK_COLOR, settings({ gridBrightness: 0 })), 0),
+    gridLedColor(frame([0, 0, 0], settings({ gridBrightness: 0 })), 0),
     { r: 0, g: 0, b: 0 },
   );
 });
@@ -85,7 +71,7 @@ test('desktop grid LED color keeps black black', () => {
 test('desktop grid LED color renders inactive LED rgb', () => {
   assert.deepEqual(
     gridLedColor(
-      frame(GREEN_COLOR, settings({ gridBrightness: 100 }), false),
+      frame([99, 210, 63], settings({ gridBrightness: 100 }), false),
       0,
     ),
     { r: 99, g: 210, b: 63 },
@@ -94,7 +80,7 @@ test('desktop grid LED color renders inactive LED rgb', () => {
 
 test('desktop grid LED color keeps non-black tiles visible at zero brightness', () => {
   assert.deepEqual(
-    gridLedColor(frame(GREEN_COLOR, settings({ gridBrightness: 0 })), 0),
+    gridLedColor(frame([99, 210, 63], settings({ gridBrightness: 0 })), 0),
     { r: 4, g: 8, b: 2 },
   );
 });
@@ -102,7 +88,7 @@ test('desktop grid LED color keeps non-black tiles visible at zero brightness', 
 test('desktop grid LED color keeps dimmed tiles visibly dimmer', () => {
   assert.deepEqual(
     gridLedColor(
-      frame(GREEN_COLOR, settings({ gridBrightness: 0, ledsDimmed: true })),
+      frame([99, 210, 63], settings({ gridBrightness: 0, ledsDimmed: true })),
       0,
     ),
     { r: 1, g: 2, b: 1 },

@@ -22,21 +22,13 @@ const CONTRACT_RUNNER_MESSAGES: RuntimeRunnerMessage[] = [
   {
     type: 'snapshot',
     snapshot: {
-      display: {
-        page: 'life',
-        bodyLayout: 'rows',
-        title: 'Build',
-        lines: ['grid press'],
-        editing: false,
-      },
+      display: { title: 'Build' },
       leds: {
         width: 8,
         height: 8,
         rgb: Array.from({ length: 64 * 3 }, () => 0),
         active: Array.from({ length: 64 }, () => false),
       },
-      transport: { playing: false, bpm: 120, tick: 0, ppqnPulse: 0 },
-      activeBehavior: 'life',
       gridInteraction: 'paint',
       neoKeyLeds: {
         back: [221, 130, 205],
@@ -44,9 +36,6 @@ const CONTRACT_RUNNER_MESSAGES: RuntimeRunnerMessage[] = [
         shift: [67, 68, 71],
         fn: [67, 68, 71],
       },
-      eventDotLevel: 0,
-      transportIcon: 'stop',
-      transportFlash: 'none',
       oledFrameRevision: createOledFrameRevision(1),
     },
   },
@@ -313,7 +302,7 @@ test('an async batch emitted before a direct reply is not replayed over it', asy
 
   result.runtime.dispatch({ type: 'grid_press', x: 1, y: 1 });
   result.emitAsync(1, [oledFrame(1, 0x11), snapshot(1, 'Stopped')]);
-  result.reply({ seq: 1, messages: [snapshot(1, 'Playing', true)] });
+  result.reply({ seq: 1, messages: [snapshot(1, 'Playing')] });
   await new Promise((resolve) => setTimeout(resolve, 200));
 
   const current = result.runtime.getSnapshot();
@@ -327,7 +316,7 @@ test('an older async batch arriving after a direct reply keeps only its frame', 
   const result = deferredDispatchRuntime();
 
   result.runtime.dispatch({ type: 'grid_press', x: 1, y: 1 });
-  result.reply({ seq: 2, messages: [snapshot(1, 'Playing', true)] });
+  result.reply({ seq: 2, messages: [snapshot(1, 'Playing')] });
   await waitTurn();
   result.emitAsync(2, [oledFrame(1, 0x22), snapshot(1, 'Stopped')]);
   result.emitAsync(3, [snapshot(1, 'After')]);

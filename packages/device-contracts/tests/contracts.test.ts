@@ -11,53 +11,7 @@ import {
   PAN_POSITION_COUNT,
   type OledFrame,
 } from "../src/index";
-import { DISPLAY_PALETTE } from "../src/displayPalette.generated";
 import { PLATFORM_CAPS } from "../src/platformCapabilities.generated";
-
-test("display palette matches the canonical instrument colors", () => {
-  assert.deepEqual(DISPLAY_PALETTE.green, {
-    label: "Green",
-    hex: "#63D23F",
-    rgb: [99, 210, 63],
-    rgb565: 0x6687,
-  });
-  assert.deepEqual(DISPLAY_PALETTE.magenta, {
-    label: "Magenta",
-    hex: "#DD82CD",
-    rgb: [221, 130, 205],
-    rgb565: 0xdc19,
-  });
-  assert.deepEqual(DISPLAY_PALETTE.blue, {
-    label: "Blue",
-    hex: "#35CFF2",
-    rgb: [53, 207, 242],
-    rgb565: 0x367e,
-  });
-  assert.deepEqual(DISPLAY_PALETTE.yellow, {
-    label: "Yellow",
-    hex: "#FFD447",
-    rgb: [255, 212, 71],
-    rgb565: 0xfea8,
-  });
-  assert.deepEqual(DISPLAY_PALETTE.gray, {
-    label: "Gray",
-    hex: "#C9CED6",
-    rgb: [201, 206, 214],
-    rgb565: 0xce7a,
-  });
-  assert.deepEqual(DISPLAY_PALETTE.white, {
-    label: "White",
-    hex: "#FFFFFF",
-    rgb: [255, 255, 255],
-    rgb565: 0xffff,
-  });
-  assert.deepEqual(DISPLAY_PALETTE.black, {
-    label: "Black",
-    hex: "#000000",
-    rgb: [0, 0, 0],
-    rgb565: 0x0000,
-  });
-});
 
 test("grid constants are 8x8", () => {
   assert.equal(GRID_WIDTH, 8);

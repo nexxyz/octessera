@@ -51,25 +51,16 @@ export function oledFrame(
 export function snapshot(
   revision: number | null,
   title = 'Boot',
-  transportPlaying = false,
   displayBrightness = 12,
 ): RuntimeRunnerMessage {
   const snapshotFields = {
-    display: {
-      page: 'boot',
-      bodyLayout: 'rows',
-      title,
-      lines: [],
-      editing: false,
-    },
+    display: { title },
     leds: {
       width: GRID_WIDTH,
       height: GRID_HEIGHT,
       rgb: new Array<number>(GRID_WIDTH * GRID_HEIGHT * 3).fill(0),
       active: new Array<boolean>(GRID_WIDTH * GRID_HEIGHT).fill(false),
     },
-    transport: { playing: transportPlaying, bpm: 120, tick: 0, ppqnPulse: 0 },
-    activeBehavior: 'life',
     gridInteraction: 'paint' as const,
     neoKeyLeds: {
       back: [221, 130, 205] as [number, number, number],
@@ -77,9 +68,6 @@ export function snapshot(
       shift: [67, 68, 71] as [number, number, number],
       fn: [67, 68, 71] as [number, number, number],
     },
-    eventDotLevel: 0,
-    transportIcon: 'stop' as const,
-    transportFlash: 'none' as const,
     settings: {
       displayBrightness,
       buttonBrightness: 75,

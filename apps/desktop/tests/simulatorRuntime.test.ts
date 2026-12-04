@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {
   GRID_HEIGHT,
   GRID_WIDTH,
-  MAGENTA_COLOR,
   createOledFrameRevision,
 } from '@octessera/device-contracts';
 import {
@@ -38,8 +37,6 @@ function snapshotMessage(
   options: {
     ledsDimmed?: boolean;
     displayOff?: boolean;
-    eventDotLevel?: number;
-    transportFlash?: 'none' | 'beat' | 'measure';
   } = {},
 ) {
   return {
@@ -51,16 +48,10 @@ function snapshotMessage(
         rgb: Array.from({ length: GRID_WIDTH * GRID_HEIGHT * 3 }, () => 0),
         active: Array.from({ length: GRID_WIDTH * GRID_HEIGHT }, () => false),
       },
-      transport: { playing: false, bpm: 120, tick: 0, ppqnPulse: 0 },
       display: {
-        page: 'boot',
-        bodyLayout: 'rows' as const,
         title: 'Boot',
-        lines: [],
-        editing: false,
         off: options.displayOff,
       },
-      activeBehavior: 'life',
       gridInteraction: 'paint' as const,
       neoKeyLeds: {
         back: [221, 130, 205],
@@ -68,9 +59,6 @@ function snapshotMessage(
         shift: [67, 68, 71],
         fn: [67, 68, 71],
       } satisfies NeoKeyLeds,
-      eventDotLevel: options.eventDotLevel ?? 0,
-      transportIcon: 'stop' as const,
-      transportFlash: options.transportFlash ?? ('none' as const),
       settings: {
         displayBrightness: 12,
         buttonBrightness: 75,
@@ -278,33 +266,6 @@ test('runtime coalesces encoder turns while a dispatch is in flight', async () =
   ]);
 });
 
-test('runtime applies native transient presentation fields', async () => {
-  let transient = true;
-  const runtime = createSimulatorRuntime(new FakeScheduler(), {
-    runtimeDispatch: async () => ({
-      seq: 0,
-      messages: [
-        snapshotMessage({
-          eventDotLevel: transient ? 4 : 0,
-          transportFlash: transient ? 'measure' : 'none',
-        }),
-      ],
-    }),
-  });
-
-  runtime.dispatch({ type: 'grid_press', x: 1, y: 2 });
-  await waitMicrotask();
-
-  const snapshot = runtime.getSnapshot();
-  assert.equal(snapshot.frame.eventDotLevel, 4);
-  assert.equal(snapshot.frame.transportFlash, 'measure');
-
-  transient = false;
-  runtime.dispatch({ type: 'grid_press', x: 1, y: 2 });
-  await waitMicrotask();
-  assert.equal(runtime.getSnapshot().frame.eventDotLevel, 0);
-});
-
 test('runtime applies native ledsDimmed to desktop NeoKey LEDs', async () => {
   const runtime = createSimulatorRuntime(new FakeScheduler(), {
     runtimeDispatch: async () => ({
@@ -318,7 +279,9 @@ test('runtime applies native ledsDimmed to desktop NeoKey LEDs', async () => {
 
   assert.deepEqual(
     runtime.getSnapshot().neoKeyLeds.space,
-    MAGENTA_COLOR.map((channel) => Math.floor((channel * 600 + 5000) / 10000)),
+    [221, 130, 205].map((channel) =>
+      Math.floor((channel * 600 + 5000) / 10000),
+    ),
   );
 });
 
@@ -335,7 +298,9 @@ test('display off does not dim desktop NeoKey LEDs', async () => {
 
   assert.deepEqual(
     runtime.getSnapshot().neoKeyLeds.space,
-    MAGENTA_COLOR.map((channel) => Math.floor((channel * 7500 + 5000) / 10000)),
+    [221, 130, 205].map((channel) =>
+      Math.floor((channel * 7500 + 5000) / 10000),
+    ),
   );
 });
 

@@ -24,16 +24,8 @@ export type DeviceInput =
   | { type: "grid_release"; x: number; y: number }
   | { type: "behavior_action"; actionType: string };
 
-export type PageId = string;
-
-export type OledDisplayLayout = "rows" | "card" | "list";
-
 export type DisplayFrame = {
-  page: PageId;
-  bodyLayout: OledDisplayLayout;
   title: string;
-  lines: string[];
-  editing: boolean;
 };
 
 export type OledFrame = {
@@ -50,13 +42,8 @@ export type OledFrameRevision = number & {
 export type RuntimeSnapshotFields = {
   display: DisplayFrame;
   leds: LedMatrixFrame;
-  transport: TransportFrame;
-  activeBehavior: string;
   gridInteraction: GridInteraction;
   neoKeyLeds: NeoKeyLeds;
-  eventDotLevel: number;
-  transportIcon: "play" | "pause" | "stop";
-  transportFlash: "none" | "beat" | "measure";
   settings?: RuntimeSnapshotSettings;
   runtimeError?: RuntimeErrorMetadata;
 };
@@ -78,13 +65,6 @@ export type NeoKeyLeds = {
 };
 
 export type GridInteraction = "paint" | "momentary";
-
-export type TransportFrame = {
-  playing: boolean;
-  bpm: number;
-  tick: number;
-  ppqnPulse: number;
-};
 
 export type RuntimeSnapshotSettings = {
   displayBrightness: number;
