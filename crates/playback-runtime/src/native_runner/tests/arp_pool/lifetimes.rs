@@ -155,3 +155,35 @@ fn clone_keeps_the_pools_and_reset_drops_only_its_slots_keys() {
     assert_eq!(left.len(), 2, "{left:?}");
     assert!(left.iter().all(|(slot, _)| *slot == 0), "{left:?}");
 }
+
+/// A Bounce key taken out of the pool without a release, as a pad restamp (`drop_arp_notes`) or
+/// Pause keeping only the live keys (`keep_arp_keys`) does, keeps the pattern's place as its
+/// release would, so no note plays twice in a row.
+#[test]
+fn bounce_keeps_its_place_when_a_key_leaves_without_a_release() {
+    for (pulses, leaves) in [(35, 3), (35, 4), (47, 4), (47, 1)] {
+        let heard = |how: usize| {
+            let mut runner = arp_keys(ArpMode::Bounce, "1/16");
+            for x in [1, 2, 3, 4] {
+                press(&mut runner, x);
+            }
+            let mut played = turns(&mut runner, pulses);
+            let note = row_notes()[leaves - 1];
+            match how {
+                0 => release(&mut runner, leaves),
+                1 => runner.drop_arp_notes(|press| press.pitch == note),
+                _ => runner.keep_arp_keys(|_, press| press.pitch != note),
+            }
+            played.extend(turns(&mut runner, 24));
+            notes(&played)
+        };
+        let released = heard(0);
+        assert_eq!(heard(1), released, "dropped {leaves} after {pulses}");
+        let kept = heard(2);
+        assert_eq!(
+            kept[..released.len().min(kept.len())],
+            released[..released.len().min(kept.len())],
+            "kept all but {leaves} after {pulses}"
+        );
+    }
+}

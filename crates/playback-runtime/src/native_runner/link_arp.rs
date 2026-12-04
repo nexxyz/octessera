@@ -85,15 +85,24 @@ impl NativeRunner {
         }
     }
 
-    /// Takes every key `drops` names out of every pool.
+    /// Takes every key `drops` names out of every pool, keeping each pattern's place as a
+    /// release does.
     pub(super) fn drop_arp_notes(&mut self, drops: impl Fn(&KeyPress) -> bool) {
-        for pool in self.link_arp.pools.iter_mut().flatten() {
-            #[cfg(test)]
-            for key in pool.keys.iter().filter(|key| drops(&key.press)) {
-                pool.dropped_log
-                    .push((key.press.pitch, key.press.sound.pad()));
+        let struck = self.struck_keys();
+        for (layer, pools) in self.link_arp.pools.iter_mut().enumerate() {
+            let arp = self.layers[layer].link.arp;
+            for pool in pools.iter_mut() {
+                #[cfg(test)]
+                for key in pool.keys.iter().filter(|key| drops(&key.press)) {
+                    pool.dropped_log
+                        .push((key.press.pitch, key.press.sound.pad()));
+                }
+                let upcoming = pool.upcoming(&arp, struck);
+                pool.keys.retain(|key| !drops(&key.press));
+                if let Some(upcoming) = upcoming {
+                    pool.follow(upcoming, &arp, struck);
+                }
             }
-            pool.keys.retain(|key| !drops(&key.press));
         }
     }
 
@@ -102,9 +111,15 @@ impl NativeRunner {
     /// pulse or tick, and since the Retrig hits still to come go with the queues, each kept key
     /// stays until its Off.
     pub(super) fn keep_arp_keys(&mut self, keeps: impl Fn(usize, &KeyPress) -> bool) {
+        let struck = self.struck_keys();
         for (layer, pools) in self.link_arp.pools.iter_mut().enumerate() {
+            let arp = self.layers[layer].link.arp;
             for pool in pools.iter_mut() {
+                let upcoming = pool.upcoming(&arp, struck);
                 pool.keys.retain(|key| keeps(layer, &key.press));
+                if let Some(upcoming) = upcoming {
+                    pool.follow(upcoming, &arp, struck);
+                }
                 for key in &mut pool.keys {
                     key.until = None;
                 }
