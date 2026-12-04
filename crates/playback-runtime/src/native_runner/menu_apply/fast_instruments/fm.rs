@@ -1,6 +1,3 @@
-use super::super::super::voice_shaping_rows::{
-    row_in, shaping_row, NumericField, ShapingRow, INDEX_ENV_ROWS,
-};
 use super::super::super::{set_json_path_string, value_string_at, NativeRunner};
 use super::json_voice::apply_json_voice_number;
 
@@ -26,20 +23,4 @@ pub(super) fn apply_fm_menu_key(
         return Some(true);
     }
     apply_json_voice_number(runner, index, key, suffix)
-}
-
-pub(in crate::native_runner) fn numeric_field(field: &str) -> Option<NumericField> {
-    let (path, range): (&'static [&'static str], _) = match field {
-        "index" => (&["index"], (0, 100)),
-        "velocityToIndexPct" => (&["velocityToIndexPct"], (0, 100)),
-        "modShapePct" => (&["modShapePct"], (0, 100)),
-        "modMixPct" => (&["modMixPct"], (0, 100)),
-        "ratioFineCents" => (&["ratioFineCents"], (-100, 100)),
-        _ => {
-            return row_in(&INDEX_ENV_ROWS, field)
-                .or_else(|| shaping_row(field, true))
-                .map(ShapingRow::numeric)
-        }
-    };
-    Some(NumericField { path, range })
 }

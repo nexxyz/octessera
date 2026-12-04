@@ -1,6 +1,7 @@
 use super::{
     action_item, group, NativeMenuAction, NativeMenuItem, NativeMenuValue, NativeParamBindingSpec,
 };
+use crate::native_runner::voice_param_rows::{fm_row, pluck_row};
 use crate::native_runner::voice_shaping_rows::shaping_row;
 
 pub(super) fn binding_group_from_items(
@@ -105,11 +106,10 @@ pub(super) fn is_excluded_binding_key(key: &str) -> bool {
         || key == "randomSeed"
         || key
             .split_once(".fm.")
-            .is_some_and(|(_, field)| field != "index" && !is_bindable_shaping_field(field))
-        || key.split_once(".pluck.").is_some_and(|(_, field)| {
-            !matches!(field, "decayMs" | "brightnessPct" | "pickPositionPct")
-                && !is_bindable_shaping_field(field)
-        })
+            .is_some_and(|(_, field)| !fm_row(field).is_some_and(|row| row.bindable))
+        || key
+            .split_once(".pluck.")
+            .is_some_and(|(_, field)| !pluck_row(field).is_some_and(|row| row.bindable))
         || key.contains(".drum.") && !is_bindable_drum_key(key)
         || key.contains(".tile.")
         || key.contains(".midiDrum.")
@@ -152,7 +152,7 @@ fn is_bindable_drum_key(key: &str) -> bool {
         })
 }
 
-/// FM, Plucked and Drum kits offer their shaping rows' bindable ones; Synth offers every row.
+/// Drum kits offer their shaping rows' bindable ones; Synth offers every row.
 fn is_bindable_shaping_field(field: &str) -> bool {
     shaping_row(field, true).is_some_and(|row| row.bindable)
 }

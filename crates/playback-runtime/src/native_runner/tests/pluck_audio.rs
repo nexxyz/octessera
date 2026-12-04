@@ -149,8 +149,7 @@ fn pluck_scalar_paths_and_ranges_match_dsp_typed_ids() {
             "{path}"
         );
         assert_eq!(
-            super::super::menu_apply::fast_instruments::pluck::numeric_field(suffix)
-                .map(|field| field.range),
+            super::super::voice_param_rows::pluck_row(suffix).map(|row| row.range),
             Some((min, max))
         );
         assert!(matches!(

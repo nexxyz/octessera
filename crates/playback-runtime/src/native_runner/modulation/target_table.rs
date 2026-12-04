@@ -46,16 +46,20 @@ pub(super) fn instrument_field_is_live(field: &str) -> bool {
     instrument_field_tag(field) == Some(Live)
 }
 
-/// A Synth, FM or Plucked shaping row's tag comes from its row; every other field's from
-/// `INSTRUMENT_FIELDS`.
+/// A Synth shaping row's and an FM or Plucked row's tag comes from its row; every other
+/// field's from `INSTRUMENT_FIELDS`.
 fn instrument_field_tag(field: &str) -> Option<FieldTag> {
-    let shaping = ["synth.", "fm.", "pluck."]
-        .iter()
-        .find_map(|voice| field.strip_prefix(voice))
-        .and_then(|field| super::super::voice_shaping_rows::shaping_row(field, true));
-    shaping
-        .map(|row| row.tag)
-        .or_else(|| field_tag(INSTRUMENT_FIELDS, field))
+    use super::super::voice_param_rows::{fm_row, pluck_row};
+    let row = match field.split_once('.') {
+        Some(("synth", field)) => super::super::voice_shaping_rows::shaping_row(field, true),
+        Some(("fm", field)) => fm_row(field),
+        Some(("pluck", field)) => pluck_row(field),
+        _ => None,
+    };
+    match row {
+        Some(row) => row.tag,
+        None => field_tag(INSTRUMENT_FIELDS, field),
+    }
 }
 
 pub(super) fn behavior_field_kind(field: &str) -> Option<TargetValueKind> {

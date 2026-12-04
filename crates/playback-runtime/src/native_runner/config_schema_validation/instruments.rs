@@ -1,4 +1,5 @@
-use super::super::voice_shaping_rows::AMP_ENV_ROWS as ENV_ROWS;
+use super::super::voice_param_rows::{FM_TONE_ROWS, PLUCK_STRING_ROWS};
+use super::super::voice_shaping_rows::{ShapingRow, AMP_ENV_ROWS as ENV_ROWS};
 use super::super::InstrumentType;
 use super::super::SYNTH_OSC_FIELDS;
 use super::canonical::{
@@ -208,11 +209,7 @@ fn validate_fm(instrument: &Map<String, Value>, path: &str) -> Result<(), String
         &path,
         &["0.5", "1", "2", "3", "4", "5", "6", "8"],
     )?;
-    signed_field(fm, "ratioFineCents", &path, -100, 100)?;
-    unsigned_field(fm, "index", &path, 0, 100)?;
-    unsigned_field(fm, "velocityToIndexPct", &path, 0, 100)?;
-    unsigned_field(fm, "modShapePct", &path, 0, 100)?;
-    unsigned_field(fm, "modMixPct", &path, 0, 100)?;
+    validate_rows(fm, &FM_TONE_ROWS, &path)?;
     validate_env(fm, "indexEnv", &path)?;
     validate_amp(fm, &path)?;
     validate_voice_shaping(fm, &path)
@@ -223,13 +220,7 @@ fn validate_pluck(instrument: &Map<String, Value>, path: &str) -> Result<(), Str
         return Ok(());
     };
     let path = format!("{path}.pluck");
-    unsigned_field(pluck, "decayMs", &path, 100, 5000)?;
-    unsigned_field(pluck, "brightnessPct", &path, 0, 100)?;
-    unsigned_field(pluck, "pickPositionPct", &path, 5, 50)?;
-    unsigned_field(pluck, "pickDepthPct", &path, 0, 100)?;
-    unsigned_field(pluck, "dispersionPct", &path, 0, 100)?;
-    unsigned_field(pluck, "bodyAmountPct", &path, 0, 100)?;
-    unsigned_field(pluck, "bodyFrequencyHz", &path, 100, 2000)?;
+    validate_rows(pluck, &PLUCK_STRING_ROWS, &path)?;
     validate_amp(pluck, &path)?;
     validate_voice_shaping(pluck, &path)
 }
@@ -391,6 +382,23 @@ fn validate_voice_shaping(parent: &Map<String, Value>, path: &str) -> Result<(),
     validate_env(parent, "ampEnv", path)?;
     validate_filter(parent, "filter", path)?;
     validate_env(parent, "filterEnv", path)
+}
+
+/// Top-level rows of a voice; a row that may go below zero takes signed integers.
+fn validate_rows(
+    voice: &Map<String, Value>,
+    rows: &[ShapingRow],
+    path: &str,
+) -> Result<(), String> {
+    for row in rows {
+        let (min, max) = row.range;
+        if min < 0 {
+            signed_field(voice, row.path[0], path, i64::from(min), i64::from(max))?;
+        } else {
+            unsigned_range_field(voice, row.path[0], path, row.range)?;
+        }
+    }
+    Ok(())
 }
 
 fn validate_env(parent: &Map<String, Value>, key: &str, path: &str) -> Result<(), String> {

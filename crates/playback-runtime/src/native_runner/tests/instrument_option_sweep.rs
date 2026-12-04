@@ -80,10 +80,8 @@ fn option_range(family: &str, field: &str, menu: &NativeMenuModel) -> Option<(f6
                 "filter.cutoffHz" => Some((0, 255)),
                 _ => None,
             }),
-        "fm" => menu_apply::fast_instruments::fm::numeric_field(field).map(|field| field.range),
-        "pluck" => {
-            menu_apply::fast_instruments::pluck::numeric_field(field).map(|field| field.range)
-        }
+        "fm" => voice_param_rows::fm_row(field).map(|row| row.range),
+        "pluck" => voice_param_rows::pluck_row(field).map(|row| row.range),
         "drum" => drum_config::voice_numeric_field(&format!("drum.{field}"))
             .map(|(_, _, min, max)| (min, max))
             .or_else(|| {

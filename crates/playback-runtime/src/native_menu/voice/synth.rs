@@ -17,7 +17,7 @@ pub(super) fn synth_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Na
         ["amp", "gainPct"] => i32::from(config.slot.synth_gain_pct),
         ["filter", "cutoffHz"] => cutoff_hz_to_display(i32::from(synth_filter_cutoff(config.slot))),
         ["filter", "resonance"] => i32::from(synth_filter_resonance(config.slot)),
-        path => config_number(&config.slot.synth_config, &path, row.default),
+        path => config_number(&config.slot.synth_config, path, row.default),
     };
     let rows = |rows: &'static [ShapingRow]| rows.iter().map(move |row| (row, value(row)));
     group(

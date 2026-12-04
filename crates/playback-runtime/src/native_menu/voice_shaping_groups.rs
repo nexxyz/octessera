@@ -8,10 +8,9 @@ const FILTER_TYPES: [&str; 4] = ["lowpass", "highpass", "bandpass", "notch"];
 
 /// The menu row of `row` under `voice_key` (`instruments.0.fm`), showing `value`.
 pub(super) fn shaping_item(voice_key: &str, row: &ShapingRow, value: i32) -> NativeMenuItem {
-    let [group, leaf] = row.path;
     number_item(
         row.label,
-        format!("{voice_key}.{group}.{leaf}"),
+        format!("{voice_key}.{}", row.path.join(".")),
         value,
         row.range.0,
         row.range.1,
@@ -75,7 +74,7 @@ pub(super) fn json_filter_and_volume_groups(
         } else {
             row.default
         };
-        config_row_value(config, row, &row.path, fallback)
+        config_row_value(config, row, row.path, fallback)
     };
     [
         filter_group(
@@ -99,7 +98,7 @@ pub(super) fn json_voice_shaping_groups(
     amp_env_fallbacks: [i32; 4],
 ) -> [NativeMenuItem; 4] {
     let [filter, volume] = json_filter_and_volume_groups(voice_key, config, cutoff_fallback_hz);
-    let value = |row: &'static ShapingRow| config_row_value(config, row, &row.path, row.default);
+    let value = |row: &'static ShapingRow| config_row_value(config, row, row.path, row.default);
     [
         filter,
         volume,
@@ -109,7 +108,7 @@ pub(super) fn json_voice_shaping_groups(
             AMP_ENV_ROWS
                 .iter()
                 .zip(amp_env_fallbacks)
-                .map(|(row, fallback)| (row, config_row_value(config, row, &row.path, fallback))),
+                .map(|(row, fallback)| (row, config_row_value(config, row, row.path, fallback))),
         ),
         shaping_group(
             "Filter Env",

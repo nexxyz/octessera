@@ -1,5 +1,5 @@
-use super::menu_apply::fast_instruments::{fm, pluck};
 use super::modulation::target_table::FieldTag::{self, Additive, Live, Stepped};
+use super::voice_param_rows::{fm_row, pluck_row};
 use super::{
     cutoff_display_position_to_hz, cutoff_display_to_hz, cutoff_hz_to_display, drum_config,
     NativeInstrumentSlot, Value,
@@ -14,22 +14,22 @@ use crate::protocol::RuntimeAudioCommand;
 /// sits in the voice's config, its menu row, its fallback, whether a picker offers it on every
 /// voice, and how a modulation target treats it.
 pub(crate) struct ShapingRow {
-    pub(crate) path: [&'static str; 2],
+    pub(crate) path: &'static [&'static str],
     pub(crate) label: &'static str,
     pub(crate) range: (i32, i32),
     pub(crate) step: i32,
     pub(crate) default: i32,
     pub(crate) bindable: bool,
-    pub(in crate::native_runner) tag: FieldTag,
+    pub(in crate::native_runner) tag: Option<FieldTag>,
 }
 
-const fn row(
-    path: [&'static str; 2],
+/// A row no modulation targets.
+pub(super) const fn plain(
+    path: &'static [&'static str],
     label: &'static str,
     range: (i32, i32),
     step: i32,
     default: i32,
-    tag: FieldTag,
 ) -> ShapingRow {
     ShapingRow {
         path,
@@ -38,11 +38,25 @@ const fn row(
         step,
         default,
         bindable: false,
-        tag,
+        tag: None,
     }
 }
 
-const fn bindable(row: ShapingRow) -> ShapingRow {
+pub(super) const fn row(
+    path: &'static [&'static str],
+    label: &'static str,
+    range: (i32, i32),
+    step: i32,
+    default: i32,
+    tag: FieldTag,
+) -> ShapingRow {
+    ShapingRow {
+        tag: Some(tag),
+        ..plain(path, label, range, step, default)
+    }
+}
+
+pub(super) const fn bindable(row: ShapingRow) -> ShapingRow {
     ShapingRow {
         bindable: true,
         ..row
@@ -52,7 +66,7 @@ const fn bindable(row: ShapingRow) -> ShapingRow {
 /// Cutoff's range and fallback are menu positions and Hz: its rows sit on a log curve.
 pub(crate) const FILTER_ROWS: [ShapingRow; 4] = [
     bindable(row(
-        ["filter", "cutoffHz"],
+        &["filter", "cutoffHz"],
         "Cutoff",
         (0, 255),
         1,
@@ -60,7 +74,7 @@ pub(crate) const FILTER_ROWS: [ShapingRow; 4] = [
         Live,
     )),
     bindable(row(
-        ["filter", "resonance"],
+        &["filter", "resonance"],
         "Res",
         FILTER_RESONANCE,
         1,
@@ -68,7 +82,7 @@ pub(crate) const FILTER_ROWS: [ShapingRow; 4] = [
         Live,
     )),
     row(
-        ["filter", "envAmountPct"],
+        &["filter", "envAmountPct"],
         "Env Amount",
         FILTER_ENV_AMOUNT_PCT,
         1,
@@ -76,7 +90,7 @@ pub(crate) const FILTER_ROWS: [ShapingRow; 4] = [
         Additive,
     ),
     row(
-        ["filter", "keyTrackingPct"],
+        &["filter", "keyTrackingPct"],
         "Key Tracking",
         FILTER_KEY_TRACKING_PCT,
         1,
@@ -87,7 +101,7 @@ pub(crate) const FILTER_ROWS: [ShapingRow; 4] = [
 
 /// The Sampler shows Vel Sens on its own; its Gain row has a wider range.
 pub(crate) const VEL_SENS_ROW: ShapingRow = row(
-    ["amp", "velocitySensitivityPct"],
+    &["amp", "velocitySensitivityPct"],
     "Vel Sens",
     (0, 100),
     1,
@@ -96,36 +110,37 @@ pub(crate) const VEL_SENS_ROW: ShapingRow = row(
 );
 
 pub(crate) const AMP_ROWS: [ShapingRow; 2] = [
-    bindable(row(["amp", "gainPct"], "Gain", (0, 100), 1, 80, Live)),
+    bindable(row(&["amp", "gainPct"], "Gain", (0, 100), 1, 80, Live)),
     VEL_SENS_ROW,
 ];
 
-const fn env_rows(env: &'static str) -> [ShapingRow; 4] {
+const fn env_rows(paths: &'static [[&'static str; 2]; 4]) -> [ShapingRow; 4] {
     [
-        row([env, "attackMs"], "Attack", ENV_ATTACK_MS, 5, 5, Stepped),
-        row([env, "decayMs"], "Decay", ENV_DECAY_MS, 5, 120, Stepped),
-        row(
-            [env, "sustainPct"],
-            "Sustain",
-            ENV_SUSTAIN_PCT,
-            1,
-            70,
-            Additive,
-        ),
-        row(
-            [env, "releaseMs"],
-            "Release",
-            ENV_RELEASE_MS,
-            5,
-            180,
-            Stepped,
-        ),
+        row(&paths[0], "Attack", ENV_ATTACK_MS, 5, 5, Stepped),
+        row(&paths[1], "Decay", ENV_DECAY_MS, 5, 120, Stepped),
+        row(&paths[2], "Sustain", ENV_SUSTAIN_PCT, 1, 70, Additive),
+        row(&paths[3], "Release", ENV_RELEASE_MS, 5, 180, Stepped),
     ]
 }
 
-pub(crate) const AMP_ENV_ROWS: [ShapingRow; 4] = env_rows("ampEnv");
-pub(crate) const FILTER_ENV_ROWS: [ShapingRow; 4] = env_rows("filterEnv");
-pub(crate) const INDEX_ENV_ROWS: [ShapingRow; 4] = env_rows("indexEnv");
+pub(crate) const AMP_ENV_ROWS: [ShapingRow; 4] = env_rows(&[
+    ["ampEnv", "attackMs"],
+    ["ampEnv", "decayMs"],
+    ["ampEnv", "sustainPct"],
+    ["ampEnv", "releaseMs"],
+]);
+pub(crate) const FILTER_ENV_ROWS: [ShapingRow; 4] = env_rows(&[
+    ["filterEnv", "attackMs"],
+    ["filterEnv", "decayMs"],
+    ["filterEnv", "sustainPct"],
+    ["filterEnv", "releaseMs"],
+]);
+pub(crate) const INDEX_ENV_ROWS: [ShapingRow; 4] = env_rows(&[
+    ["indexEnv", "attackMs"],
+    ["indexEnv", "decayMs"],
+    ["indexEnv", "sustainPct"],
+    ["indexEnv", "releaseMs"],
+]);
 
 /// The row at `field` (`filter.cutoffHz`) among the filter and amp rows, and the amp and
 /// filter envelope rows too when the voice has them.
@@ -141,19 +156,19 @@ pub(crate) fn shaping_row(field: &str, with_envs: bool) -> Option<&'static Shapi
 }
 
 pub(crate) fn row_in(rows: &'static [ShapingRow], field: &str) -> Option<&'static ShapingRow> {
-    let (group, leaf) = field.split_once('.')?;
-    rows.iter().find(|row| row.path == [group, leaf])
+    rows.iter()
+        .find(|row| row.path.iter().copied().eq(field.split('.')))
 }
 
 impl ShapingRow {
     /// The (path, min, max) the Synth's numeric field lookup answers.
     pub(crate) fn field(&'static self) -> (&'static [&'static str], i32, i32) {
-        (&self.path, self.range.0, self.range.1)
+        (self.path, self.range.0, self.range.1)
     }
 
     pub(crate) fn numeric(&'static self) -> NumericField {
         NumericField {
-            path: &self.path,
+            path: self.path,
             range: self.range,
         }
     }
@@ -236,9 +251,9 @@ impl JsonVoice {
     /// per-voice rows.
     pub(crate) fn numeric_field(field: &str) -> Option<(Self, NumericField)> {
         if let Some(rest) = field.strip_prefix("fm.") {
-            Some((Self::Fm, fm::numeric_field(rest)?))
+            Some((Self::Fm, fm_row(rest)?.numeric()))
         } else if let Some(rest) = field.strip_prefix("pluck.") {
-            Some((Self::Pluck, pluck::numeric_field(rest)?))
+            Some((Self::Pluck, pluck_row(rest)?.numeric()))
         } else if field.starts_with("drum.") {
             Some((Self::Drum, drum_config::common_numeric_field(field)?))
         } else {

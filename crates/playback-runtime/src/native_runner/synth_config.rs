@@ -1,3 +1,4 @@
+use super::voice_param_rows::{FM_TONE_ROWS, PLUCK_STRING_ROWS};
 use super::voice_shaping_rows::{
     shaping_row, ShapingRow, AMP_ENV_ROWS, AMP_ROWS, FILTER_ENV_ROWS, FILTER_ROWS,
 };
@@ -6,42 +7,44 @@ use crate::native_menu::{OSC_DETUNE_CENTS, OSC_LEVEL_PCT, OSC_OCTAVE, OSC_PULSE_
 
 pub(super) fn pluck_default_config() -> Value {
     let synth = synth_default_config();
-    json!({
-        "decayMs": 1070,
-        "brightnessPct": 65,
-        "pickPositionPct": 25,
-        "pickDepthPct": 65,
-        "dispersionPct": 0,
-        "bodyAmountPct": 0,
-        "bodyFrequencyHz": 500,
-        "amp": { "gainPct": 80, "velocitySensitivityPct": 100 },
-        "ampEnv": { "attackMs": 0, "decayMs": 300, "sustainPct": 100, "releaseMs": 900 },
-        "filter": synth["filter"],
-        "filterEnv": synth["filterEnv"]
-    })
+    with_row_defaults(
+        &PLUCK_STRING_ROWS,
+        json!({
+            "amp": { "gainPct": 80, "velocitySensitivityPct": 100 },
+            "ampEnv": { "attackMs": 0, "decayMs": 300, "sustainPct": 100, "releaseMs": 900 },
+            "filter": synth["filter"],
+            "filterEnv": synth["filterEnv"]
+        }),
+    )
 }
 
 pub(super) fn fm_default_config() -> Value {
     let synth = synth_default_config();
-    json!({
-        "ratio": "2",
-        "ratioFineCents": 0,
-        "index": 50,
-        "velocityToIndexPct": 0,
-        "modShapePct": 0,
-        "modMixPct": 0,
-        "indexEnv": { "attackMs": 0, "decayMs": 250, "sustainPct": 20, "releaseMs": 120 },
-        "amp": { "gainPct": 80, "velocitySensitivityPct": 100 },
-        "ampEnv": { "attackMs": 5, "decayMs": 300, "sustainPct": 70, "releaseMs": 350 },
-        "filter": {
-            "type": "lowpass",
-            "cutoffHz": 20_000,
-            "resonance": 0,
-            "envAmountPct": 0,
-            "keyTrackingPct": 0
-        },
-        "filterEnv": synth["filterEnv"]
-    })
+    with_row_defaults(
+        &FM_TONE_ROWS,
+        json!({
+            "ratio": "2",
+            "indexEnv": { "attackMs": 0, "decayMs": 250, "sustainPct": 20, "releaseMs": 120 },
+            "amp": { "gainPct": 80, "velocitySensitivityPct": 100 },
+            "ampEnv": { "attackMs": 5, "decayMs": 300, "sustainPct": 70, "releaseMs": 350 },
+            "filter": {
+                "type": "lowpass",
+                "cutoffHz": 20_000,
+                "resonance": 0,
+                "envAmountPct": 0,
+                "keyTrackingPct": 0
+            },
+            "filterEnv": synth["filterEnv"]
+        }),
+    )
+}
+
+/// `config` with each top-level row set to its default.
+fn with_row_defaults(rows: &[ShapingRow], mut config: Value) -> Value {
+    for row in rows {
+        config[row.path[0]] = json!(row.default);
+    }
+    config
 }
 
 pub(crate) fn synth_filter_resonance(instrument: &NativeInstrumentSlot) -> u8 {
