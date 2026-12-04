@@ -103,11 +103,16 @@ impl Run {
                 menu_pick_value(runner, &key, "zero");
             }
             18 => self.restore_offs(&at),
-            // Another patch, then the Drum turned MIDI Drum until the slots go back home, so the
-            // Looper's live presses there send MIDI notes.
+            // Another patch, then the Drum turned MIDI Drum until the slots go back home, with the
+            // Looper's Live Inst back on it, so its live presses there send MIDI notes.
             23 => {
                 self.load_other_patch(&at);
                 menu_pick_value(&mut self.runner, "instruments.3.type", "midi_drum");
+                menu_pick(
+                    &mut self.runner,
+                    &format!("layers.{LOOPER}.link.liveInst"),
+                    4,
+                );
             }
             15 => {
                 let row = ["activate", "stable", "deactivate"][self.rng.below(3) as usize];
