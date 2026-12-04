@@ -101,7 +101,7 @@ fn fm_type_and_eight_group_rows_use_standard_navigation() {
 }
 
 #[test]
-fn fm_picker_exposes_only_selected_continuous_controls() {
+fn fm_picker_exposes_ratio_and_the_number_rows_but_not_filter_type() {
     let mut instruments = [instrument(InstrumentType::Fm)];
     instruments[0].fm_config = serde_json::json!({
         "index": 87, "amp": { "gainPct": 23 },
@@ -160,17 +160,30 @@ fn fm_picker_exposes_only_selected_continuous_controls() {
             else {
                 panic!("expected FM binding action");
             };
-            assert_eq!(binding.kind, "number");
             assert!(item.label.starts_with("FM "));
             assert_eq!(binding.label.as_deref(), Some(item.label.as_str()));
-            assert!(format!("Current: {}", item.label).chars().count() <= 18);
             (binding.key.as_str(), binding.min, binding.max, binding.step)
         })
         .collect::<Vec<_>>();
     assert_eq!(
         candidates,
         [
+            ("instruments.0.fm.ratio", None, None, None),
+            (
+                "instruments.0.fm.ratioFineCents",
+                Some(-100),
+                Some(100),
+                Some(1)
+            ),
             ("instruments.0.fm.index", Some(0), Some(100), Some(1)),
+            (
+                "instruments.0.fm.velocityToIndexPct",
+                Some(0),
+                Some(100),
+                Some(1)
+            ),
+            ("instruments.0.fm.modShapePct", Some(0), Some(100), Some(1)),
+            ("instruments.0.fm.modMixPct", Some(0), Some(100), Some(1)),
             (
                 "instruments.0.fm.filter.cutoffHz",
                 Some(0),
@@ -186,9 +199,6 @@ fn fm_picker_exposes_only_selected_continuous_controls() {
             ("instruments.0.fm.amp.gainPct", Some(0), Some(100), Some(1)),
         ]
     );
-    assert!(menu
-        .item_for_key("aux:0:turn.instruments.0.fm.ratio")
-        .is_none());
     assert!(menu
         .item_for_key("aux:0:turn.instruments.0.fm.filter.type")
         .is_none());

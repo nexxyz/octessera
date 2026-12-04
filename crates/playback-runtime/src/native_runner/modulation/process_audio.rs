@@ -49,6 +49,7 @@ pub(super) fn queue_changed_instrument_commands(
         if matches!(
             field,
             "noteBehavior"
+                | "gateMs"
                 | "sample.selectedSlot"
                 | "sample.baseVelocity"
                 | "sample.velocityLevelsEnabled"

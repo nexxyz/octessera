@@ -147,8 +147,8 @@ Shape
   mode swaps it in place. In note mode the length is taken from the tempo, under external sync the
   incoming clock's measured tempo, when the note lands, and the note plays as the slot's Note Mode is then: one still
   waiting for a row's Delay or Retrig when the slot turns `oneshot` takes the Gate, and one
-  waiting when it turns `hold` holds until its release. They are
-  not binding targets. A MIDI Drum keeps its Duration
+  waiting when it turns `hold` holds until its release. Gate is a binding target that changes
+  the next notes' length; Gate Mode and Gate Note are not. A MIDI Drum keeps its Duration
   and a pitched Arp turn its Gate of the Arp Speed.
 
 ### Loading presets and kits
@@ -313,17 +313,20 @@ Shape
 
 Instrument rows offered as modulation, XY, and Aux targets:
 
-- FM: Index, Volume Gain, Filter Cutoff, Filter Res. Their saved labels carry an `FM` prefix and fit
-  the OLED's selected `Current:` row.
-- Plucked: Decay, Brightness, Pick Pos, Gain, Filter Cutoff, Filter Res. Decay and Brightness adjust
-  ringing strings; Pick Pos shapes the next pluck.
+- FM: Ratio, Fine, Index, Vel to Index, Mod Shape, Mod Mix, Volume Gain, Filter Cutoff, Filter Res.
+  Their saved labels carry an `FM` prefix; a long one scrolls on the selected `Current:` row. A Ratio
+  change rebuilds the voice, as its menu edit does; the others move live.
+- Plucked: Decay, Brightness, Pick Pos, Stiffness, Body Amt, Body Freq, Gain, Filter Cutoff, Filter
+  Res. Decay and Brightness adjust ringing strings; Pick Pos, Stiffness and the Body rows shape the
+  next pluck.
+- Synth, FM, Plucked and MIDI Inst.: Gate, while Gate Mode is `ms`.
 - Drum: the slot's Gain, Filter Cutoff, and Res (live), plus each voice's Tune, Decay, Tone, and
   Attack, which change the next hits and never ringing ones.
 - Sampler: every Sampler row except Start, Loop, Loop Start, Loop End, Follow Transp., Follow
   Pitch, Filter Type, Env Amount, Key Tracking, Amp Env, Filter Env, and the `Tile ...` rows. The audible targets are Tune, Gain, Base
   Velocity, Vel Sens, the Vel Levels velocities, and Filter Cutoff/Res.
-- No instrument offers its `Tile ...` stamp rows, Ratio, Sound, or Voice as targets, and only
-  Synth offers its Filter Type.
+- No instrument offers its `Tile ...` stamp rows, Sound, Voice, Gate Mode, Gate Note, Note Off,
+  Pick Depth, or Follow Pitch as targets, and only Synth offers its Filter Type.
 - FM Index, Plucked Decay, and a Drum voice's Tone emit typed controls without reinitializing the
   slot.
 

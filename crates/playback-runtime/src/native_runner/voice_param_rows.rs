@@ -34,13 +34,23 @@ const fn osc_rows(paths: &'static [[&'static str; 2]; 4], level: i32) -> [Shapin
     ]
 }
 
+/// FM's Ratio choices; a Ratio change rebuilds the voice.
+pub(crate) const FM_RATIOS: [&str; 8] = ["0.5", "1", "2", "3", "4", "5", "6", "8"];
+
 /// FM's Tone rows after its Ratio choice.
 pub(crate) const FM_TONE_ROWS: [ShapingRow; 5] = [
-    plain(&["ratioFineCents"], "Fine", (-100, 100), 1, 0),
+    bindable(row(&["ratioFineCents"], "Fine", (-100, 100), 1, 0, Live)),
     bindable(row(&["index"], "Index", (0, 100), 1, 50, Live)),
-    plain(&["velocityToIndexPct"], "Vel to Index", (0, 100), 1, 0),
-    plain(&["modShapePct"], "Mod Shape", (0, 100), 1, 0),
-    plain(&["modMixPct"], "Mod Mix", (0, 100), 1, 0),
+    bindable(row(
+        &["velocityToIndexPct"],
+        "Vel to Index",
+        (0, 100),
+        1,
+        0,
+        Live,
+    )),
+    bindable(row(&["modShapePct"], "Mod Shape", (0, 100), 1, 0, Live)),
+    bindable(row(&["modMixPct"], "Mod Mix", (0, 100), 1, 0, Live)),
 ];
 
 pub(crate) const PLUCK_STRING_ROWS: [ShapingRow; 7] = [
@@ -55,9 +65,23 @@ pub(crate) const PLUCK_STRING_ROWS: [ShapingRow; 7] = [
         Stepped,
     )),
     plain(&["pickDepthPct"], "Pick Depth", (0, 100), 1, 65),
-    plain(&["dispersionPct"], "Stiffness", (0, 100), 1, 0),
-    plain(&["bodyAmountPct"], "Body Amt", (0, 100), 1, 0),
-    plain(&["bodyFrequencyHz"], "Body Freq", (100, 2000), 1, 500),
+    bindable(row(
+        &["dispersionPct"],
+        "Stiffness",
+        (0, 100),
+        1,
+        0,
+        Stepped,
+    )),
+    bindable(row(&["bodyAmountPct"], "Body Amt", (0, 100), 1, 0, Stepped)),
+    bindable(row(
+        &["bodyFrequencyHz"],
+        "Body Freq",
+        (100, 2000),
+        1,
+        500,
+        Stepped,
+    )),
 ];
 
 /// A Drum kit voice's Edit rows after its Sound choice. Each Sound brings its own defaults

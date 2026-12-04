@@ -259,6 +259,7 @@ mod note_mode_at_landing;
 mod note_set_runtime;
 mod note_sets;
 mod numeric_binding_round_trip;
+mod numeric_row_bindings;
 mod one_shot_gate;
 mod one_shot_ratchet_spacing;
 mod performance_view;

@@ -2,6 +2,7 @@ use super::super::{
     apply_instrument_numeric_binding_value, set_json_path_string, synth_string_at, MixerRoute,
     Value, FILTER_TYPES, OSC_WAVEFORMS,
 };
+use crate::native_runner::voice_param_rows::FM_RATIOS;
 use platform_core::NoteBehavior;
 
 pub(super) fn apply_instrument_binding_value(
@@ -56,6 +57,16 @@ pub(super) fn apply_instrument_binding_value(
             };
             if synth_string_at(instrument, &["filter", "type"], "lowpass") != value {
                 set_json_path_string(&mut instrument.synth_config, &["filter", "type"], value);
+            } else {
+                return false;
+            }
+        }
+        "fm.ratio" => {
+            let Some(value) = value.as_str().filter(|value| FM_RATIOS.contains(value)) else {
+                return false;
+            };
+            if instrument.fm_config.get("ratio").and_then(Value::as_str) != Some(value) {
+                set_json_path_string(&mut instrument.fm_config, &["ratio"], value);
             } else {
                 return false;
             }

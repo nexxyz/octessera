@@ -1280,8 +1280,9 @@ is one of the keys under test.
 - Turn: current value as the row shows it, for example `Trn-1: Spawn Count: 3`,
   `Trn-2: Feedback: 49`.
 - Fn + Aux bind: `Trn-1: Bound Cutoff` for a value, `Clk-3: Bound L1 Spawn Random` for an action
-  (`S+Trn-1`/`S+Clk-1` for the Shift bank); with nothing bindable selected `Aux-1: No binding`. The
-  `Link > Aux Mappings` pickers show the new binding at once. Picking a target in those pickers
+  (`S+Trn-1`/`S+Clk-1` for the Shift bank); with nothing bindable selected `Aux-1: No binding`.
+  The instrument rows it binds are listed under
+  [Binding targets](menu-tree/shape.md#binding-targets). The `Link > Aux Mappings` pickers show the new binding at once. Picking a target in those pickers
   toasts the same way, and picking `(none)` toasts `Clk-3: Cleared`.
 - Repeated turns of the same target keep the visible toast: only the value changes in place and the
   1.2 s timeout restarts with each turn. A different target, or a turn after the toast expired or

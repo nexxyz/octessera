@@ -3,7 +3,7 @@ use crate::native_runner::modulation::audio::instrument_modulation_audio_command
 use crate::native_runner::modulation::target::{classify_key, TargetMode, TargetValueKind};
 
 #[test]
-fn instrument_scalar_target_matrix_excludes_fm_enums_and_structural_sample_controls() {
+fn instrument_scalar_target_matrix_excludes_fm_filter_type_and_structural_sample_controls() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::Fm;
     runner.rebuild_menu();
@@ -41,11 +41,9 @@ fn instrument_scalar_target_matrix_excludes_fm_enums_and_structural_sample_contr
             &key
         ));
     }
-    for field in ["fm.ratio", "fm.filter.type"] {
-        let key = format!("instruments.0.{field}");
-        assert!(!supported_param_binding_key(&key));
-        assert!(classify_key(&key).is_none());
-    }
+    let key = "instruments.0.fm.filter.type";
+    assert!(!supported_param_binding_key(key));
+    assert!(classify_key(key).is_none());
     for (field, lfo) in [
         ("sample.tuneSemis", false),
         ("sample.amp.gainPct", true),

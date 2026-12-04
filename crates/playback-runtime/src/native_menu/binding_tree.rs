@@ -51,18 +51,17 @@ pub(super) fn binding_spec_from_leaf(
     if is_excluded_binding_key(&key) {
         return None;
     }
+    let label = if let Some((voice, _)) = drum_voice_field(&key) {
+        format!("V{} {}", voice + 1, item.label)
+    } else if key.contains(".fm.") {
+        format!("FM {}", item.label)
+    } else {
+        item.label.clone()
+    };
     match &item.value {
         NativeMenuValue::Number { min, max, step, .. } => Some(NativeParamBindingSpec {
             key,
-            label: Some(
-                if let Some((voice, _)) = drum_voice_field(item.key.as_deref().unwrap_or("")) {
-                    format!("V{} {}", voice + 1, item.label)
-                } else if item.key.as_deref().is_some_and(|key| key.contains(".fm.")) {
-                    format!("FM {}", item.label)
-                } else {
-                    item.label.clone()
-                },
-            ),
+            label: Some(label),
             kind: "number".into(),
             min: Some(*min),
             max: Some(*max),
@@ -74,7 +73,7 @@ pub(super) fn binding_spec_from_leaf(
         }),
         NativeMenuValue::Enum { options, .. } => Some(NativeParamBindingSpec {
             key,
-            label: Some(item.label.clone()),
+            label: Some(label),
             kind: "enum".into(),
             min: None,
             max: None,
@@ -104,9 +103,9 @@ pub(super) fn is_excluded_binding_key(key: &str) -> bool {
     key == "behaviorId"
         || key == "playMode"
         || key == "randomSeed"
-        || key
-            .split_once(".fm.")
-            .is_some_and(|(_, field)| !fm_row(field).is_some_and(|row| row.bindable))
+        || key.split_once(".fm.").is_some_and(|(_, field)| {
+            field != "ratio" && !fm_row(field).is_some_and(|row| row.bindable)
+        })
         || key
             .split_once(".pluck.")
             .is_some_and(|(_, field)| !pluck_row(field).is_some_and(|row| row.bindable))
@@ -117,7 +116,6 @@ pub(super) fn is_excluded_binding_key(key: &str) -> bool {
         || key.ends_with(".sample.followPitch")
         || key.ends_with(".noteOff")
         || key.ends_with(".gateMode")
-        || key.ends_with(".gateMs")
         || key.ends_with(".gateNote")
         || key.ends_with(".sample.filter.type")
         || key.ends_with(".sample.filter.envAmountPct")

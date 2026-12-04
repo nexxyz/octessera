@@ -218,7 +218,7 @@ fn plucked_defaults_ranges_and_saved_values_stay_in_own_block() {
 }
 
 #[test]
-fn plucked_picker_offers_six_numeric_controls_without_structural_targets() {
+fn plucked_picker_offers_its_numeric_controls_but_not_pick_depth_or_structural_targets() {
     let menu = pluck_menu();
     let picker = menu.item_for_key("aux:0:turn").expect("Aux binding picker");
     let plucked = picker
@@ -263,12 +263,16 @@ fn plucked_picker_offers_six_numeric_controls_without_structural_targets() {
             ("instruments.0.pluck.decayMs", Some(100), Some(5000)),
             ("instruments.0.pluck.brightnessPct", Some(0), Some(100)),
             ("instruments.0.pluck.pickPositionPct", Some(5), Some(50)),
+            ("instruments.0.pluck.dispersionPct", Some(0), Some(100)),
+            ("instruments.0.pluck.bodyAmountPct", Some(0), Some(100)),
+            ("instruments.0.pluck.bodyFrequencyHz", Some(100), Some(2000)),
             ("instruments.0.pluck.filter.cutoffHz", Some(0), Some(255)),
             ("instruments.0.pluck.filter.resonance", Some(0), Some(100)),
             ("instruments.0.pluck.amp.gainPct", Some(0), Some(100)),
         ]
     );
     for field in [
+        "pickDepthPct",
         "filter.type",
         "filter.envAmountPct",
         "filter.keyTrackingPct",

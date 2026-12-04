@@ -6,7 +6,7 @@ use super::{
     InstrumentMenuConfig, NativeMenuItem,
 };
 use crate::native_menu::FactoryLoadKind;
-use crate::native_runner::voice_param_rows::{FM_TONE_ROWS, INDEX_ENV_ROWS};
+use crate::native_runner::voice_param_rows::{FM_RATIOS, FM_TONE_ROWS, INDEX_ENV_ROWS};
 
 pub(super) fn fm_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> NativeMenuItem {
     let fm = &config.slot.fm_config;
@@ -23,9 +23,9 @@ pub(super) fn fm_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nativ
             [enum_item(
                 "Ratio",
                 format!("{prefix}.fm.ratio"),
-                vec!["0.5", "1", "2", "3", "4", "5", "6", "8"],
+                FM_RATIOS.to_vec(),
                 selected_index(
-                    &["0.5", "1", "2", "3", "4", "5", "6", "8"],
+                    &FM_RATIOS,
                     fm.get("ratio")
                         .and_then(serde_json::Value::as_str)
                         .unwrap_or("2"),

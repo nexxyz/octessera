@@ -74,14 +74,6 @@ pub(in crate::native_runner) fn realtime_safe_fx_param_id(field: &str) -> Option
     })
 }
 
-/// FM rows a modulation stores without a live engine command.
-const FM_ROWS_WITHOUT_COMMAND: [&str; 4] = [
-    "fm.ratioFineCents",
-    "fm.velocityToIndexPct",
-    "fm.modShapePct",
-    "fm.modMixPct",
-];
-
 pub(in crate::native_runner) fn instrument_modulation_audio_command(
     index: usize,
     field: &str,
@@ -99,8 +91,7 @@ pub(in crate::native_runner) fn instrument_modulation_audio_command(
         });
     }
     if let Some((voice, numeric)) = JsonVoice::numeric_field(field) {
-        return (!FM_ROWS_WITHOUT_COMMAND.contains(&field))
-            .then(|| voice.command(index, field, numeric.engine_value(value)));
+        return Some(voice.command(index, field, numeric.engine_value(value)));
     }
     if let Some(row) = sampler_row(field) {
         return Some(RuntimeAudioCommand::SetSampleBankParam {

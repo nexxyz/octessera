@@ -54,6 +54,7 @@ fn sampler_picker_keeps_rendered_targets_but_not_unrendered_filter_or_envelopes(
         .item_for_key("aux:0:turn")
         .expect("FM binding picker");
     for field in [
+        "ratio",
         "index",
         "amp.gainPct",
         "filter.cutoffHz",
@@ -62,8 +63,6 @@ fn sampler_picker_keeps_rendered_targets_but_not_unrendered_filter_or_envelopes(
         let key = format!("aux:0:turn.instruments.0.fm.{field}");
         assert!(find_item_by_key(&fm_picker, &key).is_some(), "{key}");
     }
-    for field in ["ratio", "filter.type"] {
-        let key = format!("aux:0:turn.instruments.0.fm.{field}");
-        assert!(find_item_by_key(&fm_picker, &key).is_none(), "{key}");
-    }
+    let key = "aux:0:turn.instruments.0.fm.filter.type";
+    assert!(find_item_by_key(&fm_picker, key).is_none(), "{key}");
 }

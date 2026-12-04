@@ -1,6 +1,6 @@
 use super::super::voice_param_rows::{
-    DRUM_VOICE_ROWS, FM_TONE_ROWS, OSC1_ROWS, OSC2_ROWS, PLUCK_STRING_ROWS, SAMPLE_GAIN_ROW,
-    SAMPLE_TUNE_ROW,
+    DRUM_VOICE_ROWS, FM_RATIOS, FM_TONE_ROWS, OSC1_ROWS, OSC2_ROWS, PLUCK_STRING_ROWS,
+    SAMPLE_GAIN_ROW, SAMPLE_TUNE_ROW,
 };
 use super::super::voice_shaping_rows::{ShapingRow, AMP_ENV_ROWS as ENV_ROWS, VEL_SENS_ROW};
 use super::super::InstrumentType;
@@ -201,12 +201,7 @@ fn validate_fm(instrument: &Map<String, Value>, path: &str) -> Result<(), String
         return Ok(());
     };
     let path = format!("{path}.fm");
-    enum_field(
-        fm,
-        "ratio",
-        &path,
-        &["0.5", "1", "2", "3", "4", "5", "6", "8"],
-    )?;
+    enum_field(fm, "ratio", &path, &FM_RATIOS)?;
     validate_rows(fm, &FM_TONE_ROWS, &path)?;
     validate_env(fm, "indexEnv", &path)?;
     validate_amp(fm, &path)?;
