@@ -60,7 +60,7 @@ impl HeadlessSession {
             )?,
             None => self.playback.handle_midi_realtime_bytes_with_output(
                 bytes,
-                Some(std::time::Instant::now()),
+                Some(self.adapter.now),
                 &mut self.runner,
                 &mut self.adapter,
             )?,

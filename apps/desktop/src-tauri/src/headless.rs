@@ -104,6 +104,7 @@ impl HeadlessSession {
             )?,
             adapter: LoggingAdapter {
                 inner: adapter,
+                now: Instant::now(),
                 heard: Vec::new(),
                 midi: Vec::new(),
             },
@@ -276,8 +277,10 @@ impl HeadlessSession {
             self.last_snapshot_at = self.virtual_seconds();
             self.playback.request_next_snapshot();
         }
+        let elapsed = Duration::from_secs_f64(elapsed);
+        self.adapter.now += elapsed;
         let output = self.playback.advance_duration_with_output(
-            Duration::from_secs_f64(elapsed),
+            elapsed,
             &mut self.runner,
             &mut self.adapter,
         )?;

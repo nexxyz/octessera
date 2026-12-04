@@ -214,6 +214,8 @@ fn send_midi_all_copies_internal_notes_until_a_mute_or_the_switch_back() {
     });
     stamp_bottom_row(&mut session, "Drum");
     play(&mut session);
+    // A loaded host renders slower than real time; the rendered audio stays the only clock.
+    std::thread::sleep(std::time::Duration::from_millis(300));
     render_pulses(&mut session, 4 * BAR);
 
     let log = session.midi_out().to_vec();

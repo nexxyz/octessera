@@ -14,15 +14,21 @@ pub(super) struct HeardEvent {
 }
 
 /// The desktop host adapter, unchanged, plus a record of what it was asked to play.
-/// The session's clock is the rendered audio, so wall-clock event stamps are dropped.
+/// The session's clock is the rendered audio, so wall-clock event stamps are dropped and the
+/// host's now is the session's start plus the audio rendered since.
 pub(super) struct LoggingAdapter {
     pub(super) inner: DesktopPlaybackHostAdapter,
+    pub(super) now: std::time::Instant,
     pub(super) heard: Vec<HeardEvent>,
     /// MIDI out messages, in send order.
     pub(super) midi: Vec<Vec<u8>>,
 }
 
 impl HostAdapter for LoggingAdapter {
+    fn now(&self) -> std::time::Instant {
+        self.now
+    }
+
     fn handle_musical_event(
         &mut self,
         event: &MusicalEvent,
