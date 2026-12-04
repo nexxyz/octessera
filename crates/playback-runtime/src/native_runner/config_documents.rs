@@ -29,10 +29,8 @@ pub fn split_local_system_patch_documents(
     full_config: &Value,
 ) -> Result<SystemPatchDocuments, String> {
     let normalized = normalize_full_config(full_config)?;
-    let patch = portable_patch_projection(&normalized)?;
-    require_local_patch_fixed_arrays(&patch["runtimeConfig"])?;
-    validate_patch_sample_paths(&patch)?;
     let patch = local_patch_payload_for_save(&normalized)?;
+    require_local_patch_fixed_arrays(&patch["runtimeConfig"])?;
     split_normalized_documents(&normalized, patch)
 }
 
@@ -380,4 +378,4 @@ fn merge_sound(patch: &Value, system: &Value) -> Result<Value, String> {
 mod tests;
 
 #[cfg(test)]
-mod load_check_corpus;
+mod host_strictness_tests;

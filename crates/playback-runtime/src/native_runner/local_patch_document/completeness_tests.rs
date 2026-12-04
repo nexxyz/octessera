@@ -64,6 +64,14 @@ fn local_documents_reject_every_shortened_fixed_native_array_before_load() {
         ),
         ("/runtimeConfig/linkLfos", "runtimeConfig.linkLfos"),
         (
+            "/runtimeConfig/midiCcMappings",
+            "runtimeConfig.midiCcMappings",
+        ),
+        (
+            "/runtimeConfig/faders/sliders",
+            "runtimeConfig.faders.sliders",
+        ),
+        (
             "/runtimeConfig/mixer/buses",
             "patch.runtimeConfig.mixer.buses",
         ),
