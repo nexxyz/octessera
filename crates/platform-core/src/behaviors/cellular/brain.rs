@@ -5,7 +5,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
 use crate::behaviors::native_impl::state_codec::{
-    array_field, number_field, restore_trigger_values,
+    number_field, present_array_items, restore_trigger_values,
 };
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -164,9 +164,9 @@ fn brain_neighbors(cells: &[u8], x: usize, y: usize) -> usize {
 
 fn from_value(data: &Value) -> BrainState {
     BrainState {
-        cells: normalize_cells(array_field(data, "cells")),
+        cells: normalize_cells(present_array_items(data, "cells")),
         generation: 0,
-        trigger_types: restore_trigger_values(array_field(data, "triggerTypes")),
+        trigger_types: restore_trigger_values(present_array_items(data, "triggerTypes")),
         fire_threshold: number_field(data, "fireThreshold", 2, 1, 4) as usize,
         random_seed_cells: number_field(data, "randomSeedCells", 2, 0, 20) as usize,
         seed_interval: number_field(data, "seedInterval", 2, 0, 30) as usize,

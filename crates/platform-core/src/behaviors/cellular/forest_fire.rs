@@ -5,7 +5,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::{
-    array_field, number_field, restore_trigger_types,
+    number_field, present_array_items, restore_trigger_types,
 };
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -176,9 +176,9 @@ impl BehaviorWorld for ForestFireState {
 }
 
 fn state_from_config(config: &Value) -> (ForestFireState, bool) {
-    let has_cells = array_field(config, "cells").is_some();
+    let has_cells = present_array_items(config, "cells").is_some();
     let state = ForestFireState {
-        cells: normalize_cells(array_field(config, "cells").unwrap_or_default()),
+        cells: normalize_cells(present_array_items(config, "cells").unwrap_or_default()),
         trigger_types: restore_trigger_types(None),
         tree_density_pct: number_field(config, "treeDensityPct", 34, 0, 100) as u8,
         grow_chance_pct: number_field(config, "growChancePct", 5, 0, 100) as u8,

@@ -65,7 +65,7 @@ fn flash_reactivates_then_stable_then_clear_deactivate_and_restart() {
     let mut state = base("south");
     clear(&mut state);
     add_leader(&mut state, 2, 1);
-    state.tiles[grid_index(2, 2)] = LEADER;
+    add_leader(&mut state, 2, 2);
     let flashed = LightningState::on_tick(state, &mut context);
     assert_eq!(flashed.tiles[grid_index(2, 1)], FLASH);
     assert_eq!(

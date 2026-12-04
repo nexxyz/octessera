@@ -5,7 +5,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
 use crate::behaviors::native_impl::state_codec::{
-    array_field, number_field, restore_trigger_values,
+    number_field, present_array_items, restore_trigger_values,
 };
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -178,12 +178,12 @@ fn from_value(data: &Value) -> AntState {
     let has_saved_world = data.get("ants").is_some() || data.get("cells").is_some();
     AntState {
         ants: if has_saved_world {
-            normalize_ants(array_field(data, "ants"), max_ants)
+            normalize_ants(present_array_items(data, "ants"), max_ants)
         } else {
             vec![AntAgent { x: 3, y: 3, dir: 0 }]
         },
-        cells: normalize_cells(array_field(data, "cells")),
-        trigger_types: restore_trigger_values(array_field(data, "triggerTypes")),
+        cells: normalize_cells(present_array_items(data, "cells")),
+        trigger_types: restore_trigger_values(present_array_items(data, "triggerTypes")),
         max_ants,
         auto_spawn_interval: number_field(data, "autoSpawnInterval", 16, 0, 20) as usize,
         spawn_step: number_field(data, "spawnStep", 5, 0, 63) as usize,

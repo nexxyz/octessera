@@ -34,15 +34,17 @@ pub(crate) fn field<'a>(data: &'a Value, key: &str) -> Option<&'a Value> {
     data.get(key).filter(|value| !value.is_null())
 }
 
-/// The items of the array field `key`, or `None` when it is missing, null or not an array.
+/// The items of the array field `key`, or `None` when it is missing, null or not an array, so a
+/// corrupt array reads as no saved array at all; see `present_array_items` for the other rule.
 pub(crate) fn array_items<'a>(data: &'a Value, key: &str) -> Option<&'a [Value]> {
     field(data, key)
         .and_then(Value::as_array)
         .map(Vec::as_slice)
 }
 
-/// The items of the field `key` whenever it is there at all, none when it is not an array.
-pub(crate) fn array_field<'a>(data: &'a Value, key: &str) -> Option<&'a [Value]> {
+/// The items of the field `key` whenever it is there at all, even null: a corrupt array reads as a
+/// saved empty one, unlike `array_items`, so a behavior that reseeds without a saved array does not.
+pub(crate) fn present_array_items<'a>(data: &'a Value, key: &str) -> Option<&'a [Value]> {
     data.get(key)
         .map(|value| value.as_array().map_or(&[][..], Vec::as_slice))
 }

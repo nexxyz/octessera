@@ -6,7 +6,7 @@ use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::lit_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::{
-    array_field, number_field, restore_trigger_types,
+    number_field, present_array_items, restore_trigger_types,
 };
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, offset_tile, GRID_HEIGHT, GRID_WIDTH};
@@ -134,11 +134,14 @@ impl BehaviorWorld for CyclicState {
 }
 
 fn state_from_config(config: Value) -> (CyclicState, bool) {
-    let has_cells = array_field(&config, "cells").is_some();
+    let has_cells = present_array_items(&config, "cells").is_some();
     let states = number_field(&config, "states", 4, 3, 8) as u8;
     let state = CyclicState {
-        cells: normalize_cells(array_field(&config, "cells").unwrap_or_default(), states),
-        ages: normalize_ages(array_field(&config, "ages").unwrap_or_default()),
+        cells: normalize_cells(
+            present_array_items(&config, "cells").unwrap_or_default(),
+            states,
+        ),
+        ages: normalize_ages(present_array_items(&config, "ages").unwrap_or_default()),
         trigger_types: restore_trigger_types(None),
         states,
         threshold: number_field(&config, "threshold", 2, 1, 8) as u8,

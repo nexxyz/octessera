@@ -1,9 +1,11 @@
 //! Every behavior, built by `init` and by `restore` from its played state with one field
 //! hand-edited at a time, must load, save, draw and step exactly as recorded in `golden.txt`:
-//! one hash per behavior and edited field over every edit of it. An edit puts each odd value
+//! per behavior and edited field, one hash over its edits. An edit puts each odd value
 //! in the field (out of range, negative, fractional, the wrong type, missing), shortens or
 //! lengthens an array, replaces an array item, or moves a number nested in an array item. A
-//! change to a clamp, a default or the handling of a stray value shows up as that field's line.
+//! change to a clamp, a default or the handling of a stray value shows up as that field's line;
+//! edits of the wrong JSON kind for the field hash on its own `wrong kind` line. On a mismatch the
+//! test prints the whole actual text, to paste over `golden.txt` once the change is intended.
 use super::{get_native_behavior, list_native_behavior_ids, NativeBehavior};
 use crate::behavior::{BehaviorConfigItemType, BehaviorContext, DeviceInput};
 use crate::behavior_random::LayerRandom;
@@ -204,6 +206,35 @@ fn edits(saved: &Value, key: &str, options: &[String]) -> Vec<Value> {
     edits
 }
 
+/// Whether `value` has the JSON kind of `reference`, item by item and key by key; a null item or
+/// key matches only a null one, since a reader takes it for missing only as a whole field.
+fn same_kind(value: &Value, reference: &Value) -> bool {
+    match (value, reference) {
+        (_, Value::Null) => true,
+        (Value::Array(items), Value::Array(reference)) => reference
+            .first()
+            .is_none_or(|first| items.iter().all(|item| same_kind(item, first))),
+        (Value::Object(object), Value::Object(reference)) => reference
+            .iter()
+            .all(|(key, field)| object.get(key).is_some_and(|value| same_kind(value, field))),
+        (Value::Number(_), Value::Number(_))
+        | (Value::String(_), Value::String(_))
+        | (Value::Bool(_), Value::Bool(_)) => true,
+        _ => false,
+    }
+}
+
+/// What a value of `key` looks like in a save: the saved value, or for a key the played state
+/// does not save, an example of its kind.
+fn reference_value(saved: &Value, key: &str, options: &[String]) -> Value {
+    match saved.get(key) {
+        Some(value) => value.clone(),
+        None if key == "triggerTypes" => json!(["none"]),
+        None if key == "mode" || !options.is_empty() => json!(""),
+        None => json!(0),
+    }
+}
+
 fn nested_edits(saved: &Value, key: &str) -> Vec<Value> {
     [json!(-99), json!(-1), json!(1000), json!(2.5), json!("x")]
         .iter()
@@ -258,8 +289,16 @@ fn behavior_lines(index: usize, id: &str, text: &mut String) {
     }
     keys.sort();
     for (key, options) in &keys {
-        let traces: Vec<String> = edits(&saved, key, options).iter().flat_map(both).collect();
+        let reference = reference_value(&saved, key, options);
+        let (right_kind, wrong_kind): (Vec<Value>, Vec<Value>) =
+            edits(&saved, key, options).into_iter().partition(|edited| {
+                let value = &edited[key.as_str()];
+                value.is_null() || same_kind(value, &reference)
+            });
+        let traces: Vec<String> = right_kind.iter().flat_map(both).collect();
         hash_line(text, id, key, &traces);
+        let traces: Vec<String> = wrong_kind.iter().flat_map(both).collect();
+        hash_line(text, id, &format!("{key} wrong kind"), &traces);
     }
     let mut nested = Vec::new();
     if let Some(object) = saved.as_object() {
@@ -293,6 +332,10 @@ fn every_behavior_loads_hand_edited_saves_as_recorded() {
         .filter(|(expected, actual)| expected != actual)
         .map(|(_, actual)| actual)
         .collect();
-    assert!(differing.is_empty(), "{differing:#?}");
-    assert_eq!(golden.lines().count(), actual.lines().count());
+    assert!(
+        differing.is_empty() && golden.lines().count() == actual.lines().count(),
+        "differing lines: {differing:#?}
+whole actual golden.txt:
+{actual}"
+    );
 }
