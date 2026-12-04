@@ -51,7 +51,7 @@ pub(super) fn drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nat
         ),
     ];
     children.extend(tile_stamp_items(config, prefix, true));
-    let [filter, volume] = json_filter_and_volume_groups(&format!("{prefix}.drum"), drum, 20_000);
+    let [filter, volume] = json_filter_and_volume_groups(&format!("{prefix}.drum"), drum);
     children.extend([
         action_item(
             "Assign",

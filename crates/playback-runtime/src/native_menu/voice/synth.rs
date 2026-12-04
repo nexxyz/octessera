@@ -1,5 +1,7 @@
 use super::super::voice_config_read::{config_number, config_string};
-use super::super::voice_shaping_groups::{filter_group, shaping_group, shaping_item};
+use super::super::voice_shaping_groups::{
+    config_row_value, filter_group, shaping_group, shaping_item,
+};
 use super::{
     enum_item, factory_load_group, factory_preset_choices, group, selected_index,
     InstrumentMenuConfig, NativeMenuItem,
@@ -9,15 +11,12 @@ use crate::native_runner::voice_param_rows::{OSC1_ROWS, OSC2_ROWS};
 use crate::native_runner::voice_shaping_rows::{
     ShapingRow, AMP_ENV_ROWS, AMP_ROWS, FILTER_ENV_ROWS,
 };
-use crate::native_runner::{cutoff_hz_to_display, synth_filter_cutoff, synth_filter_resonance};
 
 pub(super) fn synth_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> NativeMenuItem {
     let voice_key = format!("{prefix}.synth");
-    let value = |row: &ShapingRow| match row.path {
+    let value = |row: &'static ShapingRow| match row.path {
         ["amp", "gainPct"] => i32::from(config.slot.synth_gain_pct),
-        ["filter", "cutoffHz"] => cutoff_hz_to_display(i32::from(synth_filter_cutoff(config.slot))),
-        ["filter", "resonance"] => i32::from(synth_filter_resonance(config.slot)),
-        path => config_number(&config.slot.synth_config, path, row.default),
+        path => config_row_value(&config.slot.synth_config, row, path),
     };
     let rows = |rows: &'static [ShapingRow]| rows.iter().map(move |row| (row, value(row)));
     group(

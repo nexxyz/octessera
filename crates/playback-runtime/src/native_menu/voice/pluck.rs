@@ -22,14 +22,9 @@ pub(super) fn pluck_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Na
             &voice_key,
             PLUCK_STRING_ROWS
                 .iter()
-                .map(|row| (row, config_row_value(pluck, row, row.path, row.default))),
+                .map(|row| (row, config_row_value(pluck, row, row.path))),
         ),
     ];
-    children.extend(json_voice_shaping_groups(
-        &voice_key,
-        pluck,
-        8000,
-        [0, 0, 100, 900],
-    ));
+    children.extend(json_voice_shaping_groups(&voice_key, pluck));
     group("Plucked", children)
 }

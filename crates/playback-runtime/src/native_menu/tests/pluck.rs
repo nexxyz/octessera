@@ -108,7 +108,12 @@ fn plucked_type_and_eight_rows_use_standard_oled_navigation() {
 
 #[test]
 fn plucked_defaults_ranges_and_saved_values_stay_in_own_block() {
-    let menu = pluck_menu();
+    let mut slot = crate::native_runner::NativeInstrumentSlot::new(0);
+    slot.kind = InstrumentType::Pluck;
+    let instruments = [slot];
+    let mut cfg = config();
+    cfg.instruments = &instruments;
+    let menu = NativeMenuModel::new(cfg);
     for (field, value, min, max, step) in [
         ("decayMs", 1070, 100, 5000, 5),
         ("brightnessPct", 65, 0, 100, 1),
@@ -123,7 +128,7 @@ fn plucked_defaults_ranges_and_saved_values_stay_in_own_block() {
         ("amp.gainPct", 80, 0, 100, 1),
         ("amp.velocitySensitivityPct", 100, 0, 100, 1),
         ("ampEnv.attackMs", 0, 0, 5000, 5),
-        ("ampEnv.decayMs", 0, 0, 5000, 5),
+        ("ampEnv.decayMs", 300, 0, 5000, 5),
         ("ampEnv.sustainPct", 100, 0, 100, 1),
         ("ampEnv.releaseMs", 900, 0, 10000, 5),
         ("filterEnv.attackMs", 5, 0, 5000, 5),

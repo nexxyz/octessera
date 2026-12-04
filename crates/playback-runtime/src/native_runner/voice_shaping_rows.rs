@@ -109,27 +109,50 @@ pub(crate) const AMP_ROWS: [ShapingRow; 2] = [
     VEL_SENS_ROW,
 ];
 
-pub(super) const fn env_rows(paths: &'static [[&'static str; 2]; 4]) -> [ShapingRow; 4] {
+pub(super) const fn env_rows(
+    paths: &'static [[&'static str; 2]; 4],
+    defaults: [i32; 4],
+) -> [ShapingRow; 4] {
     [
-        row(&paths[0], "Attack", ENV_ATTACK_MS, 5, 5, Stepped),
-        row(&paths[1], "Decay", ENV_DECAY_MS, 5, 120, Stepped),
-        row(&paths[2], "Sustain", ENV_SUSTAIN_PCT, 1, 70, Additive),
-        row(&paths[3], "Release", ENV_RELEASE_MS, 5, 180, Stepped),
+        row(&paths[0], "Attack", ENV_ATTACK_MS, 5, defaults[0], Stepped),
+        row(&paths[1], "Decay", ENV_DECAY_MS, 5, defaults[1], Stepped),
+        row(
+            &paths[2],
+            "Sustain",
+            ENV_SUSTAIN_PCT,
+            1,
+            defaults[2],
+            Additive,
+        ),
+        row(
+            &paths[3],
+            "Release",
+            ENV_RELEASE_MS,
+            5,
+            defaults[3],
+            Stepped,
+        ),
     ]
 }
 
-pub(crate) const AMP_ENV_ROWS: [ShapingRow; 4] = env_rows(&[
-    ["ampEnv", "attackMs"],
-    ["ampEnv", "decayMs"],
-    ["ampEnv", "sustainPct"],
-    ["ampEnv", "releaseMs"],
-]);
-pub(crate) const FILTER_ENV_ROWS: [ShapingRow; 4] = env_rows(&[
-    ["filterEnv", "attackMs"],
-    ["filterEnv", "decayMs"],
-    ["filterEnv", "sustainPct"],
-    ["filterEnv", "releaseMs"],
-]);
+pub(crate) const AMP_ENV_ROWS: [ShapingRow; 4] = env_rows(
+    &[
+        ["ampEnv", "attackMs"],
+        ["ampEnv", "decayMs"],
+        ["ampEnv", "sustainPct"],
+        ["ampEnv", "releaseMs"],
+    ],
+    [5, 120, 70, 180],
+);
+pub(crate) const FILTER_ENV_ROWS: [ShapingRow; 4] = env_rows(
+    &[
+        ["filterEnv", "attackMs"],
+        ["filterEnv", "decayMs"],
+        ["filterEnv", "sustainPct"],
+        ["filterEnv", "releaseMs"],
+    ],
+    [5, 120, 70, 180],
+);
 
 /// The row at `field` (`filter.cutoffHz`) among the filter and amp rows, and the amp and
 /// filter envelope rows too when the voice has them.

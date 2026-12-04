@@ -237,7 +237,12 @@ fn fm_fine_cents_display_signed_values_and_back_returns_to_tone_row() {
 
 #[test]
 fn fm_defaults_ranges_and_saved_values_are_independent_from_synth() {
-    let menu = fm_menu();
+    let mut slot = crate::native_runner::NativeInstrumentSlot::new(0);
+    slot.kind = InstrumentType::Fm;
+    let instruments = [slot];
+    let mut cfg = config();
+    cfg.instruments = &instruments;
+    let menu = NativeMenuModel::new(cfg);
     assert!(
         matches!(&fm_item(&menu, "ratio").value, NativeMenuValue::Enum { options, selected }
         if options == &["0.5", "1", "2", "3", "4", "5", "6", "8"] && options[*selected] == "2")

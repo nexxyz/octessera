@@ -1,4 +1,6 @@
-use super::voice_param_rows::{synth_row, FM_TONE_ROWS, OSC1_ROWS, OSC2_ROWS, PLUCK_STRING_ROWS};
+use super::voice_param_rows::{
+    synth_row, FM_TONE_ROWS, INDEX_ENV_ROWS, OSC1_ROWS, OSC2_ROWS, PLUCK_STRING_ROWS,
+};
 use super::voice_shaping_rows::{ShapingRow, AMP_ENV_ROWS, AMP_ROWS, FILTER_ENV_ROWS, FILTER_ROWS};
 use super::*;
 
@@ -18,10 +20,10 @@ pub(super) fn pluck_default_config() -> Value {
 pub(super) fn fm_default_config() -> Value {
     let synth = synth_default_config();
     with_row_defaults(
-        &FM_TONE_ROWS,
+        FM_TONE_ROWS.iter().chain(&INDEX_ENV_ROWS),
         json!({
             "ratio": "2",
-            "indexEnv": { "attackMs": 0, "decayMs": 250, "sustainPct": 20, "releaseMs": 120 },
+            "indexEnv": {},
             "amp": { "gainPct": 80, "velocitySensitivityPct": 100 },
             "ampEnv": { "attackMs": 5, "decayMs": 300, "sustainPct": 70, "releaseMs": 350 },
             "filter": {
@@ -51,26 +53,6 @@ fn with_row_defaults<'r>(
     config
 }
 
-pub(crate) fn synth_filter_resonance(instrument: &NativeInstrumentSlot) -> u8 {
-    instrument
-        .synth_config
-        .get("filter")
-        .and_then(|filter| filter.get("resonance"))
-        .and_then(Value::as_u64)
-        .unwrap_or(20)
-        .min(255) as u8
-}
-
-pub(crate) fn synth_filter_cutoff(instrument: &NativeInstrumentSlot) -> u16 {
-    instrument
-        .synth_config
-        .get("filter")
-        .and_then(|filter| filter.get("cutoffHz"))
-        .and_then(Value::as_u64)
-        .unwrap_or(8000)
-        .clamp(20, 20000) as u16
-}
-
 pub(super) fn synth_i32_at(instrument: &NativeInstrumentSlot, path: &[&str], fallback: i32) -> i32 {
     value_i32_at(&instrument.synth_config, path, fallback)
 }
@@ -98,7 +80,7 @@ pub(super) fn synth_numeric_field(suffix: &str) -> Option<&'static ShapingRow> {
 }
 
 /// The plain numeric synth rows: the oscillator rows, then the shaping rows only its config
-/// holds. Gain also has a slot field, and Cutoff and Res their own readers.
+/// holds. Gain also has a slot field.
 pub(super) fn synth_numeric_fields() -> impl Iterator<Item = &'static ShapingRow> {
     OSC1_ROWS
         .iter()
@@ -111,10 +93,7 @@ pub(super) fn synth_numeric_fields() -> impl Iterator<Item = &'static ShapingRow
 }
 
 fn synth_config_only(row: &ShapingRow) -> bool {
-    !matches!(
-        row.path,
-        ["amp", "gainPct"] | ["filter", "cutoffHz" | "resonance"]
-    )
+    row.path != ["amp", "gainPct"]
 }
 
 pub(super) fn cutoff_display_to_hz(display: i32) -> i32 {

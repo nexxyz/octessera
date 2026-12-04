@@ -61,7 +61,7 @@ pub(crate) const PLUCK_STRING_ROWS: [ShapingRow; 7] = [
 ];
 
 /// A Drum kit voice's Edit rows after its Sound choice. Each Sound brings its own defaults
-/// (`drum_voice_default`), so these rows hold none.
+/// (`drum_voice_default`), so the rows' `0` defaults are placeholders nothing reads.
 pub(crate) const DRUM_VOICE_ROWS: [ShapingRow; 8] = [
     bindable(row(&["tuneSemis"], "Tune", (-12, 12), 1, 0, Stepped)),
     bindable(row(&["decayMs"], "Decay", (20, 2000), 5, 0, Stepped)),
@@ -73,12 +73,15 @@ pub(crate) const DRUM_VOICE_ROWS: [ShapingRow; 8] = [
     row(&["levelPct"], "Level", (0, 100), 1, 0, Stepped),
 ];
 
-pub(crate) const INDEX_ENV_ROWS: [ShapingRow; 4] = env_rows(&[
-    ["indexEnv", "attackMs"],
-    ["indexEnv", "decayMs"],
-    ["indexEnv", "sustainPct"],
-    ["indexEnv", "releaseMs"],
-]);
+pub(crate) const INDEX_ENV_ROWS: [ShapingRow; 4] = env_rows(
+    &[
+        ["indexEnv", "attackMs"],
+        ["indexEnv", "decayMs"],
+        ["indexEnv", "sustainPct"],
+        ["indexEnv", "releaseMs"],
+    ],
+    [0, 250, 20, 120],
+);
 
 /// The Synth row at `field` (`osc1.levelPct`, `filter.cutoffHz`).
 pub(crate) fn synth_row(field: &str) -> Option<&'static ShapingRow> {

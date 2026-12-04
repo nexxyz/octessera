@@ -32,13 +32,11 @@ pub(super) fn fm_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nativ
                 ),
             )]
             .into_iter()
-            .chain(FM_TONE_ROWS.iter().map(|row| {
-                shaping_item(
-                    &voice_key,
-                    row,
-                    config_row_value(fm, row, row.path, row.default),
-                )
-            }))
+            .chain(
+                FM_TONE_ROWS
+                    .iter()
+                    .map(|row| shaping_item(&voice_key, row, config_row_value(fm, row, row.path))),
+            )
             .collect(),
         ),
         shaping_group(
@@ -46,15 +44,9 @@ pub(super) fn fm_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nativ
             &voice_key,
             INDEX_ENV_ROWS
                 .iter()
-                .zip([0, 250, 20, 120])
-                .map(|(row, fallback)| (row, config_row_value(fm, row, row.path, fallback))),
+                .map(|row| (row, config_row_value(fm, row, row.path))),
         ),
     ];
-    children.extend(json_voice_shaping_groups(
-        &voice_key,
-        fm,
-        20_000,
-        [5, 300, 70, 350],
-    ));
+    children.extend(json_voice_shaping_groups(&voice_key, fm));
     group("FM", children)
 }

@@ -301,11 +301,8 @@ fn kind_in<T>(fields: &[LinkField<T>], name: &str) -> Option<(LinkFieldKind, boo
 }
 
 /// Loads a saved Link block: every field it has, over an Arp that starts from its defaults.
-pub(super) fn apply_link_payload(
-    layer: &mut NativeLinkLayer,
-    payload: &LinkDto,
-) -> Result<(), String> {
-    let saved = serde_json::to_value(payload).map_err(|error| format!("link: {error}"))?;
+pub(super) fn apply_link_payload(layer: &mut NativeLinkLayer, payload: &LinkDto) {
+    let saved = serde_json::to_value(payload).expect("a Link block holds only plain values");
     layer.arp = NativeLinkArp::default();
     set_link_fields(layer, |path, kind, _| {
         let value = path.in_saved(&saved)?;
@@ -315,7 +312,6 @@ pub(super) fn apply_link_payload(
             _ => value.clone(),
         })
     });
-    Ok(())
 }
 
 /// Writes a value-set value; a value outside the set changes nothing.

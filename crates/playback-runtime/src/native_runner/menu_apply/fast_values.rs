@@ -1,4 +1,5 @@
-use super::super::{cutoff_display_to_hz, set_json_path_number, PAN_POSITION_COUNT};
+use super::super::voice_shaping_rows::ShapingRow;
+use super::super::{set_json_path_number, Value, PAN_POSITION_COUNT};
 
 pub(in crate::native_runner) fn parse_indexed_key(value: &str) -> Option<(usize, &str)> {
     let (index, suffix) = value.split_once('.')?;
@@ -49,53 +50,24 @@ pub(super) fn fast_instrument_synth_gain(
     }
 }
 
-pub(super) fn fast_instrument_filter_cutoff(
+/// Stores the menu value of Synth row `row` in its config, and returns the stored value the
+/// engine takes, or `None` when the config already holds it.
+pub(super) fn store_synth_number(
     value: i32,
     instrument: &mut super::super::NativeInstrumentSlot,
+    row: &'static ShapingRow,
 ) -> Option<f32> {
-    let display = value.clamp(0, 255);
-    let cutoff = cutoff_display_to_hz(display) as u16;
-    if super::super::synth_filter_cutoff(instrument) == cutoff {
-        None
-    } else {
-        set_json_path_number(
-            &mut instrument.synth_config,
-            &["filter", "cutoffHz"],
-            f64::from(cutoff),
-        );
-        Some(f32::from(cutoff))
+    let numeric = row.numeric();
+    let value = numeric.clamp(value);
+    let current = row
+        .path
+        .iter()
+        .try_fold(&instrument.synth_config, |node, key| node.get(*key))
+        .and_then(Value::as_i64);
+    if current.is_some_and(|stored| numeric.menu_value(stored as i32) == value) {
+        return None;
     }
-}
-
-pub(super) fn fast_instrument_filter_resonance(
-    value: i32,
-    instrument: &mut super::super::NativeInstrumentSlot,
-) -> Option<f32> {
-    let value = value.clamp(0, 255) as u8;
-    if super::super::synth_filter_resonance(instrument) == value {
-        None
-    } else {
-        set_json_path_number(
-            &mut instrument.synth_config,
-            &["filter", "resonance"],
-            f64::from(value),
-        );
-        Some(f32::from(value))
-    }
-}
-
-pub(super) fn fast_instrument_synth_number(
-    value: i32,
-    instrument: &mut super::super::NativeInstrumentSlot,
-    path: &[&str],
-    min: i32,
-    max: i32,
-) -> Option<f32> {
-    let value = value.clamp(min, max);
-    if super::super::synth_i32_at(instrument, path, i32::MIN) == value {
-        None
-    } else {
-        set_json_path_number(&mut instrument.synth_config, path, f64::from(value));
-        Some(value as f32)
-    }
+    let stored = numeric.stored(value);
+    set_json_path_number(&mut instrument.synth_config, row.path, f64::from(stored));
+    Some(stored as f32)
 }

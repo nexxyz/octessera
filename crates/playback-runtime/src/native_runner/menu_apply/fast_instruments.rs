@@ -26,18 +26,6 @@ impl NativeRunner {
                 "synth.amp.gainPct",
                 fast_instrument_synth_gain,
             ),
-            "synth.filter.cutoffHz" => self.fast_instrument_synth_key(
-                index,
-                number_value,
-                "synth.filter.cutoffHz",
-                fast_instrument_filter_cutoff,
-            ),
-            "synth.filter.resonance" => self.fast_instrument_synth_key(
-                index,
-                number_value,
-                "synth.filter.resonance",
-                fast_instrument_filter_resonance,
-            ),
             suffix if suffix.starts_with("fm.") => {
                 return fm::apply_fm_menu_key(self, index, key, suffix)
             }
@@ -259,7 +247,7 @@ impl NativeRunner {
         };
         let Some(audio_value) = (|| {
             let instrument = self.instruments.get_mut(index)?;
-            fast_instrument_synth_number(value, instrument, row.path, row.range.0, row.range.1)
+            store_synth_number(value, instrument, row)
         })() else {
             return false;
         };

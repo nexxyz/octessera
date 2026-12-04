@@ -118,7 +118,7 @@ pub(super) fn sampler_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> 
         filter_group(
             &voice_key,
             config_string(filter, &["type"], "lowpass"),
-            |row| config_row_value(filter, row, &row.path[1..], row.default),
+            |row| config_row_value(filter, row, &row.path[1..]),
         ),
         shaping_item(
             &voice_key,

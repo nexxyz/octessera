@@ -10,7 +10,8 @@ type SynthParam = (
 );
 
 /// Each synth binding field a modulation writes: its JSON path, clamp range, and the
-/// modulation base read when the saved synth config leaves it out (`None`: no base).
+/// modulation base read when the saved synth config leaves it out: the row's default (`None`:
+/// no base).
 const SYNTH_PARAM_CONTRACT: &[SynthParam] = &[
     ("osc1.octave", &["osc1", "octave"], (-2.0, 2.0), None),
     ("osc1.levelPct", &["osc1", "levelPct"], (0.0, 100.0), None),
@@ -44,7 +45,7 @@ const SYNTH_PARAM_CONTRACT: &[SynthParam] = &[
         "filter.resonance",
         &["filter", "resonance"],
         (0.0, 100.0),
-        Some(32.0),
+        Some(0.0),
     ),
     (
         "filter.envAmountPct",
@@ -68,49 +69,49 @@ const SYNTH_PARAM_CONTRACT: &[SynthParam] = &[
         "ampEnv.attackMs",
         &["ampEnv", "attackMs"],
         (0.0, 5000.0),
-        Some(10.0),
+        Some(5.0),
     ),
     (
         "ampEnv.decayMs",
         &["ampEnv", "decayMs"],
         (0.0, 5000.0),
-        Some(100.0),
+        Some(120.0),
     ),
     (
         "ampEnv.sustainPct",
         &["ampEnv", "sustainPct"],
         (0.0, 100.0),
-        Some(80.0),
+        Some(70.0),
     ),
     (
         "ampEnv.releaseMs",
         &["ampEnv", "releaseMs"],
         (0.0, 10000.0),
-        Some(300.0),
+        Some(180.0),
     ),
     (
         "filterEnv.attackMs",
         &["filterEnv", "attackMs"],
         (0.0, 5000.0),
-        Some(10.0),
+        Some(5.0),
     ),
     (
         "filterEnv.decayMs",
         &["filterEnv", "decayMs"],
         (0.0, 5000.0),
-        Some(100.0),
+        Some(120.0),
     ),
     (
         "filterEnv.sustainPct",
         &["filterEnv", "sustainPct"],
         (0.0, 100.0),
-        Some(80.0),
+        Some(70.0),
     ),
     (
         "filterEnv.releaseMs",
         &["filterEnv", "releaseMs"],
         (0.0, 10000.0),
-        Some(300.0),
+        Some(180.0),
     ),
 ];
 

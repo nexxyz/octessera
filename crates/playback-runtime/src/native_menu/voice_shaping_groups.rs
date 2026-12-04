@@ -51,31 +51,22 @@ pub(super) fn filter_group(
     group("Filter", rows)
 }
 
-/// The menu position of `row` read from `config` at `path`, or `fallback` (Hz for Cutoff).
+/// The menu position of `row` read from `config` at `path`, or of its default.
 pub(super) fn config_row_value(
     config: &serde_json::Value,
     row: &'static ShapingRow,
     path: &[&str],
-    fallback: i32,
 ) -> i32 {
     row.numeric()
-        .menu_value(config_number(config, path, fallback))
+        .menu_value(config_number(config, path, row.default))
 }
 
 /// Filter and Volume of a voice whose config holds them as JSON.
 pub(super) fn json_filter_and_volume_groups(
     voice_key: &str,
     config: &serde_json::Value,
-    cutoff_fallback_hz: i32,
 ) -> [NativeMenuItem; 2] {
-    let value = |row: &'static ShapingRow| {
-        let fallback = if row.numeric().is_cutoff() {
-            cutoff_fallback_hz
-        } else {
-            row.default
-        };
-        config_row_value(config, row, row.path, fallback)
-    };
+    let value = |row: &'static ShapingRow| config_row_value(config, row, row.path);
     [
         filter_group(
             voice_key,
@@ -94,21 +85,16 @@ pub(super) fn json_filter_and_volume_groups(
 pub(super) fn json_voice_shaping_groups(
     voice_key: &str,
     config: &serde_json::Value,
-    cutoff_fallback_hz: i32,
-    amp_env_fallbacks: [i32; 4],
 ) -> [NativeMenuItem; 4] {
-    let [filter, volume] = json_filter_and_volume_groups(voice_key, config, cutoff_fallback_hz);
-    let value = |row: &'static ShapingRow| config_row_value(config, row, row.path, row.default);
+    let [filter, volume] = json_filter_and_volume_groups(voice_key, config);
+    let value = |row: &'static ShapingRow| config_row_value(config, row, row.path);
     [
         filter,
         volume,
         shaping_group(
             "Amp Env",
             voice_key,
-            AMP_ENV_ROWS
-                .iter()
-                .zip(amp_env_fallbacks)
-                .map(|(row, fallback)| (row, config_row_value(config, row, row.path, fallback))),
+            AMP_ENV_ROWS.iter().map(|row| (row, value(row))),
         ),
         shaping_group(
             "Filter Env",
