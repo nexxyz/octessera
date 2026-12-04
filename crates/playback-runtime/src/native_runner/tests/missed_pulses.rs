@@ -1,7 +1,7 @@
 //! A clock read that catches up more than a beat, as a long stall of the runtime loop brings it:
 //! its pulses before its last still move everything on and play their releases, but strike
-//! nothing. An external clock comes one per read, so one that arrived more than a beat before
-//! the runtime reads it is past the same way.
+//! nothing. An external clock counts from its own arrival, so one that arrived more than a beat
+//! before the runtime reads it is past the same way.
 
 use super::catch_up_order::ON_OFF;
 use super::scan_events::{scan_runner, set_actions};
@@ -155,4 +155,45 @@ fn a_stall_under_a_beat_still_plays_every_note() {
         .iter()
         .any(|event| matches!(event, MusicalEvent::NoteOn { .. })));
     assert_eq!(batched, one_by_one);
+}
+
+/// An external clock read that brings 40 clocks at once, as a host batching a stall's backlog
+/// hands them over: the clocks that arrived more than a beat before the read strike nothing, but
+/// those of its last beat strike as one clock at a time would, late.
+#[test]
+fn an_external_backlog_read_at_once_still_strikes_its_last_beat() {
+    let pulse = std::time::Duration::from_secs_f64(60.0 / 120.0 / 24.0);
+    let start = Instant::now();
+    let external = || {
+        let mut runner = striking_runner();
+        runner.test_set_midi_enabled(true);
+        runner.midi.clock_in_enabled = true;
+        runner.transport.sync_source = SyncSource::External;
+        runner
+    };
+    let read = |runner: &mut NativeRunner, pulses: u32, first: u32, now: u32| {
+        runner.test_set_display_time(start + pulse * now);
+        let arrival = Some(crate::protocol::ClockArrival {
+            at: start + pulse * first,
+            apart: pulse,
+        });
+        let messages = runner
+            .send(HostMessage::MidiRealtimeClock { pulses, arrival })
+            .unwrap();
+        let events = routed_events(&messages, false);
+        let ons = events.iter();
+        ons.filter(|event| matches!(event, MusicalEvent::NoteOn { .. }))
+            .count()
+    };
+    let (mut stalled, mut steady) = (external(), external());
+    for clock in 0..6 {
+        read(&mut stalled, 1, clock, clock);
+        read(&mut steady, 1, clock, clock);
+    }
+    let struck = read(&mut stalled, 40, 6, 45);
+    let steady: Vec<_> = (6..46)
+        .map(|clock| read(&mut steady, 1, clock, clock))
+        .collect();
+    assert!(steady[..15].iter().any(|ons| *ons > 0), "{steady:?}");
+    assert_eq!(struck, steady[16..].iter().sum::<usize>(), "{steady:?}");
 }

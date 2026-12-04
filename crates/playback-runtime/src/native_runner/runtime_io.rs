@@ -212,10 +212,10 @@ impl NativeRunner {
     /// Plays a clock read of `pulses` one pulse at a time, as that many reads of one pulse would,
     /// each pulse's output placed at its own time after the read's stamp, its first pulse's: on
     /// the internal clock one pulse apart; on an external clock at its clock's arrival.
-    /// A read that catches up more than a beat, as a long stall leaves it, resumes in time: each
-    /// pulse before its last is past, so it moves everything on and plays its releases, but
-    /// strikes nothing. An external clock comes one per read, so one that arrived more than a
-    /// beat ago is past the same way.
+    /// An internal read that catches up more than a beat, as a long stall leaves it, resumes in
+    /// time: each pulse before its last is past, so it moves everything on and plays its
+    /// releases, but strikes nothing. An external clock counts from its own arrival, so only one
+    /// that arrived more than a beat ago is past the same way, and a backlog's last beat strikes.
     fn play_clock_pulses(
         &mut self,
         pulses: u32,
@@ -228,7 +228,8 @@ impl NativeRunner {
             SyncSource::External => 0.0,
             SyncSource::Internal => 60e9 / (BEAT_PULSES as f64 * self.clock_bpm()),
         };
-        let missed = u64::from(pulses.saturating_sub(1)) > BEAT_PULSES;
+        let missed = self.transport.sync_source == SyncSource::Internal
+            && u64::from(pulses.saturating_sub(1)) > BEAT_PULSES;
         for pulse in 0..pulses {
             let arrived = self.observe_next_external_clock();
             self.transport.current_ppqn_pulse = self.transport.current_ppqn_pulse.saturating_add(1);

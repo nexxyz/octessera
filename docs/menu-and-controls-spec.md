@@ -271,8 +271,9 @@ Aux mappings modal:
   plays its releases. When a read catches up more than a beat, no pulse before its last strikes
   a note or tile hit, so the music resumes in time instead of with a burst of old notes. Under
   external sync, where each clock arrives on its own, a clock read more than a beat (at the
-  clock's tempo) after it arrived plays its releases but strikes nothing; the runner sees one
-  clock at a time, so the last beat of such a backlog still sounds, late. A Start's downbeat
+  clock's tempo) after it arrived plays its releases but strikes nothing; each clock counts from
+  its own arrival, even when several reach the runner in one read, so the last beat of such a
+  backlog still sounds, late. A Start's downbeat
   clock or an armed resync's boundary clock queued behind a stall still plays its steps. A
   catch-up of a beat or less plays everything. Notes of each pulse sound at that pulse's time,
   but an audio-engine parameter an LFO moves reaches the engine at the read, so the sound follows
