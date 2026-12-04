@@ -145,6 +145,19 @@ pub(crate) fn shaping_row(field: &str, with_envs: bool) -> Option<&'static Shapi
 }
 
 pub(crate) fn row_in(rows: &'static [ShapingRow], field: &str) -> Option<&'static ShapingRow> {
-    rows.iter()
-        .find(|row| row.path.iter().copied().eq(field.split('.')))
+    rows.iter().find(|row| row.is_at(field))
+}
+
+impl ShapingRow {
+    /// Whether the row sits at `field` (`filter.cutoffHz`), compared in place on the modulation
+    /// path rather than split into segments.
+    pub(crate) fn is_at(&self, field: &str) -> bool {
+        let rest = self.path.split_first().and_then(|(first, rest)| {
+            rest.iter()
+                .try_fold(field.strip_prefix(first)?, |field, key| {
+                    field.strip_prefix('.')?.strip_prefix(key)
+                })
+        });
+        rest == Some("")
+    }
 }

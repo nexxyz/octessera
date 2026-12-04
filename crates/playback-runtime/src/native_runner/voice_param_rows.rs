@@ -172,7 +172,5 @@ const SAMPLER_ROWS: [SamplerRow; 5] = [
 /// The Sampler's sample bank row at `field` (`sample.tuneSemis`, `sample.filter.cutoffHz`).
 pub(crate) fn sampler_row(field: &str) -> Option<&'static SamplerRow> {
     let field = field.strip_prefix("sample.")?;
-    SAMPLER_ROWS
-        .iter()
-        .find(|row| row.row.path.iter().copied().eq(field.split('.')))
+    SAMPLER_ROWS.iter().find(|row| row.row.is_at(field))
 }
