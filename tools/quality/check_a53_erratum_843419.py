@@ -6,6 +6,10 @@ The sequence is the one lld's --fix-cortex-a53-843419 patches:
 2. a single-register load/store, an STP/STNP, or an ST1 that does not write Rn;
 3. optionally one instruction that is not a branch;
 4. a load/store (unsigned immediate) whose base register is Rn.
+
+Where it differs from lld: vector loads and PRFM count as instruction 2 (stricter);
+an STXR status register, an LDXP Rt2 and LSE atomics are not treated as instruction 2.
+Otherwise a hit on an lld-linked binary is a real lld gap.
 """
 
 import struct
@@ -155,6 +159,9 @@ def main(argv):
     if sites:
         return 1
     scanned = sum(len(code) for _, code in sections)
+    if scanned == 0:
+        print(f"{argv[1]}: no executable bytes to scan", file=sys.stderr)
+        return 2
     print(f"{argv[1]}: no unpatched Cortex-A53 erratum 843419 sequences in {scanned} executable bytes")
     return 0
 

@@ -26,4 +26,4 @@ docker run --rm \
   -e PKG_CONFIG_PATH=/usr/lib/aarch64-linux-gnu/pkgconfig/ \
   -e PKG_CONFIG_ALLOW_CROSS=1 \
   "$IMAGE" \
-  bash -lc "set -euo pipefail; export PATH=/usr/local/cargo/bin:\$PATH; if command -v rustup >/dev/null 2>&1; then rustup target add '$TARGET'; fi; cargo build --target '$TARGET' --profile '$PROFILE' -p octessera-pi --no-default-features --features '$CARGO_FEATURE'; mkdir -p '$OUT_DIR'; cp target/'$TARGET'/'$PROFILE'/octessera-pi '$OUT_DIR'/octessera-pi; python3 tools/quality/check_a53_erratum_843419.py '$OUT_DIR'/octessera-pi"
+  bash -lc "set -euo pipefail; export PATH=/usr/local/cargo/bin:\$PATH; if command -v rustup >/dev/null 2>&1; then rustup target add '$TARGET'; fi; cargo build --target '$TARGET' --profile '$PROFILE' -p octessera-pi --no-default-features --features '$CARGO_FEATURE'; python3 tools/quality/check_a53_erratum_843419.py target/'$TARGET'/'$PROFILE'/octessera-pi; mkdir -p '$OUT_DIR'; cp target/'$TARGET'/'$PROFILE'/octessera-pi '$OUT_DIR'/octessera-pi"

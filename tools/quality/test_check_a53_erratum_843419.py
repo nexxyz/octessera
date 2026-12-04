@@ -13,6 +13,8 @@ LDR_X8_FROM_X8 = 0xF9402108
 LDR_X8_FROM_SP = 0xF94003E8
 ADD_X8_X8 = 0x91000108
 MOV_X9_X0 = 0xAA0003E9
+STR_X9_TO_X8_POST_INDEX = 0xF8008509
+CBZ_X0 = 0xB4000040
 B_TO_PATCH = 0x14000003
 RET = 0xD65F03C0
 BASE = 0x200000
@@ -40,6 +42,19 @@ class FindUnpatchedSitesTest(unittest.TestCase):
         self.assertEqual(find_unpatched_sites(code_at_page_end(0xFF8, ADRP_X8, ADD_X8_X8, LDR_X8_FROM_X8, RET), BASE), [])
         self.assertEqual(find_unpatched_sites(code_at_page_end(0xFF8, ADRP_X8, LDR_X8_FROM_SP, LDR_X8_FROM_X8, RET), BASE), [])
         self.assertEqual(find_unpatched_sites(code_at_page_end(0xFF4, ADRP_X8, STP_X10_X9_X29, LDR_X8_FROM_X8, RET), BASE), [])
+
+
+    def test_second_instruction_writing_back_to_adrp_register_is_clean(self):
+        code = code_at_page_end(0xFF8, ADRP_X8, STR_X9_TO_X8_POST_INDEX, LDR_X8_FROM_X8, RET)
+        self.assertEqual(find_unpatched_sites(code, BASE), [])
+
+    def test_second_instruction_loading_adrp_register_is_clean(self):
+        code = code_at_page_end(0xFF8, ADRP_X8, LDR_X8_FROM_SP, LDR_X8_FROM_X8, RET)
+        self.assertEqual(find_unpatched_sites(code, BASE), [])
+
+    def test_branch_before_final_load_is_clean(self):
+        code = code_at_page_end(0xFF8, ADRP_X8, STP_X10_X9_X29, CBZ_X0, LDR_X8_FROM_X8)
+        self.assertEqual(find_unpatched_sites(code, BASE), [])
 
 
 if __name__ == "__main__":
