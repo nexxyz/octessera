@@ -101,10 +101,10 @@ impl SoundingNotes {
     }
 
     /// Records that a note's scheduled note-off went out stamped `at`, so a later press of its key
-    /// sounds no earlier, on both lanes: a Send MIDI copy and a MIDI Inst. can share a channel
-    /// and pitch on the wire.
-    pub(super) fn note_off_sent(&mut self, channel: u8, note: u8, at: Instant) {
-        for audio in [true, false] {
+    /// sounds no earlier: on the MIDI lane, and on the internal lane too while Send MIDI copies
+    /// that channel, as a copy and a MIDI Inst. then share a channel and pitch on the wire.
+    pub(super) fn note_off_sent(&mut self, channel: u8, note: u8, at: Instant, copied: bool) {
+        for audio in [false, true].into_iter().take(1 + usize::from(copied)) {
             let times = self
                 .latest
                 .entry((audio, channel, note))
@@ -291,12 +291,23 @@ mod tests {
     fn a_note_off_sent_on_one_lane_holds_back_a_press_on_the_other() {
         let host_now = Instant::now();
         let ended = host_now + MS * 15;
-        for audio in [true, false] {
+        let pressed = host_now + MS * 10;
+        for (audio, copied, floored) in [
+            (true, true, true),
+            (false, true, true),
+            (false, false, true),
+            (true, false, false),
+        ] {
             let mut notes = SoundingNotes::default();
-            notes.note_off_sent(1, 60, ended);
-            let mut at = Some(host_now + MS * 10);
-            notes.admit(!audio, &note_on(None), Duration::ZERO, &mut at, host_now);
-            assert_eq!(at, Some(ended), "sent on audio {audio}");
+            notes.note_off_sent(1, 60, ended, copied);
+            let mut at = Some(pressed);
+            notes.admit(audio, &note_on(None), Duration::ZERO, &mut at, host_now);
+            let expected = if floored { ended } else { pressed };
+            assert_eq!(
+                at,
+                Some(expected),
+                "press on audio {audio}, copied {copied}"
+            );
         }
     }
 }

@@ -228,8 +228,8 @@ Aux mappings modal:
   included, since Gates count transport pulses that stop while paused: synth release tails and bus
   FX tails ring, and a One-Shot Drum or Sampler hit plays its sample out, while a Hold Sampler tile
   (looping or not) and Looper playback stop. A live key's One-Shot note ends too, except a One-Shot
-  MIDI note whose instrument's Note Off is `ignore`, which rings out its Gate (MIDI Gates count
-  time, not pulses). Nothing waiting for its Delay or Retrig fires later. Pause sends no All Notes Off, keeps latched CC74/CC71 values, and a sample preview plays on.
+  MIDI note, an Arp turn of a held key included, whose instrument's Note Off is `ignore`, which
+  rings out its Gate (MIDI Gates count time, not pulses). Nothing waiting for its Delay or Retrig fires later. Pause sends no All Notes Off, keeps latched CC74/CC71 values, and a sample preview plays on.
 - While transport runs, clearing or replacing a behavior reinitializes or restores its own state but
   keeps the transport-owned interpretation cursor, fractional accumulator, and page/section phase.
 - Sequencer alone has static-grid semantics: page 1 step 1 sits on the transport origin, empty

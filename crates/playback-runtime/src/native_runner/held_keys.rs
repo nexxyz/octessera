@@ -411,20 +411,26 @@ impl HeldKeys {
     }
 
     /// Releases every held key but those `keeps` names by slot, pitch, pad, whether it is held
-    /// down and whether it is a One-Shot MIDI note that ignores note-offs, whose Gate counts
-    /// time, not pulses. Notes end, as a pulse-timed Gate would not, but a Drum or Sampler hit
+    /// down and, for a One-Shot MIDI note, whose Gate counts time, not pulses, whether a
+    /// note-off cuts it. Notes end, as a pulse-timed Gate would not, but a Drum or Sampler hit
     /// not held down plays its sample out.
     pub(in crate::native_runner) fn release_all_but(
         &mut self,
-        keeps: impl Fn(u8, u8, Option<u8>, bool, bool) -> bool,
+        keeps: impl Fn(u8, u8, Option<u8>, bool, Option<bool>) -> bool,
         out: &mut RoutedMusicalEvents,
     ) {
         for slot in 0..self.keys.len() {
             for index in 0..KEYS_PER_INSTRUMENT {
                 let kept = |key: &mut HeldKey| {
-                    let rings_out =
-                        !key.holds && !key.cuts && matches!(key.sound, Sound::Midi { .. });
-                    keeps(slot as u8, key.pitch, key.sound.pad(), key.holds, rings_out)
+                    let midi_one_shot =
+                        (!key.holds && matches!(key.sound, Sound::Midi { .. })).then_some(key.cuts);
+                    keeps(
+                        slot as u8,
+                        key.pitch,
+                        key.sound.pad(),
+                        key.holds,
+                        midi_one_shot,
+                    )
                 };
                 if let Some(key) = self.keys[slot][index].take_if(|key| !kept(key)) {
                     self.end_key(&key, key.holds || key.sound.pad().is_none(), out);

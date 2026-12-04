@@ -168,6 +168,7 @@ fn bounce_keeps_its_place_when_a_key_leaves_without_a_release() {
                 press(&mut runner, x);
             }
             let mut played = turns(&mut runner, pulses);
+            let before = played.len();
             let note = row_notes()[leaves - 1];
             match how {
                 0 => release(&mut runner, leaves),
@@ -175,11 +176,15 @@ fn bounce_keeps_its_place_when_a_key_leaves_without_a_release() {
                 _ => runner.keep_arp_keys(|_, press| press.pitch != note),
             }
             played.extend(turns(&mut runner, 24));
-            notes(&played)
+            (notes(&played), before)
         };
-        let released = heard(0);
-        assert_eq!(heard(1), released, "dropped {leaves} after {pulses}");
-        let kept = heard(2);
+        let (released, _) = heard(0);
+        assert_eq!(heard(1).0, released, "dropped {leaves} after {pulses}");
+        let (kept, before) = heard(2);
+        assert!(
+            kept.len() > before,
+            "kept all but {leaves} after {pulses}: {kept:?}"
+        );
         assert_eq!(
             kept[..released.len().min(kept.len())],
             released[..released.len().min(kept.len())],

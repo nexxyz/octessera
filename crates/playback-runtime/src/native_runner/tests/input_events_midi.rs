@@ -253,11 +253,11 @@ pub(crate) fn a_held_fingers_midi_note_ends_once_at_its_finger_up_after_pause() 
         .all(|effect| !matches!(effect, RuntimePlatformEffect::MidiPanic)));
 }
 
-/// A finger's One-Shot MIDI note through Pause: with Note Off `cut` Pause ends it, with `ignore`
-/// it rings out its Gate, its note-off leaving when the Gate ends.
+/// A finger's One-Shot MIDI note through Pause, played directly or as an Arp turn: with Note Off
+/// `cut` Pause ends it, with `ignore` it rings out its Gate, its note-off leaving when it ends.
 #[test]
 fn pause_cuts_a_fingers_one_shot_midi_note_only_when_note_off_cuts() {
-    for cuts in [true, false] {
+    for (cuts, arp) in [(true, false), (false, false), (true, true), (false, true)] {
         let mut runtime = PlaybackRuntime::new(RuntimeConfig {
             midi_out_enabled: true,
             ..RuntimeConfig::default()
@@ -266,6 +266,9 @@ fn pause_cuts_a_fingers_one_shot_midi_note_only_when_note_off_cuts() {
         runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
         runner.instruments[0].note_off_cuts = cuts;
         runner.instruments[0].gate.ms = 500;
+        if arp {
+            runner.layers[0].link.arp.mode = ArpMode::Up;
+        }
         runner.sync_engine_runtime_config();
         let mut host = FakeHost::default();
         for input in [
@@ -288,10 +291,26 @@ fn pause_cuts_a_fingers_one_shot_midi_note_only_when_note_off_cuts() {
                 .filter(|message| message.first().is_some_and(|status| status & 0xF0 == 0x80))
                 .count()
         };
-        assert_eq!(note_offs(&host), usize::from(cuts), "cuts {cuts}");
-        runtime
-            .advance_duration(Duration::from_millis(600), &mut runner, &mut host)
-            .unwrap();
-        assert_eq!(note_offs(&host), 1, "cuts {cuts}");
+        let note_ons = host
+            .midi_messages
+            .iter()
+            .filter(|message| message.first().is_some_and(|status| status & 0xF0 == 0x90))
+            .count();
+        assert_eq!(
+            note_ons, 1,
+            "cuts {cuts}, arp {arp}: {:?}",
+            host.midi_messages
+        );
+        assert_eq!(
+            note_offs(&host),
+            usize::from(cuts),
+            "cuts {cuts}, arp {arp}"
+        );
+        if !arp {
+            runtime
+                .advance_duration(Duration::from_millis(600), &mut runner, &mut host)
+                .unwrap();
+            assert_eq!(note_offs(&host), 1, "cuts {cuts}");
+        }
     }
 }

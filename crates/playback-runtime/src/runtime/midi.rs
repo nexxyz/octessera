@@ -363,8 +363,10 @@ impl PlaybackRuntime {
             self.scheduled_note_offs.pop_front();
             // A press of the key sent after this, stamped before it, would be cut by it.
             if let Some(at) = at {
+                let copied =
+                    super::internal_note_mirror::copies_channel(&self.config, bytes[0] & 0x0F);
                 self.sounding_notes
-                    .note_off_sent(bytes[0] & 0x0F, bytes[1], at);
+                    .note_off_sent(bytes[0] & 0x0F, bytes[1], at, copied);
             }
         }
         Ok(())

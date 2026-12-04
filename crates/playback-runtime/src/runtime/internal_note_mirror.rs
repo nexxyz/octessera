@@ -115,7 +115,7 @@ impl PlaybackRuntime {
     }
 }
 
-fn copies_channel(config: &RuntimeConfig, channel: u8) -> bool {
+pub(super) fn copies_channel(config: &RuntimeConfig, channel: u8) -> bool {
     config.midi_out_enabled
         && config
             .midi_out_internal_channels
