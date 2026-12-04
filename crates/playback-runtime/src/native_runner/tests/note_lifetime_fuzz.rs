@@ -167,6 +167,10 @@ struct Counts {
     stall_reads: usize,
     /// One-Shot MIDI Inst. notes on slot 4 that long reads played.
     stall_one_shots: usize,
+    /// Stalls past a beat on an external clock, and the notes their last beat struck before its
+    /// last pulse.
+    external_stalls: usize,
+    last_beat_strikes: usize,
     /// Stops and Pauses that took, whose checks ran.
     stops: usize,
     pauses: usize,

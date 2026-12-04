@@ -131,6 +131,12 @@ fn play(seed: u64, selected: usize, pace: Pace) -> (Sinks, usize) {
              in them, {settled} settled tiles checked, {wired_stops} Stops owing All Notes Off"
         );
     }
+    // On an external clock the last beat of a stall's backlog still sounds, late.
+    let (stalls, late) = (run.counts.external_stalls, run.counts.last_beat_strikes);
+    assert!(
+        stalls == 0 || late > 0,
+        "seed {seed}: {stalls} external stalls strike nothing in their last beat before its last pulse"
+    );
     // Every run stops and pauses, and checks what each lets go of.
     let (stops, pauses) = (run.counts.stops, run.counts.pauses);
     assert!(
@@ -345,7 +351,7 @@ fn seeds() -> std::ops::RangeInclusive<u64> {
 /// Each seed plays with layer 1 selected, which checks, while the other selections play alongside
 /// on their own threads.
 #[test]
-#[ignore = "fixed by beta-fix branch"]
+#[ignore = "open product bugs: external stalls drop their last beat (runtime_io.rs play_clock_pulses), and a live MIDI Inst. One-Shot overtaking a stamped Send MIDI copy Hold strike of its key ends it at its scheduled end (seeds 15, 22)"]
 fn every_note_ends_once_its_tiles_go_dark_whichever_layer_is_selected() {
     for seed in seeds() {
         std::thread::scope(|scope| {

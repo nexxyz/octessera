@@ -220,6 +220,12 @@ impl Run {
                 std::time::Duration::from_secs_f64(beat * f64::from(pulses - 1) / 24.0)
             };
             let early = strikes_before(messages, past.as_nanos() as u64 - 1000);
+            if self.external {
+                let last = (self.pulse * (pulses - 1)).as_nanos() as u64 - 1000;
+                let late = strikes_before(messages, last).len() - early.len();
+                self.counts.external_stalls += 1;
+                self.counts.last_beat_strikes += late;
+            }
             assert!(
                 early.is_empty(),
                 "{at}: a stall of {pulses} pulses strikes {early:?} more than a beat before its                  last pulse"

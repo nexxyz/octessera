@@ -10,8 +10,11 @@ use crate::runtime::{CoreRunner, RuntimeConfig};
 use crate::tests::support::FakeHost;
 use crate::timed_midi_sender::{midi_panic_messages, MidiSchedule};
 use crate::PlaybackRuntime;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
+
+/// What a message is beyond its bytes: its Gate and whether it cuts.
+type Tag = (Option<(u32, Instant)>, bool);
 
 /// A message that left the sender.
 #[derive(Clone)]
@@ -29,9 +32,9 @@ pub(super) struct Wire {
     runtime: PlaybackRuntime,
     host: FakeHost,
     sender: MidiSchedule,
-    /// What each message the host got is, by the tag it carries in the sender after its bytes:
-    /// its Gate and whether it cuts.
-    tags: Vec<(Option<(u32, Instant)>, bool)>,
+    /// What each message waiting in the sender is, by its bytes, in the order its stamps
+    /// came: when it is due, its Gate and whether it cuts.
+    waiting: BTreeMap<Vec<u8>, Vec<(Instant, Tag)>>,
     pub(super) sent: Vec<Sent>,
     /// When the runtime ran, each time handing the sender the note-offs fallen due by then.
     pub(super) wakes: Vec<Instant>,
@@ -86,7 +89,7 @@ impl Wire {
             runtime,
             host,
             sender: MidiSchedule::default(),
-            tags: Vec::new(),
+            waiting: BTreeMap::new(),
             sent: Vec::new(),
             wakes: Vec::new(),
         }
@@ -241,8 +244,9 @@ impl Wire {
         let flushed = !flushes.is_empty();
         for index in mark.messages..=self.host.midi_messages.len() {
             for _ in flushes.iter().filter(|at| **at == index) {
-                for tagged in self.sender.flush() {
-                    self.leave(now, &tagged, true);
+                for bytes in self.sender.flush() {
+                    let tag = self.take_waiting(&bytes, None);
+                    self.leave(now, &bytes, tag, true);
                 }
             }
             let Some(bytes) = self.host.midi_messages.get(index) else {
@@ -266,17 +270,22 @@ impl Wire {
                 || channels & 1 << channel != 0
                 || matches!(status & 0xF0, 0x80 | 0x90) && keys.contains(&(channel, data))
                 || status & 0xF0 == 0xB0 && [120, 123].contains(&data);
-            let mut tagged = message.to_vec();
-            tagged.extend((self.tags.len() as u32).to_le_bytes());
-            self.tags.push((gate, cut));
+            let bytes = bytes.clone();
             match stamp {
-                Some(at) if at > now => self.sender.push(at, tagged),
-                _ => self.leave(now, &tagged, false),
+                Some(at) if at > now => {
+                    self.sender.push(at, bytes.clone());
+                    self.waiting
+                        .entry(bytes)
+                        .or_default()
+                        .push((at, (gate, cut)));
+                }
+                _ => self.leave(now, &bytes, (gate, cut), false),
             }
         }
         let effects = &self.host.effects[mark.effects..];
         if effects.contains(&RuntimePlatformEffect::MidiPanic) {
             self.sender = MidiSchedule::default();
+            self.waiting.clear();
             for bytes in midi_panic_messages() {
                 let mut message = [0; 3];
                 message[..bytes.len()].copy_from_slice(&bytes);
@@ -293,18 +302,33 @@ impl Wire {
     /// Sends what is due by `now`, each at its time.
     fn send_due(&mut self, now: Instant) {
         while let Some(at) = self.sender.next_due().filter(|at| *at <= now) {
-            let tagged = self.sender.pop_due(now).unwrap();
-            self.leave(at, &tagged, false);
+            let bytes = self.sender.pop_due(now).unwrap();
+            let tag = self.take_waiting(&bytes, Some(at));
+            self.leave(at, &bytes, tag, false);
         }
     }
 
-    /// Sends a tagged message at `at`; one a flush sends, `flushed`, cuts what it ends.
-    fn leave(&mut self, at: Instant, tagged: &[u8], flushed: bool) {
-        let tag = u32::from_le_bytes(tagged[3..7].try_into().unwrap());
-        let (gate, cut) = self.tags[tag as usize];
+    /// What the sender's waiting `bytes` due `at`, or its earliest such, is.
+    fn take_waiting(&mut self, bytes: &[u8], at: Option<Instant>) -> Tag {
+        let waiting = self.waiting.get_mut(bytes).unwrap();
+        let index = match at {
+            Some(at) => waiting.iter().position(|(due, _)| *due == at).unwrap(),
+            None => (0..waiting.len())
+                .min_by_key(|index| waiting[*index].0)
+                .unwrap(),
+        };
+        waiting.remove(index).1
+    }
+
+    /// Sends `bytes` at `at`; one a flush sends, `flushed`, cuts what it ends.
+    fn leave(&mut self, at: Instant, bytes: &[u8], (gate, cut): Tag, flushed: bool) {
+        let mut message = [0; 3];
+        for (byte, sent) in message.iter_mut().zip(bytes) {
+            *byte = *sent;
+        }
         self.sent.push(Sent {
             at,
-            bytes: [tagged[0], tagged[1], tagged[2]],
+            bytes: message,
             gate,
             cut: cut || flushed,
         });
