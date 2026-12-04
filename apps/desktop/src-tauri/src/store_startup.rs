@@ -9,7 +9,7 @@ pub(crate) enum DesktopStoreStartupError {
     ResolveAppData { source: String },
     CreateStoreDirectory { path: PathBuf, source: String },
     CreatePresetDirectory { path: PathBuf, source: String },
-    ParseBundledDefault { source: String },
+    SplitBundledDefault { source: String },
     SeedDocument { path: PathBuf, source: String },
     InvalidStore { detail: String },
     LockStore { path: PathBuf, source: String },
@@ -34,9 +34,9 @@ impl fmt::Display for DesktopStoreStartupError {
                 "desktop startup store initialization failed: unable to create preset directory {}: {source}",
                 path.display()
             ),
-            Self::ParseBundledDefault { source } => write!(
+            Self::SplitBundledDefault { source } => write!(
                 formatter,
-                "desktop startup store initialization failed: unable to parse bundled default: {source}"
+                "desktop startup store initialization failed: unable to split the bundled default: {source}"
             ),
             Self::SeedDocument { path, source } => write!(
                 formatter,
@@ -187,7 +187,7 @@ fn ensure_split_documents(dir: &std::path::Path) -> Result<(), DesktopStoreStart
                 &playback_runtime::desktop_default_config(),
             )
             .map_err(|error| {
-                DesktopStoreStartupError::ParseBundledDefault { source: error }
+                DesktopStoreStartupError::SplitBundledDefault { source: error }
             })?;
             store_files::write_json_atomically(&system_path, &documents.system).map_err(|source| {
                 DesktopStoreStartupError::SeedDocument {

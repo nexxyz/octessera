@@ -25,6 +25,7 @@ while IFS= read -r -d '' legal_file; do
         "$legal_file" \
         "$ROOTFS_DIR/usr/share/doc/octessera/$legal_relative"
 done < <(find -P "$STAGE_FILES/root/usr/share/doc/octessera" -type f -print0)
+test -s "$STAGE_FILES/install-manifest"
 while read -r mode installer source path; do
     case "$installer" in
         image|both|initramfs) ;;

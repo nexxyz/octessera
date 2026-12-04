@@ -17,9 +17,13 @@ SYSTEM_KEYS = ("gridBrightness", "buttonBrightness", "autoSaveDefault", "dimTime
 
 
 def music(path):
+    return music_of(json.loads(path.read_text()))
+
+
+def music_of(document):
     """runtimeConfig without the delay times a note-mode delay derives from BPM: the runtime
     recomputes those on load (the factory patch stores 273 ms for a 1/8 at 120 BPM)."""
-    config = json.loads(path.read_text())["runtimeConfig"]
+    config = document["runtimeConfig"]
     for bus in config.get("mixer", {}).get("buses", []):
         for slot in bus.values():
             if isinstance(slot, dict) and slot.get("params", {}).get("timeMode") == "note":

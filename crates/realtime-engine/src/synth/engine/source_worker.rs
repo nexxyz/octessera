@@ -83,7 +83,7 @@ impl SourceWorkerRuntime {
     }
 
     #[cfg(test)]
-    pub fn load_snapshot(&self) -> Option<SourceWorkerLoadSnapshot> {
+    pub(crate) fn load_snapshot(&self) -> Option<SourceWorkerLoadSnapshot> {
         self.load.as_ref().map(SourceWorkerLoad::snapshot)
     }
 

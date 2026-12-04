@@ -125,6 +125,27 @@ fn every_momentary_type_update_round_trips_through_its_cell() {
             .collect::<std::collections::BTreeMap<_, _>>()
     };
     let updates = [
+        ("stutter", params(&[("depthPct", 70.0), ("rateHz", 12.0)])),
+        ("freeze", params(&[("mixPct", 80.0), ("releaseMs", 600.0)])),
+        (
+            "filter_sweep",
+            params(&[
+                ("cutoffPct", 30.0),
+                ("resonancePct", 40.0),
+                ("sweepInMs", 250.0),
+                ("sweepOutMs", 500.0),
+            ]),
+        ),
+        (
+            "pitch_shift",
+            params(&[
+                ("semitones", -5.0),
+                ("cents", 25.0),
+                ("mixPct", 65.0),
+                ("slideInMs", 110.0),
+                ("slideOutMs", 165.0),
+            ]),
+        ),
         (
             "tape_stop",
             params(&[("stopMs", 900.0), ("startMs", 120.0)]),
@@ -168,5 +189,5 @@ fn every_momentary_type_update_round_trips_through_its_cell() {
     }
     kinds.sort_unstable();
     kinds.dedup();
-    assert_eq!(kinds.len(), 7, "each type has its own cell kind");
+    assert_eq!(kinds.len(), 11, "each type has its own cell kind");
 }

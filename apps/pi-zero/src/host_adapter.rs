@@ -285,8 +285,7 @@ impl HostAdapter for PiHostAdapter {
         if let Some(result) = dispatch_shared_effect(&self.core.platform_service, request) {
             return Ok(result);
         }
-        if let Some(messages) = dispatch_midi_effect_messages(&mut self.core.midi, &request.effect)
-        {
+        if let Some(messages) = dispatch_midi_effect_messages(&mut self.core.midi, request) {
             return Ok(messages);
         }
         if let Some(messages) = self.core.handle_store_effect(request) {

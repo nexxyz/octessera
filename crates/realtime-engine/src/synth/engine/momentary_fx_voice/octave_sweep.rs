@@ -81,3 +81,55 @@ impl OctaveSweep {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{OctaveSweep, OctaveSweepParams, ScalarMutation};
+
+    fn fnv(hash: u64, value: f32) -> u64 {
+        (hash ^ u64::from(value.to_bits())).wrapping_mul(0x0000_0100_0000_01b3)
+    }
+
+    /// The sweep Filter Sweep and HP Riser share, frame by frame through a hold, a retarget, a
+    /// release, a revive and the last release. It only adds and multiplies, so its bits match on
+    /// every board and host.
+    fn sweep_trace_hash() -> (u64, usize) {
+        let first = OctaveSweepParams {
+            target_octaves: -7.375,
+            q: 6.25,
+            sweep_in_step: 1.0 / 9_600.0,
+            sweep_out_step: 1.0 / 4_800.0,
+        };
+        let next = OctaveSweepParams {
+            target_octaves: -2.5,
+            q: 1.5,
+            sweep_in_step: 1.0 / 7_200.0,
+            sweep_out_step: 1.0 / 2_400.0,
+        };
+        let mut sweep = OctaveSweep::new(first);
+        let mut hash = 0xcbf2_9ce4_8422_2325;
+        let mut frame = 0;
+        while !sweep.finished() {
+            assert!(frame < 60_000, "the sweep never finished");
+            match frame {
+                6_000 => assert_eq!(sweep.update(next), ScalarMutation::Changed),
+                14_000 | 20_000 => sweep.release(),
+                16_000 => sweep.revive(first),
+                _ => {}
+            }
+            sweep.advance();
+            let (octaves, q) = sweep.glided_target();
+            hash = [sweep.pos, octaves, q, sweep.octaves()]
+                .into_iter()
+                .fold(hash, fnv);
+            frame += 1;
+        }
+        (hash, frame)
+    }
+
+    /// Pinned from the merged sweep at origin/main 664cfa447.
+    #[test]
+    fn the_shared_sweep_keeps_its_bits() {
+        assert_eq!(sweep_trace_hash(), (0xe715_1529_509f_b531, 22_800));
+    }
+}

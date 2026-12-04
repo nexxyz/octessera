@@ -184,19 +184,11 @@ pub(super) fn bus_fx_cell(bus: usize, slot: usize, param: FxParamId) -> usize {
     BUS_FX_START
         + bus.min(BUS_COUNT - 1) * BUS_SLOTS_PER_BUS * FxParamId::ALL.len()
         + slot.min(BUS_SLOTS_PER_BUS - 1) * FxParamId::ALL.len()
-        + FxParamId::ALL
-            .iter()
-            .position(|candidate| *candidate == param)
-            .unwrap_or(0)
+        + param as usize
 }
 
 pub(super) fn global_fx_cell(slot: usize, param: FxParamId) -> usize {
-    GLOBAL_FX_START
-        + slot.min(GLOBAL_FX_SLOT_COUNT - 1) * FxParamId::ALL.len()
-        + FxParamId::ALL
-            .iter()
-            .position(|candidate| *candidate == param)
-            .unwrap_or(0)
+    GLOBAL_FX_START + slot.min(GLOBAL_FX_SLOT_COUNT - 1) * FxParamId::ALL.len() + param as usize
 }
 
 pub(super) fn encode_dsp_config(config: DspRuntimeConfig) -> u64 {

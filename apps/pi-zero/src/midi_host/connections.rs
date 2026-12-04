@@ -4,7 +4,9 @@
 //! requests and installs the output sink the worker hands back.
 
 use midir::MidiInputConnection;
-use playback_runtime::{MidiPort, MidiSink, RuntimePlatformEffect, RuntimeStoreResult};
+use playback_runtime::{
+    MidiPort, MidiSink, RuntimePlatformEffect, RuntimePlatformRequest, RuntimeStoreResult,
+};
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -25,7 +27,7 @@ pub(super) const GADGET_APPEAR_CHECKS: u8 = 10;
 const PORT_CHECK_WAKE: Duration = Duration::from_secs(1);
 
 pub(super) enum MidiConnectCommand {
-    Effect(RuntimePlatformEffect),
+    Request(RuntimePlatformRequest),
     SetUsbMidiOutEnabled(bool),
     #[cfg(test)]
     SetTestBackend(TestMidiBackend),
@@ -100,8 +102,8 @@ impl MidiConnections {
 
     fn handle(&mut self, command: MidiConnectCommand) {
         match command {
-            MidiConnectCommand::Effect(effect) => {
-                if let Some(result) = self.handle_effect(&effect) {
+            MidiConnectCommand::Request(request) => {
+                if let Some(result) = self.handle_request(&request) {
                     self.emit(MidiConnectEvent::Result(result));
                 }
             }
@@ -117,21 +119,31 @@ impl MidiConnections {
         }
     }
 
-    pub(super) fn handle_effect(
+    /// A port list answers with the request's id, as the desktop's does; a selection answers
+    /// with the MIDI status.
+    pub(super) fn handle_request(
+        &mut self,
+        request: &RuntimePlatformRequest,
+    ) -> Option<RuntimeStoreResult> {
+        let listed = match &request.effect {
+            RuntimePlatformEffect::MidiListOutputsRequest => self
+                .list_outputs()
+                .map(|outputs| RuntimeStoreResult::MidiListOutputsResult { outputs }),
+            RuntimePlatformEffect::MidiListInputsRequest => self
+                .list_inputs()
+                .map(|inputs| RuntimeStoreResult::MidiListInputsResult { inputs }),
+            effect => return self.handle_selection(effect),
+        };
+        Some(request.identified_answer(
+            listed.unwrap_or_else(|message| RuntimeStoreResult::StoreError { message }),
+        ))
+    }
+
+    pub(super) fn handle_selection(
         &mut self,
         effect: &RuntimePlatformEffect,
     ) -> Option<RuntimeStoreResult> {
         match effect {
-            RuntimePlatformEffect::MidiListOutputsRequest => Some(
-                self.list_outputs()
-                    .map(|outputs| RuntimeStoreResult::MidiListOutputsResult { outputs })
-                    .unwrap_or_else(|error| list_failure(effect, error)),
-            ),
-            RuntimePlatformEffect::MidiListInputsRequest => Some(
-                self.list_inputs()
-                    .map(|inputs| RuntimeStoreResult::MidiListInputsResult { inputs })
-                    .unwrap_or_else(|error| list_failure(effect, error)),
-            ),
             RuntimePlatformEffect::MidiSelectOutput { id } => {
                 let result = self.select_output(id.clone());
                 self.status_result(result)
@@ -413,12 +425,6 @@ pub(super) fn input_callback(
 
 fn midi_input_start_hook() {
     super::place_midi_thread("MIDI input");
-}
-
-fn list_failure(effect: &RuntimePlatformEffect, error: String) -> RuntimeStoreResult {
-    RuntimeStoreResult::RuntimeFailure {
-        error: effect.failure_facts(error),
-    }
 }
 
 fn log_unplugged_port(direction: &str, requested: Option<&str>) {

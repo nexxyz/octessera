@@ -58,6 +58,12 @@ check_board Orange "$(find "$orange_units" -path '*.d/10-octessera-background.co
 # shellcheck disable=SC2016
 grep -qF 'done < <(grep -v '"'^#'"' "$STAGE_FILES/install-manifest")' "$root/tools/pi-image/stage4-octessera/02-setup-service/00-run.sh" || fail "the Raspberry image does not install its manifest"
 grep -qx 'install_manifest_files both' "$root/tools/pi/provision/provision.sh" || fail "Raspberry provisioning does not install its manifest"
+# Every tracked file in the Raspberry image tree is one the install manifest names.
+image_tree=tools/pi-image/stage4-octessera/files/root
+image_paths="$(awk '$1 !~ /^#/ && $3 == "image" { print $4 }' "$root/tools/pi-image/stage4-octessera/files/install-manifest")"
+while IFS= read -r tracked; do
+  grep -qxF "${tracked#"$image_tree/"}" <<< "$image_paths" || fail "the Raspberry install manifest does not name $tracked"
+done < <(git -C "$root" ls-files -- "$image_tree")
 # shellcheck disable=SC2016
 grep -qF 'for dropin in "$overlay_dir"/etc/systemd/system/*.d/10-octessera-background.conf; do' "$root/userpatches/customize-image.sh" || fail "the Orange image does not install every fence"
 # Every Octessera unit except the app itself carries the fence in its own [Service] section.

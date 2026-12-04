@@ -10,7 +10,7 @@ the code. For playing or building the instrument, start with the
 - `apps/`: platform applications and hardware adapters.
 - `crates/`: native Rust core, runtime, and audio crates.
 - `packages/`: shared TypeScript packages and desktop-facing contracts.
-- `config/` + `resources/`: shipped defaults, generated configuration, and shared data.
+- `config/` + `resources/`: shipped default config overlays and shared data.
 - [`hardware/`](../hardware/README.md): canonical PCB, enclosure, and hardware documentation.
 - `userdocs/`: end-user build, controls, and operation guides.
 - `docs/`: technical specifications, workflows, and contributor references.

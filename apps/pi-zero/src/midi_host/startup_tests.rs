@@ -1,7 +1,9 @@
 use super::connections::{MidiConnectEvent, MidiConnections, GADGET_APPEAR_CHECKS};
 use super::test_backend::TestMidiBackend;
 use super::*;
-use playback_runtime::{HostMessage, MidiPort, RuntimePlatformEffect, RuntimeStoreResult};
+use playback_runtime::{
+    HostMessage, MidiPort, RuntimePlatformEffect, RuntimePlatformRequest, RuntimeStoreResult,
+};
 use std::time::{Duration, Instant};
 
 fn backend(
@@ -38,6 +40,10 @@ fn test_gadget_port_names() -> (Vec<String>, Vec<String>) {
     )
 }
 
+fn request(effect: RuntimePlatformEffect) -> RuntimePlatformRequest {
+    RuntimePlatformRequest::new(effect, "midi-request".into(), Some(7))
+}
+
 fn midi_status(result: Option<RuntimeStoreResult>) -> Option<(bool, Option<String>)> {
     match result {
         None => None,
@@ -58,10 +64,10 @@ fn gadget_selection_waits_for_the_pair_before_emitting_success() {
         }]
     );
 
-    let output = host.handle_effect(&RuntimePlatformEffect::MidiSelectOutput { id: None });
+    let output = host.handle_selection(&RuntimePlatformEffect::MidiSelectOutput { id: None });
     assert_eq!(midi_status(output), None);
 
-    let input = host.handle_effect(&RuntimePlatformEffect::MidiSelectInput { id: None });
+    let input = host.handle_selection(&RuntimePlatformEffect::MidiSelectInput { id: None });
     assert_eq!(midi_status(input), Some((true, None)));
 }
 
@@ -75,13 +81,13 @@ fn gadget_output_failure_remains_failed_after_input_success() {
         [Err("output failed".into()), Ok(())],
     );
 
-    let output = host.handle_effect(&RuntimePlatformEffect::MidiSelectOutput { id: None });
+    let output = host.handle_selection(&RuntimePlatformEffect::MidiSelectOutput { id: None });
     assert_eq!(
         midi_status(output),
         Some((false, Some("output failed".into())))
     );
 
-    let input = host.handle_effect(&RuntimePlatformEffect::MidiSelectInput { id: None });
+    let input = host.handle_selection(&RuntimePlatformEffect::MidiSelectInput { id: None });
     assert_eq!(
         midi_status(input),
         Some((false, Some("output failed".into())))
@@ -134,7 +140,7 @@ fn a_missing_remembered_host_port_reports_not_connected_until_it_is_plugged_in()
     let mut host = MidiConnections::new(events, Arc::new(|_| {}), false);
     host.set_test_backend(backend(Vec::new(), Vec::new(), []));
 
-    let output = host.handle_effect(&RuntimePlatformEffect::MidiSelectOutput {
+    let output = host.handle_selection(&RuntimePlatformEffect::MidiSelectOutput {
         id: Some("name:Keyboard".into()),
     });
     assert_eq!(
@@ -297,9 +303,17 @@ fn midi_requests_answer_later_through_the_connection_worker() {
     let mut host = MidiHost::new(Arc::new(|_| {}), true);
     host.set_test_backend(output_names, input_names, [Ok(()), Ok(())]);
 
-    assert!(host.request(&RuntimePlatformEffect::MidiSelectOutput { id: None }));
-    assert!(host.request(&RuntimePlatformEffect::MidiSelectInput { id: None }));
-    assert!(!host.request(&RuntimePlatformEffect::MidiPanic));
+    assert!(
+        host.request(&request(RuntimePlatformEffect::MidiSelectOutput {
+            id: None
+        }))
+    );
+    assert!(
+        host.request(&request(RuntimePlatformEffect::MidiSelectInput {
+            id: None
+        }))
+    );
+    assert!(!host.request(&request(RuntimePlatformEffect::MidiPanic)));
     host.sync_worker();
 
     assert!(matches!(
@@ -350,4 +364,17 @@ fn a_gadget_rebuilt_under_another_card_number_reconnects_its_output() {
 
     assert!(host.midi_output_connected);
     assert_ne!(host.midi_output_port, before);
+}
+
+#[test]
+fn a_port_list_answers_with_its_request_id() {
+    let (output_names, input_names) = test_gadget_port_names();
+    let mut host = connections(true, output_names, input_names, []);
+    let answer = host.handle_request(&request(RuntimePlatformEffect::MidiListInputsRequest));
+    assert!(matches!(
+        answer,
+        Some(RuntimeStoreResult::Identified { result, request_id, revision: Some(7) })
+            if request_id == "midi-request"
+                && matches!(*result, RuntimeStoreResult::MidiListInputsResult { .. })
+    ));
 }

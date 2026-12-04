@@ -25,6 +25,9 @@ pub struct PreparedMomentaryFxUpdate {
     pub params: MomentaryFxParams,
 }
 
+/// Updates travel by value on every Play FX move; a param type that grows them shows here.
+const _: () = assert!(std::mem::size_of::<PreparedMomentaryFxUpdate>() == 32);
+
 /// The live settings of one Play FX type, as its voice holds them.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum MomentaryFxParams {

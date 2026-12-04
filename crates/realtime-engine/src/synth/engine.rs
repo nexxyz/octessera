@@ -146,8 +146,7 @@ pub use source_worker::RoutingTreePipelineProbe;
 pub use source_worker::SourceWorkerRuntime;
 pub use source_worker_health::{SourceWorkerHealth, SourceWorkerHealthSnapshot};
 pub use source_worker_load::{
-    SourceWorkerLoadSnapshot, SOURCE_WORKER_MAX_COST_UNITS, SOURCE_WORKER_SAMPLE_COST_UNITS,
-    SOURCE_WORKER_SYNTH_COST_UNITS,
+    SOURCE_WORKER_MAX_COST_UNITS, SOURCE_WORKER_SAMPLE_COST_UNITS, SOURCE_WORKER_SYNTH_COST_UNITS,
 };
 #[cfg(feature = "routing-tree-executor")]
 pub use source_worker_protocol::SourceWorkerSetupError;

@@ -136,6 +136,7 @@ install_file() {
 }
 
 install_manifest_files() {
+    test -s "$IMAGE_MANIFEST"
     grep -v '^#' "$IMAGE_MANIFEST" | while read -r mode installer source path; do
         case "$installer" in
             image|both|initramfs) ;;

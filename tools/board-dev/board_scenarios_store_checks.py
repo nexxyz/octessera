@@ -7,7 +7,7 @@ from pathlib import Path
 from board_scenarios_evidence import fields, journal, marks, window_errors
 
 HERE = Path(__file__).resolve().parent
-FACTORY_CONFIG = HERE.parents[1] / "config" / "defaults" / "base.json"
+DEFAULTS = HERE.parents[1] / "config" / "defaults"
 _state = importlib.util.spec_from_file_location("board_scenarios_state", HERE / "board-scenarios-state.py")
 state = importlib.util.module_from_spec(_state)
 _state.loader.exec_module(state)
@@ -51,10 +51,23 @@ def set_values_differ(factory, saved, path=""):
     return [] if factory == saved else [f"{path}={json.dumps(factory)[:60]}->{shown[:60]}"]
 
 
+def merged(target, overlay):
+    """`overlay` over `target`, as playback-runtime merges a board's defaults over the base."""
+    if isinstance(target, dict) and isinstance(overlay, dict):
+        for key, value in overlay.items():
+            if key in target:
+                target[key] = merged(target[key], value)
+            elif value is not None:
+                target[key] = value
+        return target
+    return target if overlay is None else overlay
+
+
 def factory_patch_problems(saved_path):
-    """The saved patch must hold the patch half of config/defaults/base.json."""
+    """The saved patch must hold the patch half of the Pi factory config (config/defaults/base.json
+    with pi.json over it)."""
     saved = state.music(saved_path)
-    factory = state.music(FACTORY_CONFIG)
+    factory = state.music_of(merged(*(json.loads((DEFAULTS / name).read_text()) for name in ("base.json", "pi.json"))))
     unknown = sorted(set(saved) - set(factory))
     differs = set_values_differ({k: factory[k] for k in PATCH_KEYS}, saved)
     return ([f"keys the factory config lacks: {unknown}"] if unknown else []) + \

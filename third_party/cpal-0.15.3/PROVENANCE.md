@@ -31,3 +31,10 @@ Files Octessera never compiles are pruned from the package: the `asio`,
 the `[[example]]` entries, the `asio` and `jack` features and their optional
 dependencies, `src/host/mod.rs` and `src/platform/mod.rs` drop the `asio` and
 `jack` declarations, and `Cargo.lock` drops the packages only they needed.
+
+The prune stops there on purpose. `src/host/mod.rs`, `src/platform/mod.rs` and
+the target sections of `Cargo.toml` still declare the `coreaudio` (macOS, iOS),
+`emscripten`, `oboe` (Android) and `webaudio` (wasm) backends with their
+dependencies, and `build.rs` still sets the `asio` cfg from `CPAL_ASIO_DIR`,
+which nothing reads. None of those builds: Octessera supports only Linux
+(ALSA: the two boards and the Ubuntu desktop package) and Windows (WASAPI).

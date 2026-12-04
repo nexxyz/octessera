@@ -21,8 +21,9 @@ pub(in crate::synth::engine) use observation::{
 #[cfg(feature = "routing-tree-executor")]
 pub(in crate::synth::engine) use observation::{SourceWorkerLoad, SourceWorkerLoadObservation};
 
+#[cfg(feature = "routing-tree-executor")]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SourceWorkerLoadSnapshot {
+pub(crate) struct SourceWorkerLoadSnapshot {
     pub quantum_ns: u64,
     pub ewma_coefficient_ppm: u32,
     pub busy_ns_ewma: [u64; SOURCE_WORKER_COUNT],

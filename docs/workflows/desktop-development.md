@@ -58,10 +58,9 @@ On Windows, use the cached wrapper while iterating:
 ./tools/desktop/desktop-exe-fast.ps1
 ```
 
-Rebuild the portable executable after changes affecting desktop-visible,
-native-runtime, audio, config/default, Tauri-host, or runtime-contract behavior.
-Do not rebuild it for clearly internal Rust-only, docs, formatting, or Pi/HAL
-changes with no desktop/runtime/audio visibility.
+Rebuild the portable executable after any change to shipped code, even one
+that looks Pi-only or changes nothing the desktop shows: it ships beside the
+board builds. Skip the rebuild only for docs- or tooling-only changes.
 
 Release executable and NSIS installer:
 

@@ -206,10 +206,10 @@ fn neighbor_average(values: &[u8], x: usize, y: usize) -> i16 {
     }
 }
 
-fn triggers(p: &[u8], n: &[u8], forced: &[usize]) -> Vec<TileTriggerType> {
-    let mut t = level_trigger_types(p, n, VISIBLE, ACTIVATE);
-    activate_tiles(&mut t, forced);
-    t
+fn triggers(previous: &[u8], next: &[u8], forced: &[usize]) -> Vec<TileTriggerType> {
+    let mut triggers = level_trigger_types(previous, next, VISIBLE, ACTIVATE);
+    activate_tiles(&mut triggers, forced);
+    triggers
 }
 
 #[cfg(test)]

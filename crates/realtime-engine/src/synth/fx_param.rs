@@ -90,6 +90,15 @@ impl FxParamId {
     }
 }
 
+/// `ALL` lists every id at its discriminant, so a latest-value cell indexes by `id as usize`.
+const _: () = {
+    let mut index = 0;
+    while index < FxParamId::ALL.len() {
+        assert!(FxParamId::ALL[index] as usize == index);
+        index += 1;
+    }
+};
+
 /// `(min, max, default)` in config units; percent params are 0..=100.
 pub(super) const fn fx_param_range(kind: FxKind, id: FxParamId) -> Option<(f32, f32, f32)> {
     use FxKind as K;

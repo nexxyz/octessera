@@ -153,6 +153,9 @@ pub enum EngineEvent {
     },
 }
 
+/// Every event crosses the engine queue by value; a variant that grows it shows here.
+const _: () = assert!(std::mem::size_of::<EngineEvent>() == 600);
+
 impl EngineEvent {
     /// How long a sample preview sounds; `None` for every other event.
     pub fn preview_duration(&self) -> Option<Duration> {

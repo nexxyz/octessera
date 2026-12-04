@@ -87,7 +87,7 @@ impl StartupFatal {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum HandoffMode {
-    Direct,
+    Unset,
     V1,
 }
 
@@ -103,7 +103,7 @@ pub(crate) fn mode_from_env() -> Result<HandoffMode, String> {
 pub(crate) fn require_handoff() -> Result<(), String> {
     match mode_from_env()? {
         HandoffMode::V1 => Ok(()),
-        HandoffMode::Direct => Err(format!(
+        HandoffMode::Unset => Err(format!(
             "{HANDOFF_ENV}=v1 is required: the instrument starts only through the boot OLED handoff"
         )),
     }
@@ -115,7 +115,7 @@ fn parse_mode_value(value: Option<&str>) -> Result<HandoffMode, String> {
         Some(value) => Err(format!(
             "{HANDOFF_ENV} has unsupported value {value:?}; expected v1"
         )),
-        None => Ok(HandoffMode::Direct),
+        None => Ok(HandoffMode::Unset),
     }
 }
 
@@ -330,7 +330,7 @@ mod tests {
 
     #[test]
     fn handoff_mode_missing_is_direct_and_invalid_is_closed() {
-        assert_eq!(parse_mode_value(None), Ok(HandoffMode::Direct));
+        assert_eq!(parse_mode_value(None), Ok(HandoffMode::Unset));
         assert_eq!(parse_mode_value(Some("v1")), Ok(HandoffMode::V1));
         assert!(parse_mode_value(Some("v2")).is_err());
     }

@@ -269,16 +269,30 @@ test "$(sysctl -n kernel.sched_rt_period_us)" = 1000000
 test "$(sysctl -n kernel.sched_rt_runtime_us)" = 950000
 ```
 
-For a foreground callback, leave the default priority unset and inspect
-the running process from a second shell:
+For a callback outside the service, leave the default priority unset. The
+binary starts only through the boot OLED handoff, so stop the service after it
+has run this boot and start the candidate as the service user with
+`OCTESSERA_OLED_BOOT_HANDOFF=v1`, as
+[the profiling workflow](../../docs/workflows/pi-development-and-profiling.md#pi-ui-and-audio-profiling)
+describes. Then inspect the running process:
 
 ```sh
-unset OCTESSERA_AUDIO_THREAD_PRIORITY
-/tmp/octessera-pi 2>&1 | tee /tmp/octessera-fifo.log
-pid=$(pgrep -xo octessera-pi)
+sudo systemctl stop octessera.service
+chmod 0755 /tmp/octessera-pi
+sudo systemd-run --unit=octessera-fifo --property=Restart=no \
+  --property=User=octessera-runtime --property=Group=octessera-runtime \
+  --property=LimitRTPRIO=70 --property=LimitMEMLOCK=infinity \
+  --property=RuntimeDirectory=octessera --property=RuntimeDirectoryMode=0755 \
+  "--property=SupplementaryGroups=audio i2c spi gpio tty video input" \
+  --setenv=OCTESSERA_OLED_BOOT_HANDOFF=v1 \
+  --setenv=OCTESSERA_PI_STORE_DIR=/var/lib/octessera/presets \
+  --setenv=OCTESSERA_PI_SAMPLES_DIR=/var/lib/octessera/samples /tmp/octessera-pi
+pid=$(systemctl show -p MainPID --value octessera-fifo)
 ps -L -p "$pid" -o pid,tid,cls,rtprio,comm
 ps -L -p "$pid" -o cls=,rtprio= | awk '$1 == "FF" && $2 == 70 { found = 1 } END { exit found ? 0 : 1 }'
-! grep -q 'audio callback RT promotion not qualified' /tmp/octessera-fifo.log
+! journalctl -u octessera-fifo | grep -q 'audio callback RT promotion not qualified'
+sudo systemctl stop octessera-fifo
+sudo systemctl start octessera.service
 ```
 
 ## USB identity boundary

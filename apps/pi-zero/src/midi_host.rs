@@ -1,6 +1,6 @@
 use playback_runtime::{
     HostAdapter, HostMessage, MidiControlChangeBatch, NativeRunner, PlaybackRuntime,
-    RuntimePlatformEffect, TimedMidiSender,
+    RuntimePlatformEffect, RuntimePlatformRequest, TimedMidiSender,
 };
 use std::sync::mpsc::{self, Sender};
 use std::sync::Arc;
@@ -124,8 +124,8 @@ impl MidiHost {
 
     /// Hands a MIDI list or select request to the connection worker; its
     /// result arrives through [`Self::drain_results`].
-    pub(crate) fn request(&mut self, effect: &RuntimePlatformEffect) -> bool {
-        match effect {
+    pub(crate) fn request(&mut self, request: &RuntimePlatformRequest) -> bool {
+        match &request.effect {
             RuntimePlatformEffect::MidiSelectOutput { id } => {
                 self.host_midi_output_id = id.clone();
             }
@@ -136,7 +136,7 @@ impl MidiHost {
             | RuntimePlatformEffect::MidiListInputsRequest => {}
             _ => return false,
         }
-        self.command(MidiConnectCommand::Effect(effect.clone()));
+        self.command(MidiConnectCommand::Request(request.clone()));
         true
     }
 

@@ -120,9 +120,9 @@ pub(crate) fn dispatch(
 /// MIDI list and select requests answer later, from the connection worker.
 pub(crate) fn dispatch_midi_effect_messages(
     midi: &mut MidiHost,
-    effect: &RuntimePlatformEffect,
+    request: &RuntimePlatformRequest,
 ) -> Option<Vec<HostMessage>> {
-    midi.request(effect).then(Vec::new)
+    midi.request(request).then(Vec::new)
 }
 
 pub(crate) fn enqueue_job(
