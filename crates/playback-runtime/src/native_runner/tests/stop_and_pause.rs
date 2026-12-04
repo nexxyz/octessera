@@ -142,7 +142,7 @@ fn tile_releases(messages: &[RunnerMessage]) -> usize {
 /// Note Off cuts, but lets one that ignores note-offs play out; Stop ends them all and silences
 /// the internal audio.
 #[test]
-fn pause_rings_out_a_one_shot_sample_and_stop_cuts_it() {
+fn pause_ends_a_steps_sample_as_its_note_off_does_and_stop_cuts_it() {
     for (note_behavior, cuts, stop, released) in [
         (NoteBehavior::Hold, false, false, 1),
         (NoteBehavior::Oneshot, false, false, 0),
@@ -322,12 +322,16 @@ fn pause_ends_a_steps_note_as_its_note_off_does() {
     }
 }
 
-/// A finger held on a One-Shot synth: Pause sends its sound a note-off, which a One-Shot that
-/// ignores note-offs lets play its Gate out and one whose Note Off cuts ends; Stop cuts both.
-/// The finger-up then ends nothing.
+/// A finger held on a One-Shot synth: Pause keeps its sound, which its finger-up then ends when
+/// its Note Off cuts; Stop cuts it, and the finger-up ends nothing more.
 #[test]
-fn pause_rings_out_a_one_shot_sound_under_a_finger_and_stop_cuts_it() {
-    for (cuts, stop, ended) in [(false, false, 0), (true, false, 1), (false, true, 1)] {
+fn pause_keeps_a_one_shot_sound_under_a_finger_and_stop_cuts_it() {
+    for (cuts, stop, ended, lifted) in [
+        (false, false, 0, 0),
+        (true, false, 0, 1),
+        (false, true, 1, 0),
+        (true, true, 1, 0),
+    ] {
         let mut runner = NativeRunner::new(NativeRunnerConfig {
             behavior_id: "keys".into(),
             ..NativeRunnerConfig::default()
@@ -351,6 +355,6 @@ fn pause_rings_out_a_one_shot_sound_under_a_finger_and_stop_cuts_it() {
             &mut runner,
             json!({ "type": "grid_release", "x": 2, "y": 3 }),
         );
-        assert_eq!(synth_note_offs(&released), 0, "{case}");
+        assert_eq!(synth_note_offs(&released), lifted, "{case}");
     }
 }

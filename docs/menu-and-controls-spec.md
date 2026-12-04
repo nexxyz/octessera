@@ -223,11 +223,12 @@ Aux mappings modal:
   a fresh press plays again; drops every press, copy and release still waiting for its Delay or
   Retrig; stops Looper playback; and sends All Notes Off (CC123) once to each external MIDI channel
   that sounded a note since the previous Stop.
-- Pause stops playback and rings out. The live keys still under a finger or down on a keyboard
-  keep sounding, and the Arp goes on with them. Every other key gets its note-off at once, which
-  does what its instrument's Note Off says: a Hold note, a Hold Sampler tile (looping or not) and a
-  One-Shot whose Note Off is `cut` end, a live key's One-Shot and an Arp turn included, while a
-  One-Shot whose Note Off is `ignore`, internal or MIDI, rings out its Gate or plays its sample out.
+- Pause stops playback and rings out. What the live keys still under a finger or down on a
+  keyboard sound keeps sounding, One-Shots included, until their finger-up or key-up or their
+  Gate, as while playing; on an Arp layer the Arp goes on with them instead. Every other key, an
+  Arp turn included, gets its note-off at once, which does what its instrument's Note Off says: a
+  Hold note, a Hold Sampler tile (looping or not) and a One-Shot whose Note Off is `cut` end, while
+  a One-Shot whose Note Off is `ignore`, internal or MIDI, rings out its Gate or plays its sample out.
   Synth release tails and bus FX tails ring, and Looper playback stops. Nothing waiting for its Delay or Retrig fires later. Pause sends no All Notes Off, keeps latched CC74/CC71 values, and a sample preview plays on.
 - While transport runs, clearing or replacing a behavior reinitializes or restores its own state but
   keeps the transport-owned interpretation cursor, fractional accumulator, and page/section phase.

@@ -253,10 +253,11 @@ pub(crate) fn a_held_fingers_midi_note_ends_once_at_its_finger_up_after_pause() 
         .all(|effect| !matches!(effect, RuntimePlatformEffect::MidiPanic)));
 }
 
-/// A finger's One-Shot MIDI note through Pause, played directly or as an Arp turn: with Note Off
-/// `cut` Pause ends it, with `ignore` it rings out its Gate, its note-off leaving when it ends.
+/// A finger's One-Shot MIDI note through Pause: played directly it keeps sounding under the finger
+/// and rings out its Gate, its note-off leaving when it ends; as an Arp turn Pause sends it its
+/// note-off, which ends it only when Note Off is `cut`.
 #[test]
-fn pause_cuts_a_fingers_one_shot_midi_note_only_when_note_off_cuts() {
+fn pause_keeps_a_fingers_one_shot_midi_note_and_cuts_an_arp_turn_only_when_note_off_cuts() {
     for (cuts, arp) in [(true, false), (false, false), (true, true), (false, true)] {
         let mut runtime = PlaybackRuntime::new(RuntimeConfig {
             midi_out_enabled: true,
@@ -303,7 +304,7 @@ fn pause_cuts_a_fingers_one_shot_midi_note_only_when_note_off_cuts() {
         );
         assert_eq!(
             note_offs(&host),
-            usize::from(cuts),
+            usize::from(cuts && arp),
             "cuts {cuts}, arp {arp}"
         );
         if !arp {
