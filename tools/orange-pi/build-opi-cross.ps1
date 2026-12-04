@@ -115,10 +115,13 @@ apt-get install -y --no-install-recommends \
   ca-certificates \
   gcc-aarch64-linux-gnu \
   binutils-aarch64-linux-gnu \
+  lld \
+  python3 \
   libc6-dev-arm64-cross \
   libasound2-dev:arm64 \
   pkg-config
 rm -rf /var/lib/apt/lists/*
+ln -sf ld.lld /usr/bin/aarch64-linux-gnu-ld.lld
 rustup target add $targetQuoted
 cargo build --target $targetQuoted --profile $profileQuoted --no-default-features -p $packageQuoted --bin $binaryQuoted --features $featureQuoted
 test -f $sourceQuoted
@@ -126,6 +129,7 @@ mkdir -p $outputQuoted
 cp -- $sourceQuoted '/work/$SelectedOutputRelativePath/$Binary'
 aarch64-linux-gnu-readelf -h '/work/$SelectedOutputRelativePath/$Binary' | grep -Eq '^[[:space:]]*Class:[[:space:]]*ELF64[[:space:]]*$'
 aarch64-linux-gnu-readelf -h '/work/$SelectedOutputRelativePath/$Binary' | grep -Eq '^[[:space:]]*Machine:[[:space:]]*AArch64[[:space:]]*$'
+python3 tools/quality/check_a53_erratum_843419.py '/work/$SelectedOutputRelativePath/$Binary'
 "@
   $innerScript = $innerScript -replace "`r`n", "`n"
 

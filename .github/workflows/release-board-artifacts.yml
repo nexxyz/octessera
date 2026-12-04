@@ -42,6 +42,8 @@ jobs:
         run: tools/pi/install-cross.sh /usr/local/bin
       - name: Build Raspberry runtime exactly once
         run: cross build --release --locked --target aarch64-unknown-linux-gnu -p octessera-pi --no-default-features --features hardware-raspberry-pi-zero-2w
+      - name: Check Cortex-A53 erratum 843419 patching
+        run: python3 tools/quality/check_a53_erratum_843419.py target/aarch64-unknown-linux-gnu/release/octessera-pi
       - name: Create and verify Raspberry runtime bundle
         env:
           RELEASE_VERSION: ${{ inputs.version }}
@@ -106,6 +108,8 @@ jobs:
         run: tools/pi/install-cross.sh /usr/local/bin
       - name: Build Orange runtime exactly once
         run: cross build --release --locked --target aarch64-unknown-linux-gnu -p octessera-pi --no-default-features --features hardware-orange-pi-zero-2w
+      - name: Check Cortex-A53 erratum 843419 patching
+        run: python3 tools/quality/check_a53_erratum_843419.py target/aarch64-unknown-linux-gnu/release/octessera-pi
       - name: Create and verify Orange runtime bundle
         env:
           RELEASE_VERSION: ${{ inputs.version }}

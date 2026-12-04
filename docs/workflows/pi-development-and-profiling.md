@@ -41,6 +41,16 @@ persistent named Docker volumes, and `-DryRun` prints the command without
 starting Docker. It builds a local Orange `octessera-pi` development binary,
 not a production image or its `production-runtime` bundle.
 
+Both boards are Cortex-A53, which can load a wrong value after an ADRP at a
+page's last 8 bytes followed by certain loads and stores (erratum 843419). GNU
+ld 2.40 left one such sequence unpatched, and the Raspberry segfaulted at
+startup. `.cargo/config.toml` therefore links every `aarch64-unknown-linux-gnu`
+binary with lld and `--fix-cortex-a53-843419`. Both cross-builders, CI, and the
+release runtime jobs then run `tools/quality/check_a53_erratum_843419.py` on
+the linked binary, which fails with the address of any unpatched sequence. A
+build anywhere else (for example on a board) needs `lld` installed and should
+run the same check before the binary is deployed.
+
 ## Pi UI and audio profiling
 
 Pi UI/render profiling is quiet by default. Enable summaries with

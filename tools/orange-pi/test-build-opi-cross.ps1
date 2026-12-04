@@ -19,7 +19,8 @@ foreach ($expected in @(
     "target/orange-pi-cross/octessera-pi",
     "--profile.*pi-dev",
     "-p.*octessera-pi",
-    "--features.*hardware-orange-pi-zero-2w"
+    "--features.*hardware-orange-pi-zero-2w",
+    "check_a53_erratum_843419.py"
   )) {
   if ($default -notmatch $expected) {
     throw "Default Orange cross-builder dry run is missing: $expected"

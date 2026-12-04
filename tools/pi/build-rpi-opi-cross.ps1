@@ -133,7 +133,7 @@ function Invoke-DockerBuild {
         -e PKG_CONFIG_PATH=/usr/lib/aarch64-linux-gnu/pkgconfig/ `
         -e PKG_CONFIG_ALLOW_CROSS=1 `
         $Image `
-        bash -lc "set -euo pipefail; rustup target add $Target; cargo build --target $Target --profile $Profile -p octessera-pi --no-default-features --features '$cargoFeature'; mkdir -p '$outMount'; cp target/$Target/$Profile/octessera-pi '$outMount'/octessera-pi"
+        bash -lc "set -euo pipefail; rustup target add $Target; cargo build --target $Target --profile $Profile -p octessera-pi --no-default-features --features '$cargoFeature'; mkdir -p '$outMount'; cp target/$Target/$Profile/octessera-pi '$outMount'/octessera-pi; python3 tools/quality/check_a53_erratum_843419.py '$outMount'/octessera-pi"
     }
   } finally {
     if ($contextCreated -and (Test-Path -LiteralPath $buildContext)) {
@@ -222,6 +222,9 @@ try {
       throw "Build finished but binary was not found at $binaryPath"
     }
     Copy-Item -Force -LiteralPath $binaryPath -Destination (Join-Path $outputDir "octessera-pi")
+    Invoke-CheckedCommand "Cortex-A53 erratum 843419 check" {
+      & python (Join-Path $RepoRoot "tools/quality/check_a53_erratum_843419.py") (Join-Path $outputDir "octessera-pi")
+    }
   }
 
   $outputBinary = Join-Path $outputDir "octessera-pi"

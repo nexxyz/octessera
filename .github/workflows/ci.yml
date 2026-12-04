@@ -283,10 +283,14 @@ jobs:
           grep -F 'PKG_CONFIG_ALLOW_CROSS=1' Dockerfile.pi-zero
       - name: Build Pi app with cross
         run: cross build --target aarch64-unknown-linux-gnu -p octessera-pi --no-default-features --features hardware-raspberry-pi-zero-2w
+      - name: Check Cortex-A53 erratum 843419 patching
+        run: python3 tools/quality/check_a53_erratum_843419.py target/aarch64-unknown-linux-gnu/debug/octessera-pi
       - name: Check Orange foreground tests for AArch64
         run: cross check --target aarch64-unknown-linux-gnu -p octessera-pi --no-default-features --features hardware-orange-pi-zero-2w --tests
       - name: Build Orange foreground runtime candidate
         run: cross build --target aarch64-unknown-linux-gnu -p octessera-pi --no-default-features --features hardware-orange-pi-zero-2w
+      - name: Check Cortex-A53 erratum 843419 patching
+        run: python3 tools/quality/check_a53_erratum_843419.py target/aarch64-unknown-linux-gnu/debug/octessera-pi
       - name: Lint Orange foreground runtime candidate
         run: cross clippy --target aarch64-unknown-linux-gnu -p octessera-pi --no-default-features --features hardware-orange-pi-zero-2w --all-targets -- -D warnings
       - name: Reject mixed Orange and Raspberry app profiles
@@ -315,6 +319,7 @@ jobs:
           for script in tools/pi/board-profile.sh tools/pi/build-pi-cross-wsl.sh tools/orange-pi/input-routing-provision.sh; do bash -n "$script"; done
           bash tools/pi/test-board-profile.sh
           python3 tools/pi-image/test-board-profile.py
+          python3 tools/quality/test_check_a53_erratum_843419.py
           bash tools/armbian-image/test-orange-storage-lifecycle.sh
           python3 tools/armbian-image/test-orange-storage-control.py
           bash tools/pi/provision/test-provision-host-isolation.sh

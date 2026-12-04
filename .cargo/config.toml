@@ -1,7 +1,15 @@
 # Shared fixed-hardware Rust targeting for Raspberry Pi Zero 2 W and Orange Pi Zero 2W.
 # Both are Cortex-A53 and support NEON/CRC, but Raspberry does not expose optional
 # AES/SHA2; use the common safe ISA while retaining A53 scheduling.
+# Link with lld and its Cortex-A53 erratum 843419 fix: GNU ld 2.40 left one ADRP sequence
+# unpatched and the Raspberry segfaulted. tools/quality/check_a53_erratum_843419.py checks
+# every board binary after linking.
 
 [target.aarch64-unknown-linux-gnu]
 linker = "aarch64-linux-gnu-gcc"
-rustflags = ["-C", "target-cpu=cortex-a53", "-C", "target-feature=-aes,-sha2"]
+rustflags = [
+  "-C", "target-cpu=cortex-a53",
+  "-C", "target-feature=-aes,-sha2",
+  "-C", "link-arg=-fuse-ld=lld",
+  "-C", "link-arg=-Wl,--fix-cortex-a53-843419",
+]
