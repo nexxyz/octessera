@@ -5,8 +5,8 @@ use super::{
     device_config_payload_from_payload, local_patch_payload_for_save,
     portable_patch_payload_for_save, portable_patch_projection, prepare_config_payload,
     validate_config_payload, validate_patch_fields, validate_patch_sample_paths, with_added_keys,
-    without_retired_keys, ConfigDto, Value, CONFIG_KIND, CONFIG_SCHEMA_VERSION, GLOBAL_LFO_COUNT,
-    GRID_HEIGHT, GRID_WIDTH, PATCH_KIND,
+    without_retired_keys, ConfigDto, Value, CONFIG_KIND, CONFIG_SCHEMA_VERSION, GRID_HEIGHT,
+    GRID_WIDTH, PATCH_KIND,
 };
 use serde_json::json;
 
@@ -28,7 +28,7 @@ pub fn split_system_patch_documents(full_config: &Value) -> Result<SystemPatchDo
 pub fn split_local_system_patch_documents(
     full_config: &Value,
 ) -> Result<SystemPatchDocuments, String> {
-    let normalized = normalize_full_config_structure(full_config)?;
+    let normalized = normalize_full_config(full_config)?;
     let patch = portable_patch_projection(&normalized)?;
     require_local_patch_fixed_arrays(&patch["runtimeConfig"])?;
     validate_patch_sample_paths(&patch)?;
@@ -46,7 +46,6 @@ fn split_normalized_documents(
         "schemaVersion": SYSTEM_DOCUMENT_VERSION,
         "runtimeConfig": device["runtimeConfig"],
     });
-    require_aux_banks(&patch["runtimeConfig"], "patch.runtimeConfig")?;
     Ok(SystemPatchDocuments { system, patch })
 }
 
@@ -81,23 +80,6 @@ fn require_local_patch_fixed_arrays(runtime: &Value) -> Result<(), String> {
         runtime.get("instruments"),
         "patch.runtimeConfig.instruments",
         platform_core::INSTRUMENT_COUNT,
-    )?;
-    require_fixed_array(
-        runtime.get("linkLfos"),
-        "patch.runtimeConfig.linkLfos",
-        GLOBAL_LFO_COUNT,
-    )?;
-    require_fixed_array(
-        runtime.get("midiCcMappings"),
-        "patch.runtimeConfig.midiCcMappings",
-        super::midi_cc_in::MIDI_CC_SLOT_COUNT,
-    )?;
-    require_fixed_array(
-        runtime
-            .get("faders")
-            .and_then(|faders| faders.get("sliders")),
-        "patch.runtimeConfig.faders.sliders",
-        super::play_pages::faders::FADER_COUNT,
     )?;
 
     for (index, instrument) in instruments.iter().enumerate() {
@@ -177,7 +159,7 @@ fn compose_system_patch_documents_structure(
         document_runtime(system, SYSTEM_DOCUMENT_KIND, SYSTEM_DOCUMENT_VERSION, false)?;
     let patch_runtime = document_runtime(patch, PATCH_KIND, CONFIG_SCHEMA_VERSION, true)?;
     require_aux_banks(patch_runtime, "patch.runtimeConfig")?;
-    validate_patch_structure(patch)?;
+    require_mapping_config(patch, "patch document")?;
 
     let runtime_config = compose_runtime_config(patch_runtime, system_runtime)?;
     require_full_runtime_presence(&runtime_config, "composed runtimeConfig")?;
@@ -216,12 +198,6 @@ fn compose_system_patch_documents_structure(
 }
 
 fn normalize_full_config(full_config: &Value) -> Result<Value, String> {
-    let normalized = normalize_full_config_structure(full_config)?;
-    validate_patch_sample_paths(&portable_patch_projection(&normalized)?)?;
-    Ok(normalized)
-}
-
-fn normalize_full_config_structure(full_config: &Value) -> Result<Value, String> {
     let full_config = &with_added_keys(&without_retired_keys(full_config));
     let runtime = full_config
         .get("runtimeConfig")
@@ -233,7 +209,7 @@ fn normalize_full_config_structure(full_config: &Value) -> Result<Value, String>
     }
     validate_config_payload(full_config)?;
     validate_patch_fields(full_config, full_config)?;
-    validate_full_structure(full_config)?;
+    require_mapping_config(full_config, "full config")?;
 
     let typed_runtime = config.typed_runtime_config_value()?;
     validate_projection_preserves_data(config.runtime_config(), &typed_runtime, "runtimeConfig")?;
@@ -288,16 +264,9 @@ fn document_runtime<'a>(
         .ok_or_else(|| format!("{expected_kind} document is missing runtimeConfig object"))
 }
 
-fn validate_full_structure(full: &Value) -> Result<(), String> {
-    if !full.get("mappingConfig").is_some_and(Value::is_object) {
-        return Err("full config mappingConfig must be an object".into());
-    }
-    Ok(())
-}
-
-fn validate_patch_structure(document: &Value) -> Result<(), String> {
+fn require_mapping_config(document: &Value, context: &str) -> Result<(), String> {
     if !document.get("mappingConfig").is_some_and(Value::is_object) {
-        return Err("patch document mappingConfig must be an object".into());
+        return Err(format!("{context} mappingConfig must be an object"));
     }
     Ok(())
 }

@@ -62,7 +62,7 @@ fn local_documents_reject_every_shortened_fixed_native_array_before_load() {
             "/runtimeConfig/instruments",
             "patch.runtimeConfig.instruments",
         ),
-        ("/runtimeConfig/linkLfos", "patch.runtimeConfig.linkLfos"),
+        ("/runtimeConfig/linkLfos", "runtimeConfig.linkLfos"),
         (
             "/runtimeConfig/mixer/buses",
             "patch.runtimeConfig.mixer.buses",

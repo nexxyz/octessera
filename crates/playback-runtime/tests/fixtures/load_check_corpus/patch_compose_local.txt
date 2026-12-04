@@ -57,16 +57,16 @@ valid|accept
 /runtimeConfig/activeLayerIndex|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected usize
 /runtimeConfig/auxBindings|missing|reject: patch.runtimeConfig.auxBindings must be present as an object
 /runtimeConfig/auxBindings|wrong type|reject: patch.runtimeConfig.auxBindings must be present as an object
-/runtimeConfig/faders|missing|reject: patch.runtimeConfig.faders.sliders must contain exactly 8 entries
-/runtimeConfig/faders|wrong type|reject: patch.runtimeConfig.faders.sliders must contain exactly 8 entries
+/runtimeConfig/faders|missing|reject: composed runtimeConfig.faders is required
+/runtimeConfig/faders|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct FadersDto with 3 elements
 /runtimeConfig/instruments|missing|reject: patch.runtimeConfig.instruments must contain exactly 8 entries
 /runtimeConfig/instruments|wrong type|reject: patch.runtimeConfig.instruments must contain exactly 8 entries
 /runtimeConfig/layers|missing|reject: patch.runtimeConfig.layers must contain exactly 8 entries
 /runtimeConfig/layers|wrong type|reject: patch.runtimeConfig.layers must contain exactly 8 entries
-/runtimeConfig/linkLfos|missing|reject: patch.runtimeConfig.linkLfos must contain exactly 8 entries
-/runtimeConfig/linkLfos|wrong type|reject: patch.runtimeConfig.linkLfos must contain exactly 8 entries
-/runtimeConfig/midiCcMappings|missing|reject: patch.runtimeConfig.midiCcMappings must contain exactly 8 entries
-/runtimeConfig/midiCcMappings|wrong type|reject: patch.runtimeConfig.midiCcMappings must contain exactly 8 entries
+/runtimeConfig/linkLfos|missing|reject: composed runtimeConfig.linkLfos is required
+/runtimeConfig/linkLfos|wrong type|reject: runtimeConfig typed decode failed: invalid type: map, expected a sequence
+/runtimeConfig/midiCcMappings|missing|reject: composed runtimeConfig.midiCcMappings is required
+/runtimeConfig/midiCcMappings|wrong type|reject: runtimeConfig typed decode failed: invalid type: map, expected a sequence
 /runtimeConfig/mixer|missing|reject: patch.runtimeConfig.mixer is required
 /runtimeConfig/mixer|wrong type|reject: patch.runtimeConfig.mixer is required
 /runtimeConfig/playFx|missing|reject: composed runtimeConfig.playFx is required
@@ -117,8 +117,8 @@ valid|accept
 /runtimeConfig/faders|unknown key|reject: patch has settings this version doesn't know: saved by a newer Octessera, or damaged
 /runtimeConfig/faders/actionCols|missing|reject: patch has settings this version doesn't know: saved by a newer Octessera, or damaged
 /runtimeConfig/faders/actionCols|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
-/runtimeConfig/faders/sliders|missing|reject: patch.runtimeConfig.faders.sliders must contain exactly 8 entries
-/runtimeConfig/faders/sliders|wrong type|reject: patch.runtimeConfig.faders.sliders must contain exactly 8 entries
+/runtimeConfig/faders/sliders|missing|reject: patch has settings this version doesn't know: saved by a newer Octessera, or damaged
+/runtimeConfig/faders/sliders|wrong type|reject: runtimeConfig typed decode failed: invalid type: map, expected a sequence
 /runtimeConfig/faders/tiles|missing|reject: patch has settings this version doesn't know: saved by a newer Octessera, or damaged
 /runtimeConfig/faders/tiles|wrong type|reject: runtimeConfig typed decode failed: invalid type: map, expected a sequence
 /runtimeConfig/faders/sliders/0|unknown key|reject: patch has settings this version doesn't know: saved by a newer Octessera, or damaged
