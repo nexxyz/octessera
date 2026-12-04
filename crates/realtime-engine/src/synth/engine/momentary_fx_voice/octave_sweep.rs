@@ -91,8 +91,8 @@ mod tests {
     }
 
     /// The sweep Filter Sweep and HP Riser share, frame by frame through a hold, a retarget, a
-    /// release, a revive and the last release. It only adds and multiplies, so its bits match on
-    /// every board and host.
+    /// step-only update, a release, a revive and the last release. It only adds and multiplies,
+    /// so its bits match on every board and host.
     fn sweep_trace_hash() -> (u64, usize) {
         let first = OctaveSweepParams {
             target_octaves: -7.375,
@@ -113,6 +113,13 @@ mod tests {
             assert!(frame < 60_000, "the sweep never finished");
             match frame {
                 6_000 => assert_eq!(sweep.update(next), ScalarMutation::Changed),
+                10_000 => {
+                    let steps_only = OctaveSweepParams {
+                        sweep_in_step: 1.0 / 3_000.0,
+                        ..next
+                    };
+                    assert_eq!(sweep.update(steps_only), ScalarMutation::Changed);
+                }
                 14_000 | 20_000 => sweep.release(),
                 16_000 => sweep.revive(first),
                 _ => {}
@@ -130,6 +137,6 @@ mod tests {
     /// Pinned from the merged sweep at origin/main 664cfa447.
     #[test]
     fn the_shared_sweep_keeps_its_bits() {
-        assert_eq!(sweep_trace_hash(), (0xe715_1529_509f_b531, 22_800));
+        assert_eq!(sweep_trace_hash(), (0xfcbf_9e5a_d95e_6e8b, 22_800));
     }
 }

@@ -271,8 +271,9 @@ test "$(sysctl -n kernel.sched_rt_runtime_us)" = 950000
 
 For a callback outside the service, leave the default priority unset. The
 binary starts only through the boot OLED handoff, so stop the service after it
-has run this boot and start the candidate as the service user with
-`OCTESSERA_OLED_BOOT_HANDOFF=v1`, as
+has run this boot and start the candidate as the service user with the
+board profile and `OCTESSERA_OLED_BOOT_HANDOFF=v1` (the unit's
+`OCTESSERA_CANDIDATE_HEALTH_PATH` is optional and left out), as
 [the profiling workflow](../../docs/workflows/pi-development-and-profiling.md#pi-ui-and-audio-profiling)
 describes. Then inspect the running process:
 
@@ -284,9 +285,11 @@ sudo systemd-run --unit=octessera-fifo --property=Restart=no \
   --property=LimitRTPRIO=70 --property=LimitMEMLOCK=infinity \
   --property=RuntimeDirectory=octessera --property=RuntimeDirectoryMode=0755 \
   "--property=SupplementaryGroups=audio i2c spi gpio tty video input" \
+  --setenv=OCTESSERA_EXPECTED_BOARD_PROFILE=orange-pi-zero-2w \
   --setenv=OCTESSERA_OLED_BOOT_HANDOFF=v1 \
   --setenv=OCTESSERA_PI_STORE_DIR=/var/lib/octessera/presets \
   --setenv=OCTESSERA_PI_SAMPLES_DIR=/var/lib/octessera/samples /tmp/octessera-pi
+sleep 5
 pid=$(systemctl show -p MainPID --value octessera-fifo)
 ps -L -p "$pid" -o pid,tid,cls,rtprio,comm
 ps -L -p "$pid" -o cls=,rtprio= | awk '$1 == "FF" && $2 == 70 { found = 1 } END { exit found ? 0 : 1 }'

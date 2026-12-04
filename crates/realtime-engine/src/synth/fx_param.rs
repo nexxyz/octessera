@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 pub use super::scalar_param::ScalarMutation as FxParamMutation;
 
+/// A new id goes after the last one, here and at the end of `ALL`.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum FxParamId {
@@ -91,7 +92,9 @@ impl FxParamId {
 }
 
 /// `ALL` lists every id at its discriminant, so a latest-value cell indexes by `id as usize`.
+/// A new id goes last, both in the enum and in `ALL`, so one left out of `ALL` fails here.
 const _: () = {
+    assert!(FxParamId::TimeMs as usize + 1 == FxParamId::ALL.len());
     let mut index = 0;
     while index < FxParamId::ALL.len() {
         assert!(FxParamId::ALL[index] as usize == index);

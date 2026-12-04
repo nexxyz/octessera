@@ -15,6 +15,7 @@ fn backend(input_names: &[&str], results: usize) -> TestMidiBackend {
         output_names: Vec::new(),
         input_names: input_names.iter().map(|name| (*name).to_string()).collect(),
         selection_results: std::iter::repeat_with(|| Ok(())).take(results).collect(),
+        input_list_error: None,
     }
 }
 
@@ -121,6 +122,7 @@ fn switching_usb_midi_to_the_gadget_lets_the_keyboard_keys_up() {
         output_names: vec!["Octessera MIDI:Octessera MIDI 20:0".into()],
         input_names: vec!["Octessera MIDI".into()],
         selection_results: [Ok(()), Ok(())].into_iter().collect(),
+        input_list_error: None,
     });
 
     host.set_usb_midi_out_enabled(true);
@@ -221,6 +223,7 @@ fn a_gadget_input_is_reconnected_only_when_the_gadget_node_was_recreated() {
         output_names: vec![gadget_in.into()],
         input_names: vec![gadget_in.into()],
         selection_results: std::iter::repeat_with(|| Ok(())).take(results).collect(),
+        input_list_error: None,
     };
     let received = Arc::new(Mutex::new(Vec::new()));
     let sink = received.clone();

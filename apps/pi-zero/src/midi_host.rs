@@ -205,6 +205,7 @@ impl MidiHost {
                 output_names: output_names.into_iter().collect(),
                 input_names: input_names.into_iter().collect(),
                 selection_results: results.into_iter().collect(),
+                input_list_error: None,
             },
         ));
     }

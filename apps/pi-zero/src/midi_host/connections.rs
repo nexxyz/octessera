@@ -195,7 +195,10 @@ impl MidiConnections {
     fn input_port_names(&self) -> Result<Vec<String>, String> {
         #[cfg(test)]
         if let Some(backend) = &self.test_backend {
-            return Ok(backend.input_names.clone());
+            return match &backend.input_list_error {
+                Some(error) => Err(error.clone()),
+                None => Ok(backend.input_names.clone()),
+            };
         }
         let (input, ports) = midi_inputs()?;
         Ok(port_names(&input, &ports))

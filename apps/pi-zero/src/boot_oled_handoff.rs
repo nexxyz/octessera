@@ -329,7 +329,7 @@ mod tests {
     }
 
     #[test]
-    fn handoff_mode_missing_is_direct_and_invalid_is_closed() {
+    fn handoff_mode_missing_is_unset_and_invalid_is_closed() {
         assert_eq!(parse_mode_value(None), Ok(HandoffMode::Unset));
         assert_eq!(parse_mode_value(Some("v1")), Ok(HandoffMode::V1));
         assert!(parse_mode_value(Some("v2")).is_err());

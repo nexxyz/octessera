@@ -32,7 +32,7 @@ impl OctaveSweepParams {
 #[derive(Clone, Debug)]
 pub(in crate::synth::engine) struct HpRiserVoice {
     pub(super) sweep: OctaveSweep,
-    filt_l: BiquadState,
+    pub(in crate::synth::engine) filt_l: BiquadState,
     filt_r: BiquadState,
     sample_rate: u32,
 }

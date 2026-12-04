@@ -15,6 +15,7 @@ fn backend(
         output_names: output_names.into_iter().collect(),
         input_names: input_names.into_iter().collect(),
         selection_results: results.into_iter().collect(),
+        input_list_error: None,
     }
 }
 
@@ -376,5 +377,30 @@ fn a_port_list_answers_with_its_request_id() {
         Some(RuntimeStoreResult::Identified { result, request_id, revision: Some(7) })
             if request_id == "midi-request"
                 && matches!(*result, RuntimeStoreResult::MidiListInputsResult { .. })
+    ));
+}
+
+#[test]
+fn a_failed_port_list_answers_with_its_request_id() {
+    let (output_names, input_names) = test_gadget_port_names();
+    let mut host = connections(true, output_names, input_names, []);
+    let mut failing = backend(Vec::new(), Vec::new(), []);
+    failing.input_list_error = Some("sequencer unavailable".into());
+    host.set_test_backend(failing);
+    let answer = host.handle_request(&request(RuntimePlatformEffect::MidiListInputsRequest));
+    let Some(RuntimeStoreResult::Identified {
+        result,
+        request_id,
+        revision: Some(7),
+    }) = answer
+    else {
+        panic!("unidentified answer {answer:?}");
+    };
+    assert_eq!(request_id, "midi-request");
+    assert!(matches!(
+        *result,
+        RuntimeStoreResult::RuntimeFailure { error }
+            if error.request_id.as_deref() == Some("midi-request")
+                && error.message.as_deref() == Some("sequencer unavailable")
     ));
 }

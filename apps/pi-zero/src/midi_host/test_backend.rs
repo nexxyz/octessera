@@ -9,6 +9,8 @@ pub(super) struct TestMidiBackend {
     pub(super) output_names: Vec<String>,
     pub(super) input_names: Vec<String>,
     pub(super) selection_results: VecDeque<Result<(), String>>,
+    /// When set, listing the inputs fails with this error.
+    pub(super) input_list_error: Option<String>,
 }
 
 impl TestMidiBackend {

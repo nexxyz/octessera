@@ -61,9 +61,11 @@ grep -qx 'install_manifest_files both' "$root/tools/pi/provision/provision.sh" |
 # Every tracked file in the Raspberry image tree is one the install manifest names.
 image_tree=tools/pi-image/stage4-octessera/files/root
 image_paths="$(awk '$1 !~ /^#/ && $3 == "image" { print $4 }' "$root/tools/pi-image/stage4-octessera/files/install-manifest")"
+tracked_files="$(git -C "$root" ls-files -- "$image_tree")"
+[[ -n "$tracked_files" ]] || fail "git lists no tracked files under $image_tree"
 while IFS= read -r tracked; do
   grep -qxF "${tracked#"$image_tree/"}" <<< "$image_paths" || fail "the Raspberry install manifest does not name $tracked"
-done < <(git -C "$root" ls-files -- "$image_tree")
+done <<< "$tracked_files"
 # shellcheck disable=SC2016
 grep -qF 'for dropin in "$overlay_dir"/etc/systemd/system/*.d/10-octessera-background.conf; do' "$root/userpatches/customize-image.sh" || fail "the Orange image does not install every fence"
 # Every Octessera unit except the app itself carries the fence in its own [Service] section.
