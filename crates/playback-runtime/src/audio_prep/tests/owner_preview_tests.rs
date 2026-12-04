@@ -251,3 +251,30 @@ fn an_owner_queued_before_a_full_config_is_dropped_unsent() {
     assert!(host.sent().is_empty());
     assert!(result_rx.try_recv().is_err());
 }
+
+#[test]
+fn an_owner_waiting_behind_a_full_config_that_fails_is_still_prepared() {
+    let (queue, receiver) = audio_prep_channel();
+    queue
+        .enqueue_full_config(1, 1, None, audio_config(70), ())
+        .unwrap();
+    let invalid = serde_json::json!({ "instruments": "invalid" });
+    queue
+        .enqueue_full_config(2, 2, Some("audio-2".into()), invalid, ())
+        .unwrap();
+    queue.enqueue_instrument_slot(0, 3, synth(), ()).unwrap();
+    let host = FakeHost::default();
+    let (result_tx, result_rx) = mpsc::channel();
+    let worker_host = host.clone();
+    std::thread::spawn(move || run_audio_prep_worker(receiver, worker_host, result_tx));
+    wait_drained(&queue);
+
+    assert!(matches!(
+        results(&result_rx).as_slice(),
+        [RuntimeStoreResult::Identified { request_id, revision: Some(2), .. }] if request_id == "audio-2"
+    ));
+    assert!(matches!(
+        host.sent().as_slice(),
+        [EngineEvent::SetPreparedInstrumentOwner { generation: 3, .. }]
+    ));
+}

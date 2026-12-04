@@ -19,7 +19,7 @@ const PREP_DRAIN_BATCH: usize = 8;
 
 /// Requests are prepared in queue order. A full config replaces every owner request queued before
 /// it; while one prepares, owners and the latest preview queued behind it wait and then run in
-/// queue order, and a newer full config restarts the preparation.
+/// queue order whether it applied or failed, and a newer full config restarts the preparation.
 pub(super) struct AudioPrepWorker<H: AudioPrepHost> {
     rx: Receiver<AudioPrepRequest<H::SampleRoot>>,
     shared: Arc<AudioPrepShared<H::SampleRoot>>,
@@ -110,7 +110,7 @@ impl<H: AudioPrepHost> AudioPrepWorker<H> {
     }
 
     fn handle_full_config(&mut self, mut full: FullConfigRequest<H::SampleRoot>) {
-        'prepare: loop {
+        loop {
             let mut prepared = match prepare_full_config(&self.host, &self.shared, &full) {
                 Ok(prepared) => prepared,
                 Err(AudioPrepError::Superseded) => {
@@ -118,11 +118,19 @@ impl<H: AudioPrepHost> AudioPrepWorker<H> {
                     continue;
                 }
                 Err(AudioPrepError::InvalidConfig(error)) => {
-                    self.send(audio_config_failure(full.revision, full.request_id, error));
+                    let request_id = full.request_id.clone();
+                    self.send(audio_config_failure(full.revision, request_id, error));
+                    if self.run_pending(&mut full) {
+                        continue;
+                    }
                     return;
                 }
                 Err(AudioPrepError::Failed(error)) => {
-                    self.send(audio_prep_failure(full.revision, full.request_id, error));
+                    let request_id = full.request_id.clone();
+                    self.send(audio_prep_failure(full.revision, request_id, error));
+                    if self.run_pending(&mut full) {
+                        continue;
+                    }
                     return;
                 }
             };
@@ -143,29 +151,33 @@ impl<H: AudioPrepHost> AudioPrepWorker<H> {
                     ));
                 }
             }
-            if self.drain_pending_requests(&mut full) {
-                continue;
-            }
-            while !self.pending_owners.is_empty() || self.pending_preview.is_some() {
-                let preview_first = self.pending_preview.as_ref().is_some_and(|preview| {
-                    self.pending_owners
-                        .front()
-                        .is_none_or(|owner| preview.sequence < owner.sequence())
-                });
-                if preview_first {
-                    let preview = self.pending_preview.take().expect("preview request exists");
-                    self.preview(preview);
-                } else if let Some(owner) = self.pending_owners.pop_front() {
-                    self.owner(owner);
-                }
-                if self.drain_pending_requests(&mut full) {
-                    continue 'prepare;
-                }
-            }
-            if self.drain_pending_requests(&mut full) {
+            if self.run_pending(&mut full) {
                 continue;
             }
             return;
+        }
+    }
+
+    /// Prepares the owners and preview that waited behind `full`, whether it applied or failed,
+    /// in queue order; true when a newer full config arrived and has to be prepared instead.
+    fn run_pending(&mut self, full: &mut FullConfigRequest<H::SampleRoot>) -> bool {
+        loop {
+            if self.drain_pending_requests(full) {
+                return true;
+            }
+            let preview_first = self.pending_preview.as_ref().is_some_and(|preview| {
+                self.pending_owners
+                    .front()
+                    .is_none_or(|owner| preview.sequence < owner.sequence())
+            });
+            if preview_first {
+                let preview = self.pending_preview.take().expect("preview request exists");
+                self.preview(preview);
+            } else if let Some(owner) = self.pending_owners.pop_front() {
+                self.owner(owner);
+            } else {
+                return false;
+            }
         }
     }
 
