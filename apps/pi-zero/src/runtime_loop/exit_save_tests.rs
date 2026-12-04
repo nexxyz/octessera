@@ -150,7 +150,7 @@ fn a_termination_signal_writes_the_coalesced_autosave_before_the_loop_ends() {
     } = edited_store("octessera-exit-save");
 
     let (seesaw_tx, _seesaw_rx) = mpsc::channel();
-    let worker = RenderWorker::spawn(HardwareRenderTargets {
+    let worker = RenderWorker::spawn_for_test(HardwareRenderTargets {
         oled: crate::render::test_oled_output::fake_oled_output(),
         seesaw_tx,
         oled_handoff: None,
@@ -399,7 +399,7 @@ fn a_termination_signal_applies_a_deferred_menu_edit_and_saves_it() {
     } = edited_store("octessera-exit-save-menu-signal");
     defer_layer_name_edit(&mut playback, &mut runner, &mut adapter);
     let (seesaw_tx, _seesaw_rx) = mpsc::channel();
-    let worker = RenderWorker::spawn(HardwareRenderTargets {
+    let worker = RenderWorker::spawn_for_test(HardwareRenderTargets {
         oled: crate::render::test_oled_output::fake_oled_output(),
         seesaw_tx,
         oled_handoff: None,

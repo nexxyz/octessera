@@ -17,7 +17,7 @@ fn worker() -> RenderWorker {
 
 pub(super) fn worker_with_recording(audio: Option<crate::audio::AudioService>) -> RenderWorker {
     let (seesaw_tx, _seesaw_rx) = mpsc::channel();
-    let worker = RenderWorker::spawn(HardwareRenderTargets {
+    let worker = RenderWorker::spawn_for_test(HardwareRenderTargets {
         oled: crate::render::test_oled_output::fake_oled_output(),
         seesaw_tx,
         oled_handoff: None,
@@ -44,7 +44,7 @@ fn failed_initial_oled_write_leaves_no_startup_recording_seed() {
     let root = crate::test_temp_dir::unique_temp_path("octessera-failed-startup-oled");
     let (audio, _, _, _) = crate::audio::test_service_with_recording_dir(root.clone());
     let (seesaw_tx, _seesaw_rx) = mpsc::channel();
-    let worker = RenderWorker::spawn(HardwareRenderTargets {
+    let worker = RenderWorker::spawn_for_test(HardwareRenderTargets {
         oled: crate::render::test_oled_output::fake_oled_output(),
         seesaw_tx,
         oled_handoff: None,
@@ -251,7 +251,7 @@ fn rejected_queue_submission_keeps_the_bounded_capture_retry() {
     let mut adapter = adapter(&root, None);
     let (_playback, mut runner) = playing_runner(&mut adapter);
     let (seesaw_tx, _seesaw_rx) = mpsc::channel();
-    let worker = RenderWorker::spawn(HardwareRenderTargets {
+    let worker = RenderWorker::spawn_for_test(HardwareRenderTargets {
         oled: crate::render::test_oled_output::fake_oled_output(),
         seesaw_tx,
         oled_handoff: None,

@@ -8,6 +8,7 @@ fn idle_worker(state: Arc<(Mutex<RenderState>, Condvar)>) -> RenderWorker {
     RenderWorker {
         state,
         worker: Arc::new(Mutex::new(None)),
+        bounded_acks: true,
     }
 }
 
@@ -23,7 +24,7 @@ fn spawn_fake_worker() -> (
     mpsc::Receiver<crate::seesaw_io::SeesawCommand>,
 ) {
     let (seesaw_tx, seesaw_rx) = mpsc::channel();
-    let worker = RenderWorker::spawn(HardwareRenderTargets {
+    let worker = RenderWorker::spawn_for_test(HardwareRenderTargets {
         oled: crate::render::test_oled_output::fake_oled_output(),
         seesaw_tx,
         oled_handoff: None,
@@ -48,6 +49,33 @@ fn shutdown_ack_preserves_display_off_failure() {
 fn shutdown_ack_timeout_is_bounded() {
     assert_eq!(SHUTDOWN_ACK_TIMEOUT, Duration::from_millis(750));
     assert_eq!(INITIAL_RENDER_ACK_TIMEOUT, Duration::from_millis(750));
+}
+
+#[test]
+fn initial_scene_fails_at_the_ack_deadline_when_the_worker_never_answers() {
+    let worker = idle_worker(Arc::new((
+        Mutex::new(RenderState::default()),
+        Condvar::new(),
+    )));
+    let started = Instant::now();
+
+    assert_eq!(
+        worker.publish_initial_native_scene(test_scene(), Default::default(), None),
+        Err("initial scene render acknowledgement failed: timed out waiting on channel".into())
+    );
+    assert!(started.elapsed() >= INITIAL_RENDER_ACK_TIMEOUT);
+}
+
+#[test]
+fn abort_fails_at_the_ack_deadline_when_the_worker_never_answers() {
+    let worker = idle_worker(rendered_state());
+    let started = Instant::now();
+
+    assert_eq!(
+        worker.abort(),
+        Err("render abort acknowledgement failed: timed out waiting on channel".into())
+    );
+    assert!(started.elapsed() >= SHUTDOWN_ACK_TIMEOUT);
 }
 
 #[test]
@@ -104,6 +132,7 @@ fn atomic_terminal_preempts_a_pending_scene() {
     let worker = RenderWorker {
         state: Arc::clone(&state),
         worker: Arc::new(Mutex::new(Some(handle))),
+        bounded_acks: false,
     };
     let terminal_worker = worker.clone();
     let terminal = thread::spawn(move || {
@@ -217,7 +246,7 @@ fn mark_failed_ack_reports_failed_status_persistence() {
     fs::remove_file(path.join("status.json")).unwrap();
     fs::create_dir(path.join("status.json")).unwrap();
     let (seesaw_tx, _seesaw_rx) = mpsc::channel();
-    let worker = RenderWorker::spawn(HardwareRenderTargets {
+    let worker = RenderWorker::spawn_for_test(HardwareRenderTargets {
         oled: crate::render::test_oled_output::fake_oled_output(),
         seesaw_tx,
         oled_handoff: Some(handoff),

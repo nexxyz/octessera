@@ -33,9 +33,18 @@ const INITIAL_RENDER_ACK_TIMEOUT: Duration = Duration::from_millis(750);
 pub struct RenderWorker {
     state: Arc<(Mutex<RenderState>, Condvar)>,
     worker: Arc<Mutex<Option<thread::JoinHandle<()>>>>,
+    bounded_acks: bool,
 }
 
 impl RenderWorker {
+    fn ack_timeout(&self, deadline: Duration) -> Duration {
+        if self.bounded_acks {
+            deadline
+        } else {
+            Duration::MAX
+        }
+    }
+
     #[cfg(all(test, board_not_orange))]
     pub(crate) fn block_next_native_scene_for_test(
         &self,
@@ -150,7 +159,7 @@ impl RenderWorker {
         ready.notify_one();
         drop(state);
         receiver
-            .recv_timeout(INITIAL_RENDER_ACK_TIMEOUT)
+            .recv_timeout(self.ack_timeout(INITIAL_RENDER_ACK_TIMEOUT))
             .map_err(|error| format!("initial scene render acknowledgement failed: {error}"))?
             .result?;
         self.take_acknowledged_startup_oled_frame()
@@ -163,6 +172,16 @@ impl RenderWorker {
         Self {
             state,
             worker: Arc::new(Mutex::new(Some(worker))),
+            bounded_acks: true,
+        }
+    }
+
+    #[cfg(test)]
+    #[cfg_attr(board_orange, allow(dead_code))]
+    pub(crate) fn spawn_for_test(targets: HardwareRenderTargets) -> Self {
+        Self {
+            bounded_acks: false,
+            ..Self::spawn(targets)
         }
     }
 
@@ -184,7 +203,7 @@ impl RenderWorker {
         ready.notify_one();
         drop(state);
         ack_rx
-            .recv_timeout(INITIAL_RENDER_ACK_TIMEOUT)
+            .recv_timeout(self.ack_timeout(INITIAL_RENDER_ACK_TIMEOUT))
             .map_err(|error| format!("initial OLED handoff acknowledgement failed: {error}"))?
     }
 
@@ -203,7 +222,7 @@ impl RenderWorker {
         ready.notify_one();
         drop(state);
         let result = ack_rx
-            .recv_timeout(INITIAL_RENDER_ACK_TIMEOUT)
+            .recv_timeout(self.ack_timeout(INITIAL_RENDER_ACK_TIMEOUT))
             .map_err(|error| format!("OLED failure acknowledgement failed: {error}"))?;
         if let Err(error) = &result {
             eprintln!("OLED failure-state publication acknowledgement failed: {error}");

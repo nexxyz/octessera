@@ -254,7 +254,7 @@ fn prepared_runtime(
 #[cfg(board_not_orange)]
 fn render_worker() -> RenderWorker {
     let (seesaw_tx, _seesaw_rx) = mpsc::channel();
-    RenderWorker::spawn(HardwareRenderTargets {
+    RenderWorker::spawn_for_test(HardwareRenderTargets {
         oled: crate::render::test_oled_output::fake_oled_output(),
         seesaw_tx,
         oled_handoff: None,

@@ -144,7 +144,7 @@ fn native_help_scene_supersedes_pending_ordinary_scene_with_failure_ack() {
 #[cfg(board_not_orange)]
 fn native_worker_returns_physically_accepted_typed_frame() {
     let (seesaw_tx, _seesaw_rx) = mpsc::channel();
-    let worker = RenderWorker::spawn(HardwareRenderTargets {
+    let worker = RenderWorker::spawn_for_test(HardwareRenderTargets {
         oled: crate::render::test_oled_output::fake_oled_output_failing_writes(1),
         seesaw_tx,
         oled_handoff: None,
@@ -171,7 +171,7 @@ fn native_worker_sends_master_contrast_once_per_brightness_change() {
     let (seesaw_tx, _seesaw_rx) = mpsc::channel();
     let (oled, contrast_writes) =
         crate::render::test_oled_output::fake_oled_output_recording_contrast();
-    let worker = RenderWorker::spawn(HardwareRenderTargets {
+    let worker = RenderWorker::spawn_for_test(HardwareRenderTargets {
         oled,
         seesaw_tx,
         oled_handoff: None,
@@ -205,7 +205,7 @@ fn native_worker_sends_master_contrast_once_per_brightness_change() {
 #[cfg(board_not_orange)]
 fn unchanged_scene_generation_is_acknowledged_without_a_new_frame_revision() {
     let (seesaw_tx, _seesaw_rx) = mpsc::channel();
-    let worker = RenderWorker::spawn(HardwareRenderTargets {
+    let worker = RenderWorker::spawn_for_test(HardwareRenderTargets {
         oled: crate::render::test_oled_output::fake_oled_output(),
         seesaw_tx,
         oled_handoff: None,
@@ -288,7 +288,7 @@ fn native_to_terminal_source_revision_collision_acknowledges_preserving_teardown
     let (audio, _, _, _) = crate::audio::test_service_with_recording_dir(root.clone());
     audio.start_recording_audio_oled_with_seed(1, None).unwrap();
     let (seesaw_tx, _seesaw_rx) = mpsc::channel();
-    let worker = RenderWorker::spawn(HardwareRenderTargets {
+    let worker = RenderWorker::spawn_for_test(HardwareRenderTargets {
         oled: crate::render::test_oled_output::fake_oled_output(),
         seesaw_tx,
         oled_handoff: None,
@@ -328,7 +328,7 @@ fn worker_submits_accepted_native_frame_to_existing_audio_recording_ingress() {
     let (audio, _, _, _) = crate::audio::test_service_with_recording_dir(root.clone());
     audio.start_recording_audio_oled_with_seed(1, None).unwrap();
     let (seesaw_tx, _seesaw_rx) = mpsc::channel();
-    let worker = RenderWorker::spawn(HardwareRenderTargets {
+    let worker = RenderWorker::spawn_for_test(HardwareRenderTargets {
         oled: crate::render::test_oled_output::fake_oled_output(),
         seesaw_tx,
         oled_handoff: None,
@@ -369,7 +369,7 @@ fn worker_submits_accepted_native_frame_to_existing_audio_recording_ingress() {
 #[cfg(board_not_orange)]
 fn blocked_worker_publishes_beat_onset_then_expiry_without_blocking_scene_submit() {
     let (seesaw_tx, _seesaw_rx) = mpsc::channel();
-    let worker = RenderWorker::spawn(HardwareRenderTargets {
+    let worker = RenderWorker::spawn_for_test(HardwareRenderTargets {
         oled: crate::render::test_oled_output::fake_oled_output(),
         seesaw_tx,
         oled_handoff: None,

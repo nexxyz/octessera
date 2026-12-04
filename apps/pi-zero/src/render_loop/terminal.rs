@@ -24,7 +24,7 @@ impl RenderWorker {
             return Err("render worker state mutex poisoned during shutdown".into());
         }
         let ack_result = ack_rx
-            .recv_timeout(SHUTDOWN_ACK_TIMEOUT)
+            .recv_timeout(self.ack_timeout(SHUTDOWN_ACK_TIMEOUT))
             .map_err(|error| format!("render shutdown acknowledgement failed: {error}"))?;
         let worker = self
             .worker
@@ -64,7 +64,7 @@ impl RenderWorker {
             return Err("render worker state mutex poisoned during terminal teardown".into());
         }
         let ack_result = ack_rx
-            .recv_timeout(SHUTDOWN_ACK_TIMEOUT)
+            .recv_timeout(self.ack_timeout(SHUTDOWN_ACK_TIMEOUT))
             .map_err(|error| format!("render terminal teardown acknowledgement failed: {error}"));
         let join_result = self.join_worker("terminal teardown");
         match (ack_result, join_result) {
@@ -85,6 +85,7 @@ impl RenderWorker {
         Self {
             state: Arc::new((Mutex::new(Default::default()), Condvar::new())),
             worker: Arc::new(Mutex::new(None)),
+            bounded_acks: true,
         }
     }
 
@@ -99,7 +100,7 @@ impl RenderWorker {
             return Err("render worker state mutex poisoned during abort".into());
         }
         let result = ack_rx
-            .recv_timeout(SHUTDOWN_ACK_TIMEOUT)
+            .recv_timeout(self.ack_timeout(SHUTDOWN_ACK_TIMEOUT))
             .map_err(|error| format!("render abort acknowledgement failed: {error}"))?;
         let worker = self
             .worker

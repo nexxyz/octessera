@@ -88,7 +88,7 @@ fn scene_worker(
     adapter: &mut PiHostAdapter,
 ) -> RenderWorker {
     let (seesaw_tx, _seesaw_rx) = mpsc::channel();
-    let worker = RenderWorker::spawn(HardwareRenderTargets {
+    let worker = RenderWorker::spawn_for_test(HardwareRenderTargets {
         oled: crate::render::test_oled_output::fake_oled_output(),
         seesaw_tx,
         oled_handoff: None,

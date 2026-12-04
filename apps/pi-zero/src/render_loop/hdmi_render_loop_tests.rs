@@ -65,7 +65,7 @@ fn initial_ack_and_handoff_complete_before_blocking_hdmi_failure_and_retry() {
         "/dev/tty1",
     );
     let (seesaw_tx, _seesaw_rx) = mpsc::channel();
-    let worker = RenderWorker::spawn(crate::render::HardwareRenderTargets {
+    let worker = RenderWorker::spawn_for_test(crate::render::HardwareRenderTargets {
         oled: crate::render::test_oled_output::fake_oled_output(),
         seesaw_tx,
         oled_handoff: None,
