@@ -72,7 +72,8 @@ fn stopped_or_paused_held_keys_arpeggiate_at_the_set_tempo() {
 }
 
 /// A chord held down while playing goes on arpeggiating at the patch's tempo through a Pause, as
-/// through Play from Stopped: the keys still down stay in their pool. A Stop from the Play key,
+/// through Play from Stopped: the keys still down stay in their pool, the next turn a sixteenth
+/// after the one played at Pause rather than at once. A Stop from the Play key,
 /// the host or an external MIDI Stop lets them go: the Arp stops, the key-ups end nothing, and a
 /// key pressed again plays.
 #[test]
@@ -121,7 +122,7 @@ fn a_chord_held_through_pause_keeps_arpeggiating_and_stop_ends_it() {
         }
         assert_eq!(
             played.len(),
-            if paused { 4 } else { 0 },
+            if paused { 3 } else { 0 },
             "{how}: {played:?}"
         );
         let mut ups = send_note(&mut runner, [0x80, 64, 0]);
@@ -156,6 +157,27 @@ fn octaves_copies_above_the_top_note_are_left_out() {
         }
         assert_eq!(played, expected, "{note}");
     }
+}
+
+/// Pause keeps a held pool's next turn where its grid had it: the first paused turn falls when
+/// the playing one was due, not at once.
+#[test]
+fn pause_keeps_the_next_turn_on_its_grid() {
+    let mut runner = keyboard_runner("keys");
+    runner.layers[0].link.arp.mode = ArpMode::Up;
+    play_key(&mut runner);
+    assert_eq!(down(&mut runner, 60), [60]);
+    internal_pulses(&mut runner, 2);
+    let start = Instant::now() + Duration::from_secs(1);
+    runner.display.transients.set_test_now(start);
+    play_key(&mut runner);
+    assert_eq!(runner.transport.transport, RuntimeTransportState::Paused);
+    assert!(tick(&mut runner).is_empty(), "no turn at once");
+    let due = start + sixteenth(&runner) * 4 / 6;
+    let deadline = runner.next_arp_deadline().unwrap();
+    assert!(deadline.max(due) - deadline.min(due) < Duration::from_micros(1));
+    runner.display.transients.set_test_now(deadline);
+    assert_eq!(tick(&mut runner), [60]);
 }
 
 /// A key held from Stopped through Play keeps arpeggiating: Play puts its pool on the warped

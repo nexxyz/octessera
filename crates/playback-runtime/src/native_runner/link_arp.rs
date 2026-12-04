@@ -11,9 +11,10 @@ use super::held_keys::{KeyEvent, KeyPress};
 use super::link_arp_clock::{first_turn, is_due, turn_after, turn_length, ArpTime};
 use super::link_arp_order::octave_up;
 use super::link_arp_pool::{LinkArpState, Upcoming};
+use super::link_step_span::POSITIONS_PER_PULSE;
 use super::modulation::sampler::{lane_controls, press_at_lanes};
 use super::modulation::RoutedMusicalEvents;
-use super::{ArpMode, InstrumentType, NativeLinkArp, NativeRunner};
+use super::{ArpMode, InstrumentType, NativeLinkArp, NativeRunner, RuntimeTransportState};
 use crate::protocol::MIN_NOTE_DURATION_MS;
 use platform_core::INSTRUMENT_COUNT;
 
@@ -108,10 +109,15 @@ impl NativeRunner {
 
     /// Keeps of every pool only the keys `keeps` names by layer, as Stop, Pause and Play from
     /// Stopped keep the live keys down; their turns start again on the other clock at the next
-    /// pulse or tick, and since the Retrig hits still to come go with the queues, each kept key
-    /// stays until its Off.
+    /// pulse or tick, but at Pause a turn due on the warped clock falls as far from now as it
+    /// was, at the patch's tempo. Since the Retrig hits still to come go with the queues, each
+    /// kept key stays until its Off.
     pub(super) fn keep_arp_keys(&mut self, keeps: impl Fn(usize, &KeyPress) -> bool) {
         let struck = self.struck_keys();
+        let paused = self.transport.transport == RuntimeTransportState::Paused;
+        let place = self.transport.swung_ppqn_pulse * POSITIONS_PER_PULSE;
+        let now = self.display.transients.now();
+        let bpm = self.transport.bpm;
         for (layer, pools) in self.link_arp.pools.iter_mut().enumerate() {
             let arp = self.layers[layer].link.arp;
             for pool in pools.iter_mut() {
@@ -123,7 +129,16 @@ impl NativeRunner {
                 for key in &mut pool.keys {
                     key.until = None;
                 }
-                pool.next = None;
+                pool.next = match pool.next {
+                    Some(ArpTime::At(next)) if paused => {
+                        let turns =
+                            next.saturating_sub(place) as f64 / arp.speed.positions() as f64;
+                        Some(ArpTime::Stopped(
+                            now + arp.speed.duration(bpm).mul_f64(turns),
+                        ))
+                    }
+                    _ => None,
+                };
             }
         }
     }

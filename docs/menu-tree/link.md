@@ -338,7 +338,8 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   clock, so swung like the layer; `free` starts the grid with the first key into an empty pool,
   which plays at once. On an external clock a turn plays on the first clock pulse at or after
   its time. Stopped or paused, both play the keys held at the patch's BPM from the first key
-  (the host wakes the runner for each turn), and Play puts a pool still held back on the warped
+  (the host wakes the runner for each turn); a pool held through Pause plays its next turn as
+  far from Pause as it was due, not at once. Play puts a pool still held back on the warped
   clock, `synced` from the downbeat; while an external Start waits for its first clock pulse no
   turn plays, so a key held through it plays on the downbeat alone. A Speed or Timing edit
   plays the new Speed's next turn when that comes sooner than the one waiting.
