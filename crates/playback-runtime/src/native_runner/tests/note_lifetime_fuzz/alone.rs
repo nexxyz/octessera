@@ -95,16 +95,22 @@ impl Run {
         }
         // Their Notes In keys let up and their waiting events played out first, and every press
         // and release their steps still quantize landed, so both play alone with nothing of
-        // theirs still waiting that may end a key the row shares.
+        // theirs still waiting that may end a key the row shares. A tap let go before its step
+        // lights its tile for that step and lets its pitch go at the next, so each waits two
+        // of its own steps.
         for (channel, note) in self.runner.keyboard_keys() {
             if [1, 3].contains(&channel) {
                 self.notes_in(at, channel, note, 0);
             }
         }
+        let ticks = self.runner.transport.layer_ticks.clone();
         for offset in 0..32 * STEP {
             if [1, 2].iter().all(|layer| {
                 let shown = self.runner.layers[*layer].engine.model().unwrap().tiles;
-                self.runner.delayed_link_events[*layer].is_empty()
+                let stepped =
+                    self.runner.transport.layer_ticks[*layer].saturating_sub(ticks[*layer]);
+                stepped >= 2
+                    && self.runner.delayed_link_events[*layer].is_empty()
                     && shown[..] == self.lit[*layer][..]
             }) {
                 break;
