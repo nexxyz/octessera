@@ -100,8 +100,9 @@ fn status(transport: RuntimeTransportState) -> RunnerMessage {
 }
 
 /// A One-Shot note sounded on Play waits in the sender for its stamp, its note-off in the
-/// runtime for its length; Pause or Stop before the stamp ends it rather than letting the
-/// note-on out after its note-off, and nothing sounds after Stop's All Notes Off.
+/// runtime for its length; Pause, with the note-off the runner sends for every key but a live
+/// one, or Stop, before the stamp ends it rather than letting the note-on out after its
+/// note-off, and nothing sounds after Stop's All Notes Off.
 #[test]
 fn pause_and_stop_never_send_a_waiting_one_shot_note_on_after_its_note_off() {
     for stop in [false, true] {
@@ -121,16 +122,21 @@ fn pause_and_stop_never_send_a_waiting_one_shot_note_on_after_its_note_off() {
             },
         ];
         runtime.ingest_runner_messages(played, &mut host).unwrap();
-        let mut ended = Vec::new();
-        if stop {
-            ended.push(RunnerMessage::MidiEvents {
-                events: vec![MusicalEvent::Cc {
-                    channel: 0,
-                    controller: 123,
-                    value: 0,
-                }],
-            });
-        }
+        let ended_by = if stop {
+            MusicalEvent::Cc {
+                channel: 0,
+                controller: 123,
+                value: 0,
+            }
+        } else {
+            MusicalEvent::NoteOff {
+                channel: 0,
+                note: 60,
+            }
+        };
+        let mut ended = vec![RunnerMessage::MidiEvents {
+            events: vec![ended_by],
+        }];
         ended.push(status(if stop {
             RuntimeTransportState::Stopped
         } else {

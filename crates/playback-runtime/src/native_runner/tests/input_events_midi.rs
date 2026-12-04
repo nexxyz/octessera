@@ -252,3 +252,46 @@ pub(crate) fn a_held_fingers_midi_note_ends_once_at_its_finger_up_after_pause() 
         .iter()
         .all(|effect| !matches!(effect, RuntimePlatformEffect::MidiPanic)));
 }
+
+/// A finger's One-Shot MIDI note through Pause: with Note Off `cut` Pause ends it, with `ignore`
+/// it rings out its Gate, its note-off leaving when the Gate ends.
+#[test]
+fn pause_cuts_a_fingers_one_shot_midi_note_only_when_note_off_cuts() {
+    for cuts in [true, false] {
+        let mut runtime = PlaybackRuntime::new(RuntimeConfig {
+            midi_out_enabled: true,
+            ..RuntimeConfig::default()
+        });
+        let mut runner = midi_hold_runner();
+        runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
+        runner.instruments[0].note_off_cuts = cuts;
+        runner.instruments[0].gate.ms = 500;
+        runner.sync_engine_runtime_config();
+        let mut host = FakeHost::default();
+        for input in [
+            json!({ "type": "grid_press", "x": 2, "y": 3 }),
+            json!({ "type": "button_s", "pressed": true }),
+        ] {
+            let request_snapshot = None;
+            let message = HostMessage::DeviceInput {
+                input,
+                request_snapshot,
+            };
+            runtime
+                .dispatch_host_message(message, &mut runner, &mut host)
+                .unwrap();
+        }
+        assert_eq!(runner.transport.transport, RuntimeTransportState::Paused);
+        let note_offs = |host: &FakeHost| {
+            host.midi_messages
+                .iter()
+                .filter(|message| message.first().is_some_and(|status| status & 0xF0 == 0x80))
+                .count()
+        };
+        assert_eq!(note_offs(&host), usize::from(cuts), "cuts {cuts}");
+        runtime
+            .advance_duration(Duration::from_millis(600), &mut runner, &mut host)
+            .unwrap();
+        assert_eq!(note_offs(&host), 1, "cuts {cuts}");
+    }
+}
