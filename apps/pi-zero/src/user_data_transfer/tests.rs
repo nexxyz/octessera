@@ -450,7 +450,7 @@ fn close_during_an_upload_returns_without_the_store_lock_and_stops_at_the_next_c
     .unwrap();
     stream.write_all(&[0; 1024]).unwrap();
     let store = root.join("store");
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     while !fs::read_dir(&store).unwrap().any(|entry| {
         entry
             .unwrap()

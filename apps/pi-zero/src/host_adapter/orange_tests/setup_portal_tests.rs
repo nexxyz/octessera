@@ -4,7 +4,7 @@ use crate::setup_portal_files::SetupPortalPaths;
 use playback_runtime::RuntimeSetupPortalPhase;
 use serde_json::json;
 use std::fs;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 #[cfg(any(unix, windows))]
 #[test]
@@ -68,7 +68,8 @@ fn orange_adapter_supports_setup_portal_effect() {
     });
     publish_setup_status(&paths, &payload);
     let mut responses = Vec::new();
-    for _ in 0..100 {
+    let hung_at = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
+    while Instant::now() < hung_at {
         responses = adapter.drain_platform_results(4);
         if !responses.is_empty() {
             break;
@@ -92,7 +93,8 @@ fn orange_adapter_supports_setup_portal_effect() {
     });
     publish_setup_status(&paths, &current);
     responses.clear();
-    for _ in 0..100 {
+    let hung_at = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
+    while Instant::now() < hung_at {
         responses = adapter.drain_platform_results(4);
         if !responses.is_empty() {
             break;
@@ -116,7 +118,8 @@ fn orange_adapter_supports_setup_portal_effect() {
     });
     publish_setup_status(&paths, &succeeded);
     responses.clear();
-    for _ in 0..100 {
+    let hung_at = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
+    while Instant::now() < hung_at {
         responses = adapter.drain_platform_results(4);
         if !responses.is_empty() {
             break;

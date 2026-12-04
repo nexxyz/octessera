@@ -46,7 +46,7 @@ fn usb_worker(
     (worker, selected, opened, dropped)
 }
 
-const WAIT: Duration = Duration::from_secs(2);
+const WAIT: Duration = crate::test_hang_guard::TEST_HANG_GUARD;
 
 #[test]
 fn a_side_output_starts_and_stops_when_system_selects_it() {
@@ -54,27 +54,27 @@ fn a_side_output_starts_and_stops_when_system_selects_it() {
     assert!(opened.recv_timeout(Duration::from_millis(100)).is_err());
 
     selected.set(outputs(true));
-    opened.recv_timeout(WAIT).unwrap();
+    opened.recv_timeout(WAIT).expect("side output opened");
 
     selected.set(outputs(false));
-    dropped.recv_timeout(WAIT).unwrap();
+    dropped.recv_timeout(WAIT).expect("side output dropped");
 
     selected.set(outputs(true));
-    opened.recv_timeout(WAIT).unwrap();
+    opened.recv_timeout(WAIT).expect("side output opened");
     drop(worker);
-    dropped.recv_timeout(WAIT).unwrap();
+    dropped.recv_timeout(WAIT).expect("side output dropped");
 }
 
 #[test]
 fn a_faulted_side_output_waits_for_a_new_selection_before_retrying() {
     let (worker, selected, opened, _dropped) =
         usb_worker(true, || Err(RouteOpenError::Fault("backend".into())));
-    opened.recv_timeout(WAIT).unwrap();
+    opened.recv_timeout(WAIT).expect("side output opened");
     assert!(opened.recv_timeout(Duration::from_millis(100)).is_err());
 
     selected.set(outputs(false));
     selected.set(outputs(true));
-    opened.recv_timeout(WAIT).unwrap();
+    opened.recv_timeout(WAIT).expect("side output opened");
     drop(worker);
 }
 

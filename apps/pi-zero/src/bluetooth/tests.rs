@@ -228,7 +228,7 @@ fn a_bluez_change_signal_republishes_the_idle_status() {
     let fake = FakeBluez::default();
     let handle = BluetoothHandle::with_fake(fake.clone());
     let next_status = || {
-        let deadline = Instant::now() + Duration::from_secs(5);
+        let deadline = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
         loop {
             if let Some(message) = handle.drain_status().next() {
                 return message;
@@ -252,7 +252,7 @@ fn a_scan_after_the_worker_is_gone_answers_unavailable_so_searching_ends() {
     let handle = BluetoothHandle::spawn(|_| Err::<FakeBluez, _>("no BlueZ".to_string()))
         .expect("spawn Bluetooth worker");
     let scan = RuntimePlatformEffect::BluetoothScan { active: true };
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     let answer = loop {
         assert!(handle.handle_effect(&scan));
         if let Some(message) = handle.drain_status().next() {

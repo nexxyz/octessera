@@ -25,7 +25,7 @@ fn transfer_entries(store: &Path) -> Vec<String> {
 }
 
 pub(super) fn wait_for_received_upload(store: &Path, length: u64) {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     while Instant::now() < deadline {
         let received = fs::read_dir(store)
             .unwrap()
@@ -46,7 +46,7 @@ pub(super) fn wait_for_received_upload(store: &Path, length: u64) {
 }
 
 pub(super) fn wait_for_server_exit(service: &UserDataTransferService) {
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     while service
         .inner
         .server

@@ -76,7 +76,7 @@ fn collect_results(
     runner: &mut NativeRunner,
     expected: usize,
 ) -> Vec<RuntimeStoreResult> {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     let mut completed = Vec::new();
     while Instant::now() < deadline && completed.len() < expected {
         for result in service.drain_platform_results(8) {

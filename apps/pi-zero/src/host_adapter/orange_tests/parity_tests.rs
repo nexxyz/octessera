@@ -115,7 +115,9 @@ fn orange_default_load_runs_native_patch_and_audio_sample_parity() {
         )
         .unwrap();
     crate::host_audio_prep::spawn_audio_control_worker(control_rx, audio.clone(), prep_tx);
-    let prep_result = (0..500)
+    let hung_at = std::time::Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
+    let prep_result = std::iter::repeat(())
+        .take_while(|_| std::time::Instant::now() < hung_at)
         .find_map(|_| {
             adapter
                 .drain_platform_results(4)
@@ -136,7 +138,9 @@ fn orange_default_load_runs_native_patch_and_audio_sample_parity() {
             ..
         } if result_revision == revision
     ));
-    let prepared = (0..500)
+    let hung_at = std::time::Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
+    let prepared = std::iter::repeat(())
+        .take_while(|_| std::time::Instant::now() < hung_at)
         .find_map(|_| match event_rx.try_recv() {
             Ok(EngineEvent::SetPreparedAudioConfig { config, .. }) => Some(config),
             Ok(_) => None,

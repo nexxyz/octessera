@@ -134,7 +134,7 @@ fn native_worker_save_result_produces_the_receipt() {
     let mut scenes = NativeScenePump::new(Instant::now());
     scenes.study_cutoffs.set_targets(targets);
     let mut timing = TimingInput::for_test(AutoAuxSequence::new(Instant::now()), original);
-    let deadline = Instant::now() + Duration::from_secs(17);
+    let deadline = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     loop {
         scenes.poll(&mut runner);
         let completed = timing

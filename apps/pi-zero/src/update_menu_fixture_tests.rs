@@ -17,7 +17,7 @@ use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const SERVICE_BARRIER_TIMEOUT: Duration = crate::test_hang_guard::TEST_HANG_GUARD;
-const UPDATE_RESULT_TIMEOUT: Duration = Duration::from_secs(2);
+const UPDATE_RESULT_TIMEOUT: Duration = crate::test_hang_guard::TEST_HANG_GUARD;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct CommandCall {

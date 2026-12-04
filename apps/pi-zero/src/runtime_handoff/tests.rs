@@ -22,7 +22,7 @@ fn try_recv_reports_empty_while_a_sender_holds_the_queue() {
 }
 
 fn wait_until_senders_block<T>(tx: &Sender<T>, count: usize) {
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     while tx.shared.lock().waiting_senders < count {
         assert!(Instant::now() < deadline, "senders did not block");
         std::thread::yield_now();
@@ -37,8 +37,14 @@ fn bounded_try_send_reports_full_and_send_waits_for_room() {
     let blocked = tx.clone();
     let sender = std::thread::spawn(move || blocked.send(2));
     wait_until_senders_block(&tx, 1);
-    assert_eq!(rx.recv_timeout(Duration::from_secs(5)), Ok(1));
-    assert_eq!(rx.recv_timeout(Duration::from_secs(5)), Ok(2));
+    assert_eq!(
+        rx.recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD),
+        Ok(1)
+    );
+    assert_eq!(
+        rx.recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD),
+        Ok(2)
+    );
     assert!(sender.join().unwrap().is_ok());
 }
 
@@ -60,7 +66,10 @@ fn every_blocked_sender_wakes_as_room_frees() {
     assert_eq!(rx.shared.take(&mut state), Some(2));
     drop(state);
     let mut received: Vec<_> = (0..2)
-        .map(|_| rx.recv_timeout(Duration::from_secs(5)).unwrap())
+        .map(|_| {
+            rx.recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
+                .unwrap()
+        })
         .collect();
     received.sort_unstable();
     assert_eq!(received, vec![3, 4]);
@@ -80,7 +89,10 @@ fn recv_timeout_times_out_and_wakes_for_a_later_send() {
         std::thread::sleep(Duration::from_millis(10));
         tx.send(7).unwrap();
     });
-    assert_eq!(rx.recv_timeout(Duration::from_secs(5)), Ok(7));
+    assert_eq!(
+        rx.recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD),
+        Ok(7)
+    );
     sender.join().unwrap();
 }
 

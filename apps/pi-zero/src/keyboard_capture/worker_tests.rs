@@ -109,7 +109,7 @@ impl WorkerHarness {
             .input_rx
             .as_ref()
             .unwrap()
-            .recv_timeout(Duration::from_secs(5))
+            .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
             .expect("worker input")
         {
             HostMessage::DeviceInput { input, .. } => input,
@@ -177,7 +177,7 @@ fn ready_device(
 }
 
 fn wait_until(mut condition: impl FnMut() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     while !condition() {
         assert!(
             Instant::now() < deadline,
