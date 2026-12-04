@@ -7,7 +7,7 @@ use self::FieldTag::{Additive, Bool, Enum, Live, Stepped};
 /// How a target field takes values: a choice, a toggle, a number one source sets at a time, or a
 /// number every source adds to; a `Live` one also follows a Link LFO between steps.
 #[derive(Clone, Copy, PartialEq)]
-pub(super) enum FieldTag {
+pub(in crate::native_runner) enum FieldTag {
     Enum,
     Bool,
     Stepped,
@@ -39,11 +39,23 @@ pub(in crate::native_runner) fn instrument_field_target(
     if super::super::drum_config::voice_numeric_field(field).is_some() {
         return Some((TargetValueKind::Numeric, TargetMode::Discrete));
     }
-    field_tag(INSTRUMENT_FIELDS, field).map(FieldTag::target)
+    instrument_field_tag(field).map(FieldTag::target)
 }
 
 pub(super) fn instrument_field_is_live(field: &str) -> bool {
-    field_tag(INSTRUMENT_FIELDS, field) == Some(Live)
+    instrument_field_tag(field) == Some(Live)
+}
+
+/// A Synth, FM or Plucked shaping row's tag comes from its row; every other field's from
+/// `INSTRUMENT_FIELDS`.
+fn instrument_field_tag(field: &str) -> Option<FieldTag> {
+    let shaping = ["synth.", "fm.", "pluck."]
+        .iter()
+        .find_map(|voice| field.strip_prefix(voice))
+        .and_then(|field| super::super::voice_shaping_rows::shaping_row(field, true));
+    shaping
+        .map(|row| row.tag)
+        .or_else(|| field_tag(INSTRUMENT_FIELDS, field))
 }
 
 pub(super) fn behavior_field_kind(field: &str) -> Option<TargetValueKind> {

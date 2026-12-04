@@ -1,6 +1,8 @@
 use super::super::sample_browser_menu::sample_browser_group;
-use super::super::voice_config_read::{config_number, config_string, cutoff_hz_to_display};
-use super::super::voice_env_groups::sample_env_group;
+use super::super::voice_config_read::{config_number, config_string};
+use super::super::voice_shaping_groups::{
+    config_row_value, filter_group, shaping_group, shaping_item,
+};
 use super::tile_stamp_items::tile_stamp_items;
 use super::{
     action_item, bool_item, enum_item, factory_load_group, group, number_item, selected_index,
@@ -12,7 +14,9 @@ use crate::native_menu::{
     SAMPLE_LOOP_MODES, SAMPLE_START_MAX_PCT,
 };
 use crate::native_menu::{FactoryLoadKind, PlatformAction};
-use crate::native_menu::{FILTER_ENV_AMOUNT_PCT, FILTER_KEY_TRACKING_PCT, FILTER_RESONANCE};
+use crate::native_runner::voice_shaping_rows::{
+    ShapingRow, AMP_ENV_ROWS, AMP_ROWS, FILTER_ENV_ROWS,
+};
 
 pub(super) fn sampler_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> NativeMenuItem {
     let sample_slot = config.slot.selected_sample_slot.min(7);
@@ -109,71 +113,32 @@ pub(super) fn sampler_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> 
     if config.slot.sample_velocity_levels_enabled {
         children.push(velocity_levels_group(config, prefix));
     }
+    let voice_key = format!("{prefix}.sample");
+    let filter = &config.slot.sample_filter;
+    let env_rows = |rows: &'static [ShapingRow], env| {
+        rows.iter()
+            .map(move |row| (row, config_number(env, &row.path[1..], row.default)))
+    };
     children.extend([
-        group(
-            "Filter",
-            vec![
-                enum_item(
-                    "Type",
-                    format!("{prefix}.sample.filter.type"),
-                    vec!["lowpass", "highpass", "bandpass", "notch"],
-                    selected_index(
-                        &["lowpass", "highpass", "bandpass", "notch"],
-                        config_string(&config.slot.sample_filter, &["type"], "lowpass"),
-                    ),
-                ),
-                number_item(
-                    "Cutoff",
-                    format!("{prefix}.sample.filter.cutoffHz"),
-                    cutoff_hz_to_display(config_number(
-                        &config.slot.sample_filter,
-                        &["cutoffHz"],
-                        20_000,
-                    )),
-                    0,
-                    255,
-                    1,
-                ),
-                number_item(
-                    "Res",
-                    format!("{prefix}.sample.filter.resonance"),
-                    config_number(&config.slot.sample_filter, &["resonance"], 0),
-                    FILTER_RESONANCE.0,
-                    FILTER_RESONANCE.1,
-                    1,
-                ),
-                number_item(
-                    "Env Amount",
-                    format!("{prefix}.sample.filter.envAmountPct"),
-                    config_number(&config.slot.sample_filter, &["envAmountPct"], 0),
-                    FILTER_ENV_AMOUNT_PCT.0,
-                    FILTER_ENV_AMOUNT_PCT.1,
-                    1,
-                ),
-                number_item(
-                    "Key Tracking",
-                    format!("{prefix}.sample.filter.keyTrackingPct"),
-                    config_number(&config.slot.sample_filter, &["keyTrackingPct"], 0),
-                    FILTER_KEY_TRACKING_PCT.0,
-                    FILTER_KEY_TRACKING_PCT.1,
-                    1,
-                ),
-            ],
+        filter_group(
+            &voice_key,
+            config_string(filter, &["type"], "lowpass"),
+            |row| config_row_value(filter, row, &row.path[1..], row.default),
         ),
-        number_item(
-            "Vel Sens",
-            format!("{prefix}.sample.amp.velocitySensitivityPct"),
+        shaping_item(
+            &voice_key,
+            &AMP_ROWS[1],
             i32::from(config.slot.sample_amp_velocity_sensitivity_pct),
-            0,
-            100,
-            1,
         ),
-        sample_env_group("Amp Env", prefix, "ampEnv", &config.slot.sample_amp_env),
-        sample_env_group(
+        shaping_group(
+            "Amp Env",
+            &voice_key,
+            env_rows(&AMP_ENV_ROWS, &config.slot.sample_amp_env),
+        ),
+        shaping_group(
             "Filter Env",
-            prefix,
-            "filterEnv",
-            &config.slot.sample_filter_env,
+            &voice_key,
+            env_rows(&FILTER_ENV_ROWS, &config.slot.sample_filter_env),
         ),
     ]);
     group("Sampler", children)

@@ -1,14 +1,14 @@
+use super::super::voice_shaping_rows::AMP_ENV_ROWS;
 use super::super::InstrumentType;
-use super::super::SYNTH_NUMERIC_FIELDS;
+use super::super::SYNTH_OSC_FIELDS;
 use super::canonical::{
     array_field, bool_field, enum_field, object_field, object_value, signed_field, string_field,
     unsigned_field,
 };
 use super::Value;
 use crate::native_menu::{
-    ENV_ATTACK_MS, ENV_DECAY_MS, ENV_RELEASE_MS, ENV_SUSTAIN_PCT, FILTER_ENV_AMOUNT_PCT,
-    FILTER_KEY_TRACKING_PCT, FILTER_RESONANCE, MIDI_DRUM_CHANNELS, MIDI_DRUM_DURATION_MS,
-    MIDI_DRUM_NOTES, MIDI_DRUM_VELOCITIES, NOTE_GATE_MS,
+    FILTER_ENV_AMOUNT_PCT, FILTER_KEY_TRACKING_PCT, FILTER_RESONANCE, MIDI_DRUM_CHANNELS,
+    MIDI_DRUM_DURATION_MS, MIDI_DRUM_NOTES, MIDI_DRUM_VELOCITIES, NOTE_GATE_MS,
 };
 use crate::timing_units::NOTE_UNIT_OPTIONS;
 use platform_core::{NoteBehavior, INSTRUMENT_COUNT, PAN_POSITION_COUNT, SAMPLE_SLOT_COUNT};
@@ -183,7 +183,7 @@ fn validate_synth(instrument: &Map<String, Value>, path: &str) -> Result<(), Str
         if let Some(value) = object_field(synth, osc, &path)? {
             let osc_path = format!("{path}.{osc}");
             enum_field(value, "waveform", &osc_path, OSC_WAVEFORMS)?;
-            for (suffix, _, (min, max)) in SYNTH_NUMERIC_FIELDS {
+            for (suffix, _, (min, max)) in SYNTH_OSC_FIELDS {
                 if let Some(field) = suffix
                     .strip_prefix(osc)
                     .and_then(|rest| rest.strip_prefix('.'))
@@ -398,13 +398,8 @@ fn validate_env(parent: &Map<String, Value>, key: &str, path: &str) -> Result<()
         return Ok(());
     };
     let path = format!("{path}.{key}");
-    for (field, range) in [
-        ("attackMs", ENV_ATTACK_MS),
-        ("decayMs", ENV_DECAY_MS),
-        ("sustainPct", ENV_SUSTAIN_PCT),
-        ("releaseMs", ENV_RELEASE_MS),
-    ] {
-        unsigned_range_field(env, field, &path, range)?;
+    for row in &AMP_ENV_ROWS {
+        unsigned_range_field(env, row.path[1], &path, row.range)?;
     }
     Ok(())
 }

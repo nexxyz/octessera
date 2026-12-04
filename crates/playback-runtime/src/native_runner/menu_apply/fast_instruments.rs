@@ -7,6 +7,7 @@ use super::fast_values::*;
 
 mod drum;
 pub(in crate::native_runner) mod fm;
+mod json_voice;
 pub(in crate::native_runner) mod pluck;
 
 impl NativeRunner {

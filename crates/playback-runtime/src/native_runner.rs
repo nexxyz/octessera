@@ -148,6 +148,7 @@ mod system_document_tests;
 mod system_store_result_tests;
 mod tick_keys;
 mod tile_stamp;
+pub(crate) mod voice_shaping_rows;
 pub(crate) use modulation::audio::is_live_link_lfo_target as is_live_link_lfo_target_for_picker;
 mod aux_view;
 mod error_presentation_results;

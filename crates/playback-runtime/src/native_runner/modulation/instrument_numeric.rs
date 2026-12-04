@@ -1,14 +1,22 @@
+use super::super::voice_shaping_rows::{shaping_row, JsonVoice, NumericField, ShapingRow};
 use super::super::{
-    cutoff_display_to_hz, set_json_path_number, synth_numeric_field, NativeInstrumentSlot, Value,
-    PAN_POSITION_COUNT,
+    set_json_path_number, synth_numeric_field, NativeInstrumentSlot, Value, PAN_POSITION_COUNT,
 };
-use crate::native_menu::{FILTER_RESONANCE, SAMPLE_GAIN_MAX_PCT};
+use crate::native_menu::SAMPLE_GAIN_MAX_PCT;
 
 pub(in crate::native_runner) fn apply_instrument_numeric_binding_value(
     instrument: &mut NativeInstrumentSlot,
     field: &str,
     value: f64,
 ) -> bool {
+    if let Some((voice, numeric)) = JsonVoice::numeric_field(field) {
+        set_json_path_number(
+            voice.config_mut(instrument),
+            numeric.path,
+            f64::from(numeric.binding_stored(value)),
+        );
+        return true;
+    }
     match field {
         "mixer.volume" => instrument.volume = value.round().clamp(0.0, 100.0) as u8,
         "mixer.panPos" => {
@@ -21,34 +29,6 @@ pub(in crate::native_runner) fn apply_instrument_numeric_binding_value(
                 &["amp", "gainPct"],
                 f64::from(instrument.synth_gain_pct),
             );
-        }
-        field if field.starts_with("fm.") => {
-            let Some((path, min, max)) =
-                super::super::menu_apply::fast_instruments::fm::numeric_field(&field[3..])
-            else {
-                return false;
-            };
-            let value = value.round().clamp(f64::from(min), f64::from(max)) as i32;
-            let stored = if field == "fm.filter.cutoffHz" {
-                cutoff_display_to_hz(value)
-            } else {
-                value
-            };
-            set_json_path_number(&mut instrument.fm_config, path, f64::from(stored));
-        }
-        field if field.starts_with("pluck.") => {
-            let Some((path, min, max)) =
-                super::super::menu_apply::fast_instruments::pluck::numeric_field(&field[6..])
-            else {
-                return false;
-            };
-            let value = value.round().clamp(f64::from(min), f64::from(max)) as i32;
-            let stored = if field == "pluck.filter.cutoffHz" {
-                cutoff_display_to_hz(value)
-            } else {
-                value
-            };
-            set_json_path_number(&mut instrument.pluck_config, path, f64::from(stored));
         }
         field if field.starts_with("drum.voices.") => {
             let Some((voice, param, min, max)) =
@@ -67,39 +47,17 @@ pub(in crate::native_runner) fn apply_instrument_numeric_binding_value(
             selected[param] =
                 super::super::json!(value.round().clamp(f64::from(min), f64::from(max)) as i32);
         }
-        field if field.starts_with("drum.") => {
-            let Some((path, min, max)) = super::super::drum_config::common_numeric_field(field)
-            else {
-                return false;
-            };
-            let value = value.round().clamp(f64::from(min), f64::from(max)) as i32;
-            let stored = if field == "drum.filter.cutoffHz" {
-                cutoff_display_to_hz(value)
-            } else {
-                value
-            };
-            set_json_path_number(&mut instrument.drum_config, path, f64::from(stored));
-        }
-        "synth.filter.cutoffHz" => set_json_path_number(
-            &mut instrument.synth_config,
-            &["filter", "cutoffHz"],
-            f64::from(cutoff_display_to_hz(value.round() as i32)),
-        ),
-        "synth.filter.resonance" => set_json_path_number(
-            &mut instrument.synth_config,
-            &["filter", "resonance"],
-            value
-                .round()
-                .clamp(f64::from(FILTER_RESONANCE.0), f64::from(FILTER_RESONANCE.1)),
-        ),
         field if field.starts_with("synth.") => {
-            let Some((path, min, max)) = synth_numeric_field(field) else {
+            let Some(numeric) = shaping_row(&field[6..], true)
+                .map(ShapingRow::numeric)
+                .or_else(|| synth_numeric_field(field).map(NumericField::from))
+            else {
                 return false;
             };
             set_json_path_number(
                 &mut instrument.synth_config,
-                path,
-                value.round().clamp(f64::from(min), f64::from(max)),
+                numeric.path,
+                f64::from(numeric.binding_stored(value)),
             );
         }
         "sample.tuneSemis" => instrument.sample_tune_semis = value.round().clamp(-24.0, 24.0) as i8,
@@ -125,18 +83,16 @@ pub(in crate::native_runner) fn apply_instrument_numeric_binding_value(
         "sample.velocityLevels.low" => {
             instrument.sample_velocity_low = value.round().clamp(1.0, 127.0) as u8
         }
-        "sample.filter.cutoffHz" => set_json_path_number(
-            &mut instrument.sample_filter,
-            &["cutoffHz"],
-            f64::from(cutoff_display_to_hz(value.round() as i32)),
-        ),
-        "sample.filter.resonance" => set_json_path_number(
-            &mut instrument.sample_filter,
-            &["resonance"],
-            value
-                .round()
-                .clamp(f64::from(FILTER_RESONANCE.0), f64::from(FILTER_RESONANCE.1)),
-        ),
+        "sample.filter.cutoffHz" | "sample.filter.resonance" => {
+            let Some(row) = shaping_row(&field[7..], false) else {
+                return false;
+            };
+            set_json_path_number(
+                &mut instrument.sample_filter,
+                &row.path[1..],
+                f64::from(ShapingRow::numeric(row).binding_stored(value)),
+            );
+        }
         "midi.channel" => instrument.midi_channel = value.round().clamp(1.0, 16.0) as u8,
         "midi.velocity" => instrument.midi_velocity = value.round().clamp(1.0, 127.0) as u8,
         _ => return false,

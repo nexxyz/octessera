@@ -1,26 +1,16 @@
+use super::super::super::voice_shaping_rows::JsonVoice;
 use super::super::super::{
-    cutoff_hz_to_display, menu_apply::fast_instruments, synth_i32_at, synth_scalar_field,
-    NativeInstrumentSlot, Value,
+    cutoff_hz_to_display, synth_i32_at, synth_scalar_field, NativeInstrumentSlot, Value,
 };
 
 pub(super) fn instrument_numeric_value(
     instrument: &NativeInstrumentSlot,
     field: &str,
 ) -> Option<f64> {
-    if let Some(field) = field.strip_prefix("fm.") {
-        let (path, _, _) = fast_instruments::fm::numeric_field(field)?;
-        let stored = json_number(&instrument.fm_config, path)?;
-        return Some(if field == "filter.cutoffHz" {
-            f64::from(cutoff_hz_to_display(stored as i32))
-        } else {
-            stored
-        });
-    }
-    if let Some(field) = field.strip_prefix("pluck.") {
-        let (path, _, _) = fast_instruments::pluck::numeric_field(field)?;
-        let stored = json_number(&instrument.pluck_config, path)?;
-        return Some(if field == "filter.cutoffHz" {
-            f64::from(cutoff_hz_to_display(stored as i32))
+    if let Some((voice, numeric)) = JsonVoice::numeric_field(field) {
+        let stored = json_number(voice.config(instrument), numeric.path)?;
+        return Some(if numeric.is_cutoff() {
+            f64::from(numeric.menu_value(stored as i32))
         } else {
             stored
         });
@@ -33,14 +23,6 @@ pub(super) fn instrument_numeric_value(
             .get(voice)?
             .get(param)?
             .as_f64();
-    }
-    if let Some((path, _, _)) = super::super::super::drum_config::common_numeric_field(field) {
-        let stored = json_number(&instrument.drum_config, path)?;
-        return Some(if field == "drum.filter.cutoffHz" {
-            f64::from(cutoff_hz_to_display(stored as i32))
-        } else {
-            stored
-        });
     }
     if let Some((path, _, _)) = synth_scalar_field(field) {
         return match path {

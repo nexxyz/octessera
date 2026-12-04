@@ -1,6 +1,7 @@
 use super::{
     action_item, group, NativeMenuAction, NativeMenuItem, NativeMenuValue, NativeParamBindingSpec,
 };
+use crate::native_runner::voice_shaping_rows::shaping_row;
 
 pub(super) fn binding_group_from_items(
     label: &str,
@@ -102,26 +103,13 @@ pub(super) fn is_excluded_binding_key(key: &str) -> bool {
     key == "behaviorId"
         || key == "playMode"
         || key == "randomSeed"
-        || key.contains(".fm.")
-            && ![
-                ".fm.index",
-                ".fm.amp.gainPct",
-                ".fm.filter.cutoffHz",
-                ".fm.filter.resonance",
-            ]
-            .iter()
-            .any(|suffix| key.ends_with(suffix))
-        || key.contains(".pluck.")
-            && ![
-                ".pluck.decayMs",
-                ".pluck.brightnessPct",
-                ".pluck.pickPositionPct",
-                ".pluck.amp.gainPct",
-                ".pluck.filter.cutoffHz",
-                ".pluck.filter.resonance",
-            ]
-            .iter()
-            .any(|suffix| key.ends_with(suffix))
+        || key
+            .split_once(".fm.")
+            .is_some_and(|(_, field)| field != "index" && !is_bindable_shaping_field(field))
+        || key.split_once(".pluck.").is_some_and(|(_, field)| {
+            !matches!(field, "decayMs" | "brightnessPct" | "pickPositionPct")
+                && !is_bindable_shaping_field(field)
+        })
         || key.contains(".drum.") && !is_bindable_drum_key(key)
         || key.contains(".tile.")
         || key.contains(".midiDrum.")
@@ -158,11 +146,15 @@ fn is_bindable_drum_key(key: &str) -> bool {
     let Some((_, field)) = key.split_once(".drum.") else {
         return false;
     };
-    matches!(
-        field,
-        "amp.gainPct" | "filter.cutoffHz" | "filter.resonance"
-    ) || drum_voice_field(key)
-        .is_some_and(|(_, field)| matches!(field, "tuneSemis" | "decayMs" | "tonePct" | "attackMs"))
+    is_bindable_shaping_field(field)
+        || drum_voice_field(key).is_some_and(|(_, field)| {
+            matches!(field, "tuneSemis" | "decayMs" | "tonePct" | "attackMs")
+        })
+}
+
+/// FM, Plucked and Drum kits offer their shaping rows' bindable ones; Synth offers every row.
+fn is_bindable_shaping_field(field: &str) -> bool {
+    shaping_row(field, true).is_some_and(|row| row.bindable)
 }
 
 #[expect(

@@ -1,9 +1,10 @@
+use super::super::voice_shaping_rows::{shaping_row, JsonVoice, NumericField, ShapingRow};
 use super::super::Value;
 use super::keys::{
     parse_fx_bus_binding_key, parse_global_fx_binding_key, parse_instrument_binding_key,
 };
 use super::target::{classify_key, TargetMode, TargetValueKind};
-use crate::native_menu::{FILTER_RESONANCE, SAMPLE_GAIN_MAX_PCT};
+use crate::native_menu::SAMPLE_GAIN_MAX_PCT;
 use crate::protocol::RuntimeAudioCommand;
 use realtime_engine::synth::FxParamId;
 
@@ -72,6 +73,14 @@ pub(in crate::native_runner) fn realtime_safe_fx_param_id(field: &str) -> Option
     })
 }
 
+/// FM rows a modulation stores without a live engine command.
+const FM_ROWS_WITHOUT_COMMAND: [&str; 4] = [
+    "fm.ratioFineCents",
+    "fm.velocityToIndexPct",
+    "fm.modShapePct",
+    "fm.modMixPct",
+];
+
 pub(in crate::native_runner) fn instrument_modulation_audio_command(
     index: usize,
     field: &str,
@@ -87,20 +96,18 @@ pub(in crate::native_runner) fn instrument_modulation_audio_command(
             value: value.round().clamp(f64::from(min), f64::from(max)) as f32,
         });
     }
-    if let Some((_, min, max)) = super::super::drum_config::common_numeric_field(field) {
-        let stored = if field == "drum.filter.cutoffHz" {
-            super::super::cutoff_display_position_to_hz(value) as f32
-        } else {
-            value.clamp(f64::from(min), f64::from(max)) as f32
-        };
-        return Some(RuntimeAudioCommand::SetDrumParam {
+    if let Some((voice, numeric)) = JsonVoice::numeric_field(field) {
+        return (!FM_ROWS_WITHOUT_COMMAND.contains(&field))
+            .then(|| voice.command(index, field, numeric.engine_value(value)));
+    }
+    let sample_bank = |value| {
+        Some(RuntimeAudioCommand::SetSampleBankParam {
             instrument_slot: index,
-            voice: 0,
             generation: 0,
             path: field.into(),
-            value: stored,
-        });
-    }
+            value,
+        })
+    };
     match field {
         "mixer.volume" => Some(RuntimeAudioCommand::SetInstrumentMixer {
             instrument_slot: index,
@@ -114,112 +121,26 @@ pub(in crate::native_runner) fn instrument_modulation_audio_command(
             volume_pct: None,
             pan_pos: Some(value.round().clamp(0.0, 32.0) as usize),
         }),
-        "synth.filter.cutoffHz" => Some(RuntimeAudioCommand::SetSynthParam {
-            instrument_slot: index,
-            generation: 0,
-            path: field.into(),
-            value: super::super::cutoff_display_position_to_hz(value) as f32,
-        }),
-        "fm.filter.cutoffHz" => Some(RuntimeAudioCommand::SetFmParam {
-            instrument_slot: index,
-            generation: 0,
-            path: field.into(),
-            value: super::super::cutoff_display_position_to_hz(value) as f32,
-        }),
-        "pluck.filter.cutoffHz" => Some(RuntimeAudioCommand::SetPluckParam {
-            instrument_slot: index,
-            generation: 0,
-            path: field.into(),
-            value: super::super::cutoff_display_position_to_hz(value) as f32,
-        }),
-        field if field.starts_with("pluck.") => {
-            let (_, min, max) =
-                super::super::menu_apply::fast_instruments::pluck::numeric_field(&field[6..])?;
-            Some(RuntimeAudioCommand::SetPluckParam {
-                instrument_slot: index,
-                generation: 0,
-                path: field.into(),
-                value: value.clamp(f64::from(min), f64::from(max)) as f32,
-            })
-        }
-        "fm.index"
-        | "fm.amp.gainPct"
-        | "fm.amp.velocitySensitivityPct"
-        | "fm.filter.resonance"
-        | "fm.filter.envAmountPct"
-        | "fm.filter.keyTrackingPct"
-        | "fm.indexEnv.attackMs"
-        | "fm.indexEnv.decayMs"
-        | "fm.indexEnv.sustainPct"
-        | "fm.indexEnv.releaseMs"
-        | "fm.ampEnv.attackMs"
-        | "fm.ampEnv.decayMs"
-        | "fm.ampEnv.sustainPct"
-        | "fm.ampEnv.releaseMs"
-        | "fm.filterEnv.attackMs"
-        | "fm.filterEnv.decayMs"
-        | "fm.filterEnv.sustainPct"
-        | "fm.filterEnv.releaseMs" => {
-            let (_, min, max) =
-                super::super::menu_apply::fast_instruments::fm::numeric_field(&field[3..])?;
-            Some(RuntimeAudioCommand::SetFmParam {
-                instrument_slot: index,
-                generation: 0,
-                path: field.into(),
-                value: value.clamp(f64::from(min), f64::from(max)) as f32,
-            })
-        }
-        "synth.amp.gainPct" => Some(RuntimeAudioCommand::SetSynthParam {
-            instrument_slot: index,
-            generation: 0,
-            path: field.into(),
-            value: value.clamp(0.0, 100.0) as f32,
-        }),
-        "synth.filter.resonance" => Some(RuntimeAudioCommand::SetSynthParam {
-            instrument_slot: index,
-            generation: 0,
-            path: field.into(),
-            value: value.clamp(f64::from(FILTER_RESONANCE.0), f64::from(FILTER_RESONANCE.1)) as f32,
-        }),
         field if field.starts_with("synth.") => {
-            let (_, min, max) = super::super::synth_scalar_field(field)?;
+            let numeric = shaping_row(&field[6..], true)
+                .map(ShapingRow::numeric)
+                .or_else(|| super::super::synth_scalar_field(field).map(NumericField::from))?;
             Some(RuntimeAudioCommand::SetSynthParam {
                 instrument_slot: index,
                 generation: 0,
                 path: field.into(),
-                value: value.clamp(f64::from(min), f64::from(max)) as f32,
+                value: numeric.engine_value(value),
             })
         }
-        "sample.filter.cutoffHz" => Some(RuntimeAudioCommand::SetSampleBankParam {
-            instrument_slot: index,
-            generation: 0,
-            path: field.into(),
-            value: super::super::cutoff_display_position_to_hz(value) as f32,
-        }),
-        "sample.filter.resonance" => Some(RuntimeAudioCommand::SetSampleBankParam {
-            instrument_slot: index,
-            generation: 0,
-            path: field.into(),
-            value: value.clamp(f64::from(FILTER_RESONANCE.0), f64::from(FILTER_RESONANCE.1)) as f32,
-        }),
-        "sample.tuneSemis" => Some(RuntimeAudioCommand::SetSampleBankParam {
-            instrument_slot: index,
-            generation: 0,
-            path: field.into(),
-            value: value.round().clamp(-24.0, 24.0) as f32,
-        }),
-        "sample.amp.gainPct" => Some(RuntimeAudioCommand::SetSampleBankParam {
-            instrument_slot: index,
-            generation: 0,
-            path: field.into(),
-            value: value.clamp(0.0, f64::from(SAMPLE_GAIN_MAX_PCT)) as f32,
-        }),
-        "sample.amp.velocitySensitivityPct" => Some(RuntimeAudioCommand::SetSampleBankParam {
-            instrument_slot: index,
-            generation: 0,
-            path: field.into(),
-            value: value.clamp(0.0, 100.0) as f32,
-        }),
+        "sample.filter.cutoffHz"
+        | "sample.filter.resonance"
+        | "sample.amp.velocitySensitivityPct" => {
+            sample_bank(ShapingRow::numeric(shaping_row(&field[7..], false)?).engine_value(value))
+        }
+        "sample.tuneSemis" => sample_bank(value.round().clamp(-24.0, 24.0) as f32),
+        "sample.amp.gainPct" => {
+            sample_bank(value.clamp(0.0, f64::from(SAMPLE_GAIN_MAX_PCT)) as f32)
+        }
         _ => None,
     }
 }

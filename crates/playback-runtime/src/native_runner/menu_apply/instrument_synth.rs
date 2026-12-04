@@ -1,7 +1,7 @@
 use super::super::{
     cutoff_display_to_hz, cutoff_hz_to_display, set_json_path_number, set_json_path_string,
-    synth_filter_cutoff, synth_filter_resonance, synth_i32_at, synth_string_at,
-    NativeInstrumentSlot, SYNTH_NUMERIC_FIELDS,
+    synth_filter_cutoff, synth_filter_resonance, synth_i32_at, synth_numeric_fields,
+    synth_string_at, NativeInstrumentSlot,
 };
 use crate::native_menu::NativeMenuModel;
 
@@ -120,9 +120,10 @@ fn apply_synth_numeric_fields(
     instrument: &mut NativeInstrumentSlot,
 ) -> bool {
     let mut changed = false;
-    for (suffix, path, (min, max)) in SYNTH_NUMERIC_FIELDS {
-        if let Some(value) = menu.number_for_key(&format!("instruments.{index}.synth.{suffix}")) {
-            let value = value.clamp(*min, *max);
+    for (path, min, max) in synth_numeric_fields() {
+        let key = format!("instruments.{index}.synth.{}", path.join("."));
+        if let Some(value) = menu.number_for_key(&key) {
+            let value = value.clamp(min, max);
             if synth_i32_at(instrument, path, i32::MIN) != value {
                 set_json_path_number(&mut instrument.synth_config, path, f64::from(value));
                 changed = true;

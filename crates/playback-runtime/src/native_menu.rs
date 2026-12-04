@@ -72,7 +72,7 @@ pub(crate) use voice::{
     OSC_PULSE_WIDTH_PCT,
 };
 mod voice_config_read;
-mod voice_env_groups;
+mod voice_shaping_groups;
 
 pub(crate) use fx::{
     fx_bus_slot_children_for_key, global_fx_slot_children_for_key, slot_group_label,

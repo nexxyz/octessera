@@ -1,7 +1,4 @@
-use super::super::super::{
-    cutoff_display_to_hz, cutoff_hz_to_display, drum_config, set_json_path_number, value_i32_at,
-    NativeRunner,
-};
+use super::super::super::{drum_config, NativeRunner};
 use crate::protocol::RuntimeAudioCommand;
 use serde_json::{json, Value};
 
@@ -30,7 +27,7 @@ pub(super) fn apply_drum_menu_key(
     {
         return apply_drum_tile_setting(runner, slot, key, field);
     }
-    apply_drum_common_numeric(runner, slot, key, field)
+    super::json_voice::apply_json_voice_number(runner, slot, key, field)
 }
 
 fn apply_selected_drum_voice(runner: &mut NativeRunner, slot: usize, key: &str) -> Option<bool> {
@@ -140,42 +137,6 @@ fn apply_drum_tile_setting(
     };
     if *target != next {
         *target = next;
-        runner.mark_fast_autosave_dirty();
-    }
-    Some(true)
-}
-
-fn apply_drum_common_numeric(
-    runner: &mut NativeRunner,
-    slot: usize,
-    key: &str,
-    field: &str,
-) -> Option<bool> {
-    let (path, min, max) = drum_config::common_numeric_field(field)?;
-    let value = runner.menu.number_for_key(key)?.clamp(min, max);
-    let instrument = runner.instruments.get_mut(slot)?;
-    let current = value_i32_at(&instrument.drum_config, path, i32::MIN);
-    let unchanged = if field == "drum.filter.cutoffHz" {
-        cutoff_hz_to_display(current) == value
-    } else {
-        current == value
-    };
-    if !unchanged {
-        let stored = if field == "drum.filter.cutoffHz" {
-            cutoff_display_to_hz(value)
-        } else {
-            value
-        };
-        set_json_path_number(&mut instrument.drum_config, path, f64::from(stored));
-        if !runner.rebase_and_recompose_modulation_key(key) {
-            runner.queue_audio_command(RuntimeAudioCommand::SetDrumParam {
-                instrument_slot: slot,
-                voice: 0,
-                generation: 0,
-                path: field.into(),
-                value: stored as f32,
-            });
-        }
         runner.mark_fast_autosave_dirty();
     }
     Some(true)

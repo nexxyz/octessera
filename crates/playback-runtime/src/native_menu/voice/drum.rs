@@ -1,4 +1,5 @@
-use super::super::voice_config_read::{config_number, cutoff_hz_to_display};
+use super::super::voice_config_read::config_number;
+use super::super::voice_shaping_groups::json_filter_and_volume_groups;
 use super::tile_stamp_items::tile_stamp_items;
 use super::{
     action_item, bool_item, enum_item, enum_item_from_strings, factory_load_group,
@@ -6,7 +7,6 @@ use super::{
     NativeMenuAction, NativeMenuItem,
 };
 use crate::native_menu::{FactoryLoadKind, PlatformAction};
-use crate::native_menu::{FILTER_ENV_AMOUNT_PCT, FILTER_KEY_TRACKING_PCT, FILTER_RESONANCE};
 
 const SOUNDS: [&str; 8] = [
     "kick",
@@ -134,6 +134,7 @@ pub(super) fn drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nat
         ),
     ];
     children.extend(tile_stamp_items(config, prefix, true));
+    let [filter, volume] = json_filter_and_volume_groups(&format!("{prefix}.drum"), drum, 20_000);
     children.extend([
         action_item(
             "Assign",
@@ -166,8 +167,8 @@ pub(super) fn drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nat
                 .and_then(serde_json::Value::as_bool)
                 .unwrap_or(false),
         ),
-        filter_group(drum, prefix),
-        volume_group(drum, prefix),
+        filter,
+        volume,
     ]);
     group("Drum", children)
 }
@@ -219,80 +220,4 @@ fn sound_label(sound: &str) -> &str {
         "rim" => "Rim",
         _ => sound,
     }
-}
-
-fn filter_group(drum: &serde_json::Value, prefix: &str) -> NativeMenuItem {
-    group(
-        "Filter",
-        vec![
-            enum_item(
-                "Type",
-                format!("{prefix}.drum.filter.type"),
-                vec!["lowpass", "highpass", "bandpass", "notch"],
-                selected_index(
-                    &["lowpass", "highpass", "bandpass", "notch"],
-                    drum.get("filter")
-                        .and_then(|filter| filter.get("type"))
-                        .and_then(serde_json::Value::as_str)
-                        .unwrap_or("lowpass"),
-                ),
-            ),
-            number_item(
-                "Cutoff",
-                format!("{prefix}.drum.filter.cutoffHz"),
-                cutoff_hz_to_display(config_number(drum, &["filter", "cutoffHz"], 20_000)),
-                0,
-                255,
-                1,
-            ),
-            number_item(
-                "Res",
-                format!("{prefix}.drum.filter.resonance"),
-                config_number(drum, &["filter", "resonance"], 0),
-                FILTER_RESONANCE.0,
-                FILTER_RESONANCE.1,
-                1,
-            ),
-            number_item(
-                "Env Amount",
-                format!("{prefix}.drum.filter.envAmountPct"),
-                config_number(drum, &["filter", "envAmountPct"], 0),
-                FILTER_ENV_AMOUNT_PCT.0,
-                FILTER_ENV_AMOUNT_PCT.1,
-                1,
-            ),
-            number_item(
-                "Key Tracking",
-                format!("{prefix}.drum.filter.keyTrackingPct"),
-                config_number(drum, &["filter", "keyTrackingPct"], 0),
-                FILTER_KEY_TRACKING_PCT.0,
-                FILTER_KEY_TRACKING_PCT.1,
-                1,
-            ),
-        ],
-    )
-}
-
-fn volume_group(drum: &serde_json::Value, prefix: &str) -> NativeMenuItem {
-    group(
-        "Volume",
-        vec![
-            number_item(
-                "Gain",
-                format!("{prefix}.drum.amp.gainPct"),
-                config_number(drum, &["amp", "gainPct"], 80),
-                0,
-                100,
-                1,
-            ),
-            number_item(
-                "Vel Sens",
-                format!("{prefix}.drum.amp.velocitySensitivityPct"),
-                config_number(drum, &["amp", "velocitySensitivityPct"], 100),
-                0,
-                100,
-                1,
-            ),
-        ],
-    )
 }

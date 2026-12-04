@@ -284,7 +284,7 @@ pub(super) mod process_values;
 pub(super) mod sampler;
 pub(super) mod source;
 pub(super) mod target;
-mod target_table;
+pub(super) mod target_table;
 pub(super) use target_table::instrument_field_target;
 pub(super) mod tempo;
 pub(super) mod value;
