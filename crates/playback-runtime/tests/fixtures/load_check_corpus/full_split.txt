@@ -1,0 +1,1009 @@
+valid|accept
+|unknown key|reject: full config contains unknown top-level fields
+/kind|missing|reject: configuration envelope kind must be a string
+/kind|wrong type|reject: configuration envelope kind must be a string
+/mappingConfig|missing|reject: full config mappingConfig must be an object
+/mappingConfig|wrong type|reject: mappingConfig must be an object
+/revision|missing|accept
+/revision|wrong type|reject: configuration revision must be an unsigned integer
+/runtimeConfig|missing|reject: full config is missing runtimeConfig
+/runtimeConfig|wrong type|reject: full config.runtimeConfig must be an object
+/schemaVersion|missing|reject: configuration schemaVersion must be an integer
+/schemaVersion|wrong type|reject: configuration schemaVersion must be an integer
+/system|missing|accept
+/system|wrong type|reject: configuration.system must be an object
+/mappingConfig|unknown key|accept
+/mappingConfig/activate|missing|reject: mappingConfig.activate must be an object
+/mappingConfig/activate|wrong type|reject: mappingConfig.activate must be an object
+/mappingConfig/baseMidiNote|missing|accept
+/mappingConfig/baseMidiNote|wrong type|reject: mappingConfig.baseMidiNote must be an unsigned integer
+/mappingConfig/columnStepDegrees|missing|accept
+/mappingConfig/columnStepDegrees|wrong type|reject: mappingConfig.columnStepDegrees must be a signed integer
+/mappingConfig/deactivate|missing|reject: mappingConfig.deactivate must be an object
+/mappingConfig/deactivate|wrong type|reject: mappingConfig.deactivate must be an object
+/mappingConfig/maxMidiNote|missing|accept
+/mappingConfig/maxMidiNote|wrong type|reject: mappingConfig.maxMidiNote must be an unsigned integer
+/mappingConfig/rangeMode|missing|accept
+/mappingConfig/rangeMode|wrong type|reject: mappingConfig.rangeMode must be a string enum
+/mappingConfig/rowStepDegrees|missing|accept
+/mappingConfig/rowStepDegrees|wrong type|reject: mappingConfig.rowStepDegrees must be a signed integer
+/mappingConfig/scale|missing|reject: mappingConfig.scale must be a non-empty array
+/mappingConfig/scale|wrong type|reject: mappingConfig.scale must be a non-empty array
+/mappingConfig/stable|missing|reject: mappingConfig.stable must be an object
+/mappingConfig/stable|wrong type|reject: mappingConfig.stable must be an object
+/mappingConfig/startingMidiNote|missing|accept
+/mappingConfig/startingMidiNote|wrong type|reject: mappingConfig.startingMidiNote must be an unsigned integer
+/mappingConfig/activate|unknown key|accept
+/mappingConfig/activate/action|missing|accept
+/mappingConfig/activate/action|wrong type|reject: mappingConfig.activate.action must be a string enum
+/mappingConfig/activate/channel|missing|accept
+/mappingConfig/activate/channel|wrong type|reject: configuration.mappingConfig.activate.channel must be an unsigned integer
+/mappingConfig/activate/velocity|missing|accept
+/mappingConfig/activate/velocity|wrong type|reject: mappingConfig.activate.velocity must be an unsigned integer
+/mappingConfig/deactivate|unknown key|accept
+/mappingConfig/deactivate/action|missing|accept
+/mappingConfig/deactivate/action|wrong type|reject: mappingConfig.deactivate.action must be a string enum
+/mappingConfig/deactivate/channel|missing|accept
+/mappingConfig/deactivate/channel|wrong type|reject: configuration.mappingConfig.deactivate.channel must be an unsigned integer
+/mappingConfig/deactivate/velocity|missing|accept
+/mappingConfig/deactivate/velocity|wrong type|reject: mappingConfig.deactivate.velocity must be an unsigned integer
+/mappingConfig/stable|unknown key|accept
+/mappingConfig/stable/action|missing|accept
+/mappingConfig/stable/action|wrong type|reject: mappingConfig.stable.action must be a string enum
+/mappingConfig/stable/channel|missing|accept
+/mappingConfig/stable/channel|wrong type|reject: configuration.mappingConfig.stable.channel must be an unsigned integer
+/mappingConfig/stable/velocity|missing|accept
+/mappingConfig/stable/velocity|wrong type|reject: mappingConfig.stable.velocity must be an unsigned integer
+/runtimeConfig|unknown key|reject: runtimeConfig.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/activeBehavior|missing|reject: full config.runtimeConfig.activeBehavior is required
+/runtimeConfig/activeBehavior|wrong type|reject: runtimeConfig.activeBehavior must be a string
+/runtimeConfig/activeLayerIndex|missing|reject: full config.runtimeConfig.activeLayerIndex is required
+/runtimeConfig/activeLayerIndex|wrong type|reject: runtimeConfig.activeLayerIndex must be an unsigned integer
+/runtimeConfig/audioOutputs|missing|reject: full config.runtimeConfig.audioOutputs is required
+/runtimeConfig/audioOutputs|wrong type|reject: full config.runtimeConfig.audioOutputs must be present as an object
+/runtimeConfig/autoSaveDefault|missing|reject: full config.runtimeConfig.autoSaveDefault is required
+/runtimeConfig/autoSaveDefault|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/auxAutoHints|missing|reject: full config.runtimeConfig.auxAutoHints is required
+/runtimeConfig/auxAutoHints|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/auxAutoMapEnabled|missing|reject: full config.runtimeConfig.auxAutoMapEnabled is required
+/runtimeConfig/auxAutoMapEnabled|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/auxBindings|missing|reject: full config.runtimeConfig.auxBindings is required
+/runtimeConfig/auxBindings|wrong type|reject: full config.runtimeConfig.auxBindings must be present as an object
+/runtimeConfig/auxManualHints|missing|reject: full config.runtimeConfig.auxManualHints is required
+/runtimeConfig/auxManualHints|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/auxPriority|missing|reject: full config.runtimeConfig.auxPriority is required
+/runtimeConfig/auxPriority|wrong type|reject: runtimeConfig.auxPriority must be a string enum
+/runtimeConfig/bluetooth|missing|accept
+/runtimeConfig/bluetooth|wrong type|reject: runtimeConfig.bluetooth must be an object
+/runtimeConfig/buttonBrightness|missing|reject: full config.runtimeConfig.buttonBrightness is required
+/runtimeConfig/buttonBrightness|wrong type|reject: configuration.runtimeConfig.buttonBrightness must be an unsigned integer
+/runtimeConfig/dimTimerSeconds|missing|reject: full config.runtimeConfig.dimTimerSeconds is required
+/runtimeConfig/dimTimerSeconds|wrong type|reject: configuration.runtimeConfig.dimTimerSeconds must be an unsigned integer
+/runtimeConfig/displayBrightness|missing|reject: full config.runtimeConfig.displayBrightness is required
+/runtimeConfig/displayBrightness|wrong type|reject: configuration.runtimeConfig.displayBrightness must be an unsigned integer
+/runtimeConfig/dsp|missing|reject: full config.runtimeConfig.dsp is required
+/runtimeConfig/dsp|wrong type|reject: full config.runtimeConfig.dsp must be present as an object
+/runtimeConfig/faders|missing|reject: full config.runtimeConfig.faders is required
+/runtimeConfig/faders|wrong type|reject: runtimeConfig.faders must be an object
+/runtimeConfig/ghostTiles|missing|reject: full config.runtimeConfig.ghostTiles is required
+/runtimeConfig/ghostTiles|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/gridBrightness|missing|reject: full config.runtimeConfig.gridBrightness is required
+/runtimeConfig/gridBrightness|wrong type|reject: configuration.runtimeConfig.gridBrightness must be an unsigned integer
+/runtimeConfig/hdmi|missing|reject: full config.runtimeConfig.hdmi is required
+/runtimeConfig/hdmi|wrong type|reject: full config.runtimeConfig.hdmi must be present as an object
+/runtimeConfig/homeVisual|missing|reject: full config.runtimeConfig.homeVisual is required
+/runtimeConfig/homeVisual|wrong type|reject: runtimeConfig.homeVisual must be a string enum
+/runtimeConfig/instruments|missing|reject: full config.runtimeConfig.instruments is required
+/runtimeConfig/instruments|wrong type|reject: runtimeConfig.instruments must be an array
+/runtimeConfig/layers|missing|reject: full config.runtimeConfig.layers is required
+/runtimeConfig/layers|wrong type|reject: runtimeConfig.layers must be an array
+/runtimeConfig/linkLfos|missing|reject: full config.runtimeConfig.linkLfos is required
+/runtimeConfig/linkLfos|wrong type|reject: runtimeConfig.linkLfos must be an array
+/runtimeConfig/mainFont|missing|reject: full config.runtimeConfig.mainFont is required
+/runtimeConfig/mainFont|wrong type|reject: runtimeConfig.mainFont must be a string enum
+/runtimeConfig/masterVolume|missing|reject: full config.runtimeConfig.masterVolume is required
+/runtimeConfig/masterVolume|wrong type|reject: configuration.runtimeConfig.masterVolume must be an unsigned integer
+/runtimeConfig/midi|missing|reject: full config.runtimeConfig.midi is required
+/runtimeConfig/midi|wrong type|reject: full config.runtimeConfig.midi must be present as an object
+/runtimeConfig/midiCcMappings|missing|reject: full config.runtimeConfig.midiCcMappings is required
+/runtimeConfig/midiCcMappings|wrong type|reject: runtimeConfig.midiCcMappings must be an array
+/runtimeConfig/mixer|missing|reject: full config.runtimeConfig.mixer is required
+/runtimeConfig/mixer|wrong type|reject: runtimeConfig.mixer must be an object
+/runtimeConfig/numericDisplayMode|missing|reject: full config.runtimeConfig.numericDisplayMode is required
+/runtimeConfig/numericDisplayMode|wrong type|reject: runtimeConfig.numericDisplayMode must be a string enum
+/runtimeConfig/perfViewAtBoot|missing|reject: full config.runtimeConfig.perfViewAtBoot is required
+/runtimeConfig/perfViewAtBoot|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/perfViewOnBack|missing|reject: full config.runtimeConfig.perfViewOnBack is required
+/runtimeConfig/perfViewOnBack|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/playFx|missing|reject: full config.runtimeConfig.playFx is required
+/runtimeConfig/playFx|wrong type|reject: full config.runtimeConfig.playFx must be present as an object
+/runtimeConfig/playMode|missing|reject: full config.runtimeConfig.playMode is required
+/runtimeConfig/playMode|wrong type|reject: runtimeConfig.playMode must be a string enum
+/runtimeConfig/randomSeed|missing|accept
+/runtimeConfig/randomSeed|wrong type|reject: runtimeConfig.randomSeed must be an unsigned integer
+/runtimeConfig/recording|missing|reject: full config.runtimeConfig.recording is required
+/runtimeConfig/recording|wrong type|reject: full config.runtimeConfig.recording must be present as an object
+/runtimeConfig/rollingBackups|missing|reject: full config.runtimeConfig.rollingBackups is required
+/runtimeConfig/rollingBackups|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/sampleFavouriteDirs|missing|reject: full config.runtimeConfig.sampleFavouriteDirs is required
+/runtimeConfig/sampleFavouriteDirs|wrong type|reject: runtimeConfig typed decode failed: invalid type: map, expected a sequence
+/runtimeConfig/screenSleepSeconds|missing|reject: full config.runtimeConfig.screenSleepSeconds is required
+/runtimeConfig/screenSleepSeconds|wrong type|reject: configuration.runtimeConfig.screenSleepSeconds must be an unsigned integer
+/runtimeConfig/shiftAuxBindings|missing|reject: full config.runtimeConfig.shiftAuxBindings is required
+/runtimeConfig/shiftAuxBindings|wrong type|reject: full config.runtimeConfig.shiftAuxBindings must be present as an object
+/runtimeConfig/smallFont|missing|reject: full config.runtimeConfig.smallFont is required
+/runtimeConfig/smallFont|wrong type|reject: runtimeConfig.smallFont must be a string enum
+/runtimeConfig/sound|missing|reject: full config.runtimeConfig.sound is required
+/runtimeConfig/sound|wrong type|reject: full config.runtimeConfig.sound must be present as an object
+/runtimeConfig/transport|missing|reject: full config.runtimeConfig.transport is required
+/runtimeConfig/transport|wrong type|reject: full config.runtimeConfig.transport must be present as an object
+/runtimeConfig/usb|missing|reject: full config.runtimeConfig.usb is required
+/runtimeConfig/usb|wrong type|reject: full config.runtimeConfig.usb must be present as an object
+/runtimeConfig/wifi|missing|accept
+/runtimeConfig/wifi|wrong type|reject: runtimeConfig.wifi must be an object
+/runtimeConfig/xy|missing|reject: full config.runtimeConfig.xy is required
+/runtimeConfig/xy|wrong type|reject: full config.runtimeConfig.xy must be present as an object
+/runtimeConfig/xyRelease|missing|reject: full config.runtimeConfig.xyRelease is required
+/runtimeConfig/xyRelease|wrong type|reject: runtimeConfig.xyRelease must be a string enum
+/runtimeConfig/audioOutputs|unknown key|reject: runtimeConfig.audioOutputs must contain exactly boolean dac, usb, and hdmi fields
+/runtimeConfig/audioOutputs/dac|missing|reject: full config.runtimeConfig.audioOutputs.dac is required
+/runtimeConfig/audioOutputs/dac|wrong type|reject: runtimeConfig.audioOutputs.dac must be a boolean
+/runtimeConfig/audioOutputs/hdmi|missing|reject: full config.runtimeConfig.audioOutputs.hdmi is required
+/runtimeConfig/audioOutputs/hdmi|wrong type|reject: runtimeConfig.audioOutputs.hdmi must be a boolean
+/runtimeConfig/audioOutputs/usb|missing|reject: full config.runtimeConfig.audioOutputs.usb is required
+/runtimeConfig/audioOutputs/usb|wrong type|reject: runtimeConfig.audioOutputs.usb must be a boolean
+/runtimeConfig/auxBindings|unknown key|reject: runtimeConfig.auxBindings.corpusUnknownKey must be an object
+/runtimeConfig/auxBindings/aux1|missing|accept
+/runtimeConfig/auxBindings/aux1|wrong type|reject: runtimeConfig.auxBindings.aux1 must be an object
+/runtimeConfig/auxBindings/aux2|missing|accept
+/runtimeConfig/auxBindings/aux2|wrong type|reject: runtimeConfig.auxBindings.aux2 must be an object
+/runtimeConfig/auxBindings/aux3|missing|accept
+/runtimeConfig/auxBindings/aux3|wrong type|reject: runtimeConfig.auxBindings.aux3 must be an object
+/runtimeConfig/auxBindings/aux1|unknown key|reject: $.runtimeConfig.auxBindings.aux1.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/auxBindings/aux1/pressAction|missing|accept
+/runtimeConfig/auxBindings/aux1/pressAction|wrong type|reject: runtimeConfig.auxBindings.aux1.pressAction must be an object
+/runtimeConfig/auxBindings/aux1/turnKey|missing|accept
+/runtimeConfig/auxBindings/aux1/turnKey|wrong type|reject: configuration.runtimeConfig.auxBindings.aux1.turnKey must be a string or null
+/runtimeConfig/auxBindings/aux2|unknown key|reject: $.runtimeConfig.auxBindings.aux2.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/auxBindings/aux2/pressAction|missing|accept
+/runtimeConfig/auxBindings/aux2/pressAction|wrong type|reject: runtimeConfig.auxBindings.aux2.pressAction must be an object
+/runtimeConfig/auxBindings/aux2/turnKey|missing|accept
+/runtimeConfig/auxBindings/aux2/turnKey|wrong type|reject: configuration.runtimeConfig.auxBindings.aux2.turnKey must be a string or null
+/runtimeConfig/auxBindings/aux3|unknown key|reject: $.runtimeConfig.auxBindings.aux3.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/auxBindings/aux3/pressAction|missing|accept
+/runtimeConfig/auxBindings/aux3/pressAction|wrong type|reject: runtimeConfig.auxBindings.aux3.pressAction must be an object
+/runtimeConfig/auxBindings/aux3/turnKey|missing|accept
+/runtimeConfig/auxBindings/aux3/turnKey|wrong type|reject: configuration.runtimeConfig.auxBindings.aux3.turnKey must be a string or null
+/runtimeConfig/auxBindings/aux3/pressAction|unknown key|reject: $.runtimeConfig.auxBindings.aux3.pressAction.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/auxBindings/aux3/pressAction/actionType|missing|accept
+/runtimeConfig/auxBindings/aux3/pressAction/actionType|wrong type|reject: runtimeConfig.auxBindings.aux3.pressAction.actionType must be a string
+/runtimeConfig/auxBindings/aux3/pressAction/kind|missing|reject: runtimeConfig.auxBindings.aux3.pressAction.kind must be a string
+/runtimeConfig/auxBindings/aux3/pressAction/kind|wrong type|reject: runtimeConfig.auxBindings.aux3.pressAction.kind must be a string
+/runtimeConfig/auxBindings/aux3/pressAction/layer|missing|reject: runtimeConfig.auxBindings.aux3.pressAction.layer is required
+/runtimeConfig/auxBindings/aux3/pressAction/layer|wrong type|reject: runtimeConfig.auxBindings.aux3.pressAction.layer must be an unsigned integer
+/runtimeConfig/bluetooth|unknown key|reject: runtimeConfig typed decode failed: unknown field `corpusUnknownKey`, expected `enabled` or `audio`
+/runtimeConfig/bluetooth/audio|missing|accept
+/runtimeConfig/bluetooth/audio|wrong type|reject: runtimeConfig.bluetooth.audio must be a boolean
+/runtimeConfig/bluetooth/enabled|missing|accept
+/runtimeConfig/bluetooth/enabled|wrong type|reject: configuration.runtimeConfig.bluetooth.enabled must be a boolean
+/runtimeConfig/dsp|unknown key|reject: runtimeConfig.dsp is invalid: invalid DSP runtime config: unknown field `corpusUnknownKey`, expected `workerWarningThreshold` or `busIdleThreshold`
+/runtimeConfig/dsp/busIdleThreshold|missing|reject: full config.runtimeConfig.dsp.busIdleThreshold is required
+/runtimeConfig/dsp/busIdleThreshold|wrong type|reject: runtimeConfig.dsp is invalid: invalid DSP runtime config: invalid type: integer `7`, expected string or map
+/runtimeConfig/dsp/workerWarningThreshold|missing|reject: full config.runtimeConfig.dsp.workerWarningThreshold is required
+/runtimeConfig/dsp/workerWarningThreshold|wrong type|reject: runtimeConfig.dsp is invalid: invalid DSP runtime config: invalid type: integer `7`, expected string or map
+/runtimeConfig/faders|unknown key|reject: runtimeConfig.faders.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/faders/actionCols|missing|reject: runtimeConfig.faders.actionCols must be present
+/runtimeConfig/faders/actionCols|wrong type|reject: runtimeConfig.faders.actionCols must be an unsigned integer
+/runtimeConfig/faders/sliders|missing|reject: runtimeConfig.faders.sliders must contain exactly eight sliders
+/runtimeConfig/faders/sliders|wrong type|reject: runtimeConfig.faders.sliders must be an array
+/runtimeConfig/faders/tiles|missing|reject: runtimeConfig.faders.tiles must be present
+/runtimeConfig/faders/tiles|wrong type|reject: runtimeConfig.faders.tiles must be an array
+/runtimeConfig/faders/sliders/0|unknown key|reject: runtimeConfig.faders.sliders[0].corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/faders/sliders/0/shiftTarget|missing|accept
+/runtimeConfig/faders/sliders/0/shiftTarget|wrong type|reject: runtimeConfig.faders.sliders[0].shiftTarget must be an object
+/runtimeConfig/faders/sliders/0/target|missing|accept
+/runtimeConfig/faders/sliders/0/target|wrong type|reject: runtimeConfig.faders.sliders[0].target must be an object
+/runtimeConfig/faders/sliders/0/target|unknown key|reject: $.runtimeConfig.faders.sliders[0].target.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/faders/sliders/0/target/invert|missing|accept
+/runtimeConfig/faders/sliders/0/target/invert|wrong type|reject: configuration.runtimeConfig.faders.sliders[0].target.invert must be a boolean
+/runtimeConfig/faders/sliders/0/target/key|missing|reject: runtimeConfig.faders.sliders[0].target.key must be a string
+/runtimeConfig/faders/sliders/0/target/key|wrong type|reject: runtimeConfig.faders.sliders[0].target.key must be a string
+/runtimeConfig/faders/sliders/0/target/kind|missing|accept
+/runtimeConfig/faders/sliders/0/target/kind|wrong type|reject: runtimeConfig.faders.sliders[0].target.kind must be a string enum
+/runtimeConfig/faders/sliders/0/target/label|missing|accept
+/runtimeConfig/faders/sliders/0/target/label|wrong type|reject: runtimeConfig.faders.sliders[0].target.label must be a string or null
+/runtimeConfig/faders/sliders/0/target/max|missing|accept
+/runtimeConfig/faders/sliders/0/target/max|wrong type|reject: runtimeConfig.faders.sliders[0].target.max must be a number
+/runtimeConfig/faders/sliders/0/target/min|missing|accept
+/runtimeConfig/faders/sliders/0/target/min|wrong type|reject: runtimeConfig.faders.sliders[0].target.min must be a number
+/runtimeConfig/faders/sliders/0/target/step|missing|accept
+/runtimeConfig/faders/sliders/0/target/step|wrong type|reject: runtimeConfig.faders.sliders[0].target.step must be a number
+/runtimeConfig/faders/sliders/0/target/userMax|missing|accept
+/runtimeConfig/faders/sliders/0/target/userMax|wrong type|reject: runtimeConfig.faders.sliders[0].target.userMax must be a number
+/runtimeConfig/faders/sliders/0/target/userMin|missing|accept
+/runtimeConfig/faders/sliders/0/target/userMin|wrong type|reject: runtimeConfig.faders.sliders[0].target.userMin must be a number
+/runtimeConfig/faders/tiles/0|unknown key|reject: $.runtimeConfig.faders.tiles[0].corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/faders/tiles/0/action|missing|accept
+/runtimeConfig/faders/tiles/0/action|wrong type|reject: runtimeConfig.faders.tiles[0].action must be an object
+/runtimeConfig/faders/tiles/0/shiftAction|missing|accept
+/runtimeConfig/faders/tiles/0/shiftAction|wrong type|reject: runtimeConfig.faders.tiles[0].shiftAction must be an object
+/runtimeConfig/faders/tiles/0/target|missing|accept
+/runtimeConfig/faders/tiles/0/target|wrong type|reject: runtimeConfig.faders.tiles[0].target must be null or a supported key on a param tile
+/runtimeConfig/faders/tiles/0/type|missing|reject: runtimeConfig.faders.tiles[0].action must be null on a param tile
+/runtimeConfig/faders/tiles/0/type|wrong type|reject: runtimeConfig.faders.tiles[0].type must be a string enum
+/runtimeConfig/faders/tiles/0/x|missing|reject: runtimeConfig.faders.tiles[0].x must be present
+/runtimeConfig/faders/tiles/0/x|wrong type|reject: runtimeConfig.faders.tiles[0].x must be an unsigned integer
+/runtimeConfig/faders/tiles/0/y|missing|reject: runtimeConfig.faders.tiles[0].y must be present
+/runtimeConfig/faders/tiles/0/y|wrong type|reject: runtimeConfig.faders.tiles[0].y must be an unsigned integer
+/runtimeConfig/faders/tiles/0/action|unknown key|reject: $.runtimeConfig.faders.tiles[0].action.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/faders/tiles/0/action/actionType|missing|accept
+/runtimeConfig/faders/tiles/0/action/actionType|wrong type|reject: runtimeConfig.faders.tiles[0].action.actionType must be a string
+/runtimeConfig/faders/tiles/0/action/kind|missing|reject: runtimeConfig.faders.tiles[0].action.kind must be a string
+/runtimeConfig/faders/tiles/0/action/kind|wrong type|reject: runtimeConfig.faders.tiles[0].action.kind must be a string
+/runtimeConfig/faders/tiles/0/action/layer|missing|reject: runtimeConfig.faders.tiles[0].action.layer is required
+/runtimeConfig/faders/tiles/0/action/layer|wrong type|reject: runtimeConfig.faders.tiles[0].action.layer must be an unsigned integer
+/runtimeConfig/faders/tiles/0/shiftAction|unknown key|reject: $.runtimeConfig.faders.tiles[0].shiftAction.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/faders/tiles/0/shiftAction/actionType|missing|accept
+/runtimeConfig/faders/tiles/0/shiftAction/actionType|wrong type|reject: runtimeConfig.faders.tiles[0].shiftAction.actionType must be a string
+/runtimeConfig/faders/tiles/0/shiftAction/kind|missing|reject: runtimeConfig.faders.tiles[0].shiftAction.kind must be a string
+/runtimeConfig/faders/tiles/0/shiftAction/kind|wrong type|reject: runtimeConfig.faders.tiles[0].shiftAction.kind must be a string
+/runtimeConfig/faders/tiles/0/shiftAction/layer|missing|reject: runtimeConfig.faders.tiles[0].shiftAction.layer is required
+/runtimeConfig/faders/tiles/0/shiftAction/layer|wrong type|reject: runtimeConfig.faders.tiles[0].shiftAction.layer must be an unsigned integer
+/runtimeConfig/hdmi|unknown key|reject: runtimeConfig.hdmi.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/hdmi/cycleMeasures|missing|reject: full config.runtimeConfig.hdmi.cycleMeasures is required
+/runtimeConfig/hdmi/cycleMeasures|wrong type|reject: runtimeConfig.hdmi.cycleMeasures must be an unsigned integer
+/runtimeConfig/hdmi/mode|missing|reject: full config.runtimeConfig.hdmi.mode is required
+/runtimeConfig/hdmi/mode|wrong type|reject: runtimeConfig.hdmi.mode must be a string enum
+/runtimeConfig/hdmi/showGridlines|missing|reject: full config.runtimeConfig.hdmi.showGridlines is required
+/runtimeConfig/hdmi/showGridlines|wrong type|reject: configuration.runtimeConfig.hdmi.showGridlines must be a boolean
+/runtimeConfig/instruments/0|unknown key|reject: runtimeConfig.instruments[0].corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/instruments/0/autoName|missing|accept
+/runtimeConfig/instruments/0/autoName|wrong type|reject: configuration.runtimeConfig.instruments[0].autoName must be a boolean
+/runtimeConfig/instruments/0/gateMode|missing|accept
+/runtimeConfig/instruments/0/gateMode|wrong type|reject: runtimeConfig.instruments[0].gateMode must be a string enum
+/runtimeConfig/instruments/0/gateMs|missing|accept
+/runtimeConfig/instruments/0/gateMs|wrong type|reject: runtimeConfig.instruments[0].gateMs must be an unsigned integer
+/runtimeConfig/instruments/0/gateNote|missing|accept
+/runtimeConfig/instruments/0/gateNote|wrong type|reject: runtimeConfig.instruments[0].gateNote must be a string enum
+/runtimeConfig/instruments/0/midi|missing|accept
+/runtimeConfig/instruments/0/midi|wrong type|reject: runtimeConfig.instruments[0].midi must be an object
+/runtimeConfig/instruments/0/mixer|missing|accept
+/runtimeConfig/instruments/0/mixer|wrong type|reject: runtimeConfig.instruments[0].mixer must be an object
+/runtimeConfig/instruments/0/name|missing|accept
+/runtimeConfig/instruments/0/name|wrong type|reject: runtimeConfig.instruments[0].name must be a string
+/runtimeConfig/instruments/0/noteBehavior|missing|accept
+/runtimeConfig/instruments/0/noteBehavior|wrong type|reject: runtimeConfig.instruments[0].noteBehavior must be a string enum
+/runtimeConfig/instruments/0/noteOff|missing|accept
+/runtimeConfig/instruments/0/noteOff|wrong type|reject: runtimeConfig.instruments[0].noteOff must be a string enum
+/runtimeConfig/instruments/0/sample|missing|accept
+/runtimeConfig/instruments/0/sample|wrong type|reject: runtimeConfig.instruments[0].sample must be an object
+/runtimeConfig/instruments/0/synth|missing|accept
+/runtimeConfig/instruments/0/synth|wrong type|reject: runtimeConfig.instruments[0].synth must be an object
+/runtimeConfig/instruments/0/tileStamp|missing|accept
+/runtimeConfig/instruments/0/tileStamp|wrong type|reject: runtimeConfig.instruments[0].tileStamp must be an object
+/runtimeConfig/instruments/0/type|missing|accept
+/runtimeConfig/instruments/0/type|wrong type|reject: runtimeConfig.instruments[0].type must be a string enum
+/runtimeConfig/instruments/0/midi|unknown key|reject: runtimeConfig.instruments[0].midi.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/instruments/0/midi/channel|missing|accept
+/runtimeConfig/instruments/0/midi/channel|wrong type|reject: configuration.runtimeConfig.instruments[0].midi.channel must be an unsigned integer
+/runtimeConfig/instruments/0/midi/enabled|missing|accept
+/runtimeConfig/instruments/0/midi/enabled|wrong type|reject: configuration.runtimeConfig.instruments[0].midi.enabled must be a boolean
+/runtimeConfig/instruments/0/midi/velocity|missing|accept
+/runtimeConfig/instruments/0/midi/velocity|wrong type|reject: runtimeConfig.instruments[0].midi.velocity must be an unsigned integer
+/runtimeConfig/instruments/0/mixer|unknown key|reject: runtimeConfig.instruments[0].mixer.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/instruments/0/mixer/panPos|missing|accept
+/runtimeConfig/instruments/0/mixer/panPos|wrong type|reject: runtimeConfig.instruments[0].mixer.panPos must be an unsigned integer
+/runtimeConfig/instruments/0/mixer/route|missing|accept
+/runtimeConfig/instruments/0/mixer/route|wrong type|reject: runtimeConfig.instruments[0].mixer.route must be a string
+/runtimeConfig/instruments/0/mixer/volume|missing|accept
+/runtimeConfig/instruments/0/mixer/volume|wrong type|reject: runtimeConfig.instruments[0].mixer.volume must be an unsigned integer
+/runtimeConfig/instruments/0/sample|unknown key|reject: runtimeConfig.instruments[0].sample.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/instruments/0/sample/amp|missing|accept
+/runtimeConfig/instruments/0/sample/amp|wrong type|reject: runtimeConfig.instruments[0].sample.amp must be an object
+/runtimeConfig/instruments/0/sample/ampEnv|missing|accept
+/runtimeConfig/instruments/0/sample/ampEnv|wrong type|reject: runtimeConfig.instruments[0].sample.ampEnv must be an object
+/runtimeConfig/instruments/0/sample/assignments|missing|accept
+/runtimeConfig/instruments/0/sample/assignments|wrong type|reject: runtimeConfig.instruments[0].sample.assignments must be an array
+/runtimeConfig/instruments/0/sample/baseVelocity|missing|accept
+/runtimeConfig/instruments/0/sample/baseVelocity|wrong type|reject: runtimeConfig.instruments[0].sample.baseVelocity must be an unsigned integer
+/runtimeConfig/instruments/0/sample/filter|missing|accept
+/runtimeConfig/instruments/0/sample/filter|wrong type|reject: runtimeConfig.instruments[0].sample.filter must be an object
+/runtimeConfig/instruments/0/sample/filterEnv|missing|accept
+/runtimeConfig/instruments/0/sample/filterEnv|wrong type|reject: runtimeConfig.instruments[0].sample.filterEnv must be an object
+/runtimeConfig/instruments/0/sample/followPitch|missing|accept
+/runtimeConfig/instruments/0/sample/followPitch|wrong type|reject: runtimeConfig.instruments[0].sample.followPitch must be a boolean
+/runtimeConfig/instruments/0/sample/followTranspose|missing|accept
+/runtimeConfig/instruments/0/sample/followTranspose|wrong type|reject: runtimeConfig.instruments[0].sample.followTranspose must be a boolean
+/runtimeConfig/instruments/0/sample/selectedSlot|missing|accept
+/runtimeConfig/instruments/0/sample/selectedSlot|wrong type|reject: configuration.runtimeConfig.instruments[0].sample.selectedSlot must be an unsigned integer
+/runtimeConfig/instruments/0/sample/slots|missing|accept
+/runtimeConfig/instruments/0/sample/slots|wrong type|reject: runtimeConfig.instruments[0].sample.slots must be an array
+/runtimeConfig/instruments/0/sample/tuneSemis|missing|accept
+/runtimeConfig/instruments/0/sample/tuneSemis|wrong type|reject: runtimeConfig.instruments[0].sample.tuneSemis must be a signed integer
+/runtimeConfig/instruments/0/sample/velocityLevels|missing|accept
+/runtimeConfig/instruments/0/sample/velocityLevels|wrong type|reject: runtimeConfig.instruments[0].sample.velocityLevels must be an object
+/runtimeConfig/instruments/0/sample/velocityLevelsEnabled|missing|accept
+/runtimeConfig/instruments/0/sample/velocityLevelsEnabled|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/instruments/0/sample/amp|unknown key|reject: runtimeConfig.instruments[0].sample.amp.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/instruments/0/sample/amp/gainPct|missing|accept
+/runtimeConfig/instruments/0/sample/amp/gainPct|wrong type|reject: configuration.runtimeConfig.instruments[0].sample.amp.gainPct must be an unsigned integer
+/runtimeConfig/instruments/0/sample/amp/velocitySensitivityPct|missing|accept
+/runtimeConfig/instruments/0/sample/amp/velocitySensitivityPct|wrong type|reject: configuration.runtimeConfig.instruments[0].sample.amp.velocitySensitivityPct must be an unsigned integer
+/runtimeConfig/instruments/0/sample/ampEnv|unknown key|reject: runtimeConfig.instruments[0].sample.ampEnv.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/instruments/0/sample/ampEnv/attackMs|missing|accept
+/runtimeConfig/instruments/0/sample/ampEnv/attackMs|wrong type|reject: runtimeConfig.instruments[0].sample.ampEnv.attackMs must be an unsigned integer
+/runtimeConfig/instruments/0/sample/ampEnv/decayMs|missing|accept
+/runtimeConfig/instruments/0/sample/ampEnv/decayMs|wrong type|reject: runtimeConfig.instruments[0].sample.ampEnv.decayMs must be an unsigned integer
+/runtimeConfig/instruments/0/sample/ampEnv/releaseMs|missing|accept
+/runtimeConfig/instruments/0/sample/ampEnv/releaseMs|wrong type|reject: runtimeConfig.instruments[0].sample.ampEnv.releaseMs must be an unsigned integer
+/runtimeConfig/instruments/0/sample/ampEnv/sustainPct|missing|accept
+/runtimeConfig/instruments/0/sample/ampEnv/sustainPct|wrong type|reject: runtimeConfig.instruments[0].sample.ampEnv.sustainPct must be an unsigned integer
+/runtimeConfig/instruments/0/sample/filter|unknown key|reject: runtimeConfig.instruments[0].sample.filter.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/instruments/0/sample/filter/cutoffHz|missing|accept
+/runtimeConfig/instruments/0/sample/filter/cutoffHz|wrong type|reject: runtimeConfig.instruments[0].sample.filter.cutoffHz must be an unsigned integer
+/runtimeConfig/instruments/0/sample/filter/envAmountPct|missing|accept
+/runtimeConfig/instruments/0/sample/filter/envAmountPct|wrong type|reject: runtimeConfig.instruments[0].sample.filter.envAmountPct must be a signed integer
+/runtimeConfig/instruments/0/sample/filter/keyTrackingPct|missing|accept
+/runtimeConfig/instruments/0/sample/filter/keyTrackingPct|wrong type|reject: runtimeConfig.instruments[0].sample.filter.keyTrackingPct must be an unsigned integer
+/runtimeConfig/instruments/0/sample/filter/resonance|missing|accept
+/runtimeConfig/instruments/0/sample/filter/resonance|wrong type|reject: runtimeConfig.instruments[0].sample.filter.resonance must be an unsigned integer
+/runtimeConfig/instruments/0/sample/filter/type|missing|accept
+/runtimeConfig/instruments/0/sample/filter/type|wrong type|reject: runtimeConfig.instruments[0].sample.filter.type must be a string enum
+/runtimeConfig/instruments/0/sample/filterEnv|unknown key|reject: runtimeConfig.instruments[0].sample.filterEnv.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/instruments/0/sample/filterEnv/attackMs|missing|accept
+/runtimeConfig/instruments/0/sample/filterEnv/attackMs|wrong type|reject: runtimeConfig.instruments[0].sample.filterEnv.attackMs must be an unsigned integer
+/runtimeConfig/instruments/0/sample/filterEnv/decayMs|missing|accept
+/runtimeConfig/instruments/0/sample/filterEnv/decayMs|wrong type|reject: runtimeConfig.instruments[0].sample.filterEnv.decayMs must be an unsigned integer
+/runtimeConfig/instruments/0/sample/filterEnv/releaseMs|missing|accept
+/runtimeConfig/instruments/0/sample/filterEnv/releaseMs|wrong type|reject: runtimeConfig.instruments[0].sample.filterEnv.releaseMs must be an unsigned integer
+/runtimeConfig/instruments/0/sample/filterEnv/sustainPct|missing|accept
+/runtimeConfig/instruments/0/sample/filterEnv/sustainPct|wrong type|reject: runtimeConfig.instruments[0].sample.filterEnv.sustainPct must be an unsigned integer
+/runtimeConfig/instruments/0/sample/slots/0|unknown key|reject: runtimeConfig.instruments[0].sample.slots[0].corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/instruments/0/sample/slots/0/loop|missing|accept
+/runtimeConfig/instruments/0/sample/slots/0/loop|wrong type|reject: runtimeConfig.instruments[0].sample.slots[0].loop must be a string enum
+/runtimeConfig/instruments/0/sample/slots/0/loopEndPct|missing|accept
+/runtimeConfig/instruments/0/sample/slots/0/loopEndPct|wrong type|reject: runtimeConfig.instruments[0].sample.slots[0].loopEndPct must be an unsigned integer
+/runtimeConfig/instruments/0/sample/slots/0/loopFadeMs|missing|accept
+/runtimeConfig/instruments/0/sample/slots/0/loopFadeMs|wrong type|reject: runtimeConfig.instruments[0].sample.slots[0].loopFadeMs must be an unsigned integer
+/runtimeConfig/instruments/0/sample/slots/0/loopStartPct|missing|accept
+/runtimeConfig/instruments/0/sample/slots/0/loopStartPct|wrong type|reject: runtimeConfig.instruments[0].sample.slots[0].loopStartPct must be an unsigned integer
+/runtimeConfig/instruments/0/sample/slots/0/path|missing|accept
+/runtimeConfig/instruments/0/sample/slots/0/path|wrong type|reject: $.runtimeConfig.instruments[0].sample.slots[0].path must be a safe relative WAV path
+/runtimeConfig/instruments/0/sample/slots/0/startPct|missing|accept
+/runtimeConfig/instruments/0/sample/slots/0/startPct|wrong type|reject: runtimeConfig.instruments[0].sample.slots[0].startPct must be an unsigned integer
+/runtimeConfig/instruments/0/sample/velocityLevels|unknown key|reject: runtimeConfig.instruments[0].sample.velocityLevels.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/instruments/0/sample/velocityLevels/high|missing|accept
+/runtimeConfig/instruments/0/sample/velocityLevels/high|wrong type|reject: runtimeConfig.instruments[0].sample.velocityLevels.high must be an unsigned integer
+/runtimeConfig/instruments/0/sample/velocityLevels/low|missing|accept
+/runtimeConfig/instruments/0/sample/velocityLevels/low|wrong type|reject: runtimeConfig.instruments[0].sample.velocityLevels.low must be an unsigned integer
+/runtimeConfig/instruments/0/sample/velocityLevels/medium|missing|accept
+/runtimeConfig/instruments/0/sample/velocityLevels/medium|wrong type|reject: runtimeConfig.instruments[0].sample.velocityLevels.medium must be an unsigned integer
+/runtimeConfig/instruments/0/synth|unknown key|reject: runtimeConfig.instruments[0].synth.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/instruments/0/synth/amp|missing|accept
+/runtimeConfig/instruments/0/synth/amp|wrong type|reject: runtimeConfig.instruments[0].synth.amp must be an object
+/runtimeConfig/instruments/0/synth/ampEnv|missing|accept
+/runtimeConfig/instruments/0/synth/ampEnv|wrong type|reject: runtimeConfig.instruments[0].synth.ampEnv must be an object
+/runtimeConfig/instruments/0/synth/filter|missing|accept
+/runtimeConfig/instruments/0/synth/filter|wrong type|reject: runtimeConfig.instruments[0].synth.filter must be an object
+/runtimeConfig/instruments/0/synth/filterEnv|missing|accept
+/runtimeConfig/instruments/0/synth/filterEnv|wrong type|reject: runtimeConfig.instruments[0].synth.filterEnv must be an object
+/runtimeConfig/instruments/0/synth/osc1|missing|accept
+/runtimeConfig/instruments/0/synth/osc1|wrong type|reject: runtimeConfig.instruments[0].synth.osc1 must be an object
+/runtimeConfig/instruments/0/synth/osc2|missing|accept
+/runtimeConfig/instruments/0/synth/osc2|wrong type|reject: runtimeConfig.instruments[0].synth.osc2 must be an object
+/runtimeConfig/instruments/0/synth/amp|unknown key|reject: runtimeConfig.instruments[0].synth.amp.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/instruments/0/synth/amp/gainPct|missing|accept
+/runtimeConfig/instruments/0/synth/amp/gainPct|wrong type|reject: configuration.runtimeConfig.instruments[0].synth.amp.gainPct must be an unsigned integer
+/runtimeConfig/instruments/0/synth/amp/velocitySensitivityPct|missing|accept
+/runtimeConfig/instruments/0/synth/amp/velocitySensitivityPct|wrong type|reject: configuration.runtimeConfig.instruments[0].synth.amp.velocitySensitivityPct must be an unsigned integer
+/runtimeConfig/instruments/0/synth/ampEnv|unknown key|reject: runtimeConfig.instruments[0].synth.ampEnv.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/instruments/0/synth/ampEnv/attackMs|missing|accept
+/runtimeConfig/instruments/0/synth/ampEnv/attackMs|wrong type|reject: runtimeConfig.instruments[0].synth.ampEnv.attackMs must be an unsigned integer
+/runtimeConfig/instruments/0/synth/ampEnv/decayMs|missing|accept
+/runtimeConfig/instruments/0/synth/ampEnv/decayMs|wrong type|reject: runtimeConfig.instruments[0].synth.ampEnv.decayMs must be an unsigned integer
+/runtimeConfig/instruments/0/synth/ampEnv/releaseMs|missing|accept
+/runtimeConfig/instruments/0/synth/ampEnv/releaseMs|wrong type|reject: runtimeConfig.instruments[0].synth.ampEnv.releaseMs must be an unsigned integer
+/runtimeConfig/instruments/0/synth/ampEnv/sustainPct|missing|accept
+/runtimeConfig/instruments/0/synth/ampEnv/sustainPct|wrong type|reject: runtimeConfig.instruments[0].synth.ampEnv.sustainPct must be an unsigned integer
+/runtimeConfig/instruments/0/synth/filter|unknown key|reject: runtimeConfig.instruments[0].synth.filter.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/instruments/0/synth/filter/cutoffHz|missing|accept
+/runtimeConfig/instruments/0/synth/filter/cutoffHz|wrong type|reject: runtimeConfig.instruments[0].synth.filter.cutoffHz must be an unsigned integer
+/runtimeConfig/instruments/0/synth/filter/envAmountPct|missing|accept
+/runtimeConfig/instruments/0/synth/filter/envAmountPct|wrong type|reject: runtimeConfig.instruments[0].synth.filter.envAmountPct must be a signed integer
+/runtimeConfig/instruments/0/synth/filter/keyTrackingPct|missing|accept
+/runtimeConfig/instruments/0/synth/filter/keyTrackingPct|wrong type|reject: runtimeConfig.instruments[0].synth.filter.keyTrackingPct must be an unsigned integer
+/runtimeConfig/instruments/0/synth/filter/resonance|missing|accept
+/runtimeConfig/instruments/0/synth/filter/resonance|wrong type|reject: runtimeConfig.instruments[0].synth.filter.resonance must be an unsigned integer
+/runtimeConfig/instruments/0/synth/filter/type|missing|accept
+/runtimeConfig/instruments/0/synth/filter/type|wrong type|reject: runtimeConfig.instruments[0].synth.filter.type must be a string enum
+/runtimeConfig/instruments/0/synth/filterEnv|unknown key|reject: runtimeConfig.instruments[0].synth.filterEnv.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/instruments/0/synth/filterEnv/attackMs|missing|accept
+/runtimeConfig/instruments/0/synth/filterEnv/attackMs|wrong type|reject: runtimeConfig.instruments[0].synth.filterEnv.attackMs must be an unsigned integer
+/runtimeConfig/instruments/0/synth/filterEnv/decayMs|missing|accept
+/runtimeConfig/instruments/0/synth/filterEnv/decayMs|wrong type|reject: runtimeConfig.instruments[0].synth.filterEnv.decayMs must be an unsigned integer
+/runtimeConfig/instruments/0/synth/filterEnv/releaseMs|missing|accept
+/runtimeConfig/instruments/0/synth/filterEnv/releaseMs|wrong type|reject: runtimeConfig.instruments[0].synth.filterEnv.releaseMs must be an unsigned integer
+/runtimeConfig/instruments/0/synth/filterEnv/sustainPct|missing|accept
+/runtimeConfig/instruments/0/synth/filterEnv/sustainPct|wrong type|reject: runtimeConfig.instruments[0].synth.filterEnv.sustainPct must be an unsigned integer
+/runtimeConfig/instruments/0/synth/osc1|unknown key|reject: runtimeConfig.instruments[0].synth.osc1.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/instruments/0/synth/osc1/detuneCents|missing|accept
+/runtimeConfig/instruments/0/synth/osc1/detuneCents|wrong type|reject: runtimeConfig.instruments[0].synth.osc1.detuneCents must be a signed integer
+/runtimeConfig/instruments/0/synth/osc1/levelPct|missing|accept
+/runtimeConfig/instruments/0/synth/osc1/levelPct|wrong type|reject: runtimeConfig.instruments[0].synth.osc1.levelPct must be a signed integer
+/runtimeConfig/instruments/0/synth/osc1/octave|missing|accept
+/runtimeConfig/instruments/0/synth/osc1/octave|wrong type|reject: runtimeConfig.instruments[0].synth.osc1.octave must be a signed integer
+/runtimeConfig/instruments/0/synth/osc1/pulseWidthPct|missing|accept
+/runtimeConfig/instruments/0/synth/osc1/pulseWidthPct|wrong type|reject: runtimeConfig.instruments[0].synth.osc1.pulseWidthPct must be a signed integer
+/runtimeConfig/instruments/0/synth/osc1/waveform|missing|accept
+/runtimeConfig/instruments/0/synth/osc1/waveform|wrong type|reject: runtimeConfig.instruments[0].synth.osc1.waveform must be a string enum
+/runtimeConfig/instruments/0/synth/osc2|unknown key|reject: runtimeConfig.instruments[0].synth.osc2.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/instruments/0/synth/osc2/detuneCents|missing|accept
+/runtimeConfig/instruments/0/synth/osc2/detuneCents|wrong type|reject: runtimeConfig.instruments[0].synth.osc2.detuneCents must be a signed integer
+/runtimeConfig/instruments/0/synth/osc2/levelPct|missing|accept
+/runtimeConfig/instruments/0/synth/osc2/levelPct|wrong type|reject: runtimeConfig.instruments[0].synth.osc2.levelPct must be a signed integer
+/runtimeConfig/instruments/0/synth/osc2/octave|missing|accept
+/runtimeConfig/instruments/0/synth/osc2/octave|wrong type|reject: runtimeConfig.instruments[0].synth.osc2.octave must be a signed integer
+/runtimeConfig/instruments/0/synth/osc2/pulseWidthPct|missing|accept
+/runtimeConfig/instruments/0/synth/osc2/pulseWidthPct|wrong type|reject: runtimeConfig.instruments[0].synth.osc2.pulseWidthPct must be a signed integer
+/runtimeConfig/instruments/0/synth/osc2/waveform|missing|accept
+/runtimeConfig/instruments/0/synth/osc2/waveform|wrong type|reject: runtimeConfig.instruments[0].synth.osc2.waveform must be a string enum
+/runtimeConfig/instruments/0/tileStamp|unknown key|reject: runtimeConfig.instruments[0].tileStamp.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/instruments/0/tileStamp/level|missing|accept
+/runtimeConfig/instruments/0/tileStamp/level|wrong type|reject: runtimeConfig.instruments[0].tileStamp.level has unknown value `corpus`
+/runtimeConfig/instruments/0/tileStamp/tuneCents|missing|accept
+/runtimeConfig/instruments/0/tileStamp/tuneCents|wrong type|reject: runtimeConfig.instruments[0].tileStamp.tuneCents must be a signed integer
+/runtimeConfig/instruments/0/tileStamp/tuneSemis|missing|accept
+/runtimeConfig/instruments/0/tileStamp/tuneSemis|wrong type|reject: runtimeConfig.instruments[0].tileStamp.tuneSemis must be a signed integer
+/runtimeConfig/layers/0|unknown key|reject: runtimeConfig.layers[0].corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/layers/0/autoName|missing|accept
+/runtimeConfig/layers/0/autoName|wrong type|reject: configuration.runtimeConfig.layers[0].autoName must be a boolean
+/runtimeConfig/layers/0/build|missing|accept
+/runtimeConfig/layers/0/build|wrong type|reject: runtimeConfig.layers[0].build must be an object
+/runtimeConfig/layers/0/link|missing|accept
+/runtimeConfig/layers/0/link|wrong type|reject: runtimeConfig.layers[0].link must be an object
+/runtimeConfig/layers/0/name|missing|accept
+/runtimeConfig/layers/0/name|wrong type|reject: runtimeConfig.layers[0].name must be a string
+/runtimeConfig/layers/0/paramMods|missing|accept
+/runtimeConfig/layers/0/paramMods|wrong type|reject: runtimeConfig.layers[0].paramMods must be an object
+/runtimeConfig/layers/0/build|unknown key|reject: $.runtimeConfig.layers[0].build.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/layers/0/build/behaviorConfig|missing|accept
+/runtimeConfig/layers/0/build/behaviorConfig|wrong type|reject: runtimeConfig.layers[0].build.behaviorConfig must be an object or null
+/runtimeConfig/layers/0/build/behaviorConfigHistory|missing|accept
+/runtimeConfig/layers/0/build/behaviorConfigHistory|wrong type|reject: runtimeConfig.layers[0].build.behaviorConfigHistory must be an object or null
+/runtimeConfig/layers/0/build/behaviorId|missing|accept
+/runtimeConfig/layers/0/build/behaviorId|wrong type|reject: runtimeConfig.layers[0].build.behaviorId must be a string
+/runtimeConfig/layers/0/build/savedState|missing|accept
+/runtimeConfig/layers/0/build/savedState|wrong type|reject: runtimeConfig.layers[0].build.savedState must be an object or null
+/runtimeConfig/layers/0/build/seeded|missing|accept
+/runtimeConfig/layers/0/build/seeded|wrong type|reject: configuration.runtimeConfig.layers[0].build.seeded must be a boolean
+/runtimeConfig/layers/0/build/stepRate|missing|accept
+/runtimeConfig/layers/0/build/stepRate|wrong type|reject: runtimeConfig.layers[0].build.stepRate must be a string enum
+/runtimeConfig/layers/0/build/behaviorConfigHistory|unknown key|reject: runtimeConfig.layers[0].build.behaviorConfigHistory.corpusUnknownKey must be an object or null
+/runtimeConfig/layers/0/build/behaviorConfigHistory/life|missing|accept
+/runtimeConfig/layers/0/build/behaviorConfigHistory/life|wrong type|reject: runtimeConfig.layers[0].build.behaviorConfigHistory.life must be an object or null
+/runtimeConfig/layers/0/build/behaviorConfigHistory/life|unknown key|accept
+/runtimeConfig/layers/0/build/behaviorConfigHistory/life/gliderSpawnInterval|missing|accept
+/runtimeConfig/layers/0/build/behaviorConfigHistory/life/gliderSpawnInterval|wrong type|accept
+/runtimeConfig/layers/0/build/behaviorConfigHistory/life/randomCellsPerTick|missing|accept
+/runtimeConfig/layers/0/build/behaviorConfigHistory/life/randomCellsPerTick|wrong type|accept
+/runtimeConfig/layers/0/build/behaviorConfigHistory/life/randomTickInterval|missing|accept
+/runtimeConfig/layers/0/build/behaviorConfigHistory/life/randomTickInterval|wrong type|accept
+/runtimeConfig/layers/0/build/behaviorConfigHistory/life/spawnStep|missing|accept
+/runtimeConfig/layers/0/build/behaviorConfigHistory/life/spawnStep|wrong type|accept
+/runtimeConfig/layers/0/build/savedState|unknown key|accept
+/runtimeConfig/layers/0/build/savedState/cells|missing|accept
+/runtimeConfig/layers/0/build/savedState/cells|wrong type|accept
+/runtimeConfig/layers/0/build/savedState/gliderSpawnInterval|missing|accept
+/runtimeConfig/layers/0/build/savedState/gliderSpawnInterval|wrong type|accept
+/runtimeConfig/layers/0/build/savedState/height|missing|accept
+/runtimeConfig/layers/0/build/savedState/height|wrong type|accept
+/runtimeConfig/layers/0/build/savedState/randomCellsPerTick|missing|accept
+/runtimeConfig/layers/0/build/savedState/randomCellsPerTick|wrong type|accept
+/runtimeConfig/layers/0/build/savedState/randomTickInterval|missing|accept
+/runtimeConfig/layers/0/build/savedState/randomTickInterval|wrong type|accept
+/runtimeConfig/layers/0/build/savedState/spawnStep|missing|accept
+/runtimeConfig/layers/0/build/savedState/spawnStep|wrong type|accept
+/runtimeConfig/layers/0/build/savedState/triggerTypes|missing|accept
+/runtimeConfig/layers/0/build/savedState/triggerTypes|wrong type|accept
+/runtimeConfig/layers/0/build/savedState/width|missing|accept
+/runtimeConfig/layers/0/build/savedState/width|wrong type|accept
+/runtimeConfig/layers/0/link|unknown key|reject: runtimeConfig.layers[0].link.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/layers/0/link/arp|missing|accept
+/runtimeConfig/layers/0/link/arp|wrong type|reject: runtimeConfig.layers[0].link.arp must be an object
+/runtimeConfig/layers/0/link/liveInst|missing|accept
+/runtimeConfig/layers/0/link/liveInst|wrong type|reject: runtimeConfig.layers[0].link.liveInst is outside the supported range
+/runtimeConfig/layers/0/link/mapping|missing|accept
+/runtimeConfig/layers/0/link/mapping|wrong type|reject: runtimeConfig.layers[0].link.mapping must be an object
+/runtimeConfig/layers/0/link/notePreview|missing|accept
+/runtimeConfig/layers/0/link/notePreview|wrong type|reject: configuration.runtimeConfig.layers[0].link.notePreview must be a boolean
+/runtimeConfig/layers/0/link/pitch|missing|accept
+/runtimeConfig/layers/0/link/pitch|wrong type|reject: runtimeConfig.layers[0].link.pitch must be an object
+/runtimeConfig/layers/0/link/scanAxis|missing|accept
+/runtimeConfig/layers/0/link/scanAxis|wrong type|reject: runtimeConfig.layers[0].link.scanAxis must be a string enum
+/runtimeConfig/layers/0/link/scanDirection|missing|accept
+/runtimeConfig/layers/0/link/scanDirection|wrong type|reject: runtimeConfig.layers[0].link.scanDirection must be a string enum
+/runtimeConfig/layers/0/link/scanLanes|missing|accept
+/runtimeConfig/layers/0/link/scanLanes|wrong type|reject: runtimeConfig.layers[0].link.scanLanes must be a string enum
+/runtimeConfig/layers/0/link/scanMode|missing|accept
+/runtimeConfig/layers/0/link/scanMode|wrong type|reject: runtimeConfig.layers[0].link.scanMode must be a string enum
+/runtimeConfig/layers/0/link/scanSections|missing|accept
+/runtimeConfig/layers/0/link/scanSections|wrong type|reject: configuration.runtimeConfig.layers[0].link.scanSections must be an unsigned integer
+/runtimeConfig/layers/0/link/scanUnit|missing|accept
+/runtimeConfig/layers/0/link/scanUnit|wrong type|reject: runtimeConfig.layers[0].link.scanUnit must be a string enum
+/runtimeConfig/layers/0/link/seeded|missing|accept
+/runtimeConfig/layers/0/link/seeded|wrong type|reject: configuration.runtimeConfig.layers[0].link.seeded must be a boolean
+/runtimeConfig/layers/0/link/triggerProbabilityHighPct|missing|accept
+/runtimeConfig/layers/0/link/triggerProbabilityHighPct|wrong type|reject: runtimeConfig.layers[0].link.triggerProbabilityHighPct must be an unsigned integer
+/runtimeConfig/layers/0/link/triggerProbabilityLowPct|missing|accept
+/runtimeConfig/layers/0/link/triggerProbabilityLowPct|wrong type|reject: runtimeConfig.layers[0].link.triggerProbabilityLowPct must be an unsigned integer
+/runtimeConfig/layers/0/link/triggerProbabilityMap|missing|accept
+/runtimeConfig/layers/0/link/triggerProbabilityMap|wrong type|reject: runtimeConfig.layers[0].link.triggerProbabilityMap must be an array
+/runtimeConfig/layers/0/link/triggerProbabilityMode|missing|accept
+/runtimeConfig/layers/0/link/triggerProbabilityMode|wrong type|reject: runtimeConfig.layers[0].link.triggerProbabilityMode must be a string enum
+/runtimeConfig/layers/0/link/triggerProbabilityNoteOffs|missing|accept
+/runtimeConfig/layers/0/link/triggerProbabilityNoteOffs|wrong type|reject: configuration.runtimeConfig.layers[0].link.triggerProbabilityNoteOffs must be a boolean
+/runtimeConfig/layers/0/link/x|missing|accept
+/runtimeConfig/layers/0/link/x|wrong type|reject: runtimeConfig.layers[0].link.x must be an object
+/runtimeConfig/layers/0/link/y|missing|accept
+/runtimeConfig/layers/0/link/y|wrong type|reject: runtimeConfig.layers[0].link.y must be an object
+/runtimeConfig/layers/0/link/arp|unknown key|reject: runtimeConfig.layers[0].link.arp.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/layers/0/link/arp/gatePct|missing|accept
+/runtimeConfig/layers/0/link/arp/gatePct|wrong type|reject: runtimeConfig.layers[0].link.arp.gatePct must be a signed integer
+/runtimeConfig/layers/0/link/arp/mode|missing|accept
+/runtimeConfig/layers/0/link/arp/mode|wrong type|reject: runtimeConfig.layers[0].link.arp.mode must be a string enum
+/runtimeConfig/layers/0/link/arp/octaveSpread|missing|accept
+/runtimeConfig/layers/0/link/arp/octaveSpread|wrong type|reject: runtimeConfig.layers[0].link.arp.octaveSpread must be a signed integer
+/runtimeConfig/layers/0/link/arp/speed|missing|accept
+/runtimeConfig/layers/0/link/arp/speed|wrong type|reject: runtimeConfig.layers[0].link.arp.speed must be a string enum
+/runtimeConfig/layers/0/link/arp/timing|missing|accept
+/runtimeConfig/layers/0/link/arp/timing|wrong type|reject: runtimeConfig.layers[0].link.arp.timing must be a string enum
+/runtimeConfig/layers/0/link/mapping|unknown key|reject: runtimeConfig.layers[0].link.mapping.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/layers/0/link/mapping/activate|missing|accept
+/runtimeConfig/layers/0/link/mapping/activate|wrong type|reject: runtimeConfig.layers[0].link.mapping.activate must be an object
+/runtimeConfig/layers/0/link/mapping/deactivate|missing|accept
+/runtimeConfig/layers/0/link/mapping/deactivate|wrong type|reject: runtimeConfig.layers[0].link.mapping.deactivate must be an object
+/runtimeConfig/layers/0/link/mapping/stable|missing|accept
+/runtimeConfig/layers/0/link/mapping/stable|wrong type|reject: runtimeConfig.layers[0].link.mapping.stable must be an object
+/runtimeConfig/layers/0/link/mapping/activate|unknown key|reject: runtimeConfig.layers[0].link.mapping.activate.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/layers/0/link/mapping/activate/action|missing|accept
+/runtimeConfig/layers/0/link/mapping/activate/action|wrong type|reject: runtimeConfig.layers[0].link.mapping.activate.action must be a string enum
+/runtimeConfig/layers/0/link/mapping/activate/delay|missing|accept
+/runtimeConfig/layers/0/link/mapping/activate/delay|wrong type|reject: runtimeConfig.layers[0].link.mapping.activate.delay must be a string enum
+/runtimeConfig/layers/0/link/mapping/activate/retriggerCount|missing|accept
+/runtimeConfig/layers/0/link/mapping/activate/retriggerCount|wrong type|reject: configuration.runtimeConfig.layers[0].link.mapping.activate.retriggerCount must be an unsigned integer
+/runtimeConfig/layers/0/link/mapping/activate/slot|missing|accept
+/runtimeConfig/layers/0/link/mapping/activate/slot|wrong type|reject: runtimeConfig.layers[0].link.mapping.activate.slot is outside the supported range
+/runtimeConfig/layers/0/link/mapping/deactivate|unknown key|reject: runtimeConfig.layers[0].link.mapping.deactivate.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/layers/0/link/mapping/deactivate/action|missing|accept
+/runtimeConfig/layers/0/link/mapping/deactivate/action|wrong type|reject: runtimeConfig.layers[0].link.mapping.deactivate.action must be a string enum
+/runtimeConfig/layers/0/link/mapping/deactivate/delay|missing|accept
+/runtimeConfig/layers/0/link/mapping/deactivate/delay|wrong type|reject: runtimeConfig.layers[0].link.mapping.deactivate.delay must be a string enum
+/runtimeConfig/layers/0/link/mapping/deactivate/retriggerCount|missing|accept
+/runtimeConfig/layers/0/link/mapping/deactivate/retriggerCount|wrong type|reject: configuration.runtimeConfig.layers[0].link.mapping.deactivate.retriggerCount must be an unsigned integer
+/runtimeConfig/layers/0/link/mapping/deactivate/slot|missing|accept
+/runtimeConfig/layers/0/link/mapping/deactivate/slot|wrong type|reject: runtimeConfig.layers[0].link.mapping.deactivate.slot is outside the supported range
+/runtimeConfig/layers/0/link/mapping/stable|unknown key|reject: runtimeConfig.layers[0].link.mapping.stable.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/layers/0/link/mapping/stable/action|missing|accept
+/runtimeConfig/layers/0/link/mapping/stable/action|wrong type|reject: runtimeConfig.layers[0].link.mapping.stable.action must be a string enum
+/runtimeConfig/layers/0/link/mapping/stable/delay|missing|accept
+/runtimeConfig/layers/0/link/mapping/stable/delay|wrong type|reject: runtimeConfig.layers[0].link.mapping.stable.delay must be a string enum
+/runtimeConfig/layers/0/link/mapping/stable/retriggerCount|missing|accept
+/runtimeConfig/layers/0/link/mapping/stable/retriggerCount|wrong type|reject: configuration.runtimeConfig.layers[0].link.mapping.stable.retriggerCount must be an unsigned integer
+/runtimeConfig/layers/0/link/mapping/stable/slot|missing|accept
+/runtimeConfig/layers/0/link/mapping/stable/slot|wrong type|reject: runtimeConfig.layers[0].link.mapping.stable.slot is outside the supported range
+/runtimeConfig/layers/0/link/pitch|unknown key|reject: runtimeConfig.layers[0].link.pitch.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/layers/0/link/pitch/highestNote|missing|accept
+/runtimeConfig/layers/0/link/pitch/highestNote|wrong type|reject: runtimeConfig.layers[0].link.pitch.highestNote must be an unsigned integer
+/runtimeConfig/layers/0/link/pitch/lowestNote|missing|accept
+/runtimeConfig/layers/0/link/pitch/lowestNote|wrong type|reject: runtimeConfig.layers[0].link.pitch.lowestNote must be an unsigned integer
+/runtimeConfig/layers/0/link/pitch/outOfRange|missing|accept
+/runtimeConfig/layers/0/link/pitch/outOfRange|wrong type|reject: runtimeConfig.layers[0].link.pitch.outOfRange must be a string enum
+/runtimeConfig/layers/0/link/pitch/root|missing|accept
+/runtimeConfig/layers/0/link/pitch/root|wrong type|reject: runtimeConfig.layers[0].link.pitch.root must be a string enum
+/runtimeConfig/layers/0/link/pitch/scale|missing|accept
+/runtimeConfig/layers/0/link/pitch/scale|wrong type|reject: runtimeConfig.layers[0].link.pitch.scale must be a string enum
+/runtimeConfig/layers/0/link/pitch/startingNote|missing|accept
+/runtimeConfig/layers/0/link/pitch/startingNote|wrong type|reject: runtimeConfig.layers[0].link.pitch.startingNote must be an unsigned integer
+/runtimeConfig/layers/0/link/x|unknown key|reject: runtimeConfig.layers[0].link.x.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/layers/0/link/x/filterCutoff|missing|accept
+/runtimeConfig/layers/0/link/x/filterCutoff|wrong type|reject: runtimeConfig.layers[0].link.x.filterCutoff must be an object
+/runtimeConfig/layers/0/link/x/filterResonance|missing|accept
+/runtimeConfig/layers/0/link/x/filterResonance|wrong type|reject: runtimeConfig.layers[0].link.x.filterResonance must be an object
+/runtimeConfig/layers/0/link/x/pitch|missing|accept
+/runtimeConfig/layers/0/link/x/pitch|wrong type|reject: runtimeConfig.layers[0].link.x.pitch must be an object
+/runtimeConfig/layers/0/link/x/velocity|missing|accept
+/runtimeConfig/layers/0/link/x/velocity|wrong type|reject: runtimeConfig.layers[0].link.x.velocity must be an object
+/runtimeConfig/layers/0/link/x/filterCutoff|unknown key|reject: runtimeConfig.layers[0].link.x.filterCutoff.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/layers/0/link/x/filterCutoff/curve|missing|accept
+/runtimeConfig/layers/0/link/x/filterCutoff/curve|wrong type|reject: runtimeConfig.layers[0].link.x.filterCutoff.curve must be a string enum
+/runtimeConfig/layers/0/link/x/filterCutoff/enabled|missing|accept
+/runtimeConfig/layers/0/link/x/filterCutoff/enabled|wrong type|reject: configuration.runtimeConfig.layers[0].link.x.filterCutoff.enabled must be a boolean
+/runtimeConfig/layers/0/link/x/filterCutoff/from|missing|accept
+/runtimeConfig/layers/0/link/x/filterCutoff/from|wrong type|reject: runtimeConfig.layers[0].link.x.filterCutoff.from must be an unsigned integer
+/runtimeConfig/layers/0/link/x/filterCutoff/gridOffset|missing|accept
+/runtimeConfig/layers/0/link/x/filterCutoff/gridOffset|wrong type|reject: runtimeConfig.layers[0].link.x.filterCutoff.gridOffset must be a signed integer
+/runtimeConfig/layers/0/link/x/filterCutoff/to|missing|accept
+/runtimeConfig/layers/0/link/x/filterCutoff/to|wrong type|reject: runtimeConfig.layers[0].link.x.filterCutoff.to must be an unsigned integer
+/runtimeConfig/layers/0/link/x/filterResonance|unknown key|reject: runtimeConfig.layers[0].link.x.filterResonance.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/layers/0/link/x/filterResonance/curve|missing|accept
+/runtimeConfig/layers/0/link/x/filterResonance/curve|wrong type|reject: runtimeConfig.layers[0].link.x.filterResonance.curve must be a string enum
+/runtimeConfig/layers/0/link/x/filterResonance/enabled|missing|accept
+/runtimeConfig/layers/0/link/x/filterResonance/enabled|wrong type|reject: configuration.runtimeConfig.layers[0].link.x.filterResonance.enabled must be a boolean
+/runtimeConfig/layers/0/link/x/filterResonance/from|missing|accept
+/runtimeConfig/layers/0/link/x/filterResonance/from|wrong type|reject: runtimeConfig.layers[0].link.x.filterResonance.from must be an unsigned integer
+/runtimeConfig/layers/0/link/x/filterResonance/gridOffset|missing|accept
+/runtimeConfig/layers/0/link/x/filterResonance/gridOffset|wrong type|reject: runtimeConfig.layers[0].link.x.filterResonance.gridOffset must be a signed integer
+/runtimeConfig/layers/0/link/x/filterResonance/to|missing|accept
+/runtimeConfig/layers/0/link/x/filterResonance/to|wrong type|reject: runtimeConfig.layers[0].link.x.filterResonance.to must be an unsigned integer
+/runtimeConfig/layers/0/link/x/pitch|unknown key|reject: runtimeConfig.layers[0].link.x.pitch.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/layers/0/link/x/pitch/enabled|missing|accept
+/runtimeConfig/layers/0/link/x/pitch/enabled|wrong type|reject: configuration.runtimeConfig.layers[0].link.x.pitch.enabled must be a boolean
+/runtimeConfig/layers/0/link/x/pitch/restartEachSection|missing|accept
+/runtimeConfig/layers/0/link/x/pitch/restartEachSection|wrong type|reject: runtimeConfig.layers[0].link.x.pitch.restartEachSection must be a boolean
+/runtimeConfig/layers/0/link/x/pitch/steps|missing|accept
+/runtimeConfig/layers/0/link/x/pitch/steps|wrong type|reject: runtimeConfig.layers[0].link.x.pitch.steps must be a signed integer
+/runtimeConfig/layers/0/link/x/velocity|unknown key|reject: runtimeConfig.layers[0].link.x.velocity.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/layers/0/link/x/velocity/curve|missing|accept
+/runtimeConfig/layers/0/link/x/velocity/curve|wrong type|reject: runtimeConfig.layers[0].link.x.velocity.curve must be a string enum
+/runtimeConfig/layers/0/link/x/velocity/enabled|missing|accept
+/runtimeConfig/layers/0/link/x/velocity/enabled|wrong type|reject: configuration.runtimeConfig.layers[0].link.x.velocity.enabled must be a boolean
+/runtimeConfig/layers/0/link/x/velocity/from|missing|accept
+/runtimeConfig/layers/0/link/x/velocity/from|wrong type|reject: runtimeConfig.layers[0].link.x.velocity.from must be an unsigned integer
+/runtimeConfig/layers/0/link/x/velocity/gridOffset|missing|accept
+/runtimeConfig/layers/0/link/x/velocity/gridOffset|wrong type|reject: runtimeConfig.layers[0].link.x.velocity.gridOffset must be a signed integer
+/runtimeConfig/layers/0/link/x/velocity/to|missing|accept
+/runtimeConfig/layers/0/link/x/velocity/to|wrong type|reject: runtimeConfig.layers[0].link.x.velocity.to must be an unsigned integer
+/runtimeConfig/layers/0/link/y|unknown key|reject: runtimeConfig.layers[0].link.y.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/layers/0/link/y/filterCutoff|missing|accept
+/runtimeConfig/layers/0/link/y/filterCutoff|wrong type|reject: runtimeConfig.layers[0].link.y.filterCutoff must be an object
+/runtimeConfig/layers/0/link/y/filterResonance|missing|accept
+/runtimeConfig/layers/0/link/y/filterResonance|wrong type|reject: runtimeConfig.layers[0].link.y.filterResonance must be an object
+/runtimeConfig/layers/0/link/y/pitch|missing|accept
+/runtimeConfig/layers/0/link/y/pitch|wrong type|reject: runtimeConfig.layers[0].link.y.pitch must be an object
+/runtimeConfig/layers/0/link/y/velocity|missing|accept
+/runtimeConfig/layers/0/link/y/velocity|wrong type|reject: runtimeConfig.layers[0].link.y.velocity must be an object
+/runtimeConfig/layers/0/link/y/filterCutoff|unknown key|reject: runtimeConfig.layers[0].link.y.filterCutoff.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/layers/0/link/y/filterCutoff/curve|missing|accept
+/runtimeConfig/layers/0/link/y/filterCutoff/curve|wrong type|reject: runtimeConfig.layers[0].link.y.filterCutoff.curve must be a string enum
+/runtimeConfig/layers/0/link/y/filterCutoff/enabled|missing|accept
+/runtimeConfig/layers/0/link/y/filterCutoff/enabled|wrong type|reject: configuration.runtimeConfig.layers[0].link.y.filterCutoff.enabled must be a boolean
+/runtimeConfig/layers/0/link/y/filterCutoff/from|missing|accept
+/runtimeConfig/layers/0/link/y/filterCutoff/from|wrong type|reject: runtimeConfig.layers[0].link.y.filterCutoff.from must be an unsigned integer
+/runtimeConfig/layers/0/link/y/filterCutoff/gridOffset|missing|accept
+/runtimeConfig/layers/0/link/y/filterCutoff/gridOffset|wrong type|reject: runtimeConfig.layers[0].link.y.filterCutoff.gridOffset must be a signed integer
+/runtimeConfig/layers/0/link/y/filterCutoff/to|missing|accept
+/runtimeConfig/layers/0/link/y/filterCutoff/to|wrong type|reject: runtimeConfig.layers[0].link.y.filterCutoff.to must be an unsigned integer
+/runtimeConfig/layers/0/link/y/filterResonance|unknown key|reject: runtimeConfig.layers[0].link.y.filterResonance.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/layers/0/link/y/filterResonance/curve|missing|accept
+/runtimeConfig/layers/0/link/y/filterResonance/curve|wrong type|reject: runtimeConfig.layers[0].link.y.filterResonance.curve must be a string enum
+/runtimeConfig/layers/0/link/y/filterResonance/enabled|missing|accept
+/runtimeConfig/layers/0/link/y/filterResonance/enabled|wrong type|reject: configuration.runtimeConfig.layers[0].link.y.filterResonance.enabled must be a boolean
+/runtimeConfig/layers/0/link/y/filterResonance/from|missing|accept
+/runtimeConfig/layers/0/link/y/filterResonance/from|wrong type|reject: runtimeConfig.layers[0].link.y.filterResonance.from must be an unsigned integer
+/runtimeConfig/layers/0/link/y/filterResonance/gridOffset|missing|accept
+/runtimeConfig/layers/0/link/y/filterResonance/gridOffset|wrong type|reject: runtimeConfig.layers[0].link.y.filterResonance.gridOffset must be a signed integer
+/runtimeConfig/layers/0/link/y/filterResonance/to|missing|accept
+/runtimeConfig/layers/0/link/y/filterResonance/to|wrong type|reject: runtimeConfig.layers[0].link.y.filterResonance.to must be an unsigned integer
+/runtimeConfig/layers/0/link/y/pitch|unknown key|reject: runtimeConfig.layers[0].link.y.pitch.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/layers/0/link/y/pitch/enabled|missing|accept
+/runtimeConfig/layers/0/link/y/pitch/enabled|wrong type|reject: configuration.runtimeConfig.layers[0].link.y.pitch.enabled must be a boolean
+/runtimeConfig/layers/0/link/y/pitch/restartEachSection|missing|accept
+/runtimeConfig/layers/0/link/y/pitch/restartEachSection|wrong type|reject: runtimeConfig.layers[0].link.y.pitch.restartEachSection must be a boolean
+/runtimeConfig/layers/0/link/y/pitch/steps|missing|accept
+/runtimeConfig/layers/0/link/y/pitch/steps|wrong type|reject: runtimeConfig.layers[0].link.y.pitch.steps must be a signed integer
+/runtimeConfig/layers/0/link/y/velocity|unknown key|reject: runtimeConfig.layers[0].link.y.velocity.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/layers/0/link/y/velocity/curve|missing|accept
+/runtimeConfig/layers/0/link/y/velocity/curve|wrong type|reject: runtimeConfig.layers[0].link.y.velocity.curve must be a string enum
+/runtimeConfig/layers/0/link/y/velocity/enabled|missing|accept
+/runtimeConfig/layers/0/link/y/velocity/enabled|wrong type|reject: configuration.runtimeConfig.layers[0].link.y.velocity.enabled must be a boolean
+/runtimeConfig/layers/0/link/y/velocity/from|missing|accept
+/runtimeConfig/layers/0/link/y/velocity/from|wrong type|reject: runtimeConfig.layers[0].link.y.velocity.from must be an unsigned integer
+/runtimeConfig/layers/0/link/y/velocity/gridOffset|missing|accept
+/runtimeConfig/layers/0/link/y/velocity/gridOffset|wrong type|reject: runtimeConfig.layers[0].link.y.velocity.gridOffset must be a signed integer
+/runtimeConfig/layers/0/link/y/velocity/to|missing|accept
+/runtimeConfig/layers/0/link/y/velocity/to|wrong type|reject: runtimeConfig.layers[0].link.y.velocity.to must be an unsigned integer
+/runtimeConfig/layers/0/paramMods|unknown key|reject: runtimeConfig.layers[0].paramMods.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/layers/0/paramMods/x|missing|accept
+/runtimeConfig/layers/0/paramMods/x|wrong type|reject: runtimeConfig.layers[0].paramMods.x must be an array
+/runtimeConfig/layers/0/paramMods/y|missing|accept
+/runtimeConfig/layers/0/paramMods/y|wrong type|reject: runtimeConfig.layers[0].paramMods.y must be an array
+/runtimeConfig/linkLfos/0|unknown key|reject: runtimeConfig.linkLfos[0].corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/linkLfos/0/depthPct|missing|accept
+/runtimeConfig/linkLfos/0/depthPct|wrong type|reject: configuration.runtimeConfig.linkLfos[0].depthPct must be an unsigned integer
+/runtimeConfig/linkLfos/0/enabled|missing|accept
+/runtimeConfig/linkLfos/0/enabled|wrong type|reject: configuration.runtimeConfig.linkLfos[0].enabled must be a boolean
+/runtimeConfig/linkLfos/0/period|missing|accept
+/runtimeConfig/linkLfos/0/period|wrong type|reject: runtimeConfig.linkLfos[0].period must be a string enum
+/runtimeConfig/linkLfos/0/target|missing|accept
+/runtimeConfig/linkLfos/0/target|wrong type|reject: runtimeConfig.linkLfos[0].target must be an object
+/runtimeConfig/linkLfos/0/target|unknown key|reject: $.runtimeConfig.linkLfos[0].target.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/linkLfos/0/target/invert|missing|accept
+/runtimeConfig/linkLfos/0/target/invert|wrong type|reject: configuration.runtimeConfig.linkLfos[0].target.invert must be a boolean
+/runtimeConfig/linkLfos/0/target/key|missing|reject: runtimeConfig.linkLfos[0].target.key must be a string
+/runtimeConfig/linkLfos/0/target/key|wrong type|reject: runtimeConfig.linkLfos[0].target.key must be a string
+/runtimeConfig/linkLfos/0/target/kind|missing|reject: runtimeConfig.linkLfos[0].target must be numeric
+/runtimeConfig/linkLfos/0/target/kind|wrong type|reject: runtimeConfig.linkLfos[0].target.kind must be a string enum
+/runtimeConfig/linkLfos/0/target/label|missing|accept
+/runtimeConfig/linkLfos/0/target/label|wrong type|reject: runtimeConfig.linkLfos[0].target.label must be a string or null
+/runtimeConfig/linkLfos/0/target/max|missing|accept
+/runtimeConfig/linkLfos/0/target/max|wrong type|reject: runtimeConfig.linkLfos[0].target.max must be a number
+/runtimeConfig/linkLfos/0/target/min|missing|accept
+/runtimeConfig/linkLfos/0/target/min|wrong type|reject: runtimeConfig.linkLfos[0].target.min must be a number
+/runtimeConfig/linkLfos/0/target/step|missing|accept
+/runtimeConfig/linkLfos/0/target/step|wrong type|reject: runtimeConfig.linkLfos[0].target.step must be a number
+/runtimeConfig/midi|unknown key|reject: runtimeConfig.midi.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/midi/clockInEnabled|missing|reject: full config.runtimeConfig.midi.clockInEnabled is required
+/runtimeConfig/midi/clockInEnabled|wrong type|reject: runtimeConfig.midi.clockInEnabled must be a boolean
+/runtimeConfig/midi/clockOutEnabled|missing|reject: full config.runtimeConfig.midi.clockOutEnabled is required
+/runtimeConfig/midi/clockOutEnabled|wrong type|reject: runtimeConfig.midi.clockOutEnabled must be a boolean
+/runtimeConfig/midi/enabled|missing|reject: full config.runtimeConfig.midi.enabled is required
+/runtimeConfig/midi/enabled|wrong type|reject: configuration.runtimeConfig.midi.enabled must be a boolean
+/runtimeConfig/midi/inId|missing|reject: full config.runtimeConfig.midi.inId is required
+/runtimeConfig/midi/inId|wrong type|accept
+/runtimeConfig/midi/notesIn|missing|reject: full config.runtimeConfig.midi.notesIn is required
+/runtimeConfig/midi/notesIn|wrong type|reject: runtimeConfig.midi.notesIn must be a boolean
+/runtimeConfig/midi/notesInTranspose|missing|reject: full config.runtimeConfig.midi.notesInTranspose is required
+/runtimeConfig/midi/notesInTranspose|wrong type|reject: runtimeConfig.midi.notesInTranspose must be a boolean
+/runtimeConfig/midi/notesThru|missing|reject: full config.runtimeConfig.midi.notesThru is required
+/runtimeConfig/midi/notesThru|wrong type|reject: runtimeConfig.midi.notesThru must be a boolean
+/runtimeConfig/midi/outId|missing|reject: full config.runtimeConfig.midi.outId is required
+/runtimeConfig/midi/outId|wrong type|accept
+/runtimeConfig/midi/respondToStartStop|missing|reject: full config.runtimeConfig.midi.respondToStartStop is required
+/runtimeConfig/midi/respondToStartStop|wrong type|reject: runtimeConfig.midi.respondToStartStop must be a boolean
+/runtimeConfig/midi/sendInstruments|missing|reject: full config.runtimeConfig.midi.sendInstruments is required
+/runtimeConfig/midi/sendInstruments|wrong type|reject: runtimeConfig.midi.sendInstruments must be a string enum
+/runtimeConfig/midi/syncMode|missing|reject: full config.runtimeConfig.midi.syncMode is required
+/runtimeConfig/midi/syncMode|wrong type|reject: runtimeConfig.midi.syncMode must be a string enum
+/runtimeConfig/midiCcMappings/0|unknown key|reject: runtimeConfig.midiCcMappings[0].corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/midiCcMappings/0/cc|missing|accept
+/runtimeConfig/midiCcMappings/0/cc|wrong type|reject: runtimeConfig.midiCcMappings[0].cc must be an unsigned integer
+/runtimeConfig/midiCcMappings/0/channel|missing|accept
+/runtimeConfig/midiCcMappings/0/channel|wrong type|reject: configuration.runtimeConfig.midiCcMappings[0].channel must be an unsigned integer
+/runtimeConfig/midiCcMappings/0/target|missing|accept
+/runtimeConfig/midiCcMappings/0/target|wrong type|reject: runtimeConfig.midiCcMappings[0].target must be an object
+/runtimeConfig/midiCcMappings/0/target|unknown key|reject: $.runtimeConfig.midiCcMappings[0].target.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/midiCcMappings/0/target/invert|missing|accept
+/runtimeConfig/midiCcMappings/0/target/invert|wrong type|reject: configuration.runtimeConfig.midiCcMappings[0].target.invert must be a boolean
+/runtimeConfig/midiCcMappings/0/target/key|missing|reject: runtimeConfig.midiCcMappings[0].target.key must be a string
+/runtimeConfig/midiCcMappings/0/target/key|wrong type|reject: runtimeConfig.midiCcMappings[0].target.key must be a string
+/runtimeConfig/midiCcMappings/0/target/kind|missing|accept
+/runtimeConfig/midiCcMappings/0/target/kind|wrong type|reject: runtimeConfig.midiCcMappings[0].target.kind must be a string enum
+/runtimeConfig/midiCcMappings/0/target/label|missing|accept
+/runtimeConfig/midiCcMappings/0/target/label|wrong type|reject: runtimeConfig.midiCcMappings[0].target.label must be a string or null
+/runtimeConfig/midiCcMappings/0/target/max|missing|accept
+/runtimeConfig/midiCcMappings/0/target/max|wrong type|reject: runtimeConfig.midiCcMappings[0].target.max must be a number
+/runtimeConfig/midiCcMappings/0/target/min|missing|accept
+/runtimeConfig/midiCcMappings/0/target/min|wrong type|reject: runtimeConfig.midiCcMappings[0].target.min must be a number
+/runtimeConfig/midiCcMappings/0/target/step|missing|accept
+/runtimeConfig/midiCcMappings/0/target/step|wrong type|reject: runtimeConfig.midiCcMappings[0].target.step must be a number
+/runtimeConfig/mixer|unknown key|reject: runtimeConfig.mixer.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/mixer/buses|missing|accept
+/runtimeConfig/mixer/buses|wrong type|reject: runtimeConfig.mixer.buses must be an array
+/runtimeConfig/mixer/master|missing|accept
+/runtimeConfig/mixer/master|wrong type|reject: runtimeConfig.mixer.master must be an object
+/runtimeConfig/mixer/buses/0|unknown key|reject: runtimeConfig.mixer.buses[0].corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/mixer/buses/0/autoName|missing|accept
+/runtimeConfig/mixer/buses/0/autoName|wrong type|reject: configuration.runtimeConfig.mixer.buses[0].autoName must be a boolean
+/runtimeConfig/mixer/buses/0/name|missing|accept
+/runtimeConfig/mixer/buses/0/name|wrong type|reject: runtimeConfig.mixer.buses[0].name must be a string
+/runtimeConfig/mixer/buses/0/panPos|missing|accept
+/runtimeConfig/mixer/buses/0/panPos|wrong type|reject: runtimeConfig.mixer.buses[0].panPos must be an unsigned integer
+/runtimeConfig/mixer/buses/0/slot1|missing|accept
+/runtimeConfig/mixer/buses/0/slot1|wrong type|reject: runtimeConfig.mixer.buses[0].slot1 must be an object
+/runtimeConfig/mixer/buses/0/slot2|missing|accept
+/runtimeConfig/mixer/buses/0/slot2|wrong type|reject: runtimeConfig.mixer.buses[0].slot2 must be an object
+/runtimeConfig/mixer/buses/0/slot3|missing|accept
+/runtimeConfig/mixer/buses/0/slot3|wrong type|reject: runtimeConfig.mixer.buses[0].slot3 must be an object
+/runtimeConfig/mixer/buses/0/volumePct|missing|accept
+/runtimeConfig/mixer/buses/0/volumePct|wrong type|reject: runtimeConfig.mixer.buses[0].volumePct must be an unsigned integer
+/runtimeConfig/mixer/buses/0/slot1|unknown key|reject: runtimeConfig.mixer.buses[0].slot1.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/mixer/buses/0/slot1/params|missing|accept
+/runtimeConfig/mixer/buses/0/slot1/params|wrong type|reject: runtimeConfig.mixer.buses[0].slot1.params must be an object
+/runtimeConfig/mixer/buses/0/slot1/type|missing|reject: runtimeConfig.mixer.buses[0].slot1.type has unknown FX slot ``
+/runtimeConfig/mixer/buses/0/slot1/type|wrong type|reject: runtimeConfig.mixer.buses[0].slot1.type has unknown FX slot ``
+/runtimeConfig/mixer/buses/0/slot1/params|unknown key|reject: runtimeConfig.mixer.buses[0].slot1.params.corpusUnknownKey is not valid for delay
+/runtimeConfig/mixer/buses/0/slot1/params/feedback|missing|accept
+/runtimeConfig/mixer/buses/0/slot1/params/feedback|wrong type|reject: runtimeConfig.mixer.buses[0].slot1.params.feedback must be a number
+/runtimeConfig/mixer/buses/0/slot1/params/mixPct|missing|accept
+/runtimeConfig/mixer/buses/0/slot1/params/mixPct|wrong type|reject: runtimeConfig.mixer.buses[0].slot1.params.mixPct must be a number
+/runtimeConfig/mixer/buses/0/slot1/params/timeMode|missing|accept
+/runtimeConfig/mixer/buses/0/slot1/params/timeMode|wrong type|reject: runtimeConfig.mixer.buses[0].slot1.params.timeMode must be a string enum
+/runtimeConfig/mixer/buses/0/slot1/params/timeMs|missing|accept
+/runtimeConfig/mixer/buses/0/slot1/params/timeMs|wrong type|reject: runtimeConfig.mixer.buses[0].slot1.params.timeMs must be a number
+/runtimeConfig/mixer/buses/0/slot1/params/timeNote|missing|accept
+/runtimeConfig/mixer/buses/0/slot1/params/timeNote|wrong type|reject: runtimeConfig.mixer.buses[0].slot1.params.timeNote must be a string enum
+/runtimeConfig/mixer/buses/0/slot2|unknown key|reject: runtimeConfig.mixer.buses[0].slot2.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/mixer/buses/0/slot2/params|missing|accept
+/runtimeConfig/mixer/buses/0/slot2/params|wrong type|reject: runtimeConfig.mixer.buses[0].slot2.params must be an object
+/runtimeConfig/mixer/buses/0/slot2/type|missing|reject: runtimeConfig.mixer.buses[0].slot2.type has unknown FX slot ``
+/runtimeConfig/mixer/buses/0/slot2/type|wrong type|reject: runtimeConfig.mixer.buses[0].slot2.type has unknown FX slot ``
+/runtimeConfig/mixer/buses/0/slot2/params|unknown key|reject: runtimeConfig.mixer.buses[0].slot2.params.corpusUnknownKey is not valid for reverb
+/runtimeConfig/mixer/buses/0/slot2/params/damp|missing|accept
+/runtimeConfig/mixer/buses/0/slot2/params/damp|wrong type|reject: runtimeConfig.mixer.buses[0].slot2.params.damp must be a number
+/runtimeConfig/mixer/buses/0/slot2/params/decay|missing|accept
+/runtimeConfig/mixer/buses/0/slot2/params/decay|wrong type|reject: runtimeConfig.mixer.buses[0].slot2.params.decay must be a number
+/runtimeConfig/mixer/buses/0/slot2/params/mixPct|missing|accept
+/runtimeConfig/mixer/buses/0/slot2/params/mixPct|wrong type|reject: runtimeConfig.mixer.buses[0].slot2.params.mixPct must be a number
+/runtimeConfig/mixer/buses/0/slot3|unknown key|reject: runtimeConfig.mixer.buses[0].slot3.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/mixer/buses/0/slot3/params|missing|accept
+/runtimeConfig/mixer/buses/0/slot3/params|wrong type|reject: runtimeConfig.mixer.buses[0].slot3.params must be an object
+/runtimeConfig/mixer/buses/0/slot3/type|missing|reject: runtimeConfig.mixer.buses[0].slot3.type has unknown FX slot ``
+/runtimeConfig/mixer/buses/0/slot3/type|wrong type|reject: runtimeConfig.mixer.buses[0].slot3.type has unknown FX slot ``
+/runtimeConfig/mixer/buses/0/slot3/params|unknown key|reject: runtimeConfig.mixer.buses[0].slot3.params.corpusUnknownKey is not valid for duck
+/runtimeConfig/mixer/buses/0/slot3/params/amountPct|missing|accept
+/runtimeConfig/mixer/buses/0/slot3/params/amountPct|wrong type|reject: runtimeConfig.mixer.buses[0].slot3.params.amountPct must be a number
+/runtimeConfig/mixer/buses/0/slot3/params/attackMs|missing|accept
+/runtimeConfig/mixer/buses/0/slot3/params/attackMs|wrong type|reject: runtimeConfig.mixer.buses[0].slot3.params.attackMs must be a number
+/runtimeConfig/mixer/buses/0/slot3/params/releaseMs|missing|accept
+/runtimeConfig/mixer/buses/0/slot3/params/releaseMs|wrong type|reject: runtimeConfig.mixer.buses[0].slot3.params.releaseMs must be a number
+/runtimeConfig/mixer/buses/0/slot3/params/source|missing|accept
+/runtimeConfig/mixer/buses/0/slot3/params/source|wrong type|reject: runtimeConfig.mixer.buses[0].slot3.params.source has an invalid source
+/runtimeConfig/mixer/buses/0/slot3/params/sourceTap|missing|accept
+/runtimeConfig/mixer/buses/0/slot3/params/sourceTap|wrong type|reject: runtimeConfig.mixer.buses[0].slot3.params.sourceTap must be a string enum
+/runtimeConfig/mixer/buses/0/slot3/params/threshold|missing|accept
+/runtimeConfig/mixer/buses/0/slot3/params/threshold|wrong type|reject: runtimeConfig.mixer.buses[0].slot3.params.threshold must be a number
+/runtimeConfig/mixer/master|unknown key|reject: runtimeConfig.mixer.master.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/mixer/master/slots|missing|accept
+/runtimeConfig/mixer/master/slots|wrong type|reject: runtimeConfig.mixer.master.slots must be an array
+/runtimeConfig/mixer/master/slots/0|unknown key|reject: runtimeConfig.mixer.master.slots[0].corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/mixer/master/slots/0/params|missing|accept
+/runtimeConfig/mixer/master/slots/0/params|wrong type|reject: runtimeConfig.mixer.master.slots[0].params must be an object
+/runtimeConfig/mixer/master/slots/0/type|missing|reject: runtimeConfig.mixer.master.slots[0].type has unknown FX slot ``
+/runtimeConfig/mixer/master/slots/0/type|wrong type|reject: runtimeConfig.mixer.master.slots[0].type has unknown FX slot ``
+/runtimeConfig/mixer/master/slots/0/params|unknown key|reject: runtimeConfig.mixer.master.slots[0].params.corpusUnknownKey is not valid for compressor
+/runtimeConfig/mixer/master/slots/0/params/attackMs|missing|accept
+/runtimeConfig/mixer/master/slots/0/params/attackMs|wrong type|reject: runtimeConfig.mixer.master.slots[0].params.attackMs must be a number
+/runtimeConfig/mixer/master/slots/0/params/makeupDb|missing|accept
+/runtimeConfig/mixer/master/slots/0/params/makeupDb|wrong type|reject: runtimeConfig.mixer.master.slots[0].params.makeupDb must be a number
+/runtimeConfig/mixer/master/slots/0/params/mixPct|missing|accept
+/runtimeConfig/mixer/master/slots/0/params/mixPct|wrong type|reject: runtimeConfig.mixer.master.slots[0].params.mixPct must be a number
+/runtimeConfig/mixer/master/slots/0/params/ratio|missing|accept
+/runtimeConfig/mixer/master/slots/0/params/ratio|wrong type|reject: runtimeConfig.mixer.master.slots[0].params.ratio must be a number
+/runtimeConfig/mixer/master/slots/0/params/releaseMs|missing|accept
+/runtimeConfig/mixer/master/slots/0/params/releaseMs|wrong type|reject: runtimeConfig.mixer.master.slots[0].params.releaseMs must be a number
+/runtimeConfig/mixer/master/slots/0/params/thresholdDb|missing|accept
+/runtimeConfig/mixer/master/slots/0/params/thresholdDb|wrong type|reject: runtimeConfig.mixer.master.slots[0].params.thresholdDb must be a number
+/runtimeConfig/playFx|unknown key|reject: runtimeConfig.playFx.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/playFx/assignments|missing|reject: full config.runtimeConfig.playFx.assignments is required
+/runtimeConfig/playFx/assignments|wrong type|reject: full config.runtimeConfig.playFx.assignments must be an array
+/runtimeConfig/playFx/selected|missing|reject: full config.runtimeConfig.playFx.selected is required
+/runtimeConfig/playFx/selected|wrong type|reject: runtimeConfig.playFx.selected must be an object
+/runtimeConfig/playFx/assignments/0|unknown key|reject: $.runtimeConfig.playFx.assignments[0].corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/playFx/assignments/0/config|missing|reject: full config.runtimeConfig.playFx.assignments[0].config is required
+/runtimeConfig/playFx/assignments/0/config|wrong type|reject: runtimeConfig.playFx.assignments[0].config must be an object
+/runtimeConfig/playFx/assignments/0/x|missing|reject: full config.runtimeConfig.playFx.assignments[0].x is required
+/runtimeConfig/playFx/assignments/0/x|wrong type|reject: runtimeConfig.playFx.assignments[0].x must be an unsigned integer
+/runtimeConfig/playFx/assignments/0/y|missing|reject: full config.runtimeConfig.playFx.assignments[0].y is required
+/runtimeConfig/playFx/assignments/0/y|wrong type|reject: runtimeConfig.playFx.assignments[0].y must be an unsigned integer
+/runtimeConfig/playFx/assignments/0/config|unknown key|reject: $.runtimeConfig.playFx.assignments[0].config.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/playFx/assignments/0/config/fxType|missing|reject: runtimeConfig.playFx.assignments[0].config.params.depthPct is not valid for none
+/runtimeConfig/playFx/assignments/0/config/fxType|wrong type|reject: runtimeConfig.playFx.assignments[0].config.fxType must be a string enum
+/runtimeConfig/playFx/assignments/0/config/params|missing|accept
+/runtimeConfig/playFx/assignments/0/config/params|wrong type|reject: runtimeConfig.playFx.assignments[0].config.params must be an object
+/runtimeConfig/playFx/assignments/0/config/targetKey|missing|accept
+/runtimeConfig/playFx/assignments/0/config/targetKey|wrong type|reject: runtimeConfig.playFx.assignments[0].config.targetKey must be a string enum
+/runtimeConfig/playFx/assignments/0/config/params|unknown key|reject: runtimeConfig.playFx.assignments[0].config.params.corpusUnknownKey is not valid for stutter
+/runtimeConfig/playFx/assignments/0/config/params/depthPct|missing|accept
+/runtimeConfig/playFx/assignments/0/config/params/depthPct|wrong type|reject: runtimeConfig.playFx.assignments[0].config.params.depthPct must be a signed integer
+/runtimeConfig/playFx/assignments/0/config/params/rateHz|missing|accept
+/runtimeConfig/playFx/assignments/0/config/params/rateHz|wrong type|reject: runtimeConfig.playFx.assignments[0].config.params.rateHz must be a signed integer
+/runtimeConfig/playFx/selected|unknown key|reject: runtimeConfig.playFx.selected.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/playFx/selected/fxType|missing|reject: full config.runtimeConfig.playFx.selected.fxType is required
+/runtimeConfig/playFx/selected/fxType|wrong type|reject: runtimeConfig.playFx.selected.fxType must be a string enum
+/runtimeConfig/playFx/selected/params|missing|reject: full config.runtimeConfig.playFx.selected.params is required
+/runtimeConfig/playFx/selected/params|wrong type|reject: runtimeConfig.playFx.selected.params must be an object
+/runtimeConfig/playFx/selected/targetKey|missing|reject: full config.runtimeConfig.playFx.selected.targetKey is required
+/runtimeConfig/playFx/selected/targetKey|wrong type|reject: runtimeConfig.playFx.selected.targetKey must be a string enum
+/runtimeConfig/playFx/selected/params|unknown key|reject: runtimeConfig.playFx.selected.params.corpusUnknownKey is not valid for freeze
+/runtimeConfig/playFx/selected/params/mixPct|missing|accept
+/runtimeConfig/playFx/selected/params/mixPct|wrong type|reject: runtimeConfig.playFx.selected.params.mixPct must be a signed integer
+/runtimeConfig/playFx/selected/params/releaseMs|missing|accept
+/runtimeConfig/playFx/selected/params/releaseMs|wrong type|reject: runtimeConfig.playFx.selected.params.releaseMs must be a signed integer
+/runtimeConfig/recording|unknown key|reject: runtimeConfig.recording.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/recording/maxMinutes|missing|reject: full config.runtimeConfig.recording.maxMinutes is required
+/runtimeConfig/recording/maxMinutes|wrong type|reject: runtimeConfig.recording.maxMinutes must be an unsigned integer
+/runtimeConfig/shiftAuxBindings|unknown key|reject: runtimeConfig.shiftAuxBindings.corpusUnknownKey must be an object
+/runtimeConfig/shiftAuxBindings/aux1|missing|accept
+/runtimeConfig/shiftAuxBindings/aux1|wrong type|reject: runtimeConfig.shiftAuxBindings.aux1 must be an object
+/runtimeConfig/shiftAuxBindings/aux2|missing|accept
+/runtimeConfig/shiftAuxBindings/aux2|wrong type|reject: runtimeConfig.shiftAuxBindings.aux2 must be an object
+/runtimeConfig/shiftAuxBindings/aux3|missing|accept
+/runtimeConfig/shiftAuxBindings/aux3|wrong type|reject: runtimeConfig.shiftAuxBindings.aux3 must be an object
+/runtimeConfig/shiftAuxBindings/aux1|unknown key|reject: $.runtimeConfig.shiftAuxBindings.aux1.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/shiftAuxBindings/aux1/pressAction|missing|accept
+/runtimeConfig/shiftAuxBindings/aux1/pressAction|wrong type|reject: runtimeConfig.shiftAuxBindings.aux1.pressAction must be an object
+/runtimeConfig/shiftAuxBindings/aux1/turnKey|missing|accept
+/runtimeConfig/shiftAuxBindings/aux1/turnKey|wrong type|reject: configuration.runtimeConfig.shiftAuxBindings.aux1.turnKey must be a string or null
+/runtimeConfig/shiftAuxBindings/aux2|unknown key|reject: $.runtimeConfig.shiftAuxBindings.aux2.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/shiftAuxBindings/aux2/pressAction|missing|accept
+/runtimeConfig/shiftAuxBindings/aux2/pressAction|wrong type|reject: runtimeConfig.shiftAuxBindings.aux2.pressAction must be an object
+/runtimeConfig/shiftAuxBindings/aux2/turnKey|missing|accept
+/runtimeConfig/shiftAuxBindings/aux2/turnKey|wrong type|reject: configuration.runtimeConfig.shiftAuxBindings.aux2.turnKey must be a string or null
+/runtimeConfig/shiftAuxBindings/aux3|unknown key|reject: $.runtimeConfig.shiftAuxBindings.aux3.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/shiftAuxBindings/aux3/pressAction|missing|accept
+/runtimeConfig/shiftAuxBindings/aux3/pressAction|wrong type|reject: runtimeConfig.shiftAuxBindings.aux3.pressAction must be an object
+/runtimeConfig/shiftAuxBindings/aux3/turnKey|missing|accept
+/runtimeConfig/shiftAuxBindings/aux3/turnKey|wrong type|reject: configuration.runtimeConfig.shiftAuxBindings.aux3.turnKey must be a string or null
+/runtimeConfig/shiftAuxBindings/aux3/pressAction|unknown key|reject: $.runtimeConfig.shiftAuxBindings.aux3.pressAction.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/shiftAuxBindings/aux3/pressAction/actionType|missing|accept
+/runtimeConfig/shiftAuxBindings/aux3/pressAction/actionType|wrong type|reject: runtimeConfig.shiftAuxBindings.aux3.pressAction.actionType must be a string
+/runtimeConfig/shiftAuxBindings/aux3/pressAction/kind|missing|reject: runtimeConfig.shiftAuxBindings.aux3.pressAction.kind must be a string
+/runtimeConfig/shiftAuxBindings/aux3/pressAction/kind|wrong type|reject: runtimeConfig.shiftAuxBindings.aux3.pressAction.kind must be a string
+/runtimeConfig/shiftAuxBindings/aux3/pressAction/layer|missing|reject: runtimeConfig.shiftAuxBindings.aux3.pressAction.layer is required
+/runtimeConfig/shiftAuxBindings/aux3/pressAction/layer|wrong type|reject: runtimeConfig.shiftAuxBindings.aux3.pressAction.layer must be an unsigned integer
+/runtimeConfig/sound|unknown key|reject: runtimeConfig.sound.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/sound/optimizeFor|missing|reject: full config.runtimeConfig.sound.optimizeFor is required
+/runtimeConfig/sound/optimizeFor|wrong type|reject: runtimeConfig.sound.optimizeFor must be a string enum
+/runtimeConfig/sound/velocityCurve|missing|reject: full config.runtimeConfig.sound.velocityCurve is required
+/runtimeConfig/sound/velocityCurve|wrong type|reject: runtimeConfig.sound.velocityCurve must be a string enum
+/runtimeConfig/sound/velocityScalePct|missing|reject: full config.runtimeConfig.sound.velocityScalePct is required
+/runtimeConfig/sound/velocityScalePct|wrong type|reject: configuration.runtimeConfig.sound.velocityScalePct must be an unsigned integer
+/runtimeConfig/sound/voiceStealingMode|missing|reject: full config.runtimeConfig.sound.voiceStealingMode is required
+/runtimeConfig/sound/voiceStealingMode|wrong type|reject: runtimeConfig.sound.voiceStealingMode must be a string enum
+/runtimeConfig/transport|unknown key|reject: runtimeConfig.transport.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/transport/bpm|missing|reject: full config.runtimeConfig.transport.bpm is required
+/runtimeConfig/transport/bpm|wrong type|reject: configuration.runtimeConfig.transport.bpm must be a number
+/runtimeConfig/transport/swingA|missing|reject: full config.runtimeConfig.transport.swingA is required
+/runtimeConfig/transport/swingA|wrong type|reject: configuration.runtimeConfig.transport.swingA must be an unsigned integer
+/runtimeConfig/transport/swingB|missing|reject: full config.runtimeConfig.transport.swingB is required
+/runtimeConfig/transport/swingB|wrong type|reject: configuration.runtimeConfig.transport.swingB must be an unsigned integer
+/runtimeConfig/usb|unknown key|reject: runtimeConfig typed decode failed: unknown field `corpusUnknownKey`, expected `dataRole` or `midiOutEnabled`
+/runtimeConfig/usb/dataRole|missing|reject: full config.runtimeConfig.usb.dataRole is required
+/runtimeConfig/usb/dataRole|wrong type|reject: runtimeConfig.usb.dataRole must be a string enum
+/runtimeConfig/usb/midiOutEnabled|missing|reject: full config.runtimeConfig.usb.midiOutEnabled is required
+/runtimeConfig/usb/midiOutEnabled|wrong type|reject: runtimeConfig.usb.midiOutEnabled must be a boolean
+/runtimeConfig/wifi|unknown key|reject: runtimeConfig typed decode failed: unknown field `corpusUnknownKey`, expected `enabled`
+/runtimeConfig/wifi/enabled|missing|accept
+/runtimeConfig/wifi/enabled|wrong type|reject: configuration.runtimeConfig.wifi.enabled must be a boolean
+/runtimeConfig/xy|unknown key|reject: runtimeConfig.xy.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/xy/smoothingMs|missing|reject: full config.runtimeConfig.xy.smoothingMs is required
+/runtimeConfig/xy/smoothingMs|wrong type|reject: configuration.runtimeConfig.xy.smoothingMs must be an unsigned integer
+/runtimeConfig/xy/x|missing|reject: full config.runtimeConfig.xy.x is required
+/runtimeConfig/xy/x|wrong type|reject: runtimeConfig.xy.x must be an object
+/runtimeConfig/xy/xInvert|missing|reject: full config.runtimeConfig.xy.xInvert is required
+/runtimeConfig/xy/xInvert|wrong type|reject: configuration.runtimeConfig.xy.xInvert must be a boolean
+/runtimeConfig/xy/y|missing|reject: full config.runtimeConfig.xy.y is required
+/runtimeConfig/xy/y|wrong type|reject: runtimeConfig.xy.y must be an object
+/runtimeConfig/xy/yInvert|missing|reject: full config.runtimeConfig.xy.yInvert is required
+/runtimeConfig/xy/yInvert|wrong type|reject: configuration.runtimeConfig.xy.yInvert must be a boolean
+/runtimeConfig/xy/x|unknown key|reject: $.runtimeConfig.xy.x.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/xy/x/invert|missing|accept
+/runtimeConfig/xy/x/invert|wrong type|reject: configuration.runtimeConfig.xy.x.invert must be a boolean
+/runtimeConfig/xy/x/key|missing|reject: runtimeConfig.xy.x.key must be a string
+/runtimeConfig/xy/x/key|wrong type|reject: runtimeConfig.xy.x.key must be a string
+/runtimeConfig/xy/x/kind|missing|accept
+/runtimeConfig/xy/x/kind|wrong type|reject: runtimeConfig.xy.x.kind must be a string enum
+/runtimeConfig/xy/x/label|missing|accept
+/runtimeConfig/xy/x/label|wrong type|reject: runtimeConfig.xy.x.label must be a string or null
+/runtimeConfig/xy/x/max|missing|accept
+/runtimeConfig/xy/x/max|wrong type|reject: runtimeConfig.xy.x.max must be a number
+/runtimeConfig/xy/x/min|missing|accept
+/runtimeConfig/xy/x/min|wrong type|reject: runtimeConfig.xy.x.min must be a number
+/runtimeConfig/xy/x/step|missing|accept
+/runtimeConfig/xy/x/step|wrong type|reject: runtimeConfig.xy.x.step must be a number
+/runtimeConfig/xy/x/userMax|missing|accept
+/runtimeConfig/xy/x/userMax|wrong type|reject: runtimeConfig.xy.x.userMax must be a number
+/runtimeConfig/xy/x/userMin|missing|accept
+/runtimeConfig/xy/x/userMin|wrong type|reject: runtimeConfig.xy.x.userMin must be a number
+/runtimeConfig/xy/y|unknown key|reject: $.runtimeConfig.xy.y.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/xy/y/invert|missing|accept
+/runtimeConfig/xy/y/invert|wrong type|reject: configuration.runtimeConfig.xy.y.invert must be a boolean
+/runtimeConfig/xy/y/key|missing|reject: runtimeConfig.xy.y.key must be a string
+/runtimeConfig/xy/y/key|wrong type|reject: runtimeConfig.xy.y.key must be a string
+/runtimeConfig/xy/y/kind|missing|accept
+/runtimeConfig/xy/y/kind|wrong type|reject: runtimeConfig.xy.y.kind must be a string enum
+/runtimeConfig/xy/y/label|missing|accept
+/runtimeConfig/xy/y/label|wrong type|reject: runtimeConfig.xy.y.label must be a string or null
+/runtimeConfig/xy/y/max|missing|accept
+/runtimeConfig/xy/y/max|wrong type|reject: runtimeConfig.xy.y.max must be a number
+/runtimeConfig/xy/y/min|missing|accept
+/runtimeConfig/xy/y/min|wrong type|reject: runtimeConfig.xy.y.min must be a number
+/runtimeConfig/xy/y/step|missing|accept
+/runtimeConfig/xy/y/step|wrong type|reject: runtimeConfig.xy.y.step must be a number
+/runtimeConfig/xy/y/userMax|missing|accept
+/runtimeConfig/xy/y/userMax|wrong type|reject: runtimeConfig.xy.y.userMax must be a number
+/runtimeConfig/xy/y/userMin|missing|accept
+/runtimeConfig/xy/y/userMin|wrong type|reject: runtimeConfig.xy.y.userMin must be a number
+/system|unknown key|reject: $.system.corpusUnknownKey is unknown in a v2 portable patch
+/system/playMode|missing|accept
+/system/playMode|wrong type|reject: configuration.system.playMode must be a string enum

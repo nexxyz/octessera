@@ -1,0 +1,128 @@
+valid|accept
+|unknown key|reject: octessera.system document has unsupported field `corpusUnknownKey`
+/kind|missing|reject: expected document kind `octessera.system`
+/kind|wrong type|reject: expected document kind `octessera.system`
+/runtimeConfig|missing|reject: octessera.system document is missing runtimeConfig object
+/runtimeConfig|wrong type|reject: octessera.system document is missing runtimeConfig object
+/schemaVersion|missing|reject: octessera.system document schemaVersion must be 1
+/schemaVersion|wrong type|reject: octessera.system document schemaVersion must be 1
+/runtimeConfig|unknown key|reject: system.runtimeConfig.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/audioOutputs|missing|reject: composed runtimeConfig.audioOutputs is required
+/runtimeConfig/audioOutputs|wrong type|reject: composed runtimeConfig.audioOutputs must be present as an object
+/runtimeConfig/autoSaveDefault|missing|reject: composed runtimeConfig.autoSaveDefault is required
+/runtimeConfig/autoSaveDefault|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/auxAutoHints|missing|reject: composed runtimeConfig.auxAutoHints is required
+/runtimeConfig/auxAutoHints|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/auxAutoMapEnabled|missing|reject: composed runtimeConfig.auxAutoMapEnabled is required
+/runtimeConfig/auxAutoMapEnabled|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/auxManualHints|missing|reject: composed runtimeConfig.auxManualHints is required
+/runtimeConfig/auxManualHints|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/auxPriority|missing|reject: composed runtimeConfig.auxPriority is required
+/runtimeConfig/auxPriority|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/bluetooth|missing|accept
+/runtimeConfig/bluetooth|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct BluetoothDto with 2 elements
+/runtimeConfig/buttonBrightness|missing|reject: composed runtimeConfig.buttonBrightness is required
+/runtimeConfig/buttonBrightness|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/dimTimerSeconds|missing|reject: composed runtimeConfig.dimTimerSeconds is required
+/runtimeConfig/dimTimerSeconds|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u16
+/runtimeConfig/displayBrightness|missing|reject: composed runtimeConfig.displayBrightness is required
+/runtimeConfig/displayBrightness|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/dsp|missing|reject: composed runtimeConfig.dsp is required
+/runtimeConfig/dsp|wrong type|reject: composed runtimeConfig.dsp must be present as an object
+/runtimeConfig/ghostTiles|missing|reject: composed runtimeConfig.ghostTiles is required
+/runtimeConfig/ghostTiles|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/gridBrightness|missing|reject: composed runtimeConfig.gridBrightness is required
+/runtimeConfig/gridBrightness|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/hdmi|missing|reject: composed runtimeConfig.hdmi is required
+/runtimeConfig/hdmi|wrong type|reject: composed runtimeConfig.hdmi must be present as an object
+/runtimeConfig/homeVisual|missing|reject: composed runtimeConfig.homeVisual is required
+/runtimeConfig/homeVisual|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/mainFont|missing|reject: composed runtimeConfig.mainFont is required
+/runtimeConfig/mainFont|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/masterVolume|missing|reject: composed runtimeConfig.masterVolume is required
+/runtimeConfig/masterVolume|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/midi|missing|reject: composed runtimeConfig.midi is required
+/runtimeConfig/midi|wrong type|reject: composed runtimeConfig.midi must be present as an object
+/runtimeConfig/numericDisplayMode|missing|reject: composed runtimeConfig.numericDisplayMode is required
+/runtimeConfig/numericDisplayMode|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/perfViewAtBoot|missing|reject: composed runtimeConfig.perfViewAtBoot is required
+/runtimeConfig/perfViewAtBoot|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/perfViewOnBack|missing|reject: composed runtimeConfig.perfViewOnBack is required
+/runtimeConfig/perfViewOnBack|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/recording|missing|reject: composed runtimeConfig.recording is required
+/runtimeConfig/recording|wrong type|reject: composed runtimeConfig.recording must be present as an object
+/runtimeConfig/rollingBackups|missing|reject: composed runtimeConfig.rollingBackups is required
+/runtimeConfig/rollingBackups|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/sampleFavouriteDirs|missing|reject: composed runtimeConfig.sampleFavouriteDirs is required
+/runtimeConfig/sampleFavouriteDirs|wrong type|reject: runtimeConfig typed decode failed: invalid type: map, expected a sequence
+/runtimeConfig/screenSleepSeconds|missing|reject: composed runtimeConfig.screenSleepSeconds is required
+/runtimeConfig/screenSleepSeconds|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u16
+/runtimeConfig/smallFont|missing|reject: composed runtimeConfig.smallFont is required
+/runtimeConfig/smallFont|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/sound|missing|reject: composed runtimeConfig.sound.optimizeFor is required
+/runtimeConfig/sound|wrong type|reject: system runtimeConfig.sound must be an object
+/runtimeConfig/usb|missing|reject: composed runtimeConfig.usb is required
+/runtimeConfig/usb|wrong type|reject: composed runtimeConfig.usb must be present as an object
+/runtimeConfig/wifi|missing|accept
+/runtimeConfig/wifi|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct WifiDto with 1 element
+/runtimeConfig/audioOutputs|unknown key|reject: system.runtimeConfig.audioOutputs.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/audioOutputs/dac|missing|reject: composed runtimeConfig.audioOutputs.dac is required
+/runtimeConfig/audioOutputs/dac|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/audioOutputs/hdmi|missing|reject: composed runtimeConfig.audioOutputs.hdmi is required
+/runtimeConfig/audioOutputs/hdmi|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/audioOutputs/usb|missing|reject: composed runtimeConfig.audioOutputs.usb is required
+/runtimeConfig/audioOutputs/usb|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/bluetooth|unknown key|reject: runtimeConfig typed decode failed: unknown field `corpusUnknownKey`, expected `enabled` or `audio`
+/runtimeConfig/bluetooth/audio|missing|accept
+/runtimeConfig/bluetooth/audio|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/bluetooth/enabled|missing|accept
+/runtimeConfig/bluetooth/enabled|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/dsp|unknown key|reject: runtimeConfig typed decode failed: unknown field `corpusUnknownKey`, expected `workerWarningThreshold` or `busIdleThreshold`
+/runtimeConfig/dsp/busIdleThreshold|missing|reject: composed runtimeConfig.dsp.busIdleThreshold is required
+/runtimeConfig/dsp/busIdleThreshold|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected string or map
+/runtimeConfig/dsp/workerWarningThreshold|missing|reject: composed runtimeConfig.dsp.workerWarningThreshold is required
+/runtimeConfig/dsp/workerWarningThreshold|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected string or map
+/runtimeConfig/hdmi|unknown key|reject: system.runtimeConfig.hdmi.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/hdmi/cycleMeasures|missing|reject: composed runtimeConfig.hdmi.cycleMeasures is required
+/runtimeConfig/hdmi/cycleMeasures|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u64
+/runtimeConfig/hdmi/mode|missing|reject: composed runtimeConfig.hdmi.mode is required
+/runtimeConfig/hdmi/mode|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/hdmi/showGridlines|missing|reject: composed runtimeConfig.hdmi.showGridlines is required
+/runtimeConfig/hdmi/showGridlines|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/midi|unknown key|reject: system.runtimeConfig.midi.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/midi/clockInEnabled|missing|reject: composed runtimeConfig.midi.clockInEnabled is required
+/runtimeConfig/midi/clockInEnabled|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/midi/clockOutEnabled|missing|reject: composed runtimeConfig.midi.clockOutEnabled is required
+/runtimeConfig/midi/clockOutEnabled|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/midi/enabled|missing|reject: composed runtimeConfig.midi.enabled is required
+/runtimeConfig/midi/enabled|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/midi/inId|missing|reject: composed runtimeConfig.midi.inId is required
+/runtimeConfig/midi/inId|wrong type|accept
+/runtimeConfig/midi/notesIn|missing|reject: composed runtimeConfig.midi.notesIn is required
+/runtimeConfig/midi/notesIn|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/midi/notesInTranspose|missing|reject: composed runtimeConfig.midi.notesInTranspose is required
+/runtimeConfig/midi/notesInTranspose|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/midi/notesThru|missing|reject: composed runtimeConfig.midi.notesThru is required
+/runtimeConfig/midi/notesThru|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/midi/outId|missing|reject: composed runtimeConfig.midi.outId is required
+/runtimeConfig/midi/outId|wrong type|accept
+/runtimeConfig/midi/respondToStartStop|missing|reject: composed runtimeConfig.midi.respondToStartStop is required
+/runtimeConfig/midi/respondToStartStop|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/midi/sendInstruments|missing|reject: composed runtimeConfig.midi.sendInstruments is required
+/runtimeConfig/midi/sendInstruments|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/midi/syncMode|missing|reject: composed runtimeConfig.midi.syncMode is required
+/runtimeConfig/midi/syncMode|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/recording|unknown key|reject: system.runtimeConfig.recording.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/recording/maxMinutes|missing|reject: composed runtimeConfig.recording.maxMinutes is required
+/runtimeConfig/recording/maxMinutes|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u16
+/runtimeConfig/sound|unknown key|reject: system.runtimeConfig.sound.corpusUnknownKey is not preserved by the native config DTO
+/runtimeConfig/sound/optimizeFor|missing|reject: composed runtimeConfig.sound.optimizeFor is required
+/runtimeConfig/sound/optimizeFor|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected string or map
+/runtimeConfig/usb|unknown key|reject: runtimeConfig typed decode failed: unknown field `corpusUnknownKey`, expected `dataRole` or `midiOutEnabled`
+/runtimeConfig/usb/dataRole|missing|reject: composed runtimeConfig.usb.dataRole is required
+/runtimeConfig/usb/dataRole|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected string or map
+/runtimeConfig/usb/midiOutEnabled|missing|reject: composed runtimeConfig.usb.midiOutEnabled is required
+/runtimeConfig/usb/midiOutEnabled|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/wifi|unknown key|reject: runtimeConfig typed decode failed: unknown field `corpusUnknownKey`, expected `enabled`
+/runtimeConfig/wifi/enabled|missing|accept
+/runtimeConfig/wifi/enabled|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean

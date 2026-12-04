@@ -1,0 +1,1109 @@
+valid|accept
+|unknown key|reject: $.corpusUnknownKey is unknown in a v2 portable patch
+/kind|missing|reject: configuration envelope must include kind and schemaVersion
+/kind|wrong type|reject: configuration envelope kind must be a string
+/mappingConfig|missing|accept
+/mappingConfig|wrong type|reject: mappingConfig must be an object
+/runtimeConfig|missing|accept
+/runtimeConfig|wrong type|reject: runtimeConfig must be an object
+/schemaVersion|missing|reject: configuration envelope must include kind and schemaVersion
+/schemaVersion|wrong type|reject: configuration schemaVersion must be an integer
+/mappingConfig|unknown key|reject: $.mappingConfig.corpusUnknownKey is unknown in a v2 portable patch
+/mappingConfig/activate|missing|accept
+/mappingConfig/activate|wrong type|reject: mappingConfig.activate must be an object
+/mappingConfig/baseMidiNote|missing|accept
+/mappingConfig/baseMidiNote|wrong type|reject: mappingConfig.baseMidiNote must be an unsigned integer
+/mappingConfig/columnStepDegrees|missing|accept
+/mappingConfig/columnStepDegrees|wrong type|reject: mappingConfig.columnStepDegrees must be a signed integer
+/mappingConfig/deactivate|missing|accept
+/mappingConfig/deactivate|wrong type|reject: mappingConfig.deactivate must be an object
+/mappingConfig/maxMidiNote|missing|accept
+/mappingConfig/maxMidiNote|wrong type|reject: mappingConfig.maxMidiNote must be an unsigned integer
+/mappingConfig/rangeMode|missing|accept
+/mappingConfig/rangeMode|wrong type|reject: mappingConfig.rangeMode must be a string enum
+/mappingConfig/rowStepDegrees|missing|accept
+/mappingConfig/rowStepDegrees|wrong type|reject: mappingConfig.rowStepDegrees must be a signed integer
+/mappingConfig/scale|missing|accept
+/mappingConfig/scale|wrong type|reject: mappingConfig.scale must be a non-empty array
+/mappingConfig/stable|missing|accept
+/mappingConfig/stable|wrong type|reject: mappingConfig.stable must be an object
+/mappingConfig/startingMidiNote|missing|accept
+/mappingConfig/startingMidiNote|wrong type|reject: mappingConfig.startingMidiNote must be an unsigned integer
+/mappingConfig/activate|unknown key|reject: $.mappingConfig.activate.corpusUnknownKey is unknown in a v2 portable patch
+/mappingConfig/activate/action|missing|accept
+/mappingConfig/activate/action|wrong type|reject: mappingConfig.activate.action must be a string enum
+/mappingConfig/activate/channel|missing|accept
+/mappingConfig/activate/channel|wrong type|reject: configuration.mappingConfig.activate.channel must be an unsigned integer
+/mappingConfig/activate/velocity|missing|accept
+/mappingConfig/activate/velocity|wrong type|reject: mappingConfig.activate.velocity must be an unsigned integer
+/mappingConfig/deactivate|unknown key|reject: $.mappingConfig.deactivate.corpusUnknownKey is unknown in a v2 portable patch
+/mappingConfig/deactivate/action|missing|accept
+/mappingConfig/deactivate/action|wrong type|reject: mappingConfig.deactivate.action must be a string enum
+/mappingConfig/deactivate/channel|missing|accept
+/mappingConfig/deactivate/channel|wrong type|reject: configuration.mappingConfig.deactivate.channel must be an unsigned integer
+/mappingConfig/deactivate/velocity|missing|accept
+/mappingConfig/deactivate/velocity|wrong type|reject: mappingConfig.deactivate.velocity must be an unsigned integer
+/mappingConfig/stable|unknown key|reject: $.mappingConfig.stable.corpusUnknownKey is unknown in a v2 portable patch
+/mappingConfig/stable/action|missing|accept
+/mappingConfig/stable/action|wrong type|reject: mappingConfig.stable.action must be a string enum
+/mappingConfig/stable/channel|missing|accept
+/mappingConfig/stable/channel|wrong type|reject: configuration.mappingConfig.stable.channel must be an unsigned integer
+/mappingConfig/stable/velocity|missing|accept
+/mappingConfig/stable/velocity|wrong type|reject: mappingConfig.stable.velocity must be an unsigned integer
+/runtimeConfig|unknown key|reject: $.runtimeConfig.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/activeBehavior|missing|accept
+/runtimeConfig/activeBehavior|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/activeLayerIndex|missing|accept
+/runtimeConfig/activeLayerIndex|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected usize
+/runtimeConfig/auxBindings|missing|accept
+/runtimeConfig/auxBindings|wrong type|reject: runtimeConfig typed decode failed: invalid type: sequence, expected a map
+/runtimeConfig/faders|missing|accept
+/runtimeConfig/faders|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct FadersDto with 3 elements
+/runtimeConfig/instruments|missing|accept
+/runtimeConfig/instruments|wrong type|reject: runtimeConfig typed decode failed: invalid type: map, expected a sequence
+/runtimeConfig/layers|missing|accept
+/runtimeConfig/layers|wrong type|reject: runtimeConfig typed decode failed: invalid type: map, expected a sequence
+/runtimeConfig/linkLfos|missing|accept
+/runtimeConfig/linkLfos|wrong type|reject: runtimeConfig.linkLfos must be an array
+/runtimeConfig/midiCcMappings|missing|accept
+/runtimeConfig/midiCcMappings|wrong type|reject: runtimeConfig typed decode failed: invalid type: map, expected a sequence
+/runtimeConfig/mixer|missing|accept
+/runtimeConfig/mixer|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct MixerDto with 2 elements
+/runtimeConfig/playFx|missing|accept
+/runtimeConfig/playFx|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct PlayFxDto with 2 elements
+/runtimeConfig/playMode|missing|accept
+/runtimeConfig/playMode|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/randomSeed|missing|accept
+/runtimeConfig/randomSeed|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u16
+/runtimeConfig/shiftAuxBindings|missing|accept
+/runtimeConfig/shiftAuxBindings|wrong type|reject: runtimeConfig typed decode failed: invalid type: sequence, expected a map
+/runtimeConfig/sound|missing|accept
+/runtimeConfig/sound|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct SoundDto with 4 elements
+/runtimeConfig/transport|missing|accept
+/runtimeConfig/transport|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct TransportDto with 3 elements
+/runtimeConfig/xy|missing|accept
+/runtimeConfig/xy|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct XyDto with 5 elements
+/runtimeConfig/xyRelease|missing|accept
+/runtimeConfig/xyRelease|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/auxBindings|unknown key|reject: $.runtimeConfig.auxBindings.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/auxBindings/aux1|missing|accept
+/runtimeConfig/auxBindings/aux1|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct AuxBindingDto with 2 elements
+/runtimeConfig/auxBindings/aux2|missing|accept
+/runtimeConfig/auxBindings/aux2|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct AuxBindingDto with 2 elements
+/runtimeConfig/auxBindings/aux3|missing|accept
+/runtimeConfig/auxBindings/aux3|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct AuxBindingDto with 2 elements
+/runtimeConfig/auxBindings/aux1|unknown key|reject: $.runtimeConfig.auxBindings.aux1.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/auxBindings/aux1/pressAction|missing|accept
+/runtimeConfig/auxBindings/aux1/pressAction|wrong type|reject: runtimeConfig.auxBindings.aux1.pressAction must be an object
+/runtimeConfig/auxBindings/aux1/turnKey|missing|accept
+/runtimeConfig/auxBindings/aux1/turnKey|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/auxBindings/aux2|unknown key|reject: $.runtimeConfig.auxBindings.aux2.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/auxBindings/aux2/pressAction|missing|accept
+/runtimeConfig/auxBindings/aux2/pressAction|wrong type|reject: runtimeConfig.auxBindings.aux2.pressAction must be an object
+/runtimeConfig/auxBindings/aux2/turnKey|missing|accept
+/runtimeConfig/auxBindings/aux2/turnKey|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/auxBindings/aux3|unknown key|reject: $.runtimeConfig.auxBindings.aux3.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/auxBindings/aux3/pressAction|missing|accept
+/runtimeConfig/auxBindings/aux3/pressAction|wrong type|reject: runtimeConfig.auxBindings.aux3.pressAction must be an object
+/runtimeConfig/auxBindings/aux3/turnKey|missing|accept
+/runtimeConfig/auxBindings/aux3/turnKey|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/auxBindings/aux3/pressAction|unknown key|reject: $.runtimeConfig.auxBindings.aux3.pressAction.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/auxBindings/aux3/pressAction/actionType|missing|accept
+/runtimeConfig/auxBindings/aux3/pressAction/actionType|wrong type|reject: runtimeConfig.auxBindings.aux3.pressAction.actionType must be a string
+/runtimeConfig/auxBindings/aux3/pressAction/kind|missing|accept
+/runtimeConfig/auxBindings/aux3/pressAction/kind|wrong type|reject: runtimeConfig.auxBindings.aux3.pressAction.kind must be a string
+/runtimeConfig/auxBindings/aux3/pressAction/layer|missing|accept
+/runtimeConfig/auxBindings/aux3/pressAction/layer|wrong type|reject: runtimeConfig.auxBindings.aux3.pressAction.layer must be an unsigned integer
+/runtimeConfig/faders|unknown key|reject: $.runtimeConfig.faders.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/faders/actionCols|missing|reject: runtimeConfig.faders.actionCols must be an unsigned integer
+/runtimeConfig/faders/actionCols|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/faders/sliders|missing|reject: runtimeConfig.faders.sliders must be an array
+/runtimeConfig/faders/sliders|wrong type|reject: runtimeConfig typed decode failed: invalid type: map, expected a sequence
+/runtimeConfig/faders/tiles|missing|reject: runtimeConfig.faders.tiles must be an array
+/runtimeConfig/faders/tiles|wrong type|reject: $.runtimeConfig.faders.tiles must be an array
+/runtimeConfig/faders/sliders/0|unknown key|reject: $.runtimeConfig.faders.sliders[0].corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/faders/sliders/0/shiftTarget|missing|accept
+/runtimeConfig/faders/sliders/0/shiftTarget|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected struct ParamBindingDto
+/runtimeConfig/faders/sliders/0/target|missing|accept
+/runtimeConfig/faders/sliders/0/target|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct ParamBindingDto with 10 elements
+/runtimeConfig/faders/sliders/0/target|unknown key|reject: $.runtimeConfig.faders.sliders[0].target.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/faders/sliders/0/target/invert|missing|accept
+/runtimeConfig/faders/sliders/0/target/invert|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/faders/sliders/0/target/key|missing|accept
+/runtimeConfig/faders/sliders/0/target/key|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/faders/sliders/0/target/kind|missing|accept
+/runtimeConfig/faders/sliders/0/target/kind|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/faders/sliders/0/target/label|missing|accept
+/runtimeConfig/faders/sliders/0/target/label|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/faders/sliders/0/target/max|missing|accept
+/runtimeConfig/faders/sliders/0/target/max|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected f64
+/runtimeConfig/faders/sliders/0/target/min|missing|accept
+/runtimeConfig/faders/sliders/0/target/min|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected f64
+/runtimeConfig/faders/sliders/0/target/step|missing|accept
+/runtimeConfig/faders/sliders/0/target/step|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected f64
+/runtimeConfig/faders/sliders/0/target/userMax|missing|accept
+/runtimeConfig/faders/sliders/0/target/userMax|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected f64
+/runtimeConfig/faders/sliders/0/target/userMin|missing|accept
+/runtimeConfig/faders/sliders/0/target/userMin|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected f64
+/runtimeConfig/faders/tiles/0|unknown key|reject: $.runtimeConfig.faders.tiles[0].corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/faders/tiles/0/action|missing|accept
+/runtimeConfig/faders/tiles/0/action|wrong type|reject: runtimeConfig.faders.tiles[0].action must be an object
+/runtimeConfig/faders/tiles/0/shiftAction|missing|accept
+/runtimeConfig/faders/tiles/0/shiftAction|wrong type|reject: runtimeConfig.faders.tiles[0].shiftAction must be an object
+/runtimeConfig/faders/tiles/0/target|missing|accept
+/runtimeConfig/faders/tiles/0/target|wrong type|reject: runtimeConfig.faders.tiles[0].target must be null or a supported key on a param tile
+/runtimeConfig/faders/tiles/0/type|missing|reject: runtimeConfig.faders.tiles[0].type must be a string enum
+/runtimeConfig/faders/tiles/0/type|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/faders/tiles/0/x|missing|reject: runtimeConfig.faders.tiles[0].x must be an unsigned integer
+/runtimeConfig/faders/tiles/0/x|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/faders/tiles/0/y|missing|reject: runtimeConfig.faders.tiles[0].y must be an unsigned integer
+/runtimeConfig/faders/tiles/0/y|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/faders/tiles/0/action|unknown key|reject: $.runtimeConfig.faders.tiles[0].action.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/faders/tiles/0/action/actionType|missing|accept
+/runtimeConfig/faders/tiles/0/action/actionType|wrong type|reject: runtimeConfig.faders.tiles[0].action.actionType must be a string
+/runtimeConfig/faders/tiles/0/action/kind|missing|accept
+/runtimeConfig/faders/tiles/0/action/kind|wrong type|reject: runtimeConfig.faders.tiles[0].action.kind must be a string
+/runtimeConfig/faders/tiles/0/action/layer|missing|accept
+/runtimeConfig/faders/tiles/0/action/layer|wrong type|reject: runtimeConfig.faders.tiles[0].action.layer must be an unsigned integer
+/runtimeConfig/faders/tiles/0/shiftAction|unknown key|reject: $.runtimeConfig.faders.tiles[0].shiftAction.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/faders/tiles/0/shiftAction/actionType|missing|accept
+/runtimeConfig/faders/tiles/0/shiftAction/actionType|wrong type|reject: runtimeConfig.faders.tiles[0].shiftAction.actionType must be a string
+/runtimeConfig/faders/tiles/0/shiftAction/kind|missing|accept
+/runtimeConfig/faders/tiles/0/shiftAction/kind|wrong type|reject: runtimeConfig.faders.tiles[0].shiftAction.kind must be a string
+/runtimeConfig/faders/tiles/0/shiftAction/layer|missing|accept
+/runtimeConfig/faders/tiles/0/shiftAction/layer|wrong type|reject: runtimeConfig.faders.tiles[0].shiftAction.layer must be an unsigned integer
+/runtimeConfig/instruments/0|unknown key|reject: $.runtimeConfig.instruments[0].corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/autoName|missing|accept
+/runtimeConfig/instruments/0/autoName|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/instruments/0/drum|missing|accept
+/runtimeConfig/instruments/0/drum|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct DrumDto with 9 elements
+/runtimeConfig/instruments/0/fm|missing|accept
+/runtimeConfig/instruments/0/fm|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct FmDto with 11 elements
+/runtimeConfig/instruments/0/gateMode|missing|accept
+/runtimeConfig/instruments/0/gateMode|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/instruments/0/gateMs|missing|accept
+/runtimeConfig/instruments/0/gateMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u16
+/runtimeConfig/instruments/0/gateNote|missing|accept
+/runtimeConfig/instruments/0/gateNote|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/instruments/0/midi|missing|accept
+/runtimeConfig/instruments/0/midi|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct MidiInstrumentDto with 3 elements
+/runtimeConfig/instruments/0/midiDrum|missing|accept
+/runtimeConfig/instruments/0/midiDrum|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct MidiDrumDto with 6 elements
+/runtimeConfig/instruments/0/mixer|missing|accept
+/runtimeConfig/instruments/0/mixer|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct InstrumentMixerDto with 3 elements
+/runtimeConfig/instruments/0/name|missing|accept
+/runtimeConfig/instruments/0/name|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/instruments/0/noteBehavior|missing|accept
+/runtimeConfig/instruments/0/noteBehavior|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/instruments/0/noteOff|missing|accept
+/runtimeConfig/instruments/0/noteOff|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/instruments/0/pluck|missing|accept
+/runtimeConfig/instruments/0/pluck|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct PluckDto with 11 elements
+/runtimeConfig/instruments/0/sample|missing|accept
+/runtimeConfig/instruments/0/sample|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct SampleDto with 13 elements
+/runtimeConfig/instruments/0/synth|missing|accept
+/runtimeConfig/instruments/0/synth|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct SynthDto with 6 elements
+/runtimeConfig/instruments/0/tileStamp|missing|accept
+/runtimeConfig/instruments/0/tileStamp|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct TileStampDto with 3 elements
+/runtimeConfig/instruments/0/type|missing|accept
+/runtimeConfig/instruments/0/type|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/instruments/0/drum|unknown key|reject: $.runtimeConfig.instruments[0].drum.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/drum/amp|missing|accept
+/runtimeConfig/instruments/0/drum/amp|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct SynthAmpDto with 2 elements
+/runtimeConfig/instruments/0/drum/ampEnv|missing|accept
+/runtimeConfig/instruments/0/drum/ampEnv|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct EnvelopeDto with 4 elements
+/runtimeConfig/instruments/0/drum/assignments|missing|accept
+/runtimeConfig/instruments/0/drum/assignments|wrong type|reject: $.runtimeConfig.instruments[0].drum.assignments must be an array
+/runtimeConfig/instruments/0/drum/filter|missing|accept
+/runtimeConfig/instruments/0/drum/filter|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct FilterDto with 5 elements
+/runtimeConfig/instruments/0/drum/filterEnv|missing|accept
+/runtimeConfig/instruments/0/drum/filterEnv|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct EnvelopeDto with 4 elements
+/runtimeConfig/instruments/0/drum/followPitch|missing|accept
+/runtimeConfig/instruments/0/drum/followPitch|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/instruments/0/drum/followTranspose|missing|accept
+/runtimeConfig/instruments/0/drum/followTranspose|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/instruments/0/drum/velocityLevels|missing|accept
+/runtimeConfig/instruments/0/drum/velocityLevels|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct VelocityLevelsDto with 3 elements
+/runtimeConfig/instruments/0/drum/voices|missing|accept
+/runtimeConfig/instruments/0/drum/voices|wrong type|reject: runtimeConfig typed decode failed: invalid type: map, expected a sequence
+/runtimeConfig/instruments/0/drum/amp|unknown key|reject: $.runtimeConfig.instruments[0].drum.amp.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/drum/amp/gainPct|missing|accept
+/runtimeConfig/instruments/0/drum/amp/gainPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i32
+/runtimeConfig/instruments/0/drum/amp/velocitySensitivityPct|missing|accept
+/runtimeConfig/instruments/0/drum/amp/velocitySensitivityPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i32
+/runtimeConfig/instruments/0/drum/ampEnv|unknown key|reject: $.runtimeConfig.instruments[0].drum.ampEnv.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/drum/ampEnv/attackMs|missing|accept
+/runtimeConfig/instruments/0/drum/ampEnv/attackMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/drum/ampEnv/decayMs|missing|accept
+/runtimeConfig/instruments/0/drum/ampEnv/decayMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/drum/ampEnv/releaseMs|missing|accept
+/runtimeConfig/instruments/0/drum/ampEnv/releaseMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/drum/ampEnv/sustainPct|missing|accept
+/runtimeConfig/instruments/0/drum/ampEnv/sustainPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/drum/filter|unknown key|reject: $.runtimeConfig.instruments[0].drum.filter.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/drum/filter/cutoffHz|missing|accept
+/runtimeConfig/instruments/0/drum/filter/cutoffHz|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/drum/filter/envAmountPct|missing|accept
+/runtimeConfig/instruments/0/drum/filter/envAmountPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i32
+/runtimeConfig/instruments/0/drum/filter/keyTrackingPct|missing|accept
+/runtimeConfig/instruments/0/drum/filter/keyTrackingPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/drum/filter/resonance|missing|accept
+/runtimeConfig/instruments/0/drum/filter/resonance|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/drum/filter/type|missing|accept
+/runtimeConfig/instruments/0/drum/filter/type|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/instruments/0/drum/filterEnv|unknown key|reject: $.runtimeConfig.instruments[0].drum.filterEnv.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/drum/filterEnv/attackMs|missing|accept
+/runtimeConfig/instruments/0/drum/filterEnv/attackMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/drum/filterEnv/decayMs|missing|accept
+/runtimeConfig/instruments/0/drum/filterEnv/decayMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/drum/filterEnv/releaseMs|missing|accept
+/runtimeConfig/instruments/0/drum/filterEnv/releaseMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/drum/filterEnv/sustainPct|missing|accept
+/runtimeConfig/instruments/0/drum/filterEnv/sustainPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/drum/velocityLevels|unknown key|reject: $.runtimeConfig.instruments[0].drum.velocityLevels.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/drum/velocityLevels/high|missing|accept
+/runtimeConfig/instruments/0/drum/velocityLevels/high|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/drum/velocityLevels/low|missing|accept
+/runtimeConfig/instruments/0/drum/velocityLevels/low|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/drum/velocityLevels/medium|missing|accept
+/runtimeConfig/instruments/0/drum/velocityLevels/medium|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/drum/voices/0|unknown key|reject: $.runtimeConfig.instruments[0].drum.voices[0].corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/drum/voices/0/attackMs|missing|accept
+/runtimeConfig/instruments/0/drum/voices/0/attackMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/drum/voices/0/decayMs|missing|accept
+/runtimeConfig/instruments/0/drum/voices/0/decayMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u16
+/runtimeConfig/instruments/0/drum/voices/0/levelPct|missing|accept
+/runtimeConfig/instruments/0/drum/voices/0/levelPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/drum/voices/0/noiseMixPct|missing|accept
+/runtimeConfig/instruments/0/drum/voices/0/noiseMixPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/drum/voices/0/sound|missing|accept
+/runtimeConfig/instruments/0/drum/voices/0/sound|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/instruments/0/drum/voices/0/sweepMs|missing|accept
+/runtimeConfig/instruments/0/drum/voices/0/sweepMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/drum/voices/0/sweepSemis|missing|accept
+/runtimeConfig/instruments/0/drum/voices/0/sweepSemis|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/drum/voices/0/tonePct|missing|accept
+/runtimeConfig/instruments/0/drum/voices/0/tonePct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/drum/voices/0/tuneSemis|missing|accept
+/runtimeConfig/instruments/0/drum/voices/0/tuneSemis|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i8
+/runtimeConfig/instruments/0/fm|unknown key|reject: $.runtimeConfig.instruments[0].fm.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/fm/amp|missing|accept
+/runtimeConfig/instruments/0/fm/amp|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct SynthAmpDto with 2 elements
+/runtimeConfig/instruments/0/fm/ampEnv|missing|accept
+/runtimeConfig/instruments/0/fm/ampEnv|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct EnvelopeDto with 4 elements
+/runtimeConfig/instruments/0/fm/filter|missing|accept
+/runtimeConfig/instruments/0/fm/filter|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct FilterDto with 5 elements
+/runtimeConfig/instruments/0/fm/filterEnv|missing|accept
+/runtimeConfig/instruments/0/fm/filterEnv|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct EnvelopeDto with 4 elements
+/runtimeConfig/instruments/0/fm/index|missing|accept
+/runtimeConfig/instruments/0/fm/index|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/fm/indexEnv|missing|accept
+/runtimeConfig/instruments/0/fm/indexEnv|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct EnvelopeDto with 4 elements
+/runtimeConfig/instruments/0/fm/modMixPct|missing|accept
+/runtimeConfig/instruments/0/fm/modMixPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/fm/modShapePct|missing|accept
+/runtimeConfig/instruments/0/fm/modShapePct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/fm/ratio|missing|accept
+/runtimeConfig/instruments/0/fm/ratio|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/instruments/0/fm/ratioFineCents|missing|accept
+/runtimeConfig/instruments/0/fm/ratioFineCents|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i16
+/runtimeConfig/instruments/0/fm/velocityToIndexPct|missing|accept
+/runtimeConfig/instruments/0/fm/velocityToIndexPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/fm/amp|unknown key|reject: $.runtimeConfig.instruments[0].fm.amp.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/fm/amp/gainPct|missing|accept
+/runtimeConfig/instruments/0/fm/amp/gainPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i32
+/runtimeConfig/instruments/0/fm/amp/velocitySensitivityPct|missing|accept
+/runtimeConfig/instruments/0/fm/amp/velocitySensitivityPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i32
+/runtimeConfig/instruments/0/fm/ampEnv|unknown key|reject: $.runtimeConfig.instruments[0].fm.ampEnv.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/fm/ampEnv/attackMs|missing|accept
+/runtimeConfig/instruments/0/fm/ampEnv/attackMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/fm/ampEnv/decayMs|missing|accept
+/runtimeConfig/instruments/0/fm/ampEnv/decayMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/fm/ampEnv/releaseMs|missing|accept
+/runtimeConfig/instruments/0/fm/ampEnv/releaseMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/fm/ampEnv/sustainPct|missing|accept
+/runtimeConfig/instruments/0/fm/ampEnv/sustainPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/fm/filter|unknown key|reject: $.runtimeConfig.instruments[0].fm.filter.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/fm/filter/cutoffHz|missing|accept
+/runtimeConfig/instruments/0/fm/filter/cutoffHz|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/fm/filter/envAmountPct|missing|accept
+/runtimeConfig/instruments/0/fm/filter/envAmountPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i32
+/runtimeConfig/instruments/0/fm/filter/keyTrackingPct|missing|accept
+/runtimeConfig/instruments/0/fm/filter/keyTrackingPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/fm/filter/resonance|missing|accept
+/runtimeConfig/instruments/0/fm/filter/resonance|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/fm/filter/type|missing|accept
+/runtimeConfig/instruments/0/fm/filter/type|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/instruments/0/fm/filterEnv|unknown key|reject: $.runtimeConfig.instruments[0].fm.filterEnv.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/fm/filterEnv/attackMs|missing|accept
+/runtimeConfig/instruments/0/fm/filterEnv/attackMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/fm/filterEnv/decayMs|missing|accept
+/runtimeConfig/instruments/0/fm/filterEnv/decayMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/fm/filterEnv/releaseMs|missing|accept
+/runtimeConfig/instruments/0/fm/filterEnv/releaseMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/fm/filterEnv/sustainPct|missing|accept
+/runtimeConfig/instruments/0/fm/filterEnv/sustainPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/fm/indexEnv|unknown key|reject: $.runtimeConfig.instruments[0].fm.indexEnv.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/fm/indexEnv/attackMs|missing|accept
+/runtimeConfig/instruments/0/fm/indexEnv/attackMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/fm/indexEnv/decayMs|missing|accept
+/runtimeConfig/instruments/0/fm/indexEnv/decayMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/fm/indexEnv/releaseMs|missing|accept
+/runtimeConfig/instruments/0/fm/indexEnv/releaseMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/fm/indexEnv/sustainPct|missing|accept
+/runtimeConfig/instruments/0/fm/indexEnv/sustainPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/midi|unknown key|reject: $.runtimeConfig.instruments[0].midi.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/midi/channel|missing|accept
+/runtimeConfig/instruments/0/midi/channel|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/midi/enabled|missing|accept
+/runtimeConfig/instruments/0/midi/enabled|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/instruments/0/midi/velocity|missing|accept
+/runtimeConfig/instruments/0/midi/velocity|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/midiDrum|unknown key|reject: $.runtimeConfig.instruments[0].midiDrum.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/midiDrum/assignments|missing|accept
+/runtimeConfig/instruments/0/midiDrum/assignments|wrong type|reject: $.runtimeConfig.instruments[0].midiDrum.assignments must be an array
+/runtimeConfig/instruments/0/midiDrum/channel|missing|accept
+/runtimeConfig/instruments/0/midiDrum/channel|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/midiDrum/durationMs|missing|accept
+/runtimeConfig/instruments/0/midiDrum/durationMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u16
+/runtimeConfig/instruments/0/midiDrum/enabled|missing|accept
+/runtimeConfig/instruments/0/midiDrum/enabled|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/instruments/0/midiDrum/tileNote|missing|accept
+/runtimeConfig/instruments/0/midiDrum/tileNote|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/midiDrum/tileVelocity|missing|accept
+/runtimeConfig/instruments/0/midiDrum/tileVelocity|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/mixer|unknown key|reject: $.runtimeConfig.instruments[0].mixer.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/mixer/panPos|missing|accept
+/runtimeConfig/instruments/0/mixer/panPos|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/mixer/route|missing|accept
+/runtimeConfig/instruments/0/mixer/route|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/instruments/0/mixer/volume|missing|accept
+/runtimeConfig/instruments/0/mixer/volume|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/pluck|unknown key|reject: $.runtimeConfig.instruments[0].pluck.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/pluck/amp|missing|accept
+/runtimeConfig/instruments/0/pluck/amp|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct SynthAmpDto with 2 elements
+/runtimeConfig/instruments/0/pluck/ampEnv|missing|accept
+/runtimeConfig/instruments/0/pluck/ampEnv|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct EnvelopeDto with 4 elements
+/runtimeConfig/instruments/0/pluck/bodyAmountPct|missing|accept
+/runtimeConfig/instruments/0/pluck/bodyAmountPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/pluck/bodyFrequencyHz|missing|accept
+/runtimeConfig/instruments/0/pluck/bodyFrequencyHz|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u16
+/runtimeConfig/instruments/0/pluck/brightnessPct|missing|accept
+/runtimeConfig/instruments/0/pluck/brightnessPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/pluck/decayMs|missing|accept
+/runtimeConfig/instruments/0/pluck/decayMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u16
+/runtimeConfig/instruments/0/pluck/dispersionPct|missing|accept
+/runtimeConfig/instruments/0/pluck/dispersionPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/pluck/filter|missing|accept
+/runtimeConfig/instruments/0/pluck/filter|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct FilterDto with 5 elements
+/runtimeConfig/instruments/0/pluck/filterEnv|missing|accept
+/runtimeConfig/instruments/0/pluck/filterEnv|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct EnvelopeDto with 4 elements
+/runtimeConfig/instruments/0/pluck/pickDepthPct|missing|accept
+/runtimeConfig/instruments/0/pluck/pickDepthPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/pluck/pickPositionPct|missing|accept
+/runtimeConfig/instruments/0/pluck/pickPositionPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/pluck/amp|unknown key|reject: $.runtimeConfig.instruments[0].pluck.amp.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/pluck/amp/gainPct|missing|accept
+/runtimeConfig/instruments/0/pluck/amp/gainPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i32
+/runtimeConfig/instruments/0/pluck/amp/velocitySensitivityPct|missing|accept
+/runtimeConfig/instruments/0/pluck/amp/velocitySensitivityPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i32
+/runtimeConfig/instruments/0/pluck/ampEnv|unknown key|reject: $.runtimeConfig.instruments[0].pluck.ampEnv.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/pluck/ampEnv/attackMs|missing|accept
+/runtimeConfig/instruments/0/pluck/ampEnv/attackMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/pluck/ampEnv/decayMs|missing|accept
+/runtimeConfig/instruments/0/pluck/ampEnv/decayMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/pluck/ampEnv/releaseMs|missing|accept
+/runtimeConfig/instruments/0/pluck/ampEnv/releaseMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/pluck/ampEnv/sustainPct|missing|accept
+/runtimeConfig/instruments/0/pluck/ampEnv/sustainPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/pluck/filter|unknown key|reject: $.runtimeConfig.instruments[0].pluck.filter.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/pluck/filter/cutoffHz|missing|accept
+/runtimeConfig/instruments/0/pluck/filter/cutoffHz|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/pluck/filter/envAmountPct|missing|accept
+/runtimeConfig/instruments/0/pluck/filter/envAmountPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i32
+/runtimeConfig/instruments/0/pluck/filter/keyTrackingPct|missing|accept
+/runtimeConfig/instruments/0/pluck/filter/keyTrackingPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/pluck/filter/resonance|missing|accept
+/runtimeConfig/instruments/0/pluck/filter/resonance|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/pluck/filter/type|missing|accept
+/runtimeConfig/instruments/0/pluck/filter/type|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/instruments/0/pluck/filterEnv|unknown key|reject: $.runtimeConfig.instruments[0].pluck.filterEnv.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/pluck/filterEnv/attackMs|missing|accept
+/runtimeConfig/instruments/0/pluck/filterEnv/attackMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/pluck/filterEnv/decayMs|missing|accept
+/runtimeConfig/instruments/0/pluck/filterEnv/decayMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/pluck/filterEnv/releaseMs|missing|accept
+/runtimeConfig/instruments/0/pluck/filterEnv/releaseMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/pluck/filterEnv/sustainPct|missing|accept
+/runtimeConfig/instruments/0/pluck/filterEnv/sustainPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/sample|unknown key|reject: $.runtimeConfig.instruments[0].sample.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/sample/amp|missing|accept
+/runtimeConfig/instruments/0/sample/amp|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct SampleAmpDto with 2 elements
+/runtimeConfig/instruments/0/sample/ampEnv|missing|accept
+/runtimeConfig/instruments/0/sample/ampEnv|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct EnvelopeDto with 4 elements
+/runtimeConfig/instruments/0/sample/assignments|missing|accept
+/runtimeConfig/instruments/0/sample/assignments|wrong type|reject: $.runtimeConfig.instruments[0].sample.assignments must be an array
+/runtimeConfig/instruments/0/sample/baseVelocity|missing|accept
+/runtimeConfig/instruments/0/sample/baseVelocity|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/sample/filter|missing|accept
+/runtimeConfig/instruments/0/sample/filter|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct FilterDto with 5 elements
+/runtimeConfig/instruments/0/sample/filterEnv|missing|accept
+/runtimeConfig/instruments/0/sample/filterEnv|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct EnvelopeDto with 4 elements
+/runtimeConfig/instruments/0/sample/followPitch|missing|accept
+/runtimeConfig/instruments/0/sample/followPitch|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/instruments/0/sample/followTranspose|missing|accept
+/runtimeConfig/instruments/0/sample/followTranspose|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/instruments/0/sample/selectedSlot|missing|accept
+/runtimeConfig/instruments/0/sample/selectedSlot|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected usize
+/runtimeConfig/instruments/0/sample/slots|missing|accept
+/runtimeConfig/instruments/0/sample/slots|wrong type|reject: runtimeConfig typed decode failed: invalid type: map, expected a sequence
+/runtimeConfig/instruments/0/sample/tuneSemis|missing|accept
+/runtimeConfig/instruments/0/sample/tuneSemis|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i8
+/runtimeConfig/instruments/0/sample/velocityLevels|missing|accept
+/runtimeConfig/instruments/0/sample/velocityLevels|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct VelocityLevelsDto with 3 elements
+/runtimeConfig/instruments/0/sample/velocityLevelsEnabled|missing|accept
+/runtimeConfig/instruments/0/sample/velocityLevelsEnabled|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/instruments/0/sample/amp|unknown key|reject: $.runtimeConfig.instruments[0].sample.amp.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/sample/amp/gainPct|missing|accept
+/runtimeConfig/instruments/0/sample/amp/gainPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u16
+/runtimeConfig/instruments/0/sample/amp/velocitySensitivityPct|missing|accept
+/runtimeConfig/instruments/0/sample/amp/velocitySensitivityPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/sample/ampEnv|unknown key|reject: $.runtimeConfig.instruments[0].sample.ampEnv.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/sample/ampEnv/attackMs|missing|accept
+/runtimeConfig/instruments/0/sample/ampEnv/attackMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/sample/ampEnv/decayMs|missing|accept
+/runtimeConfig/instruments/0/sample/ampEnv/decayMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/sample/ampEnv/releaseMs|missing|accept
+/runtimeConfig/instruments/0/sample/ampEnv/releaseMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/sample/ampEnv/sustainPct|missing|accept
+/runtimeConfig/instruments/0/sample/ampEnv/sustainPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/sample/filter|unknown key|reject: $.runtimeConfig.instruments[0].sample.filter.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/sample/filter/cutoffHz|missing|accept
+/runtimeConfig/instruments/0/sample/filter/cutoffHz|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/sample/filter/envAmountPct|missing|accept
+/runtimeConfig/instruments/0/sample/filter/envAmountPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i32
+/runtimeConfig/instruments/0/sample/filter/keyTrackingPct|missing|accept
+/runtimeConfig/instruments/0/sample/filter/keyTrackingPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/sample/filter/resonance|missing|accept
+/runtimeConfig/instruments/0/sample/filter/resonance|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/sample/filter/type|missing|accept
+/runtimeConfig/instruments/0/sample/filter/type|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/instruments/0/sample/filterEnv|unknown key|reject: $.runtimeConfig.instruments[0].sample.filterEnv.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/sample/filterEnv/attackMs|missing|accept
+/runtimeConfig/instruments/0/sample/filterEnv/attackMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/sample/filterEnv/decayMs|missing|accept
+/runtimeConfig/instruments/0/sample/filterEnv/decayMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/sample/filterEnv/releaseMs|missing|accept
+/runtimeConfig/instruments/0/sample/filterEnv/releaseMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/sample/filterEnv/sustainPct|missing|accept
+/runtimeConfig/instruments/0/sample/filterEnv/sustainPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/sample/slots/0|unknown key|reject: $.runtimeConfig.instruments[0].sample.slots[0].corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/sample/slots/0/loop|missing|accept
+/runtimeConfig/instruments/0/sample/slots/0/loop|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/instruments/0/sample/slots/0/loopEndPct|missing|accept
+/runtimeConfig/instruments/0/sample/slots/0/loopEndPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/sample/slots/0/loopFadeMs|missing|accept
+/runtimeConfig/instruments/0/sample/slots/0/loopFadeMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/sample/slots/0/loopStartPct|missing|accept
+/runtimeConfig/instruments/0/sample/slots/0/loopStartPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/sample/slots/0/path|missing|accept
+/runtimeConfig/instruments/0/sample/slots/0/path|wrong type|reject: $.runtimeConfig.instruments[0].sample.slots[0].path must be a safe relative WAV path
+/runtimeConfig/instruments/0/sample/slots/0/startPct|missing|accept
+/runtimeConfig/instruments/0/sample/slots/0/startPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/sample/velocityLevels|unknown key|reject: $.runtimeConfig.instruments[0].sample.velocityLevels.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/sample/velocityLevels/high|missing|accept
+/runtimeConfig/instruments/0/sample/velocityLevels/high|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/sample/velocityLevels/low|missing|accept
+/runtimeConfig/instruments/0/sample/velocityLevels/low|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/sample/velocityLevels/medium|missing|accept
+/runtimeConfig/instruments/0/sample/velocityLevels/medium|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/synth|unknown key|reject: $.runtimeConfig.instruments[0].synth.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/synth/amp|missing|accept
+/runtimeConfig/instruments/0/synth/amp|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct SynthAmpDto with 2 elements
+/runtimeConfig/instruments/0/synth/ampEnv|missing|accept
+/runtimeConfig/instruments/0/synth/ampEnv|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct EnvelopeDto with 4 elements
+/runtimeConfig/instruments/0/synth/filter|missing|accept
+/runtimeConfig/instruments/0/synth/filter|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct FilterDto with 5 elements
+/runtimeConfig/instruments/0/synth/filterEnv|missing|accept
+/runtimeConfig/instruments/0/synth/filterEnv|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct EnvelopeDto with 4 elements
+/runtimeConfig/instruments/0/synth/osc1|missing|accept
+/runtimeConfig/instruments/0/synth/osc1|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct SynthOscDto with 5 elements
+/runtimeConfig/instruments/0/synth/osc2|missing|accept
+/runtimeConfig/instruments/0/synth/osc2|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct SynthOscDto with 5 elements
+/runtimeConfig/instruments/0/synth/amp|unknown key|reject: $.runtimeConfig.instruments[0].synth.amp.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/synth/amp/gainPct|missing|accept
+/runtimeConfig/instruments/0/synth/amp/gainPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i32
+/runtimeConfig/instruments/0/synth/amp/velocitySensitivityPct|missing|accept
+/runtimeConfig/instruments/0/synth/amp/velocitySensitivityPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i32
+/runtimeConfig/instruments/0/synth/ampEnv|unknown key|reject: $.runtimeConfig.instruments[0].synth.ampEnv.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/synth/ampEnv/attackMs|missing|accept
+/runtimeConfig/instruments/0/synth/ampEnv/attackMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/synth/ampEnv/decayMs|missing|accept
+/runtimeConfig/instruments/0/synth/ampEnv/decayMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/synth/ampEnv/releaseMs|missing|accept
+/runtimeConfig/instruments/0/synth/ampEnv/releaseMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/synth/ampEnv/sustainPct|missing|accept
+/runtimeConfig/instruments/0/synth/ampEnv/sustainPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/synth/filter|unknown key|reject: $.runtimeConfig.instruments[0].synth.filter.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/synth/filter/cutoffHz|missing|accept
+/runtimeConfig/instruments/0/synth/filter/cutoffHz|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/synth/filter/envAmountPct|missing|accept
+/runtimeConfig/instruments/0/synth/filter/envAmountPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i32
+/runtimeConfig/instruments/0/synth/filter/keyTrackingPct|missing|accept
+/runtimeConfig/instruments/0/synth/filter/keyTrackingPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/synth/filter/resonance|missing|accept
+/runtimeConfig/instruments/0/synth/filter/resonance|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/synth/filter/type|missing|accept
+/runtimeConfig/instruments/0/synth/filter/type|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/instruments/0/synth/filterEnv|unknown key|reject: $.runtimeConfig.instruments[0].synth.filterEnv.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/synth/filterEnv/attackMs|missing|accept
+/runtimeConfig/instruments/0/synth/filterEnv/attackMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/synth/filterEnv/decayMs|missing|accept
+/runtimeConfig/instruments/0/synth/filterEnv/decayMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/synth/filterEnv/releaseMs|missing|accept
+/runtimeConfig/instruments/0/synth/filterEnv/releaseMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u32
+/runtimeConfig/instruments/0/synth/filterEnv/sustainPct|missing|accept
+/runtimeConfig/instruments/0/synth/filterEnv/sustainPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/instruments/0/synth/osc1|unknown key|reject: $.runtimeConfig.instruments[0].synth.osc1.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/synth/osc1/detuneCents|missing|accept
+/runtimeConfig/instruments/0/synth/osc1/detuneCents|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i32
+/runtimeConfig/instruments/0/synth/osc1/levelPct|missing|accept
+/runtimeConfig/instruments/0/synth/osc1/levelPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i32
+/runtimeConfig/instruments/0/synth/osc1/octave|missing|accept
+/runtimeConfig/instruments/0/synth/osc1/octave|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i32
+/runtimeConfig/instruments/0/synth/osc1/pulseWidthPct|missing|accept
+/runtimeConfig/instruments/0/synth/osc1/pulseWidthPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i32
+/runtimeConfig/instruments/0/synth/osc1/waveform|missing|accept
+/runtimeConfig/instruments/0/synth/osc1/waveform|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/instruments/0/synth/osc2|unknown key|reject: $.runtimeConfig.instruments[0].synth.osc2.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/synth/osc2/detuneCents|missing|accept
+/runtimeConfig/instruments/0/synth/osc2/detuneCents|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i32
+/runtimeConfig/instruments/0/synth/osc2/levelPct|missing|accept
+/runtimeConfig/instruments/0/synth/osc2/levelPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i32
+/runtimeConfig/instruments/0/synth/osc2/octave|missing|accept
+/runtimeConfig/instruments/0/synth/osc2/octave|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i32
+/runtimeConfig/instruments/0/synth/osc2/pulseWidthPct|missing|accept
+/runtimeConfig/instruments/0/synth/osc2/pulseWidthPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i32
+/runtimeConfig/instruments/0/synth/osc2/waveform|missing|accept
+/runtimeConfig/instruments/0/synth/osc2/waveform|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/instruments/0/tileStamp|unknown key|reject: $.runtimeConfig.instruments[0].tileStamp.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/instruments/0/tileStamp/level|missing|accept
+/runtimeConfig/instruments/0/tileStamp/level|wrong type|reject: runtimeConfig.instruments[0].tileStamp.level has unknown value `corpus`
+/runtimeConfig/instruments/0/tileStamp/tuneCents|missing|accept
+/runtimeConfig/instruments/0/tileStamp/tuneCents|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i8
+/runtimeConfig/instruments/0/tileStamp/tuneSemis|missing|accept
+/runtimeConfig/instruments/0/tileStamp/tuneSemis|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i8
+/runtimeConfig/layers/0|unknown key|reject: $.runtimeConfig.layers[0].corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/layers/0/autoName|missing|accept
+/runtimeConfig/layers/0/autoName|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/layers/0/build|missing|accept
+/runtimeConfig/layers/0/build|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct BuildDto with 6 elements
+/runtimeConfig/layers/0/link|missing|accept
+/runtimeConfig/layers/0/link|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct LinkDto with 19 elements
+/runtimeConfig/layers/0/name|missing|accept
+/runtimeConfig/layers/0/name|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/layers/0/paramMods|missing|accept
+/runtimeConfig/layers/0/paramMods|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct ParamModsDto with 2 elements
+/runtimeConfig/layers/0/build|unknown key|reject: $.runtimeConfig.layers[0].build.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/layers/0/build/behaviorConfig|missing|accept
+/runtimeConfig/layers/0/build/behaviorConfig|wrong type|reject: runtimeConfig.layers[0].build.behaviorConfig must be an object or null
+/runtimeConfig/layers/0/build/behaviorConfigHistory|missing|accept
+/runtimeConfig/layers/0/build/behaviorConfigHistory|wrong type|reject: runtimeConfig typed decode failed: invalid type: sequence, expected a map
+/runtimeConfig/layers/0/build/behaviorId|missing|accept
+/runtimeConfig/layers/0/build/behaviorId|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/layers/0/build/savedState|missing|accept
+/runtimeConfig/layers/0/build/savedState|wrong type|reject: runtimeConfig.layers[0].build.savedState must be an object or null
+/runtimeConfig/layers/0/build/seeded|missing|accept
+/runtimeConfig/layers/0/build/seeded|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/layers/0/build/stepRate|missing|accept
+/runtimeConfig/layers/0/build/stepRate|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/layers/0/build/behaviorConfigHistory|unknown key|reject: runtimeConfig.layers[0].build.behaviorConfigHistory.corpusUnknownKey must be an object or null
+/runtimeConfig/layers/0/build/behaviorConfigHistory/life|missing|accept
+/runtimeConfig/layers/0/build/behaviorConfigHistory/life|wrong type|reject: runtimeConfig.layers[0].build.behaviorConfigHistory.life must be an object or null
+/runtimeConfig/layers/0/build/behaviorConfigHistory/life|unknown key|accept
+/runtimeConfig/layers/0/build/behaviorConfigHistory/life/gliderSpawnInterval|missing|accept
+/runtimeConfig/layers/0/build/behaviorConfigHistory/life/gliderSpawnInterval|wrong type|accept
+/runtimeConfig/layers/0/build/behaviorConfigHistory/life/randomCellsPerTick|missing|accept
+/runtimeConfig/layers/0/build/behaviorConfigHistory/life/randomCellsPerTick|wrong type|accept
+/runtimeConfig/layers/0/build/behaviorConfigHistory/life/randomTickInterval|missing|accept
+/runtimeConfig/layers/0/build/behaviorConfigHistory/life/randomTickInterval|wrong type|accept
+/runtimeConfig/layers/0/build/behaviorConfigHistory/life/spawnStep|missing|accept
+/runtimeConfig/layers/0/build/behaviorConfigHistory/life/spawnStep|wrong type|accept
+/runtimeConfig/layers/0/build/savedState|unknown key|accept
+/runtimeConfig/layers/0/build/savedState/cells|missing|accept
+/runtimeConfig/layers/0/build/savedState/cells|wrong type|accept
+/runtimeConfig/layers/0/build/savedState/gliderSpawnInterval|missing|accept
+/runtimeConfig/layers/0/build/savedState/gliderSpawnInterval|wrong type|accept
+/runtimeConfig/layers/0/build/savedState/height|missing|accept
+/runtimeConfig/layers/0/build/savedState/height|wrong type|accept
+/runtimeConfig/layers/0/build/savedState/randomCellsPerTick|missing|accept
+/runtimeConfig/layers/0/build/savedState/randomCellsPerTick|wrong type|accept
+/runtimeConfig/layers/0/build/savedState/randomTickInterval|missing|accept
+/runtimeConfig/layers/0/build/savedState/randomTickInterval|wrong type|accept
+/runtimeConfig/layers/0/build/savedState/spawnStep|missing|accept
+/runtimeConfig/layers/0/build/savedState/spawnStep|wrong type|accept
+/runtimeConfig/layers/0/build/savedState/triggerTypes|missing|accept
+/runtimeConfig/layers/0/build/savedState/triggerTypes|wrong type|accept
+/runtimeConfig/layers/0/build/savedState/width|missing|accept
+/runtimeConfig/layers/0/build/savedState/width|wrong type|accept
+/runtimeConfig/layers/0/link|unknown key|reject: $.runtimeConfig.layers[0].link.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/layers/0/link/arp|missing|accept
+/runtimeConfig/layers/0/link/arp|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct ArpDto with 5 elements
+/runtimeConfig/layers/0/link/liveInst|missing|accept
+/runtimeConfig/layers/0/link/liveInst|wrong type|reject: runtimeConfig.layers[0].link.liveInst is outside the supported range
+/runtimeConfig/layers/0/link/mapping|missing|accept
+/runtimeConfig/layers/0/link/mapping|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct MappingDto with 3 elements
+/runtimeConfig/layers/0/link/notePreview|missing|accept
+/runtimeConfig/layers/0/link/notePreview|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/layers/0/link/pitch|missing|accept
+/runtimeConfig/layers/0/link/pitch|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct PitchDto with 6 elements
+/runtimeConfig/layers/0/link/scanAxis|missing|accept
+/runtimeConfig/layers/0/link/scanAxis|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/layers/0/link/scanDirection|missing|accept
+/runtimeConfig/layers/0/link/scanDirection|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/layers/0/link/scanLanes|missing|accept
+/runtimeConfig/layers/0/link/scanLanes|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/layers/0/link/scanMode|missing|accept
+/runtimeConfig/layers/0/link/scanMode|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/layers/0/link/scanSections|missing|accept
+/runtimeConfig/layers/0/link/scanSections|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/layers/0/link/scanUnit|missing|accept
+/runtimeConfig/layers/0/link/scanUnit|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/layers/0/link/seeded|missing|accept
+/runtimeConfig/layers/0/link/seeded|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/layers/0/link/triggerProbabilityHighPct|missing|accept
+/runtimeConfig/layers/0/link/triggerProbabilityHighPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/layers/0/link/triggerProbabilityLowPct|missing|accept
+/runtimeConfig/layers/0/link/triggerProbabilityLowPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/layers/0/link/triggerProbabilityMap|missing|accept
+/runtimeConfig/layers/0/link/triggerProbabilityMap|wrong type|reject: runtimeConfig typed decode failed: invalid type: map, expected a sequence
+/runtimeConfig/layers/0/link/triggerProbabilityMode|missing|accept
+/runtimeConfig/layers/0/link/triggerProbabilityMode|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/layers/0/link/triggerProbabilityNoteOffs|missing|accept
+/runtimeConfig/layers/0/link/triggerProbabilityNoteOffs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/layers/0/link/x|missing|accept
+/runtimeConfig/layers/0/link/x|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct AxisDto with 4 elements
+/runtimeConfig/layers/0/link/y|missing|accept
+/runtimeConfig/layers/0/link/y|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct AxisDto with 4 elements
+/runtimeConfig/layers/0/link/arp|unknown key|reject: $.runtimeConfig.layers[0].link.arp.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/layers/0/link/arp/gatePct|missing|accept
+/runtimeConfig/layers/0/link/arp/gatePct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i64
+/runtimeConfig/layers/0/link/arp/mode|missing|accept
+/runtimeConfig/layers/0/link/arp/mode|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/layers/0/link/arp/octaveSpread|missing|accept
+/runtimeConfig/layers/0/link/arp/octaveSpread|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i64
+/runtimeConfig/layers/0/link/arp/speed|missing|accept
+/runtimeConfig/layers/0/link/arp/speed|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/layers/0/link/arp/timing|missing|accept
+/runtimeConfig/layers/0/link/arp/timing|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/layers/0/link/mapping|unknown key|reject: $.runtimeConfig.layers[0].link.mapping.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/layers/0/link/mapping/activate|missing|accept
+/runtimeConfig/layers/0/link/mapping/activate|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct MappingEventDto with 4 elements
+/runtimeConfig/layers/0/link/mapping/deactivate|missing|accept
+/runtimeConfig/layers/0/link/mapping/deactivate|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct MappingEventDto with 4 elements
+/runtimeConfig/layers/0/link/mapping/stable|missing|accept
+/runtimeConfig/layers/0/link/mapping/stable|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct MappingEventDto with 4 elements
+/runtimeConfig/layers/0/link/mapping/activate|unknown key|reject: $.runtimeConfig.layers[0].link.mapping.activate.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/layers/0/link/mapping/activate/action|missing|accept
+/runtimeConfig/layers/0/link/mapping/activate/action|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/layers/0/link/mapping/activate/delay|missing|accept
+/runtimeConfig/layers/0/link/mapping/activate/delay|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/layers/0/link/mapping/activate/retriggerCount|missing|accept
+/runtimeConfig/layers/0/link/mapping/activate/retriggerCount|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/layers/0/link/mapping/activate/slot|missing|accept
+/runtimeConfig/layers/0/link/mapping/activate/slot|wrong type|reject: runtimeConfig.layers[0].link.mapping.activate.slot is outside the supported range
+/runtimeConfig/layers/0/link/mapping/deactivate|unknown key|reject: $.runtimeConfig.layers[0].link.mapping.deactivate.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/layers/0/link/mapping/deactivate/action|missing|accept
+/runtimeConfig/layers/0/link/mapping/deactivate/action|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/layers/0/link/mapping/deactivate/delay|missing|accept
+/runtimeConfig/layers/0/link/mapping/deactivate/delay|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/layers/0/link/mapping/deactivate/retriggerCount|missing|accept
+/runtimeConfig/layers/0/link/mapping/deactivate/retriggerCount|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/layers/0/link/mapping/deactivate/slot|missing|accept
+/runtimeConfig/layers/0/link/mapping/deactivate/slot|wrong type|reject: runtimeConfig.layers[0].link.mapping.deactivate.slot is outside the supported range
+/runtimeConfig/layers/0/link/mapping/stable|unknown key|reject: $.runtimeConfig.layers[0].link.mapping.stable.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/layers/0/link/mapping/stable/action|missing|accept
+/runtimeConfig/layers/0/link/mapping/stable/action|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/layers/0/link/mapping/stable/delay|missing|accept
+/runtimeConfig/layers/0/link/mapping/stable/delay|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/layers/0/link/mapping/stable/retriggerCount|missing|accept
+/runtimeConfig/layers/0/link/mapping/stable/retriggerCount|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/layers/0/link/mapping/stable/slot|missing|accept
+/runtimeConfig/layers/0/link/mapping/stable/slot|wrong type|reject: runtimeConfig.layers[0].link.mapping.stable.slot is outside the supported range
+/runtimeConfig/layers/0/link/pitch|unknown key|reject: $.runtimeConfig.layers[0].link.pitch.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/layers/0/link/pitch/highestNote|missing|accept
+/runtimeConfig/layers/0/link/pitch/highestNote|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/layers/0/link/pitch/lowestNote|missing|accept
+/runtimeConfig/layers/0/link/pitch/lowestNote|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/layers/0/link/pitch/outOfRange|missing|accept
+/runtimeConfig/layers/0/link/pitch/outOfRange|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/layers/0/link/pitch/root|missing|accept
+/runtimeConfig/layers/0/link/pitch/root|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/layers/0/link/pitch/scale|missing|accept
+/runtimeConfig/layers/0/link/pitch/scale|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/layers/0/link/pitch/startingNote|missing|accept
+/runtimeConfig/layers/0/link/pitch/startingNote|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/layers/0/link/x|unknown key|reject: $.runtimeConfig.layers[0].link.x.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/layers/0/link/x/filterCutoff|missing|accept
+/runtimeConfig/layers/0/link/x/filterCutoff|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct ValueLaneDto with 5 elements
+/runtimeConfig/layers/0/link/x/filterResonance|missing|accept
+/runtimeConfig/layers/0/link/x/filterResonance|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct ValueLaneDto with 5 elements
+/runtimeConfig/layers/0/link/x/pitch|missing|accept
+/runtimeConfig/layers/0/link/x/pitch|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct PitchAxisDto with 3 elements
+/runtimeConfig/layers/0/link/x/velocity|missing|accept
+/runtimeConfig/layers/0/link/x/velocity|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct ValueLaneDto with 5 elements
+/runtimeConfig/layers/0/link/x/filterCutoff|unknown key|reject: $.runtimeConfig.layers[0].link.x.filterCutoff.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/layers/0/link/x/filterCutoff/curve|missing|accept
+/runtimeConfig/layers/0/link/x/filterCutoff/curve|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/layers/0/link/x/filterCutoff/enabled|missing|accept
+/runtimeConfig/layers/0/link/x/filterCutoff/enabled|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/layers/0/link/x/filterCutoff/from|missing|accept
+/runtimeConfig/layers/0/link/x/filterCutoff/from|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/layers/0/link/x/filterCutoff/gridOffset|missing|accept
+/runtimeConfig/layers/0/link/x/filterCutoff/gridOffset|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i32
+/runtimeConfig/layers/0/link/x/filterCutoff/to|missing|accept
+/runtimeConfig/layers/0/link/x/filterCutoff/to|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/layers/0/link/x/filterResonance|unknown key|reject: $.runtimeConfig.layers[0].link.x.filterResonance.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/layers/0/link/x/filterResonance/curve|missing|accept
+/runtimeConfig/layers/0/link/x/filterResonance/curve|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/layers/0/link/x/filterResonance/enabled|missing|accept
+/runtimeConfig/layers/0/link/x/filterResonance/enabled|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/layers/0/link/x/filterResonance/from|missing|accept
+/runtimeConfig/layers/0/link/x/filterResonance/from|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/layers/0/link/x/filterResonance/gridOffset|missing|accept
+/runtimeConfig/layers/0/link/x/filterResonance/gridOffset|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i32
+/runtimeConfig/layers/0/link/x/filterResonance/to|missing|accept
+/runtimeConfig/layers/0/link/x/filterResonance/to|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/layers/0/link/x/pitch|unknown key|reject: $.runtimeConfig.layers[0].link.x.pitch.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/layers/0/link/x/pitch/enabled|missing|accept
+/runtimeConfig/layers/0/link/x/pitch/enabled|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/layers/0/link/x/pitch/restartEachSection|missing|accept
+/runtimeConfig/layers/0/link/x/pitch/restartEachSection|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/layers/0/link/x/pitch/steps|missing|accept
+/runtimeConfig/layers/0/link/x/pitch/steps|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i32
+/runtimeConfig/layers/0/link/x/velocity|unknown key|reject: $.runtimeConfig.layers[0].link.x.velocity.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/layers/0/link/x/velocity/curve|missing|accept
+/runtimeConfig/layers/0/link/x/velocity/curve|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/layers/0/link/x/velocity/enabled|missing|accept
+/runtimeConfig/layers/0/link/x/velocity/enabled|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/layers/0/link/x/velocity/from|missing|accept
+/runtimeConfig/layers/0/link/x/velocity/from|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/layers/0/link/x/velocity/gridOffset|missing|accept
+/runtimeConfig/layers/0/link/x/velocity/gridOffset|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i32
+/runtimeConfig/layers/0/link/x/velocity/to|missing|accept
+/runtimeConfig/layers/0/link/x/velocity/to|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/layers/0/link/y|unknown key|reject: $.runtimeConfig.layers[0].link.y.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/layers/0/link/y/filterCutoff|missing|accept
+/runtimeConfig/layers/0/link/y/filterCutoff|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct ValueLaneDto with 5 elements
+/runtimeConfig/layers/0/link/y/filterResonance|missing|accept
+/runtimeConfig/layers/0/link/y/filterResonance|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct ValueLaneDto with 5 elements
+/runtimeConfig/layers/0/link/y/pitch|missing|accept
+/runtimeConfig/layers/0/link/y/pitch|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct PitchAxisDto with 3 elements
+/runtimeConfig/layers/0/link/y/velocity|missing|accept
+/runtimeConfig/layers/0/link/y/velocity|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct ValueLaneDto with 5 elements
+/runtimeConfig/layers/0/link/y/filterCutoff|unknown key|reject: $.runtimeConfig.layers[0].link.y.filterCutoff.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/layers/0/link/y/filterCutoff/curve|missing|accept
+/runtimeConfig/layers/0/link/y/filterCutoff/curve|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/layers/0/link/y/filterCutoff/enabled|missing|accept
+/runtimeConfig/layers/0/link/y/filterCutoff/enabled|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/layers/0/link/y/filterCutoff/from|missing|accept
+/runtimeConfig/layers/0/link/y/filterCutoff/from|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/layers/0/link/y/filterCutoff/gridOffset|missing|accept
+/runtimeConfig/layers/0/link/y/filterCutoff/gridOffset|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i32
+/runtimeConfig/layers/0/link/y/filterCutoff/to|missing|accept
+/runtimeConfig/layers/0/link/y/filterCutoff/to|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/layers/0/link/y/filterResonance|unknown key|reject: $.runtimeConfig.layers[0].link.y.filterResonance.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/layers/0/link/y/filterResonance/curve|missing|accept
+/runtimeConfig/layers/0/link/y/filterResonance/curve|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/layers/0/link/y/filterResonance/enabled|missing|accept
+/runtimeConfig/layers/0/link/y/filterResonance/enabled|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/layers/0/link/y/filterResonance/from|missing|accept
+/runtimeConfig/layers/0/link/y/filterResonance/from|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/layers/0/link/y/filterResonance/gridOffset|missing|accept
+/runtimeConfig/layers/0/link/y/filterResonance/gridOffset|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i32
+/runtimeConfig/layers/0/link/y/filterResonance/to|missing|accept
+/runtimeConfig/layers/0/link/y/filterResonance/to|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/layers/0/link/y/pitch|unknown key|reject: $.runtimeConfig.layers[0].link.y.pitch.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/layers/0/link/y/pitch/enabled|missing|accept
+/runtimeConfig/layers/0/link/y/pitch/enabled|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/layers/0/link/y/pitch/restartEachSection|missing|accept
+/runtimeConfig/layers/0/link/y/pitch/restartEachSection|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/layers/0/link/y/pitch/steps|missing|accept
+/runtimeConfig/layers/0/link/y/pitch/steps|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i32
+/runtimeConfig/layers/0/link/y/velocity|unknown key|reject: $.runtimeConfig.layers[0].link.y.velocity.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/layers/0/link/y/velocity/curve|missing|accept
+/runtimeConfig/layers/0/link/y/velocity/curve|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/layers/0/link/y/velocity/enabled|missing|accept
+/runtimeConfig/layers/0/link/y/velocity/enabled|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/layers/0/link/y/velocity/from|missing|accept
+/runtimeConfig/layers/0/link/y/velocity/from|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/layers/0/link/y/velocity/gridOffset|missing|accept
+/runtimeConfig/layers/0/link/y/velocity/gridOffset|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected i32
+/runtimeConfig/layers/0/link/y/velocity/to|missing|accept
+/runtimeConfig/layers/0/link/y/velocity/to|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/layers/0/paramMods|unknown key|reject: $.runtimeConfig.layers[0].paramMods.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/layers/0/paramMods/x|missing|accept
+/runtimeConfig/layers/0/paramMods/x|wrong type|reject: runtimeConfig typed decode failed: invalid type: map, expected a sequence
+/runtimeConfig/layers/0/paramMods/y|missing|accept
+/runtimeConfig/layers/0/paramMods/y|wrong type|reject: runtimeConfig typed decode failed: invalid type: map, expected a sequence
+/runtimeConfig/linkLfos/0|unknown key|reject: $.runtimeConfig.linkLfos[0].corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/linkLfos/0/depthPct|missing|reject: configuration.runtimeConfig.linkLfos[0].depthPct must be an unsigned integer
+/runtimeConfig/linkLfos/0/depthPct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/linkLfos/0/enabled|missing|reject: configuration.runtimeConfig.linkLfos[0].enabled must be a boolean
+/runtimeConfig/linkLfos/0/enabled|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/linkLfos/0/period|missing|reject: runtimeConfig.linkLfos[0].period must be a string enum
+/runtimeConfig/linkLfos/0/period|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/linkLfos/0/target|missing|accept
+/runtimeConfig/linkLfos/0/target|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct ParamBindingDto with 10 elements
+/runtimeConfig/linkLfos/0/target|unknown key|reject: $.runtimeConfig.linkLfos[0].target.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/linkLfos/0/target/invert|missing|accept
+/runtimeConfig/linkLfos/0/target/invert|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/linkLfos/0/target/key|missing|accept
+/runtimeConfig/linkLfos/0/target/key|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/linkLfos/0/target/kind|missing|accept
+/runtimeConfig/linkLfos/0/target/kind|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/linkLfos/0/target/label|missing|accept
+/runtimeConfig/linkLfos/0/target/label|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/linkLfos/0/target/max|missing|accept
+/runtimeConfig/linkLfos/0/target/max|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected f64
+/runtimeConfig/linkLfos/0/target/min|missing|accept
+/runtimeConfig/linkLfos/0/target/min|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected f64
+/runtimeConfig/linkLfos/0/target/step|missing|accept
+/runtimeConfig/linkLfos/0/target/step|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected f64
+/runtimeConfig/midiCcMappings/0|unknown key|reject: $.runtimeConfig.midiCcMappings[0].corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/midiCcMappings/0/cc|missing|reject: runtimeConfig.midiCcMappings[0].cc must be an unsigned integer
+/runtimeConfig/midiCcMappings/0/cc|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/midiCcMappings/0/channel|missing|reject: configuration.runtimeConfig.midiCcMappings[0].channel must be an unsigned integer
+/runtimeConfig/midiCcMappings/0/channel|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/midiCcMappings/0/target|missing|accept
+/runtimeConfig/midiCcMappings/0/target|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct ParamBindingDto with 10 elements
+/runtimeConfig/midiCcMappings/0/target|unknown key|reject: $.runtimeConfig.midiCcMappings[0].target.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/midiCcMappings/0/target/invert|missing|accept
+/runtimeConfig/midiCcMappings/0/target/invert|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/midiCcMappings/0/target/key|missing|accept
+/runtimeConfig/midiCcMappings/0/target/key|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/midiCcMappings/0/target/kind|missing|accept
+/runtimeConfig/midiCcMappings/0/target/kind|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/midiCcMappings/0/target/label|missing|accept
+/runtimeConfig/midiCcMappings/0/target/label|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/midiCcMappings/0/target/max|missing|accept
+/runtimeConfig/midiCcMappings/0/target/max|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected f64
+/runtimeConfig/midiCcMappings/0/target/min|missing|accept
+/runtimeConfig/midiCcMappings/0/target/min|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected f64
+/runtimeConfig/midiCcMappings/0/target/step|missing|accept
+/runtimeConfig/midiCcMappings/0/target/step|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected f64
+/runtimeConfig/mixer|unknown key|reject: $.runtimeConfig.mixer.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/mixer/buses|missing|accept
+/runtimeConfig/mixer/buses|wrong type|reject: runtimeConfig typed decode failed: invalid type: map, expected a sequence
+/runtimeConfig/mixer/master|missing|accept
+/runtimeConfig/mixer/master|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct MasterMixerDto with 1 element
+/runtimeConfig/mixer/buses/0|unknown key|reject: $.runtimeConfig.mixer.buses[0].corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/mixer/buses/0/autoName|missing|accept
+/runtimeConfig/mixer/buses/0/autoName|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/mixer/buses/0/name|missing|accept
+/runtimeConfig/mixer/buses/0/name|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/mixer/buses/0/panPos|missing|accept
+/runtimeConfig/mixer/buses/0/panPos|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/mixer/buses/0/slot1|missing|accept
+/runtimeConfig/mixer/buses/0/slot1|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct FxSlotDto with 2 elements
+/runtimeConfig/mixer/buses/0/slot2|missing|accept
+/runtimeConfig/mixer/buses/0/slot2|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct FxSlotDto with 2 elements
+/runtimeConfig/mixer/buses/0/slot3|missing|accept
+/runtimeConfig/mixer/buses/0/slot3|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct FxSlotDto with 2 elements
+/runtimeConfig/mixer/buses/0/volumePct|missing|accept
+/runtimeConfig/mixer/buses/0/volumePct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/mixer/buses/0/slot1|unknown key|reject: $.runtimeConfig.mixer.buses[0].slot1.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/mixer/buses/0/slot1/params|missing|accept
+/runtimeConfig/mixer/buses/0/slot1/params|wrong type|reject: runtimeConfig.mixer.buses[0].slot1.params must be an object
+/runtimeConfig/mixer/buses/0/slot1/type|missing|accept
+/runtimeConfig/mixer/buses/0/slot1/type|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/mixer/buses/0/slot1/params|unknown key|reject: runtimeConfig.mixer.buses[0].slot1.params.corpusUnknownKey is not valid for delay
+/runtimeConfig/mixer/buses/0/slot1/params/feedback|missing|accept
+/runtimeConfig/mixer/buses/0/slot1/params/feedback|wrong type|reject: runtimeConfig.mixer.buses[0].slot1.params.feedback must be a number
+/runtimeConfig/mixer/buses/0/slot1/params/mixPct|missing|accept
+/runtimeConfig/mixer/buses/0/slot1/params/mixPct|wrong type|reject: runtimeConfig.mixer.buses[0].slot1.params.mixPct must be a number
+/runtimeConfig/mixer/buses/0/slot1/params/timeMode|missing|accept
+/runtimeConfig/mixer/buses/0/slot1/params/timeMode|wrong type|reject: runtimeConfig.mixer.buses[0].slot1.params.timeMode must be a string enum
+/runtimeConfig/mixer/buses/0/slot1/params/timeMs|missing|accept
+/runtimeConfig/mixer/buses/0/slot1/params/timeMs|wrong type|reject: runtimeConfig.mixer.buses[0].slot1.params.timeMs must be a number
+/runtimeConfig/mixer/buses/0/slot1/params/timeNote|missing|accept
+/runtimeConfig/mixer/buses/0/slot1/params/timeNote|wrong type|reject: runtimeConfig.mixer.buses[0].slot1.params.timeNote must be a string enum
+/runtimeConfig/mixer/buses/0/slot2|unknown key|reject: $.runtimeConfig.mixer.buses[0].slot2.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/mixer/buses/0/slot2/params|missing|accept
+/runtimeConfig/mixer/buses/0/slot2/params|wrong type|reject: runtimeConfig.mixer.buses[0].slot2.params must be an object
+/runtimeConfig/mixer/buses/0/slot2/type|missing|accept
+/runtimeConfig/mixer/buses/0/slot2/type|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/mixer/buses/0/slot2/params|unknown key|reject: runtimeConfig.mixer.buses[0].slot2.params.corpusUnknownKey is not valid for reverb
+/runtimeConfig/mixer/buses/0/slot2/params/damp|missing|accept
+/runtimeConfig/mixer/buses/0/slot2/params/damp|wrong type|reject: runtimeConfig.mixer.buses[0].slot2.params.damp must be a number
+/runtimeConfig/mixer/buses/0/slot2/params/decay|missing|accept
+/runtimeConfig/mixer/buses/0/slot2/params/decay|wrong type|reject: runtimeConfig.mixer.buses[0].slot2.params.decay must be a number
+/runtimeConfig/mixer/buses/0/slot2/params/mixPct|missing|accept
+/runtimeConfig/mixer/buses/0/slot2/params/mixPct|wrong type|reject: runtimeConfig.mixer.buses[0].slot2.params.mixPct must be a number
+/runtimeConfig/mixer/buses/0/slot3|unknown key|reject: $.runtimeConfig.mixer.buses[0].slot3.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/mixer/buses/0/slot3/params|missing|accept
+/runtimeConfig/mixer/buses/0/slot3/params|wrong type|reject: runtimeConfig.mixer.buses[0].slot3.params must be an object
+/runtimeConfig/mixer/buses/0/slot3/type|missing|accept
+/runtimeConfig/mixer/buses/0/slot3/type|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/mixer/buses/0/slot3/params|unknown key|reject: runtimeConfig.mixer.buses[0].slot3.params.corpusUnknownKey is not valid for duck
+/runtimeConfig/mixer/buses/0/slot3/params/amountPct|missing|accept
+/runtimeConfig/mixer/buses/0/slot3/params/amountPct|wrong type|reject: runtimeConfig.mixer.buses[0].slot3.params.amountPct must be a number
+/runtimeConfig/mixer/buses/0/slot3/params/attackMs|missing|accept
+/runtimeConfig/mixer/buses/0/slot3/params/attackMs|wrong type|reject: runtimeConfig.mixer.buses[0].slot3.params.attackMs must be a number
+/runtimeConfig/mixer/buses/0/slot3/params/releaseMs|missing|accept
+/runtimeConfig/mixer/buses/0/slot3/params/releaseMs|wrong type|reject: runtimeConfig.mixer.buses[0].slot3.params.releaseMs must be a number
+/runtimeConfig/mixer/buses/0/slot3/params/source|missing|accept
+/runtimeConfig/mixer/buses/0/slot3/params/source|wrong type|reject: runtimeConfig.mixer.buses[0].slot3.params.source has an invalid source
+/runtimeConfig/mixer/buses/0/slot3/params/sourceTap|missing|accept
+/runtimeConfig/mixer/buses/0/slot3/params/sourceTap|wrong type|reject: runtimeConfig.mixer.buses[0].slot3.params.sourceTap must be a string enum
+/runtimeConfig/mixer/buses/0/slot3/params/threshold|missing|accept
+/runtimeConfig/mixer/buses/0/slot3/params/threshold|wrong type|reject: runtimeConfig.mixer.buses[0].slot3.params.threshold must be a number
+/runtimeConfig/mixer/master|unknown key|reject: $.runtimeConfig.mixer.master.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/mixer/master/slots|missing|accept
+/runtimeConfig/mixer/master/slots|wrong type|reject: runtimeConfig typed decode failed: invalid type: map, expected a sequence
+/runtimeConfig/mixer/master/slots/0|unknown key|reject: $.runtimeConfig.mixer.master.slots[0].corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/mixer/master/slots/0/params|missing|accept
+/runtimeConfig/mixer/master/slots/0/params|wrong type|reject: runtimeConfig.mixer.master.slots[0].params must be an object
+/runtimeConfig/mixer/master/slots/0/type|missing|accept
+/runtimeConfig/mixer/master/slots/0/type|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/mixer/master/slots/0/params|unknown key|reject: runtimeConfig.mixer.master.slots[0].params.corpusUnknownKey is not valid for compressor
+/runtimeConfig/mixer/master/slots/0/params/attackMs|missing|accept
+/runtimeConfig/mixer/master/slots/0/params/attackMs|wrong type|reject: runtimeConfig.mixer.master.slots[0].params.attackMs must be a number
+/runtimeConfig/mixer/master/slots/0/params/makeupDb|missing|accept
+/runtimeConfig/mixer/master/slots/0/params/makeupDb|wrong type|reject: runtimeConfig.mixer.master.slots[0].params.makeupDb must be a number
+/runtimeConfig/mixer/master/slots/0/params/mixPct|missing|accept
+/runtimeConfig/mixer/master/slots/0/params/mixPct|wrong type|reject: runtimeConfig.mixer.master.slots[0].params.mixPct must be a number
+/runtimeConfig/mixer/master/slots/0/params/ratio|missing|accept
+/runtimeConfig/mixer/master/slots/0/params/ratio|wrong type|reject: runtimeConfig.mixer.master.slots[0].params.ratio must be a number
+/runtimeConfig/mixer/master/slots/0/params/releaseMs|missing|accept
+/runtimeConfig/mixer/master/slots/0/params/releaseMs|wrong type|reject: runtimeConfig.mixer.master.slots[0].params.releaseMs must be a number
+/runtimeConfig/mixer/master/slots/0/params/thresholdDb|missing|accept
+/runtimeConfig/mixer/master/slots/0/params/thresholdDb|wrong type|reject: runtimeConfig.mixer.master.slots[0].params.thresholdDb must be a number
+/runtimeConfig/playFx|unknown key|reject: $.runtimeConfig.playFx.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/playFx/assignments|missing|accept
+/runtimeConfig/playFx/assignments|wrong type|reject: $.runtimeConfig.playFx.assignments must be an array
+/runtimeConfig/playFx/selected|missing|accept
+/runtimeConfig/playFx/selected|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct PlayConfigDto with 3 elements
+/runtimeConfig/playFx/assignments/0|unknown key|reject: $.runtimeConfig.playFx.assignments[0].corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/playFx/assignments/0/config|missing|accept
+/runtimeConfig/playFx/assignments/0/config|wrong type|reject: $.runtimeConfig.playFx.assignments[0].config must be an object
+/runtimeConfig/playFx/assignments/0/x|missing|accept
+/runtimeConfig/playFx/assignments/0/x|wrong type|reject: $.runtimeConfig.playFx.assignments[0].x must be an unsigned integer
+/runtimeConfig/playFx/assignments/0/y|missing|accept
+/runtimeConfig/playFx/assignments/0/y|wrong type|reject: $.runtimeConfig.playFx.assignments[0].y must be an unsigned integer
+/runtimeConfig/playFx/assignments/0/config|unknown key|reject: $.runtimeConfig.playFx.assignments[0].config.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/playFx/assignments/0/config/fxType|missing|accept
+/runtimeConfig/playFx/assignments/0/config/fxType|wrong type|reject: $.runtimeConfig.playFx.assignments[0].config.fxType must be a string
+/runtimeConfig/playFx/assignments/0/config/params|missing|accept
+/runtimeConfig/playFx/assignments/0/config/params|wrong type|reject: $.runtimeConfig.playFx.assignments[0].config.params must be an object
+/runtimeConfig/playFx/assignments/0/config/targetKey|missing|accept
+/runtimeConfig/playFx/assignments/0/config/targetKey|wrong type|reject: $.runtimeConfig.playFx.assignments[0].config.targetKey must be a string
+/runtimeConfig/playFx/assignments/0/config/params|unknown key|reject: runtimeConfig.playFx.assignments[0].config.params.corpusUnknownKey is not valid for stutter
+/runtimeConfig/playFx/assignments/0/config/params/depthPct|missing|accept
+/runtimeConfig/playFx/assignments/0/config/params/depthPct|wrong type|reject: runtimeConfig.playFx.assignments[0].config.params.depthPct must be a signed integer
+/runtimeConfig/playFx/assignments/0/config/params/rateHz|missing|accept
+/runtimeConfig/playFx/assignments/0/config/params/rateHz|wrong type|reject: runtimeConfig.playFx.assignments[0].config.params.rateHz must be a signed integer
+/runtimeConfig/playFx/selected|unknown key|reject: $.runtimeConfig.playFx.selected.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/playFx/selected/fxType|missing|accept
+/runtimeConfig/playFx/selected/fxType|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/playFx/selected/params|missing|accept
+/runtimeConfig/playFx/selected/params|wrong type|reject: runtimeConfig.playFx.selected.params must be an object
+/runtimeConfig/playFx/selected/targetKey|missing|accept
+/runtimeConfig/playFx/selected/targetKey|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/playFx/selected/params|unknown key|reject: runtimeConfig.playFx.selected.params.corpusUnknownKey is not valid for freeze
+/runtimeConfig/playFx/selected/params/mixPct|missing|accept
+/runtimeConfig/playFx/selected/params/mixPct|wrong type|reject: runtimeConfig.playFx.selected.params.mixPct must be a signed integer
+/runtimeConfig/playFx/selected/params/releaseMs|missing|accept
+/runtimeConfig/playFx/selected/params/releaseMs|wrong type|reject: runtimeConfig.playFx.selected.params.releaseMs must be a signed integer
+/runtimeConfig/shiftAuxBindings|unknown key|reject: $.runtimeConfig.shiftAuxBindings.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/shiftAuxBindings/aux1|missing|accept
+/runtimeConfig/shiftAuxBindings/aux1|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct AuxBindingDto with 2 elements
+/runtimeConfig/shiftAuxBindings/aux2|missing|accept
+/runtimeConfig/shiftAuxBindings/aux2|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct AuxBindingDto with 2 elements
+/runtimeConfig/shiftAuxBindings/aux3|missing|accept
+/runtimeConfig/shiftAuxBindings/aux3|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct AuxBindingDto with 2 elements
+/runtimeConfig/shiftAuxBindings/aux1|unknown key|reject: $.runtimeConfig.shiftAuxBindings.aux1.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/shiftAuxBindings/aux1/pressAction|missing|accept
+/runtimeConfig/shiftAuxBindings/aux1/pressAction|wrong type|reject: runtimeConfig.shiftAuxBindings.aux1.pressAction must be an object
+/runtimeConfig/shiftAuxBindings/aux1/turnKey|missing|accept
+/runtimeConfig/shiftAuxBindings/aux1/turnKey|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/shiftAuxBindings/aux2|unknown key|reject: $.runtimeConfig.shiftAuxBindings.aux2.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/shiftAuxBindings/aux2/pressAction|missing|accept
+/runtimeConfig/shiftAuxBindings/aux2/pressAction|wrong type|reject: runtimeConfig.shiftAuxBindings.aux2.pressAction must be an object
+/runtimeConfig/shiftAuxBindings/aux2/turnKey|missing|accept
+/runtimeConfig/shiftAuxBindings/aux2/turnKey|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/shiftAuxBindings/aux3|unknown key|reject: $.runtimeConfig.shiftAuxBindings.aux3.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/shiftAuxBindings/aux3/pressAction|missing|accept
+/runtimeConfig/shiftAuxBindings/aux3/pressAction|wrong type|reject: runtimeConfig.shiftAuxBindings.aux3.pressAction must be an object
+/runtimeConfig/shiftAuxBindings/aux3/turnKey|missing|accept
+/runtimeConfig/shiftAuxBindings/aux3/turnKey|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/shiftAuxBindings/aux3/pressAction|unknown key|reject: $.runtimeConfig.shiftAuxBindings.aux3.pressAction.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/shiftAuxBindings/aux3/pressAction/actionType|missing|accept
+/runtimeConfig/shiftAuxBindings/aux3/pressAction/actionType|wrong type|reject: runtimeConfig.shiftAuxBindings.aux3.pressAction.actionType must be a string
+/runtimeConfig/shiftAuxBindings/aux3/pressAction/kind|missing|accept
+/runtimeConfig/shiftAuxBindings/aux3/pressAction/kind|wrong type|reject: runtimeConfig.shiftAuxBindings.aux3.pressAction.kind must be a string
+/runtimeConfig/shiftAuxBindings/aux3/pressAction/layer|missing|accept
+/runtimeConfig/shiftAuxBindings/aux3/pressAction/layer|wrong type|reject: runtimeConfig.shiftAuxBindings.aux3.pressAction.layer must be an unsigned integer
+/runtimeConfig/sound|unknown key|reject: $.runtimeConfig.sound.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/sound/velocityCurve|missing|accept
+/runtimeConfig/sound/velocityCurve|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/sound/velocityScalePct|missing|accept
+/runtimeConfig/sound/velocityScalePct|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u16
+/runtimeConfig/sound/voiceStealingMode|missing|accept
+/runtimeConfig/sound/voiceStealingMode|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/transport|unknown key|reject: $.runtimeConfig.transport.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/transport/bpm|missing|accept
+/runtimeConfig/transport/bpm|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a JSON number
+/runtimeConfig/transport/swingA|missing|accept
+/runtimeConfig/transport/swingA|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/transport/swingB|missing|accept
+/runtimeConfig/transport/swingB|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u8
+/runtimeConfig/xy|unknown key|reject: $.runtimeConfig.xy.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/xy/smoothingMs|missing|reject: configuration.runtimeConfig.xy.smoothingMs must be an unsigned integer
+/runtimeConfig/xy/smoothingMs|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected u16
+/runtimeConfig/xy/x|missing|accept
+/runtimeConfig/xy/x|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct ParamBindingDto with 10 elements
+/runtimeConfig/xy/xInvert|missing|reject: configuration.runtimeConfig.xy.xInvert must be a boolean
+/runtimeConfig/xy/xInvert|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/xy/y|missing|accept
+/runtimeConfig/xy/y|wrong type|reject: runtimeConfig typed decode failed: invalid length 0, expected struct ParamBindingDto with 10 elements
+/runtimeConfig/xy/yInvert|missing|reject: configuration.runtimeConfig.xy.yInvert must be a boolean
+/runtimeConfig/xy/yInvert|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/xy/x|unknown key|reject: $.runtimeConfig.xy.x.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/xy/x/invert|missing|accept
+/runtimeConfig/xy/x/invert|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/xy/x/key|missing|accept
+/runtimeConfig/xy/x/key|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/xy/x/kind|missing|accept
+/runtimeConfig/xy/x/kind|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/xy/x/label|missing|accept
+/runtimeConfig/xy/x/label|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/xy/x/max|missing|accept
+/runtimeConfig/xy/x/max|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected f64
+/runtimeConfig/xy/x/min|missing|accept
+/runtimeConfig/xy/x/min|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected f64
+/runtimeConfig/xy/x/step|missing|accept
+/runtimeConfig/xy/x/step|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected f64
+/runtimeConfig/xy/x/userMax|missing|accept
+/runtimeConfig/xy/x/userMax|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected f64
+/runtimeConfig/xy/x/userMin|missing|accept
+/runtimeConfig/xy/x/userMin|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected f64
+/runtimeConfig/xy/y|unknown key|reject: $.runtimeConfig.xy.y.corpusUnknownKey is unknown in a v2 portable patch
+/runtimeConfig/xy/y/invert|missing|accept
+/runtimeConfig/xy/y/invert|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected a boolean
+/runtimeConfig/xy/y/key|missing|accept
+/runtimeConfig/xy/y/key|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/xy/y/kind|missing|accept
+/runtimeConfig/xy/y/kind|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/xy/y/label|missing|accept
+/runtimeConfig/xy/y/label|wrong type|reject: runtimeConfig typed decode failed: invalid type: integer `7`, expected a string
+/runtimeConfig/xy/y/max|missing|accept
+/runtimeConfig/xy/y/max|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected f64
+/runtimeConfig/xy/y/min|missing|accept
+/runtimeConfig/xy/y/min|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected f64
+/runtimeConfig/xy/y/step|missing|accept
+/runtimeConfig/xy/y/step|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected f64
+/runtimeConfig/xy/y/userMax|missing|accept
+/runtimeConfig/xy/y/userMax|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected f64
+/runtimeConfig/xy/y/userMin|missing|accept
+/runtimeConfig/xy/y/userMin|wrong type|reject: runtimeConfig typed decode failed: invalid type: string "corpus", expected f64

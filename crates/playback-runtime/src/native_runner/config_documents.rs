@@ -409,3 +409,6 @@ fn merge_sound(patch: &Value, system: &Value) -> Result<Value, String> {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod load_check_corpus;
