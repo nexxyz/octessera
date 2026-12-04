@@ -231,7 +231,7 @@ fn port_names<P, E>(ports: &[P], name: impl Fn(&P) -> Result<String, E>) -> Vec<
         .collect()
 }
 
-fn port_infos(names: Vec<String>) -> Vec<MidiPortInfo> {
+pub(crate) fn port_infos(names: Vec<String>) -> Vec<MidiPortInfo> {
     port_ids(&names)
         .into_iter()
         .zip(names)

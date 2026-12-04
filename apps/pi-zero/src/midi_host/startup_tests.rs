@@ -381,6 +381,30 @@ fn a_port_list_answers_with_its_request_id() {
 }
 
 #[test]
+fn a_port_list_names_repeated_host_ports_apart_and_leaves_out_the_gadget() {
+    let outputs = ["Synth 20:0", "f_midi 21:0", "Drums 24:0", "Synth 20:0"].map(String::from);
+    let mut host = connections(false, outputs, [], []);
+    let answer = host.handle_request(&request(RuntimePlatformEffect::MidiListOutputsRequest));
+    let Some(RuntimeStoreResult::Identified { result, .. }) = answer else {
+        panic!("unidentified answer {answer:?}");
+    };
+    let port = |id: &str, name: &str| MidiPort {
+        id: id.into(),
+        name: name.into(),
+    };
+    assert_eq!(
+        *result,
+        RuntimeStoreResult::MidiListOutputsResult {
+            outputs: vec![
+                port("name:Synth 20:0", "Synth 20:0"),
+                port("name:Drums 24:0", "Drums 24:0"),
+                port("name:Synth 20:0#1", "Synth 20:0"),
+            ],
+        }
+    );
+}
+
+#[test]
 fn a_failed_port_list_answers_with_its_request_id() {
     let (output_names, input_names) = test_gadget_port_names();
     let mut host = connections(true, output_names, input_names, []);

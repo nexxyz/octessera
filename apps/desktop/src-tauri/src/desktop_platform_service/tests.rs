@@ -83,6 +83,67 @@ fn service_unavailable_midi_requests_return_only_store_error() {
     );
 }
 
+fn midi_list_request(effect: playback_runtime::RuntimePlatformEffect) -> RuntimePlatformRequest {
+    RuntimePlatformRequest::new(effect, "midi-request".into(), Some(7))
+}
+
+#[test]
+fn a_port_list_answers_with_its_request_id_and_named_port_ids() {
+    let request =
+        midi_list_request(playback_runtime::RuntimePlatformEffect::MidiListOutputsRequest);
+    let names = ["Synth", "Drums", "Synth"].map(String::from).to_vec();
+    let answer = identify_service_messages(
+        shape_midi_outputs_result(|| Ok(midi::port_infos(names))),
+        &request,
+    );
+    let [HostMessage::RuntimeResult {
+        result:
+            RuntimeStoreResult::Identified {
+                result,
+                request_id,
+                revision: Some(7),
+            },
+    }] = answer.as_slice()
+    else {
+        panic!("unidentified answer {answer:?}");
+    };
+    assert_eq!(request_id, "midi-request");
+    let RuntimeStoreResult::MidiListOutputsResult { outputs } = result.as_ref() else {
+        panic!("not an output list {result:?}");
+    };
+    let ids: Vec<&str> = outputs.iter().map(|port| port.id.as_str()).collect();
+    let names: Vec<&str> = outputs.iter().map(|port| port.name.as_str()).collect();
+    assert_eq!(ids, ["name:Synth", "name:Drums", "name:Synth#1"]);
+    assert_eq!(names, ["Synth", "Drums", "Synth"]);
+}
+
+#[test]
+fn a_failed_port_list_answers_with_its_request_id() {
+    let request = midi_list_request(playback_runtime::RuntimePlatformEffect::MidiListInputsRequest);
+    let answer = identify_service_messages(
+        shape_midi_inputs_result(|| Err("sequencer unavailable".into())),
+        &request,
+    );
+    let [HostMessage::RuntimeResult {
+        result:
+            RuntimeStoreResult::Identified {
+                result,
+                request_id,
+                revision: Some(7),
+            },
+    }] = answer.as_slice()
+    else {
+        panic!("unidentified answer {answer:?}");
+    };
+    assert_eq!(request_id, "midi-request");
+    assert!(matches!(
+        result.as_ref(),
+        RuntimeStoreResult::RuntimeFailure { error }
+            if error.request_id.as_deref() == Some("midi-request")
+                && error.message.as_deref() == Some("sequencer unavailable")
+    ));
+}
+
 #[test]
 fn service_unavailable_shapes_sample_list_error() {
     let result = only_result(shape_service_unavailable_result(
