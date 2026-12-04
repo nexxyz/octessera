@@ -472,12 +472,29 @@ fn close_during_an_upload_returns_without_the_store_lock_and_stops_at_the_next_c
     let _ = service.close(&close);
     assert!(started.elapsed() < Duration::from_secs(2));
     stream
-        .set_read_timeout(Some(Duration::from_secs(3)))
+        .set_read_timeout(Some(crate::test_hang_guard::TEST_HANG_GUARD))
         .unwrap();
-    stream.write_all(&[0; 15 * 1024]).unwrap();
+    // The server may see the close before it reads the bytes already sent; it then answers
+    // and closes with them unread, and the socket resets instead of ending cleanly.
+    let _ = stream.write_all(&[0; 15 * 1024]);
     let mut response = Vec::new();
-    stream.read_to_end(&mut response).unwrap();
-    assert!(response.starts_with(b"HTTP/1.1 400"));
+    match stream.read_to_end(&mut response) {
+        Ok(_) => assert!(response.starts_with(b"HTTP/1.1 400")),
+        Err(error) => assert!(
+            matches!(
+                error.kind(),
+                std::io::ErrorKind::ConnectionReset | std::io::ErrorKind::ConnectionAborted
+            ),
+            "the closed upload neither answered nor reset: {error}"
+        ),
+    }
+    assert!(!fs::read_dir(&store).unwrap().any(|entry| {
+        entry
+            .unwrap()
+            .file_name()
+            .to_string_lossy()
+            .starts_with(".user-data-")
+    }));
     service.stop();
     let _ = fs::remove_dir_all(root);
 }
