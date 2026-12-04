@@ -30,10 +30,10 @@ pub(super) fn keys_layers(hold: bool) -> NativeRunner {
     {
         link.note_preview = true;
         link.live_slot = 0;
-        link.activate_slot = 0;
-        link.deactivate_slot = 0;
-        link.activate_action = TriggerAction::NoteOn;
-        link.deactivate_action = TriggerAction::NoteOff;
+        link.activate.slot = 0;
+        link.deactivate.slot = 0;
+        link.activate.action = TriggerAction::NoteOn;
+        link.deactivate.action = TriggerAction::NoteOff;
     }
     runner.transport.transport = RuntimeTransportState::Playing;
     runner

@@ -11,15 +11,9 @@ impl Default for NativeLinkLayer {
             scan_lanes: ScanLanes::Poly,
             note_preview: true,
             live_slot: 0,
-            activate_slot: 0,
-            activate_action: TriggerAction::NoteOn,
-            activate_timing: LinkEventTiming::default(),
-            stable_slot: 0,
-            stable_action: TriggerAction::None,
-            stable_timing: LinkEventTiming::default(),
-            deactivate_slot: 0,
-            deactivate_action: TriggerAction::NoteOff,
-            deactivate_timing: LinkEventTiming::default(),
+            activate: NativeLinkEvent::new(TriggerAction::NoteOn),
+            stable: NativeLinkEvent::new(TriggerAction::None),
+            deactivate: NativeLinkEvent::new(TriggerAction::NoteOff),
             trigger_probability_mode: TriggerProbabilityMode::Full,
             trigger_probability_low_pct: 25,
             trigger_probability_high_pct: 75,
@@ -31,18 +25,8 @@ impl Default for NativeLinkLayer {
             scale: "major_pentatonic".into(),
             root: "D".into(),
             out_of_range: RangeMode::Clamp,
-            x_pitch_enabled: true,
-            x_pitch_steps: 0,
-            x_pitch_restart_each_section: false,
-            y_pitch_enabled: true,
-            y_pitch_steps: 1,
-            y_pitch_restart_each_section: false,
-            x_velocity: NativeValueLane::velocity_default(),
-            x_filter_cutoff: NativeValueLane::filter_cutoff_default(),
-            x_filter_resonance: NativeValueLane::filter_resonance_default(),
-            y_velocity: NativeValueLane::velocity_default(),
-            y_filter_cutoff: NativeValueLane::filter_cutoff_default(),
-            y_filter_resonance: NativeValueLane::filter_resonance_default(),
+            x: NativeLinkAxis::with_pitch_steps(0),
+            y: NativeLinkAxis::with_pitch_steps(1),
             arp: NativeLinkArp::default(),
         }
     }
@@ -59,15 +43,9 @@ pub(crate) struct NativeLinkLayer {
     pub(crate) note_preview: bool,
     /// The instrument the layer's live presses play, `usize::MAX` for none.
     pub(crate) live_slot: usize,
-    pub(crate) activate_slot: usize,
-    pub(crate) activate_action: TriggerAction,
-    pub(crate) activate_timing: LinkEventTiming,
-    pub(crate) stable_slot: usize,
-    pub(crate) stable_action: TriggerAction,
-    pub(crate) stable_timing: LinkEventTiming,
-    pub(crate) deactivate_slot: usize,
-    pub(crate) deactivate_action: TriggerAction,
-    pub(crate) deactivate_timing: LinkEventTiming,
+    pub(crate) activate: NativeLinkEvent,
+    pub(crate) stable: NativeLinkEvent,
+    pub(crate) deactivate: NativeLinkEvent,
     pub(crate) trigger_probability_mode: TriggerProbabilityMode,
     pub(crate) trigger_probability_low_pct: u8,
     pub(crate) trigger_probability_high_pct: u8,
@@ -79,19 +57,28 @@ pub(crate) struct NativeLinkLayer {
     pub(crate) scale: String,
     pub(crate) root: String,
     pub(crate) out_of_range: RangeMode,
-    pub(crate) x_pitch_enabled: bool,
-    pub(crate) x_pitch_steps: i32,
-    pub(crate) x_pitch_restart_each_section: bool,
-    pub(crate) y_pitch_enabled: bool,
-    pub(crate) y_pitch_steps: i32,
-    pub(crate) y_pitch_restart_each_section: bool,
-    pub(crate) x_velocity: NativeValueLane,
-    pub(crate) x_filter_cutoff: NativeValueLane,
-    pub(crate) x_filter_resonance: NativeValueLane,
-    pub(crate) y_velocity: NativeValueLane,
-    pub(crate) y_filter_cutoff: NativeValueLane,
-    pub(crate) y_filter_resonance: NativeValueLane,
+    pub(crate) x: NativeLinkAxis,
+    pub(crate) y: NativeLinkAxis,
     pub(crate) arp: NativeLinkArp,
+}
+
+/// What a tile's Activate, Stable or Deactivate event plays: on which instrument, and when.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct NativeLinkEvent {
+    pub(crate) slot: usize,
+    pub(crate) action: TriggerAction,
+    pub(crate) timing: LinkEventTiming,
+}
+
+/// How a tile's column (X) or row (Y) shapes its pitch, velocity and filter.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct NativeLinkAxis {
+    pub(crate) pitch_enabled: bool,
+    pub(crate) pitch_steps: i32,
+    pub(crate) pitch_restart_each_section: bool,
+    pub(crate) velocity: NativeValueLane,
+    pub(crate) filter_cutoff: NativeValueLane,
+    pub(crate) filter_resonance: NativeValueLane,
 }
 
 pub(super) const GLOBAL_LFO_COUNT: usize = 8;
@@ -189,6 +176,48 @@ impl Default for NativeLinkLfo {
             period: "1/1".into(),
             depth_pct: 100,
             phase_pulses: 0,
+        }
+    }
+}
+
+impl NativeLinkLayer {
+    pub(super) fn event(&self, kind: platform_core::TileTriggerKind) -> &NativeLinkEvent {
+        match kind {
+            platform_core::TileTriggerKind::Activate => &self.activate,
+            platform_core::TileTriggerKind::Stable => &self.stable,
+            platform_core::TileTriggerKind::Deactivate => &self.deactivate,
+        }
+    }
+}
+
+impl NativeLinkEvent {
+    fn new(action: TriggerAction) -> Self {
+        Self {
+            slot: 0,
+            action,
+            timing: LinkEventTiming::default(),
+        }
+    }
+}
+
+impl NativeLinkAxis {
+    /// The scale steps from one tile to the next along this axis: none while Pitch Steps is off.
+    pub(super) fn pitch_step(&self) -> i32 {
+        if self.pitch_enabled {
+            self.pitch_steps
+        } else {
+            0
+        }
+    }
+
+    fn with_pitch_steps(pitch_steps: i32) -> Self {
+        Self {
+            pitch_enabled: true,
+            pitch_steps,
+            pitch_restart_each_section: false,
+            velocity: NativeValueLane::velocity_default(),
+            filter_cutoff: NativeValueLane::filter_cutoff_default(),
+            filter_resonance: NativeValueLane::filter_resonance_default(),
         }
     }
 }

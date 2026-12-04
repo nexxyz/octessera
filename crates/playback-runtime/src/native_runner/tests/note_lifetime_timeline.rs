@@ -241,7 +241,7 @@ fn mixed_arp() -> String {
     });
     script.turn("instruments.1.noteBehavior", 1);
     hold_trig(&mut script);
-    script.runner.layers[0].link.stable_slot = 1;
+    script.runner.layers[0].link.stable.slot = 1;
     script.runner.refresh_active_mapping_config();
     script.set("layers.0.link.arp.mode", "direct");
     script.pulses(16 * STEP);

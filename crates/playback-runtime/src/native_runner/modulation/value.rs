@@ -1,7 +1,11 @@
 use super::super::{fx_default_params, json, NativeParamBinding, Value};
 use crate::native_menu::{curve_fraction, curve_value, NumberCurve};
 
-pub(super) fn apply_string_value(target: &mut String, value: Value, allowed: &[&str]) -> bool {
+pub(in crate::native_runner) fn apply_string_value(
+    target: &mut String,
+    value: Value,
+    allowed: &[&str],
+) -> bool {
     let Some(value) = value.as_str() else {
         return false;
     };
@@ -15,7 +19,7 @@ pub(super) fn apply_string_value(target: &mut String, value: Value, allowed: &[&
     false
 }
 
-pub(super) fn apply_bool_value(target: &mut bool, value: Value) -> bool {
+pub(in crate::native_runner) fn apply_bool_value(target: &mut bool, value: Value) -> bool {
     let Some(value) = value.as_bool() else {
         return false;
     };
@@ -26,7 +30,7 @@ pub(super) fn apply_bool_value(target: &mut bool, value: Value) -> bool {
     false
 }
 
-pub(super) fn apply_u8_value(target: &mut u8, value: Value, max: u8) -> bool {
+pub(in crate::native_runner) fn apply_u8_value(target: &mut u8, value: Value, max: u8) -> bool {
     let Some(value) = value.as_f64() else {
         return false;
     };
@@ -38,7 +42,11 @@ pub(super) fn apply_u8_value(target: &mut u8, value: Value, max: u8) -> bool {
     false
 }
 
-pub(super) fn apply_u8_enum_value(target: &mut u8, value: Value, max: u8) -> bool {
+pub(in crate::native_runner) fn apply_u8_enum_value(
+    target: &mut u8,
+    value: Value,
+    max: u8,
+) -> bool {
     let Some(value) = value.as_str().and_then(|value| value.parse::<u8>().ok()) else {
         return false;
     };
@@ -50,7 +58,12 @@ pub(super) fn apply_u8_enum_value(target: &mut u8, value: Value, max: u8) -> boo
     false
 }
 
-pub(super) fn apply_i32_value(target: &mut i32, value: Value, min: i32, max: i32) -> bool {
+pub(in crate::native_runner) fn apply_i32_value(
+    target: &mut i32,
+    value: Value,
+    min: i32,
+    max: i32,
+) -> bool {
     let Some(value) = value.as_f64() else {
         return false;
     };

@@ -9,8 +9,8 @@ const DELAYS: [&str; 2] = ["1/2", "7/8"];
 
 fn set_delays(runner: &mut NativeRunner, delay: &str) {
     let link = &mut runner.layers[0].link;
-    link.activate_timing.delay = link_delay(delay);
-    link.deactivate_timing.delay = link_delay(delay);
+    link.activate.timing.delay = link_delay(delay);
+    link.deactivate.timing.delay = link_delay(delay);
 }
 
 fn keys_runner(behavior: &str, delay: &str) -> NativeRunner {
@@ -159,7 +159,7 @@ fn a_short_arp_tile_tap_plays_its_real_length_at_once() {
 #[test]
 fn a_short_tap_plays_no_retrig_copies() {
     let mut runner = keys_runner("keys", "0");
-    runner.layers[0].link.activate_timing.retrigger_count = 2;
+    runner.layers[0].link.activate.timing.retrigger_count = 2;
     let played = tap_inside_a_step(&mut runner, (2, 3));
     assert_plays_its_real_length(&runner, &played, "retrig 2");
 }
@@ -171,8 +171,8 @@ fn a_short_tap_plays_no_retrig_copies() {
 fn a_held_key_retriggers_until_its_key_up() {
     let mut runner = keys_runner("keys", "0");
     runner.set_layer_step_rate_pulses(0, 12);
-    runner.layers[0].link.activate_timing.retrigger_count = 2;
-    runner.layers[0].link.deactivate_timing.retrigger_count = 2;
+    runner.layers[0].link.activate.timing.retrigger_count = 2;
+    runner.layers[0].link.deactivate.timing.retrigger_count = 2;
     step(&mut runner);
     let press = notes(&device_input(
         &mut runner,
@@ -297,7 +297,7 @@ fn a_live_press_plays_through_a_closed_trigger_gate() {
 fn a_press_plays_its_live_inst() {
     let mut runner = keys_runner("keys", "0");
     runner.instruments[1].kind = InstrumentType::Synth;
-    runner.layers[0].link.activate_slot = 2;
+    runner.layers[0].link.activate.slot = 2;
     runner.layers[0].link.live_slot = 1;
     runner.refresh_active_mapping_config();
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));

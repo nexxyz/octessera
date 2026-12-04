@@ -247,11 +247,11 @@ fn scanning_rows_runner() -> NativeRunner {
     link.scan_mode = ScanMode::Scanning;
     link.scan_axis = ScanAxis::Rows;
     link.scan_unit = "1/8T".into();
-    link.activate_slot = 0;
-    link.stable_slot = 0;
+    link.activate.slot = 0;
+    link.stable.slot = 0;
     scan_every_lit_step(link);
-    link.y_pitch_enabled = true;
-    link.y_pitch_steps = 1;
+    link.y.pitch_enabled = true;
+    link.y.pitch_steps = 1;
     runner.refresh_active_mapping_config();
     runner.refresh_active_interpretation_profile();
     runner.transport.transport = RuntimeTransportState::Playing;

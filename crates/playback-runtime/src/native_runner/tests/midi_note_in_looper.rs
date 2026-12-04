@@ -67,9 +67,9 @@ fn a_looper_that_is_not_selected_records_its_channels_keys() {
     let note = tile_notes()[0];
     let mut runner = playing_looper();
     runner.select_active_layer(1).unwrap();
-    runner.layers[0].link.activate_slot = 1;
-    runner.layers[0].link.stable_slot = 1;
-    runner.layers[0].link.deactivate_slot = 1;
+    runner.layers[0].link.activate.slot = 1;
+    runner.layers[0].link.stable.slot = 1;
+    runner.layers[0].link.deactivate.slot = 1;
 
     send_note(&mut runner, [0x90, note, 100]);
 

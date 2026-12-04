@@ -123,7 +123,7 @@ pub(crate) fn disabling_one_layer_leaves_another_layer_held() {
     runner.instruments[1].note_behavior = NoteBehavior::Hold;
     runner.instruments[1].midi_enabled = true;
     runner.instruments[1].midi_channel = 4;
-    runner.layers[1].link.activate_slot = 1;
+    runner.layers[1].link.activate.slot = 1;
     runner.layers[1].link.note_preview = true;
     runner.test_set_midi_enabled(true);
     runner.sync_engine_runtime_config();
@@ -217,7 +217,7 @@ fn configure_shared_route(runner: &mut NativeRunner, route: SharedRoute) {
         }
     }
     runner.layers[1].link = runner.layers[0].link.clone();
-    runner.layers[1].link.activate_slot = 0;
+    runner.layers[1].link.activate.slot = 0;
     runner.layers[1].link.note_preview = true;
     if matches!(route, SharedRoute::Midi) {
         runner.test_set_midi_enabled(true);
@@ -266,7 +266,7 @@ pub(crate) fn disabling_either_layer_releases_the_key_both_layers_share_once() {
 #[test]
 pub(crate) fn disabling_layer_cancels_delayed_note_without_note_off() {
     let mut runner = held_keys_runner();
-    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
+    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
 
     let press = layer_event(
         &mut runner,

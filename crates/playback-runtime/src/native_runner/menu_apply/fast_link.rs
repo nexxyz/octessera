@@ -38,38 +38,13 @@ impl NativeRunner {
         }
         let layer = self.layers.get_mut(index).map(|layer| &mut layer.link)?;
         let before = super::super::link_retarget::LinkRouting::of(layer);
-        let changed = if suffix.starts_with("link.arp.") {
-            let prefix = format!("layers.{index}.link.arp");
-            super::link_fx::apply_link_arp_menu_state(&self.menu, layer, &prefix)
-        } else if matches!(
-            suffix,
-            "link.scanMode"
-                | "link.scanAxis"
-                | "link.scanUnit"
-                | "link.scanDirection"
-                | "link.scanSections"
-                | "link.scanLanes"
-                | "link.notePreview"
-                | "link.liveInst"
-        ) || suffix.starts_with("link.mapping.")
-        {
-            let prefix = format!("layers.{index}.link");
-            super::link_fx::apply_link_scan_and_mapping_menu_state(&self.menu, layer, &prefix)
-        } else if suffix.starts_with("link.triggerProbability")
-            || suffix.starts_with("link.pitch.")
-            || suffix == "link.seeded"
-        {
-            let prefix = format!("layers.{index}.link");
-            super::link_fx::apply_link_probability_and_pitch_menu_state(&self.menu, layer, &prefix)
-        } else if suffix.starts_with("link.x.") {
-            let prefix = format!("layers.{index}.link");
-            super::link_fx::apply_link_axis_menu_state(&self.menu, layer, &prefix, "x")
-        } else if suffix.starts_with("link.y.") {
-            let prefix = format!("layers.{index}.link");
-            super::link_fx::apply_link_axis_menu_state(&self.menu, layer, &prefix, "y")
-        } else {
-            return None;
-        };
+        let prefix = format!("layers.{index}.link");
+        let changed = super::link_fx::apply_link_menu_group(
+            &self.menu,
+            layer,
+            &prefix,
+            suffix.strip_prefix("link.")?,
+        )?;
         if changed {
             if suffix == "link.scanMode" {
                 self.menu.show_link_scanning_rows(index, layer);

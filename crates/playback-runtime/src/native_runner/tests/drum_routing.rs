@@ -139,8 +139,8 @@ fn missing_or_malformed_tile_tune_plays_at_zero_and_out_of_range_clamps_like_the
 fn distinct_same_note_tiles_survive_link_dedupe_delay_and_retrigger_without_midi_or_note_off() {
     let mut runner = drum_runner();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
-    runner.layers[0].link.activate_timing.retrigger_count = 1;
+    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
+    runner.layers[0].link.activate.timing.retrigger_count = 1;
     let routed = runner
         .route_outside_step(
             0,

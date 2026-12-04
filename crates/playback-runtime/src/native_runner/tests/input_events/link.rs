@@ -15,10 +15,10 @@ pub(crate) fn link_event_timing_payload_round_trips_and_rejects_out_of_range() {
         .unwrap();
 
     let layer = &runner.layers[0].link;
-    assert_eq!(layer.activate_timing.delay, link_delay("7/8"));
-    assert_eq!(layer.activate_timing.retrigger_count, 8);
-    assert_eq!(layer.stable_timing.delay, link_delay("1/3"));
-    assert_eq!(layer.deactivate_timing.retrigger_count, 5);
+    assert_eq!(layer.activate.timing.delay, link_delay("7/8"));
+    assert_eq!(layer.activate.timing.retrigger_count, 8);
+    assert_eq!(layer.stable.timing.delay, link_delay("1/3"));
+    assert_eq!(layer.deactivate.timing.retrigger_count, 5);
     let payload = runner.config_payload();
     assert_eq!(
         payload["runtimeConfig"]["layers"][0]["link"]["mapping"]["activate"]["delay"],
@@ -42,7 +42,7 @@ pub(crate) fn link_event_zero_delay_preserves_immediate_original_with_retrigger(
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.layers[0].link.activate_timing.retrigger_count = 1;
+    runner.layers[0].link.activate.timing.retrigger_count = 1;
 
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     assert_eq!(musical_note_ons(&press).len(), 1);
@@ -61,8 +61,8 @@ pub(crate) fn a_live_press_skips_the_on_delay_and_retriggers_while_held() {
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
-    runner.layers[0].link.activate_timing.retrigger_count = 1;
+    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
+    runner.layers[0].link.activate.timing.retrigger_count = 1;
 
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     assert_eq!(musical_note_ons(&press).len(), 1);
@@ -85,7 +85,7 @@ pub(crate) fn a_live_key_up_skips_the_off_delay() {
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
-    runner.layers[0].link.deactivate_timing.delay = link_delay("1/2");
+    runner.layers[0].link.deactivate.timing.delay = link_delay("1/2");
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     assert_eq!(musical_note_ons(&press).len(), 1);
 
@@ -114,8 +114,8 @@ pub(crate) fn mixed_note_off_and_note_on_use_their_own_link_timing() {
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.layers[0].link.deactivate_timing.delay = link_delay("0");
-    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
+    runner.layers[0].link.deactivate.timing.delay = link_delay("0");
+    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
     let deactivate = platform_core::TileTriggerIntent {
         x: 2,
         y: 3,
@@ -170,7 +170,7 @@ pub(crate) fn events_without_mapped_intents_bypass_link_timing() {
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
+    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
 
     let immediate = runner
         .routed_outside_step_messages(
@@ -225,8 +225,8 @@ pub(crate) fn same_note_events_with_distinct_link_timing_are_split_before_dedupe
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.layers[0].link.activate_timing.delay = link_delay("0");
-    runner.layers[0].link.stable_timing.delay = link_delay("1/2");
+    runner.layers[0].link.activate.timing.delay = link_delay("0");
+    runner.layers[0].link.stable.timing.delay = link_delay("1/2");
     let activate = platform_core::TileTriggerIntent {
         x: 2,
         y: 3,
@@ -277,7 +277,7 @@ pub(crate) fn delayed_link_queue_clears_on_transport_reset() {
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
+    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
     device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     runner.reset_transport_position();
 
@@ -297,7 +297,7 @@ pub(crate) fn a_retrig_chain_merges_its_first_hit_and_keeps_its_repeats() {
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.layers[0].link.stable_timing.retrigger_count = 2;
+    runner.layers[0].link.stable.timing.retrigger_count = 2;
     let intent = |kind| platform_core::TileTriggerIntent {
         x: 2,
         y: 3,

@@ -43,7 +43,7 @@ fn steps_of_two_layers_in_one_pulse_step_play_as_one_pulse_at_a_time() {
     let played = |batched: bool| {
         let mut runner = two_scans(&[3, 5, 6, 7], &[2, 4, 5, 6], ON_OFF);
         let link = &mut runner.layers[1].link;
-        (link.activate_slot, link.stable_slot, link.deactivate_slot) = (1, 1, 1);
+        (link.activate.slot, link.stable.slot, link.deactivate.slot) = (1, 1, 1);
         let roots = ["C", "D", "E", "F", "G", "A", "B", "C#"];
         layer_link_on_x(&mut runner, 0, 1, "pitch.root", &roots);
         layer_link_on_x(&mut runner, 1, 0, "pitch.root", &roots);
@@ -140,7 +140,7 @@ fn a_delayed_press_due_before_another_layers_release_in_one_batch_still_ends() {
         ];
         let mut runner = two_scans(&[0, 1, 2, 3, 4, 5, 6, 7], &[6], off);
         runner.layers[0].link.scan_unit = "1/4".into();
-        runner.layers[0].link.activate_timing.delay = link_delay("1/2");
+        runner.layers[0].link.activate.timing.delay = link_delay("1/2");
         if external {
             runner.test_set_midi_enabled(true);
             runner.midi.clock_in_enabled = true;
@@ -183,8 +183,8 @@ fn a_delayed_release_due_after_another_layers_delayed_press_in_one_batch_still_e
             TriggerAction::None,
         ];
         let mut runner = two_scans(&[0, 1, 2, 3, 4, 5, 6, 7], &[0], off);
-        runner.layers[0].link.activate_timing.delay = link_delay("1/4");
-        runner.layers[1].link.activate_timing.delay = link_delay("1/2");
+        runner.layers[0].link.activate.timing.delay = link_delay("1/4");
+        runner.layers[1].link.activate.timing.delay = link_delay("1/2");
         if external {
             runner.test_set_midi_enabled(true);
             runner.midi.clock_in_enabled = true;
@@ -221,8 +221,8 @@ fn a_delayed_release_due_after_another_layers_delayed_press_in_one_batch_still_e
 fn a_step_rate_moved_in_the_middle_of_a_catch_up_keeps_the_order_of_one_pulse_at_a_time() {
     let played = |external: bool, batched: bool| {
         let mut runner = two_scans(&[0, 2, 3, 5, 6], &[0, 2, 3, 5, 6], ON_OFF);
-        runner.layers[0].link.deactivate_timing.delay = link_delay("1/2");
-        runner.layers[1].link.activate_timing.delay = link_delay("1/2");
+        runner.layers[0].link.deactivate.timing.delay = link_delay("1/2");
+        runner.layers[1].link.activate.timing.delay = link_delay("1/2");
         let units = ["1/32", "1/8", "1/32", "1/8", "1/32", "1/8", "1/32", "1/8"];
         layer_link_on_x(&mut runner, 0, 1, "scanUnit", &units);
         if external {
@@ -261,7 +261,7 @@ fn hits_one_external_pulse_reaches_together_sound_together_in_one_batch() {
         let mut runner = two_scans(&all, &all, ON_OFF);
         runner.layers[0].link.scan_unit = unit.into();
         runner.layers[1].link.scan_unit = "1/32".into();
-        runner.layers[0].link.activate_timing.retrigger_count = retrig;
+        runner.layers[0].link.activate.timing.retrigger_count = retrig;
         runner.transport.swing_a = swing;
         runner.test_set_midi_enabled(true);
         runner.midi.clock_in_enabled = true;
@@ -303,8 +303,8 @@ fn double_strikes(swing: (u8, u8), units: [&str; 2], retrig: u8) -> Vec<(u32, Ve
     for (layer, unit) in units.into_iter().enumerate() {
         let link = &mut runner.layers[layer].link;
         link.scan_unit = unit.into();
-        link.activate_timing.retrigger_count = retrig;
-        link.stable_timing.retrigger_count = retrig;
+        link.activate.timing.retrigger_count = retrig;
+        link.stable.timing.retrigger_count = retrig;
     }
     (runner.transport.swing_a, runner.transport.swing_b) = swing;
     let mut doubled = Vec::new();
@@ -366,8 +366,8 @@ fn another_layers_step_time_in_a_swung_external_pulse_adds_no_retrig_strike() {
         let mut runner = two_scans(&all, &[], on);
         set_actions(&mut runner, 0, on);
         let link = &mut runner.layers[0].link;
-        link.activate_timing.retrigger_count = retrig;
-        link.stable_timing.retrigger_count = retrig;
+        link.activate.timing.retrigger_count = retrig;
+        link.stable.timing.retrigger_count = retrig;
         runner.layers[1].link.scan_unit = unit.into();
         (runner.transport.swing_a, runner.transport.swing_b) = (swing, 1);
         runner.test_set_midi_enabled(true);
@@ -415,8 +415,8 @@ fn a_step_moved_onto_an_external_pulse_strikes_its_key_once() {
     set_actions(&mut runner, 0, on);
     let link = &mut runner.layers[0].link;
     link.scan_unit = "1/8T".into();
-    link.activate_timing.retrigger_count = 2;
-    link.stable_timing.retrigger_count = 2;
+    link.activate.timing.retrigger_count = 2;
+    link.stable.timing.retrigger_count = 2;
     runner.test_set_midi_enabled(true);
     runner.midi.clock_in_enabled = true;
     runner.transport.sync_source = SyncSource::External;

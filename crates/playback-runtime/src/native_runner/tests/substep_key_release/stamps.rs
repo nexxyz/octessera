@@ -18,7 +18,7 @@ fn playing_keys() -> (NativeRunner, PlaybackRuntime, FakeHost) {
     .unwrap();
     runner.set_layer_step_rate_pulses(0, 12);
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
-    runner.layers[0].link.activate_timing.retrigger_count = 8;
+    runner.layers[0].link.activate.timing.retrigger_count = 8;
     let mut runtime = PlaybackRuntime::new(RuntimeConfig {
         bpm: runner.transport.bpm,
         ..RuntimeConfig::default()

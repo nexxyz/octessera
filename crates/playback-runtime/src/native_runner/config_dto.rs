@@ -9,9 +9,7 @@ mod mixer;
 mod runtime;
 pub(super) use device::DeviceRuntimeConfigDto;
 pub(super) use instrument::{InstrumentDto, MidiDrumDto, SampleDto, SampleSlotDto, TileStampDto};
-pub(super) use layer::{
-    ArpDto, AxisDto, BuildDto, LayerDto, LinkDto, MappingEventDto, PitchDto, SlotDto, ValueLaneDto,
-};
+pub(super) use layer::{BuildDto, LayerDto, LinkDto};
 pub(super) use mixer::{FxBusDto, FxSlotDto, MixerDto};
 pub(super) use runtime::{
     AudioOutputsDto, BluetoothDto, HdmiDto, MidiDto, ParamBindingDto, ParamModsDto, PlayConfigDto,

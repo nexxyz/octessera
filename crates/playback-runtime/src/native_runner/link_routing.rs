@@ -3,7 +3,7 @@ use super::link_step_span::StepSpan;
 use super::modulation::sampler::event_channel;
 use super::modulation::{apply_sampler_assignments_for_instruments_routed, RoutedMusicalEvents};
 use super::{LinkEventTiming, NativeRunner};
-use platform_core::{MusicalEvent, TileTriggerIntent, TileTriggerKind, WaitingOffs};
+use platform_core::{MusicalEvent, TileTriggerIntent, WaitingOffs};
 
 pub(super) struct LinkRoutingInput<'a> {
     pub(super) events: Vec<MusicalEvent>,
@@ -249,10 +249,9 @@ fn link_timing_for_intents(
     let Some(layer) = layer else {
         return LinkEventTiming::default();
     };
-    match intents.first().map(|intent| intent.kind) {
-        Some(TileTriggerKind::Activate) => layer.activate_timing,
-        Some(TileTriggerKind::Stable) => layer.stable_timing,
-        Some(TileTriggerKind::Deactivate) => layer.deactivate_timing,
-        None => LinkEventTiming::default(),
-    }
+    intents
+        .first()
+        .map_or_else(LinkEventTiming::default, |intent| {
+            layer.event(intent.kind).timing
+        })
 }

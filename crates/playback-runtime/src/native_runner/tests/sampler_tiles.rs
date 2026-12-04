@@ -126,7 +126,7 @@ fn a_second_tile_on_a_held_pitch_strikes_the_key_again_with_its_own_sample() {
 #[test]
 fn held_tiles_retrigger_and_an_arp_passes_tile_releases_on() {
     let mut runner = sampler_runner("hold");
-    runner.layers[0].link.activate_timing.retrigger_count = 2;
+    runner.layers[0].link.activate.timing.retrigger_count = 2;
     route(
         &mut runner,
         vec![held_on()],
@@ -272,7 +272,7 @@ fn restamping_a_held_tile_ends_its_old_pad_and_its_off_acts_on_the_new_one() {
 #[test]
 fn restamping_a_tile_drops_its_held_press_waiting_for_its_delay() {
     let mut runner = sampler_runner("hold");
-    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
+    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
     let on = [Some(intent(1, TileTriggerKind::Activate))];
     assert!(route(&mut runner, vec![held_on()], &on).is_empty());
 
@@ -291,7 +291,7 @@ fn restamping_a_tile_drops_its_held_press_waiting_for_its_delay() {
 fn restamping_drops_a_waiting_one_shot_press_that_would_land_on_a_hold_slot() {
     let mut runner = sampler_runner("oneshot");
     runner.instruments[0].note_off_cuts = false;
-    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
+    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
     let on = [Some(intent(1, TileTriggerKind::Activate))];
     assert!(route(&mut runner, vec![held_on()], &on).is_empty());
     runner.instruments[0].note_behavior = NoteBehavior::Hold;

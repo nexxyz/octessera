@@ -155,9 +155,9 @@ impl NativeRunner {
             return false;
         };
         [
-            (sense.activate_slot, sense.activate_action),
-            (sense.stable_slot, sense.stable_action),
-            (sense.deactivate_slot, sense.deactivate_action),
+            (sense.activate.slot, sense.activate.action),
+            (sense.stable.slot, sense.stable.action),
+            (sense.deactivate.slot, sense.deactivate.action),
         ]
         .into_iter()
         .any(|(slot, action)| self.play_transpose_target_eligible(slot, action))

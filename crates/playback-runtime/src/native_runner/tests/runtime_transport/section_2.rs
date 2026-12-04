@@ -21,8 +21,8 @@ pub(crate) fn layer_two_scanning_uses_second_instrument_slot_without_bleeding_to
     runner.layers[1].link.scan_mode = ScanMode::Scanning;
     runner.layers[1].link.scan_axis = ScanAxis::Rows;
     runner.layers[1].link.scan_unit = "1/16".into();
-    runner.layers[1].link.activate_slot = 1;
-    runner.layers[1].link.stable_slot = 1;
+    runner.layers[1].link.activate.slot = 1;
+    runner.layers[1].link.stable.slot = 1;
     scan_every_lit_step(&mut runner.layers[1].link);
     runner.select_active_layer(1).unwrap();
     runner.refresh_active_mapping_config();
@@ -74,8 +74,8 @@ pub(crate) fn changing_layer_four_behavior_does_not_reset_layer_two_playback_pha
     runner.layers[1].link.scan_mode = ScanMode::Scanning;
     runner.layers[1].link.scan_axis = ScanAxis::Rows;
     runner.layers[1].link.scan_unit = "1/16".into();
-    runner.layers[1].link.activate_slot = 1;
-    runner.layers[1].link.stable_slot = 1;
+    runner.layers[1].link.activate.slot = 1;
+    runner.layers[1].link.stable.slot = 1;
     scan_every_lit_step(&mut runner.layers[1].link);
     runner.select_active_layer(1).unwrap();
     runner.refresh_active_mapping_config();

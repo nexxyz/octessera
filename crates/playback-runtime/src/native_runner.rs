@@ -118,7 +118,6 @@ mod live_keys;
 mod local_patch_document;
 mod looper_config;
 mod menu_apply;
-mod menu_value_apply;
 mod message_dispatch;
 mod midi_cc_in;
 mod midi_drum;
@@ -154,8 +153,8 @@ mod aux_view;
 mod error_presentation_results;
 mod hardware_test;
 mod key_drains;
+mod link_fields;
 mod link_payload;
-mod link_payload_apply;
 mod midi_results;
 mod midi_settings;
 mod missing_samples;
@@ -236,7 +235,8 @@ pub use snapshot::scene::{
 };
 pub(crate) use state_instrument_types::{NativeInstrumentSlot, NativeSampleBrowser};
 pub(crate) use state_link::{
-    LaneCurve, LinkEventTiming, NativeLinkArp, NativeLinkLayer, NativeValueLane,
+    LaneCurve, LinkEventTiming, NativeLinkArp, NativeLinkAxis, NativeLinkEvent, NativeLinkLayer,
+    NativeValueLane,
 };
 pub(crate) use state_types::NativeFxBus;
 pub(crate) use synth_config::{synth_filter_cutoff, synth_filter_resonance};
@@ -273,7 +273,6 @@ use instrument_runtime::*;
 use json_path::*;
 use link_payload::*;
 use local_patch_document::*;
-use menu_value_apply::*;
 use modulation::instrument_numeric::*;
 use modulation::process::ModulationProcessState;
 use modulation::sampler::RoutedMusicalEvents;

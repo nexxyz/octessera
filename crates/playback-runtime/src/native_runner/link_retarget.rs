@@ -31,9 +31,9 @@ impl LinkRouting {
     pub(super) fn of(link: &NativeLinkLayer) -> Self {
         Self {
             rows: [
-                (link.activate_slot, link.activate_action),
-                (link.stable_slot, link.stable_action),
-                (link.deactivate_slot, link.deactivate_action),
+                (link.activate.slot, link.activate.action),
+                (link.stable.slot, link.stable.action),
+                (link.deactivate.slot, link.deactivate.action),
             ],
             live_slot: link.live_slot,
             note_preview: link.note_preview,

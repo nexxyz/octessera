@@ -62,11 +62,7 @@ pub(super) fn trigger_probability_allows(
 }
 
 fn link_action(layer: &NativeLinkLayer, kind: TileTriggerKind) -> TriggerAction {
-    match kind {
-        TileTriggerKind::Activate => layer.activate_action,
-        TileTriggerKind::Deactivate => layer.deactivate_action,
-        TileTriggerKind::Stable => layer.stable_action,
-    }
+    layer.event(kind).action
 }
 
 fn trigger_probability_pct(

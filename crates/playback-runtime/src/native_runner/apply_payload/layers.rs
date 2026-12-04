@@ -1,4 +1,4 @@
-use super::super::link_payload_apply::apply_link_payload;
+use super::super::link_fields::apply_link_payload;
 use super::super::{
     apply_trigger_probability_map_payload, note_unit_to_pulses, param_binding_from_payload,
     param_mods_from_payload, BuildDto, LayerDto, NativeParamBinding, NativeRunner, ParamBindingDto,

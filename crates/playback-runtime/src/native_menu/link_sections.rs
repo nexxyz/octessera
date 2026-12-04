@@ -4,7 +4,7 @@ use super::{
     NativeLinkLfoConfig, NativeMenuAction, NativeMenuConfig, NativeMenuItem, PlatformAction,
 };
 use crate::native_runner::{
-    ArpMode, ArpSpeed, ArpTiming, LinkEventTiming, NativeLinkArp, NativeLinkLayer, ScanAxis,
+    ArpMode, ArpSpeed, ArpTiming, NativeLinkArp, NativeLinkEvent, NativeLinkLayer, ScanAxis,
     ScanDirection, ScanLanes, ScanMode, TriggerProbabilityMode,
 };
 use crate::timing_units::LinkDelay;
@@ -178,27 +178,21 @@ pub(super) fn events_group(
         prefix,
         "Activate",
         "activate",
-        sense.activate_slot,
-        sense.activate_action,
-        sense.activate_timing,
+        sense.activate,
         instrument_options,
     ));
     children.extend(event_mapping_item(
         prefix,
         "Stable",
         "stable",
-        sense.stable_slot,
-        sense.stable_action,
-        sense.stable_timing,
+        sense.stable,
         instrument_options,
     ));
     children.extend(event_mapping_item(
         prefix,
         "Deactivate",
         "deactivate",
-        sense.deactivate_slot,
-        sense.deactivate_action,
-        sense.deactivate_timing,
+        sense.deactivate,
         instrument_options,
     ));
     group("Events", children)
@@ -253,9 +247,7 @@ fn event_mapping_item(
     prefix: &str,
     label: &str,
     key: &str,
-    slot: usize,
-    action: TriggerAction,
-    timing: LinkEventTiming,
+    event: NativeLinkEvent,
     instrument_options: &[String],
 ) -> Vec<NativeMenuItem> {
     let short_label = match label {
@@ -269,26 +261,26 @@ fn event_mapping_item(
             format!("{short_label} Inst"),
             format!("{prefix}.mapping.{key}.slot"),
             instrument_options.to_vec(),
-            slot_option_selected(slot, instrument_options.len()),
+            slot_option_selected(event.slot, instrument_options.len()),
         ),
         wire_enum_item(
             format!("{short_label} Trig"),
             format!("{prefix}.mapping.{key}.action"),
             TriggerAction::ALL,
             TriggerAction::wire_name,
-            action,
+            event.action,
         ),
         wire_enum_item(
             format!("{short_label} Delay"),
             format!("{prefix}.mapping.{key}.delay"),
             LinkDelay::ALL,
             LinkDelay::wire_name,
-            timing.delay,
+            event.timing.delay,
         ),
         number_item(
             format!("{short_label} Retrig"),
             format!("{prefix}.mapping.{key}.retriggerCount"),
-            i32::from(timing.retrigger_count),
+            i32::from(event.timing.retrigger_count),
             0,
             8,
             1,

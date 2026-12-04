@@ -73,7 +73,7 @@ fn classify_layer_key(
         super::target_table::behavior_field_kind(field)?
     } else {
         let field = field.strip_prefix("link.")?;
-        super::target_table::link_field_kind(field)?
+        super::super::link_fields::bindable_link_field_kind(field)?
     };
     Some((
         value_kind,

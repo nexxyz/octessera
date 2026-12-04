@@ -88,7 +88,7 @@ pub(crate) fn a_mapping_change_releases_the_held_note_at_the_next_event() {
 pub(crate) fn negative_pitch_steps_descend_through_the_set() {
     let mut runner = keys_runner(0);
     menu_turn(&mut runner, "layers.0.link.x.pitch.steps", -1);
-    assert!(runner.layers[0].link.x_pitch_steps < 0);
+    assert!(runner.layers[0].link.x.pitch_steps < 0);
 
     let mut row = Vec::new();
     for x in 0..3 {

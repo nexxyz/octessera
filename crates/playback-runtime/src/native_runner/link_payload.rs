@@ -20,9 +20,9 @@ pub(super) fn link_layer_payload(
         "seeded": layer.seeded,
         "triggerProbabilityMap": &probability_map[..],
         "mapping": {
-            "activate": mapping_payload(layer.activate_slot, layer.activate_action, layer.activate_timing),
-            "stable": mapping_payload(layer.stable_slot, layer.stable_action, layer.stable_timing),
-            "deactivate": mapping_payload(layer.deactivate_slot, layer.deactivate_action, layer.deactivate_timing)
+            "activate": mapping_payload(layer.activate),
+            "stable": mapping_payload(layer.stable),
+            "deactivate": mapping_payload(layer.deactivate)
         },
         "pitch": {
             "lowestNote": layer.lowest_note,
@@ -32,26 +32,8 @@ pub(super) fn link_layer_payload(
             "root": layer.root.clone(),
             "outOfRange": layer.out_of_range
         },
-        "x": {
-            "pitch": {
-                "enabled": layer.x_pitch_enabled,
-                "steps": layer.x_pitch_steps,
-                "restartEachSection": layer.x_pitch_restart_each_section
-            },
-            "velocity": value_lane_payload(&layer.x_velocity),
-            "filterCutoff": value_lane_payload(&layer.x_filter_cutoff),
-            "filterResonance": value_lane_payload(&layer.x_filter_resonance)
-        },
-        "y": {
-            "pitch": {
-                "enabled": layer.y_pitch_enabled,
-                "steps": layer.y_pitch_steps,
-                "restartEachSection": layer.y_pitch_restart_each_section
-            },
-            "velocity": value_lane_payload(&layer.y_velocity),
-            "filterCutoff": value_lane_payload(&layer.y_filter_cutoff),
-            "filterResonance": value_lane_payload(&layer.y_filter_resonance)
-        },
+        "x": axis_payload(&layer.x),
+        "y": axis_payload(&layer.y),
         "arp": {
             "mode": layer.arp.mode,
             "speed": layer.arp.speed,
@@ -62,12 +44,25 @@ pub(super) fn link_layer_payload(
     })
 }
 
-fn mapping_payload(slot: usize, action: TriggerAction, timing: LinkEventTiming) -> Value {
+fn mapping_payload(event: NativeLinkEvent) -> Value {
     json!({
-        "slot": slot_payload(slot),
-        "action": action,
-        "delay": timing.delay.wire_name(),
-        "retriggerCount": timing.retrigger_count,
+        "slot": slot_payload(event.slot),
+        "action": event.action,
+        "delay": event.timing.delay.wire_name(),
+        "retriggerCount": event.timing.retrigger_count,
+    })
+}
+
+fn axis_payload(axis: &NativeLinkAxis) -> Value {
+    json!({
+        "pitch": {
+            "enabled": axis.pitch_enabled,
+            "steps": axis.pitch_steps,
+            "restartEachSection": axis.pitch_restart_each_section
+        },
+        "velocity": value_lane_payload(&axis.velocity),
+        "filterCutoff": value_lane_payload(&axis.filter_cutoff),
+        "filterResonance": value_lane_payload(&axis.filter_resonance)
     })
 }
 

@@ -20,9 +20,9 @@ fn keys_runner() -> NativeRunner {
 fn press_on(runner: &mut NativeRunner, slot: usize) -> (Option<Option<u32>>, Vec<u8>) {
     let link = &mut runner.layers[0].link;
     link.live_slot = slot;
-    link.activate_slot = slot;
-    link.stable_slot = slot;
-    link.deactivate_slot = slot;
+    link.activate.slot = slot;
+    link.stable.slot = slot;
+    link.deactivate.slot = slot;
     let mapping = runner.mapping_config_for_layer(0);
     runner.layers[0].engine.set_mapping_config(mapping);
     let messages = device_input(runner, json!({ "type": "grid_press", "x": 0, "y": 3 }));
@@ -114,7 +114,7 @@ fn a_modulated_type_decides_whether_the_slot_holds_its_keys() {
 fn a_waiting_press_landing_on_a_slot_gone_one_shot_ignoring_offs_is_not_cut() {
     let mut runner = keys_runner();
     hold_synth(&mut runner, 0);
-    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
+    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
     layer_event(&mut runner, 0, (0, 3), TileTriggerKind::Activate);
     runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
     runner.instruments[0].note_off_cuts = false;

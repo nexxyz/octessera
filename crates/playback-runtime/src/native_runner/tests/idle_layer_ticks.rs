@@ -23,7 +23,7 @@ fn mixed_patch_runner() -> NativeRunner {
         }
     }
     assert_eq!((runner.transport.swing_a, runner.transport.swing_b), (4, 3));
-    runner.layers[0].link.activate_timing = LinkEventTiming {
+    runner.layers[0].link.activate.timing = LinkEventTiming {
         delay: link_delay("1/2"),
         retrigger_count: 1,
     };
@@ -32,7 +32,7 @@ fn mixed_patch_runner() -> NativeRunner {
     runner.layers[0].trigger_probability_map = [TileProbability::High; GRID_WIDTH * GRID_HEIGHT];
     runner.layers[1].link.arp.mode = ArpMode::Up;
     runner.layers[3].link.seeded = true;
-    runner.layers[3].link.stable_timing = LinkEventTiming {
+    runner.layers[3].link.stable.timing = LinkEventTiming {
         delay: link_delay("3/8"),
         retrigger_count: 0,
     };
@@ -56,8 +56,8 @@ fn scan_none_layers_silently(runner: &mut NativeRunner) {
         let layer = &mut runner.layers[index].link;
         layer.scan_mode = ScanMode::Scanning;
         layer.scan_unit = "1/8".into();
-        layer.activate_action = TriggerAction::None;
-        layer.stable_action = TriggerAction::None;
+        layer.activate.action = TriggerAction::None;
+        layer.stable.action = TriggerAction::None;
         assert_eq!(layer.trigger_probability_mode, TriggerProbabilityMode::Full);
         assert_eq!(runner.step_pulses_for_layer(index), step_pulses);
     }
@@ -108,8 +108,8 @@ fn eight_bar_trace(mut runner: NativeRunner) -> String {
             late_scanner.scan_mode = ScanMode::Scanning;
             late_scanner.scan_unit = "1/16".into();
             late_scanner.scan_axis = ScanAxis::Columns;
-            late_scanner.x_pitch_enabled = true;
-            late_scanner.x_pitch_steps = 1;
+            late_scanner.x.pitch_enabled = true;
+            late_scanner.x.pitch_steps = 1;
         }
         if pulse >= 6 * 96 && runner.active_layer_index == 0 {
             runner.select_active_layer(5).unwrap();

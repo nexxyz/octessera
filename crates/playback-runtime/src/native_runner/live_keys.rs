@@ -188,7 +188,7 @@ impl NativeRunner {
         let retrigger_count = self
             .layers
             .get(layer_index)
-            .map_or(0, |layer| layer.link.activate_timing.retrigger_count);
+            .map_or(0, |layer| layer.link.activate.timing.retrigger_count);
         if let Some(span) = span.filter(|span| self.span_fits_later_hits(*span)) {
             let mut copies = span.hits(LinkDelay::default(), retrigger_count).peekable();
             let mut last = None;

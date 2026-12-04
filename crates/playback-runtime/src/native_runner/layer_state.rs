@@ -33,22 +33,14 @@ impl NativeRunner {
         mapping.base_midi_note = i32::from(sense.lowest_note.min(sense.highest_note));
         mapping.starting_midi_note = i32::from(sense.starting_note);
         mapping.max_midi_note = i32::from(sense.lowest_note.max(sense.highest_note));
-        mapping.column_step_degrees = if sense.x_pitch_enabled {
-            sense.x_pitch_steps
-        } else {
-            0
-        };
-        mapping.row_step_degrees = if sense.y_pitch_enabled {
-            sense.y_pitch_steps
-        } else {
-            0
-        };
+        mapping.column_step_degrees = sense.x.pitch_step();
+        mapping.row_step_degrees = sense.y.pitch_step();
         mapping.range_mode = sense.out_of_range;
         mapping.scale = platform_core::expand_note_set(&sense.scale, &sense.root)
             .expect("validated note set and root");
-        mapping.activate = trigger_target(sense.activate_slot, sense.activate_action, 96);
-        mapping.stable = trigger_target(sense.stable_slot, sense.stable_action, 88);
-        mapping.deactivate = trigger_target(sense.deactivate_slot, sense.deactivate_action, 68);
+        mapping.activate = trigger_target(sense.activate.slot, sense.activate.action, 96);
+        mapping.stable = trigger_target(sense.stable.slot, sense.stable.action, 88);
+        mapping.deactivate = trigger_target(sense.deactivate.slot, sense.deactivate.action, 68);
         mapping
     }
 
@@ -65,8 +57,8 @@ impl NativeRunner {
         profile.state.enabled = sense.scan_mode == ScanMode::Scanning;
         profile.state.tick = if sense.scan_mode == ScanMode::Scanning {
             let restart_pitch = match sense.scan_axis {
-                ScanAxis::Columns => sense.y_pitch_restart_each_section,
-                ScanAxis::Rows => sense.x_pitch_restart_each_section,
+                ScanAxis::Columns => sense.y.pitch_restart_each_section,
+                ScanAxis::Rows => sense.x.pitch_restart_each_section,
             };
             scan_line_strategy(
                 sense.scan_axis,
@@ -78,18 +70,10 @@ impl NativeRunner {
             TickStrategy::WholeGridTransitions
         };
         profile.x = AxisStrategy::ScaleStep {
-            step: if sense.x_pitch_enabled {
-                sense.x_pitch_steps
-            } else {
-                0
-            },
+            step: sense.x.pitch_step(),
         };
         profile.y = AxisStrategy::ScaleStep {
-            step: if sense.y_pitch_enabled {
-                sense.y_pitch_steps
-            } else {
-                0
-            },
+            step: sense.y.pitch_step(),
         };
         profile
     }

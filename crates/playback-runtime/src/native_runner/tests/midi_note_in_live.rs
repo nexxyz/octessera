@@ -70,7 +70,7 @@ fn a_held_key_plays_its_layers_arp_and_retrig_until_its_key_up() {
     assert!(after.is_empty(), "{after:?}");
 
     runner.layers[0].link.arp.mode = ArpMode::None;
-    runner.layers[0].link.activate_timing.retrigger_count = 2;
+    runner.layers[0].link.activate.timing.retrigger_count = 2;
     send_note(&mut runner, [0x90, 62, 90]);
     let copy = ons(&step(&mut runner));
     send_note(&mut runner, [0x80, 62, 0]);
@@ -161,8 +161,8 @@ fn the_arp_plays_a_sampler_key_on_its_own_sample_whatever_the_octaves() {
 fn a_live_inst_change_under_a_held_key_leaves_no_note_hanging() {
     let mut runner = keyboard_runner("keys");
     runner.instruments[1].kind = InstrumentType::Synth;
-    runner.layers[0].link.activate_slot = 1;
-    runner.layers[0].link.deactivate_slot = 1;
+    runner.layers[0].link.activate.slot = 1;
+    runner.layers[0].link.deactivate.slot = 1;
     runner.rebuild_menu();
     send_note(&mut runner, [0x90, 61, 77]);
     runner.edit_menu_key("layers.0.link.liveInst", 1).unwrap();
@@ -226,7 +226,7 @@ fn a_drain_forgets_every_key_it_releases_whichever_layer_holds_it() {
     let mut runner = keyboard_runner("keys");
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.layers[1].link.live_slot = 0;
-    runner.layers[1].link.activate_timing.retrigger_count = 2;
+    runner.layers[1].link.activate.timing.retrigger_count = 2;
     send_note(&mut runner, [0x91, 61, 77]);
     assert!(!runner.delayed_link_events[1].is_empty());
     runner.toggle_layer_trigger_gate(0);

@@ -81,7 +81,7 @@ fn set_swing(runner: &mut NativeRunner, a: i32, b: i32) {
 fn a_half_step_delay_lands_half_a_straight_step_late() {
     for (delay, expected) in [("0", 12.0), ("1/2", 18.0), ("1/3", 16.0), ("7/8", 22.5)] {
         let mut runner = quantized_keys();
-        runner.layers[0].link.activate_timing.delay = link_delay(delay);
+        runner.layers[0].link.activate.timing.delay = link_delay(delay);
         press(&mut runner, 2);
         assert_eq!(
             at(&note_on_times(&mut runner, 30)),
@@ -98,7 +98,7 @@ fn a_half_step_delay_lands_half_a_swung_step_late() {
     for (delay, expected) in [("0", 15.0), ("1/2", 19.5)] {
         let mut runner = quantized_keys();
         set_swing(&mut runner, 5, 3);
-        runner.layers[0].link.activate_timing.delay = link_delay(delay);
+        runner.layers[0].link.activate.timing.delay = link_delay(delay);
         press(&mut runner, 2);
         assert_eq!(
             at(&note_on_times(&mut runner, 30)),
@@ -123,7 +123,7 @@ fn a_half_step_delay_on_a_scan_lands_half_a_scan_step_late() {
                 TriggerAction::None,
             ],
         );
-        runner.layers[0].link.activate_timing.delay = link_delay(delay);
+        runner.layers[0].link.activate.timing.delay = link_delay(delay);
         at(&note_on_times(&mut runner, 48))
     });
     assert!(!times[0].is_empty());
@@ -136,8 +136,8 @@ fn a_half_step_delay_on_a_scan_lands_half_a_scan_step_late() {
 #[test]
 fn a_retrig_splits_the_rest_of_the_step_into_even_hits() {
     let mut runner = quantized_keys();
-    runner.layers[0].link.activate_timing.delay = link_delay("1/4");
-    runner.layers[0].link.activate_timing.retrigger_count = 3;
+    runner.layers[0].link.activate.timing.delay = link_delay("1/4");
+    runner.layers[0].link.activate.timing.retrigger_count = 3;
     press(&mut runner, 2);
     assert_eq!(
         at(&note_on_times(&mut runner, 30)),
@@ -150,8 +150,8 @@ fn a_retrig_splits_the_rest_of_the_step_into_even_hits() {
 #[test]
 fn nothing_a_tile_plays_lands_after_the_next_step_when_the_step_rate_changes() {
     let mut runner = quantized_keys();
-    runner.layers[0].link.activate_timing.delay = link_delay("7/8");
-    runner.layers[0].link.activate_timing.retrigger_count = 8;
+    runner.layers[0].link.activate.timing.delay = link_delay("7/8");
+    runner.layers[0].link.activate.timing.retrigger_count = 8;
     press(&mut runner, 2);
     let before = note_on_times(&mut runner, 18);
     runner.set_layer_step_rate_pulses(0, 4);
@@ -174,7 +174,7 @@ fn a_live_key_retrigs_the_rest_of_its_step_until_its_key_up_or_the_next_step() {
             .replace_layer_engine_with_config(0, NativeBehavior::Keys, Value::Null, None)
             .unwrap();
         runner.set_layer_step_rate_pulses(0, 12);
-        runner.layers[0].link.activate_timing.retrigger_count = 2;
+        runner.layers[0].link.activate.timing.retrigger_count = 2;
         let mut times = note_on_times(&mut runner, 18);
         let pressed = runner.transport.current_ppqn_pulse as f64;
         press(&mut runner, 2);
@@ -201,7 +201,7 @@ fn a_live_key_drops_a_retrig_copy_that_falls_in_a_pulse_already_sent() {
         .replace_layer_engine_with_config(0, NativeBehavior::Keys, Value::Null, None)
         .unwrap();
     runner.set_layer_step_rate_pulses(0, 12);
-    runner.layers[0].link.activate_timing.retrigger_count = 8;
+    runner.layers[0].link.activate.timing.retrigger_count = 8;
     let mut times = note_on_times(&mut runner, 18);
     let pressed = runner.transport.current_ppqn_pulse as f64;
     press(&mut runner, 2);
@@ -219,9 +219,9 @@ fn a_live_key_drops_a_retrig_copy_that_falls_in_a_pulse_already_sent() {
 #[test]
 fn an_event_whose_delay_falls_in_a_pulse_already_sent_plays_at_once() {
     let mut runner = quantized_keys();
-    runner.layers[0].link.activate_timing.delay = link_delay("1/8");
-    runner.layers[0].link.activate_timing.retrigger_count = 2;
-    runner.layers[0].link.deactivate_timing.delay = link_delay("1/8");
+    runner.layers[0].link.activate.timing.delay = link_delay("1/8");
+    runner.layers[0].link.activate.timing.retrigger_count = 2;
+    runner.layers[0].link.deactivate.timing.delay = link_delay("1/8");
     internal_pulses(&mut runner, 18);
     let route = |runner: &mut NativeRunner, event: MusicalEvent, kind: TileTriggerKind| {
         runner
@@ -283,7 +283,7 @@ fn a_live_key_pressed_in_a_steps_last_sent_pulse_queues_no_late_copies() {
         tune_semis: 0,
         tune_cents: 0,
     }];
-    runner.layers[0].link.activate_timing.retrigger_count = 2;
+    runner.layers[0].link.activate.timing.retrigger_count = 2;
     internal_pulses(&mut runner, 5);
     let pressed = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     let hits = |messages: &[RunnerMessage]| {
@@ -307,7 +307,7 @@ fn a_live_key_pressed_in_a_steps_last_sent_pulse_queues_no_late_copies() {
 #[test]
 fn a_live_tile_played_from_a_step_splits_the_step_from_its_start() {
     let mut runner = quantized_keys();
-    runner.layers[0].link.activate_timing.retrigger_count = 2;
+    runner.layers[0].link.activate.timing.retrigger_count = 2;
     internal_pulses(&mut runner, 18);
     let tile = TileTriggerIntent {
         x: 2,
@@ -333,7 +333,7 @@ fn a_live_key_plays_no_retrig_copies_while_stopped() {
         .replace_layer_engine_with_config(0, NativeBehavior::Keys, Value::Null, None)
         .unwrap();
     runner.transport.transport = RuntimeTransportState::Stopped;
-    runner.layers[0].link.activate_timing.retrigger_count = 2;
+    runner.layers[0].link.activate.timing.retrigger_count = 2;
     press(&mut runner, 2);
     assert!(runner.delayed_link_events[0].is_empty());
 }

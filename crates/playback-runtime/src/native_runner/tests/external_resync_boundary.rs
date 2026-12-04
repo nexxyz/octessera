@@ -16,8 +16,8 @@ fn configure_active_scan(runner: &mut NativeRunner, scan_unit: &str, scanned_slo
     layer.scan_axis = ScanAxis::Rows;
     layer.scan_unit = scan_unit.into();
     layer.scan_sections = 1;
-    layer.activate_slot = scanned_slot;
-    layer.stable_slot = scanned_slot;
+    layer.activate.slot = scanned_slot;
+    layer.stable.slot = scanned_slot;
     scan_every_lit_step(layer);
     layer.note_preview = false;
     runner.refresh_active_mapping_config();
@@ -277,7 +277,7 @@ fn external_resync_clears_old_link_and_arp_state_but_keeps_new_origin_delay() {
     let mut runner = scanning_runner("1/16", 0);
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
     runner.sync_engine_runtime_config();
-    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
+    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
     runner.layers[0].link.arp.mode = ArpMode::Direct;
     queue_half_step(
         &mut runner,

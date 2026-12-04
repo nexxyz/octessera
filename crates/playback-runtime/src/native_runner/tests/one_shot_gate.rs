@@ -208,7 +208,7 @@ fn a_waiting_press_landing_on_a_slot_gone_one_shot_plays_its_gate() {
             (platform_core::TileTriggerKind::Deactivate, "1/2"),
             (platform_core::TileTriggerKind::Activate, "3/4"),
         ] {
-            runner.layers[0].link.activate_timing.delay = link_delay(delay);
+            runner.layers[0].link.activate.timing.delay = link_delay(delay);
             layer_event(&mut runner, 0, (0, 3), kind);
         }
         runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
@@ -247,7 +247,7 @@ fn a_waiting_press_landing_on_a_slot_gone_hold_holds_until_its_release() {
     runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
     runner.instruments[0].gate.ms = 300;
     runner.sync_engine_runtime_config();
-    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
+    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
     layer_event(
         &mut runner,
         0,

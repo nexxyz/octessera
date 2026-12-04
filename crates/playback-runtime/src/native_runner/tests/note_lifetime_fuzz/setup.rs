@@ -197,15 +197,15 @@ pub(super) fn fuzz_runner(seed: u64) -> NativeRunner {
     let plain = &mut runner.layers[PLAIN].link;
     plain.scale = "chromatic".into();
     (plain.lowest_note, plain.highest_note, plain.starting_note) = (0, 127, 36);
-    (plain.x_pitch_steps, plain.y_pitch_steps) = (1, 8);
+    (plain.x.pitch_steps, plain.y.pitch_steps) = (1, 8);
     let delays = crate::timing_units::LinkDelay::ALL;
-    plain.deactivate_timing.delay = delays[(seed_option(seed, 1, 4) * 3) as usize];
+    plain.deactivate.timing.delay = delays[(seed_option(seed, 1, 4) * 3) as usize];
     // On some seeds its On waits and repeats, so its Offs meet On hits still to come.
     if seed_option(seed, 2, 3) == 2 {
-        plain.activate_timing.delay = delays[seed_option(seed, 3, 12) as usize];
+        plain.activate.timing.delay = delays[seed_option(seed, 3, 12) as usize];
     }
     if seed_option(seed, 4, 2) == 1 {
-        plain.activate_timing.retrigger_count = 1 + seed_option(seed, 5, 4) as u8;
+        plain.activate.timing.retrigger_count = 1 + seed_option(seed, 5, 4) as u8;
     }
     runner.transpose.enabled[PLAIN] = false;
     runner.instruments[5].note_off_cuts = true;
@@ -216,7 +216,7 @@ pub(super) fn fuzz_runner(seed: u64) -> NativeRunner {
     } else {
         set_rows(link, 5, TriggerAction::NoteOn);
         if seed_option(seed, 7, 4) == 1 {
-            link.deactivate_timing.delay = link_delay("3/4");
+            link.deactivate.timing.delay = link_delay("3/4");
         }
     }
     for layer in (0..LAYER_COUNT).filter(|layer| pinned(seed, *layer)) {
@@ -226,7 +226,7 @@ pub(super) fn fuzz_runner(seed: u64) -> NativeRunner {
         link.scan_lanes = ScanLanes::Poly;
         link.scan_axis = ScanAxis::Columns;
         link.scan_sections = 1;
-        link.x_pitch_enabled = false;
+        link.x.pitch_enabled = false;
     }
     // The Looper's presses and channel 5's keys play the Drum live, away from its rows.
     runner.layers[LOOPER].link.live_slot = 3;
@@ -255,10 +255,10 @@ fn new_behavior(runner: &mut NativeRunner, layer: usize, behavior: NativeBehavio
 
 fn set_rows(link: &mut NativeLinkLayer, slot: usize, on: TriggerAction) {
     link.live_slot = slot;
-    link.activate_slot = slot;
-    link.stable_slot = slot;
-    link.deactivate_slot = slot;
-    link.activate_action = on;
-    link.stable_action = TriggerAction::None;
-    link.deactivate_action = TriggerAction::NoteOff;
+    link.activate.slot = slot;
+    link.stable.slot = slot;
+    link.deactivate.slot = slot;
+    link.activate.action = on;
+    link.stable.action = TriggerAction::None;
+    link.deactivate.action = TriggerAction::NoteOff;
 }

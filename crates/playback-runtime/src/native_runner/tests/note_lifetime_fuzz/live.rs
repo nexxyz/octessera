@@ -180,7 +180,7 @@ impl Run {
             let slot = link.live_target()?;
             (hold_synth(&self.runner.instruments[slot])
                 && link.arp.mode == ArpMode::None
-                && link.activate_timing.retrigger_count == 0)
+                && link.activate.timing.retrigger_count == 0)
                 .then_some((layer as u8, slot as u8))
         }) else {
             return;

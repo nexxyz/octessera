@@ -18,7 +18,7 @@ fn scan_off_note_off_runtime(note_behavior: &str) -> (PlaybackRuntime, NativeRun
     runner.layers[0].link.scan_axis = ScanAxis::Columns;
     runner.layers[0].link.scan_unit = "1/8".into();
     scan_every_lit_step(&mut runner.layers[0].link);
-    runner.layers[0].link.deactivate_action = TriggerAction::NoteOff;
+    runner.layers[0].link.deactivate.action = TriggerAction::NoteOff;
     runner.refresh_active_mapping_config();
     runner.refresh_active_interpretation_profile();
     runner.sync_engine_runtime_config();

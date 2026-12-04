@@ -349,7 +349,7 @@ impl Run {
         if self.runner.layers[layer].engine.behavior() == NativeBehavior::Keys && !step {
             link.live_slot
         } else {
-            link.activate_slot
+            link.activate.slot
         }
     }
 

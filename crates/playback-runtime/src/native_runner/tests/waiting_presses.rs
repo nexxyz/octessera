@@ -21,7 +21,7 @@ fn at(x: usize, kind: TileTriggerKind) -> [Option<platform_core::TileTriggerInte
 #[test]
 fn a_waiting_off_is_never_dropped() {
     let mut runner = sampler_runner("hold");
-    runner.layers[0].link.deactivate_timing.delay = link_delay("1/2");
+    runner.layers[0].link.deactivate.timing.delay = link_delay("1/2");
     route(
         &mut runner,
         vec![held_on()],
@@ -56,7 +56,7 @@ fn a_waiting_off_is_never_dropped() {
 fn a_waiting_off_the_next_step_overtakes_still_plays() {
     let mut runner = sampler_runner("hold");
     runner.set_layer_step_rate_pulses(0, 12);
-    runner.layers[0].link.deactivate_timing.delay = link_delay("7/8");
+    runner.layers[0].link.deactivate.timing.delay = link_delay("7/8");
     route(
         &mut runner,
         vec![held_on()],
@@ -87,7 +87,7 @@ fn a_waiting_off_the_next_step_overtakes_still_plays() {
 #[test]
 fn a_retrig_repeats_a_held_press() {
     let mut runner = sampler_runner("hold");
-    runner.layers[0].link.activate_timing.retrigger_count = 2;
+    runner.layers[0].link.activate.timing.retrigger_count = 2;
     route(
         &mut runner,
         vec![held_on()],
@@ -105,7 +105,7 @@ fn a_retrig_repeats_a_held_press() {
 #[test]
 fn a_restamp_drops_every_waiting_press_of_the_old_pad() {
     let mut runner = sampler_runner("hold");
-    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
+    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
     let old_pad = runner.tile_pads(0)[1];
     assert_eq!(
         runner.tile_pads(0)[2],
@@ -140,7 +140,7 @@ fn a_restamp_drops_every_waiting_press_of_the_old_pad() {
 fn a_waiting_press_landing_on_a_slot_gone_hold_holds_its_key_until_the_next_off() {
     let mut runner = sampler_runner("oneshot");
     runner.instruments[0].note_off_cuts = false;
-    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
+    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
     route(
         &mut runner,
         vec![held_on()],
@@ -150,7 +150,7 @@ fn a_waiting_press_landing_on_a_slot_gone_hold_holds_its_key_until_the_next_off(
     runner.sync_engine_runtime_config();
     layer_steps(&mut runner, 2);
     assert_eq!(runner.held_keys.held_count(), 1, "it lands held");
-    runner.layers[0].link.activate_timing.delay = link_delay("0");
+    runner.layers[0].link.activate.timing.delay = link_delay("0");
     route(
         &mut runner,
         vec![held_on()],

@@ -92,7 +92,7 @@ pub(crate) fn xy_binding_can_drive_link_fx_bus_and_global_fx_params() {
 
     let _messages = device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 7 }));
 
-    assert_eq!(runner.layers[0].link.x_pitch_steps, 16);
+    assert_eq!(runner.layers[0].link.x.pitch_steps, 16);
     assert_eq!(runner.fx_buses[0].slots[0].params["feedback"], json!(0.98));
 
     runner.set_param_binding_target(

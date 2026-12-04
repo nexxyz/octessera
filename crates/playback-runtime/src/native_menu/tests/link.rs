@@ -118,7 +118,7 @@ pub(crate) fn conditional_rows_follow_scan_lane_and_sampler_state() {
 
     let mut link = link_layer();
     link.scan_mode = ScanMode::Scanning;
-    link.x_velocity.enabled = true;
+    link.x.velocity.enabled = true;
     let instruments = [instrument(InstrumentType::Sampler)];
     let mut cfg = config();
     cfg.link_layers[0] = &link;

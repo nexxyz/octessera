@@ -137,13 +137,13 @@ pub(crate) fn representative_help_menus() -> Vec<NativeMenuModel> {
 
     let mut scanning_link = link_layer();
     scanning_link.scan_mode = ScanMode::Scanning;
-    scanning_link.x_velocity.enabled = true;
-    scanning_link.x_filter_cutoff.enabled = true;
-    scanning_link.x_filter_resonance.enabled = true;
-    scanning_link.y_pitch_enabled = true;
-    scanning_link.y_velocity.enabled = true;
-    scanning_link.y_filter_cutoff.enabled = true;
-    scanning_link.y_filter_resonance.enabled = true;
+    scanning_link.x.velocity.enabled = true;
+    scanning_link.x.filter_cutoff.enabled = true;
+    scanning_link.x.filter_resonance.enabled = true;
+    scanning_link.y.pitch_enabled = true;
+    scanning_link.y.velocity.enabled = true;
+    scanning_link.y.filter_cutoff.enabled = true;
+    scanning_link.y.filter_resonance.enabled = true;
     let mut scanning = config();
     scanning.link_layers[0] = &scanning_link;
     menus.push(NativeMenuModel::new(scanning));

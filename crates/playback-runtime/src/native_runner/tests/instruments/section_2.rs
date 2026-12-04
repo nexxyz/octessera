@@ -146,22 +146,20 @@ pub(crate) fn sample_assignment_velocity_level_uses_configured_values() {
 
 #[test]
 pub(crate) fn link_velocity_and_filter_lanes_modulate_mapped_events() {
-    let sense = NativeLinkLayer {
-        x_velocity: NativeValueLane {
-            enabled: true,
-            from: 10,
-            to: 110,
-            grid_offset: 0,
-            curve: LaneCurve::Linear,
-        },
-        y_filter_cutoff: NativeValueLane {
-            enabled: true,
-            from: 20,
-            to: 120,
-            grid_offset: 0,
-            curve: LaneCurve::Linear,
-        },
-        ..NativeLinkLayer::default()
+    let mut sense = NativeLinkLayer::default();
+    sense.x.velocity = NativeValueLane {
+        enabled: true,
+        from: 10,
+        to: 110,
+        grid_offset: 0,
+        curve: LaneCurve::Linear,
+    };
+    sense.y.filter_cutoff = NativeValueLane {
+        enabled: true,
+        from: 20,
+        to: 120,
+        grid_offset: 0,
+        curve: LaneCurve::Linear,
     };
     let events = vec![MusicalEvent::NoteOn {
         channel: 2,
@@ -200,15 +198,13 @@ pub(crate) fn midi_instrument_channel_remaps_note_and_cc_events() {
         ..NativeInstrumentSlot::new(0)
     };
     instrument.midi_enabled = true;
-    let sense = NativeLinkLayer {
-        y_filter_cutoff: NativeValueLane {
-            enabled: true,
-            from: 20,
-            to: 120,
-            grid_offset: 0,
-            curve: LaneCurve::Linear,
-        },
-        ..NativeLinkLayer::default()
+    let mut sense = NativeLinkLayer::default();
+    sense.y.filter_cutoff = NativeValueLane {
+        enabled: true,
+        from: 20,
+        to: 120,
+        grid_offset: 0,
+        curve: LaneCurve::Linear,
     };
     let intent = TileTriggerIntent {
         x: 0,

@@ -77,7 +77,7 @@ fn every_lit_tile_off_a_scan_is_in_the_pool() {
 #[test]
 fn a_step_flushing_a_waiting_off_takes_its_key_out_of_the_pool() {
     let mut runner = arp_keys(ArpMode::Up, "1/32");
-    runner.layers[0].link.deactivate_timing.delay = link_delay("1/2");
+    runner.layers[0].link.deactivate.timing.delay = link_delay("1/2");
     press(&mut runner, 2);
     let mut played = turns(&mut runner, 13);
     release(&mut runner, 2);
@@ -94,7 +94,7 @@ fn a_step_flushing_a_waiting_off_takes_its_key_out_of_the_pool() {
 fn an_off_routed_to_another_instrument_leaves_the_key_in_its_pool() {
     let [_, b, ..] = row_notes();
     let mut runner = arp_keys(ArpMode::Up, "1/16");
-    runner.layers[0].link.deactivate_slot = 1;
+    runner.layers[0].link.deactivate.slot = 1;
     runner.refresh_active_mapping_config();
     press(&mut runner, 2);
     let mut played = turns(&mut runner, 13);

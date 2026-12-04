@@ -35,11 +35,11 @@ fn ratcheting_runner(midi: bool, retrig: u8, gate_ms: u16) -> NativeRunner {
     layer.scan_axis = ScanAxis::Rows;
     layer.scan_unit = "1/8".into();
     layer.scan_sections = 1;
-    layer.activate_slot = 0;
-    layer.stable_slot = 0;
+    layer.activate.slot = 0;
+    layer.stable.slot = 0;
     scan_every_lit_step(layer);
     layer.note_preview = false;
-    layer.activate_timing.retrigger_count = retrig;
+    layer.activate.timing.retrigger_count = retrig;
     runner.refresh_active_mapping_config();
     runner.refresh_active_interpretation_profile();
     for x in 0..GRID_WIDTH {

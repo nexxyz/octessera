@@ -259,9 +259,9 @@ fn delayed_poly_scan(lit: &[(usize, usize)]) -> NativeRunner {
     let mut runner = scan_runner("hold", &[]);
     let link = &mut runner.layers[0].link;
     link.scan_lanes = ScanLanes::Poly;
-    link.x_pitch_enabled = false;
-    link.y_pitch_enabled = false;
-    link.activate_timing.delay = link_delay("1/2");
+    link.x.pitch_enabled = false;
+    link.y.pitch_enabled = false;
+    link.activate.timing.delay = link_delay("1/2");
     set_actions(
         &mut runner,
         0,
@@ -367,7 +367,7 @@ fn a_preview_pressed_as_its_layer_drains_ends_on_its_finger_up() {
     let link = &mut runner.layers[0].link;
     link.scan_lanes = ScanLanes::Mono;
     link.note_preview = true;
-    link.x_pitch_enabled = false;
+    link.x.pitch_enabled = false;
     runner.layers[0].param_mods.x[0] = Some(NativeParamBinding {
         key: "layers.0.link.scanLanes".into(),
         label: None,

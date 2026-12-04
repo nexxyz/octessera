@@ -37,7 +37,7 @@ fn a_delayed_hit_landing_on_another_layers_step_time_plays_with_that_step() {
         let mut runner = two_scans(&[0, 2, 4, 6], &[1, 3, 5, 7], ON_OFF);
         runner.layers[0].link.scan_unit = "1/8T".into();
         runner.layers[1].link.scan_unit = "1/8".into();
-        runner.layers[1].link.activate_timing.delay = link_delay("2/3");
+        runner.layers[1].link.activate.timing.delay = link_delay("2/3");
         played_in_reads(&mut runner, 24, 4, batched)
     };
     let one_at_a_time = played(false);
@@ -110,8 +110,8 @@ fn a_catch_up_lands_each_queued_place_in_its_own_tick() {
                 TriggerAction::None,
             ];
             let mut runner = two_scans(&[0, 2, 4, 6], &[0, 1, 2, 3, 4, 5, 6, 7], off);
-            runner.layers[0].link.activate_timing.retrigger_count = 3;
-            runner.layers[1].link.activate_timing.delay = link_delay("3/8");
+            runner.layers[0].link.activate.timing.retrigger_count = 3;
+            runner.layers[1].link.activate.timing.delay = link_delay("3/8");
             let pulses = steps * runner.step_pulses_for_layer(0);
             played_in_reads(&mut runner, pulses, 8 / steps as usize, batched)
         };
@@ -158,7 +158,7 @@ fn a_drain_a_step_left_lands_at_the_time_of_the_hit_it_lands_with() {
 fn a_drain_a_steps_modulation_leaves_lands_before_later_hits_in_the_same_read() {
     let played = |batched: bool| {
         let mut runner = two_scans(&[6], &[], ON_OFF);
-        runner.layers[0].link.activate_timing.retrigger_count = 3;
+        runner.layers[0].link.activate.timing.retrigger_count = 3;
         layer_link_on_x(&mut runner, 0, 0, "scanLanes", &["poly", "mono"]);
         let pulses = runner.step_pulses_for_layer(0);
         pulse_by_pulse(&mut runner, pulses - 1);
@@ -296,8 +296,8 @@ fn step_modulation_after_several_step_times_leaves_nothing_due_before_the_next_p
     for (layer, unit) in [(0, "1/32"), (1, "1/32T")] {
         let link = &mut runner.layers[layer].link;
         link.scan_unit = unit.into();
-        link.activate_timing.delay = link_delay("1/2");
-        link.activate_timing.retrigger_count = 3;
+        link.activate.timing.delay = link_delay("1/2");
+        link.activate.timing.retrigger_count = 3;
     }
     runner.layers[1].link.arp.mode = crate::native_runner::ArpMode::Up;
     let units = [

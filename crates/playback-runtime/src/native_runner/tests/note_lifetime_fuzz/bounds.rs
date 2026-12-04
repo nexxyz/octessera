@@ -123,9 +123,9 @@ impl Run {
     pub(super) fn plays(&self, layer: usize, slot: usize) -> bool {
         let link = &self.runner.layers[layer].link;
         [
-            link.activate_slot,
-            link.stable_slot,
-            link.deactivate_slot,
+            link.activate.slot,
+            link.stable.slot,
+            link.deactivate.slot,
             link.live_slot,
         ]
         .contains(&slot)
@@ -190,8 +190,8 @@ impl Run {
     /// no Prob Note Off can drop it.
     fn offs_reach(&self, layer: usize, slot: usize) -> bool {
         let link = &self.runner.layers[layer].link;
-        link.deactivate_action == TriggerAction::NoteOff
-            && link.deactivate_slot == slot
+        link.deactivate.action == TriggerAction::NoteOff
+            && link.deactivate.slot == slot
             && !link.trigger_probability_note_offs
     }
 

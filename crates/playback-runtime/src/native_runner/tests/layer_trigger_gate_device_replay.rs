@@ -44,7 +44,7 @@ fn configure_route(runner: &mut NativeRunner, layer: usize, route: Route) {
         }
     }
     runner.instruments[layer] = instrument;
-    runner.layers[layer].link.activate_slot = layer;
+    runner.layers[layer].link.activate.slot = layer;
     runner.layers[layer].link.note_preview = true;
 }
 
@@ -176,7 +176,7 @@ pub(crate) fn physical_layer_gate_replay_cancels_delayed_target_without_note_off
         (Route::Midi, Route::Synth),
     ] {
         let mut runner = runner_with_routes(target, other);
-        runner.layers[0].link.activate_timing.delay = link_delay("1/2");
+        runner.layers[0].link.activate.timing.delay = link_delay("1/2");
         let target_midi = matches!(target, Route::Midi);
         let other_midi = matches!(other, Route::Midi);
 

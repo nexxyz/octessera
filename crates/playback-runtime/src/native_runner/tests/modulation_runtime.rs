@@ -270,7 +270,7 @@ pub(crate) fn active_link_modulation_refreshes_mapping_before_next_event() {
         0,
     );
 
-    assert_eq!(runner.layers[0].link.x_pitch_steps, 16);
+    assert_eq!(runner.layers[0].link.x.pitch_steps, 16);
     assert_eq!(
         runner.active_engine().mapping_config().column_step_degrees,
         16

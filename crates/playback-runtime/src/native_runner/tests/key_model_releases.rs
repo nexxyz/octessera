@@ -34,7 +34,7 @@ fn a_root_change_releases_another_layers_note_on_the_layers_instrument_at_its_ne
 #[test]
 fn a_root_change_on_a_layer_playing_other_instruments_releases_nothing() {
     let (mut runner, _) = held_by_layer_one();
-    runner.layers[0].link.activate_slot = 1;
+    runner.layers[0].link.activate.slot = 1;
     runner.layers[0].link.live_slot = 1;
     runner.edit_menu_key("layers.0.link.pitch.root", 2).unwrap();
     let pressed = tile(&mut runner, 0, "grid_press", 0, 4);
@@ -113,7 +113,7 @@ fn every_drain_releases_the_notes_on_the_layers_instruments_whoever_pressed_them
 #[test]
 fn a_gate_drain_leaves_the_notes_of_instruments_the_layer_does_not_play() {
     let (mut runner, _) = held_by_layer_one();
-    runner.layers[0].link.activate_slot = 1;
+    runner.layers[0].link.activate.slot = 1;
     runner.layers[0].link.live_slot = 1;
     runner.toggle_layer_trigger_gate(0);
     let drained = runner.messages_without_snapshot().unwrap();
@@ -130,8 +130,8 @@ fn a_live_inst_change_under_a_held_finger_leaves_no_note_hanging() {
         runner.instruments[slot].kind = InstrumentType::Synth;
         runner.instruments[slot].note_behavior = NoteBehavior::Hold;
     }
-    runner.layers[0].link.activate_slot = 2;
-    runner.layers[0].link.deactivate_slot = 2;
+    runner.layers[0].link.activate.slot = 2;
+    runner.layers[0].link.deactivate.slot = 2;
     runner.rebuild_menu();
     let on = tile(&mut runner, 0, "grid_press", 0, 2);
     let [on] = &on[..] else { panic!("{on:?}") };
@@ -197,7 +197,7 @@ fn a_sections_change_under_row_restart_releases_the_moved_notes() {
             TriggerAction::NoteOff,
         ],
     );
-    runner.layers[0].link.y_pitch_restart_each_section = true;
+    runner.layers[0].link.y.pitch_restart_each_section = true;
     runner.refresh_active_interpretation_profile();
     let on = super::scan_events::step(&mut runner);
     let [on] = &on[..] else { panic!("{on:?}") };

@@ -22,7 +22,7 @@ fn tile_runner(kind: &str) -> NativeRunner {
             json!([{ "x": 2, "y": 0, "sampleSlot": 0, "tuneSemis": 0, "tuneCents": 0 }]);
     }
     runner.apply_config_payload(payload).unwrap();
-    runner.layers[0].link.deactivate_action = TriggerAction::NoteOff;
+    runner.layers[0].link.deactivate.action = TriggerAction::NoteOff;
     runner.refresh_active_mapping_config();
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.rebuild_menu();

@@ -168,9 +168,9 @@ impl Run {
         let rows = |run: &Run, layer: usize| {
             let link = &run.runner.layers[layer].link;
             [
-                link.activate_slot,
-                link.stable_slot,
-                link.deactivate_slot,
+                link.activate.slot,
+                link.stable.slot,
+                link.deactivate.slot,
                 link.live_slot,
             ]
             .into_iter()
@@ -291,21 +291,21 @@ impl Run {
         let mods = &runner.layers[layer].param_mods;
         let plain = runner.layers[layer].engine.behavior() == NativeBehavior::Keys
             && [
-                link.activate_slot,
-                link.stable_slot,
-                link.deactivate_slot,
+                link.activate.slot,
+                link.stable.slot,
+                link.deactivate.slot,
                 link.live_slot,
             ] == [slot; 4]
             && (
-                link.activate_action,
-                link.stable_action,
-                link.deactivate_action,
+                link.activate.action,
+                link.stable.action,
+                link.deactivate.action,
             ) == (
                 TriggerAction::NoteOn,
                 TriggerAction::None,
                 TriggerAction::NoteOff,
             )
-            && link.activate_timing.retrigger_count == 0
+            && link.activate.timing.retrigger_count == 0
             && link.scan_mode == ScanMode::None
             && link.arp.mode == ArpMode::None
             && link.trigger_probability_mode == TriggerProbabilityMode::Full

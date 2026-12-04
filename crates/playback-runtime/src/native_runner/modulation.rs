@@ -7,12 +7,12 @@ use self::keys::{
     parse_fx_bus_binding_key, parse_global_fx_binding_key, parse_instrument_binding_key,
     parse_layer_behavior_config_binding_key, parse_link_binding_key,
 };
-use self::link::apply_link_binding_value;
 pub(super) use self::sampler::{
     apply_sampler_assignments_for_instruments_routed, RoutedMusicalEvents,
 };
 use self::source::{ModulationAxis, ModulationSourceId};
 use self::value::axis_norm;
+use super::link_fields::apply_link_binding_value;
 use super::{NativeParamBinding, NativeRunner, Value, GRID_HEIGHT, GRID_WIDTH};
 use platform_core::TileTriggerIntent;
 
@@ -275,7 +275,6 @@ mod fx;
 mod instrument;
 pub(super) mod instrument_numeric;
 pub(super) mod keys;
-pub(super) mod link;
 pub(super) mod process;
 mod process_application;
 pub(super) mod process_audio;

@@ -9,7 +9,7 @@ pub(in crate::native_runner) fn cc_events_from_intent(
     let mut events = Vec::new();
     push_lane_cc(
         &mut events,
-        &sense.x_filter_cutoff,
+        &sense.x.filter_cutoff,
         intent.x,
         GRID_WIDTH,
         channel,
@@ -17,7 +17,7 @@ pub(in crate::native_runner) fn cc_events_from_intent(
     );
     push_lane_cc(
         &mut events,
-        &sense.y_filter_cutoff,
+        &sense.y.filter_cutoff,
         intent.y,
         GRID_HEIGHT,
         channel,
@@ -25,7 +25,7 @@ pub(in crate::native_runner) fn cc_events_from_intent(
     );
     push_lane_cc(
         &mut events,
-        &sense.x_filter_resonance,
+        &sense.x.filter_resonance,
         intent.x,
         GRID_WIDTH,
         channel,
@@ -33,7 +33,7 @@ pub(in crate::native_runner) fn cc_events_from_intent(
     );
     push_lane_cc(
         &mut events,
-        &sense.y_filter_resonance,
+        &sense.y.filter_resonance,
         intent.y,
         GRID_HEIGHT,
         channel,
@@ -65,11 +65,11 @@ pub(in crate::native_runner) fn velocity_from_intent(
     sense: &NativeLinkLayer,
 ) -> Option<u8> {
     let mut values = Vec::new();
-    if sense.x_velocity.enabled {
-        values.push(value_from_lane(intent.x, GRID_WIDTH, &sense.x_velocity));
+    if sense.x.velocity.enabled {
+        values.push(value_from_lane(intent.x, GRID_WIDTH, &sense.x.velocity));
     }
-    if sense.y_velocity.enabled {
-        values.push(value_from_lane(intent.y, GRID_HEIGHT, &sense.y_velocity));
+    if sense.y.velocity.enabled {
+        values.push(value_from_lane(intent.y, GRID_HEIGHT, &sense.y.velocity));
     }
     if values.is_empty() {
         return None;

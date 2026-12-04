@@ -1,6 +1,6 @@
-use crate::native_runner::NativeLinkLayer;
+use crate::native_runner::{NativeLinkAxis, NativeLinkLayer};
 
-use super::link_axis::{axis_group, AxisMenuConfig};
+use super::link_axis::axis_group;
 use super::link_sections::{
     arp_group, events_group, global_link_lfos_group, scanning_group, trigger_probability_group,
 };
@@ -28,7 +28,7 @@ pub(super) fn link_layer_group(
                 "X Axis",
                 "x",
                 config,
-                axis_menu_config(sense, "x"),
+                &sense.x,
             ),
             axis_group_with_param_mods(
                 index,
@@ -36,36 +36,12 @@ pub(super) fn link_layer_group(
                 "Y Axis",
                 "y",
                 config,
-                axis_menu_config(sense, "y"),
+                &sense.y,
             ),
             arp_group(&format!("{prefix}.arp"), &sense.arp),
             bool_item("Seeded", format!("{prefix}.seeded"), sense.seeded),
         ],
     )
-}
-
-pub(super) fn axis_menu_config<'a>(sense: &'a NativeLinkLayer, axis: &str) -> AxisMenuConfig<'a> {
-    if axis == "x" {
-        AxisMenuConfig {
-            offset_limit: 7,
-            pitch_enabled: sense.x_pitch_enabled,
-            pitch_steps: sense.x_pitch_steps,
-            restart_each_section: sense.x_pitch_restart_each_section,
-            velocity: &sense.x_velocity,
-            filter_cutoff: &sense.x_filter_cutoff,
-            filter_resonance: &sense.x_filter_resonance,
-        }
-    } else {
-        AxisMenuConfig {
-            offset_limit: 7,
-            pitch_enabled: sense.y_pitch_enabled,
-            pitch_steps: sense.y_pitch_steps,
-            restart_each_section: sense.y_pitch_restart_each_section,
-            velocity: &sense.y_velocity,
-            filter_cutoff: &sense.y_filter_cutoff,
-            filter_resonance: &sense.y_filter_resonance,
-        }
-    }
 }
 
 pub(super) fn link_instrument_options(instrument_labels: &[String]) -> Vec<String> {
@@ -88,7 +64,7 @@ fn axis_group_with_param_mods(
     label: &str,
     axis: &str,
     config: &NativeMenuConfig,
-    axis_config: AxisMenuConfig<'_>,
+    axis_config: &NativeLinkAxis,
 ) -> NativeMenuItem {
     let mut item = axis_group(prefix, label, axis_config);
     item.children

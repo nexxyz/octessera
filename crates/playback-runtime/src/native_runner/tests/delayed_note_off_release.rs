@@ -17,7 +17,7 @@ fn delayed_release_runner(midi: bool) -> NativeRunner {
         runner.test_set_midi_enabled(true);
     }
     runner.instruments[0] = instrument;
-    runner.layers[0].link.deactivate_timing.delay = link_delay("1/2");
+    runner.layers[0].link.deactivate.timing.delay = link_delay("1/2");
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.sync_engine_runtime_config();
     runner

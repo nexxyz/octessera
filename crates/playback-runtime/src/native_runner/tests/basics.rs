@@ -28,8 +28,8 @@ pub(crate) fn checked_in_default_restores_sequencer_grid_state() {
         .iter()
         .any(|tile| *tile));
     assert_eq!(runner.instruments[0].kind, InstrumentType::Synth);
-    assert_eq!(runner.layers[0].link.activate_slot, 0);
-    assert_eq!(runner.layers[0].link.activate_action, TriggerAction::NoteOn);
+    assert_eq!(runner.layers[0].link.activate.slot, 0);
+    assert_eq!(runner.layers[0].link.activate.action, TriggerAction::NoteOn);
 }
 
 #[test]
@@ -110,8 +110,8 @@ pub(crate) fn fresh_native_runner_uses_initial_pulses_defaults() {
     assert_eq!(runner.layers[0].link.scale, "major_pentatonic");
     assert_eq!(runner.layers[0].link.root, "D");
     assert_eq!(runner.layers[0].link.out_of_range, RangeMode::Clamp);
-    assert_eq!(runner.layers[0].link.x_pitch_steps, 0);
-    assert_eq!(runner.layers[0].link.y_pitch_steps, 1);
+    assert_eq!(runner.layers[0].link.x.pitch_steps, 0);
+    assert_eq!(runner.layers[0].link.y.pitch_steps, 1);
     assert_eq!(runner.display.ui.master_volume, 73);
     assert!(!runner.auto_save_default);
     assert!(runner.layers[0]

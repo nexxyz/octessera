@@ -27,7 +27,7 @@ impl Held {
         runner.instruments[1].midi_enabled = true;
         runner.instruments[1].midi_channel = MIDI_CHANNEL + 1;
         runner.layers[1].link.note_preview = true;
-        runner.layers[1].link.activate_slot = 1;
+        runner.layers[1].link.activate.slot = 1;
         runner.select_layer_behavior(1, "keys").unwrap();
         runner.transport.transport = RuntimeTransportState::Playing;
         runner.rebuild_menu();
@@ -174,7 +174,7 @@ fn pause_and_stop_drop_a_press_waiting_for_its_delay() {
             ..NativeRunnerConfig::default()
         })
         .unwrap();
-        runner.layers[0].link.activate_timing.delay = link_delay("1/2");
+        runner.layers[0].link.activate.timing.delay = link_delay("1/2");
         runner.transport.transport = RuntimeTransportState::Playing;
         runner.sync_engine_runtime_config();
         let on = platform_core::TileTriggerKind::Activate;
@@ -257,8 +257,8 @@ fn stop_ends_another_layers_note_on_a_key_an_arp_layer_holds() {
     layer.scan_axis = ScanAxis::Rows;
     layer.scan_unit = "1/16".into();
     layer.scan_sections = 1;
-    layer.activate_slot = 0;
-    layer.stable_slot = 0;
+    layer.activate.slot = 0;
+    layer.stable.slot = 0;
     scan_every_lit_step(layer);
     layer.note_preview = false;
     runner.refresh_active_mapping_config();

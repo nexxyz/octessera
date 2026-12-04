@@ -10,8 +10,8 @@ pub(crate) fn combined_modifier_layer_toggle_preserves_sequencer_tiles() {
     runner.layers[0].link.scan_mode = ScanMode::Scanning;
     runner.layers[0].link.scan_axis = ScanAxis::Rows;
     runner.layers[0].link.scan_unit = "1/16".into();
-    runner.layers[0].link.activate_slot = 0;
-    runner.layers[0].link.stable_slot = 0;
+    runner.layers[0].link.activate.slot = 0;
+    runner.layers[0].link.stable.slot = 0;
     scan_every_lit_step(&mut runner.layers[0].link);
     runner.refresh_active_mapping_config();
     runner.refresh_active_interpretation_profile();

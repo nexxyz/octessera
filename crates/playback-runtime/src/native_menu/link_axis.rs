@@ -1,28 +1,20 @@
 use super::{bool_item, group, number_item, wire_enum_item, NativeMenuItem};
-use crate::native_runner::{LaneCurve, NativeValueLane};
+use crate::native_runner::{LaneCurve, NativeLinkAxis, NativeValueLane};
 
-pub(super) struct AxisMenuConfig<'a> {
-    pub(super) offset_limit: i32,
-    pub(super) pitch_enabled: bool,
-    pub(super) pitch_steps: i32,
-    pub(super) restart_each_section: bool,
-    pub(super) velocity: &'a NativeValueLane,
-    pub(super) filter_cutoff: &'a NativeValueLane,
-    pub(super) filter_resonance: &'a NativeValueLane,
-}
+const GRID_OFFSET_LIMIT: i32 = 7;
 
-pub(super) fn axis_group(prefix: &str, label: &str, config: AxisMenuConfig<'_>) -> NativeMenuItem {
+pub(super) fn axis_group(prefix: &str, label: &str, axis: &NativeLinkAxis) -> NativeMenuItem {
     let mut pitch_children = vec![bool_item(
         "Enabled",
         format!("{prefix}.pitch.enabled"),
-        config.pitch_enabled,
+        axis.pitch_enabled,
     )];
-    if config.pitch_enabled {
+    if axis.pitch_enabled {
         pitch_children.extend(vec![
             number_item(
                 "Steps",
                 format!("{prefix}.pitch.steps"),
-                config.pitch_steps,
+                axis.pitch_steps,
                 -16,
                 16,
                 1,
@@ -30,7 +22,7 @@ pub(super) fn axis_group(prefix: &str, label: &str, config: AxisMenuConfig<'_>) 
             bool_item(
                 "Restart Section",
                 format!("{prefix}.pitch.restartEachSection"),
-                config.restart_each_section,
+                axis.pitch_restart_each_section,
             ),
         ]);
     }
@@ -38,34 +30,22 @@ pub(super) fn axis_group(prefix: &str, label: &str, config: AxisMenuConfig<'_>) 
         label,
         vec![
             group("Pitch Steps", pitch_children),
-            lane_group(
-                "Velocity",
-                &format!("{prefix}.velocity"),
-                config.velocity,
-                config.offset_limit,
-            ),
+            lane_group("Velocity", &format!("{prefix}.velocity"), &axis.velocity),
             lane_group(
                 "Filter Cutoff",
                 &format!("{prefix}.filterCutoff"),
-                config.filter_cutoff,
-                config.offset_limit,
+                &axis.filter_cutoff,
             ),
             lane_group(
                 "Filter Res",
                 &format!("{prefix}.filterResonance"),
-                config.filter_resonance,
-                config.offset_limit,
+                &axis.filter_resonance,
             ),
         ],
     )
 }
 
-fn lane_group(
-    label: &str,
-    prefix: &str,
-    lane: &NativeValueLane,
-    offset_limit: i32,
-) -> NativeMenuItem {
+fn lane_group(label: &str, prefix: &str, lane: &NativeValueLane) -> NativeMenuItem {
     let mut children = vec![bool_item(
         "Enabled",
         format!("{prefix}.enabled"),
@@ -86,8 +66,8 @@ fn lane_group(
                 "Grid Offs",
                 format!("{prefix}.gridOffset"),
                 lane.grid_offset,
-                -offset_limit,
-                offset_limit,
+                -GRID_OFFSET_LIMIT,
+                GRID_OFFSET_LIMIT,
                 1,
             ),
             wire_enum_item(

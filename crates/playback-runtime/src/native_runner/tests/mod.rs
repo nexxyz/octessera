@@ -69,8 +69,8 @@ pub(super) fn hold_key(runner: &mut NativeRunner, slot: u8, pitch: u8) {
 
 /// Maps a scanning layer's On and Hold to note on, so every lit step the line reaches sounds.
 pub(super) fn scan_every_lit_step(link: &mut NativeLinkLayer) {
-    link.activate_action = TriggerAction::NoteOn;
-    link.stable_action = TriggerAction::NoteOn;
+    link.activate.action = TriggerAction::NoteOn;
+    link.stable.action = TriggerAction::NoteOn;
 }
 
 impl NativeRunner {

@@ -142,7 +142,7 @@ fn punching_out_keeps_a_held_keyboard_key_lit_and_sounding_until_its_key_up() {
 fn looper_cleared_on_a_replayed_tile(live_slot: usize) -> NativeRunner {
     let mut runner = playing_looper();
     runner.layers[0].link.live_slot = live_slot;
-    runner.layers[0].link.deactivate_timing.delay = super::super::step_landing::link_delay("1/2");
+    runner.layers[0].link.deactivate.timing.delay = super::super::step_landing::link_delay("1/2");
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     internal_pulses(&mut runner, 12);
     device_input(

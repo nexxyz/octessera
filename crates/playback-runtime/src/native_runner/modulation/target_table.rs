@@ -62,10 +62,6 @@ pub(super) fn behavior_field_kind(field: &str) -> Option<TargetValueKind> {
     field_tag(BEHAVIOR_CONFIG_FIELDS, field).map(|tag| tag.target().0)
 }
 
-pub(super) fn link_field_kind(field: &str) -> Option<TargetValueKind> {
-    field_tag(PULSES_FIELDS, field).map(|tag| tag.target().0)
-}
-
 pub(super) fn fx_field_target(field: &str) -> Option<(TargetValueKind, TargetMode)> {
     field_tag(FX_FIELDS, field).map(FieldTag::target)
 }
@@ -243,65 +239,4 @@ const BEHAVIOR_CONFIG_FIELDS: &[(&str, FieldTag)] = &[
     ("colorScheme", Enum),
     ("startRows", Stepped),
     ("rowSpawn", Enum),
-];
-
-const PULSES_FIELDS: &[(&str, FieldTag)] = &[
-    ("scanMode", Enum),
-    ("scanAxis", Enum),
-    ("scanUnit", Enum),
-    ("scanDirection", Enum),
-    ("scanSections", Enum),
-    ("scanLanes", Enum),
-    ("notePreview", Bool),
-    ("triggerProbabilityMode", Enum),
-    ("triggerProbabilityLowPct", Stepped),
-    ("triggerProbabilityHighPct", Stepped),
-    ("triggerProbabilityNoteOffs", Bool),
-    ("pitch.lowestNote", Stepped),
-    ("pitch.highestNote", Stepped),
-    ("pitch.startingNote", Stepped),
-    ("pitch.scale", Enum),
-    ("pitch.root", Enum),
-    ("pitch.outOfRange", Enum),
-    ("x.pitch.enabled", Bool),
-    ("x.pitch.steps", Stepped),
-    ("x.pitch.restartEachSection", Bool),
-    ("y.pitch.enabled", Bool),
-    ("y.pitch.steps", Stepped),
-    ("y.pitch.restartEachSection", Bool),
-    ("x.velocity.enabled", Bool),
-    ("x.velocity.from", Stepped),
-    ("x.velocity.to", Stepped),
-    ("x.velocity.gridOffset", Stepped),
-    ("x.velocity.curve", Enum),
-    ("x.filterCutoff.enabled", Bool),
-    ("x.filterCutoff.from", Stepped),
-    ("x.filterCutoff.to", Stepped),
-    ("x.filterCutoff.gridOffset", Stepped),
-    ("x.filterCutoff.curve", Enum),
-    ("x.filterResonance.enabled", Bool),
-    ("x.filterResonance.from", Stepped),
-    ("x.filterResonance.to", Stepped),
-    ("x.filterResonance.gridOffset", Stepped),
-    ("x.filterResonance.curve", Enum),
-    ("y.velocity.enabled", Bool),
-    ("y.velocity.from", Stepped),
-    ("y.velocity.to", Stepped),
-    ("y.velocity.gridOffset", Stepped),
-    ("y.velocity.curve", Enum),
-    ("y.filterCutoff.enabled", Bool),
-    ("y.filterCutoff.from", Stepped),
-    ("y.filterCutoff.to", Stepped),
-    ("y.filterCutoff.gridOffset", Stepped),
-    ("y.filterCutoff.curve", Enum),
-    ("y.filterResonance.enabled", Bool),
-    ("y.filterResonance.from", Stepped),
-    ("y.filterResonance.to", Stepped),
-    ("y.filterResonance.gridOffset", Stepped),
-    ("y.filterResonance.curve", Enum),
-    ("arp.mode", Enum),
-    ("arp.speed", Enum),
-    ("arp.timing", Enum),
-    ("arp.gatePct", Stepped),
-    ("arp.octaveSpread", Stepped),
 ];

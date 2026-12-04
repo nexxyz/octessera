@@ -155,8 +155,8 @@ impl Run {
             }
             menu_pick_value(runner, &format!("{row}.action"), "note_off");
             let link = &runner.layers[layer].link;
-            if link.deactivate_slot != link.activate_slot && link.activate_slot < INSTRUMENT_COUNT {
-                let slot = link.activate_slot as u64;
+            if link.deactivate.slot != link.activate.slot && link.activate.slot < INSTRUMENT_COUNT {
+                let slot = link.activate.slot as u64;
                 menu_pick(runner, &format!("{row}.slot"), slot + 1);
             }
         }
@@ -395,7 +395,7 @@ impl Run {
         let index = GRID_WIDTH * 7;
         self.darken_row(at, 2, 7, step);
         let retrig = "layers.2.link.mapping.activate.retriggerCount";
-        let before = self.runner.layers[2].link.activate_timing.retrigger_count;
+        let before = self.runner.layers[2].link.activate.timing.retrigger_count;
         menu_number(&mut self.runner, retrig, 1);
         self.set_tile(at, 2, index, true, step);
         for offset in 0..12 {

@@ -157,8 +157,8 @@ pub(crate) fn a_release_between_presses_of_one_key_on_one_tick_plays_before_them
 pub(crate) fn same_note_from_two_layers_on_one_tick_is_one_hit() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.layers[1].link.activate_slot = 0;
-    runner.layers[1].link.deactivate_slot = 0;
+    runner.layers[1].link.activate.slot = 0;
+    runner.layers[1].link.deactivate.slot = 0;
     runner.transport.layer_algorithm_step_pulses[0] = 12;
     runner.transport.layer_algorithm_step_pulses[1] = 12;
     runner.layers[1].link.note_preview = true;
@@ -278,7 +278,7 @@ pub(crate) fn due_retrigger_and_fresh_identical_note_remain_two_events() {
 
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.layers[0].link.activate_timing.retrigger_count = 1;
+    runner.layers[0].link.activate.timing.retrigger_count = 1;
     let activate = intent(platform_core::TileTriggerKind::Activate);
     let immediate = runner
         .route_outside_step(
@@ -319,7 +319,7 @@ pub(crate) fn probability_filtering_happens_before_local_dedupe() {
         .trigger_probability_map
         .fill(TileProbability::Full);
     runner.layers[0].trigger_probability_map[5 * 8 + 3] = TileProbability::Zero;
-    runner.layers[0].link.x_velocity = NativeValueLane {
+    runner.layers[0].link.x.velocity = NativeValueLane {
         enabled: true,
         from: 10,
         to: 110,

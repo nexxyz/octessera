@@ -12,7 +12,7 @@ pub(crate) fn note_set_config_and_modulation_accept_new_ids_and_reject_unknown_i
 
     let mut layer = runner.layers[0].link.clone();
     assert!(
-        !crate::native_runner::modulation::link::apply_link_binding_value(
+        !crate::native_runner::link_fields::apply_link_binding_value(
             &mut layer,
             "pitch.scale",
             json!("not_a_note_set")

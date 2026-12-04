@@ -1,0 +1,344 @@
+use super::modulation::target::TargetValueKind;
+use super::modulation::value::{
+    apply_bool_value, apply_i32_value, apply_string_value, apply_u8_enum_value, apply_u8_value,
+};
+use super::{
+    ArpMode, ArpSpeed, ArpTiming, LaneCurve, LinkDto, NativeLinkArp, NativeLinkAxis,
+    NativeLinkEvent, NativeLinkLayer, NativeValueLane, RangeMode, ScanAxis, ScanDirection,
+    ScanLanes, ScanMode, TriggerAction, TriggerProbabilityMode, Value, INSTRUMENT_COUNT,
+};
+use crate::timing_units::{LinkDelay, NOTE_UNIT_OPTIONS};
+use LinkFieldKind::{Choice, Number, Slot, Switch};
+
+/// How a Link field's value is written: a named choice, an on/off switch, a number, or an
+/// instrument slot (an index or `none`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum LinkFieldKind {
+    Choice,
+    Switch,
+    Number,
+    Slot,
+}
+
+/// A field's name within its group, its kind, whether a binding may set it, and its setter, which
+/// reports a change and leaves the field alone for a value it does not take.
+type LinkField<T> = (&'static str, LinkFieldKind, bool, fn(&mut T, Value) -> bool);
+
+const LAYER_FIELDS: &[LinkField<NativeLinkLayer>] = &[
+    ("scanMode", Choice, true, |l, v| {
+        set_wire(&mut l.scan_mode, v, ScanMode::from_wire_name)
+    }),
+    ("scanAxis", Choice, true, |l, v| {
+        set_wire(&mut l.scan_axis, v, ScanAxis::from_wire_name)
+    }),
+    ("scanUnit", Choice, true, |l, v| {
+        apply_string_value(&mut l.scan_unit, v, NOTE_UNIT_OPTIONS)
+    }),
+    ("scanDirection", Choice, true, |l, v| {
+        set_wire(&mut l.scan_direction, v, ScanDirection::from_wire_name)
+    }),
+    ("scanSections", Choice, true, |l, v| {
+        apply_u8_enum_value(&mut l.scan_sections, v, 8)
+    }),
+    ("scanLanes", Choice, true, |l, v| {
+        set_wire(&mut l.scan_lanes, v, ScanLanes::from_wire_name)
+    }),
+    ("notePreview", Switch, true, |l, v| {
+        apply_bool_value(&mut l.note_preview, v)
+    }),
+    ("liveInst", Slot, false, |l, v| {
+        set_slot(&mut l.live_slot, v)
+    }),
+    ("triggerProbabilityMode", Choice, true, |l, v| {
+        set_wire(
+            &mut l.trigger_probability_mode,
+            v,
+            TriggerProbabilityMode::from_wire_name,
+        )
+    }),
+    ("triggerProbabilityLowPct", Number, true, |l, v| {
+        apply_u8_value(&mut l.trigger_probability_low_pct, v, 100)
+    }),
+    ("triggerProbabilityHighPct", Number, true, |l, v| {
+        apply_u8_value(&mut l.trigger_probability_high_pct, v, 100)
+    }),
+    ("triggerProbabilityNoteOffs", Switch, true, |l, v| {
+        apply_bool_value(&mut l.trigger_probability_note_offs, v)
+    }),
+    ("seeded", Switch, false, |l, v| {
+        apply_bool_value(&mut l.seeded, v)
+    }),
+    ("pitch.lowestNote", Number, true, |l, v| {
+        apply_u8_value(&mut l.lowest_note, v, 127)
+    }),
+    ("pitch.highestNote", Number, true, |l, v| {
+        apply_u8_value(&mut l.highest_note, v, 127)
+    }),
+    ("pitch.startingNote", Number, true, |l, v| {
+        apply_u8_value(&mut l.starting_note, v, 127)
+    }),
+    ("pitch.scale", Choice, true, |l, v| {
+        set_note_set(&mut l.scale, v)
+    }),
+    ("pitch.root", Choice, true, |l, v| {
+        apply_string_value(&mut l.root, v, platform_core::NOTE_SET_ROOTS)
+    }),
+    ("pitch.outOfRange", Choice, true, |l, v| {
+        set_wire(&mut l.out_of_range, v, RangeMode::from_wire_name)
+    }),
+    ("arp.mode", Choice, true, |l, v| {
+        set_wire(&mut l.arp.mode, v, ArpMode::from_wire_name)
+    }),
+    ("arp.speed", Choice, true, |l, v| {
+        set_wire(&mut l.arp.speed, v, ArpSpeed::from_wire_name)
+    }),
+    ("arp.timing", Choice, true, |l, v| {
+        set_wire(&mut l.arp.timing, v, ArpTiming::from_wire_name)
+    }),
+    ("arp.gatePct", Number, true, |l, v| {
+        set_ranged(&mut l.arp.gate_pct, v, 1, 100)
+    }),
+    ("arp.octaveSpread", Number, true, |l, v| {
+        set_ranged(&mut l.arp.octave_spread, v, 0, 3)
+    }),
+];
+
+const EVENT_FIELDS: &[LinkField<NativeLinkEvent>] = &[
+    ("slot", Slot, false, |e, v| set_slot(&mut e.slot, v)),
+    ("action", Choice, false, |e, v| {
+        set_wire(&mut e.action, v, TriggerAction::from_wire_name)
+    }),
+    ("delay", Choice, false, |e, v| {
+        set_wire(&mut e.timing.delay, v, LinkDelay::from_wire_name)
+    }),
+    ("retriggerCount", Number, false, |e, v| {
+        apply_u8_value(&mut e.timing.retrigger_count, v, 8)
+    }),
+];
+
+const AXIS_FIELDS: &[LinkField<NativeLinkAxis>] = &[
+    ("pitch.enabled", Switch, true, |a, v| {
+        apply_bool_value(&mut a.pitch_enabled, v)
+    }),
+    ("pitch.steps", Number, true, |a, v| {
+        apply_i32_value(&mut a.pitch_steps, v, -16, 16)
+    }),
+    ("pitch.restartEachSection", Switch, true, |a, v| {
+        apply_bool_value(&mut a.pitch_restart_each_section, v)
+    }),
+];
+
+const LANE_FIELDS: &[LinkField<NativeValueLane>] = &[
+    ("enabled", Switch, true, |l, v| {
+        apply_bool_value(&mut l.enabled, v)
+    }),
+    ("from", Number, true, |l, v| {
+        apply_u8_value(&mut l.from, v, 127)
+    }),
+    ("to", Number, true, |l, v| apply_u8_value(&mut l.to, v, 127)),
+    ("gridOffset", Number, true, |l, v| {
+        apply_i32_value(&mut l.grid_offset, v, -7, 7)
+    }),
+    ("curve", Choice, true, |l, v| {
+        set_wire(&mut l.curve, v, LaneCurve::from_wire_name)
+    }),
+];
+
+const EVENT_GROUPS: [&str; 3] = [
+    "mapping.activate.",
+    "mapping.stable.",
+    "mapping.deactivate.",
+];
+const AXIS_GROUPS: [(&str, [&str; 3]); 2] = [
+    (
+        "x.",
+        ["x.velocity.", "x.filterCutoff.", "x.filterResonance."],
+    ),
+    (
+        "y.",
+        ["y.velocity.", "y.filterCutoff.", "y.filterResonance."],
+    ),
+];
+
+/// Where a Link field lives under `link`: its group prefix (`""`, `"mapping.stable."`, `"x."`,
+/// `"x.velocity."`) and its name in that group.
+#[derive(Clone, Copy)]
+pub(super) struct LinkFieldPath {
+    group: &'static str,
+    name: &'static str,
+}
+
+impl LinkFieldPath {
+    pub(super) fn is(self, field: &str) -> bool {
+        field.strip_prefix(self.group) == Some(self.name)
+    }
+
+    pub(super) fn field(self) -> String {
+        format!("{}{}", self.group, self.name)
+    }
+
+    fn in_saved(self, link: &Value) -> Option<&Value> {
+        self.group
+            .split_terminator('.')
+            .chain(self.name.split('.'))
+            .try_fold(link, |value, key| value.get(key))
+    }
+}
+
+/// Writes every Link field `value_for` gives a value to, and reports whether any changed.
+pub(super) fn set_link_fields(
+    layer: &mut NativeLinkLayer,
+    mut value_for: impl FnMut(LinkFieldPath, LinkFieldKind, bool) -> Option<Value>,
+) -> bool {
+    let mut changed = set_fields(layer, "", LAYER_FIELDS, &mut value_for);
+    let events = [
+        &mut layer.activate,
+        &mut layer.stable,
+        &mut layer.deactivate,
+    ];
+    for (event, group) in events.into_iter().zip(EVENT_GROUPS) {
+        changed |= set_fields(event, group, EVENT_FIELDS, &mut value_for);
+    }
+    for (axis, (group, lane_groups)) in [&mut layer.x, &mut layer.y].into_iter().zip(AXIS_GROUPS) {
+        changed |= set_fields(axis, group, AXIS_FIELDS, &mut value_for);
+        let lanes = [
+            &mut axis.velocity,
+            &mut axis.filter_cutoff,
+            &mut axis.filter_resonance,
+        ];
+        for (lane, group) in lanes.into_iter().zip(lane_groups) {
+            changed |= set_fields(lane, group, LANE_FIELDS, &mut value_for);
+        }
+    }
+    changed
+}
+
+fn set_fields<T>(
+    target: &mut T,
+    group: &'static str,
+    fields: &[LinkField<T>],
+    value_for: &mut impl FnMut(LinkFieldPath, LinkFieldKind, bool) -> Option<Value>,
+) -> bool {
+    let mut changed = false;
+    for &(name, kind, bindable, set) in fields {
+        if let Some(value) = value_for(LinkFieldPath { group, name }, kind, bindable) {
+            changed |= set(target, value);
+        }
+    }
+    changed
+}
+
+pub(in crate::native_runner) fn apply_link_binding_value(
+    layer: &mut NativeLinkLayer,
+    field: &str,
+    value: Value,
+) -> bool {
+    let mut value = Some(value);
+    set_link_fields(layer, |path, _, bindable| {
+        (bindable && path.is(field)).then(|| value.take()).flatten()
+    })
+}
+
+/// The value kind of the Link field a binding may set at `field`.
+pub(super) fn bindable_link_field_kind(field: &str) -> Option<TargetValueKind> {
+    let found = kind_in(LAYER_FIELDS, field)
+        .or_else(|| {
+            let name = EVENT_GROUPS
+                .iter()
+                .find_map(|group| field.strip_prefix(group))?;
+            kind_in(EVENT_FIELDS, name)
+        })
+        .or_else(|| {
+            AXIS_GROUPS.iter().find_map(|(group, lane_groups)| {
+                kind_in(AXIS_FIELDS, field.strip_prefix(group)?).or_else(|| {
+                    let name = lane_groups
+                        .iter()
+                        .find_map(|lane| field.strip_prefix(lane))?;
+                    kind_in(LANE_FIELDS, name)
+                })
+            })
+        });
+    match found? {
+        (Choice, true) => Some(TargetValueKind::Enum),
+        (Switch, true) => Some(TargetValueKind::Bool),
+        (Number, true) => Some(TargetValueKind::Numeric),
+        _ => None,
+    }
+}
+
+fn kind_in<T>(fields: &[LinkField<T>], name: &str) -> Option<(LinkFieldKind, bool)> {
+    fields
+        .iter()
+        .find(|field| field.0 == name)
+        .map(|field| (field.1, field.2))
+}
+
+/// Loads a saved Link block: every field it has, over an Arp that starts from its defaults.
+pub(super) fn apply_link_payload(layer: &mut NativeLinkLayer, payload: &LinkDto) {
+    let Ok(saved) = serde_json::to_value(payload) else {
+        return;
+    };
+    layer.arp = NativeLinkArp::default();
+    set_link_fields(layer, |path, kind, _| {
+        let value = path.in_saved(&saved)?;
+        Some(match (kind, value) {
+            (Choice, Value::Number(number)) => Value::String(number.to_string()),
+            _ => value.clone(),
+        })
+    });
+}
+
+/// Writes a value-set value; a value outside the set changes nothing.
+fn set_wire<T: Copy + PartialEq>(
+    target: &mut T,
+    value: Value,
+    from_wire_name: fn(&str) -> Option<T>,
+) -> bool {
+    let Some(value) = value.as_str().and_then(from_wire_name) else {
+        return false;
+    };
+    let changed = *target != value;
+    *target = value;
+    changed
+}
+
+fn set_ranged<T>(target: &mut T, value: Value, min: i32, max: i32) -> bool
+where
+    T: Copy + Into<i32> + TryFrom<i32>,
+{
+    let mut wide = (*target).into();
+    if !apply_i32_value(&mut wide, value, min, max) {
+        return false;
+    }
+    let Ok(narrow) = T::try_from(wide) else {
+        return false;
+    };
+    *target = narrow;
+    true
+}
+
+fn set_note_set(target: &mut String, value: Value) -> bool {
+    let Some(value) = value.as_str() else {
+        return false;
+    };
+    if platform_core::note_set_by_id(value).is_none() {
+        return false;
+    }
+    apply_string_value(target, Value::String(value.into()), &[])
+}
+
+/// Writes an instrument slot: an index, or `none`.
+fn set_slot(target: &mut usize, value: Value) -> bool {
+    let next = if value.as_str() == Some("none") {
+        usize::MAX
+    } else if let Some(index) = value.as_u64() {
+        usize::try_from(index).map_or(INSTRUMENT_COUNT - 1, |index| {
+            index.min(INSTRUMENT_COUNT - 1)
+        })
+    } else {
+        return false;
+    };
+    let changed = *target != next;
+    *target = next;
+    changed
+}

@@ -71,7 +71,7 @@ fn main_press(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
 fn assert_notes_in_active_mapping(runner: &NativeRunner, messages: &[RunnerMessage]) {
     let mapping = runner.mapping_config_for_layer(runner.active_layer_index);
     // The other layers of a new runner play their own slots.
-    let slot = runner.layers[runner.active_layer_index].link.activate_slot as u8;
+    let slot = runner.layers[runner.active_layer_index].link.activate.slot as u8;
     for (_, note) in musical_note_ons(messages)
         .into_iter()
         .filter(|(channel, _)| *channel == slot)

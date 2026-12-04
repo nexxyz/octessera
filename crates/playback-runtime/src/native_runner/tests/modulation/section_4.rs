@@ -1,5 +1,5 @@
 use super::*;
-use crate::native_runner::modulation::link::apply_link_binding_value;
+use crate::native_runner::link_fields::apply_link_binding_value;
 use crate::native_runner::modulation::sampler::{
     cc_events_from_intent, value_from_lane, velocity_from_intent,
 };
@@ -75,13 +75,13 @@ pub(crate) fn curve_applies_to_velocity_cutoff_and_resonance_on_both_axes() {
     for (use_x, expected) in [(true, 18), (false, 61)] {
         let mut sense = NativeLinkLayer::default();
         if use_x {
-            sense.x_velocity = lane(10, 110, "curve");
-            sense.x_filter_cutoff = lane(10, 110, "curve");
-            sense.x_filter_resonance = lane(10, 110, "curve");
+            sense.x.velocity = lane(10, 110, "curve");
+            sense.x.filter_cutoff = lane(10, 110, "curve");
+            sense.x.filter_resonance = lane(10, 110, "curve");
         } else {
-            sense.y_velocity = lane(10, 110, "curve");
-            sense.y_filter_cutoff = lane(10, 110, "curve");
-            sense.y_filter_resonance = lane(10, 110, "curve");
+            sense.y.velocity = lane(10, 110, "curve");
+            sense.y.filter_cutoff = lane(10, 110, "curve");
+            sense.y.filter_resonance = lane(10, 110, "curve");
         }
         let trigger = intent(2, 5);
 
@@ -117,13 +117,13 @@ pub(crate) fn link_binding_curve_accepts_only_named_lane_curves() {
         "x.velocity.curve",
         json!("curve")
     ));
-    assert_eq!(link.x_velocity.curve, LaneCurve::Curve);
+    assert_eq!(link.x.velocity.curve, LaneCurve::Curve);
     assert!(!apply_link_binding_value(
         &mut link,
         "x.velocity.curve",
         json!("exp")
     ));
-    assert_eq!(link.x_velocity.curve, LaneCurve::Curve);
+    assert_eq!(link.x.velocity.curve, LaneCurve::Curve);
 }
 
 #[test]

@@ -138,8 +138,8 @@ pub(crate) fn configured_scanning_sequencer_runner() -> NativeRunner {
     runner.layers[0].link.scan_mode = ScanMode::Scanning;
     runner.layers[0].link.scan_axis = ScanAxis::Rows;
     runner.layers[0].link.scan_unit = "1/16".into();
-    runner.layers[0].link.activate_slot = 0;
-    runner.layers[0].link.stable_slot = 0;
+    runner.layers[0].link.activate.slot = 0;
+    runner.layers[0].link.stable.slot = 0;
     scan_every_lit_step(&mut runner.layers[0].link);
     runner.refresh_active_mapping_config();
     runner.refresh_active_interpretation_profile();
@@ -176,8 +176,8 @@ pub(crate) fn scanning_sequencer_emits_scanned_notes_with_state_notes_disabled()
     runner.layers[0].link.scan_mode = ScanMode::Scanning;
     runner.layers[0].link.scan_axis = ScanAxis::Rows;
     runner.layers[0].link.scan_unit = "1/16".into();
-    runner.layers[0].link.activate_slot = 0;
-    runner.layers[0].link.stable_slot = 0;
+    runner.layers[0].link.activate.slot = 0;
+    runner.layers[0].link.stable.slot = 0;
     scan_every_lit_step(&mut runner.layers[0].link);
     runner.refresh_active_mapping_config();
     runner.refresh_active_interpretation_profile();
@@ -247,7 +247,7 @@ pub(crate) fn an_event_routed_while_paused_plays_at_once_and_a_single_step_finds
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Paused;
-    runner.layers[0].link.activate_timing.delay = link_delay("1/2");
+    runner.layers[0].link.activate.timing.delay = link_delay("1/2");
     let queued = runner
         .route_outside_step(
             0,
