@@ -174,9 +174,9 @@ fn ant_cells_with_agents(state: &AntState) -> Vec<bool> {
 }
 
 fn from_value(data: &Value) -> AntState {
-    let max_ants = number_field(data, "maxAnts", 50, 1, 100);
-    let has_saved_world = field_present(data, "ants") || field_present(data, "cells");
-    let mut state = AntState {
+    let max_ants = number_field(data, "maxAnts", 50, 1, 100) as usize;
+    let has_saved_world = data.get("ants").is_some() || data.get("cells").is_some();
+    AntState {
         ants: if has_saved_world {
             normalize_ants(array_field(data, "ants"), max_ants)
         } else {
@@ -185,39 +185,15 @@ fn from_value(data: &Value) -> AntState {
         cells: normalize_cells(array_field(data, "cells")),
         trigger_types: restore_trigger_values(array_field(data, "triggerTypes")),
         max_ants,
-        auto_spawn_interval: number_field(data, "autoSpawnInterval", 16, 0, 20),
-        spawn_step: number_field(data, "spawnStep", 5, 0, 63),
+        auto_spawn_interval: number_field(data, "autoSpawnInterval", 16, 0, 20) as usize,
+        spawn_step: number_field(data, "spawnStep", 5, 0, 63) as usize,
         tick_counter: 0,
-    };
-    normalize(&mut state);
-    state
-}
-
-fn normalize(state: &mut AntState) {
-    state.cells.resize(TILE_COUNT, false);
-    state
-        .trigger_types
-        .resize(TILE_COUNT, TileTriggerType::None);
-    state.max_ants = state.max_ants.clamp(1, 100);
-    state.auto_spawn_interval = state.auto_spawn_interval.clamp(0, 20);
-    state.spawn_step = state.spawn_step.clamp(0, 63);
-    for ant in &mut state.ants {
-        ant.x %= GRID_WIDTH;
-        ant.y %= GRID_HEIGHT;
-        ant.dir %= 4;
     }
-    state.ants.truncate(state.max_ants);
 }
 
-fn field_present(data: &Value, key: &str) -> bool {
-    data.as_object()
-        .map(|object| object.contains_key(key))
-        .unwrap_or(false)
-}
-
-fn normalize_ants(ants: Option<Vec<Value>>, max_ants: usize) -> Vec<AntAgent> {
+fn normalize_ants(ants: Option<&[Value]>, max_ants: usize) -> Vec<AntAgent> {
     ants.unwrap_or_default()
-        .into_iter()
+        .iter()
         .filter_map(|ant| {
             let object = ant.as_object()?;
             Some(AntAgent {
@@ -230,10 +206,10 @@ fn normalize_ants(ants: Option<Vec<Value>>, max_ants: usize) -> Vec<AntAgent> {
         .collect()
 }
 
-fn normalize_cells(cells: Option<Vec<Value>>) -> Vec<bool> {
+fn normalize_cells(cells: Option<&[Value]>) -> Vec<bool> {
     let mut cells = cells
         .unwrap_or_default()
-        .into_iter()
+        .iter()
         .map(|cell| cell.as_bool().unwrap_or(false))
         .collect::<Vec<_>>();
     cells.resize(TILE_COUNT, false);

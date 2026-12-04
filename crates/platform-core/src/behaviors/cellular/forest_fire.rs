@@ -4,7 +4,9 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::{array_field, restore_trigger_types};
+use crate::behaviors::native_impl::state_codec::{
+    array_field, number_field, restore_trigger_types,
+};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
@@ -178,42 +180,19 @@ fn state_from_config(config: &Value) -> (ForestFireState, bool) {
     let state = ForestFireState {
         cells: normalize_cells(array_field(config, "cells").unwrap_or_default()),
         trigger_types: restore_trigger_types(None),
-        tree_density_pct: number_field(field(config, "treeDensityPct"), 34, 0, 100),
-        grow_chance_pct: number_field(field(config, "growChancePct"), 5, 0, 100),
-        spread_chance_pct: number_field(field(config, "spreadChancePct"), 60, 0, 100),
-        reseed_threshold_pct: number_field(field(config, "reseedThresholdPct"), 10, 0, 100),
-        lightning_chance_per_thousand: number_field(
-            field(config, "lightningChancePerThousand"),
-            1,
-            0,
-            20,
-        ),
+        tree_density_pct: number_field(config, "treeDensityPct", 34, 0, 100) as u8,
+        grow_chance_pct: number_field(config, "growChancePct", 5, 0, 100) as u8,
+        spread_chance_pct: number_field(config, "spreadChancePct", 60, 0, 100) as u8,
+        reseed_threshold_pct: number_field(config, "reseedThresholdPct", 10, 0, 100) as u8,
+        lightning_chance_per_thousand: number_field(config, "lightningChancePerThousand", 1, 0, 20)
+            as u8,
     };
     (state, has_cells)
 }
 
-fn field(config: &Value, key: &str) -> Option<Value> {
-    config.as_object()?.get(key).cloned()
-}
-
-fn number_field(value: Option<Value>, default: u8, min: u8, max: u8) -> u8 {
-    match value {
-        Some(value) => value
-            .as_i64()
-            .map(|value| value.clamp(i64::from(min), i64::from(max)) as u8)
-            .or_else(|| {
-                value
-                    .as_u64()
-                    .map(|value| value.clamp(u64::from(min), u64::from(max)) as u8)
-            })
-            .unwrap_or(default),
-        None => default,
-    }
-}
-
-fn normalize_cells(cells: Vec<Value>) -> Vec<u8> {
+fn normalize_cells(cells: &[Value]) -> Vec<u8> {
     let mut cells = cells
-        .into_iter()
+        .iter()
         .map(|cell| {
             cell.as_u64()
                 .unwrap_or(u64::from(EMPTY))

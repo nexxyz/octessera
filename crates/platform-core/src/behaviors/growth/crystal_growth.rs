@@ -6,7 +6,7 @@ use crate::behavior_random::tile_hash as hash;
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field, text_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
@@ -38,40 +38,28 @@ pub struct CrystalGrowthState {
     pub tick_counter: u64,
 }
 
-#[derive(Default, Deserialize)]
-struct CrystalGrowthConfig {
-    cells: Option<Vec<Value>>,
-    ages: Option<Vec<Value>>,
-    #[serde(rename = "triggerTypes")]
-    trigger_types: Option<Vec<TileTriggerType>>,
-    #[serde(rename = "growthChancePct")]
-    growth_chance_pct: Option<Value>,
-    #[serde(rename = "seedInterval")]
-    seed_interval: Option<Value>,
-    #[serde(rename = "seedStep")]
-    seed_step: Option<Value>,
-    #[serde(rename = "cellLife")]
-    cell_life: Option<Value>,
-    symmetry: Option<String>,
-    #[serde(rename = "tickCounter")]
-    tick_counter: Option<Value>,
-}
-
 impl BehaviorWorld for CrystalGrowthState {
     fn init(config: Value) -> Result<CrystalGrowthState, String> {
-        let config: CrystalGrowthConfig = serde_json::from_value(config).unwrap_or_default();
         let mut state = CrystalGrowthState {
-            cells: normalize_cells(config.cells.unwrap_or_default()),
-            ages: normalize_ages(config.ages.unwrap_or_default()),
-            trigger_types: restore_trigger_types(config.trigger_types),
-            growth_chance_pct: number_u8(config.growth_chance_pct, 45, 100),
-            seed_interval: number_u8(config.seed_interval, 16, 64),
-            seed_step: number_u8(config.seed_step, 0, 63),
-            cell_life: number_u16(config.cell_life, 128, 256),
-            symmetry: normalize_symmetry(config.symmetry),
-            tick_counter: config.tick_counter.and_then(|v| v.as_u64()).unwrap_or(0),
+            cells: normalize_cells(array_items(&config, "cells").unwrap_or_default()),
+            ages: normalize_ages(array_items(&config, "ages").unwrap_or_default()),
+            trigger_types: Vec::new(),
+            growth_chance_pct: capped_field(&config, "growthChancePct", 45, 100),
+            seed_interval: capped_field(&config, "seedInterval", 16, 64),
+            seed_step: capped_field(&config, "seedStep", 0, 63),
+            cell_life: field(&config, "cellLife")
+                .and_then(Value::as_u64)
+                .map_or(128, |life| life.min(256) as u16),
+            symmetry: normalize_symmetry(text_field(&config, "symmetry")),
+            tick_counter: field(&config, "tickCounter")
+                .and_then(Value::as_u64)
+                .unwrap_or(0),
         };
-        normalize_state(&mut state);
+        for index in 0..TILE_COUNT {
+            if state.cells[index] == EMPTY {
+                state.ages[index] = 0;
+            }
+        }
         force_reseed_if_empty(&mut state, &[]);
         let empty = [false; TILE_COUNT];
         state.trigger_types = trigger_types_from_tiles(&empty, &visible(&state.cells));
@@ -83,7 +71,6 @@ impl BehaviorWorld for CrystalGrowthState {
         input: DeviceInput,
         _context: &mut BehaviorContext,
     ) -> CrystalGrowthState {
-        normalize_state(&mut state);
         let previous = visible(&state.cells);
         match input {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
@@ -104,7 +91,6 @@ impl BehaviorWorld for CrystalGrowthState {
         mut state: CrystalGrowthState,
         _context: &mut BehaviorContext,
     ) -> CrystalGrowthState {
-        normalize_state(&mut state);
         let previous = visible(&state.cells);
         age_and_dissolve(&mut state);
         grow_candidates(&mut state, &previous);
@@ -155,71 +141,33 @@ impl BehaviorWorld for CrystalGrowthState {
         Ok(state)
     }
 
-    fn save(state: &CrystalGrowthState) -> Result<Value, String> {
-        let mut state = state.clone();
-        normalize_state(&mut state);
-        serde_json::to_value(state).map_err(|error| error.to_string())
-    }
-
     fn reset_transport_phase(state: &mut Self) {
         state.tick_counter = 0;
     }
 }
 
-fn normalize_state(state: &mut CrystalGrowthState) {
-    state.cells = normalize_cells(state.cells.iter().map(|cell| Value::from(*cell)).collect());
-    state.ages = normalize_ages(state.ages.iter().map(|age| Value::from(*age)).collect());
-    state.trigger_types = restore_trigger_types(Some(state.trigger_types.clone()));
-    state.growth_chance_pct = state.growth_chance_pct.min(100);
-    state.seed_interval = state.seed_interval.min(64);
-    state.seed_step = state.seed_step.min(63);
-    state.cell_life = state.cell_life.min(256);
-    state.symmetry = normalize_symmetry(Some(state.symmetry.clone()));
-    for index in 0..TILE_COUNT {
-        if state.cells[index] == EMPTY {
-            state.ages[index] = 0;
-        }
-    }
-}
-
-fn number_u8(value: Option<Value>, default: u8, max: u8) -> u8 {
-    value
-        .and_then(|v| v.as_u64())
-        .map(|v| v.min(max.into()) as u8)
-        .unwrap_or(default)
-}
-
-fn number_u16(value: Option<Value>, default: u16, max: u16) -> u16 {
-    value
-        .and_then(|v| v.as_u64())
-        .map(|v| v.min(max.into()) as u16)
-        .unwrap_or(default)
-}
-
-fn normalize_cells(cells: Vec<Value>) -> Vec<u8> {
+fn normalize_cells(cells: &[Value]) -> Vec<u8> {
     let mut cells = cells
-        .into_iter()
+        .iter()
         .map(|cell| cell.as_u64().unwrap_or(0).min(MAX_PHASE.into()) as u8)
         .collect::<Vec<_>>();
     cells.resize(TILE_COUNT, EMPTY);
     cells
 }
 
-fn normalize_ages(ages: Vec<Value>) -> Vec<u16> {
+fn normalize_ages(ages: &[Value]) -> Vec<u16> {
     let mut ages = ages
-        .into_iter()
+        .iter()
         .map(|age| age.as_u64().unwrap_or(0).min(u16::MAX.into()) as u16)
         .collect::<Vec<_>>();
     ages.resize(TILE_COUNT, 0);
     ages
 }
 
-fn normalize_symmetry(symmetry: Option<String>) -> String {
-    let symmetry = symmetry.unwrap_or_else(|| "cross".into());
-    if SYMMETRIES.contains(&symmetry.as_str()) {
-        symmetry
-    } else {
-        "cross".into()
+fn normalize_symmetry(symmetry: Option<&str>) -> String {
+    match symmetry {
+        Some(symmetry) if SYMMETRIES.contains(&symmetry) => symmetry.into(),
+        _ => "cross".into(),
     }
 }
 

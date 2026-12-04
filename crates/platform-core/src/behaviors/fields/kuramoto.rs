@@ -4,7 +4,7 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
@@ -25,37 +25,17 @@ pub struct KuramotoState {
     pub jitter_pct: u8,
 }
 
-#[derive(Default, Deserialize)]
-struct Config {
-    phases: Option<Vec<Value>>,
-    frequencies: Option<Vec<Value>>,
-    #[serde(rename = "triggerTypes")]
-    trigger_types: Option<Vec<TileTriggerType>>,
-    #[serde(rename = "couplingPct")]
-    coupling_pct: Option<Value>,
-    #[serde(rename = "frequencySpread")]
-    frequency_spread: Option<Value>,
-    #[serde(rename = "jitterPct")]
-    jitter_pct: Option<Value>,
-}
-
 impl BehaviorWorld for KuramotoState {
     fn init(config: Value) -> Result<KuramotoState, String> {
-        let mut state = state_from_config(config);
+        let mut state = state_from_config(&config);
         state.trigger_types = trigger_types(&state.phases, &state.phases, false);
         Ok(state)
     }
 
     fn restore(data: Value) -> Result<KuramotoState, String> {
-        let mut state = state_from_config(data);
+        let mut state = state_from_config(&data);
         state.trigger_types = trigger_types(&state.phases, &state.phases, false);
         Ok(state)
-    }
-
-    fn save(state: &KuramotoState) -> Result<Value, String> {
-        let mut state = state.clone();
-        normalize(&mut state);
-        serde_json::to_value(state).map_err(|error| error.to_string())
     }
 
     fn on_input(
@@ -63,7 +43,6 @@ impl BehaviorWorld for KuramotoState {
         input: DeviceInput,
         _context: &mut BehaviorContext,
     ) -> KuramotoState {
-        normalize(&mut state);
         let old = state.phases.clone();
         match input {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
@@ -84,7 +63,6 @@ impl BehaviorWorld for KuramotoState {
     }
 
     fn on_tick(mut state: KuramotoState, _context: &mut BehaviorContext) -> KuramotoState {
-        normalize(&mut state);
         let old = state.phases.clone();
         let mut next = old.clone();
         for y in 0..GRID_HEIGHT {
@@ -127,16 +105,15 @@ impl BehaviorWorld for KuramotoState {
     }
 }
 
-fn state_from_config(config: Value) -> KuramotoState {
-    let config: Config = serde_json::from_value(config).unwrap_or_default();
-    let frequency_spread = number(config.frequency_spread, 10, 32);
+fn state_from_config(config: &Value) -> KuramotoState {
+    let frequency_spread = capped_field(config, "frequencySpread", 10, 32);
     let mut state = KuramotoState {
-        phases: normalize_values(config.phases.unwrap_or_default(), 0),
-        frequencies: normalize_values(config.frequencies.unwrap_or_default(), 4),
-        trigger_types: restore_trigger_types(config.trigger_types),
-        coupling_pct: number(config.coupling_pct, 10, 100),
+        phases: normalize_values(array_items(config, "phases").unwrap_or_default(), 0),
+        frequencies: normalize_values(array_items(config, "frequencies").unwrap_or_default(), 4),
+        trigger_types: Vec::new(),
+        coupling_pct: capped_field(config, "couplingPct", 10, 100),
         frequency_spread,
-        jitter_pct: number(config.jitter_pct, 20, 100),
+        jitter_pct: capped_field(config, "jitterPct", 20, 100),
     };
     if state.phases.iter().all(|phase| *phase == 0) {
         let mut rng = crate::behavior_random::rng();
@@ -145,47 +122,16 @@ fn state_from_config(config: Value) -> KuramotoState {
     if state.frequencies.iter().all(|frequency| *frequency == 4) {
         seed_frequencies(&mut state, frequency_spread);
     }
-    normalize(&mut state);
     state
 }
 
-fn normalize(state: &mut KuramotoState) {
-    state.phases = normalize_values(
-        state
-            .phases
-            .iter()
-            .map(|phase| Value::from(*phase))
-            .collect(),
-        0,
-    );
-    state.frequencies = normalize_values(
-        state
-            .frequencies
-            .iter()
-            .map(|frequency| Value::from(*frequency))
-            .collect(),
-        4,
-    );
-    state.trigger_types = restore_trigger_types(Some(state.trigger_types.clone()));
-    state.coupling_pct = state.coupling_pct.min(100);
-    state.frequency_spread = state.frequency_spread.min(32);
-    state.jitter_pct = state.jitter_pct.min(100);
-}
-
-fn normalize_values(values: Vec<Value>, default: u8) -> Vec<u8> {
+fn normalize_values(values: &[Value], default: u8) -> Vec<u8> {
     let mut normalized = values
-        .into_iter()
+        .iter()
         .map(|value| value.as_u64().unwrap_or(u64::from(default)).min(255) as u8)
         .collect::<Vec<_>>();
     normalized.resize(TILE_COUNT, default);
     normalized
-}
-
-fn number(value: Option<Value>, default: u8, max: u8) -> u8 {
-    value
-        .and_then(|value| value.as_u64())
-        .map(|value| value.min(u64::from(max)) as u8)
-        .unwrap_or(default)
 }
 
 fn seed_frequencies(state: &mut KuramotoState, spread: u8) {

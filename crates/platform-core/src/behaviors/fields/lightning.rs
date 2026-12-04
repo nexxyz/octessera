@@ -5,7 +5,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field, text_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
@@ -44,40 +44,22 @@ pub struct LightningState {
     pub target_edge: String,
 }
 
-#[derive(Default, Deserialize)]
-struct Config {
-    tiles: Option<Vec<Value>>,
-    ages: Option<Vec<Value>>,
-    leaders: Option<Vec<LeaderPos>>,
-    #[serde(rename = "triggerTypes")]
-    trigger_types: Option<Vec<TileTriggerType>>,
-    #[serde(rename = "branchChancePct")]
-    branch_chance_pct: Option<Value>,
-    #[serde(rename = "jitterChancePct")]
-    jitter_chance_pct: Option<Value>,
-    #[serde(rename = "decayTicks")]
-    decay_ticks: Option<Value>,
-    #[serde(rename = "leaderLimit")]
-    leader_limit: Option<Value>,
-    #[serde(rename = "targetEdge")]
-    target_edge: Option<String>,
-}
-
 impl BehaviorWorld for LightningState {
     fn init(config: Value) -> Result<LightningState, String> {
-        let config: Config = serde_json::from_value(config).unwrap_or_default();
         let mut state = LightningState {
-            tiles: normalize_tiles(config.tiles.unwrap_or_default()),
-            ages: normalize_ages(config.ages.unwrap_or_default()),
-            leaders: config.leaders.unwrap_or_default(),
-            trigger_types: restore_trigger_types(config.trigger_types),
-            branch_chance_pct: number(config.branch_chance_pct, 25, 100),
-            jitter_chance_pct: number(config.jitter_chance_pct, 20, 100),
-            decay_ticks: number(config.decay_ticks, 4, 16).max(1),
-            leader_limit: number(config.leader_limit, 3, 8).max(1),
-            target_edge: normalize_edge(config.target_edge),
+            tiles: normalize_tiles(array_items(&config, "tiles").unwrap_or_default()),
+            ages: normalize_ages(array_items(&config, "ages").unwrap_or_default()),
+            leaders: field(&config, "leaders")
+                .and_then(|leaders| Vec::<LeaderPos>::deserialize(leaders).ok())
+                .unwrap_or_default(),
+            trigger_types: Vec::new(),
+            branch_chance_pct: capped_field(&config, "branchChancePct", 25, 100),
+            jitter_chance_pct: capped_field(&config, "jitterChancePct", 20, 100),
+            decay_ticks: capped_field(&config, "decayTicks", 4, 16).max(1),
+            leader_limit: capped_field(&config, "leaderLimit", 3, 8).max(1),
+            target_edge: normalize_edge(text_field(&config, "targetEdge")),
         };
-        normalize_state(&mut state);
+        fit_leaders(&mut state);
         if !visible_any(&state.tiles) {
             start_strike(&mut state);
         }
@@ -101,18 +83,11 @@ impl BehaviorWorld for LightningState {
         Ok(state)
     }
 
-    fn save(state: &LightningState) -> Result<Value, String> {
-        let mut state = state.clone();
-        normalize_state(&mut state);
-        serde_json::to_value(state).map_err(|e| e.to_string())
-    }
-
     fn on_input(
         mut state: LightningState,
         input: DeviceInput,
         _context: &mut BehaviorContext,
     ) -> LightningState {
-        normalize_state(&mut state);
         let previous = visible(&state.tiles);
         match input {
             DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
@@ -131,7 +106,6 @@ impl BehaviorWorld for LightningState {
     }
 
     fn on_tick(mut state: LightningState, _context: &mut BehaviorContext) -> LightningState {
-        normalize_state(&mut state);
         let previous = visible(&state.tiles);
         let mut flash = false;
         if state.tiles.contains(&FLASH) {
@@ -193,15 +167,9 @@ impl BehaviorWorld for LightningState {
     }
 }
 
-fn normalize_state(s: &mut LightningState) {
-    s.tiles = normalize_tiles(s.tiles.iter().map(|c| Value::from(*c)).collect());
-    s.ages = normalize_ages(s.ages.iter().map(|a| Value::from(*a)).collect());
-    s.trigger_types = restore_trigger_types(Some(s.trigger_types.clone()));
-    s.branch_chance_pct = s.branch_chance_pct.min(100);
-    s.jitter_chance_pct = s.jitter_chance_pct.min(100);
-    s.decay_ticks = s.decay_ticks.clamp(1, 16);
-    s.leader_limit = s.leader_limit.clamp(1, 8);
-    s.target_edge = normalize_edge(Some(s.target_edge.clone()));
+/// Fits saved leaders to the grid and the Leader Limit and to the leader tiles: during a flash
+/// there are none; otherwise every leader tile has a leader, past the limit it turns to trail.
+fn fit_leaders(s: &mut LightningState) {
     s.leaders.retain(|p| p.x < GRID_WIDTH && p.y < GRID_HEIGHT);
     s.leaders.truncate(s.leader_limit as usize);
     if s.tiles.contains(&FLASH) {
@@ -251,33 +219,27 @@ fn normalize_state(s: &mut LightningState) {
         s.tiles[grid_index(leader.x, leader.y)] = LEADER;
     }
 }
-fn number(v: Option<Value>, d: u8, m: u8) -> u8 {
-    v.and_then(|v| v.as_u64())
-        .map(|v| v.min(m.into()) as u8)
-        .unwrap_or(d)
-}
-fn normalize_tiles(v: Vec<Value>) -> Vec<u8> {
+
+fn normalize_tiles(v: &[Value]) -> Vec<u8> {
     let mut out = v
-        .into_iter()
+        .iter()
         .map(|v| v.as_u64().unwrap_or(0).min(u64::from(TRAIL)) as u8)
         .collect::<Vec<_>>();
     out.resize(TILE_COUNT, EMPTY);
     out
 }
-fn normalize_ages(v: Vec<Value>) -> Vec<u8> {
+fn normalize_ages(v: &[Value]) -> Vec<u8> {
     let mut out = v
-        .into_iter()
+        .iter()
         .map(|v| v.as_u64().unwrap_or(0).min(u8::MAX.into()) as u8)
         .collect::<Vec<_>>();
     out.resize(TILE_COUNT, 0);
     out
 }
-fn normalize_edge(v: Option<String>) -> String {
-    let edge = v.unwrap_or_else(|| "south".into());
-    if EDGES.contains(&edge.as_str()) {
-        edge
-    } else {
-        "south".into()
+fn normalize_edge(v: Option<&str>) -> String {
+    match v {
+        Some(edge) if EDGES.contains(&edge) => edge.into(),
+        _ => "south".into(),
     }
 }
 fn visible(tiles: &[u8]) -> Vec<bool> {

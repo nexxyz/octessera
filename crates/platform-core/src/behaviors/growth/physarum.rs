@@ -6,7 +6,7 @@ use crate::behavior_random::tile_hash as hash;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::activate_tiles;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field};
 use crate::behaviors::particle_world::{
     occupied_tiles, particle_axis, unplaced, world_tile, UNIT, WORLD_MAX_X, WORLD_MAX_Y,
 };
@@ -53,49 +53,18 @@ pub struct PhysarumState {
     pub tick_counter: u64,
 }
 
-#[derive(Default, Deserialize)]
-struct Config {
-    x: Option<Vec<Value>>,
-    y: Option<Vec<Value>>,
-    heading: Option<Vec<Value>>,
-    #[serde(rename = "activeCount")]
-    active_count: Option<Value>,
-    trail: Option<Vec<Value>>,
-    food: Option<Vec<Value>>,
-    #[serde(rename = "foodPattern")]
-    food_pattern: Option<Value>,
-    #[serde(rename = "triggerTypes")]
-    trigger_types: Option<Vec<TileTriggerType>>,
-    #[serde(rename = "agentCount")]
-    agent_count: Option<Value>,
-    #[serde(rename = "senseDistance")]
-    sense_distance: Option<Value>,
-    #[serde(rename = "turnBiasPct")]
-    turn_bias_pct: Option<Value>,
-    #[serde(rename = "depositAmount")]
-    deposit_amount: Option<Value>,
-    #[serde(rename = "evaporationPct")]
-    evaporation_pct: Option<Value>,
-}
-
 impl BehaviorWorld for PhysarumState {
     fn init(config: Value) -> Result<PhysarumState, String> {
-        let mut s = from_config(config);
+        let mut s = from_config(&config);
         seed_if_empty(&mut s);
         s.trigger_types = triggers(&render(&s), &s.trail, &render(&s), &s.trail, &[]);
         Ok(s)
     }
 
     fn restore(data: Value) -> Result<PhysarumState, String> {
-        let mut s = from_config(data);
+        let mut s = from_config(&data);
         s.trigger_types = triggers(&render(&s), &s.trail, &render(&s), &s.trail, &[]);
         Ok(s)
-    }
-
-    fn save(state: &PhysarumState) -> Result<Value, String> {
-        let mut s = state.clone();
-        normalize(&mut s);
-        serde_json::to_value(s).map_err(|e| e.to_string())
     }
 
     fn on_input(
@@ -103,7 +72,6 @@ impl BehaviorWorld for PhysarumState {
         input: DeviceInput,
         _: &mut BehaviorContext,
     ) -> PhysarumState {
-        normalize(&mut state);
         let pv = render(&state);
         let pt = state.trail.clone();
         let forced = match input {
@@ -133,7 +101,6 @@ impl BehaviorWorld for PhysarumState {
     }
 
     fn on_tick(mut state: PhysarumState, _: &mut BehaviorContext) -> PhysarumState {
-        normalize(&mut state);
         let pv = render(&state);
         let pt = state.trail.clone();
         let previous_agents = agent_occupancy(&state);
@@ -218,93 +185,64 @@ impl BehaviorWorld for PhysarumState {
     }
 }
 
-fn from_config(v: Value) -> PhysarumState {
-    let c: Config = serde_json::from_value(v).unwrap_or_default();
-    let ac = num(c.agent_count.or(c.active_count), 20, 32) as usize;
+fn from_config(v: &Value) -> PhysarumState {
+    let ac = field(v, "agentCount")
+        .or(field(v, "activeCount"))
+        .and_then(Value::as_u64)
+        .map_or(20, |count| count.min(32) as usize)
+        .clamp(1, MAX_AGENTS);
     let mut s = PhysarumState {
-        x: particle_axis(c.x, 0, 0, WORLD_MAX_X, MAX_AGENTS),
-        y: particle_axis(c.y, 0, 0, WORLD_MAX_Y, MAX_AGENTS),
-        heading: norm_h(c.heading),
+        x: particle_axis(array_items(v, "x"), 0, 0, WORLD_MAX_X, MAX_AGENTS),
+        y: particle_axis(array_items(v, "y"), 0, 0, WORLD_MAX_Y, MAX_AGENTS),
+        heading: norm_h(array_items(v, "heading")),
         active_count: ac,
-        trail: norm_u8(c.trail),
-        food: norm_food(c.food),
-        food_pattern: num(c.food_pattern, 0, 3),
-        trigger_types: restore_trigger_types(c.trigger_types),
+        trail: norm_u8(array_items(v, "trail")),
+        food: norm_food(array_items(v, "food")),
+        food_pattern: capped_field(v, "foodPattern", 0, 3),
+        trigger_types: Vec::new(),
         agent_count: ac,
-        sense_distance: num(c.sense_distance, 1, 3).max(1),
-        turn_bias_pct: num(c.turn_bias_pct, 55, 100),
-        deposit_amount: num(c.deposit_amount, 18, 64).max(1),
-        evaporation_pct: num(c.evaporation_pct, 18, 100),
+        sense_distance: capped_field(v, "senseDistance", 1, 3).max(1),
+        turn_bias_pct: capped_field(v, "turnBiasPct", 55, 100),
+        deposit_amount: capped_field(v, "depositAmount", 18, 64).max(1),
+        evaporation_pct: capped_field(v, "evaporationPct", 18, 100),
         tick_counter: 0,
     };
-    normalize(&mut s);
-    s
-}
-fn normalize(s: &mut PhysarumState) {
-    s.x = particle_axis(
-        Some(s.x.iter().map(|v| Value::from(*v)).collect()),
-        0,
-        0,
-        WORLD_MAX_X,
-        MAX_AGENTS,
-    );
-    s.y = particle_axis(
-        Some(s.y.iter().map(|v| Value::from(*v)).collect()),
-        0,
-        0,
-        WORLD_MAX_Y,
-        MAX_AGENTS,
-    );
-    s.heading = norm_h(Some(s.heading.iter().map(|v| Value::from(*v)).collect()));
-    s.active_count = s.active_count.clamp(1, MAX_AGENTS);
-    s.agent_count = s.active_count;
-    s.trail = norm_u8(Some(s.trail.iter().map(|v| Value::from(*v)).collect()));
-    s.food = norm_food(Some(s.food.iter().map(|v| Value::from(*v)).collect()));
-    s.food_pattern = s.food_pattern.min(3);
-    s.trigger_types = restore_trigger_types(Some(s.trigger_types.clone()));
-    s.sense_distance = s.sense_distance.clamp(1, 3);
-    s.turn_bias_pct = s.turn_bias_pct.min(100);
-    s.deposit_amount = s.deposit_amount.clamp(1, 64);
-    s.evaporation_pct = s.evaporation_pct.min(100);
     for i in s.active_count..MAX_AGENTS {
         s.x[i] = 0;
         s.y[i] = 0;
         s.heading[i] = 0
     }
+    s
 }
-fn norm_h(v: Option<Vec<Value>>) -> Vec<u8> {
+fn norm_h(v: Option<&[Value]>) -> Vec<u8> {
     let mut o = v
         .unwrap_or_default()
-        .into_iter()
+        .iter()
         .map(|v| (v.as_u64().unwrap_or(0) % 8) as u8)
         .collect::<Vec<_>>();
     o.resize(MAX_AGENTS, 0);
     o.truncate(MAX_AGENTS);
     o
 }
-fn norm_u8(v: Option<Vec<Value>>) -> Vec<u8> {
+fn norm_u8(v: Option<&[Value]>) -> Vec<u8> {
     let mut o = v
         .unwrap_or_default()
-        .into_iter()
+        .iter()
         .map(|v| v.as_u64().unwrap_or(0).min(255) as u8)
         .collect::<Vec<_>>();
     o.resize(TILE_COUNT, 0);
     o
 }
-fn norm_food(v: Option<Vec<Value>>) -> Vec<u8> {
+fn norm_food(v: Option<&[Value]>) -> Vec<u8> {
     let mut o = v
         .unwrap_or_default()
-        .into_iter()
+        .iter()
         .map(|v| v.as_u64().unwrap_or(0).min(u64::from(PRESSED_FOOD)) as u8)
         .collect::<Vec<_>>();
     o.resize(TILE_COUNT, 0);
     o
 }
-fn num(v: Option<Value>, d: u8, max: u8) -> u8 {
-    v.and_then(|v| v.as_u64())
-        .map(|v| v.min(max.into()) as u8)
-        .unwrap_or(d)
-}
+
 fn render(s: &PhysarumState) -> Vec<bool> {
     let mut r = (0..TILE_COUNT)
         .map(|i| s.trail[i] >= VISIBLE || s.food[i] > 0)

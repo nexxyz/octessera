@@ -5,7 +5,9 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::lit_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::{array_field, restore_trigger_types};
+use crate::behaviors::native_impl::state_codec::{
+    array_field, number_field, restore_trigger_types,
+};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, offset_tile, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
@@ -49,18 +51,11 @@ impl BehaviorWorld for CyclicState {
         Ok(state)
     }
 
-    fn save(state: &CyclicState) -> Result<Value, String> {
-        let mut state = state.clone();
-        normalize(&mut state);
-        serde_json::to_value(state).map_err(|error| error.to_string())
-    }
-
     fn on_input(
         mut state: CyclicState,
         input: DeviceInput,
         _context: &mut BehaviorContext,
     ) -> CyclicState {
-        normalize(&mut state);
         let previous = state.cells.clone();
         let pressed = match input {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
@@ -140,38 +135,21 @@ impl BehaviorWorld for CyclicState {
 
 fn state_from_config(config: Value) -> (CyclicState, bool) {
     let has_cells = array_field(&config, "cells").is_some();
-    let states = number(field(&config, "states"), 4, 3, 8);
-    let mut state = CyclicState {
+    let states = number_field(&config, "states", 4, 3, 8) as u8;
+    let state = CyclicState {
         cells: normalize_cells(array_field(&config, "cells").unwrap_or_default(), states),
         ages: normalize_ages(array_field(&config, "ages").unwrap_or_default()),
         trigger_types: restore_trigger_types(None),
         states,
-        threshold: number(field(&config, "threshold"), 2, 1, 8),
-        range: number(field(&config, "range"), 1, 1, 2),
+        threshold: number_field(&config, "threshold", 2, 1, 8) as u8,
+        range: number_field(&config, "range", 1, 1, 2) as u8,
     };
-    normalize(&mut state);
     (state, has_cells)
 }
 
-fn field(config: &Value, key: &str) -> Option<Value> {
-    config.as_object()?.get(key).cloned()
-}
-
-fn normalize(state: &mut CyclicState) {
-    state.states = state.states.clamp(3, 8);
-    state.threshold = state.threshold.clamp(1, 8);
-    state.range = state.range.clamp(1, 2);
-    state.cells = normalize_cells(
-        state.cells.iter().map(|cell| Value::from(*cell)).collect(),
-        state.states,
-    );
-    state.ages = normalize_ages(state.ages.iter().map(|age| Value::from(*age)).collect());
-    state.trigger_types = restore_trigger_types(Some(state.trigger_types.clone()));
-}
-
-fn normalize_cells(cells: Vec<Value>, states: u8) -> Vec<u8> {
+fn normalize_cells(cells: &[Value], states: u8) -> Vec<u8> {
     let mut cells = cells
-        .into_iter()
+        .iter()
         .map(|cell| (cell.as_u64().unwrap_or(0).min(255) as u8) % states)
         .collect::<Vec<_>>();
     cells.resize(TILE_COUNT, 0);
@@ -188,28 +166,13 @@ fn can_move(state: &CyclicState) -> bool {
     })
 }
 
-fn normalize_ages(ages: Vec<Value>) -> Vec<u8> {
+fn normalize_ages(ages: &[Value]) -> Vec<u8> {
     let mut ages = ages
-        .into_iter()
+        .iter()
         .map(|age| age.as_u64().unwrap_or(0).min(u8::MAX.into()) as u8)
         .collect::<Vec<_>>();
     ages.resize(TILE_COUNT, 0);
     ages
-}
-
-fn number(value: Option<Value>, default: u8, min: u8, max: u8) -> u8 {
-    match value {
-        Some(value) => value
-            .as_i64()
-            .map(|value| value.clamp(i64::from(min), i64::from(max)) as u8)
-            .or_else(|| {
-                value
-                    .as_u64()
-                    .map(|value| value.clamp(u64::from(min), u64::from(max)) as u8)
-            })
-            .unwrap_or(default),
-        None => default,
-    }
 }
 
 /// Scatters every state across the grid: a fresh mix the waves can organize into spirals.

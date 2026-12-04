@@ -6,7 +6,7 @@ use crate::behavior_random::{tile_hash, tile_roll_pct};
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::grid_transitions::{activate_tiles, level_trigger_types};
-use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
@@ -43,40 +43,18 @@ pub struct RiversState {
     #[serde(skip)]
     pub erosion_count: usize,
 }
-#[derive(Default, Deserialize)]
-struct Config {
-    height: Option<Vec<Value>>,
-    water: Option<Vec<Value>>,
-    sediment: Option<Vec<Value>>,
-    #[serde(rename = "triggerTypes")]
-    trigger_types: Option<Vec<TileTriggerType>>,
-    #[serde(rename = "rainPct")]
-    rain_pct: Option<Value>,
-    #[serde(rename = "flowPct")]
-    flow_pct: Option<Value>,
-    #[serde(rename = "erosionPct")]
-    erosion_pct: Option<Value>,
-    #[serde(rename = "evaporationPct")]
-    evaporation_pct: Option<Value>,
-}
 
 impl BehaviorWorld for RiversState {
     fn init(config: Value) -> Result<RiversState, String> {
-        let mut s = from_config(config);
+        let mut s = from_config(&config);
         s.trigger_types = triggers(&s.water, &s.water, &[]);
         Ok(s)
     }
 
     fn restore(data: Value) -> Result<RiversState, String> {
-        let mut s = from_config(data);
+        let mut s = from_config(&data);
         s.trigger_types = triggers(&s.water, &s.water, &[]);
         Ok(s)
-    }
-
-    fn save(state: &RiversState) -> Result<Value, String> {
-        let mut s = state.clone();
-        normalize(&mut s);
-        serde_json::to_value(s).map_err(|e| e.to_string())
     }
 
     fn on_input(
@@ -84,7 +62,6 @@ impl BehaviorWorld for RiversState {
         input: DeviceInput,
         _: &mut BehaviorContext,
     ) -> RiversState {
-        normalize(&mut state);
         let prev = state.water.clone();
         let mut forced = Vec::new();
         match input {
@@ -125,7 +102,6 @@ impl BehaviorWorld for RiversState {
     }
 
     fn on_tick(mut state: RiversState, _: &mut BehaviorContext) -> RiversState {
-        normalize(&mut state);
         let ph = state.height.clone();
         let pw = state.water.clone();
         let ps = state.sediment.clone();
@@ -221,42 +197,21 @@ impl BehaviorWorld for RiversState {
         state.tick_counter = 0;
     }
 }
-fn from_config(v: Value) -> RiversState {
-    let c: Config = serde_json::from_value(v).unwrap_or_default();
-    let mut s = RiversState {
-        height: norm_with_defaults(c.height, default_height()),
-        water: norm(c.water, vec![DAMP; TILE_COUNT]),
-        sediment: norm(c.sediment, vec![0; TILE_COUNT]),
-        trigger_types: restore_trigger_types(c.trigger_types),
-        rain_pct: num(c.rain_pct, 20),
-        flow_pct: num(c.flow_pct, 50),
-        erosion_pct: num(c.erosion_pct, 15),
-        evaporation_pct: num(c.evaporation_pct, 50),
+fn from_config(v: &Value) -> RiversState {
+    RiversState {
+        height: norm_with_defaults(array_items(v, "height"), default_height()),
+        water: norm(array_items(v, "water"), vec![DAMP; TILE_COUNT]),
+        sediment: norm(array_items(v, "sediment"), vec![0; TILE_COUNT]),
+        trigger_types: Vec::new(),
+        rain_pct: capped_field(v, "rainPct", 20, 100),
+        flow_pct: capped_field(v, "flowPct", 50, 100),
+        erosion_pct: capped_field(v, "erosionPct", 15, 100),
+        evaporation_pct: capped_field(v, "evaporationPct", 50, 100),
         tick_counter: 0,
         erosion_count: 0,
-    };
-    normalize(&mut s);
-    s
+    }
 }
-fn normalize(s: &mut RiversState) {
-    s.height = norm_with_defaults(
-        Some(s.height.iter().map(|v| Value::from(*v)).collect()),
-        default_height(),
-    );
-    s.water = norm(
-        Some(s.water.iter().map(|v| Value::from(*v)).collect()),
-        vec![0; TILE_COUNT],
-    );
-    s.sediment = norm(
-        Some(s.sediment.iter().map(|v| Value::from(*v)).collect()),
-        vec![0; TILE_COUNT],
-    );
-    s.trigger_types = restore_trigger_types(Some(s.trigger_types.clone()));
-    s.rain_pct = s.rain_pct.min(100);
-    s.flow_pct = s.flow_pct.min(100);
-    s.erosion_pct = s.erosion_pct.min(100);
-    s.evaporation_pct = s.evaporation_pct.min(100)
-}
+
 /// Hills along the top row, falling toward the bottom row, so the water runs down the panel and
 /// spills off its bottom edge.
 fn default_height() -> Vec<u8> {
@@ -268,10 +223,10 @@ fn default_height() -> Vec<u8> {
         })
         .collect()
 }
-fn norm(v: Option<Vec<Value>>, d: Vec<u8>) -> Vec<u8> {
+fn norm(v: Option<&[Value]>, d: Vec<u8>) -> Vec<u8> {
     let mut o = v
         .unwrap_or_default()
-        .into_iter()
+        .iter()
         .map(|v| v.as_u64().unwrap_or(0).min(255) as u8)
         .collect::<Vec<_>>();
     if o.is_empty() {
@@ -280,21 +235,17 @@ fn norm(v: Option<Vec<Value>>, d: Vec<u8>) -> Vec<u8> {
     o.resize(TILE_COUNT, 0);
     o
 }
-fn norm_with_defaults(v: Option<Vec<Value>>, defaults: Vec<u8>) -> Vec<u8> {
+fn norm_with_defaults(v: Option<&[Value]>, defaults: Vec<u8>) -> Vec<u8> {
     let Some(values) = v else {
         return defaults;
     };
     let mut out = defaults;
-    for (i, value) in values.into_iter().take(TILE_COUNT).enumerate() {
+    for (i, value) in values.iter().take(TILE_COUNT).enumerate() {
         out[i] = value.as_u64().unwrap_or(u64::from(out[i])).min(255) as u8;
     }
     out
 }
-fn num(v: Option<Value>, d: u8) -> u8 {
-    v.and_then(|v| v.as_u64())
-        .map(|v| v.min(100) as u8)
-        .unwrap_or(d)
-}
+
 fn neigh(i: usize) -> impl Iterator<Item = usize> {
     cardinal_tiles(i % GRID_WIDTH, i / GRID_WIDTH)
 }

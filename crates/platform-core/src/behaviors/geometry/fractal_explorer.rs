@@ -5,7 +5,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::activate_tiles;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::native_impl::state_codec::{array_items, field, text_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
@@ -51,55 +51,18 @@ pub struct FractalExplorerState {
     pub pan: (i32, i32),
 }
 
-#[derive(Default, Deserialize)]
-struct Config {
-    #[serde(rename = "centerX")]
-    center_x: Option<Value>,
-    #[serde(rename = "centerY")]
-    center_y: Option<Value>,
-    zoom: Option<Value>,
-    #[serde(rename = "driftX")]
-    drift_x: Option<Value>,
-    #[serde(rename = "driftY")]
-    drift_y: Option<Value>,
-    #[serde(rename = "juliaCx")]
-    julia_cx: Option<Value>,
-    #[serde(rename = "juliaCy")]
-    julia_cy: Option<Value>,
-    mode: Option<String>,
-    #[serde(rename = "fractalMode")]
-    fractal_mode: Option<String>,
-    #[serde(rename = "regionIndex")]
-    region_index: Option<Value>,
-    classes: Option<Vec<Value>>,
-    #[serde(rename = "triggerTypes")]
-    trigger_types: Option<Vec<TileTriggerType>>,
-    #[serde(rename = "zoomRatePct")]
-    zoom_rate_pct: Option<Value>,
-    #[serde(rename = "driftPct")]
-    drift_pct: Option<Value>,
-    #[serde(rename = "iterationLimit")]
-    iteration_limit: Option<Value>,
-}
-
 impl BehaviorWorld for FractalExplorerState {
     fn init(config: Value) -> Result<FractalExplorerState, String> {
-        let mut s = from_config(config);
+        let mut s = from_config(&config);
         sample_classes(&mut s);
         s.trigger_types = triggers(&s.classes, &s.classes, &[]);
         Ok(s)
     }
 
     fn restore(data: Value) -> Result<FractalExplorerState, String> {
-        let mut s = from_config(data);
+        let mut s = from_config(&data);
         s.trigger_types = triggers(&s.classes, &s.classes, &[]);
         Ok(s)
-    }
-
-    fn save(state: &FractalExplorerState) -> Result<Value, String> {
-        let mut s = state.clone();
-        normalize(&mut s);
-        serde_json::to_value(s).map_err(|e| e.to_string())
     }
 
     fn on_input(
@@ -107,7 +70,6 @@ impl BehaviorWorld for FractalExplorerState {
         input: DeviceInput,
         _: &mut BehaviorContext,
     ) -> FractalExplorerState {
-        normalize(&mut s);
         let prev = s.classes.clone();
         let forced = match input {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
@@ -143,7 +105,6 @@ impl BehaviorWorld for FractalExplorerState {
     }
 
     fn on_tick(mut s: FractalExplorerState, _: &mut BehaviorContext) -> FractalExplorerState {
-        normalize(&mut s);
         let mut prev = s.classes.clone();
         let next_zoom = next_zoom(s.zoom, s.zoom_rate_pct);
         if next_zoom > DEEPEST_ZOOM {
@@ -205,69 +166,44 @@ impl BehaviorWorld for FractalExplorerState {
     }
 }
 
-fn from_config(v: Value) -> FractalExplorerState {
-    let c: Config = serde_json::from_value(v).unwrap_or_default();
-    let mode = c
-        .fractal_mode
-        .or(c.mode)
-        .unwrap_or_else(|| "mandelbrot".into());
-    let mut s = FractalExplorerState {
-        center_x: vali(c.center_x, -512, -4096, 4096),
-        center_y: vali(c.center_y, 0, -4096, 4096),
-        zoom: valu(c.zoom, 12, u32::from(MIN_ZOOM), 16384) as u16,
-        drift_x: vali(c.drift_x, 3, -64, 64) as i16,
-        drift_y: vali(c.drift_y, 2, -64, 64) as i16,
-        julia_cx: vali(c.julia_cx, -700, -2048, 2048) as i16,
-        julia_cy: vali(c.julia_cy, 270, -2048, 2048) as i16,
-        mode: if MODES.contains(&mode.as_str()) {
-            mode
-        } else {
-            "mandelbrot".into()
-        },
-        region_index: valu(c.region_index, 0, 0, 7) as u8,
-        classes: norm_classes(c.classes),
-        trigger_types: restore_trigger_types(c.trigger_types),
-        zoom_rate_pct: valu(c.zoom_rate_pct, 8, 0, 100) as u8,
-        drift_pct: valu(c.drift_pct, 20, 0, 100) as u8,
-        iteration_limit: valu(c.iteration_limit, 24, 8, 64) as u8,
+fn from_config(v: &Value) -> FractalExplorerState {
+    let mode = text_field(v, "fractalMode")
+        .or(text_field(v, "mode"))
+        .filter(|mode| MODES.contains(mode))
+        .unwrap_or("mandelbrot");
+    FractalExplorerState {
+        center_x: vali(field(v, "centerX"), -512, -4096, 4096),
+        center_y: vali(field(v, "centerY"), 0, -4096, 4096),
+        zoom: valu(field(v, "zoom"), 12, u32::from(MIN_ZOOM), 16384) as u16,
+        drift_x: vali(field(v, "driftX"), 3, -64, 64) as i16,
+        drift_y: vali(field(v, "driftY"), 2, -64, 64) as i16,
+        julia_cx: vali(field(v, "juliaCx"), -700, -2048, 2048) as i16,
+        julia_cy: vali(field(v, "juliaCy"), 270, -2048, 2048) as i16,
+        mode: mode.into(),
+        region_index: valu(field(v, "regionIndex"), 0, 0, 7) as u8,
+        classes: norm_classes(array_items(v, "classes").unwrap_or_default()),
+        trigger_types: Vec::new(),
+        zoom_rate_pct: valu(field(v, "zoomRatePct"), 8, 0, 100) as u8,
+        drift_pct: valu(field(v, "driftPct"), 20, 0, 100) as u8,
+        iteration_limit: valu(field(v, "iterationLimit"), 24, 8, 64) as u8,
         tick_counter: 0,
         pan: (0, 0),
-    };
-    normalize(&mut s);
-    s
-}
-fn normalize(s: &mut FractalExplorerState) {
-    s.center_x = s.center_x.clamp(-4096, 4096);
-    s.center_y = s.center_y.clamp(-4096, 4096);
-    s.zoom = s.zoom.clamp(MIN_ZOOM, 16384);
-    s.drift_x = s.drift_x.clamp(-64, 64);
-    s.drift_y = s.drift_y.clamp(-64, 64);
-    s.julia_cx = s.julia_cx.clamp(-2048, 2048);
-    s.julia_cy = s.julia_cy.clamp(-2048, 2048);
-    if !MODES.contains(&s.mode.as_str()) {
-        s.mode = "mandelbrot".into()
     }
-    s.region_index = s.region_index.min(7);
-    s.classes = norm_classes(Some(s.classes.iter().map(|v| Value::from(*v)).collect()));
-    s.trigger_types = restore_trigger_types(Some(s.trigger_types.clone()));
-    s.zoom_rate_pct = s.zoom_rate_pct.min(100);
-    s.drift_pct = s.drift_pct.min(100);
-    s.iteration_limit = s.iteration_limit.clamp(8, 64)
 }
-fn vali(v: Option<Value>, d: i32, min: i32, max: i32) -> i32 {
+
+fn vali(v: Option<&Value>, d: i32, min: i32, max: i32) -> i32 {
     v.and_then(|v| v.as_i64())
         .unwrap_or(i64::from(d))
         .clamp(i64::from(min), i64::from(max)) as i32
 }
-fn valu(v: Option<Value>, d: u32, min: u32, max: u32) -> u32 {
+fn valu(v: Option<&Value>, d: u32, min: u32, max: u32) -> u32 {
     v.and_then(|v| v.as_u64())
         .unwrap_or(u64::from(d))
         .clamp(u64::from(min), u64::from(max)) as u32
 }
-fn norm_classes(v: Option<Vec<Value>>) -> Vec<u8> {
+fn norm_classes(v: &[Value]) -> Vec<u8> {
     let mut o = v
-        .unwrap_or_default()
-        .into_iter()
+        .iter()
         .map(|v| v.as_u64().unwrap_or(0).min(2) as u8)
         .collect::<Vec<_>>();
     o.resize(TILE_COUNT, 0);

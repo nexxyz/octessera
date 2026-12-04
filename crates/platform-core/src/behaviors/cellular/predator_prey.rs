@@ -4,7 +4,7 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
@@ -39,59 +39,15 @@ pub struct PredatorPreyState {
     pub starve_ticks: u8,
 }
 
-#[derive(Default, Deserialize)]
-struct Config {
-    tiles: Option<Value>,
-    energy: Option<Value>,
-    #[serde(rename = "triggerTypes")]
-    trigger_types: Option<Value>,
-    #[serde(rename = "grassGrowChancePct")]
-    grass_grow_chance_pct: Option<Value>,
-    #[serde(rename = "herbivoreReproducePct")]
-    herbivore_reproduce_pct: Option<Value>,
-    #[serde(rename = "predatorReproducePct")]
-    predator_reproduce_pct: Option<Value>,
-    #[serde(rename = "starveTicks")]
-    starve_ticks: Option<Value>,
-}
-
 impl BehaviorWorld for PredatorPreyState {
     fn init(config: Value) -> Result<PredatorPreyState, String> {
-        let config: Config = serde_json::from_value(config).unwrap_or_default();
-        let has_tiles = config.tiles.as_ref().is_some_and(|value| value.is_array());
-        let mut state = PredatorPreyState {
-            tiles: norm_tiles(config.tiles.map(array_values).unwrap_or_default()),
-            energy: norm_energy(config.energy.map(array_values).unwrap_or_default()),
-            trigger_types: restore_trigger_types(parse_triggers(config.trigger_types)),
-            grass_grow_chance_pct: num(config.grass_grow_chance_pct, 45, 100),
-            herbivore_reproduce_pct: num(config.herbivore_reproduce_pct, 15, 100),
-            predator_reproduce_pct: num(config.predator_reproduce_pct, 8, 100),
-            starve_ticks: num(config.starve_ticks, 8, 32).max(1),
-        };
-        normalize(&mut state);
-        if !has_tiles {
-            starter(&mut state);
-        }
+        let mut state = from_config(&config);
         state.trigger_types = triggers(&state.tiles, &state.tiles, &[], &[]);
         Ok(state)
     }
 
     fn restore(data: Value) -> Result<PredatorPreyState, String> {
-        let config: Config = serde_json::from_value(data).unwrap_or_default();
-        let has_tiles = config.tiles.as_ref().is_some_and(|value| value.is_array());
-        let mut state = PredatorPreyState {
-            tiles: norm_tiles(config.tiles.map(array_values).unwrap_or_default()),
-            energy: norm_energy(config.energy.map(array_values).unwrap_or_default()),
-            trigger_types: restore_trigger_types(parse_triggers(config.trigger_types)),
-            grass_grow_chance_pct: num(config.grass_grow_chance_pct, 45, 100),
-            herbivore_reproduce_pct: num(config.herbivore_reproduce_pct, 15, 100),
-            predator_reproduce_pct: num(config.predator_reproduce_pct, 8, 100),
-            starve_ticks: num(config.starve_ticks, 8, 32).max(1),
-        };
-        normalize(&mut state);
-        if !has_tiles {
-            starter(&mut state);
-        }
+        let mut state = from_config(&data);
         state.trigger_types = state
             .tiles
             .iter()
@@ -106,18 +62,11 @@ impl BehaviorWorld for PredatorPreyState {
         Ok(state)
     }
 
-    fn save(state: &PredatorPreyState) -> Result<Value, String> {
-        let mut state = state.clone();
-        normalize(&mut state);
-        serde_json::to_value(state).map_err(|e| e.to_string())
-    }
-
     fn on_input(
         mut state: PredatorPreyState,
         input: DeviceInput,
         _context: &mut BehaviorContext,
     ) -> PredatorPreyState {
-        normalize(&mut state);
         let prev = state.tiles.clone();
         match input {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
@@ -216,14 +165,18 @@ impl BehaviorWorld for PredatorPreyState {
     }
 }
 
-fn normalize(s: &mut PredatorPreyState) {
-    s.tiles = norm_tiles(s.tiles.iter().map(|c| Value::from(*c)).collect());
-    s.energy = norm_energy(s.energy.iter().map(|e| Value::from(*e)).collect());
-    s.trigger_types = restore_trigger_types(Some(s.trigger_types.clone()));
-    s.grass_grow_chance_pct = s.grass_grow_chance_pct.min(100);
-    s.herbivore_reproduce_pct = s.herbivore_reproduce_pct.min(100);
-    s.predator_reproduce_pct = s.predator_reproduce_pct.min(100);
-    s.starve_ticks = s.starve_ticks.clamp(1, 32);
+/// The saved world, or the starter world when none is saved; an animal keeps at least one and at
+/// most Starve Ticks of energy, every other tile none.
+fn from_config(data: &Value) -> PredatorPreyState {
+    let mut s = PredatorPreyState {
+        tiles: norm_tiles(array_items(data, "tiles").unwrap_or_default()),
+        energy: norm_energy(array_items(data, "energy").unwrap_or_default()),
+        trigger_types: Vec::new(),
+        grass_grow_chance_pct: capped_field(data, "grassGrowChancePct", 45, 100),
+        herbivore_reproduce_pct: capped_field(data, "herbivoreReproducePct", 15, 100),
+        predator_reproduce_pct: capped_field(data, "predatorReproducePct", 8, 100),
+        starve_ticks: capped_field(data, "starveTicks", 8, 32).max(1),
+    };
     for i in 0..TILE_COUNT {
         if s.tiles[i] < HERBIVORE {
             s.energy[i] = 0
@@ -231,35 +184,22 @@ fn normalize(s: &mut PredatorPreyState) {
             s.energy[i] = s.energy[i].clamp(1, s.starve_ticks)
         }
     }
+    if array_items(data, "tiles").is_none() {
+        starter(&mut s);
+    }
+    s
 }
-fn num(v: Option<Value>, d: u8, m: u8) -> u8 {
-    v.and_then(|v| v.as_u64())
-        .map(|v| v.min(m.into()) as u8)
-        .unwrap_or(d)
-}
-fn array_values(value: Value) -> Vec<Value> {
-    value.as_array().cloned().unwrap_or_default()
-}
-fn parse_triggers(value: Option<Value>) -> Option<Vec<TileTriggerType>> {
-    value.and_then(|value| {
-        value
-            .as_array()?
-            .iter()
-            .map(|value| serde_json::from_value(value.clone()).ok())
-            .collect()
-    })
-}
-fn norm_tiles(v: Vec<Value>) -> Vec<u8> {
+fn norm_tiles(v: &[Value]) -> Vec<u8> {
     let mut o = v
-        .into_iter()
+        .iter()
         .map(|v| v.as_u64().unwrap_or(0).min(3) as u8)
         .collect::<Vec<_>>();
     o.resize(TILE_COUNT, EMPTY);
     o
 }
-fn norm_energy(v: Vec<Value>) -> Vec<u8> {
+fn norm_energy(v: &[Value]) -> Vec<u8> {
     let mut o = v
-        .into_iter()
+        .iter()
         .map(|v| v.as_u64().unwrap_or(0).min(u8::MAX.into()) as u8)
         .collect::<Vec<_>>();
     o.resize(TILE_COUNT, 0);

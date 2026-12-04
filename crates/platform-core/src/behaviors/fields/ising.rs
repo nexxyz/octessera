@@ -5,7 +5,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::lit_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::{Rng, RngCore};
@@ -79,42 +79,20 @@ pub struct IsingState {
     pub tick_counter: u64,
 }
 
-#[derive(Default, Deserialize)]
-struct Config {
-    spins: Option<Vec<Value>>,
-    #[serde(rename = "fieldSign")]
-    field_sign: Option<Value>,
-    #[serde(rename = "triggerTypes")]
-    trigger_types: Option<Vec<TileTriggerType>>,
-    #[serde(rename = "temperaturePct")]
-    temperature_pct: Option<Value>,
-    #[serde(rename = "fieldStrengthPct")]
-    field_strength_pct: Option<Value>,
-    #[serde(rename = "noisePct")]
-    noise_pct: Option<Value>,
-}
-
 impl BehaviorWorld for IsingState {
     fn init(config: Value) -> Result<IsingState, String> {
-        let mut s = from_config(config);
+        let mut s = from_config(&config);
         s.trigger_types = triggers(&s.spins, &s.spins);
         Ok(s)
     }
 
     fn restore(data: Value) -> Result<IsingState, String> {
-        let mut s = from_config(data);
+        let mut s = from_config(&data);
         s.trigger_types = triggers(&s.spins, &s.spins);
         Ok(s)
     }
 
-    fn save(state: &IsingState) -> Result<Value, String> {
-        let mut s = state.clone();
-        normalize(&mut s);
-        serde_json::to_value(s).map_err(|e| e.to_string())
-    }
-
     fn on_input(mut state: IsingState, input: DeviceInput, _: &mut BehaviorContext) -> IsingState {
-        normalize(&mut state);
         let prev = state.spins.clone();
         match input {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
@@ -147,7 +125,6 @@ impl BehaviorWorld for IsingState {
     }
 
     fn on_tick(mut state: IsingState, _: &mut BehaviorContext) -> IsingState {
-        normalize(&mut state);
         let prev = state.spins.clone();
         let mut next = prev.clone();
         let heat_bonus = if state.heat_ticks > 0 { 35 } else { 0 };
@@ -209,31 +186,20 @@ impl BehaviorWorld for IsingState {
     }
 }
 
-fn from_config(v: Value) -> IsingState {
-    let c: Config = serde_json::from_value(v).unwrap_or_default();
-    let mut s = IsingState {
-        spins: norm_spins(c.spins),
-        field_sign: sign(c.field_sign, 1),
+fn from_config(data: &Value) -> IsingState {
+    IsingState {
+        spins: norm_spins(array_items(data, "spins").unwrap_or_default()),
+        field_sign: sign(field(data, "fieldSign"), 1),
         heat_ticks: 0,
-        trigger_types: restore_trigger_types(c.trigger_types),
-        temperature_pct: num(c.temperature_pct, 24),
-        field_strength_pct: num(c.field_strength_pct, 5),
-        noise_pct: num(c.noise_pct, 8),
+        trigger_types: Vec::new(),
+        temperature_pct: capped_field(data, "temperaturePct", 24, 100),
+        field_strength_pct: capped_field(data, "fieldStrengthPct", 5, 100),
+        noise_pct: capped_field(data, "noisePct", 8, 100),
         tick_counter: 0,
-    };
-    normalize(&mut s);
-    s
+    }
 }
-fn normalize(s: &mut IsingState) {
-    s.spins = norm_spins(Some(s.spins.iter().map(|v| Value::from(*v)).collect()));
-    s.field_sign = if s.field_sign < 0 { -1 } else { 1 };
-    s.trigger_types = restore_trigger_types(Some(s.trigger_types.clone()));
-    s.temperature_pct = s.temperature_pct.min(100);
-    s.field_strength_pct = s.field_strength_pct.min(100);
-    s.noise_pct = s.noise_pct.min(100)
-}
-fn norm_spins(v: Option<Vec<Value>>) -> Vec<i8> {
-    let source = v.unwrap_or_default();
+
+fn norm_spins(source: &[Value]) -> Vec<i8> {
     let mut out = Vec::with_capacity(TILE_COUNT);
     for i in 0..TILE_COUNT {
         let x = i % GRID_WIDTH;
@@ -252,12 +218,8 @@ fn norm_spins(v: Option<Vec<Value>>) -> Vec<i8> {
     }
     out
 }
-fn num(v: Option<Value>, d: u8) -> u8 {
-    v.and_then(|v| v.as_u64())
-        .map(|v| v.min(100) as u8)
-        .unwrap_or(d)
-}
-fn sign(v: Option<Value>, d: i8) -> i8 {
+
+fn sign(v: Option<&Value>, d: i8) -> i8 {
     v.and_then(|v| v.as_i64())
         .map(|v| if v < 0 { -1 } else { 1 })
         .unwrap_or(d)

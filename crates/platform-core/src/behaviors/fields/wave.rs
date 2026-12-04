@@ -5,7 +5,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::grid_transitions::{activate_tiles, lit_trigger_types};
-use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{
     cardinal_tiles, grid_index, offset_tile, CARDINAL_OFFSETS, GRID_HEIGHT, GRID_WIDTH,
@@ -37,31 +37,13 @@ pub struct WaveState {
     pub tick_counter: u64,
 }
 
-#[derive(Default, Deserialize)]
-struct Config {
-    displacement: Option<Vec<Value>>,
-    velocity: Option<Vec<Value>>,
-    #[serde(rename = "triggerTypes")]
-    trigger_types: Option<Vec<TileTriggerType>>,
-    #[serde(rename = "dampingPct")]
-    damping_pct: Option<Value>,
-    #[serde(rename = "tensionPct")]
-    tension_pct: Option<Value>,
-    #[serde(rename = "impulseStrength")]
-    impulse_strength: Option<Value>,
-    #[serde(rename = "autoImpulseInterval")]
-    auto_impulse_interval: Option<Value>,
-    #[serde(rename = "spawnStep")]
-    spawn_step: Option<Value>,
-}
-
 impl BehaviorWorld for WaveState {
     fn init(config: Value) -> Result<WaveState, String> {
         let seed_default = config
             .as_object()
             .map(|object| !object.contains_key("displacement") && !object.contains_key("velocity"))
             .unwrap_or(true);
-        let mut state = state_from_config(config);
+        let mut state = state_from_config(&config);
         if seed_default
             && state.displacement.iter().all(|value| *value == 0)
             && state.velocity.iter().all(|value| *value == 0)
@@ -73,15 +55,9 @@ impl BehaviorWorld for WaveState {
     }
 
     fn restore(data: Value) -> Result<WaveState, String> {
-        let mut state = state_from_config(data);
+        let mut state = state_from_config(&data);
         state.trigger_types = triggers(&state.displacement, &state.displacement, &[]);
         Ok(state)
-    }
-
-    fn save(state: &WaveState) -> Result<Value, String> {
-        let mut state = state.clone();
-        normalize(&mut state);
-        serde_json::to_value(state).map_err(|error| error.to_string())
     }
 
     fn on_input(
@@ -89,7 +65,6 @@ impl BehaviorWorld for WaveState {
         input: DeviceInput,
         _context: &mut BehaviorContext,
     ) -> WaveState {
-        normalize(&mut state);
         let previous = state.displacement.clone();
         let forced = match input {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
@@ -111,7 +86,6 @@ impl BehaviorWorld for WaveState {
     }
 
     fn on_tick(mut state: WaveState, _context: &mut BehaviorContext) -> WaveState {
-        normalize(&mut state);
         let previous = state.displacement.clone();
         let mut next_displacement = state.displacement.clone();
         let mut next_velocity = state.velocity.clone();
@@ -180,49 +154,23 @@ impl BehaviorWorld for WaveState {
     }
 }
 
-fn state_from_config(config: Value) -> WaveState {
-    let config: Config = serde_json::from_value(config).unwrap_or_default();
-    let mut state = WaveState {
-        displacement: normalize_values(config.displacement.unwrap_or_default()),
-        velocity: normalize_values(config.velocity.unwrap_or_default()),
-        trigger_types: restore_trigger_types(config.trigger_types),
-        damping_pct: number(config.damping_pct, 4, 100),
-        tension_pct: number(config.tension_pct, 25, 100),
-        impulse_strength: i16::from(number(config.impulse_strength, 80, 127).max(1)),
-        auto_impulse_interval: number(config.auto_impulse_interval, 4, 64),
-        spawn_step: number(config.spawn_step, 3, 63),
+fn state_from_config(config: &Value) -> WaveState {
+    WaveState {
+        displacement: normalize_values(array_items(config, "displacement").unwrap_or_default()),
+        velocity: normalize_values(array_items(config, "velocity").unwrap_or_default()),
+        trigger_types: Vec::new(),
+        damping_pct: capped_field(config, "dampingPct", 4, 100),
+        tension_pct: capped_field(config, "tensionPct", 25, 100),
+        impulse_strength: i16::from(capped_field(config, "impulseStrength", 80, 127).max(1)),
+        auto_impulse_interval: capped_field(config, "autoImpulseInterval", 4, 64),
+        spawn_step: capped_field(config, "spawnStep", 3, 63),
         tick_counter: 0,
-    };
-    normalize(&mut state);
-    state
+    }
 }
 
-fn normalize(state: &mut WaveState) {
-    state.displacement = normalize_values(
-        state
-            .displacement
-            .iter()
-            .map(|value| Value::from(*value))
-            .collect(),
-    );
-    state.velocity = normalize_values(
-        state
-            .velocity
-            .iter()
-            .map(|value| Value::from(*value))
-            .collect(),
-    );
-    state.trigger_types = restore_trigger_types(Some(state.trigger_types.clone()));
-    state.damping_pct = state.damping_pct.min(100);
-    state.tension_pct = state.tension_pct.min(100);
-    state.impulse_strength = state.impulse_strength.clamp(1, 127);
-    state.auto_impulse_interval = state.auto_impulse_interval.min(64);
-    state.spawn_step = state.spawn_step.min(63);
-}
-
-fn normalize_values(values: Vec<Value>) -> Vec<i16> {
+fn normalize_values(values: &[Value]) -> Vec<i16> {
     let mut normalized = values
-        .into_iter()
+        .iter()
         .map(|value| {
             value
                 .as_i64()
@@ -232,13 +180,6 @@ fn normalize_values(values: Vec<Value>) -> Vec<i16> {
         .collect::<Vec<_>>();
     normalized.resize(TILE_COUNT, 0);
     normalized
-}
-
-fn number(value: Option<Value>, default: u8, max: u8) -> u8 {
-    value
-        .and_then(|value| value.as_u64())
-        .map(|value| value.min(u64::from(max)) as u8)
-        .unwrap_or(default)
 }
 
 /// Impulse Strength 1 reaches the visible threshold and 127 the full swing, so every strength

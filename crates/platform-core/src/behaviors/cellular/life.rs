@@ -213,12 +213,6 @@ impl BehaviorWorld for LifeState {
         ]
     }
 
-    fn save(state: &LifeState) -> Result<Value, String> {
-        let mut state = state.clone();
-        normalize(&mut state);
-        serde_json::to_value(state).map_err(|error| error.to_string())
-    }
-
     fn restore(data: Value) -> Result<LifeState, String> {
         Ok(from_value(&data))
     }
@@ -265,38 +259,23 @@ fn from_value(data: &Value) -> LifeState {
             seed_blinker(&mut cells);
             cells
         });
-    let mut state = LifeState {
+    LifeState {
         width: GRID_WIDTH,
         height: GRID_HEIGHT,
         cells,
         generation: 0,
-        random_cells_per_tick: number_field(data, "randomCellsPerTick", 0, 0, 20),
-        random_tick_interval: number_field(data, "randomTickInterval", 1, 1, 20),
-        glider_spawn_interval: number_field(data, "gliderSpawnInterval", 0, 0, 20),
-        spawn_step: number_field(data, "spawnStep", 0, 0, 63),
+        random_cells_per_tick: number_field(data, "randomCellsPerTick", 0, 0, 20) as usize,
+        random_tick_interval: number_field(data, "randomTickInterval", 1, 1, 20) as usize,
+        glider_spawn_interval: number_field(data, "gliderSpawnInterval", 0, 0, 20) as usize,
+        spawn_step: number_field(data, "spawnStep", 0, 0, 63) as usize,
         tick_counter: 0,
         trigger_types: restore_trigger_values(array_field(data, "triggerTypes")),
-    };
-    normalize(&mut state);
-    state
+    }
 }
 
-fn normalize(state: &mut LifeState) {
-    state.width = GRID_WIDTH;
-    state.height = GRID_HEIGHT;
-    state.cells.resize(TILE_COUNT, false);
-    state
-        .trigger_types
-        .resize(TILE_COUNT, TileTriggerType::None);
-    state.random_cells_per_tick = state.random_cells_per_tick.clamp(0, 20);
-    state.random_tick_interval = state.random_tick_interval.clamp(1, 20);
-    state.glider_spawn_interval = state.glider_spawn_interval.clamp(0, 20);
-    state.spawn_step = state.spawn_step.clamp(0, 63);
-}
-
-fn normalize_cells(cells: Vec<Value>) -> Vec<bool> {
+fn normalize_cells(cells: &[Value]) -> Vec<bool> {
     let mut cells = cells
-        .into_iter()
+        .iter()
         .map(|cell| cell.as_bool().unwrap_or(false))
         .collect::<Vec<_>>();
     cells.resize(TILE_COUNT, false);

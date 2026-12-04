@@ -6,7 +6,7 @@ use crate::behavior_random::tile_roll_pct;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::grid_transitions::{activate_tiles, lit_trigger_types};
-use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{cardinal_tiles, grid_index, offset_tile, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
@@ -37,26 +37,9 @@ pub struct VinesState {
     pub tick_counter: u64,
 }
 
-#[derive(Default, Deserialize)]
-struct Config {
-    tiles: Option<Vec<Value>>,
-    energy: Option<Vec<Value>>,
-    ages: Option<Vec<Value>>,
-    #[serde(rename = "triggerTypes")]
-    trigger_types: Option<Vec<TileTriggerType>>,
-    #[serde(rename = "growthPct")]
-    growth_pct: Option<Value>,
-    #[serde(rename = "branchPct")]
-    branch_pct: Option<Value>,
-    #[serde(rename = "pruneAge")]
-    prune_age: Option<Value>,
-    #[serde(rename = "lightBiasPct")]
-    light_bias_pct: Option<Value>,
-}
-
 impl BehaviorWorld for VinesState {
     fn init(config: Value) -> Result<VinesState, String> {
-        let mut s = from_config(config);
+        let mut s = from_config(&config);
         if s.tiles.iter().all(|tile| *tile == EMPTY) {
             for (x, y) in [(3, 0), (4, 0), (3, 1)] {
                 let index = grid_index(x, y);
@@ -68,19 +51,12 @@ impl BehaviorWorld for VinesState {
     }
 
     fn restore(data: Value) -> Result<VinesState, String> {
-        let mut s = from_config(data);
+        let mut s = from_config(&data);
         s.trigger_types = triggers(&s.tiles, &s.tiles);
         Ok(s)
     }
 
-    fn save(state: &VinesState) -> Result<Value, String> {
-        let mut s = state.clone();
-        normalize(&mut s);
-        serde_json::to_value(s).map_err(|e| e.to_string())
-    }
-
     fn on_input(mut state: VinesState, input: DeviceInput, _: &mut BehaviorContext) -> VinesState {
-        normalize(&mut state);
         let prev = state.tiles.clone();
         let mut forced = Vec::new();
         match input {
@@ -106,7 +82,6 @@ impl BehaviorWorld for VinesState {
     }
 
     fn on_tick(mut state: VinesState, _: &mut BehaviorContext) -> VinesState {
-        normalize(&mut state);
         let prev = state.tiles.clone();
         let prev_energy = state.energy.clone();
         let prev_ages = state.ages.clone();
@@ -205,58 +180,30 @@ impl BehaviorWorld for VinesState {
     }
 }
 
-fn from_config(v: Value) -> VinesState {
-    let c: Config = serde_json::from_value(v).unwrap_or_default();
-    let mut s = VinesState {
-        tiles: norm(c.tiles, 0, 3),
-        energy: norm(c.energy, 0, 255),
-        ages: norm(c.ages, 0, 255),
-        trigger_types: restore_trigger_types(c.trigger_types),
-        growth_pct: num(c.growth_pct, 55, 100),
-        branch_pct: num(c.branch_pct, 18, 100),
-        prune_age: num(c.prune_age, 24, 64).max(1),
-        light_bias_pct: num(c.light_bias_pct, 50, 100),
+fn from_config(v: &Value) -> VinesState {
+    VinesState {
+        tiles: norm(array_items(v, "tiles"), 0, 3),
+        energy: norm(array_items(v, "energy"), 0, 255),
+        ages: norm(array_items(v, "ages"), 0, 255),
+        trigger_types: Vec::new(),
+        growth_pct: capped_field(v, "growthPct", 55, 100),
+        branch_pct: capped_field(v, "branchPct", 18, 100),
+        prune_age: capped_field(v, "pruneAge", 24, 64).max(1),
+        light_bias_pct: capped_field(v, "lightBiasPct", 50, 100),
         tick_counter: 0,
-    };
-    normalize(&mut s);
-    s
+    }
 }
-fn normalize(s: &mut VinesState) {
-    s.tiles = norm(
-        Some(s.tiles.iter().map(|v| Value::from(*v)).collect()),
-        0,
-        3,
-    );
-    s.energy = norm(
-        Some(s.energy.iter().map(|v| Value::from(*v)).collect()),
-        0,
-        255,
-    );
-    s.ages = norm(
-        Some(s.ages.iter().map(|v| Value::from(*v)).collect()),
-        0,
-        255,
-    );
-    s.trigger_types = restore_trigger_types(Some(s.trigger_types.clone()));
-    s.growth_pct = s.growth_pct.min(100);
-    s.branch_pct = s.branch_pct.min(100);
-    s.prune_age = s.prune_age.clamp(1, 64);
-    s.light_bias_pct = s.light_bias_pct.min(100)
-}
-fn norm(v: Option<Vec<Value>>, d: u8, max: u8) -> Vec<u8> {
+
+fn norm(v: Option<&[Value]>, d: u8, max: u8) -> Vec<u8> {
     let mut o = v
         .unwrap_or_default()
-        .into_iter()
+        .iter()
         .map(|v| v.as_u64().unwrap_or(u64::from(d)).min(u64::from(max)) as u8)
         .collect::<Vec<_>>();
     o.resize(TILE_COUNT, d);
     o
 }
-fn num(v: Option<Value>, d: u8, max: u8) -> u8 {
-    v.and_then(|v| v.as_u64())
-        .map(|v| v.min(max.into()) as u8)
-        .unwrap_or(d)
-}
+
 fn plant_seeds(s: &mut VinesState, forced: &mut Vec<usize>) {
     for (x, y) in [(3, 0), (4, 0), (3, 1)] {
         let index = grid_index(x, y);

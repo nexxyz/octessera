@@ -4,6 +4,7 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
+use crate::behaviors::native_impl::state_codec::{array_items, number_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, offset_tile, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
@@ -66,18 +67,11 @@ impl BehaviorWorld for TwinkleState {
         Ok(state)
     }
 
-    fn save(state: &TwinkleState) -> Result<Value, String> {
-        let mut state = state.clone();
-        let _ = normalize(&mut state);
-        serde_json::to_value(state).map_err(|error| error.to_string())
-    }
-
     fn on_input(
         mut state: TwinkleState,
         input: DeviceInput,
         _context: &mut BehaviorContext,
     ) -> TwinkleState {
-        let _ = normalize(&mut state);
         match input {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
                 let previous = state.tiles.clone();
@@ -176,13 +170,10 @@ impl BehaviorWorld for TwinkleState {
 }
 
 fn state_from_value(value: &Value) -> (TwinkleState, bool, Vec<usize>) {
-    let has_tiles = value
-        .as_object()
-        .and_then(|object| object.get("tiles"))
-        .is_some_and(Value::is_array);
-    let state = TwinkleState {
-        tiles: normalize_tiles(array_field(value, "tiles")),
-        ages: normalize_ages(array_field(value, "ages")),
+    let has_tiles = array_items(value, "tiles").is_some();
+    let mut state = TwinkleState {
+        tiles: normalize_tiles(array_items(value, "tiles")),
+        ages: normalize_ages(array_items(value, "ages")),
         trigger_types: vec![TileTriggerType::None; TILE_COUNT],
         density: number_field(value, "density", u64::from(DEFAULT_DENSITY), 1, 5) as u8,
         birth_chance_pct: number_field(
@@ -216,43 +207,13 @@ fn state_from_value(value: &Value) -> (TwinkleState, bool, Vec<usize>) {
         ) as u16,
         rng_counter: number_field(value, "rngCounter", 0, 0, u64::MAX),
     };
-    let mut state = state;
-    let removed = normalize(&mut state);
+    let removed = drop_stars_over_density(&mut state);
     (state, has_tiles, removed)
 }
 
-fn field<'a>(value: &'a Value, key: &str) -> Option<&'a Value> {
-    value.as_object().and_then(|object| object.get(key))
-}
-
-fn array_field(value: &Value, key: &str) -> Option<Vec<Value>> {
-    field(value, key).and_then(|value| value.as_array().cloned())
-}
-
-fn number_field(value: &Value, key: &str, default: u64, min: u64, max: u64) -> u64 {
-    let Some(value) = field(value, key) else {
-        return default;
-    };
-    if let Some(value) = value.as_i64() {
-        return if value < 0 {
-            min
-        } else {
-            (value as u64).clamp(min, max)
-        };
-    }
-    value
-        .as_u64()
-        .map(|value| value.clamp(min, max))
-        .unwrap_or(default)
-}
-
-fn normalize(state: &mut TwinkleState) -> Vec<usize> {
-    state.density = state.density.clamp(1, 5);
-    state.birth_chance_pct = state.birth_chance_pct.min(100);
-    state.fade_chance_pct = state.fade_chance_pct.min(100);
-    state.star_life = state.star_life.clamp(1, 32);
-    state.cluster_bias_pct = state.cluster_bias_pct.min(100);
-    normalize_vectors(state);
+/// Darkens every star past the first `density`, and clears the age of every dark tile; returns the
+/// tiles it darkened.
+fn drop_stars_over_density(state: &mut TwinkleState) -> Vec<usize> {
     let mut active = 0;
     let mut removed = Vec::new();
     for index in 0..TILE_COUNT {
@@ -271,28 +232,20 @@ fn normalize(state: &mut TwinkleState) -> Vec<usize> {
     removed
 }
 
-fn normalize_vectors(state: &mut TwinkleState) {
-    state.tiles.resize(TILE_COUNT, false);
-    state.ages.resize(TILE_COUNT, 0);
-    state
-        .trigger_types
-        .resize(TILE_COUNT, TileTriggerType::None);
-}
-
-fn normalize_tiles(values: Option<Vec<Value>>) -> Vec<bool> {
+fn normalize_tiles(values: Option<&[Value]>) -> Vec<bool> {
     let mut tiles = values
         .unwrap_or_default()
-        .into_iter()
+        .iter()
         .map(|value| value.as_bool().unwrap_or(false))
         .collect::<Vec<_>>();
     tiles.resize(TILE_COUNT, false);
     tiles
 }
 
-fn normalize_ages(values: Option<Vec<Value>>) -> Vec<u8> {
+fn normalize_ages(values: Option<&[Value]>) -> Vec<u8> {
     let mut ages = values
         .unwrap_or_default()
-        .into_iter()
+        .iter()
         .map(|value| {
             value
                 .as_i64()

@@ -6,7 +6,7 @@ use crate::behavior_random::tile_hash as hash;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::activate_tiles;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, offset_tile, surrounding_tiles, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
@@ -44,29 +44,11 @@ pub struct CracksState {
     pub shatter_threshold: u8,
 }
 
-#[derive(Default, Deserialize)]
-struct Config {
-    tiles: Option<Vec<Value>>,
-    stress: Option<Vec<Value>>,
-    #[serde(rename = "pendingShatter")]
-    pending_shatter: Option<Value>,
-    #[serde(rename = "triggerTypes")]
-    trigger_types: Option<Vec<TileTriggerType>>,
-    #[serde(rename = "stressPct")]
-    stress_pct: Option<Value>,
-    #[serde(rename = "branchPct")]
-    branch_pct: Option<Value>,
-    #[serde(rename = "propagationPct")]
-    propagation_pct: Option<Value>,
-    #[serde(rename = "shatterThreshold")]
-    shatter_threshold: Option<Value>,
-}
-
 impl BehaviorWorld for CracksState {
     fn init(config: Value) -> Result<CracksState, String> {
         let seed_default =
             matches!(&config, Value::Null) || config.as_object().is_some_and(|o| o.is_empty());
-        let mut s = from_config(config);
+        let mut s = from_config(&config);
         if seed_default && visible_tiles(&s.tiles, &s.stress).iter().all(|tile| !*tile) {
             impact(&mut s, GRID_WIDTH / 2, GRID_HEIGHT / 2);
         }
@@ -75,15 +57,9 @@ impl BehaviorWorld for CracksState {
     }
 
     fn restore(data: Value) -> Result<CracksState, String> {
-        let mut s = from_config(data);
+        let mut s = from_config(&data);
         s.trigger_types = triggers(&s.tiles, &s.stress, &s.tiles, &s.stress, &[]);
         Ok(s)
-    }
-
-    fn save(state: &CracksState) -> Result<Value, String> {
-        let mut s = state.clone();
-        normalize(&mut s);
-        serde_json::to_value(s).map_err(|e| e.to_string())
     }
 
     fn on_input(
@@ -91,7 +67,6 @@ impl BehaviorWorld for CracksState {
         input: DeviceInput,
         _: &mut BehaviorContext,
     ) -> CracksState {
-        normalize(&mut state);
         let pc = state.tiles.clone();
         let ps = state.stress.clone();
         let forced = match input {
@@ -116,7 +91,6 @@ impl BehaviorWorld for CracksState {
     }
 
     fn on_tick(mut state: CracksState, _: &mut BehaviorContext) -> CracksState {
-        normalize(&mut state);
         let pc = state.tiles.clone();
         let ps = state.stress.clone();
         let mut forced = Vec::new();
@@ -233,55 +207,39 @@ impl BehaviorWorld for CracksState {
     }
 }
 
-fn from_config(v: Value) -> CracksState {
-    let c: Config = serde_json::from_value(v).unwrap_or_default();
-    let mut s = CracksState {
-        tiles: norm_tiles(c.tiles.unwrap_or_default()),
-        stress: norm_u8(c.stress.unwrap_or_default()),
-        pending_shatter: c
-            .pending_shatter
-            .and_then(|value| value.as_bool())
+fn from_config(v: &Value) -> CracksState {
+    CracksState {
+        tiles: norm_tiles(array_items(v, "tiles").unwrap_or_default()),
+        stress: norm_u8(array_items(v, "stress").unwrap_or_default()),
+        pending_shatter: field(v, "pendingShatter")
+            .and_then(Value::as_bool)
             .unwrap_or(false),
         tick_counter: 0,
-        trigger_types: restore_trigger_types(c.trigger_types),
-        stress_pct: num(c.stress_pct, 20, 100),
-        branch_pct: num(c.branch_pct, 18, 100),
-        propagation_pct: num(c.propagation_pct, 100, 100),
-        shatter_threshold: num(c.shatter_threshold, 24, 64).max(1),
-    };
-    normalize(&mut s);
-    s
+        trigger_types: Vec::new(),
+        stress_pct: capped_field(v, "stressPct", 20, 100),
+        branch_pct: capped_field(v, "branchPct", 18, 100),
+        propagation_pct: capped_field(v, "propagationPct", 100, 100),
+        shatter_threshold: capped_field(v, "shatterThreshold", 24, 64).max(1),
+    }
 }
-fn normalize(s: &mut CracksState) {
-    s.tiles = norm_tiles(s.tiles.iter().map(|v| Value::from(*v)).collect());
-    s.stress = norm_u8(s.stress.iter().map(|v| Value::from(*v)).collect());
-    s.trigger_types = restore_trigger_types(Some(s.trigger_types.clone()));
-    s.stress_pct = s.stress_pct.min(100);
-    s.branch_pct = s.branch_pct.min(100);
-    s.propagation_pct = s.propagation_pct.min(100);
-    s.shatter_threshold = s.shatter_threshold.clamp(1, 64)
-}
-fn norm_tiles(v: Vec<Value>) -> Vec<u8> {
+
+fn norm_tiles(v: &[Value]) -> Vec<u8> {
     let mut o = v
-        .into_iter()
+        .iter()
         .map(|v| v.as_u64().unwrap_or(0).min(3) as u8)
         .collect::<Vec<_>>();
     o.resize(TILE_COUNT, CLEAR);
     o
 }
-fn norm_u8(v: Vec<Value>) -> Vec<u8> {
+fn norm_u8(v: &[Value]) -> Vec<u8> {
     let mut o = v
-        .into_iter()
+        .iter()
         .map(|v| v.as_u64().unwrap_or(0).min(255) as u8)
         .collect::<Vec<_>>();
     o.resize(TILE_COUNT, 0);
     o
 }
-fn num(v: Option<Value>, d: u8, max: u8) -> u8 {
-    v.and_then(|v| v.as_u64())
-        .map(|v| v.min(max.into()) as u8)
-        .unwrap_or(d)
-}
+
 fn impact(s: &mut CracksState, x: usize, y: usize) -> Vec<usize> {
     let idx = grid_index(x, y);
     s.tiles[idx] = TIP;

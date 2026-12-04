@@ -10,7 +10,7 @@ pub(super) const WORLD_MAX_Y: i16 = (GRID_HEIGHT as i16 - 1) * UNIT + 15;
 
 /// One coordinate or velocity per particle slot, each clamped, missing slots at `default`.
 pub(super) fn particle_axis(
-    values: Option<Vec<Value>>,
+    values: Option<&[Value]>,
     default: i16,
     min: i16,
     max: i16,
@@ -18,7 +18,7 @@ pub(super) fn particle_axis(
 ) -> Vec<i16> {
     let mut axis = values
         .unwrap_or_default()
-        .into_iter()
+        .iter()
         .map(|value| {
             value
                 .as_i64()

@@ -6,7 +6,7 @@ use crate::behavior_random::{dithered_pct, tile_roll_pct};
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::level_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
@@ -42,29 +42,9 @@ pub struct LavaLampState {
     #[serde(rename = "lastMergeCount", skip_serializing, skip_deserializing)]
     pub last_merge_count: u8,
 }
-#[derive(Default, Deserialize)]
-struct Config {
-    x: Option<Vec<Value>>,
-    y: Option<Vec<Value>>,
-    vx: Option<Vec<Value>>,
-    vy: Option<Vec<Value>>,
-    radius: Option<Vec<Value>>,
-    #[serde(rename = "activeCount")]
-    active_count: Option<Value>,
-    #[serde(rename = "triggerTypes")]
-    trigger_types: Option<Vec<TileTriggerType>>,
-    #[serde(rename = "blobCount")]
-    blob_count: Option<Value>,
-    #[serde(rename = "viscosityPct")]
-    viscosity_pct: Option<Value>,
-    #[serde(rename = "heatPct")]
-    heat_pct: Option<Value>,
-    #[serde(rename = "mergePct")]
-    merge_pct: Option<Value>,
-}
 impl BehaviorWorld for LavaLampState {
     fn init(config: Value) -> Result<LavaLampState, String> {
-        let mut s = from_config(config);
+        let mut s = from_config(&config);
         let f = field(&s);
         s.trigger_types = triggers(&f, &f, &[]);
         Ok(s)
@@ -74,18 +54,11 @@ impl BehaviorWorld for LavaLampState {
         LavaLampState::init(data)
     }
 
-    fn save(state: &LavaLampState) -> Result<Value, String> {
-        let mut s = state.clone();
-        normalize(&mut s);
-        serde_json::to_value(s).map_err(|e| e.to_string())
-    }
-
     fn on_input(
         mut s: LavaLampState,
         input: DeviceInput,
         _: &mut BehaviorContext,
     ) -> LavaLampState {
-        normalize(&mut s);
         let prev = field(&s);
         let mut forced = Vec::new();
         match input {
@@ -130,7 +103,6 @@ impl BehaviorWorld for LavaLampState {
     }
 
     fn on_tick(mut s: LavaLampState, _: &mut BehaviorContext) -> LavaLampState {
-        normalize(&mut s);
         let prev = field(&s);
         let mut forced = Vec::new();
         for i in 0..usize::from(s.active_count) {
@@ -189,21 +161,18 @@ impl BehaviorWorld for LavaLampState {
         state.tick_counter = 0;
     }
 }
-fn from_config(v: Value) -> LavaLampState {
-    let c: Config = serde_json::from_value(v).unwrap_or_default();
+fn from_config(v: &Value) -> LavaLampState {
     let mut s = defaults();
-    s.x = norm_pos(c.x, &s.x);
-    s.y = norm_pos(c.y, &s.y);
-    s.vx = norm_vel(c.vx, &s.vx);
-    s.vy = norm_vel(c.vy, &s.vy);
-    s.radius = norm_r(c.radius, &s.radius);
-    s.blob_count = num(c.blob_count, 4, 8).max(1);
-    s.active_count = num(c.active_count, s.blob_count, 8).max(1);
-    s.trigger_types = restore_trigger_types(c.trigger_types);
-    s.viscosity_pct = num(c.viscosity_pct, 30, 100);
-    s.heat_pct = num(c.heat_pct, 45, 100);
-    s.merge_pct = num(c.merge_pct, 25, 100);
-    normalize(&mut s);
+    s.x = norm_pos(array_items(v, "x"), &s.x);
+    s.y = norm_pos(array_items(v, "y"), &s.y);
+    s.vx = norm_vel(array_items(v, "vx"), &s.vx);
+    s.vy = norm_vel(array_items(v, "vy"), &s.vy);
+    s.radius = norm_r(array_items(v, "radius"), &s.radius);
+    s.blob_count = capped_field(v, "blobCount", 4, 8).max(1);
+    s.active_count = capped_field(v, "activeCount", s.blob_count, 8).max(1);
+    s.viscosity_pct = capped_field(v, "viscosityPct", 30, 100);
+    s.heat_pct = capped_field(v, "heatPct", 45, 100);
+    s.merge_pct = capped_field(v, "mergePct", 25, 100);
     s
 }
 fn defaults() -> LavaLampState {
@@ -227,38 +196,11 @@ fn defaults() -> LavaLampState {
     reset(&mut s, &mut f);
     s
 }
-fn normalize(s: &mut LavaLampState) {
-    s.x = norm_pos(
-        Some(s.x.iter().map(|v| Value::from(*v)).collect()),
-        &defaults().x,
-    );
-    s.y = norm_pos(
-        Some(s.y.iter().map(|v| Value::from(*v)).collect()),
-        &defaults().y,
-    );
-    s.vx = norm_vel(
-        Some(s.vx.iter().map(|v| Value::from(*v)).collect()),
-        &defaults().vx,
-    );
-    s.vy = norm_vel(
-        Some(s.vy.iter().map(|v| Value::from(*v)).collect()),
-        &defaults().vy,
-    );
-    s.radius = norm_r(
-        Some(s.radius.iter().map(|v| Value::from(*v)).collect()),
-        &defaults().radius,
-    );
-    s.active_count = s.active_count.clamp(1, 8);
-    s.blob_count = s.blob_count.clamp(1, 8);
-    s.viscosity_pct = s.viscosity_pct.min(100);
-    s.heat_pct = s.heat_pct.min(100);
-    s.merge_pct = s.merge_pct.min(100);
-    s.trigger_types = restore_trigger_types(Some(s.trigger_types.clone()))
-}
-fn norm_pos(v: Option<Vec<Value>>, d: &[i16]) -> Vec<i16> {
+
+fn norm_pos(v: Option<&[Value]>, d: &[i16]) -> Vec<i16> {
     let mut o = v
         .unwrap_or_default()
-        .into_iter()
+        .iter()
         .map(|v| v.as_i64().unwrap_or(0).clamp(0, i64::from(MAX_POS)) as i16)
         .collect::<Vec<_>>();
     if o.is_empty() {
@@ -268,10 +210,10 @@ fn norm_pos(v: Option<Vec<Value>>, d: &[i16]) -> Vec<i16> {
     o.truncate(BLOBS);
     o
 }
-fn norm_vel(v: Option<Vec<Value>>, d: &[i16]) -> Vec<i16> {
+fn norm_vel(v: Option<&[Value]>, d: &[i16]) -> Vec<i16> {
     let mut o = v
         .unwrap_or_default()
-        .into_iter()
+        .iter()
         .map(|v| v.as_i64().unwrap_or(0).clamp(-12, 12) as i16)
         .collect::<Vec<_>>();
     if o.is_empty() {
@@ -281,10 +223,10 @@ fn norm_vel(v: Option<Vec<Value>>, d: &[i16]) -> Vec<i16> {
     o.truncate(BLOBS);
     o
 }
-fn norm_r(v: Option<Vec<Value>>, d: &[u8]) -> Vec<u8> {
+fn norm_r(v: Option<&[Value]>, d: &[u8]) -> Vec<u8> {
     let mut o = v
         .unwrap_or_default()
-        .into_iter()
+        .iter()
         .map(|v| v.as_u64().unwrap_or(18).clamp(8, 40) as u8)
         .collect::<Vec<_>>();
     if o.is_empty() {
@@ -294,11 +236,7 @@ fn norm_r(v: Option<Vec<Value>>, d: &[u8]) -> Vec<u8> {
     o.truncate(BLOBS);
     o
 }
-fn num(v: Option<Value>, d: u8, max: u8) -> u8 {
-    v.and_then(|v| v.as_u64())
-        .map(|v| v.min(max.into()) as u8)
-        .unwrap_or(d)
-}
+
 fn reset(s: &mut LavaLampState, f: &mut Vec<usize>) {
     let pts = [
         (2, 1, 18, 1, -2),

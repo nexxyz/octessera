@@ -5,7 +5,7 @@ use crate::behavior::{
 use crate::behavior_random::dithered_pct;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
-use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::native_impl::state_codec::{array_items, field};
 use crate::behaviors::particle_world::{
     bounce_axis, occupied_tiles, particle_axis, unplaced, UNIT, WORLD_MAX_X, WORLD_MAX_Y,
 };
@@ -38,44 +38,18 @@ pub struct BoidsState {
     pub tick_counter: u64,
 }
 
-#[derive(Default, Deserialize)]
-struct Config {
-    x: Option<Vec<Value>>,
-    y: Option<Vec<Value>>,
-    vx: Option<Vec<Value>>,
-    vy: Option<Vec<Value>>,
-    #[serde(rename = "activeCount")]
-    active_count: Option<Value>,
-    #[serde(rename = "triggerTypes")]
-    trigger_types: Option<Vec<TileTriggerType>>,
-    #[serde(rename = "flockSize")]
-    flock_size: Option<Value>,
-    #[serde(rename = "separationPct")]
-    separation_pct: Option<Value>,
-    #[serde(rename = "alignmentPct")]
-    alignment_pct: Option<Value>,
-    #[serde(rename = "cohesionPct")]
-    cohesion_pct: Option<Value>,
-}
-
 impl BehaviorWorld for BoidsState {
     fn init(config: Value) -> Result<BoidsState, String> {
-        let mut s = from_config(config);
+        let mut s = from_config(&config);
         seed_if_empty(&mut s);
         s.trigger_types = trigger_types_from_tiles(&occupancy(&s), &occupancy(&s));
         Ok(s)
     }
 
     fn restore(data: Value) -> Result<BoidsState, String> {
-        let mut s = from_config(data);
+        let mut s = from_config(&data);
         s.trigger_types = trigger_types_from_tiles(&occupancy(&s), &occupancy(&s));
         Ok(s)
-    }
-
-    fn save(state: &BoidsState) -> Result<Value, String> {
-        let mut s = state.clone();
-        normalize(&mut s);
-        serde_json::to_value(s).map_err(|e| e.to_string())
     }
 
     fn on_input(
@@ -83,7 +57,6 @@ impl BehaviorWorld for BoidsState {
         input: DeviceInput,
         _context: &mut BehaviorContext,
     ) -> BoidsState {
-        normalize(&mut state);
         let prev = occupancy(&state);
         let mut force_activate = None;
         match input {
@@ -113,7 +86,6 @@ impl BehaviorWorld for BoidsState {
     }
 
     fn on_tick(mut state: BoidsState, _context: &mut BehaviorContext) -> BoidsState {
-        normalize(&mut state);
         let prev_occ = occupancy(&state);
         let ox = state.x.clone();
         let oy = state.y.clone();
@@ -203,65 +175,28 @@ impl BehaviorWorld for BoidsState {
     }
 }
 
-fn from_config(v: Value) -> BoidsState {
-    let c: Config = serde_json::from_value(v).unwrap_or_default();
+fn from_config(v: &Value) -> BoidsState {
     let mut s = BoidsState {
-        x: particle_axis(c.x, 0, 0, WORLD_MAX_X, MAX_BOIDS),
-        y: particle_axis(c.y, 0, 0, WORLD_MAX_Y, MAX_BOIDS),
-        vx: particle_axis(c.vx, 1, -SPEED, SPEED, MAX_BOIDS),
-        vy: particle_axis(c.vy, 1, -SPEED, SPEED, MAX_BOIDS),
-        active_count: num(c.flock_size.or(c.active_count), 12, 24) as usize,
-        trigger_types: restore_trigger_types(c.trigger_types),
-        separation_pct: num(c.separation_pct, 45, 100),
-        alignment_pct: num(c.alignment_pct, 35, 100),
-        cohesion_pct: num(c.cohesion_pct, 25, 100),
+        x: particle_axis(array_items(v, "x"), 0, 0, WORLD_MAX_X, MAX_BOIDS),
+        y: particle_axis(array_items(v, "y"), 0, 0, WORLD_MAX_Y, MAX_BOIDS),
+        vx: particle_axis(array_items(v, "vx"), 1, -SPEED, SPEED, MAX_BOIDS),
+        vy: particle_axis(array_items(v, "vy"), 1, -SPEED, SPEED, MAX_BOIDS),
+        active_count: num(field(v, "flockSize").or(field(v, "activeCount")), 12, 24) as usize,
+        trigger_types: Vec::new(),
+        separation_pct: num(field(v, "separationPct"), 45, 100),
+        alignment_pct: num(field(v, "alignmentPct"), 35, 100),
+        cohesion_pct: num(field(v, "cohesionPct"), 25, 100),
         tick_counter: 0,
     };
-    normalize(&mut s);
-    s
-}
-fn normalize(s: &mut BoidsState) {
-    s.x = particle_axis(
-        Some(s.x.iter().map(|v| Value::from(*v)).collect()),
-        0,
-        0,
-        WORLD_MAX_X,
-        MAX_BOIDS,
-    );
-    s.y = particle_axis(
-        Some(s.y.iter().map(|v| Value::from(*v)).collect()),
-        0,
-        0,
-        WORLD_MAX_Y,
-        MAX_BOIDS,
-    );
-    s.vx = particle_axis(
-        Some(s.vx.iter().map(|v| Value::from(*v)).collect()),
-        1,
-        -SPEED,
-        SPEED,
-        MAX_BOIDS,
-    );
-    s.vy = particle_axis(
-        Some(s.vy.iter().map(|v| Value::from(*v)).collect()),
-        1,
-        -SPEED,
-        SPEED,
-        MAX_BOIDS,
-    );
-    s.active_count = s.active_count.clamp(1, MAX_BOIDS);
-    s.trigger_types = restore_trigger_types(Some(s.trigger_types.clone()));
-    s.separation_pct = s.separation_pct.min(100);
-    s.alignment_pct = s.alignment_pct.min(100);
-    s.cohesion_pct = s.cohesion_pct.min(100);
     for i in s.active_count..MAX_BOIDS {
         s.x[i] = 0;
         s.y[i] = 0;
         s.vx[i] = 1;
         s.vy[i] = 1
     }
+    s
 }
-fn num(v: Option<Value>, d: u8, max: u8) -> u8 {
+fn num(v: Option<&Value>, d: u8, max: u8) -> u8 {
     v.and_then(|v| v.as_u64())
         .map(|v| v.clamp(1, u64::from(max)) as u8)
         .unwrap_or(d)

@@ -6,7 +6,7 @@ use crate::behavior_random::tile_roll_pct;
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::lit_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::native_impl::state_codec::{array_items, capped_field, text_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, offset_tile, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
@@ -34,39 +34,17 @@ pub struct GravityState {
     pub settle_age: u8,
 }
 
-#[derive(Default, Deserialize)]
-struct Config {
-    tiles: Option<Vec<Value>>,
-    age: Option<Vec<Value>>,
-    #[serde(rename = "gravityDir")]
-    gravity_dir: Option<String>,
-    #[serde(rename = "triggerTypes")]
-    trigger_types: Option<Vec<TileTriggerType>>,
-    #[serde(rename = "spawnRatePct")]
-    spawn_rate_pct: Option<Value>,
-    #[serde(rename = "slideChancePct")]
-    slide_chance_pct: Option<Value>,
-    #[serde(rename = "settleAge")]
-    settle_age: Option<Value>,
-}
-
 impl BehaviorWorld for GravityState {
     fn init(config: Value) -> Result<GravityState, String> {
-        let mut state = from_config(config);
+        let mut state = from_config(&config);
         state.trigger_types = triggers(&state.tiles, &state.tiles);
         Ok(state)
     }
 
     fn restore(data: Value) -> Result<GravityState, String> {
-        let mut state = from_config(data);
+        let mut state = from_config(&data);
         state.trigger_types = triggers(&state.tiles, &state.tiles);
         Ok(state)
-    }
-
-    fn save(state: &GravityState) -> Result<Value, String> {
-        let mut state = state.clone();
-        normalize(&mut state);
-        serde_json::to_value(state).map_err(|error| error.to_string())
     }
 
     fn on_input(
@@ -74,7 +52,6 @@ impl BehaviorWorld for GravityState {
         input: DeviceInput,
         _context: &mut BehaviorContext,
     ) -> GravityState {
-        normalize(&mut state);
         let previous = state.tiles.clone();
         match input {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
@@ -104,7 +81,6 @@ impl BehaviorWorld for GravityState {
     }
 
     fn on_tick(mut state: GravityState, _context: &mut BehaviorContext) -> GravityState {
-        normalize(&mut state);
         let previous = state.tiles.clone();
         let mut next = state.tiles.clone();
         let mut age = state.age.clone();
@@ -170,67 +146,48 @@ impl BehaviorWorld for GravityState {
     }
 }
 
-fn from_config(config: Value) -> GravityState {
-    let config: Config = serde_json::from_value(config).unwrap_or_default();
+fn from_config(config: &Value) -> GravityState {
     let mut state = GravityState {
-        tiles: norm_tiles(config.tiles.unwrap_or_default()),
-        age: norm_age(config.age.unwrap_or_default()),
-        gravity_dir: norm_dir(config.gravity_dir),
+        tiles: norm_tiles(array_items(config, "tiles").unwrap_or_default()),
+        age: norm_age(array_items(config, "age").unwrap_or_default()),
+        gravity_dir: norm_dir(text_field(config, "gravityDir")),
         tick_counter: 0,
-        trigger_types: restore_trigger_types(config.trigger_types),
-        spawn_rate_pct: num(config.spawn_rate_pct, 20, 100),
-        slide_chance_pct: num(config.slide_chance_pct, 60, 100),
-        settle_age: num(config.settle_age, 8, 32).max(1),
+        trigger_types: Vec::new(),
+        spawn_rate_pct: capped_field(config, "spawnRatePct", 20, 100),
+        slide_chance_pct: capped_field(config, "slideChancePct", 60, 100),
+        settle_age: capped_field(config, "settleAge", 8, 32).max(1),
     };
-    normalize(&mut state);
-    state
-}
-
-fn normalize(state: &mut GravityState) {
-    state.tiles = norm_tiles(state.tiles.iter().map(|tile| Value::from(*tile)).collect());
-    state.age = norm_age(state.age.iter().map(|age| Value::from(*age)).collect());
-    state.gravity_dir = norm_dir(Some(state.gravity_dir.clone()));
-    state.trigger_types = restore_trigger_types(Some(state.trigger_types.clone()));
-    state.spawn_rate_pct = state.spawn_rate_pct.min(100);
-    state.slide_chance_pct = state.slide_chance_pct.min(100);
-    state.settle_age = state.settle_age.clamp(1, 32);
     for i in 0..TILE_COUNT {
         if state.tiles[i] == EMPTY {
             state.age[i] = 0;
         }
     }
+    state
 }
 
-fn norm_tiles(values: Vec<Value>) -> Vec<u8> {
+fn norm_tiles(values: &[Value]) -> Vec<u8> {
     let mut out = values
-        .into_iter()
+        .iter()
         .map(|v| u8::from(v.as_u64().unwrap_or(0) > 0))
         .collect::<Vec<_>>();
     out.resize(TILE_COUNT, EMPTY);
     out
 }
-fn norm_age(values: Vec<Value>) -> Vec<u8> {
+fn norm_age(values: &[Value]) -> Vec<u8> {
     let mut out = values
-        .into_iter()
+        .iter()
         .map(|v| v.as_u64().unwrap_or(0).min(u8::MAX.into()) as u8)
         .collect::<Vec<_>>();
     out.resize(TILE_COUNT, 0);
     out
 }
-fn norm_dir(value: Option<String>) -> String {
-    let value = value.unwrap_or_else(|| "down".into());
-    if DIRS.contains(&value.as_str()) {
-        value
-    } else {
-        "down".into()
+fn norm_dir(value: Option<&str>) -> String {
+    match value {
+        Some(dir) if DIRS.contains(&dir) => dir.into(),
+        _ => "down".into(),
     }
 }
-fn num(value: Option<Value>, default: u8, max: u8) -> u8 {
-    value
-        .and_then(|v| v.as_u64())
-        .map(|v| v.min(max.into()) as u8)
-        .unwrap_or(default)
-}
+
 fn next_dir(dir: &str) -> &'static str {
     match dir {
         "down" => "left",

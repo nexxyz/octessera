@@ -5,7 +5,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::grid_transitions::{activate_tiles, level_trigger_types};
-use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
@@ -37,33 +37,13 @@ pub struct ReactionDiffusionState {
     pub tick_counter: u64,
 }
 
-#[derive(Default, Deserialize)]
-struct Config {
-    a: Option<Vec<Value>>,
-    b: Option<Vec<Value>>,
-    #[serde(rename = "triggerTypes")]
-    trigger_types: Option<Vec<TileTriggerType>>,
-    #[serde(rename = "feedPct")]
-    feed_pct: Option<Value>,
-    #[serde(rename = "killPct")]
-    kill_pct: Option<Value>,
-    #[serde(rename = "diffusionPct")]
-    diffusion_pct: Option<Value>,
-    #[serde(rename = "reactionPct")]
-    reaction_pct: Option<Value>,
-    #[serde(rename = "seedInterval")]
-    seed_interval: Option<Value>,
-    #[serde(rename = "spawnStep")]
-    spawn_step: Option<Value>,
-}
-
 impl BehaviorWorld for ReactionDiffusionState {
     fn init(config: Value) -> Result<ReactionDiffusionState, String> {
         let seed_default = config
             .as_object()
             .map(|object| !object.contains_key("a") && !object.contains_key("b"))
             .unwrap_or(true);
-        let mut s = from_config(config);
+        let mut s = from_config(&config);
         if seed_default && s.b.iter().all(|value| *value == 0) {
             seed(&mut s);
         }
@@ -72,15 +52,9 @@ impl BehaviorWorld for ReactionDiffusionState {
     }
 
     fn restore(data: Value) -> Result<ReactionDiffusionState, String> {
-        let mut s = from_config(data);
+        let mut s = from_config(&data);
         s.trigger_types = triggers(&s.b, &s.b, &[]);
         Ok(s)
-    }
-
-    fn save(state: &ReactionDiffusionState) -> Result<Value, String> {
-        let mut s = state.clone();
-        normalize(&mut s);
-        serde_json::to_value(s).map_err(|e| e.to_string())
     }
 
     fn on_input(
@@ -88,7 +62,6 @@ impl BehaviorWorld for ReactionDiffusionState {
         input: DeviceInput,
         _: &mut BehaviorContext,
     ) -> ReactionDiffusionState {
-        normalize(&mut state);
         let prev = state.b.clone();
         let forced = match input {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
@@ -116,7 +89,6 @@ impl BehaviorWorld for ReactionDiffusionState {
         mut state: ReactionDiffusionState,
         _: &mut BehaviorContext,
     ) -> ReactionDiffusionState {
-        normalize(&mut state);
         let pa = state.a.clone();
         let pb = state.b.clone();
         let mut na = pa.clone();
@@ -185,34 +157,21 @@ impl BehaviorWorld for ReactionDiffusionState {
     }
 }
 
-fn from_config(v: Value) -> ReactionDiffusionState {
-    let c: Config = serde_json::from_value(v).unwrap_or_default();
-    let mut s = ReactionDiffusionState {
-        a: norm(c.a, 255),
-        b: norm(c.b, 0),
-        trigger_types: restore_trigger_types(c.trigger_types),
-        feed_pct: num(c.feed_pct, 50, 100),
-        kill_pct: num(c.kill_pct, 25, 100),
-        diffusion_pct: num(c.diffusion_pct, 75, 100),
-        reaction_pct: num(c.reaction_pct, 50, 100),
-        seed_interval: num(c.seed_interval, 8, 64),
-        spawn_step: num(c.spawn_step, 2, 63),
+fn from_config(v: &Value) -> ReactionDiffusionState {
+    ReactionDiffusionState {
+        a: norm(array_items(v, "a").unwrap_or_default(), 255),
+        b: norm(array_items(v, "b").unwrap_or_default(), 0),
+        trigger_types: Vec::new(),
+        feed_pct: capped_field(v, "feedPct", 50, 100),
+        kill_pct: capped_field(v, "killPct", 25, 100),
+        diffusion_pct: capped_field(v, "diffusionPct", 75, 100),
+        reaction_pct: capped_field(v, "reactionPct", 50, 100),
+        seed_interval: capped_field(v, "seedInterval", 8, 64),
+        spawn_step: capped_field(v, "spawnStep", 2, 63),
         tick_counter: 0,
-    };
-    normalize(&mut s);
-    s
+    }
 }
-fn normalize(s: &mut ReactionDiffusionState) {
-    s.a = norm(Some(s.a.iter().map(|v| Value::from(*v)).collect()), 255);
-    s.b = norm(Some(s.b.iter().map(|v| Value::from(*v)).collect()), 0);
-    s.trigger_types = restore_trigger_types(Some(s.trigger_types.clone()));
-    s.feed_pct = s.feed_pct.min(100);
-    s.kill_pct = s.kill_pct.min(100);
-    s.diffusion_pct = s.diffusion_pct.min(100);
-    s.reaction_pct = s.reaction_pct.min(100);
-    s.seed_interval = s.seed_interval.min(64);
-    s.spawn_step = s.spawn_step.min(63)
-}
+
 /// A knob's 0-100 % spread over the band where the chemicals neither fill nor empty the grid,
 /// with 50 % at `middle`.
 fn band(pct: u8, low: f32, middle: f32, high: f32) -> f32 {
@@ -221,20 +180,15 @@ fn band(pct: u8, low: f32, middle: f32, high: f32) -> f32 {
         false => middle + (high - middle) * f32::from(pct - 50) / 50.0,
     }
 }
-fn norm(v: Option<Vec<Value>>, d: u8) -> Vec<u8> {
+fn norm(v: &[Value], d: u8) -> Vec<u8> {
     let mut o = v
-        .unwrap_or_default()
-        .into_iter()
+        .iter()
         .map(|v| v.as_u64().unwrap_or(u64::from(d)).min(255) as u8)
         .collect::<Vec<_>>();
     o.resize(TILE_COUNT, d);
     o
 }
-fn num(v: Option<Value>, d: u8, max: u8) -> u8 {
-    v.and_then(|v| v.as_u64())
-        .map(|v| v.min(max.into()) as u8)
-        .unwrap_or(d)
-}
+
 fn splash(s: &mut ReactionDiffusionState, x: usize, y: usize) -> Vec<usize> {
     let mut f = Vec::new();
     apply(s, grid_index(x, y), 160, 80, &mut f);

@@ -5,7 +5,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::grid_transitions::{activate_tiles, level_trigger_types};
-use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
@@ -34,30 +34,13 @@ pub struct InkState {
     pub tick_counter: u64,
 }
 
-#[derive(Default, Deserialize)]
-struct Config {
-    ink: Option<Vec<Value>>,
-    #[serde(rename = "triggerTypes")]
-    trigger_types: Option<Vec<TileTriggerType>>,
-    #[serde(rename = "diffusionPct")]
-    diffusion_pct: Option<Value>,
-    #[serde(rename = "fadePct")]
-    fade_pct: Option<Value>,
-    #[serde(rename = "dropStrength")]
-    drop_strength: Option<Value>,
-    #[serde(rename = "autoDropInterval")]
-    auto_drop_interval: Option<Value>,
-    #[serde(rename = "spawnStep")]
-    spawn_step: Option<Value>,
-}
-
 impl BehaviorWorld for InkState {
     fn init(config: Value) -> Result<InkState, String> {
         let seed_default = config
             .as_object()
             .map(|object| !object.contains_key("ink"))
             .unwrap_or(true);
-        let mut state = from_config(config);
+        let mut state = from_config(&config);
         if seed_default && state.ink.iter().all(|value| *value == 0) {
             drop_splash_at(&mut state, GRID_WIDTH / 2, GRID_HEIGHT / 2);
         }
@@ -66,15 +49,9 @@ impl BehaviorWorld for InkState {
     }
 
     fn restore(data: Value) -> Result<InkState, String> {
-        let mut state = from_config(data);
+        let mut state = from_config(&data);
         state.trigger_types = triggers(&state.ink, &state.ink, &[]);
         Ok(state)
-    }
-
-    fn save(state: &InkState) -> Result<Value, String> {
-        let mut state = state.clone();
-        normalize(&mut state);
-        serde_json::to_value(state).map_err(|error| error.to_string())
     }
 
     fn on_input(
@@ -82,7 +59,6 @@ impl BehaviorWorld for InkState {
         input: DeviceInput,
         _context: &mut BehaviorContext,
     ) -> InkState {
-        normalize(&mut state);
         let previous = state.ink.clone();
         let forced = match input {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
@@ -108,7 +84,6 @@ impl BehaviorWorld for InkState {
     }
 
     fn on_tick(mut state: InkState, _context: &mut BehaviorContext) -> InkState {
-        normalize(&mut state);
         let previous = state.ink.clone();
         let mut next = state.ink.clone();
         for y in 0..GRID_HEIGHT {
@@ -167,46 +142,26 @@ impl BehaviorWorld for InkState {
     }
 }
 
-fn from_config(config: Value) -> InkState {
-    let config: Config = serde_json::from_value(config).unwrap_or_default();
-    let mut state = InkState {
-        ink: norm_ink(config.ink.unwrap_or_default()),
-        trigger_types: restore_trigger_types(config.trigger_types),
-        diffusion_pct: num(config.diffusion_pct, 30, 100),
-        fade_pct: num(config.fade_pct, 5, 100),
-        drop_strength: num(config.drop_strength, 180, 255).max(1),
-        auto_drop_interval: num(config.auto_drop_interval, 16, 64),
-        spawn_step: num(config.spawn_step, 5, 63),
+fn from_config(config: &Value) -> InkState {
+    InkState {
+        ink: norm_ink(array_items(config, "ink").unwrap_or_default()),
+        trigger_types: Vec::new(),
+        diffusion_pct: capped_field(config, "diffusionPct", 30, 100),
+        fade_pct: capped_field(config, "fadePct", 5, 100),
+        drop_strength: capped_field(config, "dropStrength", 180, 255).max(1),
+        auto_drop_interval: capped_field(config, "autoDropInterval", 16, 64),
+        spawn_step: capped_field(config, "spawnStep", 5, 63),
         tick_counter: 0,
-    };
-    normalize(&mut state);
-    state
+    }
 }
 
-fn normalize(state: &mut InkState) {
-    state.ink = norm_ink(state.ink.iter().map(|value| Value::from(*value)).collect());
-    state.trigger_types = restore_trigger_types(Some(state.trigger_types.clone()));
-    state.diffusion_pct = state.diffusion_pct.min(100);
-    state.fade_pct = state.fade_pct.min(100);
-    state.drop_strength = state.drop_strength.clamp(1, 255);
-    state.auto_drop_interval = state.auto_drop_interval.min(64);
-    state.spawn_step = state.spawn_step.min(63);
-}
-
-fn norm_ink(values: Vec<Value>) -> Vec<u8> {
+fn norm_ink(values: &[Value]) -> Vec<u8> {
     let mut values = values
-        .into_iter()
+        .iter()
         .map(|value| value.as_u64().unwrap_or(0).min(255) as u8)
         .collect::<Vec<_>>();
     values.resize(TILE_COUNT, 0);
     values
-}
-
-fn num(value: Option<Value>, default: u8, max: u8) -> u8 {
-    value
-        .and_then(|value| value.as_u64())
-        .map(|value| value.min(u64::from(max)) as u8)
-        .unwrap_or(default)
 }
 
 fn add_ink(state: &mut InkState, index: usize) {

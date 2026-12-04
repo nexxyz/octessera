@@ -1,3 +1,5 @@
+//! Reads a behavior config or saved state one field at a time and leniently: a field that is
+//! missing, null or of the wrong kind takes its default and leaves every other field as saved.
 use super::grid_transitions::TILE_COUNT;
 use crate::behavior::TileTriggerType;
 use serde::{Deserialize, Serialize};
@@ -18,38 +20,53 @@ pub(crate) fn restore_trigger_types(saved: Option<Vec<TileTriggerType>>) -> Vec<
     triggers
 }
 
-pub(crate) fn restore_trigger_values(saved: Option<Vec<Value>>) -> Vec<TileTriggerType> {
+pub(crate) fn restore_trigger_values(saved: Option<&[Value]>) -> Vec<TileTriggerType> {
     restore_trigger_types(saved.map(|values| {
         values
-            .into_iter()
-            .map(|value| serde_json::from_value(value).unwrap_or(TileTriggerType::None))
+            .iter()
+            .map(|value| TileTriggerType::deserialize(value).unwrap_or(TileTriggerType::None))
             .collect()
     }))
 }
 
-pub(crate) fn array_field(data: &Value, key: &str) -> Option<Vec<Value>> {
-    data.as_object().and_then(|object| {
-        object
-            .get(key)
-            .map(|value| value.as_array().cloned().unwrap_or_default())
-    })
+/// The field `key`, or `None` when `data` has no such field or holds null there.
+pub(crate) fn field<'a>(data: &'a Value, key: &str) -> Option<&'a Value> {
+    data.get(key).filter(|value| !value.is_null())
 }
 
-pub(crate) fn number_field(
-    data: &Value,
-    key: &str,
-    default: usize,
-    min: usize,
-    max: usize,
-) -> usize {
-    let Some(value) = data.as_object().and_then(|object| object.get(key)) else {
+/// The items of the array field `key`, or `None` when it is missing, null or not an array.
+pub(crate) fn array_items<'a>(data: &'a Value, key: &str) -> Option<&'a [Value]> {
+    field(data, key)
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+}
+
+/// The items of the field `key` whenever it is there at all, none when it is not an array.
+pub(crate) fn array_field<'a>(data: &'a Value, key: &str) -> Option<&'a [Value]> {
+    data.get(key)
+        .map(|value| value.as_array().map_or(&[][..], Vec::as_slice))
+}
+
+pub(crate) fn text_field<'a>(data: &'a Value, key: &str) -> Option<&'a str> {
+    field(data, key).and_then(Value::as_str)
+}
+
+/// A whole number capped at `max`; `default` when it is missing, negative or not whole.
+pub(crate) fn capped_field(data: &Value, key: &str, default: u8, max: u8) -> u8 {
+    field(data, key)
+        .and_then(Value::as_u64)
+        .map_or(default, |value| value.min(u64::from(max)) as u8)
+}
+
+/// A whole number clamped to `min..=max`, a negative one to `min`; `default` when it is missing
+/// or not whole.
+pub(crate) fn number_field(data: &Value, key: &str, default: u64, min: u64, max: u64) -> u64 {
+    let Some(value) = field(data, key) else {
         return default;
     };
-    if let Some(value) = value.as_i64() {
-        return value.clamp(min as i64, max as i64) as usize;
+    match (value.as_i64(), value.as_u64()) {
+        (Some(value), _) if value < 0 => min,
+        (_, Some(value)) => value.clamp(min, max),
+        _ => default,
     }
-    value
-        .as_u64()
-        .map(|value| value.clamp(min as u64, max as u64) as usize)
-        .unwrap_or(default)
 }

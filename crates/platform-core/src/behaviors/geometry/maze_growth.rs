@@ -7,7 +7,7 @@ use crate::behavior_random::tile_roll_pct;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::lit_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, offset_tile, CARDINAL_OFFSETS, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
@@ -50,25 +50,9 @@ pub struct MazeGrowthState {
     pub tick_counter: u64,
 }
 
-#[derive(Default, Deserialize)]
-struct Config {
-    tiles: Option<Vec<Value>>,
-    visited: Option<Vec<Value>>,
-    ages: Option<Vec<Value>>,
-    walkers: Option<Vec<Value>>,
-    #[serde(rename = "triggerTypes")]
-    trigger_types: Option<Vec<TileTriggerType>>,
-    #[serde(rename = "carvePct")]
-    carve_pct: Option<Value>,
-    #[serde(rename = "collapseAge")]
-    collapse_age: Option<Value>,
-    #[serde(rename = "walkerCount")]
-    walker_count: Option<Value>,
-}
-
 impl BehaviorWorld for MazeGrowthState {
     fn init(config: Value) -> Result<MazeGrowthState, String> {
-        let mut s = from_config(config);
+        let mut s = from_config(&config);
         if s.tiles.iter().all(|tile| *tile == WALL) && s.walkers.is_empty() {
             seed_default(&mut s);
         }
@@ -77,14 +61,14 @@ impl BehaviorWorld for MazeGrowthState {
     }
 
     fn restore(data: Value) -> Result<MazeGrowthState, String> {
-        let mut s = from_config(data);
+        let mut s = from_config(&data);
         s.trigger_types = triggers(&s.tiles, &s.tiles, &[]);
         Ok(s)
     }
 
     fn save(state: &MazeGrowthState) -> Result<Value, String> {
         let mut s = state.clone();
-        normalize(&mut s);
+        fit_walkers(&mut s);
         serde_json::to_value(s).map_err(|e| e.to_string())
     }
 
@@ -93,7 +77,7 @@ impl BehaviorWorld for MazeGrowthState {
         input: DeviceInput,
         _: &mut BehaviorContext,
     ) -> MazeGrowthState {
-        normalize(&mut state);
+        fit_walkers(&mut state);
         let prev = state.tiles.clone();
         let mut forced = Vec::new();
         match input {
@@ -121,7 +105,7 @@ impl BehaviorWorld for MazeGrowthState {
     }
 
     fn on_tick(mut state: MazeGrowthState, _: &mut BehaviorContext) -> MazeGrowthState {
-        normalize(&mut state);
+        fit_walkers(&mut state);
         let prev = state.tiles.clone();
         let prev_visited = state.visited.clone();
         let prev_walkers = state.walkers.clone();
@@ -232,62 +216,40 @@ impl BehaviorWorld for MazeGrowthState {
     }
 }
 
-fn from_config(v: Value) -> MazeGrowthState {
-    let c: Config = serde_json::from_value(v).unwrap_or_default();
-    let walker_count = num(c.walker_count, 2, 8).max(1);
+fn from_config(v: &Value) -> MazeGrowthState {
+    let walker_count = capped_field(v, "walkerCount", 2, 8).max(1);
     let mut s = MazeGrowthState {
-        tiles: norm(c.tiles, 0, 3),
-        visited: norm(c.visited, 0, 1),
-        ages: norm(c.ages, 0, 255),
-        walkers: norm_walkers(c.walkers, walker_count),
-        trigger_types: restore_trigger_types(c.trigger_types),
-        carve_pct: num(c.carve_pct, 100, 100),
-        collapse_age: num(c.collapse_age, 32, 64).max(1),
+        tiles: norm(array_items(v, "tiles"), 0, 3),
+        visited: norm(array_items(v, "visited"), 0, 1),
+        ages: norm(array_items(v, "ages"), 0, 255),
+        walkers: norm_walkers(array_items(v, "walkers"), walker_count),
+        trigger_types: Vec::new(),
+        carve_pct: capped_field(v, "carvePct", 100, 100),
+        collapse_age: capped_field(v, "collapseAge", 32, 64).max(1),
         walker_count,
         tick_counter: 0,
     };
-    normalize(&mut s);
+    fit_walkers(&mut s);
     s
 }
-fn normalize(s: &mut MazeGrowthState) {
-    s.tiles = norm(
-        Some(s.tiles.iter().map(|v| Value::from(*v)).collect()),
-        0,
-        3,
-    );
-    s.visited = norm(
-        Some(s.visited.iter().map(|v| Value::from(*v)).collect()),
-        0,
-        1,
-    );
-    s.ages = norm(
-        Some(s.ages.iter().map(|v| Value::from(*v)).collect()),
-        0,
-        255,
-    );
-    s.carve_pct = s.carve_pct.min(100);
-    s.collapse_age = s.collapse_age.clamp(1, 64);
-    s.walker_count = s.walker_count.clamp(1, 8);
+/// Keeps each walker on its own open tile and as many as Walker Count; a walker tile no walker
+/// stands on turns to path.
+fn fit_walkers(s: &mut MazeGrowthState) {
     s.walkers = clean_walkers(&s.walkers, &mut s.tiles, usize::from(s.walker_count));
-    s.trigger_types = restore_trigger_types(Some(s.trigger_types.clone()))
 }
-fn norm(v: Option<Vec<Value>>, d: u8, max: u8) -> Vec<u8> {
+fn norm(v: Option<&[Value]>, d: u8, max: u8) -> Vec<u8> {
     let mut o = v
         .unwrap_or_default()
-        .into_iter()
+        .iter()
         .map(|v| v.as_u64().unwrap_or(u64::from(d)).min(u64::from(max)) as u8)
         .collect::<Vec<_>>();
     o.resize(TILE_COUNT, d);
     o
 }
-fn num(v: Option<Value>, d: u8, max: u8) -> u8 {
-    v.and_then(|v| v.as_u64())
-        .map(|v| v.min(max.into()) as u8)
-        .unwrap_or(d)
-}
-fn norm_walkers(v: Option<Vec<Value>>, count: u8) -> Vec<usize> {
+
+fn norm_walkers(v: Option<&[Value]>, count: u8) -> Vec<usize> {
     v.unwrap_or_default()
-        .into_iter()
+        .iter()
         .filter_map(|v| v.as_u64().map(|n| n as usize))
         .take(count.into())
         .collect()

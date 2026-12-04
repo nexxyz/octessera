@@ -6,7 +6,7 @@ use crate::behavior_random::tile_roll_pct;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::level_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::native_impl::state_codec::{array_items, capped_field, text_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
@@ -35,25 +35,10 @@ pub struct SandRipplesState {
     #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
     pub tick_counter: u64,
 }
-#[derive(Default, Deserialize)]
-struct Config {
-    sand: Option<Vec<Value>>,
-    crest: Option<Vec<Value>>,
-    #[serde(rename = "windDir")]
-    wind_dir: Option<String>,
-    #[serde(rename = "triggerTypes")]
-    trigger_types: Option<Vec<TileTriggerType>>,
-    #[serde(rename = "windStrengthPct")]
-    wind_strength_pct: Option<Value>,
-    #[serde(rename = "depositionPct")]
-    deposition_pct: Option<Value>,
-    #[serde(rename = "erosionPct")]
-    erosion_pct: Option<Value>,
-}
 
 impl BehaviorWorld for SandRipplesState {
     fn init(config: Value) -> Result<SandRipplesState, String> {
-        let mut s = from_config(config);
+        let mut s = from_config(&config);
         if s.sand.iter().all(|value| *value == 0) && s.crest.iter().all(|value| *value == 0) {
             seed_dunes(&mut s);
         }
@@ -63,16 +48,10 @@ impl BehaviorWorld for SandRipplesState {
     }
 
     fn restore(data: Value) -> Result<SandRipplesState, String> {
-        let mut s = from_config(data);
+        let mut s = from_config(&data);
         let r = rendered(&s);
         s.trigger_types = triggers(&r, &r, &[]);
         Ok(s)
-    }
-
-    fn save(state: &SandRipplesState) -> Result<Value, String> {
-        let mut s = state.clone();
-        normalize(&mut s);
-        serde_json::to_value(s).map_err(|e| e.to_string())
     }
 
     fn on_input(
@@ -80,7 +59,6 @@ impl BehaviorWorld for SandRipplesState {
         input: DeviceInput,
         _: &mut BehaviorContext,
     ) -> SandRipplesState {
-        normalize(&mut s);
         let prev = rendered(&s);
         let mut forced = Vec::new();
         match input {
@@ -126,7 +104,6 @@ impl BehaviorWorld for SandRipplesState {
     }
 
     fn on_tick(mut s: SandRipplesState, _: &mut BehaviorContext) -> SandRipplesState {
-        normalize(&mut s);
         let prev = rendered(&s);
         let ps = s.sand.clone();
         let pc = s.crest.clone();
@@ -200,47 +177,32 @@ impl BehaviorWorld for SandRipplesState {
         state.tick_counter = 0;
     }
 }
-fn from_config(v: Value) -> SandRipplesState {
-    let c: Config = serde_json::from_value(v).unwrap_or_default();
-    let mut s = SandRipplesState {
-        sand: norm(c.sand),
-        crest: norm(c.crest),
-        wind_dir: wind(c.wind_dir),
+fn from_config(v: &Value) -> SandRipplesState {
+    SandRipplesState {
+        sand: norm(array_items(v, "sand")),
+        crest: norm(array_items(v, "crest")),
+        wind_dir: wind(text_field(v, "windDir")),
         gust_ticks: 0,
-        trigger_types: restore_trigger_types(c.trigger_types),
-        wind_strength_pct: num(c.wind_strength_pct, 45),
-        deposition_pct: num(c.deposition_pct, 35),
-        erosion_pct: num(c.erosion_pct, 25),
+        trigger_types: Vec::new(),
+        wind_strength_pct: capped_field(v, "windStrengthPct", 45, 100),
+        deposition_pct: capped_field(v, "depositionPct", 35, 100),
+        erosion_pct: capped_field(v, "erosionPct", 25, 100),
         tick_counter: 0,
-    };
-    normalize(&mut s);
-    s
+    }
 }
-fn normalize(s: &mut SandRipplesState) {
-    s.sand = norm(Some(s.sand.iter().map(|v| Value::from(*v)).collect()));
-    s.crest = norm(Some(s.crest.iter().map(|v| Value::from(*v)).collect()));
-    s.wind_dir = wind(Some(s.wind_dir.clone()));
-    s.wind_strength_pct = s.wind_strength_pct.min(100);
-    s.deposition_pct = s.deposition_pct.min(100);
-    s.erosion_pct = s.erosion_pct.min(100);
-    s.trigger_types = restore_trigger_types(Some(s.trigger_types.clone()))
-}
-fn norm(v: Option<Vec<Value>>) -> Vec<u8> {
+
+fn norm(v: Option<&[Value]>) -> Vec<u8> {
     let mut o = v
         .unwrap_or_default()
-        .into_iter()
+        .iter()
         .map(|v| v.as_u64().unwrap_or(0).min(255) as u8)
         .collect::<Vec<_>>();
     o.resize(TILE_COUNT, 0);
     o
 }
-fn num(v: Option<Value>, d: u8) -> u8 {
-    v.and_then(|v| v.as_u64())
-        .map(|v| v.min(100) as u8)
-        .unwrap_or(d)
-}
-fn wind(v: Option<String>) -> String {
-    match v.as_deref() {
+
+fn wind(v: Option<&str>) -> String {
+    match v {
         Some("west") => "west",
         Some("north") => "north",
         Some("south") => "south",

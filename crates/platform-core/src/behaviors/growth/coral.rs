@@ -6,7 +6,7 @@ use crate::behavior_random::tile_roll_pct;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::lit_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
@@ -39,23 +39,9 @@ pub struct CoralState {
     pub tick_counter: u64,
 }
 
-#[derive(Default, Deserialize)]
-struct Config {
-    tiles: Option<Vec<Value>>,
-    ages: Option<Vec<Value>>,
-    #[serde(rename = "triggerTypes")]
-    trigger_types: Option<Vec<TileTriggerType>>,
-    #[serde(rename = "growthPct")]
-    growth_pct: Option<Value>,
-    #[serde(rename = "competitionPct")]
-    competition_pct: Option<Value>,
-    #[serde(rename = "breakawayAge")]
-    breakaway_age: Option<Value>,
-}
-
 impl BehaviorWorld for CoralState {
     fn init(config: Value) -> Result<CoralState, String> {
-        let mut s = from_config(config);
+        let mut s = from_config(&config);
         if s.tiles.iter().all(|tile| *tile == EMPTY) {
             for (x, y, c) in [(1, 0, A), (2, 0, A), (5, 0, B), (6, 0, B)] {
                 let i = grid_index(x, y);
@@ -67,19 +53,12 @@ impl BehaviorWorld for CoralState {
     }
 
     fn restore(data: Value) -> Result<CoralState, String> {
-        let mut s = from_config(data);
+        let mut s = from_config(&data);
         s.trigger_types = triggers(&s.tiles, &s.tiles, &[]);
         Ok(s)
     }
 
-    fn save(state: &CoralState) -> Result<Value, String> {
-        let mut s = state.clone();
-        normalize(&mut s);
-        serde_json::to_value(s).map_err(|e| e.to_string())
-    }
-
     fn on_input(mut state: CoralState, input: DeviceInput, _: &mut BehaviorContext) -> CoralState {
-        normalize(&mut state);
         let prev = state.tiles.clone();
         let mut forced = Vec::new();
         match input {
@@ -117,7 +96,6 @@ impl BehaviorWorld for CoralState {
     }
 
     fn on_tick(mut state: CoralState, _: &mut BehaviorContext) -> CoralState {
-        normalize(&mut state);
         let prev = state.tiles.clone();
         let prev_ages = state.ages.clone();
         let mut forced = Vec::new();
@@ -214,50 +192,28 @@ impl BehaviorWorld for CoralState {
     }
 }
 
-fn from_config(v: Value) -> CoralState {
-    let c: Config = serde_json::from_value(v).unwrap_or_default();
-    let mut s = CoralState {
-        tiles: norm(c.tiles, 0, 3),
-        ages: norm(c.ages, 0, 255),
-        trigger_types: restore_trigger_types(c.trigger_types),
-        growth_pct: num(c.growth_pct, 35, 100),
-        competition_pct: num(c.competition_pct, 20, 100),
-        breakaway_age: num(c.breakaway_age, 30, 64).max(1),
+fn from_config(v: &Value) -> CoralState {
+    CoralState {
+        tiles: norm(array_items(v, "tiles"), 0, 3),
+        ages: norm(array_items(v, "ages"), 0, 255),
+        trigger_types: Vec::new(),
+        growth_pct: capped_field(v, "growthPct", 35, 100),
+        competition_pct: capped_field(v, "competitionPct", 20, 100),
+        breakaway_age: capped_field(v, "breakawayAge", 30, 64).max(1),
         tick_counter: 0,
-    };
-    normalize(&mut s);
-    s
+    }
 }
-fn normalize(s: &mut CoralState) {
-    s.tiles = norm(
-        Some(s.tiles.iter().map(|v| Value::from(*v)).collect()),
-        0,
-        3,
-    );
-    s.ages = norm(
-        Some(s.ages.iter().map(|v| Value::from(*v)).collect()),
-        0,
-        255,
-    );
-    s.trigger_types = restore_trigger_types(Some(s.trigger_types.clone()));
-    s.growth_pct = s.growth_pct.min(100);
-    s.competition_pct = s.competition_pct.min(100);
-    s.breakaway_age = s.breakaway_age.clamp(1, 64)
-}
-fn norm(v: Option<Vec<Value>>, d: u8, max: u8) -> Vec<u8> {
+
+fn norm(v: Option<&[Value]>, d: u8, max: u8) -> Vec<u8> {
     let mut o = v
         .unwrap_or_default()
-        .into_iter()
+        .iter()
         .map(|v| v.as_u64().unwrap_or(u64::from(d)).min(u64::from(max)) as u8)
         .collect::<Vec<_>>();
     o.resize(TILE_COUNT, d);
     o
 }
-fn num(v: Option<Value>, d: u8, max: u8) -> u8 {
-    v.and_then(|v| v.as_u64())
-        .map(|v| v.min(max.into()) as u8)
-        .unwrap_or(d)
-}
+
 fn for_each_cardinal(x: usize, y: usize, mut f: impl FnMut(usize)) {
     cardinal_tiles(x, y).for_each(&mut f);
 }

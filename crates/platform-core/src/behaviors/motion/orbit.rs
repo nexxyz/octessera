@@ -5,7 +5,7 @@ use crate::behavior::{
 use crate::behavior_random::dithered_pct;
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
-use crate::behaviors::native_impl::state_codec::restore_trigger_types;
+use crate::behaviors::native_impl::state_codec::{array_items, field, text_field};
 use crate::behaviors::particle_world::{
     bounce_axis, occupied_tiles, particle_axis, unplaced, world_tile, UNIT, WORLD_MAX_X,
     WORLD_MAX_Y,
@@ -47,56 +47,21 @@ pub struct OrbitState {
     pub tick_counter: u64,
 }
 
-#[derive(Default, Deserialize)]
-struct Config {
-    x: Option<Vec<Value>>,
-    y: Option<Vec<Value>>,
-    vx: Option<Vec<Value>>,
-    vy: Option<Vec<Value>>,
-    #[serde(rename = "attractorX")]
-    attractor_x: Option<Value>,
-    #[serde(rename = "attractorY")]
-    attractor_y: Option<Value>,
-    #[serde(rename = "attractorVx")]
-    attractor_vx: Option<Value>,
-    #[serde(rename = "attractorVy")]
-    attractor_vy: Option<Value>,
-    #[serde(rename = "activeCount")]
-    active_count: Option<Value>,
-    #[serde(rename = "particleCount")]
-    particle_count: Option<Value>,
-    #[serde(rename = "triggerTypes")]
-    trigger_types: Option<Vec<TileTriggerType>>,
-    #[serde(rename = "attractionPct")]
-    attraction_pct: Option<Value>,
-    #[serde(rename = "orbitPct")]
-    orbit_pct: Option<Value>,
-    #[serde(rename = "repelMode")]
-    repel_mode: Option<String>,
-}
-
 impl BehaviorWorld for OrbitState {
     fn init(config: Value) -> Result<OrbitState, String> {
-        let mut s = from_config(config);
+        let mut s = from_config(&config);
         seed_if_empty(&mut s);
         s.trigger_types = triggers(&occupancy(&s), &occupancy(&s), None);
         Ok(s)
     }
 
     fn restore(data: Value) -> Result<OrbitState, String> {
-        let mut s = from_config(data);
+        let mut s = from_config(&data);
         s.trigger_types = triggers(&occupancy(&s), &occupancy(&s), None);
         Ok(s)
     }
 
-    fn save(state: &OrbitState) -> Result<Value, String> {
-        let mut s = state.clone();
-        normalize(&mut s);
-        serde_json::to_value(s).map_err(|e| e.to_string())
-    }
-
     fn on_input(mut state: OrbitState, input: DeviceInput, _: &mut BehaviorContext) -> OrbitState {
-        normalize(&mut state);
         let prev = occupancy(&state);
         let mut force = None;
         match input {
@@ -123,7 +88,6 @@ impl BehaviorWorld for OrbitState {
     }
 
     fn on_tick(mut state: OrbitState, _: &mut BehaviorContext) -> OrbitState {
-        normalize(&mut state);
         let prev = occupancy(&state);
         let ox = state.x.clone();
         let oy = state.y.clone();
@@ -186,84 +150,55 @@ impl BehaviorWorld for OrbitState {
     }
 }
 
-fn from_config(v: Value) -> OrbitState {
-    let c: Config = serde_json::from_value(v).unwrap_or_default();
+fn from_config(v: &Value) -> OrbitState {
     let mut s = OrbitState {
-        x: particle_axis(c.x, 0, 0, WORLD_MAX_X, MAX_PARTICLES),
-        y: particle_axis(c.y, 0, 0, WORLD_MAX_Y, MAX_PARTICLES),
-        vx: particle_axis(c.vx, 1, -SPEED, SPEED, MAX_PARTICLES),
-        vy: particle_axis(c.vy, 1, -SPEED, SPEED, MAX_PARTICLES),
-        attractor_x: val(c.attractor_x, GRID_WIDTH as i16 * 8, 0, WORLD_MAX_X),
-        attractor_y: val(c.attractor_y, GRID_HEIGHT as i16 * 8, 0, WORLD_MAX_Y),
-        attractor_vx: val(c.attractor_vx, 3, -SPEED, SPEED),
-        attractor_vy: val(c.attractor_vy, 2, -SPEED, SPEED),
-        active_count: num(c.particle_count.or(c.active_count), 8, 16) as usize,
-        trigger_types: restore_trigger_types(c.trigger_types),
-        attraction_pct: num(c.attraction_pct, 45, 100),
-        orbit_pct: num(c.orbit_pct, 55, 100),
-        repel_mode: repel(c.repel_mode),
+        x: particle_axis(array_items(v, "x"), 0, 0, WORLD_MAX_X, MAX_PARTICLES),
+        y: particle_axis(array_items(v, "y"), 0, 0, WORLD_MAX_Y, MAX_PARTICLES),
+        vx: particle_axis(array_items(v, "vx"), 1, -SPEED, SPEED, MAX_PARTICLES),
+        vy: particle_axis(array_items(v, "vy"), 1, -SPEED, SPEED, MAX_PARTICLES),
+        attractor_x: val(
+            field(v, "attractorX"),
+            GRID_WIDTH as i16 * 8,
+            0,
+            WORLD_MAX_X,
+        ),
+        attractor_y: val(
+            field(v, "attractorY"),
+            GRID_HEIGHT as i16 * 8,
+            0,
+            WORLD_MAX_Y,
+        ),
+        attractor_vx: val(field(v, "attractorVx"), 3, -SPEED, SPEED),
+        attractor_vy: val(field(v, "attractorVy"), 2, -SPEED, SPEED),
+        active_count: num(field(v, "particleCount").or(field(v, "activeCount")), 8, 16) as usize,
+        trigger_types: Vec::new(),
+        attraction_pct: num(field(v, "attractionPct"), 45, 100),
+        orbit_pct: num(field(v, "orbitPct"), 55, 100),
+        repel_mode: repel(text_field(v, "repelMode")),
         tick_counter: 0,
     };
-    normalize(&mut s);
-    s
-}
-fn normalize(s: &mut OrbitState) {
-    s.x = particle_axis(
-        Some(s.x.iter().map(|v| Value::from(*v)).collect()),
-        0,
-        0,
-        WORLD_MAX_X,
-        MAX_PARTICLES,
-    );
-    s.y = particle_axis(
-        Some(s.y.iter().map(|v| Value::from(*v)).collect()),
-        0,
-        0,
-        WORLD_MAX_Y,
-        MAX_PARTICLES,
-    );
-    s.vx = particle_axis(
-        Some(s.vx.iter().map(|v| Value::from(*v)).collect()),
-        1,
-        -SPEED,
-        SPEED,
-        MAX_PARTICLES,
-    );
-    s.vy = particle_axis(
-        Some(s.vy.iter().map(|v| Value::from(*v)).collect()),
-        1,
-        -SPEED,
-        SPEED,
-        MAX_PARTICLES,
-    );
-    s.active_count = s.active_count.clamp(1, MAX_PARTICLES);
-    s.attraction_pct = s.attraction_pct.min(100);
-    s.orbit_pct = s.orbit_pct.min(100);
-    s.repel_mode = repel(Some(s.repel_mode.clone()));
-    s.trigger_types = restore_trigger_types(Some(s.trigger_types.clone()));
     for i in s.active_count..MAX_PARTICLES {
         s.x[i] = 0;
         s.y[i] = 0;
         s.vx[i] = 1;
         s.vy[i] = 1
     }
+    s
 }
-fn val(v: Option<Value>, d: i16, min: i16, max: i16) -> i16 {
+fn val(v: Option<&Value>, d: i16, min: i16, max: i16) -> i16 {
     v.and_then(|v| v.as_i64())
         .unwrap_or(i64::from(d))
         .clamp(i64::from(min), i64::from(max)) as i16
 }
-fn num(v: Option<Value>, d: u8, max: u8) -> u8 {
+fn num(v: Option<&Value>, d: u8, max: u8) -> u8 {
     v.and_then(|v| v.as_u64())
         .map(|v| v.clamp(1, u64::from(max)) as u8)
         .unwrap_or(d)
 }
-fn repel(v: Option<String>) -> String {
-    let v = v.unwrap_or_else(|| "off".into());
-    if REPEL.contains(&v.as_str()) {
-        v
-    } else {
-        "off".into()
+fn repel(v: Option<&str>) -> String {
+    match v {
+        Some(mode) if REPEL.contains(&mode) => mode.into(),
+        _ => "off".into(),
     }
 }
 fn attractor_tile(s: &OrbitState) -> usize {
