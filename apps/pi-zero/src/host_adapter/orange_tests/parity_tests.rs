@@ -1,6 +1,7 @@
 use super::{request, unwrap_result};
-use crate::audio::{test_service_with_prep_sender, AudioControlRequest};
+use crate::audio::test_service_with_prep_sender;
 use crate::host_adapter::PiHostAdapter;
+use playback_runtime::audio_prep::{AudioPrepRequest, FullConfigRequest};
 use playback_runtime::{
     HostAdapter, HostMessage, NativeRunner, NativeRunnerConfig, PlaybackRuntime, RuntimeConfig,
     RuntimeDispatchInput, RuntimeOperation, RuntimePlatformEffect, RuntimeStoreResult,
@@ -79,21 +80,19 @@ fn orange_default_load_runs_native_patch_and_audio_sample_parity() {
         .unwrap();
     let full_config = loop {
         match control_rx.recv_timeout(Duration::from_secs(1)).unwrap() {
-            AudioControlRequest::FullConfig {
-                sequence: _,
-                revision,
-                generation,
-                request_id,
-                config,
-                samples_dir,
-            } => break (revision, generation, request_id, config, samples_dir),
-            AudioControlRequest::InstrumentSlot { .. }
-            | AudioControlRequest::FxBusSlot { .. }
-            | AudioControlRequest::GlobalFxSlot { .. } => {}
-            AudioControlRequest::SamplePreview { .. } => panic!("unexpected sample preview"),
+            AudioPrepRequest::FullConfig(full) => break full,
+            AudioPrepRequest::Owner(_) => {}
+            AudioPrepRequest::SamplePreview(_) => panic!("unexpected sample preview"),
         }
     };
-    let (revision, generation, request_id, audio_config, forwarded_samples) = full_config;
+    let FullConfigRequest {
+        revision,
+        generation,
+        request_id,
+        config: audio_config,
+        samples: forwarded_samples,
+        ..
+    } = full_config;
     assert!(request_id
         .as_deref()
         .is_some_and(|id| id.starts_with("audio-")));
@@ -102,18 +101,17 @@ fn orange_default_load_runs_native_patch_and_audio_sample_parity() {
         sample_assignment_count(&loaded),
         sample_assignment_count(&audio_config)
     );
-    let (replay_tx, replay_rx) = std::sync::mpsc::channel();
-    replay_tx
-        .send(AudioControlRequest::FullConfig {
-            sequence: 1,
+    audio
+        .prep
+        .enqueue_full_config(
             revision,
             generation,
             request_id,
-            config: audio_config.clone(),
-            samples_dir: forwarded_samples,
-        })
+            audio_config.clone(),
+            forwarded_samples,
+        )
         .unwrap();
-    crate::host_audio_prep::spawn_audio_control_worker(replay_rx, audio.clone(), prep_tx);
+    crate::host_audio_prep::spawn_audio_control_worker(control_rx, audio.clone(), prep_tx);
     let prep_result = (0..500)
         .find_map(|_| {
             adapter

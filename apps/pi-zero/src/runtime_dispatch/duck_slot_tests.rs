@@ -12,7 +12,7 @@ struct Replay {
     runner: NativeRunner,
     adapter: PiHostAdapter,
     _keep: (
-        std::sync::mpsc::Receiver<crate::audio::AudioControlRequest>,
+        crate::audio::AudioControlReceiver,
         rodio_engine_source::EngineEventReceiver,
         std::sync::mpsc::Sender<HostMessage>,
     ),

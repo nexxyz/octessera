@@ -62,7 +62,7 @@ struct RuntimeFixture {
     playback: PlaybackRuntime,
     runner: NativeRunner,
     host: PiHostAdapter,
-    _control_rx: std::sync::mpsc::Receiver<crate::audio::AudioControlRequest>,
+    _control_rx: crate::audio::AudioControlReceiver,
     _event_rx: rodio_engine_source::EngineEventReceiver,
     root: std::path::PathBuf,
 }

@@ -91,11 +91,7 @@ fn host_fm_and_pluck_scalar_commands_reach_replay_for_later_sink() {
 }
 
 #[cfg(all(test, board_orange))]
-pub(crate) fn test_service() -> (
-    AudioService,
-    Receiver<AudioControlRequest>,
-    EngineEventReceiver,
-) {
+pub(crate) fn test_service() -> (AudioService, AudioControlReceiver, EngineEventReceiver) {
     let (service, control_rx, event_rx, _) = test_service_with_prep_sender();
     (service, control_rx, event_rx)
 }
@@ -107,19 +103,12 @@ pub(crate) fn test_service_for_sample_prep() -> AudioService {
 
 #[cfg(test)]
 pub(crate) fn test_service_with_prep_result_sender() -> (AudioService, Sender<HostMessage>) {
-    let (control_tx, _control_rx) = std::sync::mpsc::sync_channel(32);
+    let (prep, _control_rx) = playback_runtime::audio_prep::audio_prep_channel();
     let (prep_result_tx, prep_result_rx) = std::sync::mpsc::channel();
     let service = AudioService {
         engine: crate::audio_engine_owner::AudioEngineOwner::new(Default::default()),
-        control_tx,
-        config_revision: Arc::new(AtomicU64::new(0)),
+        prep,
         sample_cache: rodio_engine_source::SampleDecodeCache::new(),
-        sample_bank_signature: Arc::new(Mutex::new(String::new())),
-        preview_generation: Arc::new(AtomicU64::new(0)),
-        preview_latest: Arc::new(Mutex::new(None)),
-        next_sequence: Arc::new(AtomicU64::new(0)),
-        latest_full_sequence: Arc::new(AtomicU64::new(0)),
-        generations: Arc::new(Mutex::new(AudioGenerationState::default())),
         #[cfg(board_not_orange)]
         route_registry: crate::audio_route::new_registry(AudioOutputSet::jack()),
         selected_outputs: crate::audio_route::SelectedOutputs::new(AudioOutputSet::jack()),
@@ -138,19 +127,12 @@ pub(crate) fn test_service_with_prep_result_sender() -> (AudioService, Sender<Ho
 
 #[cfg(all(test, board_not_orange))]
 pub(crate) fn test_service_with_prep_worker() -> AudioService {
-    let (control_tx, control_rx) = std::sync::mpsc::sync_channel(32);
+    let (prep, control_rx) = playback_runtime::audio_prep::audio_prep_channel();
     let (prep_result_tx, prep_result_rx) = std::sync::mpsc::channel();
     let service = AudioService {
         engine: crate::audio_engine_owner::AudioEngineOwner::new(Default::default()),
-        control_tx,
-        config_revision: Arc::new(AtomicU64::new(0)),
+        prep,
         sample_cache: rodio_engine_source::SampleDecodeCache::new(),
-        sample_bank_signature: Arc::new(Mutex::new(String::new())),
-        preview_generation: Arc::new(AtomicU64::new(0)),
-        preview_latest: Arc::new(Mutex::new(None)),
-        next_sequence: Arc::new(AtomicU64::new(0)),
-        latest_full_sequence: Arc::new(AtomicU64::new(0)),
-        generations: Arc::new(Mutex::new(AudioGenerationState::default())),
         #[cfg(board_not_orange)]
         route_registry: crate::audio_route::new_registry(AudioOutputSet::jack()),
         selected_outputs: crate::audio_route::SelectedOutputs::new(AudioOutputSet::jack()),
@@ -171,7 +153,7 @@ pub(crate) fn test_service_with_prep_worker() -> AudioService {
 #[cfg(all(test, board_orange))]
 pub(crate) fn test_service_with_prep_sender() -> (
     AudioService,
-    Receiver<AudioControlRequest>,
+    AudioControlReceiver,
     EngineEventReceiver,
     Sender<HostMessage>,
 ) {
@@ -194,7 +176,7 @@ pub(crate) fn test_service_with_recording_dir(
     recording_dir: std::path::PathBuf,
 ) -> (
     AudioService,
-    Receiver<AudioControlRequest>,
+    AudioControlReceiver,
     EngineEventReceiver,
     Sender<HostMessage>,
 ) {
@@ -209,24 +191,17 @@ pub(crate) fn test_service_with_recorder(
     recorder: media_recording::RecordingSession,
 ) -> (
     AudioService,
-    Receiver<AudioControlRequest>,
+    AudioControlReceiver,
     EngineEventReceiver,
     Sender<HostMessage>,
 ) {
     let (event_tx, event_rx) = event_queue();
-    let (control_tx, control_rx) = std::sync::mpsc::sync_channel(32);
+    let (prep, control_rx) = playback_runtime::audio_prep::audio_prep_channel();
     let (prep_result_tx, prep_result_rx) = std::sync::mpsc::channel();
     let service = AudioService {
         engine: crate::audio_engine_owner::AudioEngineOwner::attached(event_tx),
-        control_tx,
-        config_revision: Arc::new(AtomicU64::new(0)),
+        prep,
         sample_cache: rodio_engine_source::SampleDecodeCache::new(),
-        sample_bank_signature: Arc::new(Mutex::new(String::new())),
-        preview_generation: Arc::new(AtomicU64::new(0)),
-        preview_latest: Arc::new(Mutex::new(None)),
-        next_sequence: Arc::new(AtomicU64::new(0)),
-        latest_full_sequence: Arc::new(AtomicU64::new(0)),
-        generations: Arc::new(Mutex::new(AudioGenerationState::default())),
         #[cfg(board_not_orange)]
         route_registry: crate::audio_route::new_registry(AudioOutputSet::jack()),
         selected_outputs: crate::audio_route::SelectedOutputs::new(AudioOutputSet::jack()),
@@ -266,22 +241,4 @@ fn raspberry_optional_route_fault_does_not_block_jack_readiness() {
     );
 
     assert!(service.ensure_route_readiness().is_ok());
-}
-
-#[test]
-fn a_preview_press_on_a_full_prep_queue_replaces_the_waiting_one_instead_of_failing() {
-    let (mut service, _results) = test_service_with_prep_result_sender();
-    let (control_tx, _control_rx) = std::sync::mpsc::sync_channel(1);
-    service.control_tx = control_tx;
-    let press = |service: &AudioService, path: &str| {
-        service.enqueue_sample_preview(0, path.into(), 100, std::path::PathBuf::from("/samples"))
-    };
-
-    assert!(press(&service, "a.wav").is_ok());
-    assert!(press(&service, "b.wav").is_ok());
-    assert!(press(&service, "c.wav").is_ok());
-
-    let latest = service.preview_latest.lock().unwrap().take().unwrap();
-    assert_eq!(latest.path, "c.wav");
-    assert_eq!(latest.preview_token, 3);
 }

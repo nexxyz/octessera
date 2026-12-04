@@ -11,7 +11,7 @@ use crate::desktop_platform_service::{
 };
 use crate::midi::{MidiInputHandler, MidiInputSlot};
 use crate::recording::DesktopRecording;
-use host_adapter_audio::audio_queue_error;
+pub(crate) use host_adapter_audio::audio_queue_error;
 use playback_runtime::{
     DeferredDefaultSave, HostAdapter, HostMessage, MomentaryFxTypes,
     MusicalEvent as RuntimeMusicalEvent, NativeRunner, PlaybackRuntime, RuntimeAdapterError,

@@ -9,54 +9,31 @@ mod audio_error;
 mod audio_output;
 mod audio_recording_service;
 pub(crate) use audio_defaults::default_pi_instruments;
-use audio_error::{audio_queue_error, prep_queue_error};
+use audio_error::audio_queue_error;
 #[cfg(test)]
 pub(crate) use audio_output::MixTaps;
 pub(crate) use audio_output::{sequenced_output_delay, AudioManager, AudioSink, MixTapState};
+#[cfg(test)]
+use playback_runtime::audio_prep::AudioPrepReceiver;
+use playback_runtime::audio_prep::{AudioPrepHost, AudioPrepQueue};
 use playback_runtime::AudioOutputSet;
-use playback_runtime::{HostMessage, RuntimeAdapterError};
-use realtime_engine::synth::INSTRUMENT_SLOT_COUNT;
+use playback_runtime::{HostMessage, RuntimeAdapterError, SampleLoadError};
 use rodio_engine_source::EngineEvent;
 #[cfg(test)]
 use rodio_engine_source::{event_queue, EngineEventReceiver};
-use serde_json::Value;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::mpsc::{Receiver, SyncSender, TryRecvError, TrySendError};
+use std::sync::mpsc::{Receiver, TryRecvError};
 use std::sync::RwLock;
 use std::sync::{Arc, Mutex};
 
-pub(crate) const AUDIO_PREP_QUEUE_CAPACITY: usize = 32;
-
-#[derive(Clone)]
-pub(crate) struct AudioGenerationState {
-    pub(crate) full: u64,
-    pub(crate) instrument: [u64; INSTRUMENT_SLOT_COUNT],
-    pub(crate) sample: [u64; INSTRUMENT_SLOT_COUNT],
-}
-
-impl Default for AudioGenerationState {
-    fn default() -> Self {
-        Self {
-            full: 0,
-            instrument: [0; INSTRUMENT_SLOT_COUNT],
-            sample: [0; INSTRUMENT_SLOT_COUNT],
-        }
-    }
-}
+#[cfg(test)]
+pub(crate) type AudioControlReceiver = AudioPrepReceiver<PathBuf>;
 
 #[derive(Clone)]
 pub struct AudioService {
     engine: AudioEngineOwner,
-    pub control_tx: SyncSender<AudioControlRequest>,
-    pub config_revision: Arc<AtomicU64>,
+    pub prep: AudioPrepQueue<PathBuf>,
     pub sample_cache: rodio_engine_source::SampleDecodeCache,
-    pub sample_bank_signature: Arc<Mutex<String>>,
-    pub preview_generation: Arc<AtomicU64>,
-    pub(crate) preview_latest: Arc<Mutex<Option<crate::host_audio_prep::PreviewRequest>>>,
-    pub(crate) next_sequence: Arc<AtomicU64>,
-    pub(crate) latest_full_sequence: Arc<AtomicU64>,
-    pub(crate) generations: Arc<Mutex<AudioGenerationState>>,
     #[cfg(board_not_orange)]
     route_registry: AudioRouteRegistry,
     selected_outputs: Arc<SelectedOutputs>,
@@ -74,47 +51,6 @@ struct PhysicalOledFrame {
     pixels: Arc<[u8]>,
 }
 
-pub enum AudioControlRequest {
-    FullConfig {
-        sequence: u64,
-        revision: u64,
-        generation: u64,
-        request_id: Option<String>,
-        config: Value,
-        samples_dir: PathBuf,
-    },
-    InstrumentSlot {
-        sequence: u64,
-        instrument_slot: usize,
-        generation: u64,
-        config: Value,
-        samples_dir: PathBuf,
-    },
-    FxBusSlot {
-        sequence: u64,
-        bus_index: usize,
-        slot_index: usize,
-        generation: u64,
-        fx_type: String,
-        params: std::collections::BTreeMap<String, Value>,
-    },
-    GlobalFxSlot {
-        sequence: u64,
-        slot_index: usize,
-        generation: u64,
-        fx_type: String,
-        params: std::collections::BTreeMap<String, Value>,
-    },
-    SamplePreview {
-        sequence: u64,
-        instrument_slot: usize,
-        path: String,
-        velocity: u8,
-        samples_dir: PathBuf,
-        preview_token: u64,
-    },
-}
-
 impl AudioService {
     pub fn send(&self, event: EngineEvent) -> Result<(), RuntimeAdapterError> {
         self.engine.send(event).map_err(audio_queue_error)
@@ -126,145 +62,8 @@ impl AudioService {
 
     /// Ends every note and drops a sample preview still loading, so nothing sounds after it.
     pub fn silence(&self) -> Result<(), RuntimeAdapterError> {
-        self.preview_generation.fetch_add(1, Ordering::AcqRel);
+        self.prep.drop_pending_preview();
         self.send_realtime(EngineEvent::AllNotesOff)
-    }
-
-    pub(crate) fn next_sequence(&self) -> u64 {
-        self.next_sequence.fetch_add(1, Ordering::Relaxed)
-    }
-
-    pub fn enqueue_full_config(
-        &self,
-        revision: u64,
-        generation: u64,
-        request_id: Option<String>,
-        config: Value,
-        samples_dir: PathBuf,
-    ) -> Result<(), RuntimeAdapterError> {
-        let previous = self.config_revision.fetch_max(revision, Ordering::AcqRel);
-        let sequence = self.next_sequence();
-        match self.control_tx.try_send(AudioControlRequest::FullConfig {
-            sequence,
-            revision,
-            generation,
-            request_id,
-            config,
-            samples_dir,
-        }) {
-            Ok(()) => {
-                self.latest_full_sequence
-                    .fetch_max(sequence, Ordering::Release);
-                Ok(())
-            }
-            Err(error) => {
-                let _ = self.config_revision.compare_exchange(
-                    revision.max(previous),
-                    previous,
-                    Ordering::AcqRel,
-                    Ordering::Acquire,
-                );
-                Err(prep_queue_error(error, "full audio configuration"))
-            }
-        }
-    }
-
-    pub fn enqueue_instrument_slot(
-        &self,
-        instrument_slot: usize,
-        generation: u64,
-        config: Value,
-        samples_dir: PathBuf,
-    ) -> Result<(), RuntimeAdapterError> {
-        self.control_tx
-            .try_send(AudioControlRequest::InstrumentSlot {
-                sequence: self.next_sequence(),
-                instrument_slot,
-                generation,
-                config,
-                samples_dir,
-            })
-            .map_err(|error| prep_queue_error(error, "instrument configuration"))
-    }
-
-    pub fn enqueue_fx_bus_slot(
-        &self,
-        bus_index: usize,
-        slot_index: usize,
-        generation: u64,
-        fx_type: String,
-        params: std::collections::BTreeMap<String, Value>,
-    ) -> Result<(), RuntimeAdapterError> {
-        self.control_tx
-            .try_send(AudioControlRequest::FxBusSlot {
-                sequence: self.next_sequence(),
-                bus_index,
-                slot_index,
-                generation,
-                fx_type,
-                params,
-            })
-            .map_err(|error| prep_queue_error(error, "FX bus configuration"))
-    }
-
-    pub fn enqueue_global_fx_slot(
-        &self,
-        slot_index: usize,
-        generation: u64,
-        fx_type: String,
-        params: std::collections::BTreeMap<String, Value>,
-    ) -> Result<(), RuntimeAdapterError> {
-        self.control_tx
-            .try_send(AudioControlRequest::GlobalFxSlot {
-                sequence: self.next_sequence(),
-                slot_index,
-                generation,
-                fx_type,
-                params,
-            })
-            .map_err(|error| prep_queue_error(error, "global FX configuration"))
-    }
-
-    pub fn enqueue_sample_preview(
-        &self,
-        instrument_slot: usize,
-        path: String,
-        velocity: u8,
-        samples_dir: PathBuf,
-    ) -> Result<(), RuntimeAdapterError> {
-        let preview_generation = self.preview_generation.fetch_add(1, Ordering::AcqRel) + 1;
-        let request = AudioControlRequest::SamplePreview {
-            sequence: self.next_sequence(),
-            instrument_slot,
-            path,
-            velocity,
-            samples_dir,
-            preview_token: preview_generation,
-        };
-        match self.control_tx.try_send(request) {
-            Err(TrySendError::Full(AudioControlRequest::SamplePreview {
-                sequence,
-                instrument_slot,
-                path,
-                velocity,
-                samples_dir,
-                preview_token,
-            })) => {
-                let Ok(mut latest) = self.preview_latest.lock() else {
-                    return Err(prep_queue_error(TrySendError::Full(()), "sample preview"));
-                };
-                *latest = Some(crate::host_audio_prep::PreviewRequest {
-                    sequence,
-                    instrument_slot,
-                    path,
-                    velocity,
-                    samples_dir,
-                    preview_token,
-                });
-                Ok(())
-            }
-            result => result.map_err(|error| prep_queue_error(error, "sample preview")),
-        }
     }
 
     pub fn drain_prep_results(&self, max_results: usize) -> Vec<HostMessage> {
@@ -279,19 +78,6 @@ impl AudioService {
             }
         }
         output
-    }
-
-    pub(crate) fn sample_owner_generation(&self, instrument_slot: usize) -> Result<u64, String> {
-        self.generations
-            .lock()
-            .map_err(|_| "audio generation state lock failed".to_string())
-            .map(|generations| {
-                generations
-                    .sample
-                    .get(instrument_slot)
-                    .copied()
-                    .unwrap_or_default()
-            })
     }
 
     #[cfg(board_not_orange)]
@@ -309,9 +95,19 @@ impl AudioService {
     }
 }
 
-impl AudioService {
-    pub(crate) fn broadcast(&self, event: EngineEvent) -> Result<(), String> {
-        self.engine.send(event).map_err(|error| error.to_string())
+impl AudioPrepHost for AudioService {
+    type SampleRoot = PathBuf;
+
+    fn load_sample(
+        &self,
+        samples_dir: &PathBuf,
+        path: &str,
+    ) -> Result<realtime_engine::synth::SampleBuffer, SampleLoadError> {
+        crate::sample_loading::load_sample(&self.sample_cache, samples_dir, path)
+    }
+
+    fn send_prepared(&self, event: EngineEvent) -> Result<(), RuntimeAdapterError> {
+        self.send(event)
     }
 }
 

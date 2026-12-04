@@ -46,7 +46,7 @@ impl RuntimeAudioCommandHost for PiAudioCommandHost<'_> {
         request_id: Option<String>,
         config: Value,
     ) -> Result<(), RuntimeAdapterError> {
-        self.audio.enqueue_full_config(
+        self.audio.prep.enqueue_full_config(
             revision,
             generation,
             request_id,
@@ -61,7 +61,7 @@ impl RuntimeAudioCommandHost for PiAudioCommandHost<'_> {
         generation: u64,
         config: Value,
     ) -> Result<(), RuntimeAdapterError> {
-        self.audio.enqueue_instrument_slot(
+        self.audio.prep.enqueue_instrument_slot(
             instrument_slot,
             generation,
             config,
@@ -78,6 +78,7 @@ impl RuntimeAudioCommandHost for PiAudioCommandHost<'_> {
         params: BTreeMap<String, Value>,
     ) -> Result<(), RuntimeAdapterError> {
         self.audio
+            .prep
             .enqueue_fx_bus_slot(bus_index, slot_index, generation, fx_type, params)
     }
 
@@ -89,6 +90,7 @@ impl RuntimeAudioCommandHost for PiAudioCommandHost<'_> {
         params: BTreeMap<String, Value>,
     ) -> Result<(), RuntimeAdapterError> {
         self.audio
+            .prep
             .enqueue_global_fx_slot(slot_index, generation, fx_type, params)
     }
 
@@ -98,7 +100,7 @@ impl RuntimeAudioCommandHost for PiAudioCommandHost<'_> {
         path: String,
         velocity: u8,
     ) -> Result<(), RuntimeAdapterError> {
-        self.audio.enqueue_sample_preview(
+        self.audio.prep.enqueue_sample_preview(
             instrument_slot,
             path,
             velocity,

@@ -1,7 +1,6 @@
 use crate::audio_engine_owner::AudioSendError;
 use playback_runtime::{RuntimeAdapterError, RuntimeOperation};
 use rodio_engine_source::QueueSendError;
-use std::sync::mpsc::TrySendError;
 
 pub(crate) fn audio_queue_error(error: AudioSendError) -> RuntimeAdapterError {
     let message = error.to_string();
@@ -11,15 +10,6 @@ pub(crate) fn audio_queue_error(error: AudioSendError) -> RuntimeAdapterError {
         }
         AudioSendError::Queue(QueueSendError::Disconnected { .. }) | AudioSendError::Lock => {
             RuntimeAdapterError::audio_thread_stopped(RuntimeOperation::AudioCommand, message)
-        }
-    }
-}
-
-pub(super) fn prep_queue_error<T>(error: TrySendError<T>, operation: &str) -> RuntimeAdapterError {
-    match error {
-        TrySendError::Full(_) => RuntimeAdapterError::audio_preparation_queue_full(operation),
-        TrySendError::Disconnected(_) => {
-            RuntimeAdapterError::audio_preparation_queue_disconnected(operation)
         }
     }
 }

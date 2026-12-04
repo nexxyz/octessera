@@ -1,10 +1,7 @@
 use super::{DesktopHostAudioState, DesktopPlaybackHostAdapter};
-use crate::audio_prep_service::{
-    spawn_desktop_audio_control, AudioGenerationState, DesktopAudioPrepState,
-};
+use crate::audio_prep_service::spawn_desktop_audio_control;
 use crate::recording::DesktopRecording;
 use playback_runtime::{RuntimePlatformEffect, RuntimePlatformRequest};
-use rodio_engine_source::SampleDecodeCache;
 use rodio_engine_source::{event_queue, EngineEvent, EngineEventReceiver};
 use std::path::PathBuf;
 use std::sync::{mpsc, Arc, Mutex};
@@ -34,22 +31,7 @@ fn test_adapter_with_recording_dir(
 ) -> (DesktopPlaybackHostAdapter, EngineEventReceiver) {
     let (engine_tx, engine_rx) = event_queue();
     let (platform_service_tx, _) = mpsc::sync_channel(32);
-    let synth_slots = Arc::new(Mutex::new(
-        [true; realtime_engine::synth::INSTRUMENT_SLOT_COUNT],
-    ));
-    let sample_decode_cache = SampleDecodeCache::new();
-    let sample_bank_signature = Arc::new(Mutex::new(String::new()));
-    let generations = Arc::new(Mutex::new(AudioGenerationState::default()));
-    let (audio_control, _audio_prep_result_rx) = spawn_desktop_audio_control(
-        engine_tx.clone(),
-        DesktopAudioPrepState {
-            config_revision: Arc::new(std::sync::atomic::AtomicU64::new(0)),
-            synth_slots: synth_slots.clone(),
-            sample_decode_cache: sample_decode_cache.clone(),
-            sample_bank_signature: sample_bank_signature.clone(),
-            generations,
-        },
-    );
+    let (audio_control, _audio_prep_result_rx) = spawn_desktop_audio_control(engine_tx.clone());
     let adapter = DesktopPlaybackHostAdapter {
         audio: DesktopHostAudioState {
             engine_tx,

@@ -7,9 +7,7 @@ mod logging_adapter;
 mod midi;
 mod scenario_player;
 
-use crate::audio_prep_service::{
-    spawn_desktop_audio_control, AudioGenerationState, DesktopAudioPrepState,
-};
+use crate::audio_prep_service::spawn_desktop_audio_control;
 use crate::desktop_platform_service::spawn_desktop_platform_service;
 use crate::host_adapter::{DesktopHostAudioState, DesktopPlaybackHostAdapter};
 use crate::recording::{DesktopRecording, RecordingEngineSource, RecordingTapState};
@@ -20,8 +18,7 @@ use playback_runtime::{
     HostMessage, NativeRunner, PlaybackRuntime, RunnerMessage, RuntimeDispatchInput, RuntimeIngest,
     RuntimeOperation, RuntimePlatformEffect,
 };
-use realtime_engine::synth::{DEFAULT_AUDIO_SAMPLE_RATE, INSTRUMENT_SLOT_COUNT};
-use rodio_engine_source::SampleDecodeCache;
+use realtime_engine::synth::DEFAULT_AUDIO_SAMPLE_RATE;
 use rodio_engine_source::{event_queue, EngineSource};
 pub use scenario_player::PlayedScenario;
 use serde_json::Value;
@@ -80,16 +77,7 @@ impl HeadlessSession {
             EngineSource::with_load_status_tx(engine_rx, DEFAULT_AUDIO_SAMPLE_RATE, None),
             recording.tap_state(),
         );
-        let (audio_control, prep_rx) = spawn_desktop_audio_control(
-            engine_tx.clone(),
-            DesktopAudioPrepState {
-                config_revision: Arc::new(std::sync::atomic::AtomicU64::new(0)),
-                synth_slots: Arc::new(Mutex::new([true; INSTRUMENT_SLOT_COUNT])),
-                sample_decode_cache: SampleDecodeCache::new(),
-                sample_bank_signature: Arc::new(Mutex::new(String::new())),
-                generations: Arc::new(Mutex::new(AudioGenerationState::default())),
-            },
-        );
+        let (audio_control, prep_rx) = spawn_desktop_audio_control(engine_tx.clone());
         let platform_service = spawn_desktop_platform_service();
         let adapter = DesktopPlaybackHostAdapter::new(
             DesktopHostAudioState {

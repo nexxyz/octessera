@@ -17,7 +17,7 @@ use std::time::{Duration, Instant};
 const FAIL_CHILD_ENV: &str = "OCTESSERA_TEST_TIMING_FAILURE_CHILD";
 
 struct AudioKeepAlive {
-    _control_rx: std::sync::mpsc::Receiver<crate::audio::AudioControlRequest>,
+    _control_rx: crate::audio::AudioControlReceiver,
     _event_rx: rodio_engine_source::EngineEventReceiver,
     _prep_tx: std::sync::mpsc::Sender<HostMessage>,
 }

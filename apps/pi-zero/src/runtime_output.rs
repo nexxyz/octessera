@@ -5,7 +5,6 @@ use playback_runtime::{
     HostAdapter, HostMessage, NativeRunner, PlaybackRuntime, RunnerMessage, RuntimeIngest,
     RuntimeStoreResult,
 };
-use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 const INITIAL_AUDIO_PREP_TIMEOUT: Duration = Duration::from_secs(10);
@@ -116,10 +115,7 @@ fn dispatch_initial_prep_message<H: PiRuntimeHost>(
     host: &mut H,
     message: HostMessage,
 ) -> Result<Option<Result<(), String>>, String> {
-    let expected_revision = host
-        .prep_audio_service()
-        .config_revision
-        .load(Ordering::SeqCst);
+    let expected_revision = host.prep_audio_service().prep.config_revision();
     let outcome = interpret_initial_audio_prep(&message, expected_revision, H::PREP_BOARD);
     H::dispatch(playback, runner, host, message)?;
     Ok(outcome)

@@ -1,4 +1,3 @@
-use crate::audio_prep_service::AudioPrepEnqueueResult;
 use crate::host_adapter::DesktopPlaybackHostAdapter;
 use playback_runtime::{
     apply_runtime_audio_command, MomentaryFxTypes, RuntimeAdapterError, RuntimeAudioCommand,
@@ -8,7 +7,7 @@ use rodio_engine_source::{EngineEvent, QueueSendError};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
-pub(super) fn audio_queue_error(
+pub(crate) fn audio_queue_error(
     error: QueueSendError,
     operation: RuntimeOperation,
 ) -> RuntimeAdapterError {
@@ -48,12 +47,9 @@ impl RuntimeAudioCommandHost for DesktopPlaybackHostAdapter {
         request_id: Option<String>,
         config: Value,
     ) -> Result<(), RuntimeAdapterError> {
-        prep_result(
-            self.audio
-                .audio_control
-                .enqueue_full_config(revision, generation, request_id, config),
-            "full audio configuration",
-        )
+        self.audio
+            .audio_control
+            .enqueue_full_config(revision, generation, request_id, config, ())
     }
 
     fn enqueue_instrument_slot(
@@ -62,12 +58,9 @@ impl RuntimeAudioCommandHost for DesktopPlaybackHostAdapter {
         generation: u64,
         config: Value,
     ) -> Result<(), RuntimeAdapterError> {
-        prep_result(
-            self.audio
-                .audio_control
-                .enqueue_instrument_slot(instrument_slot, generation, config),
-            "instrument configuration",
-        )
+        self.audio
+            .audio_control
+            .enqueue_instrument_slot(instrument_slot, generation, config, ())
     }
 
     fn enqueue_fx_bus_slot(
@@ -78,12 +71,9 @@ impl RuntimeAudioCommandHost for DesktopPlaybackHostAdapter {
         fx_type: String,
         params: BTreeMap<String, Value>,
     ) -> Result<(), RuntimeAdapterError> {
-        prep_result(
-            self.audio
-                .audio_control
-                .enqueue_fx_bus_slot(bus_index, slot_index, generation, fx_type, params),
-            "FX bus configuration",
-        )
+        self.audio
+            .audio_control
+            .enqueue_fx_bus_slot(bus_index, slot_index, generation, fx_type, params)
     }
 
     fn enqueue_global_fx_slot(
@@ -93,12 +83,9 @@ impl RuntimeAudioCommandHost for DesktopPlaybackHostAdapter {
         fx_type: String,
         params: BTreeMap<String, Value>,
     ) -> Result<(), RuntimeAdapterError> {
-        prep_result(
-            self.audio
-                .audio_control
-                .enqueue_global_fx_slot(slot_index, generation, fx_type, params),
-            "global FX configuration",
-        )
+        self.audio
+            .audio_control
+            .enqueue_global_fx_slot(slot_index, generation, fx_type, params)
     }
 
     fn enqueue_sample_preview(
@@ -107,27 +94,12 @@ impl RuntimeAudioCommandHost for DesktopPlaybackHostAdapter {
         path: String,
         velocity: u8,
     ) -> Result<(), RuntimeAdapterError> {
-        prep_result(
-            self.audio
-                .audio_control
-                .enqueue_sample_preview(instrument_slot, path, velocity),
-            "sample preview",
-        )
+        self.audio
+            .audio_control
+            .enqueue_sample_preview(instrument_slot, path, velocity, ())
     }
 
     fn momentary_fx_types(&mut self) -> &mut MomentaryFxTypes {
         &mut self.momentary_fx_types
-    }
-}
-
-fn prep_result(result: AudioPrepEnqueueResult, operation: &str) -> Result<(), RuntimeAdapterError> {
-    match result {
-        AudioPrepEnqueueResult::Accepted => Ok(()),
-        AudioPrepEnqueueResult::Full => {
-            Err(RuntimeAdapterError::audio_preparation_queue_full(operation))
-        }
-        AudioPrepEnqueueResult::Disconnected => Err(
-            RuntimeAdapterError::audio_preparation_queue_disconnected(operation),
-        ),
     }
 }

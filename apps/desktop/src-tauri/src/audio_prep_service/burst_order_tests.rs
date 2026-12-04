@@ -1,13 +1,11 @@
 use super::*;
 use playback_runtime::RuntimeStoreResult;
 use rodio_engine_source::{event_queue, EngineEvent, EngineEventReceiver};
-use std::sync::atomic::AtomicU64;
-use std::sync::{Arc, Mutex};
 
 const SAMPLE_A: &str = "samples/Drum/kick/347166__dvbeats__kick-drum-1.wav";
 const SAMPLE_B: &str = "samples/Drum/kick/266764__hard3eat__synth-kick-3.wav";
 
-fn full(volume: u8) -> Value {
+fn full(volume: u8) -> serde_json::Value {
     serde_json::json!({
         "masterVolume": volume,
         "instruments": [{ "type": "synth" }],
@@ -21,25 +19,25 @@ fn enqueue_burst(control: &DesktopAudioControl) {
         "type": "sampler",
         "sample": { "slots": [{ "path": SAMPLE_A }] }
     });
-    let accepted = |result| assert_eq!(result, AudioPrepEnqueueResult::Accepted);
+    let accepted = |result: Result<(), RuntimeAdapterError>| result.unwrap();
     let preview =
-        |slot, path: &str| accepted(control.enqueue_sample_preview(slot, path.into(), 90));
-    accepted(control.enqueue_instrument_slot(0, 1, synth()));
+        |slot, path: &str| accepted(control.enqueue_sample_preview(slot, path.into(), 90, ()));
+    accepted(control.enqueue_instrument_slot(0, 1, synth(), ()));
     preview(0, SAMPLE_A);
-    accepted(control.enqueue_instrument_slot(1, 2, synth()));
+    accepted(control.enqueue_instrument_slot(1, 2, synth(), ()));
     preview(0, SAMPLE_B);
     accepted(control.enqueue_global_fx_slot(0, 3, "eq".into(), Default::default()));
-    accepted(control.enqueue_full_config(1, 4, None, full(10)));
-    accepted(control.enqueue_instrument_slot(1, 5, synth()));
-    accepted(control.enqueue_instrument_slot(1, 6, synth()));
+    accepted(control.enqueue_full_config(1, 4, None, full(10), ()));
+    accepted(control.enqueue_instrument_slot(1, 5, synth(), ()));
+    accepted(control.enqueue_instrument_slot(1, 6, synth(), ()));
     preview(0, SAMPLE_A);
     accepted(control.enqueue_fx_bus_slot(0, 0, 7, "delay".into(), Default::default()));
-    accepted(control.enqueue_full_config(2, 8, None, full(20)));
-    accepted(control.enqueue_full_config(3, 9, None, full(30)));
-    accepted(control.enqueue_instrument_slot(2, 10, sampler));
+    accepted(control.enqueue_full_config(2, 8, None, full(20), ()));
+    accepted(control.enqueue_full_config(3, 9, None, full(30), ()));
+    accepted(control.enqueue_instrument_slot(2, 10, sampler, ()));
     preview(2, SAMPLE_B);
-    accepted(control.enqueue_instrument_slot(1, 11, synth()));
-    accepted(control.enqueue_instrument_slot(1, 12, synth()));
+    accepted(control.enqueue_instrument_slot(1, 11, synth(), ()));
+    accepted(control.enqueue_instrument_slot(1, 12, synth(), ()));
     preview(0, SAMPLE_A);
     accepted(control.enqueue_fx_bus_slot(0, 0, 13, "delay".into(), Default::default()));
     accepted(control.enqueue_global_fx_slot(0, 14, "eq".into(), Default::default()));
@@ -120,44 +118,19 @@ fn result_label(result: RuntimeStoreResult) -> String {
 
 #[test]
 fn a_burst_reaches_the_engine_in_order() {
-    let (request_tx, request_rx) = mpsc::sync_channel(AUDIO_PREP_QUEUE_CAPACITY);
     let (engine_tx, mut events) = event_queue();
     let (result_tx, result_rx) = mpsc::channel();
-    let state = DesktopAudioPrepState {
-        config_revision: Arc::new(AtomicU64::new(0)),
-        synth_slots: Arc::new(Mutex::new([true; INSTRUMENT_SLOT_COUNT])),
-        sample_decode_cache: SampleDecodeCache::new(),
-        sample_bank_signature: Arc::new(Mutex::new(String::new())),
-        generations: Arc::new(Mutex::new(AudioGenerationState::default())),
-    };
-    let control = DesktopAudioControl {
-        tx: request_tx,
-        config_revision: state.config_revision.clone(),
-        next_sequence: Arc::new(AtomicU64::new(0)),
-        next_preview_token: Arc::new(AtomicU64::new(0)),
-        preview_latest: Arc::new(Mutex::new(None)),
-        generations: state.generations.clone(),
-        progress: Arc::default(),
-        preview_prepare_gate: None,
-    };
+    let (control, receiver) = audio_prep_channel();
     enqueue_burst(&control);
-    let worker_control = control.clone();
-    std::thread::spawn(move || {
-        audio_prep_worker::audio_control_loop(
-            request_rx,
-            engine_tx,
-            result_tx,
-            state,
-            worker_control,
-        )
-    });
+    let host = DesktopPrepHost {
+        engine_tx,
+        sample_decode_cache: SampleDecodeCache::new(),
+    };
+    std::thread::spawn(move || run_audio_prep_worker(receiver, host, result_tx));
 
     assert_eq!(
         delivered_until_last(&mut events),
         [
-            "instrument s0 g1",
-            "instrument s1 g2",
-            "global fx s0 g3",
             "full g9",
             "instrument s2 g10 bank",
             "instrument s1 g11",
@@ -173,5 +146,5 @@ fn a_burst_reaches_the_engine_in_order() {
             other => format!("{other:?}"),
         })
         .collect();
-    assert_eq!(results, ["preview started A", "audio ok r3", "loaded s2 A"]);
+    assert_eq!(results, ["audio ok r3", "loaded s2 A", "preview started A"]);
 }

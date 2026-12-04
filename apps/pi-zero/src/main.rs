@@ -7,7 +7,6 @@ mod render_loop_queue;
 mod seesaw_io;
 
 mod audio;
-mod audio_config_parse;
 mod audio_engine_owner;
 mod audio_event;
 mod audio_priority;
@@ -80,6 +79,7 @@ mod runtime_loop;
 mod runtime_output;
 mod runtime_thread;
 mod sample_browser;
+mod sample_loading;
 mod sd_card_watch;
 mod setup_portal;
 mod setup_portal_files;

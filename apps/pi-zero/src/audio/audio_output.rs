@@ -1,4 +1,4 @@
-use super::{AudioControlRequest, AudioService};
+use super::AudioService;
 use crate::audio_engine_owner::AudioEngineOwner;
 use crate::audio_replay::ReplayCache;
 use crate::audio_route::{new_registry, set_status, AudioRouteRegistry, SelectedOutputs};
@@ -30,7 +30,6 @@ use playback_runtime::AudioOutputSet;
 use playback_runtime::HostMessage;
 use rodio_engine_source::new_pcm_mirror;
 use rodio_engine_source::{AudioLoadStatusReceiver, AudioLoadStatusSender};
-use std::sync::atomic::AtomicU64;
 use std::sync::mpsc;
 use std::sync::RwLock;
 use std::sync::{Arc, Mutex};

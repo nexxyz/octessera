@@ -27,46 +27,69 @@ fn enqueue_burst(audio: &AudioService) {
     let dir = samples_dir;
     let preview = |slot, path: &str| {
         audio
+            .prep
             .enqueue_sample_preview(slot, path.into(), 90, dir())
             .unwrap()
     };
-    audio.enqueue_instrument_slot(0, 1, synth(), dir()).unwrap();
+    audio
+        .prep
+        .enqueue_instrument_slot(0, 1, synth(), dir())
+        .unwrap();
     preview(0, SAMPLE_A);
-    audio.enqueue_instrument_slot(1, 2, synth(), dir()).unwrap();
+    audio
+        .prep
+        .enqueue_instrument_slot(1, 2, synth(), dir())
+        .unwrap();
     preview(0, SAMPLE_B);
     audio
+        .prep
         .enqueue_global_fx_slot(0, 3, "eq".into(), Default::default())
         .unwrap();
     audio
+        .prep
         .enqueue_full_config(1, 4, None, full(10), dir())
         .unwrap();
-    audio.enqueue_instrument_slot(1, 5, synth(), dir()).unwrap();
-    audio.enqueue_instrument_slot(1, 6, synth(), dir()).unwrap();
+    audio
+        .prep
+        .enqueue_instrument_slot(1, 5, synth(), dir())
+        .unwrap();
+    audio
+        .prep
+        .enqueue_instrument_slot(1, 6, synth(), dir())
+        .unwrap();
     preview(0, SAMPLE_A);
     audio
+        .prep
         .enqueue_fx_bus_slot(0, 0, 7, "delay".into(), Default::default())
         .unwrap();
     audio
+        .prep
         .enqueue_full_config(2, 8, None, full(20), dir())
         .unwrap();
     audio
+        .prep
         .enqueue_full_config(3, 9, None, full(30), dir())
         .unwrap();
     audio
+        .prep
         .enqueue_instrument_slot(2, 10, sampler, dir())
         .unwrap();
     preview(2, SAMPLE_B);
     audio
+        .prep
         .enqueue_instrument_slot(1, 11, synth(), dir())
         .unwrap();
     audio
+        .prep
         .enqueue_instrument_slot(1, 12, synth(), dir())
         .unwrap();
     preview(0, SAMPLE_A);
     audio
+        .prep
         .enqueue_fx_bus_slot(0, 0, 13, "delay".into(), Default::default())
         .unwrap();
     audio
+        .prep
         .enqueue_global_fx_slot(0, 14, "eq".into(), Default::default())
         .unwrap();
 }

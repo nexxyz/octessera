@@ -1,5 +1,5 @@
 use super::*;
-use crate::audio_config_parse::resolve_sample_path;
+use crate::sample_loading::resolve_sample_path;
 use crate::test_media::wav_bytes;
 use playback_runtime::{
     RuntimeErrorCode, RuntimeErrorDomain, RuntimeMomentaryFxTarget, RuntimeOperation,
@@ -210,7 +210,7 @@ fn pi_prep_lane_reports_full_and_disconnected_as_typed_audio_failures() {
     let mut momentary = MomentaryFxTypes::new();
     let mut send =
         || send_audio_command(Some(&audio), &mut momentary, &command, Path::new("samples"));
-    for _ in 0..crate::audio::AUDIO_PREP_QUEUE_CAPACITY {
+    for _ in 0..playback_runtime::audio_prep::AUDIO_PREP_QUEUE_CAPACITY {
         send().unwrap();
     }
     let full = send().unwrap_err();

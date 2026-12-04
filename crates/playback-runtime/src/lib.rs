@@ -1,6 +1,7 @@
 //! Native runner and runtime protocol: menu model, transport and runtime status, snapshots, platform effects, and the host-facing runner contract.
 #![recursion_limit = "256"]
 
+pub mod audio_prep;
 mod deferred_default_save;
 mod delay_timing;
 mod instrument_presets;

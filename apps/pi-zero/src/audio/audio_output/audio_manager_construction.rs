@@ -11,7 +11,7 @@ impl AudioManager {
     ) -> Result<Self, String> {
         let AudioOpenPolicy::Outputs(outputs) = policy;
         require_jack_output(outputs)?;
-        let (control_tx, control_rx) = mpsc::sync_channel::<AudioControlRequest>(32);
+        let (prep, control_rx) = playback_runtime::audio_prep::audio_prep_channel();
         let (prep_result_tx, prep_result_rx) = mpsc::channel::<HostMessage>();
         let (load_tx, load_rx) = rodio_engine_source::audio_load_status_channel();
         let selected_outputs = SelectedOutputs::new(outputs);
@@ -44,15 +44,8 @@ impl AudioManager {
         );
         let service = AudioService {
             engine: engine.clone(),
-            control_tx,
-            config_revision: Arc::new(AtomicU64::new(0)),
+            prep,
             sample_cache: rodio_engine_source::SampleDecodeCache::new(),
-            sample_bank_signature: Arc::new(Mutex::new(String::new())),
-            preview_generation: Arc::new(AtomicU64::new(0)),
-            preview_latest: Arc::new(Mutex::new(None)),
-            next_sequence: Arc::new(AtomicU64::new(0)),
-            latest_full_sequence: Arc::new(AtomicU64::new(0)),
-            generations: Arc::new(Mutex::new(crate::audio::AudioGenerationState::default())),
             prep_result_rx: Arc::new(Mutex::new(prep_result_rx)),
             #[cfg(board_not_orange)]
             route_registry: route_registry.clone(),

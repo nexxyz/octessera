@@ -1,4 +1,3 @@
-mod audio_config;
 mod audio_output_watch;
 mod audio_prep_service;
 mod audio_thread;
@@ -18,15 +17,11 @@ mod startup_failure;
 mod store_startup;
 mod types;
 
-use audio_prep_service::{
-    spawn_desktop_audio_control, AudioGenerationState, DesktopAudioPrepState,
-};
+use audio_prep_service::spawn_desktop_audio_control;
 use audio_thread::{spawn_audio_engine_thread, spawn_load_listener};
 use desktop_platform_service::spawn_desktop_platform_service;
 use host_adapter::{DesktopHostAudioState, DesktopPlaybackHostAdapter};
-use realtime_engine::synth::INSTRUMENT_SLOT_COUNT;
 use rodio_engine_source::event_queue;
-use rodio_engine_source::SampleDecodeCache;
 use runtime_worker::{RuntimeWorker, WorkerCommand};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
@@ -46,11 +41,6 @@ pub fn run() {
     let (load_tx, load_rx) = rodio_engine_source::audio_load_status_channel();
     let (audio_failure_tx, audio_failure_rx) =
         mpsc::channel::<playback_runtime::RuntimeAdapterError>();
-    let synth_slots = Arc::new(Mutex::new([true; INSTRUMENT_SLOT_COUNT]));
-    let sample_decode_cache = SampleDecodeCache::new();
-    let sample_bank_signature = Arc::new(Mutex::new(String::new()));
-    let generations = Arc::new(Mutex::new(AudioGenerationState::default()));
-    let config_revision = Arc::new(std::sync::atomic::AtomicU64::new(0));
     let midi_in = Arc::new(Mutex::new(None));
     let runtime_outbox = Arc::new(Mutex::new(Vec::new()));
 
@@ -123,16 +113,8 @@ pub fn run() {
                 recording.tap_state(),
             );
             let platform_service = spawn_desktop_platform_service();
-            let (audio_control, audio_prep_result_rx) = spawn_desktop_audio_control(
-                engine_tx.clone(),
-                DesktopAudioPrepState {
-                    config_revision: config_revision.clone(),
-                    synth_slots: synth_slots.clone(),
-                    sample_decode_cache: sample_decode_cache.clone(),
-                    sample_bank_signature: sample_bank_signature.clone(),
-                    generations: generations.clone(),
-                },
-            );
+            let (audio_control, audio_prep_result_rx) =
+                spawn_desktop_audio_control(engine_tx.clone());
             let (native_midi_tx, native_midi_rx) = mpsc::channel::<(Vec<u8>, Instant)>();
             let midi_in_handler: midi::MidiInputHandler = Arc::new(move |bytes| {
                 let _ = native_midi_tx.send((bytes, Instant::now()));

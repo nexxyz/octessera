@@ -63,7 +63,7 @@ Unnamed threads have no `Builder::name`.
 | `oct-dsp-tree-0`, `oct-dsp-tree-1` | `realtime-engine` `source_worker/lifecycle/worker.rs` (routing tree, Capacity mode) | work and completion mailboxes | work channel closes at engine shutdown | `SCHED_FIFO` 70, CPU2 / CPU3 (`pi_worker_start_hook`) |
 | `oct-src-reaper` | `rodio-engine-source` `source_worker_reaper.rs` | bounded retired-audio and shutdown-envelope channels | after the shutdown envelope | inherited |
 | optional audio recovery (unnamed, USB and HDMI) | `audio/audio_output/audio_optional_recovery.rs` | `SelectedOutputs` change wait, PCM mirror producer | stop flag and join in `Drop` | inherited |
-| `octessera-audio-prep` | `host_audio_prep.rs` | `AudioControlRequest` in, `HostMessage` results out | request channel closes | CPU2/3, normal priority |
+| `octessera-audio-prep` | `host_audio_prep.rs` running `playback_runtime::audio_prep` | `AudioPrepRequest` in, `HostMessage` results out | request channel closes | CPU2/3, normal priority |
 | `octessera-wav-recorder`, `octessera-avi-recorder` | `media-recording` `service.rs` | recording tap chunks, OLED ingress | stop flag on stop or `Drop`; finishes the take | CPU2/3 (`with_worker_start`) |
 | `octessera-avi-repair` | `audio_recording.rs` `spawn_partial_take_repair` | none | after the last partial take | CPU2/3 |
 | `octessera-signal` | `playback-runtime` `native_runner/signal_view/analysis.rs` | mutex slot and condvar | stopped flag in `Drop`, seen within a second | `SCHED_IDLE`, CPU0 |
@@ -143,7 +143,7 @@ Unnamed threads have no `Builder::name`.
   - the test-only `headless` feature (`apps/desktop/src-tauri/src/headless.rs`) wires the same runtime, host adapter, sample preparation and recording tap without Tauri or a sound card, pulls the engine's audio itself and advances the runtime by exactly the audio it rendered; it adds no runtime behavior and is not built into the app
   - MIDI input/output uses Tauri-side midir adapters
   - storage and sample-browser filesystem access remain host adapter responsibilities; both hosts write store JSON through `crates/store-files` (atomic replace, rotated `backups/bak-<millis>.json` keeping the newest 20, JSON file read) and keep their own store layouts
-  - desktop and Pi retain sample path resolution/containment, caching, preparation, preview/bank orchestration, and typed error adaptation
+  - desktop and Pi retain sample path resolution/containment, decode caching and the engine send; both run the shared `playback_runtime::audio_prep` worker for preparation, coalescing, preview and bank orchestration, and typed prep results
   - Pi setup adapters own the board-side setup marker and current-status file seam; they do not execute the root coordinator or inspect setup credentials. Data Backup/Restore is not started or advertised by `Setup Portal`.
   - `System > Maintenance > Backup / Restore` is a separate native action; Pi adapters bind its service, desktop returns typed unsupported; see [Backup and restore service](#backup-and-restore-service)
   - device-update effects run through `/usr/local/sbin/octessera-update` on both boards; `NativeRunner` owns menu/action semantics; see [Device updates](#device-updates)
@@ -167,7 +167,7 @@ Unnamed threads have no `Builder::name`.
   - owns live-parameter smoothing, which `playback-runtime` never does itself; see [Parameter smoothing](#parameter-smoothing)
   - accepts control latency and skipped intermediate scalar values to protect musical timing. Notes, Drum hits, and CC remain ordered and are never coalesced. A full or disconnected control lane reports typed overload; terminal retirement pressure fails closed for new NoteOn while preserving NoteOff, CC, and panic service
   - is the only path for Synth, FM, Plucked, Drum, and Sampler internal audio before device output
-  - shared JSON audio configuration normalization and FX shape/type validation live in `realtime-engine`; desktop and Pi retain sample preparation, preview/bank orchestration, and typed error adaptation
+  - shared JSON audio configuration normalization and FX shape/type validation live in `realtime-engine`; the audio preparation worker lives in `playback_runtime::audio_prep`, and desktop and Pi supply only sample loading and the engine send
   - desktop and Pi return the same typed audio-command/config failures (one shared validation, and a full or disconnected preparation lane reports Audio `OperationFailed` or `AudioThreadFailed` on both), clamp note, CC, and note-length values into engine range with the shared `playback_runtime::clamp_musical_event` instead of rejecting them, preserve revision identity for full-config preparation, and route `SamplePreview` through the selected realtime instrument path
 
 ### Generations and epochs
@@ -526,7 +526,7 @@ Raspberry's selected initramfs writes one clean logo+wordmark frame and does not
 - Central modulation processing is the single native path for held tick/XY sources and global LFO output. See [Modulation processing](#modulation-processing).
 - Background audio preparation returns identified typed success/failure results through `runtime_result`; prep failures retain the last good runtime/audio state.
 - Sample-bank preparation is atomic on both hosts, and sample preview resolution/decoding runs on the audio-prep worker. See [Sample preparation](#sample-preparation).
-- Pi audio preparation treats superseded revisions as cancellation: no stale-prep fault is returned or latched.
+- Audio preparation treats superseded revisions as cancellation: no stale-prep fault is returned or latched. Both hosts coalesce the same way: a full config drops the owner requests queued before it, and owners and the latest preview queued while one prepares run afterwards in queue order.
 - Identified asynchronous results retain their request ID/revision through the runner round trip; `PlaybackRuntime` observes each result once and clears only the matching fault.
 - Emission and persistence faults clear only after the corresponding native emission or identified save/recovery acknowledgement succeeds. Native save confirmation/toast feedback is emitted after that acknowledgement, not when a save request is queued.
 - Save and load rules (two documents, System vs patch ownership, autosave, confirmed loads) live in [`menu-and-controls-spec.md`](menu-and-controls-spec.md#save-and-load).

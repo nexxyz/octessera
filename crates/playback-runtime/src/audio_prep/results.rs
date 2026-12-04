@@ -1,15 +1,8 @@
-use playback_runtime::{
+use crate::{
     HostMessage, RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorFacts, RuntimeOperation,
     RuntimeStoreResult,
 };
-use rodio_engine_source::EngineEvent;
 use std::sync::mpsc::Sender;
-
-pub(super) struct PreparedAudioConfig {
-    pub(super) event: EngineEvent,
-    pub(super) sample_signature: Option<String>,
-    pub(super) missing_samples: Vec<String>,
-}
 
 pub(super) enum AudioPrepError {
     Superseded,
@@ -78,15 +71,8 @@ pub(super) fn audio_prep_failure(
     request_id: Option<String>,
     message: String,
 ) -> RuntimeStoreResult {
-    RuntimeStoreResult::RuntimeFailure {
-        error: RuntimeErrorFacts::new(
-            RuntimeErrorDomain::Audio,
-            RuntimeErrorCode::OperationFailed,
-            RuntimeOperation::AudioCommand,
-            Some(message),
-        ),
-    }
-    .with_optional_identity(request_id, Some(revision))
+    audio_failure(RuntimeErrorCode::OperationFailed, message)
+        .with_optional_identity(request_id, Some(revision))
 }
 
 pub(super) fn audio_config_failure(
@@ -94,33 +80,36 @@ pub(super) fn audio_config_failure(
     request_id: Option<String>,
     message: String,
 ) -> RuntimeStoreResult {
-    RuntimeStoreResult::RuntimeFailure {
-        error: RuntimeErrorFacts::new(
-            RuntimeErrorDomain::Audio,
-            RuntimeErrorCode::InvalidPayload,
-            RuntimeOperation::AudioCommand,
-            Some(message),
-        ),
-    }
-    .with_optional_identity(request_id, Some(revision))
+    owner_failure(message).with_optional_identity(request_id, Some(revision))
 }
 
 pub(super) fn owner_failure(message: String) -> RuntimeStoreResult {
+    audio_failure(RuntimeErrorCode::InvalidPayload, message)
+}
+
+pub(super) fn audio_queue_failure(message: String) -> RuntimeStoreResult {
+    audio_failure(RuntimeErrorCode::OperationFailed, message)
+}
+
+pub(super) fn sample_preview_failure(
+    code: RuntimeErrorCode,
+    message: String,
+) -> RuntimeStoreResult {
     RuntimeStoreResult::RuntimeFailure {
         error: RuntimeErrorFacts::new(
-            RuntimeErrorDomain::Audio,
-            RuntimeErrorCode::InvalidPayload,
-            RuntimeOperation::AudioCommand,
+            RuntimeErrorDomain::Sample,
+            code,
+            RuntimeOperation::SamplePreview,
             Some(message),
         ),
     }
 }
 
-pub(super) fn audio_queue_failure(message: String) -> RuntimeStoreResult {
+fn audio_failure(code: RuntimeErrorCode, message: String) -> RuntimeStoreResult {
     RuntimeStoreResult::RuntimeFailure {
         error: RuntimeErrorFacts::new(
             RuntimeErrorDomain::Audio,
-            RuntimeErrorCode::OperationFailed,
+            code,
             RuntimeOperation::AudioCommand,
             Some(message),
         ),
