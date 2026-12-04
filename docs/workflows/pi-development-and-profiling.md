@@ -82,7 +82,12 @@ patch with a candidate binary from a cloned store, OLED awake, for 10 minutes by
 default (an optional fourth argument sets the seconds). It runs detached on the
 board, so no SSH traffic disturbs the measurement. Afterwards it restores the
 installed service, checks that the original presets are unchanged, and prints
-underruns, pulse cadence, and runtime lateness. Harness processes (payloads,
+underruns, pulse cadence, and runtime lateness (the last 5 s window), plus the
+whole-run maxima `runtime_late_wholerun_max` and `loop_gap_wholerun_max` and the
+count of windows over the limit (a window is 5 s, numbered from 1). The smoke fails with a `FAILED: runtime loop
+stall` line when the whole-run `runtime_late` max exceeds
+`runtime_late_limit_us` (1000 us, at the top of the script; baselines on both
+boards are 260-520 us, real stalls 1.6-7.5 ms). Harness processes (payloads,
 pollers, key drivers, samplers) must never run on the DSP worker cores 2–3:
 the smoke and the scenario payloads run on CPU 0, because polling on 2–3
 preempts a worker and shows up as missed Capacity quanta.

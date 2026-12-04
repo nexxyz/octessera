@@ -13,6 +13,7 @@
 # Perf. Mode in the cloned store for that run, and OCTESSERA_TIMING_STEALING=<mode> its Polyphony.
 # OCTESSERA_TIMING_SEQUENCED_DELAY_US=<us> (profiling candidate) overrides the sequenced-output delay.
 set -euo pipefail
+runtime_late_limit_us=1000
 board=${1:?board: rpi or opi} target=${2:?target: user@host} binary=${3:?candidate binary}
 seconds=${4:-600}
 shift $(($# < 4 ? $# : 4))
@@ -47,9 +48,23 @@ journal="$out/journal.log"
 echo "underruns=$(grep -c 'underrun occurred' "$journal" || true)"
 grep 'runtime-timing playing' "$journal" | tail -n 1 | grep -o 'dispatches=[0-9]* pulses=[0-9]* max_pulses=[0-9]*\|dispatch=\[[^]]*\]' || true
 grep 'pi-ui-profile' "$journal" | tail -n 1 | grep -o 'runtime_late=[^ ]* [^ ]* [^ ]*' || true
+stall=$(awk -v limit="$runtime_late_limit_us" '
+  !/pi-ui-profile/ { next }
+  { w++ }
+  match($0, /runtime_late=n=[0-9]+ avg=[0-9]+us max=[0-9]+/) { v = substr($0, RSTART, RLENGTH); sub(/.*max=/, "", v); v += 0; if (v > late) { late = v; at = w } if (v > limit) over++ }
+  match($0, /gap=n=[0-9]+ avg=[0-9]+us max=[0-9]+/) { g = substr($0, RSTART, RLENGTH); sub(/.*max=/, "", g); g += 0; if (g > gap) gap = g }
+  END { print late + 0, gap + 0, over + 0, at + 0 }' "$journal")
+read -r late_max gap_max windows_over worst_window <<< "$stall"
+echo "runtime_late_wholerun_max=$late_max"
+echo "loop_gap_wholerun_max=$gap_max"
+echo "runtime_late_windows_over_limit=$windows_over"
 grep -E -- '-autoaux |timing-load step=|need the profiling build' "$journal" | tail -n 3 || true
 tail -n 1 "$out/host.log"
 if grep -q "candidate exited early" "$out/host.log"; then
   echo "FAILED: the candidate exited early; see $journal" >&2
+  exit 1
+fi
+if (( late_max > runtime_late_limit_us )); then
+  echo "FAILED: runtime loop stall: runtime_late max ${late_max}us in window $worst_window (limit ${runtime_late_limit_us}us, $windows_over windows over); see $journal" >&2
   exit 1
 fi
