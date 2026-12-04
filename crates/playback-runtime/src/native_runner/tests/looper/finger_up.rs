@@ -148,3 +148,43 @@ fn a_switch_lets_the_looper_pad_up_without_a_live_key() {
         );
     }
 }
+
+/// A pad held on a replayed tile whose Live Inst is another instrument, let go after the loop's
+/// release of that tile passed: the tile goes dark and its loop note on the rows' instrument ends
+/// at the next step.
+#[test]
+fn a_pad_let_go_after_the_loops_release_ends_the_loop_note() {
+    let mut runner = hold_looper(4);
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+    pulse_step(&mut runner);
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 3 }),
+    );
+    runner
+        .trigger_layer_behavior_action_result(0, "setMode:play".into())
+        .unwrap();
+    runner.instruments[1].note_behavior = NoteBehavior::Hold;
+    runner.layers[0].link.live_slot = 1;
+    runner.sync_engine_runtime_config();
+    internal_pulses(&mut runner, 12 * 2);
+    assert!(runner.held_keys.held(0).is_empty());
+
+    internal_pulses(&mut runner, 12);
+    let held = runner.held_keys.held(0);
+    assert_eq!(held.len(), 1, "the loop strikes its tile");
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+    pulse_step(&mut runner);
+    assert_eq!(runner.held_keys.held(0), held, "the pad keeps the tile lit");
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 3 }),
+    );
+    pulse_step(&mut runner);
+
+    assert!(
+        runner.held_keys.held(0).is_empty(),
+        "{:?}",
+        runner.held_keys.held(0)
+    );
+}

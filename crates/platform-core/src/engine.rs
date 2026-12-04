@@ -65,6 +65,8 @@ pub struct NativeLayerEngine {
     /// The grid before the first input since the last step that changed tiles it did not play
     /// live, so the next step plays what the inputs changed.
     unplayed_before: Option<GridSnapshot>,
+    /// The lit tiles a step struck, one bit per tile, whose Off a live key-up does not cover.
+    struck_tiles: u64,
 }
 
 impl NativeLayerEngine {
@@ -104,6 +106,7 @@ impl NativeLayerEngine {
             step_phase: StepPhase::Stopped,
             scan_bar: [false; SCAN_BAR_LEN],
             unplayed_before: None,
+            struck_tiles: 0,
         })
     }
 
@@ -198,8 +201,10 @@ impl NativeLayerEngine {
             &to_snapshot(before),
             &to_snapshot(after),
             live_tiles,
+            self.struck_tiles,
         );
         self.unplayed_before = unplayed;
+        self.struck_tiles &= lit_tiles(&after.tiles);
         if self.behavior != NativeBehavior::Looper {
             return Ok(Vec::new());
         }
@@ -273,6 +278,13 @@ impl NativeLayerEngine {
             })
             .filter(|intent| filter_intent(intent))
             .collect::<Vec<_>>();
+        let struck = intents
+            .iter()
+            .filter(|intent| !scanning && intent.kind == TileTriggerKind::Activate)
+            .fold(self.struck_tiles, |struck, intent| {
+                struck | 1 << (intent.y * GRID_WIDTH + intent.x)
+            });
+        self.struck_tiles = struck & lit_tiles(&after.tiles);
         self.tick = self.tick.saturating_add(1);
         let mapped = map_intents_to_musical_events(&intents, &self.mapping_config);
         let (events, event_intents) = self.finalize_events(&mapped)?;
@@ -354,6 +366,7 @@ impl NativeLayerEngine {
         self.tick = 0;
         self.scan_bar = [false; SCAN_BAR_LEN];
         self.unplayed_before = None;
+        self.struck_tiles = 0;
         let state = &mut self.state;
         self.random.scope(|| state.reset_transport_phase());
     }
@@ -454,6 +467,14 @@ const SCAN_BAR_LEN: usize = if GRID_WIDTH > GRID_HEIGHT {
 } else {
     GRID_HEIGHT
 };
+
+fn lit_tiles(tiles: &[bool]) -> u64 {
+    tiles
+        .iter()
+        .enumerate()
+        .filter(|(_, lit)| **lit)
+        .fold(0, |mask, (index, _)| mask | 1 << index)
+}
 
 fn to_snapshot(model: &BehaviorRenderModel) -> GridSnapshot {
     GridSnapshot {

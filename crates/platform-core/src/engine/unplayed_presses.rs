@@ -11,14 +11,16 @@ use crate::interpretation_scan::compute_degree;
 /// The grid from before the first input since the last step that the step has still to play
 /// (`unplayed`, none when it plays from the grid it holds), after an input led from `before` to
 /// `after`. Only what a live key covers counts as played: a key going down on a tile the input
-/// lit, or up on one it darkened, where nothing was still waiting. A press that darkens a tile
-/// its key strikes again still plays its Off at the step. Also returns the Offs still waiting on
-/// tiles a key went down on, which the step no longer plays while the tile stays lit.
+/// lit, or up on one it darkened that no step struck while lit (`struck`, a bit per tile), where
+/// nothing was still waiting. A press that darkens a tile its key strikes again still plays its
+/// Off at the step. Also returns the Offs still waiting on tiles a key went down on, which the
+/// step no longer plays while the tile stays lit.
 pub(super) fn remember_unplayed(
     unplayed: Option<GridSnapshot>,
     before: &GridSnapshot,
     after: &GridSnapshot,
     live_tiles: &[TileTriggerIntent],
+    struck: u64,
 ) -> (Option<GridSnapshot>, Vec<TileTriggerIntent>) {
     let mut unplayed = unplayed.unwrap_or_else(|| before.clone());
     let mut offs = Vec::new();
@@ -36,7 +38,9 @@ pub(super) fn remember_unplayed(
             continue;
         }
         if *seen == was {
-            *seen = now;
+            if down || struck >> index & 1 == 0 {
+                *seen = now;
+            }
         } else if down {
             offs.push(TileTriggerIntent {
                 kind: TileTriggerKind::Deactivate,

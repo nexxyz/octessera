@@ -1602,6 +1602,9 @@ Input events:
   keeps the playhead's place, so the next recording stays on the bar. A pad or keyboard key going
   down on a replayed tile Clear Loop just darkened ends that tile's Link note at once, before the
   key's own note sounds, also on a Sampler where the key sounds its own note and the tile its pad.
+  A pad or keyboard key let up on a tile whose loop note still sounds, its recorded release passed
+  while the key held the tile lit, darkens the tile, and the next step plays the tile's Off, so
+  the loop's note ends even when Live Inst is another instrument.
 - With immediate input-transition interpretation, `platform-core` runs grid changes from input
   through the same Link/mapping pipeline as a tick and produces immediate musical events. `keys` and
   `looper` use this for finger-drumming response.
