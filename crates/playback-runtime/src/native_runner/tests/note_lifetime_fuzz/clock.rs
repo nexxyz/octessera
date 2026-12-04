@@ -153,6 +153,7 @@ impl Run {
         self.runner.held_keys.trace.struck.clear();
         self.sinks.swung_from = Some(self.runner.transport.swung_ppqn_pulse);
         let playing = self.runner.transport.transport == RuntimeTransportState::Playing;
+        let downbeat = self.runner.transport.awaiting_external_downbeat;
         let messages = match &mut self.wire {
             Some(wire) => wire.read(&mut self.runner, pulses, arrival, self.clock),
             None => self.runner.send(message).unwrap(),
@@ -160,7 +161,7 @@ impl Run {
         if pulses > 12 {
             self.unsettle(true);
             if playing {
-                self.long_read(at, pulses, &messages);
+                self.long_read(at, pulses, downbeat, &messages);
             }
         }
         let transport = &self.runner.transport;
@@ -205,9 +206,9 @@ impl Run {
 
     /// A long read while playing: past a beat it strikes nothing before its last pulse, but on
     /// an external clock, where each clock counts from its own arrival, those of its last beat
-    /// may still strike, late; a catch-up strikes the One-Shot MIDI Inst. note of the tile
-    /// pressed before.
-    fn long_read(&mut self, at: &str, pulses: u32, messages: &[RunnerMessage]) {
+    /// may still strike, late, and so does a Start's downbeat clock queued at its head; a
+    /// catch-up strikes the One-Shot MIDI Inst. note of the tile pressed before.
+    fn long_read(&mut self, at: &str, pulses: u32, downbeat: bool, messages: &[RunnerMessage]) {
         self.counts.stall_reads += 1;
         let one_shots = midi_inst_one_shots(&self.runner, messages);
         self.counts.stall_one_shots += one_shots;
@@ -219,10 +220,18 @@ impl Run {
                 let beat = 60.0 / self.runner.clock_bpm();
                 std::time::Duration::from_secs_f64(beat * f64::from(pulses - 1) / 24.0)
             };
-            let early = strikes_before(messages, past.as_nanos() as u64 - 1000);
+            // The downbeat's steps go out before its status, ahead of the stalled clocks.
+            let stalled = match messages
+                .iter()
+                .position(|message| matches!(message, RunnerMessage::RuntimeStatus { .. }))
+            {
+                Some(status) if downbeat => &messages[status + 1..],
+                _ => messages,
+            };
+            let early = strikes_before(stalled, past.as_nanos() as u64 - 1000);
             if self.external {
                 let last = (self.pulse * (pulses - 1)).as_nanos() as u64 - 1000;
-                let late = strikes_before(messages, last).len() - early.len();
+                let late = strikes_before(stalled, last).len() - early.len();
                 self.counts.external_stalls += 1;
                 self.counts.last_beat_strikes += late;
             }
