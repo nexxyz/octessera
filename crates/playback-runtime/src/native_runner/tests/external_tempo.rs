@@ -61,6 +61,25 @@ fn a_tempo_wobbling_across_a_whole_bpm_leaves_a_bus_delay_alone() {
     assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 231);
 }
 
+/// Below 50 BPM, where 1% is less than the 0.75 BPM band, a master on a half BPM leaves the bus
+/// Delay alone instead of flipping it between the two whole BPMs around it.
+#[test]
+fn a_slow_master_on_a_half_bpm_leaves_a_bus_delay_alone() {
+    let mut runner = external_runner();
+    runner.fx_buses[0].slots[0].fx_type = "delay".into();
+    runner.fx_buses[0].slots[0].params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
+    let mut at = Instant::now();
+    runner.observe_external_clock_tempo_at(at);
+    clocks(&mut runner, &mut at, 44.51, 24);
+    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 667);
+    runner.outbox.drain_audio_commands();
+    for bpm in [44.49, 44.51, 44.49, 44.51] {
+        clocks(&mut runner, &mut at, bpm, 96);
+        assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 667, "{bpm}");
+    }
+    assert!(runner.outbox.drain_audio_commands().is_empty());
+}
+
 /// A loaded patch's note-mode bus Delay takes the measured tempo at once, not the set one.
 #[test]
 fn loading_a_patch_retimes_a_note_mode_bus_delay_to_the_measured_clock() {

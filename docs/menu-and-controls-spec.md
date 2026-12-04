@@ -259,7 +259,7 @@ Aux mappings modal:
   config or patch load and across a clock restart (the clock gone for a moment), where the first
   full beat after the restart sets the tempo. Leaving external sync forgets it, so switching back
   starts from the set BPM until the first beat is timed again. A bus Delay is retimed once the measured tempo has
-  moved by more than 1% from the whole BPM it was timed to, or more than 0.75 BPM off it to the
+  moved by more than 1%, and more than 0.75 BPM, from the whole BPM it was timed to, or more than 0.75 BPM off it to the
   same side in two readings in a row, so one outlier bar, or one late clock that reads a bar slow
   and the next fast, leaves it alone, and also when the sync source switches;
   held Play FX are retimed only once it has moved by more than 1% from the tempo they
