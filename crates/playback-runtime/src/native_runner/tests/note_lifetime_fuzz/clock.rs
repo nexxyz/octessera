@@ -48,7 +48,7 @@ impl Run {
 
     /// Before a stall, while playing: a swing of its own, the MIDI Inst. One-Shot with layer 2
     /// on it, striking on note-on at once, and a tile of layer 2 pressed, which strikes at its
-    /// next step, inside the long read, so Gates meet the read on the wire, and a keyboard key
+    /// next step of 1/16, inside the long read, so Gates meet the read on the wire, and a keyboard key
     /// down on a layer's Live Inst. that stays down through it.
     pub(super) fn before_stall(&mut self, step: usize) {
         let at = format!("{step}*");
@@ -77,6 +77,8 @@ impl Run {
         place_layer(runner, 1, 5);
         menu_pick(runner, "layers.1.link.mapping.activate.action", 1);
         menu_pick_value(runner, "layers.1.link.mapping.activate.delay", "0");
+        // A step of 1/16 stays under the shortest catch-up, 13 pulses, however far swing moves it.
+        menu_pick_value(runner, "layers.1.algorithmStep", "1/16");
         for (field, value) in [
             ("link.triggerProbabilityMode", "full"),
             ("link.scanMode", "none"),
