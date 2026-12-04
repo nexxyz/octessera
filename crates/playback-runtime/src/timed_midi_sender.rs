@@ -314,22 +314,27 @@ impl MidiSchedule {
             .collect()
     }
 
-    /// Takes the note-offs, in time order, and drops what else waits, but a note-on no waiting
-    /// note-off of its note follows, a key kept down through Pause, stays for its time.
+    /// Takes the note-offs, in time order, then the All Notes Offs, as a MIDI Stop stamps ahead,
+    /// and drops what else waits, but a note-on no waiting note-off of its note follows, a key
+    /// kept down through Pause, stays for its time.
     fn flush(&mut self) -> Vec<Vec<u8>> {
         let latest_first = std::mem::take(&mut self.heap).into_sorted_vec();
         let mut note_offs = Vec::new();
+        let mut all_notes_offs = Vec::new();
         for Reverse((at, seq, bytes)) in latest_first {
             if is_note_off(&bytes) {
                 note_offs.push(bytes);
+            } else if matches!(bytes[..], [status, 123, _] if status & 0xF0 == 0xB0) {
+                all_notes_offs.push(bytes);
             } else if bytes.first().is_some_and(|status| status & 0xF0 == 0x90)
                 && !note_offs.iter().any(|off| same_note(off, &bytes))
             {
                 self.heap.push(Reverse((at, seq, bytes)));
             }
         }
-        note_offs.reverse();
-        note_offs
+        all_notes_offs.extend(note_offs);
+        all_notes_offs.reverse();
+        all_notes_offs
     }
 
     fn clear(&mut self) {

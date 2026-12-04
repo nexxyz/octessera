@@ -1,7 +1,7 @@
 use crate::{
-    HostAdapter, MusicalEvent, PlaybackRuntime, RunnerMessage, RuntimeAdapterError,
-    RuntimeAudioCommand, RuntimeConfig, RuntimePlatformRequest, RuntimeStatus, RuntimeStatusState,
-    RuntimeTransportState, SyncSource, TimedMidiSender,
+    CoreRunner, HostAdapter, HostMessage, MusicalEvent, PlaybackRuntime, RunnerMessage,
+    RuntimeAdapterError, RuntimeAudioCommand, RuntimeConfig, RuntimePlatformRequest, RuntimeStatus,
+    RuntimeStatusState, RuntimeStoreResult, RuntimeTransportState, SyncSource, TimedMidiSender,
 };
 use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
@@ -69,6 +69,18 @@ fn sender_host() -> (SenderHost, Receiver<Vec<u8>>) {
     (SenderHost { sender }, rx)
 }
 
+/// What reaches the wire before the marker.
+fn wire_until_marker(rx: &Receiver<Vec<u8>>) -> Vec<Vec<u8>> {
+    let mut wire = Vec::new();
+    loop {
+        let bytes = rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        if bytes == MARKER {
+            return wire;
+        }
+        wire.push(bytes);
+    }
+}
+
 fn status(transport: RuntimeTransportState) -> RunnerMessage {
     RunnerMessage::RuntimeStatus {
         status: RuntimeStatus {
@@ -129,24 +141,72 @@ fn pause_and_stop_never_send_a_waiting_one_shot_note_on_after_its_note_off() {
             .send(Some(Instant::now() + DELAY * 2), &MARKER)
             .unwrap();
 
-        let mut wire = Vec::new();
-        loop {
-            let bytes = rx.recv_timeout(Duration::from_secs(5)).unwrap();
-            if bytes == MARKER {
-                break;
-            }
-            wire.push(bytes);
-        }
+        let wire = wire_until_marker(&rx);
         let notes: Vec<_> = wire
             .iter()
             .filter(|bytes| bytes.len() == 3 && bytes[0] & 0xE0 == 0x80 && bytes[1] == 60)
             .collect();
         let last_on = notes.last().is_some_and(|bytes| bytes[0] & 0xF0 == 0x90);
         assert!(!last_on, "stop {stop}: {wire:?}");
-        if let Some(cc) = wire.iter().position(|bytes| bytes[..] == [0xB0, 123, 0]) {
+        let cc = wire.iter().position(|bytes| bytes[..] == [0xB0, 123, 0]);
+        assert_eq!(cc.is_some(), stop, "{wire:?}");
+        if let Some(cc) = cc {
             let after = &wire[cc + 1..];
             let on_after = after.iter().any(|bytes| bytes[0] & 0xF0 == 0x90);
             assert!(!on_after, "stop {stop}: {wire:?}");
         }
     }
+}
+
+/// Answers a MIDI Stop with the All Notes Off of its sounded channel and the stopped status.
+struct StopRunner;
+
+impl CoreRunner for StopRunner {
+    fn send(&mut self, message: HostMessage) -> Result<Vec<RunnerMessage>, String> {
+        Ok(match message {
+            HostMessage::MidiRealtimeStop => vec![
+                RunnerMessage::MidiEvents {
+                    events: vec![MusicalEvent::Cc {
+                        channel: 0,
+                        controller: 123,
+                        value: 0,
+                    }],
+                },
+                status(RuntimeTransportState::Stopped),
+            ],
+            _ => Vec::new(),
+        })
+    }
+
+    fn send_system_store_result(
+        &mut self,
+        _message: HostMessage,
+    ) -> Result<(Vec<RunnerMessage>, Option<RuntimeStoreResult>), String> {
+        Ok((Vec::new(), None))
+    }
+}
+
+/// A MIDI Stop stamps its All Notes Off from its arrival, ahead of now; the flush at Stop sends
+/// it after the note-offs instead of dropping it with the rest of what waits.
+#[test]
+fn a_stamped_midi_stop_sends_its_all_notes_off() {
+    let (mut host, rx) = sender_host();
+    let mut runtime = PlaybackRuntime::new(RuntimeConfig::default());
+    runtime.set_sequenced_output_delay(DELAY);
+    runtime
+        .ingest_runner_messages(vec![status(RuntimeTransportState::Playing)], &mut host)
+        .unwrap();
+    runtime
+        .handle_midi_realtime_bytes_with_output(
+            &[0xFC],
+            Some(Instant::now()),
+            &mut StopRunner,
+            &mut host,
+        )
+        .unwrap();
+    host.sender
+        .send(Some(Instant::now() + DELAY * 2), &MARKER)
+        .unwrap();
+    let wire = wire_until_marker(&rx);
+    assert!(wire.contains(&vec![0xB0, 123, 0]), "{wire:?}");
 }
