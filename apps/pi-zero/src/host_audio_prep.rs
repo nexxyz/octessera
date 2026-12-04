@@ -471,6 +471,8 @@ fn pending_work_len(
 }
 
 #[cfg(test)]
+mod burst_order_tests;
+#[cfg(test)]
 mod sd_card_reload_tests;
 #[cfg(test)]
 mod tests;

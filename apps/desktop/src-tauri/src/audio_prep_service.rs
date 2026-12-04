@@ -344,6 +344,8 @@ fn handle_full_config_request(
 }
 
 #[cfg(test)]
+mod burst_order_tests;
+#[cfg(test)]
 mod extra_tests;
 #[cfg(test)]
 mod preview_tests;
