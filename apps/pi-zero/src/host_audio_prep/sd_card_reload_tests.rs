@@ -42,7 +42,12 @@ fn prepare_and_report(
             .enqueue_instrument_slot(0, 1, config, root.to_path_buf())
             .unwrap();
     }
+    let hung_at = std::time::Instant::now() + crate::pi_store_test_support::STORE_WORKER_HANG_GUARD;
     while !audio.prep.is_drained() {
+        assert!(
+            std::time::Instant::now() < hung_at,
+            "audio prep worker never prepared the card's instrument loads"
+        );
         std::thread::yield_now();
     }
     for result in audio.drain_prep_results(usize::MAX) {

@@ -61,7 +61,10 @@ pub(crate) fn spawn_desktop_audio_control(
         engine_tx,
         sample_decode_cache: SampleDecodeCache::new(),
     };
-    std::thread::spawn(move || run_audio_prep_worker(receiver, host, result_tx));
+    std::thread::Builder::new()
+        .name("octessera-audio-prep".into())
+        .spawn(move || run_audio_prep_worker(receiver, host, result_tx))
+        .expect("audio prep worker should start");
     (queue, result_rx)
 }
 

@@ -1,7 +1,10 @@
 use crate::audio::AudioService;
-use playback_runtime::{HostMessage, RuntimeStoreResult};
-use rodio_engine_source::{EngineEvent, EngineEventReceiver};
+use playback_runtime::audio_prep::{run_audio_prep_worker, AudioPrepHost, AudioPrepQueue};
+use playback_runtime::{HostMessage, RuntimeAdapterError, RuntimeStoreResult, SampleLoadError};
+use realtime_engine::synth::SampleBuffer;
+use rodio_engine_source::EngineEvent;
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
 
 const SAMPLE_A: &str = "samples/Drum/kick/347166__dvbeats__kick-drum-1.wav";
 const SAMPLE_B: &str = "samples/Drum/kick/266764__hard3eat__synth-kick-3.wav";
@@ -94,20 +97,53 @@ fn enqueue_burst(audio: &AudioService) {
         .unwrap();
 }
 
-/// The prepared structural events in their engine order, up to the burst's last request.
-fn delivered_until_last(events: &mut EngineEventReceiver) -> Vec<String> {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
-    let mut delivered = Vec::new();
-    loop {
+/// Passes each prepared event on to the host's engine send and records it in the order the worker
+/// sent it, previews included, since a preview travels in an engine lane of its own.
+struct RecordingHost<H> {
+    inner: H,
+    sent: Arc<Mutex<Vec<EngineEvent>>>,
+}
+
+impl<H: AudioPrepHost> AudioPrepHost for RecordingHost<H> {
+    type SampleRoot = H::SampleRoot;
+
+    fn load_sample(
+        &self,
+        root: &H::SampleRoot,
+        path: &str,
+    ) -> Result<SampleBuffer, SampleLoadError> {
+        self.inner.load_sample(root, path)
+    }
+
+    fn send_prepared(&self, event: EngineEvent) -> Result<(), RuntimeAdapterError> {
+        self.sent.lock().unwrap().push(event.clone());
+        self.inner.send_prepared(event)
+    }
+}
+
+/// The prepared events the worker sent once it has worked through the whole burst.
+fn delivered<R>(
+    queue: &AudioPrepQueue<R>,
+    sent: &Mutex<Vec<EngineEvent>>,
+    sample_lengths: [usize; 2],
+) -> Vec<String> {
+    let hung_at = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    while !queue.is_drained() {
         assert!(
-            std::time::Instant::now() < deadline,
-            "burst stalled: {delivered:?}"
+            std::time::Instant::now() < hung_at,
+            "audio prep worker never drained the burst"
         );
-        let Ok(event) = events.try_recv() else {
-            std::thread::yield_now();
-            continue;
-        };
-        let entry = match event {
+        std::thread::yield_now();
+    }
+    let label = |len| match sample_lengths.iter().position(|&known| known == len) {
+        Some(0) => "A",
+        Some(_) => "B",
+        None => "?",
+    };
+    sent.lock()
+        .unwrap()
+        .iter()
+        .map(|event| match event {
             EngineEvent::SetPreparedAudioConfig { generation, .. } => format!("full g{generation}"),
             EngineEvent::SetPreparedInstrumentOwner {
                 instrument_slot,
@@ -117,6 +153,15 @@ fn delivered_until_last(events: &mut EngineEventReceiver) -> Vec<String> {
             } => format!(
                 "instrument s{instrument_slot} g{generation}{}",
                 if sample_bank.is_some() { " bank" } else { "" }
+            ),
+            EngineEvent::PreviewSample {
+                instrument_slot,
+                generation,
+                buffer,
+                ..
+            } => format!(
+                "preview s{instrument_slot} g{generation} {}",
+                label(buffer.samples.len())
             ),
             EngineEvent::SetPreparedFxBusSlot {
                 bus_index,
@@ -129,14 +174,9 @@ fn delivered_until_last(events: &mut EngineEventReceiver) -> Vec<String> {
                 generation,
                 ..
             } => format!("global fx s{slot_index} g{generation}"),
-            _ => continue,
-        };
-        let last = entry == "global fx s0 g14";
-        delivered.push(entry);
-        if last {
-            return delivered;
-        }
-    }
+            _ => "other".into(),
+        })
+        .collect()
 }
 
 fn sample_label(path: &str) -> &'static str {
@@ -170,18 +210,31 @@ fn result_label(result: RuntimeStoreResult) -> String {
 #[test]
 fn a_burst_reaches_the_engine_in_order() {
     let root = crate::test_temp_dir::unique_temp_path("octessera-pi-prep-burst");
-    let (audio, control_rx, mut events, result_tx) =
+    let (audio, control_rx, _events, result_tx) =
         crate::audio::test_service_with_recording_dir(root.join("recordings"));
+    let lengths = [SAMPLE_A, SAMPLE_B].map(|path| {
+        audio
+            .load_sample(&samples_dir(), path)
+            .unwrap()
+            .samples
+            .len()
+    });
     enqueue_burst(&audio);
-    super::spawn_audio_control_worker(control_rx, audio.clone(), result_tx);
+    let sent = Arc::new(Mutex::new(Vec::new()));
+    let host = RecordingHost {
+        inner: audio.clone(),
+        sent: sent.clone(),
+    };
+    std::thread::spawn(move || run_audio_prep_worker(control_rx, host, result_tx));
 
     assert_eq!(
-        delivered_until_last(&mut events),
+        delivered(&audio.prep, &sent, lengths),
         [
             "full g9",
             "instrument s2 g10 bank",
             "instrument s1 g11",
             "instrument s1 g12",
+            "preview s0 g9 A",
             "fx bus b0 s0 g13",
             "global fx s0 g14",
         ]

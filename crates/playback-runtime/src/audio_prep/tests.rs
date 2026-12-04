@@ -295,3 +295,31 @@ fn a_full_config_sends_its_event_and_raises_every_generation() {
         (8, 8, 8)
     );
 }
+
+#[test]
+fn a_preview_waiting_beside_a_full_queue_plays_without_further_input() {
+    let (queue, receiver) = audio_prep_channel();
+    for generation in 0..AUDIO_PREP_QUEUE_CAPACITY as u64 {
+        queue
+            .enqueue_instrument_slot(0, generation, synth(), ())
+            .unwrap();
+    }
+    queue
+        .enqueue_sample_preview(0, "kick.wav".into(), 96, ())
+        .unwrap();
+    assert!(queue.shared.preview_latest.lock().unwrap().is_some());
+    let host = FakeHost::default();
+    let (result_tx, result_rx) = mpsc::channel();
+    let worker_host = host.clone();
+    std::thread::spawn(move || run_audio_prep_worker(receiver, worker_host, result_tx));
+    wait_drained(&queue);
+
+    assert!(results(&result_rx).iter().any(|result| matches!(
+        result,
+        RuntimeStoreResult::SamplePreviewStarted { path, .. } if path == "kick.wav"
+    )));
+    assert!(host
+        .sent()
+        .iter()
+        .any(|event| matches!(event, EngineEvent::PreviewSample { .. })));
+}
