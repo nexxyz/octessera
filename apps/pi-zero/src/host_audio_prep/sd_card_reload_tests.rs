@@ -42,7 +42,7 @@ fn prepare_and_report(
             .enqueue_instrument_slot(0, 1, config, root.to_path_buf())
             .unwrap();
     }
-    let hung_at = std::time::Instant::now() + crate::pi_store_test_support::STORE_WORKER_HANG_GUARD;
+    let hung_at = std::time::Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     while !audio.prep.is_drained() {
         assert!(
             std::time::Instant::now() < hung_at,
