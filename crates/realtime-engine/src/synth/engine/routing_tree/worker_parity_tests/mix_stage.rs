@@ -81,6 +81,16 @@ fn several_instruments_on_two_buses_differ_only_by_the_worker_regrouping() {
             &format!("five instruments, two buses at {rate} Hz"),
             WORKER_REGROUPING_TOLERANCE,
             |engine, block, routed| {
+                if routed && block == 0 {
+                    let assignment = engine.routing_tree_assignment().expect("assignment");
+                    let workers: Vec<_> = (0..config.instruments.len())
+                        .filter_map(|slot| assignment.worker_for_slot(slot))
+                        .collect();
+                    assert!(
+                        workers.contains(&0) && workers.contains(&1),
+                        "the instruments split across both workers: {workers:?}"
+                    );
+                }
                 if block + usize::from(routed) == 30 {
                     start_notes(engine, &config);
                 }
@@ -152,5 +162,63 @@ fn a_sample_preview_beside_a_delay_bus_renders_the_same_on_the_routing_tree_work
             &format!("preview beside a bus at {rate} Hz"),
             |_, _, _| {},
         );
+    }
+}
+
+#[test]
+fn a_duck_listening_to_a_missing_bus_or_instrument_hears_silence_on_both_executors() {
+    for source in ["B4", "I9"] {
+        let mut config = one_instrument_config("synth", "fx_bus_1");
+        let mut bus = delay_bus(30.0);
+        bus.slots.insert(
+            0,
+            FxBusSlotConfig::Config {
+                kind: "duck".into(),
+                params: [
+                    ("source".into(), Value::from(source)),
+                    ("amountPct".into(), Value::from(90.0)),
+                ]
+                .into_iter()
+                .collect(),
+            },
+        );
+        config.mixer.as_mut().unwrap().buses = vec![bus];
+        let mut reference = one_instrument_config("synth", "fx_bus_1");
+        reference.mixer.as_mut().unwrap().buses = vec![delay_bus(30.0)];
+        for rate in RATES {
+            let mut routed = SynthEngine::new(rate);
+            let mut inline = SynthEngine::new(rate);
+            let mut probe = SynthEngine::new(rate);
+            let mut undocked = SynthEngine::new(rate);
+            for (engine, config) in [
+                (&mut routed, &config),
+                (&mut inline, &config),
+                (&mut probe, &config),
+                (&mut undocked, &reference),
+            ] {
+                engine.set_instruments(config.clone());
+                engine.note_on(0, 60, 100, 400);
+            }
+            assert!(matches!(
+                routed.bus_mix.chains[0].slot_params[0],
+                crate::synth::fx_params::FxBusParams::Duck { .. }
+            ));
+            let (mut left, mut right, mut ducked, mut plain) =
+                (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+            for _ in 0..40 {
+                probe.render_interleaved_block(BLOCK, &mut left, &mut right, &mut ducked);
+                undocked.render_interleaved_block(BLOCK, &mut left, &mut right, &mut plain);
+                assert_eq!(
+                    ducked, plain,
+                    "a Duck on missing {source} at {rate} Hz ducks nothing"
+                );
+            }
+            assert_worker_render_matches_inline(
+                &mut routed,
+                &mut inline,
+                &format!("Duck on missing {source} at {rate} Hz"),
+                |_, _, _| {},
+            );
+        }
     }
 }

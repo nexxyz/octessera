@@ -53,6 +53,20 @@ pub(super) struct MixStageBus<'a> {
     pub(super) spread: &'a mut FxBusOutputSpreadState,
 }
 
+/// The Play FX states a pass runs and where finished ones retire.
+struct MomentaryFxBank<'a> {
+    states: &'a mut Vec<MomentaryFxState>,
+    retired: &'a mut [Option<MomentaryFxState>; MOMENTARY_FX_CAPACITY],
+}
+
+/// Where a pass adds its stereo output and activity.
+struct MixStageOutput<'a> {
+    left: &'a mut [f32],
+    right: &'a mut [f32],
+    source_active: &'a mut [bool],
+    bus_active: &'a mut [bool],
+}
+
 /// Mixes one block: per frame the owned instruments in slot order go direct or into their bus,
 /// then the preview; then each owned bus runs its chain over the block and adds its stereo
 /// output, with the block's largest Delay spread. Returns the executed bus chain cost.
@@ -73,11 +87,20 @@ pub(super) fn stage_mix_block(
         source_active,
         bus_active,
     } = block;
+    let mut momentary = MomentaryFxBank {
+        states: momentary_fx,
+        retired: retired_momentary_fx,
+    };
+    let mut output = MixStageOutput {
+        left,
+        right,
+        source_active,
+        bus_active,
+    };
     let worker = context.worker;
     let ramps = context.ramps;
     let ramping = ramps.mix_active();
-    let momentary = !momentary_fx.is_empty();
-    let any_bus = buses.iter().any(Option::is_some);
+    let any_momentary = !momentary.states.is_empty();
     let duck_slots = duck_slots(context, buses)?;
     let any_duck = duck_slots.iter().flatten().any(|duck| *duck);
     for frame in 0..frames {
@@ -96,21 +119,21 @@ pub(super) fn stage_mix_block(
             if context.slot_worker[slot] == worker {
                 let target = MomentaryFxTarget::Instrument { index: slot };
                 let mut sample = *raw * slot_volume[slot];
-                if momentary {
+                if any_momentary {
                     let (fx_l, fx_r) = process_momentary_fx_states(
-                        momentary_fx,
+                        momentary.states,
                         target,
                         sample,
                         sample,
-                        Some(retired_momentary_fx),
+                        Some(momentary.retired),
                     );
                     sample = (fx_l + fx_r) * 0.5;
-                    local_active |= momentary_fx.iter().any(|fx| fx.target == target);
+                    local_active |= momentary.states.iter().any(|fx| fx.target == target);
                 }
                 match context.slot_route[slot] {
                     RenderPlanRoute::Direct => {
-                        left[frame] += sample * slot_pan_gains[slot].0;
-                        right[frame] += sample * slot_pan_gains[slot].1;
+                        output.left[frame] += sample * slot_pan_gains[slot].0;
+                        output.right[frame] += sample * slot_pan_gains[slot].1;
                     }
                     RenderPlanRoute::Bus(bus) => {
                         if bus >= context.bus_count || context.bus_worker[bus] != worker {
@@ -123,16 +146,9 @@ pub(super) fn stage_mix_block(
                 return Err(());
             }
         }
-        left[frame] += preview_out[frame];
-        right[frame] += preview_out[frame];
-        source_active[frame] |= local_active;
-        if any_bus {
-            for (bus, lane) in buses.iter_mut().enumerate().take(context.bus_count) {
-                if let Some(lane) = lane {
-                    lane.scratch.input[frame] = bus_input[bus][frame];
-                }
-            }
-        }
+        output.left[frame] += preview_out[frame];
+        output.right[frame] += preview_out[frame];
+        output.source_active[frame] |= local_active;
         if any_duck {
             let sources = DuckSources {
                 raw_slots: &raw_slots,
@@ -150,91 +166,118 @@ pub(super) fn stage_mix_block(
     }
     let mut executed_cost = 0_u16;
     for (bus, lane) in buses.iter_mut().enumerate().take(context.bus_count) {
-        let Some(MixStageBus {
-            chain,
-            scratch,
-            spread,
-        }) = lane
-        else {
+        let Some(lane) = lane else {
             continue;
         };
-        executed_cost = executed_cost.saturating_add(chain.process_block(
-            scratch,
+        executed_cost = executed_cost.saturating_add(mix_bus_output(
+            context,
             frames,
-            context.sample_rate,
-            context.bus_idle_threshold,
-            context.fx_activity_hold_frames,
+            bus,
+            lane,
+            &bus_input[bus],
+            &mut momentary,
+            &mut output,
         )?);
-        if context.signal == Some(SignalSource::Bus(bus)) {
-            let processed = if scratch.executed {
-                scratch.processed_prefix.min(frames)
-            } else {
-                0
-            };
-            let block = scratch.mono_output[..processed]
-                .iter()
-                .copied()
-                .chain(std::iter::repeat_n(0.0, frames - processed));
-            context.signal_tap.publish_mono(block, context.sample_rate);
-        }
-        let target = MomentaryFxTarget::FxBus { index: bus };
-        let momentary = !momentary_fx.is_empty();
-        for frame in 0..frames {
-            let chain_ran = scratch.chain_ran[frame];
-            let targeted = momentary && momentary_fx.iter().any(|fx| fx.target == target);
-            let tail_held = !chain_ran && targeted;
-            let mono = scratch.mono_output[frame];
-            let (fx_l, fx_r) = if momentary && (chain_ran || tail_held) {
-                process_momentary_fx_states(
-                    momentary_fx,
-                    target,
-                    mono,
-                    mono,
-                    Some(retired_momentary_fx),
-                )
-            } else {
-                (mono, mono)
-            };
-            let target_active = momentary && momentary_fx.iter().any(|fx| fx.target == target);
-            bus_active[frame] |= scratch.active[frame] || target_active;
-            source_active[frame] |= target_active;
-            if !chain_ran && !tail_held {
-                continue;
-            }
-            let mono = (fx_l + fx_r) * 0.5;
-            let output = if chain_ran {
-                BusChainFrameOutput {
-                    mono,
-                    auto_pan_pos: (!scratch.auto_pan_pos[frame].is_nan())
-                        .then_some(scratch.auto_pan_pos[frame]),
-                    spread: scratch.spread,
-                }
-            } else {
-                BusChainFrameOutput {
-                    mono,
-                    ..BusChainFrameOutput::default()
-                }
-            };
-            let (volume, pan_gains) = if ramping {
-                ramps.bus_gains_at(
-                    bus,
-                    frame as u32,
-                    context.bus_volume[bus],
-                    context.bus_pan_gains[bus],
-                )
-            } else {
-                (context.bus_volume[bus], context.bus_pan_gains[bus])
-            };
-            let (bus_left, bus_right) = render_bus_stereo_output(output, spread, pan_gains, volume);
-            left[frame] += bus_left;
-            right[frame] += bus_right;
-        }
     }
     Ok(executed_cost)
 }
 
-/// Which slots of each run bus are a Duck; fails when a Duck listens to a bus this pass does
-/// not run or to an instrument that does not exist.
+/// Runs one bus chain over the block on its staged input and adds its stereo output, its Play
+/// FX and its activity; returns the chain's executed cost.
+fn mix_bus_output(
+    context: &MixStageContext<'_>,
+    frames: usize,
+    bus: usize,
+    lane: &mut MixStageBus<'_>,
+    input: &[f32],
+    momentary: &mut MomentaryFxBank<'_>,
+    output: &mut MixStageOutput<'_>,
+) -> Result<u16, ()> {
+    let MixStageBus {
+        chain,
+        scratch,
+        spread,
+    } = lane;
+    let cost = chain.process_block(
+        scratch,
+        input,
+        frames,
+        context.sample_rate,
+        context.bus_idle_threshold,
+        context.fx_activity_hold_frames,
+    )?;
+    if context.signal == Some(SignalSource::Bus(bus)) {
+        let processed = if scratch.executed {
+            scratch.processed_prefix.min(frames)
+        } else {
+            0
+        };
+        let block = scratch.mono_output[..processed]
+            .iter()
+            .copied()
+            .chain(std::iter::repeat_n(0.0, frames - processed));
+        context.signal_tap.publish_mono(block, context.sample_rate);
+    }
+    let ramps = context.ramps;
+    let ramping = ramps.mix_active();
+    let target = MomentaryFxTarget::FxBus { index: bus };
+    let any_momentary = !momentary.states.is_empty();
+    for frame in 0..frames {
+        let chain_ran = scratch.chain_ran[frame];
+        let targeted = any_momentary && momentary.states.iter().any(|fx| fx.target == target);
+        let tail_held = !chain_ran && targeted;
+        let mono = scratch.mono_output[frame];
+        let (fx_l, fx_r) = if any_momentary && (chain_ran || tail_held) {
+            process_momentary_fx_states(
+                momentary.states,
+                target,
+                mono,
+                mono,
+                Some(momentary.retired),
+            )
+        } else {
+            (mono, mono)
+        };
+        let target_active = any_momentary && momentary.states.iter().any(|fx| fx.target == target);
+        output.bus_active[frame] |= scratch.active[frame] || target_active;
+        output.source_active[frame] |= target_active;
+        if !chain_ran && !tail_held {
+            continue;
+        }
+        let mono = (fx_l + fx_r) * 0.5;
+        let frame_output = if chain_ran {
+            BusChainFrameOutput {
+                mono,
+                auto_pan_pos: (!scratch.auto_pan_pos[frame].is_nan())
+                    .then_some(scratch.auto_pan_pos[frame]),
+                spread: scratch.spread,
+            }
+        } else {
+            BusChainFrameOutput {
+                mono,
+                ..BusChainFrameOutput::default()
+            }
+        };
+        let (volume, pan_gains) = if ramping {
+            ramps.bus_gains_at(
+                bus,
+                frame as u32,
+                context.bus_volume[bus],
+                context.bus_pan_gains[bus],
+            )
+        } else {
+            (context.bus_volume[bus], context.bus_pan_gains[bus])
+        };
+        let (bus_left, bus_right) =
+            render_bus_stereo_output(frame_output, spread, pan_gains, volume);
+        output.left[frame] += bus_left;
+        output.right[frame] += bus_right;
+    }
+    Ok(cost)
+}
+
+/// Which slots of each run bus are a Duck. A Duck listening to a bus or instrument that does not
+/// exist hears silence; one listening to a bus another worker runs fails the pass.
 fn duck_slots(
     context: &MixStageContext<'_>,
     buses: &[Option<MixStageBus<'_>>; BUS_COUNT],
@@ -248,15 +291,12 @@ fn duck_slots(
             let FxBusParams::Duck { source, .. } = params else {
                 continue;
             };
-            let valid = match *source {
-                DuckSource::Bus(source_bus) => {
-                    source_bus < context.bus_count
-                        && context.bus_worker[source_bus] == context.worker
+            if let DuckSource::Bus(source_bus) = *source {
+                if source_bus < context.bus_count
+                    && context.bus_worker[source_bus] != context.worker
+                {
+                    return Err(());
                 }
-                DuckSource::Instrument(source_slot) => source_slot < INSTRUMENT_SLOT_COUNT,
-            };
-            if !valid {
-                return Err(());
             }
             *duck = true;
         }
@@ -271,7 +311,7 @@ struct DuckSources<'a> {
     bus_input: &'a [Vec<f32>; BUS_COUNT],
 }
 
-/// Resolves each Duck slot's source level for `frame`.
+/// Resolves each Duck slot's source level for `frame`; buses past the configured ones are silent.
 fn resolve_bus_ducks(
     context: &MixStageContext<'_>,
     frame: usize,
@@ -279,7 +319,13 @@ fn resolve_bus_ducks(
     duck_slots: &[[bool; BUS_SLOTS_PER_BUS]; BUS_COUNT],
     buses: &mut [Option<MixStageBus<'_>>; BUS_COUNT],
 ) {
-    let bus_snapshot: [f32; BUS_COUNT] = std::array::from_fn(|bus| sources.bus_input[bus][frame]);
+    let bus_snapshot: [f32; BUS_COUNT] = std::array::from_fn(|bus| {
+        if bus < context.bus_count {
+            sources.bus_input[bus][frame]
+        } else {
+            0.0
+        }
+    });
     let ramped_bus_volume: [f32; BUS_COUNT];
     let bus_volume = if context.ramps.mix_active() {
         ramped_bus_volume = std::array::from_fn(|bus| {

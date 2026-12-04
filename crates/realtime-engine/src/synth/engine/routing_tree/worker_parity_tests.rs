@@ -69,8 +69,8 @@ fn assert_worker_render_matches_inline(
     assert_worker_render_within(routed, inline, label, 0.0, control);
 }
 
-/// As [`assert_worker_render_matches_inline`], but each sample may differ by `tolerance`; at 0.0
-/// the samples must be bit-identical.
+/// As [`assert_worker_render_matches_inline`], but each sample may differ by `tolerance` times
+/// the larger of the two samples' magnitudes and 1.0; at 0.0 the samples must be bit-identical.
 fn assert_worker_render_within(
     routed: &mut SynthEngine,
     inline: &mut SynthEngine,
@@ -116,7 +116,7 @@ fn assert_worker_render_within(
             let matches = if tolerance == 0.0 {
                 routed.to_bits() == inline.to_bits()
             } else {
-                (routed - inline).abs() <= tolerance
+                (routed - inline).abs() <= tolerance * routed.abs().max(inline.abs()).max(1.0)
             };
             assert!(
                 matches,

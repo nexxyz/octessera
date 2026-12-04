@@ -31,7 +31,6 @@ pub(super) struct BusChainFrameOutput {
 }
 
 pub(super) struct BusChainBlockScratch {
-    pub(super) input: Vec<f32>,
     pub(super) resolved_duck: [Vec<f32>; BUS_SLOTS_PER_BUS],
     pub(super) mono_output: Vec<f32>,
     pub(super) auto_pan_pos: Vec<f32>,
@@ -46,7 +45,6 @@ pub(super) struct BusChainBlockScratch {
 impl BusChainBlockScratch {
     pub(super) fn new() -> Self {
         Self {
-            input: vec![0.0; super::BLOCK_SLOT_SCRATCH_FRAMES],
             resolved_duck: std::array::from_fn(|_| vec![0.0; super::BLOCK_SLOT_SCRATCH_FRAMES]),
             mono_output: vec![0.0; super::BLOCK_SLOT_SCRATCH_FRAMES],
             auto_pan_pos: vec![f32::NAN; super::BLOCK_SLOT_SCRATCH_FRAMES],
@@ -63,7 +61,6 @@ impl BusChainBlockScratch {
         if frames > super::BLOCK_SLOT_SCRATCH_FRAMES {
             return false;
         }
-        self.input[..frames].fill(0.0);
         for buffer in &mut self.resolved_duck {
             buffer[..frames].fill(0.0);
         }
@@ -257,17 +254,17 @@ impl BusChainOwner {
     pub(super) fn process_block(
         &mut self,
         scratch: &mut BusChainBlockScratch,
+        input: &[f32],
         frames: usize,
         sample_rate: u32,
         threshold: BusIdleThreshold,
         hold_frames: u32,
     ) -> Result<u16, ()> {
-        if !scratch.prepare_for_render(frames) || sample_rate == 0 {
+        if input.len() < frames || !scratch.prepare_for_render(frames) || sample_rate == 0 {
             return Err(());
         }
         let cost = self.cost_units();
-        for frame in 0..frames {
-            let input = scratch.input[frame];
+        for (frame, &input) in input[..frames].iter().enumerate() {
             let active = input.abs() > 1.0e-5 || self.is_active();
             scratch.active[frame] = active;
             if !active {

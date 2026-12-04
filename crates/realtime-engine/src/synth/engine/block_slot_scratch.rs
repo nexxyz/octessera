@@ -47,9 +47,6 @@ impl BlockSlotScratch {
         }
         self.source_active[..frames].fill(false);
         self.preview_out[..frames].fill(0.0);
-        for buffer in &mut self.bus_input {
-            buffer[..frames].fill(0.0);
-        }
         self.bus_active[..frames].fill(false);
         true
     }

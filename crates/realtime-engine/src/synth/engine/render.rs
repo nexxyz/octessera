@@ -157,6 +157,9 @@ impl SynthEngine {
         });
         let signal = self.signal_tap.selected();
         let scratch = &mut self.block_slot_scratch;
+        for buffer in scratch.bus_input.iter_mut().take(bus_count) {
+            buffer[..frames].fill(0.0);
+        }
         for frame in 0..frames {
             scratch.source_active[frame] = scratch.preview_active[frame]
                 || (0..INSTRUMENT_SLOT_COUNT).any(|slot| {
