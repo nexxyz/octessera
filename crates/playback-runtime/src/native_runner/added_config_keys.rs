@@ -11,7 +11,22 @@ struct AddedKey {
     default: fn() -> Value,
 }
 
+#[cfg(not(test))]
 const ADDED_RUNTIME_KEYS: &[AddedKey] = &[];
+/// Unit tests run the added-key path on one System key and one patch key in every layer.
+#[cfg(test)]
+const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
+    AddedKey {
+        kinds: SYSTEM_DOCUMENTS,
+        path: &["midi", "notesIn"],
+        default: || Value::Bool(true),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["layers", "*", "link", "scanLanes"],
+        default: || Value::String("poly".into()),
+    },
+];
 
 /// Loading fills each runtime key in `ADDED_RUNTIME_KEYS` with its default when a document of
 /// one of its kinds was saved before the key existed, so an update carries old settings over;
@@ -19,19 +34,11 @@ const ADDED_RUNTIME_KEYS: &[AddedKey] = &[];
 /// still means normalizing the existing stores, unless the key only needs dropping
 /// (`retired_config_keys`).
 pub(crate) fn with_added_keys(document: &Value) -> Value {
-    with_runtime_keys(document, ADDED_RUNTIME_KEYS)
-}
-
-pub(super) fn is_kind(document: &Value, kinds: &[&str]) -> bool {
-    document
-        .get("kind")
-        .and_then(Value::as_str)
-        .is_some_and(|kind| kinds.contains(&kind))
-}
-
-fn with_runtime_keys(document: &Value, keys: &[AddedKey]) -> Value {
     let mut upgraded = document.clone();
-    for key in keys.iter().filter(|key| is_kind(document, key.kinds)) {
+    for key in ADDED_RUNTIME_KEYS
+        .iter()
+        .filter(|key| is_kind(document, key.kinds))
+    {
         let Some((name, parents)) = key.path.split_last() else {
             continue;
         };
@@ -42,6 +49,13 @@ fn with_runtime_keys(document: &Value, keys: &[AddedKey]) -> Value {
         }
     }
     upgraded
+}
+
+pub(super) fn is_kind(document: &Value, kinds: &[&str]) -> bool {
+    document
+        .get("kind")
+        .and_then(Value::as_str)
+        .is_some_and(|kind| kinds.contains(&kind))
 }
 
 /// Visits every object `path` leads to from `value`, where a `*` step enters each array item.
@@ -72,9 +86,7 @@ pub(super) fn for_each_object(
 #[cfg(test)]
 mod tests {
     use super::super::{compose_local_system_patch_documents, split_system_patch_documents};
-    use super::{
-        with_runtime_keys, AddedKey, ADDED_RUNTIME_KEYS, PATCH_DOCUMENTS, SYSTEM_DOCUMENTS,
-    };
+    use super::{with_added_keys, ADDED_RUNTIME_KEYS};
     use serde_json::{json, Value};
 
     /// The value at `path`, reading a `*` step at the first array item that has the rest.
@@ -111,50 +123,38 @@ mod tests {
         for layer in old_patch["runtimeConfig"]["layers"].as_array_mut().unwrap() {
             layer["link"].as_object_mut().unwrap().remove("scanLanes");
         }
-        let keys = [
-            AddedKey {
-                kinds: SYSTEM_DOCUMENTS,
-                path: &["midi", "notesIn"],
-                default: || Value::Bool(true),
-            },
-            AddedKey {
-                kinds: PATCH_DOCUMENTS,
-                path: &["layers", "*", "link", "scanLanes"],
-                default: || Value::String("poly".into()),
-            },
-        ];
 
-        assert!(compose_local_system_patch_documents(&old_system, &documents.patch).is_err());
-        let system = with_runtime_keys(&old_system, &keys);
-        let patch = with_runtime_keys(&old_patch, &keys);
-        assert_eq!(system, documents.system);
-        assert_eq!(patch, documents.patch);
-        assert!(compose_local_system_patch_documents(&system, &patch).is_ok());
+        let composed = compose_local_system_patch_documents(&old_system, &old_patch)
+            .expect("documents saved before the added keys load");
+        assert_eq!(
+            composed,
+            compose_local_system_patch_documents(&documents.system, &documents.patch).unwrap()
+        );
     }
 
     #[test]
     fn an_added_key_keeps_a_saved_value_and_stays_in_its_own_document() {
-        let keys = [
-            AddedKey {
-                kinds: SYSTEM_DOCUMENTS,
-                path: &["midi", "notesIn"],
-                default: || Value::Bool(true),
-            },
-            AddedKey {
-                kinds: PATCH_DOCUMENTS,
-                path: &["patchOnly"],
-                default: || json!(1),
-            },
-        ];
         let system = json!({
             "kind": "octessera.system",
-            "runtimeConfig": { "midi": { "notesIn": false } }
+            "runtimeConfig": { "midi": { "notesIn": false }, "layers": [{ "link": {} }] }
         });
-        assert_eq!(with_runtime_keys(&system, &keys), system);
-        let patch = json!({ "kind": "octessera.patch", "runtimeConfig": {} });
+        assert_eq!(with_added_keys(&system), system);
+        let patch = json!({
+            "kind": "octessera.patch",
+            "runtimeConfig": { "midi": {}, "layers": [{ "link": {} }, { "link": {} }] }
+        });
         assert_eq!(
-            with_runtime_keys(&patch, &keys),
-            json!({ "kind": "octessera.patch", "runtimeConfig": { "patchOnly": 1 } })
+            with_added_keys(&patch),
+            json!({
+                "kind": "octessera.patch",
+                "runtimeConfig": {
+                    "midi": {},
+                    "layers": [
+                        { "link": { "scanLanes": "poly" } },
+                        { "link": { "scanLanes": "poly" } }
+                    ]
+                }
+            })
         );
     }
 }
