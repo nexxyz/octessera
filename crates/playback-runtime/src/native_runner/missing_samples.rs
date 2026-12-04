@@ -1,3 +1,4 @@
+use super::lenient_load::LENIENT_LOAD_TITLE;
 use super::sample_paths::same_sample_path;
 use super::{NativeHelpPopup, NativeRunner, NativeSampleAvailability};
 use crate::oled_frame::{wrap_text, MENU_BODY_RECT};
@@ -57,11 +58,11 @@ impl NativeRunner {
                 ));
             }
         }
-        self.display.sd_card_repair_pending |= self
-            .display
-            .help_popup
-            .as_ref()
-            .is_some_and(|popup| popup.title == SD_CARD_REPAIRED_TITLE);
+        if let Some(notice) = self.display.help_popup.take_if(|popup| {
+            [SD_CARD_REPAIRED_TITLE, LENIENT_LOAD_TITLE].contains(&popup.title.as_str())
+        }) {
+            self.display.queued_notices.push(notice);
+        }
         self.display.aux_mapping_peek_visible = false;
         self.display.help_popup = Some(NativeHelpPopup {
             title: MISSING_SAMPLES_TITLE.into(),
@@ -71,24 +72,31 @@ impl NativeRunner {
         self.show_instruments_rows(&changed_instruments);
     }
 
-    /// The missing-samples popup outranks this one, since it names slots to fix.
     pub(super) fn show_sd_card_repaired(&mut self) {
+        self.show_load_notice(NativeHelpPopup {
+            title: SD_CARD_REPAIRED_TITLE.into(),
+            lines: wrap_text(SD_CARD_REPAIRED_TEXT, MENU_BODY_RECT.columns()),
+            scroll: 0,
+        });
+    }
+
+    /// Shows a load notice, or queues it behind the missing-samples popup, which outranks it
+    /// since it names slots to fix.
+    pub(super) fn show_load_notice(&mut self, notice: NativeHelpPopup) {
+        self.display
+            .queued_notices
+            .retain(|queued| queued.title != notice.title);
         if self
             .display
             .help_popup
             .as_ref()
             .is_some_and(|popup| popup.title == MISSING_SAMPLES_TITLE)
         {
-            self.display.sd_card_repair_pending = true;
+            self.display.queued_notices.push(notice);
             return;
         }
-        self.display.sd_card_repair_pending = false;
         self.display.aux_mapping_peek_visible = false;
-        self.display.help_popup = Some(NativeHelpPopup {
-            title: SD_CARD_REPAIRED_TITLE.into(),
-            lines: wrap_text(SD_CARD_REPAIRED_TEXT, MENU_BODY_RECT.columns()),
-            scroll: 0,
-        });
+        self.display.help_popup = Some(notice);
     }
 
     /// A card arrived in SD2: instruments with a card sample that has not loaded load again

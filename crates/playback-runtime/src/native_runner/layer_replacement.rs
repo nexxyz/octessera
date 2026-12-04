@@ -11,22 +11,44 @@ impl NativeRunner {
         behavior_config: Value,
         saved_state: Option<Value>,
     ) -> Result<(), String> {
+        let state = self.state_to_restore(layer_index, behavior, &behavior_config, saved_state);
+        self.install_layer_engine(layer_index, behavior, behavior_config, state)
+    }
+
+    /// The saved state a layer's new engine restores: `saved_state` with the Looper's current step
+    /// and `behavior_config` merged in.
+    fn state_to_restore(
+        &self,
+        layer_index: usize,
+        behavior: NativeBehavior,
+        behavior_config: &Value,
+        saved_state: Option<Value>,
+    ) -> Option<Value> {
         let looper_step_index = (behavior.id() == "looper")
             .then(|| self.looper_step_index_for_layer(layer_index))
             .flatten();
-        let state = saved_state.map(|mut state| {
+        saved_state.map(|mut state| {
             if let Some(step_index) = looper_step_index {
                 if let Some(object) = state.as_object_mut() {
                     object.insert("stepIndex".into(), json!(step_index));
                 }
             }
-            let state = state_with_behavior_config(state, &behavior_config);
+            let state = state_with_behavior_config(state, behavior_config);
             if behavior.id() == "looper" {
-                super::looper_config::looper_state_with_config(state, &behavior_config)
+                super::looper_config::looper_state_with_config(state, behavior_config)
             } else {
                 state
             }
-        });
+        })
+    }
+
+    fn install_layer_engine(
+        &mut self,
+        layer_index: usize,
+        behavior: NativeBehavior,
+        behavior_config: Value,
+        state: Option<Value>,
+    ) -> Result<(), String> {
         let random_seed = if self.layers[layer_index].seeded {
             self.layer_random_seed(layer_index)
         } else {
@@ -72,18 +94,23 @@ impl NativeRunner {
     ) -> Result<(), String> {
         let behavior = platform_core::get_native_behavior(behavior_id)
             .ok_or_else(|| format!("unsupported native behavior `{behavior_id}`"))?;
-        let behavior_config = match &build.behavior_config {
+        let mut behavior_config = match &build.behavior_config {
             Some(config) => config.clone().unwrap_or_default(),
             None => self.layer_behavior_config(layer_index),
         };
-        let state = build.saved_state.clone().flatten();
-        self.replace_layer_engine_with_config(
-            layer_index,
-            behavior,
-            behavior_config.clone(),
-            state,
-        )?;
+        let saved_state = build.saved_state.clone().flatten();
+        let state = self.state_to_restore(layer_index, behavior, &behavior_config, saved_state);
+        let read = state.clone().unwrap_or_else(|| behavior_config.clone());
+        self.install_layer_engine(layer_index, behavior, behavior_config.clone(), state)?;
+        let loaded = self.layers[layer_index].engine.serialized_state()?;
+        let unreadable = platform_core::unreadable_fields(&read, &loaded);
+        if let Value::Object(config) = &mut behavior_config {
+            config.retain(|field, _| !unreadable.contains(field));
+        }
         self.set_layer_behavior_config(layer_index, behavior_id, behavior_config);
+        self.pending
+            .lenient_load_fields
+            .extend(unreadable.into_iter().map(|field| (layer_index, field)));
         Ok(())
     }
 

@@ -24,8 +24,8 @@ pub use behavior_random::{
 };
 pub use behaviors::{
     behavior_catalog, behavior_categories, get_native_behavior, list_native_behavior_ids,
-    BehaviorCatalogEntry, BehaviorCategory, KeysQuantize, NativeBehavior, NativeBehaviorState,
-    PlayStyle,
+    unreadable_fields, BehaviorCatalogEntry, BehaviorCategory, KeysQuantize, NativeBehavior,
+    NativeBehaviorState, PlayStyle,
 };
 pub use engine::{
     NativeInputResult, NativeLayerEngine, NativeLayerEngineConfig, NativeTickResult, WaitingOffs,

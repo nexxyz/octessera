@@ -839,8 +839,9 @@ behavior primary red), so a mute never reads as a section color.
    `Pre-restore kept` / `Close` when the archive stays.
 6. System info and help. On the boards, Sys. Info shows `IP: unavailable` and `MAC: unavailable`
    unless `wlan0` is up with a carrier (associated) and holds a usable IPv4 address. The
-   `Samples missing` and `SD card repaired` popups are help popups; `Samples missing` outranks
-   `SD card repaired` (see the SD2 samples rules under save/load).
+   `Samples missing`, `SD card repaired` and `Loaded leniently` popups are help popups;
+   `Samples missing` outranks the other two (see the SD2 samples and lenient load rules under
+   save/load).
 7. A Shape signal view or the performance view, then the menu, with the footer. Context toasts
    never change LED overlay priority.
 
@@ -1472,6 +1473,14 @@ is one of the keys under test.
   outranks it: a repair reported while that popup is open, or a repair popup that newly missing
   samples replace, shows once `Samples missing` closes, whether pressed away or closed because
   the card samples loaded.
+- A behavior field in a loaded patch or preset that holds the wrong kind of value (a
+  word where a number goes, a fraction for a whole number) loads at its default, and the rest of
+  the patch loads as saved. Such a lenient load turns Auto Save off and opens the `Loaded
+  leniently` help popup, which lists each field as `L1 life: Spawn Step` (layer, behavior,
+  settings row, or the saved name of a field no row shows) and says the file stays as it was
+  until the player saves. `Save Patch`, a preset save, or turning Auto Save back on writes the
+  defaults over those fields; nothing else is refused. The popup ranks below `Samples missing`
+  like `SD card repaired`.
 - Named presets are portable patch files. Loading one applies musical patch state only and keeps
   local settings such as brightness, MIDI ports/sync, USB, HDMI, recording settings, audio buffer,
   Auto Save/Backups, and sample favorites. Aux bindings travel with the patch, whatever they target.

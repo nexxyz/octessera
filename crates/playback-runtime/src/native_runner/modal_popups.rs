@@ -60,10 +60,8 @@ impl NativeRunner {
     }
 
     pub(super) fn dismiss_help_popup(&mut self) {
-        self.display.help_popup = None;
-        if std::mem::take(&mut self.display.sd_card_repair_pending) {
-            self.show_sd_card_repaired();
-        }
+        let queued = &mut self.display.queued_notices;
+        self.display.help_popup = (!queued.is_empty()).then(|| queued.remove(0));
     }
 
     pub(super) fn turn_help_popup(&mut self, delta: i8) {

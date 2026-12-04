@@ -13,6 +13,56 @@ pub fn deserialize<T: for<'de> Deserialize<'de>>(data: Value) -> Result<T, Strin
     serde_json::from_value(data).map_err(|error| error.to_string())
 }
 
+/// Settings a behavior keeps in its state under another name: Boids' and Orbit's counts.
+const STATE_NAMES: [(&str, &str); 2] = [
+    ("flockSize", "activeCount"),
+    ("particleCount", "activeCount"),
+];
+
+/// The fields of a saved state or config `saved` that a lenient read could not take and so left
+/// at their defaults: each one there, not null, and of another JSON kind than the `loaded` state
+/// holds under its name. A field the loaded state does not hold is not checked.
+pub fn unreadable_fields(saved: &Value, loaded: &Value) -> Vec<String> {
+    let (Value::Object(saved), Value::Object(loaded)) = (saved, loaded) else {
+        return Vec::new();
+    };
+    saved
+        .iter()
+        .filter(|(key, value)| {
+            loaded
+                .get(key.as_str())
+                .or_else(|| {
+                    let (_, name) = STATE_NAMES.iter().find(|(setting, _)| setting == key)?;
+                    loaded.get(*name)
+                })
+                .is_some_and(|loaded| !reads_as(value, loaded))
+        })
+        .map(|(key, _)| key.clone())
+        .collect()
+}
+
+/// Whether `value` reads as the kind `loaded` has, item by item and key by key: null reads as
+/// missing, a null part of `loaded` takes any value, and a fraction is no whole number.
+fn reads_as(value: &Value, loaded: &Value) -> bool {
+    match (value, loaded) {
+        (Value::Null, _) | (_, Value::Null) => true,
+        (Value::Number(value), Value::Number(loaded)) => loaded.is_f64() || !value.is_f64(),
+        (Value::Array(items), Value::Array(loaded)) => {
+            items.iter().enumerate().all(|(index, item)| {
+                loaded
+                    .get(index)
+                    .or(loaded.first())
+                    .is_none_or(|loaded| reads_as(item, loaded))
+            })
+        }
+        (Value::Object(fields), Value::Object(loaded)) => fields
+            .iter()
+            .all(|(key, field)| loaded.get(key).is_none_or(|loaded| reads_as(field, loaded))),
+        (Value::String(_), Value::String(_)) | (Value::Bool(_), Value::Bool(_)) => true,
+        _ => false,
+    }
+}
+
 /// Saved trigger types fitted to the grid: missing tiles are `None`, extra ones dropped.
 pub(crate) fn restore_trigger_types(saved: Option<Vec<TileTriggerType>>) -> Vec<TileTriggerType> {
     let mut triggers = saved.unwrap_or_default();

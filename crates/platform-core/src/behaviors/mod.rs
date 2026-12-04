@@ -35,6 +35,8 @@ mod saved_state_load_golden;
 mod seeded_behavior_golden_frames;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod unreadable_fields_tests;
 
 pub use behavior_config::PlayStyle;
 use behavior_world::BehaviorWorld;
@@ -42,5 +44,5 @@ pub use catalog::{behavior_catalog, behavior_categories, BehaviorCatalogEntry, B
 pub use native_behavior::{
     get_native_behavior, list_native_behavior_ids, NativeBehavior, NativeBehaviorState,
 };
-pub use native_impl::KeysQuantize;
+pub use native_impl::{unreadable_fields, KeysQuantize};
 pub use pattern_music::PatternBehaviorState;

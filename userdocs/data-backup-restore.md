@@ -32,6 +32,14 @@ row you loaded from.
 Patches remember their samples by path, including your own and SD-card
 samples.
 
+Now and then a patch holds a behavior setting Octessera can't make sense of,
+say a word where a number belongs after some hand editing. It loads anyway,
+puts that one setting back to its default, and tells you so in a
+`Loaded leniently` popup that names the layer, behavior and setting. It also
+switches Auto Save off, so your file stays exactly as it was while you look
+around. When you're happy, save it, or switch Auto Save back on, and the
+defaults are written over the odd bits.
+
 ## Saving system settings
 
 Most System settings save themselves once when you finish editing the row

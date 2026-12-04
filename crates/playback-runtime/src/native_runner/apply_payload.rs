@@ -116,6 +116,7 @@ impl NativeRunner {
         );
         let source_revision = prepared.source_revision;
         self.commit_transaction_candidate(candidate, source_revision, plan)?;
+        self.present_lenient_load();
         Ok(())
     }
 
@@ -132,6 +133,7 @@ impl NativeRunner {
         candidate.copy_non_config_state_from(self);
         let current_envelope = ConfigDto::decode(current_payload)?;
         candidate.apply_config_payload_unchecked(true, &current_envelope)?;
+        candidate.pending.lenient_load_fields.clear();
         candidate.outbox = self.outbox.clone();
         candidate.copy_live_runtime_state_from(self);
         candidate.copy_transport_runtime_state_from(self);

@@ -58,6 +58,8 @@ pub(super) struct NativePendingState {
     pub(super) pending_aux_turn_toast: Option<PendingNativeToast>,
     pub(super) pending_menu_apply: Option<PendingMenuApply>,
     pub(super) factory_load_due_at: Option<Instant>,
+    /// The layer and field of each saved behavior field the load being applied could not read.
+    pub(super) lenient_load_fields: Vec<(usize, String)>,
     pub(super) suppress_snapshot_response: bool,
     pub(super) presentation_deferred: bool,
     pub(super) external_autosave_deferred: bool,
@@ -85,7 +87,8 @@ pub(super) struct NativeDisplayState {
     pub(super) aux_mapping_peek_visible: bool,
     pub(super) modifier_hint_started_at: Option<Instant>,
     pub(super) help_popup: Option<NativeHelpPopup>,
-    pub(super) sd_card_repair_pending: bool,
+    /// Load notices waiting behind the missing-samples popup, shown as it is dismissed.
+    pub(super) queued_notices: Vec<NativeHelpPopup>,
     pub(super) confirm_dialog: Option<NativeConfirmDialog>,
     pub(super) usb_sd_transfer_modal: Option<NativeUsbSdTransferModal>,
     /// The transfer starts whose answer may still end a preview's mark, kept past their screen
@@ -138,7 +141,7 @@ impl NativeDisplayState {
             aux_mapping_peek_visible: false,
             modifier_hint_started_at: None,
             help_popup: None,
-            sd_card_repair_pending: false,
+            queued_notices: Vec::new(),
             confirm_dialog: None,
             usb_sd_transfer_modal: None,
             usb_sd_transfer_starts: Vec::new(),
