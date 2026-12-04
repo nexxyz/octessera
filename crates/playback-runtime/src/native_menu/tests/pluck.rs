@@ -154,7 +154,7 @@ fn plucked_defaults_ranges_and_saved_values_stay_in_own_block() {
     ));
     assert_eq!(
         menu.number_for_key("instruments.0.pluck.filter.cutoffHz"),
-        Some(super::super::voice_config_read::cutoff_hz_to_display(8000))
+        Some(crate::native_runner::cutoff_hz_to_display(8000))
     );
     assert!(
         matches!(&menu.item_for_key("instruments.0.pluck.filter.type").unwrap().value,
@@ -198,7 +198,7 @@ fn plucked_defaults_ranges_and_saved_values_stay_in_own_block() {
     );
     assert_eq!(
         menu.number_for_key("instruments.0.pluck.filter.cutoffHz"),
-        Some(super::super::voice_config_read::cutoff_hz_to_display(4000))
+        Some(crate::native_runner::cutoff_hz_to_display(4000))
     );
     assert!(matches!(
         menu.item_for_key("instruments.0.pluck.filter.type")

@@ -1,4 +1,4 @@
-use super::super::voice_config_read::{config_number, config_string, cutoff_hz_to_display};
+use super::super::voice_config_read::{config_number, config_string};
 use super::super::voice_shaping_groups::{filter_group, shaping_group};
 use super::{
     enum_item, factory_load_group, factory_preset_choices, group, number_item, selected_index,
@@ -9,7 +9,7 @@ use crate::native_menu::{OSC_DETUNE_CENTS, OSC_LEVEL_PCT, OSC_OCTAVE, OSC_PULSE_
 use crate::native_runner::voice_shaping_rows::{
     ShapingRow, AMP_ENV_ROWS, AMP_ROWS, FILTER_ENV_ROWS,
 };
-use crate::native_runner::{synth_filter_cutoff, synth_filter_resonance};
+use crate::native_runner::{cutoff_hz_to_display, synth_filter_cutoff, synth_filter_resonance};
 
 pub(super) fn synth_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> NativeMenuItem {
     let voice_key = format!("{prefix}.synth");

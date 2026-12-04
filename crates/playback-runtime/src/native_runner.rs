@@ -241,7 +241,7 @@ pub(crate) use state_link::{
     NativeValueLane,
 };
 pub(crate) use state_types::NativeFxBus;
-pub(crate) use synth_config::{synth_filter_cutoff, synth_filter_resonance};
+pub(crate) use synth_config::{cutoff_hz_to_display, synth_filter_cutoff, synth_filter_resonance};
 pub use usb_data_role::UsbDataRole;
 pub(crate) use user_data::patch_document::{
     apply_user_data_patch_payload, normalize_user_data_patch_payload,

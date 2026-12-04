@@ -118,7 +118,7 @@ fn fm_picker_exposes_only_selected_continuous_controls() {
     );
     assert_eq!(
         menu.number_for_key("instruments.0.fm.filter.cutoffHz"),
-        Some(super::super::voice_config_read::cutoff_hz_to_display(4000))
+        Some(crate::native_runner::cutoff_hz_to_display(4000))
     );
     assert!(menu.focus_item_key("aux:0:turn.instruments.0.fm.index"));
     assert!(menu
