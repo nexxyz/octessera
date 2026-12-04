@@ -158,8 +158,9 @@ fn a_stall_under_a_beat_still_plays_every_note() {
 }
 
 /// An external clock read that brings 40 clocks at once, as a host batching a stall's backlog
-/// hands them over: the clocks that arrived more than a beat before the read strike nothing, but
-/// those of its last beat strike as one clock at a time would, late.
+/// hands them over half a pulse after its last clock: the clocks that arrived more than a beat
+/// before the read strike nothing, but those of its last beat strike as one clock at a time
+/// would, late, from the first clock inside the beat on.
 #[test]
 fn an_external_backlog_read_at_once_still_strikes_its_last_beat() {
     let pulse = std::time::Duration::from_secs_f64(60.0 / 120.0 / 24.0);
@@ -171,8 +172,8 @@ fn an_external_backlog_read_at_once_still_strikes_its_last_beat() {
         runner.transport.sync_source = SyncSource::External;
         runner
     };
-    let read = |runner: &mut NativeRunner, pulses: u32, first: u32, now: u32| {
-        runner.test_set_display_time(start + pulse * now);
+    let read = |runner: &mut NativeRunner, pulses: u32, first: u32, now: Duration| {
+        runner.test_set_display_time(start + now);
         let arrival = Some(crate::protocol::ClockArrival {
             at: start + pulse * first,
             apart: pulse,
@@ -187,13 +188,16 @@ fn an_external_backlog_read_at_once_still_strikes_its_last_beat() {
     };
     let (mut stalled, mut steady) = (external(), external());
     for clock in 0..6 {
-        read(&mut stalled, 1, clock, clock);
-        read(&mut steady, 1, clock, clock);
+        read(&mut stalled, 1, clock, pulse * clock);
+        read(&mut steady, 1, clock, pulse * clock);
     }
-    let struck = read(&mut stalled, 40, 6, 45);
+    // Clock 15 of the read arrived a beat and a half pulse before it, clock 16 half a pulse
+    // inside the beat.
+    let struck = read(&mut stalled, 40, 6, pulse * 45 + pulse / 2);
     let steady: Vec<_> = (6..46)
-        .map(|clock| read(&mut steady, 1, clock, clock))
+        .map(|clock| read(&mut steady, 1, clock, pulse * clock))
         .collect();
-    assert!(steady[..15].iter().any(|ons| *ons > 0), "{steady:?}");
+    assert!(steady[..16].iter().any(|ons| *ons > 0), "{steady:?}");
+    assert!(steady[16] > 0, "{steady:?}");
     assert_eq!(struck, steady[16..].iter().sum::<usize>(), "{steady:?}");
 }

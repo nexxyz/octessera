@@ -59,9 +59,10 @@ impl SoundingNotes {
         // While Send MIDI copies the channel, a copy and a MIDI Inst. note share its channel and
         // pitch on the wire, so a live press also waits for the other lane's waiting press.
         let shared = (!audio, key.1, key.2);
-        if let Some((pressed, _)) = self.latest.get(&shared).filter(|_| copied) {
-            if pressing && at.is_none() && *pressed > host_now {
-                *at = Some(*pressed);
+        if let Some(&(pressed, _)) = self.latest.get(&shared).filter(|_| copied) {
+            if pressing && at.is_none() && pressed > host_now {
+                let own = self.latest.entry(key).or_insert((host_now, host_now));
+                own.0 = own.0.max(pressed);
             }
         }
         keep_order(&mut self.latest, key, pressing, at, host_now);
@@ -323,6 +324,37 @@ mod tests {
             host_now,
         );
         assert_eq!(at, Some(struck));
+    }
+
+    /// On a channel Send MIDI copies, a live MIDI press waits for the later of the copy's
+    /// waiting note-on and its own lane's, whichever lane's comes first.
+    #[test]
+    fn a_live_press_waits_for_the_later_waiting_note_on_of_both_lanes() {
+        let host_now = Instant::now();
+        for (copy, own) in [(MS * 10, MS * 20), (MS * 20, MS * 10)] {
+            let mut notes = SoundingNotes::default();
+            for (audio, after) in [(true, copy), (false, own)] {
+                let mut at = Some(host_now + after);
+                notes.admit(
+                    audio,
+                    true,
+                    &note_on(Some(100)),
+                    Duration::ZERO,
+                    &mut at,
+                    host_now,
+                );
+            }
+            let mut at = None;
+            notes.admit(
+                false,
+                true,
+                &note_on(Some(100)),
+                Duration::ZERO,
+                &mut at,
+                host_now,
+            );
+            assert_eq!(at, Some(host_now + MS * 20));
+        }
     }
 
     /// A Send MIDI copy and a MIDI Inst. can share a channel and pitch: a scheduled note-off
