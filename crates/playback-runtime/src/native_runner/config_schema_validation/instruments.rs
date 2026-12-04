@@ -1,7 +1,8 @@
 use super::super::voice_param_rows::{
-    DRUM_VOICE_ROWS, FM_TONE_ROWS, OSC1_ROWS, OSC2_ROWS, PLUCK_STRING_ROWS,
+    DRUM_VOICE_ROWS, FM_TONE_ROWS, OSC1_ROWS, OSC2_ROWS, PLUCK_STRING_ROWS, SAMPLE_GAIN_ROW,
+    SAMPLE_TUNE_ROW,
 };
-use super::super::voice_shaping_rows::{ShapingRow, AMP_ENV_ROWS as ENV_ROWS};
+use super::super::voice_shaping_rows::{ShapingRow, AMP_ENV_ROWS as ENV_ROWS, VEL_SENS_ROW};
 use super::super::InstrumentType;
 use super::canonical::{
     array_field, bool_field, enum_field, object_field, object_value, signed_field, string_field,
@@ -128,7 +129,7 @@ fn validate_sample(instrument: &Map<String, Value>, path: &str) -> Result<(), St
     unsigned_field(sample, "baseVelocity", &path, 1, 127)?;
     bool_field(sample, "followTranspose", &path)?;
     bool_field(sample, "followPitch", &path)?;
-    signed_field(sample, "tuneSemis", &path, -24, 24)?;
+    validate_rows(sample, &[SAMPLE_TUNE_ROW], &path)?;
     if let Some(slots) = array_field(sample, "slots", &path, SAMPLE_SLOT_COUNT)? {
         for (index, value) in slots.iter().enumerate() {
             let slot = object_value(value, &format!("{path}.slots[{index}]"))?;
@@ -161,15 +162,9 @@ fn validate_sample(instrument: &Map<String, Value>, path: &str) -> Result<(), St
         }
     }
     if let Some(amp) = object_field(sample, "amp", &path)? {
-        let max = u64::from(crate::native_menu::SAMPLE_GAIN_MAX_PCT);
-        unsigned_field(amp, "gainPct", &format!("{path}.amp"), 0, max)?;
-        unsigned_field(
-            amp,
-            "velocitySensitivityPct",
-            &format!("{path}.amp"),
-            0,
-            100,
-        )?;
+        let amp_path = format!("{path}.amp");
+        unsigned_range_field(amp, "gainPct", &amp_path, SAMPLE_GAIN_ROW.range)?;
+        unsigned_range_field(amp, "velocitySensitivityPct", &amp_path, VEL_SENS_ROW.range)?;
     }
     validate_voice_shaping(sample, &path)?;
     validate_velocity_levels(sample, &path)?;

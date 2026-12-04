@@ -1,5 +1,9 @@
 use super::modulation::target_table::FieldTag::{Live, Stepped};
-use super::voice_shaping_rows::{bindable, env_rows, plain, row, row_in, shaping_row, ShapingRow};
+use super::voice_shaping_rows::{
+    bindable, env_rows, plain, row, row_in, shaping_row, ShapingRow, FILTER_ROWS, VEL_SENS_ROW,
+};
+use super::{set_json_path_number, NativeInstrumentSlot, Value};
+use crate::native_menu::SAMPLE_GAIN_MAX_PCT;
 
 /// A Synth oscillator's number rows after its Wave choice; an Octave change rebuilds the voice.
 pub(crate) const OSC1_ROWS: [ShapingRow; 4] = osc_rows(
@@ -93,4 +97,76 @@ pub(crate) fn fm_row(field: &str) -> Option<&'static ShapingRow> {
 /// The Plucked row at `field` (`decayMs`, `filter.cutoffHz`).
 pub(crate) fn pluck_row(field: &str) -> Option<&'static ShapingRow> {
     row_in(&PLUCK_STRING_ROWS, field).or_else(|| shaping_row(field, true))
+}
+
+pub(crate) const SAMPLE_TUNE_ROW: ShapingRow =
+    row(&["tuneSemis"], "Tune", (-24, 24), 1, 0, Stepped);
+pub(crate) const SAMPLE_GAIN_ROW: ShapingRow = row(
+    &["amp", "gainPct"],
+    "Gain",
+    (0, SAMPLE_GAIN_MAX_PCT as i32),
+    1,
+    100,
+    Live,
+);
+
+/// A Sampler row the sample bank takes as a param, and where the slot keeps its value: Tune,
+/// Gain and Vel Sens are slot fields, Cutoff and Res sit in the slot's filter config.
+pub(crate) struct SamplerRow {
+    pub(crate) row: &'static ShapingRow,
+    pub(crate) get: fn(&NativeInstrumentSlot) -> Option<f64>,
+    pub(crate) set: fn(&mut NativeInstrumentSlot, i32),
+}
+
+impl SamplerRow {
+    /// What the engine takes for a modulated value: Tune moves in whole semitones, the other
+    /// rows glide between menu steps.
+    pub(crate) fn engine_value(&self, value: f64) -> f32 {
+        let value = if self.row.tag == Some(Stepped) {
+            value.round()
+        } else {
+            value
+        };
+        self.row.numeric().engine_value(value)
+    }
+}
+
+const SAMPLER_ROWS: [SamplerRow; 5] = [
+    SamplerRow {
+        row: &SAMPLE_TUNE_ROW,
+        get: |slot| Some(f64::from(slot.sample_tune_semis)),
+        set: |slot, value| slot.sample_tune_semis = value as i8,
+    },
+    SamplerRow {
+        row: &SAMPLE_GAIN_ROW,
+        get: |slot| Some(f64::from(slot.sample_gain_pct)),
+        set: |slot, value| slot.sample_gain_pct = value as u16,
+    },
+    SamplerRow {
+        row: &VEL_SENS_ROW,
+        get: |slot| Some(f64::from(slot.sample_amp_velocity_sensitivity_pct)),
+        set: |slot, value| slot.sample_amp_velocity_sensitivity_pct = value as u8,
+    },
+    SamplerRow {
+        row: &FILTER_ROWS[0],
+        get: |slot| slot.sample_filter.get("cutoffHz").and_then(Value::as_f64),
+        set: |slot, value| {
+            set_json_path_number(&mut slot.sample_filter, &["cutoffHz"], f64::from(value))
+        },
+    },
+    SamplerRow {
+        row: &FILTER_ROWS[1],
+        get: |slot| slot.sample_filter.get("resonance").and_then(Value::as_f64),
+        set: |slot, value| {
+            set_json_path_number(&mut slot.sample_filter, &["resonance"], f64::from(value))
+        },
+    },
+];
+
+/// The Sampler's sample bank row at `field` (`sample.tuneSemis`, `sample.filter.cutoffHz`).
+pub(crate) fn sampler_row(field: &str) -> Option<&'static SamplerRow> {
+    let field = field.strip_prefix("sample.")?;
+    SAMPLER_ROWS
+        .iter()
+        .find(|row| row.row.path.iter().copied().eq(field.split('.')))
 }

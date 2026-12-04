@@ -1,4 +1,5 @@
 use super::super::super::json_voice_fields::JsonVoice;
+use super::super::super::voice_param_rows::sampler_row;
 use super::super::super::{
     cutoff_hz_to_display, synth_i32_at, synth_scalar_field, NativeInstrumentSlot, Value,
 };
@@ -7,8 +8,11 @@ pub(super) fn instrument_numeric_value(
     instrument: &NativeInstrumentSlot,
     field: &str,
 ) -> Option<f64> {
-    if let Some((voice, numeric)) = JsonVoice::numeric_field(field) {
-        let stored = json_number(voice.config(instrument), numeric.path)?;
+    let json_voice = JsonVoice::numeric_field(field)
+        .map(|(voice, numeric)| (json_number(voice.config(instrument), numeric.path), numeric));
+    let sampler = || sampler_row(field).map(|row| ((row.get)(instrument), row.row.numeric()));
+    if let Some((stored, numeric)) = json_voice.or_else(sampler) {
+        let stored = stored?;
         return Some(if numeric.is_cutoff() {
             f64::from(numeric.menu_value(stored as i32))
         } else {
@@ -40,16 +44,6 @@ pub(super) fn instrument_numeric_value(
         "synth.filter.resonance" => {
             f64::from(synth_i32_at(instrument, &["filter", "resonance"], 32))
         }
-        "sample.tuneSemis" => f64::from(instrument.sample_tune_semis),
-        "sample.amp.gainPct" => f64::from(instrument.sample_gain_pct),
-        "sample.amp.velocitySensitivityPct" => {
-            f64::from(instrument.sample_amp_velocity_sensitivity_pct)
-        }
-        "sample.filter.cutoffHz" => f64::from(cutoff_hz_to_display(json_number(
-            &instrument.sample_filter,
-            &["cutoffHz"],
-        )? as i32)),
-        "sample.filter.resonance" => json_number(&instrument.sample_filter, &["resonance"])?,
         "sample.baseVelocity" => f64::from(instrument.sample_base_velocity),
         "sample.velocityLevels.high" => f64::from(instrument.sample_velocity_high),
         "sample.velocityLevels.medium" => f64::from(instrument.sample_velocity_medium),

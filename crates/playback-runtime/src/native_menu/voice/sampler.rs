@@ -10,16 +10,18 @@ use super::{
 };
 use crate::native_menu::{
     sample_display_name, NativeMenuPick, NativeMenuValue, NativeSampleAvailability,
-    NativeSamplePlayback, SAMPLER_KITS, SAMPLE_GAIN_MAX_PCT, SAMPLE_LOOP_FADE_MAX_MS,
-    SAMPLE_LOOP_MODES, SAMPLE_START_MAX_PCT,
+    NativeSamplePlayback, SAMPLER_KITS, SAMPLE_LOOP_FADE_MAX_MS, SAMPLE_LOOP_MODES,
+    SAMPLE_START_MAX_PCT,
 };
 use crate::native_menu::{FactoryLoadKind, PlatformAction};
+use crate::native_runner::voice_param_rows::{SAMPLE_GAIN_ROW, SAMPLE_TUNE_ROW};
 use crate::native_runner::voice_shaping_rows::{
     ShapingRow, AMP_ENV_ROWS, FILTER_ENV_ROWS, VEL_SENS_ROW,
 };
 
 pub(super) fn sampler_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> NativeMenuItem {
     let sample_slot = config.slot.selected_sample_slot.min(7);
+    let voice_key = format!("{prefix}.sample");
     let mut children = vec![
         factory_load_group(
             FactoryLoadKind::SampleKit,
@@ -70,13 +72,10 @@ pub(super) fn sampler_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> 
                 sample_slot,
             }),
         ),
-        number_item(
-            "Tune",
-            format!("{prefix}.sample.tuneSemis"),
+        shaping_item(
+            &voice_key,
+            &SAMPLE_TUNE_ROW,
             i32::from(config.slot.sample_tune_semis),
-            -24,
-            24,
-            1,
         ),
         bool_item(
             "Follow Transp.",
@@ -88,13 +87,10 @@ pub(super) fn sampler_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> 
             format!("{prefix}.sample.followPitch"),
             config.slot.sample_follow_pitch,
         ),
-        number_item(
-            "Gain",
-            format!("{prefix}.sample.amp.gainPct"),
+        shaping_item(
+            &voice_key,
+            &SAMPLE_GAIN_ROW,
             i32::from(config.slot.sample_gain_pct),
-            0,
-            i32::from(SAMPLE_GAIN_MAX_PCT),
-            1,
         ),
         number_item(
             "Base Vel",
@@ -113,7 +109,6 @@ pub(super) fn sampler_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> 
     if config.slot.sample_velocity_levels_enabled {
         children.push(velocity_levels_group(config, prefix));
     }
-    let voice_key = format!("{prefix}.sample");
     let filter = &config.slot.sample_filter;
     let env_rows = |rows: &'static [ShapingRow], env| {
         rows.iter()

@@ -1,8 +1,7 @@
 use super::super::json_voice_fields::JsonVoice;
-use super::super::voice_param_rows::synth_row;
-use super::super::voice_shaping_rows::{shaping_row, ShapingRow};
+use super::super::voice_param_rows::{sampler_row, synth_row};
+use super::super::voice_shaping_rows::ShapingRow;
 use super::super::{set_json_path_number, NativeInstrumentSlot, Value, PAN_POSITION_COUNT};
-use crate::native_menu::SAMPLE_GAIN_MAX_PCT;
 
 pub(in crate::native_runner) fn apply_instrument_numeric_binding_value(
     instrument: &mut NativeInstrumentSlot,
@@ -15,6 +14,10 @@ pub(in crate::native_runner) fn apply_instrument_numeric_binding_value(
             numeric.path,
             f64::from(numeric.binding_stored(value)),
         );
+        return true;
+    }
+    if let Some(row) = sampler_row(field) {
+        (row.set)(instrument, row.row.numeric().binding_stored(value));
         return true;
     }
     match field {
@@ -56,14 +59,6 @@ pub(in crate::native_runner) fn apply_instrument_numeric_binding_value(
                 f64::from(numeric.binding_stored(value)),
             );
         }
-        "sample.tuneSemis" => instrument.sample_tune_semis = value.round().clamp(-24.0, 24.0) as i8,
-        "sample.amp.gainPct" => {
-            instrument.sample_gain_pct =
-                value.round().clamp(0.0, f64::from(SAMPLE_GAIN_MAX_PCT)) as u16
-        }
-        "sample.amp.velocitySensitivityPct" => {
-            instrument.sample_amp_velocity_sensitivity_pct = value.round().clamp(0.0, 100.0) as u8
-        }
         "sample.baseVelocity" => {
             instrument.sample_base_velocity = value.round().clamp(1.0, 127.0) as u8
         }
@@ -78,16 +73,6 @@ pub(in crate::native_runner) fn apply_instrument_numeric_binding_value(
         }
         "sample.velocityLevels.low" => {
             instrument.sample_velocity_low = value.round().clamp(1.0, 127.0) as u8
-        }
-        "sample.filter.cutoffHz" | "sample.filter.resonance" => {
-            let Some(row) = shaping_row(&field[7..], false) else {
-                return false;
-            };
-            set_json_path_number(
-                &mut instrument.sample_filter,
-                &row.path[1..],
-                f64::from(ShapingRow::numeric(row).binding_stored(value)),
-            );
         }
         "midi.channel" => instrument.midi_channel = value.round().clamp(1.0, 16.0) as u8,
         "midi.velocity" => instrument.midi_velocity = value.round().clamp(1.0, 127.0) as u8,

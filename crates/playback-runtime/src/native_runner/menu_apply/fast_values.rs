@@ -1,5 +1,4 @@
 use super::super::{cutoff_display_to_hz, set_json_path_number, PAN_POSITION_COUNT};
-use crate::native_menu::SAMPLE_GAIN_MAX_PCT;
 
 pub(in crate::native_runner) fn parse_indexed_key(value: &str) -> Option<(usize, &str)> {
     let (index, suffix) = value.split_once('.')?;
@@ -98,89 +97,5 @@ pub(super) fn fast_instrument_synth_number(
     } else {
         set_json_path_number(&mut instrument.synth_config, path, f64::from(value));
         Some(value as f32)
-    }
-}
-
-pub(super) fn fast_sample_tune(
-    value: i32,
-    instrument: &mut super::super::NativeInstrumentSlot,
-) -> Option<f32> {
-    let value = value.clamp(-24, 24) as i8;
-    if instrument.sample_tune_semis == value {
-        None
-    } else {
-        instrument.sample_tune_semis = value;
-        Some(f32::from(value))
-    }
-}
-
-pub(super) fn fast_sample_gain(
-    value: i32,
-    instrument: &mut super::super::NativeInstrumentSlot,
-) -> Option<f32> {
-    let value = value.clamp(0, i32::from(SAMPLE_GAIN_MAX_PCT)) as u16;
-    if instrument.sample_gain_pct == value {
-        None
-    } else {
-        instrument.sample_gain_pct = value;
-        Some(f32::from(value))
-    }
-}
-
-pub(super) fn fast_sample_velocity_sensitivity(
-    value: i32,
-    instrument: &mut super::super::NativeInstrumentSlot,
-) -> Option<f32> {
-    let value = value.clamp(0, 100) as u8;
-    if instrument.sample_amp_velocity_sensitivity_pct == value {
-        None
-    } else {
-        instrument.sample_amp_velocity_sensitivity_pct = value;
-        Some(f32::from(value))
-    }
-}
-
-pub(super) fn fast_sample_filter_cutoff(
-    value: i32,
-    instrument: &mut super::super::NativeInstrumentSlot,
-) -> Option<f32> {
-    let display = value.clamp(0, 255);
-    let cutoff = cutoff_display_to_hz(display) as u16;
-    if instrument
-        .sample_filter
-        .get("cutoffHz")
-        .and_then(|value| value.as_u64())
-        == Some(u64::from(cutoff))
-    {
-        None
-    } else {
-        set_json_path_number(
-            &mut instrument.sample_filter,
-            &["cutoffHz"],
-            f64::from(cutoff),
-        );
-        Some(f32::from(cutoff))
-    }
-}
-
-pub(super) fn fast_sample_filter_resonance(
-    value: i32,
-    instrument: &mut super::super::NativeInstrumentSlot,
-) -> Option<f32> {
-    let value = value.clamp(0, 255) as u8;
-    if instrument
-        .sample_filter
-        .get("resonance")
-        .and_then(|value| value.as_u64())
-        == Some(u64::from(value))
-    {
-        None
-    } else {
-        set_json_path_number(
-            &mut instrument.sample_filter,
-            &["resonance"],
-            f64::from(value),
-        );
-        Some(f32::from(value))
     }
 }

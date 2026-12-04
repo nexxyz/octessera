@@ -2,6 +2,7 @@ use crate::native_runner::InstrumentType;
 use crate::protocol::RuntimeAudioCommand;
 use platform_core::NoteBehavior;
 
+use super::super::voice_param_rows::sampler_row;
 use super::super::NativeRunner;
 use super::fast_values::*;
 
@@ -67,33 +68,9 @@ impl NativeRunner {
                 }
                 return Some(true);
             }
-            "sample.tuneSemis" => {
-                self.fast_sample_bank_key(index, number_value, "sample.tuneSemis", fast_sample_tune)
+            suffix if sampler_row(suffix).is_some() => {
+                self.fast_sample_bank_key(index, number_value, suffix)
             }
-            "sample.amp.gainPct" => self.fast_sample_bank_key(
-                index,
-                number_value,
-                "sample.amp.gainPct",
-                fast_sample_gain,
-            ),
-            "sample.amp.velocitySensitivityPct" => self.fast_sample_bank_key(
-                index,
-                number_value,
-                "sample.amp.velocitySensitivityPct",
-                fast_sample_velocity_sensitivity,
-            ),
-            "sample.filter.cutoffHz" => self.fast_sample_bank_key(
-                index,
-                number_value,
-                "sample.filter.cutoffHz",
-                fast_sample_filter_cutoff,
-            ),
-            "sample.filter.resonance" => self.fast_sample_bank_key(
-                index,
-                number_value,
-                "sample.filter.resonance",
-                fast_sample_filter_resonance,
-            ),
             suffix if suffix.starts_with("sample.") => {
                 return Some(self.fast_full_instrument_sample_key(index, key));
             }
@@ -297,28 +274,27 @@ impl NativeRunner {
         true
     }
 
-    pub(super) fn fast_sample_bank_key(
-        &mut self,
-        index: usize,
-        value: Option<i32>,
-        path: &'static str,
-        apply: fn(i32, &mut super::super::NativeInstrumentSlot) -> Option<f32>,
-    ) -> bool {
-        let Some(value) = value else {
+    /// Stores a Sampler bank row's menu value (`path` is `sample.tuneSemis`) and sends the
+    /// engine the stored value unless a modulation recomposes it.
+    fn fast_sample_bank_key(&mut self, index: usize, value: Option<i32>, path: &str) -> bool {
+        let (Some(value), Some(row)) = (value, sampler_row(path)) else {
             return false;
         };
-        let Some(audio_value) = (|| {
-            let instrument = self.instruments.get_mut(index)?;
-            apply(value, instrument)
-        })() else {
+        let numeric = row.row.numeric();
+        let stored = numeric.stored(numeric.clamp(value));
+        let Some(instrument) = self.instruments.get_mut(index) else {
             return false;
         };
+        if (row.get)(instrument) == Some(f64::from(stored)) {
+            return false;
+        }
+        (row.set)(instrument, stored);
         if !self.rebase_and_recompose_modulation_key(&path_key(index, path)) {
             self.queue_audio_command(RuntimeAudioCommand::SetSampleBankParam {
                 instrument_slot: index,
                 generation: 0,
                 path: path.into(),
-                value: audio_value,
+                value: stored as f32,
             });
         }
         true

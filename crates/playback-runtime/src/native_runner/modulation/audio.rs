@@ -1,11 +1,11 @@
 use super::super::json_voice_fields::JsonVoice;
-use super::super::voice_shaping_rows::{shaping_row, ShapingRow};
+use super::super::voice_param_rows::sampler_row;
+use super::super::voice_shaping_rows::shaping_row;
 use super::super::Value;
 use super::keys::{
     parse_fx_bus_binding_key, parse_global_fx_binding_key, parse_instrument_binding_key,
 };
 use super::target::{classify_key, TargetMode, TargetValueKind};
-use crate::native_menu::SAMPLE_GAIN_MAX_PCT;
 use crate::protocol::RuntimeAudioCommand;
 use realtime_engine::synth::FxParamId;
 
@@ -102,14 +102,14 @@ pub(in crate::native_runner) fn instrument_modulation_audio_command(
         return (!FM_ROWS_WITHOUT_COMMAND.contains(&field))
             .then(|| voice.command(index, field, numeric.engine_value(value)));
     }
-    let sample_bank = |value| {
-        Some(RuntimeAudioCommand::SetSampleBankParam {
+    if let Some(row) = sampler_row(field) {
+        return Some(RuntimeAudioCommand::SetSampleBankParam {
             instrument_slot: index,
             generation: 0,
             path: field.into(),
-            value,
-        })
-    };
+            value: row.engine_value(value),
+        });
+    }
     match field {
         "mixer.volume" => Some(RuntimeAudioCommand::SetInstrumentMixer {
             instrument_slot: index,
@@ -133,15 +133,6 @@ pub(in crate::native_runner) fn instrument_modulation_audio_command(
                 path: field.into(),
                 value: numeric.engine_value(value),
             })
-        }
-        "sample.filter.cutoffHz"
-        | "sample.filter.resonance"
-        | "sample.amp.velocitySensitivityPct" => {
-            sample_bank(ShapingRow::numeric(shaping_row(&field[7..], false)?).engine_value(value))
-        }
-        "sample.tuneSemis" => sample_bank(value.round().clamp(-24.0, 24.0) as f32),
-        "sample.amp.gainPct" => {
-            sample_bank(value.clamp(0.0, f64::from(SAMPLE_GAIN_MAX_PCT)) as f32)
         }
         _ => None,
     }
