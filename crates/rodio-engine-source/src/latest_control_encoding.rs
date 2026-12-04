@@ -156,49 +156,28 @@ pub(super) fn cell_for_key(key: LatestKey) -> usize {
 }
 
 pub(super) fn synth_cell(slot: usize, param: SynthParamId) -> usize {
-    SYNTH_START
-        + slot.min(INSTRUMENT_SLOT_COUNT - 1) * SynthParamId::ALL.len()
-        + SynthParamId::ALL
-            .iter()
-            .position(|candidate| *candidate == param)
-            .unwrap_or(0)
+    SYNTH_START + slot.min(INSTRUMENT_SLOT_COUNT - 1) * SynthParamId::ALL.len() + param as usize
 }
 
 pub(super) fn fm_cell(slot: usize, param: FmParamId) -> usize {
-    FM_START
-        + slot.min(INSTRUMENT_SLOT_COUNT - 1) * FmParamId::ALL.len()
-        + FmParamId::ALL
-            .iter()
-            .position(|candidate| *candidate == param)
-            .unwrap_or(0)
+    FM_START + slot.min(INSTRUMENT_SLOT_COUNT - 1) * FmParamId::ALL.len() + param as usize
 }
 
 pub(super) fn pluck_cell(slot: usize, param: PluckParamId) -> usize {
-    PLUCK_START
-        + slot.min(INSTRUMENT_SLOT_COUNT - 1) * PluckParamId::ALL.len()
-        + PluckParamId::ALL
-            .iter()
-            .position(|candidate| *candidate == param)
-            .unwrap_or(0)
+    PLUCK_START + slot.min(INSTRUMENT_SLOT_COUNT - 1) * PluckParamId::ALL.len() + param as usize
 }
 
 pub(super) fn drum_cell(slot: usize, voice: usize, param: DrumParamId) -> usize {
     DRUM_START
         + slot.min(INSTRUMENT_SLOT_COUNT - 1) * 8 * DrumParamId::ALL.len()
         + voice.min(7) * DrumParamId::ALL.len()
-        + DrumParamId::ALL
-            .iter()
-            .position(|candidate| *candidate == param)
-            .unwrap_or(0)
+        + param as usize
 }
 
 pub(super) fn sample_cell(slot: usize, param: SampleBankParamId) -> usize {
     SAMPLE_START
         + slot.min(INSTRUMENT_SLOT_COUNT - 1) * SampleBankParamId::ALL.len()
-        + SampleBankParamId::ALL
-            .iter()
-            .position(|candidate| *candidate == param)
-            .unwrap_or(0)
+        + param as usize
 }
 
 pub(super) fn bus_fx_cell(bus: usize, slot: usize, param: FxParamId) -> usize {

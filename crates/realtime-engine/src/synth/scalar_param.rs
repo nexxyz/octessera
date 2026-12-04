@@ -1,298 +1,126 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Copy, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
-pub enum SynthParamId {
-    #[serde(rename = "synth.osc1.levelPct")]
-    Osc1LevelPct,
-    #[serde(rename = "synth.osc1.detuneCents")]
-    Osc1DetuneCents,
-    #[serde(rename = "synth.osc1.pulseWidthPct")]
-    Osc1PulseWidthPct,
-    #[serde(rename = "synth.osc2.levelPct")]
-    Osc2LevelPct,
-    #[serde(rename = "synth.osc2.detuneCents")]
-    Osc2DetuneCents,
-    #[serde(rename = "synth.osc2.pulseWidthPct")]
-    Osc2PulseWidthPct,
-    #[serde(rename = "synth.amp.gainPct")]
-    AmpGainPct,
-    #[serde(rename = "synth.amp.velocitySensitivityPct")]
-    AmpVelocitySensitivityPct,
-    #[serde(rename = "synth.ampEnv.attackMs")]
-    AmpEnvAttackMs,
-    #[serde(rename = "synth.ampEnv.decayMs")]
-    AmpEnvDecayMs,
-    #[serde(rename = "synth.ampEnv.sustainPct")]
-    AmpEnvSustainPct,
-    #[serde(rename = "synth.ampEnv.releaseMs")]
-    AmpEnvReleaseMs,
-    #[serde(rename = "synth.filter.cutoffHz")]
-    FilterCutoffHz,
-    #[serde(rename = "synth.filter.resonance")]
-    FilterResonance,
-    #[serde(rename = "synth.filter.envAmountPct")]
-    FilterEnvAmountPct,
-    #[serde(rename = "synth.filter.keyTrackingPct")]
-    FilterKeyTrackingPct,
-    #[serde(rename = "synth.filterEnv.attackMs")]
-    FilterEnvAttackMs,
-    #[serde(rename = "synth.filterEnv.decayMs")]
-    FilterEnvDecayMs,
-    #[serde(rename = "synth.filterEnv.sustainPct")]
-    FilterEnvSustainPct,
-    #[serde(rename = "synth.filterEnv.releaseMs")]
-    FilterEnvReleaseMs,
-}
-
-impl SynthParamId {
-    pub const ALL: [Self; 20] = [
-        Self::Osc1LevelPct,
-        Self::Osc1DetuneCents,
-        Self::Osc1PulseWidthPct,
-        Self::Osc2LevelPct,
-        Self::Osc2DetuneCents,
-        Self::Osc2PulseWidthPct,
-        Self::AmpGainPct,
-        Self::AmpVelocitySensitivityPct,
-        Self::AmpEnvAttackMs,
-        Self::AmpEnvDecayMs,
-        Self::AmpEnvSustainPct,
-        Self::AmpEnvReleaseMs,
-        Self::FilterCutoffHz,
-        Self::FilterResonance,
-        Self::FilterEnvAmountPct,
-        Self::FilterKeyTrackingPct,
-        Self::FilterEnvAttackMs,
-        Self::FilterEnvDecayMs,
-        Self::FilterEnvSustainPct,
-        Self::FilterEnvReleaseMs,
-    ];
-
-    pub fn from_path(path: &str) -> Option<Self> {
-        match path {
-            "synth.osc1.levelPct" => Some(Self::Osc1LevelPct),
-            "synth.osc1.detuneCents" => Some(Self::Osc1DetuneCents),
-            "synth.osc1.pulseWidthPct" => Some(Self::Osc1PulseWidthPct),
-            "synth.osc2.levelPct" => Some(Self::Osc2LevelPct),
-            "synth.osc2.detuneCents" => Some(Self::Osc2DetuneCents),
-            "synth.osc2.pulseWidthPct" => Some(Self::Osc2PulseWidthPct),
-            "synth.amp.gainPct" => Some(Self::AmpGainPct),
-            "synth.amp.velocitySensitivityPct" => Some(Self::AmpVelocitySensitivityPct),
-            "synth.ampEnv.attackMs" => Some(Self::AmpEnvAttackMs),
-            "synth.ampEnv.decayMs" => Some(Self::AmpEnvDecayMs),
-            "synth.ampEnv.sustainPct" => Some(Self::AmpEnvSustainPct),
-            "synth.ampEnv.releaseMs" => Some(Self::AmpEnvReleaseMs),
-            "synth.filter.cutoffHz" => Some(Self::FilterCutoffHz),
-            "synth.filter.resonance" => Some(Self::FilterResonance),
-            "synth.filter.envAmountPct" => Some(Self::FilterEnvAmountPct),
-            "synth.filter.keyTrackingPct" => Some(Self::FilterKeyTrackingPct),
-            "synth.filterEnv.attackMs" => Some(Self::FilterEnvAttackMs),
-            "synth.filterEnv.decayMs" => Some(Self::FilterEnvDecayMs),
-            "synth.filterEnv.sustainPct" => Some(Self::FilterEnvSustainPct),
-            "synth.filterEnv.releaseMs" => Some(Self::FilterEnvReleaseMs),
-            _ => None,
+/// Declares one voice type's live parameter ids, one row `Variant => "dotted.path"` each. The
+/// enum gets `ALL` in declaration order, which is also each id's discriminant and latest-value
+/// cell offset, and `from_path`, an exact match on the dotted path. With `serialized as paths`
+/// serde writes the path; otherwise it writes the variant name.
+macro_rules! voice_param_ids {
+    ($name:ident serialized as paths { $($variant:ident => $path:literal,)+ }) => {
+        voice_param_ids!(@declare $name [$(#[serde(rename = $path)] $variant => $path,)+]);
+    };
+    ($name:ident { $($variant:ident => $path:literal,)+ }) => {
+        voice_param_ids!(@declare $name [$($variant => $path,)+]);
+    };
+    (@declare $name:ident [$($(#[$meta:meta])* $variant:ident => $path:literal,)+]) => {
+        #[derive(Clone, Copy, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
+        pub enum $name {
+            $($(#[$meta])* $variant,)+
         }
-    }
+
+        impl $name {
+            pub const ALL: [Self; [$($path),+].len()] = [$(Self::$variant),+];
+
+            pub fn from_path(path: &str) -> Option<Self> {
+                Some(match path {
+                    $($path => Self::$variant,)+
+                    _ => return None,
+                })
+            }
+        }
+    };
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
-pub enum FmParamId {
-    RatioFineCents,
-    Index,
-    VelocityToIndexPct,
-    ModShapePct,
-    ModMixPct,
-    IndexEnvAttackMs,
-    IndexEnvDecayMs,
-    IndexEnvSustainPct,
-    IndexEnvReleaseMs,
-    AmpGainPct,
-    AmpVelocitySensitivityPct,
-    AmpEnvAttackMs,
-    AmpEnvDecayMs,
-    AmpEnvSustainPct,
-    AmpEnvReleaseMs,
-    FilterCutoffHz,
-    FilterResonance,
-    FilterEnvAmountPct,
-    FilterKeyTrackingPct,
-    FilterEnvAttackMs,
-    FilterEnvDecayMs,
-    FilterEnvSustainPct,
-    FilterEnvReleaseMs,
-}
+voice_param_ids!(SynthParamId serialized as paths {
+    Osc1LevelPct => "synth.osc1.levelPct",
+    Osc1DetuneCents => "synth.osc1.detuneCents",
+    Osc1PulseWidthPct => "synth.osc1.pulseWidthPct",
+    Osc2LevelPct => "synth.osc2.levelPct",
+    Osc2DetuneCents => "synth.osc2.detuneCents",
+    Osc2PulseWidthPct => "synth.osc2.pulseWidthPct",
+    AmpGainPct => "synth.amp.gainPct",
+    AmpVelocitySensitivityPct => "synth.amp.velocitySensitivityPct",
+    AmpEnvAttackMs => "synth.ampEnv.attackMs",
+    AmpEnvDecayMs => "synth.ampEnv.decayMs",
+    AmpEnvSustainPct => "synth.ampEnv.sustainPct",
+    AmpEnvReleaseMs => "synth.ampEnv.releaseMs",
+    FilterCutoffHz => "synth.filter.cutoffHz",
+    FilterResonance => "synth.filter.resonance",
+    FilterEnvAmountPct => "synth.filter.envAmountPct",
+    FilterKeyTrackingPct => "synth.filter.keyTrackingPct",
+    FilterEnvAttackMs => "synth.filterEnv.attackMs",
+    FilterEnvDecayMs => "synth.filterEnv.decayMs",
+    FilterEnvSustainPct => "synth.filterEnv.sustainPct",
+    FilterEnvReleaseMs => "synth.filterEnv.releaseMs",
+});
 
-impl FmParamId {
-    pub const ALL: [Self; 23] = [
-        Self::RatioFineCents,
-        Self::Index,
-        Self::VelocityToIndexPct,
-        Self::ModShapePct,
-        Self::ModMixPct,
-        Self::IndexEnvAttackMs,
-        Self::IndexEnvDecayMs,
-        Self::IndexEnvSustainPct,
-        Self::IndexEnvReleaseMs,
-        Self::AmpGainPct,
-        Self::AmpVelocitySensitivityPct,
-        Self::AmpEnvAttackMs,
-        Self::AmpEnvDecayMs,
-        Self::AmpEnvSustainPct,
-        Self::AmpEnvReleaseMs,
-        Self::FilterCutoffHz,
-        Self::FilterResonance,
-        Self::FilterEnvAmountPct,
-        Self::FilterKeyTrackingPct,
-        Self::FilterEnvAttackMs,
-        Self::FilterEnvDecayMs,
-        Self::FilterEnvSustainPct,
-        Self::FilterEnvReleaseMs,
-    ];
+voice_param_ids!(FmParamId {
+    RatioFineCents => "fm.ratioFineCents",
+    Index => "fm.index",
+    VelocityToIndexPct => "fm.velocityToIndexPct",
+    ModShapePct => "fm.modShapePct",
+    ModMixPct => "fm.modMixPct",
+    IndexEnvAttackMs => "fm.indexEnv.attackMs",
+    IndexEnvDecayMs => "fm.indexEnv.decayMs",
+    IndexEnvSustainPct => "fm.indexEnv.sustainPct",
+    IndexEnvReleaseMs => "fm.indexEnv.releaseMs",
+    AmpGainPct => "fm.amp.gainPct",
+    AmpVelocitySensitivityPct => "fm.amp.velocitySensitivityPct",
+    AmpEnvAttackMs => "fm.ampEnv.attackMs",
+    AmpEnvDecayMs => "fm.ampEnv.decayMs",
+    AmpEnvSustainPct => "fm.ampEnv.sustainPct",
+    AmpEnvReleaseMs => "fm.ampEnv.releaseMs",
+    FilterCutoffHz => "fm.filter.cutoffHz",
+    FilterResonance => "fm.filter.resonance",
+    FilterEnvAmountPct => "fm.filter.envAmountPct",
+    FilterKeyTrackingPct => "fm.filter.keyTrackingPct",
+    FilterEnvAttackMs => "fm.filterEnv.attackMs",
+    FilterEnvDecayMs => "fm.filterEnv.decayMs",
+    FilterEnvSustainPct => "fm.filterEnv.sustainPct",
+    FilterEnvReleaseMs => "fm.filterEnv.releaseMs",
+});
 
-    pub fn from_path(path: &str) -> Option<Self> {
-        Some(match path {
-            "fm.ratioFineCents" => Self::RatioFineCents,
-            "fm.index" => Self::Index,
-            "fm.velocityToIndexPct" => Self::VelocityToIndexPct,
-            "fm.modShapePct" => Self::ModShapePct,
-            "fm.modMixPct" => Self::ModMixPct,
-            "fm.indexEnv.attackMs" => Self::IndexEnvAttackMs,
-            "fm.indexEnv.decayMs" => Self::IndexEnvDecayMs,
-            "fm.indexEnv.sustainPct" => Self::IndexEnvSustainPct,
-            "fm.indexEnv.releaseMs" => Self::IndexEnvReleaseMs,
-            "fm.amp.gainPct" => Self::AmpGainPct,
-            "fm.amp.velocitySensitivityPct" => Self::AmpVelocitySensitivityPct,
-            "fm.ampEnv.attackMs" => Self::AmpEnvAttackMs,
-            "fm.ampEnv.decayMs" => Self::AmpEnvDecayMs,
-            "fm.ampEnv.sustainPct" => Self::AmpEnvSustainPct,
-            "fm.ampEnv.releaseMs" => Self::AmpEnvReleaseMs,
-            "fm.filter.cutoffHz" => Self::FilterCutoffHz,
-            "fm.filter.resonance" => Self::FilterResonance,
-            "fm.filter.envAmountPct" => Self::FilterEnvAmountPct,
-            "fm.filter.keyTrackingPct" => Self::FilterKeyTrackingPct,
-            "fm.filterEnv.attackMs" => Self::FilterEnvAttackMs,
-            "fm.filterEnv.decayMs" => Self::FilterEnvDecayMs,
-            "fm.filterEnv.sustainPct" => Self::FilterEnvSustainPct,
-            "fm.filterEnv.releaseMs" => Self::FilterEnvReleaseMs,
-            _ => return None,
-        })
-    }
-}
+voice_param_ids!(PluckParamId {
+    DecayMs => "pluck.decayMs",
+    BrightnessPct => "pluck.brightnessPct",
+    PickPositionPct => "pluck.pickPositionPct",
+    PickDepthPct => "pluck.pickDepthPct",
+    DispersionPct => "pluck.dispersionPct",
+    BodyAmountPct => "pluck.bodyAmountPct",
+    BodyFrequencyHz => "pluck.bodyFrequencyHz",
+    AmpGainPct => "pluck.amp.gainPct",
+    AmpVelocitySensitivityPct => "pluck.amp.velocitySensitivityPct",
+    AmpEnvAttackMs => "pluck.ampEnv.attackMs",
+    AmpEnvDecayMs => "pluck.ampEnv.decayMs",
+    AmpEnvSustainPct => "pluck.ampEnv.sustainPct",
+    AmpEnvReleaseMs => "pluck.ampEnv.releaseMs",
+    FilterCutoffHz => "pluck.filter.cutoffHz",
+    FilterResonance => "pluck.filter.resonance",
+    FilterEnvAmountPct => "pluck.filter.envAmountPct",
+    FilterKeyTrackingPct => "pluck.filter.keyTrackingPct",
+    FilterEnvAttackMs => "pluck.filterEnv.attackMs",
+    FilterEnvDecayMs => "pluck.filterEnv.decayMs",
+    FilterEnvSustainPct => "pluck.filterEnv.sustainPct",
+    FilterEnvReleaseMs => "pluck.filterEnv.releaseMs",
+});
 
-#[derive(Clone, Copy, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
-pub enum PluckParamId {
-    DecayMs,
-    BrightnessPct,
-    PickPositionPct,
-    PickDepthPct,
-    DispersionPct,
-    BodyAmountPct,
-    BodyFrequencyHz,
-    AmpGainPct,
-    AmpVelocitySensitivityPct,
-    AmpEnvAttackMs,
-    AmpEnvDecayMs,
-    AmpEnvSustainPct,
-    AmpEnvReleaseMs,
-    FilterCutoffHz,
-    FilterResonance,
-    FilterEnvAmountPct,
-    FilterKeyTrackingPct,
-    FilterEnvAttackMs,
-    FilterEnvDecayMs,
-    FilterEnvSustainPct,
-    FilterEnvReleaseMs,
-}
-
-impl PluckParamId {
-    pub const ALL: [Self; 21] = [
-        Self::DecayMs,
-        Self::BrightnessPct,
-        Self::PickPositionPct,
-        Self::PickDepthPct,
-        Self::DispersionPct,
-        Self::BodyAmountPct,
-        Self::BodyFrequencyHz,
-        Self::AmpGainPct,
-        Self::AmpVelocitySensitivityPct,
-        Self::AmpEnvAttackMs,
-        Self::AmpEnvDecayMs,
-        Self::AmpEnvSustainPct,
-        Self::AmpEnvReleaseMs,
-        Self::FilterCutoffHz,
-        Self::FilterResonance,
-        Self::FilterEnvAmountPct,
-        Self::FilterKeyTrackingPct,
-        Self::FilterEnvAttackMs,
-        Self::FilterEnvDecayMs,
-        Self::FilterEnvSustainPct,
-        Self::FilterEnvReleaseMs,
-    ];
-
-    pub fn from_path(path: &str) -> Option<Self> {
-        Some(match path {
-            "pluck.decayMs" => Self::DecayMs,
-            "pluck.brightnessPct" => Self::BrightnessPct,
-            "pluck.pickPositionPct" => Self::PickPositionPct,
-            "pluck.pickDepthPct" => Self::PickDepthPct,
-            "pluck.dispersionPct" => Self::DispersionPct,
-            "pluck.bodyAmountPct" => Self::BodyAmountPct,
-            "pluck.bodyFrequencyHz" => Self::BodyFrequencyHz,
-            "pluck.amp.gainPct" => Self::AmpGainPct,
-            "pluck.amp.velocitySensitivityPct" => Self::AmpVelocitySensitivityPct,
-            "pluck.ampEnv.attackMs" => Self::AmpEnvAttackMs,
-            "pluck.ampEnv.decayMs" => Self::AmpEnvDecayMs,
-            "pluck.ampEnv.sustainPct" => Self::AmpEnvSustainPct,
-            "pluck.ampEnv.releaseMs" => Self::AmpEnvReleaseMs,
-            "pluck.filter.cutoffHz" => Self::FilterCutoffHz,
-            "pluck.filter.resonance" => Self::FilterResonance,
-            "pluck.filter.envAmountPct" => Self::FilterEnvAmountPct,
-            "pluck.filter.keyTrackingPct" => Self::FilterKeyTrackingPct,
-            "pluck.filterEnv.attackMs" => Self::FilterEnvAttackMs,
-            "pluck.filterEnv.decayMs" => Self::FilterEnvDecayMs,
-            "pluck.filterEnv.sustainPct" => Self::FilterEnvSustainPct,
-            "pluck.filterEnv.releaseMs" => Self::FilterEnvReleaseMs,
-            _ => return None,
-        })
-    }
-}
-
-#[derive(Clone, Copy, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
-pub enum DrumParamId {
-    TuneSemis,
-    DecayMs,
-    TonePct,
-    AttackMs,
-    SweepSemis,
-    SweepMs,
-    NoiseMixPct,
-    LevelPct,
-    AmpGainPct,
-    AmpVelocitySensitivityPct,
-    FilterCutoffHz,
-    FilterResonance,
-    FilterEnvAmountPct,
-    FilterKeyTrackingPct,
-}
+voice_param_ids!(DrumParamId {
+    TuneSemis => "drum.tuneSemis",
+    DecayMs => "drum.decayMs",
+    TonePct => "drum.tonePct",
+    AttackMs => "drum.attackMs",
+    SweepSemis => "drum.sweepSemis",
+    SweepMs => "drum.sweepMs",
+    NoiseMixPct => "drum.noiseMixPct",
+    LevelPct => "drum.levelPct",
+    AmpGainPct => "drum.amp.gainPct",
+    AmpVelocitySensitivityPct => "drum.amp.velocitySensitivityPct",
+    FilterCutoffHz => "drum.filter.cutoffHz",
+    FilterResonance => "drum.filter.resonance",
+    FilterEnvAmountPct => "drum.filter.envAmountPct",
+    FilterKeyTrackingPct => "drum.filter.keyTrackingPct",
+});
 
 impl DrumParamId {
-    pub const ALL: [Self; 14] = [
-        Self::TuneSemis,
-        Self::DecayMs,
-        Self::TonePct,
-        Self::AttackMs,
-        Self::SweepSemis,
-        Self::SweepMs,
-        Self::NoiseMixPct,
-        Self::LevelPct,
-        Self::AmpGainPct,
-        Self::AmpVelocitySensitivityPct,
-        Self::FilterCutoffHz,
-        Self::FilterResonance,
-        Self::FilterEnvAmountPct,
-        Self::FilterKeyTrackingPct,
-    ];
-
     pub fn is_voice_param(self) -> bool {
         matches!(
             self,
@@ -306,62 +134,15 @@ impl DrumParamId {
                 | Self::LevelPct
         )
     }
-
-    pub fn from_path(path: &str) -> Option<Self> {
-        Some(match path {
-            "drum.tuneSemis" => Self::TuneSemis,
-            "drum.decayMs" => Self::DecayMs,
-            "drum.tonePct" => Self::TonePct,
-            "drum.attackMs" => Self::AttackMs,
-            "drum.sweepSemis" => Self::SweepSemis,
-            "drum.sweepMs" => Self::SweepMs,
-            "drum.noiseMixPct" => Self::NoiseMixPct,
-            "drum.levelPct" => Self::LevelPct,
-            "drum.amp.gainPct" => Self::AmpGainPct,
-            "drum.amp.velocitySensitivityPct" => Self::AmpVelocitySensitivityPct,
-            "drum.filter.cutoffHz" => Self::FilterCutoffHz,
-            "drum.filter.resonance" => Self::FilterResonance,
-            "drum.filter.envAmountPct" => Self::FilterEnvAmountPct,
-            "drum.filter.keyTrackingPct" => Self::FilterKeyTrackingPct,
-            _ => return None,
-        })
-    }
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
-pub enum SampleBankParamId {
-    #[serde(rename = "sample.tuneSemis")]
-    TuneSemis,
-    #[serde(rename = "sample.amp.gainPct")]
-    AmpGainPct,
-    #[serde(rename = "sample.amp.velocitySensitivityPct")]
-    AmpVelocitySensitivityPct,
-    #[serde(rename = "sample.filter.cutoffHz")]
-    FilterCutoffHz,
-    #[serde(rename = "sample.filter.resonance")]
-    FilterResonance,
-}
-
-impl SampleBankParamId {
-    pub const ALL: [Self; 5] = [
-        Self::TuneSemis,
-        Self::AmpGainPct,
-        Self::AmpVelocitySensitivityPct,
-        Self::FilterCutoffHz,
-        Self::FilterResonance,
-    ];
-
-    pub fn from_path(path: &str) -> Option<Self> {
-        match path {
-            "sample.tuneSemis" => Some(Self::TuneSemis),
-            "sample.amp.gainPct" => Some(Self::AmpGainPct),
-            "sample.amp.velocitySensitivityPct" => Some(Self::AmpVelocitySensitivityPct),
-            "sample.filter.cutoffHz" => Some(Self::FilterCutoffHz),
-            "sample.filter.resonance" => Some(Self::FilterResonance),
-            _ => None,
-        }
-    }
-}
+voice_param_ids!(SampleBankParamId serialized as paths {
+    TuneSemis => "sample.tuneSemis",
+    AmpGainPct => "sample.amp.gainPct",
+    AmpVelocitySensitivityPct => "sample.amp.velocitySensitivityPct",
+    FilterCutoffHz => "sample.filter.cutoffHz",
+    FilterResonance => "sample.filter.resonance",
+});
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ScalarMutation {

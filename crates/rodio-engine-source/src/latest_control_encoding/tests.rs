@@ -1,4 +1,6 @@
-use super::{cell_for_key, decode_momentary, encode_momentary, key_for_cell, LatestKey};
+use super::{
+    cell_for_key, decode_momentary, encode_momentary, key_for_cell, LatestKey, NORMAL_CELL_COUNT,
+};
 use realtime_engine::synth::{
     DrumParamId, MomentaryFxParams, PitchShiftParams, PluckParamId, PreparedMomentaryFxUpdate,
     SynthParamId, INSTRUMENT_SLOT_COUNT,
@@ -44,6 +46,13 @@ fn pluck_scalar_cells_round_trip_and_keep_independent_generations() {
             realtime_engine::synth::FmParamId::Index
         ))
     );
+}
+
+#[test]
+fn every_latest_value_cell_round_trips_through_its_key() {
+    for cell in 0..NORMAL_CELL_COUNT {
+        assert_eq!(cell_for_key(key_for_cell(cell)), cell);
+    }
 }
 
 #[test]
