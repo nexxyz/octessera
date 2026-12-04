@@ -64,9 +64,8 @@ impl NativeRunner {
     }
 
     /// Ends at once, whatever the Off row's Delay, the Link notes whose Offs still waited on a
-    /// Looper tile a key went down on, dropping the tile's Retrig copies and Arp key; on the
-    /// key's own Live Inst its strike already ends them, so no release goes there to cut it.
-    /// Take the layer's drain first: its releases go through here unfiltered otherwise.
+    /// Looper tile a key went down on, dropping the tile's Retrig copies and Arp key. They end
+    /// before the key's own press sounds, so on its Live Inst they never cut the key itself.
     pub(super) fn end_waiting_link_offs(
         &mut self,
         layer_index: usize,
@@ -82,12 +81,7 @@ impl NativeRunner {
             transpose_offset: self.play_transpose_offset_for_layer(layer_index),
         };
         let landed = self.route_events_before_arp(layer_index, input, None)?;
-        let mut ended = self.play_through_arp(layer_index, landed, self.arp_now());
-        let live_slot = self.layers[layer_index].link.live_slot;
-        ended.keys.retain(
-            |key| !matches!(key, KeyEvent::Release { slot, .. } if usize::from(*slot) == live_slot),
-        );
-        Ok(ended)
+        Ok(self.play_through_arp(layer_index, landed, self.arp_now()))
     }
 
     /// Routes with the runner's instrument slots and layers lent out for the call instead of

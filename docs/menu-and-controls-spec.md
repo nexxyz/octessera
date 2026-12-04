@@ -1596,7 +1596,9 @@ Input events:
   only the loop window (1-64 steps): lowering it keeps the recorded steps past the window, which
   neither play nor record, and raising it brings them back; a Length turn keeps the playhead's place
   (wrapped into the window), held pads and sounding loop notes. Clear Loop erases all of them and
-  keeps the playhead's place, so the next recording stays on the bar.
+  keeps the playhead's place, so the next recording stays on the bar. A pad or keyboard key going
+  down on a replayed tile Clear Loop just darkened ends that tile's Link note at once, before the
+  key's own note sounds, also on a Sampler where the key sounds its own note and the tile its pad.
 - With immediate input-transition interpretation, `platform-core` runs grid changes from input
   through the same Link/mapping pipeline as a tick and produces immediate musical events. `keys` and
   `looper` use this for finger-drumming response.

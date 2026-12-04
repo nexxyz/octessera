@@ -1,7 +1,7 @@
 //! A keyboard key held down on an overdubbing Looper keeps its tile lit and its note sounding
 //! until its key-up, as a held pad does, through Clear Loop and a Length shrink; Stop ends it.
 
-use super::super::midi_note_in::{playing_looper, send_note, tile_notes, MIDI_SLOT};
+use super::super::midi_note_in::{audio, playing_looper, send_note, tile_notes, MIDI_SLOT};
 use super::*;
 
 fn menu_action(runner: &mut NativeRunner, label: &str) -> Vec<RunnerMessage> {
@@ -222,4 +222,63 @@ fn an_arpeggiated_key_after_clear_loop_leaves_nothing_held() {
     assert!(runner.held_keys.held(0).is_empty(), "{played:?}");
     let pool = super::super::arp_fixtures::arp_pool_keys(&runner, 0);
     assert!(pool.is_empty(), "{pool:?} {played:?}");
+}
+
+fn tile_hits(messages: &[RunnerMessage]) -> Vec<(u8, u8)> {
+    messages
+        .iter()
+        .flat_map(|message| match message {
+            RunnerMessage::TileHits { hits } => hits.clone(),
+            _ => Vec::new(),
+        })
+        .map(|hit| (hit.tile, hit.velocity))
+        .collect()
+}
+
+/// With Live Inst on the Link's Hold Sampler, the keyboard key for a replayed pad that Clear
+/// Loop darkened ends the pad's sample at once and sounds its own note until its key-up,
+/// instead of leaving the pad's sample sounding until Stop.
+#[test]
+fn a_sampler_key_after_clear_loop_ends_the_replayed_pad() {
+    let mut runner = playing_looper();
+    runner.instruments[0].kind = InstrumentType::Sampler;
+    runner.instruments[0].note_behavior = NoteBehavior::Hold;
+    runner.instruments[0].sample_assignments = vec![NativeSampleAssignment {
+        x: 0,
+        y: 0,
+        sample_slot: 0,
+        level: None,
+        tune_semis: 0,
+        tune_cents: 0,
+    }];
+    runner.layers[0].link.live_slot = 0;
+    runner.layers[0].link.deactivate.timing.delay = super::super::step_landing::link_delay("1/2");
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
+    internal_pulses(&mut runner, 12);
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 0, "y": 0 }),
+    );
+    let replayed = tile_hits(&internal_pulses(&mut runner, 12));
+    assert!(replayed
+        .iter()
+        .any(|&(tile, velocity)| tile == 0 && velocity > 0));
+    assert!(tile_hits(&menu_action(&mut runner, "Clear Loop")).is_empty());
+    let down = send_note(&mut runner, [0x90, 36, 100]);
+    assert_eq!(tile_hits(&down), [(0, 0)], "{down:?}");
+    let on = MusicalEvent::NoteOn {
+        channel: 0,
+        note: 36,
+        velocity: 100,
+        duration_ms: None,
+    };
+    assert_eq!(audio(&down), [on]);
+    let up = send_note(&mut runner, [0x80, 36, 0]);
+    assert_eq!(
+        audio(&up),
+        [MusicalEvent::NoteOff {
+            channel: 0,
+            note: 36
+        }]
+    );
 }
