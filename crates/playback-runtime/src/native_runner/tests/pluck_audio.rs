@@ -150,7 +150,7 @@ fn pluck_scalar_paths_and_ranges_match_dsp_typed_ids() {
         );
         assert_eq!(
             super::super::menu_apply::fast_instruments::pluck::numeric_field(suffix)
-                .map(|(_, low, high)| (low, high)),
+                .map(|field| field.range),
             Some((min, max))
         );
         assert!(matches!(

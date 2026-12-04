@@ -85,16 +85,19 @@ pub(crate) const FILTER_ROWS: [ShapingRow; 4] = [
     ),
 ];
 
+/// The Sampler shows Vel Sens on its own; its Gain row has a wider range.
+pub(crate) const VEL_SENS_ROW: ShapingRow = row(
+    ["amp", "velocitySensitivityPct"],
+    "Vel Sens",
+    (0, 100),
+    1,
+    100,
+    Additive,
+);
+
 pub(crate) const AMP_ROWS: [ShapingRow; 2] = [
     bindable(row(["amp", "gainPct"], "Gain", (0, 100), 1, 80, Live)),
-    row(
-        ["amp", "velocitySensitivityPct"],
-        "Vel Sens",
-        (0, 100),
-        1,
-        100,
-        Additive,
-    ),
+    VEL_SENS_ROW,
 ];
 
 const fn env_rows(env: &'static str) -> [ShapingRow; 4] {
@@ -143,11 +146,7 @@ pub(crate) fn row_in(rows: &'static [ShapingRow], field: &str) -> Option<&'stati
 }
 
 impl ShapingRow {
-    pub(crate) fn is_cutoff(&self) -> bool {
-        self.path == ["filter", "cutoffHz"]
-    }
-
-    /// The (path, min, max) every voice's numeric field lookup answers.
+    /// The (path, min, max) the Synth's numeric field lookup answers.
     pub(crate) fn field(&'static self) -> (&'static [&'static str], i32, i32) {
         (&self.path, self.range.0, self.range.1)
     }
@@ -236,14 +235,15 @@ impl JsonVoice {
     /// The voice and row of an instrument field (`fm.filter.cutoffHz`); none for a Drum kit's
     /// per-voice rows.
     pub(crate) fn numeric_field(field: &str) -> Option<(Self, NumericField)> {
-        let (voice, field) = if let Some(rest) = field.strip_prefix("fm.") {
-            (Self::Fm, fm::numeric_field(rest)?)
+        if let Some(rest) = field.strip_prefix("fm.") {
+            Some((Self::Fm, fm::numeric_field(rest)?))
         } else if let Some(rest) = field.strip_prefix("pluck.") {
-            (Self::Pluck, pluck::numeric_field(rest)?)
+            Some((Self::Pluck, pluck::numeric_field(rest)?))
+        } else if field.starts_with("drum.") {
+            Some((Self::Drum, drum_config::common_numeric_field(field)?))
         } else {
-            (Self::Drum, drum_config::common_numeric_field(field)?)
-        };
-        Some((voice, field.into()))
+            None
+        }
     }
 
     pub(crate) fn config(self, instrument: &NativeInstrumentSlot) -> &Value {

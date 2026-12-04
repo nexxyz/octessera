@@ -1,4 +1,4 @@
-use super::voice_config_read::{config_number, config_string, cutoff_hz_to_display};
+use super::voice_config_read::{config_number, config_string};
 use super::{enum_item, group, number_item, selected_index, NativeMenuItem};
 use crate::native_runner::voice_shaping_rows::{
     ShapingRow, AMP_ENV_ROWS, AMP_ROWS, FILTER_ENV_ROWS, FILTER_ROWS,
@@ -36,7 +36,7 @@ pub(super) fn shaping_group<'r>(
 pub(super) fn filter_group(
     voice_key: &str,
     filter_type: &str,
-    value: impl Fn(&ShapingRow) -> i32,
+    value: impl Fn(&'static ShapingRow) -> i32,
 ) -> NativeMenuItem {
     let mut rows = vec![enum_item(
         "Type",
@@ -55,16 +55,12 @@ pub(super) fn filter_group(
 /// The menu position of `row` read from `config` at `path`, or `fallback` (Hz for Cutoff).
 pub(super) fn config_row_value(
     config: &serde_json::Value,
-    row: &ShapingRow,
+    row: &'static ShapingRow,
     path: &[&str],
     fallback: i32,
 ) -> i32 {
-    let stored = config_number(config, path, fallback);
-    if row.is_cutoff() {
-        cutoff_hz_to_display(stored)
-    } else {
-        stored
-    }
+    row.numeric()
+        .menu_value(config_number(config, path, fallback))
 }
 
 /// Filter and Volume of a voice whose config holds them as JSON.
@@ -73,8 +69,8 @@ pub(super) fn json_filter_and_volume_groups(
     config: &serde_json::Value,
     cutoff_fallback_hz: i32,
 ) -> [NativeMenuItem; 2] {
-    let value = |row: &ShapingRow| {
-        let fallback = if row.is_cutoff() {
+    let value = |row: &'static ShapingRow| {
+        let fallback = if row.numeric().is_cutoff() {
             cutoff_fallback_hz
         } else {
             row.default
@@ -103,7 +99,7 @@ pub(super) fn json_voice_shaping_groups(
     amp_env_fallbacks: [i32; 4],
 ) -> [NativeMenuItem; 4] {
     let [filter, volume] = json_filter_and_volume_groups(voice_key, config, cutoff_fallback_hz);
-    let value = |row: &ShapingRow| config_row_value(config, row, &row.path, row.default);
+    let value = |row: &'static ShapingRow| config_row_value(config, row, &row.path, row.default);
     [
         filter,
         volume,

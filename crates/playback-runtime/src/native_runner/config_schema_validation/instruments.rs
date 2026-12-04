@@ -1,4 +1,4 @@
-use super::super::voice_shaping_rows::AMP_ENV_ROWS;
+use super::super::voice_shaping_rows::AMP_ENV_ROWS as ENV_ROWS;
 use super::super::InstrumentType;
 use super::super::SYNTH_OSC_FIELDS;
 use super::canonical::{
@@ -398,7 +398,7 @@ fn validate_env(parent: &Map<String, Value>, key: &str, path: &str) -> Result<()
         return Ok(());
     };
     let path = format!("{path}.{key}");
-    for row in &AMP_ENV_ROWS {
+    for row in &ENV_ROWS {
         unsigned_range_field(env, row.path[1], &path, row.range)?;
     }
     Ok(())

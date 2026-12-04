@@ -15,7 +15,7 @@ use crate::native_menu::{
 };
 use crate::native_menu::{FactoryLoadKind, PlatformAction};
 use crate::native_runner::voice_shaping_rows::{
-    ShapingRow, AMP_ENV_ROWS, AMP_ROWS, FILTER_ENV_ROWS,
+    ShapingRow, AMP_ENV_ROWS, FILTER_ENV_ROWS, VEL_SENS_ROW,
 };
 
 pub(super) fn sampler_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> NativeMenuItem {
@@ -127,7 +127,7 @@ pub(super) fn sampler_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> 
         ),
         shaping_item(
             &voice_key,
-            &AMP_ROWS[1],
+            &VEL_SENS_ROW,
             i32::from(config.slot.sample_amp_velocity_sensitivity_pct),
         ),
         shaping_group(

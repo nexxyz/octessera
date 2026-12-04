@@ -1,4 +1,4 @@
-use super::voice_shaping_rows::{shaping_row, ShapingRow};
+use super::voice_shaping_rows::{shaping_row, NumericField, ShapingRow};
 use super::{json, synth_default_config, Value};
 
 pub(super) const DRUM_SOUNDS: [&str; 8] = [
@@ -159,6 +159,6 @@ pub(super) fn voice_numeric_field(field: &str) -> Option<(usize, &str, i32, i32)
 }
 
 /// A Drum kit's shared Filter and Volume rows (`drum.filter.cutoffHz`); it has no envelopes.
-pub(super) fn common_numeric_field(field: &str) -> Option<(&'static [&'static str], i32, i32)> {
-    shaping_row(field.strip_prefix("drum.")?, false).map(ShapingRow::field)
+pub(super) fn common_numeric_field(field: &str) -> Option<NumericField> {
+    shaping_row(field.strip_prefix("drum.")?, false).map(ShapingRow::numeric)
 }
