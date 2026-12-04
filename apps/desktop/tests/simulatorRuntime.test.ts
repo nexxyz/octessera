@@ -36,7 +36,6 @@ function waitMicrotask(): Promise<void> {
 function snapshotMessage(
   options: {
     ledsDimmed?: boolean;
-    displayOff?: boolean;
   } = {},
 ) {
   return {
@@ -50,7 +49,6 @@ function snapshotMessage(
       },
       display: {
         title: 'Boot',
-        off: options.displayOff,
       },
       gridInteraction: 'paint' as const,
       neoKeyLeds: {
@@ -289,7 +287,7 @@ test('display off does not dim desktop NeoKey LEDs', async () => {
   const runtime = createSimulatorRuntime(new FakeScheduler(), {
     runtimeDispatch: async () => ({
       seq: 0,
-      messages: [snapshotMessage({ displayOff: true, ledsDimmed: false })],
+      messages: [snapshotMessage({ ledsDimmed: false })],
     }),
   });
 

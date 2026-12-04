@@ -33,8 +33,8 @@ Data sources the spec relies on:
 - Platform dimensions and limits: `resources/platform-capabilities.json` (layer count, instrument
   count, sample slots, bus count, global FX slots, aux encoder count, Play FX concurrency, scan
   section counts, OLED size, pan positions). Generated TypeScript and Rust constants must match it.
-- Display palette: `resources/display-palette.json`. Generated TypeScript, CSS, and Rust constants
-  must match it. See [Palette](#palette).
+- Display palette: `resources/display-palette.json`. Generated CSS and Rust constants must match
+  it. See [Palette](#palette).
 - Shipped defaults, including the factory patch that `Factory Patch` restores: `config/defaults/base.json`
   with the `desktop.json` and `pi.json` overrides, which `playback-runtime` applies when it embeds
   the base; the overrides hold device-local brightness only. The factory Life

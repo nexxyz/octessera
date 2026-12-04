@@ -91,8 +91,8 @@ corepack pnpm run palette:generate
 corepack pnpm run palette:check
 ```
 
-Rust capability constants are generated at build time. Generated TypeScript,
-CSS, and Rust palette outputs are checked in. The shipped default config has no
+Rust capability constants are generated at build time. Generated CSS and Rust
+palette outputs are checked in. The shipped default config has no
 generated copy: `playback-runtime` embeds `config/defaults/base.json` and applies
 the `desktop.json` or `pi.json` overlay itself. Those overlays stay limited to
 device-local brightness values, which its tests enforce.
