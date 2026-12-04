@@ -1,3 +1,4 @@
+use super::voice_param_rows::{SAMPLE_GAIN_ROW, SAMPLE_TUNE_ROW};
 use super::*;
 
 pub(super) fn default_sample_availability() -> Vec<Vec<NativeSampleAvailability>> {
@@ -123,8 +124,8 @@ impl NativeInstrumentSlot {
             pluck_config: super::synth_config::pluck_default_config(),
             drum_config: super::drum_config::drum_default_config(),
             synth_gain_pct: 80,
-            sample_tune_semis: 0,
-            sample_gain_pct: 100,
+            sample_tune_semis: SAMPLE_TUNE_ROW.default as i8,
+            sample_gain_pct: SAMPLE_GAIN_ROW.default as u16,
             sample_amp_env,
             sample_filter,
             sample_filter_env,

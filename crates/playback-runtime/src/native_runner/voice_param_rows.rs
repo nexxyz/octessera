@@ -61,16 +61,16 @@ pub(crate) const PLUCK_STRING_ROWS: [ShapingRow; 7] = [
 ];
 
 /// A Drum kit voice's Edit rows after its Sound choice. Each Sound brings its own defaults
-/// (`drum_voice_default`); the ones here are the Kick's.
+/// (`drum_voice_default`), so these rows hold none.
 pub(crate) const DRUM_VOICE_ROWS: [ShapingRow; 8] = [
     bindable(row(&["tuneSemis"], "Tune", (-12, 12), 1, 0, Stepped)),
-    bindable(row(&["decayMs"], "Decay", (20, 2000), 5, 420, Stepped)),
-    bindable(row(&["tonePct"], "Tone", (0, 100), 1, 35, Stepped)),
+    bindable(row(&["decayMs"], "Decay", (20, 2000), 5, 0, Stepped)),
+    bindable(row(&["tonePct"], "Tone", (0, 100), 1, 0, Stepped)),
     bindable(row(&["attackMs"], "Attack", (0, 50), 1, 0, Stepped)),
-    row(&["sweepSemis"], "Sweep Pitch", (0, 36), 1, 24, Stepped),
-    row(&["sweepMs"], "Sweep Time", (0, 200), 1, 55, Stepped),
-    row(&["noiseMixPct"], "Noise", (0, 100), 1, 12, Stepped),
-    row(&["levelPct"], "Level", (0, 100), 1, 100, Stepped),
+    row(&["sweepSemis"], "Sweep Pitch", (0, 36), 1, 0, Stepped),
+    row(&["sweepMs"], "Sweep Time", (0, 200), 1, 0, Stepped),
+    row(&["noiseMixPct"], "Noise", (0, 100), 1, 0, Stepped),
+    row(&["levelPct"], "Level", (0, 100), 1, 0, Stepped),
 ];
 
 pub(crate) const INDEX_ENV_ROWS: [ShapingRow; 4] = env_rows(&[
@@ -114,15 +114,16 @@ pub(crate) const SAMPLE_GAIN_ROW: ShapingRow = row(
 /// Gain and Vel Sens are slot fields, Cutoff and Res sit in the slot's filter config.
 pub(crate) struct SamplerRow {
     pub(crate) row: &'static ShapingRow,
+    /// The engine takes it in whole steps, even from a modulation between steps.
+    whole_steps: bool,
     pub(crate) get: fn(&NativeInstrumentSlot) -> Option<f64>,
     pub(crate) set: fn(&mut NativeInstrumentSlot, i32),
 }
 
 impl SamplerRow {
-    /// What the engine takes for a modulated value: Tune moves in whole semitones, the other
-    /// rows glide between menu steps.
+    /// What the engine takes for a modulated value.
     pub(crate) fn engine_value(&self, value: f64) -> f32 {
-        let value = if self.row.tag == Some(Stepped) {
+        let value = if self.whole_steps {
             value.round()
         } else {
             value
@@ -134,21 +135,25 @@ impl SamplerRow {
 const SAMPLER_ROWS: [SamplerRow; 5] = [
     SamplerRow {
         row: &SAMPLE_TUNE_ROW,
+        whole_steps: true,
         get: |slot| Some(f64::from(slot.sample_tune_semis)),
         set: |slot, value| slot.sample_tune_semis = value as i8,
     },
     SamplerRow {
         row: &SAMPLE_GAIN_ROW,
+        whole_steps: false,
         get: |slot| Some(f64::from(slot.sample_gain_pct)),
         set: |slot, value| slot.sample_gain_pct = value as u16,
     },
     SamplerRow {
         row: &VEL_SENS_ROW,
+        whole_steps: false,
         get: |slot| Some(f64::from(slot.sample_amp_velocity_sensitivity_pct)),
         set: |slot, value| slot.sample_amp_velocity_sensitivity_pct = value as u8,
     },
     SamplerRow {
         row: &FILTER_ROWS[0],
+        whole_steps: false,
         get: |slot| slot.sample_filter.get("cutoffHz").and_then(Value::as_f64),
         set: |slot, value| {
             set_json_path_number(&mut slot.sample_filter, &["cutoffHz"], f64::from(value))
@@ -156,6 +161,7 @@ const SAMPLER_ROWS: [SamplerRow; 5] = [
     },
     SamplerRow {
         row: &FILTER_ROWS[1],
+        whole_steps: false,
         get: |slot| slot.sample_filter.get("resonance").and_then(Value::as_f64),
         set: |slot, value| {
             set_json_path_number(&mut slot.sample_filter, &["resonance"], f64::from(value))

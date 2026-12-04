@@ -13,6 +13,7 @@ pub(crate) struct ShapingRow {
     pub(crate) range: (i32, i32),
     pub(crate) step: i32,
     pub(crate) default: i32,
+    /// Read for FM, Plucked and Drum kit rows; Synth and Sampler rows follow the picker's own rules.
     pub(crate) bindable: bool,
     pub(in crate::native_runner) tag: Option<FieldTag>,
 }

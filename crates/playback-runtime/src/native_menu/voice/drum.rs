@@ -44,7 +44,7 @@ pub(super) fn drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nat
             )]
             .into_iter()
             .chain(DRUM_VOICE_ROWS.iter().map(|row| {
-                let fallback = config_number(&defaults, row.path, row.default);
+                let fallback = config_number(&defaults, row.path, 0);
                 shaping_item(&voice_key, row, config_number(voice, row.path, fallback))
             }))
             .collect(),

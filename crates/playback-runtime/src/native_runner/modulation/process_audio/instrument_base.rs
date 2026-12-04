@@ -1,4 +1,4 @@
-use super::super::super::json_voice_fields::JsonVoice;
+use super::super::super::json_voice_fields::{JsonVoice, NumericField};
 use super::super::super::voice_param_rows::sampler_row;
 use super::super::super::{
     cutoff_hz_to_display, synth_i32_at, synth_scalar_field, NativeInstrumentSlot, Value,
@@ -8,16 +8,13 @@ pub(super) fn instrument_numeric_value(
     instrument: &NativeInstrumentSlot,
     field: &str,
 ) -> Option<f64> {
-    let json_voice = JsonVoice::numeric_field(field)
-        .map(|(voice, numeric)| (json_number(voice.config(instrument), numeric.path), numeric));
-    let sampler = || sampler_row(field).map(|row| ((row.get)(instrument), row.row.numeric()));
-    if let Some((stored, numeric)) = json_voice.or_else(sampler) {
-        let stored = stored?;
-        return Some(if numeric.is_cutoff() {
-            f64::from(numeric.menu_value(stored as i32))
-        } else {
-            stored
-        });
+    if let Some((voice, numeric)) = JsonVoice::numeric_field(field) {
+        let stored = json_number(voice.config(instrument), numeric.path)?;
+        return Some(menu_position(numeric, stored));
+    }
+    if let Some(row) = sampler_row(field) {
+        let stored = (row.get)(instrument)?;
+        return Some(menu_position(row.row.numeric(), stored));
     }
     if let Some((voice, row)) = super::super::super::drum_config::voice_numeric_field(field) {
         return json_number(instrument.drum_config.get("voices")?.get(voice)?, row.path);
@@ -53,6 +50,15 @@ pub(super) fn instrument_numeric_value(
         _ => return None,
     };
     Some(value)
+}
+
+/// Cutoff modulates in menu positions; every other row in its stored value.
+fn menu_position(numeric: NumericField, stored: f64) -> f64 {
+    if numeric.is_cutoff() {
+        f64::from(numeric.menu_value(stored as i32))
+    } else {
+        stored
+    }
 }
 
 /// What a filter, amp or envelope modulation centers on when the saved synth config leaves
