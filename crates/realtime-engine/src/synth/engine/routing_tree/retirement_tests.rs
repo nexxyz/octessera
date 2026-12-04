@@ -122,9 +122,11 @@ fn second_worker_sample_buffers(runtime: &SourceWorkerRuntime) -> usize {
     held
 }
 
-#[test]
-fn routing_tree_finished_second_worker_sample_buffer_goes_to_retirement_at_the_next_gate() {
-    let samples: Arc<[f32]> = Arc::from(vec![0.25; 32]);
+/// A routing tree whose second worker holds one finished sample voice that still has `samples`,
+/// with nothing retired yet.
+fn finished_second_worker_sample(
+    samples: &Arc<[f32]>,
+) -> (SynthEngine, SourceWorkerLifecycle, SourceWorkerRuntime) {
     let mut engine = SynthEngine::new(48_000);
     engine.set_instruments(InstrumentsConfig {
         instruments: (0..INSTRUMENT_SLOT_COUNT)
@@ -143,7 +145,7 @@ fn routing_tree_finished_second_worker_sample_buffer_goes_to_retirement_at_the_n
     });
     let mut bank = SampleBankConfig::default();
     bank.slots[0].buffer = Some(SampleBuffer {
-        samples: Arc::clone(&samples),
+        samples: Arc::clone(samples),
         channels: 1,
         sample_rate: 48_000,
     });
@@ -177,12 +179,52 @@ fn routing_tree_finished_second_worker_sample_buffer_goes_to_retirement_at_the_n
     }
     assert_eq!(second_worker_sample_buffers(&runtime), 1);
     let _ = engine.take_pending_render_retired();
+    (engine, lifecycle, runtime)
+}
+
+#[test]
+fn routing_tree_finished_second_worker_sample_buffer_goes_to_retirement_at_the_next_gate() {
+    let samples: Arc<[f32]> = Arc::from(vec![0.25; 32]);
+    let (mut engine, lifecycle, mut runtime) = finished_second_worker_sample(&samples);
 
     assert!(runtime.with_controls_ready(&mut engine, |_| ()).is_some());
 
     assert_eq!(second_worker_sample_buffers(&runtime), 0);
     let retired = engine.take_pending_render_retired();
     assert_eq!(retired.sample_voices.len(), 1);
+    assert!(Arc::ptr_eq(
+        retired.sample_voices.get(0).expect("retired buffer"),
+        &samples
+    ));
+    drop(retired);
+    let report = lifecycle.shutdown(runtime.retire());
+    assert_eq!(report.joined_workers, 2);
+}
+
+#[test]
+fn routing_tree_finished_sample_buffer_stays_in_its_lane_while_retirement_is_full() {
+    let samples: Arc<[f32]> = Arc::from(vec![0.25; 32]);
+    let (mut engine, lifecycle, mut runtime) = finished_second_worker_sample(&samples);
+    let filler: Arc<[f32]> = Arc::from(vec![0.5; 4]);
+    while !engine.pending_render_retired.sample_voices.is_full() {
+        let mut voice = SampleVoice::off();
+        voice.buffer = Some(SampleBuffer {
+            samples: Arc::clone(&filler),
+            channels: 1,
+            sample_rate: 48_000,
+        });
+        assert!(engine.pending_render_retired.sample_voices.push(&mut voice));
+    }
+    let held_refs = Arc::strong_count(&samples);
+
+    assert!(runtime.with_controls_ready(&mut engine, |_| ()).is_some());
+
+    assert_eq!(second_worker_sample_buffers(&runtime), 1);
+    assert_eq!(Arc::strong_count(&samples), held_refs);
+    drop(engine.take_pending_render_retired());
+    assert!(runtime.with_controls_ready(&mut engine, |_| ()).is_some());
+    assert_eq!(second_worker_sample_buffers(&runtime), 0);
+    let retired = engine.take_pending_render_retired();
     assert!(Arc::ptr_eq(
         retired.sample_voices.get(0).expect("retired buffer"),
         &samples
