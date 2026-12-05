@@ -10,7 +10,7 @@
     "machine_output_checked": false,
     "limitation": "cargo-about 0.9.1 is advisory here: custom first-party license-file metadata and policy review are not represented by its accepted identifiers, so the checked inventory is rendered from Cargo.lock, manifests, and the exact reviewed policy instead."
   },
-  "cargo_lock_sha256": "d98d37664bd55d59daa2a233ebdb26043ddfd42b1b5def4f4d074af919f23696",
+  "cargo_lock_sha256": "b294fa502c11240ac7428d58fc1e2edb4ea0990b6f108530158a90cd3c385096",
   "package_count": 569,
   "license_classes": {
     "permissive": 557,
@@ -2292,7 +2292,7 @@
       "modified": true,
       "upstream_status": "modified-local-vendoring",
       "provenance_source": "third_party/cpal-0.15.3/PROVENANCE.md",
-      "provenance_sha256": "282e34d9d0a84c9e4555f1424d31e65797deb8afb90bf071872cc0ea2f23e9c1"
+      "provenance_sha256": "04c9ae9ba96ca1f760f4c8dd92db8790cbb9eb7fa6daee55290deb009bd0d116"
     },
     {
       "name": "cpufeatures",
