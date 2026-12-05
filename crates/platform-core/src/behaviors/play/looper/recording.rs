@@ -3,7 +3,7 @@
 
 use super::{
     combined_tiles, down_tiles, LooperEvent, LooperEventKind, LooperMode, LooperState, SkipOnce,
-    MAX_EVENTS_PER_STEP,
+    MAX_EVENTS_PER_STEP, SKIP_ONCE_SLOTS,
 };
 use crate::behavior::StepPhase;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
@@ -86,30 +86,28 @@ pub(super) fn record_event(state: &mut LooperState, event: LooperEvent, phase: S
     } else {
         state.recorded_presses[event.tile] = false;
     }
-    if ahead {
-        if let Some(slot) = state.skip_once.iter_mut().find(|slot| slot.is_none()) {
-            *slot = skip_mark(step, &event);
-        }
+    if ahead && state.skip_once.len() < SKIP_ONCE_SLOTS {
+        state.skip_once.extend(skip_mark(step, &event));
     }
 }
 
-fn skip_mark(step: usize, event: &LooperEvent) -> SkipOnce {
-    Some((
-        u8::try_from(step).ok()?,
-        u8::try_from(event.tile).ok()?,
-        event.kind,
-    ))
+fn skip_mark(step: usize, event: &LooperEvent) -> Option<SkipOnce> {
+    Some((u8::try_from(step).ok()?, event.tile, event.kind))
 }
 
 /// True, and forgets the mark, when `event` on `step` already sounded live on this pass.
-pub(super) fn take_skip_once(skip_once: &mut [SkipOnce], step: usize, event: &LooperEvent) -> bool {
-    let Some(slot) = skip_once
-        .iter_mut()
-        .find(|slot| slot.is_some() && **slot == skip_mark(step, event))
+pub(super) fn take_skip_once(
+    skip_once: &mut Vec<SkipOnce>,
+    step: usize,
+    event: &LooperEvent,
+) -> bool {
+    let Some(index) = skip_once
+        .iter()
+        .position(|mark| Some(*mark) == skip_mark(step, event))
     else {
         return false;
     };
-    *slot = None;
+    skip_once.remove(index);
     true
 }
 

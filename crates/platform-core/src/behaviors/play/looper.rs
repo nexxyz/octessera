@@ -18,7 +18,7 @@ const MAX_EVENTS_PER_STEP: usize = 128;
 const SKIP_ONCE_SLOTS: usize = 16;
 
 /// An event recorded into a step still to come on this pass, which already sounded live.
-type SkipOnce = Option<(u8, u8, LooperEventKind)>;
+type SkipOnce = (u8, usize, LooperEventKind);
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LooperState {
@@ -36,7 +36,7 @@ pub struct LooperState {
     pub length_steps: usize,
     pub mode: LooperMode,
     #[serde(skip)]
-    skip_once: [SkipOnce; SKIP_ONCE_SLOTS],
+    skip_once: Vec<SkipOnce>,
     /// The tiles whose press was recorded and whose release is still to come.
     #[serde(skip, default = "no_tiles")]
     recorded_presses: Vec<bool>,
@@ -190,13 +190,9 @@ impl BehaviorWorld for LooperState {
                 playback_tiles[event.tile] = false;
             }
         }
-        for slot in &mut state.skip_once {
-            if slot.is_some_and(|(marked, _, _)| {
-                usize::from(marked) == step || usize::from(marked) >= state.length_steps
-            }) {
-                *slot = None;
-            }
-        }
+        state.skip_once.retain(|&(marked, _, _)| {
+            usize::from(marked) != step && usize::from(marked) < state.length_steps
+        });
         // A key recorded from outside the grid, such as on a MIDI keyboard, stays down as a pad held
         // down does until its release, without striking: it sounded where it was played.
         let down = down_tiles(&state);
