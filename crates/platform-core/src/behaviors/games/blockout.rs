@@ -202,7 +202,10 @@ fn from_value(value: Value) -> BlockoutState {
     let restored = config.paddle.is_some();
     let rows = config
         .rows
-        .filter(|rows| rows.len() == usize::from(start_rows))
+        .filter(|rows| {
+            rows.len() == usize::from(start_rows)
+                && rows.iter().all(|row| row.blocks.len() == GRID_WIDTH)
+        })
         .map(normalize_hues)
         .unwrap_or_else(|| fresh_wall(start_rows));
     let mut state = BlockoutState {

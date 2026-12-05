@@ -16,8 +16,12 @@ fn trigger(state: &BlockoutState, x: usize, y: usize) -> TileTriggerType {
     state.trigger_types[grid_index(x, y)]
 }
 
-fn row(blocks: u8, hue: u8) -> BlockRow {
-    BlockRow { blocks, hue }
+/// A row in color `hue` with a block in every column `block` keeps.
+fn row(hue: u8, block: impl Fn(usize) -> bool) -> BlockRow {
+    BlockRow {
+        blocks: (0..GRID_WIDTH).map(block).collect(),
+        hue,
+    }
 }
 
 fn with_ball(mut state: BlockoutState, ball: Ball) -> BlockoutState {
@@ -29,7 +33,10 @@ fn with_ball(mut state: BlockoutState, ball: Ball) -> BlockoutState {
 fn default_wall_paddle_and_ball() {
     seeded(|| {
         let state = BlockoutState::init(Value::Null).unwrap();
-        assert_eq!(state.rows, vec![row(255, 0), row(255, 1), row(255, 2)]);
+        assert_eq!(
+            state.rows,
+            vec![row(0, |_| true), row(1, |_| true), row(2, |_| true)]
+        );
         assert_eq!(state.paddle, 2);
         assert_eq!(state.row_spawn, "new");
         let ball = state.ball.unwrap();
@@ -58,7 +65,7 @@ fn a_block_hit_breaks_it_with_a_one_step_flash_and_turns_the_ball() {
             },
         );
         let state = BlockoutState::on_tick(state, &mut context());
-        assert_eq!(state.rows[2].blocks, !(1 << 3));
+        assert_eq!(state.rows[2], row(2, |x| x != 3));
         assert_eq!(trigger(&state, 3, 5), TileTriggerType::Activate);
         let model = BlockoutState::render_model(&state);
         assert!(model.tiles[grid_index(3, 5)]);
@@ -88,7 +95,7 @@ fn a_cleared_row_drops_a_new_row_on_top_and_pushes_the_rest_down_silently() {
             ("stable", TileTriggerType::Stable),
         ] {
             let mut state = BlockoutState::init(json!({ "rowSpawn": mode })).unwrap();
-            state.rows = vec![row(255, 0), row(255, 1), row(1 << 3, 2)];
+            state.rows = vec![row(0, |_| true), row(1, |_| true), row(2, |x| x == 3)];
             let state = BlockoutState::on_tick(
                 with_ball(
                     state,
@@ -101,7 +108,10 @@ fn a_cleared_row_drops_a_new_row_on_top_and_pushes_the_rest_down_silently() {
                 ),
                 &mut context(),
             );
-            assert_eq!(state.rows, vec![row(255, 5), row(255, 0), row(255, 1)]);
+            assert_eq!(
+                state.rows,
+                vec![row(5, |_| true), row(0, |_| true), row(1, |_| true)]
+            );
             assert_eq!(state.rows_cleared, 1);
             assert_eq!(trigger(&state, 3, 5), TileTriggerType::Activate);
             assert_eq!(trigger(&state, 0, 5), TileTriggerType::Stable);
@@ -214,10 +224,10 @@ fn seeded_games_replay_exactly() {
 fn presses_add_blocks_in_the_wall_and_nudge_the_paddle_below_it() {
     seeded(|| {
         let mut state = BlockoutState::init(Value::Null).unwrap();
-        state.rows[1].blocks = 0b1111_0111;
+        state.rows[1] = row(1, |x| x != 3);
         let state =
             BlockoutState::on_input(state, DeviceInput::GridPress { x: 3, y: 6 }, &mut context());
-        assert_eq!(state.rows[1].blocks, 255);
+        assert_eq!(state.rows[1], row(1, |_| true));
         assert_eq!(trigger(&state, 3, 6), TileTriggerType::Activate);
         let state =
             BlockoutState::on_input(state, DeviceInput::GridPress { x: 7, y: 2 }, &mut context());
@@ -231,7 +241,7 @@ fn presses_add_blocks_in_the_wall_and_nudge_the_paddle_below_it() {
 fn new_wall_refills_and_serves() {
     seeded(|| {
         let mut state = BlockoutState::init(json!({ "startRows": 2 })).unwrap();
-        state.rows = vec![row(1, 4), row(0b10, 5)];
+        state.rows = vec![row(4, |x| x == 0), row(5, |x| x == 1)];
         let state = BlockoutState::on_input(
             state,
             DeviceInput::BehaviorAction(BehaviorActionInput {
@@ -239,7 +249,7 @@ fn new_wall_refills_and_serves() {
             }),
             &mut context(),
         );
-        assert_eq!(state.rows, vec![row(255, 0), row(255, 1)]);
+        assert_eq!(state.rows, vec![row(0, |_| true), row(1, |_| true)]);
         assert_eq!(trigger(&state, 4, 7), TileTriggerType::Activate);
     });
 }

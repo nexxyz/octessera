@@ -2,7 +2,6 @@ use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 
 const TOP: usize = GRID_HEIGHT - 1;
-const FULL_ROW: u8 = u8::MAX;
 pub(super) const ROW_HUES: [[u8; 3]; 6] = [
     [255, 40, 40],
     [255, 128, 0],
@@ -12,10 +11,10 @@ pub(super) const ROW_HUES: [[u8; 3]; 6] = [
     [200, 60, 255],
 ];
 
-/// One full-width row of blocks, one bit per column, in the color `hue` names.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+/// One full-width row of blocks, one per column, in the color `hue` names.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BlockRow {
-    pub blocks: u8,
+    pub blocks: Vec<bool>,
     pub hue: u8,
 }
 
@@ -23,7 +22,7 @@ pub struct BlockRow {
 pub(super) fn fresh_wall(rows: u8) -> Vec<BlockRow> {
     (0..rows)
         .map(|hue| BlockRow {
-            blocks: FULL_ROW,
+            blocks: vec![true; GRID_WIDTH],
             hue,
         })
         .collect()
@@ -40,11 +39,11 @@ pub(super) fn normalize_hues(rows: Vec<BlockRow>) -> Vec<BlockRow> {
 
 pub(super) fn has_block(rows: &[BlockRow], x: u8, y: u8) -> bool {
     rows.get(TOP - usize::from(y))
-        .is_some_and(|row| row.blocks & (1 << x) != 0)
+        .is_some_and(|row| row.blocks[usize::from(x)])
 }
 
 pub(super) fn add_block(rows: &mut [BlockRow], x: u8, y: u8) {
-    rows[TOP - usize::from(y)].blocks |= 1 << x;
+    rows[TOP - usize::from(y)].blocks[usize::from(x)] = true;
 }
 
 /// The color of the blocks in row `y`.
@@ -56,8 +55,8 @@ pub(super) fn block_color(rows: &[BlockRow], y: u8) -> [u8; 3] {
 /// a fresh full row drops in on top, pushing the rows above the cleared one down.
 pub(super) fn break_block(rows: &mut Vec<BlockRow>, x: u8, y: u8) -> bool {
     let row = TOP - usize::from(y);
-    rows[row].blocks &= !(1 << x);
-    if rows[row].blocks != 0 {
+    rows[row].blocks[usize::from(x)] = false;
+    if rows[row].blocks.contains(&true) {
         return false;
     }
     let hue = (rows[0].hue + ROW_HUES.len() as u8 - 1) % ROW_HUES.len() as u8;
@@ -65,7 +64,7 @@ pub(super) fn break_block(rows: &mut Vec<BlockRow>, x: u8, y: u8) -> bool {
     rows.insert(
         0,
         BlockRow {
-            blocks: FULL_ROW,
+            blocks: vec![true; GRID_WIDTH],
             hue,
         },
     );
@@ -80,7 +79,7 @@ pub(super) fn top_row_tiles() -> impl Iterator<Item = usize> {
 pub(super) fn wall_blocks(rows: &[BlockRow]) -> impl Iterator<Item = (usize, [u8; 3])> + '_ {
     rows.iter().enumerate().flat_map(|(row, blocks)| {
         (0..GRID_WIDTH)
-            .filter(move |x| blocks.blocks & (1 << x) != 0)
+            .filter(move |x| blocks.blocks[*x])
             .map(move |x| (grid_index(x, TOP - row), ROW_HUES[usize::from(blocks.hue)]))
     })
 }

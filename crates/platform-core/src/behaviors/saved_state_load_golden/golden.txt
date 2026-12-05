@@ -696,31 +696,30 @@ pong servePause: 547eccfa
 pong servePause wrong kind: 53dd5efd
 pong triggerTypes: e7dbbd8c
 pong triggerTypes wrong kind: d4acac3b
-blockout base: 902d1c0e
-blockout ball: efb7a7e6
-blockout ball wrong kind: 2db81955
-blockout cpuSkillPct: 5c9f2bc5
-blockout cpuSkillPct wrong kind: cf295d80
-blockout mode: 4e684d79
-blockout mode wrong kind: eb2284fd
-blockout paddle: 3fe3b12d
-blockout paddle wrong kind: cf295d80
-blockout plan: 215418d4
-blockout plan wrong kind: 2db81955
-blockout rowSpawn: 8c410006
-blockout rowSpawn wrong kind: 87004f11
-blockout rows: 0f2b3ff0
-blockout rows wrong kind: d6247d9a
-blockout rowsCleared: 6eead0ab
-blockout rowsCleared wrong kind: cf295d80
-blockout servePause: 9daecda4
-blockout servePause wrong kind: cf295d80
-blockout startRows: 9261577e
-blockout startRows wrong kind: cf295d80
-blockout triggerTypes: 20956a06
-blockout triggerTypes wrong kind: 41aba1ac
-blockout [].blocks: 4bf9a5a6
-blockout [].hue: 4bf9a5a6
+blockout base: 894b6c55
+blockout ball: 5e11b78c
+blockout ball wrong kind: c1aa2278
+blockout cpuSkillPct: ab8b2825
+blockout cpuSkillPct wrong kind: be2f8235
+blockout mode: bce93710
+blockout mode wrong kind: 02908977
+blockout paddle: 5abe020e
+blockout paddle wrong kind: be2f8235
+blockout plan: 24104ada
+blockout plan wrong kind: c1aa2278
+blockout rowSpawn: 23d2716a
+blockout rowSpawn wrong kind: e5f56071
+blockout rows: 9cfca113
+blockout rows wrong kind: f8a6c11d
+blockout rowsCleared: e6085b79
+blockout rowsCleared wrong kind: be2f8235
+blockout servePause: e9839f2f
+blockout servePause wrong kind: be2f8235
+blockout startRows: 00576b31
+blockout startRows wrong kind: be2f8235
+blockout triggerTypes: dbb93faa
+blockout triggerTypes wrong kind: f9138b10
+blockout [].hue: 26abd5a9
 weave base: da9d0e1d
 weave cycleLength: bcbfb583
 weave cycleLength wrong kind: a4267625
