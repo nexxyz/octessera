@@ -191,6 +191,30 @@ fn a_failed_atomic_write_names_the_path_and_leaves_no_temp_file() {
 }
 
 #[test]
+fn a_write_that_dies_half_way_leaves_the_existing_file_whole() {
+    let dir = temp_dir("atomic-half-write");
+    let path = dir.join("data.json");
+    write_json_atomically(&path, &serde_json::json!({ "take": 1 })).unwrap();
+    let before = fs::read(&path).unwrap();
+    fs::write(dir.join(".data.json.tmp-1-2"), b"{\"take\": 2, \"cut").unwrap();
+
+    let error = write_atomically(&path, |file| {
+        file.write_all(b"{\"take\": 3, \"cut")?;
+        Err(io::Error::other("power cut"))
+    })
+    .unwrap_err();
+
+    assert!(error.to_string().contains("power cut"));
+    assert_eq!(fs::read(&path).unwrap(), before);
+    assert_eq!(
+        read_json_file(&path).unwrap(),
+        Some(serde_json::json!({ "take": 1 }))
+    );
+    assert_eq!(file_names(&dir), [".data.json.tmp-1-2", "data.json"]);
+    let _ = fs::remove_dir_all(dir);
+}
+
+#[test]
 fn kept_aside_file_gets_a_free_name_and_a_missing_file_is_left_alone() {
     let dir = temp_dir("aside");
     keep_file_aside(&dir, "system.json", "pre-reset", "t1").unwrap();

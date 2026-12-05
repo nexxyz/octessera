@@ -109,6 +109,63 @@ fn preset_store_uses_only_canonical_patch_files() {
 }
 
 #[test]
+fn preset_list_is_in_byte_order_and_skips_a_crashed_write_temp_file() {
+    let (mut adapter, _) = test_adapter();
+    adapter.store_dir = temp_store_dir("preset-list-order");
+    let patches = adapter.store_dir.join("presets").join("patches");
+    std::fs::create_dir_all(&patches).unwrap();
+    for name in ["beta", "Alpha", "Zed", "10", "9"] {
+        std::fs::write(patches.join(format!("{name}.json")), "{}").unwrap();
+    }
+    std::fs::write(patches.join(".Song.json.tmp-1-2"), "{\"half").unwrap();
+
+    assert_eq!(
+        adapter.list_preset_names().unwrap(),
+        ["10", "9", "Alpha", "Zed", "beta"]
+    );
+    let _ = std::fs::remove_dir_all(&adapter.store_dir);
+}
+
+#[test]
+fn a_missing_preset_loads_as_none_deletes_as_not_ok_and_refuses_a_rename() {
+    let (mut adapter, _) = test_adapter();
+    adapter.store_dir = temp_store_dir("preset-missing");
+
+    assert_eq!(adapter.load_preset_payload("Gone").unwrap(), None);
+    assert!(!adapter.delete_preset_payload("Gone").unwrap());
+    assert_eq!(
+        adapter.rename_preset_payload("Gone", "New").unwrap_err(),
+        "Rename Gone failed: preset does not exist"
+    );
+    let _ = std::fs::remove_dir_all(&adapter.store_dir);
+}
+
+#[test]
+fn a_failed_preset_overwrite_keeps_the_stored_preset_whole() {
+    let (mut adapter, _) = test_adapter();
+    adapter.store_dir = temp_store_dir("preset-failed-overwrite");
+    adapter
+        .save_preset_payload("Song", &serde_json::json!({ "take": 1 }))
+        .unwrap();
+    let patches = adapter.store_dir.join("presets").join("patches");
+    let stored = patches.join("Song.json");
+    let before = std::fs::read(&stored).unwrap();
+    let mut permissions = std::fs::metadata(&stored).unwrap().permissions();
+    permissions.set_readonly(true);
+    std::fs::set_permissions(&stored, permissions.clone()).unwrap();
+
+    let failed = adapter.save_preset_payload("Song", &serde_json::json!({ "take": 2 }));
+
+    assert!(failed.is_err());
+    assert_eq!(std::fs::read(&stored).unwrap(), before);
+    assert_eq!(std::fs::read_dir(&patches).unwrap().count(), 1);
+    #[allow(clippy::permissions_set_readonly_false)]
+    permissions.set_readonly(false);
+    std::fs::set_permissions(&stored, permissions).unwrap();
+    let _ = std::fs::remove_dir_all(&adapter.store_dir);
+}
+
+#[test]
 fn backup_save_rotates_to_latest_twenty_files() {
     let (mut adapter, _) = test_adapter();
     adapter.store_dir = temp_store_dir("backup-rotation");

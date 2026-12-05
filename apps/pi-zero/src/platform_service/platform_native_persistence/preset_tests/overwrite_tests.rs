@@ -146,3 +146,56 @@ fn save_onto_an_existing_preset_without_overwrite_is_refused_and_shown() {
     assert_eq!(display["lines"][5], "store_save_preset");
     cleanup(root);
 }
+
+#[test]
+fn a_name_differing_only_in_case_is_its_own_preset_where_the_file_system_allows_it() {
+    let (service, root) = service_and_root("save-case-variant");
+    let store = root.join("store");
+    let mut playback = PlaybackRuntime::new(playback_runtime::RuntimeConfig::default());
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let stored = write_patch(&store, "Song", &json!({"take": 1}));
+    let case_sensitive = !store.join("patches/SONG.json").exists();
+    enqueue_preset(
+        &service,
+        &mut playback,
+        &mut runner,
+        NativeManualSaveRequest::Preset {
+            name: "song".into(),
+            mode: None,
+            rename_from: None,
+        },
+    );
+    let message = receive_preset_result(&service, &mut runner);
+    let HostMessage::RuntimeResult {
+        result: RuntimeStoreResult::Identified { result, .. },
+    } = &message
+    else {
+        panic!("case variant save must return an identified result");
+    };
+    if case_sensitive {
+        assert!(matches!(
+            result.as_ref(),
+            RuntimeStoreResult::SavePresetResult { name, outcome }
+                if name == "song" && outcome == "created"
+        ));
+        assert_eq!(
+            crate::platform_service::list_presets(&store).unwrap(),
+            ["Song", "song"]
+        );
+    } else {
+        assert!(matches!(
+            result.as_ref(),
+            RuntimeStoreResult::RuntimeFailure { error }
+                if error.message.as_deref() == Some("Save song failed: preset already exists")
+        ));
+        assert_eq!(
+            crate::platform_service::list_presets(&store).unwrap(),
+            ["Song"]
+        );
+    }
+    assert_eq!(
+        std::fs::read(store.join("patches/Song.json")).unwrap(),
+        stored
+    );
+    cleanup(root);
+}

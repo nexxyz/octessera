@@ -44,6 +44,37 @@ fn preset_store_uses_only_canonical_patch_files() {
 }
 
 #[test]
+fn preset_list_is_in_byte_order_and_skips_a_crashed_write_temp_file() {
+    let dir = crate::test_temp_dir::unique_temp_path("octessera-pi-preset-order");
+    let patches = dir.join("patches");
+    std::fs::create_dir_all(&patches).unwrap();
+    for name in ["beta", "Alpha", "Zed", "10", "9"] {
+        std::fs::write(patches.join(format!("{name}.json")), "{}").unwrap();
+    }
+    std::fs::write(patches.join(".Song.json.tmp-1-2"), "{\"half").unwrap();
+
+    assert_eq!(
+        list_presets(&dir).unwrap(),
+        ["10", "9", "Alpha", "Zed", "beta"]
+    );
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn a_missing_or_unsafe_preset_deletes_as_not_ok_and_loads_as_none() {
+    let dir = crate::test_temp_dir::unique_temp_path("octessera-pi-preset-missing");
+    std::fs::create_dir_all(&dir).unwrap();
+
+    assert!(!delete_preset_payload(&dir, "Gone"));
+    assert!(!delete_preset_payload(&dir, "../system"));
+    assert_eq!(
+        load_json(&preset_patch_path(&dir, "Gone").unwrap()).unwrap(),
+        None
+    );
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
 fn patch_catalog_accepts_valid_names_that_are_special_only_at_store_root() {
     let dir = crate::test_temp_dir::unique_temp_path("octessera-pi-preset-special-stems");
     let patches = dir.join("patches");
