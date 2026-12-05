@@ -94,3 +94,58 @@ fn a_toggle_tile_tapped_twice_in_a_step_plays_no_off_at_the_second_tap() {
         }
     }
 }
+
+/// A Looper tile a step struck goes dark at Clear Loop while the layer scans. Back on direct
+/// steps, a pad's press and release on the tile play live, so the next step plays no Off of its
+/// own for it.
+#[test]
+fn a_tile_struck_before_a_scan_plays_no_second_off_after_it() {
+    let direct = base_config().interpretation_profile;
+    let tile = crate::grid_index(2, 3);
+    let mut engine = NativeLayerEngine::from_serialized_state(
+        NativeLayerEngineConfig {
+            behavior: NativeBehavior::Looper,
+            mapping_config: {
+                let mut mapping = default_mapping_config();
+                mapping.deactivate.action = TriggerAction::NoteOff;
+                mapping
+            },
+            ..base_config()
+        },
+        serde_json::json!({
+            "mode": "play",
+            "lengthSteps": 4,
+            "steps": [[{ "tile": tile, "kind": "press" }], [], [{ "tile": tile, "kind": "release" }], []],
+        }),
+    )
+    .unwrap();
+    engine.tick().unwrap();
+    engine.set_interpretation_profile(InterpretationProfile {
+        state: InterpretationStateProfile {
+            enabled: true,
+            tick: TickStrategy::ScanColumnActive {
+                sections: None,
+                reverse: false,
+                restart_pitch: false,
+            },
+        },
+        ..direct.clone()
+    });
+    engine
+        .on_input_result(DeviceInput::BehaviorAction(
+            crate::behavior::BehaviorActionInput {
+                action_type: "clearLoop".into(),
+            },
+        ))
+        .unwrap();
+    engine.set_interpretation_profile(direct);
+    for input in [
+        DeviceInput::GridPress { x: 2, y: 3 },
+        DeviceInput::GridRelease { x: 2, y: 3 },
+    ] {
+        engine.on_input_result(input).unwrap();
+    }
+
+    let played = engine.tick().unwrap().event_intents;
+    assert!(played.iter().flatten().next().is_none(), "{played:?}");
+}

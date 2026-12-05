@@ -307,7 +307,11 @@ impl NativeLayerEngine {
         self.mapping_config = mapping_config;
     }
 
+    /// A layer that scans strikes no tiles, so it forgets those its direct steps struck.
     pub fn set_interpretation_profile(&mut self, interpretation_profile: InterpretationProfile) {
+        if interpretation_profile.scans() {
+            self.struck_tiles = [false; TILE_COUNT];
+        }
         self.interpretation_profile = interpretation_profile;
     }
 
