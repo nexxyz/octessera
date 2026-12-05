@@ -50,8 +50,7 @@ pub(crate) fn record_outside_tile(
 /// a short note still sounds. A release whose press was not recorded, as of a key down since
 /// before punching in, is not kept.
 pub(super) fn record_event(state: &mut LooperState, event: LooperEvent, phase: StepPhase) {
-    let bit = 1_u64 << event.tile;
-    if event.kind == LooperEventKind::Release && state.recorded_presses & bit == 0 {
+    if event.kind == LooperEventKind::Release && !state.recorded_presses[event.tile] {
         return;
     }
     let length = state.length_steps.clamp(1, state.steps.len().max(1));
@@ -82,10 +81,10 @@ pub(super) fn record_event(state: &mut LooperState, event: LooperEvent, phase: S
     }
     events.push(event);
     if event.kind == LooperEventKind::Press {
-        state.recorded_presses |= bit;
+        state.recorded_presses[event.tile] = true;
         state.recorded_press_steps[event.tile] = u8::try_from(step).unwrap_or(u8::MAX);
     } else {
-        state.recorded_presses &= !bit;
+        state.recorded_presses[event.tile] = false;
     }
     if ahead {
         if let Some(slot) = state.skip_once.iter_mut().find(|slot| slot.is_none()) {
@@ -130,7 +129,7 @@ pub(super) fn punch(mut state: LooperState, mode: LooperMode, phase: StepPhase) 
             };
             record_event(&mut state, release, phase);
         }
-        state.recorded_presses = 0;
+        state.recorded_presses.fill(false);
     }
     LooperState { mode, ..state }
 }

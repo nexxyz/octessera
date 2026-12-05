@@ -115,7 +115,7 @@ impl NativeRunner {
         // A release goes where its press went, so a modal opened over a held tile leaves it to end
         // its note; it consumes a held modifier as any grid release does.
         if let DeviceInput::GridRelease { x, y } = input {
-            if self.display.ui.grid_held & grid_bit(x, y) != 0 {
+            if grid_tile(x, y).is_some_and(|tile| self.display.ui.grid_held[tile]) {
                 let result = self.handle_grid_release_input(x, y);
                 self.mark_modifier_consumed();
                 return result;
@@ -374,4 +374,4 @@ impl NativeRunner {
 }
 mod buttons;
 mod grid;
-use grid::grid_bit;
+use grid::grid_tile;

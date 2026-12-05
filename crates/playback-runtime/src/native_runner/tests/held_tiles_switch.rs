@@ -131,7 +131,8 @@ fn a_patch_load_that_switches_layers_lets_the_held_tile_go() {
         runner.send(HostMessage::RuntimeResult { result }).unwrap();
         assert_eq!(runner.active_layer_index, 1, "default {default}");
         assert_eq!(
-            runner.display.ui.grid_taken, [0; LAYER_COUNT],
+            runner.display.ui.grid_taken,
+            [[false; GRID_WIDTH * GRID_HEIGHT]; LAYER_COUNT],
             "default {default}"
         );
         let release = input(&mut runner, &[grid("grid_release", 2, 3)]);

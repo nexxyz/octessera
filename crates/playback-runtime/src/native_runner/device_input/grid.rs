@@ -11,13 +11,9 @@ use super::super::{
 };
 use crate::protocol::RunnerMessage;
 
-/// The bit of tile `x`, `y` in a 64-tile mask; none off the grid.
-pub(super) fn grid_bit(x: usize, y: usize) -> u64 {
-    if x < GRID_WIDTH && y < GRID_HEIGHT {
-        1 << (y * GRID_WIDTH + x)
-    } else {
-        0
-    }
+/// The index of tile `x`, `y`; none off the grid.
+pub(super) fn grid_tile(x: usize, y: usize) -> Option<usize> {
+    (x < GRID_WIDTH && y < GRID_HEIGHT).then_some(y * GRID_WIDTH + x)
 }
 
 impl NativeRunner {
@@ -26,7 +22,9 @@ impl NativeRunner {
         x: usize,
         y: usize,
     ) -> Result<Vec<RunnerMessage>, String> {
-        self.display.ui.grid_held |= grid_bit(x, y);
+        if let Some(tile) = grid_tile(x, y) {
+            self.display.ui.grid_held[tile] = true;
+        }
         if self.handle_grid_assign_press(x, y) {
             return self.messages_with_snapshot();
         }
@@ -51,7 +49,7 @@ impl NativeRunner {
         {
             if !self.handle_param_mod_grid_press(x, y) {
                 self.mark_grid_input_dirty(self.active_layer_index);
-                self.display.ui.grid_taken[self.active_layer_index] |= grid_bit(x, y);
+                self.take_grid_tile(x, y);
                 let result = self.active_engine_input_result(DeviceInput::GridPress { x, y })?;
                 return self.messages_with_input_result(result);
             }
@@ -68,7 +66,7 @@ impl NativeRunner {
             }
         } else {
             self.mark_grid_input_dirty(self.active_layer_index);
-            self.display.ui.grid_taken[self.active_layer_index] |= grid_bit(x, y);
+            self.take_grid_tile(x, y);
             let result = self.active_engine_input_result(DeviceInput::GridPress { x, y })?;
             return self.messages_with_input_result(result);
         }
@@ -80,7 +78,9 @@ impl NativeRunner {
         x: usize,
         y: usize,
     ) -> Result<Vec<RunnerMessage>, String> {
-        self.display.ui.grid_held &= !grid_bit(x, y);
+        if let Some(tile) = grid_tile(x, y) {
+            self.display.ui.grid_held[tile] = false;
+        }
         let layer_select = self.display.ui.layer_select_tile == Some((x, y));
         let assigning = matches!(
             self.grid_assign,
@@ -137,17 +137,14 @@ impl NativeRunner {
         &mut self,
         before: (usize, ActivePlayMode, bool),
     ) -> Result<Vec<RunnerMessage>, String> {
-        let taken = self
-            .display
-            .ui
-            .grid_taken
-            .iter()
-            .fold(0, |all, layer| all | layer);
-        if taken == 0 || self.grid_owner() == before {
+        let taken = (0..GRID_WIDTH * GRID_HEIGHT)
+            .filter(|tile| self.display.ui.grid_taken.iter().any(|layer| layer[*tile]))
+            .collect::<Vec<_>>();
+        if taken.is_empty() || self.grid_owner() == before {
             return Ok(Vec::new());
         }
         let mut messages = Vec::new();
-        for tile in (0..GRID_WIDTH * GRID_HEIGHT).filter(|tile| taken >> tile & 1 == 1) {
+        for tile in taken {
             messages.extend(self.release_taken_tile(tile % GRID_WIDTH, tile / GRID_WIDTH)?);
         }
         messages.extend(self.messages_with_snapshot()?);
@@ -157,13 +154,13 @@ impl NativeRunner {
     /// Lets tile `x`, `y` up on only the layers that took its press, whichever layer or page has
     /// the grid now: their live keys of the tile end, then their behaviors get the finger-up.
     fn release_taken_tile(&mut self, x: usize, y: usize) -> Result<Vec<RunnerMessage>, String> {
-        let bit = grid_bit(x, y);
-        let layers = (0..LAYER_COUNT)
-            .filter(|layer| self.display.ui.grid_taken[*layer] & bit != 0)
-            .collect::<Vec<_>>();
-        for taken in &mut self.display.ui.grid_taken {
-            *taken &= !bit;
-        }
+        let layers = grid_tile(x, y)
+            .map(|tile| {
+                (0..LAYER_COUNT)
+                    .filter(|layer| std::mem::take(&mut self.display.ui.grid_taken[*layer][tile]))
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
         self.let_up_live_tile(x, y, &layers);
         let mut messages = Vec::new();
         for layer in layers {
@@ -173,6 +170,13 @@ impl NativeRunner {
             messages.extend(self.layer_input_result_messages(layer, result)?);
         }
         Ok(messages)
+    }
+
+    /// Remembers that the active layer's engine took the press of tile `x`, `y`.
+    fn take_grid_tile(&mut self, x: usize, y: usize) {
+        if let Some(tile) = grid_tile(x, y) {
+            self.display.ui.grid_taken[self.active_layer_index][tile] = true;
+        }
     }
 
     fn mark_grid_input_dirty(&mut self, layer: usize) {

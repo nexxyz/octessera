@@ -56,16 +56,16 @@ keys tiles: 60d1b619
 keys tiles wrong kind: eefd08a9
 keys triggerTypes: 93725f1d
 keys triggerTypes wrong kind: 058a50e1
-looper base: 950efb3a
-looper lengthSteps: 6639853b
-looper lengthSteps wrong kind: cc5b0e26
-looper mode: 3812dfbd
-looper mode wrong kind: e2b0842d
-looper steps: 984baa92
-looper steps wrong kind: 94cdc15d
-looper triggerTypes: 5e987252
-looper triggerTypes wrong kind: 56213d0b
-looper [].tile: 04b8c182
+looper base: d2e5afed
+looper lengthSteps: 14dcccf6
+looper lengthSteps wrong kind: d8158adc
+looper mode: 47154376
+looper mode wrong kind: c1a0c5e6
+looper steps: 678c9b2c
+looper steps wrong kind: 492e6cb5
+looper triggerTypes: b901617e
+looper triggerTypes wrong kind: 876e8af1
+looper [].tile: a63ecafc
 brain base: 22606086
 brain cells: c7832ac9
 brain cells wrong kind: 4beb0bcf
