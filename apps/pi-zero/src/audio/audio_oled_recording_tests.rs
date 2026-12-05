@@ -1,7 +1,6 @@
 use super::*;
 use crate::test_media::avi_video_payloads;
 use media_recording::{RecordingStatus, OLED_FRAME_BYTES};
-use playback_runtime::RuntimeStoreResult;
 use std::fs;
 use std::path::PathBuf;
 
@@ -140,49 +139,6 @@ fn audio_and_audio_oled_starts_share_one_active_recording() {
         .eq(&media_recording::RecordingStartError::AlreadyActive));
     service.stop_recording().unwrap();
     let _ = fs::remove_dir_all(directory);
-}
-
-#[test]
-fn recording_completion_uses_existing_status_toast_result() {
-    assert!(matches!(
-        super::super::audio_recording::recording_status(RecordingStatus::Complete),
-        RuntimeStoreResult::RecordingStatus {
-            ok: true,
-            message,
-            active: false,
-        }
-            if message == "Recording saved"
-    ));
-    assert!(matches!(
-        super::super::audio_recording::recording_status(RecordingStatus::Incomplete {
-            gap_count: 0,
-            gap_frames: 1,
-            overflow_count: 0,
-            overflow_frames: 0,
-        }),
-        RuntimeStoreResult::RecordingStatus {
-            ok: false,
-            message,
-            active: false,
-        }
-            if message == "Recording incomplete"
-    ));
-    assert!(matches!(
-        super::super::audio_recording::max_time_recording_status(RecordingStatus::Complete),
-        RuntimeStoreResult::RecordingStatus {
-            ok: true,
-            message,
-            active: false,
-        } if message == "Max time: saved"
-    ));
-    assert!(matches!(
-        super::super::audio_recording::size_limit_recording_status(),
-        RuntimeStoreResult::RecordingStatus {
-            ok: false,
-            message,
-            active: false,
-        } if message == "Max size: cut short"
-    ));
 }
 
 fn push_frames(service: &AudioService, count: usize) {

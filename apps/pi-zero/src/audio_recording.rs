@@ -1,8 +1,5 @@
-use media_recording::{OledIngress, RecordingSession, RecordingStartError, RecordingStatus};
-use playback_runtime::{
-    HostMessage, RuntimeAdapterError, RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorFacts,
-    RuntimeOperation, RuntimePlatformRequest, RuntimeStoreResult,
-};
+use media_recording::{finished_take_status, OledIngress, RecordingSession};
+use playback_runtime::RuntimeStoreResult;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, RwLock};
 
@@ -61,18 +58,19 @@ pub(crate) fn poll_recording_status(
                 outcome.frames_written,
                 outcome.status
             );
-            Some(size_limit_recording_status())
+            Some(finished_take_status(&outcome, stop_requested))
         }
-        Ok(Some(outcome)) if stop_requested => {
-            println!(
-                "recording stopped: path={} frames={} status={:?}",
-                outcome.path.display(),
-                outcome.frames_written,
-                outcome.status
-            );
-            Some(recording_status(outcome.status))
+        Ok(Some(outcome)) => {
+            if stop_requested {
+                println!(
+                    "recording stopped: path={} frames={} status={:?}",
+                    outcome.path.display(),
+                    outcome.frames_written,
+                    outcome.status
+                );
+            }
+            Some(finished_take_status(&outcome, stop_requested))
         }
-        Ok(Some(outcome)) => Some(max_time_recording_status(outcome.status)),
         Ok(None) => None,
         Err(error) => Some(recording_failure(error.to_string())),
     }
@@ -92,98 +90,15 @@ fn clear_recording_ingress(
     Ok(())
 }
 
-pub(crate) fn recording_status(status: RecordingStatus) -> RuntimeStoreResult {
-    recording_status_with_complete_message(status, "Recording saved")
-}
-
-pub(crate) fn max_time_recording_status(status: RecordingStatus) -> RuntimeStoreResult {
-    recording_status_with_complete_message(status, "Max time: saved")
-}
-
-/// The take reached the recording file-size cap before Stop or Max Time and was cut there.
-pub(crate) fn size_limit_recording_status() -> RuntimeStoreResult {
-    RuntimeStoreResult::RecordingStatus {
-        ok: false,
-        message: "Max size: cut short".into(),
-        active: false,
-    }
-}
-
-fn recording_status_with_complete_message(
-    status: RecordingStatus,
-    complete_message: &str,
-) -> RuntimeStoreResult {
-    match status {
-        RecordingStatus::Complete => RuntimeStoreResult::RecordingStatus {
-            ok: true,
-            message: complete_message.into(),
-            active: false,
-        },
-        RecordingStatus::Incomplete {
-            gap_count,
-            gap_frames,
-            overflow_count,
-            overflow_frames,
-        } => {
-            eprintln!(
-                "recording incomplete: gaps={gap_count} gap_frames={gap_frames} overflows={overflow_count} overflow_frames={overflow_frames}"
-            );
-            RuntimeStoreResult::RecordingStatus {
-                ok: false,
-                message: "Recording incomplete".into(),
-                active: false,
-            }
-        }
-    }
-}
-
-pub(crate) fn recording_start_result(
-    result: Result<(), RecordingStartError>,
-    request: &RuntimePlatformRequest,
-) -> Result<Vec<HostMessage>, RuntimeAdapterError> {
-    let status = match result {
-        Ok(()) => RuntimeStoreResult::RecordingStatus {
-            ok: true,
-            message: "Recording started".into(),
-            active: true,
-        },
-        Err(RecordingStartError::AlreadyActive) => RuntimeStoreResult::RecordingStatus {
-            ok: true,
-            message: "Recording is already running".into(),
-            active: true,
-        },
-        Err(RecordingStartError::Io(error)) => {
-            return Err(RuntimeAdapterError::from_facts(
-                request.failure_facts(error),
-            ));
-        }
-    };
-    Ok(vec![HostMessage::RuntimeResult { result: status }])
-}
-
 fn recording_failure(message: impl Into<String>) -> RuntimeStoreResult {
     RuntimeStoreResult::RuntimeFailure {
-        error: RuntimeErrorFacts::new(
-            RuntimeErrorDomain::Recording,
-            RuntimeErrorCode::OperationFailed,
-            RuntimeOperation::Recording,
-            Some(message.into()),
-        ),
+        error: media_recording::recording_failure(message.into()),
     }
 }
 
 #[cfg(test)]
 pub(crate) fn recording_owner(_outputs: playback_runtime::AudioOutputSet) -> Option<AudioSink> {
     Some(AudioSink::Jack)
-}
-
-pub(crate) fn recording_finalization_error(error: String) -> playback_runtime::RuntimeAdapterError {
-    playback_runtime::RuntimeAdapterError::from_facts(playback_runtime::RuntimeErrorFacts::new(
-        playback_runtime::RuntimeErrorDomain::Recording,
-        playback_runtime::RuntimeErrorCode::OperationFailed,
-        playback_runtime::RuntimeOperation::Recording,
-        Some(error),
-    ))
 }
 
 #[cfg(test)]

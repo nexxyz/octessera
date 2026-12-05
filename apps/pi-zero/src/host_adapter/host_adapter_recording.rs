@@ -1,5 +1,5 @@
 use super::PiHostAdapter;
-use media_recording::RecordingStartError;
+use media_recording::{recording_failure, shutdown_take_status, start_status, RecordingStartError};
 use playback_runtime::{
     HostMessage, RuntimeAdapterError, RuntimePlatformEffect, RuntimePlatformRequest,
     RuntimeStoreResult,
@@ -15,10 +15,8 @@ impl PiHostAdapter {
         };
         audio
             .stop_recording_with_outcome()
-            .map(|outcome| {
-                outcome.map(|outcome| crate::audio_recording::recording_status(outcome.status))
-            })
-            .map_err(crate::audio_recording::recording_finalization_error)
+            .map(|outcome| outcome.map(|outcome| shutdown_take_status(&outcome.status)))
+            .map_err(recording_finalization_error)
     }
 
     pub(super) fn handle_recording_effect(
@@ -26,29 +24,25 @@ impl PiHostAdapter {
         request: &RuntimePlatformRequest,
     ) -> Result<Vec<HostMessage>, RuntimeAdapterError> {
         match &request.effect {
-            RuntimePlatformEffect::RecordingStartAudio { max_minutes } => {
-                crate::audio_recording::recording_start_result(
-                    self.audio.as_ref().map_or_else(
-                        || Err(recording_unavailable()),
-                        |audio| audio.start_recording(*max_minutes),
-                    ),
-                    request,
-                )
-            }
-            RuntimePlatformEffect::RecordingStartAudioOled { max_minutes } => {
-                crate::audio_recording::recording_start_result(
-                    self.audio.as_ref().map_or_else(
-                        || Err(recording_unavailable()),
-                        |audio| audio.start_recording_audio_oled_from_latest(*max_minutes),
-                    ),
-                    request,
-                )
-            }
+            RuntimePlatformEffect::RecordingStartAudio { max_minutes } => start_reply(
+                self.audio.as_ref().map_or_else(
+                    || Err(recording_unavailable()),
+                    |audio| audio.start_recording(*max_minutes),
+                ),
+                request,
+            ),
+            RuntimePlatformEffect::RecordingStartAudioOled { max_minutes } => start_reply(
+                self.audio.as_ref().map_or_else(
+                    || Err(recording_unavailable()),
+                    |audio| audio.start_recording_audio_oled_from_latest(*max_minutes),
+                ),
+                request,
+            ),
             RuntimePlatformEffect::RecordingStop => {
                 if let Some(audio) = &self.audio {
                     audio
                         .request_recording_stop()
-                        .map_err(crate::audio_recording::recording_finalization_error)?;
+                        .map_err(recording_finalization_error)?;
                 }
                 Ok(Vec::new())
             }
@@ -59,6 +53,18 @@ impl PiHostAdapter {
     }
 }
 
+fn start_reply(
+    result: Result<(), RecordingStartError>,
+    request: &RuntimePlatformRequest,
+) -> Result<Vec<HostMessage>, RuntimeAdapterError> {
+    let status = start_status(result, request)?;
+    Ok(vec![HostMessage::RuntimeResult { result: status }])
+}
+
 fn recording_unavailable() -> RecordingStartError {
     RecordingStartError::Io("audio recording unavailable".into())
+}
+
+fn recording_finalization_error(error: String) -> RuntimeAdapterError {
+    RuntimeAdapterError::from_facts(recording_failure(error))
 }

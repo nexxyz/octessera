@@ -1,8 +1,10 @@
 use crate::recording::DesktopRecording;
-use media_recording::{RecordingOutcome, RecordingStartError, RecordingStatus};
+use media_recording::{
+    finished_take_status, recording_failure, shutdown_take_status, start_status,
+};
 use playback_runtime::{
-    PlaybackRuntime, RuntimeAdapterError, RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorFacts,
-    RuntimeOperation, RuntimePlatformEffect, RuntimePlatformRequest, RuntimeStoreResult,
+    PlaybackRuntime, RuntimeAdapterError, RuntimePlatformEffect, RuntimePlatformRequest,
+    RuntimeStoreResult,
 };
 
 pub(crate) fn handle_effect(
@@ -10,14 +12,12 @@ pub(crate) fn handle_effect(
     request: &RuntimePlatformRequest,
 ) -> Result<Option<RuntimeStoreResult>, RuntimeAdapterError> {
     match &request.effect {
-        RuntimePlatformEffect::RecordingStartAudio { max_minutes } => recording
-            .start_audio(*max_minutes)
-            .map(|_| Some(recording_started_status()))
-            .or_else(|error| recording_start_result(error, request)),
-        RuntimePlatformEffect::RecordingStartAudioOled { max_minutes } => recording
-            .start_audio_oled(*max_minutes)
-            .map(|_| Some(recording_started_status()))
-            .or_else(|error| recording_start_result(error, request)),
+        RuntimePlatformEffect::RecordingStartAudio { max_minutes } => {
+            start_status(recording.start_audio(*max_minutes), request).map(Some)
+        }
+        RuntimePlatformEffect::RecordingStartAudioOled { max_minutes } => {
+            start_status(recording.start_audio_oled(*max_minutes), request).map(Some)
+        }
         RuntimePlatformEffect::RecordingStop => recording
             .request_stop()
             .map(|()| None)
@@ -34,89 +34,16 @@ pub(crate) fn finalize_for_shutdown(
 ) -> Result<Option<RuntimeStoreResult>, RuntimeAdapterError> {
     recording
         .stop_audio()
-        .map(|outcome| outcome.map(|outcome| status_for_outcome(outcome, true)))
-        .map_err(recording_finalization_error)
-}
-
-/// The finished take's status; `stopped` when Stop ended it rather than Max Time.
-pub(crate) fn status_for_outcome(outcome: RecordingOutcome, stopped: bool) -> RuntimeStoreResult {
-    if outcome.size_limited {
-        return RuntimeStoreResult::RecordingStatus {
-            ok: false,
-            message: "Max size: cut short".into(),
-            active: false,
-        };
-    }
-    let complete_message = if stopped {
-        "Recording saved"
-    } else {
-        "Max time: saved"
-    };
-    status_for_recording_with_message(outcome.status, complete_message)
-}
-
-fn status_for_recording_with_message(
-    status: RecordingStatus,
-    complete_message: &str,
-) -> RuntimeStoreResult {
-    match status {
-        RecordingStatus::Complete => RuntimeStoreResult::RecordingStatus {
-            ok: true,
-            message: complete_message.into(),
-            active: false,
-        },
-        RecordingStatus::Incomplete { .. } => RuntimeStoreResult::RecordingStatus {
-            ok: false,
-            message: "Recording incomplete".into(),
-            active: false,
-        },
-    }
-}
-
-fn recording_started_status() -> RuntimeStoreResult {
-    RuntimeStoreResult::RecordingStatus {
-        ok: true,
-        message: "Recording started".into(),
-        active: true,
-    }
-}
-
-fn recording_start_result(
-    error: RecordingStartError,
-    request: &RuntimePlatformRequest,
-) -> Result<Option<RuntimeStoreResult>, RuntimeAdapterError> {
-    match error {
-        RecordingStartError::AlreadyActive => Ok(Some(RuntimeStoreResult::RecordingStatus {
-            ok: true,
-            message: "Recording is already running".into(),
-            active: true,
-        })),
-        RecordingStartError::Io(error) => Err(RuntimeAdapterError::from_facts(
-            request.failure_facts(error),
-        )),
-    }
-}
-
-fn recording_finalization_error(error: String) -> RuntimeAdapterError {
-    RuntimeAdapterError::from_facts(RuntimeErrorFacts::new(
-        RuntimeErrorDomain::Recording,
-        RuntimeErrorCode::OperationFailed,
-        RuntimeOperation::Recording,
-        Some(error),
-    ))
+        .map(|outcome| outcome.map(|outcome| shutdown_take_status(&outcome.status)))
+        .map_err(|error| RuntimeAdapterError::from_facts(recording_failure(error)))
 }
 
 pub(crate) fn poll_status(recording: &DesktopRecording) -> Option<RuntimeStoreResult> {
     match recording.poll_completion() {
-        Ok(Some((outcome, stopped))) => Some(status_for_outcome(outcome, stopped)),
+        Ok(Some((outcome, stopped))) => Some(finished_take_status(&outcome, stopped)),
         Ok(None) => None,
         Err(error) => Some(RuntimeStoreResult::RuntimeFailure {
-            error: RuntimeErrorFacts::new(
-                RuntimeErrorDomain::Recording,
-                RuntimeErrorCode::OperationFailed,
-                RuntimeOperation::Recording,
-                Some(error),
-            ),
+            error: recording_failure(error),
         }),
     }
 }

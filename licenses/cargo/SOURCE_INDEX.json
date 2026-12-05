@@ -1,7 +1,7 @@
 {
   "generated": true,
   "scope": "cargo-lock-overinclusive",
-  "cargo_lock_sha256": "b294fa502c11240ac7428d58fc1e2edb4ea0990b6f108530158a90cd3c385096",
+  "cargo_lock_sha256": "f61ecff564d566585d7aba055700e01430f6c5758c3b9dba2a7329533cd68d8b",
   "release_target_profiles": [
     {
       "name": "desktop",

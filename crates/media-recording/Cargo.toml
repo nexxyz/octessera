@@ -10,3 +10,4 @@ path = "src/lib.rs"
 [dependencies]
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 image = { version = "0.25", default-features = false, features = ["png"] }
+playback-runtime = { path = "../playback-runtime" }
