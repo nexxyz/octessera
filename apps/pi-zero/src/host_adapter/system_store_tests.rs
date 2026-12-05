@@ -291,7 +291,7 @@ fn the_shown_sd_repair_is_kept_in_the_runtime_owned_store_folder() {
 #[test]
 fn sd2_start_is_refused_while_a_shutdown_is_pending() {
     let (mut adapter, root) = adapter("sd2-shutdown");
-    adapter.power_request = Some(PowerRequest::Shutdown);
+    adapter.power_request = Some(PowerAction::Shutdown);
     let start = request(RuntimePlatformEffect::UsbSdTransferStart);
     let result = adapter.handle_platform_effect(&start).unwrap();
     assert!(

@@ -40,25 +40,19 @@ pub(crate) fn run(
         oled_handoff: Some(handoff),
         hdmi,
     });
-    let revision = match prepared.publish_initial_scene(&render_worker) {
+    let revision = match prepared.show_first_menu(&render_worker) {
         Ok(revision) => revision,
         Err(error) => {
-            let _ = render_worker.mark_oled_failed();
-            let _ = render_worker.abort();
-            eprintln!("pi initial OLED render failed: {error}");
+            eprintln!("pi {error}");
             return;
         }
     };
-    if let Err(error) = render_worker.mark_first_menu_rendered() {
-        let _ = render_worker.mark_oled_failed();
-        let _ = render_worker.abort();
-        eprintln!("pi OLED handoff status failed: {error}");
-        return;
-    }
     if let Err(error) = prepared.mark_candidate_ready() {
-        let _ = render_worker.mark_oled_failed();
-        let _ = render_worker.abort();
-        eprintln!("pi candidate readiness publication failed: {error}");
+        let error = crate::runtime_init::abort_oled_startup(
+            &render_worker,
+            format!("candidate readiness publication failed: {error}"),
+        );
+        eprintln!("pi {error}");
         return;
     }
     prepared.run_after_initial(render_worker, revision);

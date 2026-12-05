@@ -7,7 +7,7 @@ use crate::hardware_runtime_scheduler::HardwareRuntimeScheduler;
 use crate::host_adapter::PiHostAdapter;
 use crate::input::MidiMessage;
 use crate::main_paths::default_store_dir;
-use crate::power_lifecycle::{PowerAction, PowerLifecycleResult};
+use crate::power_lifecycle::PowerLifecycleResult;
 use crate::render::HardwareRenderTargets;
 use crate::render_loop::RenderWorker;
 use crate::seesaw_io::{self, SeesawIo};
@@ -25,7 +25,7 @@ mod startup;
 pub(crate) use crate::runtime_output::{process_runtime_output, wait_for_initial_audio_prep};
 pub(crate) use runtime_loop::run_prepared_runtime;
 pub(crate) use startup::{
-    prepare_runtime, publish_prepared_initial_scene, OrangeStartupReadinessGate, PreparedRuntime,
+    prepare_runtime, show_prepared_first_menu, OrangeStartupReadinessGate, PreparedRuntime,
 };
 
 fn startup_failure(code: StartupFatalCode, error: impl Into<String>) -> String {
@@ -35,9 +35,9 @@ fn startup_failure(code: StartupFatalCode, error: impl Into<String>) -> String {
     error.into()
 }
 
-fn enter_hardware_fault_mode(fault: HardwareFault) -> ! {
+fn enter_hardware_fault_mode(fault: Box<HardwareFault>) -> ! {
     crate::shutdown_signal::restore_default_handlers();
-    crate::hardware_fault::run_hardware_fault_mode(Box::new(fault))
+    crate::hardware_fault::run_hardware_fault_mode(fault)
 }
 
 pub(crate) fn run_utility_mode(
@@ -78,7 +78,7 @@ pub fn run() -> Result<(), String> {
         Err(error) => {
             let mut fault = HardwareFault::new();
             fault.push("AUDIO", format!("Orange audio startup failed: {error}"));
-            enter_hardware_fault_mode(fault);
+            enter_hardware_fault_mode(Box::new(fault));
         }
     };
     handoff::run(

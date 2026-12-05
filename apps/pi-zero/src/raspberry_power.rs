@@ -1,7 +1,7 @@
 //! Raspberry power requests: the ordinary reboot/shutdown/app-restart lifecycle;
 //! reboot and shutdown end in a systemctl/reboot command.
 
-use crate::host_adapter::{PiHostAdapter, PowerRequest};
+use crate::host_adapter::PiHostAdapter;
 use crate::host_power_lifecycle::run_ordinary_power_lifecycle;
 use crate::power_lifecycle::{PowerAction, PowerLifecycleResult};
 use crate::render_loop::RenderWorker;
@@ -16,13 +16,8 @@ pub(crate) fn shutdown_if_requested(
     adapter: &mut PiHostAdapter,
     render_worker: &RenderWorker,
 ) -> bool {
-    let Some(request) = adapter.take_power_request() else {
+    let Some(action) = adapter.take_power_request() else {
         return false;
-    };
-    let action = match request {
-        PowerRequest::Reboot => PowerAction::Reboot,
-        PowerRequest::Shutdown => PowerAction::Shutdown,
-        PowerRequest::RestartApp => PowerAction::RestartApp,
     };
     report_power_lifecycle_result(run_ordinary_power_lifecycle(
         playback,
@@ -30,7 +25,7 @@ pub(crate) fn shutdown_if_requested(
         adapter,
         render_worker,
         action,
-        |_| power_pi_system(request),
+        power_pi_system,
     ))
 }
 
@@ -49,17 +44,17 @@ fn report_power_lifecycle_result(result: PowerLifecycleResult) -> bool {
 }
 
 pub(crate) fn power_off() -> Result<(), String> {
-    power_pi_system(PowerRequest::Shutdown)
+    power_pi_system(PowerAction::Shutdown)
 }
 
-fn power_pi_system(request: PowerRequest) -> Result<(), String> {
-    if request == PowerRequest::RestartApp {
+fn power_pi_system(action: PowerAction) -> Result<(), String> {
+    if action == PowerAction::RestartApp {
         crate::power_lifecycle::submit_app_restart();
         return Ok(());
     }
     #[cfg(board_raspberry)]
     {
-        let attempts = power_command_attempts(request);
+        let attempts = power_command_attempts(action);
         let mut errors = Vec::new();
         for (command, args) in attempts {
             match std::process::Command::new(command).args(*args).status() {
@@ -78,10 +73,10 @@ fn power_pi_system(request: PowerRequest) -> Result<(), String> {
 
 #[cfg(board_raspberry)]
 fn power_command_attempts(
-    request: PowerRequest,
+    action: PowerAction,
 ) -> &'static [(&'static str, &'static [&'static str])] {
-    match request {
-        PowerRequest::Reboot => &[
+    match action {
+        PowerAction::Reboot => &[
             ("sudo", &["-n", "/usr/bin/systemctl", "reboot"]),
             ("sudo", &["-n", "/bin/systemctl", "reboot"]),
             ("sudo", &["-n", "/usr/sbin/reboot"]),
@@ -91,7 +86,7 @@ fn power_command_attempts(
             ("/usr/sbin/reboot", &[]),
             ("/sbin/reboot", &[]),
         ],
-        PowerRequest::Shutdown => &[
+        PowerAction::Shutdown => &[
             ("sudo", &["-n", "/usr/bin/systemctl", "poweroff"]),
             ("sudo", &["-n", "/bin/systemctl", "poweroff"]),
             ("sudo", &["-n", "/usr/sbin/poweroff"]),
@@ -101,6 +96,6 @@ fn power_command_attempts(
             ("/usr/sbin/poweroff", &[]),
             ("/sbin/poweroff", &[]),
         ],
-        PowerRequest::RestartApp => &[],
+        PowerAction::RestartApp => &[],
     }
 }

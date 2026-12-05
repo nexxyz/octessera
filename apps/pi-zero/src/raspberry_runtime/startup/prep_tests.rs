@@ -174,6 +174,42 @@ fn pi_prepared_startup_write_failure_keeps_recording_seed_and_ready_marker_absen
 
 #[cfg(board_not_orange)]
 #[test]
+fn a_first_menu_the_oled_cannot_show_aborts_the_render_worker() {
+    let root = crate::test_temp_dir::unique_temp_path("octessera-pi-first-menu-failure");
+    let (audio, control_rx, _event_rx, prep_result_tx) =
+        test_service_with_recording_dir(root.join("recording"));
+    crate::host_audio_prep::spawn_audio_control_worker(control_rx, audio.clone(), prep_result_tx);
+    let mut prepared = prepared_runtime(audio, &root, None, repository_samples());
+    let worker = render_worker();
+    worker.fail_next_startup_oled_write_for_test();
+
+    let error = prepared.show_first_menu(&worker).unwrap_err();
+
+    assert!(error.starts_with("initial OLED render failed: "), "{error}");
+    assert!(worker.is_terminated());
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[cfg(board_not_orange)]
+#[test]
+fn a_shown_first_menu_keeps_the_render_worker_running() {
+    let root = crate::test_temp_dir::unique_temp_path("octessera-pi-first-menu-shown");
+    let (audio, control_rx, _event_rx, prep_result_tx) =
+        test_service_with_recording_dir(root.join("recording"));
+    crate::host_audio_prep::spawn_audio_control_worker(control_rx, audio.clone(), prep_result_tx);
+    let mut prepared = prepared_runtime(audio, &root, None, repository_samples());
+    let worker = render_worker();
+
+    let revision = prepared.show_first_menu(&worker).unwrap();
+
+    assert_eq!(revision, prepared.playback.last_snapshot_revision());
+    assert!(!worker.is_terminated());
+    worker.publish_shutdown().unwrap();
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[cfg(board_not_orange)]
+#[test]
 fn pi_startup_presents_missing_samples_over_the_first_menu_frame() {
     let root = crate::test_temp_dir::unique_temp_path("octessera-pi-startup-missing-samples");
     let (audio, control_rx, _event_rx, prep_result_tx) =

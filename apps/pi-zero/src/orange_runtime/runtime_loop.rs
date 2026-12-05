@@ -79,12 +79,7 @@ pub(crate) fn run_prepared_runtime(
         loop_result
     })();
     match (result, host.take_power_request()) {
-        (Ok(()), Some(request)) => {
-            let action = match request {
-                crate::host_adapter::PowerRequest::Reboot => PowerAction::Reboot,
-                crate::host_adapter::PowerRequest::Shutdown => PowerAction::Shutdown,
-                crate::host_adapter::PowerRequest::RestartApp => PowerAction::RestartApp,
-            };
+        (Ok(()), Some(action)) => {
             match crate::host_power_lifecycle::run_ordinary_power_lifecycle(
                 &playback,
                 &mut runner,

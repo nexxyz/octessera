@@ -1,11 +1,13 @@
 use crate::audio::AudioManager;
-use crate::hardware_init::{init_hardware, HardwareDevices};
+use crate::hardware_init::{claim_control_surface, ControlSurface};
 use crate::main_paths::{default_samples_dir, default_store_dir, ensure_runtime_dirs};
 use crate::utility_mode::UtilityMode;
 use crate::{
     boot_oled_handoff, exit_code, hardware_fault, oled_utility, profiling_modes, raspberry_runtime,
     render, rpi_oled_handoff_runtime, seesaw_io, store_fault,
 };
+use octessera_hal::pinmap::{I2C_BUS, I2C_PATH};
+use octessera_hal::{I2CBus, NeoKey, NeoTrellis};
 use octessera_pi::board_profile;
 use std::process::ExitCode;
 
@@ -57,17 +59,19 @@ fn run() {
     crate::user_data_restore::finish_interrupted_restore_at_boot();
     let (usb_config, audio_optimization) =
         store_fault::read_boot_runtime_config_or_restore(&store_dir);
-    let hardware = match init_hardware() {
-        Ok(devices) => devices,
-        Err(fault) => hardware_fault::run_hardware_fault_mode(fault),
-    };
-    let HardwareDevices {
-        _i2c_bus,
+    let mut fault = hardware_fault::HardwareFault::new();
+    let _i2c_bus = I2CBus::new(I2C_BUS)
+        .map_err(|error| fault.push("I2C", error))
+        .ok();
+    let ControlSurface {
         trellis,
         neokey,
         input_interrupt,
         encoders: (event_rx, _encoders),
-    } = hardware;
+    } = match claim_control_surface(fault, NeoTrellis::new(I2C_PATH), NeoKey::new(I2C_PATH)) {
+        Ok(surface) => surface,
+        Err(fault) => hardware_fault::run_hardware_fault_mode(fault),
+    };
     let seesaw_io = seesaw_io::spawn_interrupt(trellis, neokey, input_interrupt);
     let audio = match init_audio(audio_optimization, usb_config.audio_outputs) {
         Ok(audio) => audio,

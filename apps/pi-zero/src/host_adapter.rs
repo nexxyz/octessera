@@ -17,6 +17,7 @@ use crate::platform_service::{
     dispatch_midi_effect_messages, dispatch_shared_effect, enqueue_job,
     usb_sd_transfer_output_block_reason, PiPlatformService, PlatformJobKind,
 };
+use crate::power_lifecycle::PowerAction;
 use playback_runtime::{
     AudioOutputSet, HostAdapter, HostMessage, MusicalEvent as RuntimeMusicalEvent,
     RuntimeAdapterError, RuntimeAudioCommand, RuntimePlatformEffect, RuntimePlatformRequest,
@@ -36,20 +37,13 @@ pub struct PiHostAdapter {
     usb_midi_out_enabled: bool,
     audio_outputs: AudioOutputSet,
     usb_data_role: UsbDataRole,
-    power_request: Option<PowerRequest>,
+    power_request: Option<PowerAction>,
     #[cfg(feature = "profiling")]
     pub(crate) timing_evidence: Option<crate::timing_input::TimingStudyEvidence>,
     #[cfg(feature = "profiling")]
     pub(crate) note_sent_probe: Option<crate::timing_load::NoteSentProbe>,
     bluetooth_audio: Option<crate::bluetooth::BluetoothAudioMonitor>,
     momentary_fx_types: playback_runtime::MomentaryFxTypes,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PowerRequest {
-    Reboot,
-    Shutdown,
-    RestartApp,
 }
 
 impl PiHostAdapter {
@@ -101,12 +95,12 @@ impl PiHostAdapter {
         )
     }
 
-    pub(crate) fn take_power_request(&mut self) -> Option<PowerRequest> {
+    pub(crate) fn take_power_request(&mut self) -> Option<PowerAction> {
         self.power_request.take()
     }
 
     #[cfg(all(test, board_not_orange))]
-    pub(crate) fn test_set_power_request(&mut self, request: PowerRequest) {
+    pub(crate) fn test_set_power_request(&mut self, request: PowerAction) {
         self.power_request = Some(request);
     }
 
@@ -182,7 +176,7 @@ impl PiHostAdapter {
     fn request_power(
         &mut self,
         request: &RuntimePlatformRequest,
-        power_request: PowerRequest,
+        power_request: PowerAction,
     ) -> Result<Vec<HostMessage>, RuntimeAdapterError> {
         if let Err(error) = self.core.recovery_save_ready() {
             return Ok(vec![failure_message(request, error)]);
@@ -306,13 +300,13 @@ impl HostAdapter for PiHostAdapter {
                 self.core.midi_panic_status()
             }
             RuntimePlatformEffect::Reboot => {
-                return self.request_power(request, PowerRequest::Reboot);
+                return self.request_power(request, PowerAction::Reboot);
             }
             RuntimePlatformEffect::Shutdown => {
-                return self.request_power(request, PowerRequest::Shutdown);
+                return self.request_power(request, PowerAction::Shutdown);
             }
             RuntimePlatformEffect::RestartApp => {
-                return self.request_power(request, PowerRequest::RestartApp);
+                return self.request_power(request, PowerAction::RestartApp);
             }
             RuntimePlatformEffect::AudioCommand { command } => {
                 self.handle_audio_command(command)?;

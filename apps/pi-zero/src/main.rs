@@ -31,7 +31,6 @@ mod dsp_profile;
 mod dsp_scenarios;
 mod encoder_queue;
 mod hardware_fault;
-#[cfg(board_not_orange)]
 mod hardware_init;
 mod hardware_runtime_scheduler;
 #[cfg(all(board_not_orange, feature = "profiling"))]

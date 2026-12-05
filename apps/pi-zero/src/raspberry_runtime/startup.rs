@@ -75,6 +75,16 @@ pub(crate) fn prepare(config: RaspberryRuntimeConfig) -> Result<PreparedRuntime,
 }
 
 impl PreparedRuntime {
+    pub(crate) fn show_first_menu(&mut self, render_worker: &RenderWorker) -> Result<u64, String> {
+        crate::runtime_init::show_first_menu(
+            &self.playback,
+            &mut self.runner,
+            &mut self.adapter,
+            render_worker,
+        )
+    }
+
+    #[cfg(test)]
     pub(crate) fn publish_initial_scene(
         &mut self,
         render_worker: &RenderWorker,

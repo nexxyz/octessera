@@ -372,7 +372,7 @@ fn a_deferred_menu_edit_still_lands_at_exit_while_a_power_request_is_pending() {
         mut adapter,
     } = edited_store("octessera-exit-save-menu-power");
     defer_layer_name_edit(&mut playback, &mut runner, &mut adapter);
-    adapter.test_set_power_request(crate::host_adapter::PowerRequest::Shutdown);
+    adapter.test_set_power_request(crate::power_lifecycle::PowerAction::Shutdown);
     assert!(adapter.shutdown_pending());
 
     crate::host_power_lifecycle::save_pending_persistence_for_exit(

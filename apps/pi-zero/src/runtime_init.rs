@@ -122,5 +122,35 @@ pub(crate) fn publish_initial_scene(
     Ok(revision)
 }
 
+/// Shows the first menu and tells the boot handoff it is up. If either step fails, the handoff
+/// is marked failed and the render worker aborted.
+pub(crate) fn show_first_menu(
+    playback: &PlaybackRuntime,
+    runner: &mut NativeRunner,
+    adapter: &mut PiHostAdapter,
+    render_worker: &RenderWorker,
+) -> Result<u64, String> {
+    publish_initial_scene(playback, runner, adapter, render_worker)
+        .map_err(|error| format!("initial OLED render failed: {error}"))
+        .and_then(|revision| {
+            render_worker
+                .mark_first_menu_rendered()
+                .map_err(|error| format!("OLED handoff status failed: {error}"))?;
+            Ok(revision)
+        })
+        .map_err(|error| abort_oled_startup(render_worker, error))
+}
+
+/// Marks the boot handoff failed and aborts the render worker, adding a failed handoff mark to
+/// `error`.
+pub(crate) fn abort_oled_startup(render_worker: &RenderWorker, error: String) -> String {
+    let handoff_error = render_worker.mark_oled_failed().err();
+    let _ = render_worker.abort();
+    match handoff_error {
+        Some(handoff_error) => format!("{error}; handoff failure: {handoff_error}"),
+        None => error,
+    }
+}
+
 #[cfg(all(test, board_not_orange))]
 mod tests;

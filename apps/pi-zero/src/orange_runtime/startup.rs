@@ -58,11 +58,11 @@ pub(crate) fn prepare_runtime(
     })
 }
 
-pub(crate) fn publish_prepared_initial_scene(
+pub(crate) fn show_prepared_first_menu(
     prepared: &mut PreparedRuntime,
     render: &RenderWorker,
 ) -> Result<u64, String> {
-    crate::runtime_init::publish_initial_scene(
+    crate::runtime_init::show_first_menu(
         &prepared.playback,
         &mut prepared.runner,
         &mut prepared.host,

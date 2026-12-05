@@ -45,9 +45,17 @@ impl HardwareFault {
         }
     }
 
-    #[cfg(board_not_orange)]
     pub(crate) fn is_empty(&self) -> bool {
         self.failures.is_empty()
+    }
+
+    #[cfg(all(test, board_host))]
+    pub(crate) fn attached_trellis_neokey_wake(&self) -> [bool; 3] {
+        [
+            self.trellis.is_some(),
+            self.neokey.is_some(),
+            self.wake.is_some(),
+        ]
     }
 
     pub(crate) fn push(&mut self, name: &'static str, message: String) {
@@ -114,7 +122,7 @@ impl HardwareFault {
     }
 
     #[cfg(board_not_orange)]
-    fn failure_names(&self) -> String {
+    pub(crate) fn failure_names(&self) -> String {
         self.failures
             .iter()
             .map(|failure| failure.name)

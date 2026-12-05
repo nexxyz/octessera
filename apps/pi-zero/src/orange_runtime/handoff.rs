@@ -1,4 +1,5 @@
 use super::*;
+use crate::hardware_init::{claim_control_surface, ControlSurface};
 
 pub(crate) fn run(
     mut audio: AudioManager,
@@ -10,32 +11,26 @@ pub(crate) fn run(
     hdmi: crate::render::hdmi::HdmiFramebuffer,
 ) -> Result<(), String> {
     let devices = ORANGE_PI_ZERO_2W_DEVICES;
-    let mut fault = HardwareFault::new();
-    let trellis = NeoTrellis::new_at(devices.i2c.path, devices.trellis_addrs)
-        .map_err(|error| fault.push("TRELLIS", error))
-        .ok();
-    let neokey = NeoKey::new_at(devices.i2c.path, devices.neokey_addr)
-        .map_err(|error| fault.push("NEOKEY", error))
-        .ok();
-    let (interrupt, encoders) = crate::control_inputs::claim_control_inputs(&mut fault);
-    let (trellis, neokey, (encoder_rx, _encoders), interrupt) =
-        match (trellis, neokey, encoders, interrupt) {
-            (Some(trellis), Some(neokey), Ok(encoders), Some(interrupt)) => {
-                (trellis, neokey, encoders, interrupt)
-            }
-            (trellis, neokey, encoders, _) => {
-                fault.attach_outputs(trellis, neokey);
-                let (events, encoders) = encoders.unwrap_or_else(|opened| opened);
-                fault.attach_wake_encoders(events, encoders);
-                enter_hardware_fault_mode(fault);
-            }
-        };
-    let seesaw = match seesaw_io::spawn_interrupt(trellis, neokey, interrupt) {
+    let ControlSurface {
+        trellis,
+        neokey,
+        input_interrupt,
+        encoders: (encoder_rx, _encoders),
+    } = match claim_control_surface(
+        HardwareFault::new(),
+        NeoTrellis::new_at(devices.i2c.path, devices.trellis_addrs),
+        NeoKey::new_at(devices.i2c.path, devices.neokey_addr),
+    ) {
+        Ok(surface) => surface,
+        Err(fault) => enter_hardware_fault_mode(fault),
+    };
+    let seesaw = match seesaw_io::spawn_interrupt(trellis, neokey, input_interrupt) {
         Ok(seesaw) => seesaw,
         Err(error) => {
+            let mut fault = HardwareFault::new();
             fault.push("SEESAW", error);
             fault.attach_wake_encoders(encoder_rx, _encoders);
-            enter_hardware_fault_mode(fault);
+            enter_hardware_fault_mode(Box::new(fault));
         }
     };
     let keyboard = crate::keyboard_capture::KeyboardCapture::spawn(seesaw.input_tx.clone(), true);
@@ -86,27 +81,9 @@ pub(crate) fn run(
         hdmi,
     });
     let mut prepared = prepared;
-    if let Err(error) = publish_prepared_initial_scene(&mut prepared, &render) {
-        let handoff_error = render.mark_oled_failed().err();
-        let _ = render.abort();
+    if let Err(error) = show_prepared_first_menu(&mut prepared, &render) {
         let _ = seesaw.shutdown();
-        return Err(match handoff_error {
-            Some(handoff_error) => format!(
-                "Orange initial OLED render failed: {error}; handoff failure: {handoff_error}"
-            ),
-            None => format!("Orange initial OLED render failed: {error}"),
-        });
-    }
-    if let Err(error) = render.mark_first_menu_rendered() {
-        let handoff_error = render.mark_oled_failed().err();
-        let _ = render.abort();
-        let _ = seesaw.shutdown();
-        return Err(match handoff_error {
-            Some(handoff_error) => format!(
-                "Orange OLED handoff status failed: {error}; handoff failure: {handoff_error}"
-            ),
-            None => format!("Orange OLED handoff status failed: {error}"),
-        });
+        return Err(format!("Orange {error}"));
     }
     let result = run_prepared_runtime(
         prepared,
