@@ -5,6 +5,7 @@ mod messages;
 mod musical_event_range;
 pub(crate) mod oled;
 mod platform;
+mod recording_status;
 mod results;
 mod runtime_error;
 mod setup_portal;
@@ -42,6 +43,7 @@ pub use musical_event_range::{clamp_musical_event, validate_tile_hit, ClampedMus
 pub use platform::{
     DefaultSaveMode, PresetSaveMode, RuntimePlatformEffect, RuntimePlatformRequest,
 };
+pub use recording_status::{finished_recording_status, recording_failure, recording_start_status};
 pub use results::{MidiPort, RuntimeStoreResult, SampleEntry};
 pub(crate) use runtime_error::{
     enum_text, is_midi_input_list_failure, MIDI_INPUTS_ERROR_LINE, MIDI_INPUTS_ERROR_TITLE,

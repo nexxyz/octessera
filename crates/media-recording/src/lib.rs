@@ -10,7 +10,6 @@ mod led_frame;
 mod oled_ingress;
 mod partial_takes;
 mod recording_session;
-mod runtime_status;
 mod service;
 mod take_writing;
 mod video_frame;
@@ -23,9 +22,6 @@ pub use partial_takes::{
     partial_take_paths, repair_partial_take, repair_partial_takes, spawn_partial_take_repair,
 };
 pub use recording_session::RecordingSession;
-pub use runtime_status::{
-    finished_take_status, recording_failure, shutdown_take_status, start_status,
-};
 pub use service::RecorderService;
 
 pub const SAMPLE_RATE: u32 = 44_100;

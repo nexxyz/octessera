@@ -1,5 +1,5 @@
-use media_recording::{finished_take_status, OledIngress, RecordingSession};
-use playback_runtime::RuntimeStoreResult;
+use media_recording::{OledIngress, RecordingOutcome, RecordingSession, RecordingStatus};
+use playback_runtime::{finished_recording_status, RuntimeStoreResult};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, RwLock};
 
@@ -51,17 +51,15 @@ pub(crate) fn poll_recording_status(
         }
     }
     match result {
-        Ok(Some(outcome)) if outcome.size_limited => {
-            eprintln!(
-                "recording cut at the file-size cap: path={} frames={} status={:?}",
-                outcome.path.display(),
-                outcome.frames_written,
-                outcome.status
-            );
-            Some(finished_take_status(&outcome, stop_requested))
-        }
         Ok(Some(outcome)) => {
-            if stop_requested {
+            if outcome.size_limited {
+                eprintln!(
+                    "recording cut at the file-size cap: path={} frames={} status={:?}",
+                    outcome.path.display(),
+                    outcome.frames_written,
+                    outcome.status
+                );
+            } else if stop_requested {
                 println!(
                     "recording stopped: path={} frames={} status={:?}",
                     outcome.path.display(),
@@ -69,11 +67,20 @@ pub(crate) fn poll_recording_status(
                     outcome.status
                 );
             }
-            Some(finished_take_status(&outcome, stop_requested))
+            Some(finished_status(&outcome, stop_requested))
         }
         Ok(None) => None,
         Err(error) => Some(recording_failure(error.to_string())),
     }
+}
+
+/// The finished take's status; `stopped` when Stop or shutdown ended it rather than Max Time.
+pub(crate) fn finished_status(outcome: &RecordingOutcome, stopped: bool) -> RuntimeStoreResult {
+    finished_recording_status(
+        outcome.status == RecordingStatus::Complete,
+        outcome.size_limited,
+        stopped,
+    )
 }
 
 fn clear_recording_ingress(
@@ -92,7 +99,7 @@ fn clear_recording_ingress(
 
 fn recording_failure(message: impl Into<String>) -> RuntimeStoreResult {
     RuntimeStoreResult::RuntimeFailure {
-        error: media_recording::recording_failure(message.into()),
+        error: playback_runtime::recording_failure(message.into()),
     }
 }
 

@@ -124,6 +124,10 @@ pub(crate) fn publish_take(
     let status = if !stats.incomplete {
         RecordingStatus::Complete
     } else {
+        eprintln!(
+            "recording incomplete: gaps={} gap_frames={} overflows={} overflow_frames={}",
+            stats.gap_count, stats.gap_frames, stats.overflow_count, stats.overflow_frames
+        );
         RecordingStatus::Incomplete {
             gap_count: stats.gap_count,
             gap_frames: stats.gap_frames,

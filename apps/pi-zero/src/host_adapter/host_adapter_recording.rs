@@ -1,8 +1,9 @@
 use super::PiHostAdapter;
-use media_recording::{recording_failure, shutdown_take_status, start_status, RecordingStartError};
+use crate::audio_recording::finished_status;
+use media_recording::RecordingStartError;
 use playback_runtime::{
-    HostMessage, RuntimeAdapterError, RuntimePlatformEffect, RuntimePlatformRequest,
-    RuntimeStoreResult,
+    recording_failure, recording_start_status, HostMessage, RuntimeAdapterError,
+    RuntimePlatformEffect, RuntimePlatformRequest, RuntimeStoreResult,
 };
 
 impl PiHostAdapter {
@@ -15,7 +16,7 @@ impl PiHostAdapter {
         };
         audio
             .stop_recording_with_outcome()
-            .map(|outcome| outcome.map(|outcome| shutdown_take_status(&outcome.status)))
+            .map(|outcome| outcome.map(|outcome| finished_status(&outcome, true)))
             .map_err(recording_finalization_error)
     }
 
@@ -57,8 +58,18 @@ fn start_reply(
     result: Result<(), RecordingStartError>,
     request: &RuntimePlatformRequest,
 ) -> Result<Vec<HostMessage>, RuntimeAdapterError> {
-    let status = start_status(result, request)?;
-    Ok(vec![HostMessage::RuntimeResult { result: status }])
+    let already_running = match result {
+        Ok(()) => false,
+        Err(RecordingStartError::AlreadyActive) => true,
+        Err(RecordingStartError::Io(error)) => {
+            return Err(RuntimeAdapterError::from_facts(
+                request.failure_facts(error),
+            ));
+        }
+    };
+    Ok(vec![HostMessage::RuntimeResult {
+        result: recording_start_status(already_running),
+    }])
 }
 
 fn recording_unavailable() -> RecordingStartError {

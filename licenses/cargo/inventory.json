@@ -10,7 +10,7 @@
     "machine_output_checked": false,
     "limitation": "cargo-about 0.9.1 is advisory here: custom first-party license-file metadata and policy review are not represented by its accepted identifiers, so the checked inventory is rendered from Cargo.lock, manifests, and the exact reviewed policy instead."
   },
-  "cargo_lock_sha256": "f61ecff564d566585d7aba055700e01430f6c5758c3b9dba2a7329533cd68d8b",
+  "cargo_lock_sha256": "b294fa502c11240ac7428d58fc1e2edb4ea0990b6f108530158a90cd3c385096",
   "package_count": 569,
   "license_classes": {
     "permissive": 557,
