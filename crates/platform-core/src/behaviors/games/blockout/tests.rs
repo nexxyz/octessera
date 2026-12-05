@@ -264,3 +264,27 @@ fn settings_clamp_and_round_trip() {
         assert_eq!(restored, state);
     });
 }
+
+#[test]
+fn a_saved_wall_narrower_than_the_grid_loads_as_a_full_wall_and_keeps_the_rest() {
+    seeded(|| {
+        let mut state =
+            BlockoutState::init(json!({ "cpuSkillPct": 40, "rowSpawn": "stable" })).unwrap();
+        state.rows[0] = row(0, |x| x != 1);
+        state.paddle = 4;
+        let saved = BlockoutState::save(&state).unwrap();
+        let mut narrow = saved.clone();
+        narrow["rows"][1]["blocks"] = json!([true, true, true, true]);
+        let loaded = BlockoutState::restore(narrow).unwrap();
+        assert_eq!(loaded.rows, BlockoutState::init(Value::Null).unwrap().rows);
+        let whole = BlockoutState::restore(saved).unwrap();
+        assert_eq!(
+            loaded,
+            BlockoutState {
+                rows: loaded.rows.clone(),
+                trigger_types: loaded.trigger_types.clone(),
+                ..whole
+            }
+        );
+    });
+}
