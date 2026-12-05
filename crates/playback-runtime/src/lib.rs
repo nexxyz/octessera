@@ -34,7 +34,7 @@ pub use native_runner::{
     SystemPatchDocuments, UsbDataRole,
 };
 pub use platform_core::MusicalEvent;
-pub use preset_name_policy::{clean_preset_name, fresh_preset_name, is_valid_preset_name};
+pub use preset_name_policy::{clean_preset_name, fresh_preset_name};
 pub use protocol::{
     clamp_musical_event, invalid_audio_command, validate_audio_command, validate_tile_hit,
     ClampedMusicalEvent, ClockArrival, DefaultSaveMode, HostMessage, MidiPort, PresetSaveMode,
@@ -60,6 +60,7 @@ pub use runtime_audio_command::{
     apply_runtime_audio_command, MomentaryFxTypes, RuntimeAudioCommandHost,
 };
 pub use shipped_default_config::{desktop_default_config, pi_default_config};
+pub use store_files::is_valid_preset_name;
 pub use timed_midi_sender::{MidiSink, TimedMidiSender};
 pub use user_data_bundle::apply_user_data_patch_and_preferences;
 pub use user_data_bundle::{

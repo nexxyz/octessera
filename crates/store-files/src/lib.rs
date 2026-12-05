@@ -3,7 +3,22 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+mod preset_files;
+
+pub use preset_files::{
+    delete_preset, is_valid_preset_name, list_presets, preset_exists, preset_path, rename_preset,
+    rename_target_taken, save_preset,
+};
+
 const KEPT_BACKUPS: usize = 20;
+
+pub fn default_patch_path(store_dir: &Path) -> PathBuf {
+    store_dir.join("default.patch.json")
+}
+
+pub fn recovery_patch_path(store_dir: &Path) -> PathBuf {
+    store_dir.join("recovery-save.json")
+}
 
 pub fn read_json_file(path: &Path) -> Result<Option<serde_json::Value>, String> {
     if !path.is_file() {

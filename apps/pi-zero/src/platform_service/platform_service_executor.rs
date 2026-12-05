@@ -1,6 +1,4 @@
-use super::platform_service_store::{
-    delete_preset_payload, list_presets, preset_patch_path, save_backup, save_json,
-};
+use super::platform_service_store::{delete_preset_payload, list_presets, save_backup, save_json};
 use crate::device_update;
 use crate::sample_browser::sample_entries;
 use playback_runtime::{RuntimeStoreResult, RuntimeSystemInfoError};
@@ -30,24 +28,21 @@ pub(super) fn handle_job(
             name,
             payload,
             overwrite,
-        } => match preset_patch_path(store_dir, &name) {
-            Ok(path) if path.is_file() && !overwrite => {
+        } => match store_files::preset_exists(store_dir, &name) {
+            Ok(true) if !overwrite => {
                 store_error(format!("Save {name} failed: preset already exists"))
             }
-            Ok(path) => {
-                let existed = path.is_file();
-                match super::platform_service_store::validate_named_preset_document(
-                    store_dir, &payload,
-                )
-                .and_then(|()| save_json(&path, &payload))
-                {
-                    Ok(()) => RuntimeStoreResult::SavePresetResult {
-                        name,
-                        outcome: if existed { "overwritten" } else { "created" }.into(),
-                    },
-                    Err(message) => store_error(format!("Save {name} failed: {message}")),
-                }
-            }
+            Ok(existed) => match super::platform_service_store::validate_named_preset_document(
+                store_dir, &payload,
+            )
+            .and_then(|()| store_files::save_preset(store_dir, &name, &payload).map(|_| ()))
+            {
+                Ok(()) => RuntimeStoreResult::SavePresetResult {
+                    name,
+                    outcome: if existed { "overwritten" } else { "created" }.into(),
+                },
+                Err(message) => store_error(format!("Save {name} failed: {message}")),
+            },
             Err(message) => store_error(format!("Save {name} failed: {message}")),
         },
         PlatformJobKind::DeletePreset { name } => RuntimeStoreResult::DeletePresetResult {

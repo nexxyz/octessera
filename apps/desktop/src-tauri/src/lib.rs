@@ -9,7 +9,6 @@ pub mod headless;
 mod host_adapter;
 mod instance_handoff;
 mod midi;
-mod persistence;
 mod recording;
 mod runtime_worker;
 mod samples;

@@ -319,15 +319,16 @@ fn save_native_preset(
     else {
         return Err("native preset worker received a default save".into());
     };
-    let target = super::platform_service_store::preset_patch_path(store_dir, name.as_str())
+    let existed = store_files::preset_exists(store_dir, name)
         .map_err(|error| format!("Save {name} failed: {error}"))?;
-    let existed = target.is_file();
     let result = if let Some(source) = rename_from {
         if source != name {
-            if existed && mode.is_none() {
+            let taken = store_files::rename_target_taken(store_dir, source, name)
+                .map_err(|error| format!("Rename {source} failed: {error}"))?;
+            if taken && mode.is_none() {
                 return Err(format!("Rename {source} failed: {name} already exists"));
             }
-            rename_preset(store_dir, source, &target)?;
+            store_files::rename_preset(store_dir, source, name)?;
         }
         RuntimeStoreResult::RenamePresetResult {
             from: source.clone(),
@@ -342,7 +343,7 @@ fn save_native_preset(
             .map_err(|error| format!("Save {name} failed: {error}"))?;
         super::platform_service_store::validate_named_preset_document(store_dir, &payload)
             .map_err(|error| format!("Save {name} failed: {error}"))?;
-        super::platform_service_store::save_json(&target, &payload)
+        store_files::save_preset(store_dir, name, &payload)
             .map_err(|error| format!("Save {name} failed: {error}"))?;
         RuntimeStoreResult::SavePresetResult {
             name: name.clone(),
@@ -358,16 +359,6 @@ fn save_native_preset(
         ),
         names,
     })
-}
-
-fn rename_preset(store_dir: &Path, source: &str, target: &Path) -> Result<(), String> {
-    let source_path = super::platform_service_store::preset_patch_path(store_dir, source)
-        .map_err(|error| format!("Rename {source} failed: {error}"))?;
-    if !source_path.is_file() {
-        return Err(format!("Rename {source} failed: preset does not exist"));
-    }
-    store_files::rename_atomically(&source_path, target)
-        .map_err(|error| format!("Rename {source} failed: {error}"))
 }
 
 fn job_requires_store_lock(kind: &PlatformJobKind) -> bool {

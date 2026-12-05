@@ -129,12 +129,11 @@ fn backup_and_recovery_write_only_patch_files() {
     );
     assert_eq!(
         serde_json::from_slice::<serde_json::Value>(
-            &std::fs::read(temp_dir.join("recovery-save.patch.json")).unwrap()
+            &std::fs::read(temp_dir.join("recovery-save.json")).unwrap()
         )
         .unwrap(),
         patch
     );
-    assert!(!temp_dir.join("recovery-save.json").exists());
     assert!(!temp_dir.join("system.json").exists());
     let _ = std::fs::remove_dir_all(temp_dir);
 }

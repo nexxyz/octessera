@@ -1,36 +1,6 @@
 use super::{platform_request, temp_store_dir, test_adapter};
-use crate::persistence::valid_preset_name;
 use playback_runtime::{HostAdapter, HostMessage, RuntimePlatformEffect, RuntimeStoreResult};
 use std::time::Instant;
-
-#[test]
-fn preset_name_validation_rejects_unsafe_names() {
-    assert!(valid_preset_name("default"));
-    for name in [
-        "../default",
-        "presets/evil",
-        r"C:\x",
-        "",
-        "   ",
-        "bad/name",
-        "bad\\name",
-        "bad:name",
-        "bad<name>",
-        "bad>name",
-        "bad\"name",
-        "bad|name",
-        "bad?name",
-        "bad*name",
-        "bad\nname",
-        "bad.",
-        "CON",
-        "NUL.json",
-        "COM1",
-        "LPT9.txt",
-    ] {
-        assert!(!valid_preset_name(name), "{name:?}");
-    }
-}
 
 #[test]
 fn preset_host_paths_reject_unsafe_names_and_filter_list() {
@@ -422,8 +392,7 @@ fn recovery_save_effect_writes_recovery_save_file() {
             result: RuntimeStoreResult::SaveRecoveryResult { ok: true }
         }]
     ));
-    let saved =
-        std::fs::read_to_string(adapter.store_dir.join("recovery-save.patch.json")).unwrap();
+    let saved = std::fs::read_to_string(adapter.store_dir.join("recovery-save.json")).unwrap();
     assert_eq!(
         serde_json::from_str::<serde_json::Value>(&saved).unwrap(),
         payload

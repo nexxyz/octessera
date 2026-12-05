@@ -1,18 +1,21 @@
 use crate::host_adapter::DesktopPlaybackHostAdapter;
-use crate::persistence::{preset_name_from_file_name, preset_patch_file_path};
 use playback_runtime::{
     HostMessage, RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorFacts, RuntimeOperation,
     RuntimePlatformRequest, RuntimeStoreResult,
 };
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
-use store_files::{read_json_file, write_json_atomically};
+use store_files::{default_patch_path, read_json_file, write_json_atomically};
 
 const DEFERRED_DEFAULT_SAVE_MS: u64 = 2_000;
 
 impl DesktopPlaybackHostAdapter {
     pub(super) fn save_default_payload(&self, payload: &serde_json::Value) -> Result<(), String> {
-        write_json_atomically(&self.store_dir.join("default.patch.json"), payload)
+        write_json_atomically(&default_patch_path(&self.store_dir), payload)
+    }
+
+    fn presets_dir(&self) -> PathBuf {
+        self.store_dir.join("presets")
     }
 
     pub(super) fn load_system_result(&self, request: &RuntimePlatformRequest) -> Vec<HostMessage> {
@@ -50,26 +53,7 @@ impl DesktopPlaybackHostAdapter {
     }
 
     pub(super) fn list_preset_names(&self) -> Result<Vec<String>, String> {
-        let presets_dir = self.store_dir.join("presets");
-        let mut names = std::collections::BTreeSet::new();
-        let patch_dir = presets_dir.join("patches");
-        if patch_dir.is_dir() {
-            for entry in std::fs::read_dir(&patch_dir).map_err(|e| e.to_string())? {
-                let entry = entry.map_err(|e| e.to_string())?;
-                if !entry.path().is_file() {
-                    continue;
-                }
-                if let Some(name) = entry
-                    .path()
-                    .file_name()
-                    .and_then(|name| name.to_str())
-                    .and_then(preset_name_from_file_name)
-                {
-                    names.insert(name);
-                }
-            }
-        }
-        Ok(names.into_iter().collect())
+        store_files::list_presets(&self.presets_dir())
     }
 
     pub(super) fn load_preset_result(
@@ -111,72 +95,31 @@ impl DesktopPlaybackHostAdapter {
         &self,
         name: &str,
     ) -> Result<Option<serde_json::Value>, String> {
-        read_json_file(&preset_patch_file_path(
-            &self.store_dir.join("presets"),
-            name,
-        )?)
+        read_json_file(&store_files::preset_path(&self.presets_dir(), name)?)
     }
 
-    /// True when a preset holds `name` in any letter case, since both name one file here.
     pub(super) fn preset_exists(&self, name: &str) -> Result<bool, String> {
-        let path = preset_patch_file_path(&self.store_dir.join("presets"), name)?;
-        Ok(stored_entry(&path, true)?.is_some() || stored_entry(&path, false)?.is_some())
+        store_files::preset_exists(&self.presets_dir(), name)
     }
 
-    /// True when a preset other than `from` already holds `name`, in any letter case.
     pub(super) fn rename_target_taken(&self, from: &str, name: &str) -> Result<bool, String> {
-        let presets_dir = self.store_dir.join("presets");
-        let source = preset_patch_file_path(&presets_dir, from)?;
-        let target = preset_patch_file_path(&presets_dir, name)?;
-        let held = [stored_entry(&target, true)?, stored_entry(&target, false)?];
-        Ok(held.into_iter().flatten().any(|path| path != source))
+        store_files::rename_target_taken(&self.presets_dir(), from, name)
     }
 
-    /// Saves the preset; `true` when it replaced a preset whose name differs only in case,
-    /// which names the same file on the desktop's case-insensitive store.
     pub(super) fn save_preset_payload(
         &self,
         name: &str,
         payload: &serde_json::Value,
     ) -> Result<bool, String> {
-        let presets_dir = self.store_dir.join("presets");
-        std::fs::create_dir_all(&presets_dir).map_err(|e| e.to_string())?;
-        let path = preset_patch_file_path(&presets_dir, name)?;
-        let case_variant = stored_entry(&path, false)?;
-        if let Some(case_variant) = &case_variant {
-            std::fs::rename(case_variant, &path).map_err(|e| e.to_string())?;
-        }
-        write_json_atomically(&path, payload)?;
-        Ok(case_variant.is_some())
+        store_files::save_preset(&self.presets_dir(), name, payload)
     }
 
-    /// Moves the stored preset `from` to `name`, so it keeps its music; `true` when it replaced
-    /// another preset whose name differs only in case.
     pub(super) fn rename_preset_payload(&self, from: &str, name: &str) -> Result<bool, String> {
-        let presets_dir = self.store_dir.join("presets");
-        let source = preset_patch_file_path(&presets_dir, from)?;
-        if stored_entry(&source, true)?.is_none() {
-            return Err(format!("Rename {from} failed: preset does not exist"));
-        }
-        let target = preset_patch_file_path(&presets_dir, name)?;
-        let case_variant = stored_entry(&target, false)?.filter(|variant| *variant != source);
-        if let Some(case_variant) = &case_variant {
-            std::fs::rename(case_variant, &target).map_err(|e| e.to_string())?;
-        }
-        store_files::rename_atomically(&source, &target).map_err(|e| e.to_string())?;
-        Ok(case_variant.is_some())
+        store_files::rename_preset(&self.presets_dir(), from, name)
     }
 
-    /// Deletes the preset. A name whose file a case-only rename took over is already gone, so
-    /// its delete succeeds without touching the renamed preset.
     pub(super) fn delete_preset_payload(&self, name: &str) -> Result<bool, String> {
-        let presets_dir = self.store_dir.join("presets");
-        let patch = preset_patch_file_path(&presets_dir, name)?;
-        if stored_entry(&patch, true)?.is_some() {
-            std::fs::remove_file(&patch).map_err(|e| e.to_string())?;
-            return Ok(true);
-        }
-        Ok(stored_entry(&patch, false)?.is_some())
+        store_files::delete_preset(&self.presets_dir(), name)
     }
 
     pub(super) fn load_default_result(
@@ -231,11 +174,11 @@ impl DesktopPlaybackHostAdapter {
     }
 
     pub(super) fn save_recovery_payload(&self, payload: &serde_json::Value) -> Result<(), String> {
-        write_json_atomically(&self.store_dir.join("recovery-save.patch.json"), payload)
+        write_json_atomically(&store_files::recovery_patch_path(&self.store_dir), payload)
     }
 
     fn load_default_payload(&self) -> Result<Result<Option<serde_json::Value>, String>, String> {
-        let path = self.store_dir.join("default.patch.json");
+        let path = default_patch_path(&self.store_dir);
         if !path.is_file() {
             return Ok(Ok(None));
         }
@@ -244,33 +187,6 @@ impl DesktopPlaybackHostAdapter {
             .map(Some)
             .map_err(|e| e.to_string()))
     }
-}
-
-/// The stored file named exactly like `path`, or, with `exact` false, one named like it in
-/// another case.
-fn stored_entry(path: &Path, exact: bool) -> Result<Option<PathBuf>, String> {
-    let (Some(dir), Some(name)) = (path.parent(), path.file_name().and_then(|n| n.to_str())) else {
-        return Ok(None);
-    };
-    if !dir.is_dir() {
-        return Ok(None);
-    }
-    for entry in std::fs::read_dir(dir).map_err(|e| e.to_string())? {
-        let entry = entry.map_err(|e| e.to_string())?;
-        let file_name = entry.file_name();
-        let Some(entry_name) = file_name.to_str() else {
-            continue;
-        };
-        let matches = if exact {
-            entry_name == name
-        } else {
-            entry_name != name && entry_name.to_lowercase() == name.to_lowercase()
-        };
-        if matches && entry.path().is_file() {
-            return Ok(Some(entry.path()));
-        }
-    }
-    Ok(None)
 }
 
 fn pending_patch_load_failure(operation: RuntimeOperation) -> RuntimeStoreResult {
