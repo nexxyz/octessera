@@ -234,7 +234,7 @@ fn an_aux_turn_updates_its_card_and_lights_it_instead_of_a_toast() {
         &mut runner,
         json!({ "type": "encoder_turn", "id": "aux2", "delta": 1 }),
     );
-    assert_eq!(toast(&runner), Some("B3 Mix: 40%"));
+    assert_eq!(toast(&runner), Some("B3 Delay Mix: 40%"));
 }
 
 fn cards_of(runner: &mut NativeRunner) -> [OledAuxCard; 3] {

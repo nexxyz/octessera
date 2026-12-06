@@ -66,7 +66,7 @@ impl NativeRunner {
     ) {
         for (index, slot) in slots.iter().enumerate() {
             let turn = slot.turn.as_ref().map(|turn| {
-                let target = Self::aux_turn_label_with_target(turn);
+                let target = self.aux_turn_target_label(turn);
                 match self.aux_gauge(&turn.key) {
                     Some(gauge) => format!("{target}: {}", gauge.value),
                     None => target,

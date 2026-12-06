@@ -15,7 +15,7 @@ impl NativeRunner {
             self.show_toast(format!("{head}: No binding"));
             return Ok(());
         };
-        let target = Self::aux_turn_label_with_target(&turn);
+        let target = self.aux_turn_target_label(&turn);
         let coarse = !(self.display.ui.fn_held || self.display.ui.combined_modifier_held);
         match self.turn_bound_key(&turn.key, &target, delta, coarse) {
             Ok(Some(_)) if self.shows_aux_view() => self.mark_aux_view_turn(index, shifted),
