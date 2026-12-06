@@ -22,6 +22,8 @@ flock 9
 # run applies, so the run goes round again when its inputs changed meanwhile.
 inputs() { stat -c '%n %i %y %s' "$dir/length" "$dir/wifi-off" 2>/dev/null || true; }
 seen=$(inputs)
+# Which pass of this run it is: a re-run keeps the PID and often the uptime too.
+pass=${OCTESSERA_SHOW_HOLD_PASS:-0}
 
 if [ -e "$dir/wifi-off" ]; then
     nmcli radio wifi off || true
@@ -29,8 +31,8 @@ else
     nmcli radio wifi on || true
 fi
 
-# Each tick gets its own unit name: a running tick cannot re-arm a timer under
-# the name of its own still-loaded service.
+# Each tick and each pass gets its own unit name: a running tick cannot re-arm a
+# timer under the name of its own still-loaded service.
 systemctl stop "$release-*.timer" >/dev/null 2>&1 || true
 systemctl reset-failed "$release-*" >/dev/null 2>&1 || true
 
@@ -52,11 +54,11 @@ left=$((length - elapsed))
 if [ "$left" -gt 0 ]; then
     rfkill block wlan || true
     next=$((left < step ? left : step))
-    systemd-run --quiet --unit="$release-$(cut -d. -f1 /proc/uptime)-$$" --on-active="$next" \
+    systemd-run --quiet --unit="$release-$(cut -d' ' -f1 /proc/uptime | tr -d .)-$$-$pass" --on-active="$next" \
         --timer-property=AccuracySec=1s /usr/local/sbin/octessera-show-hold-apply tick "$next" "$show"
 else
     rm -f "$dir/length" "$dir/elapsed"
     rfkill unblock wlan || true
 fi
 
-[ "$(inputs)" = "$seen" ] || exec sh "$0"
+[ "$(inputs)" = "$seen" ] || exec env OCTESSERA_SHOW_HOLD_PASS=$((pass + 1)) sh "$0"

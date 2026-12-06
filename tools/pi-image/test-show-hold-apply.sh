@@ -19,6 +19,14 @@ chmod +x "$work/bin/stub"
 for command in nmcli systemctl systemd-run rfkill flock; do
     cp "$work/bin/stub" "$work/bin/$command"
 done
+# The uptime stands still, as it does when both passes of a run fall in one tick of it.
+real_cut="$(command -v cut)"
+cat >"$work/bin/cut" <<EOF
+#!/bin/sh
+for last; do :; done
+if [ "\$last" = /proc/uptime ]; then echo 1000.00; else exec "$real_cut" "\$@"; fi
+EOF
+chmod +x "$work/bin/cut"
 export STUB_LOG="$work/log"
 script=""
 dir=""
@@ -99,8 +107,18 @@ check_board() {
 
     echo "rm -f '$dir/length'" >"$STUB_LOG.during-systemd-run"
     apply
-    expect "rfkill unblock wlan"
-    if [ -e "$dir/length" ]; then fail "End during a run left the show running"; fi
+    [ "$(grep rfkill "$STUB_LOG" | tail -n 1)" = "rfkill unblock wlan" ] ||
+        fail "End during a run left the radio blocked"
+
+    # A new length written while a run arms its timer: the second pass arms one too, under a
+    # name of its own, as the first pass's unit may still be loaded.
+    start_show 3600
+    echo "echo 7200 >'$dir/length'" >"$STUB_LOG.during-systemd-run"
+    apply
+    [ "$(grep -o -- '--unit=[^ ]*' "$STUB_LOG" | sort -u | wc -l)" = 2 ] ||
+        fail "the two passes did not arm two timers under two names"
+    rm "$dir/length"
+    apply
 }
 
 check_board "$root/tools/pi-image/stage4-octessera/files/root/usr/local/sbin/octessera-show-hold-apply" raspberry
