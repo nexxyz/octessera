@@ -1317,8 +1317,8 @@ is one of the keys under test.
 - Bindings are not removed when their target context changes. If a bound target is inactive, the
   input is ignored, a scoped `not active` toast is shown, and the binding stays for later.
 - Turn examples:
-  - FX param missing for the current slot type: `B1 S1 Time not active` (the slot by number, as
-    its current effect has no such row)
+  - FX param missing for the current slot type: `B1 S1 timeNote not active` (the slot by number,
+    as its current effect has no such row, and the raw key name, as the row is gone)
   - Instrument type changed away from the bound subtree: `I1 Filter cutoff not active`
   - Layer scan field while `scanMode` is not `scanning`: `L1 Scan Dir not active`
   - Behavior config param missing from the current behavior's `configMenu()`:
