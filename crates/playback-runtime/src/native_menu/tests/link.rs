@@ -371,4 +371,12 @@ pub(crate) fn link_binding_picker_mirrors_the_link_menu_with_every_row_shown() {
         labels_to("xy:x.layers.0.link.arp.octaveSpread")[1..],
         ["Arp", "Octaves"]
     );
+    assert_eq!(
+        labels_to("xy:x.layers.0.link.delayStamps.1.retriggerCount")[1..],
+        ["Delay Stamps", "Stamp 2  d0", "S2 Retrig"]
+    );
+    assert_eq!(
+        labels_to("xy:x.layers.0.link.delayStamps.3.delay")[1..],
+        ["Delay Stamps", "Stamp 4  d0", "S4 Delay"]
+    );
 }

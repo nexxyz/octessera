@@ -150,10 +150,10 @@ const EVENT_FIELDS: &[LinkField<NativeLinkEvent>] = &[
 ];
 
 const DELAY_STAMP_FIELDS: &[LinkField<DelayStamp>] = &[
-    saved_only("delay", Choice, |s, v| {
+    bindable("delay", Choice, |s, v| {
         set_wire(&mut s.delay, v, LinkDelay::from_wire_name)
     }),
-    saved_only("retriggerCount", Number, |s, v| {
+    bindable("retriggerCount", Number, |s, v| {
         apply_u8_value(&mut s.retrigger_count, v, MAX_RETRIGGER_COUNT)
     }),
 ];

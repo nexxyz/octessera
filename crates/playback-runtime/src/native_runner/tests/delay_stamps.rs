@@ -254,6 +254,34 @@ fn stamp_group_rows_show_their_values_after_an_edit() {
     assert_eq!(stamp_group_label(&runner, 1), "Stamp 2  d0 r3");
 }
 
+/// Every stamp's Delay and Retrig is a binding target, as other numeric Link rows are: an Aux,
+/// LFO, CC, Fader or X/Y slot bound to it moves the stamp and its group row follows.
+#[test]
+fn every_stamp_value_is_a_binding_target() {
+    use crate::native_runner::modulation::target::{classify_key, TargetValueKind};
+    for stamp in 0..4 {
+        let key = |field: &str| format!("layers.0.link.delayStamps.{stamp}.{field}");
+        let kind = |field: &str| classify_key(&key(field)).map(|(kind, ..)| kind);
+        assert_eq!(kind("delay"), Some(TargetValueKind::Enum), "stamp {stamp}");
+        assert_eq!(
+            kind("retriggerCount"),
+            Some(TargetValueKind::Numeric),
+            "stamp {stamp}"
+        );
+    }
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let mut deltas = std::collections::BTreeMap::new();
+    for (field, value) in [("retriggerCount", json!(3)), ("delay", json!("1/4"))] {
+        let key = format!("layers.0.link.delayStamps.1.{field}");
+        assert!(
+            runner.apply_param_binding_value(&key, value, &mut deltas),
+            "{field}"
+        );
+    }
+    assert_eq!(runner.layers[0].link.stamp_timing(2).retrigger_count, 3);
+    assert_eq!(stamp_group_label(&runner, 1), "Stamp 2  d1/4 r3");
+}
+
 /// A binding names the stamp it moves, so an Aux, LFO or CC row bound to stamp 1's Delay reads
 /// apart from one bound to stamp 2's.
 #[test]
