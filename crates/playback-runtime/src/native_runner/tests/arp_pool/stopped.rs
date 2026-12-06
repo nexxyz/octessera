@@ -180,6 +180,37 @@ fn pause_keeps_the_next_turn_on_its_grid() {
     assert_eq!(tick(&mut runner), [60]);
 }
 
+/// Resume keeps a held pool's next turn a Speed after the last paused one, in either Timing:
+/// paused a quarter Speed after a turn, the next falls three quarters of a Speed into the warped
+/// clock from where Pause left it, rather than at once or on the nearest step of the grid. Free
+/// goes on a Speed later; Synced takes its grid's next step.
+#[test]
+fn resume_plays_the_next_turn_a_speed_after_the_last_paused_one() {
+    for (timing, expected) in [
+        (ArpTiming::Synced, [6.5, 12.0]),
+        (ArpTiming::Free, [6.5, 12.5]),
+    ] {
+        let mut runner = keyboard_runner("keys");
+        runner.layers[0].link.arp.mode = ArpMode::Up;
+        runner.layers[0].link.arp.timing = timing;
+        play_key(&mut runner);
+        assert_eq!(down(&mut runner, 60), [60]);
+        internal_pulses(&mut runner, 2);
+        let start = Instant::now() + Duration::from_secs(1);
+        runner.display.transients.set_test_now(start);
+        play_key(&mut runner);
+        let last = runner.next_arp_deadline().unwrap();
+        runner.display.transients.set_test_now(last);
+        assert_eq!(tick(&mut runner), [60], "{timing:?}");
+        let step = sixteenth(&runner);
+        runner.display.transients.set_test_now(last + step / 4);
+        play_key(&mut runner);
+        assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
+        let resumed = turns(&mut runner, 12);
+        assert_eq!(times(&resumed), expected, "{timing:?}: {resumed:?}");
+    }
+}
+
 /// A key held from Stopped through Play keeps arpeggiating: Play puts its pool on the warped
 /// clock, Synced on the Speed's grid from the downbeat.
 #[test]

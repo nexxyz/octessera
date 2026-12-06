@@ -311,6 +311,8 @@ impl NativeRunner {
                     };
                 if was_playing && self.transport.transport == RuntimeTransportState::Paused {
                     self.drain_all_but_live_keys();
+                } else if !starting {
+                    self.resume_arp_clocks();
                 }
                 if starting {
                     return self.start_on_the_downbeat();

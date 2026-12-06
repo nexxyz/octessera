@@ -176,6 +176,28 @@ impl NativeRunner {
         }
     }
 
+    /// At Resume, puts every pool held through Pause back on the warped clock: its next turn
+    /// falls as far into the clock from where Pause left it as it was due at the patch's tempo,
+    /// as Pause put it the other way.
+    pub(super) fn resume_arp_clocks(&mut self) {
+        let Some(place) = self.arp_now() else {
+            return;
+        };
+        let now = self.display.transients.now();
+        let bpm = self.transport.bpm;
+        for (layer, pools) in self.link_arp.pools.iter_mut().enumerate() {
+            let arp = self.layers[layer].link.arp;
+            for pool in pools.iter_mut() {
+                if let Some(ArpTime::Stopped(next)) = pool.next {
+                    let turns = next.saturating_duration_since(now).as_secs_f64()
+                        / arp.speed.duration(bpm).as_secs_f64();
+                    let ahead = (turns * arp.speed.positions() as f64).round() as u64;
+                    pool.next = Some(ArpTime::At(place + ahead));
+                }
+            }
+        }
+    }
+
     /// Takes the layer's Retrig hits' keys whose presence ended by now out of their pools.
     pub(super) fn close_arp_windows(&mut self, layer_index: usize) {
         let Some(now) = self.arp_now() else {

@@ -55,6 +55,7 @@ impl NativeRunner {
             self.prime_layer_origins();
             return self.start_on_the_downbeat();
         }
+        self.resume_arp_clocks();
         self.messages_with_snapshot()
     }
 

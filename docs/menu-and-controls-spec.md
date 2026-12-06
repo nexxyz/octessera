@@ -1813,7 +1813,7 @@ Keys (instruments in either Note Mode):
   Off, its live keys and its Notes In keys) and plays them one turn at a time in Mode order every
   Arp Speed, Synced on the layer's warped clock or Free from the first key, at the patch's BPM
   while stopped or paused, a pool held through Pause playing its next turn when it was due
-  rather than at once. Keys joining or leaving keep the pattern's place; an empty pool starts
+  rather than at once, and through Resume a Speed after its last paused turn. Keys joining or leaving keep the pattern's place; an empty pool starts
   it again. A key that no Off reaches stays in the pool until Stop, a drain, a patch load, Reset
   Behavior of its layer or a Reset of its instrument, as a held note that no Off reaches sounds
   on; stamping a tile with another pad takes that tile's keys on the old pad out. An edit
