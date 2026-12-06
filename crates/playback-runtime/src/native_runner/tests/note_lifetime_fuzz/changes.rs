@@ -179,6 +179,20 @@ fn link_setting(
 }
 
 /// An X binding that moves the layer's Link `field` through `options` with each step's tiles.
+/// Binds or unbinds `layer`'s X slot `slot` as the binding picker does: the slot's held source
+/// goes with the binding it carried, so the value it held returns.
+pub(super) fn set_x_binding(
+    runner: &mut NativeRunner,
+    layer: usize,
+    slot: usize,
+    binding: Option<NativeParamBinding>,
+) {
+    use crate::native_runner::modulation::source::{ModulationAxis, ModulationSourceId};
+    let source = ModulationSourceId::layer_axis(layer, ModulationAxis::X, slot).unwrap();
+    runner.clear_runtime_source_input(source);
+    runner.layers[layer].param_mods.x[slot] = binding;
+}
+
 pub(super) fn x_binding(layer: usize, field: &str, options: Vec<String>) -> NativeParamBinding {
     NativeParamBinding {
         key: format!("layers.{layer}.link.{field}"),
@@ -372,7 +386,7 @@ impl Run {
             15 => {
                 let names = |all: &[&str]| all.iter().map(|name| (*name).to_string()).collect();
                 let arp_modes = ArpMode::ALL.map(ArpMode::wire_name);
-                runner.layers[layer].param_mods.x[0] = match rng.below(4) {
+                let binding = match rng.below(4) {
                     0 => Some(x_binding(
                         layer,
                         "pitch.root",
@@ -382,6 +396,7 @@ impl Run {
                     2 if pinned => Some(x_binding(layer, "scanLanes", names(&["poly", "mono"]))),
                     _ => None,
                 };
+                set_x_binding(runner, layer, 0, binding);
             }
             16 => bind(
                 runner,

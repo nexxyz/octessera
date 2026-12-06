@@ -3,7 +3,7 @@
 use super::super::*;
 use super::changes::{
     clear_stamps, menu_bool, menu_number, menu_pick, menu_pick_value, paint_stamp, place_layer,
-    x_binding, CHANGED,
+    set_x_binding, x_binding, CHANGED,
 };
 use super::setup::{instrument, pinned, random_note_stamp, LOOPER, PLAIN_SLOT, SEQUENCER};
 use super::{Run, STEP};
@@ -130,7 +130,7 @@ impl Run {
                     x_binding(layer, "arp.mode", names(&arp_modes))
                 };
                 let layer = if pinned(self.seed, 0) { 0 } else { layer };
-                self.runner.layers[layer].param_mods.x[0] = Some(binding);
+                set_x_binding(&mut self.runner, layer, 0, Some(binding));
             }
             25 => self.chord(&at),
             30 => {
@@ -225,7 +225,9 @@ impl Run {
         self.restore_offs(at);
         let runner = &mut self.runner;
         // No X binding moves its Root, which would drain the pool at each step.
-        runner.layers[2].param_mods.x = Default::default();
+        for slot in 0..2 {
+            set_x_binding(runner, 2, slot, None);
+        }
         place_layer(runner, 2, 3);
         menu_pick(runner, "layers.2.link.mapping.activate.action", 1);
         menu_pick(runner, "layers.2.link.mapping.stable.action", 0);

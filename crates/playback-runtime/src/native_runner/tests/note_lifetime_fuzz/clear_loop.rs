@@ -4,7 +4,7 @@
 use super::super::*;
 use super::changes::{
     clear_stamps, menu_bool, menu_pick, menu_pick_value, menu_shown, number_if_shown,
-    pick_value_if_shown, place_layer,
+    pick_value_if_shown, place_layer, set_x_binding,
 };
 use super::setup::LOOPER;
 use super::{Run, TILES};
@@ -118,7 +118,9 @@ impl Run {
                 }
             }
         }
-        runner.layers[LOOPER].param_mods.x = bindings;
+        for (slot, binding) in bindings.into_iter().enumerate() {
+            set_x_binding(runner, LOOPER, slot, binding);
+        }
         if let Some(mode) = mode.as_str() {
             self.press(at, LOOPER, action(&format!("setMode:{mode}")));
         }
@@ -130,23 +132,9 @@ impl Run {
     /// its release a plain Off, mapped by scale, with nothing that moves, drops or delays them.
     fn loop_on_the_sampler(&mut self, at: &str) {
         let runner = &mut self.runner;
-        runner.layers[LOOPER]
-            .param_mods
-            .x
-            .iter_mut()
-            .for_each(|x| *x = None);
-        // As unbinding does, the X sources go too, and the values they held return before the
-        // rows below are set.
         for slot in 0..2 {
-            let source = crate::native_runner::modulation::source::ModulationSourceId::layer_axis(
-                LOOPER,
-                crate::native_runner::modulation::source::ModulationAxis::X,
-                slot,
-            )
-            .unwrap();
-            runner.clear_runtime_source_input(source);
+            set_x_binding(runner, LOOPER, slot, None);
         }
-        runner.process_dirty_modulation_step(false).unwrap();
         menu_pick_value(runner, "instruments.2.type", "sampler");
         menu_pick_value(runner, "instruments.2.noteBehavior", "hold");
         if runner.instrument_muted(2) {
