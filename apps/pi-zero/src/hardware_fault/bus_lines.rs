@@ -1,3 +1,4 @@
+use std::io::Write;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -33,7 +34,9 @@ fn level(high: bool) -> &'static str {
 
 fn append(path: &Path, line: &str) -> std::io::Result<()> {
     let existing = std::fs::read_to_string(path).unwrap_or_default();
-    std::fs::write(path, with_line(&existing, line))
+    store_files::write_atomically(path, |file| {
+        file.write_all(with_line(&existing, line).as_bytes())
+    })
 }
 
 fn with_line(existing: &str, line: &str) -> String {
@@ -64,6 +67,20 @@ mod tests {
             format!("line {}", RECORD_LINES + 2)
         );
         assert!(record.ends_with('\n'));
+    }
+
+    #[test]
+    fn append_adds_to_the_record_on_disk() {
+        let dir = std::env::temp_dir().join(format!("octessera-bus-lines-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = dir.join(RECORD_FILE);
+        append(&path, "1 SDA=low SCL=low Keys").unwrap();
+        append(&path, "2 SDA=high SCL=high Grid").unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap(),
+            "1 SDA=low SCL=low Keys\n2 SDA=high SCL=high Grid\n"
+        );
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
