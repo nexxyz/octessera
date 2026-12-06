@@ -26,8 +26,18 @@ fn set_wifi_enabled_at(path: &Path, enabled: bool) -> Result<(), String> {
     if enabled {
         remove_if_present(path)
     } else {
-        std::fs::write(path, "off\n").map_err(|error| error.to_string())
+        replace_file(path, "off\n")
     }
+}
+
+/// Writes `contents` to a temporary file beside `path` and renames it over `path`, so a reader
+/// sees the old file or the new one whole, never one emptied for the write; the rename still
+/// wakes the path unit watching `path`.
+fn replace_file(path: &Path, contents: &str) -> Result<(), String> {
+    let temporary = path.with_extension("tmp");
+    std::fs::write(&temporary, contents)
+        .and_then(|()| std::fs::rename(&temporary, path))
+        .map_err(|error| error.to_string())
 }
 
 fn remove_if_present(path: &Path) -> Result<(), String> {
@@ -41,8 +51,7 @@ fn set_hold_at(path: &Path, active: bool) -> Result<(), String> {
     if !active {
         return remove_if_present(path);
     }
-    std::fs::write(path, format!("{}\n", HOLD_DURATION.as_secs()))
-        .map_err(|error| error.to_string())
+    replace_file(path, &format!("{}\n", HOLD_DURATION.as_secs()))
 }
 
 #[cfg(test)]
@@ -60,6 +69,30 @@ mod tests {
         set_hold_at(&path, false).unwrap();
         assert!(!path.exists());
         set_hold_at(&path, false).unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// A Start replaces the show file whole, so the apply script, reading it at any moment,
+    /// sees the old length or the new one, never a file emptied for the write: the old file
+    /// keeps its contents and no temporary file is left behind.
+    #[test]
+    fn hold_replaces_the_show_file_whole() {
+        let dir =
+            std::env::temp_dir().join(format!("octessera-show-hold-swap-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (path, old) = (dir.join("length"), dir.join("old"));
+        std::fs::write(&old, "3600\n").unwrap();
+        std::fs::hard_link(&old, &path).unwrap();
+
+        set_hold_at(&path, true).unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "172800\n");
+        assert_eq!(std::fs::read_to_string(&old).unwrap(), "3600\n");
+        let mut names = std::fs::read_dir(&dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name())
+            .collect::<Vec<_>>();
+        names.sort();
+        assert_eq!(names, ["length", "old"]);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
