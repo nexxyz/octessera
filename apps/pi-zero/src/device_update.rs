@@ -17,7 +17,7 @@ use raspberry_update_command::update_command;
 
 const MAX_UPDATE_OUTPUT_CHARS: usize = 512;
 
-const UPDATE_NO_ANSWER_MESSAGE: &str = "No answer yet, the update may still finish";
+const APPLY_NO_ANSWER_MESSAGE: &str = "No answer yet, the update may still finish";
 
 pub(super) trait UpdateExecutor: Send + Sync {
     fn output(&self, command: &mut Command) -> io::Result<Output>;
@@ -35,7 +35,11 @@ pub(super) fn run(action: &str, executor: &dyn UpdateExecutor) -> RuntimeStoreRe
         Err(error) if error.kind() == io::ErrorKind::TimedOut => {
             RuntimeStoreResult::DeviceUpdateStatus {
                 ok: false,
-                message: UPDATE_NO_ANSWER_MESSAGE.into(),
+                message: if action == "apply" {
+                    APPLY_NO_ANSWER_MESSAGE.into()
+                } else {
+                    format!("No answer yet for update {action}")
+                },
             }
         }
         Err(error) => RuntimeStoreResult::DeviceUpdateStatus {
@@ -103,7 +107,21 @@ mod tests {
         assert!(matches!(
             run("apply", &TimedOutExecutor),
             RuntimeStoreResult::DeviceUpdateStatus { ok: false, message }
-                if message == UPDATE_NO_ANSWER_MESSAGE
+                if message == APPLY_NO_ANSWER_MESSAGE
+        ));
+    }
+
+    #[test]
+    fn a_check_or_rollback_with_no_answer_promises_no_update() {
+        assert!(matches!(
+            run("check", &TimedOutExecutor),
+            RuntimeStoreResult::DeviceUpdateStatus { ok: false, message }
+                if message == "No answer yet for update check"
+        ));
+        assert!(matches!(
+            run("rollback", &TimedOutExecutor),
+            RuntimeStoreResult::DeviceUpdateStatus { ok: false, message }
+                if message == "No answer yet for update rollback"
         ));
     }
 
