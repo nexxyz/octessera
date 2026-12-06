@@ -1,12 +1,11 @@
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-pub const PRE_RESET_DELAY_MS: u64 = 250;
-pub const RESET_HIGH_MS: u64 = 100;
-pub const RESET_LOW_MS: u64 = 100;
-pub const RESET_SETTLE_MS: u64 = 250;
-pub const POST_DISPLAY_ON_MS: u64 = 100;
-pub const SPI_SPEED_HZ: u64 = 16_000_000;
+use crate::oled_ssd1351::panel::{
+    POST_DISPLAY_ON_MS, PRE_RESET_DELAY_MS, RESET_HIGH_MS, RESET_LOW_MS, RESET_SETTLE_MS,
+    SPI_SPEED_HZ,
+};
+
 pub const OLED_FRAME_BYTES: usize = 128 * 128 * 2;
 pub const DISPLAY_OFF_SPI_BYTES: usize = 1;
 pub const FRAME_WRITE_SPI_OVERHEAD_BYTES: usize = 7;
@@ -83,6 +82,8 @@ mod tests {
         can_admit_sleep, fallback_cleanup_minimum, fallback_cleanup_spi_bytes,
         normal_operation_minimum, normal_operation_spi_bytes, CLEANUP_BUDGET,
         DISPLAY_OFF_SPI_BYTES, FRAME_WRITE_SPI_OVERHEAD_BYTES, OLED_FRAME_BYTES, OPERATION_BUDGET,
+    };
+    use crate::oled_ssd1351::panel::{
         POST_DISPLAY_ON_MS, PRE_RESET_DELAY_MS, RESET_HIGH_MS, RESET_LOW_MS, RESET_SETTLE_MS,
     };
     use std::time::{Duration, Instant};

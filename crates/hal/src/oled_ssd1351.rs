@@ -3,6 +3,7 @@
 
 #[cfg(all(feature = "orange-pi-zero-2w", target_os = "linux"))]
 mod orange;
+pub mod panel;
 #[cfg(feature = "raspberry-pi-zero-2w")]
 mod raspberry;
 #[cfg(any(

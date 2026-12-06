@@ -8,6 +8,7 @@ pub const I2C_BUS: u8 = RPI_ZERO_2W.i2c_bus;
 pub const I2C_PATH: &str = RPI_ZERO_2W.i2c_path;
 
 pub const SPI_BUS: &str = RPI_ZERO_2W.spi_bus;
+pub const OLED_SPI_CHUNK_BYTES: usize = RPI_ZERO_2W.oled_spi_chunk_bytes;
 pub const OLED_CS: u8 = RPI_ZERO_2W.oled_cs;
 pub const OLED_DC: u8 = RPI_ZERO_2W.oled_dc;
 pub const OLED_RST: u8 = RPI_ZERO_2W.oled_rst;

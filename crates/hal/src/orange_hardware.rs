@@ -18,38 +18,13 @@ use std::time::Duration;
 
 #[cfg(target_os = "linux")]
 const OLED_FRAME_BYTES: usize = timing::OLED_FRAME_BYTES;
-#[cfg(any(test, target_os = "linux"))]
-const FRAME_CHUNK_BYTES: usize = 1024;
-
-#[cfg(any(test, target_os = "linux"))]
-const INIT_COMMANDS: [(u8, &[u8]); 21] = [
-    (0xFD, &[0x12]),
-    (0xFD, &[0xB1]),
-    (0xAE, &[]),
-    (0xB3, &[0xF1]),
-    (0xCA, &[0x7F]),
-    (0xA0, &[0x74]),
-    (0x15, &[0x00, 0x7F]),
-    (0x75, &[0x00, 0x7F]),
-    (0xA1, &[0x00]),
-    (0xA2, &[0x00]),
-    (0xB5, &[0x00]),
-    (0xAB, &[0x01]),
-    (0xB1, &[0x32]),
-    (0xBB, &[0x17]),
-    (0xBE, &[0x05]),
-    (0xA6, &[]),
-    (0xC1, &[0xC8, 0x80, 0xC8]),
-    (0xC7, &[0x0F]),
-    (0xB4, &[0xA0, 0xB5, 0x55]),
-    (0xB6, &[0x01]),
-    (0xAF, &[]),
-];
-
-pub use crate::orange_timing as timing;
-pub use crate::orange_timing::{
-    POST_DISPLAY_ON_MS, PRE_RESET_DELAY_MS, RESET_HIGH_MS, RESET_LOW_MS, RESET_SETTLE_MS,
+#[cfg(target_os = "linux")]
+use crate::oled_ssd1351::panel::{
+    CMD_DISPLAY_OFF, CMD_DISPLAY_ON, CMD_MASTER_CONTRAST, CMD_NORMAL_DISPLAY, CMD_SET_COLUMN_ADDR,
+    CMD_SET_ROW_ADDR, CMD_WRITE_RAM, FULL_RANGE, INIT_COMMANDS, POST_DISPLAY_ON_MS,
+    PRE_RESET_DELAY_MS, RESET_HIGH_MS, RESET_LOW_MS, RESET_SETTLE_MS, SPI_SPEED_HZ,
 };
+pub use crate::orange_timing as timing;
 
 #[cfg(target_os = "linux")]
 pub struct OrangeOledTransport {
@@ -118,8 +93,8 @@ impl OrangeOledTransport {
 
     pub fn display_on(&mut self) -> Result<(), String> {
         let deadline = timing::operation_deadline();
-        self.write_command_until(0xA6, &[], deadline)?;
-        self.write_command_until(0xAF, &[], deadline)
+        self.write_command_until(CMD_NORMAL_DISPLAY, &[], deadline)?;
+        self.write_command_until(CMD_DISPLAY_ON, &[], deadline)
     }
 
     /// Writes the RAM bytes of physical columns `columns[0]..=columns[1]`, every row.
@@ -128,11 +103,15 @@ impl OrangeOledTransport {
     }
 
     pub fn set_master_contrast(&mut self, step: u8) -> Result<(), String> {
-        self.write_command_until(0xC7, &[step.min(0x0F)], timing::operation_deadline())
+        self.write_command_until(
+            CMD_MASTER_CONTRAST,
+            &[step.min(0x0F)],
+            timing::operation_deadline(),
+        )
     }
 
     pub fn display_off_until(&mut self, deadline: std::time::Instant) -> Result<(), String> {
-        self.write_command_until(0xAE, &[], deadline)
+        self.write_command_until(CMD_DISPLAY_OFF, &[], deadline)
     }
 
     pub fn write_frame_until(
@@ -140,7 +119,7 @@ impl OrangeOledTransport {
         frame: &[u8],
         deadline: std::time::Instant,
     ) -> Result<(), String> {
-        self.write_window_until([0x00, 0x7F], frame, deadline)
+        self.write_window_until(FULL_RANGE, frame, deadline)
     }
 
     fn write_window_until(
@@ -149,19 +128,19 @@ impl OrangeOledTransport {
         frame: &[u8],
         deadline: std::time::Instant,
     ) -> Result<(), String> {
-        self.write_command_until(0x15, &columns, deadline)?;
-        self.write_command_until(0x75, &[0x00, 0x7F], deadline)?;
+        self.write_command_until(CMD_SET_COLUMN_ADDR, &columns, deadline)?;
+        self.write_command_until(CMD_SET_ROW_ADDR, &FULL_RANGE, deadline)?;
         check_deadline(deadline)?;
         self.set_dc(false)?;
         self.spi
-            .write_all(&[0x5C])
+            .write_all(&[CMD_WRITE_RAM])
             .map_err(|error| format!("RAM write command failed: {error}"))?;
         check_deadline(deadline)?;
         self.set_dc(true)?;
-        for range in frame_chunk_ranges(frame.len()) {
+        for chunk in frame.chunks(ORANGE_PI_ZERO_2W_DEVICES.oled_spi_chunk_bytes) {
             check_deadline(deadline)?;
             self.spi
-                .write_all(&frame[range])
+                .write_all(chunk)
                 .map_err(|error| format!("OLED frame chunk write failed: {error}"))?;
         }
         check_deadline(deadline)?;
@@ -254,14 +233,6 @@ impl OrangeOledTransport {
         }
         timing::sleep_within_budget(deadline, Duration::from_millis(POST_DISPLAY_ON_MS))
     }
-}
-
-#[cfg(any(test, target_os = "linux"))]
-fn frame_chunk_ranges(total_bytes: usize) -> Vec<std::ops::Range<usize>> {
-    (0..total_bytes)
-        .step_by(FRAME_CHUNK_BYTES)
-        .map(|start| start..(start + FRAME_CHUNK_BYTES).min(total_bytes))
-        .collect()
 }
 
 #[cfg(target_os = "linux")]
@@ -371,7 +342,7 @@ fn open_spi(path: &str) -> Result<spidev::Spidev, String> {
     let mut spi = Spidev::open(path).map_err(|error| format!("SPI open failed: {error}"))?;
     let options = SpidevOptions::new()
         .bits_per_word(8)
-        .max_speed_hz(timing::SPI_SPEED_HZ as u32)
+        .max_speed_hz(SPI_SPEED_HZ)
         .mode(SpiModeFlags::SPI_MODE_0)
         .build();
     spi.configure(&options)

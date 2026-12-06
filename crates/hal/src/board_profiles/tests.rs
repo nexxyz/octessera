@@ -1,4 +1,7 @@
-use super::{ORANGE_PI_ZERO_2W_ID, RASPBERRY_PI_ZERO_2W, RASPBERRY_PI_ZERO_2W_ID, RPI_ZERO_2W};
+use super::{
+    ORANGE_PI_ZERO_2W_DEVICES, ORANGE_PI_ZERO_2W_ID, RASPBERRY_PI_ZERO_2W, RASPBERRY_PI_ZERO_2W_ID,
+    RPI_ZERO_2W,
+};
 use crate::pinmap;
 
 #[test]
@@ -6,6 +9,10 @@ fn rpi_profile_matches_legacy_pinmap_constants() {
     assert_eq!(pinmap::I2C_BUS, RPI_ZERO_2W.i2c_bus);
     assert_eq!(pinmap::I2C_PATH, RPI_ZERO_2W.i2c_path);
     assert_eq!(pinmap::SPI_BUS, RPI_ZERO_2W.spi_bus);
+    assert_eq!(
+        pinmap::OLED_SPI_CHUNK_BYTES,
+        RPI_ZERO_2W.oled_spi_chunk_bytes
+    );
     assert_eq!(pinmap::OLED_CS, RPI_ZERO_2W.oled_cs);
     assert_eq!(pinmap::OLED_DC, RPI_ZERO_2W.oled_dc);
     assert_eq!(pinmap::OLED_RST, RPI_ZERO_2W.oled_rst);
@@ -18,6 +25,13 @@ fn rpi_profile_matches_legacy_pinmap_constants() {
     assert_eq!(pinmap::NEOKEY_ADDR, RPI_ZERO_2W.neokey_addr);
     assert_eq!(pinmap::SEESAW_INT, RPI_ZERO_2W.seesaw_int);
     assert_eq!(pinmap::TRELLIS_ADDRS, RPI_ZERO_2W.trellis_addrs);
+}
+
+#[test]
+fn each_board_writes_its_oled_in_its_own_spi_chunks() {
+    assert_eq!(RASPBERRY_PI_ZERO_2W.spi_bus, "/dev/spidev0.0");
+    assert_eq!(RASPBERRY_PI_ZERO_2W.oled_spi_chunk_bytes, 4096);
+    assert_eq!(ORANGE_PI_ZERO_2W_DEVICES.oled_spi_chunk_bytes, 1024);
 }
 
 #[test]

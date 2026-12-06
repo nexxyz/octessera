@@ -1,32 +1,16 @@
+use super::panel::{
+    CMD_DISPLAY_OFF, CMD_DISPLAY_ON, CMD_MASTER_CONTRAST, CMD_NORMAL_DISPLAY, CMD_SET_COLUMN_ADDR,
+    CMD_SET_ROW_ADDR, CMD_WRITE_RAM, FULL_RANGE, INIT_COMMANDS, POST_DISPLAY_ON_MS,
+    PRE_RESET_DELAY_MS, RESET_HIGH_MS, RESET_LOW_MS, RESET_SETTLE_MS, SPI_SPEED_HZ,
+};
 use super::{rotated_row_window, FRAME_BYTES, HEIGHT};
+use crate::pinmap::{OLED_DC, OLED_RST, OLED_SPI_CHUNK_BYTES, SPI_BUS};
 use rppal::gpio::{Gpio, OutputPin};
 use spidev::Spidev;
 use std::io::Write;
 use std::ops::Range;
-
-/// SSD1351 commands
-const CMD_SET_COLUMN_ADDR: u8 = 0x15;
-const CMD_SET_ROW_ADDR: u8 = 0x75;
-const CMD_WRITE_RAM: u8 = 0x5C;
-const CMD_DISPLAY_ON: u8 = 0xAF;
-const CMD_DISPLAY_OFF: u8 = 0xAE;
-const CMD_NORMAL_DISPLAY: u8 = 0xA6;
-const CMD_SET_REMAP: u8 = 0xA0;
-const CMD_SET_START_LINE: u8 = 0xA1;
-const CMD_SET_DISPLAY_OFFSET: u8 = 0xA2;
-const CMD_SET_GPIO: u8 = 0xB5;
-const CMD_FUNCTION_SELECTION: u8 = 0xAB;
-const CMD_SET_PRECHARGE1: u8 = 0xB1;
-const CMD_SET_CLOCK_DIV: u8 = 0xB3;
-const CMD_SET_VSL: u8 = 0xB4;
-const CMD_SET_PRECHARGE2: u8 = 0xB6;
-const CMD_SET_PRECHARGE_VOLTAGE: u8 = 0xBB;
-const CMD_SET_VCOMH: u8 = 0xBE;
-const CMD_SET_CONTRAST: u8 = 0xC1;
-const CMD_MASTER_CONTRAST: u8 = 0xC7;
-const CMD_SET_MUX_RATIO: u8 = 0xCA;
-const CMD_SET_COMMAND_LOCK: u8 = 0xFD;
-const SPI_CHUNK_BYTES: usize = 4096;
+use std::thread::sleep;
+use std::time::Duration;
 
 /// OLED display driver
 pub struct OledSsd1351 {
@@ -53,65 +37,39 @@ impl OledSsd1351 {
     fn open(preserve_existing: bool) -> Result<Self, String> {
         let startup_plan = crate::oled_startup_plan::OledStartupPlan::new(preserve_existing);
         // Open SPI device
-        let mut spi =
-            Spidev::open("/dev/spidev0.0").map_err(|e| format!("SPI open failed: {}", e))?;
+        let mut spi = Spidev::open(SPI_BUS).map_err(|e| format!("SPI open failed: {}", e))?;
 
-        // Configure SPI: mode 0, 8-bit, 16MHz for the Adafruit SSD1351 breakout.
+        // Configure SPI: mode 0, 8-bit.
         let mut config = spidev::SpidevOptions::new();
         config.mode(spidev::SpiModeFlags::SPI_MODE_0);
-        config.max_speed_hz(16_000_000);
+        config.max_speed_hz(SPI_SPEED_HZ);
         config.bits_per_word(8);
         spi.configure(&config)
             .map_err(|e| format!("SPI configure failed: {}", e))?;
 
         // Get GPIO handles
         let gpio = Gpio::new().map_err(|e| e.to_string())?;
-        let mut dc = gpio
-            .get(crate::pinmap::OLED_DC)
-            .map_err(|e| e.to_string())?
-            .into_output();
+        let mut dc = gpio.get(OLED_DC).map_err(|e| e.to_string())?.into_output();
         let mut rst = gpio
-            .get(crate::pinmap::OLED_RST)
+            .get(OLED_RST)
             .map_err(|e| e.to_string())?
             .into_output_high();
 
         if !startup_plan.operations().is_empty() {
-            std::thread::sleep(std::time::Duration::from_millis(250));
+            sleep(Duration::from_millis(PRE_RESET_DELAY_MS));
 
             // Hardware reset pulse
             rst.set_high();
-            std::thread::sleep(std::time::Duration::from_millis(100));
+            sleep(Duration::from_millis(RESET_HIGH_MS));
             rst.set_low();
-            std::thread::sleep(std::time::Duration::from_millis(100));
+            sleep(Duration::from_millis(RESET_LOW_MS));
             rst.set_high();
-            std::thread::sleep(std::time::Duration::from_millis(250));
+            sleep(Duration::from_millis(RESET_SETTLE_MS));
 
-            // Init sequence for SSD1351 / Adafruit 1431.
-            Self::write_command(&mut spi, &mut dc, CMD_SET_COMMAND_LOCK, &[0x12])?;
-            Self::write_command(&mut spi, &mut dc, CMD_SET_COMMAND_LOCK, &[0xB1])?;
-            Self::write_command(&mut spi, &mut dc, CMD_DISPLAY_OFF, &[])?;
-            Self::write_command(&mut spi, &mut dc, CMD_SET_CLOCK_DIV, &[0xF1])?;
-
-            Self::write_command(&mut spi, &mut dc, CMD_SET_MUX_RATIO, &[0x7F])?;
-            Self::write_command(&mut spi, &mut dc, CMD_SET_REMAP, &[0x74])?;
-            Self::write_command(&mut spi, &mut dc, CMD_SET_COLUMN_ADDR, &[0x00, 0x7F])?;
-            Self::write_command(&mut spi, &mut dc, CMD_SET_ROW_ADDR, &[0x00, 0x7F])?;
-            Self::write_command(&mut spi, &mut dc, CMD_SET_START_LINE, &[0x00])?;
-            Self::write_command(&mut spi, &mut dc, CMD_SET_DISPLAY_OFFSET, &[0x00])?;
-
-            Self::write_command(&mut spi, &mut dc, CMD_SET_GPIO, &[0x00])?;
-            Self::write_command(&mut spi, &mut dc, CMD_FUNCTION_SELECTION, &[0x01])?;
-            Self::write_command(&mut spi, &mut dc, CMD_SET_PRECHARGE1, &[0x32])?;
-            Self::write_command(&mut spi, &mut dc, CMD_SET_PRECHARGE_VOLTAGE, &[0x17])?;
-            Self::write_command(&mut spi, &mut dc, CMD_SET_VCOMH, &[0x05])?;
-            Self::write_command(&mut spi, &mut dc, CMD_NORMAL_DISPLAY, &[])?;
-            Self::write_command(&mut spi, &mut dc, CMD_SET_CONTRAST, &[0xC8, 0x80, 0xC8])?;
-            Self::write_command(&mut spi, &mut dc, CMD_MASTER_CONTRAST, &[0x0F])?;
-            Self::write_command(&mut spi, &mut dc, CMD_SET_VSL, &[0xA0, 0xB5, 0x55])?;
-            Self::write_command(&mut spi, &mut dc, CMD_SET_PRECHARGE2, &[0x01])?;
-
-            Self::write_command(&mut spi, &mut dc, CMD_DISPLAY_ON, &[])?;
-            std::thread::sleep(std::time::Duration::from_millis(100));
+            for (command, data) in INIT_COMMANDS {
+                Self::write_command(&mut spi, &mut dc, command, data)?;
+            }
+            sleep(Duration::from_millis(POST_DISPLAY_ON_MS));
         }
 
         Ok(Self {
@@ -152,7 +110,7 @@ impl OledSsd1351 {
     pub fn write_rows(&mut self, pixels: &[u8], rows: Range<usize>) -> Result<(), String> {
         let columns = rotated_row_window(pixels, rows, &mut self.window)?;
         Self::write_command(&mut self.spi, &mut self.dc, CMD_SET_COLUMN_ADDR, &columns)?;
-        Self::write_command(&mut self.spi, &mut self.dc, CMD_SET_ROW_ADDR, &[0x00, 0x7F])?;
+        Self::write_command(&mut self.spi, &mut self.dc, CMD_SET_ROW_ADDR, &FULL_RANGE)?;
         Self::write_command(&mut self.spi, &mut self.dc, CMD_WRITE_RAM, &[])?;
         self.dc.set_high();
         write_all_chunked(&mut self.spi, &self.window)
@@ -180,7 +138,7 @@ impl OledSsd1351 {
 }
 
 fn write_all_chunked(spi: &mut Spidev, data: &[u8]) -> std::io::Result<()> {
-    for chunk in data.chunks(SPI_CHUNK_BYTES) {
+    for chunk in data.chunks(OLED_SPI_CHUNK_BYTES) {
         spi.write_all(chunk)?;
     }
     Ok(())
