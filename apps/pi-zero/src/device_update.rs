@@ -17,6 +17,8 @@ use raspberry_update_command::update_command;
 
 const MAX_UPDATE_OUTPUT_CHARS: usize = 512;
 
+const UPDATE_NO_ANSWER_MESSAGE: &str = "No answer yet, the update may still finish";
+
 pub(super) trait UpdateExecutor: Send + Sync {
     fn output(&self, command: &mut Command) -> io::Result<Output>;
 }
@@ -30,6 +32,12 @@ pub(super) fn run(action: &str, executor: &dyn UpdateExecutor) -> RuntimeStoreRe
             &output.stderr,
             &output.stdout,
         ),
+        Err(error) if error.kind() == io::ErrorKind::TimedOut => {
+            RuntimeStoreResult::DeviceUpdateStatus {
+                ok: false,
+                message: UPDATE_NO_ANSWER_MESSAGE.into(),
+            }
+        }
         Err(error) => RuntimeStoreResult::DeviceUpdateStatus {
             ok: false,
             message: fallback_message(action, false, &format!("Update {action} failed: {error}")),
@@ -81,6 +89,23 @@ fn bounded_sanitized_text(output: &[u8]) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    struct TimedOutExecutor;
+
+    impl UpdateExecutor for TimedOutExecutor {
+        fn output(&self, _command: &mut Command) -> io::Result<Output> {
+            Err(io::Error::new(io::ErrorKind::TimedOut, "no answer"))
+        }
+    }
+
+    #[test]
+    fn an_update_with_no_answer_says_it_may_still_finish() {
+        assert!(matches!(
+            run("apply", &TimedOutExecutor),
+            RuntimeStoreResult::DeviceUpdateStatus { ok: false, message }
+                if message == UPDATE_NO_ANSWER_MESSAGE
+        ));
+    }
 
     #[test]
     fn failed_update_prefers_sanitized_bounded_stderr() {
