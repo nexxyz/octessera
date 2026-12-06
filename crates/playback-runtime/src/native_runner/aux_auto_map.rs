@@ -1,5 +1,4 @@
 use super::*;
-use crate::native_menu::format_values::fx_type_label;
 use crate::native_menu::PlatformAction;
 use crate::oled_frame::OledAuxCap;
 
@@ -151,7 +150,7 @@ impl NativeRunner {
     }
 
     /// A turn target's label as its toast and the mappings popup name it: with what it belongs to
-    /// and, in an FX slot, the slot's effect (`B1 Reverb Mix`), or its number while it holds none.
+    /// and, in an FX slot, the slot's short name (`B1 Rvb Mix`, `B1 S2 Type`).
     pub(super) fn aux_turn_target_label(&self, turn: &ResolvedAuxTurn) -> String {
         let label = match self.aux_fx_slot_name(&turn.key) {
             Some(slot) if !turn.label.is_empty() => format!("{slot} {}", turn.label),
@@ -169,25 +168,6 @@ impl NativeRunner {
             key: key.into(),
             label: self.aux_binding_key_label(key),
         })
-    }
-
-    /// The bus or master FX slot a key sits in, by its effect as its page is named (`Delay`,
-    /// `Delay 2` beside another delay), or `Slot 2` while it holds no effect.
-    fn aux_fx_slot_name(&self, key: &str) -> Option<String> {
-        if !key.starts_with("mixer.") || !key.contains(".slot") {
-            return None;
-        }
-        let chain = self.menu.item_chain_for_key(key)?;
-        let (slot, effect) = chain.iter().find_map(|item| {
-            item.label
-                .split_once(": ")
-                .filter(|(slot, _)| slot.starts_with("Slot "))
-        })?;
-        if effect == fx_type_label("none") {
-            return Some(slot.into());
-        }
-        let path = self.aux_compact_path(key)?;
-        path.split_once('/').map(|(_, page)| page.into())
     }
 
     /// A click's label with the layer it acts on: an auto-mapped behavior action names the active
@@ -412,6 +392,7 @@ fn a_turn_target_names_the_instrument_bus_layer_or_master_chain_it_belongs_to() 
 }
 
 mod fx_layouts;
+mod fx_slot_name;
 mod instrument_layouts;
 mod layouts;
 mod overlay;

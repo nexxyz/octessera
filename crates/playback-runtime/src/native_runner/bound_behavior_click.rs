@@ -48,8 +48,10 @@ impl NativeRunner {
         head: Option<&str>,
         label: &str,
     ) -> Result<Vec<RunnerMessage>, String> {
-        let headed =
-            |text: String| head.map_or_else(|| text.clone(), |head| format!("{head}: {text}"));
+        let headed = |text: String| match head {
+            Some(head) => format!("{head}: {text}"),
+            None => text,
+        };
         if !self.bound_action_active(&action) {
             self.show_toast(headed(format!("{label} not active")));
             return self.messages_with_snapshot();

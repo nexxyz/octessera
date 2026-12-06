@@ -1,5 +1,16 @@
 use crate::native_menu::format_values::format_display_value;
 
+#[test]
+fn every_fx_type_has_a_short_name_of_at_most_four_characters() {
+    use crate::native_menu::format_values::fx_type_short_label;
+    use crate::native_menu::options::{FX_BUS_SLOT_OPTIONS, GLOBAL_FX_SLOT_OPTIONS};
+    for fx_type in FX_BUS_SLOT_OPTIONS.iter().chain(GLOBAL_FX_SLOT_OPTIONS) {
+        let short = fx_type_short_label(fx_type);
+        assert_eq!(short.is_empty(), *fx_type == "none", "{fx_type}");
+        assert!(short.chars().count() <= 4, "{fx_type}: {short}");
+    }
+}
+
 fn shown(key: &str, raw: &str) -> String {
     format_display_value(Some(key), raw)
 }

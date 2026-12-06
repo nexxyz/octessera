@@ -292,6 +292,30 @@ pub(crate) fn fx_type_label(slot_type: &str) -> &'static str {
     }
 }
 
+/// An FX type's short name for an Aux target's label, so it fits the toast: `B1 Rvb Mix`.
+pub(crate) fn fx_type_short_label(slot_type: &str) -> &'static str {
+    match slot_type {
+        "delay" => "Dly",
+        "duck" => "Duck",
+        "reverb" => "Rvb",
+        "tremolo" => "Trem",
+        "saturator" => "Sat",
+        "distortion" => "Dist",
+        "bitcrusher" => "Crsh",
+        "vibrato" => "Vib",
+        "chorus" => "Cho",
+        "flanger" => "Flg",
+        "filter_lfo" => "FLfo",
+        "wah" => "Wah",
+        "auto_pan" => "APan",
+        "glitch" => "Glch",
+        "compressor" => "Cmp",
+        "eq" => "EQ",
+        "vinyl" => "Vnl",
+        _ => "",
+    }
+}
+
 pub(super) fn compact_route_value(value: &str) -> String {
     value
         .strip_prefix("fx_bus_")

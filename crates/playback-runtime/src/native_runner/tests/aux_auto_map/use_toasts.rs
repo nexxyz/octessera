@@ -43,7 +43,7 @@ fn an_aux_turn_toast_names_its_target_and_value_not_the_encoder() {
     assert_ne!(bus_mix_value(&runner), before);
     assert_eq!(
         toast(&runner),
-        format!("B1 Reverb Mix: {}", bus_mix_value(&runner))
+        format!("B1 Rvb Mix: {}", bus_mix_value(&runner))
     );
 }
 
@@ -57,7 +57,7 @@ fn a_shifted_aux_turn_toast_names_its_target_without_the_bank() {
     );
     assert_eq!(
         toast(&runner),
-        format!("B1 Reverb Mix: {}", bus_mix_value(&runner))
+        format!("B1 Rvb Mix: {}", bus_mix_value(&runner))
     );
 }
 
@@ -80,39 +80,116 @@ fn binding_an_aux_turn_toasts_the_encoder_and_its_full_target() {
         &mut runner,
         json!({ "type": "encoder_press", "id": "aux2" }),
     );
-    assert_eq!(toast(&runner), "Trn-2: Bound B1 Reverb Mix");
+    assert_eq!(toast(&runner), "Trn-2: Bound B1 Rvb Mix");
 }
 
 #[test]
-fn an_fx_target_names_its_slot_by_effect_or_by_number_while_empty() {
-    let runner = board_runner();
+fn an_fx_target_names_its_slot_by_short_effect_or_by_number() {
+    let mut runner = board_runner();
     for (key, label) in [
-        ("mixer.buses.0.slot1.params.mixPct", "B1 Delay Mix"),
-        ("mixer.buses.2.slot1.params.mixPct", "B3 Delay Mix"),
-        ("mixer.buses.3.slot2.type", "B4 Slot 2 Type"),
+        ("mixer.buses.0.slot1.params.mixPct", "B1 Dly Mix"),
+        ("mixer.buses.2.slot1.params.mixPct", "B3 Dly Mix"),
+        ("mixer.buses.0.slot1.params.timeMs", "B1 Dly Time"),
+        ("mixer.buses.3.slot2.type", "B4 S2 Type"),
+        ("mixer.buses.0.slot2.type", "B1 S2 Type"),
         ("instruments.0.synth.filter.cutoffHz", "I1 Cutoff"),
     ] {
         assert_eq!(runner.aux_key_label_with_target(key), label, "{key}");
     }
+    runner.fx_buses[3].slots[0].fx_type = "delay".into();
+    runner.fx_buses[3].slots[2].fx_type = "delay".into();
+    runner.global_fx_slots[0] = "compressor".into();
+    for (key, name) in [
+        ("mixer.buses.3.slot1.params.mixPct", "Dly1"),
+        ("mixer.buses.3.slot3.params.mixPct", "Dly3"),
+        ("mixer.buses.3.slot2.params.mixPct", "S2"),
+        ("mixer.master.slots.0.params.thresholdDb", "Cmp"),
+        ("mixer.buses.3.panPos", ""),
+    ] {
+        assert_eq!(
+            runner.aux_fx_slot_name(key).unwrap_or_default(),
+            name,
+            "{key}"
+        );
+    }
 }
 
 #[test]
-fn a_long_fx_turn_toast_shows_its_value_at_once_on_the_oled() {
+fn an_fx_slot_type_turn_names_the_slot_by_number_while_its_effect_changes() {
+    let mut runner = board_runner();
+    runner.aux_bindings[0] = Some(NativeAuxBinding {
+        turn_key: Some("mixer.buses.0.slot2.type".into()),
+        press_action: None,
+    });
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 }),
+    );
+    let value = runner
+        .menu
+        .value_for_key("mixer.buses.0.slot2.type")
+        .unwrap();
+    assert_ne!(value, "reverb");
+    assert_eq!(
+        toast(&runner),
+        format!(
+            "B1 S2 Type: {}",
+            format_display_value(Some("mixer.buses.0.slot2.type"), value)
+        )
+    );
+}
+
+#[test]
+fn a_short_fx_turn_toast_fits_the_oled_whole() {
     let mut runner = bus_mix_runner();
     device_input(
         &mut runner,
         json!({ "type": "encoder_turn", "id": "aux2", "delta": 1 }),
     );
     let message = toast(&runner);
-    let width = crate::oled_frame::TOAST_RECT.columns();
-    assert!(message.chars().count() > width, "{message}");
-    let shown = runner.snapshot().unwrap()["display"]["toast"]
-        .as_str()
-        .unwrap()
-        .to_owned();
-    assert_eq!(shown.chars().count(), width);
-    assert!(
-        shown.starts_with("..") && message.ends_with(&shown[2..]),
-        "{shown}"
+    assert!(message.chars().count() <= crate::oled_frame::TOAST_RECT.columns());
+    assert_eq!(runner.snapshot().unwrap()["display"]["toast"], message);
+}
+
+#[test]
+fn the_aux_map_popup_shows_a_turned_target_as_its_toast_did() {
+    let mut runner = board_runner();
+    runner.aux_bindings[0] = Some(NativeAuxBinding {
+        turn_key: Some("mixer.buses.0.slot1.params.timeMode".into()),
+        press_action: None,
+    });
+    runner.aux_bindings[1] = Some(NativeAuxBinding {
+        turn_key: Some(BUS_MIX.into()),
+        press_action: None,
+    });
+    let mut toasts = Vec::new();
+    for aux in ["aux1", "aux2"] {
+        runner.display.aux_turn_toast_cooldown_until = None;
+        device_input(
+            &mut runner,
+            json!({ "type": "encoder_turn", "id": aux, "delta": 1 }),
+        );
+        toasts.push(toast(&runner));
+    }
+    runner.skip_startup_splash();
+    device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
     );
+    device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
+    let lines = &runner.display.help_popup.as_ref().unwrap().lines;
+    for (head, shown) in ["Trn-1 man", "Trn-2 man"].iter().zip(&toasts) {
+        let at = lines.iter().position(|line| line == head).unwrap();
+        let target = lines[at + 1..]
+            .iter()
+            .take_while(|line| !line.contains("Trn-") && !line.contains("Clk-"))
+            .cloned()
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert_eq!(&target, shown, "{head}");
+    }
 }

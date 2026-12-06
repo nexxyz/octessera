@@ -203,7 +203,7 @@ Aux mappings modal:
 - Both banks show the manual binding first, then auto-map. Each mapping names its control and
   whose mapping it is on one line (`Trn-1 man`, `S+Clk-2 auto`; `Trn-3 -` when unbound) and its
   target below, as the control's use toast shows it: a turn with the short name of what it belongs
-  to and its current value (`I1 Cutoff: 151`, `B3 Delay Mix: 35%`, `L5 Density: 3`, `M` for the
+  to and its current value (`I1 Cutoff: 151`, `B3 Dly Mix: 35%`, `L5 Density: 3`, `M` for the
   master chain), a click with its action (`MIDI Panic`, `L5 Reseed Stars`). A long target wraps onto the
   next lines.
 - Main turn scrolls. Aux turns and clicks do nothing while it is open and do not touch the
@@ -1291,9 +1291,12 @@ is one of the keys under test.
 
 - A turn or click names its target, not the control: you know which control you touched, so the
   toast tells what it changed. A turn shows the target with the short name of what it belongs to
-  and its value as the row shows it, for example `L1 Spawn Count: 3`, `B1 Delay Feedback: 49`. A
-  bus or Global FX slot's target names the slot's effect as its page does (`B1 Reverb Mix`,
-  `Delay 2` beside a second delay), or `Slot 2` while the slot holds none; a click
+  and its value as the row shows it, for example `L1 Spawn Count: 3`, `B1 Dly Feedback: 49`. A
+  bus or Global FX slot's target names the slot by its effect's short name, so the toast fits
+  (`B1 Rvb Mix`, `Cmp` in the master chain); when two or more slots of the bus or master chain
+  hold the same effect, each of them adds its slot number (`Dly1`, `Dly3`). The slot's own Type row and an
+  empty slot use the slot number instead (`B1 S2 Type: Delay`), which stays put while Type turns.
+  A label that still does not fit shows its end, the value, at once; a click
   shows its action, `MIDI Panic`, or `L1 Spawn` for an auto-mapped behavior action on the active
   layer. The Shift bank toasts the same way.
 - Compact control labels: `Trn-1`, `Clk-1`, `S+Trn-1`, `S+Clk-1`. Toasts with no target keep them.

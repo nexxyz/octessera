@@ -15,14 +15,15 @@ impl NativeRunner {
             self.show_toast(format!("{head}: No binding"));
             return Ok(());
         };
-        let target = self.aux_turn_target_label(&turn);
         let coarse = !(self.display.ui.fn_held || self.display.ui.combined_modifier_held);
-        match self.turn_bound_key(&turn.key, &target, delta, coarse) {
+        match self.turn_bound_key(&turn.key, &turn.label, delta, coarse) {
             Ok(Some(_)) if self.shows_aux_view() => self.mark_aux_view_turn(index, shifted),
             Ok(Some((_, value))) => {
+                let target = self.aux_turn_target_label(&turn);
                 self.show_or_queue_aux_turn_toast(format!("{target}: "), value);
             }
             Ok(None) => {
+                let target = self.aux_turn_target_label(&turn);
                 self.show_toast(format!("{target} not active"));
             }
             Err(error) => {
