@@ -3,8 +3,8 @@ use crate::types::{
     encode_runtime_responses, RuntimeMessagesPayload, RUNTIME_MESSAGES_EVENT, RUNTIME_UI_REFRESH_MS,
 };
 use playback_runtime::{
-    HostMessage, NativeRunner, PlaybackRuntime, RunnerMessage, RuntimeAdapterError,
-    RuntimePresentationMetrics,
+    HostAdapter, HostMessage, NativeRunner, PlaybackRuntime, RunnerMessage, RuntimeAdapterError,
+    RuntimeIngest, RuntimePresentationMetrics, RuntimeTransportState, SyncSource,
 };
 use rodio_engine_source::LateTimedEventLog;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -155,14 +155,16 @@ impl RuntimeWorker {
             let wait = if self.is_internal_playing() {
                 Duration::from_millis(1)
             } else {
-                // An Arp turn due while the transport rests wakes the worker on time.
+                // An Arp turn or a One-Shot MIDI end due while the transport rests wakes the
+                // worker on time.
                 let arp_due = self.runner.next_arp_deadline().map(|due| {
                     due.checked_duration_since(Instant::now())
                         .unwrap_or_default()
                 });
-                arp_due.map_or(Duration::from_millis(4), |due| {
-                    due.min(Duration::from_millis(4))
-                })
+                [arp_due, self.playback.time_until_next_scheduled_midi()]
+                    .into_iter()
+                    .flatten()
+                    .fold(Duration::from_millis(4), Duration::min)
             };
             match rx.recv_timeout(wait) {
                 Ok(command) => self.handle_command_batch(command, &rx),
@@ -178,38 +180,21 @@ impl RuntimeWorker {
     }
 
     fn maybe_advance(&mut self) -> Result<(), String> {
-        let now = Instant::now();
-        if !self.is_internal_playing() {
-            self.last_advance_at = now;
-            self.maybe_dispatch_xy_glide(now)?;
-            return Ok(());
-        }
-        let elapsed = now.duration_since(self.last_advance_at);
-        if elapsed.is_zero() {
-            return Ok(());
-        }
-        self.last_advance_at = now;
-        let timed_snapshot_due =
-            timed_display_snapshot_due(now, self.last_snapshot_cadence_at, &self.runner);
-        if timed_snapshot_due
-            || periodic_snapshot_due(
-                now,
-                self.last_snapshot_cadence_at,
-                Duration::from_millis(PLAYING_SNAPSHOT_INTERVAL_MS),
-            )
-        {
-            self.playback.request_next_snapshot();
-        }
         #[cfg(debug_assertions)]
         let started_at = Instant::now();
-        let output = self.playback.advance_duration_with_output(
-            elapsed,
+        let output = advance_runtime_clock(
+            &mut self.playback,
             &mut self.runner,
             &mut self.adapter,
+            &mut self.last_advance_at,
+            self.last_snapshot_cadence_at,
+            Instant::now(),
         )?;
-        #[cfg(debug_assertions)]
-        self.perf.record_advance(started_at.elapsed());
-        self.emit_runtime_output(output)?;
+        if let Some(output) = output {
+            #[cfg(debug_assertions)]
+            self.perf.record_advance(started_at.elapsed());
+            self.emit_runtime_output(output)?;
+        }
         self.maybe_dispatch_xy_glide(Instant::now())
     }
 
@@ -337,6 +322,49 @@ pub(crate) fn load_startup_stores(
     );
     runner.finish_startup_load();
     output
+}
+
+/// Moves the runtime clock by the real time passed in every transport state, as the boards do, so
+/// a scheduled One-Shot MIDI end falls due while the transport rests; only internal play steps
+/// the transport.
+fn advance_runtime_clock<H: HostAdapter>(
+    playback: &mut PlaybackRuntime,
+    runner: &mut NativeRunner,
+    host: &mut H,
+    last_advance_at: &mut Instant,
+    last_snapshot_cadence_at: Instant,
+    now: Instant,
+) -> Result<Option<RuntimeIngest>, String> {
+    let elapsed = now.duration_since(*last_advance_at);
+    if elapsed.is_zero() {
+        return Ok(None);
+    }
+    *last_advance_at = now;
+    if !is_internal_playing(playback) {
+        let output = playback.advance_duration_with_output(elapsed, runner, host)?;
+        let quiet = output.messages.is_empty() && output.follow_ups.is_empty();
+        return Ok((!quiet).then_some(output));
+    }
+    let timed_snapshot_due = timed_display_snapshot_due(now, last_snapshot_cadence_at, runner);
+    if timed_snapshot_due
+        || periodic_snapshot_due(
+            now,
+            last_snapshot_cadence_at,
+            Duration::from_millis(PLAYING_SNAPSHOT_INTERVAL_MS),
+        )
+    {
+        playback.request_next_snapshot();
+    }
+    playback
+        .advance_duration_with_output(elapsed, runner, host)
+        .map(Some)
+}
+
+fn is_internal_playing(playback: &PlaybackRuntime) -> bool {
+    playback.config().sync_source == SyncSource::Internal
+        && playback
+            .last_status()
+            .is_some_and(|status| status.transport == RuntimeTransportState::Playing)
 }
 
 fn desktop_playback_runtime() -> PlaybackRuntime {

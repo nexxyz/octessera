@@ -1,15 +1,12 @@
 use super::{run_command_batch, BatchStep, DispatchReply, RuntimeWorker, WorkerCommand};
 use playback_runtime::oled_frame::{OLED_HEIGHT, OLED_WIDTH};
-use playback_runtime::{HostMessage, PlaybackRuntime, RunnerMessage, SyncSource};
+use playback_runtime::{HostMessage, PlaybackRuntime, RunnerMessage};
 use std::sync::mpsc::Receiver;
 use std::time::Instant;
 
 impl RuntimeWorker {
     pub(super) fn is_internal_playing(&self) -> bool {
-        self.playback.config().sync_source == SyncSource::Internal
-            && self.playback.last_status().is_some_and(|status| {
-                status.transport == playback_runtime::RuntimeTransportState::Playing
-            })
+        super::is_internal_playing(&self.playback)
     }
 
     fn is_transport_playing(&self) -> bool {
