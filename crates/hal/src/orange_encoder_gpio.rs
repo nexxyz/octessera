@@ -199,6 +199,18 @@ fn value_bit(value: Value) -> u8 {
 
 #[cfg(target_os = "linux")]
 pub(crate) fn find_gpio_chip(chip_label: &str, offsets: &[u32]) -> Result<PathBuf, String> {
+    let (path, lines) = find_gpio_chip_lines(chip_label)?;
+    if offsets.iter().any(|offset| *offset >= lines) {
+        return Err(format!(
+            "GPIO chip {chip_label} has only {lines} lines for offsets {offsets:?}"
+        ));
+    }
+    Ok(path)
+}
+
+/// Finds the `/dev/gpiochip*` labelled `chip_label` and returns its path and line count.
+#[cfg(target_os = "linux")]
+pub(crate) fn find_gpio_chip_lines(chip_label: &str) -> Result<(PathBuf, u32), String> {
     let mut candidates = Vec::new();
     for entry in fs::read_dir("/dev").map_err(|error| error.to_string())? {
         let entry = entry.map_err(|error| error.to_string())?;
@@ -212,13 +224,7 @@ pub(crate) fn find_gpio_chip(chip_label: &str, offsets: &[u32]) -> Result<PathBu
             .info()
             .map_err(|error| format!("cannot read GPIO chip {}: {error}", path.display()))?;
         if info.label == chip_label {
-            if offsets.iter().any(|offset| *offset >= info.num_lines) {
-                return Err(format!(
-                    "GPIO chip {chip_label} has only {} lines for offsets {offsets:?}",
-                    info.num_lines
-                ));
-            }
-            return Ok(path);
+            return Ok((path, info.num_lines));
         }
         candidates.push(format!("{}={}", path.display(), info.label));
     }

@@ -4,9 +4,11 @@ use crate::board_profiles::ORANGE_PI_ZERO_2W_DEVICES;
 use crate::board_profiles::{DeviceDescriptor, OrangeGpioDescriptor};
 
 #[cfg(target_os = "linux")]
+use crate::orange_encoder_gpio::find_gpio_chip_lines;
+#[cfg(target_os = "linux")]
 use gpiocdev::line::Value;
 #[cfg(target_os = "linux")]
-use gpiocdev::{Chip, Request};
+use gpiocdev::Request;
 #[cfg(target_os = "linux")]
 use std::fs;
 #[cfg(target_os = "linux")]
@@ -292,35 +294,14 @@ fn verify_device_identity(device: DeviceDescriptor, sysfs_root: &str) -> Result<
 
 #[cfg(target_os = "linux")]
 fn find_gpio_chip(plan: OrangeGpioDescriptor) -> Result<PathBuf, String> {
-    let mut candidates = Vec::new();
-    for entry in fs::read_dir("/dev").map_err(|error| error.to_string())? {
-        let entry = entry.map_err(|error| error.to_string())?;
-        let name = entry.file_name();
-        if !name.to_string_lossy().starts_with("gpiochip") {
-            continue;
-        }
-        let path = entry.path();
-        let chip = Chip::from_path(&path)
-            .map_err(|error| format!("cannot open GPIO chip {}: {error}", path.display()))?;
-        let info = chip
-            .info()
-            .map_err(|error| format!("cannot read GPIO chip {}: {error}", path.display()))?;
-        if info.label == plan.chip_label {
-            if plan.dc_offset >= info.num_lines || plan.reset_offset >= info.num_lines {
-                return Err(format!(
-                    "GPIO chip {} has only {} lines for offsets {} and {}",
-                    plan.chip_label, info.num_lines, plan.dc_offset, plan.reset_offset
-                ));
-            }
-            return Ok(path);
-        }
-        candidates.push(format!("{}={}", path.display(), info.label));
+    let (path, lines) = find_gpio_chip_lines(plan.chip_label)?;
+    if plan.dc_offset >= lines || plan.reset_offset >= lines {
+        return Err(format!(
+            "GPIO chip {} has only {} lines for offsets {} and {}",
+            plan.chip_label, lines, plan.dc_offset, plan.reset_offset
+        ));
     }
-    Err(format!(
-        "no GPIO chip label {}; candidates: {}",
-        plan.chip_label,
-        candidates.join(", ")
-    ))
+    Ok(path)
 }
 
 #[cfg(target_os = "linux")]
