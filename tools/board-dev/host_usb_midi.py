@@ -287,12 +287,12 @@ def analyze_notes_in(run):
     window = (SEQUENCED_OFF_S[0], SEQUENCED_OFF_S[1] + 0.01)
     released = [t for t, message in run["sent"] if message == [0x80, 60, 0] and window[0] <= t - origin <= window[1]]
     offs = [t for t, message in run["received"] if message[0] == 0x80 and message[1] == 60 and released
-            and released[0] < t <= released[0] + 1.0]
+            and released[0] - 0.5 < t <= released[0] + 1.0]
     metrics["held_key"] = {"released_at": [round(t - origin, 3) for t in released], "mirrored_off_at": [round(t - origin, 3) for t in offs]}
     if len(released) != 1:
         problems.append("the sequenced note-off of the held key's note never came, so the key was not released")
     elif not offs:
-        kept.append("the held key's mirrored note-off did not follow its release within 1 s")
+        kept.append("the held key's mirrored note ended with no note-off from 0.5 s before its release to 1 s after")
     return problems, metrics, kept
 
 

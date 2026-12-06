@@ -287,3 +287,47 @@ fn a_released_held_internal_note_leaves_a_midi_inst_note_on_its_channel() {
 
     assert!(host.midi_messages.is_empty(), "{:?}", host.midi_messages);
 }
+
+/// A MIDI Inst strikes the note a held internal note's copy sounds, as a sequencer restrikes a
+/// key a Notes In key holds: MIDI out keeps one note per channel and pitch, so the copy ends
+/// before the strike, and the key's release then adds no second note-off. Every note-on on the
+/// wire has its note-off.
+#[test]
+fn a_midi_inst_strike_over_a_held_copy_ends_the_copy_first() {
+    let mut runtime = midi_out_runtime();
+    let mut host = FakeHost::default();
+    let note_on = |duration_ms| MusicalEvent::NoteOn {
+        channel: 1,
+        note: 64,
+        velocity: 90,
+        duration_ms,
+    };
+    let internal = |event| {
+        vec![RunnerMessage::MusicalEvents {
+            events: vec![event],
+        }]
+    };
+    let midi = |event| {
+        vec![RunnerMessage::MidiEvents {
+            events: vec![event],
+        }]
+    };
+    runtime
+        .ingest_runner_messages(internal(note_on(None)), &mut host)
+        .unwrap();
+    runtime
+        .ingest_runner_messages(midi(note_on(Some(30))), &mut host)
+        .unwrap();
+    let release = MusicalEvent::NoteOff {
+        channel: 1,
+        note: 64,
+    };
+    runtime
+        .ingest_runner_messages(internal(release), &mut host)
+        .unwrap();
+
+    assert_eq!(
+        host.midi_messages,
+        [vec![0x91, 64, 90], vec![0x81, 64, 0], vec![0x91, 64, 90]]
+    );
+}

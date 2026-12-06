@@ -99,8 +99,13 @@ impl PlaybackRuntime {
                 duration_ms,
             } => {
                 let note_off = [0x80 | (channel & 0x0F), note.min(127), 0];
-                if !mirrored {
-                    self.mirrored_held_notes.remove(&(channel, note));
+                if !mirrored && self.mirrored_held_notes.remove(&(channel, note)) {
+                    self.send_midi_message(
+                        &note_off,
+                        self.sequenced_at,
+                        RuntimeOperation::MidiEvent,
+                        host,
+                    )?;
                 }
                 if let Some(at) = self.cut_scheduled_end(note_off) {
                     self.send_midi_message(&note_off, at, RuntimeOperation::MidiEvent, host)?;

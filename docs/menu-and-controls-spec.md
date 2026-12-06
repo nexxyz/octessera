@@ -1695,7 +1695,7 @@ Keys (instruments in either Note Mode):
   C4 and strikes it again, and so do two keys clamped to 127. The first note-off of either ends
   the sound, and the other key is then no longer held. MIDI out and Send MIDI copies follow the
   same rule, one note per channel and pitch. A MIDI Inst strike on a key a held internal note's
-  Send MIDI copy sounds takes the key over, so the internal note's release sends no note-off.
+  Send MIDI copy sounds ends that copy first, with a note-off, and takes the key over, so the internal note's release sends no second note-off.
   A live strike never goes out before a sequenced note-on of its channel and pitch still waiting
   for its time, whether that is a Send MIDI copy or a MIDI Inst note, so it takes the key over
   after it and its own end never silences a later held note.
