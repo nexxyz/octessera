@@ -85,7 +85,13 @@ fn binding_an_aux_turn_toasts_the_encoder_and_its_full_target() {
 
 #[test]
 fn an_fx_target_names_its_slot_by_short_effect_or_by_number() {
-    let mut runner = board_runner();
+    let mut payload = crate::pi_default_config();
+    for slot in ["slot1", "slot3"] {
+        payload["runtimeConfig"]["mixer"]["buses"][3][slot] =
+            json!({ "type": "delay", "params": {} });
+    }
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.apply_config_payload(payload).unwrap();
     for (key, label) in [
         ("mixer.buses.0.slot1.params.mixPct", "B1 Dly Mix"),
         ("mixer.buses.2.slot1.params.mixPct", "B3 Dly Mix"),
@@ -96,9 +102,6 @@ fn an_fx_target_names_its_slot_by_short_effect_or_by_number() {
     ] {
         assert_eq!(runner.aux_key_label_with_target(key), label, "{key}");
     }
-    runner.fx_buses[3].slots[0].fx_type = "delay".into();
-    runner.fx_buses[3].slots[2].fx_type = "delay".into();
-    runner.global_fx_slots[0] = "compressor".into();
     for (key, name) in [
         ("mixer.buses.3.slot1.params.mixPct", "Dly1"),
         ("mixer.buses.3.slot3.params.mixPct", "Dly3"),
@@ -112,6 +115,32 @@ fn an_fx_target_names_its_slot_by_short_effect_or_by_number() {
             "{key}"
         );
     }
+}
+
+#[test]
+fn a_stale_fx_turn_names_the_slot_by_number_not_the_effect_it_lacks() {
+    let mut runner = board_runner();
+    runner.aux_bindings[0] = Some(NativeAuxBinding {
+        turn_key: Some("mixer.buses.0.slot1.type".into()),
+        press_action: None,
+    });
+    runner.aux_bindings[1] = Some(NativeAuxBinding {
+        turn_key: Some("mixer.buses.0.slot1.params.timeNote".into()),
+        press_action: None,
+    });
+    for aux in ["aux1", "aux2"] {
+        runner.display.aux_turn_toast_cooldown_until = None;
+        device_input(
+            &mut runner,
+            json!({ "type": "encoder_turn", "id": aux, "delta": 1 }),
+        );
+    }
+    assert_eq!(runner.fx_buses[0].slots[0].fx_type, "vibrato");
+    let message = toast(&runner);
+    assert!(
+        message.starts_with("B1 S1 ") && message.ends_with(" not active"),
+        "{message}"
+    );
 }
 
 #[test]
@@ -155,7 +184,7 @@ fn a_short_fx_turn_toast_fits_the_oled_whole() {
 fn the_aux_map_popup_shows_a_turned_target_as_its_toast_did() {
     let mut runner = board_runner();
     runner.aux_bindings[0] = Some(NativeAuxBinding {
-        turn_key: Some("mixer.buses.0.slot1.params.timeMode".into()),
+        turn_key: Some("mixer.buses.0.slot2.type".into()),
         press_action: None,
     });
     runner.aux_bindings[1] = Some(NativeAuxBinding {

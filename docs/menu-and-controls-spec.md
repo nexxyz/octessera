@@ -1294,8 +1294,9 @@ is one of the keys under test.
   and its value as the row shows it, for example `L1 Spawn Count: 3`, `B1 Dly Feedback: 49`. A
   bus or Global FX slot's target names the slot by its effect's short name, so the toast fits
   (`B1 Rvb Mix`, `Cmp` in the master chain); when two or more slots of the bus or master chain
-  hold the same effect, each of them adds its slot number (`Dly1`, `Dly3`). The slot's own Type row and an
-  empty slot use the slot number instead (`B1 S2 Type: Delay`), which stays put while Type turns.
+  hold the same effect, each of them adds its slot number (`Dly1`, `Dly3`). The slot's own Type
+  row, a row its current effect lacks and an empty slot use the slot number instead
+  (`B1 S2 Type: Delay`), which stays put while Type turns.
   A label that still does not fit shows its end, the value, at once; a click
   shows its action, `MIDI Panic`, or `L1 Spawn` for an auto-mapped behavior action on the active
   layer. The Shift bank toasts the same way.
@@ -1316,7 +1317,8 @@ is one of the keys under test.
 - Bindings are not removed when their target context changes. If a bound target is inactive, the
   input is ignored, a scoped `not active` toast is shown, and the binding stays for later.
 - Turn examples:
-  - FX param missing for the current slot type: `B1 Time not active`
+  - FX param missing for the current slot type: `B1 S1 Time not active` (the slot by number, as
+    its current effect has no such row)
   - Instrument type changed away from the bound subtree: `I1 Filter cutoff not active`
   - Layer scan field while `scanMode` is not `scanning`: `L1 Scan Dir not active`
   - Behavior config param missing from the current behavior's `configMenu()`:

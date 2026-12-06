@@ -305,7 +305,7 @@ pub(crate) fn fx_type_short_label(slot_type: &str) -> &'static str {
         "vibrato" => "Vib",
         "chorus" => "Cho",
         "flanger" => "Flg",
-        "filter_lfo" => "FLfo",
+        "filter_lfo" => "FLFO",
         "wah" => "Wah",
         "auto_pan" => "APan",
         "glitch" => "Glch",

@@ -4,12 +4,13 @@ use crate::native_menu::format_values::fx_type_short_label;
 impl NativeRunner {
     /// The short name of the bus or Global FX slot a key sits in: its effect (`Rvb`), with the slot
     /// number when another slot of the same owner holds that effect too (`Dly1`, `Dly3`), or the
-    /// slot number alone (`S2`) for the slot's own Type row and while the slot holds no effect.
+    /// slot number alone (`S2`) for the slot's own Type row and while the slot's effect has no
+    /// such row.
     pub(in crate::native_runner) fn aux_fx_slot_name(&self, key: &str) -> Option<String> {
         let (types, index, row) = self.fx_slot_of_key(key)?;
         let fx_type = *types.get(index)?;
         let slot = index + 1;
-        if row == "type" || fx_type == "none" {
+        if row == "type" || self.aux_key_target_label(key).is_none() {
             return Some(format!("S{slot}"));
         }
         let short = fx_type_short_label(fx_type);
