@@ -125,7 +125,7 @@ impl NativeRunner {
 
     /// The target's value as its row shows it, and its place on the arc; `None` while no row
     /// holds the target.
-    fn aux_gauge(&self, key: &str) -> Option<OledAuxGauge> {
+    pub(super) fn aux_gauge(&self, key: &str) -> Option<OledAuxGauge> {
         let item = self
             .generated_behavior_target_item(key)
             .or_else(|| self.menu.item_for_key(key))

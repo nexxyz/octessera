@@ -8,18 +8,20 @@ fn fn_main_click(runner: &mut NativeRunner) {
     device_input(runner, json!({ "type": "button_fn", "pressed": false }));
 }
 
-fn assert_mapping_entry(lines: &[String], prefix: &str, source: &str, label: &str) {
-    let rows = lines
+/// The popup names each Aux control on one line, `Trn-1 man`, and its target as the use toast
+/// shows it on the lines below.
+fn assert_mapping_entry(lines: &[String], head: &str, source: &str, target: &str) {
+    let at = lines
         .iter()
-        .filter(|line| line.starts_with(prefix))
-        .collect::<Vec<_>>();
-    assert!(rows.iter().any(|line| line.contains(source)), "{prefix}");
-    for word in label.split_whitespace() {
-        assert!(
-            rows.iter().any(|line| line.contains(word)),
-            "{prefix} {word}"
-        );
-    }
+        .position(|line| line == &format!("{head} {source}"))
+        .unwrap_or_else(|| panic!("{head} {source} in {lines:?}"));
+    let below = lines[at + 1..]
+        .iter()
+        .take_while(|line| !line.contains("Trn-") && !line.contains("Clk-"))
+        .cloned()
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(below.starts_with(target), "{head}: {below}");
 }
 
 #[test]
@@ -44,14 +46,15 @@ fn fn_main_opens_scrollable_aux_mapping_popup_and_aux_inputs_are_ignored() {
     let lines = &runner.display.help_popup.as_ref().unwrap().lines;
     assert_eq!(snapshot["display"]["title"], "AUX MAP");
     assert_eq!(lines[0], "Auto: Synth Filter");
-    assert_mapping_entry(lines, "A1 T ", "man:", "Master Vol");
-    assert_mapping_entry(lines, "A1 C ", "man:", "MIDI Panic");
-    assert_mapping_entry(lines, "A2 T ", "auto:", "Res");
-    assert_mapping_entry(lines, "A3 T ", "auto:", "Env");
-    assert_mapping_entry(lines, "S1 T ", "auto:", "Key");
-    assert_mapping_entry(lines, "S2 T ", "auto:", "Type");
-    assert_mapping_entry(lines, "S3 T ", "man:", "Master Vol");
-    assert_mapping_entry(lines, "S3 C ", "man:", "Refresh");
+    let volume = format!("Master Vol: {}", runner.display.ui.master_volume);
+    assert_mapping_entry(lines, "Trn-1", "man", &volume);
+    assert_mapping_entry(lines, "Clk-1", "man", "MIDI Panic");
+    assert_mapping_entry(lines, "Trn-2", "auto", "I1 Res: ");
+    assert_mapping_entry(lines, "Trn-3", "auto", "I1 Env");
+    assert_mapping_entry(lines, "S+Trn-1", "auto", "I1 Key");
+    assert_mapping_entry(lines, "S+Trn-2", "auto", "I1 Type: ");
+    assert_mapping_entry(lines, "S+Trn-3", "man", &volume);
+    assert_mapping_entry(lines, "S+Clk-3", "man", "Refresh");
     assert!(lines
         .iter()
         .all(|line| crate::oled_frame::body_text_fits(line)));
@@ -100,14 +103,11 @@ fn aux_mapping_popup_shows_empty_slots_stopped_and_playing_and_help_has_priority
     assert!(popup.lines[1..]
         .iter()
         .all(|line| crate::oled_frame::body_text_fits(line) && line.ends_with("-")));
-    for bank in ["A", "S"] {
+    for bank in ["", "S+"] {
         for slot in 1..=3 {
-            for kind in ["T", "C"] {
-                let prefix = format!("{bank}{slot} {kind} ");
-                assert!(popup
-                    .lines
-                    .iter()
-                    .any(|line| line.starts_with(&prefix) && line.ends_with("-")));
+            for kind in ["Trn", "Clk"] {
+                let empty = format!("{bank}{kind}-{slot} -");
+                assert!(popup.lines.contains(&empty), "{empty}");
             }
         }
     }

@@ -149,6 +149,25 @@ impl NativeRunner {
         }
     }
 
+    /// A bound key's label with the short name of what it belongs to, as its turn toast names it.
+    pub(super) fn aux_key_label_with_target(&self, key: &str) -> String {
+        Self::aux_turn_label_with_target(&ResolvedAuxTurn {
+            key: key.into(),
+            label: self.aux_binding_key_label(key),
+        })
+    }
+
+    /// A click's label with the layer it acts on: an auto-mapped behavior action names the active
+    /// layer (`L1 Spawn`), as a bound one names its own.
+    pub(super) fn aux_press_label_with_target(&self, press: &ResolvedAuxPress) -> String {
+        match press.action {
+            NativeMenuAction::BehaviorAction(_) => {
+                format!("L{} {}", self.active_layer_index + 1, press.label)
+            }
+            _ => press.label.clone(),
+        }
+    }
+
     /// The label of the row a bound key turns, `None` when no such row exists any more.
     pub(super) fn aux_key_target_label(&self, key: &str) -> Option<String> {
         self.menu

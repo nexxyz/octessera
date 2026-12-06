@@ -200,9 +200,12 @@ Aux mappings modal:
   | Shifted | 1..3 | Mapping or `-` | Mapping or `-` |
 
 - The first line names the auto-map context it shows (`Auto: Synth Filter`, `Auto: Play FX`).
-- Both banks show the manual binding first, then auto-map. Each line reads
-  `<A|S><1..3> <T|C> <man|auto>: <label>`, and a turn label starts with the short name of what it
-  belongs to (`A1 T man: I1 Cutoff`, `B3 Mix`, `L5 Density`, `M` for the master chain).
+- Both banks show the manual binding first, then auto-map. Each mapping names its control and
+  whose mapping it is on one line (`Trn-1 man`, `S+Clk-2 auto`; `Trn-3 -` when unbound) and its
+  target below, as the control's use toast shows it: a turn with the short name of what it belongs
+  to and its current value (`I1 Cutoff: 151`, `B3 Mix: 35%`, `L5 Density: 3`, `M` for the master
+  chain), a click with its action (`MIDI Panic`, `L5 Reseed Stars`). A long target wraps onto the
+  next lines.
 - Main turn scrolls. Aux turns and clicks do nothing while it is open and do not touch the
   underlying menu or bindings.
 - Plain Main press, Fn + Main press again, or Back closes it. Shift + Fn + Main press opens context
@@ -669,7 +672,7 @@ change; only the distance per detent does.
 - Bound clicks run from the view: behavior actions, Play FX `Map to Grid`, Sample, Drum and MIDI
   Drum Assign, trigger-probability Assign, Faders Tile Map, recording, preset load, MIDI panic
   and the modals. A sample browser click (open, enter, up) or a Bluetooth scan closes the view
-  and opens its page. `Signal` stays blocked with `Clk-1: Not in view`.
+  and opens its page. `Signal` stays blocked with `Signal: Not in view`.
 - Grid, keys, Aux and transport keep their meaning. The OLED dims and sleeps as on any page.
 
 ### Palette
@@ -1286,11 +1289,14 @@ is one of the keys under test.
 
 ### Aux toasts
 
-- Compact labels: `Trn-1`, `Clk-1`, `S+Trn-1`, `S+Clk-1`.
+- A turn or click names its target, not the control: you know which control you touched, so the
+  toast tells what it changed. A turn shows the target with the short name of what it belongs to
+  and its value as the row shows it, for example `L1 Spawn Count: 3`, `B3 Feedback: 49`; a click
+  shows its action, `MIDI Panic`, or `L1 Spawn` for an auto-mapped behavior action on the active
+  layer. The Shift bank toasts the same way.
+- Compact control labels: `Trn-1`, `Clk-1`, `S+Trn-1`, `S+Clk-1`. Toasts with no target keep them.
 - Unbound: `Trn-1: No binding`, `S+Clk-1: No binding`.
-- Turn: current value as the row shows it, for example `Trn-1: Spawn Count: 3`,
-  `Trn-2: Feedback: 49`.
-- Fn + Aux bind: `Trn-1: Bound Cutoff` for a value, `Clk-3: Bound L1 Spawn Random` for an action
+- Fn + Aux bind: `Trn-1: Bound I1 Cutoff` for a value, `Clk-3: Bound L1 Spawn Random` for an action
   (`S+Trn-1`/`S+Clk-1` for the Shift bank); with nothing bindable selected `Aux-1: No binding`.
   The instrument rows it binds are listed under
   [Binding targets](menu-tree/shape.md#binding-targets). The `Link > Aux Mappings` pickers show the new binding at once. Picking a target in those pickers
@@ -1305,18 +1311,18 @@ is one of the keys under test.
 - Bindings are not removed when their target context changes. If a bound target is inactive, the
   input is ignored, a scoped `not active` toast is shown, and the binding stays for later.
 - Turn examples:
-  - FX param missing for the current slot type: `Trn-1: B1 Time not active`
-  - Instrument type changed away from the bound subtree: `Trn-1: I1 Filter cutoff not active`
-  - Layer scan field while `scanMode` is not `scanning`: `Trn-1: L1 Scan Dir not active`
+  - FX param missing for the current slot type: `B1 Time not active`
+  - Instrument type changed away from the bound subtree: `I1 Filter cutoff not active`
+  - Layer scan field while `scanMode` is not `scanning`: `L1 Scan Dir not active`
   - Behavior config param missing from the current behavior's `configMenu()`:
-    `Trn-1: L1 Spawn Count not active`
+    `L1 Spawn Count not active`
 - A delay in note mode hides `Time`, but a binding to it is not stale: its toast shows the
   note-synced time, which the turn cannot change.
 - Press bindings store the behavior action key and the layer it was bound on (`layer`, 0-based, in
   the saved `pressAction`). A press runs that layer's action whichever layer is active, so a tile
   bound to L5 Reseed Stars reseeds L5 while L1 is selected; its toast names the layer
-  (`Clk-1: L5 Reseed Stars`). Only when that layer's behavior no longer has the action is it
-  `Clk-1: L5 Reseed Stars not active`; changing the behavior does not move the binding to another
+  (`L5 Reseed Stars`). Only when that layer's behavior no longer has the action is it
+  `L5 Reseed Stars not active`; changing the behavior does not move the binding to another
   action. Auto-mapped clicks keep acting on the active layer. A Sample Assign press whose
   instrument is no longer a Sampler is also `not active`.
 - Scope prefixes are 1-indexed: `B<N>` bus, `I<N>` instrument, `L<N>` layer. Behavior config uses

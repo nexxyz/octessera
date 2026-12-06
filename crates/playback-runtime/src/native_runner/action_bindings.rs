@@ -295,7 +295,8 @@ impl NativeRunner {
             self.show_toast(format!("{head}: No binding"));
             return self.messages_with_snapshot();
         };
-        self.run_bound_click(press.action, &head, &press.label)
+        let label = self.aux_press_label_with_target(&press);
+        self.run_bound_click(press.action, None, &label)
     }
 }
 

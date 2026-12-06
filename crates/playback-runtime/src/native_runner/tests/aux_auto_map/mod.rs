@@ -36,3 +36,4 @@ mod mapping_popup;
 mod priority;
 mod section_1;
 mod section_2;
+mod use_toasts;

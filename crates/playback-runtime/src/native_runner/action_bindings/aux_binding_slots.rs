@@ -14,7 +14,7 @@ impl NativeRunner {
         }
         let message = match (turn_key.as_deref(), press_action.as_ref()) {
             (Some(key), _) => {
-                self.aux_bound_toast("Trn", index, shifted, self.aux_binding_key_label(key))
+                self.aux_bound_toast("Trn", index, shifted, self.aux_key_label_with_target(key))
             }
             (None, Some(action)) => {
                 self.aux_bound_toast("Clk", index, shifted, self.aux_binding_action_label(action))
@@ -97,7 +97,7 @@ impl NativeRunner {
         let next_key = binding.map(|binding| binding.key);
         let label = next_key
             .as_deref()
-            .map(|key| self.aux_binding_key_label(key));
+            .map(|key| self.aux_key_label_with_target(key));
         let changed = current.turn_key != next_key;
         self.store_aux_binding(
             index,

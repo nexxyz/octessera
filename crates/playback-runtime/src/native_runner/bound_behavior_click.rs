@@ -40,16 +40,18 @@ impl NativeRunner {
         }
     }
 
-    /// Runs a bound click, toasting `head: label`: a behavior action on its layer, so its notes
-    /// reach Link and audio, anything else as its menu action.
+    /// Runs a bound click, toasting its label behind `head` when there is one: a behavior action
+    /// on its layer, so its notes reach Link and audio, anything else as its menu action.
     pub(super) fn run_bound_click(
         &mut self,
         action: NativeMenuAction,
-        head: &str,
+        head: Option<&str>,
         label: &str,
     ) -> Result<Vec<RunnerMessage>, String> {
+        let headed =
+            |text: String| head.map_or_else(|| text.clone(), |head| format!("{head}: {text}"));
         if !self.bound_action_active(&action) {
-            self.show_toast(format!("{head}: {label} not active"));
+            self.show_toast(headed(format!("{label} not active")));
             return self.messages_with_snapshot();
         }
         if self.shows_performance_view()
@@ -58,10 +60,10 @@ impl NativeRunner {
                 NativeMenuAction::PlatformEffect(PlatformAction::Signal(_))
             )
         {
-            self.show_toast(format!("{head}: Not in view"));
+            self.show_toast(format!("{}: Not in view", head.unwrap_or(label)));
             return self.messages_with_snapshot();
         }
-        let toast = format!("{head}: {label}");
+        let toast = headed(label.to_owned());
         if let Some((layer_index, action_type)) = self.behavior_click(&action) {
             let quiet = self.quiet_behavior_click(&action);
             let result = self.trigger_layer_behavior_action_result(layer_index, action_type)?;

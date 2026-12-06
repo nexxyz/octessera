@@ -302,10 +302,7 @@ pub(crate) fn auto_map_build_life_turn_and_press_follow_behavior_context() {
         .count();
 
     assert!(after >= before);
-    assert_eq!(
-        runner.display.toast.as_ref().unwrap().message,
-        format!("Clk-{}: Spawn", spawn_aux_index + 1)
-    );
+    assert_eq!(runner.display.toast.as_ref().unwrap().message, "L1 Spawn");
 }
 
 #[test]
@@ -380,10 +377,7 @@ fn shapes_rows_map_life_spawn_interval_and_shape_to_the_aux_encoders() {
         &mut runner,
         json!({ "type": "encoder_press", "id": "aux3" }),
     );
-    assert_eq!(
-        runner.display.toast.as_ref().unwrap().message,
-        "Clk-3: Spawn"
-    );
+    assert_eq!(runner.display.toast.as_ref().unwrap().message, "L1 Spawn");
     assert_eq!(shapes(&runner).0, before + 1);
 
     assert_eq!(shapes(&runner).1, "ring");

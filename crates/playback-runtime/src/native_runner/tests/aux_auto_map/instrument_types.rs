@@ -64,21 +64,23 @@ fn assert_overlay(runner: &mut NativeRunner, title: &str, labels: [&str; 3]) {
     let lines = &runner.display.help_popup.as_ref().unwrap().lines;
     assert_eq!(lines[0], format!("Auto: {title}"));
     for (index, label) in labels.into_iter().enumerate() {
-        let prefix = format!("A{} T ", index + 1);
-        let rows = lines
-            .iter()
-            .filter(|line| line.starts_with(&prefix))
-            .collect::<Vec<_>>();
+        let head = format!("Trn-{}", index + 1);
         if label == "-" {
-            assert!(rows.iter().any(|line| line.ends_with("-")), "{prefix}");
+            assert!(lines.contains(&format!("{head} -")), "{head}");
             continue;
         }
-        assert!(rows.iter().any(|line| line.contains("auto:")), "{prefix}");
+        let at = lines
+            .iter()
+            .position(|line| line == &format!("{head} auto"))
+            .unwrap_or_else(|| panic!("{head} auto in {lines:?}"));
+        let target = lines[at + 1..]
+            .iter()
+            .take_while(|line| !line.contains("Trn-") && !line.contains("Clk-"))
+            .cloned()
+            .collect::<Vec<_>>()
+            .join(" ");
         for word in label.split_whitespace() {
-            assert!(
-                rows.iter().any(|line| line.contains(word)),
-                "{prefix} {word}"
-            );
+            assert!(target.contains(word), "{head} {word}: {target}");
         }
     }
     device_input(runner, json!({ "type": "button_a", "pressed": true }));

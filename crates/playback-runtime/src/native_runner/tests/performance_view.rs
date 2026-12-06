@@ -248,7 +248,7 @@ fn bound_clicks_run_in_the_view_except_signal_and_page_actions_leave_it() {
         &mut runner,
         json!({ "type": "encoder_press", "id": "aux1" }),
     );
-    assert_eq!(toast(&runner), Some("Clk-1: Not in view"));
+    assert_eq!(toast(&runner), Some("Signal: Not in view"));
     assert!(runner.display.full_screen_signal.is_none());
     assert!(runner.shows_performance_view());
 
@@ -283,7 +283,7 @@ fn bound_clicks_run_in_the_view_except_signal_and_page_actions_leave_it() {
         &mut runner,
         json!({ "type": "encoder_press", "id": "aux1" }),
     );
-    assert_eq!(toast(&runner), Some("Clk-1: MIDI Panic"));
+    assert_eq!(toast(&runner), Some("MIDI Panic"));
     assert!(runner.shows_performance_view());
 }
 

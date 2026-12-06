@@ -9,20 +9,21 @@ impl NativeRunner {
             return Ok(());
         }
         let shifted = self.display.ui.shift_held || self.display.ui.combined_modifier_held;
-        let head = bank_head(shifted, &format!("Trn-{}", index + 1));
         let binding = self.effective_aux_slot(index);
         let Some(turn) = binding.turn else {
+            let head = bank_head(shifted, &format!("Trn-{}", index + 1));
             self.show_toast(format!("{head}: No binding"));
             return Ok(());
         };
+        let target = Self::aux_turn_label_with_target(&turn);
         let coarse = !(self.display.ui.fn_held || self.display.ui.combined_modifier_held);
-        match self.turn_bound_key(&turn.key, &turn.label, delta, coarse) {
+        match self.turn_bound_key(&turn.key, &target, delta, coarse) {
             Ok(Some(_)) if self.shows_aux_view() => self.mark_aux_view_turn(index, shifted),
-            Ok(Some((label, value))) => {
-                self.show_or_queue_aux_turn_toast(format!("{head}: {label}: "), value);
+            Ok(Some((_, value))) => {
+                self.show_or_queue_aux_turn_toast(format!("{target}: "), value);
             }
             Ok(None) => {
-                self.show_toast(format!("{head}: {} not active", turn.label));
+                self.show_toast(format!("{target} not active"));
             }
             Err(error) => {
                 self.show_toast(error.clone());

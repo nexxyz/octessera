@@ -136,10 +136,10 @@ mod tests {
     #[test]
     fn an_aux_turn_toast_shows_its_end_at_once() {
         let start = Instant::now();
-        let toast = toast_at("Trn-1: Filter Cutoff: 156", start);
+        let toast = toast_at("I1 Filter Cutoff: 156", start);
 
         assert_eq!(scrolled_toast(&toast, start, true), "..ter Cutoff: 156");
-        assert_eq!(scrolled_toast(&toast, start, false), "Trn-1: Filter C..");
+        assert_eq!(scrolled_toast(&toast, start, false), "I1 Filter Cutof..");
     }
 
     #[test]

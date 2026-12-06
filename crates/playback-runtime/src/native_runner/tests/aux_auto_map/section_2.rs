@@ -206,10 +206,7 @@ pub(crate) fn aux_click_action_toast_is_shown_for_platform_effect_actions() {
         json!({ "type": "encoder_press", "id": "aux1" }),
     );
 
-    assert_eq!(
-        runner.display.toast.as_ref().unwrap().message,
-        "Clk-1: MIDI Panic"
-    );
+    assert_eq!(runner.display.toast.as_ref().unwrap().message, "MIDI Panic");
 }
 
 #[test]
@@ -237,10 +234,7 @@ pub(crate) fn shift_aux_press_uses_shifted_bank_not_plain_bank() {
         RunnerMessage::PlatformEffects { effects }
             if effects == &vec![RuntimePlatformEffect::StoreListPresets]
     )));
-    assert_eq!(
-        runner.display.toast.as_ref().unwrap().message,
-        "S+Clk-1: Refresh"
-    );
+    assert_eq!(runner.display.toast.as_ref().unwrap().message, "Refresh");
 }
 
 #[test]

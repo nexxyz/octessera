@@ -1,4 +1,5 @@
 use super::super::aux_auto_map::{AuxBindingSource, ResolvedAuxSlot};
+use super::super::toast::text::bank_head;
 use super::super::*;
 use crate::native_menu::section_labels::{BUILD_LABEL, PLAY_LABEL};
 use crate::native_menu::PlatformAction;
@@ -15,8 +16,8 @@ impl NativeRunner {
         if body_text_fits(&context) {
             lines.push(context);
         }
-        append_aux_mapping_lines(&mut lines, &normal_slots, false);
-        append_aux_mapping_lines(&mut lines, &shifted_slots, true);
+        self.append_aux_mapping_lines(&mut lines, &normal_slots, false);
+        self.append_aux_mapping_lines(&mut lines, &shifted_slots, true);
         NativeHelpPopup {
             title: overlay_title().into(),
             lines,
@@ -54,61 +55,71 @@ impl NativeRunner {
             .map(|index| self.effective_aux_slot(index))
             .collect()
     }
-}
 
-fn append_aux_mapping_lines(lines: &mut Vec<String>, slots: &[ResolvedAuxSlot], shifted: bool) {
-    for (index, slot) in slots.iter().enumerate() {
-        append_aux_binding_line(
-            lines,
-            index,
-            shifted,
-            'T',
-            slot.turn
+    /// Each Aux control's turn and click: the control on one line, and below it the target as
+    /// its use toast names it, a turn with its current value.
+    fn append_aux_mapping_lines(
+        &self,
+        lines: &mut Vec<String>,
+        slots: &[ResolvedAuxSlot],
+        shifted: bool,
+    ) {
+        for (index, slot) in slots.iter().enumerate() {
+            let turn = slot.turn.as_ref().map(|turn| {
+                let target = Self::aux_turn_label_with_target(turn);
+                match self.aux_gauge(&turn.key) {
+                    Some(gauge) => format!("{target}: {}", gauge.value),
+                    None => target,
+                }
+            });
+            let press = slot
+                .press
                 .as_ref()
-                .map(NativeRunner::aux_turn_label_with_target)
-                .as_deref(),
-            slot.turn_source,
-        );
-        append_aux_binding_line(
-            lines,
-            index,
-            shifted,
-            'C',
-            slot.press.as_ref().map(|press| press.label.as_str()),
-            slot.press_source,
-        );
+                .map(|press| self.aux_press_label_with_target(press));
+            for (control, target, source) in [
+                ("Trn", turn, slot.turn_source),
+                ("Clk", press, slot.press_source),
+            ] {
+                let head = bank_head(shifted, &format!("{control}-{}", index + 1));
+                append_aux_binding_lines(lines, &head, target.as_deref(), source);
+            }
+        }
     }
 }
 
-fn append_aux_binding_line(
+fn append_aux_binding_lines(
     lines: &mut Vec<String>,
-    index: usize,
-    shifted: bool,
-    kind: char,
-    label: Option<&str>,
+    head: &str,
+    target: Option<&str>,
     source: AuxBindingSource,
 ) {
-    let prefix = format!("{}{} {kind} ", if shifted { 'S' } else { 'A' }, index + 1);
-    let value = match (label, source) {
-        (Some(label), AuxBindingSource::Auto) => format!("auto: {label}"),
-        (Some(label), AuxBindingSource::Custom) => format!("man: {label}"),
-        _ => "-".into(),
+    let (Some(target), Some(source)) = (
+        target,
+        match source {
+            AuxBindingSource::Auto => Some("auto"),
+            AuxBindingSource::Custom => Some("man"),
+            AuxBindingSource::None => None,
+        },
+    ) else {
+        lines.push(format!("{head} -"));
+        return;
     };
+    lines.push(format!("{head} {source}"));
     let mut row = String::new();
-    for word in value.split_whitespace() {
+    for word in target.split_whitespace() {
         let joined = if row.is_empty() {
             word.to_string()
         } else {
             format!("{row} {word}")
         };
-        if row.is_empty() || body_text_fits(&format!("{prefix}{joined}")) {
+        if row.is_empty() || body_text_fits(&joined) {
             row = joined;
         } else {
-            lines.push(format!("{prefix}{row}"));
+            lines.push(row);
             row = word.to_string();
         }
     }
-    lines.push(format!("{prefix}{row}"));
+    lines.push(row);
 }
 
 fn overlay_title() -> &'static str {
@@ -198,8 +209,15 @@ mod tests {
         }
     }
 
+    fn mapping_lines(slots: &[ResolvedAuxSlot], shifted: bool) -> Vec<String> {
+        let runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        let mut lines = Vec::new();
+        runner.append_aux_mapping_lines(&mut lines, slots, shifted);
+        lines
+    }
+
     #[test]
-    fn aux_mapping_rows_keep_all_entries_sources_and_width() {
+    fn aux_mapping_rows_name_each_control_then_its_target() {
         let slots = vec![
             slot(
                 Some("Cutoff"),
@@ -215,29 +233,36 @@ mod tests {
             ),
             slot(None, AuxBindingSource::None, None, AuxBindingSource::None),
         ];
-        let mut lines = Vec::new();
-        append_aux_mapping_lines(&mut lines, &slots, false);
-        append_aux_mapping_lines(&mut lines, &slots, true);
+        let mut lines = mapping_lines(&slots, false);
+        lines.extend(mapping_lines(&slots, true));
 
-        for bank in ['A', 'S'] {
-            for index in 1..=3 {
-                for kind in ['T', 'C'] {
-                    let prefix = format!("{bank}{index} {kind} ");
-                    assert!(lines.iter().any(|line| line.starts_with(&prefix)));
-                }
-            }
-        }
-        assert!(lines.iter().all(|line| body_text_fits(line)));
-        assert!(lines.iter().any(|line| line == "A1 T auto: Cutoff"));
-        assert!(lines.iter().any(|line| line == "A1 C -"));
-        assert!(lines.iter().any(|line| line == "A2 T man: Resonance"));
-        assert!(lines.iter().any(|line| line == "A2 C man: Panic"));
-        assert!(lines.iter().any(|line| line == "S2 C man: Panic"));
-        assert!(lines.iter().any(|line| line == "S3 T -"));
+        assert_eq!(
+            lines,
+            [
+                "Trn-1 auto",
+                "Cutoff",
+                "Clk-1 -",
+                "Trn-2 man",
+                "Resonance",
+                "Clk-2 man",
+                "Panic",
+                "Trn-3 -",
+                "Clk-3 -",
+                "S+Trn-1 auto",
+                "Cutoff",
+                "S+Clk-1 -",
+                "S+Trn-2 man",
+                "Resonance",
+                "S+Clk-2 man",
+                "Panic",
+                "S+Trn-3 -",
+                "S+Clk-3 -",
+            ]
+        );
     }
 
     #[test]
-    fn long_aux_mapping_label_wraps_with_identity_and_content() {
+    fn a_long_aux_mapping_target_wraps_below_its_control() {
         let label = "Long MIDI Panic Mapping Label";
         let slots = [slot(
             Some(label),
@@ -245,22 +270,13 @@ mod tests {
             None,
             AuxBindingSource::None,
         )];
-        let mut lines = Vec::new();
-        append_aux_mapping_lines(&mut lines, &slots, false);
+        let lines = mapping_lines(&slots, false);
 
-        let wrapped = lines
-            .iter()
-            .filter(|line| line.starts_with("A1 T "))
-            .collect::<Vec<_>>();
+        assert_eq!(lines[0], "Trn-1 man");
+        let wrapped = &lines[1..lines.len() - 1];
         assert!(wrapped.len() > 1);
         assert!(wrapped.iter().all(|line| body_text_fits(line)));
-        assert_eq!(
-            wrapped
-                .iter()
-                .map(|line| line.strip_prefix("A1 T ").unwrap())
-                .collect::<Vec<_>>()
-                .join(" "),
-            format!("man: {label}")
-        );
+        assert_eq!(wrapped.join(" "), label);
+        assert_eq!(lines.last().unwrap(), "Clk-1 -");
     }
 }

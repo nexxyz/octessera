@@ -91,7 +91,7 @@ fn bound_behavior_clicks_run_on_their_own_layer_whichever_is_active() {
         &mut runner,
         json!({ "type": "encoder_press", "id": "aux1" }),
     );
-    assert_eq!(toast(&runner), "Clk-1: L5 Reseed Stars");
+    assert_eq!(toast(&runner), "L5 Reseed Stars");
     assert!(l5_stars(&runner) > 0, "Aux 1 reseeds L5 while L1 is active");
 
     let payload = runner.patch_payload().unwrap();
@@ -127,7 +127,7 @@ fn a_bound_click_whose_layer_changed_behavior_is_not_active() {
         &mut runner,
         json!({ "type": "encoder_press", "id": "aux1" }),
     );
-    assert_eq!(toast(&runner), "Clk-1: L5 Reseed Stars not active");
+    assert_eq!(toast(&runner), "L5 Reseed Stars not active");
     assert_eq!(
         runner.patch_payload().unwrap()["runtimeConfig"]["layers"][L5],
         before

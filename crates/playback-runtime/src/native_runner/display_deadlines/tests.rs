@@ -88,7 +88,7 @@ fn delayed_hint_and_queued_aux_toast_have_one_shot_deadlines() {
 
     let mut runner = runner_at(start);
     runner.pending.pending_aux_turn_toast = Some(PendingNativeToast {
-        head: "Trn-1: Cutoff: ".into(),
+        head: "I1 Cutoff: ".into(),
         value: "56".into(),
     });
     runner.display.aux_turn_toast_cooldown_until = Some(start + Duration::from_millis(500));
@@ -188,8 +188,8 @@ fn toast_scroll_deadline_stops_once_its_end_shows() {
 fn aux_turn_toast_schedules_no_scroll_steps() {
     let start = Instant::now();
     let mut runner = runner_at(start);
-    runner.display.held_toast_head = Some("Trn-1: Filter Cutoff: ".into());
-    long_toast(&mut runner, "Trn-1: Filter Cutoff: 56", start);
+    runner.display.held_toast_head = Some("I1 Filter Cutoff: ".into());
+    long_toast(&mut runner, "I1 Filter Cutoff: 56", start);
 
     assert_eq!(runner.next_display_state_deadline_after(Some(start)), None);
 }

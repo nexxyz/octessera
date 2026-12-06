@@ -253,14 +253,11 @@ pub(crate) fn toasts_expire_after_timeout() {
 #[test]
 pub(crate) fn repeated_aux_turns_keep_the_toast_at_its_end_and_update_the_value() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.menu.open_labels(&[
-        "Shape",
-        "Instruments",
-        "I1: Synth direct",
-        "Synth",
-        "Filter",
-    ]);
-    runner.menu.select_label("Cutoff");
+    runner.aux_auto_map_enabled = false;
+    runner.aux_bindings[0] = Some(NativeAuxBinding {
+        turn_key: Some("layers.0.build.behaviorConfig.randomTickInterval".into()),
+        press_action: None,
+    });
     let turn = |runner: &mut NativeRunner| {
         let messages = device_input(
             runner,
@@ -285,7 +282,7 @@ pub(crate) fn repeated_aux_turns_keep_the_toast_at_its_end_and_update_the_value(
         .as_ref()
         .unwrap()
         .message
-        .starts_with("Trn-1: "));
+        .starts_with("L1 Spawn Interval: "));
     let message_length = runner
         .display
         .toast
@@ -305,7 +302,7 @@ pub(crate) fn repeated_aux_turns_keep_the_toast_at_its_end_and_update_the_value(
     let second = turn(&mut runner);
     let value = current_value(&runner);
     assert!(second.ends_with(&value), "{second}");
-    assert!(second.contains("Cutoff: "), "{second}");
+    assert!(second.contains("Interval: "), "{second}");
     let third = turn(&mut runner);
     assert_ne!(current_value(&runner), value);
     assert!(third.ends_with(&current_value(&runner)), "{third}");

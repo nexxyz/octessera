@@ -187,7 +187,7 @@ impl NativeRunner {
             return self.messages_with_snapshot();
         };
         let label = self.aux_binding_action_label(&action);
-        self.run_bound_click(action, prefix, &label)
+        self.run_bound_click(action, Some(prefix), &label)
     }
 
     fn step_fader_tile_param(&mut self, key: &str, delta: i8) -> Result<(), String> {
