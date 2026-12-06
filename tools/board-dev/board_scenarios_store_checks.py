@@ -63,12 +63,15 @@ def merged(target, overlay):
     return target if overlay is None else overlay
 
 
+def pi_factory_config():
+    """config/defaults/base.json with pi.json over it."""
+    return merged(*(json.loads((DEFAULTS / name).read_text()) for name in ("base.json", "pi.json")))
+
+
 def factory_patch_problems(saved_path):
-    """The saved patch must hold the patch half of the Pi factory config (config/defaults/base.json
-    with pi.json over it)."""
+    """The saved patch must hold the patch half of the Pi factory config."""
     saved = state.music(saved_path)
-    pi_factory_config = merged(*(json.loads((DEFAULTS / name).read_text()) for name in ("base.json", "pi.json")))
-    factory = state.music_of(pi_factory_config)
+    factory = state.music_of(pi_factory_config())
     unknown = sorted(set(saved) - set(factory))
     differs = set_values_differ({k: factory[k] for k in PATCH_KEYS}, saved)
     return ([f"keys the factory config lacks: {unknown}"] if unknown else []) + \
@@ -77,7 +80,7 @@ def factory_patch_problems(saved_path):
 
 def resets(board, out):
     rows, facts = store_rows(out), store_facts(out)
-    factory = json.loads(FACTORY_CONFIG.read_text())["runtimeConfig"]
+    factory = pi_factory_config()["runtimeConfig"]
     expected = {key: json.dumps(factory[key], separators=(",", ":")) for key in state.SYSTEM_KEYS}
     initial, before, edited, restarted = rows["initial"], rows["factory"], rows["system_edit"], rows["restarted"]
     new_aside = set(restarted["pre_reset_inodes"].split(",")) - set(initial["pre_reset_inodes"].split(","))
