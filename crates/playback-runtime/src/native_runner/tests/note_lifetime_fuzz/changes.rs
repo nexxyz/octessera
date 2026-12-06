@@ -178,7 +178,6 @@ fn link_setting(
     }
 }
 
-/// An X binding that moves the layer's Link `field` through `options` with each step's tiles.
 /// Binds or unbinds `layer`'s X slot `slot` as the binding picker does: the slot's held source
 /// goes with the binding it carried, so the value it held returns.
 pub(super) fn set_x_binding(
@@ -191,8 +190,10 @@ pub(super) fn set_x_binding(
     let source = ModulationSourceId::layer_axis(layer, ModulationAxis::X, slot).unwrap();
     runner.clear_runtime_source_input(source);
     runner.layers[layer].param_mods.x[slot] = binding;
+    runner.process_dirty_modulation_step(false).unwrap();
 }
 
+/// An X binding that moves the layer's Link `field` through `options` with each step's tiles.
 pub(super) fn x_binding(layer: usize, field: &str, options: Vec<String>) -> NativeParamBinding {
     NativeParamBinding {
         key: format!("layers.{layer}.link.{field}"),

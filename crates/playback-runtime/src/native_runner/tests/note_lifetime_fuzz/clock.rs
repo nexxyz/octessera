@@ -2,7 +2,9 @@
 //! when the sinks hear what they play.
 
 use super::super::*;
-use super::changes::{menu_number, menu_pick, menu_pick_value, place_layer, CHANGED};
+use super::changes::{
+    menu_number, menu_pick, menu_pick_value, place_layer, set_x_binding, CHANGED,
+};
 use super::setup::PLAIN;
 use super::{sinks, Pace, Run, CHECK_PULSES, STEP, TILES};
 use crate::protocol::ClockArrival;
@@ -69,11 +71,9 @@ impl Run {
         if runner.layers[1].engine.behavior() != NativeBehavior::Keys {
             runner.select_layer_behavior(1, "keys").unwrap();
         }
-        runner.layers[1]
-            .param_mods
-            .x
-            .iter_mut()
-            .for_each(|x| *x = None);
+        for slot in 0..2 {
+            set_x_binding(runner, 1, slot, None);
+        }
         place_layer(runner, 1, 5);
         menu_pick(runner, "layers.1.link.mapping.activate.action", 1);
         for stamp in 0..4 {

@@ -3,7 +3,7 @@
 
 use super::super::*;
 use super::changes::{
-    clear_stamps, menu_bool, menu_number, menu_pick, menu_pick_value, place_layer,
+    clear_stamps, menu_bool, menu_number, menu_pick, menu_pick_value, place_layer, set_x_binding,
 };
 use super::setup::{KEYS_LAYERS, LOOPER};
 use super::{Run, STEP, TILES};
@@ -34,10 +34,13 @@ impl Run {
             if runner.instrument_muted(slot as usize) {
                 runner.toggle_instrument_mute(slot as usize);
             }
-            let mods = &mut runner.layers[layer].param_mods;
-            mods.x
+            for slot in 0..2 {
+                set_x_binding(runner, layer, slot, None);
+            }
+            runner.layers[layer]
+                .param_mods
+                .y
                 .iter_mut()
-                .chain(&mut mods.y)
                 .for_each(|binding| *binding = None);
         }
         // Layer 1 and the Looper back on their own slots if they moved onto these.
