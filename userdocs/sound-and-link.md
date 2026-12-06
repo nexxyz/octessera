@@ -248,7 +248,8 @@ on no tile at all, never repeats.
 Patches made before Delay Stamps existed load with their On event's old Delay
 and Retrig in stamp 1, painted on every tile, so they keep their bounce. From
 then on their Hold and Off take stamp 1 too, and an old Delay or Retrig that
-only the Hold or Off had is dropped.
+only the Hold or Off had is dropped, so an Off that used to wait longer than
+its On now waits just as long as the On.
 
 ### Trigger probability: not every time
 

@@ -245,6 +245,9 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   on no tile, plays no copies. On a scan an event takes the stamp of the tile under the line: the
   lit tile for On and Hold, the dark tile for Off; in mono lanes the lane's note-off waits for the
   dark tile's stamp, and the note-off a new note-on sends waits with that note-on.
+- A patch saved by 0.8.15 loads with its On event's Delay and Retrig as stamp 1, painted on every
+  tile when it delays or repeats at all; its Hold and Off Delay and Retrig are dropped, so a patch
+  whose Off had a different Delay now uses the On's.
 - Delay and Retrig stay inside the layer's step, which on a scanning layer is its scan step
   (`Scan Unit`). Delay is a fraction of the swung step (`layers.N.link.delayStamps.<n>.delay`,
   default `0`); Retrig N splits the rest of the step after the Delay into N+1 even hits: on a
