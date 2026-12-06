@@ -27,9 +27,24 @@ pub type HardwareEventSink = std::sync::Arc<dyn Fn(HardwareEvent) + Send + Sync>
 
 #[cfg(any(
     feature = "raspberry-pi-zero-2w",
-    all(feature = "orange-pi-zero-2w", target_os = "linux")
+    all(feature = "orange-pi-zero-2w", target_os = "linux"),
+    test
 ))]
 pub(crate) const SWITCH_DEBOUNCE_MS: u64 = 45;
+
+/// The switch pulls its line low while pressed, so a falling edge is a press.
+#[cfg(any(
+    feature = "raspberry-pi-zero-2w",
+    all(feature = "orange-pi-zero-2w", target_os = "linux"),
+    test
+))]
+pub(crate) fn switch_event(id: &'static str, falling: bool) -> HardwareEvent {
+    if falling {
+        HardwareEvent::EncoderPress { id }
+    } else {
+        HardwareEvent::EncoderRelease { id }
+    }
+}
 
 /// Rotary encoder with GPIO interrupt handling
 #[cfg(feature = "raspberry-pi-zero-2w")]
@@ -145,12 +160,12 @@ impl EncoderGpio {
         let id_sw = id;
         let debounce = Duration::from_millis(SWITCH_DEBOUNCE_MS);
         sw.set_async_interrupt(Trigger::Both, Some(debounce), move |event| {
-            let message = match event.trigger {
-                Trigger::FallingEdge => HardwareEvent::EncoderPress { id: id_sw },
-                Trigger::RisingEdge => HardwareEvent::EncoderRelease { id: id_sw },
+            let falling = match event.trigger {
+                Trigger::FallingEdge => true,
+                Trigger::RisingEdge => false,
                 _ => return,
             };
-            tx_sw(message);
+            tx_sw(switch_event(id_sw, falling));
         })
         .map_err(|e| e.to_string())?;
 
@@ -324,6 +339,27 @@ mod tests {
             feed(&mut state, &[0b01, 0b11, 0b10, 0b01, 0b11, 0b10, 0b00]),
             vec![2]
         );
+    }
+
+    #[test]
+    fn each_board_turns_a_clockwise_detent_and_a_click_into_its_own_events() {
+        let mut state = QuadratureState::new_bits(0b00);
+        let raspberry = feed(&mut state, &with_bounce(CW));
+        assert_eq!(raspberry, vec![1]);
+        let orange = crate::board_profiles::ORANGE_PI_ZERO_2W_DEVICES
+            .encoders
+            .map(|pins| pins.canonical_turn_delta(raspberry[0]));
+        assert_eq!(orange, [-1; 4]);
+
+        assert!(matches!(
+            switch_event("encoder_main", true),
+            HardwareEvent::EncoderPress { id: "encoder_main" }
+        ));
+        assert!(matches!(
+            switch_event("encoder_main", false),
+            HardwareEvent::EncoderRelease { id: "encoder_main" }
+        ));
+        assert_eq!(SWITCH_DEBOUNCE_MS, 45);
     }
 
     #[test]

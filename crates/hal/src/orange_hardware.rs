@@ -21,6 +21,31 @@ const OLED_FRAME_BYTES: usize = timing::OLED_FRAME_BYTES;
 #[cfg(any(test, target_os = "linux"))]
 const FRAME_CHUNK_BYTES: usize = 1024;
 
+#[cfg(any(test, target_os = "linux"))]
+const INIT_COMMANDS: [(u8, &[u8]); 21] = [
+    (0xFD, &[0x12]),
+    (0xFD, &[0xB1]),
+    (0xAE, &[]),
+    (0xB3, &[0xF1]),
+    (0xCA, &[0x7F]),
+    (0xA0, &[0x74]),
+    (0x15, &[0x00, 0x7F]),
+    (0x75, &[0x00, 0x7F]),
+    (0xA1, &[0x00]),
+    (0xA2, &[0x00]),
+    (0xB5, &[0x00]),
+    (0xAB, &[0x01]),
+    (0xB1, &[0x32]),
+    (0xBB, &[0x17]),
+    (0xBE, &[0x05]),
+    (0xA6, &[]),
+    (0xC1, &[0xC8, 0x80, 0xC8]),
+    (0xC7, &[0x0F]),
+    (0xB4, &[0xA0, 0xB5, 0x55]),
+    (0xB6, &[0x01]),
+    (0xAF, &[]),
+];
+
 pub use crate::orange_timing as timing;
 pub use crate::orange_timing::{
     POST_DISPLAY_ON_MS, PRE_RESET_DELAY_MS, RESET_HIGH_MS, RESET_LOW_MS, RESET_SETTLE_MS,
@@ -224,29 +249,7 @@ impl OrangeOledTransport {
     }
 
     fn initialize_display_until(&mut self, deadline: std::time::Instant) -> Result<(), String> {
-        for (command, data) in [
-            (0xFD, &[0x12][..]),
-            (0xFD, &[0xB1][..]),
-            (0xAE, &[][..]),
-            (0xB3, &[0xF1][..]),
-            (0xCA, &[0x7F][..]),
-            (0xA0, &[0x74][..]),
-            (0x15, &[0x00, 0x7F][..]),
-            (0x75, &[0x00, 0x7F][..]),
-            (0xA1, &[0x00][..]),
-            (0xA2, &[0x00][..]),
-            (0xB5, &[0x00][..]),
-            (0xAB, &[0x01][..]),
-            (0xB1, &[0x32][..]),
-            (0xBB, &[0x17][..]),
-            (0xBE, &[0x05][..]),
-            (0xA6, &[][..]),
-            (0xC1, &[0xC8, 0x80, 0xC8][..]),
-            (0xC7, &[0x0F][..]),
-            (0xB4, &[0xA0, 0xB5, 0x55][..]),
-            (0xB6, &[0x01][..]),
-            (0xAF, &[][..]),
-        ] {
+        for (command, data) in INIT_COMMANDS {
             self.write_command_until(command, data, deadline)?;
         }
         timing::sleep_within_budget(deadline, Duration::from_millis(POST_DISPLAY_ON_MS))

@@ -1,7 +1,9 @@
 #[cfg(target_os = "linux")]
 use crate::board_profiles::{OrangeEncoderPins, ORANGE_PI_ZERO_2W_DEVICES};
 #[cfg(target_os = "linux")]
-use crate::encoder_gpio::{HardwareEvent, HardwareEventSink, QuadratureState, SWITCH_DEBOUNCE_MS};
+use crate::encoder_gpio::{
+    switch_event, HardwareEvent, HardwareEventSink, QuadratureState, SWITCH_DEBOUNCE_MS,
+};
 #[cfg(target_os = "linux")]
 use gpiocdev::line::{Bias, EdgeDetection, EdgeKind, Value};
 #[cfg(target_os = "linux")]
@@ -155,9 +157,7 @@ fn run_worker(
             Ok(true) => match switch_events.read_event() {
                 Ok(event) => {
                     handled = true;
-                    if let Some(message) = switch_event(id, event.kind) {
-                        tx(message);
-                    }
+                    tx(switch_event(id, event.kind == EdgeKind::Falling));
                 }
                 Err(error) => {
                     eprintln!("{id} Orange encoder switch read failed: {error}");
@@ -187,14 +187,6 @@ fn wait_for_edges(quadrature: &Request, switch: &Request) {
     };
     let mut fds = [poll_fd(quadrature), poll_fd(switch)];
     unsafe { libc::poll(fds.as_mut_ptr(), 2, STOP_CHECK_MS) };
-}
-
-#[cfg(target_os = "linux")]
-fn switch_event(id: &'static str, kind: EdgeKind) -> Option<HardwareEvent> {
-    match kind {
-        EdgeKind::Falling => Some(HardwareEvent::EncoderPress { id }),
-        EdgeKind::Rising => Some(HardwareEvent::EncoderRelease { id }),
-    }
 }
 
 #[cfg(target_os = "linux")]
@@ -234,25 +226,6 @@ pub(crate) fn find_gpio_chip(chip_label: &str, offsets: &[u32]) -> Result<PathBu
         "no GPIO chip label {chip_label}; candidates: {}",
         candidates.join(", ")
     ))
-}
-
-#[cfg(all(test, target_os = "linux"))]
-mod tests {
-    use super::switch_event;
-    use crate::encoder_gpio::HardwareEvent;
-    use gpiocdev::line::EdgeKind;
-
-    #[test]
-    fn switch_edges_keep_active_low_hardware_event_semantics() {
-        assert!(matches!(
-            switch_event("encoder_main", EdgeKind::Falling),
-            Some(HardwareEvent::EncoderPress { id: "encoder_main" })
-        ));
-        assert!(matches!(
-            switch_event("encoder_main", EdgeKind::Rising),
-            Some(HardwareEvent::EncoderRelease { id: "encoder_main" })
-        ));
-    }
 }
 
 #[cfg(not(target_os = "linux"))]
