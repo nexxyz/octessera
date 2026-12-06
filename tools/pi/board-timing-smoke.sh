@@ -53,8 +53,9 @@ stall=$(awk -v limit="$runtime_late_limit_us" '
   { w++ }
   match($0, /runtime_late=n=[0-9]+ avg=[0-9]+us max=[0-9]+/) { v = substr($0, RSTART, RLENGTH); sub(/.*max=/, "", v); v += 0; if (v > late) { late = v; at = w } if (v > limit) over++ }
   match($0, /gap=n=[0-9]+ avg=[0-9]+us max=[0-9]+/) { g = substr($0, RSTART, RLENGTH); sub(/.*max=/, "", g); g += 0; if (g > gap) gap = g }
-  END { print late + 0, gap + 0, over + 0, at + 0 }' "$journal")
-read -r late_max gap_max windows_over worst_window <<< "$stall"
+  END { print late + 0, gap + 0, over + 0, at + 0, w + 0 }' "$journal")
+read -r late_max gap_max windows_over worst_window windows <<< "$stall"
+echo "profile_windows=$windows"
 echo "runtime_late_wholerun_max=$late_max"
 echo "loop_gap_wholerun_max=$gap_max"
 echo "runtime_late_windows_over_limit=$windows_over"
@@ -62,6 +63,10 @@ grep -E -- '-autoaux |timing-load step=|need the profiling build' "$journal" | t
 tail -n 1 "$out/host.log"
 if grep -q "candidate exited early" "$out/host.log"; then
   echo "FAILED: the candidate exited early; see $journal" >&2
+  exit 1
+fi
+if (( windows == 0 )); then
+  echo "FAILED: no pi-ui-profile lines in $journal, so the runtime loop stall was not measured" >&2
   exit 1
 fi
 if (( late_max > runtime_late_limit_us )); then
