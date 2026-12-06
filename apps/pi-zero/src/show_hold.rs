@@ -7,6 +7,7 @@
 //! NetworkManager's radio off until it is turned back on. The two are
 //! independent: a show never changes the Wi-Fi switch.
 
+use std::io::Write;
 use std::path::Path;
 use std::time::Duration;
 
@@ -26,18 +27,9 @@ fn set_wifi_enabled_at(path: &Path, enabled: bool) -> Result<(), String> {
     if enabled {
         remove_if_present(path)
     } else {
-        replace_file(path, "off\n")
+        store_files::write_atomically(path, |file| file.write_all(b"off\n"))
+            .map_err(|error| error.to_string())
     }
-}
-
-/// Writes `contents` to a temporary file beside `path` and renames it over `path`, so a reader
-/// sees the old file or the new one whole, never one emptied for the write; the rename still
-/// wakes the path unit watching `path`.
-fn replace_file(path: &Path, contents: &str) -> Result<(), String> {
-    let temporary = path.with_extension("tmp");
-    std::fs::write(&temporary, contents)
-        .and_then(|()| std::fs::rename(&temporary, path))
-        .map_err(|error| error.to_string())
 }
 
 fn remove_if_present(path: &Path) -> Result<(), String> {
@@ -51,7 +43,11 @@ fn set_hold_at(path: &Path, active: bool) -> Result<(), String> {
     if !active {
         return remove_if_present(path);
     }
-    replace_file(path, &format!("{}\n", HOLD_DURATION.as_secs()))
+    // A whole file renamed into place: the apply script never reads it half written, a power
+    // cut right after leaves the old file or the new one, and the rename wakes the path unit.
+    let length = format!("{}\n", HOLD_DURATION.as_secs());
+    store_files::write_atomically(path, |file| file.write_all(length.as_bytes()))
+        .map_err(|error| error.to_string())
 }
 
 #[cfg(test)]
