@@ -1,4 +1,4 @@
-use super::commands::include_shown_oled_frame;
+use super::commands::{include_shown_oled_frame, restart_advance_clock_on_play_change};
 use super::queue::{queue_by_priority, run_command_batch, BatchStep};
 use super::{
     advance_runtime_clock, observe_accepted_snapshot_revision, periodic_snapshot_due,
@@ -527,4 +527,70 @@ fn a_resting_transport_still_ends_a_one_shot_midi_note_after_its_gate() {
         assert_eq!(status.transport, rest);
         assert_eq!(status.current_ppqn_pulse, 7);
     }
+}
+
+/// Commands arriving every 2 ms while the transport rests, as from an XY drag, an encoder or
+/// presentation metrics, leave the worker's advance clock running, so a One-Shot MIDI note
+/// sounding at Pause still ends after its Gate.
+#[test]
+fn commands_at_rest_do_not_hold_back_a_one_shot_midi_end() {
+    let mut playback = PlaybackRuntime::new(RuntimeConfig::default());
+    let mut host = WorkerTestHost::default();
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let sequence = vec![
+        transport_status(RuntimeTransportState::Playing),
+        RunnerMessage::MidiEvents {
+            events: vec![MusicalEvent::NoteOn {
+                channel: 0,
+                note: 60,
+                velocity: 100,
+                duration_ms: Some(100),
+            }],
+        },
+        transport_status(RuntimeTransportState::Paused),
+    ];
+    playback
+        .ingest_runner_messages(sequence, &mut host)
+        .unwrap();
+    let start = Instant::now();
+    let mut last_advance_at = start;
+
+    for tick in 1..=100_u64 {
+        let command_at = start + Duration::from_millis(tick * 2);
+        restart_advance_clock_on_play_change(&mut last_advance_at, false, false, command_at);
+        advance_runtime_clock(
+            &mut playback,
+            &mut runner,
+            &mut host,
+            &mut last_advance_at,
+            start,
+            command_at + Duration::from_micros(50),
+        )
+        .unwrap();
+    }
+
+    assert!(
+        host.midi_messages
+            .iter()
+            .any(|bytes| bytes[..] == [0x80, 60, 0]),
+        "{:?}",
+        host.midi_messages
+    );
+}
+
+/// Resume restarts the advance clock, so the time spent paused never reaches the playing clock.
+#[test]
+fn a_play_state_change_restarts_the_advance_clock() {
+    let start = Instant::now();
+    let resumed_at = start + Duration::from_secs(5);
+    let mut last_advance_at = start;
+    restart_advance_clock_on_play_change(&mut last_advance_at, false, true, resumed_at);
+    assert_eq!(last_advance_at, resumed_at);
+    restart_advance_clock_on_play_change(
+        &mut last_advance_at,
+        true,
+        true,
+        resumed_at + Duration::from_secs(1),
+    );
+    assert_eq!(last_advance_at, resumed_at);
 }

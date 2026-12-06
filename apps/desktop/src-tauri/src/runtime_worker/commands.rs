@@ -114,13 +114,29 @@ impl RuntimeWorker {
             self.adapter.audio.request_output_reopen();
         }
         let is_internal_playing = self.is_internal_playing();
-        if was_internal_playing != is_internal_playing || !is_internal_playing {
-            self.last_advance_at = Instant::now();
-        }
+        restart_advance_clock_on_play_change(
+            &mut self.last_advance_at,
+            was_internal_playing,
+            is_internal_playing,
+            Instant::now(),
+        );
         self.last_ui_refresh_at = Instant::now();
         #[cfg(debug_assertions)]
         self.perf.record_command(started_at.elapsed());
         Ok(())
+    }
+}
+
+/// A change between internal play and rest restarts the advance clock, so Resume plays none of
+/// the time spent at rest; other commands leave it running for scheduled MIDI ends.
+pub(super) fn restart_advance_clock_on_play_change(
+    last_advance_at: &mut Instant,
+    was_internal_playing: bool,
+    is_internal_playing: bool,
+    now: Instant,
+) {
+    if was_internal_playing != is_internal_playing {
+        *last_advance_at = now;
     }
 }
 
