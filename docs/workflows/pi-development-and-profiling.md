@@ -505,8 +505,8 @@ on the Orange, `Octessera Line In` on the Raspberry).
   and releases it 2 ms after the sequenced note-off of note 60,
   then plays 10 with an 80 ms echo and sends Stop. Every key needs its mirrored
   note-on and a note-off within 1 s of the release, the echoed keys at most 2
-  mirrored note-ons each, every mirrored note-on of the held key's note 60 ended by 1 s after its release, and
-  no note may arrive from 1 s after Stop on. The UAT design's other Notes In
+  mirrored note-ons each, every mirrored note-on of the held key's note 60 ended
+  by 1 s after its release, and no note may arrive from 1 s after Stop on. The UAT design's other Notes In
   steps stay with the runner tests, which run the same code without the USB
   path: Notes In off while a key is held
   (`notes_in_off_ignores_notes_and_switching_it_off_releases_held_ones`),

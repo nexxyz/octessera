@@ -286,7 +286,9 @@ def analyze_notes_in(run):
         kept.append(f"{len(after)} notes from 1 s after Stop on: the echo keeps feeding back")
     window = (SEQUENCED_OFF_S[0], SEQUENCED_OFF_S[1] + 0.01)
     released = [t for t, message in run["sent"] if message == [0x80, 60, 0] and window[0] <= t - origin <= window[1]]
-    span_60 = [n for n in found if n[1] == 60 and origin + HELD_KEY_S - 0.1 <= n[2] <= (released[0] if released else 0) + 1.0]
+    lo, hi = origin + HELD_KEY_S - 0.1, (released[0] if released else 0) + 1.0
+    span_60 = [n for n in notes([(t, m) for t, m in run["received"] if lo <= t <= hi and len(m) > 1 and m[1] == 60])
+               if n[0] == DRUM]
     open_60 = [round(n[2] - origin, 3) for n in span_60 if n[3] is None]
     metrics["held_key"] = {"released_at": [round(t - origin, 3) for t in released],
                            "note_60_ons": [round(n[2] - origin, 3) for n in span_60], "note_60_open": open_60}
