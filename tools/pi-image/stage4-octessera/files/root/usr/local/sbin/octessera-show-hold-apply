@@ -18,6 +18,10 @@ step=300
 # One run at a time: a tick and a path-unit apply must not both arm a timer.
 exec 9>"$dir/.lock"
 flock 9
+# The path unit does not fire for a Start, End or Wi-Fi switch written while a
+# run applies, so the run goes round again when its inputs changed meanwhile.
+inputs() { stat -c '%n %i %y %s' "$dir/length" "$dir/wifi-off" 2>/dev/null || true; }
+seen=$(inputs)
 
 if [ -e "$dir/wifi-off" ]; then
     nmcli radio wifi off || true
@@ -64,3 +68,5 @@ if [ "$active" = 0 ] && [ ! -e "$dir/wifi-off" ]; then
 else
     systemctl stop octessera-network-health.timer
 fi
+
+[ "$(inputs)" = "$seen" ] || exec sh "$0"

@@ -11,6 +11,8 @@ mkdir -p "$work/bin"
 cat >"$work/bin/stub" <<'EOF'
 #!/bin/sh
 echo "$(basename "$0") $*" >> "$STUB_LOG"
+during="$STUB_LOG.during-$(basename "$0")"
+if [ -e "$during" ]; then sh "$during"; rm -f "$during"; fi
 case "$(basename "$0")" in nmcli|rfkill) if [ -e "$STUB_LOG.radio-fails" ]; then exit 1; fi ;; esac
 EOF
 chmod +x "$work/bin/stub"
@@ -88,6 +90,17 @@ check_board() {
     apply
     expect "rfkill unblock wlan"
     if [ -e "$dir/elapsed" ]; then fail "End left banked time behind"; fi
+
+    # Start and End written while a run is applying, which the path unit does not see.
+    echo "echo 3600 >'$dir/length'" >"$STUB_LOG.during-rfkill"
+    apply
+    expect "rfkill block wlan"
+    expect "--on-active=300"
+
+    echo "rm -f '$dir/length'" >"$STUB_LOG.during-systemd-run"
+    apply
+    expect "rfkill unblock wlan"
+    if [ -e "$dir/length" ]; then fail "End during a run left the show running"; fi
 }
 
 check_board "$root/tools/pi-image/stage4-octessera/files/root/usr/local/sbin/octessera-show-hold-apply" raspberry
