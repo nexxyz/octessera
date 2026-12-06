@@ -59,7 +59,9 @@ if [ "$left" -gt 0 ]; then
     systemd-run --quiet --unit="$release-$(cut -d' ' -f1 /proc/uptime | tr -d .)-$$-$pass" --on-active="$next" \
         --timer-property=AccuracySec=1s /usr/local/sbin/octessera-show-hold-apply tick "$next" "$show"
 else
-    rm -f "$dir/length" "$dir/elapsed"
+    # Only a show this pass read is over: a length that came after the read is a new Start.
+    [ -z "$show" ] || rm -f "$dir/length"
+    rm -f "$dir/elapsed"
     rfkill unblock wlan || true
 fi
 

@@ -27,6 +27,17 @@ for last; do :; done
 if [ "\$last" = /proc/uptime ]; then echo 1000.00; else exec "$real_cut" "\$@"; fi
 EOF
 chmod +x "$work/bin/cut"
+# The script reads a show as `stat -c '%i %Y'` of its length: a during-stat hook runs right after
+# that read, as a Start renamed into place just after it would land.
+real_stat="$(command -v stat)"
+cat >"$work/bin/stat" <<EOF
+#!/bin/sh
+"$real_stat" "\$@" && status=0 || status=\$?
+during="\$STUB_LOG.during-stat"
+if [ "\$2" = '%i %Y' ] && [ -e "\$during" ]; then sh "\$during"; rm -f "\$during"; fi
+exit \$status
+EOF
+chmod +x "$work/bin/stat"
 export STUB_LOG="$work/log"
 script=""
 dir=""
@@ -117,6 +128,16 @@ check_board() {
     apply
     [ "$(grep -o -- '--unit=[^ ]*' "$STUB_LOG" | sort -u | wc -l)" = 2 ] ||
         fail "the two passes did not arm two timers under two names"
+    rm "$dir/length"
+    apply
+
+    # A Start landing just after a pass read no show: the pass must not remove it as an old
+    # show's file, and the next pass starts the show.
+    echo "echo 3600 >'$dir/length'" >"$STUB_LOG.during-stat"
+    apply
+    [ -e "$dir/length" ] || fail "a Start landing during a run was removed"
+    expect "rfkill block wlan"
+    expect "--on-active=300"
     rm "$dir/length"
     apply
 }
