@@ -1481,7 +1481,8 @@ is one of the keys under test.
   the patch loads as saved. Such a lenient load turns Auto Save off and opens the `Loaded
   leniently` help popup, which lists each field as `L1 life: Spawn Step` (layer, behavior,
   settings row, or the saved name of a field no row shows) and says the file stays as it was
-  until the player saves. `Save Patch`, a preset save, or turning Auto Save back on writes the
+  until the player saves, and that Auto Save is off now and can be turned on again in `System >
+  Saves > Default`. `Save Patch`, a preset save, or turning Auto Save back on writes the
   defaults over those fields; nothing else is refused. The popup ranks below `Samples missing`
   like `SD card repaired`.
 - Named presets are portable patch files. Loading one applies musical patch state only and keeps

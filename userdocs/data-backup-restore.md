@@ -37,8 +37,9 @@ say a word where a number belongs after some hand editing. It loads anyway,
 puts that one setting back to its default, and tells you so in a
 `Loaded leniently` popup that names the layer, behavior and setting. It also
 switches Auto Save off, so your file stays exactly as it was while you look
-around. When you're happy, save it, or switch Auto Save back on, and the
-defaults are written over the odd bits.
+around. When you're happy, save it, or switch Auto Save back on under
+`System > Saves > Default`, and the defaults are written over the odd bits. The
+popup reminds you of that, too.
 
 ## Saving system settings
 
