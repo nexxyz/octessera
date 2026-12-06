@@ -116,6 +116,15 @@ mod tests {
     }
 
     #[test]
+    fn the_init_budget_counts_every_byte_of_the_panel_init_table() {
+        let bytes: usize = crate::oled_ssd1351::panel::INIT_COMMANDS
+            .iter()
+            .map(|(_, data)| 1 + data.len())
+            .sum();
+        assert_eq!(super::DISPLAY_INITIALIZATION_SPI_BYTES, bytes);
+    }
+
+    #[test]
     fn sleep_admission_rejects_deadline_overrun_without_sleeping() {
         let now = Instant::now();
         assert!(!can_admit_sleep(
