@@ -286,13 +286,14 @@ def analyze_notes_in(run):
         kept.append(f"{len(after)} notes from 1 s after Stop on: the echo keeps feeding back")
     window = (SEQUENCED_OFF_S[0], SEQUENCED_OFF_S[1] + 0.01)
     released = [t for t, message in run["sent"] if message == [0x80, 60, 0] and window[0] <= t - origin <= window[1]]
-    offs = [t for t, message in run["received"] if message[0] == 0x80 and message[1] == 60 and released
-            and released[0] - 0.5 < t <= released[0] + 1.0]
-    metrics["held_key"] = {"released_at": [round(t - origin, 3) for t in released], "mirrored_off_at": [round(t - origin, 3) for t in offs]}
+    span_60 = [n for n in found if n[1] == 60 and origin + HELD_KEY_S - 0.1 <= n[2] <= (released[0] if released else 0) + 1.0]
+    open_60 = [round(n[2] - origin, 3) for n in span_60 if n[3] is None]
+    metrics["held_key"] = {"released_at": [round(t - origin, 3) for t in released],
+                           "note_60_ons": [round(n[2] - origin, 3) for n in span_60], "note_60_open": open_60}
     if len(released) != 1:
         problems.append("the sequenced note-off of the held key's note never came, so the key was not released")
-    elif not offs:
-        kept.append("the held key's mirrored note ended with no note-off from 0.5 s before its release to 1 s after")
+    elif open_60:
+        kept.append(f"{len(open_60)} of the held key's note-60 note-ons had no note-off by 1 s after its release: {open_60}")
     return problems, metrics, kept
 
 
