@@ -1812,9 +1812,11 @@ Keys (instruments in either Note Mode):
 - A layer's Arp keeps one pool per instrument of the keys down right now (its tiles from On to
   Off, its live keys and its Notes In keys) and plays them one turn at a time in Mode order every
   Arp Speed, Synced on the layer's warped clock or Free from the first key, at the patch's BPM
-  while stopped or paused, a pool held through Pause playing its next turn when it was due
-  rather than at once, and through Resume a Speed after its last paused turn. Keys joining or leaving keep the pattern's place; an empty pool starts
-  it again. A key that no Off reaches stays in the pool until Stop, a drain, a patch load, Reset
+  while stopped or paused. Pause ends the tiles' keys like a note-off, so only live and Notes In
+  keys arpeggiate through it: a pool held through Pause plays its next turn when it was due
+  rather than at once, and after Resume a Speed after its last paused turn, Synced on its
+  grid's next step at or after that. Keys joining or leaving keep the pattern's place; an empty
+  pool starts it again. A key that no Off reaches stays in the pool until Stop, a drain, a patch load, Reset
   Behavior of its layer or a Reset of its instrument, as a held note that no Off reaches sounds
   on; stamping a tile with another pad takes that tile's keys on the old pad out. An edit
   that does not drain the layer plays from the next turn: see

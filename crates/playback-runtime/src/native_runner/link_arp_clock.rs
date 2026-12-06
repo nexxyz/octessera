@@ -176,9 +176,8 @@ impl NativeRunner {
         }
     }
 
-    /// At Resume, puts every pool held through Pause back on the warped clock: its next turn
-    /// falls as far into the clock from where Pause left it as it was due at the patch's tempo,
-    /// as Pause put it the other way.
+    /// At Resume, converts each paused pool's remaining time back to positions on the warped
+    /// clock, the inverse of `keep_arp_keys`; Synced then takes its grid's next step.
     pub(super) fn resume_arp_clocks(&mut self) {
         let Some(place) = self.arp_now() else {
             return;
@@ -192,7 +191,7 @@ impl NativeRunner {
                     let turns = next.saturating_duration_since(now).as_secs_f64()
                         / arp.speed.duration(bpm).as_secs_f64();
                     let ahead = (turns * arp.speed.positions() as f64).round() as u64;
-                    pool.next = Some(ArpTime::At(place + ahead));
+                    pool.next = Some(first_turn(&arp, ArpTime::At(place + ahead)));
                 }
             }
         }

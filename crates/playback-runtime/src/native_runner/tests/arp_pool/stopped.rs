@@ -180,15 +180,15 @@ fn pause_keeps_the_next_turn_on_its_grid() {
     assert_eq!(tick(&mut runner), [60]);
 }
 
-/// Resume keeps a held pool's next turn a Speed after the last paused one, in either Timing:
-/// paused a quarter Speed after a turn, the next falls three quarters of a Speed into the warped
-/// clock from where Pause left it, rather than at once or on the nearest step of the grid. Free
-/// goes on a Speed later; Synced takes its grid's next step.
+/// Resume keeps a held pool going from where Pause left it: paused a quarter Speed after a turn,
+/// Free plays three quarters of a Speed into the warped clock, a Speed after the last paused
+/// turn, and Synced takes its grid's next step at or after that, never sooner than a Speed; the
+/// turns after are a Speed apart.
 #[test]
 fn resume_plays_the_next_turn_a_speed_after_the_last_paused_one() {
     for (timing, expected) in [
-        (ArpTiming::Synced, [6.5, 12.0]),
-        (ArpTiming::Free, [6.5, 12.5]),
+        (ArpTiming::Synced, [12.0, 18.0, 24.0]),
+        (ArpTiming::Free, [6.5, 12.5, 18.5]),
     ] {
         let mut runner = keyboard_runner("keys");
         runner.layers[0].link.arp.mode = ArpMode::Up;
@@ -206,8 +206,15 @@ fn resume_plays_the_next_turn_a_speed_after_the_last_paused_one() {
         runner.display.transients.set_test_now(last + step / 4);
         play_key(&mut runner);
         assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
-        let resumed = turns(&mut runner, 12);
-        assert_eq!(times(&resumed), expected, "{timing:?}: {resumed:?}");
+        let resumed = times(&turns(&mut runner, 22));
+        assert_eq!(resumed[..3], expected, "{timing:?}");
+        let first_gap = 0.25 + (resumed[0] - 2.0) / 6.0;
+        assert!(first_gap >= 1.0, "{timing:?}: {first_gap} Speeds");
+        assert_eq!(
+            [resumed[1] - resumed[0], resumed[2] - resumed[1]],
+            [6.0, 6.0],
+            "{timing:?}"
+        );
     }
 }
 

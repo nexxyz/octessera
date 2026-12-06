@@ -339,8 +339,9 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   which plays at once. On an external clock a turn plays on the first clock pulse at or after
   its time. Stopped or paused, both play the keys held at the patch's BPM from the first key
   (the host wakes the runner for each turn); a pool held through Pause plays its next turn as
-  far from Pause as it was due, not at once, and Resume plays it a Speed after the last paused
-  turn, `synced` going on to its grid's next step. Play puts a pool still held back on the warped
+  far from Pause as it was due, not at once, and after Resume a Speed after the last paused
+  turn, `synced` on its grid's next step at or after that. Pause ends the tiles' keys like a
+  note-off, so only live and Notes In keys arpeggiate through it. Play puts a pool still held back on the warped
   clock, `synced` from the downbeat; while an external Start waits for its first clock pulse no
   turn plays, so a key held through it plays on the downbeat alone. A Speed or Timing edit
   plays the new Speed's next turn when that comes sooner than the one waiting.
