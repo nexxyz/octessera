@@ -367,8 +367,6 @@ def run_loop(logo):
             return
         handoff.start()
         handoff_deadline = logo["time"].monotonic_ns() + logo["NATIVE_HANDOFF_TIMEOUT_SECONDS"] * 1_000_000_000
-        oled = logo["Oled"]()
-        oled.initialize()
         canvas = logo["logo_canvas"]("boot")
         frames = [
             logo["render_canvas"](canvas, frame)
@@ -376,6 +374,8 @@ def run_loop(logo):
         ]
         clean_frame = logo["render_canvas"](canvas)
         delayed_start_frame = logo["render_startup_delayed"]()
+        oled = logo["Oled"]()
+        oled.initialize(frames[0])
         oled.begin_frame_stream()
         cycle_start = logo["time"].monotonic_ns()
         frame = 0

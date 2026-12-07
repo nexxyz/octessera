@@ -358,7 +358,8 @@ else:
 initialization_events: list[tuple[str, object]] = []
 initialization_oled = recording_oled(initialization_events)
 initialization_oled.reset = lambda: initialization_events.append(("reset", None))
-initialization_oled.initialize()
+first_frame = bytes(range(256)) * (logo.FRAME_BYTES // 256)
+initialization_oled.initialize(first_frame)
 initialization_commands = (
     (0xFD, 0x12),
     (0xFD, 0xB1),
@@ -380,13 +381,18 @@ initialization_commands = (
     (0xC7, 0x0F),
     (0xB4, 0xA0, 0xB5, 0x55),
     (0xB6, 0x01),
-    (0xAF,),
 )
 expected_initialization_events: list[tuple[str, object]] = [("reset", None)]
 for values in initialization_commands:
     expected_initialization_events.extend((("dc", 0), ("write", bytes((values[0],)))))
     if len(values) > 1:
         expected_initialization_events.extend((("dc", 1), ("write", bytes(values[1:]))))
+expected_initialization_events.extend((
+    ("dc", 0), ("write", b"\x15"), ("dc", 1), ("write", b"\x00\x7f"),
+    ("dc", 0), ("write", b"\x75"), ("dc", 1), ("write", b"\x00\x7f"),
+    ("dc", 0), ("write", b"\x5c"), ("dc", 1), ("write", first_frame),
+    ("dc", 0), ("write", b"\xaf"),
+))
 assert initialization_events == expected_initialization_events
 
 

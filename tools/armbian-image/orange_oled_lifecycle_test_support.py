@@ -189,8 +189,8 @@ class LifecycleOled:
         self.fail_off = fail_off
         self.fail_close = fail_close
 
-    def initialize(self):
-        self.events.append(("initialize",))
+    def initialize(self, first_frame):
+        self.events.append(("initialize", first_frame))
 
     def frame(self, payload):
         self.stream_frame(payload)

@@ -52,8 +52,9 @@ class FakeOled:
         self.close_args = []
         self.__class__.instances.append(self)
 
-    def initialize(self):
+    def initialize(self, first_frame):
         self.initialized = True
+        self.frames.append(first_frame)
 
     def frame(self, payload):
         self.frames.append(payload)

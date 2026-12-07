@@ -149,7 +149,7 @@ class Oled:
         self.gpio.set("reset", GPIO_RESET, 1)
         time.sleep(0.25)
 
-    def initialize(self):
+    def initialize(self, first_frame):
         self.reset()
         self.command(0xFD, 0x12)
         self.command(0xFD, 0xB1)
@@ -171,6 +171,7 @@ class Oled:
         self.command(0xC7, 0x0F)
         self.command(0xB4, 0xA0, 0xB5, 0x55)
         self.command(0xB6, 0x01)
+        self.frame(first_frame)
         self.command(0xAF)
 
     def frame(self, pixels):
@@ -374,8 +375,7 @@ def _run_once():
 def _run_static(kind):
     oled = Oled()
     try:
-        oled.initialize()
-        oled.frame(render_canvas(logo_canvas(kind)))
+        oled.initialize(render_canvas(logo_canvas(kind)))
     finally:
         oled.close(False)
 

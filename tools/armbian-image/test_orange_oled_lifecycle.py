@@ -56,6 +56,10 @@ assert deadline_handoff.release_calls == 1 and deadline_handoff.mark_failed_call
 assert deadline_events[-1] == ("close", False)
 assert not any(event[0] == "command" for event in deadline_events)
 assert deadline_clock.now >= stop_at_deadline
+first_frame_events = []
+run_lifecycle(LifecycleHandoff(stop_at=stop_at_deadline), LifecycleOled(first_frame_events), FakeClock(), FakeSignal(), render_frame=lambda frame: repr(frame).encode())
+first_frame_oled_events = [event for event in first_frame_events if event[0] in {"initialize", "frame"}]
+assert first_frame_oled_events[:2] == [("initialize", b"0"), ("frame", b"0")]
 
 signal_before_start = FakeSignal()
 signal_before_start.trigger_before_start = True
