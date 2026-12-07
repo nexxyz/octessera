@@ -303,15 +303,16 @@ pub(crate) fn instrument_route_turn_applies_immediately() {
     assert_eq!(runner.instruments[0].route, MixerRoute::FxBus(0));
     assert_eq!(
         runner.menu.root.children[2].children[0].children[0].label,
-        "I1: Synth fxb1"
+        "I1: Synth B1"
     );
     let display_lines = snapshot_from(&messages)["display"]["lines"]
         .as_array()
         .unwrap()
         .clone();
-    assert!(display_lines
-        .iter()
-        .any(|line| line.as_str().unwrap_or("").contains("fxb1")));
+    assert!(display_lines.iter().any(|line| {
+        let line = line.as_str().unwrap_or("");
+        line.contains("Route") && line.ends_with("B1")
+    }));
     assert_eq!(runner.audio_revisions.revision, 1);
     assert_no_store_save_default(&messages);
     assert!(messages.iter().any(|message| matches!(

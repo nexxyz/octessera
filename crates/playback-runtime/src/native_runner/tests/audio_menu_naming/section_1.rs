@@ -45,7 +45,7 @@ pub(crate) fn layer_and_bus_names_round_trip_with_auto_name_flags() {
 pub(crate) fn native_text_row_edits_layer_name_and_clears_auto_name() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.menu.open_labels(&["Build", "L1: life"]);
-    runner.menu.select_label("Layer Label");
+    runner.menu.select_label("Name");
 
     runner.menu.press();
     runner.menu.turn(1);
@@ -90,7 +90,7 @@ pub(crate) fn lowercase_text_edit_and_manual_instrument_name_round_trip() {
     );
 
     runner.menu.open_labels(&["Build", "L1: life"]);
-    runner.menu.select_label("Layer Label");
+    runner.menu.select_label("Name");
     runner.menu.press();
     runner.menu.turn(27);
     let snapshot = runner.menu.snapshot();

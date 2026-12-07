@@ -170,7 +170,8 @@ pub(crate) fn rejected_candidate_leaves_runtime_state_and_revisions_unchanged() 
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.menu.open_labels(&["Build", "L2: life"]);
-    runner.menu.select_label("Layer Label");
+    runner.menu.select_label("Name");
+    let before_cursor = runner.menu.state.cursor;
     runner.xy.touch.active = true;
     runner.xy.touch.x = 0.23;
     runner.active_play_fx = vec![NativeActivePlayFx {
@@ -199,7 +200,7 @@ pub(crate) fn rejected_candidate_leaves_runtime_state_and_revisions_unchanged() 
     assert_eq!(runner.transport, before_transport);
     assert_eq!(runner.audio_revisions.revision, before_audio_revision);
     assert_eq!(runner.menu.state.stack, vec![0, 1]);
-    assert_eq!(runner.menu.state.cursor, 2);
+    assert_eq!(runner.menu.state.cursor, before_cursor);
     assert_eq!(runner.xy.touch, before_xy_touch);
     assert_eq!(runner.active_play_fx, before_active_play_fx);
     assert_eq!(runner.grid_assign, before_sample_assign);

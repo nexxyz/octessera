@@ -16,12 +16,12 @@ Play
 ├── LFO                                  ← page-select row
 ├── Faders (group)
 │   ├── Action Cols: [0..8]              ← columns from the right that hold tiles, not sliders
-│   ├── Tile Map (group)                 ← live only; Map to Grid stores it on a tile
+│   ├── Tile Map (group)                 ← live only; Assign stores it on a tile
 │   │   ├── Type: [none | action | param]
 │   │   ├── Action: <action | (none)> (picker)     ← action: plain press; the Aux click actions
 │   │   ├── S+Action: <action | (none)> (picker)   ← action: Shift + press
 │   │   ├── Target: <target | (none)> (picker)     ← param: the row a press steps
-│   │   └── Map to Grid (action)
+│   │   └── Assign (action)
 │   └── Fader 1..8 (group)              ← one per grid column
 │       ├── Target: <target | (none)> (picker)     ← plain press; Range Min/Max inside
 │       ├── Invert: [on | off]
@@ -30,16 +30,16 @@ Play
 ├── FX (group)
 │   ├── FX Type: [none | stutter | freeze | filter sweep | pitch | tape stop | reverse | gate | dub |
 │   │             wash | HP riser | crush]   ← stored as filter_sweep, pitch_shift, tape_stop, trance_gate, dub_throw, hp_riser
-│   ├── Target: [master | fxb1..fxb4 | I1..I8]   ← stored as fx_bus_n and instrument_n
+│   ├── Target: [master | B1..B4 | I1..I8]   ← stored as fx_bus_n and instrument_n
 │   ├── ... params of the FX Type (see Play FX)
-│   ├── Map to Grid (action)
+│   ├── Assign (action)
 │   └── Aux Map (group)                  ← the Play FX params/actions that auto-map to aux, with their aux markers
 ├── XY (group)
 │   ├── X Axis: <target | (none)> (picker)   ← parameter picker
-│   ├── Y Axis: <target | (none)> (picker)
-│   ├── Glide: [0..5000] ms (time steps)     ← default 80; 0 shows Off; stored as smoothingMs
 │   ├── Invert X: [on | off]
+│   ├── Y Axis: <target | (none)> (picker)
 │   ├── Invert Y: [on | off]
+│   ├── Glide: [0..5000] ms (time steps)     ← default 80; 0 shows Off; stored as smoothingMs
 │   └── Release: [hold | center]             ← stored as sample-hold, reset-center
 ├── Transpose                            ← page-select row
 ├── Rate                                 ← page-select row
@@ -216,8 +216,8 @@ The menu lists the technical bank, then the musical bank.
   Max, reversed when inverted. A new target, range or invert changes nothing until the next press.
 - A press writes the value through the menu edit, like the Mix page sets Volume, so it saves,
   autosaves and takes the target from a held XY, layer axis or CC like one (last edit wins). The
-  slider does not hold it: a menu edit, an Aux turn, the next CC or XY move, or a Preset > Load
-  changes it freely afterwards. Sliders are not modulation sources and take no claim.
+  slider does not hold it: a menu edit, an Aux turn, the next CC or XY move, or a preset or patch
+  load changes it freely afterwards. Sliders are not modulation sources and take no claim.
 - Toast: `F3: Volume 57`, `S+F3: ...` for the Shift slider. A side without a target ignores
   presses; one whose target is not offered right now toasts `F3: Cutoff not active`.
 - Targets, ranges and inverts are saved with the patch; a slider has no saved position.
@@ -231,7 +231,7 @@ The menu lists the technical bank, then the musical bank.
   A slider in such a column keeps its target, but presses no longer set it. Each of the column's
   tiles holds one mapping:
   - `action`: a plain press runs `Action`, Shift + press runs `S+Action`, from the same list as an
-    Aux click (the active layer's behavior actions, Sample Assign per instrument, Map FX, Reset
+    Aux click (the active layer's behavior actions, Sample Assign per instrument, Assign FX, Reset
     Behavior) and through the same menu action. A behavior action keeps the layer it was picked
     on and runs there whichever layer is active (`Tile: L5 Reseed Stars`). If that layer's
     behavior no longer has it, or Sample Assign is on a non-sampler, the press only toasts
@@ -240,20 +240,20 @@ The menu lists the technical bank, then the musical bank.
   - `param`: a plain press steps `Target` up one menu step, Shift + press one step down, exactly
     like an Aux detent turn (coarse, no Fn), through the menu edit, so it saves and autosaves like
     a menu edit. The toast is the Aux turn toast without its cap (`Volume: 86`).
-- Setup: in `Tile Map` pick `Type`, then the actions or the target, then `Map to Grid` and press
+- Setup: in `Tile Map` pick `Type`, then the actions or the target, then `Assign` and press
   an action-column tile. The toast is `Tile map: press tiles to assign`; the press stores the mapping
   (`Mapped`) and leaves the mode, a press outside the action columns toasts
   `Not an action column` and keeps waiting, and Back leaves without changes. Mapping `none` clears
-  the tile (`Cleared`). With `Action Cols` at 0, `Map to Grid` only toasts `Action Cols is 0`.
+  the tile (`Cleared`). With `Action Cols` at 0, `Assign` only toasts `Action Cols is 0`.
   The Tile Map rows themselves are live only.
 - Tiles and `Action Cols` are saved with the patch. Lowering `Action Cols` keeps the tiles of the
   freed columns, so they return when the columns do.
 - LEDs: action tiles white, param tiles yellow, at half brightness, full while held; unmapped
-  tiles dark. While `Map to Grid` waits, unmapped action-column tiles are dim gray.
+  tiles dark. While `Assign` waits, unmapped action-column tiles are dim gray.
 
 ## Play FX
 
-- Choose `FX Type`, edit its rows, then `Map to Grid` and press a tile. The toast is
+- Choose `FX Type`, edit its rows, then `Assign` and press a tile. The toast is
   `FX <type>: press tiles to assign`, placing it on a tile toasts `FX <type>` (pressing a tile that
   already holds the same FX clears it: `Cleared`), and Back leaves assignment without
   changing stored tiles. The tile stores the
@@ -286,7 +286,7 @@ The menu lists the technical bank, then the musical bank.
 - LEDs: stutter yellow, freeze blue, filter_sweep green, pitch_shift magenta, tape_stop orange,
   reverse purple, trance_gate red, dub_throw deep blue, wash peach, hp_riser lime, crush rose.
   Assigned idle tiles are bright, active tiles add white, and tiles blocked by a limit are dimmed.
-- `Aux Map` lists the Play FX params and `Map to Grid` that auto-map to aux. Rows are editable but
+- `Aux Map` lists the Play FX params and `Assign` that auto-map to aux. Rows are editable but
   do not change the mapping target; they wear the same Aux caps as the live auto-mapped rows.
 - While a tile of the selected `FX Type` sounds, changing one of its rows (a menu edit, an Aux
   turn, or an XY, layer axis or CC source on the row) sends that row's new value to the sounding
@@ -335,11 +335,11 @@ The `ms` rows use the curved time steps from
 
 ### Probability map
 
-- Stored per layer under `Link > Lx > Trigger Prob.`. `Map Prob Grid` edits the saved four-state map
+- Stored per layer under `Link > Lx > Trigger Prob.`. Its `Assign` edits the saved four-state map
   for that layer: each press cycles `zero -> low -> high -> full -> zero`; Shift + press applies to a
   row and Shift+Fn + press to a column.
 - LEDs: black `0%`, magenta `low`, yellow `high`, green `100%`.
-- `Link > Lx > Delay Stamps > Map Stamp Grid` paints Delay Stamps the same way (see
+- `Link > Lx > Delay Stamps > Assign` paints Delay Stamps the same way (see
   [Link](link.md)); LEDs blue, magenta, yellow and green for stamps 1 to 4, black for none.
 
 ## Transpose

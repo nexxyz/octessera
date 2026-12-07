@@ -2,7 +2,7 @@ use super::{bool_item, group, number_item, InstrumentMenuConfig, NativeMenuItem}
 
 pub(super) fn midi_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> NativeMenuItem {
     group(
-        "MIDI",
+        "MIDI Inst.",
         vec![
             bool_item(
                 "Enabled",

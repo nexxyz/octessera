@@ -192,7 +192,7 @@ pub(crate) fn mixer_pan_is_non_editable_when_routed_to_fx_bus() {
     let mut config = config();
     config.instruments = &instruments;
     let mut menu = NativeMenuModel::new(config);
-    menu.open_labels(&["Shape", "Instruments", "I1: Synth fxb1", "Mixer"]);
+    menu.open_labels(&["Shape", "Instruments", "I1: Synth B1", "Mixer"]);
     menu.select_label("Pan Pos: from bus");
     let snapshot = menu.snapshot();
     assert!(snapshot

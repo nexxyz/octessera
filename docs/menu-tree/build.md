@@ -12,27 +12,27 @@ Build
 │   ├── Beh.: <label> (picker)                   ← browser-style selector, not an editable enum
 │   │   ├── [Human]
 │   │   │   ├── ..
+│   │   │   ├── none
 │   │   │   ├── keys
 │   │   │   ├── looper
-│   │   │   ├── none
 │   │   │   ├── sequencer
 │   │   │   └── weave
 │   │   ├── [Rhythm]
 │   │   │   ├── ..
-│   │   │   ├── polyrhythm
 │   │   │   ├── breaks
-│   │   │   ├── fills
 │   │   │   ├── clave
+│   │   │   ├── euclid
+│   │   │   ├── fills
 │   │   │   ├── groove
-│   │   │   └── euclid
+│   │   │   └── polyrhythm
 │   │   ├── [Musical]
 │   │   │   ├── ..
-│   │   │   ├── ostinato
-│   │   │   ├── motif
+│   │   │   ├── cadence
 │   │   │   ├── canon
 │   │   │   ├── chords
 │   │   │   ├── contour
-│   │   │   ├── cadence
+│   │   │   ├── motif
+│   │   │   ├── ostinato
 │   │   │   └── phrase
 │   │   ├── [Cellular]
 │   │   │   ├── ..
@@ -68,10 +68,10 @@ Build
 │   │   │   └── vines
 │   │   ├── [Motion]
 │   │   │   ├── ..
+│   │   │   ├── boids
 │   │   │   ├── bounce
 │   │   │   ├── bubbles
 │   │   │   ├── gravity
-│   │   │   ├── boids
 │   │   │   ├── lava lamp
 │   │   │   ├── orbit
 │   │   │   └── sand ripples
@@ -79,18 +79,19 @@ Build
 │   │       ├── ..
 │   │       ├── blockout
 │   │       └── pong
-│   ├── Auto Label: [on | off]                   ← on: label follows the behavior ID; off: manual text
-│   ├── Layer Label: (text, max 32)              ← editing sets Auto Label off
 │   ├── Step Rate: [1/32T | 1/32 | 1/16T | 1/16 | 1/8T | 1/8 | 1/4T | 1/4 | 1/2T | 1/2 | 1/1T | 1/1]  ← how often the behavior ticks, unless Link scanning is on (then Scan Unit sets it); hidden for none
 │   ├── ... behavior config rows from configMenu() ← hidden for none
 │   ├── Seeded: [on | off]                       ← default off; hidden for none
+│   ├── Auto Label: [on | off]                   ← on: label follows the behavior ID; off: manual text
+│   ├── Name: (text, max 32)                     ← editing sets Auto Label off
 │   └── Reset (action)                           ← reinitializes the behavior state; hidden for none
 ├── L2: <label> (group)
 ├── ...                                          ← layerCount groups in total
 └── Seed: [1..9999] step 1                       ← default 1; shared by every Seeded Build and Link layer
 ```
 
-- Selector items show catalog labels. The persisted ID replaces spaces with underscores
+- The selector lists `none` first, then each category's behaviors alphabetically. Selector items
+  show catalog labels. The persisted ID replaces spaces with underscores
   (`forest fire` is `forest_fire`, `predator prey` is `predator_prey`, and so on); every other label
   equals its ID. Category keys for help are `behavior.category.*`.
 - Selecting a behavior writes its ID to the layer's persisted `behaviorId`, switches that layer
@@ -105,7 +106,7 @@ Build
   the saved ones. See [Link > Events and scanning](link.md#events-and-scanning).
 - With Auto Label on, the layer label follows the behavior ID (for example `life`, `brain`). Layer
   selectors (Fn + left column, Link layer groups) show the computed label, for example `L1: life`.
-- For behavior `none` the layer group shows only Beh., Auto Label, and Layer Label. Step Rate,
+- For behavior `none` the layer group shows only Beh., Auto Label, and Name. Step Rate,
   config rows, Seeded, and Reset are hidden; stored values are kept.
 - `Seed` sits after the layer groups so the Build cursor still lands on the active layer. It is
   persisted per patch as `runtimeConfig.randomSeed`. What Seeded changes and when streams restart is
@@ -134,14 +135,14 @@ Build
 
 | Category | Behaviors (menu order) | Description |
 |---|---|---|
-| Human | keys, looper, none, sequencer, weave | Direct performance, recording, silence, step-style behaviors, and hand-playable pattern nudges. |
-| Rhythm | polyrhythm, breaks, fills, clave, groove, euclid | Rhythm-first pattern worlds for interlocking pulses, asymmetry, breaks, fills, and Euclidean-style grids. |
-| Musical | ostinato, motif, canon, chords, contour, cadence, phrase | Pitch-shape pattern worlds for repeated figures, delayed echoes, chord blocks, contours, cadences, and longer phrases. |
+| Human | none, keys, looper, sequencer, weave | Direct performance, recording, silence, step-style behaviors, and hand-playable pattern nudges. |
+| Rhythm | breaks, clave, euclid, fills, groove, polyrhythm | Rhythm-first pattern worlds for interlocking pulses, asymmetry, breaks, fills, and Euclidean-style grids. |
+| Musical | cadence, canon, chords, contour, motif, ostinato, phrase | Pitch-shape pattern worlds for repeated figures, delayed echoes, chord blocks, contours, cadences, and longer phrases. |
 | Cellular | ant, brain, cyclic, forest_fire, life, predator_prey, twinkle | Cell-state simulations where neighboring cells or agents create evolving patterns. |
 | Fields | ink, ising, kuramoto, lightning, raindrops, reaction_diffusion, rivers, wave | Field-style activity that spreads from localized events. |
 | Geometry | fractal_explorer, maze_growth, shapes | Fractal exploration, maze carving, and explicit geometric pulse patterns. |
 | Growth | coral, cracks, crystal_growth, dla, physarum, vines | Coral, crack, crystal, slime, vine, and diffusion-limited clusters that grow from seeded particles. |
-| Motion | bounce, bubbles, gravity, boids, lava_lamp, orbit, sand_ripples | Moving objects, blobs, flocking/orbiting agents, bubbles, dunes, and falling sand. |
+| Motion | boids, bounce, bubbles, gravity, lava_lamp, orbit, sand_ripples | Moving objects, blobs, flocking/orbiting agents, bubbles, dunes, and falling sand. |
 | Games | blockout, pong | Old arcade games played CPU against CPU: a ball, paddles that chase it, and a wall to break. |
 
 ## Behavior config rows
@@ -149,7 +150,7 @@ Build
 Rows come from each behavior's `configMenu()` in this order. `!` rows are actions; each fires the
 behavior's own action key through the generic behavior-action path (see
 [Inactive bindings](../menu-and-controls-spec.md#inactive-stale-bindings) for Aux press bindings).
-The pattern behaviors (weave, Rhythm, Musical) label their rows in lowercase. They redraw their tiles only when the page turns, every `cycle` ticks (with `cycle` 8 on an 8-column scan the turn falls on the lap wrap, so a lap's last column plays its own page), and each page continues the lanes where the previous one stopped (so the 5- to 15-step polyrhythm and euclid lanes play their full lengths across page turns): they are scan patterns. Play primes every pattern layer, scanning or not: its first step shows the grid of Play, so on a layer that does not scan the first change lands one step after Play, as on any other layer. A settings change keeps the pattern's place in its cycle and redraws the step that played last, so the next step plays on from there; a Rate resync restarts it on the bar.
+The pattern behaviors (weave, Rhythm, Musical) redraw their tiles only when the page turns, every `cycle` ticks (with `cycle` 8 on an 8-column scan the turn falls on the lap wrap, so a lap's last column plays its own page), and each page continues the lanes where the previous one stopped (so the 5- to 15-step polyrhythm and euclid lanes play their full lengths across page turns): they are scan patterns. Play primes every pattern layer, scanning or not: its first step shows the grid of Play, so on a layer that does not scan the first change lands one step after Play, as on any other layer. A settings change keeps the pattern's place in its cycle and redraws the step that played last, so the next step plays on from there; a Rate resync restarts it on the bar.
 
 | Behavior | Config Items | Type/Options |
 |---|---|---|
@@ -169,10 +170,10 @@ The pattern behaviors (weave, Rhythm, Musical) label their rows in lowercase. Th
 | looper | !Punch In/Out | action |
 | looper | Length: [1..64] | number, step 1 (default 16) |
 | looper | !Clear Loop | action |
-| weave, Rhythm, Musical | density: [10..80] | number, step 5 (default set per behavior); a lane count or width it sets between two whole numbers plays the higher one on that share of pages, so every step counts |
-| weave, Rhythm, Musical | variation: [0..100] | number, step 5 (default set per behavior); in polyrhythm and euclid each lane rolls five times against it, one extra hit per roll that lands; in clave it shifts any lane above the bottom one, in cadence it lifts the root of any bar |
-| weave, Rhythm, Musical | cycle: [4..32] | number, step 1 (default set per behavior) |
-| weave, Rhythm, Musical | seed: [1..9999] | number, step 1 (default set per behavior) |
+| weave, Rhythm, Musical | Density: [10..80] | number, step 5 (default set per behavior); a lane count or width it sets between two whole numbers plays the higher one on that share of pages, so every step counts |
+| weave, Rhythm, Musical | Variation: [0..100] | number, step 5 (default set per behavior); in polyrhythm and euclid each lane rolls five times against it, one extra hit per roll that lands; in clave it shifts any lane above the bottom one, in cadence it lifts the root of any bar |
+| weave, Rhythm, Musical | Cycle: [4..32] | number, step 1 (default set per behavior) |
+| weave, Rhythm, Musical | Seed: [1..9999] | number, step 1 (default set per behavior) |
 | brain | Fire Threshold: [1..4] | number, step 1 (default 2) |
 | brain | Seed Interval: [0..30] | number, step 1 (default 2; 0 disables scheduled seeding) |
 | brain | Spawn Step: [0..63] | number, step 1 (default 0) |

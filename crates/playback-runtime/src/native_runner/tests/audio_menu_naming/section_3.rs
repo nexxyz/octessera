@@ -22,8 +22,12 @@ pub(crate) fn turning_instrument_and_bus_auto_name_on_replaces_manual_names() {
 }
 
 #[test]
-pub(crate) fn build_layer_config_always_exposes_auto_name() {
-    for behavior_id in ["life", "none", "brain"] {
+pub(crate) fn build_layer_rows_put_auto_label_and_name_after_the_behavior_rows() {
+    for (behavior_id, tail) in [
+        ("life", &["Seeded", "Auto Label", "Name", "Reset"][..]),
+        ("brain", &["Seeded", "Auto Label", "Name", "Reset"][..]),
+        ("none", &["Auto Label", "Name"][..]),
+    ] {
         let mut runner = NativeRunner::new(NativeRunnerConfig {
             behavior_id: behavior_id.into(),
             ..NativeRunnerConfig::default()
@@ -34,25 +38,19 @@ pub(crate) fn build_layer_config_always_exposes_auto_name() {
             &mut runner,
             json!({ "type": "encoder_press", "id": "main" }),
         );
-        let entered = device_input(
+        let _ = device_input(
             &mut runner,
             json!({ "type": "encoder_press", "id": "main" }),
         );
 
-        let snapshot = snapshot_from(&entered);
-        let lines = snapshot["display"]["lines"].as_array().unwrap();
-        assert!(
-            lines
-                .iter()
-                .any(|line| line.as_str().unwrap_or("").contains("Layer Label")),
-            "{behavior_id} should show Layer Label"
-        );
-        assert!(
-            lines
-                .iter()
-                .any(|line| line.as_str().unwrap_or("").contains("Auto Label")),
-            "{behavior_id} should show Auto Label"
-        );
+        let labels = runner
+            .menu
+            .current_siblings()
+            .iter()
+            .map(|item| item.label.as_str())
+            .collect::<Vec<_>>();
+        assert!(labels[0].starts_with("Beh."), "{behavior_id}: {labels:?}");
+        assert!(labels.ends_with(tail), "{behavior_id}: {labels:?}");
     }
 }
 

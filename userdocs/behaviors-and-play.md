@@ -204,7 +204,7 @@ the right, become tiles. Set one up in `Play > Faders > Tile Map`: pick a
 *Shift* + press, the same ones an Aux click can run, and a behavior action
 keeps working on the layer you picked it on) or a parameter `Target`
 that a press nudges up one step (*Shift* + press: down), just like turning an
-Aux encoder by one detent. Then **Map to Grid** and press the tile. Action
+Aux encoder by one detent. Then **Assign** and press the tile. Action
 tiles glow white, parameter tiles yellow; *Back* leaves without changing
 anything, and mapping type `none` clears a tile.
 
@@ -218,7 +218,7 @@ little world in the mix.
 ## Play FX
 
 Set up momentary effects under `Play > FX`: choose an **FX Type**, a
-**Target**, and its settings, then use **Map to Grid** and press a tile. That
+**Target**, and its settings, then use **Assign** and press a tile. That
 tile remembers the whole lot. Mapping `none` clears a tile. Hold the tile to
 play the effect; let go and it winds down on its own terms.
 

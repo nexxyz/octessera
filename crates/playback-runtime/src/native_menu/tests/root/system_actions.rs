@@ -58,7 +58,7 @@ fn midi_host_output_help_describes_orange_route_retention() {
         "System > MIDI > MIDI Host > MIDI Out > Disconnect",
     );
     assert!(disconnect.line1.contains("clears the retained Host"));
-    assert!(disconnect.line2.contains("USB Device MIDI stays active"));
+    assert!(disconnect.line2.contains("USB MIDI stays active"));
 
     let output = find(
         "action:midi_select_output:*",
@@ -68,5 +68,5 @@ fn midi_host_output_help_describes_orange_route_retention() {
 
     let group = find("", "Menu > System > MIDI > MIDI Host > MIDI Out");
     assert!(group.line2.contains("Disconnect clears it"));
-    assert!(group.line2.contains("without disabling USB Device MIDI"));
+    assert!(group.line2.contains("without disabling USB MIDI"));
 }

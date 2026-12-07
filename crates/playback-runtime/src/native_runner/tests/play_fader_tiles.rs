@@ -38,7 +38,7 @@ fn set_tile_type(runner: &mut NativeRunner, tile_type: &str) {
         .unwrap();
 }
 
-/// Presses Map to Grid in the Tile Map, then the tile.
+/// Presses Assign in the Tile Map, then the tile.
 fn map_tile(runner: &mut NativeRunner, x: usize, y: usize) {
     press_key(runner, "play.faders.tile.map");
     assert_eq!(toast(runner), "Tile map: press tiles to assign");
@@ -129,10 +129,10 @@ fn an_action_tile_runs_its_action_and_shift_runs_the_second_one() {
     assert_eq!(toast(&runner), "Tile: Reset");
 
     held(&mut runner, "button_shift", |runner| grid_tap(runner, 6, 0));
-    assert_eq!(toast(&runner), "S+Tile: Map");
+    assert_eq!(toast(&runner), "S+Tile: Assign FX");
     assert!(
         matches!(runner.grid_assign, Some(GridAssign::PlayFx(_))),
-        "Map FX waits for a tile"
+        "Assign FX waits for a tile"
     );
 }
 

@@ -59,23 +59,23 @@ pub fn behavior_catalog() -> &'static [BehaviorCatalogEntry] {
 }
 
 const BUILD_MENU_ORDER: [NativeBehavior; NativeBehavior::ALL.len()] = [
+    NativeBehavior::None,
     NativeBehavior::Keys,
     NativeBehavior::Looper,
-    NativeBehavior::None,
     NativeBehavior::Sequencer,
     NativeBehavior::Weave,
-    NativeBehavior::Polyrhythm,
     NativeBehavior::Breaks,
-    NativeBehavior::Fills,
     NativeBehavior::Clave,
-    NativeBehavior::Groove,
     NativeBehavior::Euclid,
-    NativeBehavior::Ostinato,
-    NativeBehavior::Motif,
+    NativeBehavior::Fills,
+    NativeBehavior::Groove,
+    NativeBehavior::Polyrhythm,
+    NativeBehavior::Cadence,
     NativeBehavior::Canon,
     NativeBehavior::Chords,
     NativeBehavior::Contour,
-    NativeBehavior::Cadence,
+    NativeBehavior::Motif,
+    NativeBehavior::Ostinato,
     NativeBehavior::Phrase,
     NativeBehavior::Ant,
     NativeBehavior::Brain,
@@ -101,10 +101,10 @@ const BUILD_MENU_ORDER: [NativeBehavior; NativeBehavior::ALL.len()] = [
     NativeBehavior::Dla,
     NativeBehavior::Physarum,
     NativeBehavior::Vines,
+    NativeBehavior::Boids,
     NativeBehavior::Bounce,
     NativeBehavior::Bubbles,
     NativeBehavior::Gravity,
-    NativeBehavior::Boids,
     NativeBehavior::LavaLamp,
     NativeBehavior::Orbit,
     NativeBehavior::SandRipples,
@@ -132,3 +132,33 @@ const BEHAVIOR_CATALOG: [BehaviorCatalogEntry; NativeBehavior::ALL.len()] = {
     }
     entries
 };
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn picker_lists_none_first_then_each_category_alphabetically() {
+        assert_eq!(behavior_catalog()[0].id, "none");
+        for category in behavior_categories() {
+            let labels = behavior_catalog()
+                .iter()
+                .filter(|entry| entry.category_id == category.id && entry.id != "none")
+                .map(|entry| entry.label)
+                .collect::<Vec<_>>();
+            let mut sorted = labels.clone();
+            sorted.sort_unstable();
+            assert_eq!(labels, sorted, "{} is not alphabetical", category.label);
+        }
+        let categories = behavior_categories()
+            .iter()
+            .map(|category| category.id)
+            .collect::<Vec<_>>();
+        let mut seen = behavior_catalog()
+            .iter()
+            .map(|entry| entry.category_id)
+            .collect::<Vec<_>>();
+        seen.dedup();
+        assert_eq!(seen, categories, "a category is split or out of order");
+    }
+}

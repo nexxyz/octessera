@@ -29,12 +29,12 @@ pub(super) fn system_group(config: &NativeMenuConfig, sync_index: usize) -> Nati
                     1,
                 ),
                 action_item(
-                    "Start Audio",
+                    "Rec Audio",
                     "recording.startAudio",
                     NativeMenuAction::PlatformEffect(PlatformAction::RecordingStartAudio),
                 ),
                 action_item(
-                    "Audio+Video",
+                    "Rec A+V",
                     "recording.startAudioOled",
                     NativeMenuAction::PlatformEffect(PlatformAction::RecordingStartAudioOled),
                 ),

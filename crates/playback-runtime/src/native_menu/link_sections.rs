@@ -62,12 +62,12 @@ pub(super) fn link_lfo_group(
     group(
         label,
         vec![
-            bool_item("Enabled", format!("{prefix}.enabled"), lfo.enabled),
             parameter_picker_group_numeric(
                 "Target",
                 format!("{prefix}.target"),
                 lfo.target.as_ref(),
             ),
+            bool_item("Enabled", format!("{prefix}.enabled"), lfo.enabled),
             enum_item(
                 "Period",
                 format!("{prefix}.period"),
@@ -234,7 +234,7 @@ pub(super) fn trigger_probability_group(
                 sense.trigger_probability_note_offs,
             ),
             action_item(
-                "Map Prob Grid",
+                "Assign",
                 format!("{prefix}.triggerProbability.map"),
                 NativeMenuAction::PlatformEffect(PlatformAction::TriggerProbabilityAssign(index)),
             ),

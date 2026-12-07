@@ -330,7 +330,7 @@ Aux mappings modal:
   end. Real paths look like `/B/L1: life`, `/S/FX Buses`, and `../Reset`. Section color follows
   the canonical section path, not the shortened text.
 - Named target selectors (instrument slot, layer index, mixer route) display computed names, for
-  example `I1: synth`, `L3: rain`, `fxb2`, never raw IDs.
+  example `I1: synth`, `L3: rain`, `B2`, never raw IDs.
 - The instrument selectors under `Link > Lx > Scanning` and `Link > Lx > Events` keep options as
   `none` plus `I#: name`. Unselected rows show only `I#`; the selected row shows the full
   `I#: name` on the same row (`Instr. I1: synth`). Long selected values scroll horizontally while
@@ -458,7 +458,7 @@ change; only the distance per detent does.
   the Retrig of the Delay Stamp on the tile the layer's mapping plays the note on (the one its
   Looper records) while the key is down, dropped at its key-up; a note off the scale, on no tile,
   repeats never); channels 9..16 are ignored. With
-  `System > MIDI > Transpose` (default off) on, a key plays through its layer's Play
+  `System > MIDI > In Transp.` (default off) on, a key plays through its layer's Play
   Transpose as a finger does; off, untransposed. Internal slots sound
   through the audio engine (a Drum slot plays the voice whose Sound has that GM note, a Sampler
   slot 1..8 for notes 36..43, other notes nothing). A `hold` slot sounds while the key is held; a
@@ -669,7 +669,7 @@ change; only the distance per detent does.
   leaves). Fn/Shift+Fn + right column activates that Play page and toasts its name; the menu
   stays at root and the header shows the page.
 - Assignment modes keep priority: the first Back leaves the mode, the next closes the view.
-- Bound clicks run from the view: behavior actions, Play FX `Map to Grid`, Sample, Drum and MIDI
+- Bound clicks run from the view: behavior actions, Play FX `Assign`, Sample, Drum and MIDI
   Drum Assign, trigger-probability Assign, Faders Tile Map, recording, preset load, MIDI panic
   and the modals. A sample browser click (open, enter, up) or a Bluetooth scan closes the view
   and opens its page. `Signal` stays blocked with `Signal: Not in view`.
@@ -708,7 +708,7 @@ behavior primary red), so a mute never reads as a section color.
   turning; `Label: value >` is picked from the list the row opens; a bare `>` opens a page; `!`
   runs an action; `▸` marks the active entry of a picker list.
 - Picker rows: the behavior selector (`Beh.: <behavior>`), the `Link > Aux Mappings` pickers
-  (`Trn`, `Clk`, `S+Trn`, `S+Clk`), LFO and MIDI CC In `Target`, `Link > Lx > X/Y Axis > Slot 1/Slot 2`,
+  (`Turn`, `Click`, `S+Turn`, `S+Click`), LFO and MIDI CC In `Target`, `Link > Lx > X/Y Axis > Slot 1/Slot 2`,
   `Play > XY > X Axis/Y Axis`, `Play > Faders > Fader n > Target/S+Target`, the Faders `Tile Map`
   `Action`, `S+Action` and `Target`, `Note Mapping > Set` and a sampler's loaded-sample row
   (`S1: <file>`, which opens the browser in the file's folder). The menu model marks these rows
@@ -716,9 +716,9 @@ behavior primary red), so a mute never reads as a section color.
   colour (black on the bar), clips with `..` by `x=116`, 3 columns before the right-aligned `>`,
   and on the selected row scrolls like a long label. A picker's breadcrumb shows only its label
   (`/B/L1: life/Beh.`).
-- A picked target shows its menu label (`Trn: High Prob`, `Current: High Prob`) even when its
-  saved binding kept only the key; the label comes from the picker's own entry. A `Clk`/`S+Clk`
-  picker shows the bound action's name (`Clk: Map FX`): its own entry's label, else the label of
+- A picked target shows its menu label (`Turn: High Prob`, `Current: High Prob`) even when its
+  saved binding kept only the key; the label comes from the picker's own entry. A `Click`/`S+Click`
+  picker shows the bound action's name (`Click: Assign FX`): its own entry's label, else the label of
   the menu row that runs it, and updates in place when a click binding changes.
 - Entries in the lists below a picker row pick when pressed, so their rows (`..`, behaviors, note
   sets, targets, `(none)`) carry no `!`. The `Current:` shortcut row keeps it, as do actions in
@@ -741,10 +741,10 @@ behavior primary red), so a mute never reads as a section color.
   put, and a slide between a capped and a cap-less page draws each side at its own inset.
 - Picker lists use the list layout (`bodyLayout: "list"`) at every depth below a picker row:
   the behavior categories and lists, parameter-target trees, note set folders, the sample browser,
-  and the instrument preset/kit and Saves `Load` lists. They have no gutter: the bar starts at
-  `x=0` and names at `x=6`. The active entry, and every folder or category that holds it, shows a
-  3x5 pointer at `x=1..3`, `y=s+2..s+6`, in the row colour (black on the bar), and a picker opens
-  with the cursor on it. A parameter picker points at its bound target's path, or at `(none)`
+  the instrument `Preset` and `Kit` lists and the Saves `Load` lists. They have no gutter: the bar
+  starts at `x=0` and names at `x=6`. The active entry, and every folder or category that holds
+  it, shows a 3x5 pointer at `x=1..3`, `y=s+2..s+6`, in the row colour (black on the bar), and a
+  picker opens with the cursor on it. A parameter picker points at its bound target's path, or at `(none)`
   when unbound; its `Current:` shortcut row carries no pointer. Preset and kit lists have no
   current entry, so no pointer. While the highlighted file's
   preview is sounding, its row carries `preview` and shows a 3x5 play triangle at `x=121..123`,
@@ -780,11 +780,11 @@ behavior primary red), so a mute never reads as a section color.
   `Off` there (spawn intervals and counts, Retrig, Glide, OLED Sleep, Dim Timer). Stored ids show
   display labels while saves keep the ids: Link triggers `note on`/`note off`, Arp modes
   (`outside in`), Trigger Prob. Mode `0%`/`custom`/`100%`, FX types (`Filter LFO`), Play FX types
-  (`filter sweep`, `HP riser`) and targets (`fxb1`), HDMI modes (`Live Grid`) and instrument types
+  (`filter sweep`, `HP riser`) and targets (`B1`), HDMI modes (`Live Grid`) and instrument types
   (`Synth`, `Plucked`). Ratios read `4:1`.
 - An auto-labelled layer is named by its behavior's display name (`L5: fractal explorer`); the
   patch still saves the behavior id as its name. Instrument rows, breadcrumbs and pickers use the
-  type name (`I3: Plucked fxb1`, `/S/Instruments/I3: Plucked`).
+  type name (`I3: Plucked B1`, `/S/Instruments/I3: Plucked`).
 - Play's page-select rows (`Mix`, `Pan`, `Route`, `Tempo`, `LFO`, `Transpose`, `Rate`,
   `Trigger Gate`) show `!`: a press selects the page. A bus-routed instrument's mixer shows a dim
   `Pan Pos: from bus` row, because its bus pans it.
@@ -1077,8 +1077,8 @@ The grid is composed in this order; each step paints over the previous one.
 1. Behavior tile colors.
 2. Scan progress: on the active layer in scan mode `scanning`, the current scan line or lane
    segment that sounded last (before Play, the one that sounds first) gets a dim white lift.
-3. The active Play page overlay (see [play.md](menu-tree/play.md)). `Map to Grid` switches to the
-   `fx` page, so FX assignment uses the FX page overlay; the Faders Tile Map `Map to Grid` switches
+3. The active Play page overlay (see [play.md](menu-tree/play.md)). Play FX `Assign` switches to the
+   `fx` page, so FX assignment uses the FX page overlay; the Faders Tile Map `Assign` switches
    to the `faders` page and dims its free action-column tiles gray. Each page dims behavior tiles to a quarter
    and draws its markers on top. Play Mix draws the live-only mute toggles on row 0 (green active,
    red muted) and each volume marker on rows `1..7`, dimmed while that instrument is muted; while
@@ -1093,7 +1093,7 @@ The grid is composed in this order; each step paints over the previous one.
    - MIDI Drum assignment: tiles with the current Note and Tile Vel are bright white, other
      stamped tiles dim white, empty tiles dark.
    - Probability map: black `0%`, magenta `low`, yellow `high`, green `100%`.
-   - Delay Stamps (`Map Stamp Grid`): blue stamp 1, magenta stamp 2, yellow stamp 3, green
+   - Delay Stamps (`Delay Stamps > Assign`): blue stamp 1, magenta stamp 2, yellow stamp 3, green
      stamp 4, black none.
    - Note stamps (`Note Mapping > Assign`): tiles stamped with the current Tile Note light magenta
      (High), yellow (Medium), green (Low) or gray (Base); tiles of other notes light dim gray;
@@ -1241,13 +1241,13 @@ is one of the keys under test.
   Global FX slots offer `none | vinyl | eq | compressor | saturator | distortion | bitcrusher`
   and use the same layouts.
 
-- Play FX layouts (Aux 1 click is always `Map`): stutter Rate, Depth; freeze Release, Mix;
+- Play FX layouts (Aux 1 click is always `Assign FX`): stutter Rate, Depth; freeze Release, Mix;
   filter_sweep Cutoff, Res, In | Out; pitch_shift Semi, Cents, Mix | In, Out; tape_stop Stop,
   Start; reverse Length, Mix; trance_gate Rate, Depth, Smooth; dub_throw Time, Fdbk, Mix; wash
   Size, Mix, Release; hp_riser Cutoff, Res, In | Out; crush Bits, Down, Mix.
 - FM Index, Plucked Decay, and the selected Drum voice Tone emit typed controls without
   reinitializing the whole slot.
-- No auto-map applies inside Link. In Play, Play FX params and `Map to Grid` use the Play FX layout
+- No auto-map applies inside Link. In Play, Play FX params and `Assign` use the Play FX layout
   (also listed in [`Play > FX > Aux Map`](menu-tree/play.md)).
 - In the performance view the context is the active Play page's layout where it has one (Play
   FX), otherwise the active layer's behavior layout, also on Play pages without a layout (Mix,
@@ -1256,7 +1256,7 @@ is one of the keys under test.
   except while the view shows its `aux` visual, where the picked bank applies strictly (see
   [Performance view](#performance-view)).
 - No auto-map applies while an assignment mode is active (Sample, Drum, MIDI Drum and trigger-probability
-  Assign, Play FX and Faders Tile Map `Map to Grid`): no auto caps, no auto hints, and Aux input skips the auto
+  Assign, Play FX and Faders Tile Map `Assign`): no auto caps, no auto hints, and Aux input skips the auto
   layout. Manual bindings keep working, and the layout returns when Back leaves the mode.
 - Only one assignment mode is active at a time: entering one leaves any other, and one Back press
   leaves it. While a mode is active, holding Shift or Fn shows no modifier hint toast.
@@ -1300,7 +1300,9 @@ is one of the keys under test.
   A label that still does not fit shows its end, the value, at once; a click
   shows its action, `MIDI Panic`, or `L1 Spawn` for an auto-mapped behavior action on the active
   layer. The Shift bank toasts the same way.
-- Compact control labels: `Trn-1`, `Clk-1`, `S+Trn-1`, `S+Clk-1`. Toasts with no target keep them.
+- Compact control labels: `Trn-1`, `Clk-1`, `S+Trn-1`, `S+Clk-1`. Toasts with no target and the
+  mappings popup keep them to fit the toast width; the `Link > Aux Mappings` rows spell them out
+  (`Turn`, `Click`, `S+Turn`, `S+Click`).
 - Unbound: `Trn-1: No binding`, `S+Clk-1: No binding`.
 - Fn + Aux bind: `Trn-1: Bound I1 Cutoff` for a value, `Clk-3: Bound L1 Spawn Random` for an action
   (`S+Trn-1`/`S+Clk-1` for the Shift bank); with nothing bindable selected `Aux-1: No binding`.
@@ -1657,7 +1659,7 @@ never. Its key goes down at the press and up when the finger lets go, playing, p
 stopped, whatever the tile shows. A finger-up goes only to the layer that took the press, so its
 Looper or Keys lets the tile up and an overdub records the release, and never to a layer that
 did not. A layer switch (Fn layer select or entering a layer's menu group), opening or switching a
-Play page, or entering a grid assignment (Map Prob Grid, sample, drum, MIDI Drum, Play FX or
+Play page, or entering a grid assignment (trigger probability, sample, drum, MIDI Drum, Play FX or
 fader tile maps) lets every held tile up at once on the layers that took it, as if the fingers
 lifted, and the finger-up after it does nothing. A modal, a held Shift or Fn, or Shift param
 mod leaves held tiles to their finger-ups, as do a Play FX, XY or fader tile held on a Play

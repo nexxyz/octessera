@@ -22,7 +22,7 @@ pub(crate) fn link_spec_rows_include_probability_mapping_and_axis_controls() {
     assert!(trigger_prob
         .children
         .iter()
-        .any(|item| item.label == "Map Prob Grid"));
+        .any(|item| item.label == "Assign"));
     let events = layer
         .children
         .iter()
@@ -63,7 +63,7 @@ pub(crate) fn link_spec_rows_include_probability_mapping_and_axis_controls() {
             "Stamp 2  d0",
             "Stamp 3  d0",
             "Stamp 4  d0",
-            "Map Stamp Grid"
+            "Assign"
         ]
     );
     for (index, stamp) in stamps.children[..4].iter().enumerate() {

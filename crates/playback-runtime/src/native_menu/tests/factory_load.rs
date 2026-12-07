@@ -152,9 +152,7 @@ fn factory_load_help_has_specific_confirmation_and_selector_copy() {
         let targets = menu.help_targets();
         let action = targets
             .iter()
-            .find(|target| {
-                target.key == help_key && target.path.ends_with(&format!(" > Load > {label}"))
-            })
+            .find(|target| target.key == help_key && target.path.ends_with(&format!(" > {label}")))
             .expect("factory action target");
         let help =
             crate::native_help::resolve_native_help_entry(action).expect("factory action help");
@@ -164,16 +162,17 @@ fn factory_load_help_has_specific_confirmation_and_selector_copy() {
         } else {
             assert_eq!(help.title, label);
         }
-        let group_path = action.path.rsplit_once(" > Load > ").unwrap().0;
-        for path in [group_path, &format!("{group_path} > Load")] {
-            let target = targets
-                .iter()
-                .find(|target| target.path == path && target.kind == "group")
-                .expect("factory group help target");
-            let entry =
-                crate::native_help::resolve_native_help_entry(target).expect("factory group help");
-            assert_eq!(entry.path, path.replace("Instrument 1", "Instrument *"));
-        }
+        let group_path = action.path.rsplit_once(" > ").unwrap().0;
+        let target = targets
+            .iter()
+            .find(|target| target.path == group_path && target.kind == "group")
+            .expect("factory group help target");
+        let entry =
+            crate::native_help::resolve_native_help_entry(target).expect("factory group help");
+        assert_eq!(
+            entry.path,
+            group_path.replace("Instrument 1", "Instrument *")
+        );
         let selector = targets
             .iter()
             .find(|target| target.key == selector)
@@ -229,7 +228,7 @@ fn sampler_kit_precedes_unchanged_sample_rows_with_or_without_velocity_levels() 
 }
 
 #[test]
-fn drum_volume_is_selected_after_twelve_body_rows_without_losing_scroll() {
+fn drum_level_is_selected_after_twelve_body_rows_without_losing_scroll() {
     let instruments = [instrument(InstrumentType::Drum)];
     let mut cfg = config();
     cfg.instruments = &instruments;
@@ -240,9 +239,9 @@ fn drum_volume_is_selected_after_twelve_body_rows_without_losing_scroll() {
     assert_eq!(menu.snapshot().scroll.as_ref().unwrap().total_rows, 13);
     menu.turn(12);
     let snapshot = menu.snapshot();
-    assert_eq!(menu.current_item().label, "Volume");
+    assert_eq!(menu.current_item().label, "Level");
     assert_eq!(snapshot.lines.len(), 8);
-    assert!(snapshot.lines[snapshot.selected_row.unwrap()].starts_with("  Volume"));
+    assert!(snapshot.lines[snapshot.selected_row.unwrap()].starts_with("  Level"));
     assert!(snapshot.scroll.as_ref().unwrap().scroll_offset > 0);
     assert_eq!(snapshot.scroll.as_ref().unwrap().total_rows, 13);
     assert_eq!(menu.press(), Some(NativeMenuPressResult::EnteredGroup));

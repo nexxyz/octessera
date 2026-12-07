@@ -75,7 +75,7 @@ fn clipped_name(row: &OledMenuRowInput, item: Option<&NativeMenuItem>, text: &st
     row.kind == OledMenuRowKind::Entry || is_slot_name(&row.label) || is_named(&row.label)
 }
 
-/// `L1: life`, `I3: Plucked fxb1`, `B2: Delay+Reverb`, `S1: kick.wav`: a slot and its name.
+/// `L1: life`, `I3: Plucked B1`, `B2: Delay+Reverb`, `S1: kick.wav`: a slot and its name.
 fn is_slot_name(text: &str) -> bool {
     let mut chars = text.chars();
     matches!(chars.next(), Some('L' | 'I' | 'B' | 'S'))

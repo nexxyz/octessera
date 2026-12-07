@@ -23,7 +23,7 @@ fn desktop_system_tree_has_exact_order() {
     );
     assert_eq!(
         group_labels(&desktop, "Recording"),
-        vec!["Max Time", "Start Audio", "Audio+Video", "Stop"]
+        vec!["Max Time", "Rec Audio", "Rec A+V", "Stop"]
     );
     assert_eq!(group_labels(&desktop, "Load Preset"), vec!["(none)"]);
     assert_eq!(
@@ -37,7 +37,7 @@ fn desktop_system_tree_has_exact_order() {
             "Send MIDI",
             "Notes In",
             "Notes Thru",
-            "Transpose",
+            "In Transp.",
             "MIDI Host",
             "Sync / Clock"
         ]
@@ -134,9 +134,9 @@ fn orange_system_tree_has_exact_order() {
     assert_eq!(
         group_labels(&orange, "Audio"),
         vec![
+            "Master Vol",
             "USB Audio",
             "HDMI Audio",
-            "Master Vol",
             "Perf. Mode",
             "Polyphony",
             "Engine",
@@ -149,9 +149,9 @@ fn orange_system_tree_has_exact_order() {
             "Send MIDI",
             "Notes In",
             "Notes Thru",
-            "Transpose",
+            "In Transp.",
             "MIDI Host",
-            "USB Device",
+            "USB MIDI",
             "Sync / Clock"
         ]
     );
@@ -159,7 +159,6 @@ fn orange_system_tree_has_exact_order() {
         group_labels(&orange, "MIDI > MIDI Host"),
         vec!["MIDI Out", "MIDI In"]
     );
-    assert_eq!(group_labels(&orange, "MIDI > USB Device"), vec!["USB MIDI"]);
     assert_eq!(
         group_labels(&orange, "Connections > SD Card 2"),
         vec!["Start Transfer", "Stop Transfer"]
@@ -229,17 +228,17 @@ fn raspberry_gadget_system_tree_has_exact_order() {
             "Send MIDI",
             "Notes In",
             "Notes Thru",
-            "Transpose",
-            "USB Device",
+            "In Transp.",
+            "USB MIDI",
             "Sync / Clock"
         ]
     );
     assert_eq!(
         group_labels(&raspberry_gadget, "Audio"),
         vec![
+            "Master Vol",
             "USB Audio",
             "HDMI Audio",
-            "Master Vol",
             "Perf. Mode",
             "Polyphony",
             "Engine",
@@ -301,7 +300,7 @@ fn raspberry_host_system_tree_has_exact_order() {
             "Send MIDI",
             "Notes In",
             "Notes Thru",
-            "Transpose",
+            "In Transp.",
             "MIDI Host",
             "Sync / Clock"
         ]
@@ -313,8 +312,8 @@ fn raspberry_host_system_tree_has_exact_order() {
     assert_eq!(
         group_labels(&raspberry_host, "Audio"),
         vec![
-            "HDMI Audio",
             "Master Vol",
+            "HDMI Audio",
             "Perf. Mode",
             "Polyphony",
             "Engine"

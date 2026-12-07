@@ -187,9 +187,9 @@ fn grid_press(runner: &mut NativeRunner, x: usize, y: usize) {
     device_input(runner, json!({ "type": "grid_release", "x": x, "y": y }));
 }
 
-/// Map Stamp Grid works as Map Prob Grid does: a press steps a tile through none and stamps 1 to
-/// 4, Shift stamps the pressed tile's next stamp on its row and Shift+Fn on its column, and the
-/// grid shows each stamp's color with none dark.
+/// Delay Stamps Assign works as Trigger Prob. Assign does: a press steps a tile through none and
+/// stamps 1 to 4, Shift stamps the pressed tile's next stamp on its row and Shift+Fn on its
+/// column, and the grid shows each stamp's color with none dark.
 #[test]
 fn map_stamp_grid_cycles_a_tile_row_and_column_and_shows_the_stamp_colors() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();

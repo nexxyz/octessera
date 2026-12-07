@@ -43,7 +43,7 @@ impl NativeMenuModel {
         show_picker_binding(picker, target, binding.as_ref());
     }
 
-    /// Shows an Aux click binding on its Clk or S+Clk picker.
+    /// Shows an Aux click binding on its Click or S+Click picker.
     pub fn show_aux_click_binding(
         &mut self,
         index: usize,

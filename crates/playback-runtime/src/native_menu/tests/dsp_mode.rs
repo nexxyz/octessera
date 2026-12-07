@@ -82,10 +82,7 @@ fn midi_and_sd2_help_describes_board_hierarchy_and_roles() {
         .into_iter()
         .find(|target| target.key == "key:usb.midiOutEnabled")
         .expect("USB MIDI help target");
-    assert_eq!(
-        usb_midi.path,
-        "Menu > System > MIDI > USB Device > USB MIDI"
-    );
+    assert_eq!(usb_midi.path, "Menu > System > MIDI > USB MIDI");
     let usb_midi_entry =
         crate::native_help::resolve_native_help_entry(&usb_midi).expect("USB MIDI help entry");
     let usb_midi_copy = format!("{} {}", usb_midi_entry.line1, usb_midi_entry.line2).to_lowercase();
@@ -111,16 +108,6 @@ fn midi_and_sd2_help_describes_board_hierarchy_and_roles() {
     let midi_host_copy = format!("{} {}", midi_host_entry.line1, midi_host_entry.line2);
     assert!(midi_host_copy.contains("MIDI Out"));
     assert!(midi_host_copy.contains("MIDI In"));
-
-    let usb_device = menu
-        .help_targets()
-        .into_iter()
-        .find(|target| target.path == "Menu > System > MIDI > USB Device")
-        .expect("USB Device help target");
-    let usb_device_entry =
-        crate::native_help::resolve_native_help_entry(&usb_device).expect("USB Device help entry");
-    let usb_device_copy = format!("{} {}", usb_device_entry.line1, usb_device_entry.line2);
-    assert!(usb_device_copy.contains("computer on the USB port"));
 
     let sd2 = menu
         .help_targets()

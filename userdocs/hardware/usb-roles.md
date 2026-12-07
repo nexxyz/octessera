@@ -69,10 +69,10 @@ Two habits that keep the Orange happy:
   unplug it and bin that cable.** We lost a cable that way; it's not worth
   finding out what else it can do.
 
-On Orange, while **USB MIDI** (the computer-facing USB Device MIDI) is on, it is
+On Orange, while **USB MIDI** (the computer-facing MIDI) is on, it is
 the active MIDI route. Any MIDI Host output you chose is remembered for when you
-turn USB Device MIDI off; **Disconnect** forgets that remembered choice but does
-not switch USB Device MIDI off.
+turn USB MIDI off; **Disconnect** forgets that remembered choice but does
+not switch USB MIDI off.
 
 ## What your computer calls it
 

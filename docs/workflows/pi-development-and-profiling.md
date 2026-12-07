@@ -157,7 +157,7 @@ press changes the patch (on Life it toggles tile (0,0) and soon breaks the oscil
 background load drops at a random point); for an underrun-only capacity comparison of the unchanged
 patch, add `OCTESSERA_TIMING_LOAD_PROBE=0` to skip the probe presses. Correlate the step lines with `underrun occurred` lines and the
 `pi-ui-profile` windows in the journal. Add
-`OCTESSERA_TIMING_RECORD=1` to run the same study while an Audio+Video take
+`OCTESSERA_TIMING_RECORD=1` to run the same study while a Rec A+V take
 records (up to 120 minutes) into the board's screen-recordings folder; delete
 the take afterwards.
 
@@ -325,7 +325,7 @@ usb_audio_fx usb_audio_hold`.
 - `save_restore` changes Grid Bright, Button Bright, Num Style and BPM through
   the menu, restarts, checks the saved files, then turns one more detent to show
   the restarted runtime loaded them.
-- `recording` records about 20 s of Audio+Video while the default patch plays
+- `recording` records about 20 s with Rec A+V while the default patch plays
   and checks the AVI with `ffprobe`/`ffmpeg`: frames at 20 fps against the
   recorded time, matching audio length, moving and non-blank frames, non-silent
   audio. The board copy is deleted.
@@ -565,7 +565,7 @@ on the Orange, `Octessera Line In` on the Raspberry).
   exact-zero run of 64 frames or more while sounding, no full-scale sample and
   no underruns. The first 2 s after the stream opens are reported apart, as
   `startup_gaps`. Then eight synth notes per step pushed past full scale at
-  Master Vol 100 must show flat-topped full-scale runs, while an Audio+Video
+  Master Vol 100 must show flat-topped full-scale runs, while a Rec A+V
   recording shows the red `CLIP` in the OLED header; after Master Vol goes
   down to 20, `CLIP` must clear 2 to 3 s after the recording's last clipped
   sample.

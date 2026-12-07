@@ -200,7 +200,7 @@ pub(crate) fn text_edit_turns_are_deferred_until_flush_or_exit() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.auto_save_default = true;
     runner.menu.open_labels(&["Build", "L1: life"]);
-    runner.menu.select_label("Layer Label");
+    runner.menu.select_label("Name");
     runner.menu.press();
 
     let messages = device_input(
@@ -229,7 +229,7 @@ pub(crate) fn text_edit_turns_are_deferred_until_flush_or_exit() {
 pub(crate) fn deferred_text_edit_survives_leaving_name_row_before_flush() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.menu.open_labels(&["Build", "L1: life"]);
-    runner.menu.select_label("Layer Label");
+    runner.menu.select_label("Name");
     runner.menu.press();
 
     device_input(

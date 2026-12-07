@@ -58,15 +58,7 @@ fn drum_set_up_from_the_menu_plays_its_stamped_tunes() {
     let mut take = builder();
     take.open(&["Shape", "Instruments", "I5:"]);
     take.set_value("Type", "instruments.4.type", "drum");
-    take.open(&[
-        "Shape",
-        "Instruments",
-        "I5:",
-        "Drum",
-        "Kit",
-        "Load",
-        "Tight",
-    ]);
+    take.open(&["Shape", "Instruments", "I5:", "Drum", "Kit", "Tight"]);
     take.confirm();
     take.checkpoint("kit loaded");
     take.open(&["Shape", "Instruments", "I5:", "Drum"]);

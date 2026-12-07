@@ -219,8 +219,8 @@ fn pick_type(runner: &mut NativeRunner, slot: usize, pick: impl FnOnce(&mut Nati
     }
 }
 
-/// Paints a Delay Stamp on a tile, or with Shift on its row, as Map Stamp Grid does; returns the
-/// stamp the press painted.
+/// Paints a Delay Stamp on a tile, or with Shift on its row, as Delay Stamps Assign does; returns
+/// the stamp the press painted.
 pub(super) fn paint_stamp(runner: &mut NativeRunner, rng: &mut Rng, layer: usize) -> u8 {
     let (x, y) = (rng.below(8) as usize, rng.below(8) as usize);
     runner.display.ui.shift_held = rng.chance(30);

@@ -53,7 +53,7 @@ fn fm_type_and_eight_group_rows_use_standard_navigation() {
             "Tone",
             "Index Env",
             "Filter",
-            "Volume",
+            "Level",
             "Amp Env",
             "Filter Env"
         ]
@@ -148,7 +148,7 @@ fn fm_picker_exposes_ratio_and_the_number_rows_but_not_filter_type() {
             .iter()
             .map(|item| item.label.as_str())
             .collect::<Vec<_>>(),
-        ["Tone", "Filter", "Volume"]
+        ["Tone", "Filter", "Level"]
     );
     let candidates = fm
         .children

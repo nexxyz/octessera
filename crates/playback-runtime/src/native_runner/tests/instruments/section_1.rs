@@ -89,13 +89,9 @@ pub(crate) fn synth_preset_load_changes_full_synth_payload_and_filter_resonance_
     runner.menu.turn(5);
     runner.apply_current_menu_edit().unwrap();
 
-    runner.menu.open_labels(&[
-        "Shape",
-        "Instruments",
-        "I1: Synth direct",
-        "Synth",
-        "Volume",
-    ]);
+    runner
+        .menu
+        .open_labels(&["Shape", "Instruments", "I1: Synth direct", "Synth", "Level"]);
     runner.menu.select_label("Vel Sens");
     runner.menu.state.editing = true;
     runner.menu.turn(-20);

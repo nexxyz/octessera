@@ -137,10 +137,10 @@ pub(crate) fn xy_menu_orders_and_formats_smoothing() {
         labels,
         vec![
             "X Axis: (none)",
-            "Y Axis: (none)",
-            "Glide",
             "Invert X",
+            "Y Axis: (none)",
             "Invert Y",
+            "Glide",
             "Release",
         ]
     );
@@ -255,7 +255,7 @@ pub(crate) fn play_aux_map_rows_show_the_mapped_controls() {
         .collect::<Vec<_>>();
     assert!(labels.contains(&"Rate"));
     assert!(labels.contains(&"Depth"));
-    assert!(labels.contains(&"Map to Grid"));
+    assert!(labels.contains(&"Assign"));
 }
 
 #[test]

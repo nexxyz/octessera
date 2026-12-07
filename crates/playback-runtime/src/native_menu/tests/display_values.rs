@@ -28,7 +28,7 @@ fn values_show_their_unit_without_a_space_and_off_where_zero_switches_off() {
         ("play.fx.params.rateHz", "8", "8Hz"),
         ("play.fx.params.releaseMs", "2500", "2.5s"),
         ("play.fx.params.mixPct", "60", "60%"),
-        ("play.fx.target", "fx_bus_2", "fxb2"),
+        ("play.fx.target", "fx_bus_2", "B2"),
         ("instruments.0.pluck.bodyFrequencyHz", "500", "500Hz"),
         ("dsp.busIdleThreshold", "-140", "-140dB"),
         ("dsp.busIdleThreshold", "exact", "exact"),

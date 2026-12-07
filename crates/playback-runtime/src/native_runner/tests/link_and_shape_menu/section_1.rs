@@ -156,7 +156,7 @@ pub(crate) fn instrument_none_hides_note_mode_params_and_slot_actions() {
     ));
     assert!(!contains_label(instrument_items, "Synth"));
     assert!(!contains_label(instrument_items, "Sampler"));
-    assert!(!contains_label(instrument_items, "MIDI"));
+    assert!(!contains_label(instrument_items, "MIDI Inst."));
     assert!(!contains_label(instrument_items, "Mixer"));
     assert!(!contains_label(instrument_items, "Slot Actions"));
 }

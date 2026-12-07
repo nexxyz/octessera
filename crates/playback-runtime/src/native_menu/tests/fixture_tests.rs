@@ -68,10 +68,10 @@ pub(crate) fn aux_mappings_include_plain_and_shifted_rows() {
     let root = NativeMenuModel::new(config()).root;
 
     let turn = find_item_by_key(&root, "aux:0:turn").unwrap();
-    assert_eq!(turn.label, "Trn: (none)");
+    assert_eq!(turn.label, "Turn: (none)");
 
     let shift_turn = find_item_by_key(&root, "shiftAux:0:turn").unwrap();
-    assert_eq!(shift_turn.label, "S+Trn: (none)");
+    assert_eq!(shift_turn.label, "S+Turn: (none)");
 
     let click = find_item_by_key(&root, "aux1.click.none").unwrap();
     assert!(matches!(

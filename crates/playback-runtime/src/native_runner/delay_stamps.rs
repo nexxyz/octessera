@@ -53,7 +53,7 @@ impl NativeLinkLayer {
     }
 }
 
-/// The grid colors of stamps 1..=4 while Map Stamp Grid assigns them; none stays dark.
+/// The grid colors of stamps 1..=4 while Delay Stamps > Assign paints them; none stays dark.
 const STAMP_COLORS: [LedColor; DELAY_STAMP_COUNT] = [
     LedColor::BLUE,
     LedColor::MAGENTA,
@@ -63,7 +63,7 @@ const STAMP_COLORS: [LedColor; DELAY_STAMP_COUNT] = [
 
 impl NativeRunner {
     /// A press steps the tile through none and stamps 1..=4; Shift stamps its row and Shift+Fn
-    /// its column with the pressed tile's next stamp, as Map Prob Grid does.
+    /// its column with the pressed tile's next stamp, as Trigger Prob. > Assign does.
     pub(super) fn handle_delay_stamp_grid_press(&mut self, layer_index: usize, x: usize, y: usize) {
         let (tiles, _) = self.stamp_line_tiles(x, y);
         let Some(link) = self

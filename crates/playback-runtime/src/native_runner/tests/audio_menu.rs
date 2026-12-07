@@ -180,13 +180,9 @@ pub(crate) fn recording_actions_emit_platform_effects() {
 #[test]
 pub(crate) fn synth_gain_edits_into_config_payload() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.menu.open_labels(&[
-        "Shape",
-        "Instruments",
-        "I1: Synth direct",
-        "Synth",
-        "Volume",
-    ]);
+    runner
+        .menu
+        .open_labels(&["Shape", "Instruments", "I1: Synth direct", "Synth", "Level"]);
     runner.menu.select_label("Gain");
 
     let _ = device_input(

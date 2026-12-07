@@ -156,14 +156,10 @@ pub(crate) fn the_loaded_sample_row_opens_the_browser_on_the_loaded_file() {
 #[test]
 pub(crate) fn preset_load_lists_use_the_list_layout_without_a_pointer() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.menu.open_labels(&[
-        "Shape",
-        "Instruments",
-        "I1: Synth direct",
-        "Synth",
-        "Preset",
-    ]);
-    runner.menu.select_label("Load");
+    runner
+        .menu
+        .open_labels(&["Shape", "Instruments", "I1: Synth direct", "Synth"]);
+    runner.menu.select_label("Preset");
     let snapshot = press_main(&mut runner);
     assert_eq!(snapshot["display"]["bodyLayout"], "list");
     assert!(active_labels(&snapshot).is_empty());
@@ -238,7 +234,7 @@ pub(crate) fn a_binding_restored_from_saved_config_shows_its_menu_label() {
 
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.apply_config_payload(payload).unwrap();
-    assert_eq!(label_for_key(&runner, "aux:0:turn"), "Trn: High Prob");
+    assert_eq!(label_for_key(&runner, "aux:0:turn"), "Turn: High Prob");
     assert_eq!(
         label_for_key(&runner, "aux:0:turn.current"),
         "Current: High Prob"
@@ -261,11 +257,11 @@ pub(crate) fn clk_pickers_show_the_bound_action_name() {
     runner.rebuild_menu();
     assert_eq!(
         aux_picker_label(&runner, "aux1.click.current").as_deref(),
-        Some("Clk: Map FX")
+        Some("Click: Assign FX")
     );
     assert_eq!(
         aux_picker_label(&runner, "shift_aux2.click.current").as_deref(),
-        Some("S+Clk: Save Patch")
+        Some("S+Click: Save Patch")
     );
 }
 
@@ -274,12 +270,12 @@ pub(crate) fn picking_a_clk_action_names_it_on_the_aux_page() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner
         .menu
-        .open_labels(&["Link", "Aux Mappings", "Aux 1", "Clk: (none)", "Actions"]);
-    runner.menu.select_label("Map FX");
+        .open_labels(&["Link", "Aux Mappings", "Aux 1", "Click: (none)", "Actions"]);
+    runner.menu.select_label("Assign FX");
     press_main(&mut runner);
     let _ = runner.snapshot().unwrap();
     assert_eq!(
         aux_picker_label(&runner, "aux1.click.current").as_deref(),
-        Some("Clk: Map FX")
+        Some("Click: Assign FX")
     );
 }

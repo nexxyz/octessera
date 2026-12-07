@@ -91,13 +91,13 @@ The other Play pages are in [Behaviors and Play pages](behaviors-and-play.md#pla
 ## 6. Change a sound
 
 Turn *Main* to **Shape** and follow
-`Shape > Instruments > I3: Plucked fxb2 > Plucked > Preset > Load > Koto`.
+`Shape > Instruments > I3: Plucked B2 > Plucked > Preset > Koto`.
 It asks first, then the kalimba turns into a koto. For the drums, try
-`Shape > Instruments > I6: Drum direct > Drum > Kit > Load > Hand Perc`.
+`Shape > Instruments > I6: Drum direct > Drum > Kit > Hand Perc`.
 
 The slot rows are named after their type and route, so yours may read slightly
 differently if you've changed those. Layers 3 to 6 all play factory presets,
-so `Preset > Load` (or `Kit > Load`) on any of their slots is a quick "what
+so `Preset` (or `Kit`) on any of their slots is a quick "what
 else could this be?". Feeling braver? In
 `Build > L1 > Beh.`, swap `life` for `brain` or `raindrops` and listen to the
 same synth tell a different story.

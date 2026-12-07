@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-pub(crate) fn orange_shows_both_midi_host_and_usb_device_groups() {
+pub(crate) fn orange_shows_both_midi_host_and_usb_midi() {
     let mut config = config();
     config.board = true;
     config.audio_optimization_capacity_available = true;
@@ -13,9 +13,9 @@ pub(crate) fn orange_shows_both_midi_host_and_usb_device_groups() {
     assert_eq!(
         super::section_1::group_labels(&config, "Audio"),
         vec![
+            "Master Vol",
             "USB Audio",
             "HDMI Audio",
-            "Master Vol",
             "Perf. Mode",
             "Polyphony",
             "Engine"
@@ -28,19 +28,15 @@ pub(crate) fn orange_shows_both_midi_host_and_usb_device_groups() {
             "Send MIDI",
             "Notes In",
             "Notes Thru",
-            "Transpose",
+            "In Transp.",
             "MIDI Host",
-            "USB Device",
+            "USB MIDI",
             "Sync / Clock"
         ]
     );
     assert_eq!(
         super::section_1::group_labels(&config, "MIDI > MIDI Host"),
         vec!["MIDI Out", "MIDI In"]
-    );
-    assert_eq!(
-        super::section_1::group_labels(&config, "MIDI > USB Device"),
-        vec!["USB MIDI"]
     );
     assert_eq!(
         super::section_1::group_labels(&config, "Connections > SD Card 2"),

@@ -319,7 +319,7 @@ After that the unit stays `start-limit-hit` until someone runs
 ## Native Audio Recording Boundary
 
 - `crates/media-recording` owns bounded realtime-safe ingress, worker-owned 44.1 kHz stereo signed-16 little-endian PCM WAV writing, PNG-frame/PCM AVI writing, frame-timeline gap handling, lifecycle, container finalization, and collision-safe partial/final naming.
-- `Start Audio` writes WAV; `Audio+Video` writes an AVI with PNG-frame video and PCM audio. See [Recording formats](#recording-formats).
+- `Rec Audio` writes WAV; `Rec A+V` writes an AVI with PNG-frame video and PCM audio. See [Recording formats](#recording-formats).
 - Desktop resolves its platform Audio/Music directory through Tauri and uses `Octessera/recordings` for audio and `Octessera/screen-recordings` for Audio+Video. Raspberry defaults are `/home/pi/recordings` and `/home/pi/screen-recordings`; Orange defaults are `/var/lib/octessera/recordings` and `/var/lib/octessera/screen-recordings`.
 - Each worker reserves a partial path and renames it on a complete take; worker failures keep the partial file, except a header that could not be written, which leaves nothing to keep. See [Take files](#take-files).
 - PlaybackRuntime owns recording lifecycle presentation; host adapters own ingress and finalization. See [Recording status](#recording-status).
@@ -328,7 +328,7 @@ After that the unit stays `start-limit-hit` until someone runs
 
 ### Recording formats
 
-`Start Audio` writes WAV under the audio recording root. `Audio+Video` writes an AVI under the screen-recording root with 272x128 lossless PNG-frame video (`MPNG`) at 20 fps (OLED on the left, the four NeoKeys as a bottom-aligned 16-pixel column in the middle with black back/play/shift/layer glyphs, the 8x8 NeoTrellis grid on the right as 16-pixel blocks, LED colors at full brightness) and 44.1 kHz stereo signed-16 little-endian PCM audio. Audio is the master timeline: each video unit advances every 2,205 audio frames, and the latest accepted OLED frame and native LED colors at or before that tick are held until the next one.
+`Rec Audio` writes WAV under the audio recording root. `Rec A+V` writes an AVI under the screen-recording root with 272x128 lossless PNG-frame video (`MPNG`) at 20 fps (OLED on the left, the four NeoKeys as a bottom-aligned 16-pixel column in the middle with black back/play/shift/layer glyphs, the 8x8 NeoTrellis grid on the right as 16-pixel blocks, LED colors at full brightness) and 44.1 kHz stereo signed-16 little-endian PCM audio. Audio is the master timeline: each video unit advances every 2,205 audio frames, and the latest accepted OLED frame and native LED colors at or before that tick are held until the next one.
 
 ### Take files
 

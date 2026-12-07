@@ -214,7 +214,7 @@ left of the step after the Delay into even hits: Retrig 1 plays the event
 twice, Retrig 3 four times, a little ratchet. That's how a slow layer stepping
 in eighths can still sprinkle a hihat between its steps.
 
-Open **Map Stamp Grid** and press tiles to paint them: each press steps a tile
+Press **Assign**, then press tiles to paint them: each press steps a tile
 through no stamp, then stamps 1 to 4 (blue, magenta, yellow, green), *Shift*
 paints a row and *Shift* + *Fn* a column, and *Back* gets you out. The stamp
 rows show their values, like `Stamp 2  d1/4 r3`, so you can tell them apart at
@@ -257,7 +257,7 @@ and plays its full length.
 **Trigger Prob. > Mode** decides which triggers get through:
 
 - `full` lets them all through and `zero` blocks the layer.
-- `custom` uses a per-tile map you paint with **Map Prob Grid**. Each press
+- `custom` uses a per-tile map you paint with **Assign**. Each press
   cycles a tile through zero, low, high and full (the colors are in the
   [cheat sheet](controls-cheat-sheet.md#assignment-modes)); *Shift* paints a
   row and *Shift* + *Fn* a column.
@@ -345,9 +345,9 @@ Tempo, swing and the LFOs live at the top of **Link**, not under a layer.
   slower around the BPM you set, which stays put. Under an external clock the
   other device keeps the pace, so a tempo knob only changes the BPM row and a
   tempo LFO sits still.
-- **LFOs** has eight global sine LFOs. Switch one **Enabled**, pick a
-  **Target** (the list only offers parameters that are safe to wobble while
-  playing), a **Period** in note lengths (up to eight bars) and a **Depth**. An LFO adds its
+- **LFOs** has eight global sine LFOs. Pick a **Target** (the list only
+  offers parameters that are safe to wobble while playing), switch it
+  **Enabled**, then set a **Period** in note lengths (up to eight bars) and a **Depth**. An LFO adds its
   wobble on top of anything else steering the same parameter. A switched-off LFO keeps counting
   along with the music, so when you switch it back on it comes in right where it would have been.
 - Each layer's **Seeded** row makes trigger probability and random arp orders
@@ -398,7 +398,7 @@ won't wander in by accident.
   of the stamp on the tile its note lands on, for as long as you hold it. Hold
   a chord over an Arp and off it goes, one key at a time.
 - Play's Transpose leaves the keyboard alone, unless you turn on
-  `System > MIDI > Transpose`; then a key moves with its layer like a
+  `System > MIDI > In Transp.`; then a key moves with its layer like a
   finger on the grid does.
 - On a `hold` slot a note plays for as long as you hold the key. Let go and
   it ends, or it fades out on its own first if the sound decays. A `oneshot`
@@ -467,13 +467,13 @@ point at them.
 | `synth` | Two oscillators into a filter, with amp and filter envelopes | **Osc 1** > Wave and Octave, then **Filter** > Cutoff and **Filter Env** |
 | `FM` | A sine carrier and modulator: bells, keys, glassy tones | **Tone** > Ratio and Index, then **Index Env** > Decay |
 | `Plucked` | A modelled ringing string | **String** > Decay, Brightness and Pick Pos |
-| `Drum` | An eight-voice kit; tiles are stamped with voices | **Kit** > Load, set the **Tile** rows, then **Assign** |
+| `Drum` | An eight-voice kit; tiles are stamped with voices | pick a **Kit**, set the **Tile** rows, then **Assign** |
 | `sampler` | Eight WAV slots; tiles are stamped with samples | **Browse** for a sample, set the **Tile** rows, then **Assign** |
-| `MIDI Inst.` | Sends notes to external gear instead of making sound | **MIDI** > Enabled, then Channel and Velocity |
+| `MIDI Inst.` | Sends notes to external gear instead of making sound | **MIDI Inst.** > Enabled, then Channel and Velocity |
 | `MIDI Drum` | Turns stamped tiles into MIDI drum notes for external gear | **MIDI Drum** > Enabled, set **Note** and **Tile Vel**, then **Assign** |
 
-- **Presets and kits.** Synth, FM and Plucked have **Preset > Load**; Drum and
-  Sampler have **Kit > Load**. Loading asks first and only changes that slot.
+- **Presets and kits.** Synth, FM and Plucked have a **Preset** list; Drum and
+  Sampler have a **Kit** list. Loading asks first and only changes that slot.
   The list below says what each one is for, and so does *Shift* + *Fn* +
   **Main** on its row.
 - **Note Mode.** `oneshot` gives each trigger a finite note. Drum and
@@ -650,7 +650,7 @@ on the same channel.
 ### Mixer
 
 Each internal instrument's **Mixer** has **Route** (`direct` to the main mix,
-or `fxb1` to `fxb4`), **Volume** and **Pan Pos**. A slot routed to a
+or `B1` to `B4`), **Volume** and **Pan Pos**. A slot routed to a
 bus takes its pan from the bus. Play Mix and Play Pan edit the same values.
 
 ## FX buses: shared effect chains
@@ -696,11 +696,11 @@ so a short attack or a long reverb tail is easy to set. The details are in the
 
 1. **Layer 1:** `sequencer` → Inst 1 set to `Drum`. Stamp a kick, snare and
    hat onto a few tiles.
-2. **Layer 2:** `boids` → Inst 2 set to `synth`, Route `fxb1`. Note
+2. **Layer 2:** `boids` → Inst 2 set to `synth`, Route `B1`. Note
    Mapping Set `Minor Pentatonic`; X Axis **Filter Cutoff** enabled.
 3. **Bus 1:** Slot 1 `delay` synced to a note, Slot 2 `duck` sourced from
    `I1`.
-4. **Link > LFOs > LFO1:** Enabled, target Bus 1's delay mix, Period `1/1`,
+4. **Link > LFOs > LFO1:** target Bus 1's delay mix, Enabled, Period `1/1`,
    Depth around 30%.
 5. Press **Play**, then open the **XY** Play page and steer it by hand.
 

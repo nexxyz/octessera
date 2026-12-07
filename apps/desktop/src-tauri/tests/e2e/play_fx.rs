@@ -66,7 +66,7 @@ fn play(fx_type: &str, edit: impl FnOnce(&mut ScenarioBuilder), hold: bool, seco
     take.open(&["Play", "FX"]);
     take.set_value("FX Type", "play.fx.type", fx_type);
     edit(&mut take);
-    take.enter("Map to Grid");
+    take.enter("Assign");
     take.tap_now(FX_TILE.0, FX_TILE.1);
     take.checkpoint("fx mapped");
     if hold {

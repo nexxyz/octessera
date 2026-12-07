@@ -7,7 +7,7 @@ use super::system::aux_priority_item;
 use super::system_bluetooth::bluetooth_group;
 use super::system_io::{
     hdmi_cycle_measures_item, midi_host_group, midi_ports_group, midi_ports_key_prefix,
-    sd_transfer_start_item, usb_audio_item, usb_device_group, MIDI_HOST_LABEL, USB_DEVICE_LABEL,
+    sd_transfer_start_item, usb_audio_item, usb_midi_item, MIDI_HOST_LABEL, USB_MIDI_KEY,
 };
 use super::{NativeBluetoothRows, NativeMenuItem, NativeMenuModel, PlatformAction};
 
@@ -27,17 +27,24 @@ impl NativeMenuModel {
                 .children
                 .retain(|item| !has_key(item, "audioOutputs.usb"));
             if !host_role {
-                audio.children.insert(0, usb_audio_item(usb_audio));
+                let after_master = audio
+                    .children
+                    .iter()
+                    .position(|item| has_key(item, "masterVolume"))
+                    .map_or(0, |index| index + 1);
+                audio
+                    .children
+                    .insert(after_master, usb_audio_item(usb_audio));
             }
             self.navigation_memory.remove("Menu > System > Audio");
         }
         if let Some(midi) = self.system_group_containing("midiEnabled") {
             midi.children
-                .retain(|item| item.label != MIDI_HOST_LABEL && item.label != USB_DEVICE_LABEL);
+                .retain(|item| item.label != MIDI_HOST_LABEL && !has_key(item, USB_MIDI_KEY));
             let rows = if host_role {
                 midi_host_group(midi_outputs, midi_inputs)
             } else {
-                usb_device_group(usb_midi_out_enabled)
+                usb_midi_item(usb_midi_out_enabled)
             };
             let after_notes_rows = midi
                 .children

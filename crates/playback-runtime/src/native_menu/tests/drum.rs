@@ -58,7 +58,7 @@ fn drum_type_hides_note_mode_and_lists_drum_rows() {
             "Follow Transp.",
             "Follow Pitch",
             "Filter",
-            "Volume"
+            "Level"
         ]
     );
     assert_eq!(
@@ -280,7 +280,7 @@ fn drum_slot_filter_volume_actions_and_binding_picker_keep_voice_scope() {
             .iter()
             .map(|row| row.label.as_str())
             .collect::<Vec<_>>(),
-        ["Edit", "Filter", "Volume"]
+        ["Edit", "Filter", "Level"]
     );
     let bindings = drum
         .children

@@ -86,7 +86,7 @@ pub(super) fn play_fx_page_items(config: &NativeMenuConfig) -> Vec<NativeMenuIte
         ));
     }
     children.push(action_item(
-        "Map to Grid",
+        "Assign",
         "play.fx.map",
         NativeMenuAction::PlatformEffect(PlatformAction::PlayFxMap),
     ));

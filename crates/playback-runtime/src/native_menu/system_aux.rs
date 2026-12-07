@@ -21,13 +21,13 @@ pub(super) fn aux_mappings_group(config: &NativeMenuConfig) -> NativeMenuItem {
                     format!("Aux {}", index + 1),
                     vec![
                         parameter_picker_group(
-                            "Trn",
+                            "Turn",
                             format!("aux:{index}:turn"),
                             binding.turn.as_ref(),
                         ),
                         aux_click_picker_group(index, binding.click.as_ref(), config),
                         parameter_picker_group(
-                            "S+Trn",
+                            "S+Turn",
                             format!("shiftAux:{index}:turn"),
                             shift_binding.turn.as_ref(),
                         ),
@@ -61,8 +61,8 @@ impl ClickPickerSlot {
 
     fn label_prefix(self) -> &'static str {
         match self {
-            Self::Aux { shifted: false, .. } => "Clk",
-            Self::Aux { shifted: true, .. } => "S+Clk",
+            Self::Aux { shifted: false, .. } => "Click",
+            Self::Aux { shifted: true, .. } => "S+Click",
             Self::FaderTile { shifted: false } => "Action",
             Self::FaderTile { shifted: true } => "S+Action",
         }
@@ -154,7 +154,7 @@ pub(super) fn click_picker_group(
         "Actions",
         vec![
             action_item(
-                "Map FX",
+                "Assign FX",
                 format!("{root}.fx_map"),
                 slot.action(Some(Box::new(NativeMenuAction::PlatformEffect(
                     PlatformAction::PlayFxMap,
@@ -175,7 +175,7 @@ pub(super) fn click_picker_group(
     picker
 }
 
-/// The key of a Clk picker's `(none)` row, which finds the picker.
+/// The key of a Click picker's `(none)` row, which finds the picker.
 pub(super) fn click_none_key(index: usize, shifted: bool) -> String {
     format!("{}{}.click.none", click_key_prefix(shifted), index + 1)
 }
@@ -188,7 +188,7 @@ fn click_key_prefix(shifted: bool) -> &'static str {
     }
 }
 
-/// Shows a Clk picker's binding: its Current row, its pointer and the action's name in its
+/// Shows a Click picker's binding: its Current row, its pointer and the action's name in its
 /// label; `mapped` until the whole menu names an action its list does not hold.
 pub(super) fn show_click_binding(
     picker: &mut NativeMenuItem,
@@ -236,7 +236,7 @@ fn entry_label_for_action(
     })
 }
 
-/// A Clk picker whose list does not hold its bound action (one bound with Fn + click on another
+/// A Click picker whose list does not hold its bound action (one bound with Fn + click on another
 /// menu row) takes that row's label from the whole menu.
 pub(super) fn name_click_pickers_from_menu(root: &mut NativeMenuItem, tree: &[NativeMenuItem]) {
     let mut unnamed = Vec::new();
@@ -273,7 +273,7 @@ fn collect_unnamed_click_pickers(
     }
 }
 
-/// The bound action of a Clk picker that points at none of its entries.
+/// The bound action of a Click picker that points at none of its entries.
 fn unnamed_click_action(picker: &NativeMenuItem) -> Option<NativeMenuAction> {
     if picker.pick != NativeMenuPick::Value
         || picker

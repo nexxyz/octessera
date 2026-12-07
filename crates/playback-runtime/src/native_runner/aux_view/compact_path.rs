@@ -34,7 +34,7 @@ pub(super) fn compact_path(
     })
 }
 
-/// The short id a group label names, when the group is an owner: `I1: Synth fxb3` gives `I1`.
+/// The short id a group label names, when the group is an owner: `I1: Synth B3` gives `I1`.
 fn owner_id(label: &str) -> Option<String> {
     if label == "Global FX" {
         return Some("Master".into());

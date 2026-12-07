@@ -58,26 +58,23 @@ pub(super) fn factory_load_group<'c>(
     label: &str,
     choices: impl IntoIterator<Item = (&'c str, &'c str)>,
 ) -> NativeMenuItem {
-    group(
+    pick_list(group(
         label,
-        vec![pick_list(group(
-            "Load",
-            choices
-                .into_iter()
-                .map(|(id, label)| {
-                    action_item(
-                        label,
-                        format!("{}.{index}.{id}", kind.wire_name()),
-                        NativeMenuAction::PlatformEffect(PlatformAction::FactoryInstrumentLoad {
-                            kind,
-                            slot: index,
-                            id: id.into(),
-                        }),
-                    )
-                })
-                .collect(),
-        ))],
-    )
+        choices
+            .into_iter()
+            .map(|(id, label)| {
+                action_item(
+                    label,
+                    format!("{}.{index}.{id}", kind.wire_name()),
+                    NativeMenuAction::PlatformEffect(PlatformAction::FactoryInstrumentLoad {
+                        kind,
+                        slot: index,
+                        id: id.into(),
+                    }),
+                )
+            })
+            .collect(),
+    ))
 }
 
 /// The Gate rows a One-Shot pitched instrument shows: Gate Mode, then Gate in ms mode or Gate

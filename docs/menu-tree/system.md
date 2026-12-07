@@ -32,16 +32,16 @@ System
 │       └── Load System: (action)
 ├── Recording (group)
 │   ├── Max Time: [1..120] min  default 10
-│   ├── Start Audio: (action)           ← final internal stereo output
-│   ├── Audio+Video: (action)           ← synchronized audio, OLED, NeoKeys and grid
+│   ├── Rec Audio: (action)             ← final internal stereo output
+│   ├── Rec A+V: (action)               ← synchronized audio, OLED, NeoKeys and grid
 │   └── Stop: (action)                  ← finalize active recording
 ├── Notes (group)
 │   ├── Vel Scale: [0..200] step 5 %  default 100
 │   └── Vel Curve: [linear | soft | hard]
 ├── Audio (group)
+│   ├── Master Vol: [0..100] step 1
 │   ├── USB Audio: [on | off]            ← Raspberry and Orange; hidden in Raspberry Host; applies live
 │   ├── HDMI Audio: [on | off]           ← Raspberry and Orange; applies live
-│   ├── Master Vol: [0..100] step 1
 │   ├── Perf. Mode: [latency | capacity] ← Raspberry and Orange; shown as Lat | Cap; restart-sensitive
 │   ├── Polyphony: [fixed12 | fixed16 | auto-soft | auto-balanced | auto-hard | none]
 │   └── Engine (group)
@@ -52,12 +52,11 @@ System
 │   ├── Send MIDI: [midi | all]          ← shown as MIDI inst. | all inst.; default midi
 │   ├── Notes In: [on | off]             default on
 │   ├── Notes Thru: [on | off]           default off
-│   ├── Transpose: [on | off]      default off; saved as midi.notesInTranspose
+│   ├── In Transp.: [on | off]     default off; saved as midi.notesInTranspose
 │   ├── MIDI Host (group)                ← desktop, Orange, and Raspberry Host
 │   │   ├── MIDI Out (group)             ← Disconnect, then one action per detected output port
 │   │   └── MIDI In (group)              ← Disconnect, then one action per detected input port
-│   ├── USB Device (group)               ← Orange and Raspberry Gadget
-│   │   └── USB MIDI: [on | off]         ← owns both Gadget MIDI directions; applies live
+│   ├── USB MIDI: [on | off]             ← Orange and Raspberry Gadget; owns both Gadget MIDI directions; applies live
 │   └── Sync / Clock (group)
 │       ├── Sync: [internal | external]
 │       ├── Clock Out: [on | off]
@@ -142,24 +141,24 @@ Conditional branches:
 ```
 Desktop
   Audio: Master Vol; Polyphony; Engine (CPU Warn, Bus Idle)
-  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; Transpose; MIDI Host (MIDI Out, MIDI In); Sync / Clock
+  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; In Transp.; MIDI Host (MIDI Out, MIDI In); Sync / Clock
   Display: Ghost Tiles … Button Bright; no HDMI Video
 
 Orange
-  Audio: USB Audio; HDMI Audio; Master Vol; Perf. Mode; Polyphony; Engine (CPU Warn, Bus Idle)
-  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; Transpose; MIDI Host (MIDI Out, MIDI In); USB Device (USB MIDI); Sync / Clock
+  Audio: Master Vol; USB Audio; HDMI Audio; Perf. Mode; Polyphony; Engine (CPU Warn, Bus Idle)
+  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; In Transp.; MIDI Host (MIDI Out, MIDI In); USB MIDI; Sync / Clock
   Connections: Wi-Fi (Wi-Fi, Setup Portal); Bluetooth; SD Card 2 (Start Transfer, Stop Transfer)
   Display: Ghost Tiles … Button Bright; HDMI Video (Mode; Bars per cycle when cycle-behaviors; Grid Lines)
 
 Raspberry Gadget
-  Audio: USB Audio; HDMI Audio; Master Vol; Perf. Mode; Polyphony; Engine (CPU Warn, Bus Idle)
-  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; Transpose; USB Device (USB MIDI); Sync / Clock
+  Audio: Master Vol; USB Audio; HDMI Audio; Perf. Mode; Polyphony; Engine (CPU Warn, Bus Idle)
+  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; In Transp.; USB MIDI; Sync / Clock
   Connections: Wi-Fi (Wi-Fi, Setup Portal); Bluetooth; SD Card 2 (Start Transfer, Stop Transfer); USB Role
   Display: Ghost Tiles … Button Bright; HDMI Video
 
 Raspberry Host
-  Audio: HDMI Audio; Master Vol; Perf. Mode; Polyphony; Engine (CPU Warn, Bus Idle)
-  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; Transpose; MIDI Host (MIDI Out, MIDI In); Sync / Clock
+  Audio: Master Vol; HDMI Audio; Perf. Mode; Polyphony; Engine (CPU Warn, Bus Idle)
+  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; In Transp.; MIDI Host (MIDI Out, MIDI In); Sync / Clock
   Connections: Wi-Fi (Wi-Fi, Setup Portal); Bluetooth; SD Card 2 (Stop Transfer); USB Role
   Display: Ghost Tiles … Button Bright; HDMI Video
 
@@ -215,9 +214,9 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
 ## Recording
 
 - One `Max Time` (`runtimeConfig.recording.maxMinutes`, `1..120`, default `10`) limits both formats.
-- `Start Audio` emits `RuntimePlatformEffect::RecordingStartAudio { max_minutes }` and writes a
+- `Rec Audio` emits `RuntimePlatformEffect::RecordingStartAudio { max_minutes }` and writes a
   44.1 kHz stereo signed-16 little-endian PCM WAV of the final internal stereo mix.
-- `Audio+Video` emits `RuntimePlatformEffect::RecordingStartAudioOled { max_minutes }` and writes an
+- `Rec A+V` emits `RuntimePlatformEffect::RecordingStartAudioOled { max_minutes }` and writes an
   AVI with 272x128 lossless PNG-frame video (`MPNG`) at 20 fps plus the same PCM audio. The frame is
   the OLED on the left, the four NeoKeys as a bottom-aligned 16-pixel column in the middle (black
   back/play/shift/layer glyphs), and the 8x8 grid on the right as 16-pixel blocks, with LED colors at
@@ -321,7 +320,7 @@ A One-Shot note's length is its instrument's Gate (`Shape > Instruments`).
   plays it through the layer's mapping at that moment, so the played velocity is not kept, a chord
   note set or Arp on the layer replays one key as its chord or arpeggio, and a later scale or
   mapping change re-pitches the recording. Off ignores incoming notes. It is a System setting, not saved with patches.
-- `Transpose` (saved as `runtimeConfig.midi.notesInTranspose`, default off): on, a Notes In
+- `In Transp.` (saved as `runtimeConfig.midi.notesInTranspose`, default off): on, a Notes In
   key plays through its layer's Play Transpose as a finger on the grid does (the Looper still
   records the tile that plays what you heard); off, the key you play is the note you hear. It is
   a System setting, not saved with patches, and not a binding target.
@@ -339,7 +338,7 @@ A One-Shot note's length is its instrument's Gate (`Shape > Instruments`).
 - `MIDI Host` lists `MIDI Out` then `MIDI In`. Each starts with `Disconnect`, followed by one action
   per detected port. A pick or Disconnect saves System as soon as the host reports the new port,
   like any other System preference and whether or not `Auto Save` is on; port IDs stay local.
-- `USB Device` is the computer-facing gadget interface. While `USB MIDI` is on it owns both Gadget
+- `USB MIDI` is the computer-facing gadget MIDI interface. While it is on it owns both Gadget
   MIDI input and output, and Host-selected input/output IDs are ignored. Orange keeps those Host
   selections for use after USB MIDI is turned off. USB MIDI applies live: turning it on or off
   rebuilds the USB gadget, and the gadget MIDI port connects as soon as it appears.

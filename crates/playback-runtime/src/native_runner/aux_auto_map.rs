@@ -219,7 +219,7 @@ impl NativeRunner {
             } => self
                 .layer_behavior_action_label(*layer_index, action_type)
                 .map(|label| format!("L{} {label}", layer_index + 1)),
-            NativeMenuAction::PlatformEffect(PlatformAction::PlayFxMap) => Some("Map".into()),
+            NativeMenuAction::PlatformEffect(PlatformAction::PlayFxMap) => Some("Assign FX".into()),
             NativeMenuAction::PlatformEffect(PlatformAction::MidiPanic) => {
                 Some("MIDI Panic".into())
             }

@@ -18,7 +18,7 @@ impl NativeRunner {
         &self,
         layer_index: usize,
     ) -> Vec<crate::native_menu::NativeMenuItem> {
-        let mut items = self.layer_heading_menu_items(layer_index);
+        let mut items = vec![self.behavior_selector_menu_item_for_layer(layer_index)];
         items.extend(
             self.behavior_target_items_for_layer(layer_index)
                 .into_iter()
@@ -33,21 +33,18 @@ impl NativeRunner {
         {
             items.push(self.seeded_menu_item(layer_index));
         }
+        items.extend(self.layer_name_menu_items(layer_index));
         items
     }
 
-    /// A layer's Build rows above its behavior's own: the behavior selector and the layer label.
-    fn layer_heading_menu_items(
-        &self,
-        layer_index: usize,
-    ) -> Vec<crate::native_menu::NativeMenuItem> {
+    /// A layer's Auto Label and Name rows, below its behavior's own as in Shape.
+    fn layer_name_menu_items(&self, layer_index: usize) -> [crate::native_menu::NativeMenuItem; 2] {
         let behavior_id = self
             .layers
             .get(layer_index)
             .map(|layer| layer.behavior_id.as_str())
             .unwrap_or("none");
-        vec![
-            self.behavior_selector_menu_item_for_layer(layer_index),
+        [
             crate::native_menu::NativeMenuItem {
                 label: "Auto Label".into(),
                 breadcrumb: None,
@@ -63,7 +60,7 @@ impl NativeRunner {
                 pick: crate::native_menu::NativeMenuPick::None,
             },
             crate::native_menu::NativeMenuItem {
-                label: "Layer Label".into(),
+                label: "Name".into(),
                 breadcrumb: None,
                 key: Some(format!("layers.{layer_index}.name")),
                 value: crate::native_menu::NativeMenuValue::Text {
@@ -100,9 +97,10 @@ impl NativeRunner {
 
     pub(super) fn build_menu_items(&self) -> Vec<crate::native_menu::NativeMenuItem> {
         let layer_index = self.active_layer_index;
-        let mut items = self.layer_heading_menu_items(layer_index);
+        let mut items = vec![self.behavior_selector_menu_item_for_layer(layer_index)];
         let behavior = self.active_behavior();
         if behavior.id() == "none" {
+            items.extend(self.layer_name_menu_items(layer_index));
             return items;
         }
         items.push(step_rate_menu_item(
@@ -117,6 +115,7 @@ impl NativeRunner {
             }));
         }
         items.push(self.seeded_menu_item(layer_index));
+        items.extend(self.layer_name_menu_items(layer_index));
         items.push(crate::native_menu::NativeMenuItem {
             label: "Reset".into(),
             breadcrumb: None,

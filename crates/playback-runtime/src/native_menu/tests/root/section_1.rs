@@ -150,9 +150,9 @@ pub(crate) fn audio_rows_follow_explicit_jack_policy_without_shifting_keys() {
     assert_eq!(
         group_labels(&pi, "Audio"),
         vec![
+            "Master Vol",
             "USB Audio",
             "HDMI Audio",
-            "Master Vol",
             "Perf. Mode",
             "Polyphony",
             "Engine",
@@ -165,9 +165,9 @@ pub(crate) fn audio_rows_follow_explicit_jack_policy_without_shifting_keys() {
             "Send MIDI",
             "Notes In",
             "Notes Thru",
-            "Transpose",
+            "In Transp.",
             "MIDI Host",
-            "USB Device",
+            "USB MIDI",
             "Sync / Clock"
         ]
     );

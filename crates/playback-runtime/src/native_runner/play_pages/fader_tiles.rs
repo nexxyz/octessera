@@ -38,7 +38,7 @@ impl FaderTileKind {
     }
 }
 
-/// A tile's mapping, and the Tile Map rows a Map to Grid stamps: the plain and Shift actions of
+/// A tile's mapping, and the Tile Map rows an Assign stamps: the plain and Shift actions of
 /// an action tile, or the key a param tile steps.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(in crate::native_runner) struct NativeFaderTileMapping {
@@ -297,7 +297,7 @@ impl NativeRunner {
     }
 
     /// Action tiles white, param tiles yellow, brighter while held; unmapped tiles dark, or dim
-    /// gray while Map to Grid waits for one.
+    /// gray while Assign waits for one.
     pub(in crate::native_runner) fn apply_fader_tiles_overlay(&self, leds: &mut [LedColor]) {
         for x in self.faders.first_action_column()..FADER_COUNT {
             for y in 0..GRID_HEIGHT {

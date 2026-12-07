@@ -65,7 +65,7 @@ pub(super) fn faders_page_children(config: &NativeMenuConfig) -> Vec<NativeMenuI
     children
 }
 
-/// Type first; then the action pickers or the parameter picker the type needs; then Map to Grid.
+/// Type first; then the action pickers or the parameter picker the type needs; then Assign.
 fn tile_map_children(config: &NativeMenuConfig) -> Vec<NativeMenuItem> {
     let faders = &config.faders;
     let mut children = vec![enum_item(
@@ -89,7 +89,7 @@ fn tile_map_children(config: &NativeMenuConfig) -> Vec<NativeMenuItem> {
         _ => {}
     }
     children.push(action_item(
-        "Map to Grid",
+        "Assign",
         "play.faders.tile.map",
         NativeMenuAction::PlatformEffect(PlatformAction::FaderTileMap),
     ));

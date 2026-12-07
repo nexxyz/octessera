@@ -1,5 +1,5 @@
 use super::super::voice_config_read::config_number;
-use super::super::voice_shaping_groups::{json_filter_and_volume_groups, shaping_item};
+use super::super::voice_shaping_groups::{json_filter_and_level_groups, shaping_item};
 use super::tile_stamp_items::tile_stamp_items;
 use super::{
     action_item, bool_item, enum_item, enum_item_from_strings, factory_load_group,
@@ -51,7 +51,7 @@ pub(super) fn drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nat
         ),
     ];
     children.extend(tile_stamp_items(config, prefix, true));
-    let [filter, volume] = json_filter_and_volume_groups(&format!("{prefix}.drum"), drum);
+    let [filter, level] = json_filter_and_level_groups(&format!("{prefix}.drum"), drum);
     children.extend([
         action_item(
             "Assign",
@@ -85,7 +85,7 @@ pub(super) fn drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nat
                 .unwrap_or(false),
         ),
         filter,
-        volume,
+        level,
     ]);
     group("Drum", children)
 }

@@ -389,7 +389,7 @@ fn layer_and_page_select_keep_the_bank_and_only_the_auto_bank_follows_them() {
     assert_eq!(header.title_right, "120");
     assert_eq!(header.aux_view.unwrap().bank, "Auto");
     let fx = cards(&mut runner);
-    assert_eq!(fx[0].click.as_deref(), Some("Map"));
+    assert_eq!(fx[0].click.as_deref(), Some("Assign FX"));
     assert_ne!(summary(&fx), raindrops_cards);
     select_layer(&mut runner, 0);
     assert_eq!(

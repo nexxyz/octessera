@@ -9,7 +9,7 @@ global FX on the main mix.
 ```
 Shape
 ├── Instruments (group)
-│   ├── <overview label> (group)                 ← one per slot, e.g. `I1: Synth direct`, `I2: FM fxb1`, `I3: Plucked direct`, `I4: Drum direct`, `I5: Sampler fxb1`, `I6: MIDI Inst. ch1`, `I7: MIDI Drum ch10`, `I8: None`
+│   ├── <overview label> (group)                 ← one per slot, e.g. `I1: Synth direct`, `I2: FM B1`, `I3: Plucked direct`, `I4: Drum direct`, `I5: Sampler B1`, `I6: MIDI Inst. ch1`, `I7: MIDI Drum ch10`, `I8: None`
 │   │   ├── Type: [none | synth | sampler | midi | fm | pluck | drum | midi_drum]   ← fm shows as FM, pluck as Plucked, drum as Drum, midi as MIDI Inst., midi_drum as MIDI Drum
 │   │   ├── Note Mode: [oneshot | hold]          ← default oneshot; hidden for none, Drum and MIDI Drum (both are always one-shot)
 │   │   ├── Note Off: [cut | ignore]             ← default ignore; One-Shot instruments only, hidden in hold and for none
@@ -17,30 +17,30 @@ Shape
 │   │   ├── Gate: [10..2000] ms (time steps)     ← Gate Mode ms; default 150
 │   │   ├── Gate Note: [1/32T..1/1]              ← Gate Mode note instead of Gate; default 1/16
 │   │   ├── Synth (group)                        ← type synth
-│   │   │   ├── Preset (group) > Load (group)    ← Init | Round Bass | Acid Bass | Saw Lead | Soft Pad | Bright Pluck | Brass Stab | Organ | Hollow PWM | Chip Blip | Zap
+│   │   │   ├── Preset (group)                   ← Init | Round Bass | Acid Bass | Saw Lead | Soft Pad | Bright Pluck | Brass Stab | Organ | Hollow PWM | Chip Blip | Zap
 │   │   │   ├── Osc 1 (group)                    ← Wave, Octave, Level, Detune, Pulse Width
 │   │   │   ├── Osc 2 (group)                    ← same rows
 │   │   │   ├── Filter (group)                   ← Type [lowpass | highpass | bandpass | notch], Cutoff, Res, Env Amount, Key Tracking
-│   │   │   ├── Volume (group)                   ← Gain, Vel Sens
+│   │   │   ├── Level (group)                    ← Gain, Vel Sens
 │   │   │   ├── Amp Env (group)                  ← Attack, Decay, Sustain, Release
 │   │   │   └── Filter Env (group)               ← Attack, Decay, Sustain, Release
 │   │   ├── FM (group)                           ← type fm
-│   │   │   ├── Preset (group) > Load (group)    ← Init | Soft Keys | Tine EP | Thump Bass | Swell Bass | Reed Lead | Warm Pad | Mallet | Bell | Glass | Clang
+│   │   │   ├── Preset (group)                   ← Init | Soft Keys | Tine EP | Thump Bass | Swell Bass | Reed Lead | Warm Pad | Mallet | Bell | Glass | Clang
 │   │   │   ├── Tone (group)                     ← Ratio, Fine, Index, Vel to Index, Mod Shape, Mod Mix
 │   │   │   ├── Index Env (group)                ← Attack, Decay, Sustain, Release
 │   │   │   ├── Filter (group)                   ← Type, Cutoff, Res, Env Amount, Key Tracking
-│   │   │   ├── Volume (group)                   ← Gain, Vel Sens
+│   │   │   ├── Level (group)                    ← Gain, Vel Sens
 │   │   │   ├── Amp Env (group)
 │   │   │   └── Filter Env (group)
 │   │   ├── Plucked (group)                      ← type pluck
-│   │   │   ├── Preset (group) > Load (group)    ← Init | Nylon | Steel | Muted | Harp | Koto | Kalimba | Pizz | Pluck Bass | Sitar Buzz | Droplet
+│   │   │   ├── Preset (group)                   ← Init | Nylon | Steel | Muted | Harp | Koto | Kalimba | Pizz | Pluck Bass | Sitar Buzz | Droplet
 │   │   │   ├── String (group)                   ← Decay, Brightness, Pick Pos, Pick Depth, Stiffness, Body Amt, Body Freq
 │   │   │   ├── Filter (group)                   ← Type, Cutoff, Res, Env Amount, Key Tracking
-│   │   │   ├── Volume (group)                   ← Gain, Vel Sens
+│   │   │   ├── Level (group)                    ← Gain, Vel Sens
 │   │   │   ├── Amp Env (group)
 │   │   │   └── Filter Env (group)
 │   │   ├── Drum (group)                         ← type drum
-│   │   │   ├── Kit (group) > Load (group)       ← Default | Tight | Heavy | Boom | Lo-Fi | Electro | Brush | Hand Perc | Minimal | Toy Box
+│   │   │   ├── Kit (group)                      ← Default | Tight | Heavy | Boom | Lo-Fi | Electro | Brush | Hand Perc | Minimal | Toy Box
 │   │   │   ├── Voice: [V1: Kick .. V8: Rim]     ← names follow each voice's current Sound
 │   │   │   ├── Edit (group)                     ← Sound, Tune, Decay, Tone, Attack, Sweep Pitch, Sweep Time, Noise, Level of the selected voice
 │   │   │   ├── Tile Tune: [-24..24] st          ← stamp value
@@ -52,9 +52,9 @@ Shape
 │   │   │   ├── Follow Transp.: [on | off]       ← default off
 │   │   │   ├── Follow Pitch: [on | off]         ← default off
 │   │   │   ├── Filter (group)                   ← Type, Cutoff, Res, Env Amount, Key Tracking
-│   │   │   └── Volume (group)                   ← Gain, Vel Sens
+│   │   │   └── Level (group)                    ← Gain, Vel Sens
 │   │   ├── Sampler (group)                      ← type sampler
-│   │   │   ├── Kit (group) > Load (group)       ← SDB Kit | Synth Kit | Dist Kit
+│   │   │   ├── Kit (group)                      ← SDB Kit | Synth Kit | Dist Kit
 │   │   │   ├── Sample Slot: [1 | 2 | 3 | 4 | 5 | 6 | 7 | 8]
 │   │   │   ├── S<n>: <loaded sample> (picker)   ← opens the browser in its folder; `(empty)` when unset
 │   │   │   ├── S<n> Browse (group)              ← browses the sample tree (WAV only)
@@ -78,7 +78,7 @@ Shape
 │   │   │   ├── Vel Sens: [0..100]
 │   │   │   ├── Amp Env (group)                  ← default A 0 / D 0 / S 100 / R 5 ms
 │   │   │   └── Filter Env (group)               ← moves Cutoff by Env Amount
-│   │   ├── MIDI (group)                         ← type midi
+│   │   ├── MIDI Inst. (group)                   ← type midi
 │   │   │   ├── Enabled: [on | off]
 │   │   │   ├── Channel: [1..16]
 │   │   │   └── Velocity: [1..127]
@@ -90,7 +90,7 @@ Shape
 │   │   │   ├── Tile Vel: [1..127]               ← stamp value, default 100
 │   │   │   └── Assign (action)                  ← stamps Note + Tile Vel onto grid tiles
 │   │   ├── Mixer (group)                        ← internal types only (synth, sampler, fm, pluck, drum)
-│   │   │   ├── Route: [direct | fxb1 | fxb2 | fxb3 | fxb4]  default direct; stored as fx_bus_n
+│   │   │   ├── Route: [direct | B1 | B2 | B3 | B4]  default direct; stored as fx_bus_n
 │   │   │   ├── Volume: [0..100]                 default 100
 │   │   │   └── Pan Pos: [0..32]                 ← 33-position scale, 16 = center; bus-routed slots show a dim `Pan Pos: from bus` row instead (the bus pans them)
 │   │   ├── Signal (action)                      ← internal types only; full-screen scope / spectrum / waterfall of this slot
@@ -153,7 +153,7 @@ Shape
 
 ### Loading presets and kits
 
-- FM/Plucked/Synth `Preset > Load` and Sampler/Drum `Kit > Load` open a confirmation with Cancel
+- An entry in FM/Plucked/Synth `Preset` or Sampler/Drum `Kit` opens a confirmation with Cancel
   selected (`Confirm Synth`, `Confirm FM`, `Confirm Plucked`, `Confirm Sampler`, `Confirm Drum`,
   each asking `Load I<n> <kind> <choice id>?`, for example `Load I2 FM preset soft_keys?`).
   Nothing changes until Confirm.
@@ -180,7 +180,7 @@ Shape
     the carrier at Ratio 1.
 - Tone edits can reshape notes already ringing. Index Env shapes modulation depth independently of
   the amp and filter envelopes.
-- Defaults: Index Env Attack 0 ms, Decay 250 ms, Sustain 20%, Release 120 ms; Volume Gain 80%,
+- Defaults: Index Env Attack 0 ms, Decay 250 ms, Sustain 20%, Release 120 ms; Level Gain 80%,
   Vel Sens 100%; Amp Env 5/300/70/350; Filter Env 5/120/70/180. Filter uses Synth's control scales,
   saved under the slot's own `fm` block.
 
@@ -198,15 +198,15 @@ Shape
   rendered pitch rather than assume it. Body Amt adds coloration outside the string feedback, and
   Body Freq moves that coloration (not the shared filter cutoff); Body Freq does nothing at zero Body
   Amt.
-- Defaults: Volume Gain 80%, Vel Sens 100%; Amp Env 0/300/100/900, so turning Sustain down
+- Defaults: Level Gain 80%, Vel Sens 100%; Amp Env 0/300/100/900, so turning Sustain down
   shapes the note while Decay runs; Filter Env 5/120/70/180. The presets other than Init keep
   Decay 0. Filter uses Synth's scales, saved under the slot's `pluck` block.
 
 ### Drum
 
 - Eight one-shot voices and no assigned tiles to start with. The thirteen Drum rows scroll in the
-  eight-row OLED body down to Volume without covering the footer.
-- `Kit > Load` changes the eight voices' settings (Tune, Decay, Tone, Attack, Sweep, Noise, Level),
+  eight-row OLED body down to Level without covering the footer.
+- A `Kit` load changes the eight voices' settings (Tune, Decay, Tone, Attack, Sweep, Noise, Level),
   never their Sound, the slot Filter or Gain, or the stamped tiles.
 - Voice lists `V1: Kick` through `V8: Rim`, each name taken from the voice's current Sound.
 - Edit acts on the selected voice: Sound (`kick`, `snare`, `closed_hat`, `open_hat`, `low_tom`,
@@ -220,7 +220,7 @@ Shape
 - Sweep and Noise shape the next hit, not one already ringing. Sweep Time 0 means no pitch excursion
   even with a positive Sweep Pitch. Noise blends noise against the pitched tone. Level attenuates
   the selected voice, not the kit-wide Gain.
-- Filter and Volume are Drum's own values on Synth's control scales (default Gain 80%, Vel Sens
+- Filter and Level are Drum's own values on Synth's control scales (default Gain 80%, Vel Sens
   100%). There is no Amp Env or Filter Env page.
 - Preview plays the selected voice at its own Tune with no tile offset, from the Main encoder,
   without Space or the sample browser.
@@ -315,7 +315,7 @@ Shape
 
 Instrument rows offered as modulation, XY, and Aux targets:
 
-- FM: Ratio, Fine, Index, Vel to Index, Mod Shape, Mod Mix, Volume Gain, Filter Cutoff, Filter Res.
+- FM: Ratio, Fine, Index, Vel to Index, Mod Shape, Mod Mix, Level Gain, Filter Cutoff, Filter Res.
   Their saved labels carry an `FM` prefix; a long one scrolls on the selected `Current:` row. A Ratio
   change rebuilds the voice, as its menu edit does; the others move live.
 - Plucked: Decay, Brightness, Pick Pos, Stiffness, Body Amt, Body Freq, Gain, Filter Cutoff, Filter

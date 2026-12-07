@@ -52,7 +52,7 @@ fn plucked_type_and_eight_rows_use_standard_oled_navigation() {
             "Preset",
             "String",
             "Filter",
-            "Volume",
+            "Level",
             "Amp Env",
             "Filter Env"
         ]
@@ -241,7 +241,7 @@ fn plucked_picker_offers_its_numeric_controls_but_not_pick_depth_or_structural_t
             .iter()
             .map(|row| row.label.as_str())
             .collect::<Vec<_>>(),
-        ["String", "Filter", "Volume"]
+        ["String", "Filter", "Level"]
     );
     let bindings = plucked
         .children

@@ -1,4 +1,4 @@
-//! Link > Lx > Delay Stamps: each stamp's Delay and Retrig, and Map Stamp Grid.
+//! Link > Lx > Delay Stamps: each stamp's Delay and Retrig, and Assign.
 
 use super::{
     action_item, group, number_item, wire_enum_item, NativeMenuAction, NativeMenuItem,
@@ -53,7 +53,7 @@ pub(super) fn delay_stamps_group(
         })
         .collect::<Vec<_>>();
     children.push(action_item(
-        "Map Stamp Grid",
+        "Assign",
         format!("{prefix}.delayStamps.map"),
         NativeMenuAction::PlatformEffect(PlatformAction::DelayStampAssign(index)),
     ));

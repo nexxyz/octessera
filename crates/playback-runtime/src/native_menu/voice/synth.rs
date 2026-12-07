@@ -49,7 +49,7 @@ pub(super) fn synth_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Na
                 config_string(&config.slot.synth_config, &["filter", "type"], "lowpass"),
                 value,
             ),
-            shaping_group("Volume", &voice_key, rows(&AMP_ROWS)),
+            shaping_group("Level", &voice_key, rows(&AMP_ROWS)),
             shaping_group("Amp Env", &voice_key, rows(&AMP_ENV_ROWS)),
             shaping_group("Filter Env", &voice_key, rows(&FILTER_ENV_ROWS)),
         ],

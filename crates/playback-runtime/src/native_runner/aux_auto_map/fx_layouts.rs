@@ -213,7 +213,7 @@ impl NativeRunner {
             turn: first.and_then(|slot| slot.turn),
             press: Some(ResolvedAuxPress {
                 action: NativeMenuAction::PlatformEffect(PlatformAction::PlayFxMap),
-                label: "Map".into(),
+                label: "Assign FX".into(),
             }),
             press_source: AuxBindingSource::Auto,
         });

@@ -319,7 +319,7 @@ pub(crate) fn fx_type_short_label(slot_type: &str) -> &'static str {
 pub(super) fn compact_route_value(value: &str) -> String {
     value
         .strip_prefix("fx_bus_")
-        .map(|suffix| format!("fxb{suffix}"))
+        .map(|suffix| format!("B{suffix}"))
         .unwrap_or_else(|| value.into())
 }
 

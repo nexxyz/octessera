@@ -13,16 +13,16 @@ Link
 ├── Swing B: [1..7] step 1  default 4
 ├── Aux Mappings (group)
 │   ├── Aux 1 (group)
-│   │   ├── Trn: <target | (none)> (picker)      ← parameter picker; no Range Min/Range Max rows
-│   │   ├── Clk: <action | (none)> (picker)      ← click action picker
-│   │   ├── S+Trn: <target | (none)> (picker)    ← shifted bank
-│   │   └── S+Clk: <action | (none)> (picker)    ← shifted bank
+│   │   ├── Turn: <target | (none)> (picker)     ← parameter picker; no Range Min/Range Max rows
+│   │   ├── Click: <action | (none)> (picker)    ← click action picker
+│   │   ├── S+Turn: <target | (none)> (picker)   ← shifted bank
+│   │   └── S+Click: <action | (none)> (picker)  ← shifted bank
 │   ├── Aux 2 (group)
 │   └── Aux 3 (group)
 ├── LFOs (group)                                  ← exactly eight global slots
 │   ├── LFO1 (group)
-│   │   ├── Enabled: [on | off]                   default off
 │   │   ├── Target: <target | (none)> (picker)    ← numeric, live-safe targets only
+│   │   ├── Enabled: [on | off]                   default off
 │   │   ├── Period: [1/32T | 1/32 | 1/16T | 1/16 | 1/8T | 1/8 | 1/4T | 1/4 | 1/2T | 1/2 | 1/1T | 1/1 | 2/1T | 2/1 | 4/1T | 4/1 | 8/1T | 8/1]  default 1/1
 │   │   └── Depth: [0..100] step 1              default 100
 │   └── LFO2 .. LFO8 (group)
@@ -54,13 +54,13 @@ Link
 │   │   ├── Low Prob: [0..100] step 1             default 0
 │   │   ├── High Prob: [0..100] step 1            default 100
 │   │   ├── Prob Note Off: [on | off]             default off; off lets note-offs past probability and the Trigger Gate
-│   │   └── Map Prob Grid (action)
+│   │   └── Assign (action)
 │   ├── Delay Stamps (group)
 │   │   ├── Stamp 1  d<delay> r<retrig> (group)  ← the row shows the stamp's values
 │   │   │   ├── Delay: [0 | 1/8 | 1/6 | 1/4 | 1/3 | 3/8 | 1/2 | 5/8 | 2/3 | 3/4 | 5/6 | 7/8]  default 0; of the swung step
 │   │   │   └── Retrig: [0..8] step 1             default 0 (Off); splits the rest of the step into even hits
 │   │   ├── Stamp 2 .. Stamp 4 (group)
-│   │   └── Map Stamp Grid (action)
+│   │   └── Assign (action)
 │   ├── Note Mapping (group)
 │   │   ├── Mode: [Scale | Stamp]                 default Scale; stored as scale, stamp; not bindable; Scale shows Low Note..Out of Range, Stamp Tile Note..Assign
 │   │   ├── Low Note: [0..127] step 1             default 24; shown as note name + MIDI number, e.g. C1 (24)
@@ -258,8 +258,8 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   never re-roll. While the transport is not playing, or before an external clock's first pulse
   after Start, an event plays at once with no copies. A stamp's Delay moves when a tile's key
   joins the Arp pool, and with the Arp on its Retrig gates the key in the pool (see Arp).
-- `Map Stamp Grid` paints the stamps as `Map Prob Grid` paints probability: each press cycles the
-  tile `none -> 1 -> 2 -> 3 -> 4 -> none`, Shift + press gives its row and Shift+Fn + press its
+- Delay Stamps `Assign` paints the stamps as Trigger Prob. `Assign` paints probability: each
+  press cycles the tile `none -> 1 -> 2 -> 3 -> 4 -> none`, Shift + press gives its row and Shift+Fn + press its
   column the pressed tile's next stamp, and Back leaves. Changing a stamp or a tile's stamp only
   times later events; queued ones keep their time.
 - A stamp's group row shows its values as `Stamp N  d<delay> r<retrig>`, the `r` part left out at
@@ -455,12 +455,13 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
 ## Aux Mappings
 
 - Each `Aux N` group holds four pickers, labelled with the current binding's menu name (for
-  example `Trn: High Prob`, `Clk: Map FX`): `Trn`, `Clk`, `S+Trn`, and `S+Clk` (the last two
-  write the shifted bank).
-- `Trn` pickers are the shared parameter picker without `Range Min`/`Range Max`.
-- `Clk` pickers list `(none)`, `Current` when bound, a `Behavior` group with the active layer's
+  example `Turn: High Prob`, `Click: Assign FX`): `Turn`, `Click`, `S+Turn`, and `S+Click` (the
+  last two write the shifted bank). Toasts and the mappings popup keep the compact `Trn-1` and
+  `Clk-1` forms.
+- `Turn` pickers are the shared parameter picker without `Range Min`/`Range Max`.
+- `Click` pickers list `(none)`, `Current` when bound, a `Behavior` group with the active layer's
   behavior actions (when it has any), a `Sample Assign` group with one row per instrument, and an
-  `Actions` group with `Map FX` and `Reset Behavior`. A behavior action is bound to the layer it
+  `Actions` group with `Assign FX` and `Reset Behavior`. A behavior action is bound to the layer it
   was picked on and keeps running there after you select another layer.
 - Binding rules, auto-map, and toasts are defined under
   [Aux Encoder Binding](../menu-and-controls-spec.md#aux-encoder-binding).

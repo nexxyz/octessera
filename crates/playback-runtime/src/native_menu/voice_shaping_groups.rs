@@ -61,8 +61,8 @@ pub(super) fn config_row_value(
         .menu_value(config_number(config, path, row.default))
 }
 
-/// Filter and Volume of a voice whose config holds them as JSON.
-pub(super) fn json_filter_and_volume_groups(
+/// Filter and Level of a voice whose config holds them as JSON.
+pub(super) fn json_filter_and_level_groups(
     voice_key: &str,
     config: &serde_json::Value,
 ) -> [NativeMenuItem; 2] {
@@ -74,23 +74,23 @@ pub(super) fn json_filter_and_volume_groups(
             value,
         ),
         shaping_group(
-            "Volume",
+            "Level",
             voice_key,
             AMP_ROWS.iter().map(|row| (row, value(row))),
         ),
     ]
 }
 
-/// Filter, Volume, Amp Env and Filter Env of a voice whose config holds them all as JSON.
+/// Filter, Level, Amp Env and Filter Env of a voice whose config holds them all as JSON.
 pub(super) fn json_voice_shaping_groups(
     voice_key: &str,
     config: &serde_json::Value,
 ) -> [NativeMenuItem; 4] {
-    let [filter, volume] = json_filter_and_volume_groups(voice_key, config);
+    let [filter, level] = json_filter_and_level_groups(voice_key, config);
     let value = |row: &'static ShapingRow| config_row_value(config, row, row.path);
     [
         filter,
-        volume,
+        level,
         shaping_group(
             "Amp Env",
             voice_key,

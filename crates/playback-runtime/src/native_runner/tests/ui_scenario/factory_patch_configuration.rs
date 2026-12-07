@@ -138,7 +138,7 @@ pub(super) fn configure_shape_from_visible_ui(device: &mut DeviceDriver) {
         menu.back();
         menu.back();
         menu.open_group("Mixer >");
-        menu.edit_enum_to("Route", "fxb1");
+        menu.edit_enum_to("Route", "B1");
         menu.back();
         menu.back();
 
@@ -169,7 +169,7 @@ pub(super) fn configure_shape_from_visible_ui(device: &mut DeviceDriver) {
         menu.edit_enum_to("Type", "Synth");
         menu.edit_enum_to("Note Mode", "hold");
         menu.open_group("Mixer >");
-        menu.edit_enum_to("Route", "fxb1");
+        menu.edit_enum_to("Route", "B1");
         menu.back();
         menu.back();
         menu.back();
@@ -196,7 +196,7 @@ pub(super) fn configure_aux_xy_and_play_fx_from_visible_ui(device: &mut DeviceDr
         menu.open_group("Link");
         menu.open_group("Aux Mappings");
         menu.open_group("Aux 1");
-        menu.open_group("Trn");
+        menu.open_group("Turn");
         select_sampler_cutoff_target(&mut menu);
         menu.back_to_root();
 
@@ -251,7 +251,7 @@ fn map_play_fx_tile(device: &mut DeviceDriver, type_delta: i32, x: usize, y: usi
         if type_delta != 0 {
             menu.edit_enum_by("FX", type_delta);
         }
-        menu.activate_action("Map");
+        menu.activate_action("Assign");
     }
     device.press_grid(x, y);
     let mut menu = VisibleMenuDriver::new(device);

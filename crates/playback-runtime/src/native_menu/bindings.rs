@@ -6,7 +6,9 @@ pub(crate) const XY_GLIDE_MAX_MS: i32 = 5000;
 pub(super) fn xy_pad_items(config: &NativeMenuConfig) -> Vec<NativeMenuItem> {
     vec![
         parameter_picker_group("X Axis", "xy:x".into(), config.xy_x_binding.as_ref()),
+        bool_item("Invert X", "play.xy.invertX", config.xy_invert_x),
         parameter_picker_group("Y Axis", "xy:y".into(), config.xy_y_binding.as_ref()),
+        bool_item("Invert Y", "play.xy.invertY", config.xy_invert_y),
         number_item(
             "Glide",
             "play.xy.smoothingMs",
@@ -15,8 +17,6 @@ pub(super) fn xy_pad_items(config: &NativeMenuConfig) -> Vec<NativeMenuItem> {
             XY_GLIDE_MAX_MS,
             1,
         ),
-        bool_item("Invert X", "play.xy.invertX", config.xy_invert_x),
-        bool_item("Invert Y", "play.xy.invertY", config.xy_invert_y),
         enum_item(
             "Release",
             "play.xy.release",

@@ -411,7 +411,7 @@ usb_audio() {
   start OCTESSERA_TIMING_AUTOPLAY=1 || return
   gate usb_audio_clip || return
   sleep 5
-  keys clip "$system down*2 enter down*2 enter mark:start wait:12 $system down*4 enter up*20 down*2 enter gap:0.02 left*16 gap:0.12 mark:lowered enter wait:8 $system down*2 enter up*20 down*3 enter mark:stop wait:8"
+  keys clip "$system down*2 enter down*2 enter mark:start wait:12 $system down*4 enter up*20 enter gap:0.02 left*16 gap:0.12 mark:lowered enter wait:8 $system down*2 enter up*20 down*3 enter mark:stop wait:8"
   # shellcheck disable=SC2086
   avi=$(sudo -n find $media -type f -name '*.avi' -newer "$root/started" | tail -n 1)
   [ -n "$avi" ] && sudo -n cat "$avi" > clip.avi

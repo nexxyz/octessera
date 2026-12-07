@@ -54,7 +54,7 @@ The pre-push hook runs it too. The recipe lives in
 ### 4. Shape and samples
 
 1. `Shape > Instruments > I1`: `Type Synth`; `Synth > Filter`, turn `Cutoff`
-   up by 10; `Mixer > Route fxb1`.
+   up by 10; `Mixer > Route B1`.
 2. `I2`: `Type Sampler`, then `Sampler`. For each sample, turn `Sample Slot`,
    open `Browse`, answer the sample-list request with one file, pick it, choose
    `Assign`, and press a whole grid row:
@@ -64,17 +64,17 @@ The pre-push hook runs it too. The recipe lives in
 
    The slot turns are relative (0, then +1, then +2), so the hat ends up in
    the fourth slot; the expected fixture records exactly that.
-3. `I3`: `Type Synth`, `Note Mode hold`, `Mixer > Route fxb1`.
+3. `I3`: `Type Synth`, `Note Mode hold`, `Mixer > Route B1`.
 4. `FX Buses > B1 > Slot 1`: `Type Delay`. `Slot 2`: `Type Duck`,
    `Source I2`; check `Amount 60%`.
 
 ### 5. Aux, XY, and Play FX
 
-1. `Link > Aux Mappings > Aux 1 > Trn`: pick
+1. `Link > Aux Mappings > Aux 1 > Turn`: pick
    `Shape > Instruments > I2 > Sampler > Filter > Cutoff`.
 2. `Play > XY > X Axis`: pick I1 `Synth > Filter > Cutoff`. `Y Axis`: pick
    I1 `Synth > Filter > Res`.
-3. `Play > FX`: step the FX type and `Map` a tile each time: stutter on `0,0`,
+3. `Play > FX`: step the FX type and `Assign` a tile each time: stutter on `0,0`,
    freeze on `1,0`, pitch_shift on `2,0`. Turn `Semitones` up by 7 and map a
    second pitch-shift tile on `3,0`.
 

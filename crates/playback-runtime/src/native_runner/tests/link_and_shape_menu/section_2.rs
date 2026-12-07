@@ -53,7 +53,7 @@ pub(crate) fn voice_menu_visibility_follows_instrument_type() {
     let midi_lines = midi["display"]["lines"].as_array().unwrap();
     assert!(midi_lines
         .iter()
-        .any(|line| line.as_str().unwrap_or("").trim() == "MIDI >"));
+        .any(|line| line.as_str().unwrap_or("").trim() == "MIDI Inst. >"));
     assert!(!midi_lines
         .iter()
         .any(|line| line.as_str().unwrap_or("").trim() == "Mixer >"));
@@ -67,7 +67,7 @@ pub(crate) fn midi_instrument_params_edit_through_menu() {
     runner.rebuild_menu();
     runner
         .menu
-        .open_labels(&["Shape", "Instruments", "I1: MIDI Inst. ch1", "MIDI"]);
+        .open_labels(&["Shape", "Instruments", "I1: MIDI Inst. ch1", "MIDI Inst."]);
     runner.menu.select_label("Channel");
 
     let _ = device_input(

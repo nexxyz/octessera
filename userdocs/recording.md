@@ -9,8 +9,8 @@ of the instrument with the sound attached. Everything lives under
 | Row | What it does |
 |---|---|
 | **Max Time** | Upper limit for either kind of take, 1 to 120 minutes (default 10). The take stops and saves itself when it's reached. |
-| **Start Audio** | Records the final stereo mix as a WAV file: 44.1 kHz, stereo, 16-bit. |
-| **Audio+Video** | Records an AVI with the same stereo sound plus a 272 x 128 picture at 20 fps. |
+| **Rec Audio** | Records the final stereo mix as a WAV file: 44.1 kHz, stereo, 16-bit. |
+| **Rec A+V** | Records an AVI with the same stereo sound plus a 272 x 128 picture at 20 fps. |
 | **Stop** | Ends the take and finishes the file. |
 
 The video is lossless (every frame is a PNG, so every pixel is exactly what

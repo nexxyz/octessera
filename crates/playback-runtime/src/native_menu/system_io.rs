@@ -6,10 +6,17 @@ use crate::native_runner::system_scalars::MASTER_VOLUME_PCT;
 use crate::native_runner::{MidiSendInstruments, UsbDataRole};
 
 pub(super) const MIDI_HOST_LABEL: &str = "MIDI Host";
-pub(super) const USB_DEVICE_LABEL: &str = "USB Device";
+pub(super) const USB_MIDI_KEY: &str = "usb.midiOutEnabled";
 
 pub(super) fn audio_group(config: &NativeMenuConfig, host_role: bool) -> NativeMenuItem {
-    let mut children = Vec::new();
+    let mut children = vec![number_item(
+        "Master Vol",
+        "masterVolume",
+        i32::from(config.master_volume),
+        MASTER_VOLUME_PCT.0,
+        MASTER_VOLUME_PCT.1,
+        1,
+    )];
     if config.board {
         if !host_role {
             children.push(usb_audio_item(config.audio_outputs.usb()));
@@ -20,14 +27,6 @@ pub(super) fn audio_group(config: &NativeMenuConfig, host_role: bool) -> NativeM
             config.audio_outputs.hdmi(),
         ));
     }
-    children.push(number_item(
-        "Master Vol",
-        "masterVolume",
-        i32::from(config.master_volume),
-        MASTER_VOLUME_PCT.0,
-        MASTER_VOLUME_PCT.1,
-        1,
-    ));
     if config.audio_optimization_capacity_available {
         children.push(enum_item(
             "Perf. Mode",
@@ -110,7 +109,7 @@ pub(super) fn midi_group(
         bool_item("Notes In", "midi.notesIn", config.midi_notes_in),
         bool_item("Notes Thru", "midi.notesThru", config.midi_notes_thru),
         bool_item(
-            "Transpose",
+            "In Transp.",
             "midi.notesInTranspose",
             config.midi_notes_in_transpose,
         ),
@@ -119,7 +118,7 @@ pub(super) fn midi_group(
         children.push(midi_host_group(&config.midi_outputs, &config.midi_inputs));
     }
     if config.board && !host_role {
-        children.push(usb_device_group(config.usb_midi_out_enabled));
+        children.push(usb_midi_item(config.usb_midi_out_enabled));
     }
     children.push(group(
         "Sync / Clock",
@@ -167,15 +166,8 @@ pub(super) fn midi_host_group(
     )
 }
 
-pub(super) fn usb_device_group(usb_midi_out_enabled: bool) -> NativeMenuItem {
-    group(
-        USB_DEVICE_LABEL,
-        vec![bool_item(
-            "USB MIDI",
-            "usb.midiOutEnabled",
-            usb_midi_out_enabled,
-        )],
-    )
+pub(super) fn usb_midi_item(usb_midi_out_enabled: bool) -> NativeMenuItem {
+    bool_item("USB MIDI", USB_MIDI_KEY, usb_midi_out_enabled)
 }
 
 pub(super) fn midi_ports_group(

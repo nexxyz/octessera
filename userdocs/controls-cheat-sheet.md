@@ -59,10 +59,10 @@ tile applies to the whole row and *Shift* + *Fn* + tile to the whole column.
 | Sample assignment | `Sampler > Assign` | Stamps the sample slot plus Tile Tune, Fine and Level. High, Medium and Low tiles light magenta, yellow and green; Base tiles pale white; other slots dim gray. |
 | Drum assignment | `Drum > Assign` | Stamps the selected voice plus the Tile values. The selected voice's tiles light bright white, other voices dim white. |
 | MIDI Drum assignment | `MIDI Drum > Assign` | Stamps Note and Tile Vel. Tiles with that exact stamp light bright white, other stamped tiles dim white. |
-| Trigger probability map | `Link > Lx > Trigger Prob. > Map Prob Grid` | Cycles the tile through zero, low, high and full (dark, magenta, yellow, green). |
-| Delay Stamps | `Link > Lx > Delay Stamps > Map Stamp Grid` | Cycles the tile through no stamp and stamps 1 to 4 (dark, blue, magenta, yellow, green). |
+| Trigger probability map | `Link > Lx > Trigger Prob. > Assign` | Cycles the tile through zero, low, high and full (dark, magenta, yellow, green). |
+| Delay Stamps | `Link > Lx > Delay Stamps > Assign` | Cycles the tile through no stamp and stamps 1 to 4 (dark, blue, magenta, yellow, green). |
 | Note stamps | `Link > Lx > Note Mapping > Assign` (Mode `Stamp`) | Stamps Tile Note and Tile Level. Tiles with the current note light magenta, yellow and green for High, Medium and Low, gray for Base; other notes dim gray. |
-| Play FX mapping | `Play > FX > Map to Grid` | Stores the current momentary effect on the tile. |
+| Play FX mapping | `Play > FX > Assign` | Stores the current momentary effect on the tile. |
 
 When stamping, pressing a tile that already holds exactly that stamp clears it;
 anything else gets overwritten. More in
