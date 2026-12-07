@@ -2,7 +2,7 @@ use super::section_labels::SYSTEM_LABEL;
 use super::system_connections::connections_group;
 use super::system_io::{audio_group, hdmi_video_group, midi_group};
 use super::system_maintenance::{live_show_group, maintenance_group};
-use super::system_saves::{load_preset_group, saves_group};
+use super::system_saves::{presets_group, saves_group};
 use super::{
     action_item, bool_item, enum_item, group, number_item, selected_index, NativeMenuAction,
     NativeMenuConfig, NativeMenuItem, PlatformAction,
@@ -15,7 +15,7 @@ use crate::native_runner::AuxPriority;
 pub(super) fn system_group(config: &NativeMenuConfig, sync_index: usize) -> NativeMenuItem {
     let host_role = config.usb_data_role_available && config.usb_data_role.is_host();
     let mut children = vec![
-        load_preset_group(&config.preset_names),
+        presets_group(config),
         saves_group(config),
         group(
             "Recording",
@@ -45,25 +45,7 @@ pub(super) fn system_group(config: &NativeMenuConfig, sync_index: usize) -> Nati
                 ),
             ],
         ),
-        group(
-            "Notes",
-            vec![
-                number_item(
-                    "Vel Scale",
-                    "sound.velocityScalePct",
-                    i32::from(config.velocity_scale_pct),
-                    0,
-                    200,
-                    5,
-                ),
-                enum_item(
-                    "Vel Curve",
-                    "sound.velocityCurve",
-                    vec!["linear", "soft", "hard"],
-                    selected_index(&["linear", "soft", "hard"], &config.velocity_curve),
-                ),
-            ],
-        ),
+        controls_group(config),
         audio_group(config, host_role),
         midi_group(config, sync_index, host_role),
     ];
@@ -103,12 +85,39 @@ pub(super) fn system_group(config: &NativeMenuConfig, sync_index: usize) -> Nati
 /// What the home page shows between its sections and System.
 pub(crate) const HOME_VISUALS: &[&str] = &["none", "scope", "spectrum", "waterfall"];
 
+fn controls_group(config: &NativeMenuConfig) -> NativeMenuItem {
+    let mut children = vec![bool_item(
+        "Auto Map",
+        "auxAutoMapEnabled",
+        config.aux_auto_map_enabled,
+    )];
+    if config.aux_auto_map_enabled {
+        children.push(aux_priority_item(config.aux_priority));
+    }
+    children.extend([
+        bool_item("Auto Hints", "auxAutoHints", config.aux_auto_hints),
+        bool_item("Manual Hints", "auxManualHints", config.aux_manual_hints),
+        number_item(
+            "Vel Scale",
+            "sound.velocityScalePct",
+            i32::from(config.velocity_scale_pct),
+            0,
+            200,
+            5,
+        ),
+        enum_item(
+            "Vel Curve",
+            "sound.velocityCurve",
+            vec!["linear", "soft", "hard"],
+            selected_index(&["linear", "soft", "hard"], &config.velocity_curve),
+        ),
+    ]);
+    group("Controls", children)
+}
+
 fn display_group(config: &NativeMenuConfig) -> NativeMenuItem {
     let mut children = vec![
         bool_item("Ghost Tiles", "ghostTiles", config.ghost_tiles),
-        bool_item("Auto Map", "auxAutoMapEnabled", config.aux_auto_map_enabled),
-        bool_item("Auto Hints", "auxAutoHints", config.aux_auto_hints),
-        bool_item("Manual Hints", "auxManualHints", config.aux_manual_hints),
         enum_item(
             "Num Style",
             "numericDisplayMode",
@@ -176,9 +185,6 @@ fn display_group(config: &NativeMenuConfig) -> NativeMenuItem {
             5,
         ),
     ];
-    if config.aux_auto_map_enabled {
-        children.insert(2, aux_priority_item(config.aux_priority));
-    }
     if config.board {
         children.push(hdmi_video_group(config));
     }

@@ -91,7 +91,7 @@ down before opening the case or moving wiring.
 | Word | What it means here |
 |---|---|
 | Patch | Everything that makes the music right now: layers, Link, instruments, effects and Aux bindings. Device settings (display, MIDI, USB, audio) aren't part of it. |
-| Preset | A patch saved under a name in `System > Saves > Library`. An instrument preset (`Preset` on a Synth, FM or Plucked) only swaps that one sound. |
+| Preset | A patch saved under a name in `System > Presets`. An instrument preset (`Preset` on a Synth, FM or Plucked) only swaps that one sound. |
 | Layer | One of eight little worlds, L1 to L8, each with its own behavior and its own Link settings. *Fn* + the left grid column picks one. |
 | Slot | A numbered place for something: instrument slots I1 to I8, three effect slots per FX bus, eight sample slots per Sampler. |
 | Main, Aux | *Main* is the big knob that moves through menus. *Aux 1* to *3* are the three smaller ones; each turn and click does whatever is bound to it on that page. |

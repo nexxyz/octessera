@@ -111,9 +111,9 @@ open, so you can't change anything by accident.
 Each Aux encoder has a **turn** binding (changes a value) and a **click**
 binding (runs an action). Auto-map gives any turn or click you haven't bound
 yourself the most useful control of whatever menu area you're in. Your own
-bindings win, unless you set `System > Display > Aux Prio.` to *Auto*: then
+bindings win, unless you set `System > Controls > Aux Prio.` to *Auto*: then
 the page's auto-map wins and your bindings fill in wherever it has nothing.
-`System > Display > Auto Map` switches auto-map off.
+`System > Controls > Auto Map` switches auto-map off.
 
 - Bind your own: highlight a row and press *Fn* + click that Aux encoder. A
   value becomes its turn binding, an action its click binding. A behavior
@@ -133,7 +133,7 @@ OLED markers:
 |---|---|
 | A little cap left of a row | An Aux encoder turns or clicks this row, bound by you or by auto-map. One pip is *Aux 1*, two pips *Aux 2*, three *Aux 3*. |
 | A bar under the cap | It's the *Shift* bank: hold *Shift* while you turn or click that encoder. |
-| Bottom left of the screen | One cap per Aux encoder with what it does on this page: the turn label, and the click label with a `!` (the click sits above the turn when there are both). Hold *Shift* to see the *Shift* bank. Switch off `System > Display > Auto Hints` or `Manual Hints` to drop the auto-mapped or your own hints there; the row caps stay. |
+| Bottom left of the screen | One cap per Aux encoder with what it does on this page: the turn label, and the click label with a `!` (the click sits above the turn when there are both). Hold *Shift* to see the *Shift* bank. Switch off `System > Controls > Auto Hints` or `Manual Hints` to drop the auto-mapped or your own hints there; the row caps stay. |
 | `not active` toast | The binding still exists, but its target is hidden or inactive right now. |
 
 ## Tile-to-audio flow

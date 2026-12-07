@@ -261,7 +261,7 @@ pub(crate) fn clk_pickers_show_the_bound_action_name() {
     );
     assert_eq!(
         aux_picker_label(&runner, "shift_aux2.click.current").as_deref(),
-        Some("S+Click: Save Patch")
+        Some("S+Click: Save Default")
     );
 }
 

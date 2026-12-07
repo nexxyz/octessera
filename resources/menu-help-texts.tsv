@@ -9,14 +9,13 @@ life_spawn_shared_pulse	*	action:behavior_action:spawnPulse	action	Spawn Pulse	S
 life_spawn_shared_rain	*	action:behavior_action:dropNow	action	Drop Now	Drops one raindrop right now.	Its splash ripples outward over the next steps.
 life_spawn_shared_dla	*	action:behavior_action:seedCluster	action	Seed Cluster	Plants a small starter cluster.	Wandering particles stick to it and grow branches.
 life_spawn_shared_glider	*	action:behavior_action:spawnGlider	action	Spawn Glider	Spawns a glider pattern in Life.	Use Glider Interval for automatic injections.
-preset_save_current	System > Saves > Library > Save Current	action:preset_save_current	action	Save Current	Saves changes to the currently loaded preset file.	If no preset is loaded, this action is unavailable.
-preset_load_root	System > Load Preset	key:preset.load	group	Load Preset	Direct root shortcut to the named preset-load list.	Use Saves for the same load list alongside other save management.
-preset_load_root_dynamic	System > Load Preset > *	action:preset_load:*	action	Load Preset	Loads this preset and replaces what is playing now.	Save first (Save Current or Save As) if you want to keep your edits.
-preset_refresh	System > Saves > Library > Refresh List	action:refresh_presets	action	Refresh List	Refreshes preset names from storage.	Use this if files changed outside the app.
-preset_save	System > Saves > Library > Save As > Save	action:preset_save	action	Save As	Saves everything you have set up under the name you entered.	If that name exists, you get asked before it is overwritten.
-preset_load_dynamic	System > Saves > Library > Load > *	action:preset_load:*	action	Load Preset	Loads this preset and replaces what is playing now.	Save first (Save Current or Save As) if you want to keep your edits.
-preset_delete_dynamic	System > Saves > Library > Delete > *	action:preset_delete:*	action	Delete Preset	Deletes the selected preset from storage.	This action asks for confirmation.
-preset_rename_pick	System > Saves > Library > Rename > *	action:preset_rename_pick:*	action	Rename Preset	Chooses the preset that will be renamed.	Then enter a new name and apply.
+preset_save_current	System > Presets > Save	action:preset_save_current	action	Save	Saves changes to the currently loaded preset file.	If no preset is loaded, this action is unavailable.
+preset_load_root	Menu > System > Presets > Load	key:preset.load	group	Load	Your presets. Pick one to load it.	Loading replaces what is playing now.
+preset_refresh	System > Presets > Refresh List	action:refresh_presets	action	Refresh List	Refreshes preset names from storage.	Use this if files changed outside the app.
+preset_save	System > Presets > Save As > Save	action:preset_save	action	Save As	Saves everything you have set up under the name you entered.	If that name exists, you get asked before it is overwritten.
+preset_load_dynamic	System > Presets > Load > *	action:preset_load:*	action	Load Preset	Loads this preset and replaces what is playing now.	Save first (Save or Save As) if you want to keep your edits.
+preset_delete_dynamic	System > Presets > Delete > *	action:preset_delete:*	action	Delete Preset	Deletes the selected preset from storage.	This action asks for confirmation.
+preset_rename_pick	System > Presets > Rename > *	action:preset_rename_pick:*	action	Rename Preset	Chooses the preset that will be renamed.	Then enter a new name and apply.
 midi_panic	System > Panic	action:midi_panic	action	Panic	Sends all-notes-off style panic to clear stuck notes.	Use this if external devices hang notes.
 midi_out_disconnect	System > MIDI > MIDI Host > MIDI Out > Disconnect	action:midi_select_output:null	action	MIDI Out Disconnect	Disconnects and clears the retained Host MIDI output choice.	On Orange, USB MIDI stays active; otherwise no Host MIDI output is selected.
 midi_in_disconnect	System > MIDI > MIDI Host > MIDI In > Disconnect	action:midi_select_input:null	action	MIDI In Disconnect	Stops listening to the MIDI In device and forgets it.	On Orange, USB MIDI keeps listening to the computer while it's On.
@@ -341,16 +340,16 @@ filt_keytrack	*	key:instruments.*.synth.filter.keyTrackingPct	number	Filter Key 
 engine_group	Menu > System > Audio > Engine		group	Engine	Holds the CPU meter warning threshold and the bus-idle threshold.	CPU Warn only colors the header CPU meter; Bus Idle sets when a quiet FX bus counts as silent.
 dsp_worker_warning	Menu > System > Audio > Engine > CPU Warn	key:dsp.workerWarningThreshold	enum	CPU Warn	CPU load, 70% to 95%, at which the CPU meter shows three red bars.	One green bar lights at a third of it, two yellow at two thirds.
 dsp_bus_idle	Menu > System > Audio > Engine > Bus Idle	key:dsp.busIdleThreshold	enum	Bus Idle	How quiet an idle FX bus must get before it stops using CPU.	exact waits for silence; dB levels let go sooner. No audible change.
-notes_group	Menu > System > Notes		group	Notes	Controls note duration and global velocity shaping.	These values affect note events without changing the selected instrument.
+controls_group	Menu > System > Controls		group	Controls	Aux auto map and hints, plus how hard notes play.	Vel Scale and Vel Curve save with the patch; the rest are device settings.
 audio_group	Menu > System > Audio		group	Audio	Controls master volume, supported audio outputs, performance mode, polyphony, and engine thresholds.	Board output mirrors stay separate from external MIDI instruments.
 master_vol	Menu > System > Audio > Master Vol	key:masterVolume	number	Master Vol	Sets overall output volume scaling.	Use this for final level trim without changing patch balance.
 tones_stealing_mode	Menu > System > Audio > Polyphony	key:sound.voiceStealingMode	enum	Polyphony	How many voices play at once: a fixed 12 or 16, none for no cap, or soft, bal or hard to adapt to the load.	Old voices go first.
 audio_optimization	Menu > System > Audio > Perf. Mode	key:sound.optimizeFor	enum	Perf. Mode	Latency: quickest response, about 6-8 ms press to sound. Capacity: renders ahead on two cores, about 13-15 ms.	The OLED uses compact labels, Lat and Cap; the setting applies after an app restart and does not change voice or FX limits.
-presets_group	Menu > System > Saves		group	Saves	Save, load and manage your patches.	Default is what starts up; Library holds your named presets.
-default_save	System > Saves > Default > Save Patch	action:default_save	action	Save Patch	Stores the current musical patch as the startup patch.	Device settings stay on this instrument.
-default_load	System > Saves > Default > Load Patch	action:default_load	action	Load Patch	Loads your saved default patch.	Device settings stay as they are.
-system_save	System > Saves > System > Save System	action:system_save	action	Save System	Stores this instrument's device settings.	Patch data is saved separately.
-system_load	System > Saves > System > Load System	action:system_load	action	Load System	Loads device settings for this instrument.	Restart-sensitive settings use the existing Apply confirmation.
+saves_group	Menu > System > Saves		group	Saves	Auto Save, backups, the default patch and System settings.	The default patch is what Octessera starts up with.
+default_save	System > Saves > Save Default	action:default_save	action	Save Default	Stores the current musical patch as the startup patch.	Device settings stay on this instrument.
+default_load	System > Saves > Load Default	action:default_load	action	Load Default	Loads your saved default patch.	Device settings stay as they are.
+system_save	System > Saves > Save System	action:system_save	action	Save System	Stores this instrument's device settings.	Patch data is saved separately.
+system_load	System > Saves > Load System	action:system_load	action	Load System	Loads device settings for this instrument.	Restart-sensitive settings use the existing Apply confirmation.
 system_shutdown	System	action:system_shutdown	action	Shutdown	Saves your work, goes quiet and switches off safely.	Wait for the screen to go dark before you pull the power.
 system_reboot	System	action:system_reboot	action	Reboot	Saves your work, goes quiet and restarts.	Back in a moment, right where you left off.
 sd_card_2_group	Menu > System > Connections > SD Card 2		group	SD Card 2	Lets a computer on the USB port read and write the screen's microSD card (SD2).	Switch off USB audio, USB MIDI and recording first. Not in Raspberry Host mode.
@@ -382,7 +381,7 @@ recording_stop	System > Recording	action:recording.stop	action	Stop	Stops the ac
 autosave_default	*	key:autoSaveDefault	bool	Auto Save Default	When On, your changes save to the startup patch by themselves, a moment after you make them.	Turning it On doesn't save anything yet; your next edit does.
 rolling_backups	*	key:rollingBackups	bool	Backups	Keeps backup copies of your settings, at most every five minutes.	The latest 20 are kept, and a recovery save is written on shutdown or reboot.
 velocity_scale	*	key:sound.velocityScalePct	number	Vel Scale	Scales velocity values globally after mapping.	Use to tame or boost overall dynamic output.
-ui_group	Menu > System > Display		group	Display	OLED, grid and button lighting, display helpers, and HDMI video.	These do not change musical generation.
+ui_group	Menu > System > Display		group	Display	OLED, grid and button lighting, fonts, the home page, and HDMI video.	These do not change musical generation.
 controls_action	Menu > System > Basic Help	action:system.controlsHelp	action	Basic Help	Opens a quick reference for core hardware gestures.	Covers help, Back, transport, Fn and Shift+Fn grid navigation, the layer mute, Fn+Aux binding and the Fn+Main Aux map.
 ghost_tiles	*	key:ghostTiles	bool	Ghost Tiles	Shows dim tiles from inactive layers behind the active layer.	Off by default for clarity; active layer tiles always take visual priority.
 dim_timer	*	key:dimTimerSeconds	number	Dim Timer	Sets idle timeout before non-OLED LEDs dim.	Set 0 to keep LEDs at configured brightness; this dim is static and does not animate.
@@ -438,12 +437,10 @@ wifi_enabled	Menu > System > Connections > Wi-Fi > Wi-Fi	key:wifi.enabled	bool	W
 system_update_apply	Menu > System > Maintenance > Updates > Apply	action:system_update_apply	action	Apply	Downloads and applies the selected device release.	Requires confirmation before changing the active release.
 system_rollback	Menu > System > Maintenance > Updates > Rollback	action:system_rollback	action	Rollback	Restores the previous release.	Requires confirmation before switching versions.
 system_hardware_test	Menu > System > Maintenance > Hardware Test	action:system_hardware_test	action	Hardware Test	Walks through grid LEDs, pads, keys, encoders and a test tone.	Main moves on; Back leaves, except while testing the keys.
-presets_library_group	Menu > System > Saves > Library		group	Library	Save, load, rename and delete your named presets.	Use Refresh if you changed the files on the card.
-save_as_group	Menu > System > Saves > Library > Save As		group	Save As	Saves what you have now as a new preset.	Enter a name, then press Save.
-load_group	Menu > System > Saves > Library > Load		group	Load	Your presets. Pick one to load it.	Loading replaces what is playing now.
-rename_group	Menu > System > Saves > Library > Rename		group	Rename Preset	Select a preset then edit new name before applying.	Useful for versioning variants.
-delete_group	Menu > System > Saves > Library > Delete		group	Delete Preset	Select a preset to delete from storage.	Deletion requires confirmation.
-default_group_specific	Menu > System > Saves > Default		group	Default	The patch Octessera starts up with.	Save Patch stores what you have now; Load Patch brings it back.
+presets_group	Menu > System > Presets		group	Presets	Save, load, rename and delete your named presets.	Use Refresh List if you changed the files on the card.
+save_as_group	Menu > System > Presets > Save As		group	Save As	Saves what you have now as a new preset.	Enter a name, then press Save.
+rename_group	Menu > System > Presets > Rename		group	Rename Preset	Select a preset then edit new name before applying.	Useful for versioning variants.
+delete_group	Menu > System > Presets > Delete		group	Delete Preset	Select a preset to delete from storage.	Deletion requires confirmation.
 reset_group	Menu > System > Maintenance > Reset		group	Reset	Start over with an empty patch or the factory one.	Handy when you want a clean slate.
 midi_group	Menu > System > MIDI		group	MIDI	MIDI Active switches all MIDI on or off; MIDI Host is for gear on the USB port, USB MIDI for a computer.	Sync / Clock sets who keeps time.
 midi_host_group	Menu > System > MIDI > MIDI Host		group	MIDI Host	MIDI Host provides the external MIDI output and input selectors.	MIDI Out sends events; MIDI In receives clock, start/stop, CC knobs and keyboard notes.
@@ -451,7 +448,7 @@ midi_out_group	Menu > System > MIDI > MIDI Host > MIDI Out		group	MIDI Output	Se
 midi_in_group	Menu > System > MIDI > MIDI Host > MIDI In		group	MIDI Input	The MIDI device Octessera listens to: clock, start/stop, CC knobs and keyboard notes (Notes In).	On Orange, USB MIDI wins while it's On, and this pick waits. Disconnect clears it.
 midi_sync_group	Menu > System > MIDI > Sync / Clock		group	Sync / Clock	Configures transport clock source and clock I/O behavior.	Set external mode to follow incoming MIDI clock.
 draft_name_field	*	key:system.draftName	text	Preset Name Field	Text field used for Save As and Rename preset flows.	Save/Apply actions consume this value as the target preset name.
-preset_rename_apply	Menu > System > Saves > Library > Rename > Apply	action:preset_rename_apply	action	Apply Rename	Runs rename from selected preset to entered New Name.	Requires a valid selected source preset.
+preset_rename_apply	Menu > System > Presets > Rename > Apply	action:preset_rename_apply	action	Apply Rename	Runs rename from selected preset to entered New Name.	Requires a valid selected source preset.
 signal_view	Menu > Shape > * > Signal	action:signal_view	action	Signal	Shows this instrument's, bus's or the master's sound across the whole screen while the transport plays.	Click Main to switch scope, spectrum and waterfall; turn it to zoom the window, bands or history until restart. Back closes it.
 perf_view	Performance View	view:performance	view	Performance View	Back on the home page shows the master full screen. Click Main to change the view, turn it to zoom.	On aux, turning picks your own Aux bindings or the automatic ones.
 instrument_actions	Menu > Shape > Instruments > Instrument * > Slot Actions		group	Instrument Actions	Rare destructive or copy actions for this instrument slot.	Clone or reset only after confirming the target action.

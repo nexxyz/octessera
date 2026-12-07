@@ -15,12 +15,11 @@ portable preferences off the board so you can reflash without losing anything.
 
 | Menu | What it does |
 |---|---|
-| `System > Saves > Default > Save Patch` | Saves the current patch as this instrument's default patch. |
-| `System > Saves > Default > Load Patch` | Loads it back, after asking. With Auto Save on it's already your current patch, so this doesn't undo anything. |
-| `System > Saves > Default > Auto Save` | Saves patch edits automatically. A preset you load, `Factory Patch` and a preset you **Save As** become the saved patch too, and the one it replaces is gone unless you saved it as a preset. Off by default. |
-| `System > Saves > Default > Backups` | Keeps rolling backups of the patch. |
-| `System > Saves > Library` | Named presets: **Save As**, **Load**, **Rename**, **Delete**, **Save Current**. |
-| `System > Load Preset` | Shortcut to load a named preset. |
+| `System > Saves > Save Default` | Saves the current patch as this instrument's default patch. |
+| `System > Saves > Load Default` | Loads it back, after asking. With Auto Save on it's already your current patch, so this doesn't undo anything. |
+| `System > Saves > Auto Save` | Saves patch edits automatically. A preset you load, `Factory Patch` and a preset you **Save As** become the saved patch too, and the one it replaces is gone unless you saved it as a preset. Off by default. |
+| `System > Saves > Backups` | Keeps rolling backups of the patch. |
+| `System > Presets` | Named presets: **Load**, **Save** (over the preset you loaded), **Save As**, **Rename**, **Delete**, and **Refresh List** for presets that changed on the card behind the instrument's back. |
 
 A confirmed load stops and rewinds playback and silences held notes. If a save
 is still being written (or, with Auto Save on, an edit hasn't been saved yet),
@@ -38,7 +37,7 @@ puts that one setting back to its default, and tells you so in a
 `Loaded leniently` popup that names the layer, behavior and setting. It also
 switches Auto Save off, so your file stays exactly as it was while you look
 around. When you're happy, save it, or switch Auto Save back on under
-`System > Saves > Default`, and the defaults are written over the odd bits. The
+`System > Saves`, and the defaults are written over the odd bits. The
 popup reminds you of that, too.
 
 ## Saving system settings
@@ -48,7 +47,7 @@ Most System settings save themselves once when you finish editing the row
 changed. Perf. Mode, the one setting that needs an app restart, saves only
 after you confirm **Apply**.
 
-You can also use `System > Saves > System > Save System` and **Load System**.
+You can also use `System > Saves > Save System` and **Load System**.
 Load System asks first, but doesn't stop the music or reboot. While a System
 save is still being written, **Reboot** and **Shutdown** refuse with
 `Still saving. Try again in a few seconds.`; press again once it's done.
@@ -169,5 +168,5 @@ stay with whichever board you restore onto:
   yourself if you want a spare. Your saves never live there: they sit on the
   instrument and come out with this download.
 
-Rolling patch backups (`System > Saves > Default > Backups`) protect the patch
+Rolling patch backups (`System > Saves > Backups`) protect the patch
 only, not System settings.

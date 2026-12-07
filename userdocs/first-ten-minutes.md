@@ -113,9 +113,9 @@ nudges. More in [Tempo and swing](sound-and-link.md#tempo-and-swing).
 
 Auto Save is off, so your edits live in memory until you save them.
 
-- **Keep it:** `System > Saves > Default > Save Patch` makes it the patch the
-  instrument starts with. For a named copy, use `System > Saves > Library`.
-- **Throw it away:** there's no undo. `System > Saves > Default > Load Patch`
+- **Keep it:** `System > Saves > Save Default` makes it the patch the
+  instrument starts with. For a named copy, use `System > Presets > Save As`.
+- **Throw it away:** there's no undo. `System > Saves > Load Default`
   goes back to your last save (it asks first). With Auto Save on, your last
   save is what you have right now, so there's nothing older to go back to.
 - **Start over:** `System > Maintenance > Reset > Factory Patch` brings back

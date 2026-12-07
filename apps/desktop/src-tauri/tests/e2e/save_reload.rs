@@ -1,4 +1,4 @@
-//! Save Patch from the menu, then a fresh start on the same store: the edited patch comes back
+//! Save Default from the menu, then a fresh start on the same store: the edited patch comes back
 //! as it was saved, and its sequencer pattern plays.
 use crate::support::{assert_clean_audio, builder, keep_audio, reload_differences};
 use octessera_desktop_lib::headless::HeadlessSession;
@@ -52,7 +52,7 @@ fn saved_patch_reloads_unchanged_after_a_restart() {
     };
 
     let mut take = edited_patch();
-    take.open(&["System", "Saves", "Default", "Save Patch"]);
+    take.open(&["System", "Saves", "Save Default"]);
     take.confirm();
     take.back_to_root();
     take.without_play_at_b1();

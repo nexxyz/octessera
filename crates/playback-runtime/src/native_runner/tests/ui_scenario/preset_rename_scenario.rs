@@ -12,7 +12,7 @@ pub(super) fn run() {
     });
     {
         let mut menu = VisibleMenuDriver::new(&mut device);
-        for group in ["System", "Saves", "Library", "Rename"] {
+        for group in ["System", "Presets", "Rename"] {
             menu.open_group(group);
         }
         menu.open_group_exact("Beta");

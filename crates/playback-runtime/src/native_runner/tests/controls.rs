@@ -76,7 +76,7 @@ pub(crate) fn contextual_help_does_not_change_static_navigation_memory() {
     device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
 
     runner.menu.open_labels(&["System"]);
-    runner.menu.select_label("Notes");
+    runner.menu.select_label("Controls");
     device_input(
         &mut runner,
         json!({ "type": "encoder_press", "id": "main" }),

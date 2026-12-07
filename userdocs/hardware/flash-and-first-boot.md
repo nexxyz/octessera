@@ -152,6 +152,6 @@ Then carry on with the [enclosure steps](assembly-manual.md#6-enclosure) and the
 For USB connections to a computer or USB devices, see [USB roles](usb-roles.md).
 
 One habit worth forming early: Auto Save is off, so the instrument only keeps
-what you save (`System > Saves > Default > Save Patch`, or a named preset under
-`System > Saves > Library`). Reboot and Shutdown from the menu save a recovery
+what you save (`System > Saves > Save Default`, or a named preset under
+`System > Presets`). Reboot and Shutdown from the menu save a recovery
 copy first; yanking the power cable doesn't.

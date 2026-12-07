@@ -4,7 +4,7 @@ pub(super) fn navigation_memory_allowed(path: &str) -> bool {
     matches!(
         path,
         "Menu > System"
-            | "Menu > System > Notes"
+            | "Menu > System > Controls"
             | "Menu > System > Audio"
             | "Menu > System > Audio > Engine"
             | "Menu > System > Display"

@@ -87,14 +87,6 @@ impl NativeMenuModel {
         if let Some(save_as) = find_item_by_key_mut(&mut self.root, "preset.library.saveAs") {
             *save_as = super::system_saves::save_as_group(draft_name);
         }
-        if let Some(load) = find_item_by_key_mut(&mut self.root, "preset.library.load") {
-            *load = super::pick_list(super::system_saves::preset_action_group(
-                "Load",
-                "preset.library.load",
-                PlatformAction::PresetLoad,
-                names,
-            ));
-        }
         if let Some(rename) = find_item_by_key_mut(&mut self.root, "preset.library.rename") {
             *rename = super::system_saves::preset_rename_group(names, draft_name, rename_source);
         }

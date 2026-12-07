@@ -19,7 +19,7 @@ pub(crate) fn cursor_only_navigation_does_not_apply_menu_values() {
 pub(crate) fn cursor_only_navigation_does_not_apply_group_browsing_side_effects() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.menu.open_labels(&["System"]);
-    runner.menu.select_label("Load Preset");
+    runner.menu.select_label("Presets");
     runner.transport.sync_source = SyncSource::External;
 
     let messages = device_input(
@@ -38,7 +38,7 @@ pub(crate) fn cursor_only_navigation_does_not_apply_group_browsing_side_effects(
 pub(crate) fn entering_group_does_not_apply_group_side_effects() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.menu.open_labels(&["System"]);
-    runner.menu.select_label("Notes");
+    runner.menu.select_label("Controls");
     runner.transport.sync_source = SyncSource::External;
 
     let messages = device_input(

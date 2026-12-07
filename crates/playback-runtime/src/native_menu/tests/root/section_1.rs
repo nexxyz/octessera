@@ -271,55 +271,55 @@ pub(crate) fn system_destructive_actions_are_grouped_and_ordered() {
 pub(crate) fn static_navigation_memory_restores_allowed_system_groups() {
     let mut menu = NativeMenuModel::new(config());
     menu.open_labels(&["System"]);
-    menu.select_label("Notes");
+    menu.select_label("Controls");
     let _ = menu.press();
-    assert_eq!(menu.current_label(), Some("Vel Scale"));
+    assert_eq!(menu.current_label(), Some("Auto Map"));
 
     menu.turn(1);
-    assert_eq!(menu.current_label(), Some("Vel Curve"));
+    assert_eq!(menu.current_label(), Some("Aux Prio."));
     menu.back();
-    assert_eq!(menu.current_label(), Some("Notes"));
+    assert_eq!(menu.current_label(), Some("Controls"));
 
     let _ = menu.press();
-    assert_eq!(menu.current_label(), Some("Vel Curve"));
+    assert_eq!(menu.current_label(), Some("Aux Prio."));
 }
 
 #[test]
 pub(crate) fn static_navigation_memory_clears_on_rebuild() {
     let mut menu = NativeMenuModel::new(config());
     menu.open_labels(&["System"]);
-    menu.select_label("Notes");
+    menu.select_label("Controls");
     let _ = menu.press();
     menu.turn(1);
     menu.back();
     let _ = menu.press();
-    assert_eq!(menu.current_label(), Some("Vel Curve"));
+    assert_eq!(menu.current_label(), Some("Aux Prio."));
 
     menu.rebuild(&config());
     menu.open_labels(&["System"]);
-    menu.select_label("Notes");
+    menu.select_label("Controls");
     let _ = menu.press();
-    assert_eq!(menu.current_label(), Some("Vel Scale"));
+    assert_eq!(menu.current_label(), Some("Auto Map"));
 }
 
 #[test]
 pub(crate) fn static_navigation_memory_back_while_editing_stays_in_group() {
     let mut menu = NativeMenuModel::new(config());
     menu.open_labels(&["System"]);
-    menu.select_label("Notes");
+    menu.select_label("Controls");
     let _ = menu.press();
     menu.turn(1);
-    assert_eq!(menu.current_label(), Some("Vel Curve"));
+    assert_eq!(menu.current_label(), Some("Aux Prio."));
 
     let _ = menu.press();
     assert!(menu.state.editing);
     menu.back();
     assert!(!menu.state.editing);
-    assert_eq!(menu.snapshot().path, "/SYS/Notes");
-    assert_eq!(menu.current_label(), Some("Vel Curve"));
+    assert_eq!(menu.snapshot().path, "/SYS/Controls");
+    assert_eq!(menu.current_label(), Some("Aux Prio."));
 
     menu.back();
-    assert_eq!(menu.current_label(), Some("Notes"));
+    assert_eq!(menu.current_label(), Some("Controls"));
     let _ = menu.press();
-    assert_eq!(menu.current_label(), Some("Vel Curve"));
+    assert_eq!(menu.current_label(), Some("Aux Prio."));
 }

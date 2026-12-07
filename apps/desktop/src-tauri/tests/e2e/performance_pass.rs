@@ -1,4 +1,4 @@
-//! A performance across both Play banks on the default patch, then Save Patch and a restart on
+//! A performance across both Play banks on the default patch, then Save Default and a restart on
 //! the same store: each press lands when it is made, the saved edits come back and the
 //! live-only ones (mutes, FX bypass, XY latch) are gone.
 use crate::support::{
@@ -159,14 +159,14 @@ fn performance(bar: impl Fn(u64) -> u64) -> ScenarioBuilder {
     take
 }
 
-/// Back home from wherever the pass left the menu, pause, then System > Saves > Default > Save
-/// Patch.
+/// Back home from wherever the pass left the menu, pause, then System > Saves > Save
+/// Default.
 fn save_default(session: &mut HeadlessSession) {
     crate::device_menu::to_root(session);
     let mut take = builder();
     take.input(button("button_s", true));
     take.input(button("button_s", false));
-    take.open(&["System", "Saves", "Default", "Save Patch"]);
+    take.open(&["System", "Saves", "Save Default"]);
     take.confirm();
     take.back_to_root();
     take.without_play_at_b1();

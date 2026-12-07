@@ -7,10 +7,10 @@ fn desktop_system_tree_has_exact_order() {
     assert_eq!(
         system_labels(&desktop),
         vec![
-            "Load Preset",
+            "Presets",
             "Saves",
             "Recording",
-            "Notes",
+            "Controls",
             "Audio",
             "MIDI",
             "Display",
@@ -25,10 +25,17 @@ fn desktop_system_tree_has_exact_order() {
         group_labels(&desktop, "Recording"),
         vec!["Max Time", "Rec Audio", "Rec A+V", "Stop"]
     );
-    assert_eq!(group_labels(&desktop, "Load Preset"), vec!["(none)"]);
+    assert_eq!(group_labels(&desktop, "Presets > Load"), vec!["(none)"]);
     assert_eq!(
-        group_labels(&desktop, "Notes"),
-        vec!["Vel Scale", "Vel Curve"]
+        group_labels(&desktop, "Controls"),
+        vec![
+            "Auto Map",
+            "Aux Prio.",
+            "Auto Hints",
+            "Manual Hints",
+            "Vel Scale",
+            "Vel Curve"
+        ]
     );
     assert_eq!(
         group_labels(&desktop, "MIDI"),
@@ -70,10 +77,6 @@ fn desktop_system_tree_has_exact_order() {
         group_labels(&desktop, "Display"),
         vec![
             "Ghost Tiles",
-            "Auto Map",
-            "Aux Prio.",
-            "Auto Hints",
-            "Manual Hints",
             "Num Style",
             "Main Font",
             "Small Font",
@@ -88,19 +91,26 @@ fn desktop_system_tree_has_exact_order() {
         ]
     );
     assert_eq!(
-        group_labels(&desktop, "Saves > Library"),
+        group_labels(&desktop, "Presets"),
         vec![
-            "Save As",
             "Load",
+            "Save",
+            "Save As",
             "Rename",
             "Delete",
-            "Save Current",
             "Refresh List"
         ]
     );
     assert_eq!(
-        group_labels(&desktop, "Saves > Default"),
-        vec!["Auto Save", "Backups", "Save Patch", "Load Patch"]
+        group_labels(&desktop, "Saves"),
+        vec![
+            "Auto Save",
+            "Backups",
+            "Save Default",
+            "Load Default",
+            "Save System",
+            "Load System"
+        ]
     );
     assert!(NativeMenuModel::new(desktop)
         .item_for_key("usb.midiOutEnabled")
@@ -115,10 +125,10 @@ fn orange_system_tree_has_exact_order() {
     assert_eq!(
         system_labels(&orange),
         vec![
-            "Load Preset",
+            "Presets",
             "Saves",
             "Recording",
-            "Notes",
+            "Controls",
             "Audio",
             "MIDI",
             "Connections",
@@ -205,10 +215,10 @@ fn raspberry_gadget_system_tree_has_exact_order() {
     assert_eq!(
         system_labels(&raspberry_gadget),
         vec![
-            "Load Preset",
+            "Presets",
             "Saves",
             "Recording",
-            "Notes",
+            "Controls",
             "Audio",
             "MIDI",
             "Connections",
@@ -277,10 +287,10 @@ fn raspberry_host_system_tree_has_exact_order() {
     assert_eq!(
         system_labels(&raspberry_host),
         vec![
-            "Load Preset",
+            "Presets",
             "Saves",
             "Recording",
-            "Notes",
+            "Controls",
             "Audio",
             "MIDI",
             "Connections",

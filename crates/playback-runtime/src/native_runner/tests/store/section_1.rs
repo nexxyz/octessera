@@ -9,7 +9,10 @@ pub(crate) fn system_menu_save_default_emits_portable_patch_payload() {
         &mut runner,
         json!({ "type": "encoder_press", "id": "main" }),
     );
-    assert_eq!(snapshot_from(&opened)["display"]["title"], "Confirm Patch");
+    assert_eq!(
+        snapshot_from(&opened)["display"]["title"],
+        "Confirm Default"
+    );
     let messages = confirm_current_dialog(&mut runner);
 
     let payload = messages
@@ -336,7 +339,7 @@ pub(crate) fn preset_load_menu_selects_dynamic_preset() {
         .unwrap();
     nested_runner
         .menu
-        .open_labels(&["System", "Saves", "Library", "Load"]);
+        .open_labels(&["System", "Presets", "Load"]);
     nested_runner.menu.state.cursor = 1;
 
     let opened = device_input(

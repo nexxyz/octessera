@@ -95,8 +95,7 @@ fn save_visible_preset_as_test_json(device: &mut DeviceDriver) {
     device.set_preset_draft_name("test.json");
     let mut menu = VisibleMenuDriver::new(device);
     menu.open_group("System");
-    menu.open_group("Saves");
-    menu.open_group("Library");
+    menu.open_group("Presets");
     menu.open_group("Save As");
     menu.expect_visible_value("Name", "test.json");
     menu.activate_action("Save");
@@ -107,7 +106,8 @@ fn save_visible_preset_as_test_json(device: &mut DeviceDriver) {
 fn load_visible_preset(device: &mut DeviceDriver, name: &str) {
     let mut menu = VisibleMenuDriver::new(device);
     menu.open_group("System");
-    menu.open_group("Load Preset");
+    menu.open_group("Presets");
+    menu.open_group("Load");
     menu.activate_action(name);
     menu.confirm("Confirm Load");
     menu.back_to_root();

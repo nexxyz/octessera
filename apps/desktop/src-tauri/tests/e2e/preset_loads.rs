@@ -34,7 +34,7 @@ pub(crate) fn set_bpm(session: &mut HeadlessSession, target: i32) {
 /// Saves the current patch as a named preset. The Name draft keeps the last save's name, so
 /// appending `suffix` gives each save its own name, ending in that letter.
 pub(crate) fn save_as(session: &mut HeadlessSession, suffix: &str) {
-    open(session, &["System", "Saves", "Library", "Save As"]);
+    open(session, &["System", "Presets", "Save As"]);
     select(session, "Name");
     tap(session, press_main());
     let letter = i32::from(suffix.as_bytes()[0] - b'A') + 1;
@@ -47,7 +47,7 @@ pub(crate) fn save_as(session: &mut HeadlessSession, suffix: &str) {
 }
 
 fn load_preset(session: &mut HeadlessSession, suffix: &str) {
-    open(session, &["System", "Saves", "Library", "Load"]);
+    open(session, &["System", "Presets", "Load"]);
     session.settle().unwrap();
     select_where(session, |row| row.ends_with(suffix), suffix);
     tap(session, press_main());
@@ -86,7 +86,7 @@ fn assert_no_runtime_error(session: &HeadlessSession, context: &str) {
 fn load_after_an_auto_save_edit_saves_first_and_repeat_loads_apply() {
     let mut session = session("preset-loads");
     let store = session_root("preset-loads").join("store");
-    open(&mut session, &["System", "Saves", "Default"]);
+    open(&mut session, &["System", "Saves"]);
     set_until(&mut session, "Auto Save", |session| {
         session.config_payload()["runtimeConfig"]["autoSaveDefault"] == true
     });
@@ -113,7 +113,7 @@ fn load_after_an_auto_save_edit_saves_first_and_repeat_loads_apply() {
         Some(f64::from(EDITED_BPM)),
         "the edit made before the load is saved"
     );
-    assert_eq!(session.title(), "/SYS/Saves/Library/Load");
+    assert_eq!(session.title(), "/SYS/Presets/Load");
     assert!(
         row_text(&selected_line(&session)).ends_with('A'),
         "the menu stays on the loaded row, shows {:?}",
@@ -128,7 +128,7 @@ fn load_after_an_auto_save_edit_saves_first_and_repeat_loads_apply() {
         assert!(session.is_playing());
         load_preset(&mut session, suffix);
         wait_for_bpm(&mut session, f64::from(preset_bpm));
-        assert_eq!(session.title(), "/SYS/Saves/Library/Load");
+        assert_eq!(session.title(), "/SYS/Presets/Load");
         play_for(&mut session, 0.5);
         let context = format!("load {round} ({suffix})");
         assert_no_runtime_error(&session, &context);

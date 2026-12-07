@@ -8,7 +8,7 @@ pub(super) const LENIENT_LOAD_TITLE: &str = "Loaded leniently";
 const LENIENT_LOAD_INTRO: &str =
     "Some saved settings couldn't be read, so they took their defaults:";
 const LENIENT_LOAD_OUTRO: &str =
-    "Auto Save is off now, so the file stays as it was. Save to write over those settings, or turn Auto Save on again in System > Saves > Default.";
+    "Auto Save is off now, so the file stays as it was. Save to write over those settings, or turn Auto Save on again in System > Saves.";
 
 impl NativeRunner {
     /// After a load: when it left any saved behavior field at its default, turns Auto Save off

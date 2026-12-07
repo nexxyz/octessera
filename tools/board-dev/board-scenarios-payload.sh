@@ -248,14 +248,14 @@ preset_step() { settled_step preset_state "$@"; }
 presets() {
   prepare presets
   start || return
-  local lib="$system down enter up*5 enter up*10" confirm="down*3 enter"
+  local lib="$system enter up*10" confirm="down*3 enter"
   preset_state initial
-  preset_step save_as "$lib down*2 enter up*10 enter esc up*10 enter up*5 enter right*3 enter enter down enter $confirm"
+  preset_step save_as "$lib down*3 enter up*10 enter esc up*10 down*2 enter up*5 enter right*3 enter enter down enter $confirm"
   preset_step edit "$link enter right*3 enter"
-  preset_step load "$lib down enter up*10 enter $confirm"
-  preset_step rename "$lib down*2 enter up*10 down*2 enter down*20 up enter right*4 enter enter down enter $confirm"
-  preset_step overwrite "$lib down*2 enter up*10 enter down*20 up enter right*2 enter enter down enter $confirm"
-  preset_step delete "$lib down*3 enter up*10 down enter $confirm"
+  preset_step load "$lib enter up*10 enter $confirm"
+  preset_step rename "$lib down*3 enter up*10 down*2 enter down*20 up enter right*4 enter enter down enter $confirm"
+  preset_step overwrite "$lib down*3 enter up*10 enter down*20 up enter right*2 enter enter down enter $confirm"
+  preset_step delete "$lib down*4 enter up*10 down enter $confirm"
 }
 # Waits up to $2 s for the mark $1; on a timeout it marks <mark>_timeout and fails.
 await_mark() {

@@ -9,35 +9,34 @@ load keeps) are in [Save and Load](../menu-and-controls-spec.md#save-and-load).
 
 ```
 System
-├── Load Preset (group)                 ← direct shortcut to the named presets
-│   ├── (none): (action)                ← shown when no presets exist; refreshes the list
-│   └── <preset>: (action)              ← confirm, then load preset
+├── Presets (group)
+│   ├── Load (group)                     ← one confirmed load action per preset, or (none), which refreshes the list
+│   ├── Save: (action)                   ← overwrites the loaded preset
+│   ├── Save As (group)
+│   │   ├── Name: (text, max 32)
+│   │   └── Save: (action)
+│   ├── Rename (group)                   ← one pick action per preset, or (none); after a pick, New Name (text, max 32) and Apply follow
+│   ├── Delete (group)                   ← one action per preset, or (none)
+│   └── Refresh List: (action)
 ├── Saves (group)
-│   ├── Library (group)
-│   │   ├── Save As (group)
-│   │   │   ├── Name: (text, max 32)
-│   │   │   └── Save: (action)
-│   │   ├── Load (group)                 ← one action per preset, or (none)
-│   │   ├── Rename (group)               ← one pick action per preset, or (none); after a pick, New Name (text, max 32) and Apply follow
-│   │   ├── Delete (group)               ← one action per preset, or (none)
-│   │   ├── Save Current: (action)
-│   │   └── Refresh List: (action)
-│   ├── Default (group)
-│   │   ├── Auto Save: [on | off]        default off
-│   │   ├── Backups: [on | off]          default on
-│   │   ├── Save Patch: (action)
-│   │   └── Load Patch: (action)
-│   └── System (group)
-│       ├── Save System: (action)
-│       └── Load System: (action)
+│   ├── Auto Save: [on | off]            default off
+│   ├── Backups: [on | off]              default on
+│   ├── Save Default: (action)
+│   ├── Load Default: (action)
+│   ├── Save System: (action)
+│   └── Load System: (action)
 ├── Recording (group)
 │   ├── Max Time: [1..120] min  default 10
 │   ├── Rec Audio: (action)             ← final internal stereo output
 │   ├── Rec A+V: (action)               ← synchronized audio, OLED, NeoKeys and grid
 │   └── Stop: (action)                  ← finalize active recording
-├── Notes (group)
-│   ├── Vel Scale: [0..200] step 5 %  default 100
-│   └── Vel Curve: [linear | soft | hard]
+├── Controls (group)
+│   ├── Auto Map: [on | off]
+│   ├── Aux Prio.: [Manual | Auto]       ← while Auto Map is on; default Manual
+│   ├── Auto Hints: [on | off]           default on
+│   ├── Manual Hints: [on | off]         default on
+│   ├── Vel Scale: [0..200] step 5 %  default 100; saved with the patch
+│   └── Vel Curve: [linear | soft | hard]   saved with the patch
 ├── Audio (group)
 │   ├── Master Vol: [0..100] step 1
 │   ├── USB Audio: [on | off]            ← Raspberry and Orange; hidden in Raspberry Host; applies live
@@ -78,10 +77,6 @@ System
 │   └── USB Role: [Gadget | Host]        ← Raspberry only; applies live
 ├── Display (group)
 │   ├── Ghost Tiles: [on | off]
-│   ├── Auto Map: [on | off]
-│   ├── Aux Prio.: [Manual | Auto]       ← while Auto Map is on; default Manual
-│   ├── Auto Hints: [on | off]           default on
-│   ├── Manual Hints: [on | off]         default on
 │   ├── Num Style: [bar | numbers]       default bar
 │   ├── Main Font: [Octessera | Original]   default Octessera; menu rows and toast (m5x7)
 │   ├── Small Font: [Octessera | Original]  default Octessera; breadcrumb and footer hints (Tom Thumb)
@@ -118,7 +113,6 @@ System
 └── Shutdown: (action)
 ```
 
-`Save Current` exists only under `Saves > Library`; there is no direct `System > Save Current` row.
 Ordering exceptions to the parameters-before-actions rule are listed in
 [Menu Structure](../menu-and-controls-spec.md#menu-structure).
 
@@ -128,11 +122,11 @@ System children after conditional rows are resolved:
 
 ```
 Desktop:
-Load Preset, Saves, Recording, Notes, Audio, MIDI, Display,
+Presets, Saves, Recording, Controls, Audio, MIDI, Display,
 Maintenance, Panic, Basic Help, Reboot, Shutdown
 
 Orange, Raspberry Gadget, and Raspberry Host:
-Load Preset, Saves, Recording, Notes, Audio, MIDI, Connections, Display,
+Presets, Saves, Recording, Controls, Audio, MIDI, Connections, Display,
 Live Show Mode, Maintenance, Panic, Basic Help, Reboot, Shutdown
 ```
 
@@ -179,12 +173,12 @@ nothing changes until Confirm.
 
 | Action | Title | Text |
 |---|---|---|
-| Load Preset / Library Load | `Confirm Load` | `Load preset <name>? Unsaved changes are lost.` (with Auto Save on: `It replaces your saved patch. Save As first to keep it.`) |
-| Library Delete | `Confirm Delete` | `Delete preset <name>?` |
+| Presets > Load | `Confirm Load` | `Load preset <name>? Unsaved changes are lost.` (with Auto Save on: `It replaces your saved patch. Save As first to keep it.`) |
+| Presets > Delete | `Confirm Delete` | `Delete preset <name>?` |
 | Save As > Save | `Confirm Save` | `Save preset <name>?`, or `Overwrite preset <name>?` when a preset already has that name; after a save, Save As drafts a fresh name |
-| Save Current | `Confirm Save` | `Overwrite preset <name>?` |
+| Presets > Save | `Confirm Save` | `Overwrite preset <name>?` |
 | Rename > Apply | `Confirm Rename` | `Rename <old> to <new>?` |
-| Save Patch / Load Patch | `Confirm Patch` | `Save current patch?` / `Load saved patch?` plus the same load line as Load Preset |
+| Save Default / Load Default | `Confirm Default` | `Save current patch?` / `Load saved patch?` plus the same load line as Presets > Load |
 | Save System / Load System | `Confirm System` | `Save System settings?` / `Load System settings?` |
 | SD Card 2 Start Transfer | `Confirm SD2 Transfer` | `Playback stops and USB audio/MIDI drop while your computer has SD2. Stopping brings them back.` |
 | SD Card 2 Stop Transfer | `Confirm SD2 Transfer` | `Eject OLED SD2 on the host first, then stop transfer.` |
@@ -202,13 +196,14 @@ nothing changes until Confirm.
 Refresh List, the Recording actions, Updates > Check, Backup / Restore, Sys. Info, Basic Help,
 Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmation.
 
-## Load Preset and Saves
+## Presets and Saves
 
-- `Load Preset` lists one confirmed load action per named preset, or a `(none)` refresh action. The
-  same list is available under `Saves > Library > Load`.
-- `Saves > System` holds local device settings, `Saves > Default` holds the default musical patch,
-  and `Library` holds named presets. These actions use the same native input on hardware and
-  desktop. When each one writes, and what a load keeps, is defined in
+- `Presets > Load` lists one confirmed load action per named preset, or a `(none)` refresh action.
+  The list refreshes at startup and after the instrument's own saves and deletes; `Refresh List`
+  rereads it after an SD2 transfer or a backup restore.
+- `Presets` holds the named presets. `Saves` holds Auto Save, Backups, the default musical patch
+  (`Save Default`, `Load Default`) and the local device settings (`Save System`, `Load System`).
+  These actions use the same native input on hardware and desktop. When each one writes, and what a load keeps, is defined in
   [Save and Load](../menu-and-controls-spec.md#save-and-load).
 
 ## Recording
@@ -247,10 +242,13 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   or one whose final name is taken, stays as it is; each result is logged. The desktop also
   leaves a take that another running instance still has open.
 
-## Notes
+## Controls
 
-`Vel Scale` and `Vel Curve` keep the keys `sound.velocityScalePct` and `sound.velocityCurve`.
-A One-Shot note's length is its instrument's Gate (`Shape > Instruments`).
+- `Auto Map` and `Aux Prio.` are described under
+  [Auto-map](../menu-and-controls-spec.md#auto-map), `Auto Hints` and `Manual Hints` under
+  [Footer hints](../menu-and-controls-spec.md#footer-hints). All four are System settings.
+- `Vel Scale` and `Vel Curve` keep the keys `sound.velocityScalePct` and `sound.velocityCurve` and
+  save with the patch, not with System.
 
 ## Audio
 
@@ -515,9 +513,7 @@ changed edit saves System like any other System preference, shows `Applying...`,
 
 ## Display
 
-- `Auto Map` and `Aux Prio.` are described under
-  [Auto-map](../menu-and-controls-spec.md#auto-map), `Auto Hints` and `Manual Hints` under
-  [Footer hints](../menu-and-controls-spec.md#footer-hints), `Ghost Tiles` under
+- `Ghost Tiles` is described under
   [Overlays and priority](../menu-and-controls-spec.md#overlays-and-priority), `Num Style`, `Main Font`,
   `Small Font` and `Home Visual` under [Body rows](../menu-and-controls-spec.md#body-rows),
   `View on Back` and `View at Boot` under
@@ -588,7 +584,7 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
   portal, ahead of system info and help. Desktop has no Backup / Restore row.
 - The `.oct` archive carries music, selected portable preferences, and optionally media. It is not a
   complete device backup: USB role, MIDI/audio endpoint IDs, and favorites stay local to the
-  destination. Rolling `Saves > Default > Backups` are separate and patch-only.
+  destination. Rolling `Saves > Backups` are separate and patch-only.
 - An upload unpacks into a staging folder and only prepares the restore; the card becomes
   `Restore backup?` and asks for Main to apply or Back to cancel, for up to two minutes. Applying swaps the store, samples and recordings in from staging next to
   the store, after writing a pre-restore archive there. It never copies, moves or deletes across a
@@ -601,10 +597,10 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
 - `Empty Patch` (`system.clearAll`) opens `Confirm Load Empty`; Cancel is a no-op. Confirm stops
   playback with the usual MIDI panic/note-safety path, loads an empty `none`-behavior patch,
   regenerates the preset draft name, marks the patch dirty for autosave, and keeps device/user
-  preferences: every `Display` row (ghost tiles, Auto Map, Aux Prio., Auto/Manual Hints, Num Style,
-  fonts, Home Visual, View on Back/at Boot, timers, brightness, HDMI Video), master volume, Auto Save/Backups, MIDI
+  preferences: every `Display` row (ghost tiles, Num Style,
+  fonts, Home Visual, View on Back/at Boot, timers, brightness, HDMI Video), Auto Map, Aux Prio., Auto/Manual Hints, master volume, Auto Save/Backups, MIDI
   setup/status/sync, sync source, audio output buffer frames, sample favorites, and
-  the preset name list. `Notes` (Vel Scale 100, Vel Curve linear) and
+  the preset name list. `Vel Scale` (100), `Vel Curve` (linear) and
   `Polyphony` (`auto-balanced`) return to their defaults. Aux bindings belong to the patch, so
   all of them are cleared.
 - `Factory Patch` (`factory.load`) opens `Confirm Factory` / `Load the factory patch? Your current patch is replaced. Device settings stay.` and loads the

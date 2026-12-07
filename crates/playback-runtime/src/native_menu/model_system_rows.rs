@@ -96,17 +96,17 @@ impl NativeMenuModel {
 
     /// Aux Priority sits right after Auto Map while Auto Map is on.
     pub fn show_aux_priority_row(&mut self, priority: Option<crate::native_runner::AuxPriority>) {
-        if let Some(display) = self.system_group_containing("auxAutoMapEnabled") {
-            display
+        if let Some(controls) = self.system_group_containing("auxAutoMapEnabled") {
+            controls
                 .children
                 .retain(|item| !has_key(item, "auxPriority"));
             if let Some(priority) = priority {
-                let index = display
+                let index = controls
                     .children
                     .iter()
                     .position(|item| has_key(item, "auxAutoMapEnabled"))
                     .map_or(0, |index| index + 1);
-                display.children.insert(index, aux_priority_item(priority));
+                controls.children.insert(index, aux_priority_item(priority));
             }
             self.clamp_cursor_to_siblings();
         }

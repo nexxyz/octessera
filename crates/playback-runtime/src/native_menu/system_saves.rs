@@ -3,82 +3,70 @@ use super::{
     NativeMenuItem, PlatformAction,
 };
 
-pub(super) fn load_preset_group(names: &[String]) -> NativeMenuItem {
-    pick_list(keyed_group(
-        "Load Preset",
-        "preset.load",
-        preset_action_children("preset.load", PlatformAction::PresetLoad, names),
-    ))
+pub(super) fn presets_group(config: &NativeMenuConfig) -> NativeMenuItem {
+    group(
+        "Presets",
+        vec![
+            pick_list(keyed_group(
+                "Load",
+                "preset.load",
+                preset_action_children(
+                    "preset.load",
+                    PlatformAction::PresetLoad,
+                    &config.preset_names,
+                ),
+            )),
+            action_item(
+                "Save",
+                "preset.saveCurrent",
+                NativeMenuAction::PlatformEffect(PlatformAction::PresetSaveCurrent),
+            ),
+            save_as_group(&config.preset_draft_name),
+            preset_rename_group(
+                &config.preset_names,
+                &config.preset_draft_name,
+                config.preset_rename_source.as_deref(),
+            ),
+            preset_action_group(
+                "Delete",
+                "preset.library.delete",
+                PlatformAction::PresetDelete,
+                &config.preset_names,
+            ),
+            action_item(
+                "Refresh List",
+                "preset.refresh",
+                NativeMenuAction::PlatformEffect(PlatformAction::PresetRefresh),
+            ),
+        ],
+    )
 }
 
 pub(super) fn saves_group(config: &NativeMenuConfig) -> NativeMenuItem {
     group(
         "Saves",
         vec![
-            group(
-                "Library",
-                vec![
-                    save_as_group(&config.preset_draft_name),
-                    pick_list(preset_action_group(
-                        "Load",
-                        "preset.library.load",
-                        PlatformAction::PresetLoad,
-                        &config.preset_names,
-                    )),
-                    preset_rename_group(
-                        &config.preset_names,
-                        &config.preset_draft_name,
-                        config.preset_rename_source.as_deref(),
-                    ),
-                    preset_action_group(
-                        "Delete",
-                        "preset.library.delete",
-                        PlatformAction::PresetDelete,
-                        &config.preset_names,
-                    ),
-                    action_item(
-                        "Save Current",
-                        "preset.saveCurrent",
-                        NativeMenuAction::PlatformEffect(PlatformAction::PresetSaveCurrent),
-                    ),
-                    action_item(
-                        "Refresh List",
-                        "preset.refresh",
-                        NativeMenuAction::PlatformEffect(PlatformAction::PresetRefresh),
-                    ),
-                ],
+            bool_item("Auto Save", "autoSaveDefault", config.auto_save_default),
+            bool_item("Backups", "rollingBackups", config.rolling_backups),
+            action_item(
+                "Save Default",
+                "default.save",
+                NativeMenuAction::PlatformEffect(PlatformAction::DefaultSave),
             ),
-            group(
-                "Default",
-                vec![
-                    bool_item("Auto Save", "autoSaveDefault", config.auto_save_default),
-                    bool_item("Backups", "rollingBackups", config.rolling_backups),
-                    action_item(
-                        "Save Patch",
-                        "default.save",
-                        NativeMenuAction::PlatformEffect(PlatformAction::DefaultSave),
-                    ),
-                    action_item(
-                        "Load Patch",
-                        "default.load",
-                        NativeMenuAction::PlatformEffect(PlatformAction::DefaultLoad),
-                    ),
-                ],
+            action_item(
+                "Load Default",
+                "default.load",
+                NativeMenuAction::PlatformEffect(PlatformAction::DefaultLoad),
             ),
-            group(
-                "System",
-                vec![
-                    action_item(
-                        "Save System",
-                        "system.save",
-                        NativeMenuAction::PlatformEffect(PlatformAction::SystemSave),
-                    ),
-                    action_item(
-                        "Load System",
-                        "system.load",
-                        NativeMenuAction::PlatformEffect(PlatformAction::SystemLoad),
-                    ),
-                ],
+            action_item(
+                "Save System",
+                "system.save",
+                NativeMenuAction::PlatformEffect(PlatformAction::SystemSave),
+            ),
+            action_item(
+                "Load System",
+                "system.load",
+                NativeMenuAction::PlatformEffect(PlatformAction::SystemLoad),
             ),
         ],
     )

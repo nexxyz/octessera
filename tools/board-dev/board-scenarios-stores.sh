@@ -70,7 +70,7 @@ bad_stores() {
 # Save As must land without a restart.
 full_card() {
   local start_sandbox=$sandbox image="$store-card.img" free pid bpm copied
-  local lib="$system down enter up*5 enter up*10"
+  local lib="$system enter up*10"
   prepare full_card
   sudo -n mkdir "$store-copy" && sudo -n cp -a -- "$store/." "$store-copy/" || return
   sudo -n fallocate -l 16M "$image" && sudo -n mkfs.ext4 -q -m 0 "$image" && sudo -n mount -o loop "$image" "$store" || return
@@ -85,7 +85,7 @@ full_card() {
   free=$(sudo -n df -k --output=avail "$store" | tail -n 1 | tr -d ' ')
   sudo -n fallocate -l "$((free - 48))K" "$store/.filler"
   echo "filled copied=$copied free_kb=$(sudo -n df -k --output=avail "$store" | tail -n 1 | tr -d ' ')" >> stores.log
-  store_step full_save_as "$lib enter up*5 down enter $confirm wait:3"
+  store_step full_save_as "$lib down*2 enter up*5 down enter $confirm wait:3"
   mark full_edits_begin
   store_step full_edits "$display up*2 enter right*2 enter $link enter right*3 enter wait:5"
   sudo -n rm -f "$store/.filler"
@@ -95,6 +95,6 @@ full_card() {
     sleep 0.5
   done
   store_state freed_autosave
-  store_step freed_save_as "$lib enter up*5 down enter $confirm wait:3"
+  store_step freed_save_as "$lib down*2 enter up*5 down enter $confirm wait:3"
   echo "same_pid=$([ "$(main_pid)" = "$pid" ] && echo yes || echo no)" >> stores.log
 }

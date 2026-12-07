@@ -82,9 +82,9 @@ The pre-push hook runs it too. The recipe lives in
 
 1. Walk the Build menu and check the generated values (behaviors, step rates,
    spawn values, looper `Length 16`, `Punch`, `Clear Loop`).
-2. `System > Saves > Library > Save As` with the name `test.json`, then
+2. `System > Presets > Save As` with the name `test.json`, then
    `Save` and `Confirm Save`.
-3. In a fresh runner, `System > Load Preset > test.json` and `Confirm Load`.
+3. In a fresh runner, `System > Presets > Load > test.json` and `Confirm Load`.
 4. Walk the Build menu again. Both the original and the reloaded config must
    match the expected fixture exactly.
 

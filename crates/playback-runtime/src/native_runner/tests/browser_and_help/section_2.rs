@@ -168,7 +168,7 @@ pub(crate) fn config_load_queues_midi_port_selection_effects() {
 #[test]
 pub(crate) fn contextual_help_includes_midi_output_guidance() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.menu.open_labels(&["System", "Notes"]);
+    runner.menu.open_labels(&["System", "Controls"]);
     runner.menu.select_label("Vel Scale");
     runner.display.ui.combined_modifier_held = true;
 

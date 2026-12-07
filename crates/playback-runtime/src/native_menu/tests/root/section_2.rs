@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-pub(crate) fn root_load_preset_back_returns_to_shortcut_row() {
+pub(crate) fn presets_load_back_returns_to_its_row() {
     let mut cfg = config();
     cfg.preset_names = vec!["One".into(), "Two".into()];
     let mut menu = NativeMenuModel::new(cfg);
@@ -13,7 +13,7 @@ pub(crate) fn root_load_preset_back_returns_to_shortcut_row() {
     ));
     assert_eq!(menu.current_label(), Some("One"));
     menu.back();
-    assert_eq!(menu.current_label(), Some("Load Preset"));
+    assert_eq!(menu.current_label(), Some("Load"));
 }
 
 #[test]
@@ -23,7 +23,7 @@ pub(crate) fn preset_catalog_update_preserves_selection_and_refreshes_only_named
     cfg.preset_rename_source = Some("Alpha".into());
     cfg.preset_rename_source = Some("Alpha".into());
     let mut menu = NativeMenuModel::new(cfg);
-    assert!(menu.focus_item_key("preset.library.load"));
+    assert!(menu.focus_item_key("preset.load"));
     assert!(matches!(
         menu.press(),
         Some(NativeMenuPressResult::EnteredGroup)
@@ -34,7 +34,7 @@ pub(crate) fn preset_catalog_update_preserves_selection_and_refreshes_only_named
     menu.update_preset_catalog(&["Beta".into(), "Gamma".into()], "Draft", Some("Beta"));
 
     assert_eq!(menu.current_label(), Some("Beta"));
-    assert!(menu.path_label().contains("Library/Load"));
+    assert!(menu.path_label().contains("Presets/Load"));
     assert!(menu.item_for_key("masterVolume").is_some());
     for key in ["preset.library.saveAs", "preset.library.rename"] {
         let group = menu.item_for_key(key).unwrap();
@@ -50,7 +50,6 @@ pub(crate) fn preset_catalog_update_preserves_selection_and_refreshes_only_named
     }
     for key in [
         "preset.load",
-        "preset.library.load",
         "preset.library.delete",
         "preset.library.rename",
     ] {
@@ -74,7 +73,7 @@ pub(crate) fn static_navigation_memory_ignores_dynamic_preset_lists() {
     let mut cfg = config();
     cfg.preset_names = vec!["One".into(), "Two".into()];
     let mut menu = NativeMenuModel::new(cfg);
-    menu.open_labels(&["System", "Saves", "Library", "Load"]);
+    menu.open_labels(&["System", "Presets", "Load"]);
     menu.select_label("Two");
     assert_eq!(menu.current_label(), Some("Two"));
     menu.back();
@@ -87,7 +86,7 @@ pub(crate) fn static_navigation_memory_ignores_dynamic_preset_lists() {
 #[test]
 pub(crate) fn static_navigation_memory_does_not_affect_focus_item_key() {
     let mut menu = NativeMenuModel::new(config());
-    menu.open_labels(&["System", "Notes"]);
+    menu.open_labels(&["System", "Controls"]);
     menu.select_label("Vel Scale");
     menu.back();
     let _ = menu.press();

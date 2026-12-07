@@ -47,8 +47,6 @@ pub(super) fn enable_study_auto_save(
     press_main(playback, runner, dispatch)?;
     move_to_selected_row(playback, runner, dispatch, "Saves", 24, board)?;
     press_main(playback, runner, dispatch)?;
-    move_to_selected_row(playback, runner, dispatch, "Default", 4, board)?;
-    press_main(playback, runner, dispatch)?;
     let (_, line) = selected_line(playback, board)?;
     if !line.contains("Auto Save") {
         return Err(format!("{board} Auto Save row is unavailable: {line:?}"));
@@ -62,8 +60,8 @@ pub(super) fn enable_study_auto_save(
             "{board} Auto Save row has an unknown value: {line:?}"
         ));
     }
-    expect_focus(playback, "Default", "Auto Save On", board)?;
-    for _ in 0..3 {
+    expect_focus(playback, "Saves", "Auto Save On", board)?;
+    for _ in 0..2 {
         for pressed in [true, false] {
             dispatch(
                 playback,

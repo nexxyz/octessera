@@ -110,7 +110,7 @@ pub(crate) fn aux_priority_row_shows_only_while_auto_map_is_on_without_a_rebuild
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.skip_startup_splash();
     let rebuilds = runner.menu.rebuild_count;
-    let display_keys = |runner: &NativeRunner| {
+    let controls_keys = |runner: &NativeRunner| {
         runner
             .menu
             .current_siblings()
@@ -123,12 +123,12 @@ pub(crate) fn aux_priority_row_shows_only_while_auto_map_is_on_without_a_rebuild
     let _ = commit_setting(&mut runner, "auxAutoMapEnabled", -1);
     assert!(!runner.aux_auto_map_enabled);
     assert_eq!(
-        display_keys(&runner),
+        controls_keys(&runner),
         [
-            "ghostTiles",
             "auxAutoMapEnabled",
             "auxAutoHints",
-            "auxManualHints"
+            "auxManualHints",
+            "sound.velocityScalePct"
         ]
     );
     assert_eq!(runner.menu.current_key(), Some("auxAutoMapEnabled"));
@@ -136,12 +136,12 @@ pub(crate) fn aux_priority_row_shows_only_while_auto_map_is_on_without_a_rebuild
     let _ = commit_setting(&mut runner, "auxAutoMapEnabled", 1);
     assert!(runner.aux_auto_map_enabled);
     assert_eq!(
-        display_keys(&runner),
+        controls_keys(&runner),
         [
-            "ghostTiles",
             "auxAutoMapEnabled",
             "auxPriority",
-            "auxAutoHints"
+            "auxAutoHints",
+            "auxManualHints"
         ]
     );
     assert_eq!(runner.menu.current_key(), Some("auxAutoMapEnabled"));

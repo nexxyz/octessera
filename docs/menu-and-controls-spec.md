@@ -312,11 +312,11 @@ Aux mappings modal:
 - The full tree is in [`menu-tree-spec.md`](menu-tree-spec.md). The root order is Build, Link,
   Shape, Play, a blank spacer row, then System.
 - Rows that open a submenu or selector render a trailing `>`.
-- System groups list parameters and submenus before action rows, with two exceptions:
-  `Maintenance` keeps the `Reset` group between `Hardware Test` and `Sys. Info`, and the dynamic
-  `Rename` group lists preset choices before `New Name` and `Apply`. Other sections use the orders
-  shown in their trees.
-- Navigation memory applies only to `System`, `System > Notes`, `System > Audio`,
+- System groups list parameters and submenus before action rows, with three exceptions:
+  `Presets` keeps `Save` right after `Load`, `Maintenance` keeps the `Reset` group between
+  `Hardware Test` and `Sys. Info`, and the dynamic `Rename` group lists preset choices before
+  `New Name` and `Apply`. Other sections use the orders shown in their trees.
+- Navigation memory applies only to `System`, `System > Controls`, `System > Audio`,
   `System > Audio > Engine`, and `System > Display`. It is native and ephemeral, is cleared on menu
   rebuild, and does not apply to any other menu, dynamic list, sample browser, preset list, MIDI port
   list, parameter picker, help, confirm dialog, or assignment overlay.
@@ -741,7 +741,7 @@ behavior primary red), so a mute never reads as a section color.
   put, and a slide between a capped and a cap-less page draws each side at its own inset.
 - Picker lists use the list layout (`bodyLayout: "list"`) at every depth below a picker row:
   the behavior categories and lists, parameter-target trees, note set folders, the sample browser,
-  the instrument `Preset` and `Kit` lists and the Saves `Load` lists. They have no gutter: the bar
+  the instrument `Preset` and `Kit` lists and the Presets `Load` list. They have no gutter: the bar
   starts at `x=0` and names at `x=6`. The active entry, and every folder or category that holds
   it, shows a 3x5 pointer at `x=1..3`, `y=s+2..s+6`, in the row colour (black on the bar), and a
   picker opens with the cursor on it. A parameter picker points at its bound target's path, or at `(none)`
@@ -864,7 +864,7 @@ behavior primary red), so a mute never reads as a section color.
 - The runtime keeps retrying `store_save_default`, `store_save_backup`, `store_save_recovery` and
   `store_save_system` while the data stays unsaved. Each of them shows its error once, in the
   runtime latch and the runner alike; its retries stay off the screen until that save works
-  again. `Save Patch` run by hand always shows (and logs) its own failure. A System save run by
+  again. `Save Default` run by hand always shows (and logs) its own failure. A System save run by
   hand shows its failure on the runner's error screen; the runtime does not latch it again.
 - Wording is chosen by operation, and only states what happens in every case of that family:
   `CAN'T SAVE` (`store_save_preset`: `<name> was not saved.` plus either `A preset with that name
@@ -931,7 +931,7 @@ behavior primary red), so a mute never reads as a section color.
   System) has failed and no save of that kind has worked since, the save slot shows a red 5×5
   cross instead, on menu frames on the boards and the desktop alike. The one-shot `CAN'T SAVE`
   still shows on the first failure; the cross stays after it is dismissed, adds no deadline and
-  takes no input. It clears when a save of that kind works, when `Save Patch` or `Save System`
+  takes no input. It clears when a save of that kind works, when `Save Default` or `Save System`
   is started by hand, and, for the patch autosave, when Auto Save is turned off or a patch,
   preset or factory patch is loaded with Auto Save off. A preset `Save As` does not clear it.
   A failed hand save with Auto Save off shows the cross too; it stays until a later save of that
@@ -1183,9 +1183,9 @@ is one of the keys under test.
 
 ### Auto-map
 
-- `System > Display > Auto Map` turns it on. Context-sensitive mappings fill both banks for the
+- `System > Controls > Auto Map` turns it on. Context-sensitive mappings fill both banks for the
   focused menu context.
-- `System > Display > Aux Prio.` (Aux Priority, `runtimeConfig.auxPriority`, `manual|auto`,
+- `System > Controls > Aux Prio.` (Aux Priority, `runtimeConfig.auxPriority`, `manual|auto`,
   default `manual`; shown right after Auto Map only while Auto Map is on, inserted and removed in
   place) decides an Aux side that has both a manual binding and an auto target. Manual: the manual binding wins.
   Auto: the auto target wins, so manual bindings act only where the page's layout leaves that turn
@@ -1284,7 +1284,7 @@ is one of the keys under test.
   before the next shown cap. A label that does not fit drops lower-case vowels inside words from
   the right, then is cut; a click label keeps its `!`. While Shift (alone or with Fn) is held the
   footer shows the Shift-layer hints under Shift caps.
-- `System > Display > Auto Hints` and `Manual Hints` (both default on) drop the auto-map or the
+- `System > Controls > Auto Hints` and `Manual Hints` (both default on) drop the auto-map or the
   manual hints. They change only the footer; row caps stay.
 
 ### Aux toasts
@@ -1435,7 +1435,7 @@ is one of the keys under test.
   not each guarantee a physical write. A `MIDI Out` or `MIDI In` port pick saves System the same way
   once the host reports the new port, and so do the sample browser's `Set Favorite` and
   `Remove Favorite`.
-- `System > Saves > System > Save System` is an optional explicit flush; `Load System` loads local
+- `System > Saves > Save System` is an optional explicit flush; `Load System` loads local
   device settings without stopping music or silently rebooting. Perf. Mode, the one
   restart-sensitive setting, saves through the confirmed Apply flow
   ([system.md](menu-tree/system.md#restart-sensitive-settings)), which writes only System settings,
@@ -1443,9 +1443,9 @@ is one of the keys under test.
   MIDI, and USB Role save like other System preferences and apply live, also after Load System or a
   backup restore ([system.md](menu-tree/system.md#live-device-settings)).
 - Reboot and Shutdown refuse with `Still saving. Try again in a few seconds.` while a System write or follow-up
-  is pending. An allowed Shutdown keeps Patch-only recovery. A `Save Patch` or preset save
+  is pending. An allowed Shutdown keeps Patch-only recovery. A `Save Default` or preset save
   started while another patch or preset write is still running is refused with the same toast.
-- `Auto Save` and `Backups` under `System > Saves > Default` govern the default patch in
+- `Auto Save` and `Backups` under `System > Saves` govern the default patch in
   `default.patch.json`. Auto Save is off by default. When on, eligible musical edits emit deferred
   saves; fast audio-facing edits update state and audio immediately and coalesce payload generation
   for about 150 ms, so storage writes the latest settled value. Changing the Auto Save preference
@@ -1453,16 +1453,16 @@ is one of the keys under test.
 - Patch autosave, rolling backups, and recovery saves are patch-only. Backups are on by default: the
   first eligible dirty edit or Auto Save preset load may trigger one immediately, later backups are
   at least five minutes apart, and hosts keep the latest 20 rolling patch backups.
-- `Save Patch` writes the default patch. Confirmed `Load Patch` and named-preset loads stop/reset
+- `Save Default` writes the default patch. Confirmed `Load Default` and named-preset loads stop/reset
   playback and panic/clear held notes while keeping local System settings and ports. With Auto
   Save on, a loaded named preset or `Factory Patch` also becomes the saved default patch, so a
-  restart comes back to it. After saving a named preset (Save As, Save Current), Auto Save still writes the patch to the
+  restart comes back to it. After saving a named preset (Save As, Presets `Save`), Auto Save still writes the patch to the
   default patch. With Auto Save off, a preset save counts as saving the patch.
 - A confirmed load waits for the current patch's save when a patch write is pending or an Auto
   Save-eligible patch edit is dirty: it shows `Saving, then loading`, saves (or lets the pending write
   finish), then loads. A failed save drops the load with `Not saved, so not loaded. Check the SD card.`. With Auto Save
   off and no pending write, the confirmation may discard unsaved patch edits on purpose. With Auto
-  Save on, `Load Patch` asks `Load saved patch? Auto Save is on, so there's nothing older to go back
+  Save on, `Load Default` asks `Load saved patch? Auto Save is on, so there's nothing older to go back
   to.`, since its save first makes the saved patch the current one. After a
   load the menu stays on the row it was loaded from. A named preset whose file is gone shows
   `Not found: <name>` and leaves the current patch and its name untouched.
@@ -1504,7 +1504,7 @@ is one of the keys under test.
   leniently` help popup, which lists each field as `L1 life: Spawn Step` (layer, behavior,
   settings row, or the saved name of a field no row shows) and says the file stays as it was
   until the player saves, and that Auto Save is off now and can be turned on again in `System >
-  Saves > Default`. `Save Patch`, a preset save, or turning Auto Save back on writes the
+  Saves`. `Save Default`, a preset save, or turning Auto Save back on writes the
   defaults over those fields; nothing else is refused. The popup ranks below `Samples missing`
   like `SD card repaired`.
 - Named presets are portable patch files. Loading one applies musical patch state only and keeps
@@ -1538,7 +1538,7 @@ Some ownership decisions do not follow the menu headings:
 | --- | --- | --- |
 | Build worlds, saved grids and Looper events; Link mappings, scale, probability, tempo and swing; Shape instruments, mixer and FX; persistent Play FX and XY | Musical patch | Held notes, transport phase and live gestures are never saved. |
 | System output route, global MIDI ports, sync, Send MIDI, Notes In and Notes Thru, USB roles, audio buffer/optimization, master volume, display/HDMI, Auto Save/Backups policy, recording limits | System settings | Device paths and ports stay local. A MIDI instrument's channel and note settings still travel with the patch. |
-| System → Notes (note length, velocity scale/curve) | Musical patch | Menu-location exception. |
+| System → Controls → Vel Scale and Vel Curve | Musical patch | Menu-location exception. |
 | System → Audio → Polyphony (`voiceStealingMode`) | Musical patch | Menu-location exception; moving it would change musical behavior. |
 | Link → Aux Mappings, including Shift | Musical patch | Every binding travels with the patch, including one that turns a System setting such as Master Vol; turning it still edits that System setting. |
 | Shape sample-browser favorites | System settings | Bookmarks are local; assigned sample IDs are musical. |

@@ -1,4 +1,4 @@
-//! Library > Rename moves the stored preset to its new name, keeping its own music, and leaves
+//! Presets > Rename moves the stored preset to its new name, keeping its own music, and leaves
 //! the loaded patch alone; renaming onto another preset replaces that one only after Confirm.
 use crate::device_menu::{confirm, display, open, press_back, select, select_where, tap};
 use crate::preset_loads::{bpm, save_as, set_bpm};
@@ -19,7 +19,7 @@ fn preset_file(patches: &Path, suffix: &str) -> PathBuf {
 
 /// Renames the preset whose name ends in `source` by appending `letter` to its name.
 fn rename(session: &mut HeadlessSession, source: &str, letter: char, dialog: &str) {
-    open(session, &["System", "Saves", "Library", "Rename"]);
+    open(session, &["System", "Presets", "Rename"]);
     session.settle().unwrap();
     select_where(session, |row| row.ends_with(source), source);
     tap(session, press_main());

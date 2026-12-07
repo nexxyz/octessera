@@ -1,6 +1,6 @@
 //! MIDI through the headless stack: internal notes copied by Send MIDI `all inst.` (with I4
 //! made a Drum), their end on a Mix mute and on the switch back to `MIDI inst.`, a MIDI Drum's
-//! stamped notes, a MIDI CC In mapping swept from an input port, kept across Save Patch and a
+//! stamped notes, a MIDI CC In mapping swept from an input port, kept across Save Default and a
 //! restart, a CC Learn from the input port kept by Auto Save, and keyboard notes from the input
 //! port playing their slot.
 use crate::device_menu::{confirm, open, press_back, select, set_number, set_until, tap};
@@ -368,7 +368,7 @@ fn midi_drum_stamps_and_a_cc_in_mapping_play_and_survive_a_restart() {
 
     tap(&mut first, button("button_s", true));
     tap(&mut first, button("button_s", false));
-    open(&mut first, &["System", "Saves", "Default", "Save Patch"]);
+    open(&mut first, &["System", "Saves", "Save Default"]);
     confirm(&mut first);
     first.settle().unwrap();
     let saved = first.config_payload();
@@ -398,7 +398,7 @@ fn midi_drum_stamps_and_a_cc_in_mapping_play_and_survive_a_restart() {
 }
 
 /// Link > MIDI CC In > CC2 > Learn takes the next CC from the input port, and Auto Save keeps it
-/// without a Save Patch.
+/// without a Save Default.
 #[test]
 fn cc_learn_from_the_input_port_auto_saves() {
     let root = session_root("midi-cc-learn");
@@ -406,7 +406,7 @@ fn cc_learn_from_the_input_port_auto_saves() {
     seed_scenario_store(&root);
     let mut session = start(&root);
     enable_midi(&mut session);
-    open(&mut session, &["System", "Saves", "Default"]);
+    open(&mut session, &["System", "Saves"]);
     set_until(&mut session, "Auto Save", |session| {
         config(session)["autoSaveDefault"] == true
     });

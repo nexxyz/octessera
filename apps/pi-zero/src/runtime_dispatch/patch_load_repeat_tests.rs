@@ -165,7 +165,7 @@ fn repeated_default_loads_stay_on_load_patch() {
         confirm_and_wait_for_load(&mut playback, &mut runner, &mut adapter, expected);
         assert_eq!(
             runner.test_current_menu_label().as_deref(),
-            Some("Load Patch")
+            Some("Load Default")
         );
     }
     let _ = std::fs::remove_dir_all(root);

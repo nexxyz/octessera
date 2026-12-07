@@ -173,9 +173,9 @@ impl NativeRunner {
                 };
                 Some(("Confirm Rename", detail))
             }
-            PlatformAction::DefaultSave => Some(("Confirm Patch", "Save current patch?".into())),
+            PlatformAction::DefaultSave => Some(("Confirm Default", "Save current patch?".into())),
             PlatformAction::DefaultLoad => Some((
-                "Confirm Patch",
+                "Confirm Default",
                 if self.auto_save_default {
                     "Load saved patch? Auto Save is on, so there's nothing older to go back to."
                         .into()

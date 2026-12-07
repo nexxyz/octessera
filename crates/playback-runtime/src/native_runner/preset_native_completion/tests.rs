@@ -154,7 +154,7 @@ fn matching_preset_result_uses_frozen_rename_context_and_authoritative_catalog_o
     ));
     runner.patch_store.preset_rename_source = Some("Later".into());
     runner.patch_store.preset_draft_name = "Changed after queue".into();
-    assert!(runner.menu.focus_item_key("preset.library.load"));
+    assert!(runner.menu.focus_item_key("preset.load"));
     assert!(matches!(
         runner.menu.press(),
         Some(crate::native_menu::NativeMenuPressResult::EnteredGroup)
@@ -197,7 +197,6 @@ fn matching_preset_result_uses_frozen_rename_context_and_authoritative_catalog_o
     assert_eq!(runner.menu.rebuild_count, rebuild_count);
     for key in [
         "preset.load",
-        "preset.library.load",
         "preset.library.delete",
         "preset.library.rename",
     ] {

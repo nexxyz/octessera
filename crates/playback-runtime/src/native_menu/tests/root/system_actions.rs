@@ -32,7 +32,10 @@ fn system_actions_preserve_direct_effects_and_named_presets() {
 
     let mut named = config();
     named.preset_names = vec!["Alpha".into(), "Beta".into()];
-    assert_eq!(group_labels(&named, "Load Preset"), vec!["Alpha", "Beta"]);
+    assert_eq!(
+        group_labels(&named, "Presets > Load"),
+        vec!["Alpha", "Beta"]
+    );
     let named_menu = NativeMenuModel::new(named);
     assert!(matches!(
         named_menu

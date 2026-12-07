@@ -163,10 +163,10 @@ fn persistence_no_ops_keep_confirmation_priority() {
     assert!(runner.display.confirm_dialog.is_some());
 }
 
-fn library_load_labels(runner: &NativeRunner) -> Vec<String> {
+fn load_labels(runner: &NativeRunner) -> Vec<String> {
     runner
         .menu
-        .item_for_key("preset.library.load")
+        .item_for_key("preset.load")
         .unwrap()
         .children
         .iter()
@@ -179,7 +179,7 @@ fn host_result(runner: &mut NativeRunner, result: RuntimeStoreResult) {
 }
 
 #[test]
-fn a_host_saved_preset_joins_the_load_lists_once_in_name_order() {
+fn a_host_saved_preset_joins_the_load_list_once_in_name_order() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.skip_startup_splash();
     host_result(
@@ -199,13 +199,11 @@ fn a_host_saved_preset_joins_the_load_lists_once_in_name_order() {
         );
     }
 
-    assert_eq!(library_load_labels(&runner), vec!["Arp", "Bass"]);
-    let shortcut = runner.menu.item_for_key("preset.load").unwrap();
-    assert_eq!(shortcut.children.len(), 2);
+    assert_eq!(load_labels(&runner), vec!["Arp", "Bass"]);
 }
 
 #[test]
-fn a_deleted_preset_leaves_the_load_lists() {
+fn a_deleted_preset_leaves_the_load_list() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.skip_startup_splash();
     host_result(
@@ -223,11 +221,11 @@ fn a_deleted_preset_leaves_the_load_lists() {
         },
     );
 
-    assert_eq!(library_load_labels(&runner), vec!["Bass"]);
+    assert_eq!(load_labels(&runner), vec!["Bass"]);
 }
 
 #[test]
-fn a_library_load_keeps_the_menu_on_the_library_row() {
+fn a_preset_load_keeps_the_menu_on_the_preset_row() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.skip_startup_splash();
     host_result(
@@ -238,9 +236,7 @@ fn a_library_load_keeps_the_menu_on_the_library_row() {
     );
     let mut payload = runner.patch_payload().unwrap();
     payload["runtimeConfig"]["transport"]["bpm"] = json!(97);
-    runner
-        .menu
-        .open_labels(&["System", "Saves", "Library", "Load"]);
+    runner.menu.open_labels(&["System", "Presets", "Load"]);
     runner.menu.state.cursor = 1;
     device_input(
         &mut runner,
@@ -259,6 +255,6 @@ fn a_library_load_keeps_the_menu_on_the_library_row() {
     assert_eq!(runner.transport.bpm, 97.0);
     assert_eq!(
         runner.test_current_menu_path(),
-        "Menu > System > Saves > Library > Load > Beta"
+        "Menu > System > Presets > Load > Beta"
     );
 }

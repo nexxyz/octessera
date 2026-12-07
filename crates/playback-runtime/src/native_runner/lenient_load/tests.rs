@@ -75,7 +75,7 @@ fn a_wrong_kind_behavior_field_turns_auto_save_off_and_names_the_field() {
     let lines = popup_lines(&runner).expect("lenient load popup").join(" ");
     assert!(lines.contains("L1 life: Spawn Step"), "{lines}");
     assert!(lines.contains("Auto Save is off now"), "{lines}");
-    assert!(lines.contains("System > Saves > Default"), "{lines}");
+    assert!(lines.contains("System > Saves."), "{lines}");
     assert!(runner.pending.lenient_load_fields.is_empty());
     assert_eq!(autosave(&mut runner), None);
 }
@@ -97,7 +97,7 @@ fn a_manual_save_after_a_lenient_load_writes_the_default_over_the_field() {
         .platform_effect_for_action(&PlatformAction::DefaultSave)
         .unwrap()
     else {
-        panic!("expected Save Patch");
+        panic!("expected Save Default");
     };
     assert_eq!(saved_spawn_step(&payload), (&Value::Null, &json!(0)));
 }

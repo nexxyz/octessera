@@ -159,7 +159,7 @@ Shape
   Nothing changes until Confirm.
 - A confirmed load changes only that slot and shows which slot, type, and entry loaded. The custom
   name and mixer routing stay. No load plays a preview.
-- `System > Saves` remains the separate whole-patch workflow; there is no per-slot kit save manager.
+- `System > Presets` and `System > Saves` remain the separate whole-patch workflow; there is no per-slot kit save manager.
 - The Synth, FM, Plucked and Drum lists come from `resources/instrument-presets.json`: each entry
   is a set of overrides on that type's default, and the first entry (Init, or Default for Drum) is
   the default itself. Every entry has its own help row carrying its one-liner. A load copies values

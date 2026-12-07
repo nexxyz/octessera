@@ -324,7 +324,7 @@ fn assert_focused_sound_row_fits(runner: &mut NativeRunner, key: &str) {
     let snapshot = runner.snapshot().unwrap();
     let expected_title = match key {
         "masterVolume" => "/SYS/Audio",
-        "sound.velocityScalePct" | "sound.velocityCurve" => "/SYS/Notes",
+        "sound.velocityScalePct" | "sound.velocityCurve" => "/SYS/Controls",
         _ => "/SYS/Audio",
     };
     assert_eq!(snapshot["display"]["title"], expected_title);
