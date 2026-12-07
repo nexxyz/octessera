@@ -65,7 +65,7 @@ trap on_signal INT TERM HUP
 if [ -x /usr/bin/setsid ] && [ -x /usr/bin/python3 ] && [ -x /usr/local/sbin/octessera-orange-oled-logo ]; then
   /usr/bin/setsid /usr/bin/python3 /usr/local/sbin/octessera-orange-oled-logo boot-static >/dev/kmsg 2>&1 &
   HELPER_PID=$!
-  /usr/bin/setsid /bin/sh -c "sleep 3; kill -TERM \"-\$1\" 2>/dev/null || true; kill -TERM \"\$1\" 2>/dev/null || true; sleep 1; kill -KILL \"-\$1\" 2>/dev/null || true; kill -KILL \"\$1\" 2>/dev/null || true" sh "$HELPER_PID" &
+  /usr/bin/setsid /bin/sh -c "sleep 5; kill -TERM \"-\$1\" 2>/dev/null || true; kill -TERM \"\$1\" 2>/dev/null || true; sleep 1; kill -KILL \"-\$1\" 2>/dev/null || true; kill -KILL \"\$1\" 2>/dev/null || true" sh "$HELPER_PID" &
   WATCHDOG_PID=$!
   wait "$HELPER_PID" 2>/dev/null
   stop_process_group "$WATCHDOG_PID" || true

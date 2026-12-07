@@ -74,6 +74,6 @@ run_premount() {
 }
 
 run_premount 0.2 2 'with a helper faster than the watchdog'
-run_premount 30 6 'with a helper the watchdog must stop'
+run_premount 30 7 'with a helper the watchdog must stop'
 
 printf 'Orange init-premount splash tests passed\n'
