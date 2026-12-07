@@ -9,7 +9,7 @@ pub(crate) fn sample_browser_opens_lists_and_picks_sample() {
     runner.rebuild_menu();
     runner
         .menu
-        .open_labels(&["Shape", "I1: Sampler direct", "Sampler"]);
+        .open_labels(&["Shape", "I1: Sampler direct", "Sampler", "Edit"]);
     runner.menu.select_label("S1 Browse");
 
     let messages = device_input(
@@ -41,9 +41,13 @@ pub(crate) fn sample_browser_opens_lists_and_picks_sample() {
             },
         })
         .unwrap();
-    runner
-        .menu
-        .open_labels(&["Shape", "I1: Sampler direct", "Sampler", "S1 Browse"]);
+    runner.menu.open_labels(&[
+        "Shape",
+        "I1: Sampler direct",
+        "Sampler",
+        "Edit",
+        "S1 Browse",
+    ]);
     runner.menu.select_label("kick.wav");
 
     let preview = device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
@@ -60,9 +64,13 @@ pub(crate) fn sample_browser_opens_lists_and_picks_sample() {
             }]
     )));
 
-    runner
-        .menu
-        .open_labels(&["Shape", "I1: Sampler direct", "Sampler", "S1 Browse"]);
+    runner.menu.open_labels(&[
+        "Shape",
+        "I1: Sampler direct",
+        "Sampler",
+        "Edit",
+        "S1 Browse",
+    ]);
     runner.menu.select_label("kick.wav");
 
     let messages = device_input(
@@ -91,7 +99,7 @@ pub(crate) fn sample_browser_opens_lists_and_picks_sample() {
         "Drums/kick.wav"
     );
     assert!(runner.sample_browser.is_none());
-    assert_eq!(snapshot["display"]["title"], "/S/I1: Sampler/Sampler");
+    assert_eq!(snapshot["display"]["title"], "/S/I1: Sampler/Sampler/Edit");
     let selected_row = snapshot["selectedRow"].as_u64().expect("selected row") as usize;
     assert_eq!(snapshot["display"]["lines"][selected_row], "  S1 Browse >");
     runner.make_deferred_work_due_now();
@@ -123,9 +131,13 @@ pub(crate) fn sample_browser_shows_favourite_toggle_and_updates_runtime_config()
         }],
     });
     runner.rebuild_menu();
-    runner
-        .menu
-        .open_labels(&["Shape", "I1: Sampler direct", "Sampler", "S1 Browse"]);
+    runner.menu.open_labels(&[
+        "Shape",
+        "I1: Sampler direct",
+        "Sampler",
+        "Edit",
+        "S1 Browse",
+    ]);
     runner.menu.select_label("Set Favorite");
 
     let snapshot = runner.menu.snapshot();
@@ -159,9 +171,13 @@ pub(crate) fn sample_browser_shows_favourite_toggle_and_updates_runtime_config()
     loaded.apply_config_payload(payload).unwrap();
     assert_eq!(loaded.sample_favourite_dirs, vec![String::from("Samples")]);
 
-    loaded
-        .menu
-        .open_labels(&["Shape", "I1: Sampler direct", "Sampler", "S1 Browse"]);
+    loaded.menu.open_labels(&[
+        "Shape",
+        "I1: Sampler direct",
+        "Sampler",
+        "Edit",
+        "S1 Browse",
+    ]);
     loaded.menu.select_label("Remove Favorite");
     let snapshot = loaded.menu.snapshot();
     let selected_row = snapshot.selected_row.expect("selected row");
@@ -193,9 +209,13 @@ pub(crate) fn sample_browser_shows_non_deletable_builtin_favourites() {
         entries: vec![],
     });
     runner.rebuild_menu();
-    runner
-        .menu
-        .open_labels(&["Shape", "I1: Sampler direct", "Sampler", "S1 Browse"]);
+    runner.menu.open_labels(&[
+        "Shape",
+        "I1: Sampler direct",
+        "Sampler",
+        "Edit",
+        "S1 Browse",
+    ]);
 
     let snapshot = runner.menu.snapshot();
     assert!(snapshot.lines.contains(&" ![★ Samples]".into()));

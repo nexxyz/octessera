@@ -56,8 +56,8 @@ The pre-push hook runs it too. The recipe lives in
 1. `Shape > I1`: `Type Synth`; `Synth > Filter`, turn `Cutoff`
    up by 10; `Mixer > Route B1`.
 2. `I2`: `Type Sampler`, then `Sampler`. For each sample, turn `Sample Slot`,
-   open `Browse`, answer the sample-list request with one file, pick it, choose
-   `Assign`, and press a whole grid row:
+   open `Edit > Browse`, answer the sample-list request with one file, pick it,
+   go back, choose `Assign`, and press a whole grid row:
    - `Kick2.wav` on row 0;
    - `distkit-clap.wav` on row 1;
    - `165028__rodrigo-the-mad__mini-909ish-open-hat.wav` on row 2.

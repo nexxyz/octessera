@@ -151,7 +151,7 @@ and a little play triangle sits on its row for as long as the preview is
 actually sounding. Handy for whisper-quiet files or ones with a slow fade-in,
 where your ears alone might swear nothing happened.
 Long names clip or scroll rather than run into other text. The sampler's
-`S1: kick.wav >` row opens the browser right in that file's folder, with a
+`Edit > S1: kick.wav >` row opens the browser right in that file's folder, with a
 little `▸` pointing at the file you have loaded.
 
 ## Status on the OLED

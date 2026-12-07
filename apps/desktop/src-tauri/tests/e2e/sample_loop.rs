@@ -65,6 +65,7 @@ fn play(loop_mode: &str) -> Take {
     take.set_value("Note Mode", "instruments.1.noteBehavior", "hold");
     take.enter("Sampler");
     take.set_value("Sample Slot", "instruments.1.sample.selectedSlot", "2");
+    take.enter("Edit");
     assert_eq!(
         take.runner()
             .test_menu_value("instruments.1.sample.slots.1.loop")

@@ -227,7 +227,7 @@ fn sample_browser_steps_update_only_the_browser_rows() {
     assert!(runner
         .menu
         .current_group_path()
-        .ends_with("> Sampler > S1 Browse"));
+        .ends_with("> Sampler > Edit > S1 Browse"));
 
     send_sample_list(
         &mut runner,

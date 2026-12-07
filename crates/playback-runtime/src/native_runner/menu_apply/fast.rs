@@ -140,6 +140,41 @@ impl NativeRunner {
         self.with_menu_config(|menu, config| menu.show_instrument_rows(config, index));
         self.menu.keep_focus_on_key(key);
     }
+
+    /// Rebuilds a Sampler whose Sample Slot changed. A focus on a row of the old slot's Edit
+    /// group moves to the same row of the new slot, or to its Loop or Start row when that one
+    /// is hidden there.
+    pub(super) fn show_sampler_rows_for_slot(&mut self, index: usize, key: &str) {
+        let slots = format!("instruments.{index}.sample.slots.");
+        let slot = self.instruments[index].selected_sample_slot;
+        let focus = self.menu.current_key().unwrap_or_default();
+        let row = if focus.starts_with(&format!("sample.loaded:{index}:")) {
+            let path = self.instruments[index].sample_paths[slot].as_deref();
+            format!("sample.loaded:{index}:{slot}:{}", path.unwrap_or("(empty)"))
+        } else if focus.starts_with(&format!("sample.choose:{index}:")) {
+            format!("sample.choose:{index}:{slot}")
+        } else if let Some((_, field)) = focus
+            .strip_prefix(&slots)
+            .and_then(|rest| rest.split_once('.'))
+        {
+            format!("{slots}{slot}.{field}")
+        } else {
+            self.show_instrument_rows_around_key(index, key);
+            return;
+        };
+        let editing = self.menu.state.editing;
+        self.with_menu_config(|menu, config| menu.show_instrument_rows(config, index));
+        for (row, keeps_editing) in [
+            (row, editing),
+            (format!("{slots}{slot}.loop"), false),
+            (format!("{slots}{slot}.startPct"), false),
+        ] {
+            if self.menu.focus_item_key(&row) {
+                self.menu.state.editing = keeps_editing;
+                return;
+            }
+        }
+    }
 }
 
 fn menu_key_profile_enabled() -> bool {

@@ -306,7 +306,7 @@ fn manual_bindings_show_their_owner_and_page_in_the_manual_bank() {
 fn compact_paths_name_the_owner_and_the_page_that_holds_the_row() {
     let (runner, _) = aux_runner(Instant::now());
     for (key, path) in [
-        ("instruments.1.sample.slots.2.startPct", "I2/Sampler"),
+        ("instruments.1.sample.slots.2.startPct", "I2/Edit"),
         ("instruments.5.drum.voices.0.tuneSemis", "I6/Edit"),
         ("mixer.buses.0.panPos", "B1"),
         (

@@ -192,21 +192,13 @@ fn sampler_kit_precedes_unchanged_sample_rows_with_or_without_velocity_levels() 
         cfg.instruments = &instruments;
         let menu = NativeMenuModel::new(cfg);
         let sampler = &menu.root.children[2].children[0].children[3];
-        let labels = sampler
-            .children
-            .iter()
-            .map(|item| item.label.as_str())
-            .collect::<Vec<_>>();
-        let mut expected = vec![
-            "Kit",
-            "Sample Slot",
-            "S1: (empty)",
-            "S1 Browse",
-            "Start",
-            "Loop",
-            "Tile Tune",
-            "Tile Fine",
-        ];
+        let labels = |item: &NativeMenuItem| {
+            item.children
+                .iter()
+                .map(|item| item.label.clone())
+                .collect::<Vec<_>>()
+        };
+        let mut expected = vec!["Kit", "Sample Slot", "Edit", "Tile Tune", "Tile Fine"];
         if enabled {
             expected.push("Tile Level");
         }
@@ -215,20 +207,27 @@ fn sampler_kit_precedes_unchanged_sample_rows_with_or_without_velocity_levels() 
             "Tune",
             "Follow Transp.",
             "Follow Pitch",
-            "Gain",
-            "Base Vel",
-            "Vel Levels",
+            "Filter",
+            "Level",
+            "Amp Env",
+            "Filter Env",
         ]);
+        assert_eq!(labels(sampler), expected);
+        assert_eq!(
+            labels(&sampler.children[2]),
+            ["S1: (empty)", "S1 Browse", "Start", "Loop"]
+        );
+        let mut level = vec!["Gain", "Vel Sens", "Base Vel", "Vel Levels"];
         if enabled {
-            expected.push("Vel Levels");
+            level.push("Vel Levels");
         }
-        expected.extend(["Filter", "Vel Sens", "Amp Env", "Filter Env"]);
-        assert_eq!(labels, expected);
+        let level_row = expected.iter().position(|label| *label == "Level").unwrap();
+        assert_eq!(labels(&sampler.children[level_row]), level);
     }
 }
 
 #[test]
-fn drum_level_is_selected_after_twelve_body_rows_without_losing_scroll() {
+fn drum_level_is_selected_after_eleven_body_rows_without_losing_scroll() {
     let instruments = [instrument(InstrumentType::Drum)];
     let mut cfg = config();
     cfg.instruments = &instruments;
@@ -236,18 +235,20 @@ fn drum_level_is_selected_after_twelve_body_rows_without_losing_scroll() {
     assert!(menu.focus_item_key("instruments.0.type"));
     assert!(menu.focus_current_group_label("Drum"));
     assert_eq!(menu.press(), Some(NativeMenuPressResult::EnteredGroup));
-    assert_eq!(menu.snapshot().scroll.as_ref().unwrap().total_rows, 13);
-    menu.turn(12);
+    assert_eq!(menu.snapshot().scroll.as_ref().unwrap().total_rows, 12);
+    menu.turn(11);
     let snapshot = menu.snapshot();
     assert_eq!(menu.current_item().label, "Level");
     assert_eq!(snapshot.lines.len(), 8);
     assert!(snapshot.lines[snapshot.selected_row.unwrap()].starts_with("  Level"));
     assert!(snapshot.scroll.as_ref().unwrap().scroll_offset > 0);
-    assert_eq!(snapshot.scroll.as_ref().unwrap().total_rows, 13);
+    assert_eq!(snapshot.scroll.as_ref().unwrap().total_rows, 12);
     assert_eq!(menu.press(), Some(NativeMenuPressResult::EnteredGroup));
-    assert!(menu
-        .snapshot()
-        .lines
-        .iter()
-        .any(|line| line.contains("Gain")));
+    assert_eq!(
+        menu.current_siblings()
+            .iter()
+            .map(|row| row.label.as_str())
+            .collect::<Vec<_>>(),
+        ["Gain", "Vel Sens", "Vel Levels"]
+    );
 }

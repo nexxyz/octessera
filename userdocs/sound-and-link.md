@@ -469,7 +469,7 @@ point at them.
 | `FM` | A sine carrier and modulator: bells, keys, glassy tones | **Tone** > Ratio and Index, then **Index Env** > Decay |
 | `Plucked` | A modelled ringing string | **String** > Decay, Brightness and Pick Pos |
 | `Drum` | An eight-voice kit; tiles are stamped with voices | pick a **Kit**, set the **Tile** rows, then **Assign** |
-| `sampler` | Eight WAV slots; tiles are stamped with samples | **Browse** for a sample, set the **Tile** rows, then **Assign** |
+| `sampler` | Eight WAV slots; tiles are stamped with samples | pick a **Sample Slot**, **Edit** > Browse for a sample, set the **Tile** rows, then **Assign** |
 | `MIDI Inst.` | Sends notes to external gear instead of making sound | **MIDI Inst.** > Enabled, then Channel and Velocity |
 | `MIDI Drum` | Turns stamped tiles into MIDI drum notes for external gear | **MIDI Drum** > Enabled, set **Note** and **Tile Vel**, then **Assign** |
 
@@ -497,22 +497,22 @@ point at them.
   short decay and low sustain to chop a loop into stabs. Its Filter Env only
   moves the filter once **Env Amount** is off zero.
 - **Start and loops.** Each sample slot has its own **Start**, **Loop**,
-  **Loop Start** and **Loop End**, all in percent of the sample, right under
-  the slot's Browse row, plus **Loop Fade** for forward loops. **Start** skips
-  the front of a sample (a sleepy attack, a breath of silence) in either Note
-  Mode. **Loop** only wakes up in `hold`: `forward` keeps running round from
-  Loop Start to Loop End, and `ping-pong` bounces back and forth between them,
-  for as long as the note is held. Let go and the Amp Env release fades it
-  out. A forward loop's end blends into its own start over **Loop Fade**
-  (10 ms out of the box), so even a careless loop point won't click, though a
-  loop that sits on a steady part of the sound will be the smoothest (the
-  blend is a straight line, so a noisy or reverby tail can dip slightly in the
-  middle of a long fade, a soft pulse you may or may not like). The blend
-  eats into the loop, so each pass is that much shorter; for a bar loop that
-  must last exactly the loop, set Loop Fade to 0 and pick clean loop points.
-  Tiny loops under 20 ms (a grain, a single cycle) never fade, and a fade
-  never takes more than half the loop. In `oneshot` the sample just plays
-  once, loop or no loop.
+  **Loop Start** and **Loop End**, all in percent of the sample, in **Edit**
+  right under the slot's Browse row, plus **Loop Fade** for forward loops.
+  **Start** skips the front of a sample (a sleepy attack, a breath of
+  silence) in either Note Mode. **Loop** only wakes up in `hold`: `forward`
+  keeps running round from Loop Start to Loop End, and `ping-pong` bounces
+  back and forth between them, for as long as the note is held. Let go and
+  the Amp Env release fades it out. A forward loop's end blends into its own
+  start over **Loop Fade** (10 ms out of the box), so even a careless loop
+  point won't click, though a loop that sits on a steady part of the sound
+  will be the smoothest (the blend is a straight line, so a noisy or reverby
+  tail can dip slightly in the middle of a long fade, a soft pulse you may or
+  may not like). The blend eats into the loop, so each pass is that much
+  shorter; for a bar loop that must last exactly the loop, set Loop Fade to 0
+  and pick clean loop points. Tiny loops under 20 ms (a grain, a single
+  cycle) never fade, and a fade never takes more than half the loop. In
+  `oneshot` the sample just plays once, loop or no loop.
 - **MIDI.** A `MIDI Inst.` or `MIDI Drum` slot sends nothing until its
   **Enabled** is on (and `System > MIDI > MIDI Active` is on). MIDI never
   passes through the internal effects. Two slots on one channel share the
@@ -612,9 +612,10 @@ Drum and Sampler tiles play what's stamped onto them, not Link's pitch.
 
 Want a chromatic row? Stamp each tile with the next Tile Tune. Want a ghost
 note? Stamp it Low. On a Sampler, **Tile Level** only appears once
-**Vel Levels** is on. High, Medium and Low tiles play at the Vel Levels
-velocities; Base tiles play at the normal velocity. To change a tile, stamp it
-again. Pressing a tile that already matches exactly clears it.
+**Level** > **Vel Levels** is on. High, Medium and Low tiles play at the Vel
+Levels velocities (they live in **Level** on Drum and Sampler alike); Base
+tiles play at the normal velocity. To change a tile, stamp it again. Pressing
+a tile that already matches exactly clears it.
 
 Everything else (Tune, Gain, Filter, the Vel Levels values) stays slot-wide,
 and anything you modulate there still reaches every stamped tile. Loading a

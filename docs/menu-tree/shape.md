@@ -47,21 +47,24 @@ Shape
 │   │   ├── Tile Level: [Base | High | Medium | Low]      ← stamp value
 │   │   ├── Assign (action)                      ← stamps voice + Tile values onto grid tiles
 │   │   ├── Preview (action)                     ← selected voice at its own Tune, no tile offset
-│   │   ├── Vel Levels (group)                   ← High 120, Medium 85, Low 45: [1..127]
 │   │   ├── Follow Transp.: [on | off]           ← default off
 │   │   ├── Follow Pitch: [on | off]             ← default off
 │   │   ├── Filter (group)                       ← Type, Cutoff, Res, Env Amount, Key Tracking
-│   │   └── Level (group)                        ← Gain, Vel Sens
+│   │   └── Level (group)
+│   │       ├── Gain: [0..100] %                 ← kit-wide; default 80
+│   │       ├── Vel Sens: [0..100]
+│   │       └── Vel Levels (group)               ← High 120, Medium 85, Low 45: [1..127]
 │   ├── Sampler (group)                          ← type sampler
 │   │   ├── Kit (group)                          ← SDB Kit | Synth Kit | Dist Kit
 │   │   ├── Sample Slot: [1 | 2 | 3 | 4 | 5 | 6 | 7 | 8]
-│   │   ├── S<n>: <loaded sample> (picker)       ← opens the browser in its folder; `(empty)` when unset
-│   │   ├── S<n> Browse (group)                  ← browses the sample tree (WAV only)
-│   │   ├── Start: [0..99] %                     ← selected slot; default 0
-│   │   ├── Loop: [off | forward | pingpong]     ← selected slot; default off; pingpong shows as ping-pong; loops only in Note Mode hold
-│   │   ├── Loop Start: [0..99] %                ← selected slot; default 0; only while Loop is not off
-│   │   ├── Loop End: [1..100] %                 ← selected slot; default 100; only while Loop is not off
-│   │   ├── Loop Fade: [0..100] ms               ← selected slot; default 10; only while Loop is forward
+│   │   ├── Edit (group)                         ← the selected sample slot
+│   │   │   ├── S<n>: <loaded sample> (picker)   ← opens the browser in its folder; `(empty)` when unset
+│   │   │   ├── S<n> Browse (group)              ← browses the sample tree (WAV only)
+│   │   │   ├── Start: [0..99] %                 ← default 0
+│   │   │   ├── Loop: [off | forward | pingpong] ← default off; pingpong shows as ping-pong; loops only in Note Mode hold
+│   │   │   ├── Loop Start: [0..99] %            ← default 0; only while Loop is not off
+│   │   │   ├── Loop End: [1..100] %             ← default 100; only while Loop is not off
+│   │   │   └── Loop Fade: [0..100] ms           ← default 10; only while Loop is forward
 │   │   ├── Tile Tune: [-24..24] st              ← stamp value
 │   │   ├── Tile Fine: [-100..100] cents         ← stamp value
 │   │   ├── Tile Level: [Base | High | Medium | Low]      ← stamp value; only while Vel Levels is on
@@ -69,12 +72,13 @@ Shape
 │   │   ├── Tune: [-24..24] st                   ← slot-wide
 │   │   ├── Follow Transp.: [on | off]           ← default off
 │   │   ├── Follow Pitch: [on | off]             ← default off
-│   │   ├── Gain: [0..300] %                     ← default 100 (a synth's level); 286 plays a sample as recorded
-│   │   ├── Base Vel: [1..127]                   ← used by Base-level tiles
-│   │   ├── Vel Levels: [on | off]
-│   │   ├── Vel Levels (group)                   ← High / Medium / Low [1..127]; only while Vel Levels is on
 │   │   ├── Filter (group)                       ← Type, Cutoff, Res, Env Amount, Key Tracking
-│   │   ├── Vel Sens: [0..100]
+│   │   ├── Level (group)
+│   │   │   ├── Gain: [0..300] %                 ← default 100 (a synth's level); 286 plays a sample as recorded
+│   │   │   ├── Vel Sens: [0..100]
+│   │   │   ├── Base Vel: [1..127]               ← used by Base-level tiles
+│   │   │   ├── Vel Levels: [on | off]
+│   │   │   └── Vel Levels (group)               ← High / Medium / Low [1..127]; only while Vel Levels is on
 │   │   ├── Amp Env (group)                      ← default A 0 / D 0 / S 100 / R 5 ms
 │   │   └── Filter Env (group)                   ← moves Cutoff by Env Amount
 │   ├── MIDI Inst. (group)                       ← type midi
@@ -203,7 +207,7 @@ Shape
 
 ### Drum
 
-- Eight one-shot voices and no assigned tiles to start with. The thirteen Drum rows scroll in the
+- Eight one-shot voices and no assigned tiles to start with. The twelve Drum rows scroll in the
   eight-row OLED body down to Level without covering the footer.
 - A `Kit` load changes the eight voices' settings (Tune, Decay, Tone, Attack, Sweep, Noise, Level),
   never their Sound, the slot Filter or Gain, or the stamped tiles.
@@ -220,17 +224,19 @@ Shape
   even with a positive Sweep Pitch. Noise blends noise against the pitched tone. Level attenuates
   the selected voice, not the kit-wide Gain.
 - Filter and Level are Drum's own values on Synth's control scales (default Gain 80%, Vel Sens
-  100%). There is no Amp Env or Filter Env page.
+  100%). Level also holds the Vel Levels that High, Medium and Low tiles play. There is no Amp
+  Env or Filter Env page.
 - Preview plays the selected voice at its own Tune with no tile offset, from the Main encoder,
   without Space or the sample browser.
 
 ### Sampler
 
-- Row order: Kit, Sample Slot, the loaded sample, Browse, Start, Loop, Loop Start and Loop End (only
-  while Loop is not off), Loop Fade (only while Loop is forward), Tile Tune, Tile Fine, Tile Level
-  (only while Vel Levels is on), Assign, Tune, Follow Transp., Follow Pitch, Note Off, Gain, Base
-  Vel, the Vel Levels switch, the Vel Levels group (only while on), Filter, Vel Sens, Amp Env,
-  Filter Env.
+- Row order: Kit, Sample Slot, Edit, Tile Tune, Tile Fine, Tile Level (only while Vel Levels is
+  on), Assign, Tune, Follow Transp., Follow Pitch, Filter, Level, Amp Env, Filter Env.
+- As Drum picks a Voice and edits it, Sample Slot picks a slot and Edit holds that slot's loaded
+  sample, Browse, Start, Loop, Loop Start and Loop End (only while Loop is not off) and Loop Fade
+  (only while Loop is forward). Level holds Gain, Vel Sens, Base Vel, the Vel Levels switch and the
+  Vel Levels group (only while on).
 - SDB Kit, Synth Kit, and Dist Kit replace the slot's eight sample paths, reset each sample
   slot's Start and Loop rows to their defaults, and set Gain to 286%. Tile assignments and levels,
   the selected Sample Slot, and the other sample settings stay.

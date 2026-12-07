@@ -9,9 +9,8 @@ use super::{
     InstrumentMenuConfig, NativeMenuAction, NativeMenuItem,
 };
 use crate::native_menu::{
-    sample_display_name, NativeMenuPick, NativeMenuValue, NativeSampleAvailability,
-    NativeSamplePlayback, SAMPLER_KITS, SAMPLE_LOOP_FADE_MAX_MS, SAMPLE_LOOP_MODES,
-    SAMPLE_START_MAX_PCT,
+    sample_display_name, NativeMenuPick, NativeMenuValue, NativeSampleAvailability, SAMPLER_KITS,
+    SAMPLE_LOOP_FADE_MAX_MS, SAMPLE_LOOP_MODES, SAMPLE_START_MAX_PCT,
 };
 use crate::native_menu::{FactoryLoadKind, PlatformAction};
 use crate::native_runner::voice_param_rows::{SAMPLE_GAIN_ROW, SAMPLE_TUNE_ROW};
@@ -35,29 +34,8 @@ pub(super) fn sampler_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> 
             vec!["1", "2", "3", "4", "5", "6", "7", "8"],
             sample_slot,
         ),
-        loaded_sample_item(
-            config.index,
-            sample_slot,
-            &config.slot.sample_paths,
-            config.sample_availability,
-        ),
-        sample_browser_group(
-            config.index,
-            sample_slot,
-            config
-                .slot
-                .sample_paths
-                .get(sample_slot)
-                .and_then(Option::as_deref),
-            config.sample_browser,
-            config.sample_favourite_dirs,
-            config.sample_builtin_favourite_dirs,
-        ),
+        sample_edit_group(config, prefix, sample_slot),
     ];
-    children.extend(sample_playback_items(
-        &format!("{prefix}.sample.slots.{sample_slot}"),
-        config.slot.sample_playback[config.slot.selected_sample_slot],
-    ));
     children.extend(tile_stamp_items(
         config,
         prefix,
@@ -87,35 +65,7 @@ pub(super) fn sampler_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> 
             format!("{prefix}.sample.followPitch"),
             config.slot.sample_follow_pitch,
         ),
-        shaping_item(
-            &voice_key,
-            &SAMPLE_GAIN_ROW,
-            i32::from(config.slot.sample_gain_pct),
-        ),
-        number_item(
-            "Base Vel",
-            format!("{prefix}.sample.baseVelocity"),
-            i32::from(config.slot.sample_base_velocity),
-            1,
-            127,
-            1,
-        ),
-        bool_item(
-            "Vel Levels",
-            format!("{prefix}.sample.velocityLevelsEnabled"),
-            config.slot.sample_velocity_levels_enabled,
-        ),
     ]);
-    if config.slot.sample_velocity_levels_enabled {
-        children.push(velocity_levels_group(
-            &format!("{prefix}.sample.velocityLevels"),
-            [
-                config.slot.sample_velocity_high,
-                config.slot.sample_velocity_medium,
-                config.slot.sample_velocity_low,
-            ],
-        ));
-    }
     let filter = &config.slot.sample_filter;
     let env_rows = |rows: &'static [ShapingRow], env| {
         rows.iter()
@@ -127,11 +77,7 @@ pub(super) fn sampler_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> 
             config_string(filter, &["type"], "lowpass"),
             |row| config_row_value(filter, row, &row.path[1..]),
         ),
-        shaping_item(
-            &voice_key,
-            &VEL_SENS_ROW,
-            i32::from(config.slot.sample_amp_velocity_sensitivity_pct),
-        ),
+        sample_level_group(config, prefix, &voice_key),
         shaping_group(
             "Amp Env",
             &voice_key,
@@ -146,10 +92,34 @@ pub(super) fn sampler_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> 
     group("Sampler", children)
 }
 
-/// The selected slot's Start and Loop rows; Loop Start and Loop End show while it loops, Loop
-/// Fade while it loops forward.
-fn sample_playback_items(slot_key: &str, playback: NativeSamplePlayback) -> Vec<NativeMenuItem> {
+/// The selected slot's Edit group: its sample, Browse, Start and Loop rows; Loop Start and Loop
+/// End show while it loops, Loop Fade while it loops forward.
+fn sample_edit_group(
+    config: &InstrumentMenuConfig<'_>,
+    prefix: &str,
+    sample_slot: usize,
+) -> NativeMenuItem {
+    let slot_key = format!("{prefix}.sample.slots.{sample_slot}");
+    let playback = config.slot.sample_playback[sample_slot];
     let mut items = vec![
+        loaded_sample_item(
+            config.index,
+            sample_slot,
+            &config.slot.sample_paths,
+            config.sample_availability,
+        ),
+        sample_browser_group(
+            config.index,
+            sample_slot,
+            config
+                .slot
+                .sample_paths
+                .get(sample_slot)
+                .and_then(Option::as_deref),
+            config.sample_browser,
+            config.sample_favourite_dirs,
+            config.sample_builtin_favourite_dirs,
+        ),
         number_item(
             "Start",
             format!("{slot_key}.startPct"),
@@ -195,7 +165,51 @@ fn sample_playback_items(slot_key: &str, playback: NativeSamplePlayback) -> Vec<
             1,
         ));
     }
-    items
+    group("Edit", items)
+}
+
+/// Gain, Vel Sens, Base Vel and the velocity levels Tile Level stamps.
+fn sample_level_group(
+    config: &InstrumentMenuConfig<'_>,
+    prefix: &str,
+    voice_key: &str,
+) -> NativeMenuItem {
+    let mut items = vec![
+        shaping_item(
+            voice_key,
+            &SAMPLE_GAIN_ROW,
+            i32::from(config.slot.sample_gain_pct),
+        ),
+        shaping_item(
+            voice_key,
+            &VEL_SENS_ROW,
+            i32::from(config.slot.sample_amp_velocity_sensitivity_pct),
+        ),
+        number_item(
+            "Base Vel",
+            format!("{prefix}.sample.baseVelocity"),
+            i32::from(config.slot.sample_base_velocity),
+            1,
+            127,
+            1,
+        ),
+        bool_item(
+            "Vel Levels",
+            format!("{prefix}.sample.velocityLevelsEnabled"),
+            config.slot.sample_velocity_levels_enabled,
+        ),
+    ];
+    if config.slot.sample_velocity_levels_enabled {
+        items.push(velocity_levels_group(
+            &format!("{prefix}.sample.velocityLevels"),
+            [
+                config.slot.sample_velocity_high,
+                config.slot.sample_velocity_medium,
+                config.slot.sample_velocity_low,
+            ],
+        ));
+    }
+    group("Level", items)
 }
 
 /// The High, Medium and Low velocities stamp levels play, under `key`: a Sampler's or a Link

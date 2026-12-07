@@ -51,7 +51,8 @@ pub(super) fn drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nat
         ),
     ];
     children.extend(tile_stamp_items(config, prefix, true));
-    let [filter, level] = json_filter_and_level_groups(&format!("{prefix}.drum"), drum);
+    let [filter, mut level] = json_filter_and_level_groups(&format!("{prefix}.drum"), drum);
+    level.children.push(velocity_levels_group(drum, prefix));
     children.extend([
         action_item(
             "Assign",
@@ -69,7 +70,6 @@ pub(super) fn drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nat
                 voice: selected_voice,
             }),
         ),
-        velocity_levels_group(drum, prefix),
         bool_item(
             "Follow Transp.",
             format!("{prefix}.drum.followTranspose"),

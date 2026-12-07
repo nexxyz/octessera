@@ -6,6 +6,7 @@ use realtime_engine::synth::{
 };
 
 const SAMPLER: [&str; 3] = ["Shape", "I1: Sampler direct", "Sampler"];
+const SAMPLE_EDIT: [&str; 4] = ["Shape", "I1: Sampler direct", "Sampler", "Edit"];
 
 fn sampler_runner(note_behavior: &str) -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
@@ -14,7 +15,7 @@ fn sampler_runner(note_behavior: &str) -> NativeRunner {
     runner.instruments[0].note_behavior = NoteBehavior::from_wire_name(note_behavior).unwrap();
     runner.instruments[0].sample_paths[0] = Some("samples/loop.wav".into());
     runner.rebuild_menu();
-    runner.menu.open_labels(&SAMPLER);
+    runner.menu.open_labels(&SAMPLE_EDIT);
     runner
 }
 
@@ -70,7 +71,9 @@ fn device_input_sets_start_and_loop_rows_for_the_selected_slot() {
         })
     );
 
+    runner.menu.open_labels(&SAMPLER);
     edit_row(&mut runner, "Sample Slot", 1);
+    runner.menu.open_labels(&SAMPLE_EDIT);
     assert!(!runner
         .test_menu_sibling_labels()
         .contains(&"Loop Start".to_string()));
@@ -81,6 +84,49 @@ fn device_input_sets_start_and_loop_rows_for_the_selected_slot() {
     assert_eq!(
         runner.instrument_audio_config(0).unwrap()["sample"]["slots"][1]["loop"],
         "pingpong"
+    );
+}
+
+#[test]
+fn an_aux_slot_turn_inside_edit_stays_on_the_row_of_the_new_slot() {
+    let mut runner = sampler_runner("hold");
+    edit_row(&mut runner, "Loop", 1);
+    runner.menu.open_labels(&SAMPLER);
+    runner.menu.select_label("Sample Slot");
+    for event in [
+        json!({ "type": "button_fn", "pressed": true }),
+        json!({ "type": "encoder_press", "id": "aux1" }),
+        json!({ "type": "button_fn", "pressed": false }),
+    ] {
+        let _ = device_input(&mut runner, event);
+    }
+    runner.menu.open_labels(&SAMPLE_EDIT);
+    let aux_turn = json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 });
+    for (row, slot, focus) in [
+        ("Start", 1, "instruments.0.sample.slots.1.startPct"),
+        ("Loop", 2, "instruments.0.sample.slots.2.loop"),
+        ("S3: (empty)", 3, "sample.loaded:0:3:(empty)"),
+        ("S4 Browse", 4, "sample.choose:0:4"),
+    ] {
+        runner.menu.select_label(row);
+        let _ = device_input(&mut runner, aux_turn.clone());
+        assert_eq!(runner.instruments[0].selected_sample_slot, slot);
+        assert!(runner
+            .menu
+            .current_group_path()
+            .ends_with("> Sampler > Edit"));
+        assert_eq!(runner.menu.current_key(), Some(focus));
+    }
+    runner.menu.open_labels(&SAMPLER);
+    edit_row(&mut runner, "Sample Slot", -4);
+    runner.menu.open_labels(&SAMPLE_EDIT);
+    runner.menu.select_label("Loop Start");
+    let _ = device_input(&mut runner, aux_turn);
+    assert_eq!(runner.instruments[0].selected_sample_slot, 1);
+    assert_eq!(
+        runner.menu.current_key(),
+        Some("instruments.0.sample.slots.1.loop"),
+        "Loop Start is hidden in a slot that does not loop"
     );
 }
 

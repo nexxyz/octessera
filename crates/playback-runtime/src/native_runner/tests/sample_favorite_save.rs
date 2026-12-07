@@ -65,9 +65,13 @@ fn sample_favorites_save_system_when_set_and_removed() {
         }],
     });
     runner.rebuild_menu();
-    runner
-        .menu
-        .open_labels(&["Shape", "I1: Sampler direct", "Sampler", "S1 Browse"]);
+    runner.menu.open_labels(&[
+        "Shape",
+        "I1: Sampler direct",
+        "Sampler",
+        "Edit",
+        "S1 Browse",
+    ]);
     runner.menu.select_label("Set Favorite");
 
     let set = device_input(

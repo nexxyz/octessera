@@ -54,7 +54,6 @@ fn drum_type_hides_note_mode_and_lists_drum_rows() {
             "Tile Level",
             "Assign",
             "Preview",
-            "Vel Levels",
             "Follow Transp.",
             "Follow Pitch",
             "Filter",

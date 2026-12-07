@@ -94,7 +94,7 @@ pub(crate) const FILTER_ROWS: [ShapingRow; 4] = [
     ),
 ];
 
-/// The Sampler shows Vel Sens on its own; its Gain row has a wider range.
+/// The Sampler's Level shows Vel Sens next to its own Gain row, which has a wider range.
 pub(crate) const VEL_SENS_ROW: ShapingRow = row(
     &["amp", "velocitySensitivityPct"],
     "Vel Sens",

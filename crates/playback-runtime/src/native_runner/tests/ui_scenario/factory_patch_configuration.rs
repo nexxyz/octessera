@@ -265,6 +265,7 @@ fn pick_sample_and_assign_rows(
     {
         let mut menu = VisibleMenuDriver::new(device);
         menu.edit_number_by("Sample Slot", slot_number as i32 - 1);
+        menu.open_group("Edit");
         menu.open_group("Browse");
     }
     device.respond_to_latest_sample_list_request(vec![SampleEntry {
@@ -276,6 +277,7 @@ fn pick_sample_and_assign_rows(
         let mut menu = VisibleMenuDriver::new(device);
         let visible_name = &file_name[..file_name.len().min(14)];
         menu.activate_action(visible_name);
+        menu.back();
         menu.activate_action("Assign");
     }
     for x in 0..8 {

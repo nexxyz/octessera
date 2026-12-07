@@ -253,7 +253,7 @@ pub(crate) fn sampler_extended_params_edit_into_config_payload() {
 
     runner
         .menu
-        .open_labels(&["Shape", "I1: Sampler direct", "Sampler"]);
+        .open_labels(&["Shape", "I1: Sampler direct", "Sampler", "Level"]);
     runner.menu.select_label("Base Vel");
     runner.menu.state.editing = true;
     runner.menu.turn(-20);
@@ -263,9 +263,13 @@ pub(crate) fn sampler_extended_params_edit_into_config_payload() {
     runner.menu.turn(1);
     runner.apply_current_menu_edit().unwrap();
 
-    runner
-        .menu
-        .open_labels(&["Shape", "I1: Sampler direct", "Sampler", "Vel Levels"]);
+    runner.menu.open_labels(&[
+        "Shape",
+        "I1: Sampler direct",
+        "Sampler",
+        "Level",
+        "Vel Levels",
+    ]);
     runner.menu.select_label("High");
     runner.menu.state.editing = true;
     runner.menu.turn(-10);
@@ -284,7 +288,7 @@ pub(crate) fn sampler_extended_params_edit_into_config_payload() {
 
     runner
         .menu
-        .open_labels(&["Shape", "I1: Sampler direct", "Sampler"]);
+        .open_labels(&["Shape", "I1: Sampler direct", "Sampler", "Level"]);
     runner.menu.select_label("Vel Sens");
     runner.menu.state.editing = true;
     runner.menu.turn(-25);

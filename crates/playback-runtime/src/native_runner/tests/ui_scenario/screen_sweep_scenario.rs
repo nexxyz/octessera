@@ -127,7 +127,7 @@ impl Sweep {
             self.set_enum("Type", kind);
             self.back();
         }
-        self.open_path(&["Shape", "I8", "Sampler"]);
+        self.open_path(&["Shape", "I8", "Sampler", "Edit"]);
         self.set_enum("Loop", "pingpong");
         for (layer, behavior) in [
             ("L5", "fractal_explorer"),

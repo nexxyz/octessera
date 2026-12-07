@@ -118,10 +118,9 @@ impl NativeRunner {
     pub(super) fn fast_full_instrument_sample_key(&mut self, index: usize, key: &str) -> bool {
         let changed = self.apply_sampler_menu_key(index, key);
         if changed {
-            if key.ends_with(".selectedSlot")
-                || key.ends_with(".velocityLevelsEnabled")
-                || key.ends_with(".loop")
-            {
+            if key.ends_with(".selectedSlot") {
+                self.show_sampler_rows_for_slot(index, key);
+            } else if key.ends_with(".velocityLevelsEnabled") || key.ends_with(".loop") {
                 self.show_instrument_rows_around_key(index, key);
             }
             if !self.rebase_and_recompose_modulation_key(key) {
