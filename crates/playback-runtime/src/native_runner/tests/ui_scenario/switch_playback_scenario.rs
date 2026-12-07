@@ -55,8 +55,7 @@ fn run_instrument_switch() {
     let command_start = device.output().audio_commands.len();
     let panic_start = device.output().midi_panic_count;
 
-    let displayed_type =
-        turn_visible_enum_once(&mut device, &["Shape", "Instruments", "I1:"], "Type");
+    let displayed_type = turn_visible_enum_once(&mut device, &["Shape", "I1:"], "Type");
 
     assert_eq!(
         displayed_type, "sampler",

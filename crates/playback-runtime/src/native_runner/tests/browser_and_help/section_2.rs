@@ -4,7 +4,7 @@ use super::*;
 pub(crate) fn fn_shift_enter_opens_contextual_help_and_enter_closes_it() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.menu.open_labels(&["Shape"]);
-    runner.menu.select_label("Instruments");
+    runner.menu.state.cursor = 0;
 
     let _ = device_input(
         &mut runner,
@@ -23,7 +23,7 @@ pub(crate) fn fn_shift_enter_opens_contextual_help_and_enter_closes_it() {
         json!({ "type": "encoder_press", "id": "main" }),
     );
     let snapshot = snapshot_from(&opened);
-    assert_eq!(snapshot["display"]["title"], "Help: Instruments");
+    assert_eq!(snapshot["display"]["title"], "Help: Instrument Slot");
     let help_lines = snapshot["display"]["lines"].as_array().unwrap();
     assert!(help_lines
         .iter()
@@ -58,7 +58,7 @@ pub(crate) fn instrument_pan_menu_edit_moves_monotonically_from_current_value() 
     runner.rebuild_menu();
     runner
         .menu
-        .open_labels(&["Shape", "Instruments", "I1: Synth direct", "Mixer"]);
+        .open_labels(&["Shape", "I1: Synth direct", "Mixer"]);
     runner.menu.select_label("Pan Pos");
     runner.menu.state.editing = true;
 

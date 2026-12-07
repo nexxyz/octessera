@@ -341,7 +341,7 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   selections for use after USB MIDI is turned off. USB MIDI applies live: turning it on or off
   rebuilds the USB gadget, and the gadget MIDI port connects as soon as it appears.
 - General MIDI enable, ports, clock, and sync stay under `System > MIDI`. Incoming Control Changes
-  drive `Link > MIDI CC In` ([link.md](link.md#midi-cc-in)) and incoming notes drive `Notes In`,
+  drive `Link > Mappings > MIDI CC In` ([link.md](link.md#midi-cc-in)) and incoming notes drive `Notes In`,
   both under the same gate and port.
 
 ## Restart-sensitive settings

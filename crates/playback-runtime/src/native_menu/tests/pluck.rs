@@ -21,7 +21,7 @@ fn plucked_type_and_eight_rows_use_standard_oled_navigation() {
         .lines
         .iter()
         .any(|line| line == "  Type Plucked"));
-    let slot = &menu.root.children[2].children[0].children[0];
+    let slot = &menu.root.children[2].children[0];
     assert_eq!(slot.label, "I1: Plucked direct");
     assert_eq!(
         slot.children
@@ -225,10 +225,6 @@ fn plucked_picker_offers_its_numeric_controls_but_not_pick_depth_or_structural_t
         .children
         .iter()
         .find(|row| row.label == "Shape")
-        .unwrap()
-        .children
-        .iter()
-        .find(|row| row.label == "Instruments")
         .unwrap()
         .children[0]
         .children

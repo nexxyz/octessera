@@ -35,7 +35,7 @@ pub(crate) fn synth_preset_load_changes_full_synth_payload_and_filter_resonance_
 
     runner
         .menu
-        .open_labels(&["Shape", "Instruments", "I1: Synth direct", "Synth", "Osc 1"]);
+        .open_labels(&["Shape", "I1: Synth direct", "Synth", "Osc 1"]);
     runner.menu.select_label("Wave");
     runner.menu.state.editing = true;
     runner.menu.turn(1);
@@ -53,37 +53,25 @@ pub(crate) fn synth_preset_load_changes_full_synth_payload_and_filter_resonance_
     runner.menu.turn(10);
     runner.apply_current_menu_edit().unwrap();
 
-    runner.menu.open_labels(&[
-        "Shape",
-        "Instruments",
-        "I1: Synth direct",
-        "Synth",
-        "Filter",
-    ]);
+    runner
+        .menu
+        .open_labels(&["Shape", "I1: Synth direct", "Synth", "Filter"]);
     runner.menu.select_label("Type");
     runner.menu.state.editing = true;
     runner.menu.turn(1);
     runner.apply_current_menu_edit().unwrap();
 
-    runner.menu.open_labels(&[
-        "Shape",
-        "Instruments",
-        "I1: Synth direct",
-        "Synth",
-        "Filter",
-    ]);
+    runner
+        .menu
+        .open_labels(&["Shape", "I1: Synth direct", "Synth", "Filter"]);
     runner.menu.select_label("Cutoff");
     runner.menu.state.editing = true;
     runner.menu.turn(-2);
     runner.apply_current_menu_edit().unwrap();
 
-    runner.menu.open_labels(&[
-        "Shape",
-        "Instruments",
-        "I1: Synth direct",
-        "Synth",
-        "Filter",
-    ]);
+    runner
+        .menu
+        .open_labels(&["Shape", "I1: Synth direct", "Synth", "Filter"]);
     runner.menu.select_label("Res");
     runner.menu.state.editing = true;
     runner.menu.turn(5);
@@ -91,19 +79,15 @@ pub(crate) fn synth_preset_load_changes_full_synth_payload_and_filter_resonance_
 
     runner
         .menu
-        .open_labels(&["Shape", "Instruments", "I1: Synth direct", "Synth", "Level"]);
+        .open_labels(&["Shape", "I1: Synth direct", "Synth", "Level"]);
     runner.menu.select_label("Vel Sens");
     runner.menu.state.editing = true;
     runner.menu.turn(-20);
     runner.apply_current_menu_edit().unwrap();
 
-    runner.menu.open_labels(&[
-        "Shape",
-        "Instruments",
-        "I1: Synth direct",
-        "Synth",
-        "Amp Env",
-    ]);
+    runner
+        .menu
+        .open_labels(&["Shape", "I1: Synth direct", "Synth", "Amp Env"]);
     runner.menu.select_label("Attack");
     runner.menu.state.editing = true;
     runner.menu.turn(5);

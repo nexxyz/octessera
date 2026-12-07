@@ -100,7 +100,7 @@ pub(crate) fn auto_map_press_enters_sample_assign_and_prefixes_assign_action() {
     runner.rebuild_menu();
     runner
         .menu
-        .open_labels(&["Shape", "Instruments", "I1: Sampler direct", "Sampler"]);
+        .open_labels(&["Shape", "I1: Sampler direct", "Sampler"]);
     runner.menu.select_label("Assign");
 
     let opened = runner.messages_with_snapshot().unwrap();

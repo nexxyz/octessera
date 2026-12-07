@@ -90,7 +90,7 @@ impl Sweep {
 
     /// A Fn + Aux press binds the selected row; the Aux Mappings pickers must show it.
     fn bind_and_check_aux_mappings(&mut self) {
-        self.open_path(&["Shape", "Instruments", "I1", "Synth", "Filter"]);
+        self.open_path(&["Shape", "I1", "Synth", "Filter"]);
         self.select_row("Cutoff");
         self.with_fn(json!({ "type": "encoder_press", "id": "aux1" }));
         self.capture();
@@ -102,7 +102,7 @@ impl Sweep {
             ("Aux 1", "Turn", "Cutoff"),
             ("Aux 3", "Click", "Spawn Random"),
         ] {
-            self.open_path(&["Link", "Aux Mappings", aux]);
+            self.open_path(&["Link", "Mappings", "Aux Mappings", aux]);
             let shown = self.runner.test_menu_sibling_labels();
             if !shown
                 .iter()
@@ -116,7 +116,7 @@ impl Sweep {
     }
 
     fn setup(&mut self) {
-        self.open_path(&["Shape", "Instruments"]);
+        self.open_path(&["Shape"]);
         for (slot, kind) in [
             ("I5", "drum"),
             ("I6", "midi"),
@@ -127,7 +127,7 @@ impl Sweep {
             self.set_enum("Type", kind);
             self.back();
         }
-        self.open_path(&["Shape", "Instruments", "I8", "Sampler"]);
+        self.open_path(&["Shape", "I8", "Sampler"]);
         self.set_enum("Loop", "pingpong");
         for (layer, behavior) in [
             ("L5", "fractal_explorer"),

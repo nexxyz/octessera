@@ -8,97 +8,96 @@ global FX on the main mix.
 
 ```
 Shape
-├── Instruments (group)
-│   ├── <overview label> (group)                 ← one per slot, e.g. `I1: Synth direct`, `I2: FM B1`, `I3: Plucked direct`, `I4: Drum direct`, `I5: Sampler B1`, `I6: MIDI Inst. ch1`, `I7: MIDI Drum ch10`, `I8: None`
-│   │   ├── Type: [none | synth | sampler | midi | fm | pluck | drum | midi_drum]   ← fm shows as FM, pluck as Plucked, drum as Drum, midi as MIDI Inst., midi_drum as MIDI Drum
-│   │   ├── Note Mode: [oneshot | hold]          ← default oneshot; hidden for none, Drum and MIDI Drum (both are always one-shot)
-│   │   ├── Note Off: [cut | ignore]             ← default ignore; One-Shot instruments only, hidden in hold and for none
-│   │   ├── Gate Mode: [ms | note]               ← default ms; One-Shot Synth, FM, Plucked and MIDI Inst. only
-│   │   ├── Gate: [10..2000] ms (time steps)     ← Gate Mode ms; default 150
-│   │   ├── Gate Note: [1/32T..1/1]              ← Gate Mode note instead of Gate; default 1/16
-│   │   ├── Synth (group)                        ← type synth
-│   │   │   ├── Preset (group)                   ← Init | Round Bass | Acid Bass | Saw Lead | Soft Pad | Bright Pluck | Brass Stab | Organ | Hollow PWM | Chip Blip | Zap
-│   │   │   ├── Osc 1 (group)                    ← Wave, Octave, Level, Detune, Pulse Width
-│   │   │   ├── Osc 2 (group)                    ← same rows
-│   │   │   ├── Filter (group)                   ← Type [lowpass | highpass | bandpass | notch], Cutoff, Res, Env Amount, Key Tracking
-│   │   │   ├── Level (group)                    ← Gain, Vel Sens
-│   │   │   ├── Amp Env (group)                  ← Attack, Decay, Sustain, Release
-│   │   │   └── Filter Env (group)               ← Attack, Decay, Sustain, Release
-│   │   ├── FM (group)                           ← type fm
-│   │   │   ├── Preset (group)                   ← Init | Soft Keys | Tine EP | Thump Bass | Swell Bass | Reed Lead | Warm Pad | Mallet | Bell | Glass | Clang
-│   │   │   ├── Tone (group)                     ← Ratio, Fine, Index, Vel to Index, Mod Shape, Mod Mix
-│   │   │   ├── Index Env (group)                ← Attack, Decay, Sustain, Release
-│   │   │   ├── Filter (group)                   ← Type, Cutoff, Res, Env Amount, Key Tracking
-│   │   │   ├── Level (group)                    ← Gain, Vel Sens
-│   │   │   ├── Amp Env (group)
-│   │   │   └── Filter Env (group)
-│   │   ├── Plucked (group)                      ← type pluck
-│   │   │   ├── Preset (group)                   ← Init | Nylon | Steel | Muted | Harp | Koto | Kalimba | Pizz | Pluck Bass | Sitar Buzz | Droplet
-│   │   │   ├── String (group)                   ← Decay, Brightness, Pick Pos, Pick Depth, Stiffness, Body Amt, Body Freq
-│   │   │   ├── Filter (group)                   ← Type, Cutoff, Res, Env Amount, Key Tracking
-│   │   │   ├── Level (group)                    ← Gain, Vel Sens
-│   │   │   ├── Amp Env (group)
-│   │   │   └── Filter Env (group)
-│   │   ├── Drum (group)                         ← type drum
-│   │   │   ├── Kit (group)                      ← Default | Tight | Heavy | Boom | Lo-Fi | Electro | Brush | Hand Perc | Minimal | Toy Box
-│   │   │   ├── Voice: [V1: Kick .. V8: Rim]     ← names follow each voice's current Sound
-│   │   │   ├── Edit (group)                     ← Sound, Tune, Decay, Tone, Attack, Sweep Pitch, Sweep Time, Noise, Level of the selected voice
-│   │   │   ├── Tile Tune: [-24..24] st          ← stamp value
-│   │   │   ├── Tile Fine: [-100..100] cents     ← stamp value
-│   │   │   ├── Tile Level: [Base | High | Medium | Low]  ← stamp value
-│   │   │   ├── Assign (action)                  ← stamps voice + Tile values onto grid tiles
-│   │   │   ├── Preview (action)                 ← selected voice at its own Tune, no tile offset
-│   │   │   ├── Vel Levels (group)               ← High 120, Medium 85, Low 45: [1..127]
-│   │   │   ├── Follow Transp.: [on | off]       ← default off
-│   │   │   ├── Follow Pitch: [on | off]         ← default off
-│   │   │   ├── Filter (group)                   ← Type, Cutoff, Res, Env Amount, Key Tracking
-│   │   │   └── Level (group)                    ← Gain, Vel Sens
-│   │   ├── Sampler (group)                      ← type sampler
-│   │   │   ├── Kit (group)                      ← SDB Kit | Synth Kit | Dist Kit
-│   │   │   ├── Sample Slot: [1 | 2 | 3 | 4 | 5 | 6 | 7 | 8]
-│   │   │   ├── S<n>: <loaded sample> (picker)   ← opens the browser in its folder; `(empty)` when unset
-│   │   │   ├── S<n> Browse (group)              ← browses the sample tree (WAV only)
-│   │   │   ├── Start: [0..99] %                 ← selected slot; default 0
-│   │   │   ├── Loop: [off | forward | pingpong] ← selected slot; default off; pingpong shows as ping-pong; loops only in Note Mode hold
-│   │   │   ├── Loop Start: [0..99] %            ← selected slot; default 0; only while Loop is not off
-│   │   │   ├── Loop End: [1..100] %             ← selected slot; default 100; only while Loop is not off
-│   │   │   ├── Loop Fade: [0..100] ms           ← selected slot; default 10; only while Loop is forward
-│   │   │   ├── Tile Tune: [-24..24] st          ← stamp value
-│   │   │   ├── Tile Fine: [-100..100] cents     ← stamp value
-│   │   │   ├── Tile Level: [Base | High | Medium | Low]  ← stamp value; only while Vel Levels is on
-│   │   │   ├── Assign (action)                  ← stamps sample slot + Tile values onto grid tiles
-│   │   │   ├── Tune: [-24..24] st               ← slot-wide
-│   │   │   ├── Follow Transp.: [on | off]       ← default off
-│   │   │   ├── Follow Pitch: [on | off]         ← default off
-│   │   │   ├── Gain: [0..300] %                 ← default 100 (a synth's level); 286 plays a sample as recorded
-│   │   │   ├── Base Vel: [1..127]               ← used by Base-level tiles
-│   │   │   ├── Vel Levels: [on | off]
-│   │   │   ├── Vel Levels (group)               ← High / Medium / Low [1..127]; only while Vel Levels is on
-│   │   │   ├── Filter (group)                   ← Type, Cutoff, Res, Env Amount, Key Tracking
-│   │   │   ├── Vel Sens: [0..100]
-│   │   │   ├── Amp Env (group)                  ← default A 0 / D 0 / S 100 / R 5 ms
-│   │   │   └── Filter Env (group)               ← moves Cutoff by Env Amount
-│   │   ├── MIDI Inst. (group)                   ← type midi
-│   │   │   ├── Enabled: [on | off]
-│   │   │   ├── Channel: [1..16]
-│   │   │   └── Velocity: [1..127]
-│   │   ├── MIDI Drum (group)                    ← type midi_drum
-│   │   │   ├── Enabled: [on | off]              ← default off
-│   │   │   ├── Channel: [1..16]                 ← default 10
-│   │   │   ├── Duration: [Off, 10..2000] ms (time steps)  ← default 100; Off is 0, one step below 10 ms
-│   │   │   ├── Note: [0..127]                   ← stamp value, default 36; shows number, note name and GM drum name, e.g. `36 C2 Kick`
-│   │   │   ├── Tile Vel: [1..127]               ← stamp value, default 100
-│   │   │   └── Assign (action)                  ← stamps Note + Tile Vel onto grid tiles
-│   │   ├── Mixer (group)                        ← internal types only (synth, sampler, fm, pluck, drum)
-│   │   │   ├── Route: [direct | B1 | B2 | B3 | B4]  default direct; stored as fx_bus_n
-│   │   │   ├── Volume: [0..100]                 default 100
-│   │   │   └── Pan Pos: [0..32]                 ← 33-position scale, 16 = center; bus-routed slots show a dim `Pan Pos: from bus` row instead (the bus pans them)
-│   │   ├── Signal (action)                      ← internal types only; full-screen scope / spectrum / waterfall of this slot
-│   │   ├── Auto Label: [on | off]               ← on: label follows Type (`Synth`, `FM`, `Plucked`, `Drum`, `Sampler`, `MIDI Inst.`, `MIDI Drum`)
-│   │   ├── Name: (text, max 32)                 ← editing sets Auto Label off; uppercase, lowercase, digits, space, `_`, `-`
-│   │   └── Slot Actions (group)                 ← hidden for none
-│   │       ├── Clone (action)                   ← confirm, then copy to the next free slot
-│   │       └── Reset (action)                   ← confirm, then factory defaults for this slot
+├── <overview label> (group)                     ← one per slot, e.g. `I1: Synth direct`, `I2: FM B1`, `I3: Plucked direct`, `I4: Drum direct`, `I5: Sampler B1`, `I6: MIDI Inst. ch1`, `I7: MIDI Drum ch10`, `I8: None`
+│   ├── Type: [none | synth | sampler | midi | fm | pluck | drum | midi_drum]       ← fm shows as FM, pluck as Plucked, drum as Drum, midi as MIDI Inst., midi_drum as MIDI Drum
+│   ├── Note Mode: [oneshot | hold]              ← default oneshot; hidden for none, Drum and MIDI Drum (both are always one-shot)
+│   ├── Note Off: [cut | ignore]                 ← default ignore; One-Shot instruments only, hidden in hold and for none
+│   ├── Gate Mode: [ms | note]                   ← default ms; One-Shot Synth, FM, Plucked and MIDI Inst. only
+│   ├── Gate: [10..2000] ms (time steps)         ← Gate Mode ms; default 150
+│   ├── Gate Note: [1/32T..1/1]                  ← Gate Mode note instead of Gate; default 1/16
+│   ├── Synth (group)                            ← type synth
+│   │   ├── Preset (group)                       ← Init | Round Bass | Acid Bass | Saw Lead | Soft Pad | Bright Pluck | Brass Stab | Organ | Hollow PWM | Chip Blip | Zap
+│   │   ├── Osc 1 (group)                        ← Wave, Octave, Level, Detune, Pulse Width
+│   │   ├── Osc 2 (group)                        ← same rows
+│   │   ├── Filter (group)                       ← Type [lowpass | highpass | bandpass | notch], Cutoff, Res, Env Amount, Key Tracking
+│   │   ├── Level (group)                        ← Gain, Vel Sens
+│   │   ├── Amp Env (group)                      ← Attack, Decay, Sustain, Release
+│   │   └── Filter Env (group)                   ← Attack, Decay, Sustain, Release
+│   ├── FM (group)                               ← type fm
+│   │   ├── Preset (group)                       ← Init | Soft Keys | Tine EP | Thump Bass | Swell Bass | Reed Lead | Warm Pad | Mallet | Bell | Glass | Clang
+│   │   ├── Tone (group)                         ← Ratio, Fine, Index, Vel to Index, Mod Shape, Mod Mix
+│   │   ├── Index Env (group)                    ← Attack, Decay, Sustain, Release
+│   │   ├── Filter (group)                       ← Type, Cutoff, Res, Env Amount, Key Tracking
+│   │   ├── Level (group)                        ← Gain, Vel Sens
+│   │   ├── Amp Env (group)
+│   │   └── Filter Env (group)
+│   ├── Plucked (group)                          ← type pluck
+│   │   ├── Preset (group)                       ← Init | Nylon | Steel | Muted | Harp | Koto | Kalimba | Pizz | Pluck Bass | Sitar Buzz | Droplet
+│   │   ├── String (group)                       ← Decay, Brightness, Pick Pos, Pick Depth, Stiffness, Body Amt, Body Freq
+│   │   ├── Filter (group)                       ← Type, Cutoff, Res, Env Amount, Key Tracking
+│   │   ├── Level (group)                        ← Gain, Vel Sens
+│   │   ├── Amp Env (group)
+│   │   └── Filter Env (group)
+│   ├── Drum (group)                             ← type drum
+│   │   ├── Kit (group)                          ← Default | Tight | Heavy | Boom | Lo-Fi | Electro | Brush | Hand Perc | Minimal | Toy Box
+│   │   ├── Voice: [V1: Kick .. V8: Rim]         ← names follow each voice's current Sound
+│   │   ├── Edit (group)                         ← Sound, Tune, Decay, Tone, Attack, Sweep Pitch, Sweep Time, Noise, Level of the selected voice
+│   │   ├── Tile Tune: [-24..24] st              ← stamp value
+│   │   ├── Tile Fine: [-100..100] cents         ← stamp value
+│   │   ├── Tile Level: [Base | High | Medium | Low]      ← stamp value
+│   │   ├── Assign (action)                      ← stamps voice + Tile values onto grid tiles
+│   │   ├── Preview (action)                     ← selected voice at its own Tune, no tile offset
+│   │   ├── Vel Levels (group)                   ← High 120, Medium 85, Low 45: [1..127]
+│   │   ├── Follow Transp.: [on | off]           ← default off
+│   │   ├── Follow Pitch: [on | off]             ← default off
+│   │   ├── Filter (group)                       ← Type, Cutoff, Res, Env Amount, Key Tracking
+│   │   └── Level (group)                        ← Gain, Vel Sens
+│   ├── Sampler (group)                          ← type sampler
+│   │   ├── Kit (group)                          ← SDB Kit | Synth Kit | Dist Kit
+│   │   ├── Sample Slot: [1 | 2 | 3 | 4 | 5 | 6 | 7 | 8]
+│   │   ├── S<n>: <loaded sample> (picker)       ← opens the browser in its folder; `(empty)` when unset
+│   │   ├── S<n> Browse (group)                  ← browses the sample tree (WAV only)
+│   │   ├── Start: [0..99] %                     ← selected slot; default 0
+│   │   ├── Loop: [off | forward | pingpong]     ← selected slot; default off; pingpong shows as ping-pong; loops only in Note Mode hold
+│   │   ├── Loop Start: [0..99] %                ← selected slot; default 0; only while Loop is not off
+│   │   ├── Loop End: [1..100] %                 ← selected slot; default 100; only while Loop is not off
+│   │   ├── Loop Fade: [0..100] ms               ← selected slot; default 10; only while Loop is forward
+│   │   ├── Tile Tune: [-24..24] st              ← stamp value
+│   │   ├── Tile Fine: [-100..100] cents         ← stamp value
+│   │   ├── Tile Level: [Base | High | Medium | Low]      ← stamp value; only while Vel Levels is on
+│   │   ├── Assign (action)                      ← stamps sample slot + Tile values onto grid tiles
+│   │   ├── Tune: [-24..24] st                   ← slot-wide
+│   │   ├── Follow Transp.: [on | off]           ← default off
+│   │   ├── Follow Pitch: [on | off]             ← default off
+│   │   ├── Gain: [0..300] %                     ← default 100 (a synth's level); 286 plays a sample as recorded
+│   │   ├── Base Vel: [1..127]                   ← used by Base-level tiles
+│   │   ├── Vel Levels: [on | off]
+│   │   ├── Vel Levels (group)                   ← High / Medium / Low [1..127]; only while Vel Levels is on
+│   │   ├── Filter (group)                       ← Type, Cutoff, Res, Env Amount, Key Tracking
+│   │   ├── Vel Sens: [0..100]
+│   │   ├── Amp Env (group)                      ← default A 0 / D 0 / S 100 / R 5 ms
+│   │   └── Filter Env (group)                   ← moves Cutoff by Env Amount
+│   ├── MIDI Inst. (group)                       ← type midi
+│   │   ├── Enabled: [on | off]
+│   │   ├── Channel: [1..16]
+│   │   └── Velocity: [1..127]
+│   ├── MIDI Drum (group)                        ← type midi_drum
+│   │   ├── Enabled: [on | off]                  ← default off
+│   │   ├── Channel: [1..16]                     ← default 10
+│   │   ├── Duration: [Off, 10..2000] ms (time steps)      ← default 100; Off is 0, one step below 10 ms
+│   │   ├── Note: [0..127]                       ← stamp value, default 36; shows number, note name and GM drum name, e.g. `36 C2 Kick`
+│   │   ├── Tile Vel: [1..127]                   ← stamp value, default 100
+│   │   └── Assign (action)                      ← stamps Note + Tile Vel onto grid tiles
+│   ├── Mixer (group)                            ← internal types only (synth, sampler, fm, pluck, drum)
+│   │   ├── Route: [direct | B1 | B2 | B3 | B4]  default direct; stored as fx_bus_n
+│   │   ├── Volume: [0..100]                 default 100
+│   │   └── Pan Pos: [0..32]                     ← 33-position scale, 16 = center; bus-routed slots show a dim `Pan Pos: from bus` row instead (the bus pans them)
+│   ├── Signal (action)                          ← internal types only; full-screen scope / spectrum / waterfall of this slot
+│   ├── Auto Label: [on | off]                   ← on: label follows Type (`Synth`, `FM`, `Plucked`, `Drum`, `Sampler`, `MIDI Inst.`, `MIDI Drum`)
+│   ├── Name: (text, max 32)                     ← editing sets Auto Label off; uppercase, lowercase, digits, space, `_`, `-`
+│   └── Slot Actions (group)                     ← hidden for none
+│       ├── Clone (action)                       ← confirm, then copy to the next free slot
+│       └── Reset (action)                       ← confirm, then factory defaults for this slot
 ├── FX Buses (group)
 │   ├── B<n>: <bus name> (group)                 ← four buses
 │   │   ├── Slot 1: <Effect> (group)             ← e.g. `Slot 1: Delay`
@@ -336,7 +335,7 @@ Instrument rows offered as modulation, XY, and Aux targets:
 
 ### Sample assignment
 
-- Enter with `Shape > Instruments > <slot> > Sampler > Assign`. The OLED toasts
+- Enter with `Shape > <slot> > Sampler > Assign`. The OLED toasts
   `S<n>: press tiles to assign`; Back exits without changing mappings.
 - One stamp per tile. A plain press stamps that tile, Shift + press its whole world-space row
   (bottom row `y=0`), and combined modifier + press its column, with the same values on every tile.

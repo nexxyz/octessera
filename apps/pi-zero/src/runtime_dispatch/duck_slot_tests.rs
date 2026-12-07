@@ -177,7 +177,7 @@ fn duck_on_newly_routed_bus_keeps_playback_through_type_scroll_and_amount_edit()
         replay.input(json!({ "type": "button_s", "pressed": pressed }));
     }
     replay.assert_healthy("play");
-    for group in ["Shape", "Instruments", "I3:", "Mixer"] {
+    for group in ["Shape", "I3:", "Mixer"] {
         replay.open(group);
     }
     replay.select("Route");

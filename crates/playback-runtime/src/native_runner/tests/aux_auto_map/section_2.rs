@@ -46,14 +46,14 @@ pub(crate) fn auto_map_env_and_osc_pages_drive_expected_slots() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
 
     let (synth_group, amp_env_group, osc1_group) = {
-        let instrument_children = &runner.menu.root.children[2].children[0].children[0].children;
+        let instrument_children = &runner.menu.root.children[2].children[0].children;
         let synth_group = child_index_by_label(instrument_children, "Synth");
         let synth_children = &instrument_children[synth_group].children;
         let amp_env_group = child_index_by_label(synth_children, "Amp Env");
         let osc1_group = child_index_by_label(synth_children, "Osc 1");
         (synth_group, amp_env_group, osc1_group)
     };
-    runner.menu.state.stack = vec![2, 0, 0, synth_group, amp_env_group];
+    runner.menu.state.stack = vec![2, 0, synth_group, amp_env_group];
     runner.menu.select_label("Attack");
     let release = runner
         .menu
@@ -77,7 +77,7 @@ pub(crate) fn auto_map_env_and_osc_pages_drive_expected_slots() {
             > release
     );
 
-    runner.menu.state.stack = vec![2, 0, 0, synth_group, osc1_group];
+    runner.menu.state.stack = vec![2, 0, synth_group, osc1_group];
     runner.menu.select_label("Wave");
 
     device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));

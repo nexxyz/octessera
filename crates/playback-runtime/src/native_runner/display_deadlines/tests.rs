@@ -235,7 +235,7 @@ fn continuous_deadline_uses_attempt_time_for_a_long_row() {
 #[test]
 fn selected_row_deadline_uses_the_auto_map_prefixed_line() {
     let mut runner = runner_at(Instant::now());
-    let instrument_children = &runner.menu.root.children[2].children[0].children[0].children;
+    let instrument_children = &runner.menu.root.children[2].children[0].children;
     let synth_group = instrument_children
         .iter()
         .position(|item| item.label == "Synth")
@@ -245,7 +245,7 @@ fn selected_row_deadline_uses_the_auto_map_prefixed_line() {
         .iter()
         .position(|item| item.label == "Filter")
         .expect("filter group should exist");
-    runner.menu.state.stack = vec![2, 0, 0, 2, filter];
+    runner.menu.state.stack = vec![2, 0, 2, filter];
     let mut menu = runner.menu.snapshot();
     menu.lines = vec!["Cutoff".into()];
     menu.full_lines = vec![Some("a".repeat(DISPLAY_LINE_WIDTH))];

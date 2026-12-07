@@ -96,12 +96,12 @@ mod tests {
     #[test]
     fn breadcrumbs_drop_parents_from_the_left_by_pixel_width_and_keep_the_page() {
         assert_eq!(
-            abbreviate_path("Shape/Instruments/I1: synth/Synth/Filter"),
-            "../I1: synth/Synth/Filter"
+            abbreviate_path("Shape/I1: synth/Synth/Filter Env"),
+            "../I1: synth/Synth/Filter Env"
         );
         assert_eq!(
-            abbreviate_path("Shape/Instruments/I1: synth/Synth/Filter Env"),
-            "../I1: synth/Synth/Filter Env"
+            abbreviate_path("Shape/I5: Sampler/Sampler/Vel Levels"),
+            "../Sampler/Vel Levels"
         );
         assert_eq!(
             abbreviate_path("Build/Layer 1/Behavior: life"),

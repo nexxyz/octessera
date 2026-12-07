@@ -300,15 +300,15 @@ pub(crate) fn affected_behavior_help_targets_keep_one_accurate_row() {
             &["physarum", "rivers"],
         ),
         (
-            "Menu > Shape > Instruments > Instrument * > Synth > Amp Env",
-            "Menu > Shape > Instruments > Instrument * > Synth > Amp Env",
+            "Menu > Shape > Instrument * > Synth > Amp Env",
+            "Menu > Shape > Instrument * > Synth > Amp Env",
             "",
             "group",
             &["synth", "adsr"],
         ),
         (
-            "Menu > Shape > Instruments > Instrument * > Synth > Filter Env",
-            "Menu > Shape > Instruments > Instrument * > Synth > Filter Env",
+            "Menu > Shape > Instrument * > Synth > Filter Env",
+            "Menu > Shape > Instrument * > Synth > Filter Env",
             "",
             "group",
             &["synth", "adsr"],
@@ -370,7 +370,6 @@ pub(crate) fn binding_picker_leaves_use_bound_parameter_help_targets() {
 pub(crate) fn binding_picker_groups_resolve_explicit_group_help() {
     for key in [
         "key:binding.group.behavior_params",
-        "key:binding.group.instruments",
         "key:binding.group.sound",
     ] {
         let target = NativeMenuHelpTarget {

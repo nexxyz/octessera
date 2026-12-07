@@ -58,7 +58,7 @@ InaccessiblePaths=-/run/octessera-orange-storage-control -/var/lib/octessera/sho
 InaccessiblePaths=-/usr/bin/systemctl -/usr/sbin/reboot -/usr/sbin/poweroff"
 trace=/sys/kernel/tracing/instances/octessera-scenarios
 display="esc*8 up*10 down*10 enter up*20 down*7 enter down*20"
-link="esc*8 up*10 down enter up*20"
+link="esc*8 up*10 down enter down*20 up*3"
 system="esc*8 up*10 down*10 enter up*20"
 mark() { echo "$(cut -d' ' -f1 /proc/uptime) $1" >> marks.log; }
 keys() { sudo -n python3 "$root/board-keys.py" "$bus" "$root/marks.log" "$@"; }
@@ -211,7 +211,7 @@ soak() {
     [ \$minute -lt $minutes ] && sleep 60
   done" > soak-proc.log &
   mark soak_start
-  keys soak "esc*8 up*10 down enter down*12 up*12 enter esc down enter esc up esc down enter down*2 up*2 esc up*2 1*2 3*2 q*2 e*2 a*2 d*2" "$soak_seconds"
+  keys soak "esc*8 up*10 down enter down*12 up*2 enter esc down enter esc up esc down enter down*9 up*9 esc up*2 1*2 3*2 q*2 e*2 a*2 d*2" "$soak_seconds"
   wait
   mark soak_end
 }

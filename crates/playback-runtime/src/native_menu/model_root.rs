@@ -5,7 +5,7 @@ use super::binding_picker_rows::name_parameter_pickers;
 use super::format_values::compact_route_value;
 use super::fx::{fx_buses_group, global_fx_group};
 use super::instrument_menu_config::instrument_menu_config;
-use super::link::{link_layer_group, link_root_items};
+use super::link::{link_layer_group, link_mappings_group};
 use super::play::play_group;
 use super::section_labels::{BUILD_LABEL, LINK_LABEL, SHAPE_LABEL};
 use super::system::system_group;
@@ -88,38 +88,35 @@ fn link_group(config: &NativeMenuConfig) -> NativeMenuItem {
         breadcrumb: None,
         key: None,
         value: NativeMenuValue::Group,
-        children: [
-            number_item("BPM", "transport.bpm", i32::from(config.bpm), 40, 240, 1),
-            number_item(
-                "Swing A",
-                "transport.swingA",
-                i32::from(config.swing_a),
-                1,
-                7,
-                1,
-            ),
-            number_item(
-                "Swing B",
-                "transport.swingB",
-                i32::from(config.swing_b),
-                1,
-                7,
-                1,
-            ),
-        ]
-        .into_iter()
-        .chain(link_root_items(config))
-        .chain(
-            config
-                .layer_labels
-                .iter()
-                .enumerate()
-                .zip(&config.link_layers)
-                .map(|((index, label), sense)| {
-                    link_layer_group(index, label.clone(), &instrument_options, sense, config)
-                }),
-        )
-        .collect(),
+        children: config
+            .layer_labels
+            .iter()
+            .enumerate()
+            .zip(&config.link_layers)
+            .map(|((index, label), sense)| {
+                link_layer_group(index, label.clone(), &instrument_options, sense, config)
+            })
+            .chain([
+                number_item("BPM", "transport.bpm", i32::from(config.bpm), 40, 240, 1),
+                number_item(
+                    "Swing A",
+                    "transport.swingA",
+                    i32::from(config.swing_a),
+                    1,
+                    7,
+                    1,
+                ),
+                number_item(
+                    "Swing B",
+                    "transport.swingB",
+                    i32::from(config.swing_b),
+                    1,
+                    7,
+                    1,
+                ),
+                link_mappings_group(config),
+            ])
+            .collect(),
         pick: NativeMenuPick::None,
     }
 }
@@ -130,23 +127,16 @@ fn shape_group(config: &NativeMenuConfig) -> NativeMenuItem {
         breadcrumb: None,
         key: None,
         value: NativeMenuValue::Group,
-        children: vec![
-            NativeMenuItem {
-                label: "Instruments".into(),
-                breadcrumb: None,
-                key: None,
-                value: NativeMenuValue::Group,
-                children: config
-                    .instrument_labels
-                    .iter()
-                    .enumerate()
-                    .map(|(index, label)| instrument_item(config, index, label))
-                    .collect(),
-                pick: NativeMenuPick::None,
-            },
-            fx_buses_group(config.fx_buses, config.bpm),
-            global_fx_group(config.global_fx_slots, config.global_fx_params, config.bpm),
-        ],
+        children: config
+            .instrument_labels
+            .iter()
+            .enumerate()
+            .map(|(index, label)| instrument_item(config, index, label))
+            .chain([
+                fx_buses_group(config.fx_buses, config.bpm),
+                global_fx_group(config.global_fx_slots, config.global_fx_params, config.bpm),
+            ])
+            .collect(),
         pick: NativeMenuPick::None,
     }
 }

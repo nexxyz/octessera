@@ -90,7 +90,6 @@ pub(crate) fn shift_grid_param_mod_overlay_marks_lanes_and_combined_tiles() {
     runner.menu.turn(2);
     runner.menu.press();
     runner.menu.press();
-    runner.menu.press();
     runner.menu.turn(6);
     runner.menu.press();
     runner.menu.turn(1);

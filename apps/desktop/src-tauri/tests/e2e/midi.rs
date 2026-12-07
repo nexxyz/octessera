@@ -208,7 +208,7 @@ fn send_midi_all_copies_internal_notes_until_a_mute_or_the_switch_back() {
     let mut session = start(&root);
     enable_midi(&mut session);
     send_midi(&mut session, "all");
-    open(&mut session, &["Shape", "Instruments", "I4"]);
+    open(&mut session, &["Shape", "I4"]);
     set_until(&mut session, "Type", |session| {
         config(session)["instruments"][3]["type"] == "drum"
     });
@@ -269,7 +269,7 @@ fn send_midi_all_copies_internal_notes_until_a_mute_or_the_switch_back() {
 
 /// I3 (the L3 loop's Plucked) as an enabled MIDI Drum with one stamp per looped tile.
 fn stamp_midi_drum(session: &mut HeadlessSession) {
-    open(session, &["Shape", "Instruments", "I3"]);
+    open(session, &["Shape", "I3"]);
     set_until(session, "Type", |session| {
         config(session)["instruments"][2]["type"] == "midi_drum"
     });
@@ -293,10 +293,13 @@ fn stamp_midi_drum(session: &mut HeadlessSession) {
     }
 }
 
-/// Link > MIDI CC In > CC1 mapped to I1's filter cutoff through the shared picker.
+/// Link > Mappings > MIDI CC In > CC1 mapped to I1's filter cutoff through the shared picker.
 fn map_cc1_to_cutoff(session: &mut HeadlessSession) {
-    open(session, &["Link", "MIDI CC In", "CC1", "Target"]);
-    for label in ["Shape", "Instruments", "I1", "Synth", "Filter", "Cutoff"] {
+    open(
+        session,
+        &["Link", "Mappings", "MIDI CC In", "CC1", "Target"],
+    );
+    for label in ["Shape", "I1", "Synth", "Filter", "Cutoff"] {
         select(session, label);
         tap(session, press_main());
     }
@@ -397,7 +400,7 @@ fn midi_drum_stamps_and_a_cc_in_mapping_play_and_survive_a_restart() {
     assert_drum_stamps_play(&second, 0, "after the restart");
 }
 
-/// Link > MIDI CC In > CC2 > Learn takes the next CC from the input port, and Auto Save keeps it
+/// Link > Mappings > MIDI CC In > CC2 > Learn takes the next CC from the input port, and Auto Save keeps it
 /// without a Save Default.
 #[test]
 fn cc_learn_from_the_input_port_auto_saves() {
@@ -410,7 +413,7 @@ fn cc_learn_from_the_input_port_auto_saves() {
     set_until(&mut session, "Auto Save", |session| {
         config(session)["autoSaveDefault"] == true
     });
-    open(&mut session, &["Link", "MIDI CC In", "CC2"]);
+    open(&mut session, &["Link", "Mappings", "MIDI CC In", "CC2"]);
     select(&mut session, "Learn");
     tap(&mut session, press_main());
 

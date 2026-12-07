@@ -14,7 +14,6 @@ use super::{NativeMenuPick, NativeMenuValue, NativeParamBindingSpec};
 
 pub(super) const PLAY_FX_BINDING_GROUP: &str = "binding.group.play_fx";
 pub(super) const SYSTEM_BINDING_GROUP: &str = "binding.group.system";
-pub(super) const INSTRUMENTS_BINDING_GROUP: &str = "binding.group.instruments";
 
 pub(super) fn axis_binding_label(label: &str, binding: Option<&NativeParamBindingSpec>) -> String {
     binding
@@ -192,27 +191,16 @@ pub(super) fn parameter_tree_groups(
         ));
     }
 
-    let link_groups = tempo_binding_items(target)
-        .into_iter()
-        .chain(
-            config
-                .layer_labels
-                .iter()
-                .enumerate()
-                .filter_map(|(index, label)| link_binding_group(index, label, config, target)),
-        )
+    let link_groups = config
+        .layer_labels
+        .iter()
+        .enumerate()
+        .filter_map(|(index, label)| link_binding_group(index, label, config, target))
+        .chain(tempo_binding_items(target))
         .collect::<Vec<_>>();
     groups.push(keyed_group(LINK_LABEL, "binding.group.link", link_groups));
 
-    let instrument_groups = instrument_binding_groups(config, target);
-    let mut voice_children = Vec::new();
-    if !instrument_groups.is_empty() {
-        voice_children.push(keyed_group(
-            "Instruments",
-            INSTRUMENTS_BINDING_GROUP,
-            instrument_groups,
-        ));
-    }
+    let mut voice_children = instrument_binding_groups(config, target);
     if let Some(item) =
         binding_tree_from_menu_item(&fx_buses_group(config.fx_buses, config.bpm), target)
     {

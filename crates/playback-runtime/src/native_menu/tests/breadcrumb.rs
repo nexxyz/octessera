@@ -9,7 +9,6 @@ fn instrument_page(cfg: NativeMenuConfig) -> (String, String) {
         .iter()
         .find(|item| item.label == "Shape")
         .and_then(|shape| shape.children.first())
-        .and_then(|instruments| instruments.children.first())
         .map(|item| item.label.clone())
         .unwrap();
     (row, menu.snapshot().path)
@@ -19,7 +18,7 @@ fn instrument_page(cfg: NativeMenuConfig) -> (String, String) {
 pub(crate) fn instrument_page_breadcrumb_uses_the_short_model_name() {
     assert_eq!(
         instrument_page(config()),
-        ("I1: Synth direct".into(), "/S/Instruments/I1: Synth".into())
+        ("I1: Synth direct".into(), "/S/I1: Synth".into())
     );
 
     let mut midi_instruments = [instrument(InstrumentType::Midi)];
@@ -28,10 +27,7 @@ pub(crate) fn instrument_page_breadcrumb_uses_the_short_model_name() {
     midi.instruments = &midi_instruments;
     assert_eq!(
         instrument_page(midi),
-        (
-            "I1: MIDI Inst. ch3".into(),
-            "../Instruments/I1: MIDI Inst.".into()
-        )
+        ("I1: MIDI Inst. ch3".into(), "/S/I1: MIDI Inst.".into())
     );
 
     let none_instruments = [instrument(InstrumentType::None)];
@@ -39,7 +35,7 @@ pub(crate) fn instrument_page_breadcrumb_uses_the_short_model_name() {
     none.instruments = &none_instruments;
     assert_eq!(
         instrument_page(none),
-        ("I1: None".into(), "/S/Instruments/I1: None".into())
+        ("I1: None".into(), "/S/I1: None".into())
     );
 }
 

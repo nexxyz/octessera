@@ -10,7 +10,7 @@ const TAPS: [(usize, usize); 3] = [(0, 0), (2, 3), (5, 6)];
 
 fn edited_patch() -> ScenarioBuilder {
     let mut take = builder();
-    take.open(&["Shape", "Instruments", "I5:"]);
+    take.open(&["Shape", "I5:"]);
     take.set_value("Type", "instruments.4.type", "synth");
     take.open(&["Build", "L5:", "Beh.", "[Human]", "sequencer"]);
     take.open(&["Link", "L5:", "Scanning"]);

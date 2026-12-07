@@ -56,12 +56,12 @@ fn pitch_ratio(lower: &[f64], higher: &[f64]) -> f64 {
 #[test]
 fn drum_set_up_from_the_menu_plays_its_stamped_tunes() {
     let mut take = builder();
-    take.open(&["Shape", "Instruments", "I5:"]);
+    take.open(&["Shape", "I5:"]);
     take.set_value("Type", "instruments.4.type", "drum");
-    take.open(&["Shape", "Instruments", "I5:", "Drum", "Kit", "Tight"]);
+    take.open(&["Shape", "I5:", "Drum", "Kit", "Tight"]);
     take.confirm();
     take.checkpoint("kit loaded");
-    take.open(&["Shape", "Instruments", "I5:", "Drum"]);
+    take.open(&["Shape", "I5:", "Drum"]);
     take.set_value("Voice", "instruments.4.drum.voice", "V6");
     take.enter("Edit");
     for (row, field, value) in [
@@ -71,7 +71,7 @@ fn drum_set_up_from_the_menu_plays_its_stamped_tunes() {
     ] {
         take.set_number(row, &format!("instruments.4.drum.voices.5.{field}"), value);
     }
-    take.open(&["Shape", "Instruments", "I5:", "Drum"]);
+    take.open(&["Shape", "I5:", "Drum"]);
     for (row, tune) in [(0, 0), (1, 7)] {
         take.set_number("Tile Tune", "instruments.4.tile.tuneSemis", tune);
         take.enter("Assign");

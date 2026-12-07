@@ -89,15 +89,7 @@ fn notes_of(session: &HeadlessSession, slot: u8, from: u64, to: u64) -> Vec<u8> 
 fn opening(session: &mut HeadlessSession) -> PlayedScenario {
     let mut take = builder();
     take.open(&[
-        "Play",
-        "Faders",
-        "Fader 1",
-        "Target",
-        "Shape",
-        "Instruments",
-        "I1",
-        "Mixer",
-        "Volume",
+        "Play", "Faders", "Fader 1", "Target", "Shape", "I1", "Mixer", "Volume",
     ]);
     take.checkpoint("fader 1 bound");
     take.back_to_root();

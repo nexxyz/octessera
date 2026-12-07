@@ -182,7 +182,7 @@ pub(crate) fn synth_gain_edits_into_config_payload() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner
         .menu
-        .open_labels(&["Shape", "Instruments", "I1: Synth direct", "Synth", "Level"]);
+        .open_labels(&["Shape", "I1: Synth direct", "Synth", "Level"]);
     runner.menu.select_label("Gain");
 
     let _ = device_input(
@@ -217,7 +217,7 @@ pub(crate) fn sampler_tune_edits_into_config_payload() {
     runner.rebuild_menu();
     runner
         .menu
-        .open_labels(&["Shape", "Instruments", "I1: Sampler direct", "Sampler"]);
+        .open_labels(&["Shape", "I1: Sampler direct", "Sampler"]);
     runner.menu.select_label("Tune");
 
     let _ = device_input(
@@ -253,7 +253,7 @@ pub(crate) fn sampler_extended_params_edit_into_config_payload() {
 
     runner
         .menu
-        .open_labels(&["Shape", "Instruments", "I1: Sampler direct", "Sampler"]);
+        .open_labels(&["Shape", "I1: Sampler direct", "Sampler"]);
     runner.menu.select_label("Base Vel");
     runner.menu.state.editing = true;
     runner.menu.turn(-20);
@@ -263,25 +263,17 @@ pub(crate) fn sampler_extended_params_edit_into_config_payload() {
     runner.menu.turn(1);
     runner.apply_current_menu_edit().unwrap();
 
-    runner.menu.open_labels(&[
-        "Shape",
-        "Instruments",
-        "I1: Sampler direct",
-        "Sampler",
-        "Vel Levels",
-    ]);
+    runner
+        .menu
+        .open_labels(&["Shape", "I1: Sampler direct", "Sampler", "Vel Levels"]);
     runner.menu.select_label("High");
     runner.menu.state.editing = true;
     runner.menu.turn(-10);
     runner.apply_current_menu_edit().unwrap();
 
-    runner.menu.open_labels(&[
-        "Shape",
-        "Instruments",
-        "I1: Sampler direct",
-        "Sampler",
-        "Filter",
-    ]);
+    runner
+        .menu
+        .open_labels(&["Shape", "I1: Sampler direct", "Sampler", "Filter"]);
     runner.menu.select_label("Type");
     runner.menu.state.editing = true;
     runner.menu.turn(1);
@@ -292,19 +284,15 @@ pub(crate) fn sampler_extended_params_edit_into_config_payload() {
 
     runner
         .menu
-        .open_labels(&["Shape", "Instruments", "I1: Sampler direct", "Sampler"]);
+        .open_labels(&["Shape", "I1: Sampler direct", "Sampler"]);
     runner.menu.select_label("Vel Sens");
     runner.menu.state.editing = true;
     runner.menu.turn(-25);
     runner.apply_current_menu_edit().unwrap();
 
-    runner.menu.open_labels(&[
-        "Shape",
-        "Instruments",
-        "I1: Sampler direct",
-        "Sampler",
-        "Amp Env",
-    ]);
+    runner
+        .menu
+        .open_labels(&["Shape", "I1: Sampler direct", "Sampler", "Amp Env"]);
     runner.menu.select_label("Attack");
     runner.menu.state.editing = true;
     runner.menu.turn(4);

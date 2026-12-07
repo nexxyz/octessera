@@ -33,7 +33,7 @@ pub(crate) fn fx_bus_slot1_type_turn_applies_immediately() {
     )));
     assert!(runner.flush_deferred_menu_apply().unwrap().is_empty());
     assert_eq!(
-        runner.menu.root.children[2].children[1].children[0].label,
+        runner.menu.root.children[2].children[8].children[0].label,
         "B1: Delay"
     );
     assert_eq!(
@@ -41,31 +41,31 @@ pub(crate) fn fx_bus_slot1_type_turn_applies_immediately() {
         Some("Delay")
     );
     assert_eq!(
-        runner.menu.root.children[2].children[1].children[1].label,
+        runner.menu.root.children[2].children[8].children[1].label,
         "B2: None"
     );
     assert_eq!(
-        runner.menu.root.children[2].children[1].children[0].children[0].label,
+        runner.menu.root.children[2].children[8].children[0].children[0].label,
         "Slot 1: Delay"
     );
     assert!(
-        runner.menu.root.children[2].children[1].children[0].children[0]
+        runner.menu.root.children[2].children[8].children[0].children[0]
             .children
             .iter()
             .any(|item| item.label == "Feedback")
     );
     assert_eq!(
-        runner.menu.root.children[2].children[1].children[1].children[0].label,
+        runner.menu.root.children[2].children[8].children[1].children[0].label,
         "Slot 1: None"
     );
     assert!(
-        !runner.menu.root.children[2].children[1].children[1].children[0]
+        !runner.menu.root.children[2].children[8].children[1].children[0]
             .children
             .iter()
             .any(|item| item.label == "Feedback")
     );
     assert_eq!(
-        runner.menu.root.children[2].children[2].children[0].label,
+        runner.menu.root.children[2].children[9].children[0].label,
         "Slot 1: None"
     );
 
@@ -302,7 +302,7 @@ pub(crate) fn instrument_route_turn_applies_immediately() {
     );
     assert_eq!(runner.instruments[0].route, MixerRoute::FxBus(0));
     assert_eq!(
-        runner.menu.root.children[2].children[0].children[0].label,
+        runner.menu.root.children[2].children[0].label,
         "I1: Synth B1"
     );
     let display_lines = snapshot_from(&messages)["display"]["lines"]

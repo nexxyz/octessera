@@ -21,7 +21,7 @@ fn drum_type_hides_note_mode_and_lists_drum_rows() {
         .lines
         .iter()
         .any(|line| line == "  Type Drum"));
-    let slot = &menu.root.children[2].children[0].children[0];
+    let slot = &menu.root.children[2].children[0];
     assert_eq!(slot.label, "I1: Drum direct");
     assert_eq!(
         slot.children
@@ -265,10 +265,6 @@ fn drum_slot_filter_volume_actions_and_binding_picker_keep_voice_scope() {
         .children
         .iter()
         .find(|item| item.label == "Shape")
-        .unwrap()
-        .children
-        .iter()
-        .find(|item| item.label == "Instruments")
         .unwrap()
         .children[0]
         .children

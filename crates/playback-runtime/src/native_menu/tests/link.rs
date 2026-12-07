@@ -195,7 +195,7 @@ pub(crate) fn conditional_rows_follow_scan_lane_and_sampler_state() {
         .find(|item| item.label == "Velocity")
         .expect("velocity group");
     assert!(velocity.children.iter().any(|item| item.label == "Curve"));
-    let sampler = menu.root.children[2].children[0].children[0]
+    let sampler = menu.root.children[2].children[0]
         .children
         .iter()
         .find(|item| item.label == "Sampler")

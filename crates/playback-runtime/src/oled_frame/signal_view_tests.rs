@@ -190,7 +190,7 @@ fn every_waterfall_level_draws_its_ramp_colour() {
 
 fn full_screen(visual: OledSignalVisual) -> OledPresentationInput {
     let mut input = base();
-    input.display.title = "/S/Instruments/I1: synth/Scope".into();
+    input.display.title = "/S/I1: synth/Scope".into();
     input.display.lines.clear();
     input.display.rows.clear();
     input.display.colors.clear();

@@ -191,7 +191,7 @@ fn sampler_kit_precedes_unchanged_sample_rows_with_or_without_velocity_levels() 
         let mut cfg = config();
         cfg.instruments = &instruments;
         let menu = NativeMenuModel::new(cfg);
-        let sampler = &menu.root.children[2].children[0].children[0].children[3];
+        let sampler = &menu.root.children[2].children[0].children[3];
         let labels = sampler
             .children
             .iter()

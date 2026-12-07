@@ -16,7 +16,7 @@ pub(crate) fn entering_build_selects_active_layer_row() {
 }
 
 #[test]
-pub(crate) fn entering_link_selects_active_layer_row_after_event_group() {
+pub(crate) fn entering_link_selects_active_layer_row() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.active_layer_index = 2;
     runner.rebuild_menu();
@@ -31,7 +31,7 @@ pub(crate) fn entering_link_selects_active_layer_row_after_event_group() {
     );
     let snapshot = snapshot_from(&entered);
     assert_eq!(snapshot["display"]["title"], "/Link");
-    assert_eq!(snapshot["selectedRow"], 3);
+    assert_eq!(snapshot["selectedRow"], 2);
 }
 
 #[test]
@@ -56,16 +56,19 @@ pub(crate) fn link_exposes_aux_mappings_and_enterable_layer_rows() {
         .as_array()
         .unwrap()
         .clone();
-    assert!(runner.menu.root.children[1]
+    let mappings = runner.menu.root.children[1]
         .children
         .iter()
-        .any(|item| item.label == "Aux Mappings"));
-    assert!(lines
-        .iter()
-        .any(|line| line.as_str().unwrap_or("") == "  LFOs >"));
-    assert!(lines
-        .iter()
-        .any(|line| line.as_str().unwrap_or("") == "  MIDI CC In >"));
+        .find(|item| item.label == "Mappings")
+        .expect("Mappings group");
+    assert_eq!(
+        mappings
+            .children
+            .iter()
+            .map(|item| item.label.as_str())
+            .collect::<Vec<_>>(),
+        ["Aux Mappings", "LFOs", "MIDI CC In"]
+    );
     assert!(lines
         .iter()
         .any(|line| line.as_str().unwrap_or("").contains("L1:")));
@@ -140,7 +143,7 @@ pub(crate) fn instrument_none_hides_note_mode_params_and_slot_actions() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::None;
     runner.rebuild_menu();
-    let instrument_items = &runner.menu.root.children[2].children[0].children[0].children;
+    let instrument_items = &runner.menu.root.children[2].children[0].children;
 
     assert!(contains_key_recursive(
         instrument_items,
@@ -191,10 +194,6 @@ pub(crate) fn instrument_list_shows_compact_name_labels() {
     let _ = device_input(
         &mut runner,
         json!({ "type": "encoder_turn", "delta": 2, "id": "main" }),
-    );
-    let _ = device_input(
-        &mut runner,
-        json!({ "type": "encoder_press", "id": "main" }),
     );
     let entered = device_input(
         &mut runner,

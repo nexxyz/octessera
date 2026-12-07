@@ -8,9 +8,8 @@ pub(crate) fn voice_instrument_rows_expose_configuration_groups() {
     menu.turn(1);
     let _ = menu.press();
     let _ = menu.press();
-    let _ = menu.press();
     let snapshot = menu.snapshot();
-    assert_eq!(snapshot.path, "/S/Instruments/I1: Synth");
+    assert_eq!(snapshot.path, "/S/I1: Synth");
     assert!(snapshot.lines.iter().any(|line| line == "  Type Synth"));
     assert!(snapshot.lines.iter().any(|line| line == "  Synth >"));
     assert!(!snapshot.lines.iter().any(|line| line == "  Sampler >"));
@@ -41,10 +40,14 @@ pub(crate) fn voice_menu_exposes_fx_bus_and_global_fx_groups() {
     let _ = menu.press();
     let snapshot = menu.snapshot();
     assert_eq!(snapshot.path, "/Shape");
-    assert!(snapshot.lines.iter().any(|line| line == "  Instruments >"));
+    assert!(snapshot
+        .lines
+        .iter()
+        .any(|line| line == "  I1: Synth direct >"));
+    menu.select_label("FX Buses");
+    let snapshot = menu.snapshot();
     assert!(snapshot.lines.iter().any(|line| line == "  FX Buses >"));
     assert!(snapshot.lines.iter().any(|line| line == "  Global FX >"));
-    menu.turn(1);
     let _ = menu.press();
     let buses = menu.snapshot();
     assert_eq!(buses.path, "/S/FX Buses");
@@ -65,41 +68,35 @@ pub(crate) fn voice_menu_exposes_fx_bus_and_global_fx_groups() {
 pub(crate) fn missing_instrument_config_shows_runtime_defaults() {
     let mut menu = NativeMenuModel::new(config());
 
-    menu.open_labels(&["Shape", "Instruments", "I1: Synth direct"]);
+    menu.open_labels(&["Shape", "I1: Synth direct"]);
     assert!(menu
         .current_siblings()
         .iter()
         .any(|item| item.label == "Note Mode"
             && matches!(item.value, NativeMenuValue::Enum { ref options, selected } if options[selected] == "oneshot")));
 
-    menu.open_labels(&["Shape", "Instruments", "I1: Synth direct", "Synth", "Osc 1"]);
+    menu.open_labels(&["Shape", "I1: Synth direct", "Synth", "Osc 1"]);
     assert!(menu
         .current_siblings()
         .iter()
         .any(|item| item.label == "Wave"
             && matches!(item.value, NativeMenuValue::Enum { ref options, selected } if options[selected] == "saw")));
 
-    menu.open_labels(&["Shape", "Instruments", "I1: Synth direct", "Synth", "Osc 2"]);
+    menu.open_labels(&["Shape", "I1: Synth direct", "Synth", "Osc 2"]);
     assert!(menu
         .current_siblings()
         .iter()
         .any(|item| item.label == "Wave"
             && matches!(item.value, NativeMenuValue::Enum { ref options, selected } if options[selected] == "square")));
 
-    menu.open_labels(&[
-        "Shape",
-        "Instruments",
-        "I1: Synth direct",
-        "Synth",
-        "Filter",
-    ]);
+    menu.open_labels(&["Shape", "I1: Synth direct", "Synth", "Filter"]);
     assert!(menu
         .current_siblings()
         .iter()
         .any(|item| item.label == "Type"
             && matches!(item.value, NativeMenuValue::Enum { ref options, selected } if options[selected] == "lowpass")));
 
-    menu.open_labels(&["Shape", "Instruments", "I1: Synth direct", "Mixer"]);
+    menu.open_labels(&["Shape", "I1: Synth direct", "Mixer"]);
     assert!(menu
         .current_siblings()
         .iter()
@@ -132,7 +129,7 @@ pub(crate) fn partial_fx_params_show_effect_defaults() {
 #[test]
 pub(crate) fn number_params_emit_bar_values_and_pan_uses_marker_format() {
     let mut menu = NativeMenuModel::new(config());
-    menu.open_labels(&["Shape", "Instruments", "I1: Synth direct", "Mixer"]);
+    menu.open_labels(&["Shape", "I1: Synth direct", "Mixer"]);
     menu.select_label("Pan Pos");
     let pan = menu.snapshot();
     assert!(pan.lines.iter().any(|line| line == "  Pan Pos C"));
@@ -173,7 +170,7 @@ pub(crate) fn mixer_menu_uses_current_volume_and_pan_values() {
     let mut config = config();
     config.instruments = &instruments;
     let mut menu = NativeMenuModel::new(config);
-    menu.open_labels(&["Shape", "Instruments", "I1: Synth direct", "Mixer"]);
+    menu.open_labels(&["Shape", "I1: Synth direct", "Mixer"]);
     menu.select_label("Volume");
     let _snapshot = menu.snapshot();
     let NativeMenuValue::Number { value, .. } = menu.current_siblings()[1].value else {
@@ -192,7 +189,7 @@ pub(crate) fn mixer_pan_is_non_editable_when_routed_to_fx_bus() {
     let mut config = config();
     config.instruments = &instruments;
     let mut menu = NativeMenuModel::new(config);
-    menu.open_labels(&["Shape", "Instruments", "I1: Synth B1", "Mixer"]);
+    menu.open_labels(&["Shape", "I1: Synth B1", "Mixer"]);
     menu.select_label("Pan Pos: from bus");
     let snapshot = menu.snapshot();
     assert!(snapshot
@@ -205,7 +202,7 @@ pub(crate) fn mixer_pan_is_non_editable_when_routed_to_fx_bus() {
         NativeMenuValue::Group
     ));
     assert_eq!(menu.press(), None);
-    assert_eq!(menu.state.stack, vec![2, 0, 0, 6]);
+    assert_eq!(menu.state.stack, vec![2, 0, 6]);
     assert_eq!(menu.state.cursor, 2);
     assert!(!menu.state.editing);
 }

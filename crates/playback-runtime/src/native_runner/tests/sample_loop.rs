@@ -5,7 +5,7 @@ use realtime_engine::synth::{
     SAMPLE_SLOTS_PER_INSTRUMENT,
 };
 
-const SAMPLER: [&str; 4] = ["Shape", "Instruments", "I1: Sampler direct", "Sampler"];
+const SAMPLER: [&str; 3] = ["Shape", "I1: Sampler direct", "Sampler"];
 
 fn sampler_runner(note_behavior: &str) -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
@@ -230,9 +230,7 @@ fn a_held_looping_note_plays_past_the_sample_until_released() {
 #[test]
 fn oneshot_ignores_a_saved_loop_and_switching_note_mode_resends_the_slot() {
     let mut runner = looping_runner();
-    runner
-        .menu
-        .open_labels(&["Shape", "Instruments", "I1: Sampler direct"]);
+    runner.menu.open_labels(&["Shape", "I1: Sampler direct"]);
     runner.menu.select_label("Note Mode");
     let messages = [
         json!({ "type": "encoder_press", "id": "main" }),

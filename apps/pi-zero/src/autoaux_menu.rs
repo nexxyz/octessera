@@ -18,9 +18,7 @@ pub(super) fn navigate_to_cutoff(
     turn_main(playback, runner, dispatch, 2)?;
     expect_focus(playback, ROOT_MENU, "Shape", board)?;
     press_main(playback, runner, dispatch)?;
-    expect_focus(playback, "Shape", "Instruments", board)?;
-    press_main(playback, runner, dispatch)?;
-    expect_focus(playback, "Instruments", "I1: Synth", board)?;
+    expect_focus(playback, "Shape", "I1: Synth", board)?;
     press_main(playback, runner, dispatch)?;
     expect_focus(playback, "I1: Synth", "Type Synth", board)?;
     turn_main(playback, runner, dispatch, 5)?;

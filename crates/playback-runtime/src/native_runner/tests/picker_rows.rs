@@ -158,7 +158,7 @@ pub(crate) fn preset_load_lists_use_the_list_layout_without_a_pointer() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner
         .menu
-        .open_labels(&["Shape", "Instruments", "I1: Synth direct", "Synth"]);
+        .open_labels(&["Shape", "I1: Synth direct", "Synth"]);
     runner.menu.select_label("Preset");
     let snapshot = press_main(&mut runner);
     assert_eq!(snapshot["display"]["bodyLayout"], "list");
@@ -188,6 +188,9 @@ fn aux_picker_label(runner: &NativeRunner, key: &str) -> Option<String> {
         .iter()
         .find(|item| item.label == "Link")?;
     let aux = link
+        .children
+        .iter()
+        .find(|item| item.label == "Mappings")?
         .children
         .iter()
         .find(|item| item.label == "Aux Mappings")?;
@@ -268,9 +271,14 @@ pub(crate) fn clk_pickers_show_the_bound_action_name() {
 #[test]
 pub(crate) fn picking_a_clk_action_names_it_on_the_aux_page() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner
-        .menu
-        .open_labels(&["Link", "Aux Mappings", "Aux 1", "Click: (none)", "Actions"]);
+    runner.menu.open_labels(&[
+        "Link",
+        "Mappings",
+        "Aux Mappings",
+        "Aux 1",
+        "Click: (none)",
+        "Actions",
+    ]);
     runner.menu.select_label("Assign FX");
     press_main(&mut runner);
     let _ = runner.snapshot().unwrap();

@@ -6,8 +6,8 @@ use super::visible_menu_driver::VisibleMenuDriver;
 use crate::protocol::RuntimeStoreResult;
 
 const FADER_TARGET: &[&str] = &["Play", "Faders", "Fader 1", "Target"];
-const CC_TARGET: &[&str] = &["Link", "MIDI CC In", "CC1", "Target"];
-const LFO_TARGET: &[&str] = &["Link", "LFOs", "LFO1", "Target"];
+const CC_TARGET: &[&str] = &["Link", "Mappings", "MIDI CC In", "CC1", "Target"];
+const LFO_TARGET: &[&str] = &["Link", "Mappings", "LFOs", "LFO1", "Target"];
 const SYNTH_ROWS: [&str; 3] = ["Note Mode", "Synth", "Mixer"];
 
 /// Backs out of any page; once at root a Back toggles the performance view, which shows the
@@ -25,15 +25,22 @@ fn open_from_root(device: &mut DeviceDriver, path: &[&str]) {
     }
 }
 
-fn picker_instruments(device: &mut DeviceDriver, picker: &[&str]) -> Vec<String> {
-    open_from_root(device, &[picker, &["Shape", "Instruments"]].concat());
+fn picker_shape(device: &mut DeviceDriver, picker: &[&str]) -> Vec<String> {
+    open_from_root(device, &[picker, &["Shape"]].concat());
     device.menu_labels()
 }
 
-/// Opens I2 in `picker` and checks it lists only the MIDI Drum's `Type`.
+/// Checks `picker` keeps I2 in its slot between I1 and the FX groups, then opens it and checks it
+/// lists only the MIDI Drum's `Type`.
 fn open_midi_drum_targets(device: &mut DeviceDriver, picker: &[&str]) {
-    assert!(picker_instruments(device, picker).contains(&"I2: MIDI Drum".to_string()));
-    open_from_root(device, &[picker, &["Shape", "Instruments", "I2"]].concat());
+    let shape = picker_shape(device, picker);
+    assert_eq!(shape[..2], ["I1: Synth", "I2: MIDI Drum"], "{picker:?}");
+    assert_eq!(
+        shape[shape.len() - 2..],
+        ["FX Buses", "Global FX"],
+        "{picker:?}"
+    );
+    open_from_root(device, &[picker, &["Shape", "I2"]].concat());
     let rows = device.menu_labels();
     assert_eq!(rows, vec!["Type"], "{picker:?} still offers {rows:?}");
 }
@@ -41,7 +48,7 @@ fn open_midi_drum_targets(device: &mut DeviceDriver, picker: &[&str]) {
 pub(super) fn run() {
     let mut device = DeviceDriver::new();
     let synth_patch = device.patch_payload();
-    open_from_root(&mut device, &["Shape", "Instruments", "I2"]);
+    open_from_root(&mut device, &["Shape", "I2"]);
     VisibleMenuDriver::new(&mut device).edit_enum_to("Type", "MIDI Drum");
 
     open_midi_drum_targets(&mut device, CC_TARGET);
@@ -51,23 +58,20 @@ pub(super) fn run() {
         device.config_payload()["runtimeConfig"]["faders"]["sliders"][0]["target"]["key"],
         "instruments.1.type"
     );
-    let lfo = picker_instruments(&mut device, LFO_TARGET);
+    let lfo = picker_shape(&mut device, LFO_TARGET);
     assert!(
         lfo.contains(&"I1: Synth".to_string()) && !lfo.iter().any(|row| row.starts_with("I2")),
         "a MIDI Drum has no numeric live target for an LFO: {lfo:?}"
     );
 
-    open_from_root(
-        &mut device,
-        &[FADER_TARGET, &["Shape", "Instruments", "I2"]].concat(),
-    );
+    open_from_root(&mut device, &[FADER_TARGET, &["Shape", "I2"]].concat());
     device.send_store_result(RuntimeStoreResult::LoadPresetResult {
         name: "Synth again".into(),
         payload: Some(synth_patch),
     });
     assert_eq!(
         device.snapshot()["display"]["title"],
-        "../S/Instruments/I2: Synth"
+        "../F1/Target/S/I2: Synth"
     );
     let rows = device.menu_labels();
     assert!(

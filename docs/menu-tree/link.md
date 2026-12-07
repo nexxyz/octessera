@@ -8,32 +8,6 @@ instrument, when, at what pitch, and how the grid position bends other parameter
 
 ```
 Link
-├── BPM: [40..240] step 1  default 120
-├── Swing A: [1..7] step 1  default 4
-├── Swing B: [1..7] step 1  default 4
-├── Aux Mappings (group)
-│   ├── Aux 1 (group)
-│   │   ├── Turn: <target | (none)> (picker)     ← parameter picker; no Range Min/Range Max rows
-│   │   ├── Click: <action | (none)> (picker)    ← click action picker
-│   │   ├── S+Turn: <target | (none)> (picker)   ← shifted bank
-│   │   └── S+Click: <action | (none)> (picker)  ← shifted bank
-│   ├── Aux 2 (group)
-│   └── Aux 3 (group)
-├── LFOs (group)                                  ← exactly eight global slots
-│   ├── LFO1 (group)
-│   │   ├── Target: <target | (none)> (picker)    ← numeric, live-safe targets only
-│   │   ├── Enabled: [on | off]                   default off
-│   │   ├── Period: [1/32T | 1/32 | 1/16T | 1/16 | 1/8T | 1/8 | 1/4T | 1/4 | 1/2T | 1/2 | 1/1T | 1/1 | 2/1T | 2/1 | 4/1T | 4/1 | 8/1T | 8/1]  default 1/1
-│   │   └── Depth: [0..100] step 1              default 100
-│   └── LFO2 .. LFO8 (group)
-├── MIDI CC In (group)                            ← exactly eight slots, saved with the patch
-│   ├── CC1 (group)
-│   │   ├── CC: [0..127] step 1                   default 1 (CC2 listens to 2, .. CC8 to 8)
-│   │   ├── Channel: [any | 1 .. 16]              default any
-│   │   ├── Learn !                               ← next incoming CC sets CC and Channel
-│   │   ├── Target: <target | (none)> (picker)    ← parameter picker with Range Min/Range Max
-│   │   └── Invert: [on | off]                    default off; needs a Target
-│   └── CC2 .. CC8 (group)
 ├── L1: <label> (group)                           ← one group per layer; entering it makes that layer active
 │   ├── Scanning (group)
 │   │   ├── Scan Mode: [none | scanning]          ← the rows below show only while scanning
@@ -102,7 +76,34 @@ Link
 │   │   └── Octaves: [0..3] step 1                default 0
 │   └── Seeded: [on | off]                        default off
 ├── L2: <label> (group)
-└── ...                                           ← layerCount groups in total
+├── ...                                           ← layerCount groups in total
+├── BPM: [40..240] step 1  default 120
+├── Swing A: [1..7] step 1  default 4
+├── Swing B: [1..7] step 1  default 4
+└── Mappings (group)                              ← patch-wide, not one layer's
+    ├── Aux Mappings (group)
+    │   ├── Aux 1 (group)
+    │   │   ├── Turn: <target | (none)> (picker)     ← parameter picker; no Range Min/Range Max rows
+    │   │   ├── Click: <action | (none)> (picker)    ← click action picker
+    │   │   ├── S+Turn: <target | (none)> (picker)   ← shifted bank
+    │   │   └── S+Click: <action | (none)> (picker)  ← shifted bank
+    │   ├── Aux 2 (group)
+    │   └── Aux 3 (group)
+    ├── LFOs (group)                                  ← exactly eight global slots
+    │   ├── LFO1 (group)
+    │   │   ├── Target: <target | (none)> (picker)    ← numeric, live-safe targets only
+    │   │   ├── Enabled: [on | off]                   default off
+    │   │   ├── Period: [1/32T | 1/32 | 1/16T | 1/16 | 1/8T | 1/8 | 1/4T | 1/4 | 1/2T | 1/2 | 1/1T | 1/1 | 2/1T | 2/1 | 4/1T | 4/1 | 8/1T | 8/1]  default 1/1
+    │   │   └── Depth: [0..100] step 1              default 100
+    │   └── LFO2 .. LFO8 (group)
+    └── MIDI CC In (group)                            ← exactly eight slots, saved with the patch
+        ├── CC1 (group)
+        │   ├── CC: [0..127] step 1                   default 1 (CC2 listens to 2, .. CC8 to 8)
+        │   ├── Channel: [any | 1 .. 16]              default any
+        │   ├── Learn !                               ← next incoming CC sets CC and Channel
+        │   ├── Target: <target | (none)> (picker)    ← parameter picker with Range Min/Range Max
+        │   └── Invert: [on | off]                    default off; needs a Target
+        └── CC2 .. CC8 (group)
 ```
 
 The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `major`,
@@ -316,7 +317,7 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
 
 ## LFOs
 
-- `Link > LFOs > LFO1..LFO8` is the global bank stored as `runtimeConfig.linkLfos`, exactly eight slots,
+- `Link > Mappings > LFOs > LFO1..LFO8` is the global bank stored as `runtimeConfig.linkLfos`, exactly eight slots,
   independent of the active layer.
 - Targets are additive, numeric, and live-safe; exclusive controls and every LFO configuration key
   are excluded. Instrument targets are Volume and Pan, the Synth oscillator levels, detunes and
@@ -351,7 +352,7 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
 
 ## MIDI CC In
 
-- `Link > MIDI CC In > CC1..CC8` is stored with the patch as `runtimeConfig.midiCcMappings`, exactly
+- `Link > Mappings > MIDI CC In > CC1..CC8` is stored with the patch as `runtimeConfig.midiCcMappings`, exactly
   eight slots of `{ "cc": 0..127, "channel": 0..16, "target": <binding | null> }`. Channel `0` is
   `any`; the target binding carries `userMin`/`userMax` (Range Min/Max) and `invert`.
 - Each slot is a modulation source after the LFOs. A Control Change whose number matches, on the

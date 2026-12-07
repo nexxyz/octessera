@@ -129,7 +129,6 @@ pub(super) fn configure_shape_from_visible_ui(device: &mut DeviceDriver) {
     {
         let mut menu = VisibleMenuDriver::new(device);
         menu.open_group("Shape");
-        menu.open_group("Instruments");
         menu.open_group("I1:");
         menu.edit_enum_to("Type", "Synth");
         menu.open_group("Synth >");
@@ -172,7 +171,6 @@ pub(super) fn configure_shape_from_visible_ui(device: &mut DeviceDriver) {
         menu.edit_enum_to("Route", "B1");
         menu.back();
         menu.back();
-        menu.back();
 
         menu.open_group("FX Buses");
         menu.open_group("B1:");
@@ -194,6 +192,7 @@ pub(super) fn configure_aux_xy_and_play_fx_from_visible_ui(device: &mut DeviceDr
     {
         let mut menu = VisibleMenuDriver::new(device);
         menu.open_group("Link");
+        menu.open_group("Mappings");
         menu.open_group("Aux Mappings");
         menu.open_group("Aux 1");
         menu.open_group("Turn");
@@ -228,7 +227,6 @@ pub(super) fn configure_aux_xy_and_play_fx_from_visible_ui(device: &mut DeviceDr
 
 fn select_sampler_cutoff_target(menu: &mut VisibleMenuDriver<'_>) {
     menu.open_group("Shape");
-    menu.open_group("Instruments");
     menu.open_group("I2:");
     menu.open_group("Sampler >");
     menu.open_group("Filter >");
@@ -237,7 +235,6 @@ fn select_sampler_cutoff_target(menu: &mut VisibleMenuDriver<'_>) {
 
 fn select_synth_filter_target(menu: &mut VisibleMenuDriver<'_>, target: &str) {
     menu.open_group("Shape");
-    menu.open_group("Instruments");
     menu.open_group("I1:");
     menu.open_group("Synth >");
     menu.open_group("Filter >");

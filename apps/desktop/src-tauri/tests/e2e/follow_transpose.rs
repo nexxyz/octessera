@@ -12,7 +12,7 @@ const FIFTH_KEY: (usize, usize) = (5, 3);
 fn tile_pitches(follow: bool) -> (BTreeMap<u8, i16>, BTreeMap<u8, i16>) {
     let mut take = builder();
     if follow {
-        take.open(&["Shape", "Instruments", "I2:", "Sampler"]);
+        take.open(&["Shape", "I2:", "Sampler"]);
         take.set_value(
             "Follow Transp.",
             "instruments.1.sample.followTranspose",

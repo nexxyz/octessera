@@ -1,7 +1,7 @@
 use super::binding_picker::{
     axis_binding_label, current_binding_rows, is_lfo_target_picker, keep_numeric_binding_item,
-    labelled_binding, mark_active_binding, play_fx_binding_group, INSTRUMENTS_BINDING_GROUP,
-    PLAY_FX_BINDING_GROUP, SYSTEM_BINDING_GROUP,
+    labelled_binding, mark_active_binding, play_fx_binding_group, PLAY_FX_BINDING_GROUP,
+    SYSTEM_BINDING_GROUP,
 };
 use super::binding_picker_voice::instrument_binding_source;
 use super::binding_tree::binding_tree_from_menu_item;
@@ -9,8 +9,7 @@ use super::fx::{FX_BUSES_LABEL, GLOBAL_FX_LABEL};
 use super::model_search::{find_item_by_action, find_item_by_key};
 use super::play::play_fx_page_items;
 use super::{
-    keyed_group, NativeMenuAction, NativeMenuConfig, NativeMenuItem, NativeMenuValue,
-    NativeParamBindingSpec,
+    NativeMenuAction, NativeMenuConfig, NativeMenuItem, NativeMenuValue, NativeParamBindingSpec,
 };
 
 /// The target of a parameter picker, whose first row clears its binding.
@@ -200,43 +199,26 @@ pub(super) fn update_instrument_bindings(
         return;
     };
     let source = instrument_binding_source(config, index, label);
-    let rank = |label: &str| {
-        label
-            .split_once(": ")
-            .and_then(|(slot, _)| slot.strip_prefix('I')?.parse::<usize>().ok())
-    };
-    let is_instruments =
-        |child: &NativeMenuItem| child.key.as_deref() == Some(INSTRUMENTS_BINDING_GROUP);
-    let Some(shape) = shape_binding_group(tree) else {
-        return;
-    };
-    if !shape.children.iter().any(is_instruments) {
-        shape.children.insert(
-            0,
-            keyed_group("Instruments", INSTRUMENTS_BINDING_GROUP, Vec::new()),
-        );
+    if let Some(shape) = shape_binding_group(tree) {
+        replace_binding_tree(&mut shape.children, &source, &shape_binding_rank);
     }
-    if let Some(instruments) = shape
-        .children
-        .iter_mut()
-        .find(|child| is_instruments(child))
-    {
-        replace_binding_tree(&mut instruments.children, &source, &rank);
-    }
-    shape
-        .children
-        .retain(|child| !is_instruments(child) || !child.children.is_empty());
 }
 
 /// `source` is a Shape group such as FX Buses or Global FX, already updated in the menu.
 pub(super) fn update_shape_bindings(tree: &mut [NativeMenuItem], source: &NativeMenuItem) {
-    let rank = |label: &str| {
-        ["Instruments", FX_BUSES_LABEL, GLOBAL_FX_LABEL]
-            .iter()
-            .position(|known| *known == label)
-    };
     if let Some(shape) = shape_binding_group(tree) {
-        replace_binding_tree(&mut shape.children, source, &rank);
+        replace_binding_tree(&mut shape.children, source, &shape_binding_rank);
+    }
+}
+
+/// Shape's picker groups keep the menu's order: I1 to I8, then FX Buses and Global FX.
+fn shape_binding_rank(label: &str) -> Option<usize> {
+    match label {
+        FX_BUSES_LABEL => Some(usize::MAX - 1),
+        GLOBAL_FX_LABEL => Some(usize::MAX),
+        _ => label
+            .split_once(": ")
+            .and_then(|(slot, _)| slot.strip_prefix('I')?.parse::<usize>().ok()),
     }
 }
 

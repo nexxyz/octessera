@@ -21,7 +21,7 @@ fn fm_type_and_eight_group_rows_use_standard_navigation() {
         if options == &["none", "synth", "sampler", "midi", "fm", "pluck", "drum", "midi_drum"] && options[*selected] == "fm")
     );
     assert!(menu.snapshot().lines.iter().any(|line| line == "  Type FM"));
-    let slot = &menu.root.children[2].children[0].children[0];
+    let slot = &menu.root.children[2].children[0];
     assert_eq!(slot.label, "I1: FM direct");
     assert_eq!(
         slot.children
@@ -132,12 +132,7 @@ fn fm_picker_exposes_ratio_and_the_number_rows_but_not_filter_type() {
         .iter()
         .find(|item| item.label == "Shape")
         .unwrap();
-    let instruments = shape
-        .children
-        .iter()
-        .find(|item| item.label == "Instruments")
-        .unwrap();
-    let slot = &instruments.children[0];
+    let slot = &shape.children[0];
     let fm = slot
         .children
         .iter()

@@ -190,7 +190,7 @@ The menu lists the technical bank, then the musical bank.
 
 ## LFO
 
-- Rows are the global LFOs `Link > LFOs > LFO1..LFO8`, LFO1 on the bottom row. Every press goes through
+- Rows are the global LFOs `Link > Mappings > LFOs > LFO1..LFO8`, LFO1 on the bottom row. Every press goes through
   the menu edit of that LFO, so it is saved with the patch.
 - Column 0 switches `Enabled` (`LFO3 on` / `LFO3 off`). An LFO without a target cannot be switched on:
   its tile is dark and a press toasts `LFO3: no target`. The phase keeps running while off, so an

@@ -34,9 +34,9 @@ pub(crate) fn play_spec_rows_show_only_selected_play_page_controls() {
         ]
     );
     let sense = &menu.root.children[1];
-    assert_eq!(sense.children[0].label, "BPM");
-    assert_eq!(sense.children[1].label, "Swing A");
-    assert_eq!(sense.children[2].label, "Swing B");
+    assert_eq!(sense.children[8].label, "BPM");
+    assert_eq!(sense.children[9].label, "Swing A");
+    assert_eq!(sense.children[10].label, "Swing B");
     let bpm = sense
         .children
         .iter()

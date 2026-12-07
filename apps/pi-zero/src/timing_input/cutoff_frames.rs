@@ -101,9 +101,9 @@ mod tests {
         presentation.display.off = true;
         assert_eq!(visible_cutoff_display_value(&presentation), None);
         presentation.display.off = false;
-        presentation.display.title = "/Shape/Instruments/I1: synth/Synth/Osc 1".into();
+        presentation.display.title = "/Shape/I1: synth/Synth/Osc 1".into();
         assert_eq!(visible_cutoff_display_value(&presentation), None);
-        presentation.display.title = "/Shape/Instruments/I1: synth/Synth/Filter".into();
+        presentation.display.title = "/Shape/I1: synth/Synth/Filter".into();
         presentation.display.editing = true;
         assert_eq!(visible_cutoff_display_value(&presentation), None);
         presentation.display.editing = false;

@@ -311,6 +311,9 @@ Aux mappings modal:
 
 - The full tree is in [`menu-tree-spec.md`](menu-tree-spec.md). The root order is Build, Link,
   Shape, Play, a blank spacer row, then System.
+- Link lists the layers `L1`..`L8` first, then `BPM`, `Swing A`, `Swing B` and the `Mappings`
+  group (`Aux Mappings`, `LFOs`, `MIDI CC In`); entering Link selects the active layer's row.
+  Shape lists the instruments `I1`..`I8`, then `FX Buses` and `Global FX`.
 - Rows that open a submenu or selector render a trailing `>`.
 - System groups list parameters and submenus before action rows, with three exceptions:
   `Presets` keeps `Save` right after `Load`, `Maintenance` keeps the `Reset` group between
@@ -324,7 +327,7 @@ Aux mappings modal:
   OLED title columns. Short forms: `Build`/`B`, `Link`/`L`, `Shape`/`S`, `Play`/`P`,
   `System`/`SYS`; the root menu's breadcrumb names the active layer, `L<n>: <layer name>` (`L3: raindrops`, an empty layer `L7: none`); ancestor labels starting `Layer N` or `Bus N` shorten to `LN`/`BN`. Instrument
   pages use the instrument's type name without its route (`I1: Synth`, `I1: MIDI Inst.`), while
-  the Instruments list rows keep the route (`I1: Synth direct`). When the path does not fit, ancestors
+  the Shape rows `I1`..`I8` keep the route (`I1: Synth direct`). When the path does not fit, ancestors
   drop from the left behind `../` (`../Synth/Filter`, `../Filter Env`); if even `../` plus the page
   does not fit, only the page shows, and a page label longer than 15 characters is clipped at its
   end. Real paths look like `/B/L1: life`, `/S/FX Buses`, and `../Reset`. Section color follows
@@ -348,7 +351,9 @@ Faders slider targets share one menu-mirrored picker.
   with behavior `none` expose no behavior targets; other layers expose their own Step Rate as
   `layers.N.algorithmStep` and their config fields/actions as `layers.N.build.behaviorConfig.*`.
   Under Link, each layer lists its Link menu's settings with the same labels and groups, including
-  the rows the menu shows only while Scan Mode, Pitch Steps or a lane is on.
+  the rows the menu shows only while Scan Mode, Pitch Steps or a lane is on; `BPM`, `Swing A` and
+  `Swing B` follow the layers. Under Shape, the instruments `I1`..`I8` come first, each in its slot
+  whatever its type, then `FX Buses` and `Global FX`.
 - `Range Min`/`Range Max` constrain the output of every source (slots, XY, LFOs, MIDI CC In) and the
   values a Faders press sets, while
   keeping the target's capability `min`/`max` metadata. Missing sides fall back to the target range; equal
@@ -707,7 +712,7 @@ behavior primary red), so a mute never reads as a section color.
 - Row shapes tell how a row changes: a right-aligned value (`Label  value`) is edited in place by
   turning; `Label: value >` is picked from the list the row opens; a bare `>` opens a page; `!`
   runs an action; `▸` marks the active entry of a picker list.
-- Picker rows: the behavior selector (`Beh.: <behavior>`), the `Link > Aux Mappings` pickers
+- Picker rows: the behavior selector (`Beh.: <behavior>`), the `Link > Mappings > Aux Mappings` pickers
   (`Turn`, `Click`, `S+Turn`, `S+Click`), LFO and MIDI CC In `Target`, `Link > Lx > X/Y Axis > Slot 1/Slot 2`,
   `Play > XY > X Axis/Y Axis`, `Play > Faders > Fader n > Target/S+Target`, the Faders `Tile Map`
   `Action`, `S+Action` and `Target`, `Note Mapping > Set` and a sampler's loaded-sample row
@@ -784,7 +789,7 @@ behavior primary red), so a mute never reads as a section color.
   (`Synth`, `Plucked`). Ratios read `4:1`.
 - An auto-labelled layer is named by its behavior's display name (`L5: fractal explorer`); the
   patch still saves the behavior id as its name. Instrument rows, breadcrumbs and pickers use the
-  type name (`I3: Plucked B1`, `/S/Instruments/I3: Plucked`).
+  type name (`I3: Plucked B1`, `/S/I3: Plucked`).
 - Play's page-select rows (`Mix`, `Pan`, `Route`, `Tempo`, `LFO`, `Transpose`, `Rate`,
   `Trigger Gate`) show `!`: a press selects the page. A bus-routed instrument's mixer shows a dim
   `Pan Pos: from bus` row, because its bus pans it.
@@ -1179,7 +1184,7 @@ is one of the keys under test.
   deadline, so continuous edits or modulation still save every few seconds. Stopping
   `octessera.service` writes a pending autosave immediately before the app exits. Closing the
   desktop app writes the autosave it still holds, then the newer one that held save kept waiting.
-- The menu lives under [`Link > Aux Mappings`](menu-tree/link.md#aux-mappings).
+- The menu lives under [`Link > Mappings > Aux Mappings`](menu-tree/link.md#aux-mappings).
 
 ### Auto-map
 
@@ -1301,13 +1306,13 @@ is one of the keys under test.
   shows its action, `MIDI Panic`, or `L1 Spawn` for an auto-mapped behavior action on the active
   layer. The Shift bank toasts the same way.
 - Compact control labels: `Trn-1`, `Clk-1`, `S+Trn-1`, `S+Clk-1`. Toasts with no target and the
-  mappings popup keep them to fit the toast width; the `Link > Aux Mappings` rows spell them out
+  mappings popup keep them to fit the toast width; the `Link > Mappings > Aux Mappings` rows spell them out
   (`Turn`, `Click`, `S+Turn`, `S+Click`).
 - Unbound: `Trn-1: No binding`, `S+Clk-1: No binding`.
 - Fn + Aux bind: `Trn-1: Bound I1 Cutoff` for a value, `Clk-3: Bound L1 Spawn Random` for an action
   (`S+Trn-1`/`S+Clk-1` for the Shift bank); with nothing bindable selected `Aux-1: No binding`.
   The instrument rows it binds are listed under
-  [Binding targets](menu-tree/shape.md#binding-targets). The `Link > Aux Mappings` pickers show the new binding at once. Picking a target in those pickers
+  [Binding targets](menu-tree/shape.md#binding-targets). The `Link > Mappings > Aux Mappings` pickers show the new binding at once. Picking a target in those pickers
   toasts the same way, and picking `(none)` toasts `Clk-3: Cleared`.
 - Repeated turns of the same target keep the visible toast: only the value changes in place and the
   1.2 s timeout restarts with each turn. A different target, or a turn after the toast expired or
@@ -1356,7 +1361,7 @@ is one of the keys under test.
   source sets, in the row's own units, and the restored value when it lets go, so the next
   encoder click steps from what plays; an LFO's share never reaches the row. The Faders bar shows
   the value of the held source that owns its target.
-- `BPM`, `Swing A` and `Swing B` head the picker's `Link` group and take every source. A held
+- `BPM`, `Swing A` and `Swing B` follow the layers in the picker's `Link` group and take every source. A held
   layer X/Y, Play XY or MIDI CC In source sets them like a BPM or Swing row edit: the clock
   retimes from its current phase, note-mode delays and held Play FX follow, and the row and the
   save take the held whole value like any held target's. An LFO rides only the clock: the tempo the internal
@@ -1540,7 +1545,7 @@ Some ownership decisions do not follow the menu headings:
 | System output route, global MIDI ports, sync, Send MIDI, Notes In and Notes Thru, USB roles, audio buffer/optimization, master volume, display/HDMI, Auto Save/Backups policy, recording limits | System settings | Device paths and ports stay local. A MIDI instrument's channel and note settings still travel with the patch. |
 | System → Controls → Vel Scale and Vel Curve | Musical patch | Menu-location exception. |
 | System → Audio → Polyphony (`voiceStealingMode`) | Musical patch | Menu-location exception; moving it would change musical behavior. |
-| Link → Aux Mappings, including Shift | Musical patch | Every binding travels with the patch, including one that turns a System setting such as Master Vol; turning it still edits that System setting. |
+| Link → Mappings → Aux Mappings, including Shift | Musical patch | Every binding travels with the patch, including one that turns a System setting such as Master Vol; turning it still edits that System setting. |
 | Shape sample-browser favorites | System settings | Bookmarks are local; assigned sample IDs are musical. |
 | Active layer, behavior and Play-page selection | Musical patch | The saved initial focus, not live transport state. |
 

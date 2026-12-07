@@ -138,7 +138,7 @@ impl NativeRunner {
         }
     }
 
-    /// Shows the turn binding on its Link > Aux Mappings picker; returns the picker key.
+    /// Shows the turn binding on its Link > Mappings > Aux Mappings picker; returns the picker key.
     fn show_aux_turn_picker(&mut self, index: usize, shifted: bool, key: Option<&str>) -> String {
         let picker = if shifted {
             format!("shiftAux:{index}:turn")

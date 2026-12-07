@@ -91,9 +91,9 @@ The other Play pages are in [Behaviors and Play pages](behaviors-and-play.md#pla
 ## 6. Change a sound
 
 Turn *Main* to **Shape** and follow
-`Shape > Instruments > I3: Plucked B2 > Plucked > Preset > Koto`.
+`Shape > I3: Plucked B2 > Plucked > Preset > Koto`.
 It asks first, then the kalimba turns into a koto. For the drums, try
-`Shape > Instruments > I6: Drum direct > Drum > Kit > Hand Perc`.
+`Shape > I6: Drum direct > Drum > Kit > Hand Perc`.
 
 The slot rows are named after their type and route, so yours may read slightly
 differently if you've changed those. Layers 3 to 6 all play factory presets,

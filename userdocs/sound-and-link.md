@@ -321,7 +321,8 @@ turn instead; `none` leaves Link alone.
 
 ### Tempo and swing
 
-Tempo, swing and the LFOs live at the top of **Link**, not under a layer.
+Tempo, swing and the LFOs live in **Link** below the eight layers, not under
+a layer; the LFOs sit in **Mappings** with the Aux and MIDI CC In slots.
 
 - **BPM** (`Link > BPM`) sets the tempo, 40 to 240. The shipped patch runs
   at 120.
@@ -345,7 +346,7 @@ Tempo, swing and the LFOs live at the top of **Link**, not under a layer.
   slower around the BPM you set, which stays put. Under an external clock the
   other device keeps the pace, so a tempo knob only changes the BPM row and a
   tempo LFO sits still.
-- **LFOs** has eight global sine LFOs. Pick a **Target** (the list only
+- **Mappings > LFOs** has eight global sine LFOs. Pick a **Target** (the list only
   offers parameters that are safe to wobble while playing), switch it
   **Enabled**, then set a **Period** in note lengths (up to eight bars) and a **Depth**. An LFO adds its
   wobble on top of anything else steering the same parameter. A switched-off LFO keeps counting
@@ -355,7 +356,7 @@ Tempo, swing and the LFOs live at the top of **Link**, not under a layer.
 
 ### MIDI CC In: your knobs, steering the worlds
 
-**Link > MIDI CC In** has eight slots, **CC1** to **CC8**, that let the knobs
+**Link > Mappings > MIDI CC In** has eight slots, **CC1** to **CC8**, that let the knobs
 and faders on a MIDI controller move parameters, much like the XY pad does.
 
 A MIDI keyboard's knobs and faders work here, and its keys play the
@@ -459,7 +460,7 @@ won't wander in by accident.
 
 ## Shape: what it sounds like
 
-`Shape > Instruments` holds eight instrument slots. Link's **Inst** numbers
+Shape opens with the eight instrument slots, `I1` to `I8`, above **FX Buses** and **Global FX**. Link's **Inst** numbers
 point at them.
 
 | Type | What it is | Where to start |
@@ -700,7 +701,7 @@ so a short attack or a long reverb tail is easy to set. The details are in the
    Mapping Set `Minor Pentatonic`; X Axis **Filter Cutoff** enabled.
 3. **Bus 1:** Slot 1 `delay` synced to a note, Slot 2 `duck` sourced from
    `I1`.
-4. **Link > LFOs > LFO1:** target Bus 1's delay mix, Enabled, Period `1/1`,
+4. **Link > Mappings > LFOs > LFO1:** target Bus 1's delay mix, Enabled, Period `1/1`,
    Depth around 30%.
 5. Press **Play**, then open the **XY** Play page and steer it by hand.
 

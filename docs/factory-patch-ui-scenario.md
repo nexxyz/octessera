@@ -53,7 +53,7 @@ The pre-push hook runs it too. The recipe lives in
 
 ### 4. Shape and samples
 
-1. `Shape > Instruments > I1`: `Type Synth`; `Synth > Filter`, turn `Cutoff`
+1. `Shape > I1`: `Type Synth`; `Synth > Filter`, turn `Cutoff`
    up by 10; `Mixer > Route B1`.
 2. `I2`: `Type Sampler`, then `Sampler`. For each sample, turn `Sample Slot`,
    open `Browse`, answer the sample-list request with one file, pick it, choose
@@ -70,8 +70,8 @@ The pre-push hook runs it too. The recipe lives in
 
 ### 5. Aux, XY, and Play FX
 
-1. `Link > Aux Mappings > Aux 1 > Turn`: pick
-   `Shape > Instruments > I2 > Sampler > Filter > Cutoff`.
+1. `Link > Mappings > Aux Mappings > Aux 1 > Turn`: pick
+   `Shape > I2 > Sampler > Filter > Cutoff`.
 2. `Play > XY > X Axis`: pick I1 `Synth > Filter > Cutoff`. `Y Axis`: pick
    I1 `Synth > Filter > Res`.
 3. `Play > FX`: step the FX type and `Assign` a tile each time: stutter on `0,0`,

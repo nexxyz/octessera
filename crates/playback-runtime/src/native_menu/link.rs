@@ -52,12 +52,15 @@ pub(super) fn link_instrument_options(instrument_labels: &[String]) -> Vec<Strin
         .collect()
 }
 
-pub(super) fn link_root_items(config: &NativeMenuConfig) -> Vec<NativeMenuItem> {
-    vec![
-        super::system_aux::aux_mappings_group(config),
-        global_link_lfos_group(config),
-        super::link_midi_cc::midi_cc_in_group(config),
-    ]
+pub(super) fn link_mappings_group(config: &NativeMenuConfig) -> NativeMenuItem {
+    group(
+        "Mappings",
+        vec![
+            super::system_aux::aux_mappings_group(config),
+            global_link_lfos_group(config),
+            super::link_midi_cc::midi_cc_in_group(config),
+        ],
+    )
 }
 
 fn axis_group_with_param_mods(

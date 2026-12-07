@@ -71,18 +71,19 @@ impl NativeMenuModel {
     }
 
     pub fn show_instrument_rows(&mut self, config: &NativeMenuConfig, index: usize) {
+        let type_key = format!("instruments.{index}.type");
         let item = self
             .root
             .children
             .iter_mut()
             .find(|item| item.label == SHAPE_LABEL)
             .and_then(|shape| {
-                shape
-                    .children
-                    .iter_mut()
-                    .find(|item| item.label == "Instruments")
-            })
-            .and_then(|instruments| instruments.children.get_mut(index));
+                shape.children.iter_mut().find(|slot| {
+                    slot.children
+                        .iter()
+                        .any(|row| row.key.as_deref() == Some(type_key.as_str()))
+                })
+            });
         if let (Some(item), Some(label)) = (item, config.instrument_labels.get(index)) {
             let name_key = format!("instruments.{index}.name");
             let name_cursor = match find_item_by_key(item, &name_key).map(|name| &name.value) {

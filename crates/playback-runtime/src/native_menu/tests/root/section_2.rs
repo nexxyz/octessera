@@ -113,7 +113,7 @@ pub(crate) fn entering_build_selects_active_layer_row() {
 }
 
 #[test]
-pub(crate) fn entering_link_selects_active_layer_row_after_global_rows() {
+pub(crate) fn link_layer_row_renders_selected() {
     let mut menu = NativeMenuModel::new(NativeMenuConfig {
         active_layer_index: 2,
         ..config()
@@ -134,18 +134,34 @@ pub(crate) fn entering_link_selects_active_layer_row_after_global_rows() {
 }
 
 #[test]
-pub(crate) fn link_starts_with_global_rows_and_layer_rows_are_enterable() {
+pub(crate) fn link_lists_layers_then_global_rows_and_layer_rows_are_enterable() {
     let mut menu = NativeMenuModel::new(config());
     menu.turn(1);
     let _ = menu.press();
     let snapshot = menu.snapshot();
     assert_eq!(snapshot.path, "/Link");
-    assert_eq!(snapshot.lines[0], "  BPM 120bpm");
-    assert!(snapshot.bar_values[0].is_some());
-    assert_eq!(snapshot.lines[1], "  Swing A 4");
-    assert_eq!(snapshot.lines[2], "  Swing B 4");
-    assert_eq!(snapshot.lines[3], "  Aux Mappings >");
-    assert_eq!(snapshot.lines[4], "  LFOs >");
+    assert_eq!(snapshot.lines[0], "  L1: life >");
+    let labels = menu
+        .current_siblings()
+        .iter()
+        .map(|item| item.label.as_str())
+        .collect::<Vec<_>>();
+    let bpm = labels.iter().position(|label| *label == "BPM").unwrap();
+    assert!(labels[..bpm].iter().all(|label| label.starts_with('L')));
+    assert_eq!(labels[bpm..], ["BPM", "Swing A", "Swing B", "Mappings"]);
+    assert_eq!(
+        menu.current_siblings()[bpm + 3]
+            .children
+            .iter()
+            .map(|item| item.label.as_str())
+            .collect::<Vec<_>>(),
+        ["Aux Mappings", "LFOs", "MIDI CC In"]
+    );
+    menu.select_label("BPM");
+    let snapshot = menu.snapshot();
+    let row = snapshot.selected_row.unwrap();
+    assert_eq!(snapshot.lines[row], "  BPM 120bpm");
+    assert!(snapshot.bar_values[row].is_some());
     let layer_index = menu
         .current_siblings()
         .iter()
@@ -206,10 +222,7 @@ fn root_menu_at(cursor: usize) -> NativeMenuModel {
 #[test]
 pub(crate) fn aux_mappings_follow_platform_aux_encoder_count() {
     let mut menu = NativeMenuModel::new(config());
-    menu.turn(1);
-    let _ = menu.press();
-    menu.select_label("Aux Mappings");
-    let _ = menu.press();
+    menu.open_labels(&["Link", "Mappings", "Aux Mappings"]);
     let snapshot = menu.snapshot();
 
     assert!(snapshot.lines.iter().any(|line| line.contains("Aux 1")));
@@ -221,7 +234,7 @@ pub(crate) fn aux_mappings_follow_platform_aux_encoder_count() {
 #[test]
 pub(crate) fn auto_map_toggle_lives_under_system_ui_not_aux_mappings() {
     let mut menu = NativeMenuModel::new(config());
-    menu.open_labels(&["Link", "Aux Mappings"]);
+    menu.open_labels(&["Link", "Mappings", "Aux Mappings"]);
     let aux_snapshot = menu.snapshot();
     assert!(!aux_snapshot
         .lines

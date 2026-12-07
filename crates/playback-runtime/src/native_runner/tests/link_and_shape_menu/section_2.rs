@@ -67,7 +67,7 @@ pub(crate) fn midi_instrument_params_edit_through_menu() {
     runner.rebuild_menu();
     runner
         .menu
-        .open_labels(&["Shape", "Instruments", "I1: MIDI Inst. ch1", "MIDI Inst."]);
+        .open_labels(&["Shape", "I1: MIDI Inst. ch1", "MIDI Inst."]);
     runner.menu.select_label("Channel");
 
     let _ = device_input(
