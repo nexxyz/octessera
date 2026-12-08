@@ -18,12 +18,15 @@ use super::model_search::{
 };
 use super::note_mapping::{note_mapping_binding_rows, note_mapping_group};
 use super::play::play_fx_page_children;
+use super::play_faders::show_fader_tile_behavior_actions;
 use super::section_labels::{LINK_LABEL, SHAPE_LABEL};
 use super::system_aux::{
-    click_none_key, name_click_pickers_from_menu, show_click_binding, ClickPickerSlot,
+    click_none_key, name_click_pickers_from_menu, show_aux_click_behavior_actions,
+    show_click_binding, ClickPickerSlot,
 };
 use super::{
-    NativeMenuAction, NativeMenuConfig, NativeMenuModel, NativeMenuValue, NativeParamBindingSpec,
+    NativeMenuAction, NativeMenuConfig, NativeMenuItem, NativeMenuModel, NativeMenuValue,
+    NativeParamBindingSpec,
 };
 use crate::native_runner::NativeLinkLayer;
 
@@ -67,6 +70,23 @@ impl NativeMenuModel {
             bound_label,
         );
         name_click_pickers_from_menu(&mut self.root, &self.parameter_tree);
+    }
+
+    /// Offers the active layer's behavior actions (its Build `items`) in the Aux Click and Tile
+    /// Map Action pickers after a layer switch or a behavior change. A layer switch is a live
+    /// gesture, so each picker is reached by its section path, not a menu-wide search.
+    pub fn show_click_behavior_actions(&mut self, layer_index: usize, items: &[NativeMenuItem]) {
+        if let Some(link) = self
+            .root
+            .children
+            .iter_mut()
+            .find(|item| item.label == LINK_LABEL)
+        {
+            show_aux_click_behavior_actions(link, layer_index, items);
+        }
+        show_fader_tile_behavior_actions(&mut self.root, layer_index, items);
+        self.sync_open_picker();
+        self.clamp_cursor_to_siblings();
     }
 
     pub fn show_play_fx_rows(&mut self, config: &NativeMenuConfig) {

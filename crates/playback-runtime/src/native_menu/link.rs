@@ -54,7 +54,7 @@ pub(super) fn link_instrument_options(instrument_labels: &[String]) -> Vec<Strin
 
 pub(super) fn link_mappings_group(config: &NativeMenuConfig) -> NativeMenuItem {
     group(
-        "Mappings",
+        super::system_aux::MAPPINGS_LABEL,
         vec![
             super::system_aux::aux_mappings_group(config),
             global_link_lfos_group(config),

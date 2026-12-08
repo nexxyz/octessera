@@ -1,7 +1,11 @@
 use super::binding_picker::parameter_picker_group;
 use super::binding_picker_rows::name_parameter_pickers;
 use super::model_search::{find_item_by_key_mut, find_item_path_by_key};
-use super::system_aux::{click_picker_group, show_click_binding, ClickPickerSlot};
+use super::section_labels::PLAY_LABEL;
+use super::system_aux::{
+    click_picker_group, click_picker_mut, show_click_behavior_actions, show_click_binding,
+    ClickPickerSlot,
+};
 use super::{
     action_item, bool_item, enum_item, group, keyed_group, number_item, selected_index,
     NativeMenuAction, NativeMenuConfig, NativeMenuItem, NativeMenuModel, PlatformAction,
@@ -129,5 +133,38 @@ impl NativeMenuModel {
             .iter()
             .fold(&mut self.root, |node, index| &mut node.children[*index]);
         show_click_binding(picker, slot, action, bound_label);
+    }
+}
+
+/// Shows the active layer's behavior actions in the Tile Map Action and S+Action pickers, when
+/// the tile type shows them.
+pub(super) fn show_fader_tile_behavior_actions(
+    root: &mut NativeMenuItem,
+    layer_index: usize,
+    items: &[NativeMenuItem],
+) {
+    let Some(tile_map) = root
+        .children
+        .iter_mut()
+        .find(|item| item.label == PLAY_LABEL)
+        .and_then(|play| {
+            play.children
+                .iter_mut()
+                .find(|item| item.key.as_deref() == Some("play.page.faders"))
+        })
+        .and_then(|faders| {
+            faders
+                .children
+                .iter_mut()
+                .find(|item| item.key.as_deref() == Some(TILE_MAP_KEY))
+        })
+    else {
+        return;
+    };
+    for shifted in [false, true] {
+        let slot = ClickPickerSlot::FaderTile { shifted };
+        if let Some(picker) = click_picker_mut(tile_map, slot) {
+            show_click_behavior_actions(picker, slot, layer_index, items);
+        }
     }
 }

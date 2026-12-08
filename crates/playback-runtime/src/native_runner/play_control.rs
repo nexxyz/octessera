@@ -176,6 +176,8 @@ impl NativeRunner {
             return Ok(());
         }
         self.switch_active_engine(index)?;
+        let build_items = self.build_menu_items();
+        self.menu.show_click_behavior_actions(index, &build_items);
         self.show_toast(self.active_layer_title());
         Ok(())
     }

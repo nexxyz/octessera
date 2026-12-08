@@ -152,18 +152,26 @@ fn a_saved_behavior_click_without_its_layer_is_rejected() {
     assert!(error.contains("action.layer is required"), "{error}");
 }
 
-/// The label of the picker whose list holds the row with `key`.
-fn picker_label(node: &crate::native_menu::NativeMenuItem, key: &str) -> Option<String> {
+/// The picker whose list holds the row with `key`.
+fn picker_holding<'a>(
+    node: &'a crate::native_menu::NativeMenuItem,
+    key: &str,
+) -> Option<&'a crate::native_menu::NativeMenuItem> {
     if node
         .children
         .iter()
         .any(|row| row.key.as_deref() == Some(key))
     {
-        return Some(node.label.clone());
+        return Some(node);
     }
     node.children
         .iter()
-        .find_map(|child| picker_label(child, key))
+        .find_map(|child| picker_holding(child, key))
+}
+
+/// The label of the picker whose list holds the row with `key`.
+fn picker_label(node: &crate::native_menu::NativeMenuItem, key: &str) -> Option<String> {
+    picker_holding(node, key).map(|picker| picker.label.clone())
 }
 
 #[test]
@@ -194,12 +202,21 @@ fn factory_aux_3_clicks_name_their_layer_5_behavior_actions() {
 #[test]
 fn click_pickers_keep_naming_actions_bound_on_another_layer_when_picked_again() {
     let mut runner = bound_runner();
+    select_layer(&mut runner, L5);
+    press_key(&mut runner, "shift_aux1.click.behavior.clearStars");
+    select_layer(&mut runner, 0);
     runner.rebuild_menu();
-    for key in ["aux1.click.current", "play.faders.tile.action.current"] {
+    for key in [
+        "aux1.click.current",
+        "shift_aux1.click.current",
+        "play.faders.tile.action.current",
+        "play.faders.tile.shiftAction.current",
+    ] {
         press_key(&mut runner, key);
     }
     let label = |key| picker_label(&runner.menu.root, key).unwrap();
     assert_eq!(label("aux1.click.current"), "Click: Reseed Stars");
+    assert_eq!(label("shift_aux1.click.current"), "S+Click: Clear Stars");
     assert_eq!(
         label("play.faders.tile.action.current"),
         "Action: Reseed Stars"
@@ -208,4 +225,133 @@ fn click_pickers_keep_naming_actions_bound_on_another_layer_when_picked_again() 
         label("play.faders.tile.shiftAction.current"),
         "S+Action: Clear Stars"
     );
+}
+
+/// The click pickers of Aux 1 Click, Aux 1 S+Click and the Tile Map Action and S+Action.
+const CLICK_PICKER_ROOTS: [&str; 4] = [
+    "aux1.click",
+    "shift_aux1.click",
+    "play.faders.tile.action",
+    "play.faders.tile.shiftAction",
+];
+const L2: usize = 1;
+
+/// L1 runs life, L2 no behavior and L5 twinkle; the Tile Map shows its Action pickers. The menu
+/// was rebuilt on L5, which stays active.
+fn twinkle_l5_runner() -> NativeRunner {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    assert!(runner
+        .menu
+        .set_enum_value_for_key("play.faders.tile.type", "action"));
+    runner
+        .apply_or_schedule_menu_key("play.faders.tile.type")
+        .unwrap();
+    select_layer(&mut runner, L2);
+    select_behavior(&mut runner, "none");
+    select_layer(&mut runner, L5);
+    select_behavior(&mut runner, "twinkle");
+    runner.rebuild_menu();
+    runner
+}
+
+fn behavior_group_shown(runner: &NativeRunner, root: &str) -> bool {
+    picker_holding(&runner.menu.root, &format!("{root}.none"))
+        .unwrap()
+        .children
+        .iter()
+        .any(|item| item.label == "Behavior")
+}
+
+fn row_shown(runner: &NativeRunner, key: &str) -> bool {
+    runner.menu.item_for_key(key).is_some()
+}
+
+fn action_on(layer_index: usize, action_type: &str) -> Option<NativeMenuAction> {
+    Some(NativeMenuAction::LayerBehaviorAction {
+        layer_index,
+        action_type: action_type.into(),
+    })
+}
+
+fn aux1_click(runner: &NativeRunner) -> Option<NativeMenuAction> {
+    runner.aux_bindings[0]
+        .as_ref()
+        .unwrap()
+        .press_action
+        .clone()
+}
+
+#[test]
+fn aux_click_pickers_offer_the_active_layers_behavior_actions_after_a_layer_switch() {
+    let mut runner = twinkle_l5_runner();
+    let rebuilds = runner.menu.rebuild_count;
+
+    select_layer(&mut runner, 0);
+    assert!(!row_shown(&runner, "aux1.click.behavior.reseedStars"));
+    press_key(&mut runner, "aux1.click.behavior.spawnRandom");
+    assert_eq!(aux1_click(&runner), action_on(0, "spawnRandom"));
+
+    select_layer(&mut runner, L2);
+    for root in &CLICK_PICKER_ROOTS[..2] {
+        assert!(!behavior_group_shown(&runner, root), "{root}");
+    }
+
+    select_layer(&mut runner, L5);
+    press_key(&mut runner, "aux1.click.behavior.reseedStars");
+    assert_eq!(aux1_click(&runner), action_on(L5, "reseedStars"));
+    press_key(&mut runner, "shift_aux1.click.behavior.clearStars");
+    assert_eq!(
+        runner.shift_aux_bindings[0].as_ref().unwrap().press_action,
+        action_on(L5, "clearStars")
+    );
+
+    select_layer(&mut runner, 0);
+    let label = |key| picker_label(&runner.menu.root, key).unwrap();
+    assert_eq!(label("aux1.click.current"), "Click: Reseed Stars");
+    assert_eq!(label("shift_aux1.click.current"), "S+Click: Clear Stars");
+    assert_eq!(runner.menu.rebuild_count, rebuilds);
+}
+
+#[test]
+fn tile_map_action_pickers_offer_the_active_layers_behavior_actions_after_a_layer_switch() {
+    let mut runner = twinkle_l5_runner();
+    let rebuilds = runner.menu.rebuild_count;
+
+    select_layer(&mut runner, 0);
+    assert!(!row_shown(
+        &runner,
+        "play.faders.tile.action.behavior.reseedStars"
+    ));
+    press_key(&mut runner, "play.faders.tile.action.behavior.spawnRandom");
+    assert_eq!(runner.faders.draft.actions[0], action_on(0, "spawnRandom"));
+
+    select_layer(&mut runner, L2);
+    for root in &CLICK_PICKER_ROOTS[2..] {
+        assert!(!behavior_group_shown(&runner, root), "{root}");
+    }
+
+    select_layer(&mut runner, L5);
+    press_key(&mut runner, "play.faders.tile.action.behavior.reseedStars");
+    assert_eq!(runner.faders.draft.actions[0], action_on(L5, "reseedStars"));
+    assert_eq!(runner.menu.rebuild_count, rebuilds);
+}
+
+#[test]
+fn click_pickers_offer_actions_of_a_behavior_picked_on_the_active_layer() {
+    let mut runner = twinkle_l5_runner();
+    select_layer(&mut runner, L2);
+    let rebuilds = runner.menu.rebuild_count;
+
+    select_behavior(&mut runner, "twinkle");
+    for root in CLICK_PICKER_ROOTS {
+        assert!(behavior_group_shown(&runner, root), "{root}");
+    }
+    press_key(&mut runner, "aux1.click.behavior.reseedStars");
+    assert_eq!(aux1_click(&runner), action_on(L2, "reseedStars"));
+    press_key(
+        &mut runner,
+        "play.faders.tile.shiftAction.behavior.clearStars",
+    );
+    assert_eq!(runner.faders.draft.actions[1], action_on(L2, "clearStars"));
+    assert_eq!(runner.menu.rebuild_count, rebuilds);
 }

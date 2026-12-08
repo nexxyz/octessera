@@ -96,6 +96,8 @@ impl NativeRunner {
         let children = self.build_menu_items();
         self.menu
             .replace_group_children_containing_direct_key("behaviorId", &children);
+        self.menu
+            .show_click_behavior_actions(self.active_layer_index, &children);
         self.with_menu_config(|menu, config| menu.show_behavior_bindings(config));
     }
 

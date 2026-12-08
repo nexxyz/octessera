@@ -6,9 +6,13 @@ use super::{
     NativeMenuPick, NativeMenuValue, PlatformAction,
 };
 
+pub(super) const MAPPINGS_LABEL: &str = "Mappings";
+const AUX_MAPPINGS_LABEL: &str = "Aux Mappings";
+const BEHAVIOR_GROUP_LABEL: &str = "Behavior";
+
 pub(super) fn aux_mappings_group(config: &NativeMenuConfig) -> NativeMenuItem {
     group(
-        "Aux Mappings",
+        AUX_MAPPINGS_LABEL,
         (0..platform_core::AUX_ENCODER_COUNT)
             .map(|index| {
                 let binding = config.aux_bindings.get(index).cloned().unwrap_or_default();
@@ -112,24 +116,11 @@ pub(super) fn click_picker_group(
         format!("{root}.none"),
         slot.action(None),
     )];
-    let behavior_actions = config
-        .build_items
-        .iter()
-        .filter_map(|item| match &item.value {
-            NativeMenuValue::Action(NativeMenuAction::BehaviorAction(action)) => Some(action_item(
-                item.label.clone(),
-                format!("{root}.behavior.{action}"),
-                slot.action(Some(Box::new(NativeMenuAction::LayerBehaviorAction {
-                    layer_index: config.active_layer_index,
-                    action_type: action.clone(),
-                }))),
-            )),
-            _ => None,
-        })
-        .collect::<Vec<_>>();
-    if !behavior_actions.is_empty() {
-        children.push(group("Behavior", behavior_actions));
-    }
+    children.extend(behavior_actions_group(
+        slot,
+        config.active_layer_index,
+        &config.build_items,
+    ));
     children.push(group(
         "Sample Assign",
         config
@@ -171,14 +162,115 @@ pub(super) fn click_picker_group(
         pick: NativeMenuPick::Value,
         ..group(slot.label_prefix(), children)
     };
-    let bound_label = current.and_then(|action| bound_behavior_action_label(config, action));
+    let bound_label = current.and_then(|action| config_bound_behavior_action_label(config, action));
     show_click_binding(&mut picker, slot, current, bound_label);
     picker
 }
 
+/// The behavior actions among a layer's Build `items`, bound on that layer; `None` when it has
+/// none.
+fn behavior_actions_group(
+    slot: ClickPickerSlot,
+    layer_index: usize,
+    items: &[NativeMenuItem],
+) -> Option<NativeMenuItem> {
+    let root = slot.key_root();
+    let actions = items
+        .iter()
+        .filter_map(|item| match &item.value {
+            NativeMenuValue::Action(NativeMenuAction::BehaviorAction(action)) => Some(action_item(
+                item.label.clone(),
+                format!("{root}.behavior.{action}"),
+                slot.action(Some(Box::new(NativeMenuAction::LayerBehaviorAction {
+                    layer_index,
+                    action_type: action.clone(),
+                }))),
+            )),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    (!actions.is_empty()).then(|| group(BEHAVIOR_GROUP_LABEL, actions))
+}
+
+/// Swaps a click picker's Behavior group for the actions of the active layer's Build `items`.
+/// The binding keeps its name when the new list does not hold it: switching layers renames no
+/// bound action.
+pub(super) fn show_click_behavior_actions(
+    picker: &mut NativeMenuItem,
+    slot: ClickPickerSlot,
+    layer_index: usize,
+    items: &[NativeMenuItem],
+) {
+    picker
+        .children
+        .retain(|item| item.label != BEHAVIOR_GROUP_LABEL);
+    let current_key = format!("{}.current", slot.key_root());
+    let current = picker
+        .children
+        .iter()
+        .find(|item| item.key.as_deref() == Some(current_key.as_str()))
+        .and_then(|item| match &item.value {
+            NativeMenuValue::Action(
+                NativeMenuAction::SetAuxClick { action, .. }
+                | NativeMenuAction::SetShiftAuxClick { action, .. }
+                | NativeMenuAction::SetFaderTileAction { action, .. },
+            ) => action.as_deref().cloned(),
+            _ => None,
+        });
+    if let Some(group) = behavior_actions_group(slot, layer_index, items) {
+        let at = (1 + usize::from(current.is_some())).min(picker.children.len());
+        picker.children.insert(at, group);
+    }
+    let kept_label = picker
+        .label
+        .split_once(": ")
+        .map(|(_, name)| name.to_owned());
+    show_click_binding(picker, slot, current.as_ref(), kept_label);
+}
+
+/// Shows the active layer's behavior actions in every Aux Click and S+Click picker under `link`.
+pub(super) fn show_aux_click_behavior_actions(
+    link: &mut NativeMenuItem,
+    layer_index: usize,
+    items: &[NativeMenuItem],
+) {
+    let Some(aux_mappings) = link
+        .children
+        .iter_mut()
+        .find(|item| item.label == MAPPINGS_LABEL)
+        .and_then(|mappings| {
+            mappings
+                .children
+                .iter_mut()
+                .find(|item| item.label == AUX_MAPPINGS_LABEL)
+        })
+    else {
+        return;
+    };
+    for (index, aux) in aux_mappings.children.iter_mut().enumerate() {
+        for shifted in [false, true] {
+            let slot = ClickPickerSlot::Aux { index, shifted };
+            if let Some(picker) = click_picker_mut(aux, slot) {
+                show_click_behavior_actions(picker, slot, layer_index, items);
+            }
+        }
+    }
+}
+
+/// The click picker for `slot` among `container`'s rows, found by its `(none)` row.
+pub(super) fn click_picker_mut(
+    container: &mut NativeMenuItem,
+    slot: ClickPickerSlot,
+) -> Option<&mut NativeMenuItem> {
+    let none_key = format!("{}.none", slot.key_root());
+    container.children.iter_mut().find(|picker| {
+        picker.children.first().and_then(|row| row.key.as_deref()) == Some(none_key.as_str())
+    })
+}
+
 /// The Build label of a behavior action bound on any layer, which the picker's list (the active
 /// layer's actions) may not hold.
-fn bound_behavior_action_label(
+fn config_bound_behavior_action_label(
     config: &NativeMenuConfig,
     action: &NativeMenuAction,
 ) -> Option<String> {
