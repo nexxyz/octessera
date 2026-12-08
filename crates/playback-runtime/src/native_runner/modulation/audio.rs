@@ -21,7 +21,7 @@ pub(crate) fn is_live_link_lfo_target(key: &str) -> bool {
     }
     if let Some((_index, slot, field)) = parse_fx_bus_binding_key(key) {
         return match (slot, field) {
-            ("bus", "panPos" | "volume") => true,
+            ("bus", "pan" | "volume") => true,
             ("slot1" | "slot2" | "slot3", field) if field.starts_with("params.") => {
                 realtime_safe_fx_param_id(&field[7..]).is_some()
             }
@@ -108,7 +108,7 @@ pub(in crate::native_runner) fn instrument_modulation_audio_command(
             volume_pct: Some(value.clamp(0.0, 100.0) as f32),
             pan_pos: None,
         }),
-        "mixer.panPos" => Some(RuntimeAudioCommand::SetInstrumentMixer {
+        "mixer.pan" => Some(RuntimeAudioCommand::SetInstrumentMixer {
             instrument_slot: index,
             generation: 0,
             volume_pct: None,

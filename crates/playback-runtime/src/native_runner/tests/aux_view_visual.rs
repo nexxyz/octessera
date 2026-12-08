@@ -248,7 +248,7 @@ fn bind_manual_targets(runner: &mut NativeRunner) {
     for (key, aux) in [
         ("instruments.0.synth.filter.cutoffHz", "aux1"),
         ("mixer.buses.0.slot2.params.mixPct", "aux2"),
-        ("instruments.5.mixer.panPos", "aux3"),
+        ("instruments.5.mixer.pan", "aux3"),
     ] {
         assert!(runner.menu.focus_item_key(key), "{key}");
         device_input(runner, json!({ "type": "button_fn", "pressed": true }));
@@ -308,7 +308,7 @@ fn compact_paths_name_the_owner_and_the_page_that_holds_the_row() {
     for (key, path) in [
         ("instruments.1.sample.slots.2.startPct", "I2/Edit"),
         ("instruments.5.drum.voices.0.tuneSemis", "I6/Edit"),
-        ("mixer.buses.0.panPos", "B1"),
+        ("mixer.buses.0.pan", "B1"),
         (
             "mixer.master.slots.0.params.thresholdDb",
             "Master/Compressor",

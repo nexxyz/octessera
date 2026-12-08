@@ -93,13 +93,13 @@ impl NativeRunner {
             return;
         };
         let Some(bus_index) = instrument.route.bus_index() else {
-            self.set_play_menu_number(&format!("instruments.{y}.mixer.panPos"), pan_pos);
+            self.set_play_menu_number(&format!("instruments.{y}.mixer.pan"), pan_pos);
             return;
         };
         if self.fast_instrument_pan_key(y, Some(pan_pos)) {
             self.mark_fast_autosave_dirty();
         }
-        self.set_play_menu_number(&format!("mixer.buses.{bus_index}.panPos"), pan_pos);
+        self.set_play_menu_number(&format!("mixer.buses.{bus_index}.pan"), pan_pos);
     }
 
     fn set_play_menu_number(&mut self, key: &str, value: i32) {

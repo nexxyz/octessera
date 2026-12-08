@@ -27,7 +27,7 @@ pub(in crate::native_runner) fn mixer_payload(
             "slot1": fx_slot_payload_with_params(&bus.slots[0].fx_type, &bus.slots[0].params),
             "slot2": fx_slot_payload_with_params(&bus.slots[1].fx_type, &bus.slots[1].params),
             "slot3": fx_slot_payload_with_params(&bus.slots[2].fx_type, &bus.slots[2].params),
-            "panPos": bus.pan_pos, "volumePct": bus.volume_pct, "autoName": bus.auto_name
+            "pan": bus.pan_pos, "volumePct": bus.volume_pct, "autoName": bus.auto_name
         })).collect::<Vec<_>>(),
         "master": {
             "slots": slots.iter().enumerate().map(|(index, slot_type)| {

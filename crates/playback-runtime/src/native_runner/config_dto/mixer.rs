@@ -21,7 +21,7 @@ pub struct FxBusDto {
     pub(in crate::native_runner) slot2: Option<FxSlotDto>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) slot3: Option<FxSlotDto>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "pan", skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) pan_pos: Option<u8>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) volume_pct: Option<u8>,
@@ -49,7 +49,7 @@ pub struct FxSlotDto {
 pub struct InstrumentMixerDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) volume: Option<u8>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "pan", skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) pan_pos: Option<u8>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) route: Option<MixerRoute>,

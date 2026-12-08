@@ -23,7 +23,7 @@ pub(in crate::native_runner) fn apply_instrument_numeric_binding_value(
     }
     match field {
         "mixer.volume" => instrument.volume = value.round().clamp(0.0, 100.0) as u8,
-        "mixer.panPos" => {
+        "mixer.pan" => {
             instrument.pan_pos = value.round().clamp(0.0, f64::from(PAN_POSITION_COUNT - 1)) as u8
         }
         "synth.amp.gainPct" => {

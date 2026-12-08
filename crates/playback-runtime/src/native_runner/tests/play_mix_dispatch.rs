@@ -1,4 +1,5 @@
 use super::*;
+use realtime_engine::synth::{normalize_audio_config, normalize_instrument_slot_config};
 
 fn open_page(runner: &mut NativeRunner, row: usize, mode: &str) {
     let _ = device_input(runner, json!({ "type": "button_fn", "pressed": true }));
@@ -22,7 +23,7 @@ fn mix_and_pan_presses_edit_their_menu_rows() {
     grid_tap(&mut runner, 0, 1);
     assert_eq!(runner.instruments[1].pan_pos, 0);
     assert_eq!(
-        runner.menu.number_for_key("instruments.1.mixer.panPos"),
+        runner.menu.number_for_key("instruments.1.mixer.pan"),
         Some(0)
     );
 }
@@ -39,8 +40,21 @@ fn pan_on_a_bus_routed_instrument_edits_the_bus_row_and_keeps_its_own_pan() {
     open_page(&mut runner, 1, "pan");
     grid_tap(&mut runner, 7, 3);
     assert_eq!(runner.fx_buses[1].pan_pos, 32);
-    assert_eq!(runner.menu.number_for_key("mixer.buses.1.panPos"), Some(32));
+    assert_eq!(runner.menu.number_for_key("mixer.buses.1.pan"), Some(32));
     assert_eq!(runner.instruments[3].pan_pos, 32);
+
+    runner.instruments[3].pan_pos = 3;
+    runner.fx_buses[1].pan_pos = 28;
+    let audio = normalize_audio_config(&runner.audio_snapshot_payload()).unwrap();
+    let slot = normalize_instrument_slot_config(&runner.instrument_audio_config(3).unwrap());
+    assert_eq!(
+        (
+            audio.instruments[3].slot.mixer.as_ref().unwrap().pan_pos,
+            slot.unwrap().slot.mixer.unwrap().pan_pos,
+            audio.mixer.unwrap().buses[1].pan_pos,
+        ),
+        (3, 3, 28)
+    );
 }
 
 #[test]

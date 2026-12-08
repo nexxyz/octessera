@@ -177,8 +177,8 @@ pub(crate) fn canonical_bus_route_survives_config_load_and_persists() {
 pub(crate) fn canonical_pan_position_payload_applies_without_conversion() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let mut payload = runner.config_payload();
-    payload["runtimeConfig"]["instruments"][0]["mixer"]["panPos"] = json!(7);
-    payload["runtimeConfig"]["instruments"][1]["mixer"]["panPos"] = json!(3);
+    payload["runtimeConfig"]["instruments"][0]["mixer"]["pan"] = json!(7);
+    payload["runtimeConfig"]["instruments"][1]["mixer"]["pan"] = json!(3);
 
     runner.apply_config_payload(payload).unwrap();
 

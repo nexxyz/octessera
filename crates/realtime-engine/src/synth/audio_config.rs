@@ -117,8 +117,8 @@ struct AudioInstrumentPayload {
 struct AudioInstrumentMixerPayload {
     #[serde(default)]
     route: Option<MixerRoute>,
-    #[serde(default)]
-    pan_pos: Option<usize>,
+    #[serde(rename = "pan")]
+    pan_pos: usize,
     #[serde(default)]
     volume: Option<f32>,
 }
@@ -140,8 +140,8 @@ struct AudioBusPayload {
     slot2: Option<Value>,
     #[serde(default)]
     slot3: Option<Value>,
-    #[serde(default)]
-    pan_pos: Option<usize>,
+    #[serde(rename = "pan")]
+    pan_pos: usize,
     #[serde(default)]
     volume_pct: Option<f32>,
 }
@@ -259,7 +259,7 @@ fn normalize_instrument_slot(
                     .as_ref()
                     .and_then(|mixer| mixer.route)
                     .unwrap_or_default(),
-                pan_pos: mixer.as_ref().and_then(|mixer| mixer.pan_pos).unwrap_or(16),
+                pan_pos: mixer.as_ref().map_or(16, |mixer| mixer.pan_pos),
                 volume: mixer
                     .as_ref()
                     .and_then(|mixer| mixer.volume)
@@ -328,7 +328,7 @@ fn normalize_mixer(config: AudioMixerPayload) -> Result<MixerConfig, String> {
                 .collect::<Result<Vec<_>, _>>()?;
             Ok(FxBusConfig {
                 slots,
-                pan_pos: bus.pan_pos.unwrap_or(16),
+                pan_pos: bus.pan_pos,
                 volume_pct: bus.volume_pct.unwrap_or(100.0),
             })
         })

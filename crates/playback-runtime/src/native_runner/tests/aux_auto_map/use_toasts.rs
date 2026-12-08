@@ -107,7 +107,7 @@ fn an_fx_target_names_its_slot_by_short_effect_or_by_number() {
         ("mixer.buses.3.slot3.params.mixPct", "Dly3"),
         ("mixer.buses.3.slot2.params.mixPct", "S2"),
         ("mixer.master.slots.0.params.thresholdDb", "Cmp"),
-        ("mixer.buses.3.panPos", ""),
+        ("mixer.buses.3.pan", ""),
     ] {
         assert_eq!(
             runner.aux_fx_slot_name(key).unwrap_or_default(),

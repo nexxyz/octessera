@@ -11,7 +11,7 @@ fn pi_uses_shared_audio_normalization_and_preserves_sample_paths() {
             "type": "sampler",
             "sample": { "slots": [{ "path": "samples/kick.wav" }] }
         }],
-        "mixer": { "buses": [{ "slot3": { "type": "tremolo" } }] }
+        "mixer": { "buses": [{ "slot3": { "type": "tremolo" }, "pan": 16 }] }
     }))
     .unwrap();
 
@@ -30,7 +30,7 @@ fn pi_uses_shared_audio_normalization_and_preserves_sample_paths() {
 fn pi_rejects_malformed_fx_slot_payload() {
     let error = normalize_audio_config(&serde_json::json!({
         "instruments": [{ "type": "synth" }],
-        "mixer": { "buses": [{ "slot1": { "params": {} } }] }
+        "mixer": { "buses": [{ "slot1": { "params": {} }, "pan": 16 }] }
     }))
     .unwrap_err();
 

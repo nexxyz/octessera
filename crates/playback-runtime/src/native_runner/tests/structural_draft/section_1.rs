@@ -337,7 +337,7 @@ pub(crate) fn instrument_route_turn_applies_immediately() {
     assert!(runner.menu.focus_item_key("instruments.0.mixer.route"));
     runner.menu.state.editing = true;
     let _ = turn_main(&mut runner, -1);
-    assert!(runner.menu.focus_item_key("instruments.0.mixer.panPos"));
+    assert!(runner.menu.focus_item_key("instruments.0.mixer.pan"));
     let snapshot = runner.menu.snapshot();
     assert!(snapshot.lines.iter().any(|line| line == "  Pan C"));
     assert_eq!(runner.instruments[0].route, MixerRoute::Direct);

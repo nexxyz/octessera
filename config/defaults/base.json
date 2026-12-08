@@ -237,7 +237,7 @@
           "velocity": 100
         },
         "mixer": {
-          "panPos": 16,
+          "pan": 16,
           "route": "fx_bus_3",
           "volume": 100
         },
@@ -404,7 +404,7 @@
           "velocity": 100
         },
         "mixer": {
-          "panPos": 16,
+          "pan": 16,
           "route": "direct",
           "volume": 100
         },
@@ -716,7 +716,7 @@
           "velocity": 100
         },
         "mixer": {
-          "panPos": 16,
+          "pan": 16,
           "route": "fx_bus_1",
           "volume": 100
         },
@@ -952,7 +952,7 @@
           "velocity": 100
         },
         "mixer": {
-          "panPos": 16,
+          "pan": 16,
           "route": "fx_bus_2",
           "volume": 100
         },
@@ -1156,7 +1156,7 @@
           "velocity": 100
         },
         "mixer": {
-          "panPos": 16,
+          "pan": 16,
           "route": "fx_bus_1",
           "volume": 45
         },
@@ -1492,7 +1492,7 @@
           "velocity": 100
         },
         "mixer": {
-          "panPos": 19,
+          "pan": 19,
           "route": "direct",
           "volume": 100
         },
@@ -1659,7 +1659,7 @@
           "velocity": 100
         },
         "mixer": {
-          "panPos": 16,
+          "pan": 16,
           "route": "direct",
           "volume": 100
         },
@@ -1826,7 +1826,7 @@
           "velocity": 100
         },
         "mixer": {
-          "panPos": 16,
+          "pan": 16,
           "route": "direct",
           "volume": 100
         },
@@ -5552,7 +5552,7 @@
         {
           "autoName": true,
           "name": "Delay+Reverb+Duck",
-          "panPos": 16,
+          "pan": 16,
           "slot1": {
             "params": {
               "feedback": 0.35,
@@ -5587,7 +5587,7 @@
         {
           "autoName": true,
           "name": "Bitcrusher+Saturator",
-          "panPos": 16,
+          "pan": 16,
           "slot1": {
             "params": {
               "bits": 10,
@@ -5612,7 +5612,7 @@
         {
           "autoName": true,
           "name": "Delay+Duck",
-          "panPos": 16,
+          "pan": 16,
           "slot1": {
             "params": {
               "feedback": 0.35,
@@ -5643,7 +5643,7 @@
         {
           "autoName": true,
           "name": "None",
-          "panPos": 16,
+          "pan": 16,
           "slot1": {
             "params": {},
             "type": "none"

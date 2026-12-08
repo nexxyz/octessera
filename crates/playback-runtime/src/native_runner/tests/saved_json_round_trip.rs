@@ -232,7 +232,7 @@ fn typed_instrument_values(index: usize) -> Vec<(String, Value)> {
     let i = index as i64;
     let mut values = vec![
         ("/mixer/volume".into(), json!(30 + i * 9)),
-        ("/mixer/panPos".into(), json!(i * 4)),
+        ("/mixer/pan".into(), json!(i * 4)),
         ("/midi/enabled".into(), json!(index.is_multiple_of(2))),
         ("/midi/channel".into(), json!(i + 3)),
         ("/midi/velocity".into(), json!(60 + i)),

@@ -10,7 +10,7 @@ fn normalizes_shared_config_and_preserves_sample_paths() {
             "type": "sampler",
             "sample": { "slots": [{ "path": "kits/kick.wav" }] }
         }],
-        "mixer": { "buses": [{ "slot3": { "type": "tremolo" } }] }
+        "mixer": { "buses": [{ "slot3": { "type": "tremolo" }, "pan": 16 }] }
     }))
     .unwrap();
 
@@ -73,7 +73,7 @@ fn mixer_routes_parse_by_wire_name_and_reject_unknown_names() {
     for route in MixerRoute::ALL {
         let slot = normalize_instrument_slot_config(&serde_json::json!({
             "type": "synth",
-            "mixer": { "route": route.wire_name() }
+            "mixer": { "route": route.wire_name(), "pan": 16 }
         }))
         .unwrap();
         assert_eq!(slot.slot.mixer.unwrap().route, route);
@@ -87,7 +87,7 @@ fn mixer_routes_parse_by_wire_name_and_reject_unknown_names() {
     for unknown in ["fx_bus_0", "fx_bus_5", "fx_bus_01", "bus_1", ""] {
         assert!(normalize_instrument_slot_config(&serde_json::json!({
             "type": "synth",
-            "mixer": { "route": unknown }
+            "mixer": { "route": unknown, "pan": 16 }
         }))
         .is_err());
     }

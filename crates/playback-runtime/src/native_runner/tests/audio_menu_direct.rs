@@ -271,7 +271,7 @@ pub(crate) fn fx_param_fast_path_preserves_scaled_values() {
 pub(crate) fn fx_bus_pan_uses_direct_audio_command_without_revision_bump() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let _ = runner.messages_with_snapshot().unwrap();
-    assert!(runner.menu.focus_item_key("mixer.buses.0.panPos"));
+    assert!(runner.menu.focus_item_key("mixer.buses.0.pan"));
     runner.menu.state.editing = true;
 
     let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));

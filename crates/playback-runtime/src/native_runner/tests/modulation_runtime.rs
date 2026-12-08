@@ -9,7 +9,7 @@ fn ranged_volume_binding(min: f64, max: f64) -> NativeParamBinding {
 }
 
 fn pan_binding() -> NativeParamBinding {
-    number_binding("instruments.0.mixer.panPos", "Pan", 0.0, 32.0, 1.0)
+    number_binding("instruments.0.mixer.pan", "Pan", 0.0, 32.0, 1.0)
 }
 
 #[test]

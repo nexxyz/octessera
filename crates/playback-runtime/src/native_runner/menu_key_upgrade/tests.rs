@@ -68,8 +68,6 @@ fn every_labeled_target_on_a_renamed_row_takes_its_new_label_once() {
     for (key, old, new) in [
         ("play.fx.target", "Target", "Insert"),
         ("layers.1.link.pitch.scale", "Set", "Scale"),
-        ("instruments.3.mixer.panPos", "Pan Pos", "Pan"),
-        ("mixer.buses.2.panPos", "Pan Pos", "Pan"),
         (
             "layers.0.build.behaviorConfig.randomTickInterval",
             "Spawn Interval",
@@ -173,6 +171,18 @@ fn every_target_on_a_moved_row_takes_its_new_key_and_label_once() {
             "layers.4.build.behaviorConfig.pattern",
             "Seed",
             "Pattern",
+        ),
+        (
+            "instruments.3.mixer.panPos",
+            "instruments.3.mixer.pan",
+            "Pan Pos",
+            "Pan",
+        ),
+        (
+            "mixer.buses.2.panPos",
+            "mixer.buses.2.pan",
+            "Pan Pos",
+            "Pan",
         ),
     ] {
         let document = upgraded_once(patch_with(target(old_key, old)), old_key);
@@ -295,7 +305,11 @@ fn a_value_already_at_the_new_key_wins_over_the_old_one() {
                 },
                 "build": { "behaviorConfig": { "seed": 7, "pattern": 9 } },
             }],
-            "instruments": [{ "midiDrum": { "durationMs": 300, "gateMs": 0 } }],
+            "instruments": [{
+                "midiDrum": { "durationMs": 300, "gateMs": 0 },
+                "mixer": { "panPos": 4, "pan": 20 },
+            }],
+            "mixer": { "buses": [{ "panPos": 0, "pan": 32 }] },
         } }),
         "mixed shapes",
     );
@@ -320,5 +334,39 @@ fn a_value_already_at_the_new_key_wins_over_the_old_one() {
     assert_eq!(
         runtime["instruments"][0]["midiDrum"],
         json!({ "gateMs": 0 })
+    );
+    assert_eq!(runtime["instruments"][0]["mixer"], json!({ "pan": 20 }));
+    assert_eq!(runtime["mixer"]["buses"][0], json!({ "pan": 32 }));
+}
+
+#[test]
+fn instrument_and_bus_pan_pos_becomes_pan() {
+    let document = upgraded_once(
+        json!({ "runtimeConfig": {
+            "instruments": [
+                { "mixer": { "volume": 100, "panPos": 4, "route": "direct" } },
+                { "mixer": { "volume": 45, "panPos": 28, "route": "fx_bus_1" } },
+            ],
+            "mixer": {
+                "buses": [{ "volumePct": 100, "panPos": 0 }, { "panPos": 32 }],
+                "master": { "slots": [] },
+            },
+        } }),
+        "pan",
+    );
+    let runtime = &document["runtimeConfig"];
+    assert_eq!(
+        runtime["instruments"],
+        json!([
+            { "mixer": { "volume": 100, "pan": 4, "route": "direct" } },
+            { "mixer": { "volume": 45, "pan": 28, "route": "fx_bus_1" } },
+        ])
+    );
+    assert_eq!(
+        runtime["mixer"],
+        json!({
+            "buses": [{ "volumePct": 100, "pan": 0 }, { "pan": 32 }],
+            "master": { "slots": [] },
+        })
     );
 }

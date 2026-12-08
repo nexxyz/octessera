@@ -85,7 +85,7 @@ pub(super) fn validate_instruments(runtime: &Map<String, Value>) -> Result<(), S
             unsigned_field(mixer, "volume", &mixer_path, 0, 100)?;
             unsigned_field(
                 mixer,
-                "panPos",
+                "pan",
                 &mixer_path,
                 0,
                 (PAN_POSITION_COUNT - 1) as u64,

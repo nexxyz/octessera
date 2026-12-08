@@ -46,7 +46,7 @@ pub enum RuntimeAudioCommand {
         generation: u64,
         #[serde(default, rename = "volumePct")]
         volume_pct: Option<f32>,
-        #[serde(default, rename = "panPos")]
+        #[serde(default, rename = "pan")]
         pan_pos: Option<usize>,
     },
     SetInstrumentSlot {
@@ -59,7 +59,7 @@ pub enum RuntimeAudioCommand {
         #[serde(rename = "busIndex")]
         bus_index: usize,
         generation: u64,
-        #[serde(default, rename = "panPos")]
+        #[serde(default, rename = "pan")]
         pan_pos: Option<usize>,
         #[serde(default, rename = "volumePct")]
         volume_pct: Option<f32>,

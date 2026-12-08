@@ -19,7 +19,7 @@ impl NativeRunner {
         let changed = match suffix {
             "noteBehavior" => self.fast_instrument_note_behavior_key(index, key),
             "mixer.volume" => self.fast_instrument_volume_key(index, number_value),
-            "mixer.panPos" => self.fast_instrument_pan_key(index, number_value),
+            "mixer.pan" => self.fast_instrument_pan_key(index, number_value),
             "synth.amp.gainPct" => self.fast_instrument_synth_key(
                 index,
                 number_value,
@@ -189,7 +189,7 @@ impl NativeRunner {
         let Some(value) = value else {
             return false;
         };
-        let key = format!("instruments.{index}.mixer.panPos");
+        let key = format!("instruments.{index}.mixer.pan");
         let command_value = {
             let Some(instrument) = self.instruments.get_mut(index) else {
                 return false;

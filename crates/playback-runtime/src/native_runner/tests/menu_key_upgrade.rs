@@ -23,17 +23,49 @@ type Expected = Vec<(&'static str, Value)>;
 
 /// Each patch with what it loads with. MT_Pitch has layer 2 with X off at 3 and Y at -2
 /// restarting each section, layer 4 with X at 5 and Y off, a CC on the Enabled switch that goes,
-/// and a target on every moved Pitch Steps row.
+/// and a target on every moved Pitch Steps row. MT_Pan has eight `Pan Pos` targets and an Aux
+/// turn and Faders tile on `panPos`, all on the old key.
 fn stored_0815_patches() -> Vec<(&'static str, Value, Expected)> {
-    let pan_labels = [
-        "/faders/sliders/2/target/label",
-        "/faders/sliders/2/shiftTarget/label",
-        "/layers/0/paramMods/x/0/label",
-        "/layers/0/paramMods/y/1/label",
-        "/linkLfos/2/target/label",
-        "/midiCcMappings/3/target/label",
-        "/xy/x/label",
-        "/xy/y/label",
+    let pan_targets = [
+        (
+            "/faders/sliders/2/target/key",
+            json!("instruments.2.mixer.pan"),
+        ),
+        ("/faders/sliders/2/target/label", json!("Pan")),
+        (
+            "/faders/sliders/2/shiftTarget/key",
+            json!("mixer.buses.0.pan"),
+        ),
+        ("/faders/sliders/2/shiftTarget/label", json!("Pan")),
+        (
+            "/layers/0/paramMods/x/0/key",
+            json!("instruments.2.mixer.pan"),
+        ),
+        ("/layers/0/paramMods/x/0/label", json!("Pan")),
+        ("/layers/0/paramMods/y/1/key", json!("mixer.buses.3.pan")),
+        ("/layers/0/paramMods/y/1/label", json!("Pan")),
+        ("/linkLfos/2/target/key", json!("instruments.0.mixer.pan")),
+        ("/linkLfos/2/target/label", json!("Pan")),
+        ("/midiCcMappings/3/target/key", json!("mixer.buses.2.pan")),
+        ("/midiCcMappings/3/target/label", json!("Pan")),
+        ("/xy/x/key", json!("mixer.buses.3.pan")),
+        ("/xy/x/label", json!("Pan")),
+        ("/xy/y/key", json!("instruments.3.mixer.pan")),
+        ("/xy/y/label", json!("Pan")),
+        ("/instruments/0/mixer/pan", json!(4)),
+        ("/instruments/1/mixer/pan", json!(10)),
+        ("/instruments/2/mixer/pan", json!(28)),
+        ("/instruments/5/mixer/pan", json!(27)),
+        ("/mixer/buses/0/pan", json!(0)),
+        ("/mixer/buses/1/pan", json!(32)),
+        ("/mixer/buses/2/pan", json!(20)),
+        ("/mixer/buses/3/pan", json!(12)),
+        (
+            "/auxBindings/aux3/turnKey",
+            json!("instruments.0.mixer.pan"),
+        ),
+        ("/shiftAuxBindings/aux3/turnKey", json!("mixer.buses.1.pan")),
+        ("/faders/tiles/6/target", json!("mixer.buses.1.pan")),
     ];
     let y_steps = json!("layers.1.link.pitch.ySteps");
     vec![
@@ -77,10 +109,7 @@ fn stored_0815_patches() -> Vec<(&'static str, Value, Expected)> {
         (
             "MT_Pan",
             serde_json::from_str(STORE_0815_PAN).unwrap(),
-            pan_labels
-                .iter()
-                .map(|pointer| (*pointer, json!("Pan")))
-                .collect(),
+            pan_targets.to_vec(),
         ),
         (
             "MT_Pattern",
@@ -147,6 +176,7 @@ fn a_0815_patch_loads_its_moved_rows_and_targets_on_every_patch_path() {
     for (name, patch, expected) in stored_0815_patches() {
         let upgraded = with_added_keys(&patch);
         assert_loads_with(&upgraded, &expected, name);
+        assert!(!upgraded.to_string().contains("panPos"), "{name}");
         assert_eq!(with_added_keys(&upgraded), upgraded, "{name}: second pass");
 
         for (path, full) in [

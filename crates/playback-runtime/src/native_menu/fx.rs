@@ -59,7 +59,7 @@ pub(super) fn fx_buses_group(buses: &[NativeFxBus], bpm: u16) -> NativeMenuItem 
                         ),
                         number_item(
                             "Pan",
-                            format!("{prefix}.panPos"),
+                            format!("{prefix}.pan"),
                             i32::from(bus.pan_pos),
                             0,
                             32,

@@ -6,7 +6,7 @@ pub(super) const INSTRUMENT_FIELDS: &[(&str, FieldTag)] = &[
     ("gateMs", Stepped),
     ("mixer.route", Enum),
     ("mixer.volume", Live),
-    ("mixer.panPos", Live),
+    ("mixer.pan", Live),
     ("synth.osc1.waveform", Enum),
     ("synth.osc2.waveform", Enum),
     ("synth.filter.type", Enum),

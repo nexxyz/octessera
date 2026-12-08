@@ -190,7 +190,7 @@ pub(super) fn instrument_mixer_auto_map(
     }
     Some(aux_auto_map([
         Some(runner.turn_slot(format!("{prefix}.mixer.volume"), "Vol")),
-        Some(runner.turn_slot(format!("{prefix}.mixer.panPos"), "Pan")),
+        Some(runner.turn_slot(format!("{prefix}.mixer.pan"), "Pan")),
         Some(runner.turn_slot(format!("{prefix}.mixer.route"), "Route")),
     ]))
 }

@@ -1,6 +1,7 @@
 //! 0.9.0 renamed and moved menu rows. Loading a patch saved before then moves its Pitch Steps
 //! into Note Mapping (an axis whose Pitch Steps was off gets Steps 0), its behavior Seed to
-//! Pattern and its MIDI Drum Duration to Gate, and points every saved target at the moved rows.
+//! Pattern, its MIDI Drum Duration to Gate and its instrument and bus Pan Pos to Pan, and points
+//! every saved target at the moved rows.
 //! LFO, MIDI CC In, Fader slider, XY and Link slot targets save their row's label too: each takes
 //! the new one, only where it still holds the old one.
 
@@ -14,8 +15,6 @@ const BEHAVIOR_ROW: &str = "layers.*.build.behaviorConfig.*";
 const RENAMED_TARGET_LABELS: &[(&str, &str, &str)] = &[
     ("play.fx.target", "Target", "Insert"),
     ("layers.*.link.pitch.scale", "Set", "Scale"),
-    ("instruments.*.mixer.panPos", "Pan Pos", "Pan"),
-    ("mixer.buses.*.panPos", "Pan Pos", "Pan"),
     (BEHAVIOR_ROW, "Spawn Interval", "Interval"),
     (BEHAVIOR_ROW, "Seed Interval", "Interval"),
     (BEHAVIOR_ROW, "Drop Interval", "Interval"),
@@ -58,6 +57,18 @@ const MOVED_TARGET_KEYS: &[(&str, &str, &str, &str)] = &[
         "Seed",
         "Pattern",
     ),
+    (
+        "instruments.*.mixer.panPos",
+        "instruments.*.mixer.pan",
+        "Pan Pos",
+        "Pan",
+    ),
+    (
+        "mixer.buses.*.panPos",
+        "mixer.buses.*.pan",
+        "Pan Pos",
+        "Pan",
+    ),
 ];
 
 /// Target rows that went: a target on one loads with none.
@@ -97,6 +108,11 @@ pub(super) fn upgrade_menu_keys(document: &mut Value) {
     for_each_object(runtime, &["instruments", "*", "midiDrum"], &mut |drum| {
         rename_field(drum, "durationMs", "gateMs");
     });
+    for path in [&["instruments", "*", "mixer"][..], &["mixer", "buses", "*"]] {
+        for_each_object(runtime, path, &mut |mixer| {
+            rename_field(mixer, "panPos", "pan")
+        });
+    }
     for path in LABELED_TARGETS {
         for_each_value(runtime, path, &mut upgrade_target);
     }

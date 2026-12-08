@@ -178,11 +178,11 @@ On row's Delay and Retrig Delay Stamp 1, and
 moves each axis's Pitch Steps into Note Mapping (`link.x.pitch.*` becomes
 `link.pitch.xSteps` and `xRestartEachSection`, an axis whose `enabled` was off
 becomes Steps 0), renames a behavior's `seed` to `pattern` (config, saved state
-and history) and MIDI Drum `durationMs` to `gateMs`, points every saved target
-(Aux turns, Fader tiles and sliders, LFOs, MIDI CC In, XY, Link slots) at the
-moved keys, clears a target on the retired Pitch Steps `Enabled`, and gives
-labeled targets on renamed rows their new label (only where the saved label is
-still the old one). Both act only on old shapes, so a second pass changes
+and history), MIDI Drum `durationMs` to `gateMs` and instrument and bus
+`panPos` to `pan`, points every saved target (Aux turns, Fader tiles and
+sliders, LFOs, MIDI CC In, XY, Link slots) at the moved keys, clears a target
+on the retired Pitch Steps `Enabled`, and gives labeled targets on renamed rows
+their new label (only where the saved label is still the old one). Both act only on old shapes, so a second pass changes
 nothing; where a document already holds the new key, its value wins. The
 `v0.8.15` fixture also keeps four Library presets the boards saved under 0.8.15
 (`patches/MT_Pitch.json`, `MT_Pattern.json`, `MT_Pan.json`,

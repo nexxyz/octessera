@@ -93,7 +93,7 @@ fn classify_instrument_key(
         return None;
     }
     let (value_kind, mode) = super::target_table::instrument_field_target(field)?;
-    let endpoint = if matches!(field, "mixer.volume" | "mixer.panPos") {
+    let endpoint = if matches!(field, "mixer.volume" | "mixer.pan") {
         Endpoint::InstrumentMixer { index }
     } else {
         Endpoint::InstrumentParameter {
@@ -108,7 +108,7 @@ fn classify_bus_key(index: usize, field: &str) -> Option<(TargetValueKind, Targe
     if index >= BUS_COUNT {
         return None;
     }
-    if matches!(field, "volume" | "panPos") {
+    if matches!(field, "volume" | "pan") {
         return Some((
             TargetValueKind::Numeric,
             TargetMode::Numeric,
@@ -194,7 +194,7 @@ mod tests {
     #[test]
     fn classification_is_closed_world_and_endpoint_aware() {
         let volume = classify_key("instruments.0.mixer.volume").unwrap();
-        let pan = classify_key("instruments.0.mixer.panPos").unwrap();
+        let pan = classify_key("instruments.0.mixer.pan").unwrap();
         assert_eq!(volume.1, TargetMode::Numeric);
         assert_eq!(volume.2, pan.2);
         assert_eq!(

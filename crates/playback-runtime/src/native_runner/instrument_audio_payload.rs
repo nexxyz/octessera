@@ -71,7 +71,7 @@ pub(super) fn instrument_audio_payload(instrument: &NativeInstrumentSlot) -> Val
         "midiDrum": instrument.midi_drum.payload(),
         "mixer": {
             "volume": instrument.volume,
-            "panPos": instrument.pan_pos,
+            "pan": instrument.pan_pos,
             "route": instrument.route
         }
     })

@@ -504,11 +504,11 @@ drum_kit_load_minimal	Menu > Shape > Instrument * > Drum > Kit > Minimal	action:
 drum_kit_load_toy_box	Menu > Shape > Instrument * > Drum > Kit > Toy Box	action:drum_kit_load:toy_box	action	Toy Box	Everything pitched up and a bit too cheerful.	Good for bounce, bubbles and gravity.
 inst_mixer_group	Menu > Shape > Instrument * > Mixer		group	Instrument Mixer	Sets this slot's audio level, route, and pan.	Mixer settings affect synth and sampler audio, not external MIDI notes.
 inst_mixer_route	Menu > Shape > Instrument * > Mixer > Route	key:instruments.*.mixer.route	enum	Route	direct sends this instrument to the main mix; B1 to B4 send it through that FX bus.	MIDI instruments skip internal effects.
-inst_mixer_pan	Menu > Shape > Instrument * > Mixer > Pan	key:instruments.*.mixer.panPos	number	Pan	Sets direct-output pan for this slot's audio.	0 is left, 16 center, 32 right; bus-routed audio uses the bus pan.
+inst_mixer_pan	Menu > Shape > Instrument * > Mixer > Pan	key:instruments.*.mixer.pan	number	Pan	Sets direct-output pan for this slot's audio.	0 is left, 16 center, 32 right; bus-routed audio uses the bus pan.
 fx_buses_group	Menu > Shape > FX Buses		group	FX Buses	Configures shared audio buses used by instrument routes.	Each bus runs Slot 1, Slot 2, then Slot 3, pans the result, and joins the main mix.
 fx_bus_wild	Menu > Shape > FX Buses > B*: *		group	FX Bus	Builds one shared bus chain for any instruments routed to this bus.	Slot 1 feeds Slot 2 feeds Slot 3, then Volume and Pan place the bus in the stereo main mix.
 fx_bus_volume	Menu > Shape > FX Buses > B*: * > Volume	key:mixer.buses.*.volume	number	FX Bus Volume	Sets the bus output level from 0 to 100 after the FX chain.	Use it to balance everything routed through this bus.
-fx_bus_pan	Menu > Shape > FX Buses > B*: * > Pan	key:mixer.buses.*.panPos	number	FX Bus Pan	Sets where this bus output sits in the stereo mix.	0 is left, 16 center, 32 right.
+fx_bus_pan	Menu > Shape > FX Buses > B*: * > Pan	key:mixer.buses.*.pan	number	FX Bus Pan	Sets where this bus output sits in the stereo mix.	0 is left, 16 center, 32 right.
 fx_bus_slot1_group	Menu > Shape > FX Buses > B*: * > Slot 1		group	FX Slot	Configures one effect slot in the bus chain.	Choose Type, then edit effect parameters below.
 fx_bus_slot2_group	Menu > Shape > FX Buses > B*: * > Slot 2		group	FX Slot	Configures one effect slot in the bus chain.	Choose Type, then edit effect parameters below.
 fx_bus_slot3_group	Menu > Shape > FX Buses > B*: * > Slot 3		group	FX Slot	Configures one effect slot in the bus chain.	Choose Type, then edit effect parameters below.

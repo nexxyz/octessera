@@ -15,7 +15,7 @@ impl NativeRunner {
     pub(super) fn apply_fx_menu_key_fast(&mut self, key: &str) -> Option<bool> {
         if let Some(rest) = key.strip_prefix("mixer.buses.") {
             let (bus_index, rest) = parse_indexed_key(rest)?;
-            if rest == "panPos" {
+            if rest == "pan" {
                 return Some(self.fast_fx_bus_pan_key(bus_index, key));
             }
             if rest == "volume" {

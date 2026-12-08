@@ -2,7 +2,7 @@ use super::{
     NativeMenuBarValue, NativeMenuItem, NativeMenuPick, NativeMenuRow, NativeMenuRowKind,
     NativeMenuValue,
 };
-use crate::native_menu::format_values::format_display_value;
+use crate::native_menu::format_values::{format_display_value, is_pan_key};
 use crate::native_menu::numeric_edit::curve_fraction;
 
 mod format_rows;
@@ -318,7 +318,7 @@ fn should_use_number_bar(key: &str) -> bool {
         || key_lower.ends_with("semis")
         || key_lower.ends_with("semitones")
         || key_lower.ends_with("cents")
-        || key_lower.ends_with("panpos")
+        || is_pan_key(key)
         || key_lower.ends_with("volume")
         || key_lower.ends_with("basevelocity")
         || key_lower.ends_with("velocity")
@@ -363,7 +363,7 @@ fn should_use_number_bar(key: &str) -> bool {
 
 fn is_marker_bar_key(key: &str) -> bool {
     let key_lower = key.to_ascii_lowercase();
-    key_lower.ends_with("panpos")
+    is_pan_key(key)
         || key_lower.ends_with("semis")
         || key_lower.ends_with("semitones")
         || key_lower.ends_with("cents")

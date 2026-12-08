@@ -127,7 +127,7 @@ pub(crate) fn physical_layer_and_play_xy_assignments_refresh_and_round_trip() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     for action_key in [
         "param:0:x:0.instruments.0.mixer.volume",
-        "xy:x.instruments.0.mixer.panPos",
+        "xy:x.instruments.0.mixer.pan",
     ] {
         assert!(runner.menu.focus_item_key(action_key));
         device_input(
@@ -148,7 +148,7 @@ pub(crate) fn physical_layer_and_play_xy_assignments_refresh_and_round_trip() {
             .x_binding
             .as_ref()
             .map(|binding| binding.key.as_str()),
-        Some("instruments.0.mixer.panPos")
+        Some("instruments.0.mixer.pan")
     );
     let mut restored = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     restored
@@ -166,7 +166,7 @@ pub(crate) fn physical_layer_and_play_xy_assignments_refresh_and_round_trip() {
             .x_binding
             .as_ref()
             .map(|binding| binding.key.as_str()),
-        Some("instruments.0.mixer.panPos")
+        Some("instruments.0.mixer.pan")
     );
 }
 

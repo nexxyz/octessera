@@ -12,7 +12,7 @@ pub(super) fn apply_fx_bus_binding_value(
     value: Value,
 ) -> bool {
     let changed = match (slot, field) {
-        ("bus", "panPos") => apply_u8_value(&mut bus.pan_pos, value, PAN_POSITION_COUNT - 1),
+        ("bus", "pan") => apply_u8_value(&mut bus.pan_pos, value, PAN_POSITION_COUNT - 1),
         ("bus", "volume") => apply_u8_value(&mut bus.volume_pct, value, 100),
         (slot, field) => {
             let Some((slot_type, params)) = slot

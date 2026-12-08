@@ -326,7 +326,7 @@ pub(crate) fn range_rows_edit_xy_and_param_mod_bindings_only() {
         1.0,
     ));
     runner.layers[0].param_mods.x[0] = Some(number_binding(
-        "instruments.0.mixer.panPos",
+        "instruments.0.mixer.pan",
         "Pan",
         0.0,
         32.0,

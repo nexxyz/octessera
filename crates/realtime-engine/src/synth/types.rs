@@ -316,7 +316,7 @@ pub struct InstrumentSlotConfig {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct InstrumentMixerConfig {
     pub route: MixerRoute,
-    #[serde(rename = "panPos")]
+    #[serde(rename = "pan")]
     pub pan_pos: usize,
     #[serde(default = "default_mixer_volume")]
     pub volume: f32,
@@ -362,7 +362,7 @@ impl FxBusSlotConfig {
 pub struct FxBusConfig {
     #[serde(default)]
     pub slots: Vec<FxBusSlotConfig>,
-    #[serde(rename = "panPos")]
+    #[serde(rename = "pan")]
     pub pan_pos: usize,
     #[serde(default = "default_fx_bus_volume", rename = "volumePct")]
     pub volume_pct: f32,

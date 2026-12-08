@@ -94,7 +94,7 @@ pub(crate) fn format_display_value(key: Option<&str>, value: impl ToString) -> S
     if let Some(text) = format_system_value(key, &raw) {
         return text;
     }
-    if key.ends_with("panPos") {
+    if is_pan_key(key) {
         return format_pan_position(raw.parse::<i32>().unwrap_or(16));
     }
     if key.ends_with("mixer.route") {
@@ -389,6 +389,27 @@ fn note_name(note: i32) -> String {
     let name = platform_core::NOTE_SET_ROOTS[(note % 12) as usize];
     let octave = note / 12 - 1;
     format!("{name}{octave}")
+}
+
+/// An instrument's or a bus's Pan row, `instruments.N.mixer.pan` or `mixer.buses.N.pan`.
+pub(crate) fn is_pan_key(key: &str) -> bool {
+    let mut steps = key.split('.');
+    matches!(
+        [
+            steps.next(),
+            steps.next(),
+            steps.next(),
+            steps.next(),
+            steps.next()
+        ],
+        [
+            Some("instruments"),
+            Some(_),
+            Some("mixer"),
+            Some("pan"),
+            None
+        ] | [Some("mixer"), Some("buses"), Some(_), Some("pan"), None]
+    )
 }
 
 fn format_pan_position(value: i32) -> String {

@@ -34,7 +34,7 @@ fn numeric_bars_carry_fill_or_marker_style_on_every_bar_row() {
     runner.skip_startup_splash();
     for (key, fraction, style) in [
         ("masterVolume", 0.73, Value::Null),
-        ("mixer.buses.0.panPos", 0.5, json!("marker")),
+        ("mixer.buses.0.pan", 0.5, json!("marker")),
     ] {
         assert!(runner.menu.focus_item_key(key), "{key}");
         let snapshot = converted_scene(&runner, false);

@@ -18,7 +18,7 @@ pub(super) fn validate_mixer(runtime: &Map<String, Value>) -> Result<(), String>
             let bus = object_value(value, &bus_path)?;
             string_field(bus, "name", &bus_path)?;
             bool_field(bus, "autoName", &bus_path)?;
-            unsigned_field(bus, "panPos", &bus_path, 0, (PAN_POSITION_COUNT - 1) as u64)?;
+            unsigned_field(bus, "pan", &bus_path, 0, (PAN_POSITION_COUNT - 1) as u64)?;
             unsigned_field(bus, "volumePct", &bus_path, 0, 100)?;
             for key in ["slot1", "slot2", "slot3"] {
                 validate_fx_slot(bus, key, &bus_path, false)?;

@@ -36,7 +36,7 @@ fn pan_item(config: &InstrumentMenuConfig<'_>, prefix: &str) -> NativeMenuItem {
     } else {
         number_item(
             "Pan",
-            format!("{prefix}.mixer.panPos"),
+            format!("{prefix}.mixer.pan"),
             i32::from(config.slot.pan_pos),
             0,
             32,

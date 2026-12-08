@@ -104,7 +104,7 @@ pub(in crate::native_runner) fn audio_base_value(runner: &NativeRunner, key: &st
         let instrument = runner.instruments.get(index)?;
         return match field {
             "mixer.volume" => Some(f64::from(instrument.volume)),
-            "mixer.panPos" => Some(f64::from(instrument.pan_pos)),
+            "mixer.pan" => Some(f64::from(instrument.pan_pos)),
             _ => instrument_base::instrument_numeric_value(instrument, field),
         };
     }
@@ -112,7 +112,7 @@ pub(in crate::native_runner) fn audio_base_value(runner: &NativeRunner, key: &st
         let bus = runner.fx_buses.get(index)?;
         return match (slot, field) {
             ("bus", "volume") => Some(f64::from(bus.volume_pct)),
-            ("bus", "panPos") => Some(f64::from(bus.pan_pos)),
+            ("bus", "pan") => Some(f64::from(bus.pan_pos)),
             (slot, field) => {
                 let (_, params) = bus.slot(super::super::NativeFxBus::slot_index(
                     slot.strip_prefix("slot")?,
@@ -163,7 +163,7 @@ pub(in crate::native_runner) fn materialize_endpoint(
                 pan_pos: Some(
                     value_or_base(
                         values,
-                        &format!("instruments.{index}.mixer.panPos"),
+                        &format!("instruments.{index}.mixer.pan"),
                         f64::from(instrument.pan_pos),
                     )
                     .clamp(0.0, 32.0) as usize,
@@ -178,7 +178,7 @@ pub(in crate::native_runner) fn materialize_endpoint(
                 pan_pos: Some(
                     value_or_base(
                         values,
-                        &format!("mixer.buses.{index}.panPos"),
+                        &format!("mixer.buses.{index}.pan"),
                         f64::from(bus.pan_pos),
                     )
                     .clamp(0.0, 32.0) as usize,

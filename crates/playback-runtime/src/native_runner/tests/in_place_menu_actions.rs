@@ -125,7 +125,7 @@ fn mapping_target_changes_update_their_dependent_rows_in_place() {
     turn(&mut runner, 1);
     press(&mut runner);
     assert!(runner.layers[0].param_mods.x[0].as_ref().unwrap().invert);
-    press_key(&mut runner, "param:0:x:0.instruments.0.mixer.panPos");
+    press_key(&mut runner, "param:0:x:0.instruments.0.mixer.pan");
     assert_matches_fresh_build(&runner, rebuilds);
 }
 
