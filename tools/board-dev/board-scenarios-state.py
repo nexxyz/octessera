@@ -2,8 +2,9 @@
 
 usage: board-scenarios-state.py presets <store-dir> <label> <diff-log>
        board-scenarios-state.py store <store-dir> <label>
-presets: the saved patch's BPM and I1 Gate, the presets whose every runtimeConfig value it holds,
-         and a hash per preset file; appends where the saved patch differs from preset A to diff-log.
+presets: the saved patch's BPM and I1 Gate, hashes of the rest of it and of preset AC, the presets
+         whose every runtimeConfig value it holds, and a hash per preset file; appends where the
+         saved patch differs from preset A to diff-log.
 store:   the layer behaviors, BPM, the System values the store scenarios change, new set-aside
          copies, the inodes of system.json and its set-aside copies, empty or unparsable .json files
          and leftover temporary files.
@@ -47,8 +48,17 @@ def presets(store, label, diff_log):
     if (store / "patches" / "A.json").exists():
         with open(diff_log, "a") as out:
             out.write(f"{label} {' '.join(differ(music(store / 'patches' / 'A.json'), saved)[:20])}\n")
+    ac = store / "patches" / "AC.json"
     return [label, f"bpm={saved['transport']['bpm']}", f"note={saved['instruments'][0]['gateMs']}",
+            f"whole={all_but_gate(saved)}", f"whole_AC={all_but_gate(music(ac)) if ac.exists() else '-'}",
             f"matches={','.join(loaded) or '-'}", hashes]
+
+
+def all_but_gate(config):
+    """A hash of the patch apart from I1's Gate, the one value presets A and AC differ in."""
+    rest = json.loads(json.dumps(config))
+    rest["instruments"][0].pop("gateMs")
+    return hashlib.sha256(json.dumps(rest, sort_keys=True).encode()).hexdigest()[:16]
 
 
 def store_facts(store, label):

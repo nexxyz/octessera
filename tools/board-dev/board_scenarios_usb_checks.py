@@ -137,11 +137,14 @@ def usb_audio(board, out):
     if underruns:
         problems.append(f"{underruns} underruns during the level take")
     red = clip_frames(out / "clip.avi")
-    pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", str(out / "clip.avi"), "-map", "0:a", "-f", "s16le", "-ac", "1", "-"],
-                         capture_output=True, check=True).stdout
+    channels = 2
+    pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", str(out / "clip.avi"), "-map", "0:a", "-f", "s16le",
+                          "-ac", str(channels), "-"], capture_output=True, check=True).stdout
     samples = memoryview(pcm).cast("h")
-    clipped = [i for i in range(0, len(samples), 64) if max(map(abs, samples[i:i + 64])) >= 32767]
-    last = clipped[-1] / 44100 if clipped else 0.0
+    # In either channel: a mono mean of one clipped and one quieter channel never reaches full scale.
+    chunk = 64 * channels
+    clipped = [i for i in range(0, len(samples), chunk) if max(map(abs, samples[i:i + chunk])) >= 32767]
+    last = clipped[-1] / channels / 44100 if clipped else 0.0
     lit = sum(red[: int(last * 20)])
     cleared = next((i / 20 - last for i in range(int(last * 20), len(red)) if not any(red[i:i + 20])), None)
     if not clipped or lit < (last - 1) * 20 * 0.9:

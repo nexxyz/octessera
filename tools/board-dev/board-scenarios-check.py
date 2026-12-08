@@ -188,12 +188,12 @@ def presets(board, out):
     rows = {name: values for name, values in map(fields, (out / "presets.log").read_text().splitlines())}
     first = rows["initial"]
     a, ab = first["A"], first["AB"]
-    files = {step: {k: v for k, v in row.items() if k not in ("bpm", "note", "matches", "message")} for step, row in rows.items()}
+    files = {step: {k: v for k, v in row.items() if k not in ("bpm", "note", "whole", "whole_AC", "matches", "message")} for step, row in rows.items()}
     saved = files.get("save_as", {}).get("AC")
     edited = str(int(first["bpm"]) + 15)
     expected = {"save_as": lambda f: set(f) == {"A", "AB", "AC"} and f["A"] == a and f["AB"] == ab,
                 "edit": lambda f: rows["edit"]["bpm"] == edited and set(f) == {"A", "AB", "AC"},
-                "load": lambda f: (rows["load"]["note"] == "301" and "A" in rows["load"]["matches"].split(",")
+                "load": lambda f: (rows["load"]["note"] == "301" and rows["load"]["whole"] == rows["load"]["whole_AC"]
                                    and set(f) == {"A", "AB", "AC"}),
                 "rename": lambda f: set(f) == {"A", "AB", "ACD"} and f["ACD"] == saved,
                 "overwrite": lambda f: set(f) == {"AB", "ACD"} and f["AB"] == a,
@@ -246,22 +246,26 @@ def stop_save(board, out):
 
 def fuzz(board, out):
     """No crash and no exit but the restart request (75): only a plain exit right after a power request
-    the sandbox refused is the sandbox's doing. Error lines from the sandbox's refusals are excused;
-    any other one fails. RSS is reported: it warms up for the soak's 20 minutes."""
+    the sandbox refused is the sandbox's doing. Error lines within 1 s of a refused power request or
+    Orange USB gadget rebuild are the sandbox's; any other one fails. RSS is reported: it warms up for
+    the soak's 20 minutes."""
     logged = dict(fields(line) for line in (out / "fuzz.log").read_text().splitlines())
     start, end, edit, restart = logged["start"], logged["end"], logged["edit"], logged["restart"]
     found = marks(out)
     rows = [r for r in journal(out / "journal.log") if found["fuzz_begin"] <= r[0] <= found["fuzz_typed"]]
-    problems, refused = [], []
+    problems, refused, gadget = [], [], []
     for t, _, text in rows:
         exited = re.search(r"Main process exited, code=(\w+), status=(\d+)", text)
         if "power lifecycle failed" in text or "power request" in text:
             refused.append(t)
+        if "USB gadget request outcome: NotSubmitted" in text:
+            gadget.append(t)
         if "panicked" in text or (exited and exited.groups() != ("exited", "75")
                                   and not (exited.group(1) == "exited" and any(t - 10 <= r <= t for r in refused))):
             problems.append(f"{t:.1f} {text}")
+    near = lambda line, times: any(r - 1 <= float(line.split()[0]) <= r + 1 for r in times)
     problems += [line for line in errors(rows, sandboxed=True)
-                 if not any(r - 1 <= float(line.split()[0]) <= r + 1 for r in refused)]
+                 if not near(line, refused) and not (near(line, gadget) and GADGET_REFUSAL.search(line))]
     if end["active"] != "active" or restart["ready"] != "yes":
         problems.append(f"the service is {end['active']} after the fuzz, and ready after a restart: {restart['ready']}")
     if edit["after"] != edit["expected"]:
@@ -350,6 +354,7 @@ def restore(board, out):
 # Cases that fail on a known product bug until its fix lands: XFAIL while they fail, XPASS (drop the
 # entry) once they pass. Neither counts as FAIL.
 EXPECTED_FAIL = {}
+GADGET_REFUSAL = re.compile(r"Usb audio unavailable|USB gadget request outcome: NotSubmitted|USB apply failed, reboot")
 
 
 def main():

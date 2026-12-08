@@ -8,7 +8,7 @@ setups:
   usb_midi_cc     usb_midi with CC1 (any channel) mapped to Vel Scale
   usb_audio       USB Audio on, the store's own patch and Master Vol
   usb_audio_fx    usb_audio with a tape stop on master mapped to Play FX tile (3, 3)
-  usb_audio_clip  USB Audio on, Master Vol 100, eight synth notes per step pushed past full scale
+  usb_audio_clip  USB Audio on, Master Vol 100, eight centered synth notes per step pushed past full scale
   usb_audio_hold  USB Audio on, keyboard capture allowed; L1 scans all of row 0 on slot 2, a Sampler with
                   Hold whose row-0 slot plays a sustained sample with no silent frames, looping forward
                   and routed direct (no FX tail), so its notes sound without a gap until an Off ends them
@@ -23,9 +23,10 @@ setups:
   unknown_runtime_key  System with an unknown key in runtimeConfig
   truncated_patch the patch cut to half its bytes
   full_card       Auto Save on, View on Back off, keyboard capture allowed
-  usb_hold_trig   the usb_midi rig; only the store's Life layer (L1), Note Preview on, On none, Hold = note
-                  on and Off = note off for slot 1, a Synth with Hold, seeded with a diagonal of three
-                  cells whose middle one stays lit for one step and then dies with the rest
+  usb_hold_trig   the usb_midi rig; only the store's Life layer (L1) without Aux bindings, Delay or Retrig,
+                  Note Preview on, On none, Hold = note on and Off = note off for slot 1, a Synth with Hold,
+                  seeded with a diagonal of three cells whose middle one stays lit for one step and then
+                  dies with the rest
   usb_echo_midi   the usb_midi rig; slot 1 a MIDI Inst. on channel 1, Notes In and Notes Thru on; L1 steps C4 on slot 1
                   every 1/16 (all of row 0 plays note 60) with slot 1's Gate at 150 ms
   usb_echo_synth  usb_echo_midi with slot 1 a Synth instead, mirrored by Send MIDI all inst.
@@ -167,7 +168,9 @@ def main():
             synth["filter"].update(envAmountPct=0, keyTrackingPct=0)
             for lfo in music["linkLfos"]:
                 lfo["enabled"] = False
-            instruments[0]["mixer"].update(route="direct", volume=100)
+            mixer = instruments[0]["mixer"]
+            mixer.update(route="direct", volume=100)
+            mixer["pan" if "pan" in mixer else "panPos"] = 16
             # The engine keeps eight full voices near -6 dBFS, so 12 dB of compressor makeup at ratio 1 drives it
             # to about 2x full scale; Master Vol 20 brings it back to about -8 dBFS.
             slots = music["mixer"]["master"]["slots"]
@@ -199,7 +202,13 @@ def main():
         music["layers"][0] = life
         music.update(activeBehavior="life", activeLayerIndex=0)
         instruments[0].update(type="synth", name="Synth", autoName=True, noteBehavior="hold")
-        life["link"].update(notePreview=True)
+        # The factory L1's: no X/Y slot mod retunes Life, and no Delay or Retrig on any row or tile.
+        life["paramMods"] = {"x": [None, None], "y": [None, None]}
+        life["link"].update(notePreview=True, delayStampTiles=[0] * 64,
+                            delayStamps=[{"delay": "0", "retriggerCount": 0} for _ in range(4)])
+        for row in life["link"]["mapping"].values():
+            row.pop("delay", None)
+            row.pop("retriggerCount", None)
         life["link"]["mapping"]["activate"].update(action="none", slot=0)
         life["link"]["mapping"]["stable"].update(action="note_on", slot=0)
         life["link"]["mapping"]["deactivate"].update(action="note_off", slot=0)
@@ -245,17 +254,6 @@ def main():
         owner = os.stat(store)
         (store / "patches").mkdir(exist_ok=True)
         os.chown(store / "patches", owner.st_uid, owner.st_gid)
-        # A store saved by 0.8.15 gains Delay Stamps, its On row's Delay and Retrig as stamp 1, and
-        # loses the rows' Delay and Retrig at the first save; in the old shape no preset could match
-        # the saved patch again.
-        for layer in music["layers"]:
-            link = layer["link"]
-            rows = [link.get("mapping", {}).get(row, {}) for row in ("activate", "stable", "deactivate")]
-            delay, retrig = [(row.pop("delay", "0"), row.pop("retriggerCount", 0)) for row in rows][0]
-            if "delayStamps" not in link:
-                unused = {"delay": "0", "retriggerCount": 0}
-                link["delayStamps"] = [{"delay": delay, "retriggerCount": retrig}] + [dict(unused) for _ in range(3)]
-                link["delayStampTiles"] = [int((delay, retrig) != ("0", 0))] * 64
         for name, note_length in (("A", 301), ("AB", 302)):
             preset = json.loads(json.dumps(patch))
             preset["runtimeConfig"]["instruments"][0]["gateMs"] = note_length
