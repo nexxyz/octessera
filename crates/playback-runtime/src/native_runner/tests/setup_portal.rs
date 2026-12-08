@@ -407,6 +407,7 @@ pub(crate) fn setup_modal_has_priority_over_other_presentations() {
     runner.display.help_popup = Some(NativeHelpPopup {
         title: "Help".into(),
         lines: vec!["help".into()],
+        caps: Vec::new(),
         scroll: 0,
     });
     runner.display.runtime_error_presentation = Some(NativeRuntimeErrorPresentation {

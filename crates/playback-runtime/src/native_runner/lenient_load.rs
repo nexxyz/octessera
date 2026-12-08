@@ -36,6 +36,7 @@ impl NativeRunner {
         self.show_load_notice(NativeHelpPopup {
             title: LENIENT_LOAD_TITLE.into(),
             lines,
+            caps: Vec::new(),
             scroll: 0,
         });
     }

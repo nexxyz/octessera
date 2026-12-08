@@ -70,6 +70,8 @@ const PLAIN_INSET: LeftInset = LeftInset {
 };
 /// The pixels a plain overlay line has for its text.
 pub(super) const PLAIN_LINE_ROOM: usize = VALUE_LAST + 1 - PLAIN_INSET.name_x;
+/// The pixels a line beside an Aux cap gutter has for its text.
+pub(super) const GUTTER_LINE_ROOM: usize = VALUE_LAST + 1 - GUTTER_INSET.name_x;
 
 pub(super) fn left_inset(display: &OledDisplayInput) -> LeftInset {
     if has_gutter(display) {

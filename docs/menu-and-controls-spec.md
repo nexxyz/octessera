@@ -200,12 +200,15 @@ Aux mappings modal:
   | Shifted | 1..3 | Mapping or `-` | Mapping or `-` |
 
 - The first line names the auto-map context it shows (`Auto: Synth Filter`, `Auto: Play FX`).
-- Both banks show the manual binding first, then auto-map. Each mapping names its control and
-  whose mapping it is on one line (`Trn-1 man`, `S+Clk-2 auto`; `Trn-3 -` when unbound) and its
-  target below, as the control's use toast shows it: a turn with the short name of what it belongs
-  to and its current value (`I1 Cutoff: 151`, `B3 Dly Mix: 35%`, `L5 Density: 3`, `M` for the
-  master chain), a click with its action (`MIDI Panic`, `L5 Reseed Stars`). A long target wraps onto the
-  next lines.
+- Both banks show the manual binding first, then auto-map. Each encoder takes a `Trn` line and a
+  `Clk` line below it, with its cap icon (its pips, with the Shift bar in the Shift bank) once in
+  the left gutter, level with the `Trn` line. Each control word is followed on its line by its
+  target as the control's use toast shows it (`Trn I1 Cutoff: 151`, `Clk MIDI Panic`; `Trn -` when
+  unbound), without the manual/auto source: a turn with the short name of what it belongs to and
+  its current value (`I1 Cutoff: 151`, `B3 Dly Mix: 35%`, `L5 Density: 3`, `M` for the master
+  chain), a click with its action (`MIDI Panic`, `L5 Reseed Stars`). A long target wraps onto
+  continuation lines at the text column, right of the gutter, and the `Clk` line follows the last
+  of them.
 - Main turn scrolls. Aux turns and clicks do nothing while it is open and do not touch the
   underlying menu or bindings.
 - Plain Main press, Fn + Main press again, or Back closes it. Shift + Fn + Main press opens context
@@ -731,6 +734,7 @@ behavior primary red), so a mute never reads as a section color.
 - `!` marks an action row. Plain action rows drop one leading display space so the text lines up
   with ordinary rows. The OLED marks Aux-run rows with a gutter cap (below); only the text
   snapshot lines prefix them with `1-` (turn) or `1!` (click), `S1-`/`S1!` for the Shift bank.
+  The Aux Map popup's capped `Trn` lines carry the same turn prefix (`1-Trn I1 Cutoff: 151`).
 - Snapshots include rendered-row scroll metadata (`scrollOffset`, `totalRows`, `visibleRows`).
   When more than 8 rows exist, a 2 px scrollbar sits at `x=126..127`, `y=10..111`: a track at 1/6
   of the area colour and a thumb in the area colour, `max(6, 8*102/totalRows)` px tall. It is
@@ -1306,8 +1310,9 @@ is one of the keys under test.
   A label that still does not fit shows its end, the value, at once; a click
   shows its action, `MIDI Panic`, or `L1 Spawn` for an auto-mapped behavior action on the active
   layer. The Shift bank toasts the same way.
-- Compact control labels: `Trn-1`, `Clk-1`, `S+Trn-1`, `S+Clk-1`. Toasts with no target and the
-  mappings popup keep them to fit the toast width; the `Link > Mappings > Aux Mappings` rows spell them out
+- Compact control labels: `Trn-1`, `Clk-1`, `S+Trn-1`, `S+Clk-1`. Toasts with no target keep
+  them to fit the toast width; the mappings popup shows the encoder's cap icon beside `Trn` and
+  `Clk` instead; the `Link > Mappings > Aux Mappings` rows spell them out
   (`Turn`, `Click`, `S+Turn`, `S+Click`).
 - Unbound: `Trn-1: No binding`, `S+Clk-1: No binding`.
 - Fn + Aux bind: `Trn-1: Bound I1 Cutoff` for a value, `Clk-3: Bound L1 Spawn Random` for an action

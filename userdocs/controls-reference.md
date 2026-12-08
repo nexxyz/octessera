@@ -99,11 +99,12 @@ you what they do. `System > Basic Help` shows the core shortcuts in one place.
 | Click *Main*, *Fn* + click *Main*, or *Back* | Close. |
 
 It shows all three Aux encoders' turn and click mappings in the normal and
-*Shift* banks, with `-` for unbound. Each mapping takes two lines: the control,
-then what it reaches. `man` marks a mapping you set yourself, `auto` one the
-auto-map picked, and a turn names what it belongs to and where it sits right
-now: `Trn-1 man` over `I1 Cutoff: 151` is Aux 1's turn, your own mapping,
-instrument 1's cutoff at 151. Aux turns and clicks do nothing while it's
+*Shift* banks, with `-` for unbound. Each encoder shows its knob icon once,
+the same pips as in the menu (plus a bar for the *Shift* bank), next to two
+lines: its turn, then its click, each with what it reaches. A turn names what
+it belongs to and where it sits right now: `Trn I1 Cutoff: 151` next to the
+one-pip icon is Aux 1's turn, instrument 1's cutoff at 151, and
+`Clk MIDI Panic` below it is Aux 1's click. Aux turns and clicks do nothing while it's
 open, so you can't change anything by accident.
 
 ## Aux encoders and auto-map

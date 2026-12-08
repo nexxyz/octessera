@@ -218,6 +218,7 @@ fn hardware_oled_off_and_error_leave_grid_and_hdmi_live() {
     runner.display.help_popup = Some(NativeHelpPopup {
         title: "Help".into(),
         lines: vec!["Open menu".into()],
+        caps: Vec::new(),
         scroll: 0,
     });
     runner.display.confirm_dialog = Some(NativeConfirmDialog {

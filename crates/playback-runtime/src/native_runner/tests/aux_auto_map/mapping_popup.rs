@@ -1,5 +1,6 @@
 use super::*;
 use crate::native_menu::PlatformAction;
+use crate::oled_frame::{render_oled_frame, OledAuxCap, OledPresentationMetrics};
 
 fn fn_main_click(runner: &mut NativeRunner) {
     runner.skip_startup_splash();
@@ -8,20 +9,95 @@ fn fn_main_click(runner: &mut NativeRunner) {
     device_input(runner, json!({ "type": "button_fn", "pressed": false }));
 }
 
-/// The popup names each Aux control on one line, `Trn-1 man`, and its target as the use toast
-/// shows it on the lines below.
-fn assert_mapping_entry(lines: &[String], head: &str, source: &str, target: &str) {
-    let at = lines
+/// The popup draws each encoder's cap once, beside its `Trn` line with its `Clk` line below,
+/// each control followed by its target as the use toast shows it, wrapping onto the next lines.
+fn assert_mapping_entry(popup: &NativeHelpPopup, cap: (u8, bool), control: &str, target: &str) {
+    let (encoder, shift) = cap;
+    let cap_at = popup
+        .caps
         .iter()
-        .position(|line| line == &format!("{head} {source}"))
-        .unwrap_or_else(|| panic!("{head} {source} in {lines:?}"));
-    let below = lines[at + 1..]
-        .iter()
-        .take_while(|line| !line.contains("Trn-") && !line.contains("Clk-"))
+        .position(|line_cap| *line_cap == Some(OledAuxCap { encoder, shift }))
+        .unwrap_or_else(|| panic!("cap {cap:?} in {:?}", popup.caps));
+    let lines = &popup.lines;
+    assert!(lines[cap_at].starts_with("Trn "), "{cap:?}: {lines:?}");
+    let at = cap_at
+        + lines[cap_at..]
+            .iter()
+            .position(|line| line.starts_with(&format!("{control} ")))
+            .unwrap();
+    let shown = std::iter::once(&lines[at])
+        .chain(
+            lines[at + 1..]
+                .iter()
+                .take_while(|line| !line.starts_with("Trn ") && !line.starts_with("Clk ")),
+        )
         .cloned()
         .collect::<Vec<_>>()
         .join(" ");
-    assert!(below.starts_with(target), "{head}: {below}");
+    assert!(
+        shown.starts_with(&format!("{control} {target}")),
+        "{cap:?} {control}: {shown}"
+    );
+}
+
+fn pixel(frame: &[u8], x: usize, y: usize) -> u16 {
+    let offset = (y * 128 + x) * 2;
+    u16::from_be_bytes([frame[offset], frame[offset + 1]])
+}
+
+/// Every scroll position of the popup in both glyph sets: each line with a cap draws it in the
+/// gutter and no other line does, and every text line starts right of the gutter.
+#[test]
+fn the_aux_map_popup_draws_each_cap_in_the_gutter_beside_its_lines() {
+    for font in ["octessera", "original"] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        runner.display.ui.main_font = font.into();
+        runner.menu.state.stack = synth_stack(&runner, "Filter");
+        runner.menu.select_label("Cutoff");
+        runner.shift_aux_bindings[1] = Some(NativeAuxBinding {
+            turn_key: Some("masterVolume".into()),
+            press_action: Some(NativeMenuAction::PlatformEffect(PlatformAction::MidiPanic)),
+        });
+        fn_main_click(&mut runner);
+        let popup = runner.display.help_popup.clone().unwrap();
+        let caps = popup.caps.iter().flatten().collect::<Vec<_>>();
+        assert_eq!(caps.len(), 6);
+        assert!((1..6).all(|index| !caps[..index].contains(&caps[index])));
+        let last = popup.lines.len() + 1 - OLED_BODY_ROWS;
+        for scroll in 0..=last {
+            runner.display.help_popup.as_mut().unwrap().scroll = scroll;
+            let input = runner
+                .capture_presentation_scene(false)
+                .unwrap()
+                .oled_presentation_input(
+                    OledPresentationMetrics::from_status(Some(0.1), false),
+                    None,
+                );
+            let frame = render_oled_frame(&input);
+            assert_eq!(input.display.lines.len(), OLED_BODY_ROWS);
+            for row in 0..OLED_BODY_ROWS {
+                let top = 11 + row * 13;
+                let lit = |xs: std::ops::Range<usize>| {
+                    xs.into_iter()
+                        .any(|x| (top - 1..top + 10).any(|y| pixel(&frame, x, y) != 0))
+                };
+                let at = format!("{font} scroll {scroll} row {row}");
+                let close = row == OLED_BODY_ROWS - 1;
+                let cap = popup
+                    .caps
+                    .get(scroll + row)
+                    .copied()
+                    .flatten()
+                    .filter(|_| !close);
+                assert_eq!(lit(0..7), cap.is_some(), "{at}: cap");
+                assert!(!lit(7..9), "{at}: gutter");
+                if input.selected_row != Some(row) {
+                    assert!(!lit(9..12), "{at}: text left of the gutter inset");
+                    assert!(lit(12..124), "{at}: text");
+                }
+            }
+        }
+    }
 }
 
 #[test]
@@ -43,21 +119,25 @@ fn fn_main_opens_scrollable_aux_mapping_popup_and_aux_inputs_are_ignored() {
 
     fn_main_click(&mut runner);
     let snapshot = runner.snapshot().unwrap();
-    let lines = &runner.display.help_popup.as_ref().unwrap().lines;
+    let popup = runner.display.help_popup.as_ref().unwrap();
     assert_eq!(snapshot["display"]["title"], "AUX MAP");
-    assert_eq!(lines[0], "Auto: Synth Filter");
+    assert_eq!(popup.lines[0], "Auto: Synth Filter");
     let volume = format!("Master Vol: {}", runner.display.ui.master_volume);
-    assert_mapping_entry(lines, "Trn-1", "man", &volume);
-    assert_mapping_entry(lines, "Clk-1", "man", "MIDI Panic");
-    assert_mapping_entry(lines, "Trn-2", "auto", "I1 Res: ");
-    assert_mapping_entry(lines, "Trn-3", "auto", "I1 Env");
-    assert_mapping_entry(lines, "S+Trn-1", "auto", "I1 Key");
-    assert_mapping_entry(lines, "S+Trn-2", "auto", "I1 Type: ");
-    assert_mapping_entry(lines, "S+Trn-3", "man", &volume);
-    assert_mapping_entry(lines, "S+Clk-3", "man", "Refresh");
-    assert!(lines
+    assert_eq!(snapshot["display"]["lines"][1], format!("1-Trn {volume}"));
+    assert_eq!(snapshot["display"]["lines"][2], "Clk MIDI Panic");
+    assert_mapping_entry(popup, (1, false), "Trn", &volume);
+    assert_mapping_entry(popup, (1, false), "Clk", "MIDI Panic");
+    assert_mapping_entry(popup, (2, false), "Trn", "I1 Res: ");
+    assert_mapping_entry(popup, (3, false), "Trn", "I1 Env");
+    assert_mapping_entry(popup, (1, true), "Trn", "I1 Key");
+    assert_mapping_entry(popup, (2, true), "Trn", "I1 Type: ");
+    assert_mapping_entry(popup, (3, true), "Trn", &volume);
+    assert_mapping_entry(popup, (3, true), "Clk", "Refresh");
+    assert_eq!(popup.caps.iter().flatten().count(), 6);
+    assert!(popup
+        .lines
         .iter()
-        .all(|line| crate::oled_frame::body_text_fits(line)));
+        .all(|line| crate::oled_frame::gutter_text_fits(line)));
     assert!(!runner.display.ui.fn_held);
     assert!(runner.menu.state.editing);
 
@@ -100,15 +180,11 @@ fn aux_mapping_popup_shows_empty_slots_stopped_and_playing_and_help_has_priority
 
     let popup = runner.display.help_popup.as_ref().unwrap();
     assert_eq!(popup.title, "AUX MAP");
-    assert!(popup.lines[1..]
-        .iter()
-        .all(|line| crate::oled_frame::body_text_fits(line) && line.ends_with("-")));
-    for bank in ["", "S+"] {
-        for slot in 1..=3 {
-            for kind in ["Trn", "Clk"] {
-                let empty = format!("{bank}{kind}-{slot} -");
-                assert!(popup.lines.contains(&empty), "{empty}");
-            }
+    assert_eq!(popup.lines[1..], ["Trn -", "Clk -"].repeat(6));
+    for shift in [false, true] {
+        for encoder in 1..=3 {
+            assert_mapping_entry(popup, (encoder, shift), "Trn", "-");
+            assert_mapping_entry(popup, (encoder, shift), "Clk", "-");
         }
     }
     assert_eq!(runner.transport.transport, RuntimeTransportState::Stopped);

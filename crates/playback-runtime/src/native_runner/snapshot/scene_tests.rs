@@ -310,6 +310,7 @@ fn scene_keeps_display_priority_hdmi_modes_and_sleep_snapshot_shape() {
     runner.display.help_popup = Some(NativeHelpPopup {
         title: "Help".into(),
         lines: vec!["Use the grid".into()],
+        caps: Vec::new(),
         scroll: 0,
     });
     let help = converted_scene(&runner, false);

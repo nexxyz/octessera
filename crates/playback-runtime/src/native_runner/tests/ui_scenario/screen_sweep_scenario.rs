@@ -170,8 +170,10 @@ impl Sweep {
         }
         self.with_fn(json!({ "type": "encoder_press", "id": "main" }));
         self.capture();
-        self.turn(20);
-        self.capture();
+        for _ in 0..20 {
+            self.turn(1);
+            self.capture();
+        }
         self.press();
     }
 

@@ -1,6 +1,7 @@
 use super::*;
 use crate::native_menu::format_values::format_display_value;
 use crate::native_menu::PlatformAction;
+use crate::oled_frame::OledAuxCap;
 
 const BUS_MIX: &str = "mixer.buses.0.slot2.params.mixPct";
 
@@ -210,15 +211,24 @@ fn the_aux_map_popup_shows_a_turned_target_as_its_toast_did() {
         &mut runner,
         json!({ "type": "button_fn", "pressed": false }),
     );
-    let lines = &runner.display.help_popup.as_ref().unwrap().lines;
-    for (head, shown) in ["Trn-1 man", "Trn-2 man"].iter().zip(&toasts) {
-        let at = lines.iter().position(|line| line == head).unwrap();
-        let target = lines[at + 1..]
+    let popup = runner.display.help_popup.as_ref().unwrap();
+    for (encoder, shown) in [1, 2].into_iter().zip(&toasts) {
+        let at = popup
+            .caps
             .iter()
-            .take_while(|line| !line.contains("Trn-") && !line.contains("Clk-"))
+            .position(|cap| {
+                *cap == Some(OledAuxCap {
+                    encoder,
+                    shift: false,
+                })
+            })
+            .unwrap();
+        let target = popup.lines[at..]
+            .iter()
+            .take_while(|line| !line.starts_with("Clk "))
             .cloned()
             .collect::<Vec<_>>()
             .join(" ");
-        assert_eq!(&target, shown, "{head}");
+        assert_eq!(target, format!("Trn {shown}"), "Aux {encoder}");
     }
 }

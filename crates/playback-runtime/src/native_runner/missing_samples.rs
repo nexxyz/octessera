@@ -67,6 +67,7 @@ impl NativeRunner {
         self.display.help_popup = Some(NativeHelpPopup {
             title: MISSING_SAMPLES_TITLE.into(),
             lines,
+            caps: Vec::new(),
             scroll: 0,
         });
         self.show_instruments_rows(&changed_instruments);
@@ -76,6 +77,7 @@ impl NativeRunner {
         self.show_load_notice(NativeHelpPopup {
             title: SD_CARD_REPAIRED_TITLE.into(),
             lines: wrap_text(SD_CARD_REPAIRED_TEXT, MENU_BODY_RECT.columns()),
+            caps: Vec::new(),
             scroll: 0,
         });
     }

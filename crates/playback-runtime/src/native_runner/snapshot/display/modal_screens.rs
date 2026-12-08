@@ -5,7 +5,7 @@ use super::super::super::{
     OLED_BODY_ROWS,
 };
 use super::{DisplayScrollMetadata, DisplaySnapshot};
-use crate::oled_frame::OledDisplayLayout;
+use crate::oled_frame::{OledDisplayLayout, OledMenuRowInput, OledMenuRowKind};
 use crate::RuntimeSetupPortalErrorCode;
 
 pub(super) fn user_data_restore_display(state: &NativeUserDataRestoreState) -> DisplaySnapshot {
@@ -286,14 +286,33 @@ pub(super) fn system_info_modal_display(modal: &NativeSystemInfoModal) -> Displa
 }
 
 pub(super) fn help_popup_display(help: &NativeHelpPopup) -> DisplaySnapshot {
-    let mut lines = help
+    let shown = help
         .lines
         .iter()
+        .enumerate()
         .skip(help.scroll)
         .take(OLED_BODY_ROWS - 1)
-        .cloned()
-        .collect::<Vec<_>>();
+        .map(|(index, line)| (line, help.caps.get(index).copied().flatten()));
+    let (mut lines, mut rows): (Vec<_>, Vec<_>) = shown
+        .map(|(line, cap)| {
+            let Some(cap) = cap else {
+                return (line.clone(), None);
+            };
+            let bank = if cap.shift { "S" } else { "" };
+            let row = OledMenuRowInput {
+                kind: OledMenuRowKind::Entry,
+                label: line.clone(),
+                value: String::new(),
+                text_cursor: None,
+                aux_cap: Some(cap),
+                preview: false,
+                active: false,
+            };
+            (format!("{bank}{}-{line}", cap.encoder), Some(row))
+        })
+        .unzip();
     lines.push("Close".into());
+    rows.push(None);
     let line_count = lines.len();
     DisplaySnapshot {
         body_layout: OledDisplayLayout::Rows,
@@ -302,7 +321,7 @@ pub(super) fn help_popup_display(help: &NativeHelpPopup) -> DisplaySnapshot {
         colors: vec![platform_core::palette::WHITE_RGB565; line_count],
         bar_values: vec![None; line_count],
         full_lines: vec![None; line_count],
-        rows: vec![None; line_count],
+        rows,
         scroll: Some(DisplayScrollMetadata {
             scroll_offset: help.scroll,
             total_rows: help.lines.len() + 1,

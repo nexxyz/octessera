@@ -87,6 +87,7 @@ mod tests {
                 runner.display.help_popup = Some(NativeHelpPopup {
                     title: "Help".into(),
                     lines: vec!["Help".into()],
+                    caps: Vec::new(),
                     scroll: 0,
                 });
             },

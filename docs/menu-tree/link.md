@@ -461,8 +461,9 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 
 - Each `Aux N` group holds four pickers, labelled with the current binding's menu name (for
   example `Turn: High Prob`, `Click: Assign FX`): `Turn`, `Click`, `S+Turn`, and `S+Click` (the
-  last two write the shifted bank). Toasts and the mappings popup keep the compact `Trn-1` and
-  `Clk-1` forms.
+  last two write the shifted bank). Toasts keep the compact `Trn-1` and `Clk-1` forms; the
+  mappings popup shows the encoder's cap icon once beside its `Trn` and `Clk` lines, each with
+  its target (`Trn I1 Cutoff: 151`).
 - `Turn` pickers are the shared parameter picker without `Range Min`/`Range Max`.
 - `Click` pickers list `(none)`, `Current` when bound, a `Behavior` group with the active layer's
   behavior actions (when it has any), a `Sample Assign` group with one row per instrument, and an

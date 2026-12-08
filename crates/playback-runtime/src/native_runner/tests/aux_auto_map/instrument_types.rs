@@ -61,26 +61,33 @@ fn assert_overlay(runner: &mut NativeRunner, title: &str, labels: [&str; 3]) {
     open_aux_map(runner);
     let snapshot = runner.snapshot().unwrap();
     assert_eq!(snapshot["display"]["title"], "AUX MAP");
-    let lines = &runner.display.help_popup.as_ref().unwrap().lines;
+    let popup = runner.display.help_popup.as_ref().unwrap();
+    let lines = &popup.lines;
     assert_eq!(lines[0], format!("Auto: {title}"));
     for (index, label) in labels.into_iter().enumerate() {
-        let head = format!("Trn-{}", index + 1);
+        let encoder = index as u8 + 1;
+        let at = popup
+            .caps
+            .iter()
+            .position(|cap| {
+                *cap == Some(crate::oled_frame::OledAuxCap {
+                    encoder,
+                    shift: false,
+                })
+            })
+            .unwrap_or_else(|| panic!("Aux {encoder} cap in {lines:?}"));
         if label == "-" {
-            assert!(lines.contains(&format!("{head} -")), "{head}");
+            assert_eq!(lines[at], "Trn -", "Aux {encoder}");
             continue;
         }
-        let at = lines
+        let target = lines[at..]
             .iter()
-            .position(|line| line == &format!("{head} auto"))
-            .unwrap_or_else(|| panic!("{head} auto in {lines:?}"));
-        let target = lines[at + 1..]
-            .iter()
-            .take_while(|line| !line.contains("Trn-") && !line.contains("Clk-"))
+            .take_while(|line| !line.starts_with("Clk "))
             .cloned()
             .collect::<Vec<_>>()
             .join(" ");
         for word in label.split_whitespace() {
-            assert!(target.contains(word), "{head} {word}: {target}");
+            assert!(target.contains(word), "Aux {encoder} {word}: {target}");
         }
     }
     device_input(runner, json!({ "type": "button_a", "pressed": true }));

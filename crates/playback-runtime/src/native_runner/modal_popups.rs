@@ -27,6 +27,7 @@ impl NativeRunner {
             .into_iter()
             .flat_map(wrap_help_text)
             .collect(),
+            caps: Vec::new(),
             scroll: 0,
         });
     }
@@ -55,6 +56,7 @@ impl NativeRunner {
         self.display.help_popup = Some(NativeHelpPopup {
             title,
             lines: wrap_help_text(&help.detail),
+            caps: Vec::new(),
             scroll: 0,
         });
     }

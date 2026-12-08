@@ -312,6 +312,8 @@ pub(crate) struct NativeFxBus {
 pub(super) struct NativeHelpPopup {
     pub(super) title: String,
     pub(super) lines: Vec<String>,
+    /// The Aux cap drawn left of each line that has one; empty for a popup without caps.
+    pub(super) caps: Vec<Option<crate::oled_frame::OledAuxCap>>,
     pub(super) scroll: usize,
 }
 
