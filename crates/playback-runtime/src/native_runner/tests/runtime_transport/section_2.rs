@@ -124,6 +124,7 @@ pub(crate) fn switching_to_scanning_layer_restores_its_visual_scan_tick() {
 
 #[test]
 pub(crate) fn inactive_scanning_layer_uses_its_sampler_slot_after_config_load() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let payload = json!({
         "runtimeConfig": {
             "activeLayerIndex": 0,
@@ -190,9 +191,8 @@ pub(crate) fn inactive_scanning_layer_uses_its_sampler_slot_after_config_load() 
         },
         "mappingConfig": platform_core::default_mapping_config()
     });
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner
-        .apply_patch_payload_preserving_device(portable_patch_projection(&payload).unwrap())
+        .apply_patch_payload_preserving_device(patch_with(&runner, payload))
         .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
 

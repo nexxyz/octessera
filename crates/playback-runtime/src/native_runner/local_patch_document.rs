@@ -3,7 +3,8 @@ use super::{
     PreparedConfigPayload, Value,
 };
 
-pub(super) fn prepare_local_patch_payload(
+/// Every patch load: the current System with the patch document whole, never merged.
+pub(super) fn prepare_patch_payload(
     mut patch: Value,
     current: &Value,
 ) -> Result<PreparedConfigPayload, String> {

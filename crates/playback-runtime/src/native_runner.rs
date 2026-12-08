@@ -16,8 +16,7 @@ use crate::runtime::RuntimeConfig;
 use crate::timing_units::{note_unit_from_pulses, note_unit_to_pulses};
 use defaults::{
     default_fx_buses, default_global_fx_params, default_global_fx_slots, default_instruments,
-    derive_bus_name, derive_bus_name_from_slots, derive_instrument_name, fx_default_params,
-    fx_slot_payload_with_params,
+    derive_bus_name, derive_instrument_name, fx_default_params, fx_slot_payload_with_params,
 };
 use grid_assign::GridAssign;
 use modulation::keys::{parse_instrument_binding_key, parse_layer_behavior_config_binding_key};
@@ -219,7 +218,6 @@ mod xy_smoothing;
 use crate::{clean_preset_name, fresh_preset_name};
 pub(crate) use added_config_keys::with_added_keys;
 pub use audio_optimization::AudioOptimization;
-pub(crate) use audio_outputs::strip_device_audio_fields;
 pub use audio_outputs::AudioOutputSet;
 pub(crate) use audio_outputs::JACK_AUDIO_REQUIRED_MESSAGE;
 pub(crate) use aux_priority::AuxPriority;

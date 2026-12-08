@@ -41,10 +41,6 @@ pub(super) fn local_patch_payload_for_save(payload: &Value) -> Result<Value, Str
     Ok(patch)
 }
 
-pub(super) fn patch_payload_from_payload(payload: Value) -> Result<Value, String> {
-    portable_patch_projection(&payload)
-}
-
 pub(super) fn device_config_payload_from_payload(payload: Value) -> Result<Value, String> {
     let runtime = payload.get("runtimeConfig").cloned().unwrap_or(payload);
     Ok(json!({ "runtimeConfig": device_runtime_config(runtime)? }))

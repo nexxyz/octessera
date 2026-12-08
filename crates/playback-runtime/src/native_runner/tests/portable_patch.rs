@@ -195,33 +195,25 @@ pub(crate) fn portable_save_load_round_trip_preserves_canonical_bytes_and_projec
 }
 
 #[test]
-pub(crate) fn v2_portable_patch_unknown_fields_report_json_paths() {
+pub(crate) fn v2_portable_patch_unknown_fields_are_rejected() {
     let runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let mut unknown_runtime = runner.patch_payload().unwrap();
     unknown_runtime["runtimeConfig"]["futureField"] = json!(true);
-    let error = prepare_patch_payload(unknown_runtime, &runner.config_payload()).unwrap_err();
-    assert!(error.contains("$.runtimeConfig.futureField"), "{error}");
-
     let mut unknown_lfo = runner.patch_payload().unwrap();
     unknown_lfo["runtimeConfig"]["linkLfos"][0]["futureField"] = json!(true);
-    let error = prepare_patch_payload(unknown_lfo, &runner.config_payload()).unwrap_err();
-    assert!(
-        error.contains("$.runtimeConfig.linkLfos[0].futureField"),
-        "{error}"
-    );
+    let mut unknown_build = runner.patch_payload().unwrap();
+    unknown_build["runtimeConfig"]["layers"][0]["build"]["futureField"] = json!(true);
+    for unknown in [unknown_runtime, unknown_lfo, unknown_build] {
+        assert_eq!(
+            prepare_patch_payload(unknown, &runner.config_payload()).unwrap_err(),
+            "patch has settings this version doesn't know: saved by a newer Octessera, or damaged"
+        );
+    }
 
     let mut unknown_system = runner.patch_payload().unwrap();
     unknown_system["system"] = json!({ "futureField": true });
     let error = prepare_patch_payload(unknown_system, &runner.config_payload()).unwrap_err();
-    assert!(error.contains("$.system.futureField"), "{error}");
-
-    let mut unknown_build = runner.patch_payload().unwrap();
-    unknown_build["runtimeConfig"]["layers"][0]["build"]["futureField"] = json!(true);
-    let error = prepare_patch_payload(unknown_build, &runner.config_payload()).unwrap_err();
-    assert!(
-        error.contains("$.runtimeConfig.layers[0].build.futureField"),
-        "{error}"
-    );
+    assert!(error.contains("unsupported field `system`"), "{error}");
 }
 
 #[test]
@@ -264,10 +256,9 @@ fn v2_portable_fm_patch_rejects_unknown_nested_field_against_legacy_current() {
     let mut patch = runner.patch_payload().unwrap();
     patch["runtimeConfig"]["instruments"][0]["fm"]["futureField"] = json!(true);
     let legacy_current = without_fm(runner.config_payload());
-    let error = prepare_patch_payload(patch, &legacy_current).unwrap_err();
-    assert!(
-        error.contains("$.runtimeConfig.instruments[0].fm.futureField"),
-        "{error}"
+    assert_eq!(
+        prepare_patch_payload(patch, &legacy_current).unwrap_err(),
+        "patch has settings this version doesn't know: saved by a newer Octessera, or damaged"
     );
 }
 

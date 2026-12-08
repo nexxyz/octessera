@@ -101,16 +101,12 @@ fn audio_optimization_survives_load_empty_and_patch_load() {
         AudioOptimization::Capacity
     );
 
+    let mut patch = runner.patch_payload().unwrap();
     runner
-        .apply_patch_payload_preserving_device(patch_document(json!({
-            "kind": "octessera.patch",
-            "schemaVersion": 2,
-            "runtimeConfig": {
-                "sound": { "optimizeFor": "latency" },
-                "layers": [{ "build": { "behaviorId": "life" } }]
-            }
-        })))
+        .apply_patch_payload_preserving_device(patch.clone())
         .unwrap();
+    patch["runtimeConfig"]["sound"]["optimizeFor"] = json!("latency");
+    assert!(runner.apply_patch_payload_preserving_device(patch).is_err());
     assert_eq!(
         runner.audio_io.audio_optimization,
         AudioOptimization::Capacity

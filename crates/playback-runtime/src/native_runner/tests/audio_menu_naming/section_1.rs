@@ -18,17 +18,6 @@ pub(crate) fn layer_and_bus_names_round_trip_with_auto_name_flags() {
     assert_eq!(restored.fx_buses[0].name, "space");
     assert!(!restored.fx_buses[0].auto_name);
 
-    let mut payload = restored.config_payload();
-    let bus = payload["runtimeConfig"]["mixer"]["buses"][0]
-        .as_object_mut()
-        .unwrap();
-    bus.insert("slot1".into(), json!({ "type": "delay", "params": {} }));
-    bus.insert("slot2".into(), json!({ "type": "duck", "params": {} }));
-    bus.insert("autoName".into(), json!(true));
-    bus.remove("name");
-    restored.apply_config_payload(payload).unwrap();
-    assert_eq!(restored.fx_buses[0].name, "Delay+Duck");
-
     let payload = config_with(
         &restored,
         json!({ "runtimeConfig": {

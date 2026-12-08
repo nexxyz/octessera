@@ -84,18 +84,6 @@ fn decode_canonical(value: &Value, path: &str) -> Result<AudioOutputSet, String>
     AudioOutputSet::from_flags(dac, usb, hdmi).map_err(|error| format!("{path} {error}"))
 }
 
-pub(crate) fn strip_device_audio_fields(payload: &mut Value) {
-    let runtime_value = if payload.get("runtimeConfig").is_some() {
-        payload.get_mut("runtimeConfig").expect("runtimeConfig")
-    } else {
-        payload
-    };
-    let Some(runtime) = runtime_value.as_object_mut() else {
-        return;
-    };
-    runtime.remove("audioOutputs");
-}
-
 fn bool_field(object: &Map<String, Value>, key: &str, path: &str) -> Result<bool, String> {
     object
         .get(key)

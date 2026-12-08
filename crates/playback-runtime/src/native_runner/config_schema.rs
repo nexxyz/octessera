@@ -1,10 +1,9 @@
+use super::config_document_presence::require_full_runtime_presence;
 use super::{
-    patch_payload_from_payload, strip_device_audio_fields, validate_audio_outputs,
-    validate_canonical_lfo_bank_shape, validate_config_payload, validate_portable_patch_fields,
+    validate_audio_outputs, validate_canonical_lfo_bank_shape, validate_config_payload,
     with_added_keys, without_retired_keys, ConfigDto, Value, INSTRUMENT_COUNT,
 };
 
-mod derived_names;
 mod missing_field_defaults;
 
 use missing_field_defaults::default_missing_instrument_blocks_in_full_config;
@@ -33,9 +32,8 @@ pub(super) fn prepare_config_payload(
     validate_supplied_audio_outputs(&input)?;
     default_missing_instrument_blocks_in_full_config(&mut input);
     super::drum_config::normalize_complete_voice_bank(&mut input);
-    let mut payload = merge_values(current, &input);
-    derived_names::canonicalize_merged_payload_names(&mut payload, &input);
-    discard_incompatible_layer_state(&mut payload, &input, current);
+    require_full_runtime_presence(&input["runtimeConfig"], "full config.runtimeConfig")?;
+    let mut payload = input;
     set_config_envelope(
         &mut payload,
         source_revision.or_else(|| revision_of(current)),
@@ -49,111 +47,11 @@ pub(super) fn prepare_config_payload(
     })
 }
 
-pub(super) fn prepare_patch_payload(
-    input: Value,
-    current: &Value,
-) -> Result<PreparedConfigPayload, String> {
-    let input = with_added_keys(&without_retired_keys(&input));
-    let (mut input, source_revision) = parse_envelope(input, PATCH_KIND)?;
-    validate_canonical_lfo_bank_shape(&input)?;
-    let mut validation_template = current.clone();
-    default_missing_instrument_blocks_in_full_config(&mut validation_template);
-    super::drum_config::normalize_complete_voice_bank(&mut validation_template);
-    validate_portable_patch_fields(&input, &validation_template)?;
-    strip_device_audio_fields(&mut input);
-    super::drum_config::normalize_complete_voice_bank(&mut input);
-    let mut patch = patch_payload_from_payload(input)?;
-    super::random_streams::default_missing_seed_fields(&mut patch);
-    let mut payload = merge_values(current, &patch);
-    derived_names::canonicalize_merged_payload_names(&mut payload, &patch);
-    discard_incompatible_layer_state(&mut payload, &patch, current);
-    set_config_envelope(
-        &mut payload,
-        source_revision.or_else(|| revision_of(current)),
-    );
-    validate_config_payload(&payload)?;
-    let envelope = ConfigDto::decode(&payload)?;
-    Ok(PreparedConfigPayload {
-        payload,
-        envelope,
-        source_revision,
-    })
-}
-
-fn discard_incompatible_layer_state(payload: &mut Value, patch: &Value, current: &Value) {
-    let Some(patch_layers) = patch
-        .get("runtimeConfig")
-        .and_then(|runtime| runtime.get("layers"))
-        .and_then(Value::as_array)
-    else {
-        return;
-    };
-    let Some(current_layers) = current
-        .get("runtimeConfig")
-        .and_then(|runtime| runtime.get("layers"))
-        .and_then(Value::as_array)
-    else {
-        return;
-    };
-    let Some(candidate_layers) = payload
-        .get_mut("runtimeConfig")
-        .and_then(|runtime| runtime.get_mut("layers"))
-        .and_then(Value::as_array_mut)
-    else {
-        return;
-    };
-    for (index, patch_layer) in patch_layers.iter().enumerate() {
-        let Some(patch_build) = patch_layer.get("build") else {
-            continue;
-        };
-        let Some(current_behavior) = current_layers
-            .get(index)
-            .and_then(|layer| layer.get("build"))
-            .and_then(|build| build.get("behaviorId"))
-            .and_then(Value::as_str)
-        else {
-            continue;
-        };
-        let behavior_changed = patch_build
-            .get("behaviorId")
-            .and_then(Value::as_str)
-            .is_some_and(|next_behavior| next_behavior != current_behavior);
-        let config_changed = patch_build
-            .get("behaviorConfig")
-            .zip(
-                current_layers
-                    .get(index)
-                    .and_then(|layer| layer.get("build"))
-                    .and_then(|build| build.get("behaviorConfig")),
-            )
-            .is_some_and(|(patch_config, current_config)| {
-                merge_values(current_config, patch_config) != *current_config
-            })
-            || patch_build
-                .get("behaviorConfig")
-                .is_some_and(|patch_config| {
-                    current_layers
-                        .get(index)
-                        .and_then(|layer| layer.get("build"))
-                        .and_then(|build| build.get("behaviorConfig"))
-                        .is_none()
-                        && !patch_config
-                            .as_object()
-                            .is_some_and(|object| object.is_empty())
-                });
-        if let Some(build) = candidate_layers
-            .get_mut(index)
-            .and_then(|layer| layer.get_mut("build"))
-            .and_then(Value::as_object_mut)
-        {
-            if behavior_changed && patch_build.get("behaviorConfig").is_none() {
-                build.remove("behaviorConfig");
-            }
-            if patch_build.get("savedState").is_none() && (behavior_changed || config_changed) {
-                build.remove("savedState");
-            }
-        }
-    }
+/// The patch document of a complete full config.
+pub(super) fn patch_document_from_full_config(full_config: Value) -> Result<Value, String> {
+    super::portable_patch_payload_for_save(
+        &prepare_config_payload(full_config, &Value::Null)?.payload,
+    )
 }
 
 /// Accepts only a `kind` and `schemaVersion` envelope of the current schema; every saved
@@ -229,32 +127,4 @@ fn validate_supplied_audio_outputs(payload: &Value) -> Result<(), String> {
         return Ok(());
     };
     validate_audio_outputs(runtime)
-}
-
-pub(super) fn merge_values(base: &Value, overlay: &Value) -> Value {
-    match (base, overlay) {
-        (Value::Object(base), Value::Object(overlay)) => {
-            let mut merged = base.clone();
-            for (key, value) in overlay {
-                let next = merged
-                    .get(key)
-                    .map(|current| merge_values(current, value))
-                    .unwrap_or_else(|| value.clone());
-                merged.insert(key.clone(), next);
-            }
-            Value::Object(merged)
-        }
-        (Value::Array(base), Value::Array(overlay)) => {
-            let mut merged = base.clone();
-            for (index, value) in overlay.iter().enumerate() {
-                if let Some(current) = merged.get(index) {
-                    merged[index] = merge_values(current, value);
-                } else {
-                    merged.push(value.clone());
-                }
-            }
-            Value::Array(merged)
-        }
-        (_, overlay) => overlay.clone(),
-    }
 }

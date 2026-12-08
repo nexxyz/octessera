@@ -41,7 +41,7 @@ pub(crate) fn config_and_patch_payloads_without_an_envelope_are_rejected() {
         runner
             .apply_patch_payload_preserving_device(partial)
             .unwrap_err(),
-        "configuration envelope must include kind and schemaVersion"
+        "expected document kind `octessera.patch`"
     );
     assert_eq!(runner.config_payload(), before);
 }
@@ -99,8 +99,16 @@ pub(crate) fn patch_and_device_payloads_preserve_the_other_owner() {
     let device_before = runner.config_payload()["runtimeConfig"].clone();
     let mut patch = runner.patch_payload().unwrap();
     patch["runtimeConfig"]["instruments"][0]["mixer"]["volume"] = json!(63);
-    patch["runtimeConfig"]["masterVolume"] = json!(12);
-    patch["runtimeConfig"]["displayBrightness"] = json!(1);
+    for (key, value) in [("masterVolume", json!(12)), ("displayBrightness", json!(1))] {
+        let mut claiming = patch.clone();
+        claiming["runtimeConfig"][key] = value;
+        assert_eq!(
+            runner
+                .apply_patch_payload_preserving_device(claiming)
+                .unwrap_err(),
+            format!("runtimeConfig.{key} is claimed by both documents")
+        );
+    }
     runner.apply_patch_payload_preserving_device(patch).unwrap();
 
     assert_eq!(

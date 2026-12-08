@@ -94,22 +94,30 @@ pub(crate) fn canonical_audio_outputs_and_usb_midi_are_independent() {
 }
 
 #[test]
-pub(crate) fn patch_device_audio_fields_are_ignored_and_local_outputs_survive() {
+pub(crate) fn a_patch_carrying_device_audio_fields_is_refused_and_local_outputs_survive() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.audio_io.audio_outputs = AudioOutputSet::from_flags(false, true, true).unwrap();
     runner.audio_io.usb_midi_out_enabled = true;
     let before = runner.config_payload();
-    runner
-        .apply_patch_payload_preserving_device(patch_document(json!({
-            "kind": "octessera.patch",
-            "schemaVersion": 2,
-            "runtimeConfig": {
-                "audioOutputs": "obsolete",
-                "usb": { "midiOutEnabled": false },
-                "transport": { "bpm": 42 }
-            }
-        })))
-        .unwrap();
+    let patch = patch_with(
+        &runner,
+        json!({ "runtimeConfig": { "transport": { "bpm": 42 } } }),
+    );
+    for (key, value) in [
+        (
+            "audioOutputs",
+            json!({ "dac": true, "usb": false, "hdmi": false }),
+        ),
+        ("usb", json!({ "midiOutEnabled": false })),
+    ] {
+        let mut claiming = patch.clone();
+        claiming["runtimeConfig"][key] = value;
+        assert!(runner
+            .apply_patch_payload_preserving_device(claiming)
+            .is_err());
+        assert_eq!(runner.config_payload(), before, "{key}");
+    }
+    runner.apply_patch_payload_preserving_device(patch).unwrap();
     assert_eq!(
         runner.config_payload()["runtimeConfig"]["audioOutputs"],
         before["runtimeConfig"]["audioOutputs"]
@@ -130,7 +138,7 @@ pub(crate) fn device_payload_split_keeps_audio_outputs_local() {
         }
     });
 
-    let patch = patch_payload_from_payload(payload.clone()).unwrap();
+    let patch = portable_patch_projection(&payload).unwrap();
     assert!(patch["runtimeConfig"]["audioOutputs"].is_null());
 
     let device = device_config_payload_from_payload(payload).unwrap();

@@ -1,11 +1,11 @@
 use crate::protocol::RuntimeStoreResult;
 
 use super::preset_native_completion::NativePresetResultAction;
-use super::{native_factory_payload, portable_patch_payload_for_save, NativeRunner};
+use super::{factory_patch_document, NativeRunner};
 
 impl NativeRunner {
     pub(super) fn apply_factory_payload(&mut self) -> Result<(), String> {
-        let patch = portable_patch_payload_for_save(&native_factory_payload())?;
+        let patch = factory_patch_document()?;
         self.apply_patch_payload_preserving_device(patch)?;
         self.stop_for_config_load();
         self.show_toast("Factory loaded");

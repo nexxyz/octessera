@@ -126,15 +126,18 @@ pub(crate) fn preset_load_preserves_device_fields() {
         .send(HostMessage::RuntimeResult {
             result: RuntimeStoreResult::LoadPresetResult {
                 name: "Current".into(),
-                payload: Some(patch_document(json!({
-                    "runtimeConfig": {
-                        "activeBehavior": "sequencer",
-                        "layers": [{ "build": { "behaviorId": "sequencer" } }],
-                        "displayBrightness": 15,
-                        "usb": { "midiOutEnabled": true },
-                        "midi": { "enabled": true }
-                    }
-                }))),
+                payload: Some(patch_with(
+                    &runner,
+                    json!({
+                        "runtimeConfig": {
+                            "activeBehavior": "sequencer",
+                            "layers": [{ "build": { "behaviorId": "sequencer" } }],
+                            "displayBrightness": 15,
+                            "usb": { "midiOutEnabled": true },
+                            "midi": { "enabled": true }
+                        }
+                    }),
+                )),
             },
         })
         .unwrap();

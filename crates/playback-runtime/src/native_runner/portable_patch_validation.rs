@@ -1,12 +1,4 @@
-use super::{validate_patch_sample_paths, Value};
-
-pub(super) fn validate_portable_patch_fields(
-    payload: &Value,
-    current: &Value,
-) -> Result<(), String> {
-    validate_patch_fields(payload, current)?;
-    validate_patch_sample_paths(payload)
-}
+use super::Value;
 
 pub(super) fn validate_patch_fields(payload: &Value, current: &Value) -> Result<(), String> {
     let object = payload

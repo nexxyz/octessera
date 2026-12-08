@@ -215,7 +215,9 @@ fn alternate_enum(base: &Value, first: &str, second: &str) -> Value {
 #[test]
 pub(crate) fn config_field_partition_is_exact_against_a_distinct_canonical_base() {
     let canonical = crate::desktop_default_config();
-    let mut source = crate::pi_default_config();
+    let mut source = prepare_config_payload(crate::pi_default_config(), &Value::Null)
+        .unwrap()
+        .payload;
     let canonical_runtime = source_runtime(&canonical).clone();
     let source_runtime = source_runtime_mut(&mut source);
     source_runtime["instruments"][0]["mixer"]["volume"] = json!(61);

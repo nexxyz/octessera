@@ -8,11 +8,9 @@ fn canonical_defaults() -> Value {
 }
 
 fn patch() -> Value {
-    json!({
-        "kind": "octessera.patch",
-        "schemaVersion": 2,
-        "runtimeConfig": {}
-    })
+    crate::split_system_patch_documents(&canonical_defaults())
+        .unwrap()
+        .patch
 }
 
 fn bundle(media_included: bool, media: Vec<UserDataMediaReference>) -> UserDataBundle {
@@ -204,11 +202,8 @@ fn user_data_rehydration_applies_preferences_before_canonical_portable_patch() {
         .values
         .insert("displayBrightness".into(), json!(6));
     let mut patch = patch();
-    patch["runtimeConfig"]["masterVolume"] = json!(1);
-    patch["runtimeConfig"]["layers"] = json!([{
-        "name": "Portable layer"
-    }]);
-    patch["runtimeConfig"]["linkLfos"] = defaults["runtimeConfig"]["linkLfos"].clone();
+    patch["runtimeConfig"]["layers"][0]["name"] = json!("Portable layer");
+    patch["runtimeConfig"]["layers"][0]["autoName"] = json!(false);
     patch["runtimeConfig"]["linkLfos"][0] = json!({
         "enabled": true,
         "target": { "key": "instruments.0.mixer.volume", "kind": "number" },
@@ -228,10 +223,16 @@ fn user_data_rehydration_applies_preferences_before_canonical_portable_patch() {
     );
     assert_eq!(
         restored["runtimeConfig"]["layers"][1],
-        defaults["runtimeConfig"]["layers"][1]
+        patch["runtimeConfig"]["layers"][1]
     );
     assert_eq!(restored["runtimeConfig"]["linkLfos"][0]["enabled"], true);
     assert_eq!(restored["runtimeConfig"]["linkLfos"][0]["depthPct"], 37);
+
+    patch["runtimeConfig"]["masterVolume"] = json!(1);
+    assert_eq!(
+        apply_user_data_patch_and_preferences(&defaults, &patch, &preferences).unwrap_err(),
+        "runtimeConfig.masterVolume is claimed by both documents"
+    );
 }
 
 #[test]
@@ -402,4 +403,43 @@ fn a_backup_naming_a_retired_system_setting_restores_without_it() {
         assert_eq!(tile["type"], "param");
         assert_eq!(tile["target"], Value::Null);
     }
+}
+
+#[test]
+fn a_preset_whose_fx_types_differ_from_the_defaults_exports_and_restores_its_own_params() {
+    let stutter = json!({
+        "fxType": "stutter",
+        "params": { "depthPct": 100, "rateHz": 8 },
+        "targetKey": "master"
+    });
+    let reverb =
+        json!({ "type": "reverb", "params": { "damp": 0.35, "decay": 0.72, "mixPct": 20 } });
+    let mut preset = patch();
+    preset["runtimeConfig"]["playFx"]["selected"] = stutter.clone();
+    preset["runtimeConfig"]["mixer"]["buses"][0]["slot3"] = reverb.clone();
+    let exported = new_user_data_bundle(
+        UserDataBundleMetadata {
+            board_profile: "desktop-simulator".into(),
+            runtime_version: "test".into(),
+        },
+        vec![UserDataPreset {
+            display_name: "Stutter".into(),
+            patch: preset,
+        }],
+        UserDataMusicalState { patch: patch() },
+        UserDataMusicalState { patch: patch() },
+        UserPreferenceDelta::empty(),
+        false,
+        Vec::new(),
+        &canonical_defaults(),
+    )
+    .unwrap();
+    let restored = decode_user_data_bundle(
+        &encode_user_data_bundle(&exported).unwrap(),
+        &canonical_defaults(),
+    )
+    .unwrap();
+    let runtime = &restored.presets[0].patch["runtimeConfig"];
+    assert_eq!(runtime["playFx"]["selected"], stutter);
+    assert_eq!(runtime["mixer"]["buses"][0]["slot3"], reverb);
 }

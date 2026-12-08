@@ -54,9 +54,12 @@ fn a_preset_load_cancels_a_pending_factory_load() {
     assert!(runner.pending.factory_load_due_at.is_some());
 
     runner
-        .apply_patch_payload_preserving_device(patch_document(json!({
-            "runtimeConfig": { "activeBehavior": "sequencer" }
-        })))
+        .apply_patch_payload_preserving_device(patch_with(
+            &runner,
+            json!({
+                "runtimeConfig": { "activeBehavior": "sequencer" }
+            }),
+        ))
         .unwrap();
 
     assert!(runner.pending.factory_load_due_at.is_none());

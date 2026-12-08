@@ -428,7 +428,7 @@ impl NativeRunner {
     }
 
     fn apply_default_patch_document(&mut self, payload: Value) -> Result<(), String> {
-        self.apply_local_patch_payload_preserving_device(payload)?;
+        self.apply_patch_payload_preserving_device(payload)?;
         self.stop_for_config_load();
         self.show_toast("Patch loaded");
         self.patch_store.current_preset_name = None;

@@ -89,7 +89,7 @@ fn pluck_defaults_validate_bounds_and_roundtrip_inactive_type_clone_reset() {
 }
 
 #[test]
-fn old_complete_pluck_config_resets_only_missing_fields_and_rejects_invalid_values() {
+fn pluck_config_rejects_invalid_values() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let mut current = runner.config_payload();
     current["runtimeConfig"]["instruments"][1]["type"] = json!("pluck");
@@ -103,30 +103,6 @@ fn old_complete_pluck_config_resets_only_missing_fields_and_rejects_invalid_valu
     }
     current["runtimeConfig"]["instruments"][0]["synth"]["amp"]["gainPct"] = json!(47);
     runner.apply_config_payload(current.clone()).unwrap();
-
-    let mut legacy = current.clone();
-    let instruments = legacy["runtimeConfig"]["instruments"]
-        .as_array_mut()
-        .unwrap();
-    instruments.swap(0, 1);
-    for field in [
-        "pickDepthPct",
-        "dispersionPct",
-        "bodyAmountPct",
-        "bodyFrequencyHz",
-    ] {
-        instruments[0]["pluck"]
-            .as_object_mut()
-            .unwrap()
-            .remove(field);
-    }
-    runner.apply_config_payload(legacy).unwrap();
-    assert_eq!(runner.instruments[0].kind, InstrumentType::Pluck);
-    assert_eq!(runner.instruments[0].pluck_config["pickDepthPct"], 65);
-    assert_eq!(runner.instruments[0].pluck_config["dispersionPct"], 0);
-    assert_eq!(runner.instruments[0].pluck_config["bodyAmountPct"], 0);
-    assert_eq!(runner.instruments[0].pluck_config["bodyFrequencyHz"], 500);
-    assert_eq!(runner.instruments[1].synth_config["amp"]["gainPct"], 47);
 
     let before = runner.config_payload();
     for (field, invalid) in [
@@ -143,33 +119,7 @@ fn old_complete_pluck_config_resets_only_missing_fields_and_rejects_invalid_valu
 }
 
 #[test]
-fn a_partial_pluck_patch_inherits_the_current_fields() {
-    let runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let mut current = runner.config_payload();
-    current["runtimeConfig"]["instruments"][0]["type"] = json!("pluck");
-    for (field, value) in [
-        ("pickDepthPct", 12),
-        ("dispersionPct", 34),
-        ("bodyAmountPct", 56),
-        ("bodyFrequencyHz", 1200),
-    ] {
-        current["runtimeConfig"]["instruments"][0]["pluck"][field] = json!(value);
-    }
-    let mut partial = portable_patch_projection(&current).unwrap();
-    partial["runtimeConfig"]["instruments"][0]["pluck"] = json!({"bodyAmountPct": 73});
-    let prepared = prepare_patch_payload(partial, &current).unwrap();
-    assert_eq!(
-        prepared.payload["runtimeConfig"]["instruments"][0]["pluck"]["pickDepthPct"],
-        12
-    );
-    assert_eq!(
-        prepared.payload["runtimeConfig"]["instruments"][0]["pluck"]["bodyAmountPct"],
-        73
-    );
-}
-
-#[test]
-fn pluck_legacy_full_defaults_and_partial_patch_preserves_existing() {
+fn pluck_legacy_full_defaults_and_a_slot_type_change_preserves_existing() {
     {
         let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
         let defaults = runner.instruments[0].pluck_config.clone();
@@ -184,11 +134,6 @@ fn pluck_legacy_full_defaults_and_partial_patch_preserves_existing() {
         let mut edited = runner.config_payload();
         edited["runtimeConfig"]["instruments"][0]["pluck"]["decayMs"] = json!(3200);
         runner.apply_config_payload(edited).unwrap();
-        runner
-            .apply_patch_payload_preserving_device(patch_document(json!({
-                "runtimeConfig": { "instruments": [{ "type": "pluck" }] }
-            })))
-            .unwrap();
         assert_eq!(runner.instruments[0].pluck_config["decayMs"], 3200);
         super::super::apply_payload::instrument_values::apply_instrument_payload(
             &serde_json::from_value::<InstrumentDto>(json!({ "type": "synth" })).unwrap(),
@@ -202,7 +147,7 @@ fn pluck_legacy_full_defaults_and_partial_patch_preserves_existing() {
 }
 
 #[test]
-fn pluck_portable_patch_accepts_legacy_template_and_rejects_unknown_nested_field() {
+fn pluck_portable_patch_loads_whole_and_rejects_unknown_nested_field() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let mut edited = runner.config_payload();
     edited["runtimeConfig"]["instruments"][0]["type"] = json!("pluck");
@@ -223,21 +168,7 @@ fn pluck_portable_patch_accepts_legacy_template_and_rejects_unknown_nested_field
     bad["runtimeConfig"]["instruments"][0]["pluck"]["futureField"] = json!(true);
     let error = prepare_patch_payload(bad, &old).unwrap_err();
     assert!(
-        error.contains("$.runtimeConfig.instruments[0].pluck.futureField"),
+        error.contains("settings this version doesn't know"),
         "{error}"
-    );
-    let mut legacy = patch;
-    for slot in legacy["runtimeConfig"]["instruments"]
-        .as_array_mut()
-        .unwrap()
-    {
-        slot.as_object_mut().unwrap().remove("pluck");
-    }
-    prepare_patch_payload(legacy.clone(), &old).unwrap();
-    let mut fresh = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    fresh.apply_patch_payload_preserving_device(legacy).unwrap();
-    assert_eq!(
-        fresh.instruments[0].pluck_config,
-        super::super::synth_config::pluck_default_config()
     );
 }

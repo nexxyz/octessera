@@ -160,7 +160,7 @@ fn local_default_autosave_backup_recovery_and_load_preserve_paths_and_system_set
         crate::AudioOutputSet::from_flags(false, false, true).unwrap();
     restored.instruments[1].sample_paths[6] = Some("stale/old.wav".into());
     restored
-        .apply_local_patch_payload_preserving_device(manual_payload)
+        .apply_patch_payload_preserving_device(manual_payload)
         .unwrap();
     assert_eq!(restored.display.ui.display_brightness, 10);
     assert_eq!(

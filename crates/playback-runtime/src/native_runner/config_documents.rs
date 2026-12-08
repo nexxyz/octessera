@@ -215,7 +215,7 @@ fn normalize_full_config(full_config: &Value) -> Result<Value, String> {
 
     let typed_runtime = config.typed_runtime_config_value()?;
     validate_projection_preserves_data(config.runtime_config(), &typed_runtime, "runtimeConfig")?;
-    let normalized = prepare_config_payload(full_config.clone(), full_config)?.payload;
+    let normalized = prepare_config_payload(full_config.clone(), &Value::Null)?.payload;
     let normalized_runtime = normalized["runtimeConfig"].clone();
     let play_mode = normalized_runtime
         .get("playMode")

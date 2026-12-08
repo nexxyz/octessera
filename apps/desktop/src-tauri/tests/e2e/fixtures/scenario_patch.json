@@ -423,7 +423,9 @@
             "low": 45,
             "medium": 85
           },
-          "velocityLevelsEnabled": false
+          "velocityLevelsEnabled": false,
+          "followPitch": false,
+          "followTranspose": false
         },
         "synth": {
           "amp": {
@@ -933,7 +935,9 @@
             "low": 45,
             "medium": 85
           },
-          "velocityLevelsEnabled": false
+          "velocityLevelsEnabled": false,
+          "followPitch": false,
+          "followTranspose": false
         },
         "synth": {
           "amp": {
@@ -1298,7 +1302,9 @@
             "low": 45,
             "medium": 85
           },
-          "velocityLevelsEnabled": false
+          "velocityLevelsEnabled": false,
+          "followPitch": false,
+          "followTranspose": false
         },
         "synth": {
           "amp": {
@@ -1663,7 +1669,9 @@
             "low": 45,
             "medium": 85
           },
-          "velocityLevelsEnabled": false
+          "velocityLevelsEnabled": false,
+          "followPitch": false,
+          "followTranspose": false
         },
         "synth": {
           "amp": {
@@ -2028,7 +2036,9 @@
             "low": 45,
             "medium": 85
           },
-          "velocityLevelsEnabled": false
+          "velocityLevelsEnabled": false,
+          "followPitch": false,
+          "followTranspose": false
         },
         "synth": {
           "amp": {
@@ -2393,7 +2403,9 @@
             "low": 45,
             "medium": 85
           },
-          "velocityLevelsEnabled": false
+          "velocityLevelsEnabled": false,
+          "followPitch": false,
+          "followTranspose": false
         },
         "synth": {
           "amp": {
@@ -2758,7 +2770,9 @@
             "low": 45,
             "medium": 85
           },
-          "velocityLevelsEnabled": false
+          "velocityLevelsEnabled": false,
+          "followPitch": false,
+          "followTranspose": false
         },
         "synth": {
           "amp": {
@@ -3123,7 +3137,9 @@
             "low": 45,
             "medium": 85
           },
-          "velocityLevelsEnabled": false
+          "velocityLevelsEnabled": false,
+          "followPitch": false,
+          "followTranspose": false
         },
         "synth": {
           "amp": {
@@ -3570,7 +3586,8 @@
               "gridOffset": 0,
               "to": 127
             }
-          }
+          },
+          "triggerProbabilityNoteOffs": false
         },
         "name": "life",
         "paramMods": {
@@ -3904,7 +3921,8 @@
               "gridOffset": 0,
               "to": 127
             }
-          }
+          },
+          "triggerProbabilityNoteOffs": false
         },
         "name": "sequencer",
         "paramMods": {
@@ -4288,7 +4306,8 @@
               "gridOffset": 0,
               "to": 127
             }
-          }
+          },
+          "triggerProbabilityNoteOffs": false
         },
         "name": "looper",
         "paramMods": {
@@ -4622,7 +4641,8 @@
               "gridOffset": 0,
               "to": 127
             }
-          }
+          },
+          "triggerProbabilityNoteOffs": false
         },
         "name": "sequencer",
         "paramMods": {
@@ -4885,7 +4905,8 @@
               "gridOffset": 0,
               "to": 127
             }
-          }
+          },
+          "triggerProbabilityNoteOffs": false
         },
         "name": "none",
         "paramMods": {
@@ -5148,7 +5169,8 @@
               "gridOffset": 0,
               "to": 127
             }
-          }
+          },
+          "triggerProbabilityNoteOffs": false
         },
         "name": "none",
         "paramMods": {
@@ -5411,7 +5433,8 @@
               "gridOffset": 0,
               "to": 127
             }
-          }
+          },
+          "triggerProbabilityNoteOffs": false
         },
         "name": "none",
         "paramMods": {
@@ -5674,7 +5697,8 @@
               "gridOffset": 0,
               "to": 127
             }
-          }
+          },
+          "triggerProbabilityNoteOffs": false
         },
         "name": "none",
         "paramMods": {

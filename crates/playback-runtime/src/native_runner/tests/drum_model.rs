@@ -59,23 +59,10 @@ fn drum_defaults_are_eight_independent_voices_with_empty_assignments_and_own_mix
 }
 
 #[test]
-fn drum_full_legacy_defaults_partial_patch_preserves_and_v2_unknown_field_stays_strict() {
+fn drum_full_legacy_defaults_and_v2_unknown_field_stays_strict() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let defaults = runner.instruments[0].drum_config.clone();
     let legacy = old_drum_config(runner.config_payload());
-    let mut edited = runner.config_payload();
-    edited["runtimeConfig"]["instruments"][0]["type"] = json!("drum");
-    edited["runtimeConfig"]["instruments"][0]["drum"]["voices"][0]["tonePct"] = json!(87);
-    runner.apply_config_payload(edited).unwrap();
-    runner
-        .apply_patch_payload_preserving_device(patch_document(json!({
-            "runtimeConfig": { "instruments": [{ "type": "drum" }] }
-        })))
-        .unwrap();
-    assert_eq!(
-        runner.instruments[0].drum_config["voices"][0]["tonePct"],
-        87
-    );
     runner.apply_config_payload(legacy).unwrap();
     assert_eq!(runner.instruments[0].drum_config, defaults);
 
@@ -95,22 +82,9 @@ fn drum_full_legacy_defaults_partial_patch_preserves_and_v2_unknown_field_stays_
     bad["runtimeConfig"]["instruments"][0]["drum"]["futureField"] = json!(true);
     let error = prepare_patch_payload(bad, &old).unwrap_err();
     assert!(
-        error.contains("$.runtimeConfig.instruments[0].drum.futureField"),
+        error.contains("settings this version doesn't know"),
         "{error}"
     );
-    let mut old_patch = patch;
-    for slot in old_patch["runtimeConfig"]["instruments"]
-        .as_array_mut()
-        .unwrap()
-    {
-        slot.as_object_mut().unwrap().remove("drum");
-    }
-    prepare_patch_payload(old_patch.clone(), &old).unwrap();
-    let mut fresh = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    fresh
-        .apply_patch_payload_preserving_device(old_patch)
-        .unwrap();
-    assert_eq!(fresh.instruments[0].drum_config, defaults);
 }
 
 #[test]
@@ -153,24 +127,12 @@ fn v2_drum_assignments_restore_against_empty_or_untuned_current_and_reject_unkno
         json!(true);
     assert_eq!(
         prepare_patch_payload(unknown, &legacy).unwrap_err(),
-        "$.runtimeConfig.instruments[0].drum.assignments[0].futureField is unknown in a v2 portable patch"
+        "patch has settings this version doesn't know: saved by a newer Octessera, or damaged"
     );
-    for (assignments, expected) in [
-        (
-            json!({}),
-            "$.runtimeConfig.instruments[0].drum.assignments must be an array",
-        ),
-        (
-            json!([3]),
-            "$.runtimeConfig.instruments[0].drum.assignments[0] must be an object",
-        ),
-    ] {
+    for assignments in [json!({}), json!([3])] {
         let mut malformed = patch.clone();
         malformed["runtimeConfig"]["instruments"][0]["drum"]["assignments"] = assignments;
-        assert_eq!(
-            prepare_patch_payload(malformed, &legacy).unwrap_err(),
-            expected
-        );
+        assert!(prepare_patch_payload(malformed, &legacy).is_err());
     }
     for (key, invalid) in [
         ("x", json!(-1)),
@@ -180,11 +142,7 @@ fn v2_drum_assignments_restore_against_empty_or_untuned_current_and_reject_unkno
     ] {
         let mut malformed = patch.clone();
         malformed["runtimeConfig"]["instruments"][0]["drum"]["assignments"][0][key] = invalid;
-        let error = prepare_patch_payload(malformed, &legacy).unwrap_err();
-        assert!(
-            error.contains(&format!(".drum.assignments[0].{key}")),
-            "{error}"
-        );
+        assert!(prepare_patch_payload(malformed, &legacy).is_err(), "{key}");
     }
 }
 
@@ -242,7 +200,7 @@ fn remove_new_drum_fields(payload: &mut Value) {
 }
 
 #[test]
-fn old_complete_drum_config_and_patch_fill_neutral_values_by_saved_sound() {
+fn old_complete_drum_config_fills_neutral_values_by_saved_sound() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let mut current = runner.config_payload();
     current["runtimeConfig"]["instruments"][0]["type"] = json!("drum");
@@ -269,48 +227,6 @@ fn old_complete_drum_config_and_patch_fill_neutral_values_by_saved_sound() {
             assert_eq!(voice[field], defaults[field]);
         }
     }
-
-    let mut current = runner.config_payload();
-    for (index, value) in [20, 21, 22, 23, 24, 25, 26, 27].into_iter().enumerate() {
-        current["runtimeConfig"]["instruments"][0]["drum"]["voices"][index]["sweepMs"] =
-            json!(value);
-    }
-    runner.apply_config_payload(current.clone()).unwrap();
-    let mut old_patch = portable_patch_projection(&current).unwrap();
-    old_patch["runtimeConfig"]["instruments"][0]["drum"]["voices"]
-        .as_array_mut()
-        .unwrap()
-        .swap(0, 1);
-    remove_new_drum_fields(&mut old_patch);
-    let old_current = {
-        let mut payload = current;
-        remove_new_drum_fields(&mut payload);
-        payload
-    };
-    let prepared = prepare_patch_payload(old_patch.clone(), &old_current).unwrap();
-    for voice in prepared.payload["runtimeConfig"]["instruments"][0]["drum"]["voices"]
-        .as_array()
-        .unwrap()
-    {
-        let sound = voice["sound"].as_str().unwrap();
-        let defaults = super::super::drum_config::drum_voice_default(sound).unwrap();
-        for field in ["sweepSemis", "sweepMs", "noiseMixPct", "levelPct"] {
-            assert_eq!(voice[field], defaults[field]);
-        }
-    }
-    runner
-        .apply_patch_payload_preserving_device(old_patch)
-        .unwrap();
-    for voice in runner.instruments[0].drum_config["voices"]
-        .as_array()
-        .unwrap()
-    {
-        let sound = voice["sound"].as_str().unwrap();
-        let defaults = super::super::drum_config::drum_voice_default(sound).unwrap();
-        for field in ["sweepSemis", "sweepMs", "noiseMixPct", "levelPct"] {
-            assert_eq!(voice[field], defaults[field]);
-        }
-    }
 }
 
 #[test]
@@ -324,11 +240,12 @@ fn partial_drum_edit_inherits_new_values_and_invalid_explicit_values_do_not_comm
     payload["runtimeConfig"]["instruments"][0]["drum"]["voices"][0]["levelPct"] = json!(73);
     runner.apply_config_payload(payload).unwrap();
     runner
-        .apply_patch_payload_preserving_device(patch_document(json!({
-            "kind": "octessera.patch",
-            "schemaVersion": 2,
-            "runtimeConfig": { "instruments": [{ "drum": { "voices": [{ "tonePct": 44 }] } }] }
-        })))
+        .apply_patch_payload_preserving_device(patch_with(
+            &runner,
+            json!({
+                "runtimeConfig": { "instruments": [{ "drum": { "voices": [{ "tonePct": 44 }] } }] }
+            }),
+        ))
         .unwrap();
     assert_eq!(
         runner.instruments[0].drum_config["voices"][0]["sweepSemis"],

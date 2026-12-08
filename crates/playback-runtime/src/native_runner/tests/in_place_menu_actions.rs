@@ -28,16 +28,20 @@ fn startup_builds_the_menu_once() {
 #[test]
 fn preset_and_default_loads_build_the_menu_once() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let sequencer = patch_with(
+        &runner,
+        json!({
+            "runtimeConfig": {
+                "activeBehavior": "sequencer",
+                "layers": [{ "build": { "behaviorId": "sequencer" } }]
+            }
+        }),
+    );
     send_store_result(
         &mut runner,
         RuntimeStoreResult::LoadPresetResult {
             name: "Seq".into(),
-            payload: Some(patch_document(json!({
-                "runtimeConfig": {
-                    "activeBehavior": "sequencer",
-                    "layers": [{ "build": { "behaviorId": "sequencer" } }]
-                }
-            }))),
+            payload: Some(sequencer),
         },
     );
     assert_eq!(runner.active_behavior().id(), "sequencer");

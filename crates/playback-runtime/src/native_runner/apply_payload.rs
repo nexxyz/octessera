@@ -51,8 +51,7 @@ impl NativeRunner {
                 let dropped_by_restore = self.routes_restore_patch_result(request_id, revision)
                     && !self.would_accept_restore_patch_request(request_id, revision);
                 !dropped_by_restore
-                    && super::prepare_local_patch_payload(payload.clone(), &self.config_payload())
-                        .is_ok()
+                    && prepare_patch_payload(payload.clone(), &self.config_payload()).is_ok()
             }
             _ => false,
         };
@@ -67,7 +66,7 @@ impl NativeRunner {
     /// The Factory load's first half: with a payload that prepares, stops the transport and ends
     /// every note now and leaves the build for the next deferred pass; otherwise it is refused.
     pub(super) fn begin_factory_load(&mut self) {
-        let prepared = super::portable_patch_payload_for_save(&super::native_factory_payload())
+        let prepared = super::factory_patch_document()
             .and_then(|patch| prepare_patch_payload(patch, &self.config_payload()));
         if let Err(error) = prepared {
             eprintln!("factory patch load rejected: {error}");
@@ -91,13 +90,6 @@ impl NativeRunner {
         payload: Value,
     ) -> Result<(), String> {
         self.apply_prepared_payload(payload, prepare_patch_payload, false)
-    }
-
-    pub(super) fn apply_local_patch_payload_preserving_device(
-        &mut self,
-        payload: Value,
-    ) -> Result<(), String> {
-        self.apply_prepared_payload(payload, super::prepare_local_patch_payload, false)
     }
 
     fn apply_prepared_payload(

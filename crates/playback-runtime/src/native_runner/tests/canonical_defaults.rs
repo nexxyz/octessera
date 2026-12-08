@@ -71,7 +71,7 @@ pub(crate) fn pi_default_reproduces_complete_canonical_projections() {
         }
     }
     let mut runner = runner_with_config(base.clone());
-    let pi_patch = portable_patch_payload_for_save(&pi).unwrap();
+    let pi_patch = patch_document_from_full_config(pi.clone()).unwrap();
     assert_default_looper_steps(&pi_patch);
     for (index, key, expected) in [(2, "pluck", &expected_pluck), (3, "fm", &expected_fm)] {
         assert_eq!(

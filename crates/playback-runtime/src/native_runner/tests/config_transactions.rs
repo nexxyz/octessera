@@ -146,11 +146,14 @@ pub(crate) fn v2_full_config_requires_global_lfo_bank_but_patch_omission_preserv
     assert_eq!(runner.config_payload(), before);
 
     runner
-        .apply_patch_payload_preserving_device(patch_document(json!({
-            "kind": "octessera.patch",
-            "schemaVersion": 2,
-            "runtimeConfig": { "masterVolume": 74 }
-        })))
+        .apply_patch_payload_preserving_device(patch_with(
+            &runner,
+            json!({
+                "kind": "octessera.patch",
+                "schemaVersion": 2,
+                "runtimeConfig": { "masterVolume": 74 }
+            }),
+        ))
         .unwrap();
     assert_eq!(runner.link_lfos[0].depth_pct, 61);
 }

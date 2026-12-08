@@ -84,7 +84,7 @@ pub(crate) fn inactive_layer_xy_modulation_changes_execution_state() {
 }
 
 #[test]
-pub(crate) fn patch_config_is_authoritative_over_stale_and_explicit_saved_state_is_preserved() {
+pub(crate) fn a_patch_without_saved_state_starts_fresh_and_explicit_saved_state_is_preserved() {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "life".into(),
         behavior_config: json!({ "randomCellsPerTick": 1, "randomTickInterval": 1 }),
@@ -106,17 +106,17 @@ pub(crate) fn patch_config_is_authoritative_over_stale_and_explicit_saved_state_
         .iter()
         .any(|cell| cell.as_bool() == Some(true)));
 
-    runner
-        .apply_patch_payload_preserving_device(patch_document(json!({
-            "runtimeConfig": {
-                "layers": [{
-                    "build": {
-                        "behaviorConfig": { "randomCellsPerTick": 2 }
-                    }
-                }]
-            }
-        })))
-        .unwrap();
+    let mut fresh = patch_with(
+        &runner,
+        json!({ "runtimeConfig": { "layers": [{ "build": {
+            "behaviorConfig": { "randomCellsPerTick": 2 }
+        } }] } }),
+    );
+    fresh["runtimeConfig"]["layers"][0]["build"]
+        .as_object_mut()
+        .unwrap()
+        .remove("savedState");
+    runner.apply_patch_payload_preserving_device(fresh).unwrap();
     let expected_reset_state = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "life".into(),
         behavior_config: json!({ "randomCellsPerTick": 2, "randomTickInterval": 1 }),
@@ -136,17 +136,20 @@ pub(crate) fn patch_config_is_authoritative_over_stale_and_explicit_saved_state_
     );
 
     runner
-        .apply_patch_payload_preserving_device(patch_document(json!({
-            "runtimeConfig": {
-                "layers": [{
-                    "build": {
-                        "behaviorId": "life",
-                        "behaviorConfig": { "randomCellsPerTick": 3 },
-                        "savedState": saved_state
-                    }
-                }]
-            }
-        })))
+        .apply_patch_payload_preserving_device(patch_with(
+            &runner,
+            json!({
+                "runtimeConfig": {
+                    "layers": [{
+                        "build": {
+                            "behaviorId": "life",
+                            "behaviorConfig": { "randomCellsPerTick": 3 },
+                            "savedState": saved_state
+                        }
+                    }]
+                }
+            }),
+        ))
         .unwrap();
     assert_eq!(
         runner.active_layer().behavior_config["randomCellsPerTick"],

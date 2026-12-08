@@ -165,9 +165,12 @@ fn a_good_preset_load_releases_held_notes_before_the_candidate_is_built() {
         let note = note_events(&pressed, midi, true)[0];
         let revision = runner.config_revision;
 
-        let released = runner.drain_before_config_load(&preset_load(patch_document(json!({
-            "runtimeConfig": { "activeBehavior": "sequencer" }
-        }))));
+        let released = runner.drain_before_config_load(&preset_load(patch_with(
+            &runner,
+            json!({
+                "runtimeConfig": { "activeBehavior": "sequencer" }
+            }),
+        )));
 
         assert_eq!(
             note_events(&released, midi, false),
@@ -275,6 +278,15 @@ fn a_preset_load_sends_the_note_off_to_the_host_before_the_load_and_only_once() 
     let mut runner = delayed_release_runner(false);
     let mut host = OrderHost::default();
     let mut runtime = pressed_runtime(&mut runner, &mut host);
+    let sequencer = patch_with(
+        &runner,
+        json!({
+            "runtimeConfig": {
+                "activeBehavior": "sequencer",
+                "layers": [{ "build": { "behaviorId": "sequencer" } }]
+            }
+        }),
+    );
 
     dispatch_load(
         &mut runtime,
@@ -282,12 +294,7 @@ fn a_preset_load_sends_the_note_off_to_the_host_before_the_load_and_only_once() 
         &mut host,
         crate::RuntimeStoreResult::LoadPresetResult {
             name: "Seq".into(),
-            payload: Some(patch_document(json!({
-                "runtimeConfig": {
-                    "activeBehavior": "sequencer",
-                    "layers": [{ "build": { "behaviorId": "sequencer" } }]
-                }
-            }))),
+            payload: Some(sequencer),
         },
     );
 
@@ -308,12 +315,15 @@ fn a_load_that_prepares_but_fails_to_build_still_ends_the_notes_first() {
         HostMessage::RuntimeResult {
             result: crate::RuntimeStoreResult::LoadPresetResult {
                 name: "Seq".into(),
-                payload: Some(patch_document(json!({
-                    "runtimeConfig": {
-                        "activeBehavior": "sequencer",
-                        "layers": [{ "build": { "behaviorId": "sequencer" } }]
-                    }
-                }))),
+                payload: Some(patch_with(
+                    &runner,
+                    json!({
+                        "runtimeConfig": {
+                            "activeBehavior": "sequencer",
+                            "layers": [{ "build": { "behaviorId": "sequencer" } }]
+                        }
+                    }),
+                )),
             },
         },
         &mut runner,

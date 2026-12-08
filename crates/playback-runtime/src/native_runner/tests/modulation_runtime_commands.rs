@@ -10,9 +10,7 @@ pub(crate) fn patch_transaction_discards_held_xy_source_and_captured_base() {
     device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 0 }));
     assert_eq!(runner.instruments[0].volume, 100);
 
-    let mut patch = runner.config_payload();
-    patch["kind"] = json!("octessera.patch");
-    patch["schemaVersion"] = json!(2);
+    let mut patch = runner.patch_payload().unwrap();
     patch["runtimeConfig"]["instruments"][0]["mixer"]["volume"] = json!(30);
     patch["runtimeConfig"]["xy"]["x"] = Value::Null;
     runner.apply_patch_payload_preserving_device(patch).unwrap();

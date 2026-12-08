@@ -54,20 +54,15 @@ fn fm_defaults_validate_and_legacy_config_loads_without_a_schema_bump() {
         .as_object_mut()
         .unwrap()
         .remove("fm");
-    legacy["runtimeConfig"]["instruments"][0]
-        .as_object_mut()
-        .unwrap()
-        .remove("name");
     legacy["runtimeConfig"]["instruments"][0]["type"] = json!("fm");
     runner.apply_config_payload(legacy).unwrap();
     assert_eq!(runner.config_payload()["schemaVersion"], 2);
     assert_eq!(runner.instruments[0].kind, InstrumentType::Fm);
-    assert_eq!(runner.instruments[0].name, "FM");
     assert_eq!(runner.instruments[0].fm_config, defaults);
 }
 
 #[test]
-fn fm_full_legacy_load_resets_missing_fm_but_partial_patch_and_slot_preserve_it() {
+fn fm_full_legacy_load_resets_missing_fm_but_a_slot_type_change_preserves_it() {
     {
         let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
         let initial = runner.config_payload();
@@ -89,11 +84,6 @@ fn fm_full_legacy_load_resets_missing_fm_but_partial_patch_and_slot_preserve_it(
         edited["runtimeConfig"]["instruments"][0]["fm"]["index"] = json!(87);
         edited["runtimeConfig"]["instruments"][1]["fm"]["index"] = json!(89);
         runner.apply_config_payload(edited).unwrap();
-        runner
-            .apply_patch_payload_preserving_device(patch_document(json!({
-                "runtimeConfig": { "instruments": [{ "type": "fm" }] }
-            })))
-            .unwrap();
         assert_eq!(runner.instruments[0].fm_config["index"], 87);
         super::super::apply_payload::instrument_values::apply_instrument_payload(
             &serde_json::from_value::<InstrumentDto>(json!({ "type": "synth" })).unwrap(),
@@ -153,7 +143,7 @@ fn fm_schema_bounds_and_selector_reject_invalid_saved_values() {
 }
 
 #[test]
-fn fm_new_fields_validate_and_legacy_partial_patch_preserves_saved_values() {
+fn fm_new_fields_validate_and_a_patch_load_keeps_its_saved_values() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let mut payload = runner.config_payload();
     payload["runtimeConfig"]["instruments"][0]["fm"]["ratioFineCents"] = json!(-37);
@@ -169,11 +159,10 @@ fn fm_new_fields_validate_and_legacy_partial_patch_preserves_saved_values() {
     validate_config_payload(&bounds).unwrap();
 
     runner
-        .apply_patch_payload_preserving_device(patch_document(json!({
-            "kind": "octessera.patch",
-            "schemaVersion": 2,
-            "runtimeConfig": { "instruments": [{ "fm": { "modMixPct": 40 } }] }
-        })))
+        .apply_patch_payload_preserving_device(patch_with(
+            &runner,
+            json!({ "runtimeConfig": { "instruments": [{ "fm": { "modMixPct": 40 } }] } }),
+        ))
         .unwrap();
     assert_eq!(runner.instruments[0].fm_config["ratioFineCents"], -37);
     assert_eq!(runner.instruments[0].fm_config["velocityToIndexPct"], 42);

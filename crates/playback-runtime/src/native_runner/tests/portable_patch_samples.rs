@@ -8,24 +8,14 @@ fn sample_path_payload(path: &str) -> Value {
 }
 
 #[test]
-pub(crate) fn partial_sampler_assignments_use_explicit_portable_schema() {
-    let patch = json!({
-        "kind": "octessera.patch",
-        "schemaVersion": 2,
-        "runtimeConfig": {
-            "instruments": [
-                {},
-                {
-                    "sample": {
-                        "assignments": [
-                            { "level": null, "sampleSlot": 3, "x": 2, "y": 4 }
-                        ]
-                    }
-                }
-            ]
-        }
-    });
+pub(crate) fn sampler_assignments_use_explicit_portable_schema() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let patch = patch_with(
+        &runner,
+        json!({ "runtimeConfig": { "instruments": [{}, { "sample": { "assignments": [
+            { "level": null, "sampleSlot": 3, "x": 2, "y": 4 }
+        ] } }] } }),
+    );
     runner
         .apply_patch_payload_preserving_device(patch.clone())
         .unwrap();
@@ -41,9 +31,9 @@ pub(crate) fn partial_sampler_assignments_use_explicit_portable_schema() {
         .unwrap()
         .apply_patch_payload_preserving_device(invalid)
         .unwrap_err();
-    assert!(
-        error.contains("$.runtimeConfig.instruments[1].sample.assignments[0].futureField"),
-        "{error}"
+    assert_eq!(
+        error,
+        "patch has settings this version doesn't know: saved by a newer Octessera, or damaged"
     );
 }
 
@@ -86,11 +76,9 @@ pub(crate) fn portable_patches_reject_unsafe_sample_paths() {
         validation_runner
             .apply_config_payload(crate::pi_default_config())
             .unwrap();
-        let error = prepare_patch_payload(
-            portable_patch_projection(&payload).unwrap(),
-            &validation_runner.config_payload(),
-        )
-        .unwrap_err();
+        let mut patch = validation_runner.patch_payload().unwrap();
+        patch["runtimeConfig"]["instruments"][1]["sample"]["slots"][0]["path"] = json!(invalid);
+        let error = prepare_patch_payload(patch, &validation_runner.config_payload()).unwrap_err();
         assert!(
             error.contains("$.runtimeConfig.instruments[1].sample.slots[0].path"),
             "{invalid}: {error}"

@@ -411,6 +411,41 @@ pub(crate) fn config_with(runner: &NativeRunner, overlay: Value) -> Value {
     payload
 }
 
+/// The runner's own patch with `overlay` written over it, as the complete patch document a
+/// load takes.
+pub(crate) fn patch_with(runner: &NativeRunner, overlay: Value) -> Value {
+    portable_patch_projection(&config_with(runner, overlay)).unwrap()
+}
+
+/// `overlay` written over `base`: objects key by key, arrays index by index. Tests only: a
+/// patch load never merges.
+fn merge_values(base: &Value, overlay: &Value) -> Value {
+    match (base, overlay) {
+        (Value::Object(base), Value::Object(overlay)) => {
+            let mut merged = base.clone();
+            for (key, value) in overlay {
+                let next = merged
+                    .get(key)
+                    .map(|current| merge_values(current, value))
+                    .unwrap_or_else(|| value.clone());
+                merged.insert(key.clone(), next);
+            }
+            Value::Object(merged)
+        }
+        (Value::Array(base), Value::Array(overlay)) => {
+            let mut merged = base.clone();
+            for (index, value) in overlay.iter().enumerate() {
+                match merged.get(index) {
+                    Some(current) => merged[index] = merge_values(current, value),
+                    None => merged.push(value.clone()),
+                }
+            }
+            Value::Array(merged)
+        }
+        (_, overlay) => overlay.clone(),
+    }
+}
+
 /// `patch` under the portable patch envelope.
 pub(crate) fn patch_document(mut patch: Value) -> Value {
     patch["kind"] = json!(PATCH_KIND);

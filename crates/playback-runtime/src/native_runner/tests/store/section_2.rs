@@ -8,7 +8,8 @@ pub(crate) fn save_current_uses_loaded_preset_name() {
         .send(HostMessage::RuntimeResult {
             result: RuntimeStoreResult::LoadPresetResult {
                 name: "Alpha".into(),
-                payload: Some(patch_document(
+                payload: Some(patch_with(
+                    &runner,
                     json!({ "runtimeConfig": { "activeBehavior": "sequencer" } }),
                 )),
             },
@@ -55,7 +56,8 @@ pub(crate) fn native_store_and_action_toasts_cover_common_confirmation_results()
         .send(HostMessage::RuntimeResult {
             result: RuntimeStoreResult::LoadPresetResult {
                 name: "Alpha".into(),
-                payload: Some(patch_document(
+                payload: Some(patch_with(
+                    &runner,
                     json!({ "runtimeConfig": { "activeBehavior": "sequencer" } }),
                 )),
             },
