@@ -175,8 +175,12 @@ impl NativeRunner {
         if index == self.active_layer_index {
             return Ok(());
         }
+        let previous = self.active_layer_index;
         self.switch_active_engine(index)?;
+        let previous_items = self.build_menu_items_for_layer(previous);
+        self.menu.show_layer_build_items(previous, &previous_items);
         let build_items = self.build_menu_items();
+        self.menu.show_layer_build_items(index, &build_items);
         self.menu.show_click_behavior_actions(index, &build_items);
         self.show_toast(self.active_layer_title());
         Ok(())

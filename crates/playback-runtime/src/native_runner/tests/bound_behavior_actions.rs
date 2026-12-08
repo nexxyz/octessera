@@ -1,4 +1,4 @@
-use super::audio_restart_persistence::turn;
+use super::audio_restart_persistence::{press, turn};
 use super::in_place_menu_actions::press_key;
 use super::*;
 
@@ -353,5 +353,42 @@ fn click_pickers_offer_actions_of_a_behavior_picked_on_the_active_layer() {
         "play.faders.tile.shiftAction.behavior.clearStars",
     );
     assert_eq!(runner.faders.draft.actions[1], action_on(L2, "clearStars"));
+    assert_eq!(runner.menu.rebuild_count, rebuilds);
+}
+
+fn shown_rows(runner: &mut NativeRunner) -> Vec<String> {
+    let snapshot = turn(runner, 0);
+    snapshot_from(&snapshot)["display"]["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["label"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+#[test]
+fn build_layer_groups_follow_a_fn_layer_switch_made_inside_build() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let rebuilds = runner.menu.rebuild_count;
+    runner.menu.open_labels(&["Build", "L1: life"]);
+    assert!(shown_rows(&mut runner).contains(&"Spawn Random".into()));
+
+    select_layer(&mut runner, L5);
+    assert!(!shown_rows(&mut runner).contains(&"Spawn Random".into()));
+    runner
+        .menu
+        .open_labels(&["Build", "L1: life", "Beh.: life", "[Cellular]"]);
+    runner.menu.select_label("twinkle");
+    press(&mut runner);
+    assert_eq!(runner.layers[0].behavior_id, "twinkle");
+    assert_eq!(runner.layers[L5].behavior_id, "life");
+    assert_eq!(runner.active_layer_index, L5);
+
+    runner.menu.open_labels(&["Build", "L5: life"]);
+    let l5_tiles = |runner: &NativeRunner| runner.layers[L5].engine.model().unwrap().tiles.clone();
+    let before = l5_tiles(&runner);
+    runner.menu.select_label("Spawn Glider");
+    press(&mut runner);
+    assert_ne!(l5_tiles(&runner), before);
     assert_eq!(runner.menu.rebuild_count, rebuilds);
 }

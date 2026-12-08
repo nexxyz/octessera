@@ -19,7 +19,7 @@ use super::model_search::{
 use super::note_mapping::{note_mapping_binding_rows, note_mapping_group};
 use super::play::play_fx_page_children;
 use super::play_faders::show_fader_tile_behavior_actions;
-use super::section_labels::{LINK_LABEL, SHAPE_LABEL};
+use super::section_labels::{BUILD_LABEL, LINK_LABEL, SHAPE_LABEL};
 use super::system_aux::{
     click_none_key, name_click_pickers_from_menu, show_aux_click_behavior_actions,
     show_click_binding, ClickPickerSlot,
@@ -70,6 +70,20 @@ impl NativeMenuModel {
             bound_label,
         );
         name_click_pickers_from_menu(&mut self.root, &self.parameter_tree);
+    }
+
+    /// Shows a layer's Build `items` in its group, reached by its fixed place under Build: a layer
+    /// switch moves the active layer's unscoped rows to the new layer's group.
+    pub fn show_layer_build_items(&mut self, layer_index: usize, items: &[NativeMenuItem]) {
+        if let Some(layer) = self
+            .root
+            .children
+            .iter_mut()
+            .find(|item| item.label == BUILD_LABEL)
+            .and_then(|build| build.children.get_mut(layer_index))
+        {
+            layer.children = items.to_vec();
+        }
     }
 
     /// Offers the active layer's behavior actions (its Build `items`) in the Aux Click and Tile
