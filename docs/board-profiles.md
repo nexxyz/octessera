@@ -218,8 +218,9 @@ devices, and the first rendered snapshot.
 ### Production image
 
 Orange images are named `octessera-<version>-orange-pi-zero-2w.img.xz`; their
-SHA-256 is listed in the release's `SHA256SUMS.txt`. They contain the hash-bound runtime
-bundle (`octessera-pi`, `octessera-runtime.json`, `SHA256SUMS`) and declare
+SHA-256 is listed in the release's `SHA256SUMS.txt`. They contain the
+hash-bound runtime bundle (`octessera-pi`, `octessera-runtime.json`,
+`SHA256SUMS`) and declare
 `artifact_kind=production-runtime` and `runtime_ready=true`. There is no
 separate diagnostic image; bring-up uses the production image and its menu
 Hardware Test.

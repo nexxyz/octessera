@@ -66,10 +66,11 @@ power, and the cable can get hot. USB data is optional for normal use.
 Two habits that keep the Orange happy:
 
 - **Plug the computer into USB0 only once the instrument is on, and ideally
-  unplug it before a shutdown or power cycle.** USB0 also feeds the board
-  (not intentional, but there is no real way around it), so a computer left
-  plugged into a switched-off Orange half-powers it and it hangs on the way
-  up. See [safety and power](safety-and-power.md#usb-data).
+  unplug it before a shutdown or power cycle.** Like the Raspberry's data
+  port, USB0 also feeds the board (not intentional, but there is no real way
+  around it), so a computer plugged into a switched-off Orange half-powers it
+  and it hangs on the way up. See [safety and
+  power](safety-and-power.md#usb-data).
 - **If a cable gets warm, or the instrument switches off when you plug it in,
   unplug it and bin that cable.** We lost a cable that way; it's not worth
   finding out what else it can do.

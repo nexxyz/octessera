@@ -248,9 +248,9 @@ records); a note off the scale,
 on no tile at all, never repeats.
 
 Patches made before Delay Stamps existed (0.8.15 and older) load with their On
-event's old Delay and Retrig in stamp 1, painted on every tile, so they keep their bounce. The
-Hold and Off Delay and Retrig are dropped: from then on an Off waits and
-repeats just like its On, whatever it did before. Say the On waited 3/8 and the
+event's old Delay and Retrig in stamp 1, painted on every tile, so they keep
+their bounce. The Hold and Off Delay and Retrig are dropped: from then on an
+Off waits and repeats just like its On, whatever it did before. Say the On waited 3/8 and the
 Off didn't wait at all; now the Off waits 3/8 too, so each note ends 3/8 later
 and plays its full length.
 

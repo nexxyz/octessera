@@ -144,8 +144,8 @@ and power](safety-and-power.md#static-heat-and-hands).
    breakout and NeoKey.
 3. Solder the 1x5 right-angle male header at `J1`. Point it toward the cable
    path and check the connector marking on the PCB.
-4. Solder `D1`, the `SA5.0A` TVS diode: **banded cathode into `K/+5V`,
-   unbanded anode into `A/GND`.** Keep the body and leads clear of nearby pads
+4. Solder `D1`, the `SA5.0A` TVS diode: **banded end on the square `K` pad
+   (`+5V`), unbanded end on the round pad (`GND`).** Keep the body and leads clear of nearby pads
    and metal.
 5. Solder `C1`, the `470uF` capacitor, **matching the PCB polarity marking.**
    You can leave the legs a little long so the capacitor can lie on its side;
@@ -205,9 +205,9 @@ Now put it together on the bench, case still off.
 1. Before anything is plugged in, check `+5V` against `GND` with the
    multimeter in diode mode. Go by the PCB, not the diode's band: red probe on
    `D1`'s `K` pad (the square one, `+5V`), black on its round pad (`GND`).
-   Open (`OL`), or a reading that climbs while `C1` charges, is right. Near zero means a short; a diode drop of about 0.5 to
-   0.8 V means `D1` is the wrong way round. Fix either before you ever connect
-   power.
+   Open (`OL`), or a reading that climbs while `C1` charges, is right. Near
+   zero means a short; a diode drop of about 0.5 to 0.8 V means `D1` is the
+   wrong way round. Fix either before you ever connect power.
 2. Plug the compute board, OLED, DAC, USB-C power breakout and NeoKey into their
    sockets.
 3. Connect `J1` on the main PCB to the five-pin header on the upper-left

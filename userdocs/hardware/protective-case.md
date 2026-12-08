@@ -9,8 +9,8 @@ and assembled instrument will fit.
 
 1. Put the deep tub exterior-down and cavity-up.
 2. Disconnect power and every cable from the instrument.
-3. Lower the instrument controls-down. Point the screen toward the north/front
-   latches, away from the hinge.
+3. Lower the instrument controls-down. Point the screen toward the case's latch
+   side, away from the hinge.
 4. Seat it gently on all four corner shelves. Stop if a control, connector, or
    enclosure edge touches hard geometry.
 5. Close the shallow lid over the instrument's underside.

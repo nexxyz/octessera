@@ -18,7 +18,9 @@ work, but a reversed part or a second power source can still cook a board.
   On the Raspberry Pi, the micro-USB power connector is covered by the
   enclosure and is not an input for this build.
 - **Never connect two power supplies at once,** and never rely on a cable or
-  adapter to stop power flowing backwards (back-feed).
+  adapter to stop power flowing backwards (back-feed). The one known exception
+  is a computer on the compute board's own USB data port, handled by the
+  habits in [USB data](#usb-data).
 - `D1` (`SA5.0A`) is a 5V TVS diode across the shared rail. It soaks up short
   voltage spikes. It does not isolate a USB port or block reverse current.
 
@@ -32,7 +34,7 @@ Two parts on the main PCB only go in one way round:
 | Part | Correct orientation | If it is reversed |
 |---|---|---|
 | `C1`, `470uF` capacitor | Match the `+` / stripe to the PCB polarity marking. | An electrolytic capacitor fitted backwards can overheat, bulge or vent. |
-| `D1`, `SA5.0A` TVS diode | Banded cathode in `K/+5V`, unbanded anode in `A/GND`. | The diode conducts straight across the rail, so the supply sees something close to a short. |
+| `D1`, `SA5.0A` TVS diode | Banded end on the square `K` pad (`+5V`), unbanded end on the round pad (`GND`). | The diode conducts straight across the rail, so the supply sees something close to a short. |
 
 The NeoKey and the NeoTrellis cable are the other classic trap: both are easy
 to plug in backwards. Before power, check that `INT` is on the [south
@@ -58,16 +60,18 @@ USB data cables are optional. When you use one, follow [USB roles](usb-roles.md)
 for the right role, cable, port and adapter.
 
 Main power always comes in through the USB-C breakout in the enclosure's power
-opening. The compute board's own USB port, the Raspberry's data port or the
-Orange's USB0 (the two-dot opening), carries data, not the instrument's power:
+opening. The compute board's own USB data port (the Raspberry's micro-USB data
+port, or the Orange's USB0, the two-dot opening) carries data, not the
+instrument's power:
 
 - **Plug it in only once the instrument is already on.**
 - **Ideally, unplug it before a full shutdown or a power cycle.**
 
-On the Orange, USB0 also lets the computer's power into the board (back-feed).
-That isn't intentional, but the board leaves no real way around it, so the two
-habits above are what keep it in check: a computer left plugged into a
-switched-off Orange half-powers it, and it hangs on the way up.
+On both boards that data port also lets the computer's power into the board
+(back-feed). It isn't intentional, but neither board leaves a real way around
+it. The two habits above stop the trouble it causes: a computer plugged into a
+switched-off board half-powers it, so it can hang on the way up, and a power cycle
+with the computer still attached may not fully reset the board.
 
 **On the Orange Pi:** the two USB-C openings behave differently. Plug a
 computer only into the two-dot one; a computer in the one-dot (host) port
@@ -88,8 +92,11 @@ that cable. The details are in [USB roles](usb-roles.md).
 Unplug the power and stop if:
 
 - the OLED is blank, flickering or unstable;
-- power is unstable, a board browns out or reboots, a connected host back-feeds
-  power, or any board or the breakout gets unexpectedly hot;
+- power is unstable, a board browns out or reboots, or any board or the
+  breakout gets unexpectedly hot;
+- something back-feeds power you didn't expect: the instrument stays lit while
+  switched off, or a hub or anything other than a computer on the data port
+  powers it;
 - you are not sure about a connection or a connector's orientation; or
 - the enclosure does not sit flat without force.
 

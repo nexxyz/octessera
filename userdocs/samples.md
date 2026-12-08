@@ -15,7 +15,7 @@ that in mono, so the little board doesn't run out of memory):
 
 On the Orange, the samples folder belongs to the instrument's own service
 account, so a plain `scp` into it gets refused. The SD2 card is the easy way
-round. Over SSH, copy your WAVs to your home folder first, then move them in
+round. Over SSH, copy your WAVs to your home folder first, then copy them in
 with `sudo install -m 0644 -o octessera-runtime -g octessera-runtime *.wav
 /var/lib/octessera/samples/` (sudo asks for your device password).
 

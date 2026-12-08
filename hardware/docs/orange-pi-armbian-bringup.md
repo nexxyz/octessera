@@ -156,16 +156,16 @@ For USB hardware testing:
 
 - Use the exact release constructor image for the named identity and functional
   checks.
-- Verify physical connector mapping, VBUS/CC/no-backfeed electrical behavior,
-  physical reconnect and host suspend/resume, SD2 mass-storage
+- Verify physical connector mapping, VBUS/CC electrical behavior, physical
+  reconnect and host suspend/resume, SD2 mass-storage
   start/eject/stop recovery, and the configured VID/PID values.
 
-Before connecting a host to an instrument powered from the enclosure USB-C
-input, follow the [safety and power
-guidance](../../userdocs/hardware/safety-and-power.md) for
-the separate USB-C host path. Ordinary host cables carry VBUS; avoid
-USB-C-to-USB-C/PD and do not treat the connector choice as isolation. This is
-the no-backfeed safety gate.
+Before connecting a computer to USB0, follow the [safety and power
+guidance](../../userdocs/hardware/safety-and-power.md#usb-data). The computer
+connects with a USB-C-to-USB-C cable, and its VBUS back-feeds the board: that is
+unintended but unavoidable, and no connector choice isolates it. Plug the
+computer in only once the instrument is on from the enclosure USB-C input, and
+ideally unplug it before a shutdown or power cycle.
 
 ### 5. Run the board check
 

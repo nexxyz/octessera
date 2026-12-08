@@ -39,6 +39,5 @@ next to the old version, so a failed start or a Rollback puts them back too.
 Your presets, samples and recordings stay where they are. The operating
 system, kernel, boot setup and sudo rules only change when you flash a new
 image, and a board flashed with an image older than 0.8.15 needs one fresh
-image before it can take updates again. A few of the
-updated pieces, like timers and device rules, only kick in after the next
-restart.
+image before it can take updates again. A few of the updated pieces, like
+timers and device rules, only kick in after the next restart.
