@@ -202,14 +202,14 @@ pub(crate) fn behavior_change_remaps_behavior_param_mods_and_aux_bindings() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.layers[0].param_mods.x[0] = Some(number_binding(
         "layers.0.build.behaviorConfig.randomTickInterval",
-        "Spawn Interval",
+        "Interval",
         1.0,
         20.0,
         1.0,
     ));
     runner.layers[0].param_mods.y[0] = Some(NativeParamBinding {
         key: "layers.0.build.behaviorConfig.randomCellsPerTick".into(),
-        label: Some("Spawn Count".into()),
+        label: Some("Count".into()),
         kind: "number".into(),
         min: Some(0.0),
         max: Some(20.0),
@@ -231,7 +231,7 @@ pub(crate) fn behavior_change_remaps_behavior_param_mods_and_aux_bindings() {
 
     let x_binding = runner.layers[0].param_mods.x[0].as_ref().unwrap();
     assert_eq!(x_binding.key, "layers.0.build.behaviorConfig.seedInterval");
-    assert_eq!(x_binding.label.as_deref(), Some("Seed Interval"));
+    assert_eq!(x_binding.label.as_deref(), Some("Interval"));
     assert!(!x_binding.invert);
 
     let y_binding = runner.layers[0].param_mods.y[0].as_ref().unwrap();
@@ -239,7 +239,7 @@ pub(crate) fn behavior_change_remaps_behavior_param_mods_and_aux_bindings() {
         y_binding.key,
         "layers.0.build.behaviorConfig.randomSeedCells"
     );
-    assert_eq!(y_binding.label.as_deref(), Some("Spawn Count"));
+    assert_eq!(y_binding.label.as_deref(), Some("Count"));
     assert!(y_binding.invert);
 
     let aux = runner.aux_bindings[0].as_ref().unwrap();

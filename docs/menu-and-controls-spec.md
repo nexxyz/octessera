@@ -556,7 +556,7 @@ change; only the distance per detent does.
   - The boards write only the rows that changed since the last frame, as one SSD1351 column
     window (the panel is turned clockwise); a band-only step sends 27 of 128 rows.
 - Shape signal view: the `Signal` action on an instrument page (internal types only, after
-  `Mixer`), an FX bus page (after `Pan Pos`) and `Global FX` (after the slots) opens a
+  `Mixer`), an FX bus page (after `Pan`) and `Global FX` (after the slots) opens a
   full-screen picture of that page's signal: the instrument slot's own output before its volume,
   momentary FX and route; the bus chain's output before its momentary FX, pan and volume; or the
   master mix. It draws at `x=2..125`, `y=12..107` with the same scope, spectrum and waterfall
@@ -662,7 +662,7 @@ change; only the distance per detent does.
   `Manual`, left picks `Auto`, and toasts
   `Aux: Manual` / `Aux: Auto`. The visual names the bank in its upper-left corner (`x=2`, `y=12`)
   in the header font, in gray at half level: `Auto` or `Man`, short enough to stay clear of the
-  longest top-card name (`Spawn Interval`) in both fonts. The header stays as in every visual. The
+  widest top-card name (`Impulse Strength`) in both fonts. The header stays as in every visual. The
   encoders and the cards follow the bank strictly: in `Manual` only manual bindings apply and
   other sides show `-` and do nothing; in `Auto` only the auto map applies (the active Play
   page's layout, else the active layer's), so with Auto Map off every side shows `-`. Layer and
@@ -715,7 +715,7 @@ behavior primary red), so a mute never reads as a section color.
 - Picker rows: the behavior selector (`Beh.: <behavior>`), the `Link > Mappings > Aux Mappings` pickers
   (`Turn`, `Click`, `S+Turn`, `S+Click`), LFO and MIDI CC In `Target`, `Link > Lx > X/Y Axis > Slot 1/Slot 2`,
   `Play > XY > X Axis/Y Axis`, `Play > Faders > Fader n > Target/S+Target`, the Faders `Tile Map`
-  `Action`, `S+Action` and `Target`, `Note Mapping > Set` and a sampler's loaded-sample row
+  `Action`, `S+Action` and `Target`, `Note Mapping > Scale` and a sampler's loaded-sample row
   (`S1: <file>`, which opens the browser in the file's folder). The menu model marks these rows
   where it builds them; the value follows the label after a colon and a space at 70 % of the row
   colour (black on the bar), clips with `..` by `x=116`, 3 columns before the right-aligned `>`,
@@ -792,7 +792,7 @@ behavior primary red), so a mute never reads as a section color.
   type name (`I3: Plucked B1`, `/S/I3: Plucked`).
 - Play's page-select rows (`Mix`, `Pan`, `Route`, `Tempo`, `LFO`, `Transpose`, `Rate`,
   `Trigger Gate`) show `!`: a press selects the page. A bus-routed instrument's mixer shows a dim
-  `Pan Pos: from bus` row, because its bus pans it.
+  `Pan: from bus` row, because its bus pans it.
 - Mini bars are 30×5 at `x=94..123`, `y=s+2..s+6`: a 1 px outline around a 28×3 inside. `fill`
   fills to the fraction; `marker` draws a centre dot and a 2×3 position block. They draw at 70 %
   of the row colour on black when unselected, black on the selection bar, and in the row colour
@@ -1205,7 +1205,7 @@ is one of the keys under test.
   Count, then Interval with a Spawn press, then the glider Interval with a Glider press on
   Shift + Aux 1).
   Sequencer maps Step Rate, Page X, Page Y, then Advance on Shift + Aux 1. Shapes maps Step
-  Rate, Lifespan, Spawn Interval with a Spawn Pulse press, then Shape on Shift + Aux 1.
+  Rate, Lifespan, Interval with a Spawn Pulse press, then Shape on Shift + Aux 1.
   Behaviors without their own layout map only Step Rate. The active layer's
   `Beh.: <behavior>` row uses the same layout, so its caps, footer hints and Aux turns match the
   rows below it.
@@ -1296,7 +1296,7 @@ is one of the keys under test.
 
 - A turn or click names its target, not the control: you know which control you touched, so the
   toast tells what it changed. A turn shows the target with the short name of what it belongs to
-  and its value as the row shows it, for example `L1 Spawn Count: 3`, `B1 Dly Feedback: 49`. A
+  and its value as the row shows it, for example `L1 Count: 3`, `B1 Dly Feedback: 49`. A
   bus or Global FX slot's target names the slot by its effect's short name, so the toast fits
   (`B1 Rvb Mix`, `Cmp` in the master chain); when two or more slots of the bus or master chain
   hold the same effect, each of them adds its slot number (`Dly1`, `Dly3`). The slot's own Type
@@ -1329,7 +1329,7 @@ is one of the keys under test.
   - Instrument type changed away from the bound subtree: `I1 Filter cutoff not active`
   - Layer scan field while `scanMode` is not `scanning`: `L1 Scan Dir not active`
   - Behavior config param missing from the current behavior's `configMenu()`:
-    `L1 Spawn Count not active`
+    `L1 Count not active`
 - A delay in note mode hides `Time`, but a binding to it is not stale: its toast shows the
   note-synced time, which the turn cannot change.
 - Press bindings store the behavior action key and the layer it was bound on (`layer`, 0-based, in
@@ -1506,7 +1506,7 @@ is one of the keys under test.
 - A behavior field in a loaded patch or preset that holds the wrong kind of value (a
   word where a number goes, a fraction for a whole number) loads at its default, and the rest of
   the patch loads as saved. Such a lenient load turns Auto Save off and opens the `Loaded
-  leniently` help popup, which lists each field as `L1 life: Spawn Step` (layer, behavior,
+  leniently` help popup, which lists each field as `L1 life: Step` (layer, behavior,
   settings row, or the saved name of a field no row shows) and says the file stays as it was
   until the player saves, and that Auto Save is off now and can be turned on again in `System >
   Saves`. `Save Default`, a preset save, or turning Auto Save back on writes the
@@ -1733,7 +1733,7 @@ Keys (instruments in either Note Mode):
   instrument, or Hold Trig playing a `hold` instrument with no note-off on that pitch, leaves the
   note sounding until a release, a mapping change or a drain ends it; Hold Trig on a `hold`
   instrument strikes its note again at every step.
-- A change to how a layer maps tiles to pitches (Root, Set, 1st Note, Low/High Note, Pitch Steps,
+- A change to how a layer maps tiles to pitches (Root, Scale, 1st Note, Low/High Note, Pitch Steps,
   Range, a Restart flag, or Sections and Scan Mode while a Restart flag counts pitch per section,
   or a modulation of one) that moves its pitches releases every key held on the instruments
   its note-on rows and Live Inst play, whoever pressed it, at the layer's next step or event,

@@ -90,7 +90,7 @@ sends that pitch a note off, it drones on until you change something, and it
 re-strikes on every step while its tile stays lit. Sometimes that's exactly
 the point.
 
-Turn **Root**, **Set**, **1st Note** or the pitch steps while notes hang and
+Turn **Root**, **Scale**, **1st Note** or the pitch steps while notes hang and
 the layer lets go of every note on its instruments at its next step, so
 nothing is left stranded on a pitch the grid no longer plays. A tweak that
 moves no pitch (the chromatic set doesn't care about Root, say) leaves them
@@ -154,7 +154,7 @@ shape becomes a sequence instead of a trickle of birth events.
 
 **Note Mapping** keeps a layer in key:
 
-- **Set** picks the note collection: Scales (Chromatic, Major, Natural Minor,
+- **Scale** picks the note collection: Scales (Chromatic, Major, Natural Minor,
   Harmonic Minor, Dorian, Mixolydian), Chord Tones (triads, sus, sevenths,
   ninths), Pentatonic (including Hirajoshi-, In Sen- and Iwato-like sets) and
   Symmetric (Whole Tone, two Octatonics).
@@ -652,13 +652,13 @@ on the same channel.
 ### Mixer
 
 Each internal instrument's **Mixer** has **Route** (`direct` to the main mix,
-or `B1` to `B4`), **Volume** and **Pan Pos**. A slot routed to a
+or `B1` to `B4`), **Volume** and **Pan**. A slot routed to a
 bus takes its pan from the bus. Play Mix and Play Pan edit the same values.
 
 ## FX buses: shared effect chains
 
 `Shape > FX Buses` has four buses. Each runs **Slot 1 → Slot 2 → Slot 3** in
-order, then its own **Volume** and **Pan Pos**, into the main mix. Send
+order, then its own **Volume** and **Pan**, into the main mix. Send
 instruments there with their **Route**.
 
 | Type | Does | Type | Does |
@@ -699,7 +699,7 @@ so a short attack or a long reverb tail is easy to set. The details are in the
 1. **Layer 1:** `sequencer` → Inst 1 set to `Drum`. Stamp a kick, snare and
    hat onto a few tiles.
 2. **Layer 2:** `boids` → Inst 2 set to `synth`, Route `B1`. Note
-   Mapping Set `Minor Pentatonic`; X Axis **Filter Cutoff** enabled.
+   Mapping Scale `Minor Pentatonic`; X Axis **Filter Cutoff** enabled.
 3. **Bus 1:** Slot 1 `delay` synced to a note, Slot 2 `duck` sourced from
    `I1`.
 4. **Link > Mappings > LFOs > LFO1:** target Bus 1's delay mix, Enabled, Period `1/1`,

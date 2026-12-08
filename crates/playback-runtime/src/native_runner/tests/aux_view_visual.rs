@@ -140,7 +140,7 @@ fn main_turns_pick_a_strict_bank_that_holds_only_while_the_aux_visual_shows() {
         [
             "Cutoff 151 - I1/Filter",
             "Mix 20% - B1/Reverb",
-            "Pan Pos R3 L5 Reseed Stars I6/Mixer"
+            "Pan R3 L5 Reseed Stars I6/Mixer"
         ]
     );
     let before = runner.active_layer().behavior_config["randomCellsPerTick"].clone();
@@ -241,7 +241,7 @@ fn cards_of(runner: &mut NativeRunner) -> [OledAuxCard; 3] {
     cards(runner)
 }
 
-/// Binds Aux 1-3 to I1 Cutoff, B1 Reverb Mix and I6 Pan Pos with Fn + Aux press on their rows,
+/// Binds Aux 1-3 to I1 Cutoff, B1 Reverb Mix and I6 Pan with Fn + Aux press on their rows,
 /// then returns to the Aux visual.
 fn bind_manual_targets(runner: &mut NativeRunner) {
     press(runner, "button_a");

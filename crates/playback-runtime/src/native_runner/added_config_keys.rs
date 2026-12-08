@@ -73,12 +73,14 @@ fn added_keys() -> impl Iterator<Item = &'static AddedKey> {
 /// one of its kinds was saved before the key existed, so an update carries old settings over;
 /// a `*` step stands for every item of an array. Removing, renaming, or re-ranging a saved key
 /// still means normalizing the existing stores, unless the key only needs dropping
-/// (`retired_config_keys`). A patch saved before Delay Stamps first takes its On row's Delay and
-/// Retrig as stamp 1.
+/// (`retired_config_keys`). A patch saved before 0.9.0 first takes two upgrade steps: its On
+/// row's Delay and Retrig become stamp 1 (`link_timing_upgrade`), and its targets follow the
+/// renamed menu rows (`menu_key_upgrade`).
 pub(crate) fn with_added_keys(document: &Value) -> Value {
     let mut upgraded = document.clone();
     if is_kind(document, PATCH_DOCUMENTS) {
         super::link_timing_upgrade::move_link_timing_into_stamps(&mut upgraded);
+        super::menu_key_upgrade::upgrade_menu_keys(&mut upgraded);
     }
     for key in added_keys().filter(|key| is_kind(document, key.kinds)) {
         let Some((name, parents)) = key.path.split_last() else {

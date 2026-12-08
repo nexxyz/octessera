@@ -215,8 +215,8 @@ fn menu_defaults(behavior: NativeBehavior, menu: &[BehaviorConfigItem]) -> Map<S
         .collect()
 }
 
-/// What the sweep saw for one behavior, one line per finding. Life's Spawn Interval and Spawn
-/// Step time a spawning its default Spawn Count 0 turns off, so they are swept with it on.
+/// What the sweep saw for one behavior, one line per finding. Life's Interval and Step time a
+/// spawning its default Count 0 turns off, so they are swept with it on.
 fn sweep_findings(id: &str) -> Vec<String> {
     match id {
         "life" => {

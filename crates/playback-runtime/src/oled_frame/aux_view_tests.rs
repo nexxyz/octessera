@@ -102,7 +102,7 @@ fn fill_arcs_light_up_to_the_value_and_markers_light_only_their_segment() {
     assert_eq!(top_arc_row(&low, BLUE), (0, 0));
 
     let pan = render_oled_frame(&view([
-        card("Pan Pos", "C", 0.5, OledBarStyle::Marker),
+        card("Pan", "C", 0.5, OledBarStyle::Marker),
         OledAuxCard::default(),
         OledAuxCard::default(),
     ]));
@@ -131,12 +131,12 @@ fn a_turning_card_lights_its_arc_white_and_boxes_its_value() {
 }
 
 #[test]
-fn the_bank_sits_dim_in_the_upper_left_clear_of_the_longest_top_card_name() {
+fn the_bank_sits_dim_in_the_upper_left_clear_of_the_widest_top_card_name() {
     let gray = shade(rgb565(palette::GRAY), 0.5);
     for font in [OledFont::Octessera, OledFont::Original] {
         for bank in ["Auto", "Man"] {
             let mut input = view([
-                card("Spawn Interval", "4", 0.3, OledBarStyle::Fill),
+                card("Impulse Strength", "4", 0.3, OledBarStyle::Fill),
                 OledAuxCard::default(),
                 OledAuxCard::default(),
             ]);

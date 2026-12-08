@@ -27,13 +27,13 @@ pub(crate) fn behavior_selection_applies_immediately() {
 pub(crate) fn behavior_switch_rematerializes_visible_world_params_back_and_forth() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     assert!(runner.menu.focus_item_key("behaviorId"));
-    assert_visible_world_params(&runner, &["Spawn Count"], &["Quantize"]);
+    assert_visible_world_params(&runner, &["Count"], &["Quantize"]);
 
     select_behavior(&mut runner, "keys");
-    assert_visible_world_params(&runner, &["Quantize"], &["Spawn Count"]);
+    assert_visible_world_params(&runner, &["Quantize"], &["Count"]);
 
     select_behavior(&mut runner, "life");
-    assert_visible_world_params(&runner, &["Spawn Count"], &["Quantize"]);
+    assert_visible_world_params(&runner, &["Count"], &["Quantize"]);
 }
 
 fn assert_visible_world_params(runner: &NativeRunner, expected: &[&str], stale: &[&str]) {

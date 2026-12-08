@@ -40,7 +40,7 @@ impl NativeRunner {
         });
     }
 
-    /// `L1 life: Spawn Step`: the layer, its behavior, and the field's settings row or, for a
+    /// `L1 life: Step`: the layer, its behavior, and the field's settings row or, for a
     /// field no row shows, its saved name.
     fn lenient_field_name(&self, layer_index: usize, field: &str) -> String {
         let engine = &self.layers[layer_index].engine;

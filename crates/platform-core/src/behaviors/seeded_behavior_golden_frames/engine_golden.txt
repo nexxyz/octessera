@@ -438,17 +438,17 @@ sequencer pages
   ticks 65-80: 1ab77183 bc67fbea bc67fbea bc67fbea bc67fbea 4e0a006c 1543de2b bc67fbea d214906d bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
   ticks 81-96: bde3202e bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea e0f9f9a4 bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
 
-life randomCellsPerTick=10
-  ticks 1-96 by 16: 7a83377f a35b2258 81495868 a4cd637a fb0aa8e2 85b3539e
-
 life randomTickInterval=10
   ticks 1-96 by 16: 2304c11a 4818c081 d4ecf3b1 345b2a2c abd9ddb8 0c6a2d8c
 
-life gliderSpawnInterval=10
-  ticks 1-96 by 16: 08cf07c8 2791c54a c3e28ecb bf5e15ec 8208898f 45316555
-
 life spawnStep=31
   ticks 1-96 by 16: 221f5875 ff5d0147 78a38bf0 7ee46224 510fdce6 a4761fba
+
+life randomCellsPerTick=10
+  ticks 1-96 by 16: 7a83377f a35b2258 81495868 a4cd637a fb0aa8e2 85b3539e
+
+life gliderSpawnInterval=10
+  ticks 1-96 by 16: 08cf07c8 2791c54a c3e28ecb bf5e15ec 8208898f 45316555
 
 life actions
   ticks 1-96 by 16: 76510d43 11e2404e 2cd56e9c 2c442e12 606146f3 01951db3
@@ -1139,4 +1139,3 @@ phrase cycleLength=28
 
 phrase seed=5036
   ticks 1-96 by 16: 140fcd0f 81e6d5bd 398fc02a 60966af2 583e3e6f e12a5e17
-

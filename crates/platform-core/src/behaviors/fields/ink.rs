@@ -130,8 +130,8 @@ impl BehaviorWorld for InkState {
             number_item("diffusionPct", "Diffusion", 0, 100, 1),
             number_item("fadePct", "Fade", 0, 100, 1),
             number_item("dropStrength", "Drop Strength", 1, 255, 1),
-            number_item("autoDropInterval", "Drop Interval", 0, 64, 1),
-            number_item("spawnStep", "Spawn Step", 0, 63, 1),
+            number_item("autoDropInterval", "Interval", 0, 64, 1),
+            number_item("spawnStep", "Step", 0, 63, 1),
             action_item("dropInk", "Drop Ink"),
             action_item("clearInk", "Clear Ink"),
         ]

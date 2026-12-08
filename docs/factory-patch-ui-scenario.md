@@ -32,7 +32,7 @@ The pre-push hook runs it too. The recipe lives in
 ### 2. Build and paint
 
 1. `Build > L1 > Behavior > Cellular > life`; `Step Rate 1/16`; turn
-   `Spawn Count` and `Spawn Interval` all the way down (`Off` and `1`).
+   `Count` and `Interval` all the way down (`Off` and `1`).
 2. Paint the L1 double-line cross: rows 3 and 4, then columns 3 and 4.
 3. `L2 > Behavior > Human > sequencer`; `Step Rate 1/8`.
 4. Paint L2: `0,0 2,0 4,0 6,0`, then `2,1 4,1`, then `1,2 3,2 5,2 7,2`.
@@ -42,8 +42,8 @@ The pre-push hook runs it too. The recipe lives in
 
 1. `Link`: check `BPM 120bpm`.
 2. `L1 > Events`: check `On Trig note on` and `On Inst I1`.
-3. `L1 > Note Mapping > Set > Pentatonic > Major Pentatonic`; check
-   `Set Maj Pent` and `Root D`; turn `1st Note` up by 2.
+3. `L1 > Note Mapping > Scale > Pentatonic > Major Pentatonic`; check
+   `Scale Maj Pent` and `Root D`; turn `1st Note` up by 2.
 4. `L2 > Scanning`: `Scan Mode scanning`, `Scan Axis rows`, `Sections 1`,
    `Scan Unit 1/8`.
 5. `L2 > Events`: `Note Preview On`; check `On Inst I2`.

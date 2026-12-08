@@ -66,7 +66,7 @@ pub(super) fn play_fx_page_items(config: &NativeMenuConfig) -> Vec<NativeMenuIte
             selected_index(&fx_types, &config.play_fx_type),
         ),
         enum_item_from_strings(
-            "Target",
+            "Insert",
             "play.fx.target",
             targets.clone(),
             targets

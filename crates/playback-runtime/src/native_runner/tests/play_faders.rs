@@ -357,7 +357,7 @@ fn a_slider_sets_a_behavior_row_of_an_inactive_layer() {
 
     grid_tap(&mut runner, 0, 7);
     assert_eq!(runner.layers[2].behavior_config["randomSeedCells"], 20);
-    assert_eq!(toast(&runner), "F1: Spawn Count 20");
+    assert_eq!(toast(&runner), "F1: Count 20");
     grid_tap(&mut runner, 0, 0);
     assert_eq!(runner.layers[2].behavior_config["randomSeedCells"], 0);
     assert_eq!(runner.active_layer_index, 0);

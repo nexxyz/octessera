@@ -133,9 +133,9 @@ impl BehaviorWorld for BrainState {
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("fireThreshold", "Fire Threshold", 1, 4, 1),
-            number_item("seedInterval", "Seed Interval", 0, 30, 1),
-            number_item("spawnStep", "Spawn Step", 0, 63, 1),
-            number_item("randomSeedCells", "Spawn Count", 0, 20, 1),
+            number_item("seedInterval", "Interval", 0, 30, 1),
+            number_item("spawnStep", "Step", 0, 63, 1),
+            number_item("randomSeedCells", "Count", 0, 20, 1),
             action_item("seedRandom", "Seed Random"),
         ]
     }

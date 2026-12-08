@@ -92,16 +92,16 @@ pub(crate) fn host_device_input_navigates_and_selects_every_note_set() {
         assert!(runner
             .menu
             .current_focus_path()
-            .ends_with("Note Mapping > Set"));
+            .ends_with("Note Mapping > Scale"));
         let parent = snapshot["display"]["lines"]
             .as_array()
             .unwrap()
             .iter()
             .filter_map(Value::as_str)
-            .find(|line| line.contains("Set:"))
+            .find(|line| line.contains("Scale:"))
             .unwrap();
-        assert_eq!(parent, &format!("  Set: {} >", note_set.compact_label));
-        assert!(parent.chars().count() <= 19);
+        assert_eq!(parent, &format!("  Scale: {} >", note_set.compact_label));
+        assert!(parent.chars().count() <= 21);
         assert!(!parent.contains("..."));
     }
 }
@@ -116,7 +116,7 @@ pub(crate) fn physical_back_from_categories_returns_to_note_mapping_set() {
     assert!(runner
         .menu
         .current_focus_path()
-        .ends_with("Note Mapping > Set"));
+        .ends_with("Note Mapping > Scale"));
 }
 
 #[test]
@@ -187,9 +187,9 @@ pub(crate) fn note_set_parent_selected_and_unselected_rows_are_exact() {
     let selected = runner.menu.snapshot().lines;
     let selected = selected
         .iter()
-        .find(|line| line.starts_with("  Set:"))
+        .find(|line| line.starts_with("  Scale:"))
         .unwrap();
-    assert_eq!(selected, "  Set: Maj Pent >");
+    assert_eq!(selected, "  Scale: Maj Pent >");
     assert!(selected.chars().count() <= 19);
     assert!(!selected.contains("..."));
 
@@ -197,9 +197,9 @@ pub(crate) fn note_set_parent_selected_and_unselected_rows_are_exact() {
     let unselected = runner.menu.snapshot().lines;
     let unselected = unselected
         .iter()
-        .find(|line| line.starts_with("  Set:"))
+        .find(|line| line.starts_with("  Scale:"))
         .unwrap();
-    assert_eq!(unselected, "  Set: Maj Pent >");
+    assert_eq!(unselected, "  Scale: Maj Pent >");
     assert!(unselected.chars().count() <= 19);
     assert!(!unselected.contains("..."));
 }

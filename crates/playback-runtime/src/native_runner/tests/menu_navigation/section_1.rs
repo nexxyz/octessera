@@ -116,7 +116,7 @@ pub(crate) fn behavior_config_number_param_edit_via_menu() {
     .unwrap();
 
     runner.menu.open_labels(&["Build", "L1: life"]);
-    runner.menu.select_label("Spawn Count");
+    runner.menu.select_label("Count");
     runner.menu.state.editing = true;
     let _ = runner.send(HostMessage::DeviceInput {
         input: json!({ "type": "encoder_turn", "delta": -1, "id": "main" }),
@@ -146,7 +146,7 @@ pub(crate) fn behavior_config_second_number_param_edit_via_menu() {
     .unwrap();
 
     runner.menu.open_labels(&["Build", "L1: life"]);
-    runner.menu.select_label("Spawn Interval");
+    runner.menu.select_label("Interval");
     runner.menu.state.editing = true;
     let _ = runner.send(HostMessage::DeviceInput {
         input: json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
@@ -220,15 +220,15 @@ pub(crate) fn selecting_a_row_keeps_its_text_in_place_with_and_without_aux_prefi
     let lines = first["display"]["lines"].clone();
     assert_eq!(first["selectedRow"], 0);
     assert_eq!(lines[0], "  Beh.: life >");
-    assert_eq!(lines[3], "3-Spawn Interval 1");
+    assert_eq!(lines[2], "3-Interval 1");
 
     let messages = runner
         .send(HostMessage::DeviceInput {
-            input: json!({ "type": "encoder_turn", "delta": 3, "id": "main" }),
+            input: json!({ "type": "encoder_turn", "delta": 2, "id": "main" }),
             request_snapshot: Some(true),
         })
         .unwrap();
     let prefixed = snapshot_from(&messages);
-    assert_eq!(prefixed["selectedRow"], 3);
+    assert_eq!(prefixed["selectedRow"], 2);
     assert_eq!(prefixed["display"]["lines"], lines);
 }

@@ -96,7 +96,7 @@ pub(crate) fn play_spec_rows_show_only_selected_play_page_controls() {
         .map(|item| item.label.as_str())
         .collect::<Vec<_>>();
     assert!(fx_labels.contains(&"FX Type"));
-    assert!(fx_labels.contains(&"Target"));
+    assert!(fx_labels.contains(&"Insert"));
 
     let trigger_gate_config = config();
     let trigger_gate_menu = NativeMenuModel::new(trigger_gate_config);

@@ -40,7 +40,7 @@ Link
 │   │   ├── Low Note: [0..127] step 1             default 24; shown as note name + MIDI number, e.g. C1 (24)
 │   │   ├── High Note: [0..127] step 1            default 84
 │   │   ├── 1st Note: [0..127] step 1             default 60
-│   │   ├── Set: <compact> (picker, bindable enum) default chromatic; Main opens the foldered selector
+│   │   ├── Scale: <compact> (picker, bindable enum) default chromatic; Main opens the foldered selector
 │   │   │   ├── Scales (group)                    ← `..` first, then: Chromatic | Major | Natural Minor | Harmonic Minor | Dorian | Mixolydian
 │   │   │   ├── Chord Tones (group)               ← `..` first, then: Major Triad | Minor Triad | Diminished Triad | Sus 2 | Sus 4 | Major 7 | Dominant 7 | Minor 7 | Major 9 | Dominant 9
 │   │   │   ├── Pentatonic (group)                ← `..` first, then: Major Pentatonic | Minor Pentatonic | Suspended Penta | Hirajoshi-like | In Sen-like | Iwato-like
@@ -106,7 +106,7 @@ Link
         └── CC2 .. CC8 (group)
 ```
 
-The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `major`,
+The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`, `major`,
 `natural_minor`, `harmonic_minor`, `dorian`, `mixolydian`, `major_triad`, `minor_triad`,
 `diminished_triad`, `suspended_second`, `suspended_fourth`, `major_seventh`, `dominant_seventh`,
 `minor_seventh`, `major_ninth`, `dominant_ninth`, `major_pentatonic`, `minor_pentatonic`,
@@ -214,7 +214,7 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
   its own rows, and the layer keeps both sets of values. A stamp is a note 0..127 and a level:
   `Base` plays the trigger's velocity, `High`, `Medium` and `Low` the layer's Vel Levels
   (`layers.N.link.pitch.velocityLevels`, 120, 85 and 45), then X/Y velocity and the global
-  velocity shaping apply as usual. A stamped tile's On, Hold and Off play its note exactly: Set,
+  velocity shaping apply as usual. A stamped tile's On, Hold and Off play its note exactly: Scale,
   Root, Low/High/1st Note, Out of Range and X/Y Pitch Steps do not apply; Play Transpose still
   moves the sound, and X/Y velocity and filter lanes still apply. An unstamped tile's events carry
   no pitch and go before routing: no note-on or note-off, nothing joins the Arp pool, no Delay
@@ -290,9 +290,9 @@ The flat `Set` IDs used for binding and modulation are, in order: `chromatic`, `
 
 ## Note mapping
 
-- `Set` is the bindable parent at `layers.N.link.pitch.scale`. Main enters its four folders on the
+- `Scale` is the bindable parent at `layers.N.link.pitch.scale`. Main enters its four folders on the
   one holding the active set; Main on a folder opens a `..`-first leaf list on the active set, and
-  Back or Main on `..` goes up one level. The parent renders `Set: <compact> >` with the set's compact name, so the row fits the OLED in
+  Back or Main on `..` goes up one level. The parent renders `Scale: <compact> >` with the set's compact name, so the row fits the OLED in
   both fonts.
 - A set constrains the concrete notes in `Low Note..High Note` that match the set and `Root`. Sets
   do not emit simultaneous chords or choose inversions. Hirajoshi-like, In Sen-like, and Iwato-like

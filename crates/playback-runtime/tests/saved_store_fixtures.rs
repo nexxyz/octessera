@@ -15,23 +15,33 @@ fn assert_round_trips(system: &Value, patch: &Value, name: &str) {
     assert_eq!(&split.patch, patch, "{name}: patch");
 }
 
-/// Every released store loads, its System unchanged, and saves documents in the current schema:
-/// a 0.8.15 patch moves its Link rows' Delay and Retrig into Delay Stamps on the way.
+/// Every released store loads, its default patch and its Library presets, its System unchanged,
+/// and saves documents in the current schema: a 0.8.15 patch moves its Link rows' Delay and
+/// Retrig into Delay Stamps and its targets to the renamed menu rows on the way.
 #[test]
 fn every_released_store_loads() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/saved_stores");
     let mut versions = 0;
     for version in fs::read_dir(&root).unwrap() {
         let version = version.unwrap().path();
-        let name = version.display().to_string();
         let system = read_json(&version.join("system.json"));
-        let patch = read_json(&version.join("default.patch.json"));
-        let full = playback_runtime::compose_local_system_patch_documents(&system, &patch)
-            .unwrap_or_else(|error| panic!("{name}: {error}"));
-        let saved = playback_runtime::split_local_system_patch_documents(&full)
-            .unwrap_or_else(|error| panic!("{name}: {error}"));
-        assert_eq!(saved.system, system, "{name}: system");
-        assert_round_trips(&saved.system, &saved.patch, &name);
+        let mut patches = vec![version.join("default.patch.json")];
+        if let Ok(presets) = fs::read_dir(version.join("patches")) {
+            patches.extend(presets.map(|preset| preset.unwrap().path()).filter(|path| {
+                path.extension()
+                    .is_some_and(|extension| extension == "json")
+            }));
+        }
+        for path in patches {
+            let name = path.display().to_string();
+            let patch = read_json(&path);
+            let full = playback_runtime::compose_local_system_patch_documents(&system, &patch)
+                .unwrap_or_else(|error| panic!("{name}: {error}"));
+            let saved = playback_runtime::split_local_system_patch_documents(&full)
+                .unwrap_or_else(|error| panic!("{name}: {error}"));
+            assert_eq!(saved.system, system, "{name}: system");
+            assert_round_trips(&saved.system, &saved.patch, &name);
+        }
         versions += 1;
     }
     assert!(versions > 0, "no saved stores under {}", root.display());

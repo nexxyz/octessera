@@ -171,6 +171,16 @@ playback-runtime --test saved_store_fixtures` loads them all, along with the
 shipped defaults and the e2e scenario patch. Regenerate `v0.8.15` from the
 tagged release's defaults when 0.8.15 is cut.
 
+0.9.0 has two upgrade steps that rewrite a patch saved before it on every load,
+ahead of the added keys: `native_runner/link_timing_upgrade.rs` makes the Link
+On row's Delay and Retrig Delay Stamp 1, and
+`native_runner/menu_key_upgrade.rs` gives the LFO, MIDI CC In, Fader slider, XY
+and Link slot targets of renamed menu rows their new label (only where the
+saved label is still the old one). Both act only on old shapes, so a second
+pass changes nothing. The `v0.8.15` fixture also keeps two Library presets the
+boards saved under 0.8.15 (`patches/MT_Pan.json`, `patches/MT_Pattern.json`),
+which the fixture test loads too.
+
 Removing a key a save still needs, renaming, or re-ranging a saved key can still
 stop a board from booting its own store. Until a beta there are no concrete
 migrations for those: instead of teaching the loader old shapes, normalize the

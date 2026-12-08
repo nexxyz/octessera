@@ -169,8 +169,8 @@ impl BehaviorWorld for DlaState {
 
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
-            number_item("spawnInterval", "Spawn Interval", 1, 20, 1),
-            number_item("spawnStep", "Spawn Step", 0, 63, 1),
+            number_item("spawnInterval", "Interval", 1, 20, 1),
+            number_item("spawnStep", "Step", 0, 63, 1),
             number_item("cellLife", "Cell Life", 0, 256, 1),
             action_item("seedCluster", "Seed Cluster"),
         ]

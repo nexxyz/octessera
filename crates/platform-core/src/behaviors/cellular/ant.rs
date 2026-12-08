@@ -145,8 +145,8 @@ impl BehaviorWorld for AntState {
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("maxAnts", "Max Ants", 1, 100, 1),
-            number_item("autoSpawnInterval", "Spawn Interval", 0, 20, 1),
-            number_item("spawnStep", "Spawn Step", 0, 63, 1),
+            number_item("autoSpawnInterval", "Interval", 0, 20, 1),
+            number_item("spawnStep", "Step", 0, 63, 1),
             action_item("spawnAnt", "Spawn Ant"),
         ]
     }

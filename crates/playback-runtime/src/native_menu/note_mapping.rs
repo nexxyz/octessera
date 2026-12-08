@@ -127,7 +127,7 @@ fn note_set_item(layer_index: usize, prefix: &str, selected_id: &str) -> NativeM
         .map(|category| note_set_category_item(*category, layer_index))
         .collect();
     let mut item = NativeMenuItem {
-        label: "Set".into(),
+        label: "Scale".into(),
         breadcrumb: None,
         key: Some(format!("{prefix}.pitch.scale")),
         value: NativeMenuValue::Enum {

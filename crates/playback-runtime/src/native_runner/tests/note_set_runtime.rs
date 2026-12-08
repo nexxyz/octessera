@@ -72,7 +72,7 @@ pub(crate) fn changed_note_set_drops_held_modulation_clears_link_state_and_delay
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.xy.x_binding = Some(NativeParamBinding {
         key: NOTE_SET_KEY.into(),
-        label: Some("Set".into()),
+        label: Some("Scale".into()),
         kind: "enum".into(),
         min: None,
         max: None,

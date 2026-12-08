@@ -95,7 +95,7 @@ Shape
 │   ├── Mixer (group)                            ← internal types only (synth, sampler, fm, pluck, drum)
 │   │   ├── Route: [direct | B1 | B2 | B3 | B4]  default direct; stored as fx_bus_n
 │   │   ├── Volume: [0..100]                 default 100
-│   │   └── Pan Pos: [0..32]                     ← 33-position scale, 16 = center; bus-routed slots show a dim `Pan Pos: from bus` row instead (the bus pans them)
+│   │   └── Pan: [0..32]                         ← 33-position scale, 16 = center; bus-routed slots show a dim `Pan: from bus` row instead (the bus pans them)
 │   ├── Signal (action)                          ← internal types only; full-screen scope / spectrum / waterfall of this slot
 │   ├── Auto Label: [on | off]                   ← on: label follows Type (`Synth`, `FM`, `Plucked`, `Drum`, `Sampler`, `MIDI Inst.`, `MIDI Drum`)
 │   ├── Name: (text, max 32)                     ← editing sets Auto Label off; uppercase, lowercase, digits, space, `_`, `-`
@@ -110,7 +110,7 @@ Shape
 │   │   ├── Slot 2: <Effect> (group)
 │   │   ├── Slot 3: <Effect> (group)
 │   │   ├── Volume: [0..100]
-│   │   ├── Pan Pos: [0..32]                     ← 33-position scale, 16 = center
+│   │   ├── Pan: [0..32]                         ← 33-position scale, 16 = center
 │   │   ├── Signal (action)                      ← full-screen picture of this bus's output
 │   │   ├── Auto Label: [on | off]               ← on: name built from the slot types, e.g. `Delay+Duck`, or `None`
 │   │   └── Name: (text, max 32)                 ← editing sets Auto Label off
@@ -453,12 +453,12 @@ Instrument rows offered as modulation, XY, and Aux targets:
 ## Routing semantics
 
 - Instrument `Volume` is a post-voice per-slot fader, also driven by `Play > Mix`.
-- `Route=direct` sends post-fader output to the main mix using the instrument's `Pan Pos`.
+- `Route=direct` sends post-fader output to the main mix using the instrument's `Pan`.
 - `Route=fx_bus_n` sends post-fader output to that bus as an exclusive send. The instrument's own
   pan is not editable there because the bus output pan places it.
 - Synth, FM, Plucked, Drum, and Sampler use the same route/pan/bus-FX mixer path. MIDI Inst. and
   MIDI Drum emit external MIDI and never pass through audio FX.
-- Bus input and the Slot 1→2→3 chain are mono; a `none` slot passes through. Bus `Volume`, `Pan Pos`,
+- Bus input and the Slot 1→2→3 chain are mono; a `none` slot passes through. Bus `Volume`, `Pan`,
   and delay `Spread` apply only at the final bus output stage before summing into the main mix.
 - `auto_pan` moves the bus stereo output position after the slot chain.
 - Global FX runs `Slot 1..N` in order on the stereo main mix after direct and bus outputs are summed,

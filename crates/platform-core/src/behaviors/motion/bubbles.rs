@@ -211,9 +211,9 @@ impl BehaviorWorld for BubblesState {
 
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
-            number_item("spawnInterval", "Spawn Interval", 0, 30, 1),
-            number_item("spawnStep", "Spawn Step", 0, 63, 1),
-            number_item("spawnCount", "Spawn Count", 1, 8, 1),
+            number_item("spawnInterval", "Interval", 0, 30, 1),
+            number_item("spawnStep", "Step", 0, 63, 1),
+            number_item("spawnCount", "Count", 1, 8, 1),
             number_item("minRadius", "Min Radius", 1, HARD_RADIUS_CAP as i32, 1),
             number_item("maxRadius", "Max Radius", 1, HARD_RADIUS_CAP as i32, 1),
             number_item("drift", "Drift", 0, 8, 1),

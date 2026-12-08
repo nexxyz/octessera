@@ -123,6 +123,7 @@ mod live_keys;
 mod local_patch_document;
 mod looper_config;
 mod menu_apply;
+mod menu_key_upgrade;
 mod message_dispatch;
 mod midi_cc_in;
 mod midi_drum;

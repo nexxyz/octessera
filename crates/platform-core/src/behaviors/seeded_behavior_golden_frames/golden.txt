@@ -548,17 +548,17 @@ sequencer pages
   tick  8 frame: #....... ........ .......# ........ ........ ........ ........ ........
   tick 96 frame: ........ ........ ........ ........ ........ ........ ........ ..#.....
 
-life randomCellsPerTick=10
-  ticks 1-96 by 16: 2ebca581 c8d0351c e9faf308 9c427e93 33574a2a f36e9dd3
-
 life randomTickInterval=10
   ticks 1-96 by 16: e9bae2c8 5a1c7c11 20bca1e5 b1b45280 a973aefc aa56c0f4
 
-life gliderSpawnInterval=10
-  ticks 1-96 by 16: d4fed860 4cea59e8 d9d0c590 335e4dc6 1fb2f0f3 1f5d837b
-
 life spawnStep=31
   ticks 1-96 by 16: 01a75460 431e7c3b c206bfda d4213d50 cf681b9a 5801e63a
+
+life randomCellsPerTick=10
+  ticks 1-96 by 16: 2ebca581 c8d0351c e9faf308 9c427e93 33574a2a f36e9dd3
+
+life gliderSpawnInterval=10
+  ticks 1-96 by 16: d4fed860 4cea59e8 d9d0c590 335e4dc6 1fb2f0f3 1f5d837b
 
 life actions
   ticks 1-96 by 16: 93ec4199 a4ff3b19 44d6068f a95ad8ed 25d9c353 ae010dba
@@ -1249,4 +1249,3 @@ phrase cycleLength=28
 
 phrase seed=5036
   ticks 1-96 by 16: 7c538ce7 6d680c2b 81f04789 d7c18e91 7387b8f8 4f0e6834
-

@@ -181,8 +181,8 @@ impl BehaviorWorld for BounceState {
 
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
-            number_item("spawnInterval", "Spawn Interval", 0, 30, 1),
-            number_item("spawnStep", "Spawn Step", 0, 63, 1),
+            number_item("spawnInterval", "Interval", 0, 30, 1),
+            number_item("spawnStep", "Step", 0, 63, 1),
             number_item("maxBalls", "Max Balls", 1, 100, 1),
             action_item("addBall", "Add Ball"),
         ]

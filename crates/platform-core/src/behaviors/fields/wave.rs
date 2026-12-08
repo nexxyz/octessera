@@ -143,8 +143,8 @@ impl BehaviorWorld for WaveState {
             number_item("dampingPct", "Damping", 0, 100, 1),
             number_item("tensionPct", "Tension", 0, 100, 1),
             number_item("impulseStrength", "Impulse Strength", 1, 127, 1),
-            number_item("autoImpulseInterval", "Impulse Interval", 0, 64, 1),
-            number_item("spawnStep", "Spawn Step", 0, 63, 1),
+            number_item("autoImpulseInterval", "Interval", 0, 64, 1),
+            number_item("spawnStep", "Step", 0, 63, 1),
             action_item("dropImpulse", "Drop Impulse"),
         ]
     }

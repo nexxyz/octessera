@@ -175,7 +175,7 @@ pub(crate) fn config() -> NativeMenuConfig<'static> {
                 pick: NativeMenuPick::None,
             },
             NativeMenuItem {
-                label: "Spawn Count".into(),
+                label: "Count".into(),
                 breadcrumb: None,
                 key: Some("behavior.randomCellsPerTick".into()),
                 value: NativeMenuValue::Number {
@@ -189,7 +189,7 @@ pub(crate) fn config() -> NativeMenuConfig<'static> {
                 pick: NativeMenuPick::None,
             },
             NativeMenuItem {
-                label: "Spawn Interval".into(),
+                label: "Interval".into(),
                 breadcrumb: None,
                 key: Some("behavior.randomTickInterval".into()),
                 value: NativeMenuValue::Number {
@@ -345,7 +345,7 @@ pub(crate) fn behavior_target_items() -> Vec<Vec<NativeMenuItem>> {
                     pick: NativeMenuPick::None,
                 },
                 NativeMenuItem {
-                    label: "Spawn Count".into(),
+                    label: "Count".into(),
                     breadcrumb: None,
                     key: Some(format!(
                         "layers.{layer_index}.build.behaviorConfig.randomCellsPerTick"
@@ -361,7 +361,7 @@ pub(crate) fn behavior_target_items() -> Vec<Vec<NativeMenuItem>> {
                     pick: NativeMenuPick::None,
                 },
                 NativeMenuItem {
-                    label: "Spawn Interval".into(),
+                    label: "Interval".into(),
                     breadcrumb: None,
                     key: Some(format!(
                         "layers.{layer_index}.build.behaviorConfig.randomTickInterval"

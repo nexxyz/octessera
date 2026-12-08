@@ -44,8 +44,8 @@ pub(super) fn configure_build_and_paint_from_visible_ui(device: &mut DeviceDrive
         menu.open_group("Cellular");
         menu.activate_action("life");
         menu.edit_enum_to("Step Rate", "1/16");
-        menu.edit_number_by("Spawn Count", -20);
-        menu.edit_number_by("Spawn Interval", -20);
+        menu.edit_number_by("Count", -20);
+        menu.edit_number_by("Interval", -20);
     }
     paint_layer_one_cross(device);
     {
@@ -81,10 +81,10 @@ pub(super) fn configure_link_from_visible_ui(device: &mut DeviceDriver) {
     menu.expect_visible_value("On Inst", "I1");
     menu.back();
     menu.open_group("Note Mapping");
-    menu.open_group("Set");
+    menu.open_group("Scale:");
     menu.open_group("Pentatonic");
     menu.activate_action("Major Pentatonic");
-    menu.expect_visible_value("Set", "Maj Pent");
+    menu.expect_visible_value("Scale:", "Maj Pent");
     menu.expect_visible_value("Root", "D");
     menu.edit_number_by("1st Note", 2);
     menu.back();
@@ -115,10 +115,10 @@ pub(super) fn configure_link_from_visible_ui(device: &mut DeviceDriver) {
     menu.edit_selected_enum_to("note off");
     menu.back();
     menu.open_group("Note Mapping");
-    menu.open_group("Set");
+    menu.open_group("Scale:");
     menu.open_group("Pentatonic");
     menu.activate_action("Major Pentatonic");
-    menu.expect_visible_value("Set", "Maj Pent");
+    menu.expect_visible_value("Scale:", "Maj Pent");
     menu.expect_visible_value("Root", "D");
     menu.edit_number_by("1st Note", 2);
     menu.back_to_root();

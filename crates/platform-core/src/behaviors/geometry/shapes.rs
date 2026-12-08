@@ -206,8 +206,8 @@ impl BehaviorWorld for ShapesState {
                 MAX_RADIUS as i32,
                 1,
             ),
-            number_item("autoPulseInterval", "Spawn Interval", 0, 20, 1),
-            number_item("spawnStep", "Spawn Step", 0, 63, 1),
+            number_item("autoPulseInterval", "Interval", 0, 20, 1),
+            number_item("spawnStep", "Step", 0, 63, 1),
             action_item("spawnPulse", "Spawn Pulse"),
         ]
     }

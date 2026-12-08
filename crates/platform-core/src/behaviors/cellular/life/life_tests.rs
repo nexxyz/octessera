@@ -114,10 +114,10 @@ fn render_config_and_serialization_match_contract() {
             .map(|item| item.key.as_str())
             .collect::<Vec<_>>(),
         vec![
-            "randomCellsPerTick",
             "randomTickInterval",
-            "gliderSpawnInterval",
             "spawnStep",
+            "randomCellsPerTick",
+            "gliderSpawnInterval",
             "spawnRandom",
             "spawnGlider"
         ]

@@ -118,8 +118,8 @@ impl BehaviorWorld for CrystalGrowthState {
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("growthChancePct", "Growth Chance", 0, 100, 1),
-            number_item("seedInterval", "Seed Interval", 0, 64, 1),
-            number_item("seedStep", "Seed Step", 0, 63, 1),
+            number_item("seedInterval", "Interval", 0, 64, 1),
+            number_item("seedStep", "Step", 0, 63, 1),
             number_item("cellLife", "Cell Life", 0, 256, 1),
             enum_item("symmetry", "Symmetry", SYMMETRIES),
             action_item("seedCrystal", "Seed Crystal"),

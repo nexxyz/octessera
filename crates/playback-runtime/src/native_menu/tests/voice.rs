@@ -130,9 +130,9 @@ pub(crate) fn partial_fx_params_show_effect_defaults() {
 pub(crate) fn number_params_emit_bar_values_and_pan_uses_marker_format() {
     let mut menu = NativeMenuModel::new(config());
     menu.open_labels(&["Shape", "I1: Synth direct", "Mixer"]);
-    menu.select_label("Pan Pos");
+    menu.select_label("Pan");
     let pan = menu.snapshot();
-    assert!(pan.lines.iter().any(|line| line == "  Pan Pos C"));
+    assert!(pan.lines.iter().any(|line| line == "  Pan C"));
     assert!(pan.lines.iter().any(|line| line == "  Volume 100"));
     let pan_value_row = pan.selected_row.unwrap();
     assert!(
@@ -177,9 +177,9 @@ pub(crate) fn mixer_menu_uses_current_volume_and_pan_values() {
         panic!("volume should be number");
     };
     assert_eq!(value, 70);
-    menu.select_label("Pan Pos");
+    menu.select_label("Pan");
     let pan = menu.snapshot();
-    assert!(pan.lines.iter().any(|line| line == "  Pan Pos L6"));
+    assert!(pan.lines.iter().any(|line| line == "  Pan L6"));
 }
 
 #[test]
@@ -190,12 +190,9 @@ pub(crate) fn mixer_pan_is_non_editable_when_routed_to_fx_bus() {
     config.instruments = &instruments;
     let mut menu = NativeMenuModel::new(config);
     menu.open_labels(&["Shape", "I1: Synth B1", "Mixer"]);
-    menu.select_label("Pan Pos: from bus");
+    menu.select_label("Pan: from bus");
     let snapshot = menu.snapshot();
-    assert!(snapshot
-        .lines
-        .iter()
-        .any(|line| line == "  Pan Pos: from bus"));
+    assert!(snapshot.lines.iter().any(|line| line == "  Pan: from bus"));
     assert_eq!(menu.current_siblings()[2].key, None);
     assert!(matches!(
         menu.current_siblings()[2].value,

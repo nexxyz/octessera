@@ -68,7 +68,7 @@ pub(crate) fn inactive_layer_xy_modulation_changes_execution_state() {
     runner.xy.smoothing_ms = 0;
     runner.xy.y_binding = Some(number_binding(
         "layers.1.build.behaviorConfig.randomSeedCells",
-        "Spawn Count",
+        "Count",
         0.0,
         20.0,
         1.0,

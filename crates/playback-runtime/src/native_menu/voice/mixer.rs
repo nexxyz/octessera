@@ -32,10 +32,10 @@ pub(super) fn mixer_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Na
 
 fn pan_item(config: &InstrumentMenuConfig<'_>, prefix: &str) -> NativeMenuItem {
     if config.slot.route.bus_index().is_some() {
-        group("Pan Pos: from bus", vec![])
+        group("Pan: from bus", vec![])
     } else {
         number_item(
-            "Pan Pos",
+            "Pan",
             format!("{prefix}.mixer.panPos"),
             i32::from(config.slot.pan_pos),
             0,

@@ -145,8 +145,8 @@ impl BehaviorWorld for ReactionDiffusionState {
             number_item("killPct", "Kill", 0, 100, 1),
             number_item("diffusionPct", "Diffusion", 0, 100, 1),
             number_item("reactionPct", "Reaction", 0, 100, 1),
-            number_item("seedInterval", "Seed Interval", 0, 64, 1),
-            number_item("spawnStep", "Spawn Step", 0, 63, 1),
+            number_item("seedInterval", "Interval", 0, 64, 1),
+            number_item("spawnStep", "Step", 0, 63, 1),
             action_item("seedChemicals", "Seed Chemicals"),
             action_item("clearChemicals", "Clear Chemicals"),
         ]

@@ -30,7 +30,7 @@ Play
 ├── FX (group)
 │   ├── FX Type: [none | stutter | freeze | filter sweep | pitch | tape stop | reverse | gate | dub |
 │   │             wash | HP riser | crush]   ← stored as filter_sweep, pitch_shift, tape_stop, trance_gate, dub_throw, hp_riser
-│   ├── Target: [master | B1..B4 | I1..I8]   ← stored as fx_bus_n and instrument_n
+│   ├── Insert: [master | B1..B4 | I1..I8]   ← stored as fx_bus_n and instrument_n
 │   ├── ... params of the FX Type (see Play FX)
 │   ├── Assign (action)
 │   └── Aux Map (group)                  ← the Play FX params/actions that auto-map to aux, with their aux markers
@@ -121,8 +121,8 @@ The menu lists the technical bank, then the musical bank.
 - The eight columns map onto seven two-tile marker positions: column 0 stores `0` and lights 0+1;
   1 stores `5` (1+2); 2 stores `11` (2+3); 3 and 4 both store center `16` (3+4); 5 stores `21`
   (4+5); 6 stores `27` (5+6); 7 stores `32` (6+7).
-- Pan writes the audible target. Direct instruments set `Mixer > Pan Pos`. Bus-routed instruments
-  set the bus `Pan Pos` and also store their own pan to preserve it. Several instruments on one bus
+- Pan writes the audible target. Direct instruments set `Mixer > Pan`. Bus-routed instruments
+  set the bus `Pan` and also store their own pan to preserve it. Several instruments on one bus
   show synchronized markers at the bus pan.
 - Marker colors follow the route: white for direct, magenta/blue/green/yellow for buses 1-4. `none`
   slots show a dimmed marker.
@@ -257,8 +257,8 @@ The menu lists the technical bank, then the musical bank.
   `FX <type>: press tiles to assign`, placing it on a tile toasts `FX <type>` (pressing a tile that
   already holds the same FX clears it: `Cleared`), and Back leaves assignment without
   changing stored tiles. The tile stores the
-  type, `Target`, and current parameter values. Mapping `none` clears a tile.
-- `Target` defaults to `master`. Options list `master`, then the FX buses, then the instruments.
+  type, `Insert`, and current parameter values. Mapping `none` clears a tile.
+- `Insert` defaults to `master`. Options list `master`, then the FX buses, then the instruments.
   Insertion points: `instrument_n` on the instrument's outgoing signal before routing/pan; `fx_bus_n`
   on the bus output after its slot FX; `master` after the final mix. Platform-core resolves grid
   semantics into audio commands; desktop forwards them without interpreting Play meaning; Rust runs
@@ -271,17 +271,17 @@ The menu lists the technical bank, then the musical bank.
   held underneath. Releasing the sounding tile while older tiles of its type are still held
   restarts the most recently pressed of them, which lights again (last press wins, like a mono
   synth); releasing a tile held underneath only drops it, with no audio change. For
-  `pitch_shift`, `filter_sweep` and `hp_riser` on the same `Target`, a takeover or fallback keeps
+  `pitch_shift`, `filter_sweep` and `hp_riser` on the same `Insert`, a takeover or fallback keeps
   the running effect and sends it the next tile's settings, so it glides from where it is to the
   new interval or cutoff over that tile's Slide In or Sweep In; releasing the last held tile of
-  the type stops it as usual. For every other type, and for the same type on another `Target`, a
+  the type stops it as usual. For every other type, and for the same type on another `Insert`, a
   takeover or fallback reaches the engine as the sounding effect's stop followed by the next
   tile's start, so the release rules below apply to it.
   Toasts and rows show the display names (`filter sweep`, `tape stop`, `HP riser`).
 - The seven types after `pitch_shift` finish their release on their own, from a 5 ms crush fade
-  to the dub_throw and wash tails. A press of the same type and Target during that release takes
+  to the dub_throw and wash tails. A press of the same type and Insert during that release takes
   it over instead of cutting it. Any other press that a releasing effect stands in the way of
-  (the same type on another Target, or a third effect) fades the oldest such tail out over 5 ms
+  (the same type on another Insert, or a third effect) fades the oldest such tail out over 5 ms
   and starts; only two held effects, or a held one of the same type, turn a press down.
 - LEDs: stutter yellow, freeze blue, filter_sweep green, pitch_shift magenta, tape_stop orange,
   reverse purple, trance_gate red, dub_throw deep blue, wash peach, hp_riser lime, crush rose.

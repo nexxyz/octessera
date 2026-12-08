@@ -215,7 +215,7 @@ pub(crate) fn changing_play_page_uses_static_visible_menu_rows() {
         .filter_map(|line| line.as_str())
         .collect::<Vec<_>>();
     assert!(fx_lines.iter().any(|line| line.contains("FX Type")));
-    assert!(fx_lines.iter().any(|line| line.contains("Target")));
+    assert!(fx_lines.iter().any(|line| line.contains("Insert")));
 
     assert!(runner.menu.focus_item_key("play.page.xy"));
     runner.apply_or_schedule_menu_key("play.page.xy").unwrap();

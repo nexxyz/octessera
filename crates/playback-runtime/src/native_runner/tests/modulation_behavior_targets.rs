@@ -42,14 +42,13 @@ pub(crate) fn build_layer_menu_uses_selected_layers_behavior_params() {
         .lines
         .iter()
         .any(|line| line.contains("Fire Threshold")));
-    assert!(snapshot
-        .lines
-        .iter()
-        .any(|line| line.contains("Seed Interval")));
+    assert!(snapshot.lines.iter().any(|line| line
+        .get(2..)
+        .is_some_and(|row| row.starts_with("Interval "))));
     assert!(!snapshot
         .lines
         .iter()
-        .any(|line| line.contains("Spawn Interval")));
+        .any(|line| line.contains("Glider Interval")));
 }
 
 #[test]
@@ -151,7 +150,7 @@ pub(crate) fn unchanged_modulation_avoids_state_serialization_rebuild_and_autosa
     };
     runner.xy.y_binding = Some(number_binding(
         "layers.1.build.behaviorConfig.randomSeedCells",
-        "Spawn Count",
+        "Count",
         0.0,
         20.0,
         1.0,
@@ -224,7 +223,7 @@ pub(crate) fn stale_bindings_to_none_behavior_layer_do_not_mutate_hidden_values(
     });
     runner.xy.y_binding = Some(number_binding(
         "layers.2.build.behaviorConfig.randomSeedCells",
-        "Spawn Count",
+        "Count",
         0.0,
         20.0,
         1.0,

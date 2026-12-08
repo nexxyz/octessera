@@ -34,13 +34,13 @@ the bottom row has drums stamped on it, so you hear a drop when it lands and
 not on the way down. Trigger probability skips about half of those landings,
 which keeps it to a stray tom, rim or ghost snare every bar or so. Turn up
 Splash Radius in Build if you want the splashes to play too, or shorten the
-Spawn Interval for a proper downpour.
+Interval for a proper downpour.
 
 These five behaviors make a good first tour:
 
 | Behavior | First thing to try |
 |---|---|
-| `life` | Seed a few cells and listen to birth, survival and death move through the grid. Glider Interval, Spawn Step and Spawn Glider add gliders. |
+| `life` | Seed a few cells and listen to birth, survival and death move through the grid. Glider Interval, Step and Spawn Glider add gliders. |
 | `sequencer` | Set a manual rhythm, then add probability if it feels too square. |
 | `keys` | Press tiles to play; release to stop. Finger drumming, basically. |
 | `raindrops` | Start with a sparse tile and let drops and ripples bloom outward. |
@@ -217,8 +217,8 @@ little world in the mix.
 
 ## Play FX
 
-Set up momentary effects under `Play > FX`: choose an **FX Type**, a
-**Target**, and its settings, then use **Assign** and press a tile. That
+Set up momentary effects under `Play > FX`: choose an **FX Type**, an
+**Insert**, and its settings, then use **Assign** and press a tile. That
 tile remembers the whole lot. Mapping `none` clears a tile. Hold the tile to
 play the effect; let go and it winds down on its own terms.
 
@@ -239,7 +239,7 @@ play the effect; let go and it winds down on its own terms.
 The two tempo-synced types, `gate` and `dub`, follow the tempo,
 including an external MIDI clock when you sync to one.
 
-- **Target** is `master` (the whole mix), one of the FX buses, or a single
+- **Insert** is `master` (the whole mix), one of the FX buses, or a single
   instrument.
 - Two momentary effect types can run at once. A tile of a third type is
   ignored while two are held, and a toast tells you why. Blocked tiles dim.
@@ -248,7 +248,7 @@ including an external MIDI clock when you sync to one.
   Stack as many tiles of one type as you have fingers: the newest press wins,
   and letting go falls back to the newest one you are still holding.
 - `pitch`, `filter sweep` and `HP riser` do not restart when they hand over
-  on the same Target: the running effect glides from where it is to the new
+  on the same Insert: the running effect glides from where it is to the new
   tile's pitch or cutoff, over that tile's Slide In or Sweep In. Hold `+5`,
   add `+12`, and it slides up; let go of `+12` and it slides back down.
 

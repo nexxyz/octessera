@@ -194,8 +194,8 @@ impl BehaviorWorld for RaindropsState {
 
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
-            number_item("autoDropInterval", "Spawn Interval", 1, 20, 1),
-            number_item("spawnStep", "Spawn Step", 0, 63, 1),
+            number_item("autoDropInterval", "Interval", 1, 20, 1),
+            number_item("spawnStep", "Step", 0, 63, 1),
             number_item("splashRadius", "Splash Radius", 0, 12, 1),
             action_item("dropNow", "Drop Now"),
         ]

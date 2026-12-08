@@ -86,7 +86,7 @@ pub(crate) fn link_spec_rows_include_probability_mapping_and_axis_controls() {
     let scale = note_mapping
         .children
         .iter()
-        .find(|item| item.label == "Set")
+        .find(|item| item.label == "Scale")
         .expect("note set row");
     assert!(
         matches!(&scale.value, NativeMenuValue::Enum { options, .. } if options.contains(&"harmonic_minor".to_string()) && options.contains(&"major_pentatonic".to_string()))
@@ -292,7 +292,7 @@ pub(crate) fn link_named_selectors_outside_instrument_targets_keep_their_display
     let row = snapshot.selected_row.expect("selected row");
     let parts = snapshot.rows[row].as_ref().expect("row parts");
     assert_eq!(parts.kind, NativeMenuRowKind::Picker);
-    assert_eq!(parts.label, "Set");
+    assert_eq!(parts.label, "Scale");
     assert!(!parts.value.contains(':'));
 }
 

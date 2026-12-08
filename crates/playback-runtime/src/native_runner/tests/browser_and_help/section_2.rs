@@ -59,7 +59,7 @@ pub(crate) fn instrument_pan_menu_edit_moves_monotonically_from_current_value() 
     runner
         .menu
         .open_labels(&["Shape", "I1: Synth direct", "Mixer"]);
-    runner.menu.select_label("Pan Pos");
+    runner.menu.select_label("Pan");
     runner.menu.state.editing = true;
 
     let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
@@ -196,7 +196,7 @@ pub(crate) fn contextual_help_resolves_life_params_and_scrolls_to_bottom() {
     })
     .unwrap();
     runner.menu.open_labels(&["Build", "L1: life"]);
-    runner.menu.select_label("Spawn Count");
+    runner.menu.select_label("Count");
     runner.display.ui.combined_modifier_held = true;
 
     let opened = device_input(
