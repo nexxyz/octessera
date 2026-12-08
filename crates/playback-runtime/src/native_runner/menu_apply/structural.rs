@@ -53,6 +53,7 @@ impl NativeRunner {
         let changed = self.apply_layer_behavior_selection(layer_index, behavior_id)?;
         self.update_layer_menu_label(layer_index, previous_label.as_deref());
         self.update_layer_build_menu_items(layer_index);
+        self.with_menu_config(|menu, config| menu.show_behavior_bindings(config));
         if changed {
             self.mark_fast_autosave_dirty();
         }
@@ -95,6 +96,7 @@ impl NativeRunner {
         let children = self.build_menu_items();
         self.menu
             .replace_group_children_containing_direct_key("behaviorId", &children);
+        self.with_menu_config(|menu, config| menu.show_behavior_bindings(config));
     }
 
     pub(in crate::native_runner) fn update_layer_build_menu_items(&mut self, layer_index: usize) {

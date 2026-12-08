@@ -8,6 +8,7 @@ use crate::protocol::RuntimeStoreResult;
 const FADER_TARGET: &[&str] = &["Play", "Faders", "Fader 1", "Target"];
 const CC_TARGET: &[&str] = &["Link", "Mappings", "MIDI CC In", "CC1", "Target"];
 const LFO_TARGET: &[&str] = &["Link", "Mappings", "LFOs", "LFO1", "Target"];
+const AUX_TARGET: &[&str] = &["Link", "Mappings", "Aux Mappings", "Aux 1", "Turn"];
 const SYNTH_ROWS: [&str; 3] = ["Note Mode", "Synth", "Mixer"];
 
 /// Backs out of any page; once at root a Back toggles the performance view, which shows the
@@ -78,4 +79,40 @@ pub(super) fn run() {
         SYNTH_ROWS.iter().all(|row| rows.contains(&row.to_string())),
         "the open picker refreshes to the loaded Synth: {rows:?}"
     );
+}
+
+/// The factory patch leaves L7 and L8 at `none`, with no Build targets. Once the Build menu
+/// gives them and L1 new behaviors, every picker with Build targets offers the new behaviors'
+/// parameters, and L1 no longer offers its old life's, without a Load System.
+pub(super) fn run_behavior_change() {
+    let mut device = DeviceDriver::new();
+    let mut menu = VisibleMenuDriver::new(&mut device);
+    menu.open_group("System");
+    menu.open_group("Maintenance");
+    menu.open_group_exact("Reset");
+    menu.activate_action("Factory Patch");
+    menu.confirm("Confirm Factory");
+    menu.settle_deferred_work();
+    for (layer, behavior) in [("L7", "groove"), ("L8", "clave"), ("L1", "clave")] {
+        open_from_root(&mut device, &["Build", layer, "Beh.", "[Rhythm]"]);
+        VisibleMenuDriver::new(&mut device).activate_action(behavior);
+    }
+    for picker in [CC_TARGET, AUX_TARGET, FADER_TARGET] {
+        open_from_root(&mut device, &[picker, &["Build"]].concat());
+        let layers = device.menu_labels();
+        assert!(
+            ["L1: clave", "L7: groove", "L8: clave"]
+                .iter()
+                .all(|layer| layers.contains(&layer.to_string())),
+            "{picker:?} misses a changed layer: {layers:?}"
+        );
+        open_from_root(&mut device, &[picker, &["Build", "L8"]].concat());
+        let clave = device.menu_labels();
+        open_from_root(&mut device, &[picker, &["Build", "L1"]].concat());
+        assert_eq!(
+            device.menu_labels(),
+            clave,
+            "{picker:?} L1 keeps its old targets"
+        );
+    }
 }

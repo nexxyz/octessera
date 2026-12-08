@@ -55,6 +55,11 @@ pub(crate) fn shared_pickers_follow_an_instrument_type_change_and_a_load() {
 }
 
 #[test]
+pub(crate) fn shared_pickers_follow_a_layer_behavior_change() {
+    picker_refresh_scenario::run_behavior_change();
+}
+
+#[test]
 pub(crate) fn rename_shows_new_name_after_a_pick_and_overwrites_on_confirm() {
     preset_rename_scenario::run();
 }

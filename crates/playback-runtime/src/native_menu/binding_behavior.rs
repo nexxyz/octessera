@@ -1,5 +1,8 @@
 use super::binding_tree::{binding_action_from_spec, binding_spec_from_item};
-use super::{group, NativeMenuConfig, NativeMenuItem, NativeParamBindingSpec};
+use super::section_labels::BUILD_LABEL;
+use super::{group, keyed_group, NativeMenuConfig, NativeMenuItem, NativeParamBindingSpec};
+
+pub(super) const BEHAVIOR_BINDING_GROUP: &str = "binding.group.behavior_params";
 
 pub(super) fn behavior_binding_groups(
     config: &NativeMenuConfig,
@@ -24,7 +27,7 @@ pub(super) fn behavior_binding_groups(
     if children.is_empty() {
         None
     } else {
-        Some(group("Behavior", children))
+        Some(keyed_group(BUILD_LABEL, BEHAVIOR_BINDING_GROUP, children))
     }
 }
 

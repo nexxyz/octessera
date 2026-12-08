@@ -5,7 +5,7 @@ use super::binding_picker_voice::instrument_binding_groups;
 use super::binding_tree::{binding_action, binding_group_from_items, binding_tree_from_menu_item};
 use super::fx::{fx_buses_group, global_fx_group};
 use super::play::play_fx_page_items;
-use super::section_labels::{BUILD_LABEL, LINK_LABEL, PLAY_LABEL, SHAPE_LABEL};
+use super::section_labels::{LINK_LABEL, PLAY_LABEL, SHAPE_LABEL};
 use super::{
     action_item, keyed_group, mark_active, number_item, NativeMenuAction, NativeMenuConfig,
     NativeMenuItem,
@@ -183,13 +183,7 @@ pub(super) fn parameter_tree_groups(
 ) -> Vec<NativeMenuItem> {
     let mut groups = Vec::new();
 
-    if let Some(behavior_group) = behavior_binding_groups(config, target) {
-        groups.push(keyed_group(
-            BUILD_LABEL,
-            "binding.group.behavior_params",
-            behavior_group.children,
-        ));
-    }
+    groups.extend(behavior_binding_groups(config, target));
 
     let link_groups = config
         .layer_labels

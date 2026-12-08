@@ -1,6 +1,7 @@
 //! Edits that reshape other rows update only those rows in place, including their copies in
 //! the shared parameter tree: a full menu rebuild costs hundreds of milliseconds on the boards.
 
+use super::binding_behavior::{behavior_binding_groups, BEHAVIOR_BINDING_GROUP};
 use super::binding_picker::labelled_binding;
 use super::binding_picker_rows::{
     show_picker_binding, update_instrument_bindings, update_play_fx_bindings, update_shape_bindings,
@@ -111,6 +112,17 @@ impl NativeMenuModel {
                 &instrument_item_label(config, index, label),
             );
         }
+    }
+
+    /// Offers each layer's current behavior's targets in the pickers' Build group after a layer's
+    /// behavior changes.
+    pub fn show_behavior_bindings(&mut self, config: &NativeMenuConfig) {
+        self.parameter_tree
+            .retain(|group| group.key.as_deref() != Some(BEHAVIOR_BINDING_GROUP));
+        if let Some(group) = behavior_binding_groups(config, "") {
+            self.parameter_tree.insert(0, group);
+        }
+        self.refresh_open_picker();
     }
 
     /// Refreshes the parameter-picker copies of a Shape group (`FX Buses`, `Global FX`) after
