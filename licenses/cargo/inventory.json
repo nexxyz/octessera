@@ -10,7 +10,7 @@
     "machine_output_checked": false,
     "limitation": "cargo-about 0.9.1 is advisory here: custom first-party license-file metadata and policy review are not represented by its accepted identifiers, so the checked inventory is rendered from Cargo.lock, manifests, and the exact reviewed policy instead."
   },
-  "cargo_lock_sha256": "b294fa502c11240ac7428d58fc1e2edb4ea0990b6f108530158a90cd3c385096",
+  "cargo_lock_sha256": "e04223adcf79824fc4fcabe42e6205d2bed55772e391ee11715aca85ef5d2f31",
   "package_count": 569,
   "license_classes": {
     "permissive": 557,
@@ -17509,70 +17509,70 @@
   "workspace_license": [
     {
       "name": "media-recording",
-      "version": "0.8.15",
+      "version": "0.9.0",
       "manifest_license_file": "../../LICENSE",
       "resolved_license_file": "LICENSE",
       "license_sha256": "9e76f2fa5532f48c98722374943d2f21b5c7e71e047ba67d71a799f46646174a"
     },
     {
       "name": "octessera-desktop",
-      "version": "0.8.15",
+      "version": "0.9.0",
       "manifest_license_file": "../../../LICENSE",
       "resolved_license_file": "LICENSE",
       "license_sha256": "9e76f2fa5532f48c98722374943d2f21b5c7e71e047ba67d71a799f46646174a"
     },
     {
       "name": "octessera-hal",
-      "version": "0.8.15",
+      "version": "0.9.0",
       "manifest_license_file": "../../LICENSE",
       "resolved_license_file": "LICENSE",
       "license_sha256": "9e76f2fa5532f48c98722374943d2f21b5c7e71e047ba67d71a799f46646174a"
     },
     {
       "name": "octessera-pi",
-      "version": "0.8.15",
+      "version": "0.9.0",
       "manifest_license_file": "../../LICENSE",
       "resolved_license_file": "LICENSE",
       "license_sha256": "9e76f2fa5532f48c98722374943d2f21b5c7e71e047ba67d71a799f46646174a"
     },
     {
       "name": "platform-capabilities-build",
-      "version": "0.8.15",
+      "version": "0.9.0",
       "manifest_license_file": "../../LICENSE",
       "resolved_license_file": "LICENSE",
       "license_sha256": "9e76f2fa5532f48c98722374943d2f21b5c7e71e047ba67d71a799f46646174a"
     },
     {
       "name": "platform-core",
-      "version": "0.8.15",
+      "version": "0.9.0",
       "manifest_license_file": "../../LICENSE",
       "resolved_license_file": "LICENSE",
       "license_sha256": "9e76f2fa5532f48c98722374943d2f21b5c7e71e047ba67d71a799f46646174a"
     },
     {
       "name": "playback-runtime",
-      "version": "0.8.15",
+      "version": "0.9.0",
       "manifest_license_file": "../../LICENSE",
       "resolved_license_file": "LICENSE",
       "license_sha256": "9e76f2fa5532f48c98722374943d2f21b5c7e71e047ba67d71a799f46646174a"
     },
     {
       "name": "realtime-engine",
-      "version": "0.8.15",
+      "version": "0.9.0",
       "manifest_license_file": "../../LICENSE",
       "resolved_license_file": "LICENSE",
       "license_sha256": "9e76f2fa5532f48c98722374943d2f21b5c7e71e047ba67d71a799f46646174a"
     },
     {
       "name": "rodio-engine-source",
-      "version": "0.8.15",
+      "version": "0.9.0",
       "manifest_license_file": "../../LICENSE",
       "resolved_license_file": "LICENSE",
       "license_sha256": "9e76f2fa5532f48c98722374943d2f21b5c7e71e047ba67d71a799f46646174a"
     },
     {
       "name": "store-files",
-      "version": "0.8.15",
+      "version": "0.9.0",
       "manifest_license_file": "../../LICENSE",
       "resolved_license_file": "LICENSE",
       "license_sha256": "9e76f2fa5532f48c98722374943d2f21b5c7e71e047ba67d71a799f46646174a"

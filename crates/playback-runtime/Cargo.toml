@@ -1,6 +1,6 @@
 [package]
 name = "playback-runtime"
-version = "0.8.15"
+version = "0.9.0"
 edition = "2021"
 license-file.workspace = true
 
