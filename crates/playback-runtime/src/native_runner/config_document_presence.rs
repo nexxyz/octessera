@@ -60,7 +60,7 @@ const SAMPLE_SLOT_KEYS: &[&str] = &["path", "loop", "startPct", "loopStartPct", 
 const MIDI_DRUM_KEYS: &[&str] = &[
     "enabled",
     "channel",
-    "durationMs",
+    "gateMs",
     "tileNote",
     "tileVelocity",
     "assignments",

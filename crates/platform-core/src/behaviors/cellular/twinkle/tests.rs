@@ -44,7 +44,7 @@ fn defaults_ranges_menu_and_palette_match_frozen_contract() {
             "fadeChancePct",
             "starLife",
             "clusterBiasPct",
-            "seed",
+            "pattern",
             "reseedStars",
             "clearStars"
         ]
@@ -62,8 +62,8 @@ fn defaults_ranges_menu_and_palette_match_frozen_contract() {
 
 #[test]
 fn missing_tiles_seed_but_explicit_empty_stays_empty() {
-    let seeded = TwinkleState::restore(serde_json::json!({"seed": 22})).unwrap();
-    let empty = TwinkleState::restore(serde_json::json!({"tiles": [], "seed": 22})).unwrap();
+    let seeded = TwinkleState::restore(serde_json::json!({"pattern": 22})).unwrap();
+    let empty = TwinkleState::restore(serde_json::json!({"tiles": [], "pattern": 22})).unwrap();
     assert_eq!(active_count(&seeded), 3);
     assert_eq!(active_count(&empty), 0);
     assert!(empty.ages.iter().all(|age| *age == 0));
@@ -83,7 +83,7 @@ fn malformed_state_is_safe_and_normalized_deterministically() {
         "fadeChancePct": -1,
         "starLife": 999,
         "clusterBiasPct": -1,
-        "seed": 999999,
+        "pattern": 999999,
         "rngCounter": -1,
         "triggerTypes": ["activate", "bad"]
     }))
@@ -314,7 +314,7 @@ fn cluster_bias_uses_clipped_non_wrapping_neighborhoods() {
 fn actions_and_transitions_are_replayable() {
     let mut state = state_with_tiles(
         &[],
-        serde_json::json!({"density": 4, "seed": 99, "birthChancePct": 0}),
+        serde_json::json!({"density": 4, "pattern": 99, "birthChancePct": 0}),
     );
     state = TwinkleState::on_input(
         state,
@@ -324,7 +324,7 @@ fn actions_and_transitions_are_replayable() {
         &mut context(),
     );
     let replay = TwinkleState::on_input(
-        state_with_tiles(&[], serde_json::json!({"density": 4, "seed": 99})),
+        state_with_tiles(&[], serde_json::json!({"density": 4, "pattern": 99})),
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "reseedStars".into(),
         }),
@@ -363,7 +363,7 @@ fn serialization_round_trip_preserves_replay_and_only_serializes_frozen_state() 
             "fadeChancePct": 0,
             "starLife": 8,
             "clusterBiasPct": 0,
-            "seed": 123,
+            "pattern": 123,
             "rngCounter": 17,
             "ages": [0,0,4,0,0,0,0,0,0,9]
         }),

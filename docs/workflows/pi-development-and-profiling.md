@@ -466,7 +466,7 @@ on the Orange, `Octessera Line In` on the Raspberry).
 - `usb_midi` sets external sync, Clock In, Follow S/S and Send MIDI all inst.
   in the clone. L1 steps a Drum on every bottom tile at 1/8 (its kick is
   mirrored on channel 1), L2 a MIDI Drum on channel 10 with two stamped tiles
-  and a 150 ms Duration. `host_usb_midi.py` sends Start and 24 PPQN clock at
+  and a 150 ms Gate. `host_usb_midi.py` sends Start and 24 PPQN clock at
   100 BPM for 120 s, 140 BPM for 60 s, then Stop, and stamps every incoming
   message with `perf_counter` in the loop that sends the clock. It needs
   300 ± 2 ms between notes at 100 BPM, under 2 ms of drift against the host

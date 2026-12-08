@@ -91,7 +91,6 @@ pub(crate) fn link_layer() -> NativeLinkLayer {
         root: "C".into(),
         out_of_range: RangeMode::Wrap,
         x: NativeLinkAxis {
-            pitch_enabled: true,
             pitch_steps: 1,
             pitch_restart_each_section: false,
             velocity: lane(1, 127),
@@ -99,7 +98,6 @@ pub(crate) fn link_layer() -> NativeLinkLayer {
             filter_resonance: lane(10, 90),
         },
         y: NativeLinkAxis {
-            pitch_enabled: true,
             pitch_steps: 3,
             pitch_restart_each_section: false,
             velocity: lane(1, 127),

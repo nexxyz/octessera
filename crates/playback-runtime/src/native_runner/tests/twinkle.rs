@@ -48,7 +48,7 @@ pub(crate) fn twinkle_menu_exposes_native_defaults_and_actions() {
         Some(40)
     );
     assert_eq!(
-        runner.menu.number_for_key(&format!("{prefix}.seed")),
+        runner.menu.number_for_key(&format!("{prefix}.pattern")),
         Some(1)
     );
     assert!(matches!(
@@ -143,7 +143,7 @@ pub(crate) fn twinkle_help_round_trip_resolves_menu_keys_and_actions() {
     let targets = runner.menu.help_targets();
     for key in [
         "key:layers.*.build.behaviorConfig.density",
-        "key:layers.*.build.behaviorConfig.seed",
+        "key:layers.*.build.behaviorConfig.pattern",
         "action:behavior_action:reseedStars",
         "action:behavior_action:clearStars",
         "action:behavior_select:twinkle",

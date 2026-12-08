@@ -1,0 +1,324 @@
+use super::upgrade_menu_keys;
+use serde_json::{json, Value};
+
+fn target(key: &str, label: &str) -> Value {
+    json!({ "key": key, "label": label, "kind": "number", "min": 0, "max": 32, "step": 1 })
+}
+
+fn patch_with(target: Value) -> Value {
+    let key = target["key"].clone();
+    json!({ "runtimeConfig": {
+        "auxBindings": { "aux1": { "turnKey": key.clone(), "pressAction": null } },
+        "shiftAuxBindings": { "aux2": { "turnKey": key.clone(), "pressAction": null } },
+        "faders": {
+            "sliders": [{ "target": target.clone(), "shiftTarget": target.clone() }],
+            "tiles": [{ "type": "param", "target": key, "x": 7, "y": 0 }],
+        },
+        "linkLfos": [{ "target": target.clone() }, { "target": null }],
+        "midiCcMappings": [{ "target": target.clone() }],
+        "xy": { "x": target.clone(), "y": target.clone() },
+        "layers": [{ "paramMods": { "x": [target.clone(), null], "y": [null, target] } }],
+    } })
+}
+
+/// Every target a patch saves with its label.
+fn labeled_targets(document: &Value) -> Vec<&Value> {
+    let runtime = &document["runtimeConfig"];
+    let slider = &runtime["faders"]["sliders"][0];
+    let mods = &runtime["layers"][0]["paramMods"];
+    vec![
+        &slider["target"],
+        &slider["shiftTarget"],
+        &runtime["linkLfos"][0]["target"],
+        &runtime["midiCcMappings"][0]["target"],
+        &runtime["xy"]["x"],
+        &runtime["xy"]["y"],
+        &mods["x"][0],
+        &mods["y"][1],
+    ]
+}
+
+/// Every target a patch saves as a key alone: the Aux turns and the Faders tile.
+fn key_targets(document: &Value) -> Vec<&Value> {
+    let runtime = &document["runtimeConfig"];
+    vec![
+        &runtime["auxBindings"]["aux1"]["turnKey"],
+        &runtime["shiftAuxBindings"]["aux2"]["turnKey"],
+        &runtime["faders"]["tiles"][0]["target"],
+    ]
+}
+
+fn labels(document: &Value) -> Vec<&str> {
+    labeled_targets(document)
+        .into_iter()
+        .map(|target| target["label"].as_str().unwrap())
+        .collect()
+}
+
+fn upgraded_once(mut document: Value, case: &str) -> Value {
+    upgrade_menu_keys(&mut document);
+    let upgraded = document.clone();
+    upgrade_menu_keys(&mut document);
+    assert_eq!(document, upgraded, "{case}: a second pass changes nothing");
+    document
+}
+
+#[test]
+fn every_labeled_target_on_a_renamed_row_takes_its_new_label_once() {
+    for (key, old, new) in [
+        ("play.fx.target", "Target", "Insert"),
+        ("layers.1.link.pitch.scale", "Set", "Scale"),
+        ("instruments.3.mixer.panPos", "Pan Pos", "Pan"),
+        ("mixer.buses.2.panPos", "Pan Pos", "Pan"),
+        (
+            "layers.0.build.behaviorConfig.randomTickInterval",
+            "Spawn Interval",
+            "Interval",
+        ),
+        (
+            "layers.2.build.behaviorConfig.seedInterval",
+            "Seed Interval",
+            "Interval",
+        ),
+        (
+            "layers.5.build.behaviorConfig.autoDropInterval",
+            "Drop Interval",
+            "Interval",
+        ),
+        (
+            "layers.4.build.behaviorConfig.autoImpulseInterval",
+            "Impulse Interval",
+            "Interval",
+        ),
+        (
+            "layers.0.build.behaviorConfig.spawnStep",
+            "Spawn Step",
+            "Step",
+        ),
+        (
+            "layers.7.build.behaviorConfig.seedStep",
+            "Seed Step",
+            "Step",
+        ),
+        (
+            "layers.0.build.behaviorConfig.randomCellsPerTick",
+            "Spawn Count",
+            "Count",
+        ),
+        (
+            "layers.3.build.behaviorConfig.spawnCount",
+            "Spawn Count",
+            "Count",
+        ),
+    ] {
+        let mut document = patch_with(target(key, old));
+        upgrade_menu_keys(&mut document);
+        assert_eq!(labels(&document), vec![new; 8], "{key}");
+        let upgraded = document.clone();
+        upgrade_menu_keys(&mut document);
+        assert_eq!(document, upgraded, "{key}: a second pass changes nothing");
+    }
+}
+
+#[test]
+fn other_rows_and_labels_stay() {
+    for (key, label) in [
+        ("instruments.0.synth.filter.cutoffHz", "Cutoff"),
+        ("layers.1.link.pitch.scale", "Scale"),
+        ("layers.1.link.pitch.scaled", "Set"),
+        ("play.fx.target.x", "Target"),
+        ("mixer.buses.0.slot1.params.mixPct", "Pan Pos"),
+        (
+            "layers.0.build.behaviorConfig.gliderSpawnInterval",
+            "Glider Interval",
+        ),
+        ("layers.0.build.seed", "Spawn Count"),
+    ] {
+        let mut document = patch_with(target(key, label));
+        let before = document.clone();
+        upgrade_menu_keys(&mut document);
+        assert_eq!(document, before, "{key}");
+    }
+}
+
+#[test]
+fn every_target_on_a_moved_row_takes_its_new_key_and_label_once() {
+    for (old_key, new_key, old, new) in [
+        (
+            "layers.1.link.x.pitch.steps",
+            "layers.1.link.pitch.xSteps",
+            "Steps",
+            "X Steps",
+        ),
+        (
+            "layers.3.link.y.pitch.steps",
+            "layers.3.link.pitch.ySteps",
+            "Steps",
+            "Y Steps",
+        ),
+        (
+            "layers.0.link.x.pitch.restartEachSection",
+            "layers.0.link.pitch.xRestartEachSection",
+            "Restart Section",
+            "X Restart",
+        ),
+        (
+            "layers.7.link.y.pitch.restartEachSection",
+            "layers.7.link.pitch.yRestartEachSection",
+            "Restart Section",
+            "Y Restart",
+        ),
+        (
+            "layers.4.build.behaviorConfig.seed",
+            "layers.4.build.behaviorConfig.pattern",
+            "Seed",
+            "Pattern",
+        ),
+    ] {
+        let document = upgraded_once(patch_with(target(old_key, old)), old_key);
+        for target in labeled_targets(&document) {
+            assert_eq!(
+                (&target["key"], &target["label"]),
+                (&json!(new_key), &json!(new))
+            );
+        }
+        for key in key_targets(&document) {
+            assert_eq!(key, new_key, "{old_key}");
+        }
+    }
+}
+
+#[test]
+fn a_moved_target_keeps_a_label_that_is_not_the_old_one() {
+    let document = upgraded_once(
+        patch_with(target("layers.1.link.y.pitch.steps", "Y Pitch")),
+        "custom label",
+    );
+    for target in labeled_targets(&document) {
+        assert_eq!(target["key"], "layers.1.link.pitch.ySteps");
+        assert_eq!(target["label"], "Y Pitch");
+    }
+}
+
+#[test]
+fn every_target_on_the_retired_pitch_steps_switch_loads_with_none() {
+    for key in [
+        "layers.1.link.x.pitch.enabled",
+        "layers.2.link.y.pitch.enabled",
+    ] {
+        let document = upgraded_once(patch_with(target(key, "Enabled")), key);
+        for target in labeled_targets(&document)
+            .into_iter()
+            .chain(key_targets(&document))
+        {
+            assert!(target.is_null(), "{key}: {target}");
+        }
+    }
+}
+
+fn old_axis(enabled: bool, steps: i32, restart: bool) -> Value {
+    json!({
+        "pitch": { "enabled": enabled, "steps": steps, "restartEachSection": restart },
+        "velocity": { "enabled": false },
+    })
+}
+
+#[test]
+fn pitch_steps_move_into_note_mapping_with_an_axis_that_was_off_at_0() {
+    let document = upgraded_once(
+        json!({ "runtimeConfig": { "layers": [{ "link": {
+            "pitch": { "scale": "dorian" },
+            "x": old_axis(false, 3, false),
+            "y": old_axis(true, -2, true),
+        } }] } }),
+        "pitch steps",
+    );
+    assert_eq!(
+        document["runtimeConfig"]["layers"][0]["link"],
+        json!({
+            "pitch": {
+                "scale": "dorian",
+                "xSteps": 0,
+                "xRestartEachSection": false,
+                "ySteps": -2,
+                "yRestartEachSection": true,
+            },
+            "x": { "velocity": { "enabled": false } },
+            "y": { "velocity": { "enabled": false } },
+        })
+    );
+}
+
+#[test]
+fn behavior_seed_becomes_pattern_and_midi_drum_duration_becomes_gate() {
+    let document = upgraded_once(
+        json!({ "runtimeConfig": {
+            "layers": [
+                { "build": {
+                    "behaviorId": "clave",
+                    "behaviorConfig": { "seed": 34 },
+                    "savedState": { "kind": "clave", "seed": 34, "phase": 3 },
+                    "behaviorConfigHistory": { "clave": { "seed": 34 }, "euclid": { "seed": 12 } },
+                } },
+                { "build": { "behaviorId": "life", "behaviorConfig": null, "savedState": null } },
+            ],
+            "instruments": [{ "midiDrum": { "durationMs": 0 } }, { "midiDrum": { "durationMs": 500 } }],
+        } }),
+        "seed and duration",
+    );
+    let runtime = &document["runtimeConfig"];
+    assert_eq!(
+        runtime["layers"][0]["build"],
+        json!({
+            "behaviorId": "clave",
+            "behaviorConfig": { "pattern": 34 },
+            "savedState": { "kind": "clave", "pattern": 34, "phase": 3 },
+            "behaviorConfigHistory": { "clave": { "pattern": 34 }, "euclid": { "pattern": 12 } },
+        })
+    );
+    assert_eq!(runtime["layers"][1]["build"]["behaviorConfig"], Value::Null);
+    assert_eq!(
+        runtime["instruments"],
+        json!([{ "midiDrum": { "gateMs": 0 } }, { "midiDrum": { "gateMs": 500 } }])
+    );
+}
+
+#[test]
+fn a_value_already_at_the_new_key_wins_over_the_old_one() {
+    let document = upgraded_once(
+        json!({ "runtimeConfig": {
+            "layers": [{
+                "link": {
+                    "pitch": { "xSteps": 2, "yRestartEachSection": false },
+                    "x": old_axis(true, 5, true),
+                    "y": old_axis(true, -3, true),
+                },
+                "build": { "behaviorConfig": { "seed": 7, "pattern": 9 } },
+            }],
+            "instruments": [{ "midiDrum": { "durationMs": 300, "gateMs": 0 } }],
+        } }),
+        "mixed shapes",
+    );
+    let runtime = &document["runtimeConfig"];
+    assert_eq!(
+        runtime["layers"][0]["link"],
+        json!({
+            "pitch": {
+                "xSteps": 2,
+                "xRestartEachSection": true,
+                "ySteps": -3,
+                "yRestartEachSection": false,
+            },
+            "x": { "velocity": { "enabled": false } },
+            "y": { "velocity": { "enabled": false } },
+        })
+    );
+    assert_eq!(
+        runtime["layers"][0]["build"]["behaviorConfig"],
+        json!({ "pattern": 9 })
+    );
+    assert_eq!(
+        runtime["instruments"][0]["midiDrum"],
+        json!({ "gateMs": 0 })
+    );
+}

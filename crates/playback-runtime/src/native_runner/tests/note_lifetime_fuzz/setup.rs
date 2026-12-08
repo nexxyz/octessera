@@ -291,7 +291,7 @@ pub(super) fn fuzz_runner(seed: u64) -> NativeRunner {
         link.scan_lanes = ScanLanes::Poly;
         link.scan_axis = ScanAxis::Columns;
         link.scan_sections = 1;
-        link.x.pitch_enabled = false;
+        link.x.pitch_steps = 0;
     }
     // The Looper's presses and channel 5's keys play the Drum live, away from its rows.
     runner.layers[LOOPER].link.live_slot = 3;

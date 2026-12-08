@@ -11,7 +11,7 @@ use super::canonical::{
 use super::Value;
 use crate::native_menu::{
     FILTER_ENV_AMOUNT_PCT, FILTER_KEY_TRACKING_PCT, FILTER_RESONANCE, MIDI_DRUM_CHANNELS,
-    MIDI_DRUM_DURATION_MS, MIDI_DRUM_NOTES, MIDI_DRUM_VELOCITIES, NOTE_GATE_MS,
+    MIDI_DRUM_GATE_MS, MIDI_DRUM_NOTES, MIDI_DRUM_VELOCITIES, NOTE_GATE_MS,
 };
 use crate::timing_units::NOTE_UNIT_OPTIONS;
 use platform_core::{NoteBehavior, INSTRUMENT_COUNT, PAN_POSITION_COUNT, SAMPLE_SLOT_COUNT};
@@ -282,9 +282,9 @@ fn validate_midi_drum(instrument: &Map<String, Value>, path: &str) -> Result<(),
     };
     let path = format!("{path}.midiDrum");
     bool_field(drum, "enabled", &path)?;
-    if drum.get("durationMs").and_then(Value::as_u64) != Some(0) {
-        let (min, max) = MIDI_DRUM_DURATION_MS;
-        unsigned_field(drum, "durationMs", &path, min.into(), max.into())?;
+    if drum.get("gateMs").and_then(Value::as_u64) != Some(0) {
+        let (min, max) = MIDI_DRUM_GATE_MS;
+        unsigned_field(drum, "gateMs", &path, min.into(), max.into())?;
     }
     for (key, (min, max)) in [
         ("channel", MIDI_DRUM_CHANNELS),

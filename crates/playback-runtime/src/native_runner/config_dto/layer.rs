@@ -142,6 +142,14 @@ pub struct PitchDto {
     pub(in crate::native_runner) velocity_levels: Option<super::instrument::VelocityLevelsDto>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) note_stamps: Option<Vec<Option<NoteStampDto>>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) x_steps: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) y_steps: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) x_restart_each_section: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) y_restart_each_section: Option<bool>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
@@ -156,24 +164,11 @@ pub struct NoteStampDto {
 #[serde(rename_all = "camelCase")]
 pub struct AxisDto {
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(in crate::native_runner) pitch: Option<PitchAxisDto>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) velocity: Option<ValueLaneDto>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) filter_cutoff: Option<ValueLaneDto>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) filter_resonance: Option<ValueLaneDto>,
-}
-
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct PitchAxisDto {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(in crate::native_runner) enabled: Option<bool>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(in crate::native_runner) steps: Option<i32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(in crate::native_runner) restart_each_section: Option<bool>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]

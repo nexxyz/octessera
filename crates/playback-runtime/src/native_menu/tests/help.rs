@@ -258,9 +258,9 @@ pub(crate) fn affected_behavior_help_targets_keep_one_accurate_row() {
             &["crystal growth", "dla"],
         ),
         (
-            "Menu > Build > L*: * > Seed",
+            "Menu > Build > L*: * > Pattern",
             "*",
-            "key:layers.*.build.behaviorConfig.seed",
+            "key:layers.*.build.behaviorConfig.pattern",
             "number",
             &["stars", "pattern"],
         ),

@@ -80,7 +80,6 @@ pub(crate) struct NativeLinkEvent {
 /// How a tile's column (X) or row (Y) shapes its pitch, velocity and filter.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct NativeLinkAxis {
-    pub(crate) pitch_enabled: bool,
     pub(crate) pitch_steps: i32,
     pub(crate) pitch_restart_each_section: bool,
     pub(crate) velocity: NativeValueLane,
@@ -198,18 +197,8 @@ impl NativeLinkEvent {
 }
 
 impl NativeLinkAxis {
-    /// The scale steps from one tile to the next along this axis: none while Pitch Steps is off.
-    pub(super) fn pitch_step(&self) -> i32 {
-        if self.pitch_enabled {
-            self.pitch_steps
-        } else {
-            0
-        }
-    }
-
     fn with_pitch_steps(pitch_steps: i32) -> Self {
         Self {
-            pitch_enabled: true,
             pitch_steps,
             pitch_restart_each_section: false,
             velocity: NativeValueLane::velocity_default(),

@@ -140,7 +140,6 @@ pub(crate) fn representative_help_menus() -> Vec<NativeMenuModel> {
     scanning_link.x.velocity.enabled = true;
     scanning_link.x.filter_cutoff.enabled = true;
     scanning_link.x.filter_resonance.enabled = true;
-    scanning_link.y.pitch_enabled = true;
     scanning_link.y.velocity.enabled = true;
     scanning_link.y.filter_cutoff.enabled = true;
     scanning_link.y.filter_resonance.enabled = true;

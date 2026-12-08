@@ -55,7 +55,9 @@ The pattern behaviors (`weave` and everything under Rhythm and Musical) are
 scan patterns: they redraw the grid once per Cycle, a page at a time, and each
 page carries on where the last one stopped. Let a Link scan play them column by
 column. On a plain Activate link they fire one burst per page, which is a
-fine trick, just not a rhythm.
+fine trick, just not a rhythm. Each one's **Pattern** row picks which variation
+you get, and the same number always brings the same one back (`twinkle` has a
+Pattern row for its stars too).
 
 | Behavior | Category | What it's good for |
 |---|---|---|

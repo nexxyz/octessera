@@ -1,0 +1,6497 @@
+{
+  "kind": "octessera.patch",
+  "mappingConfig": {
+    "activate": {
+      "action": "note_on",
+      "channel": 0,
+      "velocity": 96
+    },
+    "baseMidiNote": 24,
+    "columnStepDegrees": 1,
+    "deactivate": {
+      "action": "note_off",
+      "channel": 0,
+      "velocity": 68
+    },
+    "maxMidiNote": 84,
+    "rangeMode": "wrap",
+    "rowStepDegrees": 3,
+    "scale": [
+      0,
+      3,
+      5,
+      7,
+      10
+    ],
+    "stable": {
+      "action": "none",
+      "channel": 0,
+      "velocity": 88
+    },
+    "startingMidiNote": 24
+  },
+  "runtimeConfig": {
+    "activeBehavior": "looper",
+    "activeLayerIndex": 2,
+    "auxBindings": {
+      "aux1": {
+        "pressAction": null,
+        "turnKey": "layers.1.link.y.pitch.steps"
+      },
+      "aux2": {
+        "pressAction": null,
+        "turnKey": "mixer.buses.2.slot1.params.mixPct"
+      },
+      "aux3": {
+        "pressAction": {
+          "actionType": "reseedStars",
+          "kind": "behavior_action",
+          "layer": 4
+        },
+        "turnKey": "layers.4.build.behaviorConfig.density"
+      }
+    },
+    "faders": {
+      "actionCols": 1,
+      "sliders": [
+        {
+          "shiftTarget": null,
+          "target": {
+            "invert": false,
+            "key": "layers.1.link.y.pitch.steps",
+            "kind": "number",
+            "label": "Steps",
+            "max": 16,
+            "min": -16,
+            "step": 1
+          }
+        },
+        {
+          "shiftTarget": null,
+          "target": {
+            "invert": false,
+            "key": "instruments.2.pluck.decayMs",
+            "kind": "number",
+            "label": "Decay",
+            "max": 5000,
+            "min": 100,
+            "step": 5,
+            "userMax": 5000,
+            "userMin": 100
+          }
+        },
+        {
+          "shiftTarget": null,
+          "target": {
+            "invert": false,
+            "key": "instruments.3.fm.index",
+            "kind": "number",
+            "label": "FM Index",
+            "max": 100,
+            "min": 0,
+            "step": 1,
+            "userMax": 78,
+            "userMin": 8
+          }
+        },
+        {
+          "shiftTarget": null,
+          "target": {
+            "invert": false,
+            "key": "mixer.buses.0.slot2.params.mixPct",
+            "kind": "number",
+            "label": "Mix %",
+            "max": 100,
+            "min": 0,
+            "step": 1,
+            "userMax": 70,
+            "userMin": 0
+          }
+        },
+        {
+          "shiftTarget": null,
+          "target": {
+            "invert": false,
+            "key": "mixer.buses.1.slot1.params.mixPct",
+            "kind": "number",
+            "label": "Mix %",
+            "max": 100,
+            "min": 0,
+            "step": 1,
+            "userMax": 75,
+            "userMin": 5
+          }
+        },
+        {
+          "shiftTarget": null,
+          "target": null
+        },
+        {
+          "shiftTarget": null,
+          "target": null
+        },
+        {
+          "shiftTarget": null,
+          "target": null
+        }
+      ],
+      "tiles": [
+        {
+          "action": {
+            "actionType": "reseedStars",
+            "kind": "behavior_action",
+            "layer": 4
+          },
+          "shiftAction": {
+            "actionType": "clearStars",
+            "kind": "behavior_action",
+            "layer": 4
+          },
+          "target": null,
+          "type": "action",
+          "x": 7,
+          "y": 7
+        },
+        {
+          "action": null,
+          "shiftAction": null,
+          "target": "layers.4.build.behaviorConfig.density",
+          "type": "param",
+          "x": 7,
+          "y": 6
+        },
+        {
+          "action": null,
+          "shiftAction": null,
+          "target": "layers.4.build.behaviorConfig.birthChancePct",
+          "type": "param",
+          "x": 7,
+          "y": 5
+        },
+        {
+          "action": null,
+          "shiftAction": null,
+          "target": "layers.4.build.behaviorConfig.starLife",
+          "type": "param",
+          "x": 7,
+          "y": 4
+        },
+        {
+          "action": null,
+          "shiftAction": null,
+          "target": "layers.4.build.behaviorConfig.fadeChancePct",
+          "type": "param",
+          "x": 7,
+          "y": 3
+        },
+        {
+          "action": null,
+          "shiftAction": null,
+          "target": "layers.4.algorithmStep",
+          "type": "param",
+          "x": 7,
+          "y": 2
+        },
+        {
+          "action": null,
+          "shiftAction": null,
+          "target": "layers.3.link.x.pitch.steps",
+          "type": "param",
+          "x": 7,
+          "y": 0
+        }
+      ]
+    },
+    "instruments": [
+      {
+        "autoName": true,
+        "drum": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 0,
+            "releaseMs": 30,
+            "sustainPct": 100
+          },
+          "assignments": [],
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "followPitch": false,
+          "followTranspose": false,
+          "velocityLevels": {
+            "high": 120,
+            "low": 45,
+            "medium": 85
+          },
+          "voices": [
+            {
+              "attackMs": 0,
+              "decayMs": 420,
+              "levelPct": 100,
+              "noiseMixPct": 12,
+              "sound": "kick",
+              "sweepMs": 55,
+              "sweepSemis": 24,
+              "tonePct": 35,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 220,
+              "levelPct": 100,
+              "noiseMixPct": 80,
+              "sound": "snare",
+              "sweepMs": 25,
+              "sweepSemis": 3,
+              "tonePct": 70,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 85,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "closed_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 90,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 650,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "open_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 85,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 500,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "low_tom",
+              "sweepMs": 70,
+              "sweepSemis": 8,
+              "tonePct": 50,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 320,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "high_tom",
+              "sweepMs": 50,
+              "sweepSemis": 6,
+              "tonePct": 60,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 240,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "clap",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 95,
+              "levelPct": 100,
+              "noiseMixPct": 35,
+              "sound": "rim",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            }
+          ]
+        },
+        "fm": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 5,
+            "decayMs": 300,
+            "releaseMs": 350,
+            "sustainPct": 70
+          },
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "index": 50,
+          "indexEnv": {
+            "attackMs": 0,
+            "decayMs": 250,
+            "releaseMs": 120,
+            "sustainPct": 20
+          },
+          "modMixPct": 0,
+          "modShapePct": 0,
+          "ratio": "2",
+          "ratioFineCents": 0,
+          "velocityToIndexPct": 0
+        },
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
+        "midi": {
+          "channel": 1,
+          "enabled": false,
+          "velocity": 100
+        },
+        "midiDrum": {
+          "assignments": [],
+          "channel": 10,
+          "durationMs": 100,
+          "enabled": false,
+          "tileNote": 36,
+          "tileVelocity": 100
+        },
+        "mixer": {
+          "panPos": 16,
+          "route": "fx_bus_3",
+          "volume": 100
+        },
+        "name": "Synth",
+        "noteBehavior": "oneshot",
+        "noteOff": "ignore",
+        "pluck": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 300,
+            "releaseMs": 900,
+            "sustainPct": 100
+          },
+          "bodyAmountPct": 0,
+          "bodyFrequencyHz": 500,
+          "brightnessPct": 65,
+          "decayMs": 1070,
+          "dispersionPct": 0,
+          "filter": {
+            "cutoffHz": 8000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "pickDepthPct": 65,
+          "pickPositionPct": 25
+        },
+        "sample": {
+          "amp": {
+            "gainPct": 100,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 0,
+            "releaseMs": 5,
+            "sustainPct": 100
+          },
+          "assignments": [],
+          "baseVelocity": 100,
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "followPitch": false,
+          "followTranspose": false,
+          "selectedSlot": 0,
+          "slots": [
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            }
+          ],
+          "tuneSemis": 0,
+          "velocityLevels": {
+            "high": 120,
+            "low": 45,
+            "medium": 85
+          },
+          "velocityLevelsEnabled": false
+        },
+        "synth": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "filter": {
+            "cutoffHz": 1192,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 20,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "osc1": {
+            "detuneCents": 0,
+            "levelPct": 80,
+            "octave": 0,
+            "pulseWidthPct": 50,
+            "waveform": "saw"
+          },
+          "osc2": {
+            "detuneCents": 0,
+            "levelPct": 72,
+            "octave": 0,
+            "pulseWidthPct": 50,
+            "waveform": "pulse"
+          }
+        },
+        "tileStamp": {
+          "level": null,
+          "tuneCents": 0,
+          "tuneSemis": 0
+        },
+        "type": "synth"
+      },
+      {
+        "autoName": true,
+        "drum": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 0,
+            "releaseMs": 30,
+            "sustainPct": 100
+          },
+          "assignments": [],
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "followPitch": false,
+          "followTranspose": false,
+          "velocityLevels": {
+            "high": 120,
+            "low": 45,
+            "medium": 85
+          },
+          "voices": [
+            {
+              "attackMs": 0,
+              "decayMs": 420,
+              "levelPct": 100,
+              "noiseMixPct": 12,
+              "sound": "kick",
+              "sweepMs": 55,
+              "sweepSemis": 24,
+              "tonePct": 35,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 220,
+              "levelPct": 100,
+              "noiseMixPct": 80,
+              "sound": "snare",
+              "sweepMs": 25,
+              "sweepSemis": 3,
+              "tonePct": 70,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 85,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "closed_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 90,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 650,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "open_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 85,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 500,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "low_tom",
+              "sweepMs": 70,
+              "sweepSemis": 8,
+              "tonePct": 50,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 320,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "high_tom",
+              "sweepMs": 50,
+              "sweepSemis": 6,
+              "tonePct": 60,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 240,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "clap",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 95,
+              "levelPct": 100,
+              "noiseMixPct": 35,
+              "sound": "rim",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            }
+          ]
+        },
+        "fm": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 5,
+            "decayMs": 300,
+            "releaseMs": 350,
+            "sustainPct": 70
+          },
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "index": 50,
+          "indexEnv": {
+            "attackMs": 0,
+            "decayMs": 250,
+            "releaseMs": 120,
+            "sustainPct": 20
+          },
+          "modMixPct": 0,
+          "modShapePct": 0,
+          "ratio": "2",
+          "ratioFineCents": 0,
+          "velocityToIndexPct": 0
+        },
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
+        "midi": {
+          "channel": 1,
+          "enabled": false,
+          "velocity": 100
+        },
+        "midiDrum": {
+          "assignments": [],
+          "channel": 10,
+          "durationMs": 100,
+          "enabled": false,
+          "tileNote": 36,
+          "tileVelocity": 100
+        },
+        "mixer": {
+          "panPos": 16,
+          "route": "direct",
+          "volume": 100
+        },
+        "name": "Sampler",
+        "noteBehavior": "oneshot",
+        "noteOff": "ignore",
+        "pluck": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 300,
+            "releaseMs": 900,
+            "sustainPct": 100
+          },
+          "bodyAmountPct": 0,
+          "bodyFrequencyHz": 500,
+          "brightnessPct": 65,
+          "decayMs": 1070,
+          "dispersionPct": 0,
+          "filter": {
+            "cutoffHz": 8000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "pickDepthPct": 65,
+          "pickPositionPct": 25
+        },
+        "sample": {
+          "amp": {
+            "gainPct": 286,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 0,
+            "releaseMs": 5,
+            "sustainPct": 100
+          },
+          "assignments": [
+            {
+              "level": null,
+              "sampleSlot": 1,
+              "x": 0,
+              "y": 1
+            },
+            {
+              "level": null,
+              "sampleSlot": 1,
+              "x": 1,
+              "y": 1
+            },
+            {
+              "level": null,
+              "sampleSlot": 1,
+              "x": 2,
+              "y": 1
+            },
+            {
+              "level": null,
+              "sampleSlot": 1,
+              "x": 3,
+              "y": 1
+            },
+            {
+              "level": null,
+              "sampleSlot": 1,
+              "x": 4,
+              "y": 1
+            },
+            {
+              "level": null,
+              "sampleSlot": 1,
+              "x": 5,
+              "y": 1
+            },
+            {
+              "level": null,
+              "sampleSlot": 1,
+              "x": 6,
+              "y": 1
+            },
+            {
+              "level": null,
+              "sampleSlot": 1,
+              "x": 7,
+              "y": 1
+            },
+            {
+              "level": null,
+              "sampleSlot": 0,
+              "x": 0,
+              "y": 0
+            },
+            {
+              "level": null,
+              "sampleSlot": 0,
+              "x": 1,
+              "y": 0
+            },
+            {
+              "level": null,
+              "sampleSlot": 0,
+              "x": 2,
+              "y": 0
+            },
+            {
+              "level": null,
+              "sampleSlot": 0,
+              "x": 3,
+              "y": 0
+            },
+            {
+              "level": null,
+              "sampleSlot": 0,
+              "x": 4,
+              "y": 0
+            },
+            {
+              "level": null,
+              "sampleSlot": 0,
+              "x": 5,
+              "y": 0
+            },
+            {
+              "level": null,
+              "sampleSlot": 0,
+              "x": 6,
+              "y": 0
+            },
+            {
+              "level": null,
+              "sampleSlot": 0,
+              "x": 7,
+              "y": 0
+            },
+            {
+              "level": null,
+              "sampleSlot": 2,
+              "x": 0,
+              "y": 2
+            },
+            {
+              "level": null,
+              "sampleSlot": 2,
+              "x": 1,
+              "y": 2
+            },
+            {
+              "level": null,
+              "sampleSlot": 2,
+              "x": 2,
+              "y": 2
+            },
+            {
+              "level": null,
+              "sampleSlot": 2,
+              "x": 3,
+              "y": 2
+            },
+            {
+              "level": null,
+              "sampleSlot": 2,
+              "x": 4,
+              "y": 2
+            },
+            {
+              "level": null,
+              "sampleSlot": 2,
+              "x": 5,
+              "y": 2
+            },
+            {
+              "level": null,
+              "sampleSlot": 2,
+              "x": 6,
+              "y": 2
+            },
+            {
+              "level": null,
+              "sampleSlot": 2,
+              "x": 7,
+              "y": 2
+            }
+          ],
+          "baseVelocity": 100,
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "followPitch": false,
+          "followTranspose": false,
+          "selectedSlot": 2,
+          "slots": [
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": "samples/Drum/kick/Kick2.wav",
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": "samples/Drum/clap/448221__toxicfilmzsrsounds__hip-hop-clap.wav",
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": "samples/Drum/hihat open/165027__rodrigo-the-mad__mini-open-hihat.wav",
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            }
+          ],
+          "tuneSemis": 0,
+          "velocityLevels": {
+            "high": 120,
+            "low": 45,
+            "medium": 85
+          },
+          "velocityLevelsEnabled": false
+        },
+        "synth": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "filter": {
+            "cutoffHz": 8000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 20,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "osc1": {
+            "detuneCents": 0,
+            "levelPct": 80,
+            "octave": 0,
+            "pulseWidthPct": 50,
+            "waveform": "saw"
+          },
+          "osc2": {
+            "detuneCents": 0,
+            "levelPct": 72,
+            "octave": 0,
+            "pulseWidthPct": 50,
+            "waveform": "square"
+          }
+        },
+        "tileStamp": {
+          "level": null,
+          "tuneCents": 0,
+          "tuneSemis": 0
+        },
+        "type": "sampler"
+      },
+      {
+        "autoName": true,
+        "drum": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 0,
+            "releaseMs": 30,
+            "sustainPct": 100
+          },
+          "assignments": [],
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "followPitch": false,
+          "followTranspose": false,
+          "velocityLevels": {
+            "high": 120,
+            "low": 45,
+            "medium": 85
+          },
+          "voices": [
+            {
+              "attackMs": 0,
+              "decayMs": 420,
+              "levelPct": 100,
+              "noiseMixPct": 12,
+              "sound": "kick",
+              "sweepMs": 55,
+              "sweepSemis": 24,
+              "tonePct": 35,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 220,
+              "levelPct": 100,
+              "noiseMixPct": 80,
+              "sound": "snare",
+              "sweepMs": 25,
+              "sweepSemis": 3,
+              "tonePct": 70,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 85,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "closed_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 90,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 650,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "open_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 85,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 500,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "low_tom",
+              "sweepMs": 70,
+              "sweepSemis": 8,
+              "tonePct": 50,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 320,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "high_tom",
+              "sweepMs": 50,
+              "sweepSemis": 6,
+              "tonePct": 60,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 240,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "clap",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 95,
+              "levelPct": 100,
+              "noiseMixPct": 35,
+              "sound": "rim",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            }
+          ]
+        },
+        "fm": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 5,
+            "decayMs": 300,
+            "releaseMs": 350,
+            "sustainPct": 70
+          },
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "index": 50,
+          "indexEnv": {
+            "attackMs": 0,
+            "decayMs": 250,
+            "releaseMs": 120,
+            "sustainPct": 20
+          },
+          "modMixPct": 0,
+          "modShapePct": 0,
+          "ratio": "2",
+          "ratioFineCents": 0,
+          "velocityToIndexPct": 0
+        },
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
+        "midi": {
+          "channel": 1,
+          "enabled": false,
+          "velocity": 100
+        },
+        "midiDrum": {
+          "assignments": [],
+          "channel": 10,
+          "durationMs": 100,
+          "enabled": false,
+          "tileNote": 36,
+          "tileVelocity": 100
+        },
+        "mixer": {
+          "panPos": 16,
+          "route": "fx_bus_1",
+          "volume": 100
+        },
+        "name": "Plucked",
+        "noteBehavior": "hold",
+        "noteOff": "ignore",
+        "pluck": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 0,
+            "releaseMs": 900,
+            "sustainPct": 100
+          },
+          "bodyAmountPct": 81,
+          "bodyFrequencyHz": 884,
+          "brightnessPct": 81,
+          "decayMs": 1250,
+          "dispersionPct": 37,
+          "filter": {
+            "cutoffHz": 16000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "pickDepthPct": 78,
+          "pickPositionPct": 41
+        },
+        "sample": {
+          "amp": {
+            "gainPct": 100,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 0,
+            "releaseMs": 5,
+            "sustainPct": 100
+          },
+          "assignments": [],
+          "baseVelocity": 100,
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "followPitch": false,
+          "followTranspose": false,
+          "selectedSlot": 0,
+          "slots": [
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            }
+          ],
+          "tuneSemis": 0,
+          "velocityLevels": {
+            "high": 120,
+            "low": 45,
+            "medium": 85
+          },
+          "velocityLevelsEnabled": false
+        },
+        "synth": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 25,
+            "sustainPct": 70
+          },
+          "filter": {
+            "cutoffHz": 3299,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 57,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "osc1": {
+            "detuneCents": 0,
+            "levelPct": 80,
+            "octave": 0,
+            "pulseWidthPct": 50,
+            "waveform": "triangle"
+          },
+          "osc2": {
+            "detuneCents": 0,
+            "levelPct": 72,
+            "octave": 0,
+            "pulseWidthPct": 50,
+            "waveform": "saw"
+          }
+        },
+        "tileStamp": {
+          "level": null,
+          "tuneCents": 0,
+          "tuneSemis": 0
+        },
+        "type": "pluck"
+      },
+      {
+        "autoName": true,
+        "drum": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 0,
+            "releaseMs": 30,
+            "sustainPct": 100
+          },
+          "assignments": [],
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "followPitch": false,
+          "followTranspose": false,
+          "velocityLevels": {
+            "high": 120,
+            "low": 45,
+            "medium": 85
+          },
+          "voices": [
+            {
+              "attackMs": 0,
+              "decayMs": 420,
+              "levelPct": 100,
+              "noiseMixPct": 12,
+              "sound": "kick",
+              "sweepMs": 55,
+              "sweepSemis": 24,
+              "tonePct": 35,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 220,
+              "levelPct": 100,
+              "noiseMixPct": 80,
+              "sound": "snare",
+              "sweepMs": 25,
+              "sweepSemis": 3,
+              "tonePct": 70,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 85,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "closed_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 90,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 650,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "open_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 85,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 500,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "low_tom",
+              "sweepMs": 70,
+              "sweepSemis": 8,
+              "tonePct": 50,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 320,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "high_tom",
+              "sweepMs": 50,
+              "sweepSemis": 6,
+              "tonePct": 60,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 240,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "clap",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 95,
+              "levelPct": 100,
+              "noiseMixPct": 35,
+              "sound": "rim",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            }
+          ]
+        },
+        "fm": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 5,
+            "decayMs": 300,
+            "releaseMs": 350,
+            "sustainPct": 70
+          },
+          "filter": {
+            "cutoffHz": 8000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 20,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "index": 38,
+          "indexEnv": {
+            "attackMs": 170,
+            "decayMs": 230,
+            "releaseMs": 85,
+            "sustainPct": 54
+          },
+          "modMixPct": 0,
+          "modShapePct": 0,
+          "ratio": "2",
+          "ratioFineCents": 0,
+          "velocityToIndexPct": 0
+        },
+        "gateMode": "ms",
+        "gateMs": 130,
+        "gateNote": "1/16",
+        "midi": {
+          "channel": 1,
+          "enabled": false,
+          "velocity": 100
+        },
+        "midiDrum": {
+          "assignments": [],
+          "channel": 10,
+          "durationMs": 100,
+          "enabled": false,
+          "tileNote": 36,
+          "tileVelocity": 100
+        },
+        "mixer": {
+          "panPos": 16,
+          "route": "fx_bus_2",
+          "volume": 100
+        },
+        "name": "FM",
+        "noteBehavior": "oneshot",
+        "noteOff": "cut",
+        "pluck": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 300,
+            "releaseMs": 900,
+            "sustainPct": 100
+          },
+          "bodyAmountPct": 0,
+          "bodyFrequencyHz": 500,
+          "brightnessPct": 65,
+          "decayMs": 1070,
+          "dispersionPct": 0,
+          "filter": {
+            "cutoffHz": 8000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "pickDepthPct": 65,
+          "pickPositionPct": 25
+        },
+        "sample": {
+          "amp": {
+            "gainPct": 100,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 0,
+            "releaseMs": 5,
+            "sustainPct": 100
+          },
+          "assignments": [],
+          "baseVelocity": 100,
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "followPitch": false,
+          "followTranspose": false,
+          "selectedSlot": 0,
+          "slots": [
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            }
+          ],
+          "tuneSemis": 0,
+          "velocityLevels": {
+            "high": 120,
+            "low": 45,
+            "medium": 85
+          },
+          "velocityLevelsEnabled": false
+        },
+        "synth": {
+          "amp": {
+            "gainPct": 88,
+            "velocitySensitivityPct": 72
+          },
+          "ampEnv": {
+            "attackMs": 5,
+            "decayMs": 160,
+            "releaseMs": 120,
+            "sustainPct": 56
+          },
+          "filter": {
+            "cutoffHz": 873,
+            "envAmountPct": 6,
+            "keyTrackingPct": 24,
+            "resonance": 30,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 7,
+            "decayMs": 170,
+            "releaseMs": 150,
+            "sustainPct": 70
+          },
+          "osc1": {
+            "detuneCents": 0,
+            "levelPct": 84,
+            "octave": 0,
+            "pulseWidthPct": 50,
+            "waveform": "square"
+          },
+          "osc2": {
+            "detuneCents": -4,
+            "levelPct": 68,
+            "octave": -1,
+            "pulseWidthPct": 50,
+            "waveform": "triangle"
+          }
+        },
+        "tileStamp": {
+          "level": null,
+          "tuneCents": 0,
+          "tuneSemis": 0
+        },
+        "type": "fm"
+      },
+      {
+        "autoName": true,
+        "drum": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 0,
+            "releaseMs": 30,
+            "sustainPct": 100
+          },
+          "assignments": [],
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "followPitch": false,
+          "followTranspose": false,
+          "velocityLevels": {
+            "high": 120,
+            "low": 45,
+            "medium": 85
+          },
+          "voices": [
+            {
+              "attackMs": 0,
+              "decayMs": 420,
+              "levelPct": 100,
+              "noiseMixPct": 12,
+              "sound": "kick",
+              "sweepMs": 55,
+              "sweepSemis": 24,
+              "tonePct": 35,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 220,
+              "levelPct": 100,
+              "noiseMixPct": 80,
+              "sound": "snare",
+              "sweepMs": 25,
+              "sweepSemis": 3,
+              "tonePct": 70,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 85,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "closed_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 90,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 650,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "open_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 85,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 500,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "low_tom",
+              "sweepMs": 70,
+              "sweepSemis": 8,
+              "tonePct": 50,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 320,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "high_tom",
+              "sweepMs": 50,
+              "sweepSemis": 6,
+              "tonePct": 60,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 240,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "clap",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 95,
+              "levelPct": 100,
+              "noiseMixPct": 35,
+              "sound": "rim",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            }
+          ]
+        },
+        "fm": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 1300,
+            "releaseMs": 800,
+            "sustainPct": 0
+          },
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "index": 30,
+          "indexEnv": {
+            "attackMs": 0,
+            "decayMs": 900,
+            "releaseMs": 500,
+            "sustainPct": 0
+          },
+          "modMixPct": 0,
+          "modShapePct": 0,
+          "ratio": "5",
+          "ratioFineCents": 4,
+          "velocityToIndexPct": 0
+        },
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
+        "midi": {
+          "channel": 1,
+          "enabled": false,
+          "velocity": 100
+        },
+        "midiDrum": {
+          "assignments": [],
+          "channel": 10,
+          "durationMs": 100,
+          "enabled": false,
+          "tileNote": 36,
+          "tileVelocity": 100
+        },
+        "mixer": {
+          "panPos": 16,
+          "route": "fx_bus_1",
+          "volume": 45
+        },
+        "name": "FM",
+        "noteBehavior": "oneshot",
+        "noteOff": "ignore",
+        "pluck": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 300,
+            "releaseMs": 900,
+            "sustainPct": 100
+          },
+          "bodyAmountPct": 0,
+          "bodyFrequencyHz": 500,
+          "brightnessPct": 65,
+          "decayMs": 1070,
+          "dispersionPct": 0,
+          "filter": {
+            "cutoffHz": 8000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "pickDepthPct": 65,
+          "pickPositionPct": 25
+        },
+        "sample": {
+          "amp": {
+            "gainPct": 100,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 0,
+            "releaseMs": 5,
+            "sustainPct": 100
+          },
+          "assignments": [],
+          "baseVelocity": 100,
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "followPitch": false,
+          "followTranspose": false,
+          "selectedSlot": 0,
+          "slots": [
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            }
+          ],
+          "tuneSemis": 0,
+          "velocityLevels": {
+            "high": 120,
+            "low": 45,
+            "medium": 85
+          },
+          "velocityLevelsEnabled": false
+        },
+        "synth": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "filter": {
+            "cutoffHz": 8000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 20,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "osc1": {
+            "detuneCents": 0,
+            "levelPct": 80,
+            "octave": 0,
+            "pulseWidthPct": 50,
+            "waveform": "saw"
+          },
+          "osc2": {
+            "detuneCents": 0,
+            "levelPct": 72,
+            "octave": 0,
+            "pulseWidthPct": 50,
+            "waveform": "square"
+          }
+        },
+        "tileStamp": {
+          "level": null,
+          "tuneCents": 0,
+          "tuneSemis": 0
+        },
+        "type": "fm"
+      },
+      {
+        "autoName": true,
+        "drum": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 0,
+            "releaseMs": 30,
+            "sustainPct": 100
+          },
+          "assignments": [
+            {
+              "voice": 4,
+              "x": 0,
+              "y": 0
+            },
+            {
+              "level": "high",
+              "voice": 7,
+              "x": 1,
+              "y": 0
+            },
+            {
+              "level": "medium",
+              "voice": 2,
+              "x": 2,
+              "y": 0
+            },
+            {
+              "voice": 5,
+              "x": 3,
+              "y": 0
+            },
+            {
+              "level": "high",
+              "voice": 1,
+              "x": 4,
+              "y": 0
+            },
+            {
+              "level": "medium",
+              "voice": 2,
+              "x": 5,
+              "y": 0
+            },
+            {
+              "voice": 7,
+              "x": 6,
+              "y": 0
+            },
+            {
+              "level": "high",
+              "voice": 5,
+              "x": 7,
+              "y": 0
+            }
+          ],
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "followPitch": false,
+          "followTranspose": false,
+          "velocityLevels": {
+            "high": 120,
+            "low": 45,
+            "medium": 85
+          },
+          "voices": [
+            {
+              "attackMs": 0,
+              "decayMs": 420,
+              "levelPct": 100,
+              "noiseMixPct": 12,
+              "sound": "kick",
+              "sweepMs": 55,
+              "sweepSemis": 24,
+              "tonePct": 35,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 220,
+              "levelPct": 100,
+              "noiseMixPct": 80,
+              "sound": "snare",
+              "sweepMs": 25,
+              "sweepSemis": 3,
+              "tonePct": 70,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 85,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "closed_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 90,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 650,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "open_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 85,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 500,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "low_tom",
+              "sweepMs": 70,
+              "sweepSemis": 8,
+              "tonePct": 50,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 320,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "high_tom",
+              "sweepMs": 50,
+              "sweepSemis": 6,
+              "tonePct": 60,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 240,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "clap",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 95,
+              "levelPct": 100,
+              "noiseMixPct": 35,
+              "sound": "rim",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            }
+          ]
+        },
+        "fm": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 5,
+            "decayMs": 300,
+            "releaseMs": 350,
+            "sustainPct": 70
+          },
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "index": 50,
+          "indexEnv": {
+            "attackMs": 0,
+            "decayMs": 250,
+            "releaseMs": 120,
+            "sustainPct": 20
+          },
+          "modMixPct": 0,
+          "modShapePct": 0,
+          "ratio": "2",
+          "ratioFineCents": 0,
+          "velocityToIndexPct": 0
+        },
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
+        "midi": {
+          "channel": 1,
+          "enabled": false,
+          "velocity": 100
+        },
+        "midiDrum": {
+          "assignments": [],
+          "channel": 10,
+          "durationMs": 100,
+          "enabled": false,
+          "tileNote": 36,
+          "tileVelocity": 100
+        },
+        "mixer": {
+          "panPos": 19,
+          "route": "direct",
+          "volume": 100
+        },
+        "name": "Drum",
+        "noteBehavior": "oneshot",
+        "noteOff": "ignore",
+        "pluck": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 300,
+            "releaseMs": 900,
+            "sustainPct": 100
+          },
+          "bodyAmountPct": 0,
+          "bodyFrequencyHz": 500,
+          "brightnessPct": 65,
+          "decayMs": 1070,
+          "dispersionPct": 0,
+          "filter": {
+            "cutoffHz": 8000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "pickDepthPct": 65,
+          "pickPositionPct": 25
+        },
+        "sample": {
+          "amp": {
+            "gainPct": 100,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 0,
+            "releaseMs": 5,
+            "sustainPct": 100
+          },
+          "assignments": [],
+          "baseVelocity": 100,
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "followPitch": false,
+          "followTranspose": false,
+          "selectedSlot": 0,
+          "slots": [
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            }
+          ],
+          "tuneSemis": 0,
+          "velocityLevels": {
+            "high": 120,
+            "low": 45,
+            "medium": 85
+          },
+          "velocityLevelsEnabled": false
+        },
+        "synth": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "filter": {
+            "cutoffHz": 8000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 20,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "osc1": {
+            "detuneCents": 0,
+            "levelPct": 80,
+            "octave": 0,
+            "pulseWidthPct": 50,
+            "waveform": "saw"
+          },
+          "osc2": {
+            "detuneCents": 0,
+            "levelPct": 72,
+            "octave": 0,
+            "pulseWidthPct": 50,
+            "waveform": "square"
+          }
+        },
+        "tileStamp": {
+          "level": null,
+          "tuneCents": 0,
+          "tuneSemis": 0
+        },
+        "type": "drum"
+      },
+      {
+        "autoName": true,
+        "drum": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 0,
+            "releaseMs": 30,
+            "sustainPct": 100
+          },
+          "assignments": [],
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "followPitch": false,
+          "followTranspose": false,
+          "velocityLevels": {
+            "high": 120,
+            "low": 45,
+            "medium": 85
+          },
+          "voices": [
+            {
+              "attackMs": 0,
+              "decayMs": 420,
+              "levelPct": 100,
+              "noiseMixPct": 12,
+              "sound": "kick",
+              "sweepMs": 55,
+              "sweepSemis": 24,
+              "tonePct": 35,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 220,
+              "levelPct": 100,
+              "noiseMixPct": 80,
+              "sound": "snare",
+              "sweepMs": 25,
+              "sweepSemis": 3,
+              "tonePct": 70,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 85,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "closed_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 90,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 650,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "open_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 85,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 500,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "low_tom",
+              "sweepMs": 70,
+              "sweepSemis": 8,
+              "tonePct": 50,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 320,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "high_tom",
+              "sweepMs": 50,
+              "sweepSemis": 6,
+              "tonePct": 60,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 240,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "clap",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 95,
+              "levelPct": 100,
+              "noiseMixPct": 35,
+              "sound": "rim",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            }
+          ]
+        },
+        "fm": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 5,
+            "decayMs": 300,
+            "releaseMs": 350,
+            "sustainPct": 70
+          },
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "index": 50,
+          "indexEnv": {
+            "attackMs": 0,
+            "decayMs": 250,
+            "releaseMs": 120,
+            "sustainPct": 20
+          },
+          "modMixPct": 0,
+          "modShapePct": 0,
+          "ratio": "2",
+          "ratioFineCents": 0,
+          "velocityToIndexPct": 0
+        },
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
+        "midi": {
+          "channel": 1,
+          "enabled": false,
+          "velocity": 100
+        },
+        "midiDrum": {
+          "assignments": [],
+          "channel": 10,
+          "durationMs": 100,
+          "enabled": false,
+          "tileNote": 36,
+          "tileVelocity": 100
+        },
+        "mixer": {
+          "panPos": 16,
+          "route": "direct",
+          "volume": 100
+        },
+        "name": "None",
+        "noteBehavior": "oneshot",
+        "noteOff": "ignore",
+        "pluck": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 300,
+            "releaseMs": 900,
+            "sustainPct": 100
+          },
+          "bodyAmountPct": 0,
+          "bodyFrequencyHz": 500,
+          "brightnessPct": 65,
+          "decayMs": 1070,
+          "dispersionPct": 0,
+          "filter": {
+            "cutoffHz": 8000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "pickDepthPct": 65,
+          "pickPositionPct": 25
+        },
+        "sample": {
+          "amp": {
+            "gainPct": 100,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 0,
+            "releaseMs": 5,
+            "sustainPct": 100
+          },
+          "assignments": [],
+          "baseVelocity": 100,
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "followPitch": false,
+          "followTranspose": false,
+          "selectedSlot": 0,
+          "slots": [
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            }
+          ],
+          "tuneSemis": 0,
+          "velocityLevels": {
+            "high": 120,
+            "low": 45,
+            "medium": 85
+          },
+          "velocityLevelsEnabled": false
+        },
+        "synth": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "filter": {
+            "cutoffHz": 8000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 20,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "osc1": {
+            "detuneCents": 0,
+            "levelPct": 80,
+            "octave": 0,
+            "pulseWidthPct": 50,
+            "waveform": "saw"
+          },
+          "osc2": {
+            "detuneCents": 0,
+            "levelPct": 72,
+            "octave": 0,
+            "pulseWidthPct": 50,
+            "waveform": "square"
+          }
+        },
+        "tileStamp": {
+          "level": null,
+          "tuneCents": 0,
+          "tuneSemis": 0
+        },
+        "type": "none"
+      },
+      {
+        "autoName": true,
+        "drum": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 0,
+            "releaseMs": 30,
+            "sustainPct": 100
+          },
+          "assignments": [],
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "followPitch": false,
+          "followTranspose": false,
+          "velocityLevels": {
+            "high": 120,
+            "low": 45,
+            "medium": 85
+          },
+          "voices": [
+            {
+              "attackMs": 0,
+              "decayMs": 420,
+              "levelPct": 100,
+              "noiseMixPct": 12,
+              "sound": "kick",
+              "sweepMs": 55,
+              "sweepSemis": 24,
+              "tonePct": 35,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 220,
+              "levelPct": 100,
+              "noiseMixPct": 80,
+              "sound": "snare",
+              "sweepMs": 25,
+              "sweepSemis": 3,
+              "tonePct": 70,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 85,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "closed_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 90,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 650,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "open_hat",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 85,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 500,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "low_tom",
+              "sweepMs": 70,
+              "sweepSemis": 8,
+              "tonePct": 50,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 320,
+              "levelPct": 100,
+              "noiseMixPct": 15,
+              "sound": "high_tom",
+              "sweepMs": 50,
+              "sweepSemis": 6,
+              "tonePct": 60,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 240,
+              "levelPct": 100,
+              "noiseMixPct": 95,
+              "sound": "clap",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            },
+            {
+              "attackMs": 0,
+              "decayMs": 95,
+              "levelPct": 100,
+              "noiseMixPct": 35,
+              "sound": "rim",
+              "sweepMs": 0,
+              "sweepSemis": 0,
+              "tonePct": 80,
+              "tuneSemis": 0
+            }
+          ]
+        },
+        "fm": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 5,
+            "decayMs": 300,
+            "releaseMs": 350,
+            "sustainPct": 70
+          },
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "index": 50,
+          "indexEnv": {
+            "attackMs": 0,
+            "decayMs": 250,
+            "releaseMs": 120,
+            "sustainPct": 20
+          },
+          "modMixPct": 0,
+          "modShapePct": 0,
+          "ratio": "2",
+          "ratioFineCents": 0,
+          "velocityToIndexPct": 0
+        },
+        "gateMode": "ms",
+        "gateMs": 150,
+        "gateNote": "1/16",
+        "midi": {
+          "channel": 1,
+          "enabled": false,
+          "velocity": 100
+        },
+        "midiDrum": {
+          "assignments": [],
+          "channel": 10,
+          "durationMs": 100,
+          "enabled": false,
+          "tileNote": 36,
+          "tileVelocity": 100
+        },
+        "mixer": {
+          "panPos": 16,
+          "route": "direct",
+          "volume": 100
+        },
+        "name": "None",
+        "noteBehavior": "oneshot",
+        "noteOff": "ignore",
+        "pluck": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 300,
+            "releaseMs": 900,
+            "sustainPct": 100
+          },
+          "bodyAmountPct": 0,
+          "bodyFrequencyHz": 500,
+          "brightnessPct": 65,
+          "decayMs": 1070,
+          "dispersionPct": 0,
+          "filter": {
+            "cutoffHz": 8000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "pickDepthPct": 65,
+          "pickPositionPct": 25
+        },
+        "sample": {
+          "amp": {
+            "gainPct": 100,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 0,
+            "decayMs": 0,
+            "releaseMs": 5,
+            "sustainPct": 100
+          },
+          "assignments": [],
+          "baseVelocity": 100,
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "followPitch": false,
+          "followTranspose": false,
+          "selectedSlot": 0,
+          "slots": [
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            },
+            {
+              "loop": "off",
+              "loopEndPct": 100,
+              "loopFadeMs": 10,
+              "loopStartPct": 0,
+              "path": null,
+              "startPct": 0
+            }
+          ],
+          "tuneSemis": 0,
+          "velocityLevels": {
+            "high": 120,
+            "low": 45,
+            "medium": 85
+          },
+          "velocityLevelsEnabled": false
+        },
+        "synth": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "filter": {
+            "cutoffHz": 8000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 20,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "osc1": {
+            "detuneCents": 0,
+            "levelPct": 80,
+            "octave": 0,
+            "pulseWidthPct": 50,
+            "waveform": "saw"
+          },
+          "osc2": {
+            "detuneCents": 0,
+            "levelPct": 72,
+            "octave": 0,
+            "pulseWidthPct": 50,
+            "waveform": "square"
+          }
+        },
+        "tileStamp": {
+          "level": null,
+          "tuneCents": 0,
+          "tuneSemis": 0
+        },
+        "type": "none"
+      }
+    ],
+    "layers": [
+      {
+        "autoName": true,
+        "build": {
+          "behaviorConfig": null,
+          "behaviorConfigHistory": {
+            "life": {
+              "gliderSpawnInterval": 0,
+              "randomCellsPerTick": 0,
+              "randomTickInterval": 1,
+              "spawnStep": 0
+            }
+          },
+          "behaviorId": "life",
+          "savedState": {
+            "cells": [
+              false,
+              false,
+              false,
+              true,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              true,
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              true,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              true,
+              false,
+              false,
+              false
+            ],
+            "gliderSpawnInterval": 0,
+            "height": 8,
+            "randomCellsPerTick": 0,
+            "randomTickInterval": 1,
+            "spawnStep": 0,
+            "triggerTypes": [
+              "none",
+              "none",
+              "none",
+              "activate",
+              "activate",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "stable",
+              "deactivate",
+              "deactivate",
+              "stable",
+              "none",
+              "none",
+              "none",
+              "stable",
+              "none",
+              "deactivate",
+              "deactivate",
+              "none",
+              "stable",
+              "none",
+              "activate",
+              "deactivate",
+              "deactivate",
+              "none",
+              "none",
+              "deactivate",
+              "deactivate",
+              "activate",
+              "activate",
+              "deactivate",
+              "deactivate",
+              "none",
+              "none",
+              "deactivate",
+              "deactivate",
+              "activate",
+              "none",
+              "stable",
+              "none",
+              "deactivate",
+              "deactivate",
+              "none",
+              "stable",
+              "none",
+              "none",
+              "none",
+              "stable",
+              "deactivate",
+              "deactivate",
+              "stable",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "activate",
+              "activate",
+              "none",
+              "none",
+              "none"
+            ],
+            "width": 8
+          },
+          "seeded": false,
+          "stepRate": "1/16"
+        },
+        "link": {
+          "arp": {
+            "gatePct": 80,
+            "mode": "none",
+            "octaveSpread": 0,
+            "speed": "1/16",
+            "timing": "synced"
+          },
+          "liveInst": 0,
+          "mapping": {
+            "activate": {
+              "action": "note_on",
+              "delay": "0",
+              "retriggerCount": 0,
+              "slot": 0
+            },
+            "deactivate": {
+              "action": "note_off",
+              "delay": "0",
+              "retriggerCount": 0,
+              "slot": 0
+            },
+            "stable": {
+              "action": "none",
+              "delay": "0",
+              "retriggerCount": 0,
+              "slot": 0
+            }
+          },
+          "notePreview": true,
+          "pitch": {
+            "highestNote": 74,
+            "lowestNote": 36,
+            "outOfRange": "clamp",
+            "root": "D",
+            "scale": "major_pentatonic",
+            "startingNote": 60
+          },
+          "scanAxis": "columns",
+          "scanDirection": "forward",
+          "scanLanes": "poly",
+          "scanMode": "none",
+          "scanSections": 1,
+          "scanUnit": "1/16",
+          "seeded": false,
+          "triggerProbabilityHighPct": 75,
+          "triggerProbabilityLowPct": 25,
+          "triggerProbabilityMap": [
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full"
+          ],
+          "triggerProbabilityMode": "full",
+          "triggerProbabilityNoteOffs": false,
+          "x": {
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "gridOffset": 0,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "gridOffset": 0,
+              "to": 90
+            },
+            "pitch": {
+              "enabled": true,
+              "restartEachSection": false,
+              "steps": 0
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "gridOffset": 0,
+              "to": 127
+            }
+          },
+          "y": {
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "gridOffset": 0,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "gridOffset": 0,
+              "to": 90
+            },
+            "pitch": {
+              "enabled": true,
+              "restartEachSection": false,
+              "steps": 1
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "gridOffset": 0,
+              "to": 127
+            }
+          }
+        },
+        "name": "life",
+        "paramMods": {
+          "x": [
+            null,
+            null
+          ],
+          "y": [
+            null,
+            null
+          ]
+        }
+      },
+      {
+        "autoName": true,
+        "build": {
+          "behaviorConfig": null,
+          "behaviorConfigHistory": {},
+          "behaviorId": "sequencer",
+          "savedState": {
+            "height": 8,
+            "tiles": [
+              true,
+              false,
+              true,
+              false,
+              true,
+              false,
+              true,
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              true,
+              false,
+              true,
+              false,
+              true,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "width": 8
+          },
+          "seeded": false,
+          "stepRate": "1/8"
+        },
+        "link": {
+          "arp": {
+            "gatePct": 80,
+            "mode": "none",
+            "octaveSpread": 0,
+            "speed": "1/16",
+            "timing": "synced"
+          },
+          "liveInst": 1,
+          "mapping": {
+            "activate": {
+              "action": "note_on",
+              "delay": "0",
+              "retriggerCount": 0,
+              "slot": 1
+            },
+            "deactivate": {
+              "action": "none",
+              "delay": "0",
+              "retriggerCount": 0,
+              "slot": 1
+            },
+            "stable": {
+              "action": "note_on",
+              "delay": "0",
+              "retriggerCount": 0,
+              "slot": 1
+            }
+          },
+          "notePreview": false,
+          "pitch": {
+            "highestNote": 74,
+            "lowestNote": 36,
+            "outOfRange": "clamp",
+            "root": "D",
+            "scale": "dorian",
+            "startingNote": 60
+          },
+          "scanAxis": "columns",
+          "scanDirection": "forward",
+          "scanLanes": "poly",
+          "scanMode": "scanning",
+          "scanSections": 1,
+          "scanUnit": "1/8",
+          "seeded": false,
+          "triggerProbabilityHighPct": 75,
+          "triggerProbabilityLowPct": 25,
+          "triggerProbabilityMap": [
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full"
+          ],
+          "triggerProbabilityMode": "full",
+          "triggerProbabilityNoteOffs": false,
+          "x": {
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "gridOffset": 0,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "gridOffset": 0,
+              "to": 90
+            },
+            "pitch": {
+              "enabled": false,
+              "restartEachSection": false,
+              "steps": 3
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "gridOffset": 0,
+              "to": 127
+            }
+          },
+          "y": {
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "gridOffset": 0,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "gridOffset": 0,
+              "to": 90
+            },
+            "pitch": {
+              "enabled": true,
+              "restartEachSection": true,
+              "steps": -2
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "gridOffset": 0,
+              "to": 127
+            }
+          }
+        },
+        "name": "sequencer",
+        "paramMods": {
+          "x": [
+            null,
+            null
+          ],
+          "y": [
+            null,
+            null
+          ]
+        }
+      },
+      {
+        "autoName": true,
+        "build": {
+          "behaviorConfig": {
+            "lengthSteps": 32,
+            "mode": "overdub"
+          },
+          "behaviorConfigHistory": {
+            "looper": {
+              "lengthSteps": 32,
+              "mode": "overdub"
+            }
+          },
+          "behaviorId": "looper",
+          "savedState": {
+            "lengthSteps": 32,
+            "mode": "overdub",
+            "steps": [
+              [],
+              [],
+              [],
+              [],
+              [],
+              [],
+              [],
+              [],
+              [
+                {
+                  "kind": "press",
+                  "tile": 49
+                }
+              ],
+              [
+                {
+                  "kind": "release",
+                  "tile": 49
+                },
+                {
+                  "kind": "press",
+                  "tile": 42
+                },
+                {
+                  "kind": "press",
+                  "tile": 42
+                }
+              ],
+              [],
+              [
+                {
+                  "kind": "press",
+                  "tile": 49
+                },
+                {
+                  "kind": "release",
+                  "tile": 42
+                },
+                {
+                  "kind": "release",
+                  "tile": 42
+                }
+              ],
+              [],
+              [
+                {
+                  "kind": "release",
+                  "tile": 49
+                }
+              ],
+              [],
+              [],
+              [
+                {
+                  "kind": "press",
+                  "tile": 49
+                }
+              ],
+              [
+                {
+                  "kind": "release",
+                  "tile": 49
+                }
+              ],
+              [],
+              [],
+              [],
+              [],
+              [],
+              [],
+              [],
+              [
+                {
+                  "kind": "press",
+                  "tile": 49
+                },
+                {
+                  "kind": "release",
+                  "tile": 49
+                },
+                {
+                  "kind": "press",
+                  "tile": 42
+                }
+              ],
+              [],
+              [
+                {
+                  "kind": "release",
+                  "tile": 42
+                }
+              ],
+              [
+                {
+                  "kind": "press",
+                  "tile": 49
+                }
+              ],
+              [
+                {
+                  "kind": "release",
+                  "tile": 49
+                }
+              ],
+              [],
+              []
+            ]
+          },
+          "seeded": false,
+          "stepRate": "1/16"
+        },
+        "link": {
+          "arp": {
+            "gatePct": 80,
+            "mode": "none",
+            "octaveSpread": 0,
+            "speed": "1/16",
+            "timing": "synced"
+          },
+          "liveInst": 2,
+          "mapping": {
+            "activate": {
+              "action": "note_on",
+              "delay": "0",
+              "retriggerCount": 0,
+              "slot": 2
+            },
+            "deactivate": {
+              "action": "note_off",
+              "delay": "0",
+              "retriggerCount": 0,
+              "slot": 2
+            },
+            "stable": {
+              "action": "none",
+              "delay": "0",
+              "retriggerCount": 0,
+              "slot": 2
+            }
+          },
+          "notePreview": true,
+          "pitch": {
+            "highestNote": 74,
+            "lowestNote": 36,
+            "outOfRange": "clamp",
+            "root": "D",
+            "scale": "major_pentatonic",
+            "startingNote": 60
+          },
+          "scanAxis": "columns",
+          "scanDirection": "forward",
+          "scanLanes": "poly",
+          "scanMode": "none",
+          "scanSections": 1,
+          "scanUnit": "1/16",
+          "seeded": false,
+          "triggerProbabilityHighPct": 75,
+          "triggerProbabilityLowPct": 25,
+          "triggerProbabilityMap": [
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full"
+          ],
+          "triggerProbabilityMode": "full",
+          "triggerProbabilityNoteOffs": false,
+          "x": {
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "gridOffset": 0,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "gridOffset": 0,
+              "to": 90
+            },
+            "pitch": {
+              "enabled": true,
+              "restartEachSection": false,
+              "steps": 0
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "gridOffset": 0,
+              "to": 127
+            }
+          },
+          "y": {
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "gridOffset": 0,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "gridOffset": 0,
+              "to": 90
+            },
+            "pitch": {
+              "enabled": true,
+              "restartEachSection": false,
+              "steps": 1
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "gridOffset": 0,
+              "to": 127
+            }
+          }
+        },
+        "name": "looper",
+        "paramMods": {
+          "x": [
+            {
+              "invert": false,
+              "key": "layers.1.link.y.pitch.steps",
+              "kind": "number",
+              "label": "Steps",
+              "max": 16,
+              "min": -16,
+              "step": 1
+            },
+            null
+          ],
+          "y": [
+            null,
+            null
+          ]
+        }
+      },
+      {
+        "autoName": true,
+        "build": {
+          "behaviorConfig": null,
+          "behaviorConfigHistory": {},
+          "behaviorId": "sequencer",
+          "savedState": {
+            "height": 8,
+            "tiles": [
+              false,
+              true,
+              false,
+              true,
+              false,
+              true,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "width": 8
+          },
+          "seeded": false,
+          "stepRate": "1/1"
+        },
+        "link": {
+          "arp": {
+            "gatePct": 80,
+            "mode": "none",
+            "octaveSpread": 0,
+            "speed": "1/16",
+            "timing": "synced"
+          },
+          "liveInst": 3,
+          "mapping": {
+            "activate": {
+              "action": "note_on",
+              "delay": "0",
+              "retriggerCount": 0,
+              "slot": 3
+            },
+            "deactivate": {
+              "action": "note_off",
+              "delay": "0",
+              "retriggerCount": 0,
+              "slot": 3
+            },
+            "stable": {
+              "action": "note_on",
+              "delay": "0",
+              "retriggerCount": 0,
+              "slot": 3
+            }
+          },
+          "notePreview": false,
+          "pitch": {
+            "highestNote": 74,
+            "lowestNote": 31,
+            "outOfRange": "clamp",
+            "root": "D",
+            "scale": "major_pentatonic",
+            "startingNote": 36
+          },
+          "scanAxis": "columns",
+          "scanDirection": "forward",
+          "scanLanes": "poly",
+          "scanMode": "scanning",
+          "scanSections": 1,
+          "scanUnit": "1/16",
+          "seeded": false,
+          "triggerProbabilityHighPct": 75,
+          "triggerProbabilityLowPct": 25,
+          "triggerProbabilityMap": [
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full"
+          ],
+          "triggerProbabilityMode": "full",
+          "triggerProbabilityNoteOffs": false,
+          "x": {
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "gridOffset": 0,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "gridOffset": 0,
+              "to": 90
+            },
+            "pitch": {
+              "enabled": true,
+              "restartEachSection": false,
+              "steps": 5
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "gridOffset": 0,
+              "to": 127
+            }
+          },
+          "y": {
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "gridOffset": 0,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "gridOffset": 0,
+              "to": 90
+            },
+            "pitch": {
+              "enabled": false,
+              "restartEachSection": false,
+              "steps": 1
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "gridOffset": 0,
+              "to": 127
+            }
+          }
+        },
+        "name": "sequencer",
+        "paramMods": {
+          "x": [
+            null,
+            null
+          ],
+          "y": [
+            null,
+            null
+          ]
+        }
+      },
+      {
+        "autoName": true,
+        "build": {
+          "behaviorConfig": null,
+          "behaviorConfigHistory": {},
+          "behaviorId": "twinkle",
+          "savedState": {
+            "ages": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "birthChancePct": 70,
+            "clusterBiasPct": 40,
+            "density": 3,
+            "fadeChancePct": 26,
+            "rngCounter": 0,
+            "seed": 1,
+            "starLife": 8,
+            "tiles": [
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ]
+          },
+          "seeded": true,
+          "stepRate": "1/8"
+        },
+        "link": {
+          "arp": {
+            "gatePct": 80,
+            "mode": "none",
+            "octaveSpread": 0,
+            "speed": "1/16",
+            "timing": "synced"
+          },
+          "liveInst": 4,
+          "mapping": {
+            "activate": {
+              "action": "note_on",
+              "delay": "0",
+              "retriggerCount": 0,
+              "slot": 4
+            },
+            "deactivate": {
+              "action": "none",
+              "delay": "0",
+              "retriggerCount": 0,
+              "slot": 4
+            },
+            "stable": {
+              "action": "none",
+              "delay": "0",
+              "retriggerCount": 0,
+              "slot": 4
+            }
+          },
+          "notePreview": true,
+          "pitch": {
+            "highestNote": 86,
+            "lowestNote": 48,
+            "outOfRange": "clamp",
+            "root": "D",
+            "scale": "major_pentatonic",
+            "startingNote": 72
+          },
+          "scanAxis": "columns",
+          "scanDirection": "forward",
+          "scanLanes": "poly",
+          "scanMode": "none",
+          "scanSections": 1,
+          "scanUnit": "1/16",
+          "seeded": true,
+          "triggerProbabilityHighPct": 75,
+          "triggerProbabilityLowPct": 25,
+          "triggerProbabilityMap": [
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full"
+          ],
+          "triggerProbabilityMode": "zero",
+          "triggerProbabilityNoteOffs": false,
+          "x": {
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "gridOffset": 0,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "gridOffset": 0,
+              "to": 90
+            },
+            "pitch": {
+              "enabled": true,
+              "restartEachSection": false,
+              "steps": 0
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "gridOffset": 0,
+              "to": 127
+            }
+          },
+          "y": {
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "gridOffset": 0,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "gridOffset": 0,
+              "to": 90
+            },
+            "pitch": {
+              "enabled": true,
+              "restartEachSection": false,
+              "steps": 1
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "gridOffset": 0,
+              "to": 127
+            }
+          }
+        },
+        "name": "twinkle",
+        "paramMods": {
+          "x": [
+            null,
+            null
+          ],
+          "y": [
+            null,
+            null
+          ]
+        }
+      },
+      {
+        "autoName": true,
+        "build": {
+          "behaviorConfig": null,
+          "behaviorConfigHistory": {},
+          "behaviorId": "raindrops",
+          "savedState": {
+            "autoDropInterval": 5,
+            "drops": [],
+            "rings": [],
+            "spawnStep": 0,
+            "splashRadius": 0,
+            "tiles": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "triggerTypes": [
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none"
+            ]
+          },
+          "seeded": true,
+          "stepRate": "1/16"
+        },
+        "link": {
+          "arp": {
+            "gatePct": 80,
+            "mode": "none",
+            "octaveSpread": 0,
+            "speed": "1/16",
+            "timing": "synced"
+          },
+          "liveInst": 5,
+          "mapping": {
+            "activate": {
+              "action": "note_on",
+              "delay": "0",
+              "retriggerCount": 0,
+              "slot": 5
+            },
+            "deactivate": {
+              "action": "none",
+              "delay": "0",
+              "retriggerCount": 0,
+              "slot": 5
+            },
+            "stable": {
+              "action": "none",
+              "delay": "0",
+              "retriggerCount": 0,
+              "slot": 5
+            }
+          },
+          "notePreview": true,
+          "pitch": {
+            "highestNote": 74,
+            "lowestNote": 36,
+            "outOfRange": "clamp",
+            "root": "D",
+            "scale": "major_pentatonic",
+            "startingNote": 60
+          },
+          "scanAxis": "columns",
+          "scanDirection": "forward",
+          "scanLanes": "poly",
+          "scanMode": "none",
+          "scanSections": 1,
+          "scanUnit": "1/16",
+          "seeded": true,
+          "triggerProbabilityHighPct": 75,
+          "triggerProbabilityLowPct": 25,
+          "triggerProbabilityMap": [
+            "high",
+            "low",
+            "high",
+            "low",
+            "low",
+            "high",
+            "high",
+            "low",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full"
+          ],
+          "triggerProbabilityMode": "custom",
+          "triggerProbabilityNoteOffs": false,
+          "x": {
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "gridOffset": 0,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "gridOffset": 0,
+              "to": 90
+            },
+            "pitch": {
+              "enabled": true,
+              "restartEachSection": false,
+              "steps": 0
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 112,
+              "gridOffset": 0,
+              "to": 127
+            }
+          },
+          "y": {
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "gridOffset": 0,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "gridOffset": 0,
+              "to": 90
+            },
+            "pitch": {
+              "enabled": true,
+              "restartEachSection": false,
+              "steps": 1
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "gridOffset": 0,
+              "to": 127
+            }
+          }
+        },
+        "name": "raindrops",
+        "paramMods": {
+          "x": [
+            null,
+            null
+          ],
+          "y": [
+            null,
+            null
+          ]
+        }
+      },
+      {
+        "autoName": true,
+        "build": {
+          "behaviorConfig": null,
+          "behaviorConfigHistory": {},
+          "behaviorId": "none",
+          "seeded": false
+        },
+        "link": {
+          "arp": {
+            "gatePct": 80,
+            "mode": "none",
+            "octaveSpread": 0,
+            "speed": "1/16",
+            "timing": "synced"
+          },
+          "liveInst": 6,
+          "mapping": {
+            "activate": {
+              "action": "note_on",
+              "delay": "0",
+              "retriggerCount": 0,
+              "slot": 6
+            },
+            "deactivate": {
+              "action": "note_off",
+              "delay": "0",
+              "retriggerCount": 0,
+              "slot": 6
+            },
+            "stable": {
+              "action": "none",
+              "delay": "0",
+              "retriggerCount": 0,
+              "slot": 6
+            }
+          },
+          "notePreview": false,
+          "pitch": {
+            "highestNote": 74,
+            "lowestNote": 36,
+            "outOfRange": "clamp",
+            "root": "D",
+            "scale": "major_pentatonic",
+            "startingNote": 60
+          },
+          "scanAxis": "columns",
+          "scanDirection": "forward",
+          "scanLanes": "poly",
+          "scanMode": "none",
+          "scanSections": 1,
+          "scanUnit": "1/16",
+          "seeded": false,
+          "triggerProbabilityHighPct": 75,
+          "triggerProbabilityLowPct": 25,
+          "triggerProbabilityMap": [
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full"
+          ],
+          "triggerProbabilityMode": "full",
+          "triggerProbabilityNoteOffs": false,
+          "x": {
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "gridOffset": 0,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "gridOffset": 0,
+              "to": 90
+            },
+            "pitch": {
+              "enabled": true,
+              "restartEachSection": false,
+              "steps": 0
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "gridOffset": 0,
+              "to": 127
+            }
+          },
+          "y": {
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "gridOffset": 0,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "gridOffset": 0,
+              "to": 90
+            },
+            "pitch": {
+              "enabled": true,
+              "restartEachSection": false,
+              "steps": 1
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "gridOffset": 0,
+              "to": 127
+            }
+          }
+        },
+        "name": "none",
+        "paramMods": {
+          "x": [
+            null,
+            null
+          ],
+          "y": [
+            null,
+            null
+          ]
+        }
+      },
+      {
+        "autoName": true,
+        "build": {
+          "behaviorConfig": null,
+          "behaviorConfigHistory": {},
+          "behaviorId": "none",
+          "seeded": false
+        },
+        "link": {
+          "arp": {
+            "gatePct": 80,
+            "mode": "none",
+            "octaveSpread": 0,
+            "speed": "1/16",
+            "timing": "synced"
+          },
+          "liveInst": 7,
+          "mapping": {
+            "activate": {
+              "action": "note_on",
+              "delay": "0",
+              "retriggerCount": 0,
+              "slot": 7
+            },
+            "deactivate": {
+              "action": "note_off",
+              "delay": "0",
+              "retriggerCount": 0,
+              "slot": 7
+            },
+            "stable": {
+              "action": "none",
+              "delay": "0",
+              "retriggerCount": 0,
+              "slot": 7
+            }
+          },
+          "notePreview": false,
+          "pitch": {
+            "highestNote": 74,
+            "lowestNote": 36,
+            "outOfRange": "clamp",
+            "root": "D",
+            "scale": "major_pentatonic",
+            "startingNote": 60
+          },
+          "scanAxis": "columns",
+          "scanDirection": "forward",
+          "scanLanes": "poly",
+          "scanMode": "none",
+          "scanSections": 1,
+          "scanUnit": "1/16",
+          "seeded": false,
+          "triggerProbabilityHighPct": 75,
+          "triggerProbabilityLowPct": 25,
+          "triggerProbabilityMap": [
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full",
+            "full"
+          ],
+          "triggerProbabilityMode": "full",
+          "triggerProbabilityNoteOffs": false,
+          "x": {
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "gridOffset": 0,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "gridOffset": 0,
+              "to": 90
+            },
+            "pitch": {
+              "enabled": true,
+              "restartEachSection": false,
+              "steps": 0
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "gridOffset": 0,
+              "to": 127
+            }
+          },
+          "y": {
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "gridOffset": 0,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "gridOffset": 0,
+              "to": 90
+            },
+            "pitch": {
+              "enabled": true,
+              "restartEachSection": false,
+              "steps": 1
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "gridOffset": 0,
+              "to": 127
+            }
+          }
+        },
+        "name": "none",
+        "paramMods": {
+          "x": [
+            null,
+            null
+          ],
+          "y": [
+            null,
+            null
+          ]
+        }
+      }
+    ],
+    "linkLfos": [
+      {
+        "depthPct": 29,
+        "enabled": true,
+        "period": "2/1",
+        "target": {
+          "invert": false,
+          "key": "instruments.0.synth.osc2.pulseWidthPct",
+          "kind": "number",
+          "label": "Pulse Width",
+          "max": 95,
+          "min": 5,
+          "step": 1
+        }
+      },
+      {
+        "depthPct": 43,
+        "enabled": false,
+        "period": "1/1",
+        "target": {
+          "invert": false,
+          "key": "instruments.2.pluck.brightnessPct",
+          "kind": "number",
+          "label": "Brightness",
+          "max": 100,
+          "min": 0,
+          "step": 1
+        }
+      },
+      {
+        "depthPct": 100,
+        "enabled": false,
+        "period": "1/1",
+        "target": null
+      },
+      {
+        "depthPct": 100,
+        "enabled": false,
+        "period": "1/1",
+        "target": null
+      },
+      {
+        "depthPct": 100,
+        "enabled": false,
+        "period": "1/1",
+        "target": null
+      },
+      {
+        "depthPct": 100,
+        "enabled": false,
+        "period": "1/1",
+        "target": null
+      },
+      {
+        "depthPct": 100,
+        "enabled": false,
+        "period": "1/1",
+        "target": null
+      },
+      {
+        "depthPct": 100,
+        "enabled": false,
+        "period": "1/1",
+        "target": null
+      }
+    ],
+    "midiCcMappings": [
+      {
+        "cc": 21,
+        "channel": 0,
+        "target": {
+          "invert": false,
+          "key": "layers.3.link.x.pitch.steps",
+          "kind": "number",
+          "label": "Steps",
+          "max": 16,
+          "min": -16,
+          "step": 1,
+          "userMax": 8,
+          "userMin": 0
+        }
+      },
+      {
+        "cc": 22,
+        "channel": 0,
+        "target": {
+          "invert": false,
+          "key": "layers.1.link.x.pitch.enabled",
+          "kind": "bool",
+          "label": "Enabled"
+        }
+      },
+      {
+        "cc": 71,
+        "channel": 0,
+        "target": {
+          "invert": false,
+          "key": "instruments.0.synth.filter.resonance",
+          "kind": "number",
+          "label": "Res",
+          "max": 100,
+          "min": 0,
+          "step": 1
+        }
+      },
+      {
+        "cc": 4,
+        "channel": 0,
+        "target": null
+      },
+      {
+        "cc": 5,
+        "channel": 0,
+        "target": null
+      },
+      {
+        "cc": 6,
+        "channel": 0,
+        "target": null
+      },
+      {
+        "cc": 7,
+        "channel": 0,
+        "target": null
+      },
+      {
+        "cc": 8,
+        "channel": 0,
+        "target": null
+      }
+    ],
+    "mixer": {
+      "buses": [
+        {
+          "autoName": true,
+          "name": "Delay+Reverb+Duck",
+          "panPos": 16,
+          "slot1": {
+            "params": {
+              "feedback": 0.35,
+              "mixPct": 35,
+              "timeMode": "note",
+              "timeMs": 250,
+              "timeNote": "1/8"
+            },
+            "type": "delay"
+          },
+          "slot2": {
+            "params": {
+              "damp": 0.35,
+              "decay": 0.72,
+              "mixPct": 20
+            },
+            "type": "reverb"
+          },
+          "slot3": {
+            "params": {
+              "amountPct": 50,
+              "attackMs": 8,
+              "releaseMs": 160,
+              "source": "I2",
+              "sourceTap": "pre",
+              "threshold": 0.08
+            },
+            "type": "duck"
+          },
+          "volumePct": 100
+        },
+        {
+          "autoName": true,
+          "name": "Bitcrusher+Saturator",
+          "panPos": 16,
+          "slot1": {
+            "params": {
+              "bits": 10,
+              "mixPct": 25,
+              "rateDiv": 2
+            },
+            "type": "bitcrusher"
+          },
+          "slot2": {
+            "params": {
+              "drive": 2.7,
+              "mixPct": 42
+            },
+            "type": "saturator"
+          },
+          "slot3": {
+            "params": {},
+            "type": "none"
+          },
+          "volumePct": 100
+        },
+        {
+          "autoName": true,
+          "name": "Delay+Duck",
+          "panPos": 16,
+          "slot1": {
+            "params": {
+              "feedback": 0.35,
+              "mixPct": 35,
+              "timeMode": "ms",
+              "timeMs": 250,
+              "timeNote": "1/8"
+            },
+            "type": "delay"
+          },
+          "slot2": {
+            "params": {
+              "amountPct": 50,
+              "attackMs": 8,
+              "releaseMs": 160,
+              "source": "I2",
+              "sourceTap": "pre",
+              "threshold": 0.08
+            },
+            "type": "duck"
+          },
+          "slot3": {
+            "params": {},
+            "type": "none"
+          },
+          "volumePct": 100
+        },
+        {
+          "autoName": true,
+          "name": "None",
+          "panPos": 16,
+          "slot1": {
+            "params": {},
+            "type": "none"
+          },
+          "slot2": {
+            "params": {},
+            "type": "none"
+          },
+          "slot3": {
+            "params": {},
+            "type": "none"
+          },
+          "volumePct": 100
+        }
+      ],
+      "master": {
+        "slots": [
+          {
+            "params": {
+              "attackMs": 36,
+              "makeupDb": 0,
+              "mixPct": 100,
+              "ratio": 4,
+              "releaseMs": 100,
+              "thresholdDb": -12
+            },
+            "type": "compressor"
+          },
+          {
+            "params": {},
+            "type": "none"
+          }
+        ]
+      }
+    },
+    "playFx": {
+      "assignments": [
+        {
+          "config": {
+            "fxType": "stutter",
+            "params": {
+              "depthPct": 100,
+              "rateHz": 8
+            },
+            "targetKey": "master"
+          },
+          "x": 0,
+          "y": 7
+        },
+        {
+          "config": {
+            "fxType": "stutter",
+            "params": {
+              "depthPct": 100,
+              "rateHz": 16
+            },
+            "targetKey": "master"
+          },
+          "x": 1,
+          "y": 7
+        },
+        {
+          "config": {
+            "fxType": "stutter",
+            "params": {
+              "depthPct": 100,
+              "rateHz": 4
+            },
+            "targetKey": "master"
+          },
+          "x": 0,
+          "y": 6
+        },
+        {
+          "config": {
+            "fxType": "stutter",
+            "params": {
+              "depthPct": 60,
+              "rateHz": 32
+            },
+            "targetKey": "master"
+          },
+          "x": 1,
+          "y": 6
+        },
+        {
+          "config": {
+            "fxType": "freeze",
+            "params": {
+              "mixPct": 100,
+              "releaseMs": 500
+            },
+            "targetKey": "master"
+          },
+          "x": 2,
+          "y": 7
+        },
+        {
+          "config": {
+            "fxType": "freeze",
+            "params": {
+              "mixPct": 100,
+              "releaseMs": 2000
+            },
+            "targetKey": "master"
+          },
+          "x": 3,
+          "y": 7
+        },
+        {
+          "config": {
+            "fxType": "freeze",
+            "params": {
+              "mixPct": 100,
+              "releaseMs": 100
+            },
+            "targetKey": "master"
+          },
+          "x": 2,
+          "y": 6
+        },
+        {
+          "config": {
+            "fxType": "freeze",
+            "params": {
+              "mixPct": 50,
+              "releaseMs": 1500
+            },
+            "targetKey": "master"
+          },
+          "x": 3,
+          "y": 6
+        },
+        {
+          "config": {
+            "fxType": "filter_sweep",
+            "params": {
+              "cutoffPct": 84,
+              "resonancePct": 0,
+              "sweepInMs": 120,
+              "sweepOutMs": 180
+            },
+            "targetKey": "master"
+          },
+          "x": 4,
+          "y": 7
+        },
+        {
+          "config": {
+            "fxType": "filter_sweep",
+            "params": {
+              "cutoffPct": 63,
+              "resonancePct": 60,
+              "sweepInMs": 120,
+              "sweepOutMs": 300
+            },
+            "targetKey": "master"
+          },
+          "x": 5,
+          "y": 7
+        },
+        {
+          "config": {
+            "fxType": "filter_sweep",
+            "params": {
+              "cutoffPct": 49,
+              "resonancePct": 30,
+              "sweepInMs": 1500,
+              "sweepOutMs": 1500
+            },
+            "targetKey": "master"
+          },
+          "x": 4,
+          "y": 6
+        },
+        {
+          "config": {
+            "fxType": "filter_sweep",
+            "params": {
+              "cutoffPct": 92,
+              "resonancePct": 80,
+              "sweepInMs": 40,
+              "sweepOutMs": 80
+            },
+            "targetKey": "master"
+          },
+          "x": 5,
+          "y": 6
+        },
+        {
+          "config": {
+            "fxType": "pitch_shift",
+            "params": {
+              "cents": 0,
+              "mixPct": 100,
+              "semitones": 12,
+              "slideInMs": 120,
+              "slideOutMs": 180
+            },
+            "targetKey": "master"
+          },
+          "x": 6,
+          "y": 7
+        },
+        {
+          "config": {
+            "fxType": "pitch_shift",
+            "params": {
+              "cents": 0,
+              "mixPct": 100,
+              "semitones": 7,
+              "slideInMs": 120,
+              "slideOutMs": 180
+            },
+            "targetKey": "master"
+          },
+          "x": 7,
+          "y": 7
+        },
+        {
+          "config": {
+            "fxType": "pitch_shift",
+            "params": {
+              "cents": 0,
+              "mixPct": 100,
+              "semitones": -12,
+              "slideInMs": 120,
+              "slideOutMs": 180
+            },
+            "targetKey": "master"
+          },
+          "x": 6,
+          "y": 6
+        },
+        {
+          "config": {
+            "fxType": "pitch_shift",
+            "params": {
+              "cents": 0,
+              "mixPct": 100,
+              "semitones": -5,
+              "slideInMs": 120,
+              "slideOutMs": 180
+            },
+            "targetKey": "master"
+          },
+          "x": 7,
+          "y": 6
+        },
+        {
+          "config": {
+            "fxType": "tape_stop",
+            "params": {
+              "startMs": 300,
+              "stopMs": 700
+            },
+            "targetKey": "master"
+          },
+          "x": 0,
+          "y": 5
+        },
+        {
+          "config": {
+            "fxType": "tape_stop",
+            "params": {
+              "startMs": 100,
+              "stopMs": 200
+            },
+            "targetKey": "master"
+          },
+          "x": 1,
+          "y": 5
+        },
+        {
+          "config": {
+            "fxType": "tape_stop",
+            "params": {
+              "startMs": 700,
+              "stopMs": 1600
+            },
+            "targetKey": "master"
+          },
+          "x": 0,
+          "y": 4
+        },
+        {
+          "config": {
+            "fxType": "tape_stop",
+            "params": {
+              "startMs": 40,
+              "stopMs": 1200
+            },
+            "targetKey": "master"
+          },
+          "x": 1,
+          "y": 4
+        },
+        {
+          "config": {
+            "fxType": "reverse",
+            "params": {
+              "lengthMs": 250,
+              "mixPct": 100
+            },
+            "targetKey": "master"
+          },
+          "x": 2,
+          "y": 5
+        },
+        {
+          "config": {
+            "fxType": "reverse",
+            "params": {
+              "lengthMs": 125,
+              "mixPct": 100
+            },
+            "targetKey": "master"
+          },
+          "x": 3,
+          "y": 5
+        },
+        {
+          "config": {
+            "fxType": "reverse",
+            "params": {
+              "lengthMs": 500,
+              "mixPct": 100
+            },
+            "targetKey": "master"
+          },
+          "x": 2,
+          "y": 4
+        },
+        {
+          "config": {
+            "fxType": "reverse",
+            "params": {
+              "lengthMs": 1000,
+              "mixPct": 60
+            },
+            "targetKey": "master"
+          },
+          "x": 3,
+          "y": 4
+        },
+        {
+          "config": {
+            "fxType": "trance_gate",
+            "params": {
+              "depthPct": 100,
+              "rateNote": 3,
+              "smoothPct": 20
+            },
+            "targetKey": "master"
+          },
+          "x": 4,
+          "y": 5
+        },
+        {
+          "config": {
+            "fxType": "trance_gate",
+            "params": {
+              "depthPct": 100,
+              "rateNote": 5,
+              "smoothPct": 40
+            },
+            "targetKey": "master"
+          },
+          "x": 5,
+          "y": 5
+        },
+        {
+          "config": {
+            "fxType": "trance_gate",
+            "params": {
+              "depthPct": 80,
+              "rateNote": 2,
+              "smoothPct": 20
+            },
+            "targetKey": "master"
+          },
+          "x": 4,
+          "y": 4
+        },
+        {
+          "config": {
+            "fxType": "trance_gate",
+            "params": {
+              "depthPct": 100,
+              "rateNote": 1,
+              "smoothPct": 0
+            },
+            "targetKey": "master"
+          },
+          "x": 5,
+          "y": 4
+        },
+        {
+          "config": {
+            "fxType": "dub_throw",
+            "params": {
+              "delayNote": 7,
+              "feedbackPct": 55,
+              "mixPct": 40
+            },
+            "targetKey": "master"
+          },
+          "x": 6,
+          "y": 5
+        },
+        {
+          "config": {
+            "fxType": "dub_throw",
+            "params": {
+              "delayNote": 5,
+              "feedbackPct": 45,
+              "mixPct": 50
+            },
+            "targetKey": "master"
+          },
+          "x": 7,
+          "y": 5
+        },
+        {
+          "config": {
+            "fxType": "dub_throw",
+            "params": {
+              "delayNote": 4,
+              "feedbackPct": 65,
+              "mixPct": 70
+            },
+            "targetKey": "master"
+          },
+          "x": 6,
+          "y": 4
+        },
+        {
+          "config": {
+            "fxType": "dub_throw",
+            "params": {
+              "delayNote": 9,
+              "feedbackPct": 80,
+              "mixPct": 30
+            },
+            "targetKey": "master"
+          },
+          "x": 7,
+          "y": 4
+        },
+        {
+          "config": {
+            "fxType": "wash",
+            "params": {
+              "mixPct": 60,
+              "releaseMs": 2500,
+              "sizePct": 80
+            },
+            "targetKey": "master"
+          },
+          "x": 0,
+          "y": 3
+        },
+        {
+          "config": {
+            "fxType": "wash",
+            "params": {
+              "mixPct": 85,
+              "releaseMs": 6000,
+              "sizePct": 100
+            },
+            "targetKey": "master"
+          },
+          "x": 1,
+          "y": 3
+        },
+        {
+          "config": {
+            "fxType": "wash",
+            "params": {
+              "mixPct": 40,
+              "releaseMs": 800,
+              "sizePct": 50
+            },
+            "targetKey": "master"
+          },
+          "x": 0,
+          "y": 2
+        },
+        {
+          "config": {
+            "fxType": "wash",
+            "params": {
+              "mixPct": 100,
+              "releaseMs": 4000,
+              "sizePct": 95
+            },
+            "targetKey": "master"
+          },
+          "x": 1,
+          "y": 2
+        },
+        {
+          "config": {
+            "fxType": "hp_riser",
+            "params": {
+              "cutoffPct": 60,
+              "resonancePct": 30,
+              "sweepInMs": 2000,
+              "sweepOutMs": 150
+            },
+            "targetKey": "master"
+          },
+          "x": 2,
+          "y": 3
+        },
+        {
+          "config": {
+            "fxType": "hp_riser",
+            "params": {
+              "cutoffPct": 80,
+              "resonancePct": 60,
+              "sweepInMs": 4000,
+              "sweepOutMs": 150
+            },
+            "targetKey": "master"
+          },
+          "x": 3,
+          "y": 3
+        },
+        {
+          "config": {
+            "fxType": "hp_riser",
+            "params": {
+              "cutoffPct": 40,
+              "resonancePct": 10,
+              "sweepInMs": 500,
+              "sweepOutMs": 400
+            },
+            "targetKey": "master"
+          },
+          "x": 2,
+          "y": 2
+        },
+        {
+          "config": {
+            "fxType": "hp_riser",
+            "params": {
+              "cutoffPct": 95,
+              "resonancePct": 75,
+              "sweepInMs": 8000,
+              "sweepOutMs": 80
+            },
+            "targetKey": "master"
+          },
+          "x": 3,
+          "y": 2
+        },
+        {
+          "config": {
+            "fxType": "crush",
+            "params": {
+              "bits": 12,
+              "mixPct": 60,
+              "rateDiv": 2
+            },
+            "targetKey": "master"
+          },
+          "x": 4,
+          "y": 3
+        },
+        {
+          "config": {
+            "fxType": "crush",
+            "params": {
+              "bits": 8,
+              "mixPct": 100,
+              "rateDiv": 4
+            },
+            "targetKey": "master"
+          },
+          "x": 5,
+          "y": 3
+        },
+        {
+          "config": {
+            "fxType": "crush",
+            "params": {
+              "bits": 5,
+              "mixPct": 100,
+              "rateDiv": 10
+            },
+            "targetKey": "master"
+          },
+          "x": 4,
+          "y": 2
+        },
+        {
+          "config": {
+            "fxType": "crush",
+            "params": {
+              "bits": 2,
+              "mixPct": 100,
+              "rateDiv": 24
+            },
+            "targetKey": "master"
+          },
+          "x": 5,
+          "y": 2
+        }
+      ],
+      "selected": {
+        "fxType": "freeze",
+        "params": {
+          "mixPct": 100,
+          "releaseMs": 500
+        },
+        "targetKey": "master"
+      }
+    },
+    "playMode": "faders",
+    "randomSeed": 1,
+    "shiftAuxBindings": {
+      "aux1": {
+        "pressAction": null,
+        "turnKey": "layers.3.link.x.pitch.restartEachSection"
+      },
+      "aux2": {
+        "pressAction": null,
+        "turnKey": "mixer.buses.2.slot1.params.feedback"
+      },
+      "aux3": {
+        "pressAction": {
+          "actionType": "clearStars",
+          "kind": "behavior_action",
+          "layer": 4
+        },
+        "turnKey": "instruments.4.fm.index"
+      }
+    },
+    "sound": {
+      "velocityCurve": "linear",
+      "velocityScalePct": 100,
+      "voiceStealingMode": "auto-balanced"
+    },
+    "transport": {
+      "bpm": 120,
+      "swingA": 4,
+      "swingB": 4
+    },
+    "xy": {
+      "smoothingMs": 300,
+      "x": {
+        "invert": false,
+        "key": "layers.1.link.pitch.scale",
+        "kind": "enum",
+        "label": "Set",
+        "options": [
+          "chromatic",
+          "major",
+          "natural_minor",
+          "harmonic_minor",
+          "dorian",
+          "mixolydian",
+          "major_triad",
+          "minor_triad",
+          "diminished_triad",
+          "suspended_second",
+          "suspended_fourth",
+          "major_seventh",
+          "dominant_seventh",
+          "minor_seventh",
+          "major_ninth",
+          "dominant_ninth",
+          "major_pentatonic",
+          "minor_pentatonic",
+          "suspended_pentatonic",
+          "hirajoshi_like",
+          "in_sen_like",
+          "iwato_like",
+          "whole_tone",
+          "octatonic_half_whole",
+          "octatonic_whole_half"
+        ]
+      },
+      "xInvert": false,
+      "y": {
+        "invert": false,
+        "key": "layers.1.link.y.pitch.restartEachSection",
+        "kind": "bool",
+        "label": "Restart Section"
+      },
+      "yInvert": false
+    },
+    "xyRelease": "reset-center"
+  },
+  "schemaVersion": 2
+}

@@ -25,6 +25,7 @@ pub struct PatternBehaviorState {
     pub variation_pct: u8,
     #[serde(rename = "cycleLength")]
     pub cycle_length: u8,
+    #[serde(rename = "pattern")]
     pub seed: u32,
 }
 
@@ -38,6 +39,7 @@ struct PatternBehaviorConfig {
     variation_pct: Option<Value>,
     #[serde(rename = "cycleLength")]
     cycle_length: Option<Value>,
+    #[serde(rename = "pattern")]
     seed: Option<Value>,
 }
 
@@ -180,7 +182,7 @@ pub fn pattern_config_menu() -> Vec<BehaviorConfigItem> {
         number_item("densityPct", "Density", 10, 80, 5),
         number_item("variationPct", "Variation", 0, 100, 5),
         number_item("cycleLength", "Cycle", 4, 32, 1),
-        number_item("seed", "Seed", 1, 9999, 1),
+        number_item("pattern", "Pattern", 1, 9999, 1),
     ]
 }
 

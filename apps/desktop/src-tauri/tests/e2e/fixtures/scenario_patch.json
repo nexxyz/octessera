@@ -279,7 +279,7 @@
         "midiDrum": {
           "assignments": [],
           "channel": 10,
-          "durationMs": 100,
+          "gateMs": 100,
           "enabled": false,
           "tileNote": 36,
           "tileVelocity": 100
@@ -644,7 +644,7 @@
         "midiDrum": {
           "assignments": [],
           "channel": 10,
-          "durationMs": 100,
+          "gateMs": 100,
           "enabled": false,
           "tileNote": 36,
           "tileVelocity": 100
@@ -1154,7 +1154,7 @@
         "midiDrum": {
           "assignments": [],
           "channel": 10,
-          "durationMs": 100,
+          "gateMs": 100,
           "enabled": false,
           "tileNote": 36,
           "tileVelocity": 100
@@ -1519,7 +1519,7 @@
         "midiDrum": {
           "assignments": [],
           "channel": 10,
-          "durationMs": 100,
+          "gateMs": 100,
           "enabled": false,
           "tileNote": 36,
           "tileVelocity": 100
@@ -1884,7 +1884,7 @@
         "midiDrum": {
           "assignments": [],
           "channel": 10,
-          "durationMs": 100,
+          "gateMs": 100,
           "enabled": false,
           "tileNote": 36,
           "tileVelocity": 100
@@ -2249,7 +2249,7 @@
         "midiDrum": {
           "assignments": [],
           "channel": 10,
-          "durationMs": 100,
+          "gateMs": 100,
           "enabled": false,
           "tileNote": 36,
           "tileVelocity": 100
@@ -2614,7 +2614,7 @@
         "midiDrum": {
           "assignments": [],
           "channel": 10,
-          "durationMs": 100,
+          "gateMs": 100,
           "enabled": false,
           "tileNote": 36,
           "tileVelocity": 100
@@ -2979,7 +2979,7 @@
         "midiDrum": {
           "assignments": [],
           "channel": 10,
-          "durationMs": 100,
+          "gateMs": 100,
           "enabled": false,
           "tileNote": 36,
           "tileVelocity": 100
@@ -3359,7 +3359,11 @@
             "outOfRange": "clamp",
             "root": "D",
             "scale": "major_pentatonic",
-            "startingNote": 60
+            "startingNote": 60,
+            "xSteps": 0,
+            "xRestartEachSection": false,
+            "ySteps": 1,
+            "yRestartEachSection": false
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
@@ -3536,11 +3540,6 @@
               "gridOffset": 0,
               "to": 90
             },
-            "pitch": {
-              "enabled": true,
-              "restartEachSection": false,
-              "steps": 0
-            },
             "velocity": {
               "curve": "linear",
               "enabled": false,
@@ -3563,11 +3562,6 @@
               "from": 10,
               "gridOffset": 0,
               "to": 90
-            },
-            "pitch": {
-              "enabled": true,
-              "restartEachSection": false,
-              "steps": 1
             },
             "velocity": {
               "curve": "linear",
@@ -3699,7 +3693,11 @@
             "outOfRange": "clamp",
             "root": "D",
             "scale": "major_pentatonic",
-            "startingNote": 60
+            "startingNote": 60,
+            "xSteps": 0,
+            "xRestartEachSection": false,
+            "ySteps": 1,
+            "yRestartEachSection": false
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
@@ -3876,11 +3874,6 @@
               "gridOffset": 0,
               "to": 90
             },
-            "pitch": {
-              "enabled": true,
-              "restartEachSection": false,
-              "steps": 0
-            },
             "velocity": {
               "curve": "linear",
               "enabled": false,
@@ -3903,11 +3896,6 @@
               "from": 10,
               "gridOffset": 0,
               "to": 90
-            },
-            "pitch": {
-              "enabled": true,
-              "restartEachSection": false,
-              "steps": 1
             },
             "velocity": {
               "curve": "linear",
@@ -4089,7 +4077,11 @@
             "outOfRange": "clamp",
             "root": "D",
             "scale": "major_pentatonic",
-            "startingNote": 60
+            "startingNote": 60,
+            "xSteps": 0,
+            "xRestartEachSection": false,
+            "ySteps": 1,
+            "yRestartEachSection": false
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
@@ -4266,11 +4258,6 @@
               "gridOffset": 0,
               "to": 90
             },
-            "pitch": {
-              "enabled": true,
-              "restartEachSection": false,
-              "steps": 0
-            },
             "velocity": {
               "curve": "linear",
               "enabled": false,
@@ -4293,11 +4280,6 @@
               "from": 10,
               "gridOffset": 0,
               "to": 90
-            },
-            "pitch": {
-              "enabled": true,
-              "restartEachSection": false,
-              "steps": 1
             },
             "velocity": {
               "curve": "linear",
@@ -4429,7 +4411,11 @@
             "outOfRange": "clamp",
             "root": "D",
             "scale": "major_pentatonic",
-            "startingNote": 36
+            "startingNote": 36,
+            "xSteps": 0,
+            "xRestartEachSection": false,
+            "ySteps": 1,
+            "yRestartEachSection": false
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
@@ -4606,11 +4592,6 @@
               "gridOffset": 0,
               "to": 90
             },
-            "pitch": {
-              "enabled": true,
-              "restartEachSection": false,
-              "steps": 0
-            },
             "velocity": {
               "curve": "linear",
               "enabled": false,
@@ -4633,11 +4614,6 @@
               "from": 10,
               "gridOffset": 0,
               "to": 90
-            },
-            "pitch": {
-              "enabled": true,
-              "restartEachSection": false,
-              "steps": 1
             },
             "velocity": {
               "curve": "linear",
@@ -4698,7 +4674,11 @@
             "outOfRange": "clamp",
             "root": "D",
             "scale": "major_pentatonic",
-            "startingNote": 60
+            "startingNote": 60,
+            "xSteps": 0,
+            "xRestartEachSection": false,
+            "ySteps": 1,
+            "yRestartEachSection": false
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
@@ -4875,11 +4855,6 @@
               "gridOffset": 0,
               "to": 90
             },
-            "pitch": {
-              "enabled": true,
-              "restartEachSection": false,
-              "steps": 0
-            },
             "velocity": {
               "curve": "linear",
               "enabled": false,
@@ -4902,11 +4877,6 @@
               "from": 10,
               "gridOffset": 0,
               "to": 90
-            },
-            "pitch": {
-              "enabled": true,
-              "restartEachSection": false,
-              "steps": 1
             },
             "velocity": {
               "curve": "linear",
@@ -4967,7 +4937,11 @@
             "outOfRange": "clamp",
             "root": "D",
             "scale": "major_pentatonic",
-            "startingNote": 60
+            "startingNote": 60,
+            "xSteps": 0,
+            "xRestartEachSection": false,
+            "ySteps": 1,
+            "yRestartEachSection": false
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
@@ -5144,11 +5118,6 @@
               "gridOffset": 0,
               "to": 90
             },
-            "pitch": {
-              "enabled": true,
-              "restartEachSection": false,
-              "steps": 0
-            },
             "velocity": {
               "curve": "linear",
               "enabled": false,
@@ -5171,11 +5140,6 @@
               "from": 10,
               "gridOffset": 0,
               "to": 90
-            },
-            "pitch": {
-              "enabled": true,
-              "restartEachSection": false,
-              "steps": 1
             },
             "velocity": {
               "curve": "linear",
@@ -5236,7 +5200,11 @@
             "outOfRange": "clamp",
             "root": "D",
             "scale": "major_pentatonic",
-            "startingNote": 60
+            "startingNote": 60,
+            "xSteps": 0,
+            "xRestartEachSection": false,
+            "ySteps": 1,
+            "yRestartEachSection": false
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
@@ -5413,11 +5381,6 @@
               "gridOffset": 0,
               "to": 90
             },
-            "pitch": {
-              "enabled": true,
-              "restartEachSection": false,
-              "steps": 0
-            },
             "velocity": {
               "curve": "linear",
               "enabled": false,
@@ -5440,11 +5403,6 @@
               "from": 10,
               "gridOffset": 0,
               "to": 90
-            },
-            "pitch": {
-              "enabled": true,
-              "restartEachSection": false,
-              "steps": 1
             },
             "velocity": {
               "curve": "linear",
@@ -5505,7 +5463,11 @@
             "outOfRange": "clamp",
             "root": "D",
             "scale": "major_pentatonic",
-            "startingNote": 60
+            "startingNote": 60,
+            "xSteps": 0,
+            "xRestartEachSection": false,
+            "ySteps": 1,
+            "yRestartEachSection": false
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
@@ -5682,11 +5644,6 @@
               "gridOffset": 0,
               "to": 90
             },
-            "pitch": {
-              "enabled": true,
-              "restartEachSection": false,
-              "steps": 0
-            },
             "velocity": {
               "curve": "linear",
               "enabled": false,
@@ -5709,11 +5666,6 @@
               "from": 10,
               "gridOffset": 0,
               "to": 90
-            },
-            "pitch": {
-              "enabled": true,
-              "restartEachSection": false,
-              "steps": 1
             },
             "velocity": {
               "curve": "linear",

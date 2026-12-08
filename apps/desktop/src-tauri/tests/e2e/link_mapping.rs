@@ -34,8 +34,7 @@ fn played_notes(out_of_range: &str) -> Vec<u8> {
         "layers.4.link.pitch.outOfRange",
         out_of_range,
     );
-    take.open(&["Link", "L5:", "X Axis", "Pitch Steps"]);
-    take.set_number("Steps", "layers.4.link.x.pitch.steps", 1);
+    take.set_number("X Steps", "layers.4.link.pitch.xSteps", 1);
     take.checkpoint("l5 mapped");
     for layer in 0..4 {
         take.toggle_mute_now(layer);

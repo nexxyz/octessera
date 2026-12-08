@@ -91,10 +91,28 @@ pub(crate) fn link_spec_rows_include_probability_mapping_and_axis_controls() {
     assert!(
         matches!(&scale.value, NativeMenuValue::Enum { options, .. } if options.contains(&"harmonic_minor".to_string()) && options.contains(&"major_pentatonic".to_string()))
     );
-    assert!(note_mapping
+    let rows = note_mapping
         .children
         .iter()
-        .any(|item| item.label == "Out of Range"));
+        .map(|item| (item.label.as_str(), item.key.as_deref().unwrap()))
+        .collect::<Vec<_>>();
+    let key = |field| format!("layers.0.link.pitch.{field}");
+    assert_eq!(
+        rows,
+        [
+            ("Mode", key("mode").as_str()),
+            ("Scale", &key("scale")),
+            ("Root", &key("root")),
+            ("1st Note", &key("startingNote")),
+            ("X Steps", &key("xSteps")),
+            ("Y Steps", &key("ySteps")),
+            ("X Restart", &key("xRestartEachSection")),
+            ("Y Restart", &key("yRestartEachSection")),
+            ("Low Note", &key("lowestNote")),
+            ("High Note", &key("highestNote")),
+            ("Out of Range", &key("outOfRange")),
+        ]
+    );
     let x_axis = layer
         .children
         .iter()
@@ -108,14 +126,13 @@ pub(crate) fn link_spec_rows_include_probability_mapping_and_axis_controls() {
     assert_eq!(
         labels,
         vec![
+            "Velocity",
+            "Filter Cutoff",
+            "Filter Res",
             "Slot 1: (none)",
             "Slot 1 Invert",
             "Slot 2: (none)",
-            "Slot 2 Invert",
-            "Pitch Steps",
-            "Velocity",
-            "Filter Cutoff",
-            "Filter Res"
+            "Slot 2 Invert"
         ]
     );
     assert!(contains_set_binding(

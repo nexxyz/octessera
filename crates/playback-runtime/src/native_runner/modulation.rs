@@ -188,8 +188,12 @@ impl NativeRunner {
             return false;
         };
         let before = super::link_retarget::LinkRouting::of(link);
+        let steps_off_before = [link.x.pitch_steps == 0, link.y.pitch_steps == 0];
         let changed = apply_link_binding_value(link, field, value);
         if changed {
+            if [link.x.pitch_steps == 0, link.y.pitch_steps == 0] != steps_off_before {
+                self.menu.show_note_mapping_rows(index, link);
+            }
             self.apply_link_change(index, before);
             if field.starts_with("delayStamps.") {
                 self.show_delay_stamp_values(index);

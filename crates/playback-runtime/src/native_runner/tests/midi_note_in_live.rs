@@ -166,7 +166,7 @@ fn a_key_on_a_midi_drum_with_the_arp_on_strikes_for_its_duration() {
     runner.instruments[MIDI_SLOT].midi_drum.settings.channel = 10;
     runner.layers[0].link.live_slot = MIDI_SLOT;
     runner.layers[0].link.arp.mode = ArpMode::Up;
-    let duration = u32::from(runner.instruments[MIDI_SLOT].midi_drum.settings.duration_ms);
+    let duration = u32::from(runner.instruments[MIDI_SLOT].midi_drum.settings.gate_ms);
     let down = midi(&send_note(&mut runner, [0x90, 38, 90]));
     let up = midi(&send_note(&mut runner, [0x80, 38, 0]));
     assert!(

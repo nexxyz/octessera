@@ -148,7 +148,7 @@ fn a_0815_config_keeps_its_own_keys() {
     runner.layers[1].link.live_slot = usize::MAX;
     runner.midi.notes_in_transpose = true;
     runner.instruments[2].kind = InstrumentType::MidiDrum;
-    runner.instruments[2].midi_drum.settings.duration_ms = 0;
+    runner.instruments[2].midi_drum.settings.gate_ms = 0;
     let old = as_saved_by_0815(&runner.config_payload(), &timings());
 
     let mut loaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
@@ -159,7 +159,7 @@ fn a_0815_config_keeps_its_own_keys() {
     assert_eq!(loaded.layers[1].link.live_slot, usize::MAX);
     assert!(loaded.midi.notes_in_transpose);
     assert_eq!(loaded.instruments[2].kind, InstrumentType::MidiDrum);
-    assert_eq!(loaded.instruments[2].midi_drum.settings.duration_ms, 0);
+    assert_eq!(loaded.instruments[2].midi_drum.settings.gate_ms, 0);
 }
 
 /// A transfer bundle exported by 0.8.15 imports: its patches pass the bundle's canonical check

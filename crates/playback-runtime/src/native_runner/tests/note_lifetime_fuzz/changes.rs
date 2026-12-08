@@ -401,7 +401,7 @@ impl Run {
             }
             16 => bind(
                 runner,
-                &format!("{prefix}.y.pitch.steps"),
+                &format!("{prefix}.pitch.ySteps"),
                 json!(rng.below(3)),
             ),
             // Play Transpose, or a layer's Transpose toggle, with keys down; the plain layer

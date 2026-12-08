@@ -2,8 +2,8 @@
 
 use super::super::*;
 use super::changes::{
-    clear_stamps, menu_bool, menu_number, menu_pick, menu_pick_value, paint_stamp, place_layer,
-    set_x_binding, x_binding, CHANGED,
+    clear_stamps, menu_bool, menu_number, menu_pick, menu_pick_value, number_if_shown, paint_stamp,
+    place_layer, set_x_binding, x_binding, CHANGED,
 };
 use super::setup::{instrument, pinned, random_note_stamp, LOOPER, PLAIN_SLOT, SEQUENCER};
 use super::{Run, STEP};
@@ -343,12 +343,8 @@ impl Run {
                 runner.display.ui.shift_held = false;
             }
         }
-        for (key, on) in [
-            ("layers.0.link.notePreview", true),
-            ("layers.0.link.x.pitch.enabled", false),
-        ] {
-            menu_bool(runner, key, on);
-        }
+        menu_bool(runner, "layers.0.link.notePreview", true);
+        number_if_shown(runner, "layers.0.link.pitch.xSteps", 0);
         self.darken_row(at, 0, 5, step);
         let index = GRID_WIDTH * 5 + 2;
         self.set_tile(at, 0, index, true, step);

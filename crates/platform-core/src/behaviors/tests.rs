@@ -214,27 +214,27 @@ fn new_pattern_behaviors_toggle_grid_and_round_trip() {
                 "densityPct": 999,
                 "variationPct": 999,
                 "cycleLength": 999,
-                "seed": 12345
+                "pattern": 12345
             }))
             .unwrap();
         let saved = behavior.serialize(&configured).unwrap();
         assert_eq!(saved["densityPct"], 80);
         assert_eq!(saved["variationPct"], 100);
         assert_eq!(saved["cycleLength"], 32);
-        assert_eq!(saved["seed"], 9999);
+        assert_eq!(saved["pattern"], 9999);
         let clamped_low = behavior
             .init(serde_json::json!({
                 "densityPct": -1,
                 "variationPct": -1,
                 "cycleLength": 0,
-                "seed": 0
+                "pattern": 0
             }))
             .unwrap();
         let low_saved = behavior.serialize(&clamped_low).unwrap();
         assert_eq!(low_saved["densityPct"], 10);
         assert_eq!(low_saved["variationPct"], 0);
         assert_eq!(low_saved["cycleLength"], 4);
-        assert!(low_saved["seed"].as_u64().unwrap_or(0) > 0);
+        assert!(low_saved["pattern"].as_u64().unwrap_or(0) > 0);
         let configured_model = behavior.render_model(&configured).unwrap();
         for (visible, trigger) in configured_model
             .tiles

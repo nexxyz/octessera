@@ -119,7 +119,7 @@ fn reset_transport_phase_rebuilds_phase_zero_frame_and_transitions() {
         "densityPct": 45,
         "variationPct": 60,
         "cycleLength": 16,
-        "seed": 401
+        "pattern": 401
     });
     let mut state = pattern_init("weave", config).unwrap();
     let previous = state.tiles.clone();
@@ -130,7 +130,7 @@ fn reset_transport_phase_rebuilds_phase_zero_frame_and_transitions() {
             "densityPct": 45,
             "variationPct": 60,
             "cycleLength": 16,
-            "seed": 401
+            "pattern": 401
         }),
     )
     .unwrap();
@@ -158,7 +158,9 @@ fn reset_transport_phase_rebuilds_phase_zero_frame_and_transitions() {
 #[test]
 fn grid_presses_keep_the_pattern_seed_in_range_across_save_and_reload() {
     let behavior = crate::behaviors::get_native_behavior("weave").unwrap();
-    let mut state = behavior.init(serde_json::json!({ "seed": 9999 })).unwrap();
+    let mut state = behavior
+        .init(serde_json::json!({ "pattern": 9999 }))
+        .unwrap();
     let mut context = BehaviorContext::new();
     for _ in 0..8 {
         state = behavior
@@ -173,7 +175,7 @@ fn grid_presses_keep_the_pattern_seed_in_range_across_save_and_reload() {
             .unwrap();
     }
     let saved = behavior.serialize(&state).unwrap();
-    let seed = saved["seed"].as_u64().unwrap();
+    let seed = saved["pattern"].as_u64().unwrap();
     assert!(
         (1..=9999).contains(&seed),
         "seed {seed} left the menu range"
@@ -190,7 +192,7 @@ fn each_lane_rolls_up_to_five_extra_hits_against_variation() {
     for id in ["polyrhythm", "euclid"] {
         let mut patterns = HashSet::new();
         for variation in (0..=100).step_by(5) {
-            let config = serde_json::json!({ "variationPct": variation, "seed": 401 });
+            let config = serde_json::json!({ "variationPct": variation, "pattern": 401 });
             let mut state = pattern_init(id, config).unwrap();
             let mut frames = Vec::new();
             for _ in 0..64 {
@@ -230,7 +232,7 @@ fn every_density_and_variation_step_changes_the_pattern() {
     ] {
         let steps = values.clone().count();
         let patterns = values
-            .map(|value| frames_at(id, serde_json::json!({ key: value, "seed": 401 })))
+            .map(|value| frames_at(id, serde_json::json!({ key: value, "pattern": 401 })))
             .collect::<HashSet<_>>();
         assert_eq!(patterns.len(), steps, "{id} {key}");
     }

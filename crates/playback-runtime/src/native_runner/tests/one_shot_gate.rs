@@ -79,7 +79,7 @@ fn a_midi_drum_hit_takes_the_duration_its_slot_has_when_it_lands() {
     use crate::native_runner::held_keys::{KeyEvent, KeyPress, Sound};
     let mut runner = keys_runner();
     runner.instruments[0].kind = InstrumentType::MidiDrum;
-    runner.instruments[0].midi_drum.settings.duration_ms = 300;
+    runner.instruments[0].midi_drum.settings.gate_ms = 300;
     let mut keys = vec![KeyEvent::Press(KeyPress {
         slot: 0,
         pitch: 38,

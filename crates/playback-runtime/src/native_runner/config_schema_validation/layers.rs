@@ -176,6 +176,12 @@ fn validate_link(link: &Map<String, Value>, path: &str) -> Result<(), String> {
             &RangeMode::ALL.map(RangeMode::wire_name),
         )?;
         validate_note_stamps(pitch, &format!("{path}.pitch"))?;
+        for key in ["xSteps", "ySteps"] {
+            signed_field(pitch, key, &format!("{path}.pitch"), -16, 16)?;
+        }
+        for key in ["xRestartEachSection", "yRestartEachSection"] {
+            bool_field(pitch, key, &format!("{path}.pitch"))?;
+        }
     }
     for axis in ["x", "y"] {
         if let Some(axis_value) = object_field(link, axis, path)? {
@@ -233,11 +239,6 @@ fn validate_note_stamps(pitch: &Map<String, Value>, path: &str) -> Result<(), St
 }
 
 fn validate_axis(axis: &Map<String, Value>, path: &str) -> Result<(), String> {
-    if let Some(pitch) = object_field(axis, "pitch", path)? {
-        bool_field(pitch, "enabled", &format!("{path}.pitch"))?;
-        signed_field(pitch, "steps", &format!("{path}.pitch"), -16, 16)?;
-        bool_field(pitch, "restartEachSection", &format!("{path}.pitch"))?;
-    }
     for key in ["velocity", "filterCutoff", "filterResonance"] {
         if let Some(lane) = object_field(axis, key, path)? {
             let lane_path = format!("{path}.{key}");

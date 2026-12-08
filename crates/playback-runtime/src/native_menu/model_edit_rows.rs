@@ -195,7 +195,7 @@ impl NativeMenuModel {
         self.clamp_cursor_to_siblings();
     }
 
-    /// Shows or hides an axis group's Pitch Steps and lane rows after their `Enabled` changes.
+    /// Shows or hides an axis group's lane rows after their `Enabled` changes.
     pub fn show_link_axis_rows(&mut self, layer_index: usize, sense: &NativeLinkLayer) {
         let prefix = format!("layers.{layer_index}.link");
         for (axis, config) in [("x", &sense.x), ("y", &sense.y)] {

@@ -52,7 +52,6 @@ pub(super) fn link_binding_group(
     let mut sense = NativeLinkLayer::clone(config.link_layers.get(index)?);
     sense.scan_mode = ScanMode::Scanning;
     for axis in [&mut sense.x, &mut sense.y] {
-        axis.pitch_enabled = true;
         for lane in [
             &mut axis.velocity,
             &mut axis.filter_cutoff,

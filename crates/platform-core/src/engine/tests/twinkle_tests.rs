@@ -13,7 +13,7 @@ fn twinkle_engine() -> NativeLayerEngine {
             "fadeChancePct": 100,
             "starLife": 1,
             "clusterBiasPct": 0,
-            "seed": 19
+            "pattern": 19
         }),
         interpretation_profile: InterpretationProfile {
             id: "twinkle_events".into(),

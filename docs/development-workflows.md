@@ -174,12 +174,19 @@ tagged release's defaults when 0.8.15 is cut.
 0.9.0 has two upgrade steps that rewrite a patch saved before it on every load,
 ahead of the added keys: `native_runner/link_timing_upgrade.rs` makes the Link
 On row's Delay and Retrig Delay Stamp 1, and
-`native_runner/menu_key_upgrade.rs` gives the LFO, MIDI CC In, Fader slider, XY
-and Link slot targets of renamed menu rows their new label (only where the
-saved label is still the old one). Both act only on old shapes, so a second
-pass changes nothing. The `v0.8.15` fixture also keeps two Library presets the
-boards saved under 0.8.15 (`patches/MT_Pan.json`, `patches/MT_Pattern.json`),
-which the fixture test loads too.
+`native_runner/menu_key_upgrade.rs` moves the renamed and moved menu rows. It
+moves each axis's Pitch Steps into Note Mapping (`link.x.pitch.*` becomes
+`link.pitch.xSteps` and `xRestartEachSection`, an axis whose `enabled` was off
+becomes Steps 0), renames a behavior's `seed` to `pattern` (config, saved state
+and history) and MIDI Drum `durationMs` to `gateMs`, points every saved target
+(Aux turns, Fader tiles and sliders, LFOs, MIDI CC In, XY, Link slots) at the
+moved keys, clears a target on the retired Pitch Steps `Enabled`, and gives
+labeled targets on renamed rows their new label (only where the saved label is
+still the old one). Both act only on old shapes, so a second pass changes
+nothing; where a document already holds the new key, its value wins. The
+`v0.8.15` fixture also keeps four Library presets the boards saved under 0.8.15
+(`patches/MT_Pitch.json`, `MT_Pattern.json`, `MT_Pan.json`,
+`MT_Insert_Drum.json`), which the fixture test loads too.
 
 Removing a key a save still needs, renaming, or re-ranging a saved key can still
 stop a board from booting its own store. Until a beta there are no concrete

@@ -3,8 +3,7 @@ use super::{
     NativeMenuItem,
 };
 use crate::native_menu::{
-    PlatformAction, MIDI_DRUM_CHANNELS, MIDI_DRUM_DURATION_MS, MIDI_DRUM_NOTES,
-    MIDI_DRUM_VELOCITIES,
+    PlatformAction, MIDI_DRUM_CHANNELS, MIDI_DRUM_GATE_MS, MIDI_DRUM_NOTES, MIDI_DRUM_VELOCITIES,
 };
 
 /// General MIDI percussion names for notes 35..=81, cut to eight characters so `81 A5 Tri Open`
@@ -43,11 +42,11 @@ pub(super) fn midi_drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -
                 1,
             ),
             number_item(
-                "Duration",
-                format!("{prefix}.midiDrum.durationMs"),
-                i32::from(drum.duration_ms),
+                "Gate",
+                format!("{prefix}.midiDrum.gateMs"),
+                i32::from(drum.gate_ms),
                 0,
-                i32::from(MIDI_DRUM_DURATION_MS.1),
+                i32::from(MIDI_DRUM_GATE_MS.1),
                 10,
             ),
             number_item(

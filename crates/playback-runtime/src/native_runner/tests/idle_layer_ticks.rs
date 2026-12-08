@@ -102,7 +102,6 @@ fn eight_bar_trace(mut runner: NativeRunner) -> String {
             late_scanner.scan_mode = ScanMode::Scanning;
             late_scanner.scan_unit = "1/16".into();
             late_scanner.scan_axis = ScanAxis::Columns;
-            late_scanner.x.pitch_enabled = true;
             late_scanner.x.pitch_steps = 1;
         }
         if pulse >= 6 * 96 && runner.active_layer_index == 0 {

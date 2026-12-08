@@ -33,8 +33,8 @@ impl NativeRunner {
         mapping.base_midi_note = i32::from(sense.lowest_note.min(sense.highest_note));
         mapping.starting_midi_note = i32::from(sense.starting_note);
         mapping.max_midi_note = i32::from(sense.lowest_note.max(sense.highest_note));
-        mapping.column_step_degrees = sense.x.pitch_step();
-        mapping.row_step_degrees = sense.y.pitch_step();
+        mapping.column_step_degrees = sense.x.pitch_steps;
+        mapping.row_step_degrees = sense.y.pitch_steps;
         mapping.range_mode = sense.out_of_range;
         mapping.scale = platform_core::expand_note_set(&sense.scale, &sense.root)
             .expect("validated note set and root");
@@ -75,10 +75,10 @@ impl NativeRunner {
             TickStrategy::WholeGridTransitions
         };
         profile.x = AxisStrategy::ScaleStep {
-            step: sense.x.pitch_step(),
+            step: sense.x.pitch_steps,
         };
         profile.y = AxisStrategy::ScaleStep {
-            step: sense.y.pitch_step(),
+            step: sense.y.pitch_steps,
         };
         profile
     }

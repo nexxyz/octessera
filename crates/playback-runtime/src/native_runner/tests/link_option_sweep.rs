@@ -39,7 +39,7 @@ fn context_for(key: &str) -> Context {
     let field = &key[PREFIX.len()..];
     if field.starts_with("arp.") && field != "arp.mode" {
         Context::Arp
-    } else if field == "x.pitch.restartEachSection" {
+    } else if field == "pitch.xRestartEachSection" {
         Context::RowScan
     } else if field.starts_with("delayStamps.") {
         Context::Stamps
@@ -47,7 +47,7 @@ fn context_for(key: &str) -> Context {
         Context::NoteStamps
     } else if field.starts_with("triggerProbability") || field == "seeded" {
         Context::Probability
-    } else if field.starts_with("scan") || field.ends_with("restartEachSection") {
+    } else if field.starts_with("scan") || field.ends_with("RestartEachSection") {
         Context::Scan
     } else if [".velocity.", ".filterCutoff.", ".filterResonance."]
         .iter()
@@ -92,7 +92,7 @@ fn runner_in(context: Context) -> NativeRunner {
     let link = |field: &str| format!("{PREFIX}{field}");
     // The Off rows end notes only on an instrument whose Note Off cuts.
     set(&mut runner, "instruments.0.noteOff", &enumerated("cut"));
-    set(&mut runner, &link("x.pitch.steps"), &SweepValue::Number(1));
+    set(&mut runner, &link("pitch.xSteps"), &SweepValue::Number(1));
     set(&mut runner, &link("pitch.outOfRange"), &enumerated("wrap"));
     set(
         &mut runner,

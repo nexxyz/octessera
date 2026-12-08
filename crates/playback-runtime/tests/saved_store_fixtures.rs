@@ -17,7 +17,7 @@ fn assert_round_trips(system: &Value, patch: &Value, name: &str) {
 
 /// Every released store loads, its default patch and its Library presets, its System unchanged,
 /// and saves documents in the current schema: a 0.8.15 patch moves its Link rows' Delay and
-/// Retrig into Delay Stamps and its targets to the renamed menu rows on the way.
+/// Retrig into Delay Stamps and its rows and targets to the renamed and moved menu rows on the way.
 #[test]
 fn every_released_store_loads() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/saved_stores");

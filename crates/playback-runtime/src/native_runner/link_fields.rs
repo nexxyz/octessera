@@ -5,9 +5,9 @@ use super::modulation::value::{
 };
 use super::note_stamps::NoteMode;
 use super::{
-    ArpMode, ArpSpeed, ArpTiming, LaneCurve, LinkDto, NativeLinkArp, NativeLinkAxis,
-    NativeLinkEvent, NativeLinkLayer, NativeValueLane, RangeMode, ScanAxis, ScanDirection,
-    ScanLanes, ScanMode, TriggerAction, TriggerProbabilityMode, Value, INSTRUMENT_COUNT,
+    ArpMode, ArpSpeed, ArpTiming, LaneCurve, LinkDto, NativeLinkArp, NativeLinkEvent,
+    NativeLinkLayer, NativeValueLane, RangeMode, ScanAxis, ScanDirection, ScanLanes, ScanMode,
+    TriggerAction, TriggerProbabilityMode, Value, INSTRUMENT_COUNT,
 };
 use crate::timing_units::{LinkDelay, NOTE_UNIT_OPTIONS};
 use LinkFieldKind::{Choice, Number, Slot, Switch};
@@ -113,6 +113,18 @@ const LAYER_FIELDS: &[LinkField<NativeLinkLayer>] = &[
     bindable("pitch.outOfRange", Choice, |l, v| {
         set_wire(&mut l.out_of_range, v, RangeMode::from_wire_name)
     }),
+    bindable("pitch.xSteps", Number, |l, v| {
+        apply_i32_value(&mut l.x.pitch_steps, v, -16, 16)
+    }),
+    bindable("pitch.ySteps", Number, |l, v| {
+        apply_i32_value(&mut l.y.pitch_steps, v, -16, 16)
+    }),
+    bindable("pitch.xRestartEachSection", Switch, |l, v| {
+        apply_bool_value(&mut l.x.pitch_restart_each_section, v)
+    }),
+    bindable("pitch.yRestartEachSection", Switch, |l, v| {
+        apply_bool_value(&mut l.y.pitch_restart_each_section, v)
+    }),
     saved_only("pitch.mode", Choice, |l, v| {
         set_wire(&mut l.note_stamps.mode, v, NoteMode::from_wire_name)
     }),
@@ -158,18 +170,6 @@ const DELAY_STAMP_FIELDS: &[LinkField<DelayStamp>] = &[
     }),
 ];
 
-const AXIS_FIELDS: &[LinkField<NativeLinkAxis>] = &[
-    bindable("pitch.enabled", Switch, |a, v| {
-        apply_bool_value(&mut a.pitch_enabled, v)
-    }),
-    bindable("pitch.steps", Number, |a, v| {
-        apply_i32_value(&mut a.pitch_steps, v, -16, 16)
-    }),
-    bindable("pitch.restartEachSection", Switch, |a, v| {
-        apply_bool_value(&mut a.pitch_restart_each_section, v)
-    }),
-];
-
 const LANE_FIELDS: &[LinkField<NativeValueLane>] = &[
     bindable("enabled", Switch, |l, v| {
         apply_bool_value(&mut l.enabled, v)
@@ -195,19 +195,13 @@ const DELAY_STAMP_GROUPS: [&str; DELAY_STAMP_COUNT] = [
     "delayStamps.2.",
     "delayStamps.3.",
 ];
-const AXIS_GROUPS: [(&str, [&str; 3]); 2] = [
-    (
-        "x.",
-        ["x.velocity.", "x.filterCutoff.", "x.filterResonance."],
-    ),
-    (
-        "y.",
-        ["y.velocity.", "y.filterCutoff.", "y.filterResonance."],
-    ),
+const AXIS_LANE_GROUPS: [[&str; 3]; 2] = [
+    ["x.velocity.", "x.filterCutoff.", "x.filterResonance."],
+    ["y.velocity.", "y.filterCutoff.", "y.filterResonance."],
 ];
 
 /// Where a Link field lives under `link`: its group prefix (`""`, `"mapping.stable."`,
-/// `"delayStamps.1."`, `"x."`, `"x.velocity."`) and its name in that group.
+/// `"delayStamps.1."`, `"x.velocity."`) and its name in that group.
 #[derive(Clone, Copy)]
 pub(super) struct LinkFieldPath {
     group: &'static str,
@@ -251,8 +245,10 @@ pub(super) fn set_link_fields(
     for (stamp, group) in layer.delay_stamps.iter_mut().zip(DELAY_STAMP_GROUPS) {
         changed |= set_fields(stamp, group, DELAY_STAMP_FIELDS, &mut value_for);
     }
-    for (axis, (group, lane_groups)) in [&mut layer.x, &mut layer.y].into_iter().zip(AXIS_GROUPS) {
-        changed |= set_fields(axis, group, AXIS_FIELDS, &mut value_for);
+    for (axis, lane_groups) in [&mut layer.x, &mut layer.y]
+        .into_iter()
+        .zip(AXIS_LANE_GROUPS)
+    {
         let lanes = [
             &mut axis.velocity,
             &mut axis.filter_cutoff,
@@ -311,14 +307,11 @@ pub(super) fn bindable_link_field_kind(field: &str) -> Option<TargetValueKind> {
             kind_in(DELAY_STAMP_FIELDS, name)
         })
         .or_else(|| {
-            AXIS_GROUPS.iter().find_map(|(group, lane_groups)| {
-                kind_in(AXIS_FIELDS, field.strip_prefix(group)?).or_else(|| {
-                    let name = lane_groups
-                        .iter()
-                        .find_map(|lane| field.strip_prefix(lane))?;
-                    kind_in(LANE_FIELDS, name)
-                })
-            })
+            let name = AXIS_LANE_GROUPS
+                .iter()
+                .flatten()
+                .find_map(|lane| field.strip_prefix(lane))?;
+            kind_in(LANE_FIELDS, name)
         });
     match found? {
         (Choice, true) => Some(TargetValueKind::Enum),

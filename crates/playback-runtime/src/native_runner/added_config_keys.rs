@@ -74,8 +74,8 @@ fn added_keys() -> impl Iterator<Item = &'static AddedKey> {
 /// a `*` step stands for every item of an array. Removing, renaming, or re-ranging a saved key
 /// still means normalizing the existing stores, unless the key only needs dropping
 /// (`retired_config_keys`). A patch saved before 0.9.0 first takes two upgrade steps: its On
-/// row's Delay and Retrig become stamp 1 (`link_timing_upgrade`), and its targets follow the
-/// renamed menu rows (`menu_key_upgrade`).
+/// row's Delay and Retrig become stamp 1 (`link_timing_upgrade`), and its rows and targets follow
+/// the renamed and moved menu rows (`menu_key_upgrade`).
 pub(crate) fn with_added_keys(document: &Value) -> Value {
     let mut upgraded = document.clone();
     if is_kind(document, PATCH_DOCUMENTS) {
@@ -108,20 +108,25 @@ pub(super) fn for_each_object(
     path: &[&str],
     visit: &mut dyn FnMut(&mut Map<String, Value>),
 ) {
-    match path.split_first() {
-        None => {
-            if let Some(object) = value.as_object_mut() {
-                visit(object);
-            }
+    for_each_value(value, path, &mut |value| {
+        if let Some(object) = value.as_object_mut() {
+            visit(object);
         }
+    });
+}
+
+/// Visits every value `path` leads to from `value`, where a `*` step enters each array item.
+pub(super) fn for_each_value(value: &mut Value, path: &[&str], visit: &mut dyn FnMut(&mut Value)) {
+    match path.split_first() {
+        None => visit(value),
         Some((&"*", rest)) => {
             for item in value.as_array_mut().into_iter().flatten() {
-                for_each_object(item, rest, visit);
+                for_each_value(item, rest, visit);
             }
         }
         Some((step, rest)) => {
             if let Some(child) = value.get_mut(*step) {
-                for_each_object(child, rest, visit);
+                for_each_value(child, rest, visit);
             }
         }
     }

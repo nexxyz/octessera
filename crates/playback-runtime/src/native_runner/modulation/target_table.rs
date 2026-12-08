@@ -231,7 +231,7 @@ const BEHAVIOR_CONFIG_FIELDS: &[(&str, FieldTag)] = &[
     ("densityPct", Stepped),
     ("variationPct", Stepped),
     ("cycleLength", Stepped),
-    ("seed", Stepped),
+    ("pattern", Stepped),
     ("lengthSteps", Stepped),
     ("quantize", Enum),
     ("couplingPct", Stepped),

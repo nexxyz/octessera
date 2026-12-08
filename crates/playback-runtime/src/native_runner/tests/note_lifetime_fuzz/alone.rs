@@ -3,7 +3,7 @@
 
 use super::super::*;
 use super::changes::{
-    clear_stamps, menu_bool, menu_number, menu_pick, menu_pick_value, place_layer, set_x_binding,
+    clear_stamps, menu_number, menu_pick, menu_pick_value, place_layer, set_x_binding,
 };
 use super::setup::{KEYS_LAYERS, LOOPER};
 use super::{Run, STEP, TILES};
@@ -52,12 +52,7 @@ impl Run {
         // X Pitch on, so each tile of a row plays its own pitch.
         for layer in [1, 2] {
             let runner = &mut self.runner;
-            menu_bool(
-                runner,
-                &format!("layers.{layer}.link.x.pitch.enabled"),
-                true,
-            );
-            menu_number(runner, &format!("layers.{layer}.link.x.pitch.steps"), 1);
+            menu_number(runner, &format!("layers.{layer}.link.pitch.xSteps"), 1);
         }
         let messages = self.runner.messages_without_snapshot().unwrap();
         self.hear(at, &messages);

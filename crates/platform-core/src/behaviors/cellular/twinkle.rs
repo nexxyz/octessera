@@ -35,6 +35,7 @@ pub struct TwinkleState {
     pub star_life: u8,
     #[serde(rename = "clusterBiasPct")]
     pub cluster_bias_pct: u8,
+    #[serde(rename = "pattern")]
     pub seed: u16,
     #[serde(rename = "rngCounter")]
     pub rng_counter: u64,
@@ -156,7 +157,7 @@ impl BehaviorWorld for TwinkleState {
             number_item("fadeChancePct", "Fade Chance", 0, 100, 1),
             number_item("starLife", "Star Life", 1, 32, 1),
             number_item("clusterBiasPct", "Cluster Bias", 0, 100, 1),
-            number_item("seed", "Seed", 0, 65535, 1),
+            number_item("pattern", "Pattern", 0, 65535, 1),
             action_item("reseedStars", "Reseed Stars"),
             action_item("clearStars", "Clear Stars"),
         ]
@@ -200,7 +201,7 @@ fn state_from_value(value: &Value) -> (TwinkleState, bool, Vec<usize>) {
         ) as u8,
         seed: number_field(
             value,
-            "seed",
+            "pattern",
             u64::from(DEFAULT_SEED),
             0,
             u64::from(u16::MAX),

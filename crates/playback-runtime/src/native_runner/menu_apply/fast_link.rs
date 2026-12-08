@@ -38,6 +38,7 @@ impl NativeRunner {
         }
         let layer = self.layers.get_mut(index).map(|layer| &mut layer.link)?;
         let before = super::super::link_retarget::LinkRouting::of(layer);
+        let steps_off_before = [layer.x.pitch_steps == 0, layer.y.pitch_steps == 0];
         let prefix = format!("layers.{index}.link");
         let changed = super::link_fx::apply_link_menu_group(
             &self.menu,
@@ -54,7 +55,8 @@ impl NativeRunner {
             {
                 self.menu.show_link_axis_rows(index, layer);
             }
-            if suffix == "link.pitch.mode" {
+            let steps_off = [layer.x.pitch_steps == 0, layer.y.pitch_steps == 0];
+            if suffix == "link.pitch.mode" || steps_off != steps_off_before {
                 self.menu.show_note_mapping_rows(index, layer);
             }
             if suffix.starts_with("link.delayStamps.") {

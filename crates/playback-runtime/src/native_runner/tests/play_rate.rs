@@ -250,7 +250,6 @@ fn scanning_rows_runner() -> NativeRunner {
     link.activate.slot = 0;
     link.stable.slot = 0;
     scan_every_lit_step(link);
-    link.y.pitch_enabled = true;
     link.y.pitch_steps = 1;
     runner.refresh_active_mapping_config();
     runner.refresh_active_interpretation_profile();

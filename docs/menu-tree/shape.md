@@ -88,7 +88,7 @@ Shape
 │   ├── MIDI Drum (group)                        ← type midi_drum
 │   │   ├── Enabled: [on | off]                  ← default off
 │   │   ├── Channel: [1..16]                     ← default 10
-│   │   ├── Duration: [Off, 10..2000] ms (time steps)      ← default 100; Off is 0, one step below 10 ms
+│   │   ├── Gate: [Off, 10..2000] ms (time steps)          ← default 100; Off is 0, one step below 10 ms
 │   │   ├── Note: [0..127]                       ← stamp value, default 36; shows number, note name and GM drum name, e.g. `36 C2 Kick`
 │   │   ├── Tile Vel: [1..127]                   ← stamp value, default 100
 │   │   └── Assign (action)                      ← stamps Note + Tile Vel onto grid tiles
@@ -151,7 +151,7 @@ Shape
   incoming clock's measured tempo, when the note lands, and the note plays as the slot's Note Mode is then: one still
   waiting for its tile's Delay Stamp when the slot turns `oneshot` takes the Gate, and one
   waiting when it turns `hold` holds until its release. Gate is a binding target that changes
-  the next notes' length; Gate Mode and Gate Note are not. A MIDI Drum keeps its Duration
+  the next notes' length; Gate Mode and Gate Note are not. A MIDI Drum keeps its own Gate (ms)
   and a pitched Arp turn its Gate of the Arp Speed.
 
 ### Loading presets and kits
@@ -369,22 +369,23 @@ Instrument rows offered as modulation, XY, and Aux targets:
   toasts `N36 v100: press tiles to assign`; a stamp toasts `N36 v100`, `row N36 v100` or
   `col N36 v100`, and a clear `Cleared`, `Cleared row` or `Cleared col`. Back exits.
 - When Link strikes a stamped tile (any note-on routed to the slot), the slot sends that tile's
-  note and velocity on its Channel and the note-off after Duration, as Duration is when the hit
+  note and velocity on its Channel and the note-off after Gate, as Gate is when the hit
   lands after its Delay. Link's own pitch and velocity
   do not change it, and unstamped tiles send nothing. Note-offs from Link are ignored. A Link Arp
   re-times these notes like Drum hits and never re-pitches them; each turn plays the slot's
-  Duration, a Notes In key's turns included.
-- Duration `Off` (saved as `durationMs` 0; nothing between 0 and 10 turns, binds or loads) sends
+  Gate, a Notes In key's turns included.
+- Gate `Off` (saved as `gateMs` 0; nothing between 0 and 10 turns, binds or loads) sends
   a Link hit, its Arp turns and its Retrig copies as note-ons alone, with no note-off of their
   own, for gear that ignores or dislikes note-offs. The slot still remembers the notes, so a drain,
   Stop or Panic sends their note-offs as for any other note it never held down. A Notes In key on
-  the slot ignores Duration with the Arp off: it is held and ends at its key-up.
+  the slot ignores Gate with the Arp off: it is held and ends at its key-up.
 - It is a MIDI instrument: no audio, no audio FX, no Mixer or Signal rows. It follows MIDI Active,
   the MIDI output, Play Mix mute, the trigger gate and trigger probability; Send MIDI does not
   touch it. Link CC lanes go out on its Channel.
 - Each slot saves its stamps and rows with the patch as `instruments[i].midiDrum`
-  (`enabled`, `channel`, `durationMs`, `tileNote`, `tileVelocity`, `assignments: [{x, y, note,
-  velocity}]`).
+  (`enabled`, `channel`, `gateMs`, `tileNote`, `tileVelocity`, `assignments: [{x, y, note,
+  velocity}]`). A patch saved before 0.9.0 named Gate `durationMs` and
+  loads it as `gateMs`.
 
 ### Sample browser
 

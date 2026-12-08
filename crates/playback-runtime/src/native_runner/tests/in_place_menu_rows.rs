@@ -187,7 +187,40 @@ fn link_axis_enabled_detents_update_their_rows_in_place() {
 
     assert_detents_match_fresh_build(&mut runner, "layers.0.link.x.velocity.enabled", &[1, -1, 1]);
     assert!(runner.menu.focus_item_key("layers.0.link.x.velocity.from"));
-    assert_detents_match_fresh_build(&mut runner, "layers.0.link.y.pitch.enabled", &[1, -1]);
+}
+
+#[test]
+fn x_steps_detents_across_off_show_and_hide_x_restart_in_place() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+
+    assert_detents_match_fresh_build(&mut runner, "layers.0.link.pitch.xSteps", &[1, -1]);
+}
+
+#[test]
+fn an_xy_binding_moving_x_steps_across_off_shows_and_hides_x_restart_in_place() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
+    runner.xy.smoothing_ms = 0;
+    runner.xy.x_binding = Some(number_binding(
+        "layers.0.link.pitch.xSteps",
+        "X Steps",
+        0.0,
+        16.0,
+        1.0,
+    ));
+    runner.rebuild_menu();
+    let rebuilds = runner.menu.rebuild_count;
+    let restart = "layers.0.link.pitch.xRestartEachSection";
+    for (x, steps, shown) in [(7, 16, true), (0, 0, false), (7, 16, true)] {
+        device_input(&mut runner, json!({ "type": "grid_press", "x": x, "y": 0 }));
+        device_input(
+            &mut runner,
+            json!({ "type": "grid_release", "x": x, "y": 0 }),
+        );
+        assert_eq!(runner.layers[0].link.x.pitch_steps, steps);
+        assert_eq!(runner.menu.item_for_key(restart).is_some(), shown, "x {x}");
+        assert_matches_fresh_build(&runner, rebuilds);
+    }
 }
 
 #[test]

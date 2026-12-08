@@ -68,7 +68,7 @@ pub(crate) fn a_mapping_change_releases_the_held_note_at_the_next_event() {
     for key in [
         "layers.0.link.pitch.startingNote",
         "layers.0.link.pitch.root",
-        "layers.0.link.y.pitch.steps",
+        "layers.0.link.pitch.ySteps",
     ] {
         assert!(menu_turn(&mut runner, key, 2).is_empty(), "{key}");
     }
@@ -87,7 +87,7 @@ pub(crate) fn a_mapping_change_releases_the_held_note_at_the_next_event() {
 #[test]
 pub(crate) fn negative_pitch_steps_descend_through_the_set() {
     let mut runner = keys_runner(0);
-    menu_turn(&mut runner, "layers.0.link.x.pitch.steps", -1);
+    menu_turn(&mut runner, "layers.0.link.pitch.xSteps", -1);
     assert!(runner.layers[0].link.x.pitch_steps < 0);
 
     let mut row = Vec::new();

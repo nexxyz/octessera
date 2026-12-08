@@ -52,7 +52,7 @@ pub fn saved_patch_header(patch: &Value) -> Value {
 }
 
 pub fn compose_system_patch_documents(system: &Value, patch: &Value) -> Result<Value, String> {
-    let full = compose_system_patch_documents_structure(system, patch)?;
+    let full = compose_system_patch_documents_structure(system, patch, false)?;
     validate_patch_sample_paths(patch)?;
     Ok(full)
 }
@@ -61,9 +61,7 @@ pub fn compose_local_system_patch_documents(
     system: &Value,
     patch: &Value,
 ) -> Result<Value, String> {
-    let patch_runtime = document_runtime(patch, PATCH_KIND, CONFIG_SCHEMA_VERSION, true)?;
-    require_local_patch_fixed_arrays(patch_runtime)?;
-    let full = compose_system_patch_documents_structure(system, patch)?;
+    let full = compose_system_patch_documents_structure(system, patch, true)?;
     validate_patch_sample_paths(patch)?;
     Ok(full)
 }
@@ -147,15 +145,21 @@ fn require_fixed_array<'a>(
     Ok(values)
 }
 
+/// `local` patches, the device's own saves, must also hold every fixed layer, instrument and
+/// sample slot array.
 fn compose_system_patch_documents_structure(
     system: &Value,
     patch: &Value,
+    local: bool,
 ) -> Result<Value, String> {
     let system = &with_added_keys(&without_retired_keys(system));
     let patch = &with_added_keys(&without_retired_keys(patch));
     let system_runtime =
         document_runtime(system, SYSTEM_DOCUMENT_KIND, SYSTEM_DOCUMENT_VERSION, false)?;
     let patch_runtime = document_runtime(patch, PATCH_KIND, CONFIG_SCHEMA_VERSION, true)?;
+    if local {
+        require_local_patch_fixed_arrays(patch_runtime)?;
+    }
     require_aux_banks(patch_runtime, "patch.runtimeConfig")?;
     require_mapping_config(patch, "patch document")?;
 

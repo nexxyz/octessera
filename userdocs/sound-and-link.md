@@ -160,6 +160,13 @@ shape becomes a sequence instead of a trickle of birth events.
   Symmetric (Whole Tone, two Octatonics).
 - **Root** sets the key.
 - **1st Note** is where pitch counting begins.
+- **X Steps** and **Y Steps** move the pitch by that many notes of the set per
+  tile to the right or up (-16 to 16), so `1` walks up the scale and `-1` walks
+  down it. `Off` leaves that direction out of the pitch. While an axis steps,
+  its **X Restart** or **Y Restart** turns scan sections into little grids of
+  their own: each section counts from its own edge, so they all play in the
+  same register. It works on the axis the sections split (Y for column
+  sections, X for row sections).
 - **Low Note** and **High Note** fence the range, and **Out of Range** decides
   what happens at the fence: `clamp` stops at the edge, `wrap` folds back
   round.
@@ -187,14 +194,9 @@ note ringing until the lane plays that note again.
 
 ### X and Y: position steers the sound
 
-**X Axis** and **Y Axis** turn where a tile sits into how it sounds. Each lane
-has its own **Enabled** switch.
+**X Axis** and **Y Axis** turn where a tile sits into how it sounds (the pitch
+steps live in Note Mapping). Each lane has its own **Enabled** switch.
 
-- **Pitch Steps** moves the pitch by **Steps** (-16 to 16) notes of the set per
-  tile along that axis, so `1` walks up the scale and `-1` walks down it. **Restart Section** turns scan sections into little grids of their own:
-  each section counts from its own edge, so they all play in the same register.
-  It works on the axis the sections split (Y for column sections, X for row
-  sections).
 - **Velocity**, **Filter Cutoff** and **Filter Res** map position onto a
   **From** to **To** range, with a **Curve** and a small **Grid Offs** nudge.
 - **Slot 1** and **Slot 2** can drive any mappable parameter (an FX mix, a
@@ -299,7 +301,7 @@ turn instead; `none` leaves Link alone.
   tempo, and once you press Play a synced Arp falls into the beat.
 - **Gate** sets how long each turn sounds, as a share of the Speed. Drum and
   Sampler pads keep their own length (a hit is a hit), and a MIDI Drum plays
-  its Duration.
+  its Gate.
 - **Octaves** stacks copies an octave, two or three up before the mode orders
   the keys: `up` with Octaves 1 climbs C E G and then the same an octave
   higher. `octave spread` keeps each note with its octaves instead. Drum and
@@ -641,7 +643,7 @@ tiles, with the same *Shift* row and *Shift* + *Fn* column tricks. **Back** fini
 
 When Link strikes a stamped tile, the slot sends that note and velocity on
 its **Channel** (10, the usual drum channel, unless you change it) and lets
-go after **Duration**. Turn Duration below 10 ms to `Off` and the slot sends
+go after **Gate**. Turn Gate below 10 ms to `Off` and the slot sends
 only note-ons, for drum boxes that would rather not hear note-offs at all;
 Stop and Panic still tidy up after it. Tiles you didn't stamp stay quiet, which makes it easy
 to leave holes in a pattern. Mute, the trigger gate and trigger probability

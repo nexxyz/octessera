@@ -4,32 +4,9 @@ use crate::native_runner::{LaneCurve, NativeLinkAxis, NativeValueLane};
 const GRID_OFFSET_LIMIT: i32 = 7;
 
 pub(super) fn axis_group(prefix: &str, label: &str, axis: &NativeLinkAxis) -> NativeMenuItem {
-    let mut pitch_children = vec![bool_item(
-        "Enabled",
-        format!("{prefix}.pitch.enabled"),
-        axis.pitch_enabled,
-    )];
-    if axis.pitch_enabled {
-        pitch_children.extend(vec![
-            number_item(
-                "Steps",
-                format!("{prefix}.pitch.steps"),
-                axis.pitch_steps,
-                -16,
-                16,
-                1,
-            ),
-            bool_item(
-                "Restart Section",
-                format!("{prefix}.pitch.restartEachSection"),
-                axis.pitch_restart_each_section,
-            ),
-        ]);
-    }
     group(
         label,
         vec![
-            group("Pitch Steps", pitch_children),
             lane_group("Velocity", &format!("{prefix}.velocity"), &axis.velocity),
             lane_group(
                 "Filter Cutoff",

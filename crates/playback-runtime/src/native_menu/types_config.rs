@@ -247,15 +247,15 @@ impl Default for NativeSamplePlayback {
 pub struct NativeMenuMidiDrum {
     pub enabled: bool,
     pub channel: u8,
-    pub duration_ms: u16,
+    pub gate_ms: u16,
     pub tile_note: u8,
     pub tile_velocity: u8,
 }
 
 /// The MIDI Drum ranges its rows, their edits, and loaded patches share.
 pub const MIDI_DRUM_CHANNELS: (u16, u16) = (1, 16);
-/// Duration also takes 0, shown as Off, and nothing between 0 and its range.
-pub const MIDI_DRUM_DURATION_MS: (u16, u16) = (10, 2000);
+/// Gate also takes 0, shown as Off, and nothing between 0 and its range.
+pub const MIDI_DRUM_GATE_MS: (u16, u16) = (10, 2000);
 pub const MIDI_DRUM_NOTES: (u16, u16) = (0, 127);
 pub const MIDI_DRUM_VELOCITIES: (u16, u16) = (1, 127);
 
@@ -264,7 +264,7 @@ impl Default for NativeMenuMidiDrum {
         Self {
             enabled: false,
             channel: 10,
-            duration_ms: 100,
+            gate_ms: 100,
             tile_note: 36,
             tile_velocity: 100,
         }

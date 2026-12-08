@@ -19,7 +19,6 @@
       "speed": "1/16",
       "timing": "synced"
     },
-    "notePreview": true,
     "liveInst": 0,
     "mapping": {
       "activate": {
@@ -35,6 +34,7 @@
         "slot": 0
       }
     },
+    "notePreview": true,
     "pitch": {
       "highestNote": 74,
       "lowestNote": 36,
@@ -117,11 +117,14 @@
         null,
         null,
         null
-      ]
+      ],
+      "xSteps": 0,
+      "xRestartEachSection": false,
+      "ySteps": 1,
+      "yRestartEachSection": false
     },
     "scanAxis": "columns",
     "scanDirection": "forward",
-    "scanLanes": "poly",
     "scanMode": "none",
     "scanSections": 1,
     "scanUnit": "1/16",
@@ -294,11 +297,6 @@
         "gridOffset": 0,
         "to": 90
       },
-      "pitch": {
-        "enabled": true,
-        "restartEachSection": false,
-        "steps": 0
-      },
       "velocity": {
         "curve": "linear",
         "enabled": false,
@@ -322,11 +320,6 @@
         "gridOffset": 0,
         "to": 90
       },
-      "pitch": {
-        "enabled": true,
-        "restartEachSection": false,
-        "steps": 1
-      },
       "velocity": {
         "curve": "linear",
         "enabled": false,
@@ -335,7 +328,8 @@
         "to": 127
       }
     },
-    "seeded": false
+    "seeded": false,
+    "scanLanes": "poly"
   },
   "build": {
     "behaviorConfig": null,

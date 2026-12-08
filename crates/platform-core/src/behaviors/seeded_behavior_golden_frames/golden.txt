@@ -638,7 +638,7 @@ twinkle starLife=20
 twinkle clusterBiasPct=70
   ticks 1-96 by 16: acf915d6 508cd5aa bdda9b61 b41be473 f310ca45 5b232eb9
 
-twinkle seed=32768
+twinkle pattern=32768
   ticks 1-96 by 16: a3bacde6 ab6d7207 4b240b08 183350df 75af467d 5946d107
 
 twinkle actions
@@ -1091,7 +1091,7 @@ weave variationPct=81
 weave cycleLength=24
   ticks 1-96 by 16: f844364f b120b623 2f9d7063 e0b30ae1 a1c7f232 93d0085a
 
-weave seed=5008
+weave pattern=5008
   ticks 1-96 by 16: 3695533a 044bd293 37d8607c b8ef9915 d3b8eb06 dee40c11
 
 polyrhythm densityPct=54
@@ -1103,7 +1103,7 @@ polyrhythm variationPct=82
 polyrhythm cycleLength=23
   ticks 1-96 by 16: 6fbd0a80 97111072 2766cba0 7011c9d5 777b8790 e0c829f0
 
-polyrhythm seed=5011
+polyrhythm pattern=5011
   ticks 1-96 by 16: cda98358 a3904e83 7b16e57a d2c273c2 73fb9988 de0cbf8f
 
 breaks densityPct=51
@@ -1115,7 +1115,7 @@ breaks variationPct=90
 breaks cycleLength=24
   ticks 1-96 by 16: 14e67fcf 8cd65622 ac05f4bb 746f7e25 c1ba1a1e 3cd25cce
 
-breaks seed=5014
+breaks pattern=5014
   ticks 1-96 by 16: 5ef6f982 0b688615 04dc0b9e b3a56e07 eaf80250 262192a6
 
 fills densityPct=53
@@ -1127,7 +1127,7 @@ fills variationPct=88
 fills cycleLength=20
   ticks 1-96 by 16: 50791aa7 0e9883c2 a8939679 9bf95cb4 5451f962 c01c59a5
 
-fills seed=5015
+fills pattern=5015
   ticks 1-96 by 16: cf9f4fc4 46dbe918 570a6115 ef06bd5a fd209fc1 115e73a8
 
 clave densityPct=49
@@ -1139,7 +1139,7 @@ clave variationPct=73
 clave cycleLength=24
   ticks 1-96 by 16: 44a38850 2475be77 b45e08f2 17b93c6d b85267bb 2d76bd97
 
-clave seed=5018
+clave pattern=5018
   ticks 1-96 by 16: 1c54b1da f5c9e378 95cf897c 19c80fb5 f2126c1d 7b029cd8
 
 groove densityPct=60
@@ -1151,7 +1151,7 @@ groove variationPct=78
 groove cycleLength=24
   ticks 1-96 by 16: 6fc480b3 0c96de3e 49c71f2b 541e00d3 a020897b d21efda9
 
-groove seed=5020
+groove pattern=5020
   ticks 1-96 by 16: 192ab025 20d25318 1754218c 5171068f 8773f436 4253656d
 
 euclid densityPct=52
@@ -1163,7 +1163,7 @@ euclid variationPct=72
 euclid cycleLength=22
   ticks 1-96 by 16: fb70e79b 9d352fda afe7bbd2 dc36513d 7e978509 a3acaaed
 
-euclid seed=5021
+euclid pattern=5021
   ticks 1-96 by 16: e867531e f04cd36c eece6ddc 8c45f184 d85d7665 97861349
 
 ostinato densityPct=53
@@ -1175,7 +1175,7 @@ ostinato variationPct=69
 ostinato cycleLength=22
   ticks 1-96 by 16: fa03a093 e1e92f20 1d38345d 1aa95e75 0c7382f9 312db1b7
 
-ostinato seed=5023
+ostinato pattern=5023
   ticks 1-96 by 16: 0939b6bc 4f04fbdd 298a79c5 e2bfcd19 befbf673 74737d7d
 
 motif densityPct=55
@@ -1187,7 +1187,7 @@ motif variationPct=80
 motif cycleLength=21
   ticks 1-96 by 16: 3d04de21 53336ebc 52b0eff0 7e664c46 d08b6198 5bb01f62
 
-motif seed=5026
+motif pattern=5026
   ticks 1-96 by 16: db6c0865 3fe2c7cd 4bcd00f7 bf845cb8 1b423554 5f02c90f
 
 canon densityPct=55
@@ -1199,7 +1199,7 @@ canon variationPct=75
 canon cycleLength=23
   ticks 1-96 by 16: 3340653c 54cab5f6 c1c06925 346aa4cd 8dbd5f6d 7f4e3f6c
 
-canon seed=5029
+canon pattern=5029
   ticks 1-96 by 16: ce568afe 2d35843b 116a93cc 87e149ea 0ff356e4 9500ba88
 
 chords densityPct=60
@@ -1211,7 +1211,7 @@ chords variationPct=68
 chords cycleLength=20
   ticks 1-96 by 16: 5018b865 38dfc0ee 7e4720ef 11fe6cb3 ce349f95 82bf5ac8
 
-chords seed=5030
+chords pattern=5030
   ticks 1-96 by 16: d39217b5 96f360a0 c27470cc c531aba6 049b5c70 3a371264
 
 contour densityPct=52
@@ -1223,7 +1223,7 @@ contour variationPct=83
 contour cycleLength=24
   ticks 1-96 by 16: 21bc9726 1c6fec71 e74e3065 2b6055cb 6ddfc988 b58ed61f
 
-contour seed=5033
+contour pattern=5033
   ticks 1-96 by 16: 26c9ffff 32e3428a da50821a d90cb0e7 c448d31b b2c2e435
 
 cadence densityPct=54
@@ -1235,7 +1235,7 @@ cadence variationPct=67
 cadence cycleLength=24
   ticks 1-96 by 16: f54a1917 fa886323 f05bc8ed a050482b 80b7b882 6de54d25
 
-cadence seed=5035
+cadence pattern=5035
   ticks 1-96 by 16: fa86ba71 65419156 21744022 37cae5cf cc440417 76807100
 
 phrase densityPct=58
@@ -1247,5 +1247,5 @@ phrase variationPct=79
 phrase cycleLength=28
   ticks 1-96 by 16: afa2fc23 84a1884d 92fc06b5 03ef9f88 39699297 aaab7cb0
 
-phrase seed=5036
+phrase pattern=5036
   ticks 1-96 by 16: 7c538ce7 6d680c2b 81f04789 d7c18e91 7387b8f8 4f0e6834

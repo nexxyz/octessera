@@ -84,8 +84,7 @@ def chromatic(layer):
     """Tile (x, y) plays note 60 + x + 8y."""
     link = layer["link"]
     link["pitch"].update(root="C", scale="chromatic", startingNote=60, lowestNote=0, highestNote=127)
-    link["x"]["pitch"]["steps"] = 1
-    link["y"]["pitch"]["steps"] = 8
+    link["pitch"].update(xSteps=1, ySteps=8)
 
 
 def looper(layer, slot, length):
@@ -133,7 +132,7 @@ def main():
         instruments[0]["drum"]["assignments"] = [
             {"x": x, "y": 0, "voice": 0} for x in range(8)]
         instruments[7].update(type="midi_drum", name="MIDI Drum", autoName=True)
-        instruments[7]["midiDrum"].update(enabled=True, channel=10, durationMs=MIDI_DRUM_MS, assignments=[
+        instruments[7]["midiDrum"].update(enabled=True, channel=10, gateMs=MIDI_DRUM_MS, assignments=[
             {"x": x, "y": y, "note": note, "velocity": 100} for x, y, note in MIDI_DRUM_TILES])
         music["transport"].update(swingA=4, swingB=5 if setup == "usb_midi_swing" else 4)
         if setup == "usb_midi_cc":
@@ -216,7 +215,7 @@ def main():
         chromatic(layer)
         layer["link"].update(scanUnit="1/16")
         instruments[0].update(gateMode="ms", gateMs=150)
-        layer["link"]["x"]["pitch"]["steps"] = 0
+        layer["link"]["pitch"]["xSteps"] = 0
         if setup == "usb_echo_midi":
             instruments[0].update(type="midi", name="MIDI", autoName=True)
             instruments[0]["midi"].update(enabled=True, channel=1)
@@ -228,7 +227,7 @@ def main():
         patch_layers(music, {0: (0, {(x, 0) for x in range(4)}), 1: (0, {(x, 0) for x in range(2, 6)})})
         for layer in music["layers"][:2]:
             chromatic(layer)
-            layer["link"]["x"]["pitch"]["steps"] = 0
+            layer["link"]["pitch"]["xSteps"] = 0
         music["activeLayerIndex"] = 0 if setup.endswith("l1") else 1
     elif setup == "tempo_mod":
         config.update(autoSaveDefault=True, perfViewOnBack=False)

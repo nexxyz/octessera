@@ -238,7 +238,7 @@ fn an_off_copy_on_the_steps_own_clock_pulse_does_not_end_a_press_of_its_pitch() 
     runner.transport.applied_swing = runner.swing();
     runner.set_layer_step_rate_pulses(0, 9);
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
-    runner.layers[0].link.x.pitch_enabled = false;
+    runner.layers[0].link.x.pitch_steps = 0;
     let mapping = runner.mapping_config_for_layer(0);
     runner.layers[0].engine.set_mapping_config(mapping);
     press(&mut runner);

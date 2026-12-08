@@ -324,9 +324,9 @@ fn typed_layer_values(index: usize) -> Vec<(String, Value)> {
         ),
         ("/link/arp/gatePct".into(), json!(40 + i)),
         ("/link/arp/octaveSpread".into(), json!(i % 4)),
-        ("/link/x/pitch/steps".into(), json!(i - 4)),
+        ("/link/pitch/xSteps".into(), json!(i - 4)),
         (
-            "/link/x/pitch/restartEachSection".into(),
+            "/link/pitch/xRestartEachSection".into(),
             json!(index.is_multiple_of(2)),
         ),
         ("/link/y/velocity/enabled".into(), json!(index % 2 == 1)),

@@ -1,9 +1,11 @@
-//! 0.9.0 renamed menu rows that LFO, MIDI CC In, Fader slider, XY and Link slot targets save
-//! with their label. Loading a patch saved before then gives each such target its row's new
-//! label, only where it still holds the old one.
+//! 0.9.0 renamed and moved menu rows. Loading a patch saved before then moves its Pitch Steps
+//! into Note Mapping (an axis whose Pitch Steps was off gets Steps 0), its behavior Seed to
+//! Pattern and its MIDI Drum Duration to Gate, and points every saved target at the moved rows.
+//! LFO, MIDI CC In, Fader slider, XY and Link slot targets save their row's label too: each takes
+//! the new one, only where it still holds the old one.
 
-use super::added_config_keys::for_each_object;
-use serde_json::{Map, Value};
+use super::added_config_keys::{for_each_object, for_each_value};
+use serde_json::{json, Map, Value};
 
 const BEHAVIOR_ROW: &str = "layers.*.build.behaviorConfig.*";
 
@@ -23,6 +25,47 @@ const RENAMED_TARGET_LABELS: &[(&str, &str, &str)] = &[
     (BEHAVIOR_ROW, "Spawn Count", "Count"),
 ];
 
+/// A moved target row: its old key, its new key with the same `*` segments, then its old and
+/// new label.
+const MOVED_TARGET_KEYS: &[(&str, &str, &str, &str)] = &[
+    (
+        "layers.*.link.x.pitch.steps",
+        "layers.*.link.pitch.xSteps",
+        "Steps",
+        "X Steps",
+    ),
+    (
+        "layers.*.link.y.pitch.steps",
+        "layers.*.link.pitch.ySteps",
+        "Steps",
+        "Y Steps",
+    ),
+    (
+        "layers.*.link.x.pitch.restartEachSection",
+        "layers.*.link.pitch.xRestartEachSection",
+        "Restart Section",
+        "X Restart",
+    ),
+    (
+        "layers.*.link.y.pitch.restartEachSection",
+        "layers.*.link.pitch.yRestartEachSection",
+        "Restart Section",
+        "Y Restart",
+    ),
+    (
+        "layers.*.build.behaviorConfig.seed",
+        "layers.*.build.behaviorConfig.pattern",
+        "Seed",
+        "Pattern",
+    ),
+];
+
+/// Target rows that went: a target on one loads with none.
+const RETIRED_TARGET_KEYS: &[&str] = &[
+    "layers.*.link.x.pitch.enabled",
+    "layers.*.link.y.pitch.enabled",
+];
+
 /// Where a patch saves a target with its label, from `runtimeConfig`.
 const LABELED_TARGETS: &[&[&str]] = &[
     &["faders", "sliders", "*", "target"],
@@ -39,146 +82,169 @@ pub(super) fn upgrade_menu_keys(document: &mut Value) {
     let Some(runtime) = document.get_mut("runtimeConfig") else {
         return;
     };
+    for_each_object(runtime, &["layers", "*", "link"], &mut move_pitch_steps);
+    for part in ["behaviorConfig", "savedState"] {
+        for_each_object(runtime, &["layers", "*", "build", part], &mut |config| {
+            rename_field(config, "seed", "pattern");
+        });
+    }
+    let history = ["layers", "*", "build", "behaviorConfigHistory"];
+    for_each_object(runtime, &history, &mut |history| {
+        for config in history.values_mut().filter_map(Value::as_object_mut) {
+            rename_field(config, "seed", "pattern");
+        }
+    });
+    for_each_object(runtime, &["instruments", "*", "midiDrum"], &mut |drum| {
+        rename_field(drum, "durationMs", "gateMs");
+    });
     for path in LABELED_TARGETS {
-        for_each_object(runtime, path, &mut relabel_target);
+        for_each_value(runtime, path, &mut upgrade_target);
+    }
+    for bank in ["auxBindings", "shiftAuxBindings"] {
+        for_each_object(runtime, &[bank], &mut |bank| {
+            for binding in bank.values_mut().filter_map(Value::as_object_mut) {
+                upgrade_key_field(binding, "turnKey");
+            }
+        });
+    }
+    for_each_object(runtime, &["faders", "tiles", "*"], &mut |tile| {
+        upgrade_key_field(tile, "target");
+    });
+}
+
+/// Moves an axis's `pitch` block into the layer's Note Mapping `pitch`, where a value already
+/// there wins, as a renamed field's does.
+fn move_pitch_steps(link: &mut Map<String, Value>) {
+    for axis in ["x", "y"] {
+        let Some(Value::Object(old)) = link
+            .get_mut(axis)
+            .and_then(Value::as_object_mut)
+            .and_then(|axis| axis.remove("pitch"))
+        else {
+            continue;
+        };
+        let pitch = link.entry("pitch").or_insert_with(|| json!({}));
+        let Some(pitch) = pitch.as_object_mut() else {
+            continue;
+        };
+        let steps = match old.get("enabled") {
+            Some(Value::Bool(false)) => Some(json!(0)),
+            _ => old.get("steps").cloned(),
+        };
+        if let Some(steps) = steps {
+            pitch.entry(format!("{axis}Steps")).or_insert(steps);
+        }
+        if let Some(restart) = old.get("restartEachSection") {
+            pitch
+                .entry(format!("{axis}RestartEachSection"))
+                .or_insert_with(|| restart.clone());
+        }
     }
 }
 
-fn relabel_target(target: &mut Map<String, Value>) {
-    let Some(key) = target.get("key").and_then(Value::as_str) else {
+fn rename_field(object: &mut Map<String, Value>, old: &str, new: &str) {
+    if let Some(value) = object.remove(old) {
+        object.entry(new).or_insert(value);
+    }
+}
+
+/// A saved target: on a moved row it takes the new key, on a retired row it goes, and on a
+/// renamed row it takes the new label.
+fn upgrade_target(target: &mut Value) {
+    let Some(object) = target.as_object_mut() else {
         return;
     };
-    let label = target.get("label").and_then(Value::as_str);
-    let renamed = RENAMED_TARGET_LABELS
-        .iter()
-        .find(|(pattern, old, _)| label == Some(*old) && key_matches(pattern, key));
-    if let Some((_, _, new)) = renamed {
-        target.insert("label".into(), Value::from(*new));
+    let Some(key) = object.get("key").and_then(Value::as_str).map(str::to_owned) else {
+        return;
+    };
+    let key = key.as_str();
+    let label = object
+        .get("label")
+        .and_then(Value::as_str)
+        .map(str::to_owned);
+    let label = label.as_deref();
+    if is_retired(key) {
+        *target = Value::Null;
+        return;
     }
+    let renamed = MOVED_TARGET_KEYS
+        .iter()
+        .find_map(|(old_key, new_key, old, new)| {
+            let moved = moved_key(old_key, new_key, key)?;
+            Some((Some(moved), (label == Some(*old)).then_some(*new)))
+        })
+        .or_else(|| {
+            RENAMED_TARGET_LABELS
+                .iter()
+                .find(|(pattern, old, _)| label == Some(*old) && key_matches(pattern, key))
+                .map(|(_, _, new)| (None, Some(*new)))
+        });
+    let Some((moved, new_label)) = renamed else {
+        return;
+    };
+    if let Some(moved) = moved {
+        object.insert("key".into(), Value::from(moved));
+    }
+    if let Some(new_label) = new_label {
+        object.insert("label".into(), Value::from(new_label));
+    }
+}
+
+/// A saved key alone, as an Aux turn or a Faders tile holds it.
+fn upgrade_key_field(object: &mut Map<String, Value>, field: &str) {
+    let Some(key) = object.get(field).and_then(Value::as_str) else {
+        return;
+    };
+    let upgraded = if is_retired(key) {
+        Value::Null
+    } else if let Some(moved) = MOVED_TARGET_KEYS
+        .iter()
+        .find_map(|(old_key, new_key, ..)| moved_key(old_key, new_key, key))
+    {
+        Value::from(moved)
+    } else {
+        return;
+    };
+    object.insert(field.into(), upgraded);
+}
+
+fn is_retired(key: &str) -> bool {
+    RETIRED_TARGET_KEYS
+        .iter()
+        .any(|pattern| key_matches(pattern, key))
+}
+
+/// `key` on `old_key`'s row as `new_key` names it, with the same `*` segments.
+fn moved_key(old_key: &str, new_key: &str, key: &str) -> Option<String> {
+    let mut wildcards = wildcard_segments(old_key, key)?.into_iter();
+    let moved = new_key
+        .split('.')
+        .map(|step| match step {
+            "*" => wildcards.next().unwrap_or(step),
+            _ => step,
+        })
+        .collect::<Vec<_>>();
+    Some(moved.join("."))
 }
 
 fn key_matches(pattern: &str, key: &str) -> bool {
+    wildcard_segments(pattern, key).is_some()
+}
+
+/// The segments of `key` that `pattern`'s `*` steps stand for, when `key` matches it.
+fn wildcard_segments<'a>(pattern: &str, key: &'a str) -> Option<Vec<&'a str>> {
     let mut segments = key.split('.');
-    pattern.split('.').all(|step| {
-        segments
-            .next()
-            .is_some_and(|segment| step == "*" || step == segment)
-    }) && segments.next().is_none()
+    let mut wildcards = Vec::new();
+    for step in pattern.split('.') {
+        let segment = segments.next()?;
+        match step {
+            "*" => wildcards.push(segment),
+            _ if step == segment => {}
+            _ => return None,
+        }
+    }
+    segments.next().is_none().then_some(wildcards)
 }
 
 #[cfg(test)]
-mod tests {
-    use super::upgrade_menu_keys;
-    use serde_json::{json, Value};
-
-    fn target(key: &str, label: &str) -> Value {
-        json!({ "key": key, "label": label, "kind": "number", "min": 0, "max": 32, "step": 1 })
-    }
-
-    fn patch_with(target: Value) -> Value {
-        json!({ "runtimeConfig": {
-            "faders": { "sliders": [{ "target": target.clone(), "shiftTarget": target.clone() }] },
-            "linkLfos": [{ "target": target.clone() }, { "target": null }],
-            "midiCcMappings": [{ "target": target.clone() }],
-            "xy": { "x": target.clone(), "y": target.clone() },
-            "layers": [{ "paramMods": { "x": [target.clone(), null], "y": [null, target] } }],
-        } })
-    }
-
-    fn labels(document: &Value) -> Vec<&str> {
-        let runtime = &document["runtimeConfig"];
-        let slider = &runtime["faders"]["sliders"][0];
-        let mods = &runtime["layers"][0]["paramMods"];
-        [
-            &slider["target"],
-            &slider["shiftTarget"],
-            &runtime["linkLfos"][0]["target"],
-            &runtime["midiCcMappings"][0]["target"],
-            &runtime["xy"]["x"],
-            &runtime["xy"]["y"],
-            &mods["x"][0],
-            &mods["y"][1],
-        ]
-        .into_iter()
-        .map(|target| target["label"].as_str().unwrap())
-        .collect()
-    }
-
-    #[test]
-    fn every_labeled_target_on_a_renamed_row_takes_its_new_label_once() {
-        for (key, old, new) in [
-            ("play.fx.target", "Target", "Insert"),
-            ("layers.1.link.pitch.scale", "Set", "Scale"),
-            ("instruments.3.mixer.panPos", "Pan Pos", "Pan"),
-            ("mixer.buses.2.panPos", "Pan Pos", "Pan"),
-            (
-                "layers.0.build.behaviorConfig.randomTickInterval",
-                "Spawn Interval",
-                "Interval",
-            ),
-            (
-                "layers.2.build.behaviorConfig.seedInterval",
-                "Seed Interval",
-                "Interval",
-            ),
-            (
-                "layers.5.build.behaviorConfig.autoDropInterval",
-                "Drop Interval",
-                "Interval",
-            ),
-            (
-                "layers.4.build.behaviorConfig.autoImpulseInterval",
-                "Impulse Interval",
-                "Interval",
-            ),
-            (
-                "layers.0.build.behaviorConfig.spawnStep",
-                "Spawn Step",
-                "Step",
-            ),
-            (
-                "layers.7.build.behaviorConfig.seedStep",
-                "Seed Step",
-                "Step",
-            ),
-            (
-                "layers.0.build.behaviorConfig.randomCellsPerTick",
-                "Spawn Count",
-                "Count",
-            ),
-            (
-                "layers.3.build.behaviorConfig.spawnCount",
-                "Spawn Count",
-                "Count",
-            ),
-        ] {
-            let mut document = patch_with(target(key, old));
-            upgrade_menu_keys(&mut document);
-            assert_eq!(labels(&document), vec![new; 8], "{key}");
-            let upgraded = document.clone();
-            upgrade_menu_keys(&mut document);
-            assert_eq!(document, upgraded, "{key}: a second pass changes nothing");
-        }
-    }
-
-    #[test]
-    fn other_rows_and_labels_stay() {
-        for (key, label) in [
-            ("instruments.0.synth.filter.cutoffHz", "Cutoff"),
-            ("layers.1.link.pitch.scale", "Scale"),
-            ("layers.1.link.pitch.scaled", "Set"),
-            ("play.fx.target.x", "Target"),
-            ("mixer.buses.0.slot1.params.mixPct", "Pan Pos"),
-            (
-                "layers.0.build.behaviorConfig.gliderSpawnInterval",
-                "Glider Interval",
-            ),
-            ("layers.0.build.seed", "Spawn Count"),
-        ] {
-            let mut document = patch_with(target(key, label));
-            let before = document.clone();
-            upgrade_menu_keys(&mut document);
-            assert_eq!(document, before, "{key}");
-        }
-    }
-}
+mod tests;

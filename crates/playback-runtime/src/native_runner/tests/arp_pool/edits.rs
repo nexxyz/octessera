@@ -301,7 +301,7 @@ fn a_midi_drum_turn_plays_the_current_duration_and_a_cleared_tile_sits_out() {
     drum.kind = InstrumentType::MidiDrum;
     drum.midi_drum.settings.enabled = true;
     drum.midi_drum.settings.channel = 10;
-    drum.midi_drum.settings.duration_ms = 100;
+    drum.midi_drum.settings.gate_ms = 100;
     drum.midi_drum.assignments = vec![NativeMidiDrumTile {
         x,
         y,
@@ -320,9 +320,9 @@ fn a_midi_drum_turn_plays_the_current_duration_and_a_cleared_tile_sits_out() {
     };
     press(&mut runner, 2);
     let mut played = lengths(&mut runner);
-    set_number(&mut runner, "instruments.0.midiDrum.durationMs", 300);
+    set_number(&mut runner, "instruments.0.midiDrum.gateMs", 300);
     played.extend(lengths(&mut runner));
-    set_number(&mut runner, "instruments.0.midiDrum.durationMs", 0);
+    set_number(&mut runner, "instruments.0.midiDrum.gateMs", 0);
     played.extend(lengths(&mut runner));
     assert_eq!(played, [Some(100), Some(300), None]);
     runner.instruments[0].midi_drum.assignments.clear();

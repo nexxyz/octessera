@@ -1,7 +1,7 @@
 use super::voice::velocity_levels_group;
 use super::{
-    action_item, enum_item, group, mark_active, number_item, selected_index, wire_enum_item,
-    NativeMenuItem, PlatformAction, TILE_STAMP_LEVELS,
+    action_item, bool_item, enum_item, group, mark_active, number_item, selected_index,
+    wire_enum_item, NativeMenuItem, PlatformAction, TILE_STAMP_LEVELS,
 };
 use crate::native_menu::{NativeMenuAction, NativeMenuPick, NativeMenuValue};
 use crate::native_runner::{NativeLinkLayer, NoteMode, StampLevel};
@@ -22,20 +22,20 @@ pub(super) fn note_mapping_group(
         sense.note_stamps.mode,
     );
     let rows = match sense.note_stamps.mode {
-        NoteMode::Scale => scale_rows(layer_index, prefix, sense),
+        NoteMode::Scale => scale_rows(layer_index, prefix, sense, false),
         NoteMode::Stamp => stamp_rows(layer_index, prefix, sense),
     };
     group("Note Mapping", std::iter::once(mode).chain(rows).collect())
 }
 
-/// Note Mapping as the binding pickers offer it: the scale rows, and in Stamp mode its Vel Levels
+/// Note Mapping as the binding pickers offer it: every scale row, and in Stamp mode its Vel Levels
 /// too.
 pub(super) fn note_mapping_binding_rows(
     layer_index: usize,
     prefix: &str,
     sense: &NativeLinkLayer,
 ) -> NativeMenuItem {
-    let mut rows = scale_rows(layer_index, prefix, sense);
+    let mut rows = scale_rows(layer_index, prefix, sense, true);
     if sense.note_stamps.mode == NoteMode::Stamp {
         rows.push(velocity_levels_group(
             &format!("{prefix}.pitch.velocityLevels"),
@@ -77,8 +77,52 @@ fn stamp_rows(layer_index: usize, prefix: &str, sense: &NativeLinkLayer) -> Vec<
     ]
 }
 
-fn scale_rows(layer_index: usize, prefix: &str, sense: &NativeLinkLayer) -> Vec<NativeMenuItem> {
-    vec![
+/// The Scale mode rows, most used first; each Restart shows while its Steps is not Off, or with
+/// `every_row`.
+fn scale_rows(
+    layer_index: usize,
+    prefix: &str,
+    sense: &NativeLinkLayer,
+    every_row: bool,
+) -> Vec<NativeMenuItem> {
+    let mut rows = vec![
+        note_set_item(layer_index, prefix, &sense.scale),
+        enum_item(
+            "Root",
+            format!("{prefix}.pitch.root"),
+            platform_core::NOTE_SET_ROOTS.to_vec(),
+            selected_index(platform_core::NOTE_SET_ROOTS, &sense.root),
+        ),
+        number_item(
+            "1st Note",
+            format!("{prefix}.pitch.startingNote"),
+            i32::from(sense.starting_note),
+            0,
+            127,
+            1,
+        ),
+    ];
+    let axes = [("X", "x", &sense.x), ("Y", "y", &sense.y)];
+    for (label, key, axis) in axes {
+        rows.push(number_item(
+            format!("{label} Steps"),
+            format!("{prefix}.pitch.{key}Steps"),
+            axis.pitch_steps,
+            -16,
+            16,
+            1,
+        ));
+    }
+    for (label, key, axis) in axes {
+        if every_row || axis.pitch_steps != 0 {
+            rows.push(bool_item(
+                format!("{label} Restart"),
+                format!("{prefix}.pitch.{key}RestartEachSection"),
+                axis.pitch_restart_each_section,
+            ));
+        }
+    }
+    rows.extend([
         number_item(
             "Low Note",
             format!("{prefix}.pitch.lowestNote"),
@@ -95,21 +139,6 @@ fn scale_rows(layer_index: usize, prefix: &str, sense: &NativeLinkLayer) -> Vec<
             127,
             1,
         ),
-        number_item(
-            "1st Note",
-            format!("{prefix}.pitch.startingNote"),
-            i32::from(sense.starting_note),
-            0,
-            127,
-            1,
-        ),
-        note_set_item(layer_index, prefix, &sense.scale),
-        enum_item(
-            "Root",
-            format!("{prefix}.pitch.root"),
-            platform_core::NOTE_SET_ROOTS.to_vec(),
-            selected_index(platform_core::NOTE_SET_ROOTS, &sense.root),
-        ),
         wire_enum_item(
             "Out of Range",
             format!("{prefix}.pitch.outOfRange"),
@@ -117,7 +146,8 @@ fn scale_rows(layer_index: usize, prefix: &str, sense: &NativeLinkLayer) -> Vec<
             RangeMode::wire_name,
             sense.out_of_range,
         ),
-    ]
+    ]);
+    rows
 }
 
 fn note_set_item(layer_index: usize, prefix: &str, selected_id: &str) -> NativeMenuItem {

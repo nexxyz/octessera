@@ -67,8 +67,8 @@ layer_twinkle_birth	*	key:layers.*.build.behaviorConfig.birthChancePct	number	Bi
 layer_twinkle_fade	*	key:layers.*.build.behaviorConfig.fadeChancePct	number	Fade Chance	Sets the chance of one eligible star fading on a tick.	0 never fades, 1 starts at about one in eight, and at 100 one fades every tick; only stars at least Star Life ticks old can fade.
 layer_twinkle_life	*	key:layers.*.build.behaviorConfig.starLife	number	Star Life	Sets the minimum age before a star can be selected to fade.	Young stars get to linger even when Fade Chance is high.
 layer_twinkle_cluster	*	key:layers.*.build.behaviorConfig.clusterBiasPct	number	Cluster Bias	Sets the chance that a birth chooses a clipped neighborhood near existing stars.	Edges do not wrap around to the opposite side of the grid.
-layer_twinkle_seed	*	key:layers.*.build.behaviorConfig.seed	number	Seed	Picks which variation of stars or pattern you get.	The same seed always gives the same result; change it for a fresh shuffle.
-life_spawn_shared_twinkle	*	action:behavior_action:reseedStars	action	Reseed Stars	Lays out the stars again from the current Seed.	Use it when the little sky needs a fresh arrangement.
+layer_twinkle_seed	*	key:layers.*.build.behaviorConfig.pattern	number	Pattern	Picks which variation of stars or pattern you get.	The same Pattern number always gives the same result; change it for a fresh shuffle.
+life_spawn_shared_twinkle	*	action:behavior_action:reseedStars	action	Reseed Stars	Lays out the stars again from the current Pattern.	Use it when the little sky needs a fresh arrangement.
 life_clear_shared_twinkle	*	action:behavior_action:clearStars	action	Clear Stars	Clears every star but keeps the settings.	New stars keep appearing as before.
 layer_cyclic_states	*	key:layers.*.build.behaviorConfig.states	number	States	Sets how many discrete states the Cyclic world chases through.	Higher values make longer wave-front cycles.
 layer_cyclic_threshold	*	key:layers.*.build.behaviorConfig.threshold	number	Threshold	How many neighbors already in the next color a cell needs before it moves on.	Fewer still move it on now and then, so higher values make slower, more ragged fronts. At range 2, 6 and up move cells only by chance.
@@ -200,7 +200,7 @@ map_stable_slot	*	key:layers.*.link.mapping.stable.slot	enum	Hold Inst	The instr
 map_deactivate_action	*	key:layers.*.link.mapping.deactivate.action	enum	Off Trig	What a tile does when it goes dark: none, note on or note off.	note off ends a held note; note on plays one.
 map_deactivate_slot	*	key:layers.*.link.mapping.deactivate.slot	enum	Off Inst	The instrument that hears a tile turn off, usually to stop its note: I1 to I8, or none.	The label shows what that slot holds now.
 voices_section	Menu > Shape		group	Shape	Defines pitch mapping and instrument slot sound engines.	This layer controls how sensed events become audible voices.
-pitch_start	*	key:layers.*.link.pitch.startingNote	number	Starting Note	Sets the reference note before X/Y pitch step offsets are applied for this layer.	Use this as the tonal center anchor.
+pitch_start	*	key:layers.*.link.pitch.startingNote	number	Starting Note	Sets the reference note before X Steps and Y Steps are applied for this layer.	Use this as the tonal center anchor.
 pitch_low	*	key:layers.*.link.pitch.lowestNote	number	Lowest Note	Sets the lower bound for generated notes.	Notes outside range are handled by Out of Range mode.
 pitch_high	*	key:layers.*.link.pitch.highestNote	number	Highest Note	Sets the upper bound for generated notes.	Together with Lowest Note this defines the playable range.
 pitch_oor	*	key:layers.*.link.pitch.outOfRange	enum	Out of Range	Notes outside Lowest Note and Highest Note: clamp pins them to the nearest edge; wrap folds them back in.	
@@ -248,7 +248,7 @@ inst_sample_favourite_set	Menu > Shape > Instrument * > Sampler > Edit > S* Brow
 inst_sample_favourite_remove	Menu > Shape > Instrument * > Sampler > Edit > S* Browse > Remove Favorite	action:sample_favourite_remove	action	Remove Favorite	Removes the current folder from the sample favorites list. It saves with System right away.	The action applies to the open folder, not the highlighted file.
 link_scanning_group	Menu > Link > L*: * > Scanning		group	Scanning	Moves the scan line: mode, axis, unit, direction and sections.	A scan plays the Events rows: dark to lit is On, lit to lit is Hold, lit to dark is Off.
 link_events_group	Menu > Link > L*: * > Events		group	Events	What happens when a tile lights up, stays lit or goes dark.	Each has its own instrument and trigger; Delay Stamps decide when they play.
-link_note_mapping_group	Menu > Link > L*: * > Note Mapping		group	Note Mapping	Which notes this layer plays: by scale (first note, range, set and root) or stamped tile by tile.	Mode picks which; each keeps its own values.
+link_note_mapping_group	Menu > Link > L*: * > Note Mapping		group	Note Mapping	Which notes this layer plays: by scale (set, root, first note, X and Y Steps, range) or stamped tile by tile.	Mode picks which; each keeps its own values.
 link_trigger_probability_group	Menu > Link > L*: * > Trigger Prob.		group	Trigger Prob.	Controls saved trigger probability for this layer.	Mode, low/high values, and the probability grid decide which triggers pass.
 link_trigger_probability_mode	Menu > Link > L*: * > Trigger Prob. > Mode	key:layers.*.link.triggerProbabilityMode	enum	Mode	0% mutes this layer's triggers and releases the notes held on its instruments, custom uses the grid you painted, 100% plays them all.	The Trigger Gate page sets it too; the patch saves it.
 link_trigger_probability_low	Menu > Link > L*: * > Trigger Prob. > Low Prob	key:layers.*.link.triggerProbabilityLowPct	number	Low Probability	Sets the low custom trigger probability percentage from 0 to 100.	Clamped so it never exceeds High Prob.
@@ -394,25 +394,21 @@ aux_auto_map	*	key:auxAutoMapEnabled	bool	Auto Map	Enables context-sensitive aux
 aux_priority	*	key:auxPriority	enum	Aux Priority	Manual: your own Aux bindings win over the page's auto map. Auto: the auto map wins on pages that have one.	Decided per turn and per click; a side the winner leaves empty still goes to the other. Shown only while Auto Map is on.
 aux_auto_hints	*	key:auxAutoHints	bool	Auto Hints	Shows what the auto-mapped Aux encoders turn and click in the footer.	Hold Shift to see the Shift layer. The caps on menu rows stay either way.
 aux_manual_hints	*	key:auxManualHints	bool	Manual Hints	Shows your own Aux bindings in the footer.	Each hint takes the color of the section that owns its target.
-link_x_axis_group	Menu > Link > L*: * > X Axis		group	X Axis	Lets a tile's left-right position shape pitch, velocity and the filter.	Each lane has its own range.
-link_x_pitch_group	Menu > Link > L*: * > X Axis > Pitch Steps		group	X Pitch Steps	Controls pitch stepping derived from X position.	Disable to remove X-axis pitch influence.
+link_x_axis_group	Menu > Link > L*: * > X Axis		group	X Axis	Lets a tile's left-right position shape velocity and the filter.	Each lane has its own range.
 link_x_velocity_group	Menu > Link > L*: * > X Axis > Velocity		group	Velocity	Lets left-right position set how hard notes play.	From and To set the softest and hardest.
 link_x_cutoff_group	Menu > Link > L*: * > X Axis > Filter Cutoff		group	Filter Cutoff	Lets left-right position open or close the filter around the instrument's own cutoff.	Sent as MIDI CC74 to external gear too.
 link_x_res_group	Menu > Link > L*: * > X Axis > Filter Res		group	Filter Res	Lets left-right position set the filter resonance.	Sent as MIDI CC71. Go easy, it can squeal.
-link_y_axis_group	Menu > Link > L*: * > Y Axis		group	Y Axis	Lets a tile's bottom-top position shape pitch, velocity and the filter.	Combine it with X Axis for two-handed shaping.
-link_y_pitch_group	Menu > Link > L*: * > Y Axis > Pitch Steps		group	Y Pitch Steps	Controls pitch stepping derived from Y position.	Disable to remove Y-axis pitch influence.
+link_y_axis_group	Menu > Link > L*: * > Y Axis		group	Y Axis	Lets a tile's bottom-top position shape velocity and the filter.	Combine it with X Axis for two-handed shaping.
 link_y_velocity_group	Menu > Link > L*: * > Y Axis > Velocity		group	Velocity	Lets bottom-top position set how hard notes play.	From and To set the softest and hardest.
 link_y_cutoff_group	Menu > Link > L*: * > Y Axis > Filter Cutoff		group	Filter Cutoff	Lets bottom-top position open or close the filter around the instrument's own cutoff.	Sent as MIDI CC74 to external gear too.
 link_y_res_group	Menu > Link > L*: * > Y Axis > Filter Res		group	Filter Res	Lets bottom-top position set the filter resonance.	Sent as MIDI CC71. Go easy, it can squeal.
-axis_pitch_enabled_x_part	*	key:layers.*.link.x.pitch.enabled	bool	X Pitch Enabled	Enables pitch stepping derived from X position.	Disable to remove horizontal pitch influence for this layer.
-axis_pitch_steps_x_part	*	key:layers.*.link.x.pitch.steps	number	X Pitch Steps	How many notes of the set each step to the right moves the pitch.	Negative steps go down; larger values make wider intervals.
-axis_pitch_restart_x_part	*	key:layers.*.link.x.pitch.restartEachSection	bool	Restart Section	When On with row scan sections, X pitch counts from the left edge of each section.	Each section then plays the same register; Off keeps pitch climbing across sections.
+axis_pitch_steps_x_part	*	key:layers.*.link.pitch.xSteps	number	X Steps	How many notes of the set each tile to the right moves the pitch.	Negative steps go down; Off (0) leaves left-right position out of the pitch.
+axis_pitch_restart_x_part	*	key:layers.*.link.pitch.xRestartEachSection	bool	X Restart	When On with row scan sections, X pitch counts from the left edge of each section.	Each section then plays the same register; Off keeps pitch climbing across sections.
 axis_vel_enabled_x_part	*	key:layers.*.link.x.velocity.enabled	bool	X Velocity Enabled	Enables velocity modulation from X position.	Disable for fixed mapped velocity from the trigger target.
 axis_cut_enabled_x_part	*	key:layers.*.link.x.filterCutoff.enabled	bool	Enabled	Lets left-right position move the filter cutoff.	Also sends MIDI CC74.
 axis_res_enabled_x_part	*	key:layers.*.link.x.filterResonance.enabled	bool	Enabled	Lets left-right position move the filter resonance.	Also sends MIDI CC71.
-axis_pitch_enabled_y_part	*	key:layers.*.link.y.pitch.enabled	bool	Y Pitch Enabled	Enables pitch stepping derived from Y position.	Disable to remove vertical pitch influence for this layer.
-axis_pitch_steps_y_part	*	key:layers.*.link.y.pitch.steps	number	Y Pitch Steps	How many notes of the set each step up moves the pitch.	Negative steps go down; larger values make wider intervals.
-axis_pitch_restart_y_part	*	key:layers.*.link.y.pitch.restartEachSection	bool	Restart Section	When On with column scan sections, Y pitch counts from the bottom of each section.	Each section then plays the same register; Off keeps pitch climbing across sections.
+axis_pitch_steps_y_part	*	key:layers.*.link.pitch.ySteps	number	Y Steps	How many notes of the set each tile up moves the pitch.	Negative steps go down; Off (0) leaves bottom-top position out of the pitch.
+axis_pitch_restart_y_part	*	key:layers.*.link.pitch.yRestartEachSection	bool	Y Restart	When On with column scan sections, Y pitch counts from the bottom of each section.	Each section then plays the same register; Off keeps pitch climbing across sections.
 axis_vel_enabled_y_part	*	key:layers.*.link.y.velocity.enabled	bool	Y Velocity Enabled	Enables velocity modulation from Y position.	Disable for fixed mapped velocity from the trigger target.
 axis_cut_enabled_y_part	*	key:layers.*.link.y.filterCutoff.enabled	bool	Enabled	Lets bottom-top position move the filter cutoff.	Also sends MIDI CC74.
 axis_res_enabled_y_part	*	key:layers.*.link.y.filterResonance.enabled	bool	Enabled	Lets bottom-top position move the filter resonance.	Also sends MIDI CC71.
@@ -718,7 +714,7 @@ native_midi_velocity	*	key:instruments.*.midi.velocity	number	MIDI Velocity	Sets
 native_midi_drum_group	Menu > Shape > Instrument * > MIDI Drum		group	MIDI Drum	Turns Link hits on stamped tiles into MIDI notes for external drum gear.	It sends MIDI only, never sound or audio FX. Unstamped tiles stay silent.
 native_midi_drum_enabled	*	key:instruments.*.midiDrum.enabled	bool	MIDI Drum Enabled	Turns this MIDI Drum's note output on or off.	System > MIDI > MIDI Active and a MIDI output must be on too. Mix mute silences it.
 native_midi_drum_channel	*	key:instruments.*.midiDrum.channel	number	MIDI Drum Channel	The MIDI channel its notes go out on, 1 to 16.	Channel 10 is where General MIDI gear keeps its drums.
-native_midi_drum_duration	*	key:instruments.*.midiDrum.durationMs	number	MIDI Drum Duration	How long each note holds before its note-off, 10 to 2000 ms, or Off for no note-off.	Most one-shot drum sounds ignore it; gated or looped sounds follow it. A MIDI keyboard key always ends at its key-up.
+native_midi_drum_gate	*	key:instruments.*.midiDrum.gateMs	number	MIDI Drum Gate	How long each note holds before its note-off, 10 to 2000 ms, or Off for no note-off.	Most one-shot drum sounds ignore it; gated or looped sounds follow it. A MIDI keyboard key always ends at its key-up.
 native_midi_drum_tile_note	*	key:instruments.*.midiDrum.tileNote	number	Note	The note Assign stamps onto each tile you press, 0 to 127.	Shown with its note name (middle C is C4) and General MIDI drum name, like 36 C2 Kick.
 native_midi_drum_tile_velocity	*	key:instruments.*.midiDrum.tileVelocity	number	Tile Vel	The velocity Assign stamps onto each tile you press, 1 to 127.	A stamped tile always sends its own velocity, whatever Link plays.
 native_midi_drum_assign	*	action:midiDrum.assign:*	action	Assign MIDI Drum Tiles	Stamps Note and Tile Vel onto each grid tile you press.	Pressing an exact match clears it; Shift does a row (bottom is y=0), Shift+Fn a column. Back leaves.

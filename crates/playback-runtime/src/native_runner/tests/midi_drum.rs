@@ -262,8 +262,8 @@ fn assign_mode_lights_the_current_stamp_bright_and_other_stamps_dim() {
 fn a_held_tile_sends_its_stamp_on_the_channel_and_ends_it_after_duration() {
     let mut rig = Rig::midi_drum();
     rig.turn("instruments.0.midiDrum.channel", -7);
-    rig.turn("instruments.0.midiDrum.durationMs", 3);
-    let duration = rig.runner.instruments[0].midi_drum.settings.duration_ms;
+    rig.turn("instruments.0.midiDrum.gateMs", 3);
+    let duration = rig.runner.instruments[0].midi_drum.settings.gate_ms;
     assert!(duration > 100);
     rig.assign(2, -10);
     rig.press(2, 3);

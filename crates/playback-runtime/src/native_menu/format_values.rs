@@ -146,14 +146,16 @@ pub(crate) fn format_display_value(key: Option<&str>, value: impl ToString) -> S
     raw
 }
 
-/// Rows whose 0 switches their job off: auto-spawn intervals and counts, retriggers, timers and
-/// MIDI Drum Duration.
+/// Rows whose 0 switches their job off: auto-spawn intervals and counts, retriggers, timers,
+/// Pitch Steps and MIDI Drum Gate.
 fn zero_means_off(key: &str) -> bool {
     key.ends_with("Interval")
         || key.ends_with("randomCellsPerTick")
         || key.ends_with("randomSeedCells")
         || key.ends_with(".retriggerCount")
-        || key.ends_with(".midiDrum.durationMs")
+        || key.ends_with(".pitch.xSteps")
+        || key.ends_with(".pitch.ySteps")
+        || key.ends_with(".midiDrum.gateMs")
         || matches!(
             key,
             "play.xy.smoothingMs" | "screenSleepSeconds" | "dimTimerSeconds"

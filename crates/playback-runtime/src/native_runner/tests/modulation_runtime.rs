@@ -252,7 +252,7 @@ pub(crate) fn unchanged_ppqn_without_lfo_does_not_run_modulation_process() {
 pub(crate) fn active_link_modulation_refreshes_mapping_before_next_event() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.layers[0].param_mods.x[0] = Some(number_binding(
-        "layers.0.link.x.pitch.steps",
+        "layers.0.link.pitch.xSteps",
         "X Steps",
         -16.0,
         16.0,

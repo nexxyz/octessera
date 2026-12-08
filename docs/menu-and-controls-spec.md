@@ -293,10 +293,10 @@ Aux mappings modal:
   is built again (Reset, a behavior change, or a setting that restarts the world). Hash-style
   choices follow that stream too, so a world drawn only from per-tile hashes (Cracks, Coral, Maze
   Growth and the like) also starts differently each time. Rhythm, Musical and weave patterns on
-  an unseeded layer follow only their own `Seed` row.
+  an unseeded layer follow only their own `Pattern` row.
 - `Build > Seed` (`randomSeed`, `1..9999`, default `1`) is one shared per-patch seed.
 - `Build > Lx > Seeded` (`layers.N.build.seeded`, default off) makes that layer's behavior
-  randomness, including hash-style choices and the Rhythm/Musical/weave pattern seed, follow a
+  randomness, including hash-style choices and the Rhythm/Musical/weave `Pattern`, follow a
   stream mixed from Seed and the layer index.
 - `Link > Lx > Seeded` (`layers.N.link.seeded`, default off) does the same for that layer's trigger
   probability and random arp order.
@@ -351,7 +351,7 @@ Faders slider targets share one menu-mirrored picker.
   with behavior `none` expose no behavior targets; other layers expose their own Step Rate as
   `layers.N.algorithmStep` and their config fields/actions as `layers.N.build.behaviorConfig.*`.
   Under Link, each layer lists its Link menu's settings with the same labels and groups, including
-  the rows the menu shows only while Scan Mode, Pitch Steps or a lane is on; `BPM`, `Swing A` and
+  the rows the menu shows only while Scan Mode, X or Y Steps or a lane is on; `BPM`, `Swing A` and
   `Swing B` follow the layers. Under Shape, the instruments `I1`..`I8` come first, each in its slot
   whatever its type, then `FX Buses` and `Global FX`.
 - `Range Min`/`Range Max` constrain the output of every source (slots, XY, LFOs, MIDI CC In) and the
@@ -390,7 +390,7 @@ change; only the distance per detent does.
 - Time steps snap to the step size; frequency steps always move at least one stored unit. Curved
   rows ignore the row's linear `step`.
 - Time rows include envelope Attack/Decay/Release on every instrument; Plucked Decay; Drum Decay,
-  Attack, and Sweep Time; `Note Length`, MIDI `Duration`, bus FX delay/slice/
+  Attack, and Sweep Time; `Note Length`, MIDI Drum `Gate`, bus FX delay/slice/
   compressor/duck times, mod-delay `Base` and `Depth` (stored in tenths), and the Play FX
   times (Freeze `Release`, Filter Sweep `Sweep In`/`Sweep Out`, Pitch Shift `Slide In`/
   `Slide Out`).
@@ -1156,11 +1156,12 @@ is one of the keys under test.
   mapping defines them. Each step compares the tiles under the bar with the tiles the bar held one
   step before, position by position along it; a lane, mono lanes included, is one such position.
 - Stop and emergency reset return the scan index to origin.
-- `Restart Section` on Pitch Steps makes pitch stepping local to each section on the axis the
+- `X Restart` and `Y Restart` in Note Mapping make pitch stepping local to each section on the axis the
   sections split: Y Restart applies to `columns` sections (Y counts from the bottom row of each
   section), X Restart applies to `rows` sections (X counts from the left column of each section). It changes the
   pitch of every trigger on that layer, scanned or not. With `Sections=1`, the other scan axis, or
   scanning off, the switch has no effect. Off keeps one continuous pitch index across sections.
+  Each shows only while its X or Y Steps is not `Off`.
 
 ## Aux Encoder Binding
 
@@ -1702,7 +1703,7 @@ Keys (instruments in either Note Mode):
   release that lands takes its key out of that layer's Arp pool (on a Sampler an Off names no pad, so its
   pitch on any pad). For keys never held down the table only
   remembers what they sound, so a note-off (with `Note Off` at `cut`) or a drain can still end
-  that sound whenever it comes; a Link MIDI Drum hit at Duration `Off` sends no note-off of its own,
+  that sound whenever it comes; a Link MIDI Drum hit at Gate `Off` sends no note-off of its own,
   so only a drain, Stop or Panic ends it. A note-off it ignores
   leaves the key there, so a later drain still ends a long sample whose tile already let go. A
   full table makes room by forgetting its oldest such key, whose sound plays on, before it lets
@@ -1733,7 +1734,7 @@ Keys (instruments in either Note Mode):
   instrument, or Hold Trig playing a `hold` instrument with no note-off on that pitch, leaves the
   note sounding until a release, a mapping change or a drain ends it; Hold Trig on a `hold`
   instrument strikes its note again at every step.
-- A change to how a layer maps tiles to pitches (Root, Scale, 1st Note, Low/High Note, Pitch Steps,
+- A change to how a layer maps tiles to pitches (Root, Scale, 1st Note, Low/High Note, X/Y Steps,
   Range, a Restart flag, or Sections and Scan Mode while a Restart flag counts pitch per section,
   or a modulation of one) that moves its pitches releases every key held on the instruments
   its note-on rows and Live Inst play, whoever pressed it, at the layer's next step or event,
@@ -1829,14 +1830,14 @@ Keys (instruments in either Note Mode):
   lands, as the slot is then: a note still waiting for its tile's Delay Stamp when the slot turns
   `oneshot` takes the Gate, and one waiting when it turns `hold` holds until its release. The
   three rows show only in Note Mode `oneshot`, with only the row their mode uses. A MIDI Drum
-  keeps its own Duration and a pitched Arp turn its Gate of the Arp Speed. A Notes In key plays a One-Shot slot the same way, its key-up a note-off that ends
+  keeps its own Gate (ms) and a pitched Arp turn its Gate of the Arp Speed. A Notes In key plays a One-Shot slot the same way, its key-up a note-off that ends
   the note early only with `Note Off` at `cut`.
 - The runtime still passes a note-off to the engine and MIDI out only while its note sounds on
   that lane (held, or inside its Gate), so a note-off after a One-Shot note ended on its own sends
   nothing either. A re-strike
   of a sounding MIDI note sends that note-off first, then the new note-on.
 - In `Scanning > Lanes: poly` (the default) each scanned tile plays its own mapped pitch, and an
-  Off releases the key of the dark tile the line reaches; with Pitch Steps along the scan lane
+  Off releases the key of the dark tile the line reaches; with X or Y Steps along the scan lane
   notes stack and may keep sounding, as intended. In `mono` each lane remembers the pitch and tile
   of its last note per instrument: a note-on from the lane ends that note first and replaces it,
   and the lane's note-off ends that note on its own sample pad. See [Link > Scanning](menu-tree/link.md#events-and-scanning) for what

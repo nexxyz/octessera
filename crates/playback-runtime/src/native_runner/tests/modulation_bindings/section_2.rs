@@ -76,7 +76,7 @@ pub(crate) fn xy_binding_can_drive_link_fx_bus_and_global_fx_params() {
     runner.global_fx_params[0] =
         json!({ "cracklePct": 8, "saturationPct": 15, "warpDepthPct": 5, "mixPct": 100 });
     runner.xy.x_binding = Some(number_binding(
-        "layers.0.link.x.pitch.steps",
+        "layers.0.link.pitch.xSteps",
         "Steps",
         -16.0,
         16.0,

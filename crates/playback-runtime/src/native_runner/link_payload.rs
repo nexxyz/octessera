@@ -35,7 +35,11 @@ pub(super) fn link_layer_payload(
             "startingNote": layer.starting_note,
             "scale": layer.scale.clone(),
             "root": layer.root.clone(),
-            "outOfRange": layer.out_of_range
+            "outOfRange": layer.out_of_range,
+            "xSteps": layer.x.pitch_steps,
+            "ySteps": layer.y.pitch_steps,
+            "xRestartEachSection": layer.x.pitch_restart_each_section,
+            "yRestartEachSection": layer.y.pitch_restart_each_section
         })),
         "x": axis_payload(&layer.x),
         "y": axis_payload(&layer.y),
@@ -58,11 +62,6 @@ fn mapping_payload(event: NativeLinkEvent) -> Value {
 
 fn axis_payload(axis: &NativeLinkAxis) -> Value {
     json!({
-        "pitch": {
-            "enabled": axis.pitch_enabled,
-            "steps": axis.pitch_steps,
-            "restartEachSection": axis.pitch_restart_each_section
-        },
         "velocity": value_lane_payload(&axis.velocity),
         "filterCutoff": value_lane_payload(&axis.filter_cutoff),
         "filterResonance": value_lane_payload(&axis.filter_resonance)

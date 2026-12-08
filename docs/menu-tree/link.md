@@ -36,16 +36,20 @@ Link
 │   │   ├── Stamp 2 .. Stamp 4 (group)
 │   │   └── Assign (action)
 │   ├── Note Mapping (group)
-│   │   ├── Mode: [Scale | Stamp]                 default Scale; stored as scale, stamp; not bindable; Scale shows Low Note..Out of Range, Stamp Tile Note..Assign
-│   │   ├── Low Note: [0..127] step 1             default 24; shown as note name + MIDI number, e.g. C1 (24)
-│   │   ├── High Note: [0..127] step 1            default 84
-│   │   ├── 1st Note: [0..127] step 1             default 60
+│   │   ├── Mode: [Scale | Stamp]                 default Scale; stored as scale, stamp; not bindable; Scale shows Scale..Out of Range, Stamp Tile Note..Assign
 │   │   ├── Scale: <compact> (picker, bindable enum) default chromatic; Main opens the foldered selector
 │   │   │   ├── Scales (group)                    ← `..` first, then: Chromatic | Major | Natural Minor | Harmonic Minor | Dorian | Mixolydian
 │   │   │   ├── Chord Tones (group)               ← `..` first, then: Major Triad | Minor Triad | Diminished Triad | Sus 2 | Sus 4 | Major 7 | Dominant 7 | Minor 7 | Major 9 | Dominant 9
 │   │   │   ├── Pentatonic (group)                ← `..` first, then: Major Pentatonic | Minor Pentatonic | Suspended Penta | Hirajoshi-like | In Sen-like | Iwato-like
 │   │   │   └── Symmetric (group)                 ← `..` first, then: Whole Tone | Octatonic H-W | Octatonic W-H
 │   │   ├── Root: [C | C# | D | D# | E | F | F# | G | G# | A | A# | B]  default C
+│   │   ├── 1st Note: [0..127] step 1             default 60
+│   │   ├── X Steps: [Off, -16..16] step 1        default Off (0); notes of the set per tile to the right
+│   │   ├── Y Steps: [Off, -16..16] step 1        default 1; notes of the set per tile up
+│   │   ├── X Restart: [on | off]                 ← while X Steps is not Off; default off
+│   │   ├── Y Restart: [on | off]                 ← while Y Steps is not Off; default off
+│   │   ├── Low Note: [0..127] step 1             default 24; shown as note name + MIDI number, e.g. C1 (24)
+│   │   ├── High Note: [0..127] step 1            default 84
 │   │   ├── Out of Range: [clamp | wrap]          default wrap
 │   │   ├── Tile Note: [0..127] step 1            default 60, shown as C4 (60); not bindable
 │   │   ├── Tile Level: [Base | High | Medium | Low]  default Base; not bindable
@@ -55,18 +59,14 @@ Link
 │   │   │   └── Low: [1..127] step 1              default 45
 │   │   └── Assign (action)
 │   ├── X Axis (group)
+│   │   ├── Velocity (group)                      ← default From 1, To 127
+│   │   ├── Filter Cutoff (group)                 ← default From 20, To 127
+│   │   ├── Filter Res (group)                    ← default From 10, To 90
+│   │   │   (each lane: Enabled [on | off] default off; while enabled: From [0..127], To [0..127], Grid Offs [-7..7], Curve [linear | curve])
 │   │   ├── Slot 1: <target | (none)> (picker)    ← parameter picker with Range Min/Range Max for numeric bindings
 │   │   ├── Slot 1 Invert: [on | off]
 │   │   ├── Slot 2: <target | (none)> (picker)
-│   │   ├── Slot 2 Invert: [on | off]
-│   │   ├── Pitch Steps (group)
-│   │   │   ├── Enabled: [on | off]               default on
-│   │   │   ├── Steps: [-16..16] step 1           ← while enabled; default 1 (X), 3 (Y)
-│   │   │   └── Restart Section: [on | off]          ← while enabled
-│   │   ├── Velocity (group)                      ← default From 1, To 127
-│   │   ├── Filter Cutoff (group)                 ← default From 20, To 127
-│   │   └── Filter Res (group)                    ← default From 10, To 90
-│   │       (each lane: Enabled [on | off] default off; while enabled: From [0..127], To [0..127], Grid Offs [-7..7], Curve [linear | curve])
+│   │   └── Slot 2 Invert: [on | off]
 │   ├── Y Axis (group)                            ← same structure; picker targets param:N:y:slot, config keys y.*
 │   ├── Arp (group)
 │   │   ├── Mode: [none | direct | up | down | bounce | outside in | rotating | random | octave spread | chord strike | strum]  default none; stored with `_`
@@ -188,7 +188,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   first lit column is a downbeat, and the old page's Offs still fire.
 - `Lanes` (`layers.N.link.scanLanes`, saved with the patch, default `poly`). In `poly` every
   scanned tile plays its own mapped pitch: an Off releases the key of the tile it fires on, so
-  with Pitch Steps along the lane notes stack and may keep sounding, as intended. In `mono` each
+  with X or Y Steps along the lane notes stack and may keep sounding, as intended. In `mono` each
   lane remembers the pitch and tile of the last note it played on each instrument, its only
   memory: a note-on from the lane first sends a note-off for that note, so the new note replaces
   it, and a note-off from the lane ends that note and its sample pad, not the pitch of the tile
@@ -207,15 +207,19 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   too. Scan Dir turns the line round where it is and keeps every note;
   Scan Unit only changes the tempo. Every other edit, of the Arp included, keeps the notes and the
   Arp's pools going.
-- `Steps` on Pitch Steps counts notes of the set (scale degrees), not semitones; negative steps go
-  down.
+- `X Steps` and `Y Steps` (`layers.N.link.pitch.xSteps`, `.ySteps`, saved with the patch, default
+  0 and 1) count notes of the set (scale degrees) per tile, not semitones; negative steps go down,
+  and `Off` (0) leaves that axis out of the pitch. `X Restart` and `Y Restart`
+  (`.xRestartEachSection`, `.yRestartEachSection`) show while their Steps is not Off. A patch saved
+  before 0.9.0 kept these under each axis as Pitch Steps with an `Enabled` switch; it loads with
+  them here, an axis whose switch was off at 0, and a binding on that switch with no target.
 - Note Mapping `Mode` (`layers.N.link.pitch.mode`, saved with the patch, default `scale`): `scale`
   maps each tile through the rows above; `stamp` plays each tile's note stamp. Each mode shows only
   its own rows, and the layer keeps both sets of values. A stamp is a note 0..127 and a level:
   `Base` plays the trigger's velocity, `High`, `Medium` and `Low` the layer's Vel Levels
   (`layers.N.link.pitch.velocityLevels`, 120, 85 and 45), then X/Y velocity and the global
   velocity shaping apply as usual. A stamped tile's On, Hold and Off play its note exactly: Scale,
-  Root, Low/High/1st Note, Out of Range and X/Y Pitch Steps do not apply; Play Transpose still
+  Root, Low/High/1st Note, Out of Range and X/Y Steps do not apply; Play Transpose still
   moves the sound, and X/Y velocity and filter lanes still apply. An unstamped tile's events carry
   no pitch and go before routing: no note-on or note-off, nothing joins the Arp pool, no Delay
   Stamp copies; the behavior still sees the tile. A scan plays the stamp of the tile under the
@@ -429,7 +433,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   whose last turn still sounds strikes it again over that one, so a pitched key's Off goes no
   further than the pool. A Drum or Sampler turn keeps its own
   length, and its key's release still goes on and ends its hit (on a Sampler an Off names no pad,
-  so it ends its pitch on any pad); a MIDI Drum turn plays the slot's Duration.
+  so it ends its pitch on any pad); a MIDI Drum turn plays the slot's Gate.
 - With the Arp on a Retrig strikes nothing of its own: each of an event's hits but the last, the
   event and its copies by its tile's Delay Stamp, puts its key in the pool for `gatePct` percent of the time from that hit
   to the next, a rhythmic gate on the pool inside the span the hits cover that matters at Speeds

@@ -109,7 +109,10 @@ Build
 - For behavior `none` the layer group shows only Beh., Auto Label, and Name. Step Rate,
   config rows, Seeded, and Reset are hidden; stored values are kept.
 - `Seed` sits after the layer groups so the Build cursor still lands on the active layer. It is
-  persisted per patch as `runtimeConfig.randomSeed`. What Seeded changes and when streams restart is
+  persisted per patch as `runtimeConfig.randomSeed`. A behavior's own `Pattern` row
+  (`layers.N.build.behaviorConfig.pattern`) is a different thing: it picks that behavior's
+  variation. A patch saved before 0.9.0 called it `Seed` (`behaviorConfig.seed`) and loads it,
+  its saved state and its per-behavior history as `pattern`. What Seeded changes and when streams restart is
   defined in [Seeded Randomness](../menu-and-controls-spec.md#seeded-randomness).
 - Behavior targets for modulation, Aux, and XY pickers are described under
   [Parameter target pickers](../menu-and-controls-spec.md#parameter-target-pickers).
@@ -173,7 +176,7 @@ The pattern behaviors (weave, Rhythm, Musical) redraw their tiles only when the 
 | weave, Rhythm, Musical | Density: [10..80] | number, step 5 (default set per behavior); a lane count or width it sets between two whole numbers plays the higher one on that share of pages, so every step counts |
 | weave, Rhythm, Musical | Variation: [0..100] | number, step 5 (default set per behavior); in polyrhythm and euclid each lane rolls five times against it, one extra hit per roll that lands; in clave it shifts any lane above the bottom one, in cadence it lifts the root of any bar |
 | weave, Rhythm, Musical | Cycle: [4..32] | number, step 1 (default set per behavior) |
-| weave, Rhythm, Musical | Seed: [1..9999] | number, step 1 (default set per behavior) |
+| weave, Rhythm, Musical | Pattern: [1..9999] | number, step 1 (default set per behavior) |
 | brain | Fire Threshold: [1..4] | number, step 1 (default 2) |
 | brain | Interval: [0..30] | number, step 1 (default 2; 0 disables scheduled seeding) |
 | brain | Step: [0..63] | number, step 1 (default 0) |
@@ -199,8 +202,8 @@ The pattern behaviors (weave, Rhythm, Musical) redraw their tiles only when the 
 | twinkle | Fade Chance: [0..100] | number, step 1 (default 26); 0 never fades; 1 to 100 give a 13.1 to 100 % chance an old star fades each tick |
 | twinkle | Star Life: [1..32] | number, step 1 (default 8; minimum fade age) |
 | twinkle | Cluster Bias: [0..100] | number, step 1 (default 40; clipped neighborhood preference) |
-| twinkle | Seed: [0..65535] | number, step 1 (default 1) |
-| twinkle | !Reseed Stars | action, deterministic reset using `seed` |
+| twinkle | Pattern: [0..65535] | number, step 1 (default 1) |
+| twinkle | !Reseed Stars | action, deterministic reset using `pattern` |
 | twinkle | !Clear Stars | action, clears the constellation without changing configuration |
 | ant | Max Ants: [1..100] | number, step 1 (default 50) |
 | ant | Interval: [0..20] | number, step 1 (default 16) |

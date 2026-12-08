@@ -73,7 +73,7 @@ fn axis_group_with_param_mods(
 ) -> NativeMenuItem {
     let mut item = axis_group(prefix, label, axis_config);
     item.children
-        .splice(0..0, param_mod_axis_children(layer_index, axis, config));
+        .extend(param_mod_axis_children(layer_index, axis, config));
     item
 }
 

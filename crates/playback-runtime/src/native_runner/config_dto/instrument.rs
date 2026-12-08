@@ -335,7 +335,7 @@ pub struct MidiDrumDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) channel: Option<u8>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(in crate::native_runner) duration_ms: Option<u16>,
+    pub(in crate::native_runner) gate_ms: Option<u16>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) tile_note: Option<u8>,
     #[serde(skip_serializing_if = "Option::is_none")]
