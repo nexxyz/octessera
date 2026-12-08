@@ -44,7 +44,7 @@ fn write(runner: &mut NativeRunner, key: &str, value: Value) -> bool {
 }
 
 fn assert_patch_saves(runner: &NativeRunner, context: &str) {
-    let documents = split_local_system_patch_documents(&runner.config_payload())
+    let documents = split_system_patch_documents(&runner.config_payload())
         .unwrap_or_else(|error| panic!("{context}: {error}"));
     compose_system_patch_documents(&documents.system, &documents.patch)
         .unwrap_or_else(|error| panic!("{context}: {error}"));

@@ -1,5 +1,5 @@
 use super::super::{
-    compose_system_patch_documents, portable_patch_projection, split_local_system_patch_documents,
+    compose_system_patch_documents, portable_patch_projection, split_system_patch_documents,
 };
 use crate::native_runner::{NativeRunner, NativeRunnerConfig};
 use crate::protocol::{
@@ -11,7 +11,7 @@ use serde_json::{json, Value};
 
 fn local_documents() -> (Value, Value) {
     let runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let documents = split_local_system_patch_documents(&runner.config_payload()).unwrap();
+    let documents = split_system_patch_documents(&runner.config_payload()).unwrap();
     (documents.system, documents.patch)
 }
 

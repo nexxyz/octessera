@@ -224,7 +224,7 @@ fn reloading_the_running_patch_releases_each_held_key_once() {
     let mut runner = keyboard_runner("keys");
     runner.config_revision = 0;
     hold_two_notes(&mut runner);
-    let patch = split_local_system_patch_documents(&runner.config_payload())
+    let patch = split_system_patch_documents(&runner.config_payload())
         .unwrap()
         .patch;
 

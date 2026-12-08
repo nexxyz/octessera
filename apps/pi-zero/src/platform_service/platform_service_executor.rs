@@ -32,17 +32,17 @@ pub(super) fn handle_job(
             Ok(true) if !overwrite => {
                 store_error(format!("Save {name} failed: preset already exists"))
             }
-            Ok(existed) => match super::platform_service_store::validate_named_preset_document(
-                store_dir, &payload,
-            )
-            .and_then(|()| store_files::save_preset(store_dir, &name, &payload).map(|_| ()))
-            {
-                Ok(()) => RuntimeStoreResult::SavePresetResult {
-                    name,
-                    outcome: if existed { "overwritten" } else { "created" }.into(),
-                },
-                Err(message) => store_error(format!("Save {name} failed: {message}")),
-            },
+            Ok(existed) => {
+                match super::platform_service_store::validate_patch_document(store_dir, &payload)
+                    .and_then(|()| store_files::save_preset(store_dir, &name, &payload).map(|_| ()))
+                {
+                    Ok(()) => RuntimeStoreResult::SavePresetResult {
+                        name,
+                        outcome: if existed { "overwritten" } else { "created" }.into(),
+                    },
+                    Err(message) => store_error(format!("Save {name} failed: {message}")),
+                }
+            }
             Err(message) => store_error(format!("Save {name} failed: {message}")),
         },
         PlatformJobKind::DeletePreset { name } => RuntimeStoreResult::DeletePresetResult {

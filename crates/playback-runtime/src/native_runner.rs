@@ -85,6 +85,7 @@ mod display_animations;
 mod display_deadlines;
 mod display_transients;
 mod drum_config;
+mod exact_load;
 pub(crate) use drum_config::{drum_voice_default, DRUM_SOUNDS};
 mod drum_control;
 mod factory_payload;
@@ -222,8 +223,8 @@ pub use audio_outputs::AudioOutputSet;
 pub(crate) use audio_outputs::JACK_AUDIO_REQUIRED_MESSAGE;
 pub(crate) use aux_priority::AuxPriority;
 pub use config_documents::{
-    compose_system_patch_documents, saved_patch_header, split_local_system_patch_documents,
-    split_system_patch_documents, SystemPatchDocuments,
+    compose_system_patch_documents, saved_patch_header, split_system_patch_documents,
+    SystemPatchDocuments,
 };
 pub use config_schema_validation::is_valid_fx_string_param;
 pub use config_snapshot::NativeConfigSnapshot;

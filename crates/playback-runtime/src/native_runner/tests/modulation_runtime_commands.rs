@@ -314,7 +314,7 @@ pub(crate) fn a_binding_left_behind_by_an_fx_type_change_keeps_the_patch_saveabl
         runner.fx_buses[0].slots[0].params,
         crate::native_runner::fx_default_params("tremolo")
     );
-    crate::native_runner::split_local_system_patch_documents(&runner.config_payload()).unwrap();
+    crate::native_runner::split_system_patch_documents(&runner.config_payload()).unwrap();
 }
 
 #[test]

@@ -123,7 +123,7 @@ fn note_behavior(index: usize, kind: &str) -> &'static str {
 }
 
 fn saved_bytes(runner: &NativeRunner) -> (String, String) {
-    let documents = split_local_system_patch_documents(&runner.config_payload()).unwrap();
+    let documents = split_system_patch_documents(&runner.config_payload()).unwrap();
     (
         serde_json::to_string_pretty(&documents.system).unwrap(),
         serde_json::to_string_pretty(&documents.patch).unwrap(),

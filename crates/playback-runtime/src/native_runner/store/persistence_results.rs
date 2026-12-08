@@ -213,7 +213,6 @@ impl NativeRunner {
                         },
                     );
                 }
-                self.stop_for_config_load();
                 self.show_toast(format!("Loaded {name}"));
                 self.patch_store.current_preset_name = Some(name);
                 if self.auto_save_default {
@@ -429,7 +428,6 @@ impl NativeRunner {
 
     fn apply_default_patch_document(&mut self, payload: Value) -> Result<(), String> {
         self.apply_patch_payload_preserving_device(payload)?;
-        self.stop_for_config_load();
         self.show_toast("Patch loaded");
         self.patch_store.current_preset_name = None;
         Ok(())

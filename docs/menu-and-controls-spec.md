@@ -1538,9 +1538,12 @@ is one of the keys under test.
   transaction.
 - Shipped defaults come from `config/defaults/`.
 - A patch load (a Library preset, the default patch, Factory Patch, Empty Patch, or the patches of
-  a Restore or transfer bundle) replaces the whole patch with the loaded one and never changes
-  System settings: nothing of the patch that was playing survives, and a patch that carries a
-  System setting is refused with `a patch can't carry the System setting <key>`. System settings
+  a Restore or transfer bundle) stops playback as Stop does, with a MIDI panic, ends every held
+  Play FX, tile, XY latch, mute and Transpose, replaces the whole patch with the loaded one, and
+  never changes System settings: nothing of the patch that was playing survives or keeps
+  sounding. A patch that carries a System setting is refused with
+  `a patch can't carry the System setting <key>`, and one that leaves out a setting with
+  `the loaded patch leaves out <path>`. System settings
   change only through System itself: its own edits, `Load System`, `Factory System`, and the
   preferences a Restore brings back.
 

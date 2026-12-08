@@ -341,7 +341,7 @@ fn save_native_preset(
         let payload = snapshot
             .into_portable_patch_payload()
             .map_err(|error| format!("Save {name} failed: {error}"))?;
-        super::platform_service_store::validate_named_preset_document(store_dir, &payload)
+        super::platform_service_store::validate_patch_document(store_dir, &payload)
             .map_err(|error| format!("Save {name} failed: {error}"))?;
         store_files::save_preset(store_dir, name, &payload)
             .map_err(|error| format!("Save {name} failed: {error}"))?;

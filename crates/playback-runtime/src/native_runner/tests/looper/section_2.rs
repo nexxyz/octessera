@@ -96,10 +96,9 @@ pub(crate) fn looper_length_edit_keeps_live_mode_when_config_has_none() {
 #[test]
 pub(crate) fn a_saved_looper_with_steps_past_its_length_loads_and_saves_them_again() {
     let runner = looper_runner();
-    let mut patch =
-        crate::native_runner::split_local_system_patch_documents(&runner.config_payload())
-            .unwrap()
-            .patch;
+    let mut patch = crate::native_runner::split_system_patch_documents(&runner.config_payload())
+        .unwrap()
+        .patch;
     let steps = json!([[{ "kind": "press", "tile": 26 }], [{ "kind": "press", "tile": 27 }], []]);
     let build = &mut patch["runtimeConfig"]["layers"][0]["build"];
     build["behaviorConfig"]["lengthSteps"] = json!(1);
@@ -112,7 +111,7 @@ pub(crate) fn a_saved_looper_with_steps_past_its_length_loads_and_saves_them_aga
         })
         .unwrap();
 
-    let saved = crate::native_runner::split_local_system_patch_documents(&fresh.config_payload())
+    let saved = crate::native_runner::split_system_patch_documents(&fresh.config_payload())
         .unwrap()
         .patch;
     assert_eq!(

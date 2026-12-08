@@ -2,11 +2,10 @@ use super::config_document_presence::{
     require_aux_banks, require_full_runtime_presence, require_patch_instrument_blocks,
 };
 use super::{
-    device_config_payload_from_payload, local_patch_payload_for_save,
-    portable_patch_payload_for_save, portable_patch_projection, prepare_config_payload,
-    validate_config_payload, validate_patch_fields, validate_patch_sample_paths, with_added_keys,
-    without_retired_keys, ConfigDto, Value, CONFIG_KIND, CONFIG_SCHEMA_VERSION, GRID_HEIGHT,
-    GRID_WIDTH, PATCH_KIND,
+    device_config_payload_from_payload, local_patch_payload_for_save, portable_patch_projection,
+    prepare_config_payload, validate_config_payload, validate_patch_fields,
+    validate_patch_sample_paths, with_added_keys, without_retired_keys, ConfigDto, Value,
+    CONFIG_KIND, CONFIG_SCHEMA_VERSION, GRID_HEIGHT, GRID_WIDTH, PATCH_KIND,
 };
 use serde_json::json;
 
@@ -19,15 +18,9 @@ pub struct SystemPatchDocuments {
     pub patch: Value,
 }
 
+/// The one split of a full config into its System and patch documents, the inverse of
+/// `compose_system_patch_documents`.
 pub fn split_system_patch_documents(full_config: &Value) -> Result<SystemPatchDocuments, String> {
-    let normalized = normalize_full_config(full_config)?;
-    let patch = portable_patch_payload_for_save(&normalized)?;
-    split_normalized_documents(&normalized, patch)
-}
-
-pub fn split_local_system_patch_documents(
-    full_config: &Value,
-) -> Result<SystemPatchDocuments, String> {
     let normalized = normalize_full_config(full_config)?;
     let patch = local_patch_payload_for_save(&normalized)?;
     require_local_patch_fixed_arrays(&patch["runtimeConfig"])?;
@@ -143,8 +136,6 @@ fn require_fixed_array<'a>(
     Ok(values)
 }
 
-/// `local` patches, the device's own saves, must also hold every fixed layer, instrument and
-/// sample slot array.
 fn compose_system_patch_documents_structure(
     system: &Value,
     patch: &Value,

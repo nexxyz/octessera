@@ -59,8 +59,7 @@ fn every_patch_load_and_empty_patch_end_all_live_play_state() {
 
     play_live(&mut runner);
     runner.clear_patch_state().unwrap();
-    assert_eq!(runner.xy.release, "sample-hold");
-    assert_live_play_ended(&runner, "Empty Patch", 0.9);
+    assert_live_play_ended(&runner, "Empty Patch", 0.5);
 }
 
 fn note_events(messages: &[RunnerMessage]) -> Vec<(bool, u8)> {

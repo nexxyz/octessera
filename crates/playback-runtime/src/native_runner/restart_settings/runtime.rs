@@ -385,7 +385,7 @@ impl NativeRunner {
 
     fn setting_payload_for_restart(&self, current: &Value) -> Option<Value> {
         let payload = self.restart_settings.setting_payload(current)?;
-        let patch = super::super::split_local_system_patch_documents(current)
+        let patch = super::super::split_system_patch_documents(current)
             .ok()?
             .patch;
         super::super::compose_system_patch_documents(&payload, &patch)

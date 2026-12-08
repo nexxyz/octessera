@@ -87,8 +87,8 @@ The menu lists the technical bank, then the musical bank.
   0%; the menu, Aux or modulation can. Type `none` slots ignore presses. Mix and Pan presses go
   through the same edit as turning the menu row, so the row follows and an LFO or XY on the value
   wobbles around the new setting.
-- Mute is live only: it is never saved and never marks the patch dirty. Boot, patch/preset loads
-  and Clear All start unmuted. Toasts read `I3 muted` / `I3 unmuted`.
+- Mute is live only: it is never saved and never marks the patch dirty. Boot and every patch load,
+  Empty Patch included, start unmuted. Toasts read `I3 muted` / `I3 unmuted`.
 - A muted internal instrument keeps its stored volume; the engine receives volume 0 from every
   volume path (Play Mix, menu, Aux, LFO/XY modulation, slot changes, full config syncs) until it
   is unmuted, which re-sends the effective volume. Volume rows still change the stored volume
@@ -107,7 +107,7 @@ The menu lists the technical bank, then the musical bank.
   B1..B4 in the Pan page's bus colors (magenta, blue, green, yellow): rows `1..7` set the saved bus
   `Volume` on the instrument scale, and row 0 toggles a live-only bus mute (green active, red
   muted; `B2 muted` / `B2 unmuted`) with the same rules as instrument mutes: never saved, cleared on
-  boot, patch loads and Clear All, and the engine gets volume 0 for a muted bus from every bus
+  boot and every patch load, Empty Patch included, and the engine gets volume 0 for a muted bus from every bus
   volume path while the stored volume keeps changing. A muted bus's marker dims. Column 5 is the
   master (white): rows `1..7` set `System > Master Vol` through its menu edit; it has no mute, so
   its row 0 has no marker. Columns 4, 6 and 7 have no markers either and keep the dimmed behavior
@@ -148,8 +148,8 @@ The menu lists the technical bank, then the musical bank.
   the ducks use different instruments each source column is dim red. A bus source (`B2`) is not
   shown on the row. Other audio instruments are faint red. MIDI and `none` slots ignore presses
   and are dark unless a duck uses them as its source.
-- Bypass is never saved, never marks the patch dirty, and clears on boot, patch or preset loads,
-  and Clear All. One gate on the engine command path applies it to every bus slot, Global FX slot
+- Bypass is never saved, never marks the patch dirty, and clears on boot and every patch load,
+  Empty Patch included. One gate on the engine command path applies it to every bus slot, Global FX slot
   and full configuration the engine receives, so menu, Aux and LFO edits made meanwhile land in
   the saved config and reach the engine as soon as the bypass is undone. Toggling one resends only
   the chain it changes, which restarts that chain's effect tails: the bus's slots for a bus
@@ -377,7 +377,7 @@ The `ms` rows use the curved time steps from
   changing a value: at the next bar line it restarts as at Play, so its steps and scan follow the
   bar grid again. A layer Play primes (the Looper, a pattern behavior, a scanning Sequencer)
   plays a step on the bar, its scan restarting at its first position there; any other layer plays
-  its first step, at its first scan position, one step after the bar. Stop and Clear All drop a resync that has not landed yet.
+  its first step, at its first scan position, one step after the bar. Stop and every patch load drop a resync that has not landed yet.
 - LEDs: the current value bright, the others dim; straight values green (Step Rate) or white
   (Scan Unit), triplets blue in both views. A layer on a value outside these eight (`1/32T`, `1/2T`,
   `1/1T`, `1/1`) shows no bright tile. `none` layers are dark and ignore presses.
@@ -401,8 +401,8 @@ The `ms` rows use the curved time steps from
 - Shift + press latches that position: after release the marker and the axes stay there even with
   `reset-center` (with `sample-hold` it behaves like the normal hold), and the glide runs as usual.
   A plain press clears the latch and behaves as above. The latch is live only: never saved, never
-  marks the patch dirty, and clears on boot, patch loads and Clear All. When a patch load clears
-  it under `reset-center`, the marker and the axes return to the center.
+  marks the patch dirty, and clears on boot and every patch load, Empty Patch included; the
+  marker and the axes return to the center.
 - Releasing the pressed tile ends the touch even when Back, a layer select, or a page switch left
   the page while it was held; other tiles' releases do not.
 - LEDs: the touched tile is bright white while pressed, and stays bright white while latched.
@@ -420,6 +420,7 @@ The `ms` rows use the curved time steps from
   selections/enabled state/offsets, the
   live X/Y touch (`playXyTouch`), active momentary FX, assign modes, held modifiers, and other temporary
   overlays, and the Faders Tile Map rows.
-- Every patch load, whether or not it changes the patch, and Clear All end all live-only Play state
-  at once: Mix instrument and bus mutes, Route FX bypass, the XY latch, pending Rate resyncs and
-  the Tap history. Clear All also stops held Play FX.
+- Every patch load, Empty Patch included and whether or not it changes the patch, stops playback
+  as Stop does and ends all live-only Play state at once: held Play FX, held tiles and their
+  notes, Mix instrument and bus mutes, Route FX bypass, the XY touch and latch, Transpose, pending
+  Rate resyncs and the Tap history.

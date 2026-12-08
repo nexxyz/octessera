@@ -96,7 +96,7 @@ pub(crate) fn build_export_plan(
                 let path = crate::platform_service::preset_patch_path(store_dir, &display_name)?;
                 let patch = crate::platform_service::load_json(&path)?
                     .ok_or_else(|| "it disappeared during export".to_string())?;
-                crate::platform_service::validate_named_preset_document(store_dir, &patch)?;
+                crate::platform_service::validate_patch_document(store_dir, &patch)?;
                 Ok::<_, String>(patch)
             })();
             match patch {

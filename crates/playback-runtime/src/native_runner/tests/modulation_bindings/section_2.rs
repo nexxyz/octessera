@@ -300,7 +300,8 @@ pub(crate) fn enum_and_bool_bindings_drop_user_ranges_on_load() {
                                 "kind": "enum",
                                 "options": ["auto-balanced", "auto-hard"],
                                 "userMin": 10,
-                                "userMax": 20
+                                "userMax": 20,
+                                "invert": false
                             }
                         }
                     }
@@ -385,16 +386,16 @@ pub(crate) fn aux_numeric_binding_picker_hides_range_rows() {
 pub(crate) fn instrument_filter_aux_and_xy_bindings_survive_config_load() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let mut payload = runner.config_payload();
-    payload["runtimeConfig"]["auxBindings"] = json!({
-        "aux1": { "turnKey": "instruments.1.sample.filter.cutoffHz", "pressAction": null }
-    });
+    payload["runtimeConfig"]["auxBindings"]["aux1"] =
+        json!({ "turnKey": "instruments.1.sample.filter.cutoffHz", "pressAction": null });
     payload["runtimeConfig"]["xy"]["x"] = json!({
         "key": "instruments.0.synth.filter.cutoffHz",
         "label": "Cutoff",
         "kind": "number",
         "min": 0,
         "max": 255,
-        "step": 1
+        "step": 1,
+        "invert": false
     });
     payload["runtimeConfig"]["xy"]["y"] = json!({
         "key": "instruments.0.synth.filter.resonance",
@@ -402,7 +403,8 @@ pub(crate) fn instrument_filter_aux_and_xy_bindings_survive_config_load() {
         "kind": "number",
         "min": 0,
         "max": 255,
-        "step": 1
+        "step": 1,
+        "invert": false
     });
 
     runner.apply_config_payload(payload).unwrap();

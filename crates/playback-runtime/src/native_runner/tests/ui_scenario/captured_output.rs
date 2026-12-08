@@ -23,6 +23,7 @@ pub(super) struct CapturedOutput {
     pub(super) momentary_fx_start_count: usize,
     pub(super) momentary_fx_stop_count: usize,
     pub(super) midi_panic_count: usize,
+    pub(super) silence_count: usize,
 }
 
 impl CapturedOutput {
@@ -100,8 +101,8 @@ impl CapturedOutput {
                 | RunnerMessage::OledFrame { .. }
                 | RunnerMessage::RuntimeConfigChanged { .. }
                 | RunnerMessage::SequencedOffset { .. }
-                | RunnerMessage::PresentedRuntimeErrorDismissed
-                | RunnerMessage::SilenceInternalAudio => {}
+                | RunnerMessage::PresentedRuntimeErrorDismissed => {}
+                RunnerMessage::SilenceInternalAudio => self.silence_count += 1,
             }
         }
     }

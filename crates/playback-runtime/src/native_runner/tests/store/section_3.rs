@@ -43,7 +43,7 @@ pub(crate) fn patch_load_brings_its_own_aux_layout_including_system_targets() {
 #[test]
 pub(crate) fn device_config_apply_keeps_the_patch_aux_layout() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let system = split_local_system_patch_documents(&runner.config_payload())
+    let system = split_system_patch_documents(&runner.config_payload())
         .unwrap()
         .system;
     runner.aux_bindings[0] = Some(NativeAuxBinding {

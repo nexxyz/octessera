@@ -262,18 +262,20 @@ fn v2_portable_fm_patch_rejects_unknown_nested_field_against_legacy_current() {
     );
 }
 
+/// A patch without an instrument's FM block would load that block at a default nobody saved,
+/// so the load is refused and nothing changes.
 #[test]
-fn v2_portable_legacy_patch_without_fm_still_loads_against_legacy_current() {
-    let runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let legacy_current = without_fm(runner.config_payload());
+fn a_patch_without_an_fm_block_is_refused() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let patch = without_fm(runner.patch_payload().unwrap());
-    prepare_patch_payload(patch.clone(), &legacy_current).unwrap();
-    let mut loaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    loaded.apply_patch_payload_preserving_device(patch).unwrap();
+    let before = runner.config_payload();
     assert_eq!(
-        loaded.instruments[0].fm_config,
-        super::super::synth_config::fm_default_config()
+        runner
+            .apply_patch_payload_preserving_device(patch)
+            .unwrap_err(),
+        "the loaded patch leaves out patch.runtimeConfig.instruments[0].fm"
     );
+    assert_eq!(runner.config_payload(), before);
 }
 
 #[test]

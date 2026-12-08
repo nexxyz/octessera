@@ -27,7 +27,7 @@ fn assert_saves_are_stable() {
 
 fn local_patch() -> Value {
     let runner = loaded(&saved_documents()[0]);
-    split_local_system_patch_documents(&runner.config_payload())
+    split_system_patch_documents(&runner.config_payload())
         .unwrap()
         .patch
 }
@@ -70,7 +70,7 @@ fn mixer_loads_save_stably_and_reject_missing_or_unknown_keys() {
 fn assert_system_document_rejected(mutate: impl FnOnce(&mut Value), label: &str) {
     let mut runner = loaded(&saved_documents()[0]);
     let before = runner.config_payload();
-    let mut system = split_local_system_patch_documents(&before).unwrap().system;
+    let mut system = split_system_patch_documents(&before).unwrap().system;
     mutate(&mut system);
     assert!(
         runner

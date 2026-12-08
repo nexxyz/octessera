@@ -25,15 +25,6 @@ pub(crate) fn validate_patch_document(
     playback_runtime::compose_system_patch_documents(&system, patch).map(|_| ())
 }
 
-pub(crate) fn validate_named_preset_document(
-    store_dir: &Path,
-    patch: &serde_json::Value,
-) -> Result<(), String> {
-    let system = load_json(&store_dir.join("system.json"))?
-        .ok_or_else(|| "System settings are missing".to_string())?;
-    playback_runtime::compose_system_patch_documents(&system, patch).map(|_| ())
-}
-
 pub(super) fn delete_preset_payload(store_dir: &Path, name: &str) -> bool {
     store_files::delete_preset(store_dir, name).unwrap_or(false)
 }

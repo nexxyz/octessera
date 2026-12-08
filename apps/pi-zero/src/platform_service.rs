@@ -56,7 +56,7 @@ use platform_service_store::delete_preset_payload;
 pub(crate) use platform_service_store::{
     current_patch_path, default_patch_path, list_presets, load_current_patch, load_json,
     load_recovery_patch, preset_patch_path, recovery_patch_path, save_json,
-    validate_named_preset_document, validate_patch_document,
+    validate_patch_document,
 };
 pub(crate) use system_info::{regular_wlan0_ipv4, RegularWlan0Ipv4};
 const JOB_QUEUE_CAPACITY: usize = 32;

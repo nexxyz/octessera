@@ -104,7 +104,7 @@ fn the_pi_rejects_every_malformed_document_the_desktop_rejects() {
     let (cases, rejected) = check_malformed(
         &full,
         |full| split_system_patch_documents(full).map(|documents| documents.patch),
-        |full| split_local_system_patch_documents(full).map(|documents| documents.patch),
+        |full| split_system_patch_documents(full).map(|documents| documents.patch),
         |desktop, pi| desktop || !pi,
     );
     assert!(

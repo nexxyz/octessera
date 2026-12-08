@@ -179,7 +179,7 @@ fn loop_fade_shows_for_forward_loops_and_zero_reaches_the_engine() {
 fn slot_loops_survive_a_local_save_and_reload() {
     let runner = looping_runner();
     let documents =
-        crate::native_runner::split_local_system_patch_documents(&runner.config_payload()).unwrap();
+        crate::native_runner::split_system_patch_documents(&runner.config_payload()).unwrap();
     let full =
         crate::native_runner::compose_system_patch_documents(&documents.system, &documents.patch)
             .unwrap();

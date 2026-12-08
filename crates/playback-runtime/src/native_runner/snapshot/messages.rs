@@ -93,6 +93,9 @@ impl NativeRunner {
         self.display.transients.acknowledge_snapshot_pending();
         let (persistence_effects, _) = self.pending_persistence_effects();
         let mut messages = Vec::with_capacity(5);
+        if std::mem::take(&mut self.pending.silence_internal_audio) {
+            messages.push(RunnerMessage::SilenceInternalAudio);
+        }
         self.append_pending_transpose_note_offs(&mut messages);
         self.append_pending_tile_hits(&mut messages);
         for effect in persistence_effects {
@@ -242,6 +245,9 @@ impl NativeRunner {
 
     fn drain_pending_output(&mut self) -> Vec<RunnerMessage> {
         let mut messages = Vec::with_capacity(4);
+        if std::mem::take(&mut self.pending.silence_internal_audio) {
+            messages.push(RunnerMessage::SilenceInternalAudio);
+        }
         self.append_pending_transpose_note_offs(&mut messages);
         self.append_pending_tile_hits(&mut messages);
         if self.outbox.has_platform_effects() {

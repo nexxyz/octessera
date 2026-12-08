@@ -1,5 +1,5 @@
 use super::super::tests::device_input;
-use super::super::{split_local_system_patch_documents, NativeRunnerConfig};
+use super::super::{split_system_patch_documents, NativeRunnerConfig};
 use super::*;
 use crate::native_menu::PlatformAction;
 use crate::{RuntimePlatformEffect, RuntimeStoreResult};
@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 fn loaded(edit: impl FnOnce(&mut Value)) -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.auto_save_default = true;
-    let mut patch = split_local_system_patch_documents(&runner.config_payload())
+    let mut patch = split_system_patch_documents(&runner.config_payload())
         .unwrap()
         .patch;
     edit(&mut patch["runtimeConfig"]["layers"][0]["build"]);

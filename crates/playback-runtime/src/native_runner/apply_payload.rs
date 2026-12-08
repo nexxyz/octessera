@@ -7,13 +7,21 @@ use super::{
     PreparedConfigPayload, RuntimeConfigDto, Value, GRID_HEIGHT,
 };
 
+/// A full config replaces the System too and keeps live play and the transport going; a patch
+/// keeps this runner's System and ends live play as Stop does.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum LoadKind {
+    FullConfig,
+    Patch,
+}
+
 impl NativeRunner {
-    pub(super) fn stop_for_config_load(&mut self) {
+    /// A patch load stops playback as Stop does and panics external MIDI.
+    fn stop_for_patch_load(&mut self) {
         if !self.auto_save_default {
             self.forget_shown_save_failure(&crate::RuntimeOperation::StoreSaveDefault);
         }
-        self.transport.transport = crate::protocol::RuntimeTransportState::Stopped;
-        self.reset_transport_position();
+        self.stop_cutting_every_sound();
         let panic = self.midi_panic_effect();
         self.outbox.push_platform_effect(panic);
     }
@@ -82,54 +90,74 @@ impl NativeRunner {
     }
 
     pub fn apply_config_payload(&mut self, payload: Value) -> Result<(), String> {
-        self.apply_prepared_payload(payload, prepare_config_payload, true)
+        self.apply_prepared_payload(payload, prepare_config_payload, LoadKind::FullConfig)
     }
 
     pub(super) fn apply_patch_payload_preserving_device(
         &mut self,
         payload: Value,
     ) -> Result<(), String> {
-        self.apply_prepared_payload(payload, prepare_patch_payload, false)
+        self.apply_prepared_payload(payload, prepare_patch_payload, LoadKind::Patch)?;
+        self.stop_for_patch_load();
+        Ok(())
     }
 
     fn apply_prepared_payload(
         &mut self,
         payload: Value,
         prepare: fn(Value, &Value) -> Result<PreparedConfigPayload, String>,
-        apply_device: bool,
+        kind: LoadKind,
     ) -> Result<(), String> {
         let current = self.config_payload();
         let before = self.configuration_aggregate();
         let prepared = prepare(payload, &current)?;
-        let candidate = self.build_transaction_candidate(&current, &prepared, apply_device)?;
+        let candidate = self.build_transaction_candidate(&current, &prepared, kind)?;
+        let held_play_fx = match kind {
+            LoadKind::FullConfig => Vec::new(),
+            LoadKind::Patch => std::mem::take(&mut self.active_play_fx),
+        };
         let plan = before.resolve_plan(
             &candidate.configuration_aggregate(),
             self.audio_revisions.revision,
         );
         let source_revision = prepared.source_revision;
         self.commit_transaction_candidate(candidate, source_revision, plan)?;
+        for held in held_play_fx {
+            self.queue_audio_command(crate::protocol::RuntimeAudioCommand::MomentaryFxStop {
+                id: held.voice_id,
+                epoch: 0,
+            });
+        }
         self.present_lenient_load();
         Ok(())
     }
 
+    /// A fresh runner with this runner's device and UI state, seeded with nothing of the config
+    /// in use but, for a patch, its System; then loaded with the prepared config, which must leave
+    /// no key it lacks at a default. A full-config load keeps the live play and transport state.
     fn build_transaction_candidate(
         &self,
-        current_payload: &Value,
+        current: &Value,
         prepared: &PreparedConfigPayload,
-        apply_device: bool,
+        kind: LoadKind,
     ) -> Result<NativeRunner, String> {
         let mut candidate = NativeRunner::new_without_system_baseline(NativeRunnerConfig {
             sample_builtin_favourite_dirs: self.sample_builtin_favourite_dirs.clone(),
             ..NativeRunnerConfig::default()
         })?;
         candidate.copy_non_config_state_from(self);
-        let current_envelope = ConfigDto::decode(current_payload)?;
-        candidate.apply_config_payload_unchecked(true, &current_envelope)?;
+        if kind == LoadKind::Patch {
+            candidate.apply_config_payload_unchecked(true, &system_envelope(current)?)?;
+        }
         candidate.pending.lenient_load_fields.clear();
         candidate.outbox = self.outbox.clone();
-        candidate.copy_live_runtime_state_from(self);
-        candidate.copy_transport_runtime_state_from(self);
-        candidate.apply_config_payload_unchecked(apply_device, &prepared.envelope)?;
+        candidate.copy_ui_runtime_state_from(self);
+        if kind == LoadKind::FullConfig {
+            candidate.copy_live_runtime_state_from(self);
+            candidate.copy_transport_runtime_state_from(self);
+        }
+        candidate
+            .apply_config_payload_unchecked(kind == LoadKind::FullConfig, &prepared.envelope)?;
         candidate.audio_io.validate_audio_outputs()?;
         candidate.audio_io.validate_usb_data_role()?;
         for (candidate_lfo, source_lfo) in candidate.link_lfos.iter_mut().zip(&self.link_lfos) {
@@ -142,6 +170,7 @@ impl NativeRunner {
                 0
             };
         }
+        candidate.require_loaded_exactly(&prepared.payload)?;
         Ok(candidate)
     }
 
@@ -159,6 +188,20 @@ impl NativeRunner {
         self.audio_io = source.audio_io;
     }
 
+    /// What every load keeps: the menu's assign mode and drum voice selection, and the clock it
+    /// follows with its measured tempo, so a sync change forgets that tempo as a menu edit does.
+    fn copy_ui_runtime_state_from(&mut self, source: &NativeRunner) {
+        self.transport.sync_source = source.transport.sync_source.clone();
+        self.grid_assign = source
+            .grid_assign
+            .clone()
+            .filter(|assign| !matches!(assign, GridAssign::PlayFx(_) | GridAssign::FaderTiles));
+        self.drum_selected_voices = source.drum_selected_voices.clone();
+        self.play_live.external_clock = source.play_live.external_clock.clone();
+    }
+
+    /// What a full-config apply keeps and a patch load ends: held gestures and Play FX, Transpose,
+    /// and the notes still to end.
     fn copy_live_runtime_state_from(&mut self, source: &NativeRunner) {
         self.xy.touch = source.xy.touch.clone();
         self.xy.x_glide = source.xy.x_glide.clone();
@@ -170,12 +213,6 @@ impl NativeRunner {
         }
         self.transpose = source.transpose.clone();
         self.pending_note_offs = source.pending_note_offs.clone();
-        self.grid_assign = source
-            .grid_assign
-            .clone()
-            .filter(|assign| !matches!(assign, GridAssign::PlayFx(_) | GridAssign::FaderTiles));
-        self.drum_selected_voices = source.drum_selected_voices.clone();
-        self.play_live.external_clock = source.play_live.external_clock.clone();
     }
 
     fn copy_transport_runtime_state_from(&mut self, source: &NativeRunner) {
@@ -319,3 +356,13 @@ pub(super) mod instrument_values;
 mod layers;
 mod mixer_values;
 mod runtime;
+
+/// The System half of `current` as a config of its own, the seed of a patch load's candidate.
+fn system_envelope(current: &Value) -> Result<ConfigDto, String> {
+    let system = super::config_documents::system_document(current)?;
+    ConfigDto::decode(&serde_json::json!({
+        "kind": super::CONFIG_KIND,
+        "schemaVersion": super::CONFIG_SCHEMA_VERSION,
+        "runtimeConfig": system["runtimeConfig"],
+    }))
+}

@@ -15,7 +15,7 @@ fn aux1_turn_key(runner: &NativeRunner) -> Option<&str> {
 }
 
 fn saved_documents(runner: &NativeRunner) -> SystemPatchDocuments {
-    split_local_system_patch_documents(&runner.config_payload()).unwrap()
+    split_system_patch_documents(&runner.config_payload()).unwrap()
 }
 
 fn load_patch(runner: &mut NativeRunner, patch: &Value) {

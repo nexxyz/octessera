@@ -125,7 +125,7 @@ pub(crate) fn patch_and_device_payloads_preserve_the_other_owner() {
     );
 
     let musical_before_device = runner.patch_payload().unwrap();
-    let mut system = split_local_system_patch_documents(&runner.config_payload())
+    let mut system = split_system_patch_documents(&runner.config_payload())
         .unwrap()
         .system;
     system["runtimeConfig"]["masterVolume"] = json!(22);

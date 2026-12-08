@@ -1,6 +1,5 @@
 use super::{
-    default_patch_path, load_json, preset_patch_path, validate_named_preset_document,
-    validate_patch_document, PiPlatformService,
+    default_patch_path, load_json, preset_patch_path, validate_patch_document, PiPlatformService,
 };
 
 #[derive(Default)]
@@ -73,7 +72,7 @@ impl PiPlatformService {
         let Some(patch) = load_json(path)? else {
             return Ok(None);
         };
-        validate_named_preset_document(&self.store_dir, &patch)?;
+        validate_patch_document(&self.store_dir, &patch)?;
         Ok(Some(patch))
     }
 

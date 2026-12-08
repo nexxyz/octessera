@@ -181,7 +181,8 @@ pub(crate) fn per_layer_step_rate_xy_binding_round_trips_from_payload() {
         "key": "layers.2.algorithmStep",
         "label": "Step Rate",
         "kind": "enum",
-        "options": ["1/32T", "1/32", "1/16T", "1/16", "1/8T", "1/8", "1/4T", "1/4", "1/2T", "1/2", "1/1T", "1/1"]
+        "options": ["1/32T", "1/32", "1/16T", "1/16", "1/8T", "1/8", "1/4T", "1/4", "1/2T", "1/2", "1/1T", "1/1"],
+        "invert": false
     });
 
     runner.apply_config_payload(payload).unwrap();

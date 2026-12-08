@@ -80,7 +80,7 @@ fn fn_aux_pins_each_numeric_row_and_the_patch_reloads_it() {
             "key": key, "kind": if field == "fm.ratio" { "enum" } else { "number" },
             "min": 0, "max": 100, "step": 1, "invert": false
         });
-        let documents = split_local_system_patch_documents(&payload).unwrap();
+        let documents = split_system_patch_documents(&payload).unwrap();
         assert_eq!(
             documents.patch["runtimeConfig"]["auxBindings"]["aux1"]["turnKey"],
             key

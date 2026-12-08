@@ -172,7 +172,7 @@ pub(crate) fn full_default_load_and_device_apply_update_device_fields() {
         &runner,
         json!({ "runtimeConfig": { "displayBrightness": 5 } }),
     );
-    let system = split_local_system_patch_documents(&device).unwrap().system;
+    let system = split_system_patch_documents(&device).unwrap().system;
     runner
         .apply_system_document_preserving_patch(&system)
         .unwrap();

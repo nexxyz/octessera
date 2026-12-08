@@ -64,6 +64,8 @@ pub(super) struct NativePendingState {
     pub(super) presentation_deferred: bool,
     pub(super) external_autosave_deferred: bool,
     pub(super) tile_hits: Vec<crate::protocol::TileHit>,
+    /// Stop cut the sound: the next messages start by silencing the internal audio.
+    pub(super) silence_internal_audio: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

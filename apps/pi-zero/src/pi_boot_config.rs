@@ -31,10 +31,7 @@ fn read_document(path: &Path) -> Result<Value, crate::usb_config::UsbConfigError
 #[cfg(test)]
 mod tests {
     use super::*;
-    use playback_runtime::{
-        compose_system_patch_documents, split_local_system_patch_documents,
-        split_system_patch_documents,
-    };
+    use playback_runtime::{compose_system_patch_documents, split_system_patch_documents};
     use std::path::PathBuf;
 
     fn store() -> PathBuf {
@@ -98,7 +95,7 @@ mod tests {
             serde_json::json!("sd-card/octessera/samples/kick.wav");
         full["runtimeConfig"]["instruments"][0]["sample"]["assignments"] =
             serde_json::json!([{ "level": null, "sampleSlot": 0, "x": 0, "y": 0 }]);
-        let pair = split_local_system_patch_documents(&full).unwrap();
+        let pair = split_system_patch_documents(&full).unwrap();
         write_pair(&root, &pair.system, &pair.patch);
 
         let prepared = read_composed_runtime_config(&root).unwrap();
@@ -137,7 +134,7 @@ mod tests {
     #[test]
     fn unsafe_local_sample_path_fails_closed_without_rewriting_the_pair() {
         let root = store();
-        let pair = split_local_system_patch_documents(&full_default()).unwrap();
+        let pair = split_system_patch_documents(&full_default()).unwrap();
         let mut unsafe_patch = pair.patch.clone();
         unsafe_patch["runtimeConfig"]["instruments"][0]["type"] = serde_json::json!("sampler");
         unsafe_patch["runtimeConfig"]["instruments"][0]["sample"]["slots"][0]["path"] =

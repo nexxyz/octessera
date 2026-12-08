@@ -137,7 +137,8 @@ fn panic_and_a_patch_load_end_the_preview_mark_with_the_preview() {
         assert!(selected_row_previews(&runner));
 
         if load {
-            runner.stop_for_config_load();
+            let patch = runner.patch_payload().unwrap();
+            runner.apply_patch_payload_preserving_device(patch).unwrap();
         } else {
             let panic = crate::native_menu::PlatformAction::MidiPanic;
             runner

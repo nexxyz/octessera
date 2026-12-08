@@ -108,7 +108,7 @@ pub(crate) fn pi_default_reproduces_complete_canonical_projections() {
 
     let mut expected_desktop = runner_with_config(base.clone());
     let desktop_device = config_with(&expected_desktop, desktop_override);
-    let system = split_local_system_patch_documents(&desktop_device)
+    let system = split_system_patch_documents(&desktop_device)
         .unwrap()
         .system;
     expected_desktop
@@ -116,9 +116,7 @@ pub(crate) fn pi_default_reproduces_complete_canonical_projections() {
         .unwrap();
     let mut expected_pi = runner_with_config(base.clone());
     let pi_device = config_with(&expected_pi, pi_override);
-    let system = split_local_system_patch_documents(&pi_device)
-        .unwrap()
-        .system;
+    let system = split_system_patch_documents(&pi_device).unwrap().system;
     expected_pi
         .apply_system_document_preserving_patch(&system)
         .unwrap();

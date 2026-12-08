@@ -595,9 +595,9 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
 ### Reset
 
 - `Empty Patch` (`system.clearAll`) opens `Confirm Load Empty`; Cancel is a no-op. Confirm stops
-  playback with the usual MIDI panic/note-safety path, loads the empty patch (every layer `none`,
-  every instrument slot empty) the way any patch loads, so a held Play FX ends at its finger-up,
-  regenerates the preset draft name, marks the patch dirty for autosave, and keeps device/user
+  playback as Stop does, with the MIDI panic, and ends every held Play FX, held tile, XY latch,
+  mute and Transpose, as every patch load does; it loads the empty patch (every layer `none`,
+  every instrument slot empty) the way any patch loads, regenerates the preset draft name, marks the patch dirty for autosave, and keeps device/user
   preferences: every `Display` row (ghost tiles, Num Style,
   fonts, Home Visual, View on Back/at Boot, timers, brightness, HDMI Video), Auto Map, Aux Prio., Auto/Manual Hints, master volume, Auto Save/Backups, MIDI
   setup/status/sync, sync source, audio output buffer frames, sample favorites, and

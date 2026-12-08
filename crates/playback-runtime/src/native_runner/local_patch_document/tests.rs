@@ -1,6 +1,4 @@
-use super::super::{
-    portable_patch_projection, split_local_system_patch_documents, split_system_patch_documents,
-};
+use super::super::{portable_patch_projection, split_system_patch_documents};
 use super::*;
 use crate::native_menu::PlatformAction;
 use crate::native_runner::InstrumentType;
@@ -46,7 +44,7 @@ fn effect_payload(
 fn local_documents_round_trip_exact_paths_and_complete_inactive_sampler_arrays() {
     let runner = runner_with_local_samples();
     let full = runner.config_payload();
-    let documents = split_local_system_patch_documents(&full).unwrap();
+    let documents = split_system_patch_documents(&full).unwrap();
 
     assert_eq!(
         documents.patch["runtimeConfig"]["instruments"][0]["sample"]["slots"][0]["path"],

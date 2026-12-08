@@ -196,8 +196,20 @@ pub(super) fn fuzz_runner(seed: u64) -> NativeRunner {
         .flat_map(|y| (0..GRID_WIDTH - 1).map(move |x| (x, y)))
         .map(|(x, y)| json!({ "x": x, "y": y, "note": 36 + (x + y) % 4, "velocity": 100 }))
         .collect::<Vec<_>>();
-    instruments[3]["midiDrum"] = json!({ "enabled": true, "channel": 9, "assignments": notes });
-    instruments[4]["midi"] = json!({ "channel": 5, "enabled": true, "velocity": 100 });
+    for (key, value) in [
+        ("enabled", json!(true)),
+        ("channel", json!(9)),
+        ("assignments", json!(notes)),
+    ] {
+        instruments[3]["midiDrum"][key] = value;
+    }
+    for (key, value) in [
+        ("channel", json!(5)),
+        ("enabled", json!(true)),
+        ("velocity", json!(100)),
+    ] {
+        instruments[4]["midi"][key] = value;
+    }
     runner.apply_config_payload(payload).unwrap();
     for layer in &mut runner.layers {
         layer.seeded = true;

@@ -268,7 +268,7 @@ pub(crate) fn preset_rename_pick_sets_new_name_and_apply_renames_the_stored_pres
 pub(crate) fn rejected_default_patch_keeps_the_runner_and_reports_the_compose_error() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let before = runner.config_payload();
-    let documents = split_local_system_patch_documents(&before).unwrap();
+    let documents = split_system_patch_documents(&before).unwrap();
     let mut patch = documents.patch;
     patch["runtimeConfig"]["linkLfos"]
         .as_array_mut()

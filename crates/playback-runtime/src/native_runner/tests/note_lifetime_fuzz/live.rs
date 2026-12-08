@@ -132,7 +132,7 @@ impl Run {
         if self.rng.chance(30) {
             payload["runtimeConfig"]["transport"]["bpm"] = json!(60 + self.rng.below(120));
         }
-        let mut patch = split_local_system_patch_documents(&payload).unwrap().patch;
+        let mut patch = split_system_patch_documents(&payload).unwrap().patch;
         if load == Load::Other {
             // The poly layers keep their rows, so their lanes keep one pitch each.
             let layers = CHANGED

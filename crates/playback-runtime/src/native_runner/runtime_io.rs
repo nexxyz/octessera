@@ -89,13 +89,17 @@ impl NativeRunner {
     /// Stop cuts: every key goes, live ones too, the internal audio and a sample preview are
     /// silenced, and each external MIDI channel that sounded since the last Stop gets All Notes Off.
     pub(super) fn send_transport_stop(&mut self) -> Result<Vec<RunnerMessage>, String> {
+        self.stop_cutting_every_sound();
+        self.messages_with_snapshot()
+    }
+
+    /// Stop's cut, which the next messages carry out: the internal audio goes silent first.
+    pub(super) fn stop_cutting_every_sound(&mut self) {
         self.transport.transport = RuntimeTransportState::Stopped;
         self.reset_transport_position();
         self.queue_all_notes_off_for_sounded_midi_channels();
         self.display.transients.end_sample_preview();
-        let mut out = vec![RunnerMessage::SilenceInternalAudio];
-        out.extend(self.messages_with_snapshot()?);
-        Ok(out)
+        self.pending.silence_internal_audio = true;
     }
 
     /// Each clock of the read is measured at its arrival as it plays, as if it came alone; a

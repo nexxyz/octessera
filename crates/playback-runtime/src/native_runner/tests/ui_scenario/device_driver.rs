@@ -133,6 +133,10 @@ impl DeviceDriver {
         }
     }
 
+    pub(super) fn runner(&self) -> &NativeRunner {
+        &self.runner
+    }
+
     pub(super) fn snapshot(&self) -> &Value {
         &self.latest_snapshot
     }

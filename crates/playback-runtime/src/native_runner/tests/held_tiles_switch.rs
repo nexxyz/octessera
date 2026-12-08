@@ -113,7 +113,7 @@ fn a_patch_load_that_switches_layers_lets_the_held_tile_go() {
         let (mut runner, _) = held_note();
         let payload = runner.config_payload();
         let mut patch = if default {
-            split_local_system_patch_documents(&payload).unwrap().patch
+            split_system_patch_documents(&payload).unwrap().patch
         } else {
             portable_patch_payload_for_save(&payload).unwrap()
         };

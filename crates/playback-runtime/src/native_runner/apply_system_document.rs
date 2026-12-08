@@ -7,7 +7,7 @@ impl NativeRunner {
         system: &Value,
     ) -> Result<bool, String> {
         let current = self.config_payload();
-        let documents = super::split_local_system_patch_documents(&current)?;
+        let documents = super::split_system_patch_documents(&current)?;
         let full = super::compose_system_patch_documents(system, &documents.patch)?;
         let runtime = full
             .get("runtimeConfig")

@@ -1,6 +1,6 @@
 use super::*;
 use crate::native_runner::led_color::LedColor;
-use crate::native_runner::{compose_system_patch_documents, split_local_system_patch_documents};
+use crate::native_runner::{compose_system_patch_documents, split_system_patch_documents};
 use crate::tests::support::FakeHost;
 use crate::{HostMessage, PlaybackRuntime, RuntimeConfig};
 
@@ -369,7 +369,7 @@ fn midi_drum_stamps_and_settings_survive_a_patch_save_and_load() {
     rig.press_with(&["button_shift"], 0, 7);
     let saved = rig.runner.instruments[0].midi_drum.clone();
 
-    let documents = split_local_system_patch_documents(&rig.runner.config_payload()).unwrap();
+    let documents = split_system_patch_documents(&rig.runner.config_payload()).unwrap();
     let block = &documents.patch["runtimeConfig"]["instruments"][0]["midiDrum"];
     assert_eq!(block["channel"], 8);
     assert_eq!(block["tileNote"], SNARE);

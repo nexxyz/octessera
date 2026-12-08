@@ -427,7 +427,7 @@ fn exit_writes_the_last_edit_a_held_default_save_kept_waiting() {
     adapter.finish_for_exit().unwrap();
 
     let saved = std::fs::read_to_string(temp_dir.join("default.patch.json")).unwrap();
-    let now = playback_runtime::split_local_system_patch_documents(&runner.test_config_payload())
+    let now = playback_runtime::split_system_patch_documents(&runner.test_config_payload())
         .unwrap()
         .patch;
     assert_eq!(
@@ -466,7 +466,7 @@ fn exit_writes_the_last_edit_after_the_held_default_save_failed() {
     adapter.finish_for_exit().unwrap();
 
     let saved = std::fs::read_to_string(temp_dir.join("default.patch.json")).unwrap();
-    let now = playback_runtime::split_local_system_patch_documents(&runner.test_config_payload())
+    let now = playback_runtime::split_system_patch_documents(&runner.test_config_payload())
         .unwrap()
         .patch;
     assert_eq!(
