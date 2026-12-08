@@ -59,11 +59,11 @@ fn tiles_runner() -> NativeRunner {
     press_key(&mut runner, "play.faders.tile.action.reset");
     press_key(&mut runner, "play.faders.tile.shiftAction.fx_map");
     map_tile(&mut runner, 6, 0);
-    assert_eq!(toast(&runner), "Mapped");
+    assert_eq!(toast(&runner), "Assigned");
     set_tile_type(&mut runner, "param");
     press_key(&mut runner, &format!("play.faders.tile.target.{VOLUME}"));
     map_tile(&mut runner, 7, 3);
-    assert_eq!(toast(&runner), "Mapped");
+    assert_eq!(toast(&runner), "Assigned");
     assert_eq!(
         runner.active_play_mode,
         ActivePlayMode::Page(PlayMode::Faders)

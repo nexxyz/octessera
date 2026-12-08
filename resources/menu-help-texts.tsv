@@ -184,7 +184,7 @@ layer_looper_length	*	key:layers.*.build.behaviorConfig.lengthSteps	number	Lengt
 layer_looper_clear	*	action:behavior_action:clearLoop	action	Clear Loop	Clears the recorded looper sequence for this layer.	Live-held tiles stay active; loop playback tiles are released.
 layer_auto_name	*	key:layers.*.autoName	bool	Auto Label	When On, the layer label follows the active behavior or generated default label.	Turn it Off before typing a custom layer label you want to keep.
 layer_name	*	key:layers.*.name	text	Name	Sets the user-visible label for this layer.	Used across menus and overlays when Auto Label is off.
-scan_mode	*	key:layers.*.link.scanMode	enum	Scan Mode	none plays the grid as its tiles change; scanning sweeps a line across it and plays the Events On, Hold and Off rows.	Map Hold to note on and every lit step sounds; otherwise a run of lit tiles sounds once, at its start.
+scan_mode	*	key:layers.*.link.scanMode	enum	Scan Mode	none plays the grid as its tiles change; scanning sweeps a line across it and plays the Events On, Hold and Off rows.	Set Hold Trig to note on and every lit step sounds; otherwise a run of lit tiles sounds once, at its start.
 scan_axis	*	key:layers.*.link.scanAxis	enum	Scan Axis	columns moves a column line left to right; rows moves a row line bottom to top.	A lane is one position along the line within its section.
 scan_unit	*	key:layers.*.link.scanUnit	enum	Scan Unit	How often the scan cursor moves, from 1/32T to 1/1.	T means triplet.
 scan_direction	*	key:layers.*.link.scanDirection	enum	Scan Dir	forward moves the line left to right or bottom to top; reverse the other way.	A flip turns the line round where it is; it does not bounce.
@@ -192,7 +192,6 @@ scan_sections	*	key:layers.*.link.scanSections	enum	Sections	1 scans the whole g
 scan_lanes	*	key:layers.*.link.scanLanes	enum	Lanes	poly plays each tile's own note; mono plays one note per lane, each new note replacing the last.	In mono a lane's note-off ends the note and pad it started, whatever tile it fires on. A hold instrument usually wants mono.
 note_preview	*	key:layers.*.link.notePreview	bool	Note Preview	A press on a sequencer or a generative world plays its tile at once on Live Inst, until you let go.	Off: a direct layer's next step plays what the press changed. Keys at immediate Quantize and the Looper always play presses at once; games never.
 link_live_inst	*	key:layers.*.link.liveInst	enum	Live Inst	The instrument your presses play at once (Keys at immediate Quantize, the Looper, Note Preview): I1 to I8, or none.	It skips the events' Inst, Trig, Prob and its tile's Delay; the Arp and the stamp's Retrig play while the key is down.
-targets_group	Menu > Link > L*: * > Events > Instrument Targets		group	Instrument Targets	Which instrument each kind of trigger plays, and how.	Use note off for triggers that should end a held note.
 map_activate_action	*	key:layers.*.link.mapping.activate.action	enum	On Trig	What a tile does when it lights up: none, note on or note off.	note on starts a note; note off ends a held one.
 map_activate_slot	*	key:layers.*.link.mapping.activate.slot	enum	On Inst	The instrument a tile plays when it turns on: I1 to I8, or none.	The label shows what that slot holds now.
 map_stable_action	*	key:layers.*.link.mapping.stable.action	enum	Hold Trig	What a tile does at each step it stays lit: none, note on or note off.	note on repeats a one-shot and strikes a hold note again each step. Play and game behaviors send none, unless the layer scans.
@@ -200,19 +199,19 @@ map_stable_slot	*	key:layers.*.link.mapping.stable.slot	enum	Hold Inst	The instr
 map_deactivate_action	*	key:layers.*.link.mapping.deactivate.action	enum	Off Trig	What a tile does when it goes dark: none, note on or note off.	note off ends a held note; note on plays one.
 map_deactivate_slot	*	key:layers.*.link.mapping.deactivate.slot	enum	Off Inst	The instrument that hears a tile turn off, usually to stop its note: I1 to I8, or none.	The label shows what that slot holds now.
 voices_section	Menu > Shape		group	Shape	Defines pitch mapping and instrument slot sound engines.	This layer controls how sensed events become audible voices.
-pitch_start	*	key:layers.*.link.pitch.startingNote	number	Starting Note	Sets the reference note before X Steps and Y Steps are applied for this layer.	Use this as the tonal center anchor.
-pitch_low	*	key:layers.*.link.pitch.lowestNote	number	Lowest Note	Sets the lower bound for generated notes.	Notes outside range are handled by Out of Range mode.
-pitch_high	*	key:layers.*.link.pitch.highestNote	number	Highest Note	Sets the upper bound for generated notes.	Together with Lowest Note this defines the playable range.
-pitch_oor	*	key:layers.*.link.pitch.outOfRange	enum	Out of Range	Notes outside Lowest Note and Highest Note: clamp pins them to the nearest edge; wrap folds them back in.	
+pitch_start	*	key:layers.*.link.pitch.startingNote	number	1st Note	Sets the reference note before X Steps and Y Steps are applied for this layer.	Use this as the tonal center anchor.
+pitch_low	*	key:layers.*.link.pitch.lowestNote	number	Low Note	Sets the lower bound for generated notes.	Notes outside range are handled by Out of Range mode.
+pitch_high	*	key:layers.*.link.pitch.highestNote	number	High Note	Sets the upper bound for generated notes.	Together with Low Note this defines the playable range.
+pitch_oor	*	key:layers.*.link.pitch.outOfRange	enum	Out of Range	Notes outside Low Note and High Note: clamp pins them to the nearest edge; wrap folds them back in.	
 pitch_scale	*	key:layers.*.link.pitch.scale	enum	Scale	The scale or chord this layer's notes come from (its pitch classes). Pick a folder, then a set.	Never plays simultaneous chords or inversions. The -like sets are 12-TET approximations.
 pitch_root	*	key:layers.*.link.pitch.root	enum	Root	The tonic, C to B.	It transposes the selected set's quantized pitches; a change ends the notes held on this layer's instruments.
 pitch_mode	*	key:layers.*.link.pitch.mode	enum	Mode	Scale maps each tile to a note of the set; Stamp plays the note stamped on each tile.	In Stamp mode unstamped tiles stay silent. The layer keeps both modes' values.
 pitch_tile_note	*	key:layers.*.link.pitch.tile.note	number	Tile Note	The note Assign stamps onto each tile you press.	Stamped per tile; changing it later only affects tiles you stamp again.
 pitch_tile_level	*	key:layers.*.link.pitch.tile.level	enum	Tile Level	The velocity Assign stamps on each tile.	High, Medium and Low use the Vel Levels; Base the trigger's velocity.
 pitch_vel_levels_group	Menu > Link > L*: * > Note Mapping > Vel Levels		group	Vel Levels	How hard tiles stamped High, Medium and Low play on this layer.	X/Y velocity and the global velocity shaping still apply.
-pitch_level_high	*	key:layers.*.link.pitch.velocityLevels.high	number	Level High	Velocity of tiles stamped High.	Final velocity is still scaled by Link/global velocity shaping.
-pitch_level_medium	*	key:layers.*.link.pitch.velocityLevels.medium	number	Level Medium	Velocity of tiles stamped Medium.	Final velocity is still scaled by Link/global velocity shaping.
-pitch_level_low	*	key:layers.*.link.pitch.velocityLevels.low	number	Level Low	Velocity of tiles stamped Low.	Final velocity is still scaled by Link/global velocity shaping.
+pitch_level_high	*	key:layers.*.link.pitch.velocityLevels.high	number	Vel Level High	Velocity of tiles stamped High.	Final velocity is still scaled by Link/global velocity shaping.
+pitch_level_medium	*	key:layers.*.link.pitch.velocityLevels.medium	number	Vel Level Medium	Velocity of tiles stamped Medium.	Final velocity is still scaled by Link/global velocity shaping.
+pitch_level_low	*	key:layers.*.link.pitch.velocityLevels.low	number	Vel Level Low	Velocity of tiles stamped Low.	Final velocity is still scaled by Link/global velocity shaping.
 pitch_note_stamp_assign	Menu > Link > L*: * > Note Mapping > Assign	action:note_stamp_assign_enter	action	Assign	Stamps the Tile Note and Tile Level onto each grid tile you press.	Pressing a tile that already holds that exact stamp clears it; Shift does a row, Shift+Fn a column.
 inst_midi_group	Menu > Shape > Instrument * > MIDI Inst.		group	MIDI Inst.	Controls external MIDI note output for this slot.	Enable it and choose the outgoing channel.
 inst_slot_1	Menu > Shape > Instrument 1		group	Instrument Slot	Configures one destination instrument slot.	Link mappings route trigger actions into these slots.
@@ -305,7 +304,7 @@ note_set_select_whole_tone	*	action:note_set_select:whole_tone	action	Whole Tone
 note_set_select_octatonic_half_whole	*	action:note_set_select:octatonic_half_whole	action	Octatonic H-W	Eight notes, half step then whole step: tense and slippery. Jazz over dominant chords, film suspense.	The layer plays only these notes. It picks notes, not chords.
 note_set_select_octatonic_whole_half	*	action:note_set_select:octatonic_whole_half	action	Octatonic W-H	Eight notes, whole step then half step: stacked diminished chords. Sci-fi tension, jazz runs.	The layer plays only these notes. It picks notes, not chords.
 link_arp_octaves	Menu > Link > L*: * > Arp > Octaves	key:layers.*.link.arp.octaveSpread	number	Octaves	Adds each key an octave, two or three up before the mode orders the keys.	Octave spread keeps each note with its octaves; notes stay inside the playable range. Drum and Sampler pads get none.
-link_aux_mappings_group	Menu > Link > Mappings > Aux Mappings		group	Aux Mappings	Assigns each aux encoder's Turn target and Switch/press action. Bindings save with the patch, whatever they target.	Fn + click Main opens the Aux map: each encoder's cap beside its Trn and Clk targets, plain and Shift bank.
+link_aux_mappings_group	Menu > Link > Mappings > Aux Mappings		group	Aux Mappings	Assigns each aux encoder's Turn target and Switch/press action. Bindings save with the patch, whatever they target.	Fn + click Main opens the Aux Map: each encoder's cap beside its Trn and Clk targets, plain and Shift bank.
 link_aux_mapping_group	Menu > Link > Mappings > Aux Mappings > Aux *		group	Aux Mapping	Binding submenu for one Aux encoder.	Turn and Click pick its plain turn and click; S+Turn and S+Click pick the ones it runs while Shift is held.
 link_aux_turn_group	Menu > Link > Mappings > Aux Mappings > Aux * > *Turn: *		group	Aux Turn	Picks the parameter this Aux encoder turns; S+Turn picks the one it turns while Shift is held.	You can also highlight a value row and press Fn + click that Aux, or Shift+Fn + click for the Shift bank.
 link_aux_click_group	Menu > Link > Mappings > Aux Mappings > Aux * > *Click: *		group	Aux Click	Picks the action this Aux encoder's click runs; S+Click picks the one it runs while Shift is held.	You can also highlight an action row and press Fn + click that Aux, or Shift+Fn + click for the Shift bank.
@@ -561,7 +560,7 @@ play_faders_tile_set_action	*	action:fader_tile_set_action	action	Set Tile Actio
 play_faders_tile_target	Menu > Play > Faders > Tile Map > Target: *	key:play.faders.tile.target	group	Tile Parameter	Picks the parameter a param tile steps: a press goes one menu step up, Shift + press one step down, like an Aux detent.	The step goes through the menu row, so it saves and autosaves like a menu edit.
 play_faders_tile_target_groups	Menu > Play > Faders > Tile Map > Target: * > *		group	Tile Parameter	Browses the parameters a param tile can step.	Pick one to use it for the next Assign.
 play_faders_tile_map_enter	Menu > Play > Faders > Tile Map > Assign	action:fader_tile_assign_enter	action	Assign Tile	Waits for a press on an action-column tile and stores the Tile Map there.	Back leaves without changes; with type none the press clears that tile. Needs Action Cols above 0.
-play_page_fx	Menu > Play > FX	key:play.page.fx	group	FX Page	Configures and performs momentary Play FX: hold a mapped tile to run its effect.	It sits in the Shift+Fn bank: Shift+Fn + the bottom right tile opens it.
+play_page_fx	Menu > Play > FX	key:play.page.fx	group	FX Page	Configures and performs momentary Play FX: hold an assigned tile to run its effect.	It sits in the Shift+Fn bank: Shift+Fn + the bottom right tile opens it.
 play_page_trigger_gate	Menu > Play > Trigger Gate	key:play.page.trigger-gate	group	Trigger Gate Page	Live grid page: one row per layer (L1 bottom) picks 0%, custom or 100%; the bottom row's right three tiles set every layer.	0% releases held notes, from here or Shift+Fn + left column; they do not come back on re-enable.
 play_page_transpose	Menu > Play > Transpose	key:play.page.transpose	group	Transpose Page	Live grid page: shifts Synth, FM, Plucked and MIDI notes, and Sampler/Drum ones with Follow Transp. on.	Left column selects layers, Shift + left column all of them; piano tiles choose semitone offsets.
 play_page_rate	Menu > Play > Rate	key:play.page.rate	group	Rate Page	One row per layer, Layer 1 at the bottom: its step rate from 1/32 to 1/2. Shift sets its Scan Unit.	Green is straight, blue triplet. Press a lit tile to realign at the next bar.
@@ -570,24 +569,24 @@ play_aux_map_group	Menu > Play > FX > Aux Map		group	Aux Map	Shows the Play FX p
 link_bpm	Menu > Link > BPM	key:transport.bpm	number	BPM	Sets master tempo, 40-240 BPM.	Play Tempo sets it from the grid; CC In, XY and LFOs can move it too.
 link_swing_a	Menu > Link > Swing A	key:transport.swingA	number	Swing A	Swing is the ratio A:B of each beat's on-beat eighth to its offbeat eighth.	Equal values (4:4) are straight; 5:3 delays the offbeat, 3:5 pulls it early. A change waits for the next beat. MIDI clock out stays straight.
 link_swing_b	Menu > Link > Swing B	key:transport.swingB	number	Swing B	Sets B, the offbeat eighth's share of the A:B swing ratio (1-7).	Equal to Swing A is straight; higher than A pulls the offbeat earlier.
-play_fx_type	Menu > Play > FX > FX Type	key:play.fx.type	enum	FX Type	The effect a mapped tile plays while held, from stutter and freeze to tape stop and crush.	Changing it loads its defaults.
+play_fx_type	Menu > Play > FX > FX Type	key:play.fx.type	enum	FX Type	The effect an assigned tile plays while held, from stutter and freeze to tape stop and crush.	Changing it loads its defaults.
 play_fx_rate	Menu > Play > FX > Rate	key:play.fx.params.rateHz	number	Rate	Sets the captured segment repeat rate (1-32 Hz). Higher rate = shorter captured segment.	Stored per grid tile when Assign is used.
-play_fx_depth	Menu > Play > FX > Depth	key:play.fx.params.depthPct	number	Depth	How much stutter or gate you hear, from 0 (dry) to 100 (full).	Each tile keeps the value it was mapped with.
+play_fx_depth	Menu > Play > FX > Depth	key:play.fx.params.depthPct	number	Depth	How much stutter or gate you hear, from 0 (dry) to 100 (full).	Each tile keeps the value it was assigned with.
 play_fx_release_ms	Menu > Play > FX > Release	key:play.fx.params.releaseMs	number	Release	Sets the release fade time: freeze fades its capture (10-5000 ms), wash fades its reverb tail (100-8000 ms).	It controls how quickly the effect fades after releasing its grid tile; Assign stores it per tile.
-play_fx_mix	Menu > Play > FX > Mix	key:play.fx.params.mixPct	number	Mix	How much of the effect you hear, from 0 (dry) to 100 (all effect).	Each tile keeps the value it was mapped with.
-play_fx_cutoff	Menu > Play > FX > Cutoff	key:play.fx.params.cutoffPct	number	Cutoff	Where the sweep ends, evenly in octaves: filter sweep darkens toward 120 Hz to 8 kHz, HP riser thins toward 80 Hz to 8 kHz.	Each tile keeps the value it was mapped with.
-play_fx_res	Menu > Play > FX > Res	key:play.fx.params.resonancePct	number	Res	How much the swept filter rings, 0 to 100.	Each tile keeps the value it was mapped with.
-play_fx_sweep_in	Menu > Play > FX > Sweep In	key:play.fx.params.sweepInMs	number	Sweep In	How long the filter takes to reach Cutoff after you press the tile.	Each tile keeps the value it was mapped with.
-play_fx_sweep_out	Menu > Play > FX > Sweep Out	key:play.fx.params.sweepOutMs	number	Sweep Out	How long the filter takes to open again after you let go.	Each tile keeps the value it was mapped with.
+play_fx_mix	Menu > Play > FX > Mix	key:play.fx.params.mixPct	number	Mix	How much of the effect you hear, from 0 (dry) to 100 (all effect).	Each tile keeps the value it was assigned with.
+play_fx_cutoff	Menu > Play > FX > Cutoff	key:play.fx.params.cutoffPct	number	Cutoff	Where the sweep ends, evenly in octaves: filter sweep darkens toward 120 Hz to 8 kHz, HP riser thins toward 80 Hz to 8 kHz.	Each tile keeps the value it was assigned with.
+play_fx_res	Menu > Play > FX > Res	key:play.fx.params.resonancePct	number	Res	How much the swept filter rings, 0 to 100.	Each tile keeps the value it was assigned with.
+play_fx_sweep_in	Menu > Play > FX > Sweep In	key:play.fx.params.sweepInMs	number	Sweep In	How long the filter takes to reach Cutoff after you press the tile.	Each tile keeps the value it was assigned with.
+play_fx_sweep_out	Menu > Play > FX > Sweep Out	key:play.fx.params.sweepOutMs	number	Sweep Out	How long the filter takes to open again after you let go.	Each tile keeps the value it was assigned with.
 play_fx_semitones	Menu > Play > FX > Semitones	key:play.fx.params.semitones	number	Semitones	How far pitch shifts, up to two octaves either way.	Cents adds fine tuning on top.
-play_fx_cents	Menu > Play > FX > Cents	key:play.fx.params.cents	number	Cents	Fine tuning on top of Semitones, up to a semitone either way.	Each tile keeps the value it was mapped with.
+play_fx_cents	Menu > Play > FX > Cents	key:play.fx.params.cents	number	Cents	Fine tuning on top of Semitones, up to a semitone either way.	Each tile keeps the value it was assigned with.
 play_fx_slide_in	Menu > Play > FX > Slide In	key:play.fx.params.slideInMs	number	Slide In	Sets pitch glide-in time (10-3000 ms) with linear octave motion. Wet activation still uses a fixed 10 ms anti-click ramp.	Stored per grid tile when Assign is used.
-play_fx_slide_out	Menu > Play > FX > Slide Out	key:play.fx.params.slideOutMs	number	Slide Out	How long the pitch takes to glide back after you let go.	Each tile keeps the value it was mapped with.
-play_fx_stop	Menu > Play > FX > Stop	key:play.fx.params.stopMs	number	Stop	How long the tape takes to grind to a halt while you hold the tile.	Each tile keeps the value it was mapped with.
-play_fx_start	Menu > Play > FX > Start	key:play.fx.params.startMs	number	Start	How long the tape takes to spin back up after you let go.	Each tile keeps the value it was mapped with.
+play_fx_slide_out	Menu > Play > FX > Slide Out	key:play.fx.params.slideOutMs	number	Slide Out	How long the pitch takes to glide back after you let go.	Each tile keeps the value it was assigned with.
+play_fx_stop	Menu > Play > FX > Stop	key:play.fx.params.stopMs	number	Stop	How long the tape takes to grind to a halt while you hold the tile.	Each tile keeps the value it was assigned with.
+play_fx_start	Menu > Play > FX > Start	key:play.fx.params.startMs	number	Start	How long the tape takes to spin back up after you let go.	Each tile keeps the value it was assigned with.
 play_fx_length	Menu > Play > FX > Length	key:play.fx.params.lengthMs	number	Length	Sets the reverse window (50-1000 ms). Reverse listens for one Length, then plays each latest Length backwards.	Stored per grid tile when Assign is used.
 play_fx_gate_rate	Menu > Play > FX > Rate	key:play.fx.params.rateNote	number	Rate	How fast the gate chops, as a note value from 1/32T to 1/4.	It follows the tempo, or the incoming clock.
-play_fx_smooth	Menu > Play > FX > Smooth	key:play.fx.params.smoothPct	number	Smooth	How soft the gate's edges are, from 0 (hard) to 100 (round swells).	Each tile keeps the value it was mapped with.
+play_fx_smooth	Menu > Play > FX > Smooth	key:play.fx.params.smoothPct	number	Smooth	How soft the gate's edges are, from 0 (hard) to 100 (round swells).	Each tile keeps the value it was assigned with.
 play_fx_delay_time	Menu > Play > FX > Time	key:play.fx.params.delayNote	number	Time	The echo time of the dub throw, as a note value from 1/16T to 1/2.	It follows the tempo like Rate.
 play_fx_feedback	Menu > Play > FX > Feedback	key:play.fx.params.feedbackPct	number	Feedback	How much of each echo comes back, 0 to 90.	The echoes keep trailing off after you let go.
 play_fx_size	Menu > Play > FX > Size	key:play.fx.params.sizePct	number	Size	Sets the wash reverb size from 0 (short tail) to 100 (long swell).	Stored per grid tile when Assign is used.
@@ -786,17 +785,13 @@ native_drum_filter_keytrack	*	key:instruments.*.drum.filter.keyTrackingPct	numbe
 native_drum_amp_gain	*	key:instruments.*.drum.amp.gainPct	number	Drum Gain	Sets kit-wide gain from 0 to 100%, starting at 80%.	Mixer volume and Master Vol still set the final level.
 native_drum_amp_vel	*	key:instruments.*.drum.amp.velocitySensitivityPct	number	Drum Vel Sens	Sets how strongly trigger velocity changes drum loudness from 0 to 100%, starting at 100%.	This setting applies to future hits.
 native_play_fx_target	*	key:play.fx.target	enum	Insert	What Play FX processes: the master, one FX bus (B1 to B4) or one instrument (I1 to I8).	MIDI instruments make no sound here.
-native_xy_axis_group	Menu > Play > * Axis: *		group	XY Axis	The setting this axis of the XY pad moves.	A setting another control already owns cannot be taken; you get a toast.
 native_param_browser_behavior	Menu > * > Behavior		group	Behavior Parameters	Lists behavior parameters available for binding.	Selecting a row binds that parameter to the current target slot.
-native_param_browser_instrument	Menu > * > Shape > Instrument *		group	Instrument	The settings of this instrument you can pick.	Only the current type's settings have an effect.
-native_param_browser_sample	Menu > * > Shape > Instrument * > Sample		group	Sampler	The sampler settings you can pick.	
 native_param_browser_synth	Menu > * > Shape > Instrument * > Synth		group	Synth	The synth settings you can pick.	
 native_param_browser_drum	Menu > * > Shape > Instrument * > Drum		group	Drum	The settings of the selected drum voice and the whole kit you can pick.	Tune, Decay, Tone and Attack change the next hit, not one already ringing.
 native_param_browser_drum_edit	Menu > * > Shape > Instrument * > Drum > Edit		group	Drum Voice Targets	Bind Tune, Decay, Tone, or Attack for the selected kit voice.	The saved binding names its voice number; edits affect later hits.
 native_param_browser_drum_filter	Menu > * > Shape > Instrument * > Drum > Filter		group	Drum Filter Targets	Bind this slot's audible Cutoff or Res controls.	Filter Type is a structural menu choice, not a smooth numeric target.
 native_param_browser_drum_volume	Menu > * > Shape > Instrument * > Drum > Level		group	Drum Level Target	Bind kit-wide Gain before the slot's Mixer volume.	The value changes audio without replacing a voice or kit assignment.
 native_param_browser_pluck	Menu > * > Shape > Instrument * > Plucked		group	Plucked	The Plucked settings you can pick.	Pick Pos changes the next pluck, not one already ringing.
-native_param_browser_sound	Menu > * > Sound		group	Sound Parameters	Lists global sound parameters available for binding.	Selecting a row binds that parameter to the current target slot.
 native_binding_range_min	*	key:*.rangeMin	number	Range Min	The lowest value this control may set.	Use Min and Max to keep a control in a sweet spot.
 native_binding_range_max	*	key:*.rangeMax	number	Range Max	Sets the high end of the current numeric binding's user range.	Set equal to Range Min for a fixed modulation value.
 native_link_delay	*	key:layers.*.link.delayStamps.*.delay	enum	Stamp Delay	Delays the events of this stamp's tiles by a fraction of the layer's swung step, 0 to 7/8; a scan's step is its scan step.	Everything lands before the layer's next step; an external clock snaps it to its pulses. Live keys never wait for it.
@@ -885,9 +880,6 @@ layer_raindrops_splash_radius	*	key:layers.*.build.behaviorConfig.splashRadius	n
 link_axis_slot_x	*	key:param:*:x:*	group	X Slot	Picks a setting that follows a tile's left-right position.	Pick (none) to clear it.
 link_axis_slot_y	*	key:param:*:y:*	group	Y Slot	Picks a setting that follows a tile's bottom-top position.	Pick (none) to clear it.
 link_arp_group	Menu > Link > L*: * > Arp		group	Arp	Plays this layer's keys that are down one at a time, in Mode order, while they stay down.	Pick a Mode, then shape it with Speed, Timing and Gate.
-binding_link_filter_cutoff	Link > L*: * > Filter Cutoff		group	Filter Cutoff	This layer's X and Y filter cutoff lanes.	
-binding_link_filter_res	Link > L*: * > Filter Res		group	Filter Res	This layer's X and Y filter resonance lanes.	
-binding_link_velocity	Link > L*: * > Velocity		group	Velocity	This layer's X and Y velocity lanes.	
 binding_play_fx_group	Play > Play FX		group	Play FX	The settings of the momentary Play FX.	
 inst_mixer_pan_from_bus	Mixer > Pan: from bus		group	Pan: from bus	This instrument plays through an FX bus, so the bus's Pan places it.	Set Route to direct to pan it here.
 fx_slot_none	Slot *: None		group	Empty Slot	An empty effect slot.	Open it and pick a Type to add an effect.

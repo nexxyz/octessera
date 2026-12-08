@@ -282,7 +282,7 @@ fn sampler_envelope_and_filter_shape_rows_refuse_every_binding() {
             .toast
             .as_ref()
             .map(|toast| toast.message.as_str()),
-        Some("That setting can't be mapped.")
+        Some("That setting can't be assigned.")
     );
 }
 

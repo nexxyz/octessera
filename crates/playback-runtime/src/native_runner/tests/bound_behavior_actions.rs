@@ -59,7 +59,7 @@ fn bound_runner() -> NativeRunner {
     );
     press_key(&mut runner, "play.faders.tile.map");
     grid_tap(&mut runner, 7, 7);
-    assert_eq!(toast(&runner), "Mapped");
+    assert_eq!(toast(&runner), "Assigned");
     select_layer(&mut runner, 0);
     assert_eq!(l5_stars(&runner), 0);
     runner

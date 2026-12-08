@@ -217,7 +217,7 @@ pub(super) fn show_click_binding(
     });
     let name = match current {
         Some(_) => entry_label_for_action(&picker.children, &picked, &current_key)
-            .unwrap_or_else(|| "mapped".into()),
+            .unwrap_or_else(|| "assigned".into()),
         None => "(none)".into(),
     };
     picker.label = format!("{}: {name}", slot.label_prefix());

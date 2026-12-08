@@ -27,7 +27,7 @@ impl NativeRunner {
             } else if self.display.ui.fn_held {
                 "Fn: nav/alt"
             } else {
-                "Shift: map/edit"
+                "Sh: assign/edit"
             };
             self.show_toast(message);
             self.display.modifier_hint_started_at = None;

@@ -58,7 +58,7 @@ impl NativeRunner {
                 }
                 PlatformAction::UsbSdTransferStart => (
                     "Confirm SD2 Transfer",
-                    "Playback stops and USB audio/MIDI drop while your computer has SD2. Stopping brings them back.".into(),
+                    "Playback stops while your computer has SD2. Turn USB Audio and USB MIDI off first.".into(),
                 ),
                 PlatformAction::UsbSdTransferStop => (
                     "Confirm SD2 Transfer",

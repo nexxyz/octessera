@@ -54,7 +54,7 @@ impl NativeRunner {
             .as_ref()
             .and_then(|binding| binding.label.as_deref())
             .unwrap_or("none");
-        self.show_toast(format!("Mapped {label}"));
+        self.show_toast(format!("Assigned {label}"));
         self.mark_config_dirty();
         self.show_param_binding_target(target);
         let _ = self.menu.focus_item_key(target);
@@ -262,7 +262,7 @@ impl NativeRunner {
         let action = match mode {
             "clear" => "cleared",
             "invert" => "inverted",
-            _ => "mapped",
+            _ => "assigned",
         };
         let label = binding.label.as_deref().unwrap_or(&binding.key);
         self.show_toast(format!("{axis_label}: {label} {action}"));

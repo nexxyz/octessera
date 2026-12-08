@@ -180,7 +180,7 @@ nothing changes until Confirm.
 | Rename > Apply | `Confirm Rename` | `Rename <old> to <new>?` |
 | Save Default / Load Default | `Confirm Default` | `Save current patch?` / `Load saved patch?` plus the same load line as Presets > Load |
 | Save System / Load System | `Confirm System` | `Save System settings?` / `Load System settings?` |
-| SD Card 2 Start Transfer | `Confirm SD2 Transfer` | `Playback stops and USB audio/MIDI drop while your computer has SD2. Stopping brings them back.` |
+| SD Card 2 Start Transfer | `Confirm SD2 Transfer` | `Playback stops while your computer has SD2. Turn USB Audio and USB MIDI off first.` |
 | SD Card 2 Stop Transfer | `Confirm SD2 Transfer` | `Eject OLED SD2 on the host first, then stop transfer.` |
 | Setup Portal | `Open Wi-Fi Setup` | see [Setup Portal](#setup-portal); options `Cancel` / `Open Portal` |
 | Live Show Mode > Start 48h | `Live Show Mode` | options `Cancel` / `Start` |

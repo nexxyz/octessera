@@ -20,7 +20,7 @@ pub(in crate::native_runner) enum BindingValidationError {
 impl BindingValidationError {
     pub(in crate::native_runner) fn toast_message(&self) -> &'static str {
         match self {
-            Self::UnsupportedTarget => "That setting can't be mapped.",
+            Self::UnsupportedTarget => "That setting can't be assigned.",
             Self::KindMismatch => "This control can't move that setting.",
             Self::LfoTargetNotLive => "LFOs only move smooth settings.",
             Self::AssignmentClaim => "Already on another control. Clear that first.",

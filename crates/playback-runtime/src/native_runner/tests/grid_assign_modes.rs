@@ -140,7 +140,7 @@ fn drum_assign_suppresses_the_shift_hint_until_back_leaves_it() {
         clear_toast(&mut runner);
         assert_eq!(
             hold_shift_past_the_hint_delay(&mut runner).as_deref(),
-            Some("Shift: map/edit"),
+            Some("Sh: assign/edit"),
             "{action:?}"
         );
     }

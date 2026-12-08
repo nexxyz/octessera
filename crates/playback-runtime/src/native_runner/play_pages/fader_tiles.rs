@@ -239,7 +239,7 @@ impl NativeRunner {
             "Cleared"
         } else {
             self.faders.tiles.push(NativeFaderTile { x, y, mapping });
-            "Mapped"
+            "Assigned"
         };
         self.mark_fast_autosave_dirty();
         self.show_toast(toast);

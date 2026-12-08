@@ -49,7 +49,7 @@ pub(crate) fn hardware_test_walks_leds_pads_keys_encoders_and_sound_from_the_dev
 
     assert_eq!(
         press_main(&mut runner)["display"]["title"],
-        "Test 2/5: Pads"
+        "Test 2/5: Tiles"
     );
     send(&mut runner, json!({ "type": "grid_press", "x": 3, "y": 4 }));
     let snapshot = snapshot_from(&send(
@@ -116,7 +116,7 @@ pub(crate) fn hardware_test_walks_leds_pads_keys_encoders_and_sound_from_the_dev
 
     let summary = press_main(&mut runner);
     assert_eq!(summary["display"]["title"], "Hardware Test");
-    assert_eq!(summary["display"]["lines"][0], "Pads 1/64");
+    assert_eq!(summary["display"]["lines"][0], "Tiles 1/64");
     assert_eq!(summary["display"]["lines"][1], "Keys 1/4");
     assert_eq!(summary["display"]["lines"][2], "Encoders 2/7");
 

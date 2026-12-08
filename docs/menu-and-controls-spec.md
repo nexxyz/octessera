@@ -988,7 +988,7 @@ behavior primary red), so a mute never reads as a section color.
   breadcrumb (`L3: raindrops`), and picking a Play page toasts the page's menu name (`FX`). Help and confirm modals keep display priority over them. Releasing the Fn + left-column
   layer tile is consumed: it reaches no behavior and redraws nothing.
 - Holding Shift, Fn, or Shift+Fn for more than one second without another mapped action shows a hint
-  toast: `Shift: map/edit`, `Fn: nav/alt`, or `Help: Sh+Fn+Main`. Startup shows
+  toast: `Sh: assign/edit`, `Fn: nav/alt`, or `Help: Sh+Fn+Main`. Startup shows
   `Help: Sh+Fn+Main` too. Existing toasts, help/confirm dialogs, assignment overlays, and consumed
   mappings suppress the hint.
 
@@ -1134,15 +1134,15 @@ Hardware Test (`System > Maintenance`, confirmed) stops the transport and takes 
 and NeoKey LEDs until it ends. *Main* click moves on; *Back* leaves, except on the Keys step where it
 is one of the keys under test.
 
-1. Grid LEDs: every pad dim white, corners `(0,0)` magenta, `(7,0)` green, `(0,7)` blue, `(7,7)`
+1. Grid LEDs: every tile dim white, corners `(0,0)` magenta, `(7,0)` green, `(0,7)` blue, `(7,7)`
    white. NeoKeys show magenta, green, blue, white from Back to Fn.
-2. Pads: pressed pads stay green (white while held); the OLED counts `Seen N/64`. Presses don't
+2. Tiles: pressed tiles stay green (white while held); the OLED counts `Seen N/64`. Presses don't
    reach the layer.
 3. Keys: each of Back, Play, Shift and Fn marks `ok` and turns its key green.
 4. Encoders: turning Main and each Aux, and clicking each Aux, marks `ok`.
 5. Sound: an 800 ms A440 on the first Synth, FM or Plucked slot, again on *Play*; without one the
    OLED says so.
-6. A summary of pads, keys and encoders seen; *Main* returns to the menu.
+6. A summary of tiles, keys and encoders seen; *Main* returns to the menu.
 
 ### Sectioned scanning
 
@@ -1391,7 +1391,7 @@ is one of the keys under test.
 - Layer X/Y, Play XY, LFO, and MIDI CC In assignments are staged through the native claim
   validator. An exclusive target may have one layer/Play/CC claim, and an LFO may never claim one. A rejected
   assignment leaves binding, contribution, revision, autosave state, and menu focus unchanged and
-  shows `That setting can't be mapped.`, `This control can't move that setting.`,
+  shows `That setting can't be assigned.`, `This control can't move that setting.`,
   `LFOs only move smooth settings.`, or
   `Already on another control. Clear that first.`. Accepted assignments and removals refresh the visible
   `Current:` label.

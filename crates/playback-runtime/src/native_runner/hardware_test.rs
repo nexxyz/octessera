@@ -1,4 +1,4 @@
-//! System > Maintenance > Hardware Test: a guided check of the grid LEDs and pads, the four keys,
+//! System > Maintenance > Hardware Test: a guided check of the grid LEDs and tiles, the four keys,
 //! the encoders and the audio path, driven entirely by the instrument's own controls.
 use crate::native_runner::InstrumentType;
 
@@ -162,7 +162,7 @@ impl NativeHardwareTest {
     fn title(&self) -> &'static str {
         match self.step {
             Step::GridLeds => "Test 1/5: Grid LEDs",
-            Step::Pads => "Test 2/5: Pads",
+            Step::Pads => "Test 2/5: Tiles",
             Step::Keys => "Test 3/5: Keys",
             Step::Knobs => "Test 4/5: Encoders",
             Step::Sound => "Test 5/5: Sound",
@@ -173,7 +173,7 @@ impl NativeHardwareTest {
     fn lines(&self) -> Vec<String> {
         match self.step {
             Step::GridLeds => vec![
-                "Every pad lit?".into(),
+                "Every tile lit?".into(),
                 "Corners: bottom-left".into(),
                 "magenta, bottom-right".into(),
                 "green, top-left blue,".into(),
@@ -181,7 +181,7 @@ impl NativeHardwareTest {
                 "Main: next".into(),
             ],
             Step::Pads => vec![
-                "Press every pad.".into(),
+                "Press every tile.".into(),
                 format!("Seen {}/{PADS}", self.pad_count()),
                 "Main: next".into(),
             ],
@@ -226,7 +226,7 @@ impl NativeHardwareTest {
                 ],
             },
             Step::Summary => vec![
-                format!("Pads {}/{PADS}", self.pad_count()),
+                format!("Tiles {}/{PADS}", self.pad_count()),
                 format!("Keys {}/4", self.keys.iter().filter(|seen| **seen).count()),
                 format!(
                     "Encoders {}/7",
