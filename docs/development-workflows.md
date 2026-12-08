@@ -225,7 +225,8 @@ too. A running simulator holds an exclusive lock on the store's
 unminimize and focus its window, and exits quietly. If that hand-off fails (no
 file, stale port, a hung first instance) it shows the "already running" startup
 error instead. Either way it exits before it reads the store or repairs a
-take. The lock covers that one store
+take. Both files stay in the store after the app closes; the next start
+overwrites the hand-off file. The lock covers that one store
 only: a dev instance with a different `OCTESSERA_DESKTOP_STORE_DIR` runs next to
 the installed app unguarded.
 

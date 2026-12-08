@@ -76,7 +76,7 @@ pub fn run() {
                 };
             app.manage(store_lock);
             let window_handle = app_handle.clone();
-            match instance_handoff::listen(&store_dir, move || {
+            if let Err(error) = instance_handoff::listen(&store_dir, move || {
                 let Some(window) = window_handle.get_webview_window("main") else {
                     return false;
                 };
@@ -85,10 +85,7 @@ pub fn run() {
                 let _ = window.set_focus();
                 true
             }) {
-                Ok(port) => {
-                    app.manage(port);
-                }
-                Err(error) => eprintln!("second-instance hand-off unavailable: {error}"),
+                eprintln!("second-instance hand-off unavailable: {error}");
             }
             media_recording::spawn_partial_take_repair(
                 [recording_dir.as_path(), screen_recording_dir.as_path()],

@@ -2,24 +2,11 @@ use std::collections::hash_map::RandomState;
 use std::hash::{BuildHasher, Hasher};
 use std::io::{BufRead, BufReader, Write};
 use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::Duration;
 
 const HANDOFF_FILE: &str = "octessera.handoff.json";
 const IO_TIMEOUT: Duration = Duration::from_secs(2);
-
-/// Removes the port file when the app ends normally; a stale file only makes the next second
-/// instance show the startup error instead.
-#[derive(Debug)]
-pub(crate) struct HandoffPort {
-    path: PathBuf,
-}
-
-impl Drop for HandoffPort {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_file(&self.path);
-    }
-}
 
 fn random_token() -> String {
     let word = || RandomState::new().build_hasher().finish();
@@ -27,8 +14,10 @@ fn random_token() -> String {
 }
 
 /// Lets a second instance on this store ask the running one to show itself. `show` runs on the
-/// listener thread and returns whether it found a window to show; a request without the token written next to the store lock is dropped.
-pub(crate) fn listen<F>(store_dir: &Path, show: F) -> Result<HandoffPort, String>
+/// listener thread and returns whether it found a window to show; a request without the token
+/// written next to the store lock is dropped. The port file stays after exit, like the lock file:
+/// a second instance reads it only while the lock is held, and the next start overwrites it.
+pub(crate) fn listen<F>(store_dir: &Path, show: F) -> Result<(), String>
 where
     F: Fn() -> bool + Send + 'static,
 {
@@ -52,7 +41,7 @@ where
             }
         })
         .map_err(|error| error.to_string())?;
-    Ok(HandoffPort { path })
+    Ok(())
 }
 
 fn serve(stream: &TcpStream, token: &str, show: &impl Fn() -> bool) {
@@ -130,42 +119,38 @@ mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::Arc;
 
-    fn temp_dir(name: &str) -> PathBuf {
+    fn temp_dir(name: &str) -> std::path::PathBuf {
         let dir =
             std::env::temp_dir().join(format!("octessera-handoff-{name}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("create temp directory");
         dir
     }
 
-    fn counting_listener(dir: &Path) -> (HandoffPort, Arc<AtomicUsize>) {
+    fn counting_listener(dir: &Path) -> Arc<AtomicUsize> {
         let shown = Arc::new(AtomicUsize::new(0));
         let counter = shown.clone();
-        let port = listen(dir, move || {
+        listen(dir, move || {
             counter.fetch_add(1, Ordering::SeqCst);
             true
         })
         .expect("listen");
-        (port, shown)
+        shown
     }
 
     #[test]
     fn a_second_instance_makes_the_first_show_itself() {
         let dir = temp_dir("roundtrip");
-        let (port, shown) = counting_listener(&dir);
+        let shown = counting_listener(&dir);
 
         assert!(request_show(&dir));
         assert_eq!(shown.load(Ordering::SeqCst), 1);
-
-        drop(port);
-        assert!(!dir.join(HANDOFF_FILE).exists());
-        assert!(!request_show(&dir));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn a_first_instance_without_a_window_does_not_claim_the_hand_off() {
         let dir = temp_dir("no-window");
-        let _port = listen(&dir, || false).expect("listen");
+        listen(&dir, || false).expect("listen");
 
         assert!(!request_show(&dir));
         let _ = std::fs::remove_dir_all(&dir);
@@ -174,7 +159,7 @@ mod tests {
     #[test]
     fn a_request_with_the_wrong_token_is_ignored() {
         let dir = temp_dir("token");
-        let (_port, shown) = counting_listener(&dir);
+        let shown = counting_listener(&dir);
         let text = std::fs::read_to_string(dir.join(HANDOFF_FILE)).expect("port file");
         let value: serde_json::Value = serde_json::from_str(&text).expect("json");
         let port = u16::try_from(value["port"].as_u64().expect("port")).expect("u16");
@@ -192,14 +177,14 @@ mod tests {
     #[test]
     fn the_port_file_carries_the_listening_pid() {
         let dir = temp_dir("pid");
-        let (_port, _shown) = counting_listener(&dir);
+        counting_listener(&dir);
         let handoff = read_handoff(&dir).expect("port file");
         assert_eq!(handoff.pid, Some(std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
-    fn a_missing_or_stale_port_file_is_not_a_handoff() {
+    fn a_stale_port_file_is_not_a_handoff_until_the_next_start_overwrites_it() {
         let dir = temp_dir("stale");
         assert!(!request_show(&dir));
 
@@ -212,6 +197,10 @@ mod tests {
         )
         .expect("write stale file");
         assert!(!request_show(&dir));
+
+        let shown = counting_listener(&dir);
+        assert!(request_show(&dir));
+        assert_eq!(shown.load(Ordering::SeqCst), 1);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
