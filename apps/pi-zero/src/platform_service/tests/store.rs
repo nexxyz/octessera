@@ -456,3 +456,28 @@ fn queued_system_save_is_cancelled_by_restore_generation() {
     assert_eq!(std::fs::read(store.join("system.json")).unwrap(), prior);
     let _ = std::fs::remove_dir_all(root);
 }
+
+/// A preset that leaves out a key a fresh patch holds is refused at admission with the message
+/// the runtime's load would give: both use the one composition.
+#[test]
+fn a_preset_missing_a_key_is_refused_with_the_loads_message() {
+    let dir = crate::test_temp_dir::unique_temp_path("octessera-pi-incomplete-preset");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let documents = playback_runtime::split_system_patch_documents(
+        &crate::user_data_archive::canonical_defaults(),
+    )
+    .unwrap();
+    save_json(&dir.join("system.json"), &documents.system).unwrap();
+    let mut incomplete = documents.patch;
+    incomplete["runtimeConfig"]["layers"][2]["link"]
+        .as_object_mut()
+        .unwrap()
+        .remove("scanMode");
+
+    assert_eq!(
+        validate_patch_document(&dir, &incomplete).unwrap_err(),
+        "the patch leaves out runtimeConfig.layers[2].link.scanMode"
+    );
+    let _ = std::fs::remove_dir_all(dir);
+}

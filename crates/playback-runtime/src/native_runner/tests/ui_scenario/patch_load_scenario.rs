@@ -469,50 +469,11 @@ fn load_named_preset(device: &mut DeviceDriver, preset: Value) {
     assert_eq!(device.snapshot()["display"]["toast"], "Loaded P");
 }
 
-/// Every key path of `value`, array items as `[]`, leaving out the data an owner fills with its
-/// own defaults (`OWNER_DEFAULTED` in `exact_load`) and a layer's Step Rate, which only a layer
-/// with a behavior has.
-fn key_paths(value: &Value, path: &str, paths: &mut std::collections::BTreeSet<String>) {
-    const OWNED: [&str; 5] = [
-        "behaviorConfig",
-        "behaviorConfigHistory",
-        "savedState",
-        "params",
-        "stepRate",
-    ];
-    match value {
-        Value::Object(object) => {
-            for (key, value) in object
-                .iter()
-                .filter(|(key, _)| !OWNED.contains(&key.as_str()))
-            {
-                let path = format!("{path}.{key}");
-                paths.insert(path.clone());
-                key_paths(value, &path, paths);
-            }
-        }
-        Value::Array(items) => {
-            for item in items {
-                key_paths(item, &format!("{path}[]"), paths);
-            }
-        }
-        _ => {}
-    }
-}
-
-/// Every patch Octessera ships or has saved, composed with a released System, holds every key a
-/// fresh patch holds outside the data owners default, so a key added without its upgrade step in
-/// `added_config_keys` fails here before it fails a load. A document may hold more: bindings,
-/// stamps and assignments only appear when set.
+/// Every patch Octessera ships or has saved composes with a released System, so it holds every
+/// key a fresh patch holds: a key added without its upgrade step in `added_config_keys` fails
+/// here before it fails a load.
 #[test]
 fn every_kept_patch_holds_every_key_of_a_fresh_patch() {
-    let fresh = crate::NativeRunner::new(crate::NativeRunnerConfig::default())
-        .unwrap()
-        .capture_config_snapshot()
-        .into_local_patch_payload()
-        .unwrap();
-    let mut expected = std::collections::BTreeSet::new();
-    key_paths(&fresh, "", &mut expected);
     let system: Value = serde_json::from_str(include_str!(
         "../../../../tests/fixtures/saved_stores/v0.8.15/system.json"
     ))
@@ -543,15 +504,36 @@ fn every_kept_patch_holds_every_key_of_a_fresh_patch() {
             .map(|(name, file)| (*name, serde_json::from_str(file).unwrap())),
     );
     for (name, document) in documents {
-        let composed = crate::compose_system_patch_documents(&system, &document)
+        crate::compose_system_patch_documents(&system, &document)
             .unwrap_or_else(|error| panic!("{name}: {error}"));
-        let mut paths = std::collections::BTreeSet::new();
-        key_paths(
-            &portable_patch_projection(&composed).unwrap(),
-            "",
-            &mut paths,
-        );
-        let missing = expected.difference(&paths).collect::<Vec<_>>();
-        assert!(missing.is_empty(), "{name} lacks {missing:?}");
     }
+    let mut missing: Value = serde_json::from_str(RELEASED_PRESETS[0].1).unwrap();
+    missing["runtimeConfig"]["layers"][2]["link"]
+        .as_object_mut()
+        .unwrap()
+        .remove("scanMode");
+    assert_eq!(
+        crate::compose_system_patch_documents(&system, &missing).unwrap_err(),
+        "the patch leaves out runtimeConfig.layers[2].link.scanMode"
+    );
+    let mut device = factory_device();
+    device.send_store_result(RuntimeStoreResult::LoadPresetResult {
+        name: "P".into(),
+        payload: Some(missing),
+    });
+    assert_eq!(device.snapshot()["display"]["title"], "CAN'T LOAD");
+    let mut runner = crate::NativeRunner::new(crate::NativeRunnerConfig::default()).unwrap();
+    let before = runner.config_payload();
+    let mut missing = runner.patch_payload().unwrap();
+    missing["runtimeConfig"]["layers"][2]["link"]
+        .as_object_mut()
+        .unwrap()
+        .remove("scanMode");
+    assert_eq!(
+        runner
+            .apply_patch_payload_preserving_device(missing)
+            .unwrap_err(),
+        "the patch leaves out runtimeConfig.layers[2].link.scanMode"
+    );
+    assert_eq!(runner.config_payload(), before);
 }

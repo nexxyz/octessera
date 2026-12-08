@@ -24,12 +24,15 @@ pub(crate) fn config_payload_includes_complete_sample_and_fx_param_shapes() {
     assert!(payload["runtimeConfig"]["mixer"]["master"]["slots"][0]["params"].is_object());
 
     payload["runtimeConfig"]["instruments"][0]["sample"]["baseVelocity"] = json!(72);
-    payload["runtimeConfig"]["instruments"][0]["sample"]["ampEnv"] = json!({ "attackMs": 11 });
-    payload["runtimeConfig"]["instruments"][0]["sample"]["filter"] =
-        json!({ "type": "highpass", "cutoffHz": 1200 });
-    payload["runtimeConfig"]["instruments"][0]["sample"]["filterEnv"] = json!({ "releaseMs": 222 });
-    payload["runtimeConfig"]["instruments"][0]["midi"] =
-        json!({ "enabled": false, "channel": 7, "velocity": 66 });
+    let sample = &mut payload["runtimeConfig"]["instruments"][0]["sample"];
+    sample["ampEnv"]["attackMs"] = json!(11);
+    sample["filter"]["type"] = json!("highpass");
+    sample["filter"]["cutoffHz"] = json!(1200);
+    sample["filterEnv"]["releaseMs"] = json!(222);
+    let midi = &mut payload["runtimeConfig"]["instruments"][0]["midi"];
+    midi["enabled"] = json!(false);
+    midi["channel"] = json!(7);
+    midi["velocity"] = json!(66);
     payload["runtimeConfig"]["mixer"]["buses"][0]["slot1"] =
         json!({ "type": "delay", "params": { "timeMs": 333, "feedback": 0.42, "mixPct": 44 } });
     payload["runtimeConfig"]["mixer"]["master"]["slots"][0] =

@@ -1543,7 +1543,7 @@ is one of the keys under test.
   never changes System settings: nothing of the patch that was playing survives or keeps
   sounding. A patch that carries a System setting is refused with
   `a patch can't carry the System setting <key>`, and one that leaves out a setting with
-  `the loaded patch leaves out <path>`. System settings
+  `the patch leaves out <path>`; a host refuses such a preset before it loads. System settings
   change only through System itself: its own edits, `Load System`, `Factory System`, and the
   preferences a Restore brings back.
 

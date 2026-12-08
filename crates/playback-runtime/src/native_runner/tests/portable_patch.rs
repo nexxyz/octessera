@@ -273,7 +273,7 @@ fn a_patch_without_an_fm_block_is_refused() {
         runner
             .apply_patch_payload_preserving_device(patch)
             .unwrap_err(),
-        "the loaded patch leaves out patch.runtimeConfig.instruments[0].fm"
+        "the patch leaves out runtimeConfig.instruments[0].fm"
     );
     assert_eq!(runner.config_payload(), before);
 }

@@ -194,6 +194,27 @@ fn a_damaged_preset_is_refused_with_the_boards_error() {
     assert!(message.contains("saved by a newer Octessera"), "{message}");
 }
 
+/// A preset that leaves out a key a fresh patch holds is refused at admission with the message
+/// the runtime's load would give: both use the one composition.
+#[test]
+fn a_preset_missing_a_key_is_refused_with_the_loads_message() {
+    let mut incomplete = factory_documents().patch;
+    incomplete["runtimeConfig"]["layers"][2]["link"]
+        .as_object_mut()
+        .unwrap()
+        .remove("scanMode");
+
+    let result = load_named_preset_in_factory_store(
+        "incomplete-preset-load",
+        &serde_json::to_vec(&incomplete).unwrap(),
+    );
+
+    assert_eq!(
+        preset_refusal(&result),
+        "the patch leaves out runtimeConfig.layers[2].link.scanMode"
+    );
+}
+
 #[test]
 fn a_preset_that_is_not_json_is_refused_as_on_the_boards() {
     let result = load_named_preset_in_factory_store("non-json-preset-load", b"not json");

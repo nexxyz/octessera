@@ -133,8 +133,9 @@ impl NativeRunner {
     }
 
     /// A fresh runner with this runner's device and UI state, seeded with nothing of the config
-    /// in use but, for a patch, its System; then loaded with the prepared config, which must leave
-    /// no key it lacks at a default. A full-config load keeps the live play and transport state.
+    /// in use but, for a patch, its System; then loaded with the prepared config, which its
+    /// preparation checked is complete. A full-config load keeps the live play and transport
+    /// state.
     fn build_transaction_candidate(
         &self,
         current: &Value,
@@ -170,7 +171,6 @@ impl NativeRunner {
                 0
             };
         }
-        candidate.require_loaded_exactly(&prepared.payload)?;
         Ok(candidate)
     }
 

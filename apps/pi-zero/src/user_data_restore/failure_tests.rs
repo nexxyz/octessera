@@ -364,21 +364,18 @@ fn restore_rehydrates_canonical_patch_preferences_and_patch_aux_bindings() {
         json!({ "dac": false, "usb": true, "hdmi": false }),
     );
     let mut current_patch = staged.bundle.current_state.patch.clone();
-    current_patch["runtimeConfig"]["linkLfos"][0] = json!({
-        "enabled": true,
-        "target": { "key": "instruments.0.mixer.volume", "kind": "number" },
-        "period": "1/4",
-        "depthPct": 37
+    let lfo = &mut current_patch["runtimeConfig"]["linkLfos"][0];
+    lfo["enabled"] = json!(true);
+    lfo["target"] = json!({ "key": "instruments.0.mixer.volume", "kind": "number" });
+    lfo["period"] = json!("1/4");
+    lfo["depthPct"] = json!(37);
+    current_patch["runtimeConfig"]["auxBindings"]["aux1"] = json!({
+        "turnKey": "layers.0.link.triggerProbabilityHighPct",
+        "pressAction": { "kind": "behavior_action", "actionType": "clear" , "layer": 0 }
     });
-    current_patch["runtimeConfig"]["auxBindings"] = json!({
-        "aux1": {
-            "turnKey": "layers.0.link.triggerProbabilityHighPct",
-            "pressAction": { "kind": "behavior_action", "actionType": "clear" , "layer": 0 }
-        },
-        "aux2": {
-            "turnKey": "displayBrightness",
-            "pressAction": { "kind": "platform_effect", "action": "midi.panic" }
-        }
+    current_patch["runtimeConfig"]["auxBindings"]["aux2"] = json!({
+        "turnKey": "displayBrightness",
+        "pressAction": { "kind": "platform_effect", "action": "midi.panic" }
     });
     current_patch["runtimeConfig"]["instruments"][0]["sample"]["assignments"] =
         json!([{ "level": null, "sampleSlot": 3, "x": 2, "y": 4 }]);

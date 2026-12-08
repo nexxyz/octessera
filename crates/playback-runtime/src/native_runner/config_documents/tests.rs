@@ -21,25 +21,21 @@ fn distinct_full_config(mut config: Value) -> Value {
     runtime["layers"][0]["autoName"] = json!(false);
     runtime["layers"][platform_core::LAYER_COUNT - 1]["name"] = json!("last-patch-layer");
     runtime["layers"][platform_core::LAYER_COUNT - 1]["autoName"] = json!(false);
-    runtime["auxBindings"] = json!({
-        "aux1": {
-            "turnKey": "layers.0.link.triggerProbabilityHighPct",
-            "pressAction": { "kind": "platform_effect", "action": "midi.panic" }
-        },
-        "aux2": {
-            "turnKey": "displayBrightness",
-            "pressAction": { "kind": "behavior_action", "actionType": "source.patch" , "layer": 0 }
-        }
+    runtime["auxBindings"]["aux1"] = json!({
+        "turnKey": "layers.0.link.triggerProbabilityHighPct",
+        "pressAction": { "kind": "platform_effect", "action": "midi.panic" }
     });
-    runtime["shiftAuxBindings"] = json!({
-        "aux1": {
-            "turnKey": "sound.velocityScalePct",
-            "pressAction": { "kind": "behavior_action", "actionType": "source.shift" , "layer": 0 }
-        },
-        "aux2": {
-            "turnKey": "gridBrightness",
-            "pressAction": { "kind": "platform_effect", "action": "midi.panic" }
-        }
+    runtime["auxBindings"]["aux2"] = json!({
+        "turnKey": "displayBrightness",
+        "pressAction": { "kind": "behavior_action", "actionType": "source.patch" , "layer": 0 }
+    });
+    runtime["shiftAuxBindings"]["aux1"] = json!({
+        "turnKey": "sound.velocityScalePct",
+        "pressAction": { "kind": "behavior_action", "actionType": "source.shift" , "layer": 0 }
+    });
+    runtime["shiftAuxBindings"]["aux2"] = json!({
+        "turnKey": "gridBrightness",
+        "pressAction": { "kind": "platform_effect", "action": "midi.panic" }
     });
     config["system"]["playMode"] = json!("pan");
     config

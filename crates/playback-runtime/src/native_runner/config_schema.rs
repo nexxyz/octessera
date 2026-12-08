@@ -39,6 +39,7 @@ pub(super) fn prepare_config_payload(
         source_revision.or_else(|| revision_of(current)),
     );
     validate_config_payload(&payload)?;
+    super::config_documents::require_complete_patch(&super::portable_patch_projection(&payload)?)?;
     let envelope = ConfigDto::decode(&payload)?;
     Ok(PreparedConfigPayload {
         payload,

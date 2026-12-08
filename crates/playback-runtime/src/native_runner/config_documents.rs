@@ -159,6 +159,7 @@ fn compose_system_patch_documents_structure(
                 .into(),
         );
     }
+    require_complete_patch(patch)?;
     let projected_system =
         device_config_payload_from_payload(json!({ "runtimeConfig": system_runtime }))?;
     validate_projection_preserves_data(
@@ -183,6 +184,62 @@ fn compose_system_patch_documents_structure(
     validate_config_payload(&full)?;
     validate_patch_fields(&full, &full)?;
     Ok(full)
+}
+
+/// Data its owner fills with its own defaults when a patch leaves it out: a behavior's config,
+/// history and saved state, an effect's params, and the Step Rate only a layer with a behavior
+/// has.
+const OWNER_DEFAULTED: &[&str] = &[
+    "behaviorConfig",
+    "behaviorConfigHistory",
+    "savedState",
+    "params",
+    "stepRate",
+];
+
+/// Refuses a patch that leaves out a key a fresh patch holds, outside `OWNER_DEFAULTED` data:
+/// loading it would take a default nobody saved. Each item of an array must hold what a fresh
+/// item holds.
+pub(super) fn require_complete_patch(patch: &Value) -> Result<(), String> {
+    static FRESH_PATCH: std::sync::OnceLock<Result<Value, String>> = std::sync::OnceLock::new();
+    let fresh = FRESH_PATCH
+        .get_or_init(|| {
+            super::NativeRunner::new_without_system_baseline(super::NativeRunnerConfig::default())?
+                .capture_config_snapshot()
+                .into_local_patch_payload()
+        })
+        .as_ref()
+        .map_err(Clone::clone)?;
+    match first_missing_key(fresh, patch) {
+        Some(path) => Err(format!("the patch leaves out {path}")),
+        None => Ok(()),
+    }
+}
+
+/// The path of the first key `fresh` holds and `patch` leaves out, built only once found.
+fn first_missing_key(fresh: &Value, patch: &Value) -> Option<String> {
+    let under = |step: String, rest: String| {
+        if rest.starts_with('[') {
+            format!("{step}{rest}")
+        } else {
+            format!("{step}.{rest}")
+        }
+    };
+    match (fresh, patch) {
+        (Value::Object(fresh), Value::Object(patch)) => fresh
+            .iter()
+            .filter(|(key, _)| !OWNER_DEFAULTED.contains(&key.as_str()))
+            .find_map(|(key, fresh)| match patch.get(key) {
+                None => Some(key.clone()),
+                Some(patch) => first_missing_key(fresh, patch).map(|rest| under(key.clone(), rest)),
+            }),
+        (Value::Array(fresh), Value::Array(patch)) => fresh.first().and_then(|fresh| {
+            patch.iter().enumerate().find_map(|(index, patch)| {
+                first_missing_key(fresh, patch).map(|rest| under(format!("[{index}]"), rest))
+            })
+        }),
+        _ => None,
+    }
 }
 
 fn normalize_full_config(full_config: &Value) -> Result<Value, String> {
