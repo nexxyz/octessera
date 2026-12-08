@@ -46,8 +46,9 @@ impl NativeRunner {
             self.show_aux_turn_picker(index, shifted, next.turn_key.as_deref());
         }
         if click_changed {
+            let label = self.bound_behavior_action_label(next.press_action.as_ref());
             self.menu
-                .show_aux_click_binding(index, shifted, next.press_action.as_ref());
+                .show_aux_click_binding(index, shifted, next.press_action.as_ref(), label);
         }
         if turn_changed || click_changed {
             self.mark_fast_autosave_dirty();
@@ -77,8 +78,9 @@ impl NativeRunner {
                 press_action: action.clone(),
             },
         );
+        let bound_label = self.bound_behavior_action_label(action.as_ref());
         self.menu
-            .show_aux_click_binding(index, shifted, action.as_ref());
+            .show_aux_click_binding(index, shifted, action.as_ref(), bound_label);
         self.show_toast(self.aux_bound_toast_or_cleared("Clk", index, shifted, label));
         if changed {
             self.mark_fast_autosave_dirty();

@@ -727,7 +727,9 @@ behavior primary red), so a mute never reads as a section color.
 - A picked target shows its menu label (`Turn: High Prob`, `Current: High Prob`) even when its
   saved binding kept only the key; the label comes from the picker's own entry. A `Click`/`S+Click`
   picker shows the bound action's name (`Click: Assign FX`): its own entry's label, else the label of
-  the menu row that runs it, and updates in place when a click binding changes.
+  the menu row that runs it (for a behavior action, its Build row on the layer it is bound to, so
+  `Click: Reseed Stars` whichever layer is active), and updates in place when a click binding
+  changes.
 - Entries in the lists below a picker row pick when pressed, so their rows (`..`, behaviors, note
   sets, targets, `(none)`) carry no `!`. The `Current:` shortcut row keeps it, as do actions in
   the sample browser and preset/kit lists and on ordinary pages.

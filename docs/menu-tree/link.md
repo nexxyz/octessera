@@ -468,6 +468,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 - `Click` pickers list `(none)`, `Current` when bound, a `Behavior` group with the active layer's
   behavior actions (when it has any), a `Sample Assign` group with one row per instrument, and an
   `Actions` group with `Assign FX` and `Reset Behavior`. A behavior action is bound to the layer it
-  was picked on and keeps running there after you select another layer.
+  was picked on and keeps running there after you select another layer; its picker keeps that
+  action's Build name (`Click: Reseed Stars`).
 - Binding rules, auto-map, and toasts are defined under
   [Aux Encoder Binding](../menu-and-controls-spec.md#aux-encoder-binding).

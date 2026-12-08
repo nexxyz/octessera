@@ -107,8 +107,14 @@ impl NativeMenuModel {
         self.clamp_cursor_to_siblings();
     }
 
-    /// Shows a Tile Map Action or S+Action binding on its picker.
-    pub fn show_fader_tile_action(&mut self, shifted: bool, action: Option<&NativeMenuAction>) {
+    /// Shows a Tile Map Action or S+Action binding on its picker, named `bound_label` when its
+    /// list does not hold the action.
+    pub fn show_fader_tile_action(
+        &mut self,
+        shifted: bool,
+        action: Option<&NativeMenuAction>,
+        bound_label: Option<String>,
+    ) {
         let slot = ClickPickerSlot::FaderTile { shifted };
         let none_key = if shifted {
             "play.faders.tile.shiftAction.none"
@@ -122,6 +128,6 @@ impl NativeMenuModel {
         let picker = path[..path.len() - 1]
             .iter()
             .fold(&mut self.root, |node, index| &mut node.children[*index]);
-        show_click_binding(picker, slot, action);
+        show_click_binding(picker, slot, action, bound_label);
     }
 }

@@ -1,7 +1,7 @@
 //! Behavior actions bound to an Aux click or a Faders action tile: each keeps the layer it was
 //! bound on and runs there whichever layer is active.
 use super::*;
-use crate::native_menu::{NativeMenuValue, PlatformAction};
+use crate::native_menu::PlatformAction;
 use crate::protocol::RunnerMessage;
 
 impl NativeRunner {
@@ -17,14 +17,22 @@ impl NativeRunner {
         } else {
             self.behavior_target_items_for_layer(layer_index)
         };
-        items.into_iter().find_map(|item| match item.value {
-            NativeMenuValue::Action(NativeMenuAction::BehaviorAction(ref current))
-                if current == action_type =>
-            {
-                Some(item.label)
-            }
+        crate::native_menu::behavior_action_label(&items, action_type)
+    }
+
+    /// The Build label of a bound behavior action, which a click picker's list of the active
+    /// layer's actions may not hold.
+    pub(super) fn bound_behavior_action_label(
+        &self,
+        action: Option<&NativeMenuAction>,
+    ) -> Option<String> {
+        match action? {
+            NativeMenuAction::LayerBehaviorAction {
+                layer_index,
+                action_type,
+            } => self.layer_behavior_action_label(*layer_index, action_type),
             _ => None,
-        })
+        }
     }
 
     /// A click as it is bound: a Build row's behavior action keeps the layer it was bound on.

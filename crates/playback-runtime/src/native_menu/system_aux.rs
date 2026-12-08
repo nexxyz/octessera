@@ -171,8 +171,37 @@ pub(super) fn click_picker_group(
         pick: NativeMenuPick::Value,
         ..group(slot.label_prefix(), children)
     };
-    show_click_binding(&mut picker, slot, current);
+    let bound_label = current.and_then(|action| bound_behavior_action_label(config, action));
+    show_click_binding(&mut picker, slot, current, bound_label);
     picker
+}
+
+/// The Build label of a behavior action bound on any layer, which the picker's list (the active
+/// layer's actions) may not hold.
+fn bound_behavior_action_label(
+    config: &NativeMenuConfig,
+    action: &NativeMenuAction,
+) -> Option<String> {
+    let NativeMenuAction::LayerBehaviorAction {
+        layer_index,
+        action_type,
+    } = action
+    else {
+        return None;
+    };
+    behavior_action_label(config.behavior_target_items.get(*layer_index)?, action_type)
+}
+
+/// The label of the row among a layer's Build `items` that runs `action_type`.
+pub(crate) fn behavior_action_label(items: &[NativeMenuItem], action_type: &str) -> Option<String> {
+    items.iter().find_map(|item| match &item.value {
+        NativeMenuValue::Action(NativeMenuAction::BehaviorAction(current))
+            if current == action_type =>
+        {
+            Some(item.label.clone())
+        }
+        _ => None,
+    })
 }
 
 /// The key of a Click picker's `(none)` row, which finds the picker.
@@ -189,11 +218,13 @@ fn click_key_prefix(shifted: bool) -> &'static str {
 }
 
 /// Shows a Click picker's binding: its Current row, its pointer and the action's name in its
-/// label; `mapped` until the whole menu names an action its list does not hold.
+/// label (its own entry's, else `bound_label`); `assigned` until the whole menu names an action
+/// neither holds.
 pub(super) fn show_click_binding(
     picker: &mut NativeMenuItem,
     slot: ClickPickerSlot,
     current: Option<&NativeMenuAction>,
+    bound_label: Option<String>,
 ) {
     let current_key = format!("{}.current", slot.key_root());
     picker
@@ -217,6 +248,7 @@ pub(super) fn show_click_binding(
     });
     let name = match current {
         Some(_) => entry_label_for_action(&picker.children, &picked, &current_key)
+            .or(bound_label)
             .unwrap_or_else(|| "assigned".into()),
         None => "(none)".into(),
     };

@@ -44,12 +44,14 @@ impl NativeMenuModel {
         show_picker_binding(picker, target, binding.as_ref());
     }
 
-    /// Shows an Aux click binding on its Click or S+Click picker.
+    /// Shows an Aux click binding on its Click or S+Click picker, named `bound_label` when its
+    /// list does not hold the action.
     pub fn show_aux_click_binding(
         &mut self,
         index: usize,
         shifted: bool,
         action: Option<&NativeMenuAction>,
+        bound_label: Option<String>,
     ) {
         let mut path = Vec::new();
         if !find_item_path_by_key(&self.root, &click_none_key(index, shifted), &mut path) {
@@ -58,7 +60,12 @@ impl NativeMenuModel {
         let picker = path[..path.len() - 1]
             .iter()
             .fold(&mut self.root, |node, index| &mut node.children[*index]);
-        show_click_binding(picker, ClickPickerSlot::Aux { index, shifted }, action);
+        show_click_binding(
+            picker,
+            ClickPickerSlot::Aux { index, shifted },
+            action,
+            bound_label,
+        );
         name_click_pickers_from_menu(&mut self.root, &self.parameter_tree);
     }
 

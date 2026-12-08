@@ -251,7 +251,9 @@ impl NativeRunner {
         action: Option<NativeMenuAction>,
     ) {
         let action = action.map(|action| self.bound_click_action(action));
-        self.menu.show_fader_tile_action(shifted, action.as_ref());
+        let label = self.bound_behavior_action_label(action.as_ref());
+        self.menu
+            .show_fader_tile_action(shifted, action.as_ref(), label);
         self.faders.draft.actions[usize::from(shifted)] = action;
     }
 

@@ -1,3 +1,4 @@
+use super::audio_restart_persistence::turn;
 use super::in_place_menu_actions::press_key;
 use super::*;
 
@@ -149,4 +150,62 @@ fn a_saved_behavior_click_without_its_layer_is_rejected() {
         .remove("layer");
     let error = validate_config_payload(&payload).unwrap_err();
     assert!(error.contains("action.layer is required"), "{error}");
+}
+
+/// The label of the picker whose list holds the row with `key`.
+fn picker_label(node: &crate::native_menu::NativeMenuItem, key: &str) -> Option<String> {
+    if node
+        .children
+        .iter()
+        .any(|row| row.key.as_deref() == Some(key))
+    {
+        return Some(node.label.clone());
+    }
+    node.children
+        .iter()
+        .find_map(|child| picker_label(child, key))
+}
+
+#[test]
+fn factory_aux_3_clicks_name_their_layer_5_behavior_actions() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner
+        .apply_config_payload(native_factory_payload())
+        .unwrap();
+    runner
+        .menu
+        .open_labels(&["Link", "Mappings", "Aux Mappings", "Aux 3"]);
+    let snapshot = turn(&mut runner, 0);
+    let rows = snapshot_from(&snapshot)["display"]["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| {
+            (
+                row["label"].as_str().unwrap().to_owned(),
+                row["value"].as_str().unwrap().to_owned(),
+            )
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(rows[1], ("Click".into(), "Reseed Stars".into()));
+    assert_eq!(rows[3], ("S+Click".into(), "Clear Stars".into()));
+}
+
+#[test]
+fn click_pickers_keep_naming_actions_bound_on_another_layer_when_picked_again() {
+    let mut runner = bound_runner();
+    runner.rebuild_menu();
+    for key in ["aux1.click.current", "play.faders.tile.action.current"] {
+        press_key(&mut runner, key);
+    }
+    let label = |key| picker_label(&runner.menu.root, key).unwrap();
+    assert_eq!(label("aux1.click.current"), "Click: Reseed Stars");
+    assert_eq!(
+        label("play.faders.tile.action.current"),
+        "Action: Reseed Stars"
+    );
+    assert_eq!(
+        label("play.faders.tile.shiftAction.current"),
+        "S+Action: Clear Stars"
+    );
 }
