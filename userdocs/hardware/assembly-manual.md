@@ -231,8 +231,8 @@ Work through [flash and first boot](flash-and-first-boot.md) now, with
 everything still reachable. Before you close anything, check:
 
 - [ ] Run `System > Maintenance > Hardware Test` (it asks first). It walks you
-      through the grid LEDs, pads, keys, encoders and a test tone. Click *Main*
-      to move on; the pad and key steps can wait for the final check.
+      through the grid LEDs, tiles, keys, encoders and a test tone. Click *Main*
+      to move on; the tile and key steps can wait for the final check.
 - [ ] All four encoders turn and click.
 - [ ] The OLED is readable.
 - [ ] The NeoTrellis cable is seated at both ends, with the five signals matched
@@ -313,7 +313,7 @@ tightening harder.
    if you use one.
 2. Connect power through the enclosure's USB-C opening and wait for the boot.
    Then run `System > Maintenance > Hardware Test` again, this time letting it
-   see all 64 pads and the four keys (`Seen 64/64`).
+   see all 64 tiles and the four keys (`Seen 64/64`).
 3. Check that the enclosure has not blocked any control or opening. If closing
    the case disturbed a connection, open it again and repeat the
    [flash and setup checks](#5-flash-and-setup).

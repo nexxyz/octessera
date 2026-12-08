@@ -265,9 +265,9 @@ Expected:
 ## On-Device Hardware Test
 
 On both boards and in the simulator, `System > Maintenance > Hardware Test` runs a
-guided check on the instrument itself: grid LED colours and corner orientation,
-every pad, the four keys, all encoder turns and Aux clicks, and an A440 tone on
-the first internal synth slot. *Main* moves on, and the last screen summarises
+guided check on the instrument itself: grid LED colors and corner orientation,
+every tile, the four keys, all encoder turns and Aux clicks, and an A440 tone on
+the first internal synth slot. *Main* moves on, and the last screen summarizes
 what was seen. The steps are specified in
 [menu-and-controls-spec.md](../../docs/menu-and-controls-spec.md).
 
