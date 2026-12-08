@@ -2,7 +2,7 @@
 
 A Bluetooth keyboard plays the instrument the same way a USB keyboard does:
 the arrow keys turn *Main*, *Enter* clicks it, *Space* is *Play*, and so on
-(the full map is in the [controls cheat sheet](controls-reference.md#usb-host-keyboard)).
+(the full map is in the [controls reference](controls-reference.md#usb-host-keyboard)).
 There's no cable, so on the Raspberry you can stay in USB Gadget mode with
 the computer plugged in and still play from a keyboard on your lap.
 
@@ -32,7 +32,7 @@ The setting lives in the System save, so it survives a reboot.
 
 1. Check that `System > Display > HDMI Video > Mode` is not `Terminal`.
    Keyboards only control the instrument in a graphical HDMI mode. The shipped
-   default is `live-grid`, so this only bites if you switched to `Terminal`.
+   default is `Live Grid`, so this only bites if you switched to `Terminal`.
 2. Put the keyboard into pairing mode. That's usually a long press on a
    Bluetooth or Fn key combination until a light blinks; the keyboard's manual
    knows the exact trick.
@@ -54,7 +54,7 @@ Only the first keyboard Octessera picks up gets the controls.
 ## Listen on a Bluetooth speaker
 
 A speaker plays along as a monitor: a copy of the same final mix that goes to
-the DAC, for listening on the sofa or practising without cables.
+the DAC, for listening on the sofa or practicing without cables.
 
 1. Put the speaker into pairing mode, open
    `System > Connections > Bluetooth > Pair New` and click its row

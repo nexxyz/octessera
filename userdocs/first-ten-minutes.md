@@ -70,7 +70,7 @@ start something. That's the deal with `life`.
 
 Hold *Shift* + *Fn* and press the fifth tile up in the left-hand column. The
 stars on Layer 5 wake up and start chiming. Same again puts them back to
-sleep. That combo mutes and unmutes any layer, so try it on the beat too.
+sleep. That combo gates and ungates any layer, so try it on the beat too.
 
 ## 5. Perform
 
@@ -91,7 +91,7 @@ The other Play pages are in [Behaviors and Play pages](behaviors-and-play.md#pla
 ## 6. Change a sound
 
 Turn *Main* to **Shape** and follow
-`Shape > I3: Plucked B2 > Plucked > Preset > Koto`.
+`Shape > I3: Plucked B1 > Plucked > Preset > Koto`.
 It asks first, then the kalimba turns into a koto. For the drums, try
 `Shape > I6: Drum direct > Drum > Kit > Hand Perc`.
 

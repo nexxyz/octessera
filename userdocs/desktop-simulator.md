@@ -14,11 +14,18 @@ controls before you commit to any soldering.
    `octessera.exe`. Otherwise install it and start Octessera from your usual
    application menu.
 
-One simulator at a time, please: a second copy started on the same saves
-says Octessera is already running and closes, so the two can't trample each
-other's patches and recordings. The guard only watches one save folder, though.
-A copy pointed at a different folder with `OCTESSERA_DESKTOP_STORE_DIR` runs
-happily next to the first one, and each keeps to its own saves.
+Your patches, presets and settings live in the app's data folder:
+`%APPDATA%\xyz.nex.octessera` on Windows, `~/.local/share/xyz.nex.octessera` on
+Linux. Copy that folder to back them up. Your own samples sit next door, in
+`%APPDATA%\octessera\samples` or `~/.local/share/octessera/samples`.
+
+One simulator at a time, please: start a second copy on the same saves and it
+just brings the running one to the front and bows out, so the two can't
+trample each other's patches and recordings. Only if that handover fails does
+it say Octessera is already running. The guard only watches one save folder,
+though. A copy pointed at a different folder with
+`OCTESSERA_DESKTOP_STORE_DIR` runs happily next to the first one, and each
+keeps to its own saves.
 
 ## Make a first sound
 

@@ -163,7 +163,7 @@ does nothing, so no stray note-off sneaks into another layer's Looper.
 | Tempo | The top five rows are tempo tiles from 50 to 240 BPM (the top-left one is Tap), then a row of -4..+4 nudges, then the two swing rows. | Grabbing a tempo, tapping one in, or dialing in swing: Swing A against Swing B, `4:4` straight. The Tap tile blinks with the beat. |
 | LFO | One row per global LFO, bottom row is LFO1. The first tile switches it and glows with its wave; the rest pick a period from 1/8 to eight bars. Press a lit period again for its triplet; hold *Shift* for depth. | Slowing a wobble down to a long swell, or snapping it to the beat, without menu diving. |
 | Faders | Eight vertical sliders, one per column; press a row to set that column's parameter there. Hold *Shift* for a second set of eight. Columns from the right can become action tiles instead (see below). | Riding 16 parameters of your choice, like a little fader box. Each bar shows where its parameter is right now, whoever moved it last. |
-| FX | Tiles you've mapped with momentary effects. | Press to start an effect, release to stop it. |
+| FX | Tiles you've assigned momentary effects to. | Press to start an effect, release to stop it. |
 | Trigger Gate | One row per layer, bottom row is Layer 1. The first three columns pick `0%`, `custom` or `100%`. | Blocking, allowing or probability-gating each layer live. The bottom row's right three tiles set every layer at once. |
 | Transpose | Left column picks which layers follow; the rest is a three-octave piano. | Shifting Synth, FM, Plucked and enabled MIDI notes. Sampler and Drum tiles only follow when their **Follow Transp.** is on. Not saved with the patch. |
 | Rate | One row per layer, bottom row is Layer 1; the columns are step rates from 1/32 to 1/2, straight green and triplets blue. Hold *Shift* for each scanning layer's Scan Unit (straight in white). | Speeding a layer up or slowing it down mid-groove. Press a layer's lit tile to pull it back onto the bar at the next bar line. |
@@ -208,7 +208,7 @@ keeps working on the layer you picked it on) or a parameter `Target`
 that a press nudges up one step (*Shift* + press: down), just like turning an
 Aux encoder by one detent. Then **Assign** and press the tile. Action
 tiles glow white, parameter tiles yellow; *Back* leaves without changing
-anything, and mapping type `none` clears a tile.
+anything, and assigning Type `none` clears a tile.
 
 Want to finger-drum? Give a layer the `keys` behavior, leave its Quantize at
 `immediate` and point its Link **Live Inst** at a Drum instrument. Now the
@@ -221,7 +221,7 @@ little world in the mix.
 
 Set up momentary effects under `Play > FX`: choose an **FX Type**, an
 **Insert**, and its settings, then use **Assign** and press a tile. That
-tile remembers the whole lot. Mapping `none` clears a tile. Hold the tile to
+tile remembers the whole lot. Assigning FX Type `none` clears a tile. Hold the tile to
 play the effect; let go and it winds down on its own terms.
 
 | Type | What happens while you hold it |

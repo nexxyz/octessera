@@ -23,9 +23,9 @@ else moves in plain even steps.
 
 Hold *Fn* and the edge columns light up as a preview:
 
-- **Left column, layers:** cyan for the current one, green for layers with a
+- **Left column, layers:** blue for the current one, green for layers with a
   behavior, dim for empty ones. With a Play page open, every layer with a
-  behavior shows cyan. A gated layer shows magenta instead: bright for the
+  behavior shows blue. A gated layer shows magenta instead: bright for the
   current one, dim for the others.
 - **Right column, Play pages:** the technical pages in dim yellow, with the
   open one in green. Hold *Shift* + *Fn* to see the musical ones.

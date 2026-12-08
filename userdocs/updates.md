@@ -7,6 +7,9 @@ instrument on the new version. Give it a minute. If the new version doesn't
 come up properly, the board quietly switches back to the one you had, so a
 bad update costs you a restart, not an evening.
 
+The desktop simulator has **Check** too, but it just opens the release page:
+you update it by downloading and installing the new package.
+
 **Rollback** goes back to the version you had before the last update, and
 pressing it again goes forward again. The board keeps those two versions and
 tidies away older ones. Each time the version changes, the board saves a copy
@@ -35,7 +38,7 @@ little hook that blanks the OLED at shutdown. The board keeps the old pieces
 next to the old version, so a failed start or a Rollback puts them back too.
 Your presets, samples and recordings stay where they are. The operating
 system, kernel, boot setup and sudo rules only change when you flash a new
-image, and a board flashed with an image from before this release (beta images
-included) needs one fresh image before it can take updates again. A few of the
+image, and a board flashed with an image older than 0.8.15 needs one fresh
+image before it can take updates again. A few of the
 updated pieces, like timers and device rules, only kick in after the next
 restart.

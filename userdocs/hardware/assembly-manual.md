@@ -24,6 +24,17 @@ Keep the assembly open until [flash and first boot](flash-and-first-boot.md) has
 passed. Finding a cold solder joint is much more fun before eight screws and a
 lid are in the way.
 
+## Which way is north
+
+This manual and the [enclosure](enclosure.md) page give directions as compass
+points. Look down on the instrument, controls up, with the screen and knobs on
+your left and the grid on your right:
+
+- **West** is the left end: USB-C power, the audio jack and the boot microSD.
+- **East** is the right end: the grid.
+- **North** is the long side away from you: the OLED's microSD (SD2).
+- **South** is the long side nearest you: HDMI and the compute board's USB.
+
 ## 1. Safety and board choice
 
 Choose one compute board before ordering parts:
@@ -192,9 +203,9 @@ address jumpers, because you set them from the back, where left and right swap.
 Now put it together on the bench, case still off.
 
 1. Before anything is plugged in, check `+5V` against `GND` with the
-   multimeter in diode mode: red probe on `D1`'s banded leg (`K/+5V`), black on
-   the other (`A/GND`). Open (`OL`), or a reading that climbs while `C1`
-   charges, is right. Near zero means a short; a diode drop of about 0.5 to
+   multimeter in diode mode. Go by the PCB, not the diode's band: red probe on
+   `D1`'s `K` pad (the square one, `+5V`), black on its round pad (`GND`).
+   Open (`OL`), or a reading that climbs while `C1` charges, is right. Near zero means a short; a diode drop of about 0.5 to
    0.8 V means `D1` is the wrong way round. Fix either before you ever connect
    power.
 2. Plug the compute board, OLED, DAC, USB-C power breakout and NeoKey into their
@@ -206,7 +217,7 @@ Now put it together on the bench, case still off.
    Do not trust cable colors or assume the pin order is the same at both ends.
    <!-- PHOTO NEEDED: the J1 cable connected at both ends, labels visible. -->
 4. Check orientation before power: on the NeoKey and the NeoTrellis connector,
-   `INT` must be on the south side.
+   `INT` must be on the [south](#which-way-is-north) side.
    <!-- PHOTO NEEDED: the open assembly from above with every module plugged in, showing module orientation. -->
 5. If your build has the optional Orange Pi antenna, connect it now and fix it
    where it cannot touch contacts, cover pads or get pinched.

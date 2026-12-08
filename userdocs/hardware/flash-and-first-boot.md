@@ -54,12 +54,12 @@ Raspberry Pi Imager show Octessera as an OS choice:
 
 > **Important:** The easiest route is to flash the image as-is and set up
 > Wi-Fi, the password and SSH with Octessera's own [setup
-> portal](#4-configure-wi-fi-and-access). If you do use Imager's customisation
+> portal](#4-configure-wi-fi-and-access). If you do use Imager's customization
 > instead, keep the username exactly `pi`. **Do not change it.** The Raspberry
 > runtime depends on that account.
 
 Imager can configure SSH, the hostname and Wi-Fi. A plain flash without Imager
-customisation leaves SSH switched off until you turn it on in the setup portal.
+customization leaves SSH switched off until you turn it on in the setup portal.
 
 ## 3. Power the open assembly
 

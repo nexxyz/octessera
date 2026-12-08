@@ -44,7 +44,7 @@ the OLED. It always shows what the controls are acting on.
 | *Fn* + left column | Jump to that layer (bottom row is Layer 1). This also closes any open Play page. |
 | *Fn* + right column | Open a technical Play page. From the bottom: Mix, Pan, Route, Tempo, LFO, Faders. |
 | *Shift* + *Fn* + right column | Open a musical Play page. From the bottom: FX, XY, Transpose, Rate, Trigger Gate. |
-| *Shift* + *Fn* + left column | Mute or unmute that layer's triggers without switching to it. Muting releases its held notes, and the layer turns magenta in the left column. |
+| *Shift* + *Fn* + left column | Gate or ungate that layer's triggers without switching to it. Gating releases its held notes, and the layer turns magenta in the left column. |
 
 The Play pages themselves are explained in
 [Behaviors and Play pages](behaviors-and-play.md#play-pages).
@@ -62,7 +62,7 @@ tile applies to the whole row and *Shift* + *Fn* + tile to the whole column.
 | Trigger probability map | `Link > Lx > Trigger Prob. > Assign` | Cycles the tile through zero, low, high and full (dark, magenta, yellow, green). |
 | Delay Stamps | `Link > Lx > Delay Stamps > Assign` | Cycles the tile through no stamp and stamps 1 to 4 (dark, blue, magenta, yellow, green). |
 | Note stamps | `Link > Lx > Note Mapping > Assign` (Mode `Stamp`) | Stamps Tile Note and Tile Level. Tiles with the current note light magenta, yellow and green for High, Medium and Low, gray for Base; other notes dim gray. |
-| Play FX mapping | `Play > FX > Assign` | Stores the current momentary effect on the tile. |
+| Play FX assignment | `Play > FX > Assign` | Stores the current momentary effect on the tile. |
 
 When stamping, pressing a tile that already holds exactly that stamp clears it;
 anything else gets overwritten. More in

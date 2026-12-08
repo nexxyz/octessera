@@ -4,8 +4,11 @@ Use this page after [flash and first boot](flash-and-first-boot.md), when you
 want to plug the instrument into a computer (as a USB audio/MIDI device) or plug
 a USB device, such as a keyboard, into the instrument.
 
-> **Power first:** a USB data cable is not a second power supply. Read
-> [safety and power](safety-and-power.md#power-input) before you plug one in.
+> **Power first:** a USB data cable is not a second power supply. Power comes
+> in through the USB-C breakout; plug a cable into the compute board's own USB
+> port only once the instrument is on, and ideally unplug it before a shutdown
+> or power cycle. [Safety and power](safety-and-power.md#usb-data) has the
+> details.
 
 ## Raspberry Pi
 
@@ -23,7 +26,7 @@ USB-C-to-USB-C cables and USB Power Delivery chargers or ports for this.
 ### Switch to Host
 
 1. Unplug the computer's USB cable. Left plugged in, the computer and the
-   instrument would both try to run the cable, and nothing on it gets recognised.
+   instrument would both try to run the cable, and nothing on it gets recognized.
 2. Open `System > Connections > USB Role` and select **Host**. USB Audio and
    USB MIDI switch themselves off on the way.
 3. The OLED says `Applying...` and then `USB ready`, usually within a couple of
@@ -62,9 +65,11 @@ power, and the cable can get hot. USB data is optional for normal use.
 
 Two habits that keep the Orange happy:
 
-- **Unplug the computer before you power-cycle the instrument.** USB0 also
-  feeds the board, so a plugged-in computer half-powers it and it hangs on
-  the way up.
+- **Plug the computer into USB0 only once the instrument is on, and ideally
+  unplug it before a shutdown or power cycle.** USB0 also feeds the board
+  (not intentional, but there is no real way around it), so a computer left
+  plugged into a switched-off Orange half-powers it and it hangs on the way
+  up. See [safety and power](safety-and-power.md#usb-data).
 - **If a cable gets warm, or the instrument switches off when you plug it in,
   unplug it and bin that cable.** We lost a cable that way; it's not worth
   finding out what else it can do.
@@ -89,10 +94,13 @@ that one until you remove the old device entry and plug it back in.
 
 ## Plugging and unplugging
 
-Plug and unplug MIDI gear and computers whenever you like, before boot or in
-the middle of a jam. A MIDI device you picked stays picked while it's
-unplugged and reconnects about a second after it comes back. Notes sent while
-nothing is listening just go nowhere; no error pops up.
+Plug and unplug MIDI gear and computers whenever you like while the instrument
+is running, even in the middle of a jam. Before boot, only the Orange's one-dot
+port takes a device: the compute board's own port (the Raspberry's data port,
+the Orange's USB0) waits until the instrument is on, as [safety and
+power](safety-and-power.md#usb-data) explains. A MIDI device you picked stays
+picked while it's unplugged and reconnects about a second after it comes back.
+Notes sent while nothing is listening just go nowhere; no error pops up.
 
 ## Turning USB Audio or USB MIDI on and off
 
@@ -105,16 +113,16 @@ Audio simply waits and starts playing once one turns up.
 ## USB keyboard control
 
 A USB keyboard can drive the instrument with the same controls as the
-hardware. The key map is in the [controls cheat
-sheet](../controls-reference.md#usb-host-keyboard).
+hardware. The key map is in the [controls
+reference](../controls-reference.md#usb-host-keyboard).
 
 - **Where to plug it in:** on the Raspberry Pi, the USB role must be **Host**
   (see above). On the Orange Pi, use the one-dot port (USB1).
 - **When it works:** only while `System > Display > HDMI Video > Mode` is one of
-  the graphical modes: `live-grid`, `plain-grid`, `active-behavior` or
-  `cycle-behaviors`. `Terminal` releases the keyboard and puts the Linux
-  login prompt on the HDMI screen, so the keyboard types into the console
-  instead (log in as `pi` on the Raspberry or `octessera` on the Orange).
+  the graphical modes: `Live Grid`, `Plain Grid`, `Behavior` or `Cycle`.
+  `Terminal` releases the keyboard and puts the Linux login prompt on the HDMI
+  screen, so the keyboard types into the console instead (log in as `pi` on
+  the Raspberry or `octessera` on the Orange).
   Switching back to a graphical mode picks the keyboard up again and brings
   the grid back.
 - **One at a time:** the first supported keyboard is captured exclusively. A

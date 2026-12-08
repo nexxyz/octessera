@@ -10,8 +10,14 @@ that in mono, so the little board doesn't run out of memory):
 | Desktop, Windows | `%APPDATA%\octessera\samples` (the browser's `User data` favorite) |
 | Desktop, Linux | `~/.local/share/octessera/samples` |
 | Raspberry | `/home/pi/samples` (copy over SSH) |
-| Orange | `/var/lib/octessera/samples` |
+| Orange | `/var/lib/octessera/samples` (the SD2 card is easier, see below) |
 | OLED microSD card (SD2) | `octessera/samples` on the card |
+
+On the Orange, the samples folder belongs to the instrument's own service
+account, so a plain `scp` into it gets refused. The SD2 card is the easy way
+round. Over SSH, copy your WAVs to your home folder first, then move them in
+with `sudo install -m 0644 -o octessera-runtime -g octessera-runtime *.wav
+/var/lib/octessera/samples/` (sudo asks for your device password).
 
 SD2 is the optional card in the OLED board; the compute board's boot card is
 SD1. Give it a single FAT32 or exFAT partition (or format the whole card that

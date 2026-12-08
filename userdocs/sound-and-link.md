@@ -247,8 +247,8 @@ stamp of the tile the layer's mapping plays the note on (the one its Looper
 records); a note off the scale,
 on no tile at all, never repeats.
 
-Patches made before Delay Stamps existed load with their On event's old Delay
-and Retrig in stamp 1, painted on every tile, so they keep their bounce. The
+Patches made before Delay Stamps existed (0.8.15 and older) load with their On
+event's old Delay and Retrig in stamp 1, painted on every tile, so they keep their bounce. The
 Hold and Off Delay and Retrig are dropped: from then on an Off waits and
 repeats just like its On, whatever it did before. Say the On waited 3/8 and the
 Off didn't wait at all; now the Off waits 3/8 too, so each note ends 3/8 later
@@ -258,14 +258,14 @@ and plays its full length.
 
 **Trigger Prob. > Mode** decides which triggers get through:
 
-- `full` lets them all through and `zero` blocks the layer.
+- `100%` lets them all through and `0%` blocks the layer.
 - `custom` uses a per-tile map you paint with **Assign**. Each press
   cycles a tile through zero, low, high and full (the colors are in the
   [cheat sheet](controls-cheat-sheet.md#assignment-modes)); *Shift* paints a
   row and *Shift* + *Fn* a column.
 - **Low Prob** and **High Prob** set what "low" and "high" mean, in percent.
 - **Prob Note Off** decides whether note-offs roll the dice too. It starts
-  off, so a held note always gets its release, even at `zero`. Turn it on
+  off, so a held note always gets its release, even at `0%`. Turn it on
   if you like notes that sometimes forget to stop.
 
 Play's **Trigger Gate** page sets the same mode from the grid, and the patch
@@ -467,11 +467,11 @@ point at them.
 
 | Type | What it is | Where to start |
 |---|---|---|
-| `synth` | Two oscillators into a filter, with amp and filter envelopes | **Osc 1** > Wave and Octave, then **Filter** > Cutoff and **Filter Env** |
+| `Synth` | Two oscillators into a filter, with amp and filter envelopes | **Osc 1** > Wave and Octave, then **Filter** > Cutoff and **Filter Env** |
 | `FM` | A sine carrier and modulator: bells, keys, glassy tones | **Tone** > Ratio and Index, then **Index Env** > Decay |
-| `Plucked` | A modelled ringing string | **String** > Decay, Brightness and Pick Pos |
+| `Plucked` | A modeled ringing string | **String** > Decay, Brightness and Pick Pos |
 | `Drum` | An eight-voice kit; tiles are stamped with voices | pick a **Kit**, set the **Tile** rows, then **Assign** |
-| `sampler` | Eight WAV slots; tiles are stamped with samples | pick a **Sample Slot**, **Edit** > Browse for a sample, set the **Tile** rows, then **Assign** |
+| `Sampler` | Eight WAV slots; tiles are stamped with samples | pick a **Sample Slot**, **Edit** > Browse for a sample, set the **Tile** rows, then **Assign** |
 | `MIDI Inst.` | Sends notes to external gear instead of making sound | **MIDI Inst.** > Enabled, then Channel and Velocity |
 | `MIDI Drum` | Turns stamped tiles into MIDI drum notes for external gear | **MIDI Drum** > Enabled, set **Note** and **Tile Vel**, then **Assign** |
 
@@ -665,17 +665,17 @@ instruments there with their **Route**.
 
 | Type | Does | Type | Does |
 |---|---|---|---|
-| `delay` | Echoes, in ms or synced to a note length | `reverb` | Space and tails |
-| `chorus` | Doubling shimmer | `flanger` | Swooshing comb filter |
-| `vibrato` | Pitch wobble | `tremolo` | Volume pulsing |
-| `auto_pan` | Moves the bus around the stereo field | `filter_lfo` | Self-moving filter |
-| `wah` | Vocal filter sweep | `glitch` | Stutters |
-| `vinyl` | Lo-fi warmth, crackle and warp | `bitcrusher` | Grit |
-| `eq` | Three-band tone shaping (±12 dB) | `compressor` | Evens out levels |
-| `saturator` | Soft clipping and warmth | `distortion` | Hard clipping |
-| `duck` | Turns this bus down when another instrument or bus is loud | `none` | Passes sound through |
+| `Delay` | Echoes, in ms or synced to a note length | `Reverb` | Space and tails |
+| `Chorus` | Doubling shimmer | `Flanger` | Swooshing comb filter |
+| `Vibrato` | Pitch wobble | `Tremolo` | Volume pulsing |
+| `Auto Pan` | Moves the bus around the stereo field | `Filter LFO` | Self-moving filter |
+| `Wah` | Vocal filter sweep | `Glitch` | Stutters |
+| `Vinyl` | Lo-fi warmth, crackle and warp | `Bitcrusher` | Grit |
+| `EQ` | Three-band tone shaping (±12 dB) | `Compressor` | Evens out levels |
+| `Saturator` | Soft clipping and warmth | `Distortion` | Hard clipping |
+| `Duck` | Turns this bus down when another instrument or bus is loud | `None` | Passes sound through |
 
-**Duck** is the pumping trick. Put a pad on Bus 1 with `duck` sourced from
+**Duck** is the pumping trick. Put a pad on Bus 1 with `Duck` sourced from
 your kick instrument, and the pad breathes in time.
 
 Choosing a Type loads sensible starting values, so it's safe to try things.
@@ -686,23 +686,23 @@ Raspberry to run them all.
 ## Global FX: the finishing touch
 
 `Shape > Global FX` has two slots on the whole mix, after everything is
-summed: `vinyl`, `eq`, `compressor`, `saturator`, `distortion` or
-`bitcrusher`. A touch of `saturator` or `compressor` glues the layers together.
-`distortion` and `bitcrusher` here affect everything, so go gently.
+summed: `Vinyl`, `EQ`, `Compressor`, `Saturator`, `Distortion` or
+`Bitcrusher`. A touch of `Saturator` or `Compressor` glues the layers together.
+`Distortion` and `Bitcrusher` here affect everything, so go gently.
 
 ## Turning knobs
 
 Time, frequency and decay rows take finer steps where small changes matter,
 so a short attack or a long reverb tail is easy to set. The details are in the
-[controls cheat sheet](controls-cheat-sheet.md#regular-controls).
+[controls reference](controls-reference.md#stop-pause-and-curved-steps).
 
 ## A patch to try
 
 1. **Layer 1:** `sequencer` → Inst 1 set to `Drum`. Stamp a kick, snare and
    hat onto a few tiles.
-2. **Layer 2:** `boids` → Inst 2 set to `synth`, Route `B1`. Note
+2. **Layer 2:** `boids` → Inst 2 set to `Synth`, Route `B1`. Note
    Mapping Scale `Minor Pentatonic`; X Axis **Filter Cutoff** enabled.
-3. **Bus 1:** Slot 1 `delay` synced to a note, Slot 2 `duck` sourced from
+3. **Bus 1:** Slot 1 `Delay` synced to a note, Slot 2 `Duck` sourced from
    `I1`.
 4. **Link > Mappings > LFOs > LFO1:** target Bus 1's delay mix, Enabled, Period `1/1`,
    Depth around 30%.

@@ -35,7 +35,8 @@ Two parts on the main PCB only go in one way round:
 | `D1`, `SA5.0A` TVS diode | Banded cathode in `K/+5V`, unbanded anode in `A/GND`. | The diode conducts straight across the rail, so the supply sees something close to a short. |
 
 The NeoKey and the NeoTrellis cable are the other classic trap: both are easy
-to plug in backwards. Before power, check that `INT` is on the south side and
+to plug in backwards. Before power, check that `INT` is on the [south
+side](assembly-manual.md#which-way-is-north) and
 that each of the five NeoTrellis leads lands on the matching label at both
 ends.
 
@@ -54,16 +55,25 @@ ends.
 ## USB data
 
 USB data cables are optional. When you use one, follow [USB roles](usb-roles.md)
-for the right role, cable, port and adapter. Keep the instrument powered through
-the enclosure USB-C breakout while the data cable is connected: the data cable
-is not a second power supply.
+for the right role, cable, port and adapter.
+
+Main power always comes in through the USB-C breakout in the enclosure's power
+opening. The compute board's own USB port, the Raspberry's data port or the
+Orange's USB0 (the two-dot opening), carries data, not the instrument's power:
+
+- **Plug it in only once the instrument is already on.**
+- **Ideally, unplug it before a full shutdown or a power cycle.**
+
+On the Orange, USB0 also lets the computer's power into the board (back-feed).
+That isn't intentional, but the board leaves no real way around it, so the two
+habits above are what keep it in check: a computer left plugged into a
+switched-off Orange half-powers it, and it hangs on the way up.
 
 **On the Orange Pi:** the two USB-C openings behave differently. Plug a
 computer only into the two-dot one; a computer in the one-dot (host) port
-leaves both ends trying to supply power, and the cable can get hot. Unplug the
-computer before you power-cycle the instrument, and if a cable gets warm or the
-instrument switches off when you plug it in, unplug it and bin that cable. The
-details are in [USB roles](usb-roles.md).
+leaves both ends trying to supply power, and the cable can get hot. If a cable
+gets warm or the instrument switches off when you plug it in, unplug it and bin
+that cable. The details are in [USB roles](usb-roles.md).
 
 ## microSD cards and the enclosure
 

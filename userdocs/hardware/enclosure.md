@@ -37,8 +37,9 @@ The fits are snug. Test-print a part or two before printing the full set.
 ## Openings
 
 Each opening has a small icon beside it, so you can find your way round the
-case without this page. Compass directions match the assembly manual: the main
-PCB and compute board sit at the west end, the grid at the east end.
+case without this page. Compass directions match the [assembly
+manual](assembly-manual.md#which-way-is-north): the main PCB and compute board
+sit at the west end, the grid at the east end.
 
 | Wall | Opening | Icon |
 |---|---|---|

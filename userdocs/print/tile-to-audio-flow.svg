@@ -41,9 +41,10 @@
     <rect class="box" x="30" y="400" width="150" height="52"/>
     <text class="txt title" x="105" y="424" text-anchor="middle">MIDI Keys</text>
     <text class="txt small" x="105" y="443" text-anchor="middle">(Notes In)</text>
-    <rect class="box" x="630" y="356" width="200" height="62"/>
+    <rect class="box" x="630" y="356" width="200" height="82"/>
     <text class="txt title" x="730" y="379" text-anchor="middle">Note Mapping</text>
     <text class="txt title" x="730" y="403" text-anchor="middle">&amp; Routing</text>
+    <text class="txt small" x="730" y="427" text-anchor="middle">(Arp, Delay Stamps)</text>
 
     <rect class="group" x="430" y="486" width="760" height="148"/>
     <text class="txt group-title" x="478" y="513">3: Shape</text>
@@ -90,7 +91,7 @@
     <path class="line" d="M730 242 V356"/>
     <text class="label" x="752" y="290" text-anchor="start">Events/Scan Results</text>
 
-    <path class="line" d="M730 418 V532"/>
+    <path class="line" d="M730 438 V532"/>
 
     <path class="line" d="M680 70 V40 H200 V372 H360"/>
     <text class="label" x="188" y="290" text-anchor="end">Live Presses:</text>
@@ -113,7 +114,7 @@
     <path class="line" d="M976 764 V792"/>
     <path class="line" d="M1120 811 H1328"/>
 
-    <path class="line thin page-control" d="M405 720 V470 H680 V418"/>
+    <path class="line thin page-control" d="M405 720 V470 H680 V438"/>
     <path class="line thin page-control" d="M705 720 V650 H880 V604 H930"/>
     <path class="line thin page-control" d="M825 792 V733 H910"/>
     <path class="line thin page-control" d="M705 782 V856 H1025 V830"/>
