@@ -416,27 +416,15 @@ fn every_kept_patch_holds_every_key_of_a_fresh_patch() {
         "the patch leaves out runtimeConfig.layers[2].link.scanMode"
     );
     let factory = crate::native_runner::factory_patch_document().unwrap();
-    for (path, key, expected) in [
-        (
-            "playFx",
-            "assignments",
-            "runtimeConfig.playFx.assignments[0].config",
-        ),
-        (
-            "faders",
-            "tiles",
-            "runtimeConfig.faders.tiles[0].shiftAction",
-        ),
-    ] {
-        let mut partial = factory.clone();
-        let item = &mut partial["runtimeConfig"][path][key][0];
-        let left_out = expected.rsplit('.').next().unwrap();
-        item.as_object_mut().unwrap().remove(left_out);
-        assert!(
-            crate::compose_system_patch_documents(&system, &partial).is_err(),
-            "{expected} left out"
-        );
-    }
+    let mut stamp_without_slot = factory;
+    stamp_without_slot["runtimeConfig"]["instruments"][1]["sample"]["assignments"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("sampleSlot");
+    assert_eq!(
+        crate::compose_system_patch_documents(&system, &stamp_without_slot).unwrap_err(),
+        "the patch leaves out runtimeConfig.instruments[1].sample.assignments[0].sampleSlot"
+    );
     let mut device = factory_device();
     device.send_store_result(RuntimeStoreResult::LoadPresetResult {
         name: "P".into(),

@@ -164,6 +164,14 @@ impl DeviceDriver {
         host.inner
     }
 
+    /// Focuses the menu row `key` and presses Main on it.
+    pub(super) fn press_key(&mut self, key: &str) {
+        if let Err(error) = self.runner.test_focus_menu_item(key) {
+            self.fail(&error);
+        }
+        self.press_main();
+    }
+
     pub(super) fn runner(&self) -> &NativeRunner {
         &self.runner
     }

@@ -46,7 +46,8 @@ pub(super) fn require_complete_patch(patch: &Value) -> Result<(), String> {
     }
 }
 
-/// Gives each array `template` keeps empty the first item `factory` holds there.
+/// Gives each array `template` keeps empty an item holding the keys every item `factory` holds
+/// there has, so a key an item may leave out is never required.
 fn fill_empty_arrays(template: &mut Value, factory: &Value) {
     match (template, factory) {
         (Value::Object(template), Value::Object(factory)) => {
@@ -57,12 +58,27 @@ fn fill_empty_arrays(template: &mut Value, factory: &Value) {
             }
         }
         (Value::Array(template), Value::Array(factory)) => match template.first_mut() {
-            None => template.extend(factory.first().cloned()),
+            None => template.extend(factory.first().cloned().map(|mut common| {
+                factory
+                    .iter()
+                    .for_each(|item| keep_common_keys(&mut common, item));
+                common
+            })),
             Some(item) => factory
                 .iter()
                 .for_each(|factory| fill_empty_arrays(item, factory)),
         },
         _ => {}
+    }
+}
+
+/// Keeps in `common` only the keys `item` holds too, at every depth of objects.
+fn keep_common_keys(common: &mut Value, item: &Value) {
+    if let (Value::Object(common), Value::Object(item)) = (common, item) {
+        common.retain(|key, _| item.contains_key(key));
+        for (key, value) in common.iter_mut() {
+            keep_common_keys(value, &item[key.as_str()]);
+        }
     }
 }
 

@@ -9,6 +9,10 @@ const LFO_VOLUME_TARGET: &str = "linkLfos.0.target.instruments.0.mixer.volume";
 fn lfo_target_pickers_gain_and_lose_the_instruments_group_like_a_fresh_build() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     confirm_key(&mut runner, "system.clearAll");
+    assert_eq!(
+        runner.menu.value_for_key("system.draftName").as_deref(),
+        Some(runner.patch_store.preset_draft_name.as_str())
+    );
     assert!(runner
         .instruments
         .iter()

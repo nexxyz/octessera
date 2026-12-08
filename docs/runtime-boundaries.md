@@ -544,7 +544,8 @@ Raspberry's selected initramfs writes one clean logo+wordmark frame and does not
   tiles, sample and drum assignments) take their item from the shipped factory config. Exempt are
   a layer's `build.behaviorConfig`, `build.behaviorConfigHistory` and `build.savedState`, an FX
   slot's or Play FX's `params`, the Step Rate of a layer whose behavior is `none`, and the inside
-  of action and binding objects, whose shape depends on their kind and which the config schema
+  of action and binding objects, matched by key name (`action`, `shiftAction`, `pressAction`,
+  `target`, `shiftTarget`), whose shape depends on their kind and which the config schema
   validates. A full-config apply checks its patch half the same way.
 - A patch load stops playback as Stop does, with one MIDI panic, which is what ends the external
   notes; it ends every held gesture, Play FX, mute and Transpose, drops a deferred menu edit,
