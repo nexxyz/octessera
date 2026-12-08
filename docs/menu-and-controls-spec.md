@@ -500,10 +500,10 @@ change; only the distance per detent does.
   Both are compiled-in glyph tables; characters outside printable ASCII draw as `?` (`★` as `*`).
   The full runtime-error frame and the splash toast keep the older fixed 5×7 font.
 - Header (`y=0..8`): the breadcrumb at `x=0` with capitals on `y=0..4`, in the current area's
-  colour (`display.titleColor`: Build green, Link magenta, Shape blue, Play yellow, System and the
-  root menu gray), ending at or before `x=103`; a full-width 1 px rule at `y=8` in the same colour
+  color (`display.titleColor`: Build green, Link magenta, Shape blue, Play yellow, System and the
+  root menu gray), ending at or before `x=103`; a full-width 1 px rule at `y=8` in the same color
   at 62.5 % intensity, because it is always lit (burn-in care).
-  Help, confirmation, setup and other screens drawn over a menu keep that menu's colour; splash,
+  Help, confirmation, setup and other screens drawn over a menu keep that menu's color; splash,
   full runtime-error frames and the off state have none. Breadcrumbs keep the page name and drop
   ancestors from the left behind `../`, measured in Tom Thumb pixels; when even `../page` does not
   fit, the page name shows alone and clips with `..`.
@@ -554,7 +554,7 @@ change; only the distance per detent does.
   - The audio engine copies one selected mono signal into a 4096-sample lock-free ring once per
     block at the full output rate (the master as the mean of left and right; 93 ms at 44.1 kHz),
     and only while a live view is on screen; otherwise it costs a few relaxed atomic loads per block. The analysis
-    worker reads the ring; nothing is drawn or analysed on the audio thread. A source
+    worker reads the ring; nothing is drawn or analyzed on the audio thread. A source
     that stopped writing (an idle routing-tree worker) reads as silence.
   - The boards write only the rows that changed since the last frame, as one SSD1351 column
     window (the panel is turned clockwise); a band-only step sends 27 of 128 rows.
@@ -581,14 +581,14 @@ change; only the distance per detent does.
     32 tapped samples a column; the toast's milliseconds follow the tap's rate.
   - `spectrum`: `Bands: 62` (default), `31`, `16`, `8`, on the same 40 Hz to Nyquist log range;
     each band is the loudest FFT bin in it. Bars are `128 / bands` px apart with a 1 px gap
-    (1, 3, 7 or 15 px wide) and centred on the screen: 62 and 31 bars span `x=2..124`, 16 and 8
+    (1, 3, 7 or 15 px wide) and centered on the screen: 62 and 31 bars span `x=2..124`, 16 and 8
     span `x=0..126`.
   - `waterfall`: `History: 4 s` (two columns a 66 ms step, the older from the samples half a
     step back), `8 s` (default, one column a step), `16 s` (one column every 132 ms) or `32 s`
     (every 264 ms). The longer histories step and redraw less often.
 - Performance view: see [Performance view](#performance-view).
 - Footer (`y=113..127`): Aux hints on the left up to `x=107`, then the recording disc, transport
-  icon and event dot, all centred on `y=121`. The toast covers the hint area.
+  icon and event dot, all centered on `y=121`. The toast covers the hint area.
 - Every snapshot `display` object carries the required `bodyLayout`:
   - `rows` keeps the menu/help/sample/restore/confirmation/System Info/concise-MIDI row
     semantics, including the 28-character/8-row normalization, bars, selected-line scrolling, and
@@ -636,13 +636,13 @@ change; only the distance per detent does.
   shows it too, except `aux`: then the band keeps the stored `Home Visual`. Changing
   `System > Display > Home Visual` sets the stored and the session value.
 - `aux` (performance view only, not the Shape signal view): the body (`y=12..116`) mirrors the
-  Aux encoders as on the panel, Aux 1 top centre, Aux 2 lower left, Aux 3 lower right. The footer
+  Aux encoders as on the panel, Aux 1 top center, Aux 2 lower left, Aux 3 lower right. The footer
   hints are hidden; the transport icon, event dot and recording disc stay. `Auto Hints` and
   `Manual Hints` do not apply. Each card shows:
-  - the turn target's name in the main font, centred (a click-only side shows its click with
+  - the turn target's name in the main font, centered (a click-only side shows its click with
     `!`; a side with nothing shows a dim `-`);
   - for a manual binding only, its compact `owner/page` path in Tom Thumb at 70 % of the
-    target's section colour, cut from the right with `..` to the card (120 px top, 61 px below).
+    target's section color, cut from the right with `..` to the card (120 px top, 61 px below).
     The owner is `I<n>`, `B<n>`, `Master`, `L<n>`, `LFO<n>`, `CC<n>`, `Play`, `SYS` (or the
     section for rows straight under it); the page is the group that holds the row by its short
     label, none when the owner holds it directly. A slot page is named by what it holds
@@ -650,16 +650,16 @@ change; only the distance per detent does.
     (`B3/Delay 1`); Build targets take the layer's behavior (`L1/life`); a Link axis keeps its
     axis (`L1/X Filter Cutoff`). A row of cards drops its arcs 6 px while any of them shows a
     path;
-  - a 2 px semicircle arc (radius 17.5..19.5 around a pixel corner, flat ends on the centre
+  - a 2 px semicircle arc (radius 17.5..19.5 around a pixel corner, flat ends on the center
     line). Fill style lights it from the left up to the value over a track at 28 % of the
-    colour; marker style lights a 20° segment at the position. The fraction is the row's bar
+    color; marker style lights a 20° segment at the position. The fraction is the row's bar
     fraction for numbers, the option index for enums. A target that is not active, and a side
     with nothing to turn, show the arc as dim gray dots;
   - the value in white inside the arc, as its menu row shows it (`1/16`, `151`, `R3`);
   - the click action with `!` under the arc when the side also turns.
   While Shift is held the cards show the Shift layer of the bank instead, in the same layout.
   An Aux turn shows no toast here: its card lights its arc white and boxes its value in the card
-  colour for 1.2 s, the Aux toast hold, through one state deadline. The visual has no live
+  color for 1.2 s, the Aux toast hold, through one state deadline. The visual has no live
   steps: it is redrawn only when a capture changes it.
 - Bank (only while `aux` shows): it starts on `Manual` in each session; Main turn right picks
   `Manual`, left picks `Auto`, and toasts
@@ -721,7 +721,7 @@ behavior primary red), so a mute never reads as a section color.
   `Action`, `S+Action` and `Target`, `Note Mapping > Scale` and a sampler's loaded-sample row
   (`S1: <file>`, which opens the browser in the file's folder). The menu model marks these rows
   where it builds them; the value follows the label after a colon and a space at 70 % of the row
-  colour (black on the bar), clips with `..` by `x=116`, 3 columns before the right-aligned `>`,
+  color (black on the bar), clips with `..` by `x=116`, 3 columns before the right-aligned `>`,
   and on the selected row scrolls like a long label. A picker's breadcrumb shows only its label
   (`/B/L1: life/Beh.`).
 - A picked target shows its menu label (`Turn: High Prob`, `Current: High Prob`) even when its
@@ -737,11 +737,11 @@ behavior primary red), so a mute never reads as a section color.
   The Aux Map popup's capped `Trn` lines carry the same turn prefix (`1-Trn I1 Cutoff: 151`).
 - Snapshots include rendered-row scroll metadata (`scrollOffset`, `totalRows`, `visibleRows`).
   When more than 8 rows exist, a 2 px scrollbar sits at `x=126..127`, `y=10..111`: a track at 1/6
-  of the area colour and a thumb in the area colour, `max(6, 8*102/totalRows)` px tall. It is
+  of the area color and a thumb in the area color, `max(6, 8*102/totalRows)` px tall. It is
   omitted for splash/confirm overlays unless menu metadata is present; the help popup sends its
   own.
 - Left gutter: every row an Aux encoder runs shows its Aux cap at `x=0..6`, selected or not and never
-  inverted: a disc at 28 % of the row colour with 1-3 pips in the row colour; a plain cap covers
+  inverted: a disc at 28 % of the row color with 1-3 pips in the row color; a plain cap covers
   `s+1..s+7`, a Shift cap `s..s+6` with a 5 px bar at 55 % on `s+8`. On a page where any row
   shows a cap, the selection bar starts at `x=9` and labels at `x=12`. A page whose rows show no
   cap drops the gutter and lines up with the picker lists: the bar starts at `x=0` and labels at
@@ -752,20 +752,20 @@ behavior primary red), so a mute never reads as a section color.
   the behavior categories and lists, parameter-target trees, note set folders, the sample browser,
   the instrument `Preset` and `Kit` lists and the Presets `Load` list. They have no gutter: the bar
   starts at `x=0` and names at `x=6`. The active entry, and every folder or category that holds
-  it, shows a 3x5 pointer at `x=1..3`, `y=s+2..s+6`, in the row colour (black on the bar), and a
+  it, shows a 3x5 pointer at `x=1..3`, `y=s+2..s+6`, in the row color (black on the bar), and a
   picker opens with the cursor on it. A parameter picker points at its bound target's path, or at `(none)`
   when unbound; its `Current:` shortcut row carries no pointer. Preset and kit lists have no
   current entry, so no pointer. While the highlighted file's
   preview is sounding, its row carries `preview` and shows a 3x5 play triangle at `x=121..123`,
-  `y=s+2..s+6`, in the row's value colour; its label stops 4 px before it. The host reports the
+  `y=s+2..s+6`, in the row's value color; its label stops 4 px before it. The host reports the
   preview's start and length once the decoded file reaches the engine (`sample_preview_started`
   with `durationMs`); the mark ends with that length: the preview plays on through Pause,
   and only Stop, Panic, a patch load, a USB SD2 transfer start the Pi takes, a lost audio
   stream or another preview ends it early. Its end is a scene-only display
   step, not a snapshot deadline.
 - Right column: values, `>`, `!` and mini bars end at `x=123` whether or not the page scrolls. `>`
-  covers `x=120..122` and `!` sits on `x=121`, the centre of the last digit cell. Unselected values
-  draw at 70 % of the row colour, values on the selection bar in black. The selection bar ends at
+  covers `x=120..122` and `!` sits on `x=121`, the center of the last digit cell. Unselected values
+  draw at 70 % of the row color, values on the selection bar in black. The selection bar ends at
   `x=124` when the page scrolls (gap at `x=125`) and at `x=127` when it fits.
 - Clipping: values, mini bars and markers keep their place. A label ends at least 3 blank columns
   before the value's ink and otherwise clips with `..`; on the selected row it scrolls through its
@@ -780,8 +780,8 @@ behavior primary red), so a mute never reads as a section color.
   overlay line or breadcrumb that clips, a selected name that does not scroll, a row without its
   own help, and a value that shows a raw `snake_case` id or a bare number for a text option.
 - Editing (E2): the label part of the bar stays filled; the value sits in a black box from 2 px
-  left of the value to the bar's right end, full bar height, drawn in the row colour. A text row
-  being edited shows its cursor character inverted (a row-colour block with a black glyph), with
+  left of the value to the bar's right end, full bar height, drawn in the row color. A text row
+  being edited shows its cursor character inverted (a row-color block with a black glyph), with
   room for a trailing cursor cell; when the text does not fit, it shows the part that keeps the
   cursor in view.
 - Values show their unit right after the number (`80ms`, `35%`, `120bpm`, `-140dB`, `1.6kHz`,
@@ -791,15 +791,15 @@ behavior primary red), so a mute never reads as a section color.
   (`outside in`), Trigger Prob. Mode `0%`/`custom`/`100%`, FX types (`Filter LFO`), Play FX types
   (`filter sweep`, `HP riser`) and targets (`B1`), HDMI modes (`Live Grid`) and instrument types
   (`Synth`, `Plucked`). Ratios read `4:1`.
-- An auto-labelled layer is named by its behavior's display name (`L5: fractal explorer`); the
+- An auto-labeled layer is named by its behavior's display name (`L5: fractal explorer`); the
   patch still saves the behavior id as its name. Instrument rows, breadcrumbs and pickers use the
   type name (`I3: Plucked B1`, `/S/I3: Plucked`).
 - Play's page-select rows (`Mix`, `Pan`, `Route`, `Tempo`, `LFO`, `Transpose`, `Rate`,
   `Trigger Gate`) show `!`: a press selects the page. A bus-routed instrument's mixer shows a dim
   `Pan: from bus` row, because its bus pans it.
 - Mini bars are 30×5 at `x=94..123`, `y=s+2..s+6`: a 1 px outline around a 28×3 inside. `fill`
-  fills to the fraction; `marker` draws a centre dot and a 2×3 position block. They draw at 70 %
-  of the row colour on black when unselected, black on the selection bar, and in the row colour
+  fills to the fraction; `marker` draws a center dot and a 2×3 position block. They draw at 70 %
+  of the row color on black when unselected, black on the selection bar, and in the row color
   inside the editing box.
 - `Num Style` has two modes. `bar` (the default) gives every bar-type number row a mini bar,
   selected or not, in place of the number; `numbers` shows numbers only and no bars.
@@ -933,7 +933,7 @@ behavior primary red), so a mute never reads as a section color.
   from 85. Green starts at 25/25/25/30/30/30 % and yellow at 45/50/50/55/60/60 % for `W` =
   70/75/80/85/90/95.
 - There is no separate steady high-CPU icon and no steady-high state; the meter covers it.
-- A missed-quantum flash shows a red 5×5 square with a centre dot at `x=106..110` (boards in
+- A missed-quantum flash shows a red 5×5 square with a center dot at `x=106..110` (boards in
   Capacity mode only: Latency and the desktop have no worker quanta to miss); the save flash
   a green 5×5 check mark at `x=113..117`. Both sit on the breadcrumb line (`y=0..4`) and may
   coexist. While a retried save (the patch autosave, the backup and recovery copies, or the
@@ -1010,7 +1010,7 @@ behavior primary red), so a mute never reads as a section color.
 - Nothing else animates: header and footer status icons only have the recording pulse and the event
   dot fade. Modals, splash, off and runtime-error screens never animate.
 - Time-based, never frame-counted: the native runner compares each display capture with the one
-  before; a recognised change starts an animation at that capture's instant, and every later capture
+  before; a recognized change starts an animation at that capture's instant, and every later capture
   shows the step for its own instant. A board that delivers fewer frames shows fewer steps but ends
   on time, and the end state is always the exact static frame.
 - New input mid-animation jumps the running animation to its end state, and the new change animates
@@ -1127,7 +1127,7 @@ overlay.
 
 Ghost Tiles (`System > Display`, off by default): when on, every tile that is lit on another
 non-`none` layer but not on the active layer gets a very dim green lift (`+16,+35,+10`) on top of
-the active layer's background colour. Ghosts sit below everything else: the active layer's own
+the active layer's background color. Ghosts sit below everything else: the active layer's own
 tiles, the scan progress ray and every overlay above draw over them.
 
 Hardware Test (`System > Maintenance`, confirmed) stops the transport and takes over the OLED, grid
@@ -1276,7 +1276,7 @@ is one of the keys under test.
 - The presentation carries, per Aux 1-3 and for the plain and the Shift layer, the turn and the
   click hint of the control that encoder runs on the focused page, merged under Aux Priority
   exactly as a turn or click resolves. Each hint has its full label (the binding or
-  layout label), the colour of the menu section that owns the target (Play
+  layout label), the color of the menu section that owns the target (Play
   remote pages own none, so a bus mix hint is Shape blue; clicks: behavior actions Build, platform
   effects by their area), and whether it comes from the auto map or a manual binding. The Shift
   layer flag is set while Shift (alone or with Fn) is held.
@@ -1287,10 +1287,10 @@ is one of the keys under test.
   longer exists (its FX slot type, instrument kind or behavior changed) shows no hint on that
   side, and an auto hint it overrides under Manual priority stays hidden too.
 - Slots sit at `x=0`, `37` and `74`: a cap at `x..x+6` on `y=118..124` (Shift cap `117..125`
-  with its bar) in the hint's colour, labels in Tom Thumb from `x+9`. A slot with nothing mapped
-  draws nothing. A single turn or click label is centred on its cap (`y=119..123`); with both,
+  with its bar) in the hint's color, labels in Tom Thumb from `x+9`. A slot with nothing mapped
+  draws nothing. A single turn or click label is centered on its cap (`y=119..123`); with both,
   the click label with a trailing `!` sits on `y=115..119` and the turn label on `y=123..127`.
-- A label may run on through an empty neighbour's slot up to `x=107`; otherwise it stops 2 px
+- A label may run on through an empty neighbor's slot up to `x=107`; otherwise it stops 2 px
   before the next shown cap. A label that does not fit drops lower-case vowels inside words from
   the right, then is cut; a click label keeps its `!`. While Shift (alone or with Fn) is held the
   footer shows the Shift-layer hints under Shift caps.
@@ -1542,7 +1542,7 @@ is one of the keys under test.
   Pi adapters own paths and atomic writes. The two writes are independent, not a two-file
   transaction.
 - Shipped defaults come from `config/defaults/`.
-- A patch load (a Library preset, the default patch, Factory Patch, Empty Patch, or the patches of
+- A patch load (a named preset, the default patch, Factory Patch, Empty Patch, or the patches of
   a Restore or transfer bundle) stops playback as Stop does, with a MIDI panic, ends every held
   Play FX, tile, XY latch, mute and Transpose, drops a menu edit still waiting to apply, the
   assign mode and the sample browser, replaces the whole patch with the loaded one, and
@@ -1582,7 +1582,7 @@ Save/Load, Panic, reboot, recording, and setup are actions, not saved fields.
 ## Brightness
 
 - OLED Bright sets the SSD1351 master contrast current (command `C7h`, 16 steps) instead of
-  scaling pixels, so dimming keeps full colour depth and costs a few command bytes, not a frame
+  scaling pixels, so dimming keeps full color depth and costs a few command bytes, not a frame
   write. Its values `1..16` (default 12) are the panel's 16 levels, one per detent: value `v`
   sends step `v - 1`, so 16 sends `0Fh`, the panel init value.
 - OLED frames, recordings included, stay at full intensity. Raspberry and Orange send the step

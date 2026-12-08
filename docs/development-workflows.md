@@ -168,8 +168,8 @@ a store from each released version from 0.8.15 on (add `system.json` and
 `default.patch.json` for every new release, split from that release's shipped
 defaults with its own `split_default_config`), and `cargo test -p
 playback-runtime --test saved_store_fixtures` loads them all, along with the
-shipped defaults and the e2e scenario patch. Regenerate `v0.8.15` from the
-tagged release's defaults when 0.8.15 is cut.
+shipped defaults and the e2e scenario patch. The `v0.8.15` store is split from
+the tagged release's defaults.
 
 0.9.0 has two upgrade steps that rewrite a patch saved before it on every load,
 ahead of the added keys: `native_runner/link_timing_upgrade.rs` makes the Link
@@ -184,14 +184,16 @@ sliders, LFOs, MIDI CC In, XY, Link slots) at the moved keys, clears a target
 on the retired Pitch Steps `Enabled`, and gives labeled targets on renamed rows
 their new label (only where the saved label is still the old one). Both act only on old shapes, so a second pass changes
 nothing; where a document already holds the new key, its value wins. The
-`v0.8.15` fixture also keeps four Library presets the boards saved under 0.8.15
+`v0.8.15` fixture also keeps four named presets the boards saved under 0.8.15
 (`patches/MT_Pitch.json`, `MT_Pattern.json`, `MT_Pan.json`,
 `MT_Insert_Drum.json`), which the fixture test loads too.
 
 Removing a key a save still needs, renaming, or re-ranging a saved key can still
-stop a board from booting its own store. Until a beta there are no concrete
-migrations for those: instead of teaching the loader old shapes, normalize the
-existing stores (both boards and this host's desktop store) to the new schema.
+stop a board from booting its own store. A shape that a released store carries
+gets an upgrade step like the two above, so the release fixtures keep loading.
+A shape that only unreleased builds ever saved gets no upgrade step: instead of
+teaching the loader that shape, normalize the existing stores (both boards and
+this host's desktop store) to the new schema.
 Copy the board stores to `target/board-stores/` (they hold your music, so keep
 them out of the tree):
 

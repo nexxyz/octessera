@@ -31,12 +31,12 @@ The pre-push hook runs it too. The recipe lives in
 
 ### 2. Build and paint
 
-1. `Build > L1 > Behavior > Cellular > life`; `Step Rate 1/16`; turn
+1. `Build > L1 > Beh. > Cellular > life`; `Step Rate 1/16`; turn
    `Count` and `Interval` all the way down (`Off` and `1`).
 2. Paint the L1 double-line cross: rows 3 and 4, then columns 3 and 4.
-3. `L2 > Behavior > Human > sequencer`; `Step Rate 1/8`.
+3. `L2 > Beh. > Human > sequencer`; `Step Rate 1/8`.
 4. Paint L2: `0,0 2,0 4,0 6,0`, then `2,1 4,1`, then `1,2 3,2 5,2 7,2`.
-5. `L3 > Behavior > Human > looper`; `Step Rate 1/8`.
+5. `L3 > Beh. > Human > looper`; `Step Rate 1/8`.
 
 ### 3. Link
 
@@ -75,7 +75,7 @@ The pre-push hook runs it too. The recipe lives in
 2. `Play > XY > X Axis`: pick I1 `Synth > Filter > Cutoff`. `Y Axis`: pick
    I1 `Synth > Filter > Res`.
 3. `Play > FX`: step the FX type and `Assign` a tile each time: stutter on `0,0`,
-   freeze on `1,0`, pitch_shift on `2,0`. Turn `Semitones` up by 7 and map a
+   freeze on `1,0`, pitch_shift on `2,0`. Turn `Semitones` up by 7 and assign a
    second pitch-shift tile on `3,0`.
 
 ### 6. Save, reload, compare

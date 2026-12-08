@@ -459,7 +459,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 
 ## Aux Mappings
 
-- Each `Aux N` group holds four pickers, labelled with the current binding's menu name (for
+- Each `Aux N` group holds four pickers, labeled with the current binding's menu name (for
   example `Turn: High Prob`, `Click: Assign FX`): `Turn`, `Click`, `S+Turn`, and `S+Click` (the
   last two write the shifted bank). Toasts keep the compact `Trn-1` and `Clk-1` forms; the
   mappings popup shows the encoder's cap icon once beside its `Trn` and `Clk` lines, each with

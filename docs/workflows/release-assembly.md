@@ -35,7 +35,7 @@ The current contract contains exactly thirteen custom root files:
 - `octessera-<version>-orange-pi-zero-2w.img.xz`
 - `octessera-<version>-orange-pi-zero-2w-device-aarch64.zip`
 - `SHA256SUMS-orange-pi-zero-2w-device.txt`
-- `octessera-<version>-notices.zip`, the third-party licence notices
+- `octessera-<version>-notices.zip`, the third-party license notices
 - `SHA256SUMS.txt`, lowercase and sorted
 
 Each board's device ZIP is that board's runtime bundle (`octessera-pi`,

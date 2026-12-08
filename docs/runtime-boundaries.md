@@ -532,7 +532,7 @@ Raspberry's selected initramfs writes one clean logo+wordmark frame and does not
 - Identified asynchronous results retain their request ID/revision through the runner round trip; `PlaybackRuntime` observes each result once and clears only the matching fault.
 - Emission and persistence faults clear only after the corresponding native emission or identified save/recovery acknowledgement succeeds. Native save confirmation/toast feedback is emitted after that acknowledgement, not when a save request is queued.
 - Save and load rules (two documents, System vs patch ownership, autosave, confirmed loads) live in [`menu-and-controls-spec.md`](menu-and-controls-spec.md#save-and-load).
-- Every patch load (Library preset, default patch, Factory Patch, Empty Patch, the patches of a
+- Every patch load (named preset, default patch, Factory Patch, Empty Patch, the patches of a
   Restore or transfer bundle) goes through one function, `prepare_patch_payload` in
   `native_runner/local_patch_document.rs`: the System document of the runner's own config plus
   the loaded patch document whole, composed by `compose_system_patch_documents` after

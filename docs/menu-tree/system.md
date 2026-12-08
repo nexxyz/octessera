@@ -177,8 +177,8 @@ nothing changes until Confirm.
 | Presets > Delete | `Confirm Delete` | `Delete preset <name>?` |
 | Save As > Save | `Confirm Save` | `Save preset <name>?`, or `Overwrite preset <name>?` when a preset already has that name; after a save, Save As drafts a fresh name |
 | Presets > Save | `Confirm Save` | `Overwrite preset <name>?` |
-| Rename > Apply | `Confirm Rename` | `Rename <old> to <new>?` |
-| Save Default / Load Default | `Confirm Default` | `Save current patch?` / `Load saved patch?` plus the same load line as Presets > Load |
+| Rename > Apply | `Confirm Rename` | `Rename <old> to <new>?`, or `Overwrite preset <new> with <old>?` when another preset already has the new name |
+| Save Default / Load Default | `Confirm Default` | `Save current patch?` / `Load saved patch? Unsaved changes are lost.` (with Auto Save on: `Load saved patch? Auto Save is on, so there's nothing older to go back to.`) |
 | Save System / Load System | `Confirm System` | `Save System settings?` / `Load System settings?` |
 | SD Card 2 Start Transfer | `Confirm SD2 Transfer` | `Playback stops while your computer has SD2. Turn USB Audio and USB MIDI off first.` |
 | SD Card 2 Stop Transfer | `Confirm SD2 Transfer` | `Eject OLED SD2 on the host first, then stop transfer.` |
@@ -438,7 +438,7 @@ changed edit saves System like any other System preference, shows `Applying...`,
   PSK and PSK-SHA256, so its hostapd offers both too (Linux and Android clients drop a handshake
   whose key list differs from the beacon) and requires management frame protection
   (`ieee80211w=2`), which Windows insists on once PSK-SHA256 is offered.
-- The portal's network list shows each scanned SSID once, strongest first, labelled `Strong`
+- The portal's network list shows each scanned SSID once, strongest first, labeled `Strong`
   (strength 67 and up), `Fair` (34 to 66) or `Weak`, from NetworkManager's 0-100 strength.
   Before starting the hotspot, the coordinator runs one bounded NetworkManager rescan (10 s at
   most) and then waits 5 s, because the Orange's radio firmware asserts when the access point

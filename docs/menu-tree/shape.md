@@ -128,8 +128,8 @@ Shape
 - Type `none` keeps Type, Auto Label, and Name and hides everything else without deleting stored
   config.
 - Slot group labels name the loaded effect: `None`, `Delay`, `Duck`, `Reverb`, `Tremolo`,
-  `Saturate`, `Distort`, `Crusher`, `Vibrato`, `Chorus`, `Flanger`, `Filt LFO`, `Wah`,
-  `Auto Pan`, `Glitch`, `Comp`, `EQ`, `Vinyl`.
+  `Saturator`, `Distortion`, `Bitcrusher`, `Vibrato`, `Chorus`, `Flanger`, `Filter LFO`, `Wah`,
+  `Auto Pan`, `Glitch`, `Compressor`, `EQ`, `Vinyl`.
 - Bus naming: with Auto Label on, the name is built from the slot display names (`Delay+Reverb`,
   or `None` when every slot is empty); manual names are kept exactly. Legacy raw auto names are
   normalized only when Auto Label is on and the stored name is missing or equals the old raw
@@ -396,7 +396,7 @@ Instrument rows offered as modulation, XY, and Aux targets:
   names are clipped to the row width and never overlap other display areas.
 - Space previews the highlighted WAV through the selected instrument slot (folders and `..` do
   nothing). The last press always wins: it replaces any preview still being prepared, also
-  when the preparation queue is busy. While that preview sounds, its row shows a play triangle in the marker column. The favourite action toggles the current folder in `runtimeConfig.sampleFavouriteDirs`.
+  when the preparation queue is busy. While that preview sounds, its row shows a play triangle in the marker column. The favorite action toggles the current folder in `runtimeConfig.sampleFavouriteDirs`.
   Platform built-in favorites are added dynamically and cannot be removed from that config.
 - Pi built-in favorites are `Samples` (`/home/pi/samples`) and `SD card`
   (`/home/pi/samples/sd-card/octessera/samples`, with `/home/pi/samples/sd-card` expected to be the

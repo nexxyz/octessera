@@ -15,7 +15,7 @@ the code. For playing or building the instrument, start with the
 - `userdocs/`: end-user build, controls, and operation guides.
 - `docs/`: technical specifications, workflows, and contributor references.
 - `tools/`: build, image, hardware, release, and verification tooling.
-- `samples/`: the bundled WAV sample library and its upstream licence.
+- `samples/`: the bundled WAV sample library and its upstream license.
 - `licenses/` + `third_party/`: generated dependency inventories and vendored/source provenance.
 - `assets/`: shared branding and device visual assets.
 - `userpatches/`: Armbian image overlays and device files; it stays at the root because Armbian consumes this conventional path.
