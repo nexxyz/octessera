@@ -115,6 +115,8 @@ pub(crate) fn run_runtime_loop(
     inputs: &LoopInputs<'_>,
     board: &mut impl BoardLoop,
 ) -> Result<(), String> {
+    inputs.midi_rx.also_wake(inputs.input_rx);
+    inputs.encoder_rx.also_wake(inputs.input_rx);
     let profile_enabled = state.ui_profiler.enabled();
     let mut last_loop_start = profile_enabled.then(Instant::now);
     loop {
@@ -199,8 +201,8 @@ pub(crate) fn run_runtime_loop(
     }
 }
 
-/// Sleeps until the next scheduled tick, but wakes as soon as a grid, NeoKey,
-/// or keyboard input arrives so live presses don't wait for the tick.
+/// Sleeps until the next scheduled tick, but wakes as soon as a grid, NeoKey, keyboard, MIDI or
+/// encoder input arrives so live input doesn't wait for the tick.
 fn wait_for_input(
     input_rx: &crate::runtime_handoff::Receiver<HostMessage>,
     sleep: Duration,

@@ -14,9 +14,10 @@ are in [`board-profiles.md`](board-profiles.md).
 - `apps/pi-zero/src/hardware_runtime_scheduler.rs` owns Raspberry and Orange timing policy. See [Runtime scheduler](#runtime-scheduler).
 - Both boards run one runtime loop (`apps/pi-zero/src/runtime_loop.rs`) on an
   `octessera-runtime` thread with one `PiHostAdapter`. Between scheduled ticks
-  the loop blocks on the grid/NeoKey/keyboard input channel, so live presses
-  dispatch on arrival instead of at the next tick. Encoders still use the tick;
-  under an external clock the loop checks incoming MIDI at least every 1 ms.
+  the loop blocks on the grid/NeoKey/keyboard input channel, and a MIDI message
+  or encoder event also ends that wait, so live input dispatches on arrival
+  instead of at the next tick. Under an external clock the loop still checks
+  incoming MIDI at least every 1 ms, for a backlog past one drain's budget.
 - At startup both board binaries `mlockall` with `MCL_ONFAULT` and lock their
   own and their libraries' read-only mappings up front, so memory pressure or
   first use cannot page audio-path code in from the SD card. The services grant

@@ -5,7 +5,7 @@
 
 use std::collections::VecDeque;
 use std::sync::mpsc::{RecvError, RecvTimeoutError, SendError, TryRecvError, TrySendError};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, TryLockError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError, TryLockError};
 use std::time::{Duration, Instant};
 
 struct State<T> {
@@ -13,6 +13,7 @@ struct State<T> {
     senders: usize,
     waiting_senders: usize,
     receiver: bool,
+    woken: bool,
 }
 
 struct Shared<T> {
@@ -20,6 +21,18 @@ struct Shared<T> {
     capacity: usize,
     arrived: Condvar,
     space: Condvar,
+    also_wakes: OnceLock<Arc<dyn Wake + Send + Sync>>,
+}
+
+trait Wake {
+    fn wake(&self);
+}
+
+impl<T> Wake for Shared<T> {
+    fn wake(&self) {
+        self.lock().woken = true;
+        self.arrived.notify_one();
+    }
 }
 
 impl<T> Shared<T> {
@@ -33,6 +46,13 @@ impl<T> Shared<T> {
             self.space.notify_one();
         }
         item
+    }
+
+    fn notify_arrival(&self) {
+        self.arrived.notify_one();
+        if let Some(waiter) = self.also_wakes.get() {
+            waiter.wake();
+        }
     }
 }
 
@@ -63,10 +83,12 @@ fn with_capacity<T>(capacity: usize) -> (Sender<T>, Receiver<T>) {
             senders: 1,
             waiting_senders: 0,
             receiver: true,
+            woken: false,
         }),
         capacity,
         arrived: Condvar::new(),
         space: Condvar::new(),
+        also_wakes: OnceLock::new(),
     });
     (
         Sender {
@@ -94,7 +116,7 @@ impl<T> Sender<T> {
         }
         state.items.push_back(value);
         drop(state);
-        self.shared.arrived.notify_one();
+        self.shared.notify_arrival();
         Ok(())
     }
 
@@ -108,7 +130,7 @@ impl<T> Sender<T> {
         }
         state.items.push_back(value);
         drop(state);
-        self.shared.arrived.notify_one();
+        self.shared.notify_arrival();
         Ok(())
     }
 
@@ -139,6 +161,12 @@ impl<T> Drop for Sender<T> {
 }
 
 impl<T> Receiver<T> {
+    /// Makes every item sent here also end a `recv_timeout` waiting on `waiter`, which then
+    /// reports `Timeout` without an item.
+    pub(crate) fn also_wake<U: Send + 'static>(&self, waiter: &Receiver<U>) {
+        let _ = self.shared.also_wakes.set(waiter.shared.clone());
+    }
+
     /// Reports `Empty` while a sender holds the queue, so the caller never waits for it.
     pub(crate) fn try_recv(&self) -> Result<T, TryRecvError> {
         let mut state = match self.shared.state.try_lock() {
@@ -191,6 +219,9 @@ impl<T> Receiver<T> {
             }
             if state.senders == 0 {
                 return Err(RecvTimeoutError::Disconnected);
+            }
+            if std::mem::take(&mut state.woken) {
+                return Err(RecvTimeoutError::Timeout);
             }
             let remaining = deadline.saturating_duration_since(Instant::now());
             if remaining.is_zero() {

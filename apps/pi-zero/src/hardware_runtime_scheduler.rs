@@ -7,9 +7,10 @@ pub(crate) const PLAYBACK_TICK: Duration = Duration::from_millis(8);
 pub(crate) const SNAPSHOT_TICK: Duration = Duration::from_millis(33);
 pub(crate) const MAINTENANCE_TICK: Duration = Duration::from_millis(50);
 pub(crate) const SLEEP_MAX: Duration = Duration::from_millis(8);
-/// The loop blocks only on the input channel, so under an external clock it checks the MIDI
-/// channel at least this often; clock-driven output is stamped from each byte's arrival, and this
-/// bound keeps pickup well inside the sequenced output delay.
+/// A MIDI arrival wakes the loop, but one drain takes at most its realtime budget, so under an
+/// external clock the loop checks the MIDI channel at least this often; clock-driven output is
+/// stamped from each byte's arrival, and this bound keeps a backlog's pickup well inside the
+/// sequenced output delay.
 const EXTERNAL_CLOCK_SLEEP_MAX: Duration = Duration::from_millis(1);
 const SNAPSHOT_RETRY_DELAY: Duration = Duration::from_millis(4);
 

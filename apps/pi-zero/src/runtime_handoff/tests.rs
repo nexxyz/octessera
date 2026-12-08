@@ -121,3 +121,28 @@ fn dropping_the_receiver_disconnects_senders_and_frees_a_waiting_send() {
     assert_eq!(tx.try_send(3), Err(TrySendError::Disconnected(3)));
     assert_eq!(tx.send(4), Err(SendError(4)));
 }
+
+fn assert_send_ends_a_waiting_recv_timeout<T: Send>(rx: &Receiver<T>, send: impl FnOnce()) {
+    let started = Instant::now();
+    let woken = std::thread::scope(|scope| {
+        let waiter = scope.spawn(|| rx.recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD));
+        send();
+        waiter.join().unwrap()
+    });
+    assert!(matches!(woken, Err(RecvTimeoutError::Timeout)));
+    assert!(started.elapsed() < crate::test_hang_guard::TEST_HANG_GUARD / 2);
+}
+
+#[test]
+fn a_midi_or_encoder_send_ends_a_recv_timeout_waiting_on_the_input_channel() {
+    let (_input_tx, input_rx) = channel::<&str>();
+    let (midi_tx, midi_rx) = channel::<u8>();
+    let (encoder_tx, encoder_rx) = channel::<i8>();
+    midi_rx.also_wake(&input_rx);
+    encoder_rx.also_wake(&input_rx);
+    assert_send_ends_a_waiting_recv_timeout(&input_rx, || midi_tx.send(60).unwrap());
+    assert_send_ends_a_waiting_recv_timeout(&input_rx, || encoder_tx.send(-1).unwrap());
+    assert!(!input_rx.shared.lock().woken);
+    assert_eq!(midi_rx.try_recv(), Ok(60));
+    assert_eq!(encoder_rx.try_recv(), Ok(-1));
+}
