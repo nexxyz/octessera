@@ -22,7 +22,7 @@ pub(crate) fn validate_patch_document(
 ) -> Result<(), String> {
     let system = load_json(&store_dir.join("system.json"))?
         .ok_or_else(|| "System settings are missing".to_string())?;
-    playback_runtime::compose_local_system_patch_documents(&system, patch).map(|_| ())
+    playback_runtime::compose_system_patch_documents(&system, patch).map(|_| ())
 }
 
 pub(crate) fn validate_named_preset_document(

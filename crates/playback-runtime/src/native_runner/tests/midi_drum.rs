@@ -1,8 +1,6 @@
 use super::*;
 use crate::native_runner::led_color::LedColor;
-use crate::native_runner::{
-    compose_local_system_patch_documents, split_local_system_patch_documents,
-};
+use crate::native_runner::{compose_system_patch_documents, split_local_system_patch_documents};
 use crate::tests::support::FakeHost;
 use crate::{HostMessage, PlaybackRuntime, RuntimeConfig};
 
@@ -380,7 +378,7 @@ fn midi_drum_stamps_and_settings_survive_a_patch_save_and_load() {
         block["assignments"][0],
         json!({ "x": 2, "y": 3, "note": SNARE, "velocity": 90 })
     );
-    compose_local_system_patch_documents(&documents.system, &documents.patch).unwrap();
+    compose_system_patch_documents(&documents.system, &documents.patch).unwrap();
 
     let mut reloaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     reloaded
@@ -396,7 +394,7 @@ fn midi_drum_stamps_and_settings_survive_a_patch_save_and_load() {
         .as_object_mut()
         .unwrap()
         .remove("midiDrum");
-    let error = compose_local_system_patch_documents(&documents.system, &old_patch).unwrap_err();
+    let error = compose_system_patch_documents(&documents.system, &old_patch).unwrap_err();
     assert!(error.contains("instruments[3].midiDrum"), "{error}");
 }
 

@@ -3,7 +3,7 @@
 //! file beside it.
 
 use playback_runtime::{
-    compose_local_system_patch_documents, split_system_patch_documents, SystemPatchDocuments,
+    compose_system_patch_documents, split_system_patch_documents, SystemPatchDocuments,
 };
 use serde_json::Value;
 use std::path::Path;
@@ -17,7 +17,7 @@ pub(crate) fn factory_documents() -> Result<SystemPatchDocuments, String> {
 
 pub(crate) fn broken_files(store_dir: &Path, factory: &SystemPatchDocuments) -> Vec<&'static str> {
     let loads =
-        |system: &Value, patch: &Value| compose_local_system_patch_documents(system, patch).is_ok();
+        |system: &Value, patch: &Value| compose_system_patch_documents(system, patch).is_ok();
     let system = read_document(&store_dir.join(SYSTEM_FILE));
     let patch = read_document(&store_dir.join(PATCH_FILE));
     let with_factory_patch = system
@@ -47,7 +47,7 @@ pub(crate) fn loadable_patch_backup(
     store_files::rotated_backups_newest_first(&store_dir.join("backups"))
         .iter()
         .filter_map(|path| read_document(path))
-        .find(|patch| compose_local_system_patch_documents(&system, patch).is_ok())
+        .find(|patch| compose_system_patch_documents(&system, patch).is_ok())
 }
 
 /// Keeps the broken patch as `<name>.broken-<stamp>` and writes `backup` in its place.

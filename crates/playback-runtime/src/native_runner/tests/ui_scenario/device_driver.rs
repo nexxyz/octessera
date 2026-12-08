@@ -12,7 +12,11 @@ pub(super) struct DeviceDriver {
 
 impl DeviceDriver {
     pub(super) fn new() -> Self {
-        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        Self::with_config(NativeRunnerConfig::default())
+    }
+
+    pub(super) fn with_config(config: NativeRunnerConfig) -> Self {
+        let mut runner = NativeRunner::new(config).unwrap();
         runner.test_set_midi_enabled(true);
         let messages = runner
             .send(HostMessage::DeviceInput {

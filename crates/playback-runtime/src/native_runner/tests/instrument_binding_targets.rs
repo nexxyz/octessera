@@ -261,9 +261,8 @@ fn sampler_envelope_and_filter_shape_rows_refuse_every_binding() {
         "key": "instruments.0.sample.ampEnv.attackMs",
         "kind": "number", "min": 0, "max": 5000, "step": 5, "invert": false
     });
-    let stored = split_local_system_patch_documents(&saved).and_then(|documents| {
-        compose_local_system_patch_documents(&documents.system, &documents.patch)
-    });
+    let stored = split_local_system_patch_documents(&saved)
+        .and_then(|documents| compose_system_patch_documents(&documents.system, &documents.patch));
     assert!(stored.unwrap_err().contains("xy.x.key is unsupported"));
 
     runner.instruments[0].kind = InstrumentType::Sampler;

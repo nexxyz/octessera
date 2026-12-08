@@ -140,7 +140,7 @@ fn assert_load_save_is_byte_identical(full: Value) -> (String, String) {
     let saved = saved_bytes(&loaded(full));
     let system: Value = serde_json::from_str(&saved.0).unwrap();
     let patch: Value = serde_json::from_str(&saved.1).unwrap();
-    let composed = compose_local_system_patch_documents(&system, &patch).unwrap();
+    let composed = compose_system_patch_documents(&system, &patch).unwrap();
     assert_eq!(saved_bytes(&loaded(composed)), saved);
     saved
 }

@@ -90,14 +90,14 @@ fn the_pi_rejects_every_malformed_document_the_desktop_rejects() {
     let (cases, rejected) = check_malformed(
         &documents.system,
         |system| compose_system_patch_documents(system, &documents.patch),
-        |system| compose_local_system_patch_documents(system, &documents.patch),
+        |system| compose_system_patch_documents(system, &documents.patch),
         |desktop, pi| desktop == pi,
     );
     assert!(cases >= 100 && rejected >= 100, "system {cases} {rejected}");
     let (cases, rejected) = check_malformed(
         &documents.patch,
         |patch| compose_system_patch_documents(&documents.system, patch),
-        |patch| compose_local_system_patch_documents(&documents.system, patch),
+        |patch| compose_system_patch_documents(&documents.system, patch),
         |desktop, pi| desktop || !pi,
     );
     assert!(cases >= 1000 && rejected >= 600, "patch {cases} {rejected}");

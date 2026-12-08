@@ -7,7 +7,7 @@ fn read_json(path: &Path) -> Value {
 }
 
 fn assert_round_trips(system: &Value, patch: &Value, name: &str) {
-    let full = playback_runtime::compose_local_system_patch_documents(system, patch)
+    let full = playback_runtime::compose_system_patch_documents(system, patch)
         .unwrap_or_else(|error| panic!("{name}: {error}"));
     let split = playback_runtime::split_local_system_patch_documents(&full)
         .unwrap_or_else(|error| panic!("{name}: {error}"));
@@ -35,7 +35,7 @@ fn every_released_store_loads() {
         for path in patches {
             let name = path.display().to_string();
             let patch = read_json(&path);
-            let full = playback_runtime::compose_local_system_patch_documents(&system, &patch)
+            let full = playback_runtime::compose_system_patch_documents(&system, &patch)
                 .unwrap_or_else(|error| panic!("{name}: {error}"));
             let saved = playback_runtime::split_local_system_patch_documents(&full)
                 .unwrap_or_else(|error| panic!("{name}: {error}"));

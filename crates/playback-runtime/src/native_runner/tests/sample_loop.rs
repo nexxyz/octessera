@@ -180,11 +180,9 @@ fn slot_loops_survive_a_local_save_and_reload() {
     let runner = looping_runner();
     let documents =
         crate::native_runner::split_local_system_patch_documents(&runner.config_payload()).unwrap();
-    let full = crate::native_runner::compose_local_system_patch_documents(
-        &documents.system,
-        &documents.patch,
-    )
-    .unwrap();
+    let full =
+        crate::native_runner::compose_system_patch_documents(&documents.system, &documents.patch)
+            .unwrap();
     let mut reloaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     reloaded.apply_config_payload(full).unwrap();
 
@@ -199,9 +197,8 @@ fn slot_loops_survive_a_local_save_and_reload() {
         .as_object_mut()
         .unwrap()
         .remove("loopEndPct");
-    let error =
-        crate::native_runner::compose_local_system_patch_documents(&documents.system, &missing)
-            .unwrap_err();
+    let error = crate::native_runner::compose_system_patch_documents(&documents.system, &missing)
+        .unwrap_err();
     assert!(error.contains("loopEndPct is required"), "{error}");
 }
 

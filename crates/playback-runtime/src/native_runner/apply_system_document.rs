@@ -8,7 +8,7 @@ impl NativeRunner {
     ) -> Result<bool, String> {
         let current = self.config_payload();
         let documents = super::split_local_system_patch_documents(&current)?;
-        let full = super::compose_local_system_patch_documents(system, &documents.patch)?;
+        let full = super::compose_system_patch_documents(system, &documents.patch)?;
         let runtime = full
             .get("runtimeConfig")
             .ok_or_else(|| "System document is missing runtimeConfig".to_string())?;

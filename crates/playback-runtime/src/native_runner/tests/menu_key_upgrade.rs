@@ -2,9 +2,7 @@
 //! its targets on those rows' keys and labels. The patches are Library presets the boards saved
 //! under 0.8.15.
 
-use super::super::{
-    compose_local_system_patch_documents, compose_system_patch_documents, with_added_keys,
-};
+use super::super::{compose_system_patch_documents, with_added_keys};
 use super::*;
 
 const STORE_0815_SYSTEM: &str =
@@ -184,10 +182,7 @@ fn a_0815_patch_loads_its_moved_rows_and_targets_on_every_patch_path() {
                 "stored with System",
                 compose_system_patch_documents(&system, &patch),
             ),
-            (
-                "booted",
-                compose_local_system_patch_documents(&system, &patch),
-            ),
+            ("booted", compose_system_patch_documents(&system, &patch)),
         ] {
             let composed = loaded(|runner| runner.apply_config_payload(full.unwrap()).unwrap());
             assert_loads_with(&composed, &expected, &format!("{name} {path}"));

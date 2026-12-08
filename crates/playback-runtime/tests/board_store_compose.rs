@@ -45,8 +45,7 @@ fn copied_board_stores_compose() {
                 continue;
             }
             checked += 1;
-            if let Err(error) =
-                playback_runtime::compose_local_system_patch_documents(&system, &document)
+            if let Err(error) = playback_runtime::compose_system_patch_documents(&system, &document)
             {
                 failures.push(format!("{}: {error}", path.display()));
             }

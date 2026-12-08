@@ -217,22 +217,77 @@ fn upgraded(file: &Value) -> Value {
     portable_patch_projection(&with_added_keys(&without_retired_keys(file))).unwrap()
 }
 
+fn system_document(device: &DeviceDriver) -> Value {
+    split_local_system_patch_documents(&device.config_payload())
+        .unwrap()
+        .system
+}
+
 fn system_bytes(device: &DeviceDriver) -> Vec<u8> {
-    let documents = split_local_system_patch_documents(&device.config_payload()).unwrap();
-    serde_json::to_vec(&documents.system).unwrap()
+    serde_json::to_vec(&system_document(device)).unwrap()
+}
+
+/// A board with its audio rows, every System setting it shows turned away from its default
+/// through the menu.
+fn board_with_edited_system() -> DeviceDriver {
+    let mut device = DeviceDriver::with_config(crate::NativeRunnerConfig {
+        jack_audio_required: true,
+        audio_optimization_capacity_available: true,
+        ..crate::NativeRunnerConfig::default()
+    });
+    factory_patch(&mut device);
+    let before = system_document(&device);
+    let mut menu = VisibleMenuDriver::new(&mut device);
+    menu.back_to_root();
+    menu.open_group("System");
+    menu.open_group("Display");
+    menu.edit_number_by("OLED Bright", -3);
+    menu.back();
+    menu.open_group("Audio");
+    menu.edit_number_by("Master Vol", -10);
+    menu.edit_bool_to("HDMI Audio", "on");
+    menu.edit_enum_to("Perf. Mode", "Cap");
+    menu.settle_deferred_work();
+    let after = system_document(&device);
+    let runtime = &after["runtimeConfig"];
+    for (key, value) in [
+        ("displayBrightness", &runtime["displayBrightness"]),
+        ("masterVolume", &runtime["masterVolume"]),
+        ("audioOutputs", &runtime["audioOutputs"]),
+        ("sound", &runtime["sound"]),
+    ] {
+        assert_ne!(*value, before["runtimeConfig"][key], "{key} did not change");
+    }
+    device
 }
 
 enum Load {
     Preset,
     Default,
     Factory,
+    Empty,
 }
 
-/// Loads deliberately different patches over each other through every load: each leaves
-/// exactly its file, upgraded, and the System byte for byte as it was.
+fn empty_patch(device: &mut DeviceDriver) {
+    let mut menu = VisibleMenuDriver::new(device);
+    menu.back_to_root();
+    menu.open_group("System");
+    menu.open_group("Maintenance");
+    menu.open_group_exact("Reset");
+    menu.activate_action("Empty Patch");
+    menu.confirm("Confirm Load Empty");
+    menu.settle_deferred_work();
+    assert_eq!(device.snapshot()["display"]["toast"], "Cleared all");
+}
+
+/// Loads deliberately different patches over each other through every load on a board whose
+/// System is edited away from its defaults: each leaves exactly its file, upgraded, and the System
+/// byte for byte as it was; a Restore brings back its patch the same way and adds only its saved
+/// System preferences.
 #[test]
 fn every_load_leaves_exactly_the_loaded_patch_and_the_same_system() {
     let factory = upgraded(&crate::native_runner::factory_patch_document().unwrap());
+    let empty = upgraded(&crate::native_runner::clear_patch_state::empty_patch_document().unwrap());
     let scenario =
         crate::split_system_patch_documents(&serde_json::from_str(SCENARIO_PATCH).unwrap())
             .unwrap()
@@ -241,18 +296,19 @@ fn every_load_leaves_exactly_the_loaded_patch_and_the_same_system() {
         .iter()
         .map(|(name, file)| (*name, serde_json::from_str::<Value>(file).unwrap()))
         .collect::<Vec<_>>();
-    let mut device = factory_device();
-    let system = system_bytes(&device);
-    let mut steps = vec![("factory", factory.clone(), Load::Factory)];
+    let mut device = board_with_edited_system();
+    let mut system = system_bytes(&device);
+    let mut steps = vec![("empty", empty.clone(), Load::Empty)];
     for (index, (name, preset)) in presets.iter().enumerate() {
         steps.push((name, preset.clone(), Load::Preset));
         steps.push(("e2e scenario", scenario.clone(), Load::Default));
+        steps.push(("empty", empty.clone(), Load::Empty));
         let next = &presets[(index + 2) % presets.len()];
         steps.push((next.0, next.1.clone(), Load::Default));
         steps.push(("factory", factory.clone(), Load::Factory));
         steps.push(("e2e scenario", scenario.clone(), Load::Preset));
     }
-    for (name, file, load) in steps {
+    for (step, (name, file, load)) in steps.into_iter().enumerate() {
         match load {
             Load::Preset => {
                 device.send_store_result(RuntimeStoreResult::LoadPresetResult {
@@ -272,8 +328,38 @@ fn every_load_leaves_exactly_the_loaded_patch_and_the_same_system() {
                 );
             }
             Load::Factory => factory_patch(&mut device),
+            Load::Empty => empty_patch(&mut device),
         }
         assert_eq!(device.patch_payload(), upgraded(&file), "{name}");
         assert_eq!(system_bytes(&device), system, "{name}: System");
+
+        if step % 6 == 3 {
+            let previous = device.config_payload();
+            let mut preferences = crate::user_data_bundle::UserPreferenceDelta::empty();
+            preferences
+                .values
+                .insert("displayBrightness".into(), json!(3 + step % 5));
+            let restored = crate::user_data_bundle::apply_user_data_patch_and_preferences(
+                &previous,
+                &file,
+                &preferences,
+            )
+            .unwrap();
+            device.apply_config_payload(restored);
+            assert_eq!(device.patch_payload(), upgraded(&file), "{name}: Restore");
+            let mut expected = system_document(&device);
+            expected["runtimeConfig"]["displayBrightness"] =
+                previous["runtimeConfig"]["displayBrightness"].clone();
+            assert_eq!(
+                expected,
+                serde_json::from_slice::<Value>(&system).unwrap(),
+                "{name}: Restore changes only the restored preference"
+            );
+            assert_eq!(
+                device.config_payload()["runtimeConfig"]["displayBrightness"],
+                3 + step % 5
+            );
+            system = system_bytes(&device);
+        }
     }
 }

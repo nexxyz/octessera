@@ -23,12 +23,12 @@ use modulation::keys::{parse_instrument_binding_key, parse_layer_behavior_config
 #[cfg(test)]
 use modulation::sampler::sampler_assignment_velocity;
 use platform_core::{
-    default_mapping_config, AxisStrategy, BehaviorActionInput, BehaviorConfigItem,
-    BehaviorConfigItemType, DeviceInput, GlobalSoundConfig, GridInteraction, InterpretationProfile,
-    NativeBehavior, NativeBehaviorState, NativeLayerEngine, NativeLayerEngineConfig, NoteBehavior,
-    RangeMode, TickStrategy, TriggerAction, TriggerTarget, VelocityCurve, BUS_COUNT,
-    GLOBAL_FX_SLOT_COUNT, GRID_HEIGHT, GRID_WIDTH, INSTRUMENT_COUNT, LAYER_COUNT,
-    PAN_POSITION_COUNT, PLAY_FX_MAX_CONCURRENT, SAMPLE_SLOT_COUNT,
+    AxisStrategy, BehaviorActionInput, BehaviorConfigItem, BehaviorConfigItemType, DeviceInput,
+    GlobalSoundConfig, GridInteraction, InterpretationProfile, NativeBehavior, NativeBehaviorState,
+    NativeLayerEngine, NativeLayerEngineConfig, NoteBehavior, RangeMode, TickStrategy,
+    TriggerAction, TriggerTarget, VelocityCurve, BUS_COUNT, GLOBAL_FX_SLOT_COUNT, GRID_HEIGHT,
+    GRID_WIDTH, INSTRUMENT_COUNT, LAYER_COUNT, PAN_POSITION_COUNT, PLAY_FX_MAX_CONCURRENT,
+    SAMPLE_SLOT_COUNT,
 };
 #[cfg(test)]
 use platform_core::{MusicalEvent, TileTriggerIntent};
@@ -222,8 +222,8 @@ pub use audio_outputs::AudioOutputSet;
 pub(crate) use audio_outputs::JACK_AUDIO_REQUIRED_MESSAGE;
 pub(crate) use aux_priority::AuxPriority;
 pub use config_documents::{
-    compose_local_system_patch_documents, compose_system_patch_documents, saved_patch_header,
-    split_local_system_patch_documents, split_system_patch_documents, SystemPatchDocuments,
+    compose_system_patch_documents, saved_patch_header, split_local_system_patch_documents,
+    split_system_patch_documents, SystemPatchDocuments,
 };
 pub use config_schema_validation::is_valid_fx_string_param;
 pub use config_snapshot::NativeConfigSnapshot;

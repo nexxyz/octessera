@@ -85,7 +85,7 @@ fn fn_aux_pins_each_numeric_row_and_the_patch_reloads_it() {
             documents.patch["runtimeConfig"]["auxBindings"]["aux1"]["turnKey"],
             key
         );
-        compose_local_system_patch_documents(&documents.system, &documents.patch)
+        compose_system_patch_documents(&documents.system, &documents.patch)
             .unwrap_or_else(|error| panic!("{key}: {error}"));
 
         let mut reloaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();

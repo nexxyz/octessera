@@ -37,7 +37,7 @@ impl PiPlatformService {
         }
         let factory = crate::store_fault::recovery::factory_documents()?;
         if let Some(patch) = super::load_json(&default_patch_path(&self.store_dir))? {
-            playback_runtime::compose_local_system_patch_documents(&factory.system, &patch)?;
+            playback_runtime::compose_system_patch_documents(&factory.system, &patch)?;
         }
         let stamp = playback_runtime::fresh_preset_name();
         crate::store_fault::recovery::reset_system_file(&self.store_dir, &factory, &stamp)?;
@@ -52,6 +52,6 @@ pub(super) fn save_system_document(
     crate::usb_config_validation::validate_pi_audio_outputs_payload(payload)?;
     let patch = super::load_json(&default_patch_path(store_dir))?
         .ok_or_else(|| "Default patch is missing".to_string())?;
-    playback_runtime::compose_local_system_patch_documents(payload, &patch)?;
+    playback_runtime::compose_system_patch_documents(payload, &patch)?;
     save_json(&store_dir.join("system.json"), payload)
 }

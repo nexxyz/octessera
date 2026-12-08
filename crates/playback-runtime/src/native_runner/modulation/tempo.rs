@@ -79,10 +79,6 @@ impl NativeRunner {
         }
     }
 
-    pub(in crate::native_runner) fn clear_tempo_lfo(&mut self) {
-        self.transport.tempo_lfo = TempoLfo::default();
-    }
-
     /// The tempo the clock runs at: the set tempo, or what an LFO makes of it. Under external
     /// sync the incoming clock sets the pace, as measured once a bar has come in, so an LFO on
     /// BPM does nothing.

@@ -449,11 +449,6 @@ impl NativeRunner {
         self.modulation_process = state;
     }
 
-    pub(in crate::native_runner) fn clear_all_modulation_sources(&mut self) {
-        self.modulation_process.clear_all();
-        self.clear_tempo_lfo();
-    }
-
     pub(in crate::native_runner) fn invalidate_lfo_audio_cache(&mut self) {
         self.modulation_process.invalidate_cache();
     }

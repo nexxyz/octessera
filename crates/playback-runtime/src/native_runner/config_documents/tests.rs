@@ -223,7 +223,7 @@ fn a_patch_saved_with_tile_stamps_composes() {
         {
             instrument["tileStamp"] = stamp.clone();
         }
-        let composed = compose_local_system_patch_documents(&documents.system, &patch)
+        let composed = compose_system_patch_documents(&documents.system, &patch)
             .unwrap_or_else(|error| panic!("{stamp}: {error}"));
         assert_eq!(
             composed["runtimeConfig"]["instruments"][0]["tileStamp"]["tuneSemis"],

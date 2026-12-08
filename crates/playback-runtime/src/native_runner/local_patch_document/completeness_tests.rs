@@ -1,6 +1,5 @@
 use super::super::{
-    compose_local_system_patch_documents, portable_patch_projection,
-    split_local_system_patch_documents,
+    compose_system_patch_documents, portable_patch_projection, split_local_system_patch_documents,
 };
 use crate::native_runner::{NativeRunner, NativeRunnerConfig};
 use crate::protocol::{
@@ -26,7 +25,7 @@ fn truncate(patch: &mut Value, pointer: &str) {
 
 fn reject_truncated_patch(system: &Value, mut patch: Value, pointer: &str, path: &str) {
     truncate(&mut patch, pointer);
-    let error = compose_local_system_patch_documents(system, &patch).unwrap_err();
+    let error = compose_system_patch_documents(system, &patch).unwrap_err();
     assert!(error.contains(path), "{error}");
 
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();

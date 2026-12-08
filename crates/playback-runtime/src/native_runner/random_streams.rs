@@ -1,5 +1,5 @@
 use super::menu_apply::fast_values::parse_indexed_key;
-use super::{NativeRunner, Value, LAYER_COUNT};
+use super::{NativeRunner, LAYER_COUNT};
 use platform_core::{stream_seed, RandomSeed, RANDOM_DOMAIN_BUILD, RANDOM_DOMAIN_LINK};
 
 pub(super) const RANDOM_SEED_KEY: &str = "randomSeed";
@@ -77,28 +77,6 @@ pub(super) fn restart_test_unseeded_seeds() {
 
 fn arp_state(seed: u64) -> u32 {
     ((seed >> 32) as u32) | 1
-}
-
-pub(super) fn default_missing_seed_fields(patch: &mut Value) {
-    let Some(runtime) = patch
-        .get_mut("runtimeConfig")
-        .and_then(Value::as_object_mut)
-    else {
-        return;
-    };
-    runtime
-        .entry(RANDOM_SEED_KEY)
-        .or_insert_with(|| DEFAULT_RANDOM_SEED.into());
-    let Some(layers) = runtime.get_mut("layers").and_then(Value::as_array_mut) else {
-        return;
-    };
-    for layer in layers.iter_mut().filter_map(Value::as_object_mut) {
-        for section in ["build", "link"] {
-            if let Some(section) = layer.get_mut(section).and_then(Value::as_object_mut) {
-                section.entry("seeded").or_insert(Value::Bool(false));
-            }
-        }
-    }
 }
 
 impl NativeRunner {

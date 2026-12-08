@@ -317,21 +317,6 @@ impl ModulationProcessState {
         }
     }
 
-    pub(super) fn clear_all(&mut self) {
-        self.sources.clear();
-        self.source_keys.clear();
-        self.dirty_keys.clear();
-        self.dirty_persistent_keys.clear();
-        self.base_values.clear();
-        self.base_bindings.clear();
-        self.base_discrete.clear();
-        self.audio_commands.clear();
-        self.active_endpoints.clear();
-        self.active_keys.clear();
-        self.active_endpoint_keys.clear();
-        self.yielded.clear();
-    }
-
     /// True when `source` last let go of `key` to a manual edit while sitting at `normalized`.
     pub(in crate::native_runner) fn yielded_at(
         &self,

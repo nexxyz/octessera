@@ -11,9 +11,25 @@ struct AddedKey {
     default: fn() -> Value,
 }
 
-/// The keys 0.9.0 added to every layer's Link: its Delay Stamps, unpainted, and Note Mapping's
-/// Mode, Tile Note and Level, Vel Levels and note stamps, in Scale mode with no tile stamped.
+/// The Seed and the per-layer Seeded flags, unseeded at Seed 1, and the keys 0.9.0 added to every
+/// layer's Link: its Delay Stamps, unpainted, and Note Mapping's Mode, Tile Note and Level, Vel
+/// Levels and note stamps, in Scale mode with no tile stamped.
 const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &[super::random_streams::RANDOM_SEED_KEY],
+        default: || Value::from(super::random_streams::DEFAULT_RANDOM_SEED),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["layers", "*", "build", "seeded"],
+        default: || Value::Bool(false),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["layers", "*", "link", "seeded"],
+        default: || Value::Bool(false),
+    },
     AddedKey {
         kinds: PATCH_DOCUMENTS,
         path: &["layers", "*", "link", "delayStamps"],
@@ -134,7 +150,7 @@ pub(super) fn for_each_value(value: &mut Value, path: &[&str], visit: &mut dyn F
 
 #[cfg(test)]
 mod tests {
-    use super::super::{compose_local_system_patch_documents, split_system_patch_documents};
+    use super::super::{compose_system_patch_documents, split_system_patch_documents};
     use super::{added_keys, with_added_keys};
     use serde_json::{json, Value};
 
@@ -173,11 +189,11 @@ mod tests {
             layer["link"].as_object_mut().unwrap().remove("scanLanes");
         }
 
-        let composed = compose_local_system_patch_documents(&old_system, &old_patch)
+        let composed = compose_system_patch_documents(&old_system, &old_patch)
             .expect("documents saved before the added keys load");
         assert_eq!(
             composed,
-            compose_local_system_patch_documents(&documents.system, &documents.patch).unwrap()
+            compose_system_patch_documents(&documents.system, &documents.patch).unwrap()
         );
     }
 
@@ -193,12 +209,18 @@ mod tests {
             "kind": "octessera.patch",
             "runtimeConfig": { "midi": {}, "layers": [{ "link": stamped }, { "link": stamped }] }
         });
-        let link = json!({ "delayStamps": [], "delayStampTiles": [], "scanLanes": "poly" });
+        let link = json!({
+            "delayStamps": [], "delayStampTiles": [], "scanLanes": "poly", "seeded": false
+        });
         assert_eq!(
             with_added_keys(&patch),
             json!({
                 "kind": "octessera.patch",
-                "runtimeConfig": { "midi": {}, "layers": [{ "link": link }, { "link": link }] }
+                "runtimeConfig": {
+                    "midi": {},
+                    "randomSeed": 1,
+                    "layers": [{ "link": link }, { "link": link }]
+                }
             })
         );
     }

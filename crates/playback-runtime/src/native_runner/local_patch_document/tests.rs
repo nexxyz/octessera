@@ -1,4 +1,6 @@
-use super::super::{portable_patch_projection, split_system_patch_documents};
+use super::super::{
+    portable_patch_projection, split_local_system_patch_documents, split_system_patch_documents,
+};
 use super::*;
 use crate::native_menu::PlatformAction;
 use crate::native_runner::InstrumentType;
@@ -73,8 +75,7 @@ fn local_documents_round_trip_exact_paths_and_complete_inactive_sampler_arrays()
         platform_core::SAMPLE_SLOT_COUNT
     );
 
-    let recomposed =
-        compose_local_system_patch_documents(&documents.system, &documents.patch).unwrap();
+    let recomposed = compose_system_patch_documents(&documents.system, &documents.patch).unwrap();
     assert_eq!(
         recomposed["runtimeConfig"]["instruments"][0]["sample"]["slots"][0]["path"],
         "userdata/User Kit/custom.wav"

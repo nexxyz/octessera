@@ -1537,11 +1537,12 @@ is one of the keys under test.
   Pi adapters own paths and atomic writes. The two writes are independent, not a two-file
   transaction.
 - Shipped defaults come from `config/defaults/`.
-- A patch load (a Library preset, the default patch, Factory Patch, or the patches of a Restore or
-  transfer bundle) replaces the whole patch with the loaded one and never changes System
-  settings: nothing of the patch that was playing survives, and a patch that carries a System
-  setting is refused. System settings change only through System itself: its own edits,
-  `Load System`, `Factory System`, and the preferences a Restore brings back.
+- A patch load (a Library preset, the default patch, Factory Patch, Empty Patch, or the patches of
+  a Restore or transfer bundle) replaces the whole patch with the loaded one and never changes
+  System settings: nothing of the patch that was playing survives, and a patch that carries a
+  System setting is refused with `a patch can't carry the System setting <key>`. System settings
+  change only through System itself: its own edits, `Load System`, `Factory System`, and the
+  preferences a Restore brings back.
 
 Some ownership decisions do not follow the menu headings:
 

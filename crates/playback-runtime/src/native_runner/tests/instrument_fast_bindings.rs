@@ -130,7 +130,6 @@ fn synth_and_sample_sustained_device_edits_never_replace_instrument_slots() {
         0.0,
         255.0,
     ));
-    runner.clear_all_modulation_sources();
     let _ = runner.messages_with_snapshot().unwrap();
     let messages = device_input(&mut runner, json!({ "type": "grid_press", "x": 6, "y": 0 }));
     assert_only_scalar(&messages, 0, "sample.filter.cutoffHz");

@@ -274,7 +274,7 @@ pub(crate) fn rejected_default_patch_keeps_the_runner_and_reports_the_compose_er
         .as_array_mut()
         .unwrap()
         .pop();
-    let expected = compose_local_system_patch_documents(&documents.system, &patch).unwrap_err();
+    let expected = compose_system_patch_documents(&documents.system, &patch).unwrap_err();
 
     let result = runner
         .apply_default_patch_result_for_runtime(RuntimeStoreResult::LoadDefaultResult {

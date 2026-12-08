@@ -291,28 +291,6 @@ fn leaving_the_page_keeps_the_stack_until_each_tile_is_released() {
 }
 
 #[test]
-fn clear_all_stops_the_running_voice_and_drops_the_tiles_held_underneath() {
-    let mut runner = fx_page_runner();
-    let _ = press(&mut runner, 0);
-    let _ = press(&mut runner, 1);
-    let _ = runner.outbox.drain_audio_commands();
-
-    runner.clear_patch_state().unwrap();
-
-    assert_no_holds(&runner);
-    let stops = runner
-        .outbox
-        .drain_audio_commands()
-        .into_iter()
-        .filter_map(|command| match command {
-            RuntimeAudioCommand::MomentaryFxStop { id, .. } => Some(id),
-            _ => None,
-        })
-        .collect::<Vec<_>>();
-    assert_eq!(stops, ["momentary-fx:0:0"]);
-}
-
-#[test]
 fn a_held_source_on_a_play_fx_row_moves_the_sounding_effect_of_that_type() {
     let mut runner = fx_page_runner();
     assert_eq!(press(&mut runner, 0), ["start 0 12"]);

@@ -8,7 +8,7 @@ pub(crate) fn read_composed_runtime_config(
     let patch_path = store_dir.join("default.patch.json");
     let system = read_document(&system_path)?;
     let patch = read_document(&patch_path)?;
-    playback_runtime::compose_local_system_patch_documents(&system, &patch).map_err(|error| {
+    playback_runtime::compose_system_patch_documents(&system, &patch).map_err(|error| {
         crate::usb_config::UsbConfigError::Invalid(format!(
             "invalid System/Patch documents: {error}"
         ))

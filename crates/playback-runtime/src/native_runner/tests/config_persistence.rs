@@ -106,7 +106,7 @@ pub(crate) fn patch_and_device_payloads_preserve_the_other_owner() {
             runner
                 .apply_patch_payload_preserving_device(claiming)
                 .unwrap_err(),
-            format!("runtimeConfig.{key} is claimed by both documents")
+            format!("a patch can't carry the System setting {key}")
         );
     }
     runner.apply_patch_payload_preserving_device(patch).unwrap();

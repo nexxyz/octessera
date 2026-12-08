@@ -76,7 +76,7 @@ fn without_runtime_keys(document: &Value, keys: &[RetiredKey]) -> Value {
 #[cfg(test)]
 mod tests {
     use super::super::added_config_keys::{PATCH_DOCUMENTS, SYSTEM_DOCUMENTS};
-    use super::super::{compose_local_system_patch_documents, split_system_patch_documents};
+    use super::super::{compose_system_patch_documents, split_system_patch_documents};
     use super::{without_runtime_keys, RetiredKey};
     use serde_json::{json, Value};
 
@@ -88,7 +88,7 @@ mod tests {
         let documents = split_system_patch_documents(&full).unwrap();
         let mut old_system = documents.system.clone();
         old_system["runtimeConfig"][RETIRED_TEST_SETTING] = json!(true);
-        let composed = compose_local_system_patch_documents(&old_system, &documents.patch)
+        let composed = compose_system_patch_documents(&old_system, &documents.patch)
             .expect("a System with a retired setting loads");
         assert!(composed["runtimeConfig"]
             .get(RETIRED_TEST_SETTING)
@@ -102,11 +102,11 @@ mod tests {
         let mut old_system = documents.system.clone();
         old_system["runtimeConfig"]["retiredTestKey"] = json!(true);
 
-        assert!(compose_local_system_patch_documents(&old_system, &documents.patch).is_err());
+        assert!(compose_system_patch_documents(&old_system, &documents.patch).is_err());
         let keys: [RetiredKey; 1] = [(SYSTEM_DOCUMENTS, &["retiredTestKey"], |_| true)];
         let cleaned = without_runtime_keys(&old_system, &keys);
         assert_eq!(cleaned, documents.system);
-        assert!(compose_local_system_patch_documents(&cleaned, &documents.patch).is_ok());
+        assert!(compose_system_patch_documents(&cleaned, &documents.patch).is_ok());
         assert_eq!(
             without_runtime_keys(&documents.patch, &keys),
             documents.patch

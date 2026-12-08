@@ -38,30 +38,28 @@ fn split_normalized_documents(
     normalized: &Value,
     patch: Value,
 ) -> Result<SystemPatchDocuments, String> {
-    let device = device_config_payload_from_payload(normalized.clone())?;
-    let system = json!({
+    let system = system_document(normalized)?;
+    Ok(SystemPatchDocuments { system, patch })
+}
+
+/// The System document of a full config that is already valid, such as the runner's own.
+pub(super) fn system_document(full_config: &Value) -> Result<Value, String> {
+    let device = device_config_payload_from_payload(full_config.clone())?;
+    Ok(json!({
         "kind": SYSTEM_DOCUMENT_KIND,
         "schemaVersion": SYSTEM_DOCUMENT_VERSION,
         "runtimeConfig": device["runtimeConfig"],
-    });
-    Ok(SystemPatchDocuments { system, patch })
+    }))
 }
 
 pub fn saved_patch_header(patch: &Value) -> Value {
     json!({ "kind": patch["kind"], "schemaVersion": patch["schemaVersion"] })
 }
 
+/// The one composition of a System document and a patch document: every patch load, and every
+/// host check that admits a patch, goes through it.
 pub fn compose_system_patch_documents(system: &Value, patch: &Value) -> Result<Value, String> {
-    let full = compose_system_patch_documents_structure(system, patch, false)?;
-    validate_patch_sample_paths(patch)?;
-    Ok(full)
-}
-
-pub fn compose_local_system_patch_documents(
-    system: &Value,
-    patch: &Value,
-) -> Result<Value, String> {
-    let full = compose_system_patch_documents_structure(system, patch, true)?;
+    let full = compose_system_patch_documents_structure(system, patch)?;
     validate_patch_sample_paths(patch)?;
     Ok(full)
 }
@@ -150,16 +148,13 @@ fn require_fixed_array<'a>(
 fn compose_system_patch_documents_structure(
     system: &Value,
     patch: &Value,
-    local: bool,
 ) -> Result<Value, String> {
     let system = &with_added_keys(&without_retired_keys(system));
     let patch = &with_added_keys(&without_retired_keys(patch));
     let system_runtime =
         document_runtime(system, SYSTEM_DOCUMENT_KIND, SYSTEM_DOCUMENT_VERSION, false)?;
     let patch_runtime = document_runtime(patch, PATCH_KIND, CONFIG_SCHEMA_VERSION, true)?;
-    if local {
-        require_local_patch_fixed_arrays(patch_runtime)?;
-    }
+    require_local_patch_fixed_arrays(patch_runtime)?;
     require_aux_banks(patch_runtime, "patch.runtimeConfig")?;
     require_mapping_config(patch, "patch document")?;
 
@@ -349,7 +344,7 @@ fn compose_runtime_config(patch: &Value, system: &Value) -> Result<Value, String
                 runtime.insert(key.clone(), merge_sound(patch_sound, value)?);
             }
             _ if runtime.contains_key(key) => {
-                return Err(format!("runtimeConfig.{key} is claimed by both documents"));
+                return Err(format!("a patch can't carry the System setting {key}"));
             }
             _ => {
                 runtime.insert(key.clone(), value.clone());
@@ -370,7 +365,7 @@ fn merge_sound(patch: &Value, system: &Value) -> Result<Value, String> {
     for (key, value) in system {
         if merged.contains_key(key) {
             return Err(format!(
-                "runtimeConfig.sound.{key} is claimed by both documents"
+                "a patch can't carry the System setting sound.{key}"
             ));
         }
         merged.insert(key.clone(), value.clone());

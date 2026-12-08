@@ -1,16 +1,13 @@
-use super::{
-    compose_local_system_patch_documents, split_local_system_patch_documents, ConfigDto,
-    PreparedConfigPayload, Value,
-};
+use super::config_documents::system_document;
+use super::{compose_system_patch_documents, ConfigDto, PreparedConfigPayload, Value};
 
-/// Every patch load: the current System with the patch document whole, never merged.
+/// Every patch load: the System of the runner's own `current` config with the patch document
+/// whole, never merged.
 pub(super) fn prepare_patch_payload(
-    mut patch: Value,
+    patch: Value,
     current: &Value,
 ) -> Result<PreparedConfigPayload, String> {
-    super::random_streams::default_missing_seed_fields(&mut patch);
-    let system = split_local_system_patch_documents(current)?.system;
-    let payload = compose_local_system_patch_documents(&system, &patch)?;
+    let payload = compose_system_patch_documents(&system_document(current)?, &patch)?;
     let envelope = ConfigDto::decode(&payload)?;
     Ok(PreparedConfigPayload {
         payload,

@@ -231,7 +231,7 @@ fn user_data_rehydration_applies_preferences_before_canonical_portable_patch() {
     patch["runtimeConfig"]["masterVolume"] = json!(1);
     assert_eq!(
         apply_user_data_patch_and_preferences(&defaults, &patch, &preferences).unwrap_err(),
-        "runtimeConfig.masterVolume is claimed by both documents"
+        "a patch can't carry the System setting masterVolume"
     );
 }
 

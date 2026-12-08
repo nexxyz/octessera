@@ -388,7 +388,7 @@ impl NativeRunner {
         let patch = super::super::split_local_system_patch_documents(current)
             .ok()?
             .patch;
-        super::super::compose_local_system_patch_documents(&payload, &patch)
+        super::super::compose_system_patch_documents(&payload, &patch)
             .is_ok()
             .then_some(payload)
     }
