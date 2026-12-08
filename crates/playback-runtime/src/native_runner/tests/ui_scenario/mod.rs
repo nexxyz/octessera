@@ -8,6 +8,7 @@ mod factory_patch_playback;
 mod factory_patch_scenario;
 mod help_scrollbar_scenario;
 mod patch_load_scenario;
+mod patch_load_stop_scenario;
 mod picker_refresh_scenario;
 mod preset_rename_scenario;
 mod resync_scenario;

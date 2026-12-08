@@ -1539,7 +1539,8 @@ is one of the keys under test.
 - Shipped defaults come from `config/defaults/`.
 - A patch load (a Library preset, the default patch, Factory Patch, Empty Patch, or the patches of
   a Restore or transfer bundle) stops playback as Stop does, with a MIDI panic, ends every held
-  Play FX, tile, XY latch, mute and Transpose, replaces the whole patch with the loaded one, and
+  Play FX, tile, XY latch, mute and Transpose, drops a menu edit still waiting to apply, the
+  assign mode and the sample browser, replaces the whole patch with the loaded one, and
   never changes System settings: nothing of the patch that was playing survives or keeps
   sounding. A patch that carries a System setting is refused with
   `a patch can't carry the System setting <key>`, and one that leaves out a setting with

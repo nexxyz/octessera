@@ -531,7 +531,32 @@ Raspberry's selected initramfs writes one clean logo+wordmark frame and does not
 - Identified asynchronous results retain their request ID/revision through the runner round trip; `PlaybackRuntime` observes each result once and clears only the matching fault.
 - Emission and persistence faults clear only after the corresponding native emission or identified save/recovery acknowledgement succeeds. Native save confirmation/toast feedback is emitted after that acknowledgement, not when a save request is queued.
 - Save and load rules (two documents, System vs patch ownership, autosave, confirmed loads) live in [`menu-and-controls-spec.md`](menu-and-controls-spec.md#save-and-load).
-- Every patch load (Library preset, default patch, Factory Patch, Empty Patch, the patches of a Restore or transfer bundle, store-fault recovery) goes through one function, `prepare_patch_payload` in `native_runner/local_patch_document.rs`: the System document of the runner's own config plus the loaded patch document whole, composed by `compose_system_patch_documents` after `with_added_keys`/`without_retired_keys`. The hosts admit a preset or default patch with that same composition. Its candidate is a fresh runner seeded with that System only, never with the live patch, and `compose_system_patch_documents` refuses a patch that leaves out a key a fresh patch holds (`the patch leaves out <path>`; a behavior's config, history and saved state, an effect's params and a behavior-less layer's Step Rate take their owner's defaults), so the hosts' admission and the load refuse the same documents. A full-config apply checks its patch half the same way. A patch load stops playback as Stop does, panics external MIDI and ends every held gesture, Play FX, mute and Transpose; it replaces the patch whole and never changes System settings, and a patch carrying a System setting is refused (`a patch can't carry the System setting <key>`). A full-config apply (`prepare_config_payload`) takes the complete config whole on a fresh candidate too and keeps live play; only for full configs, a missing instrument block takes its default (`default_missing_instrument_blocks_in_full_config`). For patch documents, `with_added_keys` is the one place that completes a document saved before a key existed. Backup export writes each preset as saved, upgraded the same way; a Restore also brings back the System preferences it saved.
+- Every patch load (Library preset, default patch, Factory Patch, Empty Patch, the patches of a
+  Restore or transfer bundle) goes through one function, `prepare_patch_payload` in
+  `native_runner/local_patch_document.rs`: the System document of the runner's own config plus
+  the loaded patch document whole, composed by `compose_system_patch_documents` after
+  `with_added_keys`/`without_retired_keys`. The hosts admit a preset or default patch, and Pi
+  store-fault recovery picks a loadable patch, by calling that same composition directly.
+- The load's candidate is a fresh runner seeded with that System only, never with the live patch.
+  `compose_system_patch_documents` refuses a patch that leaves out a key a fresh patch holds
+  (`the patch leaves out <path>`, `native_runner/patch_completeness.rs`): each array item must
+  hold what a fresh item holds, and the arrays a fresh patch keeps empty (Play FX stamps, Fader
+  tiles, sample and drum assignments) take their item from the shipped factory config. Exempt are
+  a layer's `build.behaviorConfig`, `build.behaviorConfigHistory` and `build.savedState`, an FX
+  slot's or Play FX's `params`, the Step Rate of a layer whose behavior is `none`, and the inside
+  of action and binding objects, whose shape depends on their kind and which the config schema
+  validates. A full-config apply checks its patch half the same way.
+- A patch load stops playback as Stop does, with one MIDI panic, which is what ends the external
+  notes; it ends every held gesture, Play FX, mute and Transpose, drops a deferred menu edit,
+  the assign mode and the sample browser, replaces the patch whole and never changes System
+  settings. A patch carrying a System setting is refused
+  (`a patch can't carry the System setting <key>`).
+- A full-config apply (`prepare_config_payload`) takes the complete config whole on a fresh
+  candidate too and keeps the transport and held gestures; only for full configs, a missing
+  instrument block takes its default (`default_missing_instrument_blocks_in_full_config`). For
+  patch documents, `with_added_keys` is the one place that completes a document saved before a
+  key existed. Backup export writes each preset as saved, upgraded the same way; a Restore also
+  brings back the System preferences it saved.
 - Stop-and-silence recovery independently attempts runner transport stop, internal instrument silence, and external MIDI panic on both hosts; the silence also ends a sounding sample preview, so the runner ends its preview mark too.
 - `snapshot` is the runtime display/input-facing state payload; `musical_events`, `tile_hits`, `midi_events`, `platform_effects`, and `audio_commands` are the resolved outputs that Rust schedules or dispatches.
 - `oled_frame` carries a positive revisioned 128×128 `rgb565be` Base64 payload on the JSON bridge. See [OLED frame payload](#oled-frame-payload).

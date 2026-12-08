@@ -1,0 +1,106 @@
+//! A patch must hold every key a fresh patch holds: loading one that leaves a key out would take
+//! a default nobody saved.
+
+use super::{
+    native_factory_payload, portable_patch_projection, NativeRunner, NativeRunnerConfig, Value,
+};
+use serde_json::Map;
+
+/// A layer's Build data its behavior fills with its own defaults when a patch leaves it out.
+const BEHAVIOR_OWNED: &[&str] = &["behaviorConfig", "behaviorConfigHistory", "savedState"];
+
+/// Objects whose shape depends on their kind (an action, a binding), which the config schema
+/// validates; only their presence is checked here.
+const KIND_SHAPED: &[&str] = &[
+    "action",
+    "shiftAction",
+    "pressAction",
+    "target",
+    "shiftTarget",
+];
+
+/// Refuses a patch that leaves out a key the fresh template holds. Every item of an array must
+/// hold what the template's item holds; an array a fresh patch keeps empty (Play FX stamps,
+/// Fader tiles, sample and drum assignments) takes its item from the shipped factory config.
+/// Exempt: a layer's behavior-owned Build data, an FX slot's or Play FX's `params`, and the Step
+/// Rate of a layer without a behavior.
+pub(super) fn require_complete_patch(patch: &Value) -> Result<(), String> {
+    static TEMPLATE: std::sync::OnceLock<Result<Value, String>> = std::sync::OnceLock::new();
+    let template = TEMPLATE
+        .get_or_init(|| {
+            let mut template =
+                NativeRunner::new_without_system_baseline(NativeRunnerConfig::default())?
+                    .capture_config_snapshot()
+                    .into_local_patch_payload()?;
+            fill_empty_arrays(
+                &mut template,
+                &portable_patch_projection(&native_factory_payload())?,
+            );
+            Ok(template)
+        })
+        .as_ref()
+        .map_err(Clone::clone)?;
+    match first_missing_key(template, patch, "") {
+        Some(path) => Err(format!("the patch leaves out {path}")),
+        None => Ok(()),
+    }
+}
+
+/// Gives each array `template` keeps empty the first item `factory` holds there.
+fn fill_empty_arrays(template: &mut Value, factory: &Value) {
+    match (template, factory) {
+        (Value::Object(template), Value::Object(factory)) => {
+            for (key, value) in template.iter_mut() {
+                if let Some(factory) = factory.get(key) {
+                    fill_empty_arrays(value, factory);
+                }
+            }
+        }
+        (Value::Array(template), Value::Array(factory)) => match template.first_mut() {
+            None => template.extend(factory.first().cloned()),
+            Some(item) => factory
+                .iter()
+                .for_each(|factory| fill_empty_arrays(item, factory)),
+        },
+        _ => {}
+    }
+}
+
+/// Whether `patch`, an object under the key `parent`, may leave out `key`.
+fn exempt(key: &str, parent: &str, patch: &Map<String, Value>) -> bool {
+    match key {
+        _ if KIND_SHAPED.contains(&parent) => true,
+        "params" => patch.contains_key("type") || patch.contains_key("fxType"),
+        "stepRate" => parent == "build" && patch.get("behaviorId") == Some(&"none".into()),
+        _ => parent == "build" && BEHAVIOR_OWNED.contains(&key),
+    }
+}
+
+/// The path of the first key `template` holds and `patch` leaves out, built only once found.
+fn first_missing_key(template: &Value, patch: &Value, parent: &str) -> Option<String> {
+    let under = |step: String, rest: String| {
+        if rest.starts_with('[') {
+            format!("{step}{rest}")
+        } else {
+            format!("{step}.{rest}")
+        }
+    };
+    match (template, patch) {
+        (Value::Object(template), Value::Object(patch)) => template
+            .iter()
+            .filter(|(key, _)| !exempt(key, parent, patch))
+            .find_map(|(key, template)| match patch.get(key) {
+                None => Some(key.clone()),
+                Some(patch) => {
+                    first_missing_key(template, patch, key).map(|rest| under(key.clone(), rest))
+                }
+            }),
+        (Value::Array(template), Value::Array(patch)) => template.first().and_then(|template| {
+            patch.iter().enumerate().find_map(|(index, patch)| {
+                first_missing_key(template, patch, parent)
+                    .map(|rest| under(format!("[{index}]"), rest))
+            })
+        }),
+        _ => None,
+    }
+}

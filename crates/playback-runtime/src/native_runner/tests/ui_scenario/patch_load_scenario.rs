@@ -6,13 +6,13 @@ use super::visible_menu_driver::VisibleMenuDriver;
 use crate::native_runner::{
     portable_patch_projection, split_system_patch_documents, with_added_keys, without_retired_keys,
 };
-use crate::protocol::{RuntimeStoreResult, RuntimeTransportState};
+use crate::protocol::{RuntimePlatformEffect, RuntimeStoreResult};
 use serde_json::{json, Value};
 
 const LOOPER: usize = 2;
-const SCENARIO_PATCH: &str =
+pub(super) const SCENARIO_PATCH: &str =
     include_str!("../../../../../../apps/desktop/src-tauri/tests/e2e/fixtures/scenario_patch.json");
-const RELEASED_PRESETS: [(&str, &str); 5] = [
+pub(super) const RELEASED_PRESETS: [(&str, &str); 5] = [
     (
         "MT_Insert_Drum",
         include_str!("../../../../tests/fixtures/saved_stores/v0.8.15/patches/MT_Insert_Drum.json"),
@@ -35,7 +35,7 @@ const RELEASED_PRESETS: [(&str, &str); 5] = [
     ),
 ];
 
-fn factory_patch(device: &mut DeviceDriver) {
+pub(super) fn factory_patch(device: &mut DeviceDriver) {
     let mut menu = VisibleMenuDriver::new(device);
     menu.back_to_root();
     menu.open_group("System");
@@ -47,7 +47,7 @@ fn factory_patch(device: &mut DeviceDriver) {
     assert_eq!(device.snapshot()["display"]["toast"], "Factory loaded");
 }
 
-fn factory_device() -> DeviceDriver {
+pub(super) fn factory_device() -> DeviceDriver {
     let mut device = DeviceDriver::new();
     factory_patch(&mut device);
     device
@@ -212,11 +212,11 @@ fn a_preset_binding_keeps_none_of_the_live_bindings_fields() {
 }
 
 /// The patch a load of `file` must leave: the file itself in the current schema.
-fn upgraded(file: &Value) -> Value {
+pub(super) fn upgraded(file: &Value) -> Value {
     portable_patch_projection(&with_added_keys(&without_retired_keys(file))).unwrap()
 }
 
-fn system_document(device: &DeviceDriver) -> Value {
+pub(super) fn system_document(device: &DeviceDriver) -> Value {
     split_system_patch_documents(&device.config_payload())
         .unwrap()
         .system
@@ -260,14 +260,24 @@ fn board_with_edited_system() -> DeviceDriver {
     device
 }
 
-enum Load {
+pub(super) enum Load {
     Preset,
     Default,
     Factory,
     Empty,
+    Restore,
+    Bundle,
 }
 
-fn empty_patch(device: &mut DeviceDriver) {
+/// How many MIDI panics `effects` holds.
+pub(super) fn panics(effects: &[RuntimePlatformEffect]) -> usize {
+    effects
+        .iter()
+        .filter(|effect| matches!(effect, RuntimePlatformEffect::MidiPanic))
+        .count()
+}
+
+pub(super) fn empty_patch(device: &mut DeviceDriver) {
     let mut menu = VisibleMenuDriver::new(device);
     menu.back_to_root();
     menu.open_group("System");
@@ -328,6 +338,7 @@ fn every_load_leaves_exactly_the_loaded_patch_and_the_same_system() {
             }
             Load::Factory => factory_patch(&mut device),
             Load::Empty => empty_patch(&mut device),
+            Load::Restore | Load::Bundle => unreachable!("restores run between the steps"),
         }
         assert_eq!(device.patch_payload(), upgraded(&file), "{name}");
         assert_eq!(system_bytes(&device), system, "{name}: System");
@@ -335,138 +346,26 @@ fn every_load_leaves_exactly_the_loaded_patch_and_the_same_system() {
         if step % 6 == 3 {
             let (restored_name, restored_file) = &presets[(step / 6 + 1) % presets.len()];
             assert_ne!(device.patch_payload(), upgraded(restored_file));
-            let previous = device.config_payload();
-            let mut preferences = crate::user_data_bundle::UserPreferenceDelta::empty();
-            preferences
-                .values
-                .insert("displayBrightness".into(), json!(3 + step % 5));
-            let restored = crate::user_data_bundle::apply_user_data_patch_and_preferences(
-                &previous,
-                restored_file,
-                &preferences,
-            )
-            .unwrap();
-            device.apply_config_payload(restored);
+            let mut restored_system = system_document(&device);
+            restored_system["runtimeConfig"]["displayBrightness"] = json!(3 + step % 5);
+            let host = device.restore(restored_system.clone(), restored_file.clone());
+            assert_eq!(device.snapshot()["display"]["title"], "Restore complete");
             assert_eq!(
                 device.patch_payload(),
                 upgraded(restored_file),
                 "{restored_name}: Restore"
             );
-            let mut expected = system_document(&device);
-            expected["runtimeConfig"]["displayBrightness"] =
-                previous["runtimeConfig"]["displayBrightness"].clone();
             assert_eq!(
-                expected,
-                serde_json::from_slice::<Value>(&system).unwrap(),
-                "{name}: Restore changes only the restored preference"
+                system_document(&device),
+                restored_system,
+                "{name}: Restore changes the System only by its restored preference"
             );
-            assert_eq!(
-                device.config_payload()["runtimeConfig"]["displayBrightness"],
-                3 + step % 5
-            );
+            assert_eq!(panics(&host.effects), 1);
+            device.press_main();
+            assert_ne!(device.snapshot()["display"]["title"], "Restore complete");
             system = system_bytes(&device);
         }
     }
-}
-
-/// The MIDI notes still sounding after `events`: each note-on not yet ended by a note-off.
-fn open_midi_notes(events: &[platform_core::MusicalEvent]) -> Vec<(u8, u8)> {
-    let mut open = Vec::new();
-    for event in events {
-        match event {
-            platform_core::MusicalEvent::NoteOn { channel, note, .. } => {
-                open.push((*channel, *note))
-            }
-            platform_core::MusicalEvent::NoteOff { channel, note, .. } => {
-                open.retain(|sounding| *sounding != (*channel, *note));
-            }
-            platform_core::MusicalEvent::Cc { .. } => {}
-        }
-    }
-    open
-}
-
-/// Every patch load stops playback as Stop does: the transport stops, the internal audio goes
-/// silent, external MIDI gets its panic and every note its note-off, and the held Play FX, the
-/// XY latch and every held key end, so nothing of the patch that was playing sounds on.
-#[test]
-fn every_patch_load_stops_playback_and_ends_every_held_gesture() {
-    let preset: Value = serde_json::from_str(RELEASED_PRESETS[1].1).unwrap();
-    let scenario =
-        crate::split_system_patch_documents(&serde_json::from_str(SCENARIO_PATCH).unwrap())
-            .unwrap()
-            .patch;
-    for load in [Load::Preset, Load::Default, Load::Factory, Load::Empty] {
-        let mut device = factory_device();
-        device.press_button("s");
-        device.clock_pulses(24);
-        device.select_musical_play_page(1);
-        device.hold_button("shift");
-        device.press_grid(6, 6);
-        device.release_grid(6, 6);
-        device.release_button("shift");
-        device.select_musical_play_page(0);
-        device.press_grid(0, 7);
-        device.clock_pulses(24);
-        let runner = device.runner();
-        assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
-        assert!(runner.play_live.xy_latched);
-        assert!(!runner.active_play_fx.is_empty());
-        assert!(runner.held_keys.held_count() > 0);
-        let before = (
-            device.output().silence_count,
-            device.output().midi_panic_count,
-            device.output().momentary_fx_stop_count,
-        );
-
-        match load {
-            Load::Preset => load_named_preset(&mut device, preset.clone()),
-            Load::Default => {
-                device.send_store_result(RuntimeStoreResult::LoadDefaultResult {
-                    payload: Some(scenario.clone()),
-                });
-                assert_eq!(device.snapshot()["display"]["toast"], "Patch loaded");
-            }
-            Load::Factory => factory_patch(&mut device),
-            Load::Empty => empty_patch(&mut device),
-        }
-
-        let runner = device.runner();
-        assert_eq!(runner.transport.transport, RuntimeTransportState::Stopped);
-        assert!(runner.active_play_fx.is_empty());
-        assert!(!runner.play_live.xy_latched);
-        assert!(!runner.xy.touch.active);
-        assert_eq!(runner.held_keys.held_count(), 0);
-        let output = device.output();
-        assert!(
-            output.silence_count > before.0,
-            "the internal audio went silent"
-        );
-        assert!(
-            output.midi_panic_count > before.1,
-            "external MIDI got its panic"
-        );
-        assert!(
-            output.momentary_fx_stop_count > before.2,
-            "the held Play FX ended"
-        );
-        assert_eq!(open_midi_notes(&output.midi_events), vec![]);
-        let stops = output.momentary_fx_stop_count;
-        device.release_grid(0, 7);
-        assert_eq!(
-            device.output().momentary_fx_stop_count,
-            stops,
-            "nothing left to end"
-        );
-    }
-}
-
-fn load_named_preset(device: &mut DeviceDriver, preset: Value) {
-    device.send_store_result(RuntimeStoreResult::LoadPresetResult {
-        name: "P".into(),
-        payload: Some(preset),
-    });
-    assert_eq!(device.snapshot()["display"]["toast"], "Loaded P");
 }
 
 /// Every patch Octessera ships or has saved composes with a released System, so it holds every
@@ -516,6 +415,28 @@ fn every_kept_patch_holds_every_key_of_a_fresh_patch() {
         crate::compose_system_patch_documents(&system, &missing).unwrap_err(),
         "the patch leaves out runtimeConfig.layers[2].link.scanMode"
     );
+    let factory = crate::native_runner::factory_patch_document().unwrap();
+    for (path, key, expected) in [
+        (
+            "playFx",
+            "assignments",
+            "runtimeConfig.playFx.assignments[0].config",
+        ),
+        (
+            "faders",
+            "tiles",
+            "runtimeConfig.faders.tiles[0].shiftAction",
+        ),
+    ] {
+        let mut partial = factory.clone();
+        let item = &mut partial["runtimeConfig"][path][key][0];
+        let left_out = expected.rsplit('.').next().unwrap();
+        item.as_object_mut().unwrap().remove(left_out);
+        assert!(
+            crate::compose_system_patch_documents(&system, &partial).is_err(),
+            "{expected} left out"
+        );
+    }
     let mut device = factory_device();
     device.send_store_result(RuntimeStoreResult::LoadPresetResult {
         name: "P".into(),

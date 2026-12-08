@@ -30,7 +30,7 @@ mod preset_store_failure_tests;
 mod pulse_phase;
 mod request_identity;
 #[cfg(test)]
-mod restore_handoff_tests;
+pub(crate) mod restore_handoff_tests;
 mod sequenced_time;
 mod sounding_notes;
 mod status;

@@ -1,6 +1,8 @@
-//! Every patch load, Empty Patch included, ends all live play state; Play from Stopped starts every layer
-//! afresh but leaves the keys still under the fingers sounding, and the notes it ends go out
-//! before the first step's own.
+//! Every config load ends the live Play state (mutes, bypass, the XY latch, Rate resyncs, the Tap
+//! history): a full-config apply, which keeps the transport and held gestures, and a patch load,
+//! Empty Patch included, which stops everything. Play from Stopped starts every layer afresh but
+//! leaves the keys still under the fingers sounding, and the notes it ends go out before the
+//! first step's own.
 
 use super::scan_events::scan_runner;
 use super::*;
@@ -27,17 +29,13 @@ fn play_live(runner: &mut NativeRunner) {
     runner.play_live.tempo_taps.push(Instant::now());
 }
 
-/// `display_x` is where the loaded patch's XY Release leaves a latched touch.
-fn assert_live_play_ended(runner: &NativeRunner, load: &str, display_x: f32) {
+fn assert_live_play_ended(runner: &NativeRunner, load: &str) {
     let live = &runner.play_live;
     assert!(!live.instrument_mutes.contains(&true), "{load}");
     assert!(!live.bus_mutes.contains(&true), "{load}");
     assert_eq!(live.fx_overrides, Default::default(), "{load}");
     assert!(!live.xy_latched, "{load}");
-    assert_eq!(
-        runner.xy.touch.display_x, display_x,
-        "{load}: the latch let go"
-    );
+    assert_eq!(runner.xy.touch.display_x, 0.5, "{load}: the latch let go");
     assert!(!live.rate_resyncs.contains(&true), "{load}");
     assert!(live.tempo_taps.is_empty(), "{load}");
 }
@@ -48,18 +46,18 @@ fn every_patch_load_and_empty_patch_end_all_live_play_state() {
     play_live(&mut runner);
     let same = runner.config_payload();
     runner.apply_config_payload(same).unwrap();
-    assert_live_play_ended(&runner, "unchanged load", 0.5);
+    assert_live_play_ended(&runner, "unchanged full-config apply");
 
     play_live(&mut runner);
     let mut changed = runner.config_payload();
     changed["runtimeConfig"]["instruments"][0]["mixer"]["volume"] = json!(42);
     runner.apply_config_payload(changed).unwrap();
     assert_eq!(runner.instruments[0].volume, 42);
-    assert_live_play_ended(&runner, "changed load", 0.5);
+    assert_live_play_ended(&runner, "changed full-config apply");
 
     play_live(&mut runner);
     runner.clear_patch_state().unwrap();
-    assert_live_play_ended(&runner, "Empty Patch", 0.5);
+    assert_live_play_ended(&runner, "Empty Patch");
 }
 
 fn note_events(messages: &[RunnerMessage]) -> Vec<(bool, u8)> {

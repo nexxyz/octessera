@@ -8,13 +8,28 @@ use crate::{
 use serde_json::{json, Value};
 
 #[derive(Default)]
-pub(super) struct RestoreHost {
-    pub(super) inner: FakeHost,
+pub(crate) struct RestoreHost {
+    pub(crate) inner: FakeHost,
     system_reply: Option<RuntimeStoreResult>,
     patch_reply: Option<RuntimeStoreResult>,
     requests: Vec<RuntimePlatformRequest>,
     pub(super) acknowledge_count: usize,
     call_order: Vec<&'static str>,
+}
+
+impl RestoreHost {
+    /// A host that answers a restore's System and default patch reads with these documents.
+    pub(crate) fn replying(system: Value, patch: Value) -> Self {
+        Self {
+            system_reply: Some(RuntimeStoreResult::LoadSystemResult {
+                payload: Some(system),
+            }),
+            patch_reply: Some(RuntimeStoreResult::LoadDefaultResult {
+                payload: Some(patch),
+            }),
+            ..Self::default()
+        }
+    }
 }
 
 impl HostAdapter for RestoreHost {

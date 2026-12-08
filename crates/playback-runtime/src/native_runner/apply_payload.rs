@@ -7,8 +7,9 @@ use super::{
     PreparedConfigPayload, RuntimeConfigDto, Value, GRID_HEIGHT,
 };
 
-/// A full config replaces the System too and keeps live play and the transport going; a patch
-/// keeps this runner's System and ends live play as Stop does.
+/// A full config replaces the System too and keeps the transport, Transpose, held gestures and
+/// the menu's assign mode; a patch keeps this runner's System and ends all of them as Stop does.
+/// Both end the live Play state (mutes, bypass, the XY latch, the Tap history).
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum LoadKind {
     FullConfig,
@@ -16,7 +17,8 @@ enum LoadKind {
 }
 
 impl NativeRunner {
-    /// A patch load stops playback as Stop does and panics external MIDI.
+    /// A patch load stops playback as Stop does and panics external MIDI: the panic is what ends
+    /// the external notes, since the loaded patch keeps no key of the old one to release.
     fn stop_for_patch_load(&mut self) {
         if !self.auto_save_default {
             self.forget_shown_save_failure(&crate::RuntimeOperation::StoreSaveDefault);
@@ -148,6 +150,10 @@ impl NativeRunner {
         })?;
         candidate.copy_non_config_state_from(self);
         if kind == LoadKind::Patch {
+            candidate.pending.pending_menu_apply = None;
+            candidate.pending.pending_aux_turn_toast = None;
+            candidate.pending.tile_hits.clear();
+            candidate.sample_browser = None;
             candidate.apply_config_payload_unchecked(true, &system_envelope(current)?)?;
         }
         candidate.pending.lenient_load_fields.clear();
@@ -161,6 +167,9 @@ impl NativeRunner {
             .apply_config_payload_unchecked(kind == LoadKind::FullConfig, &prepared.envelope)?;
         candidate.audio_io.validate_audio_outputs()?;
         candidate.audio_io.validate_usb_data_role()?;
+        if kind == LoadKind::Patch {
+            return Ok(candidate);
+        }
         for (candidate_lfo, source_lfo) in candidate.link_lfos.iter_mut().zip(&self.link_lfos) {
             let preserve_phase = candidate_lfo.target.as_ref().map(|target| &target.key)
                 == source_lfo.target.as_ref().map(|target| &target.key);
@@ -188,21 +197,20 @@ impl NativeRunner {
         self.audio_io = source.audio_io;
     }
 
-    /// What every load keeps: the menu's assign mode and drum voice selection, and the clock it
-    /// follows with its measured tempo, so a sync change forgets that tempo as a menu edit does.
+    /// What every load keeps: the drum voice the menu shows and the external clock's measured
+    /// tempo.
     fn copy_ui_runtime_state_from(&mut self, source: &NativeRunner) {
-        self.transport.sync_source = source.transport.sync_source.clone();
-        self.grid_assign = source
-            .grid_assign
-            .clone()
-            .filter(|assign| !matches!(assign, GridAssign::PlayFx(_) | GridAssign::FaderTiles));
         self.drum_selected_voices = source.drum_selected_voices.clone();
         self.play_live.external_clock = source.play_live.external_clock.clone();
     }
 
     /// What a full-config apply keeps and a patch load ends: held gestures and Play FX, Transpose,
-    /// and the notes still to end.
+    /// the menu's assign mode, and the notes still to end.
     fn copy_live_runtime_state_from(&mut self, source: &NativeRunner) {
+        self.grid_assign = source
+            .grid_assign
+            .clone()
+            .filter(|assign| !matches!(assign, GridAssign::PlayFx(_) | GridAssign::FaderTiles));
         self.xy.touch = source.xy.touch.clone();
         self.xy.x_glide = source.xy.x_glide.clone();
         self.xy.y_glide = source.xy.y_glide.clone();
@@ -215,7 +223,10 @@ impl NativeRunner {
         self.pending_note_offs = source.pending_note_offs.clone();
     }
 
+    /// The transport a full-config apply keeps, its sync source with it so a sync change forgets
+    /// the measured tempo as a menu edit does.
     fn copy_transport_runtime_state_from(&mut self, source: &NativeRunner) {
+        self.transport.sync_source = source.transport.sync_source.clone();
         self.transport.transport = source.transport.transport.clone();
         self.transport.pending_resync = source.transport.pending_resync;
         self.transport.current_ppqn_pulse = source.transport.current_ppqn_pulse;

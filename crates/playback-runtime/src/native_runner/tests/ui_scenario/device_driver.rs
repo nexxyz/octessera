@@ -133,6 +133,37 @@ impl DeviceDriver {
         }
     }
 
+    /// Restore's real route, as the playback runtime and a board host carry it: a finished
+    /// restore, the System it reads back, then the default patch. Returns what the host did.
+    pub(super) fn restore(
+        &mut self,
+        system: Value,
+        patch: Value,
+    ) -> crate::tests::support::FakeHost {
+        let mut runtime = crate::PlaybackRuntime::new(crate::RuntimeConfig::default());
+        let mut host = crate::runtime::restore_handoff_tests::RestoreHost::replying(system, patch);
+        let messages = self.runner.messages_with_snapshot().unwrap();
+        runtime
+            .dispatch_runner_messages(messages, &mut self.runner, &mut host)
+            .unwrap();
+        let finished = RuntimeStoreResult::UserDataRestoreStatus {
+            status: crate::RuntimeUserDataRestoreStatus {
+                phase: crate::RuntimeUserDataRestorePhase::Succeeded,
+            },
+        }
+        .with_identity("archive-restore".into(), Some(41));
+        let output = runtime
+            .dispatch_host_message(
+                HostMessage::RuntimeResult { result: finished },
+                &mut self.runner,
+                &mut host,
+            )
+            .unwrap();
+        self.output.record(&output.messages);
+        self.refresh_snapshot();
+        host.inner
+    }
+
     pub(super) fn runner(&self) -> &NativeRunner {
         &self.runner
     }
