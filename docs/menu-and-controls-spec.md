@@ -324,11 +324,13 @@ Aux mappings modal:
   The cursor stays on its row; on an action the switch takes away, it moves to `Beh.`. Entering a
   layer's group makes that layer active.
 - A change from outside the menu (an Aux turn, a Faders press, MIDI CC In, modulation) never moves
-  the cursor or takes edit mode, also when it adds or removes rows, such as an instrument Type or
-  Route: the cursor stays on its own row and page. When its row goes away, the cursor moves to a
-  neighboring row and leaves edit mode.
-  A Bluetooth status result or a MIDI port list result that adds or drops devices or ports in an
-  open list keeps the cursor on its device or port the same way.
+  the cursor or takes edit mode, also when it adds or removes rows, such as an instrument Type
+  change: the cursor stays on its own row and page. When its row goes away, the cursor stays at
+  its place, on the neighboring row, and leaves edit mode; when an open group goes away, such as a
+  voice group the new type lacks, the group closes onto its place on the page above. One exception:
+  a Sample Slot change moves a cursor on the old slot's `Edit` rows to the same row of the new
+  slot. A Bluetooth status result or a MIDI port list result that adds or drops devices or ports
+  in an open list keeps the cursor on its device or port the same way.
 - Rows that open a submenu or selector render a trailing `>`.
 - System groups list parameters and submenus before action rows, with three exceptions:
   `Presets` keeps `Save` right after `Load`, `Maintenance` keeps the `Reset` group between

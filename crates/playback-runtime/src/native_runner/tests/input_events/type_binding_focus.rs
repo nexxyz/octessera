@@ -1,7 +1,6 @@
 //! A binding that switches an instrument's type keeps the menu where the user is: a focused row the
-//! new type still has stays focused, editing or not; an edit on a row it lost ends on the slot's
-//! Type row, inside an open binding picker on the picker's own Type entry; focus anywhere else is
-//! left alone.
+//! new type still has stays focused, editing or not; an edit on a row it lost ends at that row's
+//! place, also inside an open binding picker; focus anywhere else is left alone.
 
 use super::link_arp::{arp_runner, bind};
 use super::*;
@@ -17,13 +16,18 @@ fn synth_focused_on(key: &str, editing: bool) -> NativeRunner {
 }
 
 /// A type binding that lands while a row of the slot's old type is being edited ends the edit and
-/// moves focus to the slot's Type row, so the next turn edits nothing of the new type.
+/// closes the lost group onto its place on the instrument's page, so the next turn edits nothing
+/// of the new type.
 #[test]
 fn a_type_binding_ends_an_edit_on_a_row_its_old_type_had() {
     let mut runner = synth_focused_on("instruments.0.synth.osc1.levelPct", true);
 
     bind(&mut runner, "instruments.0.type", json!("sampler"));
-    assert_eq!(runner.menu.current_key(), Some("instruments.0.type"));
+    assert_eq!(
+        runner.menu.current_group_path(),
+        "Menu > Shape > Instrument 1"
+    );
+    assert_eq!(runner.menu.current_key(), Some("signal.instrument.0"));
     assert!(!runner.menu.state.editing);
     let before = runner.instruments[0].clone();
     device_input(
@@ -63,20 +67,21 @@ fn a_drum_has_its_auto_label_row_at_another_place_than_a_synth() {
     assert_ne!(place(InstrumentType::Synth), place(InstrumentType::Drum));
 }
 
-/// Inside an open binding picker, an edit on an entry the new type lost lands on the picker's own
-/// Type entry and stays in the picker; a picker with no Type entry, as an LFO's, which takes no
-/// type, lands on the picker's row, and a turn after edits nothing.
+/// Inside an open binding picker, an edit on an entry the new type lost ends, and the picker
+/// stays open on the instrument's page, on the entry at the lost group's place; a turn after
+/// edits nothing.
 #[test]
 fn a_type_binding_keeps_an_open_picker_open() {
     for (picker, lands_on) in [
-        ("midiCc.0.target", "midiCc.0.target.instruments.0.type"),
-        ("linkLfos.0.target", "linkLfos.0.target"),
+        ("midiCc.0.target", "Mixer"),
+        ("linkLfos.0.target", "Sampler"),
     ] {
         let entry = format!("{picker}.instruments.0.synth.osc1.levelPct");
         let mut runner = synth_focused_on(&entry, true);
 
         bind(&mut runner, "instruments.0.type", json!("sampler"));
-        let at = runner.menu.current_key().map(str::to_owned);
+        let page = runner.menu.current_group_path();
+        let at = runner.menu.current_label().map(str::to_owned);
         let editing = runner.menu.state.editing;
         let before = runner.instruments[0].clone();
         device_input(
@@ -84,6 +89,7 @@ fn a_type_binding_keeps_an_open_picker_open() {
             json!({ "type": "encoder_turn", "delta": 3, "id": "main" }),
         );
 
+        assert!(page.ends_with("> Shape > Instrument 1"), "{picker}: {page}");
         assert_eq!(at.as_deref(), Some(lands_on), "{picker}");
         assert!(!editing, "{picker}");
         assert_eq!(runner.instruments[0], before, "{picker}");

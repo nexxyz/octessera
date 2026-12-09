@@ -147,3 +147,41 @@ fn an_aux_sample_slot_change_moves_an_edit_row_to_the_new_slot() {
     );
     assert!(runner.menu.state.editing);
 }
+
+#[test]
+fn a_cc_in_type_change_leaves_the_cursor_and_its_edit_on_its_row() {
+    let start = || {
+        let mut runner = runner();
+        runner.test_set_midi_enabled(true);
+        super::in_place_menu_actions::press_key(&mut runner, "midiCc.0.target.instruments.0.type");
+        runner
+    };
+    let to_sampler = |runner: &mut NativeRunner| {
+        runner
+            .send(
+                crate::MidiControlChange::parse(&[0xB0, 1, 40])
+                    .unwrap()
+                    .into(),
+            )
+            .unwrap();
+        assert_eq!(runner.instruments[0].kind, InstrumentType::Sampler);
+    };
+    let mut runner = start();
+    enter_edit(&mut runner, "algorithmStep");
+    to_sampler(&mut runner);
+    assert_eq!(runner.menu.current_key(), Some("algorithmStep"));
+    assert!(runner.menu.state.editing);
+
+    let mut runner = start();
+    assert!(runner
+        .menu
+        .focus_item_key("instruments.0.synth.osc1.levelPct"));
+    back(&mut runner);
+    assert_eq!(runner.menu.current_label(), Some("Osc 1"));
+    to_sampler(&mut runner);
+    assert_eq!(
+        runner.menu.current_group_path(),
+        "Menu > Shape > Instrument 1"
+    );
+    assert_eq!(runner.menu.current_label(), Some("Signal"));
+}
