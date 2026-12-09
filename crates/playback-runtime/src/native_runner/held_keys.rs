@@ -412,8 +412,9 @@ impl HeldKeys {
 
     /// Releases every held key but those `keeps` names by slot, pitch and pad.
     /// Each release ends its sound as a note-off does: a One-Shot that ignores note-offs plays
-    /// out. A released key on the voice of a kept key is only forgotten, so the kept key sounds
-    /// on until its own release, Gate or drain ends it.
+    /// out. A released key on the voice of a kept key held down is only forgotten, so that key
+    /// sounds on until its own release; so is a released key whose sound ends by itself on any
+    /// kept key's voice. A released Hold key under a kept One-Shot still ends.
     pub(in crate::native_runner) fn release_all_but(
         &mut self,
         keeps: impl Fn(u8, u8, Option<u8>) -> bool,
@@ -424,7 +425,7 @@ impl HeldKeys {
             .flat_map(|(slot, table)| {
                 let keys = table.iter().flatten();
                 keys.filter(move |key| kept(slot, key))
-                    .map(|key| key.sound.voice())
+                    .map(|key| (key.sound.voice(), key.holds))
             })
             .collect::<Vec<_>>();
         for slot in 0..self.keys.len() {
@@ -432,7 +433,10 @@ impl HeldKeys {
                 let Some(key) = self.keys[slot][index].take_if(|key| !kept(slot, key)) else {
                     continue;
                 };
-                if !kept_voices.contains(&key.sound.voice()) {
+                let voice = key.sound.voice();
+                let kept_holds_voice = kept_voices.contains(&(voice, true));
+                let kept_plays_voice = kept_voices.contains(&(voice, false));
+                if !(kept_holds_voice || kept_plays_voice && !key.holds) {
                     self.end_key(&key, key.cuts, out);
                 }
             }

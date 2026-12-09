@@ -213,3 +213,42 @@ fn a_held_press_on_a_one_shot_slot_ends_the_sound_it_strikes_first() {
     assert_eq!(play(&mut keys, vec![release(58)]), ["-60"]);
     assert_eq!(keys.held_count(), 0);
 }
+
+/// Two slots on one MIDI channel: a drain that keeps a One-Shot slot's live key, its Note Off at
+/// ignore, still ends the C4 a Hold slot's step holds there, as nothing else would.
+#[test]
+fn a_drain_keeping_a_one_shot_live_key_ends_a_held_key_on_its_voice() {
+    let midi_key = |slot: u8, holds: bool| {
+        KeyEvent::Press(KeyPress {
+            slot,
+            pitch: 60,
+            sound: Sound::Midi {
+                channel: 1,
+                note: 60,
+                velocity: 100,
+            },
+            length_ms: (!holds).then_some(150),
+            holds,
+            cuts: holds,
+            lane_source: None,
+            origin: None,
+            arp_gap: None,
+            layer: None,
+            live: !holds,
+        })
+    };
+    let mut keys = HeldKeys::default();
+    let mut out = RoutedMusicalEvents::default();
+    keys.play(vec![midi_key(1, false), midi_key(0, true)], &mut out);
+
+    let mut drained = RoutedMusicalEvents::default();
+    keys.release_all_but(|slot, _, _| slot == 1, &mut drained);
+    assert_eq!(
+        drained.midi,
+        [MusicalEvent::NoteOff {
+            channel: 1,
+            note: 60
+        }]
+    );
+    assert_eq!(keys.held_count(), 0);
+}

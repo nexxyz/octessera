@@ -239,16 +239,18 @@ impl NativeRunner {
         let route =
             |slot: &super::NativeInstrumentSlot| (slot.kind, slot.midi_enabled, slot.midi_channel);
         let (changed, rerouted) = (*instrument != before, route(instrument) != route(&before));
+        let sampler = instrument.kind == super::InstrumentType::Sampler;
         if rerouted {
             self.release_instrument_keys(index);
             self.with_menu_config(|menu, config| menu.show_instrument_label(config, index));
         }
         if changed {
             match field {
-                "noteBehavior" | "mixer.route" | "sample.velocityLevelsEnabled" => {
+                "noteBehavior" | "mixer.route" => self.show_instrument_rows_keeping_cursor(index),
+                "sample.velocityLevelsEnabled" if sampler => {
                     self.show_instrument_rows_keeping_cursor(index);
                 }
-                "sample.selectedSlot" => self.show_sampler_rows_for_slot(index),
+                "sample.selectedSlot" if sampler => self.show_sampler_rows_for_slot(index),
                 _ => {}
             }
         }
