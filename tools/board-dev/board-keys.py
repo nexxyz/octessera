@@ -2,7 +2,7 @@
 
 usage: board-keys.py <usb|bt> <mark-log> <label> "<steps>" [seconds]
 steps: space-separated tokens: a key name with an optional *N repeat, wait:<s>, gap:<s> (pause after
-each tap, default 0.12), hold:<key>:<s> (holds one key down that long), or mark:<name> (writes
+each tap, default 0.12; taps within a *N repeat follow each other after at most 0.03), hold:<key>:<s> (holds one key down that long), or mark:<name> (writes
 "<uptime> <label>_<name>" to the mark log), or random:<seed> (600 random taps seeded with seed + the repeat number: grid keys with
 and without Alt, the dials, Back, Play, Shift and Fn chords and short holds). A key may be a chord like
 alt+r: the modifiers are held around each tap. Grid keys use their US keycaps (4..0 -,
@@ -86,7 +86,8 @@ def main():
             else:
                 chord, _, count = token.partition("*")
                 *held, key = chord.split("+")
-                for _ in range(int(count or 1)):
+                repeats = int(count or 1)
+                for repeat in range(repeats):
                     for name in held:
                         emit(fd, EV_KEY, KEYS[name], 1)
                         emit(fd, EV_SYN, 0, 0)
@@ -100,7 +101,7 @@ def main():
                         time.sleep(0.03)
                         emit(fd, EV_KEY, KEYS[name], 0)
                         emit(fd, EV_SYN, 0, 0)
-                    time.sleep(gap)
+                    time.sleep(gap if repeat == repeats - 1 else min(gap, 0.03))
         if time.monotonic() >= end:
             break
     time.sleep(0.5)
