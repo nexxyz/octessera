@@ -801,7 +801,7 @@ native_fx_attack	Menu > Shape > FX Buses > B*: * > Slot *: * > Attack		number	At
 native_fx_attack_duck	Menu > Shape > FX Buses > B*: * > Slot *: Duck > Attack		number	Attack	Sets Duck attack time; accepted values are 1–500 ms.	Short values respond faster.
 native_fx_release	Menu > Shape > FX Buses > B*: * > Slot *: * > Release		number	Release	Sets how quickly this effect returns after release or input falls away.	Longer values decay more slowly.
 native_fx_release_duck	Menu > Shape > FX Buses > B*: * > Slot *: Duck > Release		number	Release	Sets Duck release time; accepted values are 1–5000 ms.	Longer values decay more slowly.
-native_fx_threshold	*	key:mixer.buses.*.slot*.params.threshold	number	Threshold	The source level, 0 to 1, where Duck reaches its full Amount; it starts dipping at half that.	Lower values duck sooner; 0 ducks on anything above -60 dB.
+native_fx_threshold	*	key:mixer.buses.*.slot*.params.threshold	number	Threshold	The source level, 0 to 100, where Duck reaches its full Amount; it starts dipping at half that.	Lower values duck sooner; 0 ducks on anything above -60 dB.
 native_fx_threshold_db	*	key:mixer.*.slots.*.params.thresholdDb	number	Threshold dB	Sets compressor threshold in dB.	Signals above this level are reduced.
 native_fx_mix	*	key:mixer.*.slots.*.params.mixPct	number	Mix	Sets wet/dry mix for this effect.	0 is dry; 100 is fully wet.
 native_fx_time_mode	*	key:mixer.buses.*.slot*.params.timeMode	enum	Time Mode	ms sets a fixed delay time; note follows the tempo.	Only the matching time row shows.
