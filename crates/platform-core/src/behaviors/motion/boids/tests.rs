@@ -106,3 +106,12 @@ fn zero_steering_leaves_every_boid_on_its_course() {
     let t = BoidsState::on_tick(s, &mut ctx());
     assert_eq!((&t.vx[..2], &t.vy[..2]), (&[3, -2][..], &[1, 2][..]));
 }
+
+#[test]
+fn a_full_flock_pressing_on_one_boid_pushes_it_away_at_full_speed() {
+    let mut x = vec![48; MAX_BOIDS];
+    x[0] = 40;
+    let s = BoidsState::init(serde_json::json!({"flockSize":MAX_BOIDS,"x":x,"y":vec![40; MAX_BOIDS],"vx":vec![0; MAX_BOIDS],"vy":vec![1; MAX_BOIDS],"separationPct":100,"alignmentPct":0,"cohesionPct":0})).unwrap();
+    let t = BoidsState::on_tick(s, &mut ctx());
+    assert_eq!(t.vx[0], -SPEED);
+}

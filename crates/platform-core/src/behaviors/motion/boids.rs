@@ -120,16 +120,17 @@ impl BehaviorWorld for BoidsState {
                 ay = ay / n - ovy[i];
                 cx = cx / n - ox[i];
                 cy = cy / n - oy[i];
-                state.vx[i] = (ovx[i]
-                    + sx * i16::from(state.separation_pct) / 100
-                    + ax * i16::from(state.alignment_pct) / 100
-                    + cx.signum() * dithered_pct(state.cohesion_pct, 5, state.tick_counter, i, 61))
-                .clamp(-SPEED, SPEED);
-                state.vy[i] = (ovy[i]
-                    + sy * i16::from(state.separation_pct) / 100
-                    + ay * i16::from(state.alignment_pct) / 100
-                    + cy.signum() * dithered_pct(state.cohesion_pct, 5, state.tick_counter, i, 67))
-                .clamp(-SPEED, SPEED);
+                let (separation, alignment) = (state.separation_pct, state.alignment_pct);
+                let steer = |velocity: i16, apart: i16, along: i16, together: i16| {
+                    (i32::from(velocity)
+                        + i32::from(apart) * i32::from(separation) / 100
+                        + i32::from(along) * i32::from(alignment) / 100
+                        + i32::from(together))
+                    .clamp(-i32::from(SPEED), i32::from(SPEED)) as i16
+                };
+                let pull = |salt| dithered_pct(state.cohesion_pct, 5, state.tick_counter, i, salt);
+                state.vx[i] = steer(ovx[i], sx, ax, cx.signum() * pull(61));
+                state.vy[i] = steer(ovy[i], sy, ay, cy.signum() * pull(67));
             }
             if state.vx[i] == 0 && state.vy[i] == 0 {
                 let (hx, hy) = heading(i);
