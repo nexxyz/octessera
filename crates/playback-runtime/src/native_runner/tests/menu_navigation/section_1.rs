@@ -57,6 +57,7 @@ pub(crate) fn entering_group_does_not_apply_group_side_effects() {
 #[test]
 pub(crate) fn transport_pulse_snapshot_is_explicit() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.test_set_display_time(Instant::now());
     let _ = runner.messages_with_snapshot().unwrap();
 
     let without_snapshot = runner
