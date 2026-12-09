@@ -152,6 +152,7 @@ mod aux_patch_persistence;
 mod aux_view_visual;
 mod basics;
 mod behavior_action_effects;
+mod behavior_config_history_modulation;
 mod behavior_link_defaults;
 mod behavior_menu_defaults;
 mod behavior_palette;

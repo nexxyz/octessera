@@ -5,12 +5,11 @@ use std::collections::BTreeMap;
 use super::NativeRunner;
 
 impl NativeRunner {
-    /// Remembers the user's settings: a field a held source moves keeps its base value.
     pub(super) fn remember_layer_behavior_config(
         &mut self,
         layer_index: usize,
         behavior_id: &str,
-        config: Value,
+        mut config: Value,
     ) {
         if behavior_id == "none" || config.is_null() {
             return;
@@ -18,7 +17,6 @@ impl NativeRunner {
         let Some(layer) = self.layers.get_mut(layer_index) else {
             return;
         };
-        let mut config = config;
         if let Value::Object(fields) = &mut config {
             if layer.behavior_id == behavior_id {
                 for (field, base) in self
