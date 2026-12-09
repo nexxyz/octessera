@@ -400,14 +400,17 @@ fn user_export_plan(
     user_data_archive::plan_export(documents, include_media, media).map_err(|_| 409_u16)
 }
 
+/// Only a wrong code counts toward revocation; a browser's own requests, such as its favicon
+/// fetch, carry no code at all.
 fn authorized(inner: &Arc<TransferInner>, candidate: Option<&String>) -> bool {
+    let Some(candidate) = candidate else {
+        return false;
+    };
     let Ok(mut state) = inner.state.lock() else {
         return false;
     };
-    let valid = match (state.active, state.code.as_deref(), candidate) {
-        (true, Some(expected), Some(candidate)) => {
-            constant_time_equal(expected.as_bytes(), candidate.as_bytes())
-        }
+    let valid = match (state.active, state.code.as_deref()) {
+        (true, Some(expected)) => constant_time_equal(expected.as_bytes(), candidate.as_bytes()),
         _ => false,
     };
     if !valid {
