@@ -81,3 +81,11 @@ fn reset_and_nudge_are_deterministic() {
     assert_eq!(nudge.attractor_vx, reset.attractor_vx + 2);
     assert!(!nudge.trigger_types.contains(&TileTriggerType::Activate));
 }
+
+#[test]
+fn zero_attraction_and_orbit_leave_every_particle_on_its_course() {
+    let s = OrbitState::init(serde_json::json!({"particleCount":1,"x":[40],"y":[40],"vx":[3],"vy":[1],"attractionPct":0,"orbitPct":0})).unwrap();
+    assert_eq!((s.attraction_pct, s.orbit_pct), (0, 0));
+    let t = OrbitState::on_tick(s, &mut ctx());
+    assert_eq!((t.vx[0], t.vy[0]), (3, 1));
+}

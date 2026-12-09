@@ -95,3 +95,14 @@ fn scatter_velocity_only_and_seed_activates() {
     assert_eq!(seeded.x[0], 48);
     assert!(seeded.trigger_types.contains(&TileTriggerType::Activate));
 }
+
+#[test]
+fn zero_steering_leaves_every_boid_on_its_course() {
+    let s = BoidsState::init(serde_json::json!({"flockSize":2,"x":[40,48],"y":[40,40],"vx":[3,-2],"vy":[1,2],"separationPct":0,"alignmentPct":0,"cohesionPct":0})).unwrap();
+    assert_eq!(
+        (s.separation_pct, s.alignment_pct, s.cohesion_pct),
+        (0, 0, 0)
+    );
+    let t = BoidsState::on_tick(s, &mut ctx());
+    assert_eq!((&t.vx[..2], &t.vy[..2]), (&[3, -2][..], &[1, 2][..]));
+}

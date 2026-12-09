@@ -5,7 +5,7 @@ use crate::behavior::{
 use crate::behavior_random::dithered_pct;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
-use crate::behaviors::native_impl::state_codec::{array_items, field};
+use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field};
 use crate::behaviors::particle_world::{
     bounce_axis, occupied_tiles, particle_axis, unplaced, UNIT, WORLD_MAX_X, WORLD_MAX_Y,
 };
@@ -183,9 +183,9 @@ fn from_config(v: &Value) -> BoidsState {
         vy: particle_axis(array_items(v, "vy"), 1, -SPEED, SPEED, MAX_BOIDS),
         active_count: num(field(v, "flockSize").or(field(v, "activeCount")), 12, 24) as usize,
         trigger_types: Vec::new(),
-        separation_pct: num(field(v, "separationPct"), 45, 100),
-        alignment_pct: num(field(v, "alignmentPct"), 35, 100),
-        cohesion_pct: num(field(v, "cohesionPct"), 25, 100),
+        separation_pct: capped_field(v, "separationPct", 45, 100),
+        alignment_pct: capped_field(v, "alignmentPct", 35, 100),
+        cohesion_pct: capped_field(v, "cohesionPct", 25, 100),
         tick_counter: 0,
     };
     for i in s.active_count..MAX_BOIDS {

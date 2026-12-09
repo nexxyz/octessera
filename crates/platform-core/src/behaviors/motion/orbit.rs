@@ -5,7 +5,7 @@ use crate::behavior::{
 use crate::behavior_random::dithered_pct;
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
-use crate::behaviors::native_impl::state_codec::{array_items, field, text_field};
+use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field, text_field};
 use crate::behaviors::particle_world::{
     bounce_axis, occupied_tiles, particle_axis, unplaced, world_tile, UNIT, WORLD_MAX_X,
     WORLD_MAX_Y,
@@ -172,8 +172,8 @@ fn from_config(v: &Value) -> OrbitState {
         attractor_vy: val(field(v, "attractorVy"), 2, -SPEED, SPEED),
         active_count: num(field(v, "particleCount").or(field(v, "activeCount")), 8, 16) as usize,
         trigger_types: Vec::new(),
-        attraction_pct: num(field(v, "attractionPct"), 45, 100),
-        orbit_pct: num(field(v, "orbitPct"), 55, 100),
+        attraction_pct: capped_field(v, "attractionPct", 45, 100),
+        orbit_pct: capped_field(v, "orbitPct", 55, 100),
         repel_mode: repel(text_field(v, "repelMode")),
         tick_counter: 0,
     };
