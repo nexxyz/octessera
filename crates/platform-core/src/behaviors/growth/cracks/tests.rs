@@ -60,9 +60,10 @@ fn impact_and_replace_triggers() {
 #[test]
 fn propagation_branch_no_wrap_and_stress_stable() {
     let mut c = ctx();
-    let mut s =
-        CracksState::init(serde_json::json!({"propagationPct":100,"branchPct":100,"stressPct":0}))
-            .unwrap();
+    let mut s = CracksState::restore(
+        serde_json::json!({"propagationPct":100,"branchPct":100,"stressPct":0}),
+    )
+    .unwrap();
     s.tiles[grid_index(0, 0)] = TIP;
     s.stress[grid_index(0, 1)] = 200;
     s.stress[grid_index(1, 0)] = 100;
@@ -72,7 +73,7 @@ fn propagation_branch_no_wrap_and_stress_stable() {
     assert_ne!(t.tiles[grid_index(GRID_WIDTH - 1, 0)], TIP);
     assert!(t.tiles.iter().filter(|v| **v == TIP).count() >= 1);
     let mut s =
-        CracksState::init(serde_json::json!({"propagationPct":100,"branchPct":0,"stressPct":0}))
+        CracksState::restore(serde_json::json!({"propagationPct":100,"branchPct":0,"stressPct":0}))
             .unwrap();
     s.tiles[grid_index(3, 3)] = TIP;
     s.stress[grid_index(3, 4)] = 100;
@@ -81,7 +82,8 @@ fn propagation_branch_no_wrap_and_stress_stable() {
     assert_eq!(t.tiles[grid_index(3, 4)], TIP);
     assert_ne!(t.tiles[grid_index(4, 3)], TIP);
 
-    let mut s = CracksState::init(serde_json::json!({"stressPct":0, "propagationPct":0})).unwrap();
+    let mut s =
+        CracksState::restore(serde_json::json!({"stressPct":0, "propagationPct":0})).unwrap();
     s.tiles[grid_index(7, 7)] = TIP;
     s.tiles[0] = STRESS;
     s.stress[0] = STRESS_VISIBLE;
@@ -326,4 +328,12 @@ fn a_restored_hazy_tile_without_stress_ticks_safely() {
         CracksState::restore(serde_json::json!({ "tiles": vec![STRESS; TILE_COUNT] })).unwrap();
     let ticked = CracksState::on_tick(restored, &mut c);
     assert!(ticked.tiles.iter().filter(|tile| **tile == TIP).count() <= 1);
+}
+
+#[test]
+fn a_pane_built_from_edited_settings_starts_from_the_center_impact() {
+    let fresh = CracksState::init(Value::Null).unwrap();
+    let edited = CracksState::init(serde_json::json!({ "branchPct": 40 })).unwrap();
+    assert_eq!(edited.tiles, fresh.tiles);
+    assert_eq!(edited.tiles[grid_index(0, 0)], CLEAR);
 }

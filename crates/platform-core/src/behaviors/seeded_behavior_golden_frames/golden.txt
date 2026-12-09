@@ -963,16 +963,16 @@ wave actions
   ticks 1-96 by 16: ca2e13a8 800d58f1 671a321a 6abdca52 53ed6662 4f75e481
 
 cracks stressPct=60
-  ticks 1-96 by 16: 383d043c b77a2eb2 27114a3a 5f098da1 ba9809c0 be4bf11b
+  ticks 1-96 by 16: f2a13721 dc949bf8 27114a3a 5f098da1 ba9809c0 be4bf11b
 
 cracks branchPct=59
-  ticks 1-96 by 16: 5814452c 473d27de 3ab08869 f5bc9700 8d06a8b2 d4d8023c
+  ticks 1-96 by 16: 88d449dd 473d27de 3ab08869 f5bc9700 8d06a8b2 d4d8023c
 
 cracks propagationPct=50
-  ticks 1-96 by 16: ee68dee8 37717865 c1e5ea53 a61cc822 67d0c5a6 39cdb27a
+  ticks 1-96 by 16: 0c7842bd 1fe9f473 ca8ff1f7 65fb691f 67d0c5a6 39cdb27a
 
 cracks shatterThreshold=44
-  ticks 1-96 by 16: 46469200 91a69c1f 5f99e929 31d68d1c f0326fca 945f7a66
+  ticks 1-96 by 16: bd9a07e6 91a69c1f 5f99e929 31d68d1c f0326fca 945f7a66
 
 cracks actions
   ticks 1-96 by 16: 8653fb86 d0db5407 d81eb1c0 10b3714e 98faca7e c1752d3b

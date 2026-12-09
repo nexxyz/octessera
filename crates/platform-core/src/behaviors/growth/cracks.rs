@@ -46,10 +46,10 @@ pub struct CracksState {
 
 impl BehaviorWorld for CracksState {
     fn init(config: Value) -> Result<CracksState, String> {
-        let seed_default =
-            matches!(&config, Value::Null) || config.as_object().is_some_and(|o| o.is_empty());
         let mut s = from_config(&config);
-        if seed_default && visible_tiles(&s.tiles, &s.stress).iter().all(|tile| !*tile) {
+        if config.get("tiles").is_none()
+            && visible_tiles(&s.tiles, &s.stress).iter().all(|tile| !*tile)
+        {
             impact(&mut s, GRID_WIDTH / 2, GRID_HEIGHT / 2);
         }
         s.trigger_types = triggers(&s.tiles, &s.stress, &s.tiles, &s.stress, &[]);
