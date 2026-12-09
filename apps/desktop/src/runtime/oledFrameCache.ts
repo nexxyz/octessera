@@ -88,10 +88,11 @@ export function acceptOledFrameReference(
     markOledFrameFault(cache, 'malformed');
     return cache.acceptedPixels;
   }
-  if (revision === cache.acceptedRevision && revision > 0) {
+  if (revision === cache.acceptedRevision) {
+    if (cache.fault === 'stale') cache.fault = null;
     return cache.acceptedPixels;
   }
-  if (revision === cache.candidateRevision && revision > 0) {
+  if (revision === cache.candidateRevision) {
     if (!cache.candidatePixels) return cache.acceptedPixels;
     cache.acceptedRevision = revision;
     cache.acceptedPixels = cache.candidatePixels;

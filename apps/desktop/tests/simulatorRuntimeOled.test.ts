@@ -320,6 +320,21 @@ test('valid later revisions recover the accepted OLED frame and fault state', as
   assert.ok(pixelBytes(result).every((byte) => byte === 0x56));
 });
 
+test('a late async frame superseded by a direct reply does not leave a sticky stale fault', async () => {
+  const result = harness();
+  result.emitAsync(6, [oledFrame(8, 0x08), snapshot(8)]);
+  await wait();
+  await send(result, [oledFrame(10, 0x10), snapshot(10)], 7);
+  result.emitAsync(7, [oledFrame(9, 0x09)]);
+  await wait();
+  await send(result, [snapshot(10, 'Later')], 8);
+
+  const current = result.runtime.getSnapshot();
+  assert.equal(current.frame.display.title, 'Later');
+  assert.equal(current.oledFrameFault, null);
+  assert.ok(pixelBytes(result).every((byte) => byte === 0x10));
+});
+
 test('semantic and audio-load updates preserve native OLED pixels', async () => {
   const result = await acceptedHarness();
   await send(result, [snapshot(1, 'Changed')]);

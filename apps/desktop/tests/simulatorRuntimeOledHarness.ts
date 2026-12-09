@@ -15,7 +15,7 @@ const FRAME_BYTES = OLED_WIDTH * OLED_HEIGHT * 2;
 
 export type Harness = {
   runtime: ReturnType<typeof createSimulatorRuntime>;
-  setResponse: (messages: RuntimeRunnerMessage[]) => void;
+  setResponse: (messages: RuntimeRunnerMessage[], seq?: number) => void;
   emitAsync: (seq: number, messages: RuntimeRunnerMessage[]) => void;
   emitAudioLoad: (status: AudioLoadStatus) => void;
 };
@@ -98,10 +98,11 @@ export function snapshot(
 
 export function harness(): Harness {
   let response: RuntimeRunnerMessage[] = [];
+  let responseSeq = 0;
   let emitAsync: Harness['emitAsync'] = () => {};
   let emitAudioLoad: Harness['emitAudioLoad'] = () => {};
   const runtime = createSimulatorRuntime({
-    runtimeDispatch: async () => ({ seq: 0, messages: response }),
+    runtimeDispatch: async () => ({ seq: responseSeq, messages: response }),
     asyncRuntimeBatchListener: (handler) => {
       emitAsync = handler;
     },
@@ -114,8 +115,9 @@ export function harness(): Harness {
   });
   return {
     runtime,
-    setResponse: (messages) => {
+    setResponse: (messages, seq = 0) => {
       response = messages;
+      responseSeq = seq;
     },
     emitAsync: (seq, messages) => emitAsync(seq, messages),
     emitAudioLoad: (status) => emitAudioLoad(status),
@@ -125,8 +127,9 @@ export function harness(): Harness {
 export async function send(
   harness: Harness,
   messages: RuntimeRunnerMessage[],
+  seq = 0,
 ): Promise<void> {
-  harness.setResponse(messages);
+  harness.setResponse(messages, seq);
   harness.runtime.dispatch({ type: 'grid_press', x: 1, y: 1 });
   await wait();
 }
