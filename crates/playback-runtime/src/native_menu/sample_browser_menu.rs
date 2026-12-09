@@ -70,6 +70,8 @@ pub(super) fn sample_browser_group(
             {
                 for dir in
                     merged_favourite_dirs(sample_builtin_favourite_dirs, sample_favourite_dirs)
+                        .into_iter()
+                        .filter(|dir| *dir != browser.dir)
                 {
                     children.push(active_if(
                         holds_loaded(&dir),
@@ -84,14 +86,6 @@ pub(super) fn sample_browser_group(
                         ),
                     ));
                 }
-                children.push(NativeMenuItem {
-                    label: String::new(),
-                    breadcrumb: None,
-                    key: None,
-                    value: NativeMenuValue::Group,
-                    children: vec![],
-                    pick: NativeMenuPick::None,
-                });
             }
             if children.len() == 1 {
                 children.push(action_item(

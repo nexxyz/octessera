@@ -47,12 +47,9 @@ pub(crate) fn assert_builtin_favourite_menu(runner: &mut NativeRunner) {
             },
         })
         .expect("sample browser result should apply");
-    assert_eq!(
-        runner
-            .test_focus_menu_item("sample.favorite.open.0.0.")
-            .expect("root built-in favourite should exist"),
-        "[★ Samples]"
-    );
+    assert!(runner
+        .test_focus_menu_item("sample.favorite.open.0.0.")
+        .is_err());
     assert_eq!(
         runner
             .test_focus_menu_item("sample.favorite.open.0.0.sd-card/octessera/samples")

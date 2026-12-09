@@ -390,15 +390,16 @@ Instrument rows offered as modulation, XY, and Aux targets:
 ### Sample browser
 
 - The browser menu carries the slot context (`S1 Browse`). Body rows are browser entries: `..`,
-  built-in/user favorites at the sample root, `[folder]` rows, file rows, or `(empty)`, then a blank
-  separator row and a current-folder favorite action.
+  `[folder]` rows, file rows, then at the sample root the built-in/user favorites other than the
+  root itself, or `(empty)`, then one blank separator row and a current-folder favorite action.
 - Before directory entries arrive it shows `(loading...)` instead of `(empty)`. Long highlighted
   names are clipped to the row width and never overlap other display areas.
 - Space previews the highlighted WAV through the selected instrument slot (folders and `..` do
   nothing). The last press always wins: it replaces any preview still being prepared, also
   when the preparation queue is busy. While that preview sounds, its row shows a play triangle in the marker column. The favorite action toggles the current folder in `runtimeConfig.sampleFavouriteDirs`.
   Platform built-in favorites are added dynamically and cannot be removed from that config.
-- Pi built-in favorites are `Samples` (`/home/pi/samples`) and `SD card`
+- Pi built-in favorites are `Samples` (`/home/pi/samples`, the root itself, so it lists no row
+  there and only marks the root `Built-in fav`) and `SD card`
   (`/home/pi/samples/sd-card/octessera/samples`, with `/home/pi/samples/sd-card` expected to be the
   mount point of the single FAT32/exFAT partition on the OLED SD2 card). An unmounted SD card shows a clear unavailable message, and a card whose automatic pre-mount check failed shows `SD card needs repair. Fix or reformat it on a computer.` instead. A card that check repaired and then mounted opens the `SD card repaired` popup once per repair while the app runs, after the startup splash if it arrives during it (it ranks below `Samples missing`, see [Display priority](../menu-and-controls-spec.md#display-priority)).
   Desktop has a built-in `User data` favorite.

@@ -218,7 +218,7 @@ pub(crate) fn sample_browser_shows_non_deletable_builtin_favourites() {
     ]);
 
     let snapshot = runner.menu.snapshot();
-    assert!(snapshot.lines.contains(&" ![★ Samples]".into()));
+    assert!(!snapshot.lines.iter().any(|line| line.contains("★ Samples")));
     assert!(snapshot.lines.contains(&" ![★ SD card]".into()));
 
     runner.sample_browser = Some(NativeSampleBrowser {
