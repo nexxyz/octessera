@@ -79,7 +79,7 @@ fn plucked_type_and_eight_rows_use_standard_oled_navigation() {
     assert!(menu.focus_item_key("instruments.0.pluck.decayMs"));
     let snapshot = menu.snapshot();
     assert!(
-        snapshot.lines.iter().any(|line| line == "  Decay 1.1s"),
+        snapshot.lines.iter().any(|line| line == "  Decay 1.07s"),
         "{:?}",
         snapshot.lines
     );

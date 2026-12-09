@@ -193,8 +193,12 @@ fn format_hz(hz: i32) -> String {
 }
 
 fn format_ms(ms: i32) -> String {
-    if ms.abs() >= 1000 {
-        format!("{:.1}s", ms as f32 / 1000.0)
+    if ms.abs() >= 1000 && ms % 100 != 0 {
+        let centis = (ms.abs() + 5) / 10;
+        let sign = if ms < 0 { "-" } else { "" };
+        format!("{sign}{}.{:02}s", centis / 100, centis % 100)
+    } else if ms.abs() >= 1000 {
+        format!("{:.1}s", f64::from(ms) / 1000.0)
     } else {
         format!("{ms}ms")
     }

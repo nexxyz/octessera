@@ -210,6 +210,42 @@ pub(crate) fn synth_gain_edits_into_config_payload() {
 }
 
 #[test]
+fn fine_time_steps_above_one_second_each_show_their_own_value() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner
+        .apply_config_payload(config_with(
+            &runner,
+            json!({ "runtimeConfig": { "instruments": [{ "synth": { "ampEnv": { "releaseMs": 1000 } } }] } }),
+        ))
+        .unwrap();
+    assert!(runner
+        .menu
+        .focus_item_key("instruments.0.synth.ampEnv.releaseMs"));
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    let mut shown = Vec::new();
+    for _ in 0..4 {
+        let snapshot = runner.menu.snapshot();
+        shown.push(
+            snapshot.rows[snapshot.selected_row.unwrap()]
+                .as_ref()
+                .unwrap()
+                .value
+                .clone(),
+        );
+        let _ = device_input(
+            &mut runner,
+            json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+        );
+    }
+
+    assert_eq!(shown, ["1.0s", "1.03s", "1.05s", "1.08s"]);
+}
+
+#[test]
 pub(crate) fn sampler_tune_edits_into_config_payload() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::Sampler;
