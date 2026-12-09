@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use super::NativeRunner;
 
 impl NativeRunner {
+    /// Remembers the user's settings: a field a held source moves keeps its base value.
     pub(super) fn remember_layer_behavior_config(
         &mut self,
         layer_index: usize,
@@ -14,13 +15,25 @@ impl NativeRunner {
         if behavior_id == "none" || config.is_null() {
             return;
         }
-        if let Some(history) = self
-            .layers
-            .get_mut(layer_index)
-            .map(|layer| &mut layer.behavior_config_history)
-        {
-            history.insert(behavior_id.into(), config);
+        let Some(layer) = self.layers.get_mut(layer_index) else {
+            return;
+        };
+        let mut config = config;
+        if let Value::Object(fields) = &mut config {
+            if layer.behavior_id == behavior_id {
+                for (field, base) in self
+                    .modulation_process
+                    .persistent_behavior_config_overrides(layer_index)
+                {
+                    if fields.contains_key(&field) {
+                        fields.insert(field, base);
+                    }
+                }
+            }
         }
+        layer
+            .behavior_config_history
+            .insert(behavior_id.into(), config);
     }
 
     pub(super) fn remembered_layer_behavior_config(
@@ -141,14 +154,16 @@ impl NativeRunner {
                 saved_state,
             )?;
         }
-        self.set_layer_behavior_config(layer_index, behavior_id.as_str(), engine_config);
         if mark_autosave {
+            self.set_layer_behavior_config(layer_index, behavior_id.as_str(), engine_config);
             for field in fields {
                 let key = format!("layers.{layer_index}.build.behaviorConfig.{field}");
                 if let Some(value) = next_config.get(field).cloned() {
                     self.set_behavior_config_menu_value(&key, &value);
                 }
             }
+        } else {
+            self.layers[layer_index].behavior_config = engine_config;
         }
         if mark_autosave {
             self.mark_fast_autosave_dirty();
