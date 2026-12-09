@@ -78,18 +78,27 @@ struct Run {
 }
 
 /// Holds the effect for `hold` frames of `input`, releases it, and keeps feeding `input` until
-/// the effect removes itself.
+/// the effect removes itself; every output sample is finite.
 fn run(states: &mut Vec<MomentaryFxState>, hold: usize, input: impl Fn(usize) -> f32) -> Run {
     let mut retired: Retired = std::array::from_fn(|_| None);
     let mut output = Vec::new();
     let mut frame = 0;
     while !states.is_empty() {
         assert!(frame < hold + 30 * FRAMES, "effect never ended");
-        if frame == hold {
-            states[0].stop();
+        // A stop that retires the effect at once removes it, as the engine does.
+        if frame == hold && states[0].stop() {
+            states.remove(0);
+            break;
         }
         let x = input(frame);
-        let (left, _) = process_momentary_fx_states(states, TARGET, x, x, Some(&mut retired));
+        let (left, right) = process_momentary_fx_states(states, TARGET, x, x, Some(&mut retired));
+        assert!(
+            left.is_finite() && right.is_finite(),
+            "{} sounds {left}, {right} at frame {frame}",
+            states
+                .first()
+                .map_or("a removed effect", |state| state.id.as_str())
+        );
         output.push(left);
         frame += 1;
     }
@@ -117,64 +126,82 @@ fn zero_crossings(samples: &[f32]) -> usize {
         .count()
 }
 
-#[test]
-fn press_release_and_removal_steps_stay_bounded_for_every_type() {
+/// Press, release and removal step no further than the held effect's own steady steps.
+fn assert_bounded_steps(fx_type: &str, params: &BTreeMap<String, Value>) {
     let hold = FRAMES;
     let transition = FRAMES / 50;
     let dry = (0..FRAMES).map(|n| sine(n, 220.0)).collect::<Vec<_>>();
     let dry_step = max_step(&dry);
+    let mut states = state(fx_type, params);
+    let run = run(&mut states, hold, |n| sine(n, 220.0));
+    let steady = max_step(&run.output[hold / 2..hold]).max(dry_step);
+    let bound = steady * 1.5 + 1.0e-3;
+    let press = max_step(&run.output[..transition]);
+    let release_end = (hold + transition).min(run.output.len());
+    let release = max_step(&run.output[hold - 1..release_end]);
+    let mut removal = run.output[run.removed_at - 64..].to_vec();
+    removal.extend((run.removed_at..run.removed_at + 64).map(|n| sine(n, 220.0)));
+    let removal = max_step(&removal);
+    for (moment, step) in [("press", press), ("release", release), ("removal", removal)] {
+        assert!(
+            step <= bound,
+            "{fx_type} {params:?} {moment} step {step} exceeds {bound} (steady {steady})"
+        );
+    }
+}
+
+/// Once removed, the effect passes both channels through bit for bit.
+fn assert_untouched_after_removal(fx_type: &str, params: &BTreeMap<String, Value>) {
+    let mut states = state(fx_type, params);
+    let _ = run(&mut states, FRAMES / 4, |n| sine(n, 330.0));
+    for frame in 0..256 {
+        let x = sine(frame, 330.0);
+        let (left, right) = process_momentary_fx_states(&mut states, TARGET, x, -x, None);
+        assert_eq!(left.to_bits(), x.to_bits(), "{fx_type} {params:?}");
+        assert_eq!(right.to_bits(), (-x).to_bits(), "{fx_type} {params:?}");
+    }
+}
+
+/// Holding, releasing and removing the effect allocate and free nothing.
+fn assert_allocation_free(fx_type: &str, params: &BTreeMap<String, Value>) {
+    let mut states = state(fx_type, params);
+    let mut retired: Retired = std::array::from_fn(|_| None);
+    let ((), allocations, deallocations) =
+        crate::synth::test_allocator::count_allocations_and_deallocations(|| {
+            let mut frame = 0;
+            while !states.is_empty() && frame < 31 * FRAMES {
+                // A stop that retires the effect hands it to the retired slots, as the engine
+                // does.
+                if frame == FRAMES && states[0].stop() {
+                    retired[0] = Some(states.remove(0));
+                }
+                let x = sine(frame, 440.0);
+                let _ = process_momentary_fx_states(&mut states, TARGET, x, x, Some(&mut retired));
+                frame += 1;
+            }
+        });
+    assert!(states.is_empty(), "{fx_type} {params:?} still running");
+    assert_eq!((allocations, deallocations), (0, 0), "{fx_type} {params:?}");
+}
+
+#[test]
+fn press_release_and_removal_steps_stay_bounded_for_every_type() {
     for (fx_type, params) in all_types() {
-        let mut states = state(fx_type, &params);
-        let run = run(&mut states, hold, |n| sine(n, 220.0));
-        let steady = max_step(&run.output[hold / 2..hold]).max(dry_step);
-        let bound = steady * 1.5 + 1.0e-3;
-        let press = max_step(&run.output[..transition]);
-        let release_end = (hold + transition).min(run.output.len());
-        let release = max_step(&run.output[hold - 1..release_end]);
-        let mut removal = run.output[run.removed_at - 64..].to_vec();
-        removal.extend((run.removed_at..run.removed_at + 64).map(|n| sine(n, 220.0)));
-        let removal = max_step(&removal);
-        for (moment, step) in [("press", press), ("release", release), ("removal", removal)] {
-            assert!(
-                step <= bound,
-                "{fx_type} {moment} step {step} exceeds {bound} (steady {steady})"
-            );
-        }
+        assert_bounded_steps(fx_type, &params);
     }
 }
 
 #[test]
 fn every_type_leaves_the_signal_untouched_after_removal() {
     for (fx_type, params) in all_types() {
-        let mut states = state(fx_type, &params);
-        let _ = run(&mut states, FRAMES / 4, |n| sine(n, 330.0));
-        for frame in 0..256 {
-            let x = sine(frame, 330.0);
-            let (left, right) = process_momentary_fx_states(&mut states, TARGET, x, -x, None);
-            assert_eq!(left.to_bits(), x.to_bits(), "{fx_type}");
-            assert_eq!(right.to_bits(), (-x).to_bits(), "{fx_type}");
-        }
+        assert_untouched_after_removal(fx_type, &params);
     }
 }
 
 #[test]
 fn processing_release_and_removal_allocate_nothing() {
     for (fx_type, params) in all_types() {
-        let mut states = state(fx_type, &params);
-        let mut retired: Retired = std::array::from_fn(|_| None);
-        let ((), allocations, deallocations) =
-            crate::synth::test_allocator::count_allocations_and_deallocations(|| {
-                for frame in 0..3 * FRAMES {
-                    if frame == FRAMES {
-                        states[0].stop();
-                    }
-                    let x = sine(frame, 440.0);
-                    let _ =
-                        process_momentary_fx_states(&mut states, TARGET, x, x, Some(&mut retired));
-                }
-            });
-        assert!(states.is_empty(), "{fx_type} still running");
-        assert_eq!((allocations, deallocations), (0, 0), "{fx_type}");
+        assert_allocation_free(fx_type, &params);
     }
 }
 
@@ -414,6 +441,7 @@ fn crush_quantizes_to_its_bit_depth_and_holds_samples() {
 }
 
 mod freeze_tests;
+mod range_end_tests;
 mod retarget_tests;
 mod stutter_tests;
 mod sweep_voice_tests;
