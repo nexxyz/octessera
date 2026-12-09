@@ -102,7 +102,7 @@ impl NativeRunner {
         }
         if *gate != before {
             if field == "gateMode" {
-                self.show_instrument_rows_around_key(slot, key);
+                self.show_instrument_rows_keeping_cursor(slot);
             }
             self.mark_fast_autosave_dirty();
         }

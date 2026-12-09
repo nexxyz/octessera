@@ -200,16 +200,21 @@ fn an_aux_type_change_closes_the_signal_view_before_it_shows_a_midi_source() {
     let _ = presented(&mut runner);
     assert_eq!(tap.selected(), Some(SignalSource::Instrument(0)));
 
-    for kind in ["sampler", "midi"] {
-        device_input(
-            &mut runner,
-            json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 }),
-        );
-        assert_eq!(runner.instruments[0].kind.wire_name(), kind);
-        assert!(runner.shown_full_screen_signal().is_none(), "{kind}");
-        assert!(presented(&mut runner).display.signal.is_none(), "{kind}");
-        assert_eq!(tap.selected(), None, "{kind}");
-    }
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 }),
+    );
+    assert_eq!(runner.instruments[0].kind.wire_name(), "sampler");
+    assert!(runner.shown_full_screen_signal().is_some());
+    assert_eq!(tap.selected(), Some(SignalSource::Instrument(0)));
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 }),
+    );
+    assert_eq!(runner.instruments[0].kind.wire_name(), "midi");
+    assert!(runner.shown_full_screen_signal().is_none());
+    assert!(presented(&mut runner).display.signal.is_none());
+    assert_eq!(tap.selected(), None);
     press_main(&mut runner);
     assert!(runner.display.full_screen_signal.is_none());
 }

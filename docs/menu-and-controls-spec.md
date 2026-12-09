@@ -323,6 +323,10 @@ Aux mappings modal:
   at once, also while the menu is open in Build, so every row acts on the layer it is listed under.
   The cursor stays on its row; on an action the switch takes away, it moves to `Beh.`. Entering a
   layer's group makes that layer active.
+- A change from outside the menu (an Aux turn, a Faders press, MIDI CC In, modulation) never moves
+  the cursor or takes edit mode, also when it adds or removes rows, such as an instrument Type or
+  Route: the cursor stays on its own row and page. When its row goes away, the cursor moves to a
+  neighboring row and leaves edit mode.
 - Rows that open a submenu or selector render a trailing `>`.
 - System groups list parameters and submenus before action rows, with three exceptions:
   `Presets` keeps `Save` right after `Load`, `Maintenance` keeps the `Reset` group between
@@ -577,8 +581,8 @@ change; only the distance per detent does.
   same page and row. Modifier chords (help, Aux peek, single step), popups over it, grid, Aux,
   keys and transport keep their meaning. Anything
   that moves the focus off its Signal row closes it: an input that moves the menu to another
-  page, or a row rebuild such as an Aux type change. Stopped it is the flat line; the steps, tap
-  and frame costs match the home band.
+  page, or a row rebuild that removes the row, such as an Aux type change to `MIDI Inst.`.
+  Stopped it is the flat line; the steps, tap and frame costs match the home band.
   Switching the source lets one block the routing-tree workers rendered ahead with the old
   source land first.
 - Visual adjustments: a Main turn in a full-screen signal view steps the shown picture's setting

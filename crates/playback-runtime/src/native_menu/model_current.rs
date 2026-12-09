@@ -124,7 +124,7 @@ impl NativeMenuModel {
 
     /// The open path's rows as the menu shows them, the stack's and then the cursor's, each told
     /// by its key, else its label.
-    pub(super) fn open_path_rows(&self) -> Vec<String> {
+    pub(crate) fn open_path_rows(&self) -> Vec<String> {
         let mut node = &self.root;
         let mut rows = Vec::with_capacity(self.state.stack.len() + 1);
         for index in self.state.stack.iter().chain([&self.state.cursor]) {
@@ -140,8 +140,20 @@ impl NativeMenuModel {
         rows
     }
 
+    /// After rows were replaced in place, keeps the cursor on its own row and open groups from
+    /// `open_path_rows` before, wherever they sit now. A cursor whose row is gone stays at its
+    /// place, on a neighbor, and stops editing.
+    pub(crate) fn keep_open_path(&mut self, open_path: &[String]) {
+        if !self.reopen_path_rows(open_path) {
+            self.state.editing = false;
+        }
+        self.sync_open_picker();
+        self.clamp_cursor_to_siblings();
+    }
+
     /// Finds the open path's `rows` again after rows came or went among their siblings; a row
-    /// that is gone or renamed keeps its place. Whether the cursor's row was found.
+    /// that is gone or renamed keeps its place, and an open group whose place holds no group
+    /// closes onto that place. Whether the cursor's row was found.
     pub(super) fn reopen_path_rows(&mut self, rows: &[String]) -> bool {
         let depth = self.state.stack.len();
         let mut node = &self.root;
@@ -170,7 +182,13 @@ impl NativeMenuModel {
                 return found.is_some();
             }
             let index = found.unwrap_or(at);
-            let Some(next) = node.children.get(index) else {
+            let Some(next) = node
+                .children
+                .get(index)
+                .filter(|next| found.is_some() || !next.children.is_empty())
+            else {
+                self.state.stack.truncate(level);
+                self.state.cursor = index;
                 return false;
             };
             self.state.stack[level] = index;

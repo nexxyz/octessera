@@ -93,7 +93,7 @@ impl NativeRunner {
         }
         instrument.note_behavior = value;
         let sampler = instrument.kind == InstrumentType::Sampler;
-        self.show_instrument_rows_around_key(index, key);
+        self.show_instrument_rows_keeping_cursor(index);
         if !self.rebase_and_recompose_modulation_key(key) && sampler {
             self.queue_instrument_slot_config(index);
         }
@@ -119,9 +119,9 @@ impl NativeRunner {
         let changed = self.apply_sampler_menu_key(index, key);
         if changed {
             if key.ends_with(".selectedSlot") {
-                self.show_sampler_rows_for_slot(index, key);
+                self.show_sampler_rows_for_slot(index);
             } else if key.ends_with(".velocityLevelsEnabled") || key.ends_with(".loop") {
-                self.show_instrument_rows_around_key(index, key);
+                self.show_instrument_rows_keeping_cursor(index);
             }
             if !self.rebase_and_recompose_modulation_key(key) {
                 if !self.queue_instrument_slot_config(index) {

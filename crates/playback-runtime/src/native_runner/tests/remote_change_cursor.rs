@@ -1,0 +1,99 @@
+use super::audio_restart_persistence::{back, enter_edit, turn};
+use super::in_place_menu_rows::runner_with_instrument;
+use super::*;
+
+fn bind_aux1_turn(runner: &mut NativeRunner, key: &str) {
+    assert!(runner.menu.focus_item_key(key), "{key}");
+    held(runner, "button_fn", |runner| {
+        device_input(runner, json!({ "type": "encoder_press", "id": "aux1" }));
+    });
+    assert_eq!(
+        runner.aux_bindings[0].as_ref().unwrap().turn_key.as_deref(),
+        Some(key)
+    );
+}
+
+fn turn_aux1(runner: &mut NativeRunner, delta: i32) {
+    device_input(
+        runner,
+        json!({ "type": "encoder_turn", "id": "aux1", "delta": delta }),
+    );
+}
+
+fn runner() -> NativeRunner {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.skip_startup_splash();
+    runner
+}
+
+#[test]
+fn an_aux_turn_on_a_structural_key_leaves_the_cursor_and_its_edit_on_another_page() {
+    for key in [
+        "instruments.0.type",
+        "instruments.0.mixer.route",
+        "instruments.0.noteBehavior",
+        "play.fx.type",
+        "instruments.0.sample.selectedSlot",
+    ] {
+        let mut runner = runner_with_instrument("sampler");
+        runner.skip_startup_splash();
+        bind_aux1_turn(&mut runner, key);
+        let before = runner.menu.value_for_key(key);
+        enter_edit(&mut runner, "algorithmStep");
+        let page = runner.menu.current_group_path();
+        turn_aux1(&mut runner, 1);
+        assert_ne!(runner.menu.value_for_key(key), before, "{key}");
+        assert_eq!(runner.menu.current_group_path(), page, "{key}");
+        assert_eq!(runner.menu.current_key(), Some("algorithmStep"), "{key}");
+        assert!(runner.menu.state.editing, "{key}");
+        let bound = runner.menu.value_for_key(key);
+        turn(&mut runner, 1);
+        assert_eq!(runner.menu.value_for_key(key), bound, "{key}");
+    }
+}
+
+#[test]
+fn an_aux_turn_on_an_instrument_type_keeps_the_cursor_on_its_row_of_that_instrument() {
+    let mut runner = runner();
+    bind_aux1_turn(&mut runner, "instruments.0.type");
+    assert!(runner.menu.focus_item_key("instruments.0.noteBehavior"));
+    turn_aux1(&mut runner, 1);
+    assert_eq!(
+        runner.menu.current_key(),
+        Some("instruments.0.noteBehavior")
+    );
+}
+
+#[test]
+fn a_local_instrument_type_edit_stays_on_type_in_edit_mode() {
+    let mut runner = runner();
+    enter_edit(&mut runner, "instruments.0.type");
+    let before = runner.menu.value_for_key("instruments.0.type");
+    turn(&mut runner, 1);
+    assert_ne!(runner.menu.value_for_key("instruments.0.type"), before);
+    assert_eq!(runner.menu.current_key(), Some("instruments.0.type"));
+    assert!(runner.menu.state.editing);
+}
+
+#[test]
+fn an_aux_turn_that_removes_the_open_group_closes_it_onto_the_instrument_page() {
+    let mut runner = runner();
+    bind_aux1_turn(&mut runner, "instruments.0.type");
+    enter_edit(&mut runner, "instruments.0.synth.filter.cutoffHz");
+    let page = runner.menu.current_group_path();
+    while runner.instruments[0].kind != InstrumentType::Midi {
+        turn_aux1(&mut runner, 1);
+    }
+    assert!(runner
+        .menu
+        .item_for_key("instruments.0.synth.filter.cutoffHz")
+        .is_none());
+    assert!(!runner.menu.state.editing);
+    assert_ne!(runner.menu.current_group_path(), page);
+    assert_eq!(
+        runner.menu.current_group_path(),
+        "Menu > Shape > Instrument 1"
+    );
+    back(&mut runner);
+    assert_eq!(runner.menu.current_group_path(), "Menu > Shape");
+}

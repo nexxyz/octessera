@@ -132,19 +132,18 @@ impl NativeRunner {
         });
     }
 
-    pub(in crate::native_runner) fn show_instrument_rows_around_key(
-        &mut self,
-        index: usize,
-        key: &str,
-    ) {
-        self.with_menu_config(|menu, config| menu.show_instrument_rows(config, index));
-        self.menu.keep_focus_on_key(key);
+    /// Rebuilds instrument `index`'s rows after a change of one of its own rows, from the menu or
+    /// from outside it: the cursor stays on its own row and open groups.
+    pub(in crate::native_runner) fn show_instrument_rows_keeping_cursor(&mut self, index: usize) {
+        let open_path = self.menu.open_path_rows();
+        self.show_instruments_rows(&[index]);
+        self.menu.keep_open_path(&open_path);
     }
 
     /// Rebuilds a Sampler whose Sample Slot changed. A focus on a row of the old slot's Edit
     /// group moves to the same row of the new slot, or to its Loop or Start row when that one
     /// is hidden there.
-    pub(super) fn show_sampler_rows_for_slot(&mut self, index: usize, key: &str) {
+    pub(super) fn show_sampler_rows_for_slot(&mut self, index: usize) {
         let slots = format!("instruments.{index}.sample.slots.");
         let slot = self.instruments[index].selected_sample_slot;
         let focus = self.menu.current_key().unwrap_or_default();
@@ -159,7 +158,7 @@ impl NativeRunner {
         {
             format!("{slots}{slot}.{field}")
         } else {
-            self.show_instrument_rows_around_key(index, key);
+            self.show_instrument_rows_keeping_cursor(index);
             return;
         };
         let editing = self.menu.state.editing;

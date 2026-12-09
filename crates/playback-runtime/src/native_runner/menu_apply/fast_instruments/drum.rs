@@ -46,7 +46,7 @@ fn apply_selected_drum_voice(runner: &mut NativeRunner, slot: usize, key: &str) 
     let current = runner.drum_selected_voices.get_mut(slot)?;
     if *current != selected {
         *current = selected;
-        runner.show_instrument_rows_around_key(slot, key);
+        runner.show_instrument_rows_keeping_cursor(slot);
     }
     Some(true)
 }
@@ -69,7 +69,7 @@ fn apply_drum_voice_sound(
     if current["sound"] != sound {
         *current = next;
         runner.queue_instrument_slot_config(slot);
-        runner.show_instrument_rows_around_key(slot, key);
+        runner.show_instrument_rows_keeping_cursor(slot);
         runner.mark_fast_autosave_dirty();
     }
     Some(true)

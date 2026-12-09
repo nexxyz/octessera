@@ -150,12 +150,13 @@ impl NativeMenuModel {
     }
 
     pub fn show_play_fx_rows(&mut self, config: &NativeMenuConfig) {
+        let open_path = self.open_path_rows();
         if let Some(page) = find_item_by_key_mut(&mut self.root, "play.page.fx") {
             page.children = play_fx_page_children(config);
         }
         update_play_fx_bindings(&mut self.parameter_tree, config);
         self.refresh_open_picker();
-        self.clamp_cursor_to_siblings();
+        self.keep_open_path(&open_path);
     }
 
     pub fn show_instrument_rows(&mut self, config: &NativeMenuConfig, index: usize) {

@@ -115,9 +115,9 @@ impl NativeRunner {
         if !self.change_instrument_type(index, kind) {
             return;
         }
+        let open_path = self.menu.open_path_rows();
         self.show_instrument_identity_rows(index);
-        self.menu
-            .keep_focus_on_key(&format!("instruments.{index}.type"));
+        self.menu.keep_open_path(&open_path);
         self.queue_instrument_slot_config(index);
         self.mark_fast_autosave_dirty();
     }
@@ -133,10 +133,7 @@ impl NativeRunner {
             return;
         };
         if self.set_instrument_route(index, route) {
-            self.show_instrument_rows_around_key(
-                index,
-                &format!("instruments.{index}.mixer.route"),
-            );
+            self.show_instrument_rows_keeping_cursor(index);
         }
     }
 
