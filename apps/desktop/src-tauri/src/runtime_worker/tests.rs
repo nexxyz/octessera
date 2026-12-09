@@ -235,14 +235,18 @@ fn failed_native_expiry_does_not_advance_desktop_cadence_until_retry() {
 #[derive(Default)]
 struct WorkerTestHost {
     midi_messages: Vec<Vec<u8>>,
+    note_ons: Vec<u8>,
 }
 
 impl HostAdapter for WorkerTestHost {
     fn handle_musical_event(
         &mut self,
-        _event: &MusicalEvent,
+        event: &MusicalEvent,
         _at: Option<std::time::Instant>,
     ) -> Result<(), RuntimeAdapterError> {
+        if let MusicalEvent::NoteOn { note, .. } = event {
+            self.note_ons.push(*note);
+        }
         Ok(())
     }
 

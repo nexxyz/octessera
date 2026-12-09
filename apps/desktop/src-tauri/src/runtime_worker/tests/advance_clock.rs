@@ -1,9 +1,10 @@
-use super::super::advance_runtime_clock;
 use super::super::commands::restart_advance_clock_on_play_change;
+use super::super::{advance_runtime_clock, desktop_native_runner_config, dispatch_due_runner_tick};
+use super::worker_loop::arp_keys_patch;
 use super::WorkerTestHost;
 use playback_runtime::{
-    MusicalEvent, NativeRunner, NativeRunnerConfig, PlaybackRuntime, RunnerMessage, RuntimeConfig,
-    RuntimeStatus, RuntimeStatusState, RuntimeTransportState, SyncSource,
+    HostMessage, MusicalEvent, NativeRunner, NativeRunnerConfig, PlaybackRuntime, RunnerMessage,
+    RuntimeConfig, RuntimeStatus, RuntimeStatusState, RuntimeTransportState, SyncSource,
 };
 use std::time::{Duration, Instant};
 
@@ -155,4 +156,53 @@ fn a_play_state_change_restarts_the_advance_clock() {
         resumed_at + Duration::from_secs(1),
     );
     assert_eq!(last_advance_at, resumed_at);
+}
+
+/// A key held on a stopped Arp turns at its next sixteenth on the worker's own runner tick, and
+/// not a moment before: the stopped worker ticks the runner on the Arp's deadline.
+#[test]
+fn a_stopped_worker_ticks_the_runner_at_the_arp_turn() {
+    let config = arp_keys_patch();
+    let sixteenth = Duration::from_secs_f64(
+        15.0 / config["runtimeConfig"]["transport"]["bpm"]
+            .as_f64()
+            .unwrap(),
+    );
+    let mut playback = PlaybackRuntime::new(RuntimeConfig::default());
+    let mut host = WorkerTestHost::default();
+    let mut runner = NativeRunner::new(desktop_native_runner_config()).unwrap();
+    runner.apply_config_payload(config).unwrap();
+    runner.skip_startup_splash();
+    let start = Instant::now();
+    runner.test_set_display_time(start);
+    playback
+        .dispatch(
+            playback_runtime::RuntimeDispatchInput::HostMessage(HostMessage::DeviceInput {
+                input: playback_runtime::scenario::grid(3, 3, true),
+                request_snapshot: None,
+            }),
+            &mut runner,
+            &mut host,
+        )
+        .unwrap();
+    assert_eq!(host.note_ons.len(), 1, "the press plays the first turn");
+    let mut last_tick_at = start;
+
+    for (now, turns) in [
+        (start + sixteenth - Duration::from_millis(1), 1),
+        (start + sixteenth, 2),
+        (start + sixteenth * 2, 3),
+    ] {
+        runner.test_set_display_time(now);
+        dispatch_due_runner_tick(
+            &mut playback,
+            &mut runner,
+            &mut host,
+            &mut last_tick_at,
+            now,
+        )
+        .unwrap();
+        assert_eq!(host.note_ons.len(), turns, "{:?}", now - start);
+    }
+    assert!(host.note_ons.iter().all(|note| *note == host.note_ons[0]));
 }

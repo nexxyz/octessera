@@ -200,27 +200,17 @@ impl RuntimeWorker {
         self.maybe_dispatch_xy_glide(Instant::now())
     }
 
-    /// Ticks the runner between clock pulses for an XY glide, or for an Arp turn due while the
-    /// transport does not play.
     fn maybe_dispatch_xy_glide(&mut self, now: Instant) -> Result<(), String> {
-        let arp_due = self
-            .runner
-            .next_arp_deadline()
-            .is_some_and(|due| due <= now);
-        if !arp_due
-            && !xy_glide_tick_due(
-                now,
-                self.last_xy_glide_tick_at,
-                self.runner.next_xy_glide_deadline(),
-            )
-        {
-            return Ok(());
+        match dispatch_due_runner_tick(
+            &mut self.playback,
+            &mut self.runner,
+            &mut self.adapter,
+            &mut self.last_xy_glide_tick_at,
+            now,
+        )? {
+            Some(output) => self.emit_runtime_output(output),
+            None => Ok(()),
         }
-        self.last_xy_glide_tick_at = now;
-        let output = self
-            .playback
-            .dispatch_runtime_tick(&mut self.runner, &mut self.adapter)?;
-        self.emit_runtime_output(output)
     }
 
     fn maybe_refresh_ui(&mut self) -> Result<(), String> {
@@ -360,6 +350,24 @@ fn advance_runtime_clock<H: HostAdapter>(
     playback
         .advance_duration_with_output(elapsed, runner, host)
         .map(Some)
+}
+
+/// Ticks the runner between clock pulses for an XY glide, or for an Arp turn due while the
+/// transport does not play.
+fn dispatch_due_runner_tick<H: HostAdapter>(
+    playback: &mut PlaybackRuntime,
+    runner: &mut NativeRunner,
+    host: &mut H,
+    last_xy_glide_tick_at: &mut Instant,
+    now: Instant,
+) -> Result<Option<RuntimeIngest>, String> {
+    let arp_due = runner.next_arp_deadline().is_some_and(|due| due <= now);
+    if !arp_due && !xy_glide_tick_due(now, *last_xy_glide_tick_at, runner.next_xy_glide_deadline())
+    {
+        return Ok(None);
+    }
+    *last_xy_glide_tick_at = now;
+    playback.dispatch_runtime_tick(runner, host).map(Some)
 }
 
 fn is_internal_playing(playback: &PlaybackRuntime) -> bool {

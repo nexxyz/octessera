@@ -1,5 +1,6 @@
 //! The worker's own loop, run on a thread over a store in a temp folder: it shows the first
-//! frame, turns a held Arp key while the transport is stopped, and writes its save on exit.
+//! frame, turns a held Arp key while the transport is stopped, and writes its save on exit. When
+//! the turns land is `advance_clock`'s `a_stopped_worker_ticks_the_runner_at_the_arp_turn`.
 
 use super::super::{desktop_native_runner_config, RuntimeEmitter, RuntimeWorker, WorkerCommand};
 use crate::audio_prep_service::spawn_desktop_audio_control;
@@ -28,7 +29,7 @@ impl RuntimeEmitter for ChannelEmitter {
 }
 
 /// The shipped patch with L1 on Keys and its Arp on Up, and Auto Save on.
-fn arp_keys_patch() -> Value {
+pub(super) fn arp_keys_patch() -> Value {
     let mut patch = ScenarioBuilder::from_payload(
         desktop_native_runner_config(),
         playback_runtime::desktop_default_config(),
@@ -68,18 +69,13 @@ fn arp_down_inputs(config: Value) -> Vec<Value> {
         .collect()
 }
 
-/// How late a stopped Arp turn may reach the engine: the worker wakes at the turn, so only
-/// thread scheduling delays it, where the 100 ms UI refresh alone would leave some turns 75 ms
-/// late or more.
-const TURN_LATENESS: Duration = Duration::from_millis(50);
-
-/// The first `count` note-ons the engine receives, with when they arrived.
-fn held_key_turns(engine: &mut EngineEventReceiver, count: usize) -> Vec<(Instant, u8)> {
+/// The first `count` note-ons the engine receives.
+fn held_key_turns(engine: &mut EngineEventReceiver, count: usize) -> Vec<u8> {
     let deadline = Instant::now() + Duration::from_secs(5);
     let mut turns = Vec::new();
     while turns.len() < count && Instant::now() < deadline {
         match engine.try_recv() {
-            Ok(EngineEvent::NoteOn { note, .. }) => turns.push((Instant::now(), note)),
+            Ok(EngineEvent::NoteOn { note, .. }) => turns.push(note),
             Ok(_) => {}
             Err(_) => std::thread::sleep(Duration::from_millis(1)),
         }
@@ -175,21 +171,7 @@ fn the_worker_loop_shows_a_frame_turns_a_stopped_arp_and_saves_on_exit() {
 
     command_tx.send(device_input(grid(3, 3, true))).unwrap();
     let turns = held_key_turns(&mut engine_rx, 5);
-    let sixteenth = Duration::from_secs_f64(
-        15.0 / config["runtimeConfig"]["transport"]["bpm"]
-            .as_f64()
-            .unwrap(),
-    );
-    let (first, _) = turns[0];
-    for (turn, (at, note)) in turns.iter().enumerate() {
-        assert_eq!(*note, turns[0].1, "the held key alone turns");
-        let due = first + sixteenth * turn as u32;
-        assert!(
-            at.saturating_duration_since(due) <= TURN_LATENESS,
-            "turn {turn} came {:?} after its sixteenth",
-            at.duration_since(due)
-        );
-    }
+    assert!(turns.iter().all(|note| *note == turns[0]), "{turns:?}");
 
     for input in arp_down_inputs(config) {
         command_tx.send(device_input(input)).unwrap();
