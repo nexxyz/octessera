@@ -77,7 +77,7 @@ Nothing on the OLED, or flickering? Unplug, then check these in order:
 1. The image matches the board (a Raspberry image on an Orange won't start,
    and vice versa) and the card is pushed all the way into the compute board.
 2. Power comes in through the USB-C power breakout, as in step 4 above.
-3. The OLED's cable is seated at both ends.
+3. The OLED sits fully in its socket, with its pins straight.
 
 Still nothing? If the OLED shows a message, [troubleshooting](../troubleshooting.md)
 has it by name.
@@ -147,7 +147,4 @@ Then carry on with the [enclosure steps](assembly-manual.md#6-enclosure) and the
 
 For USB connections to a computer or USB devices, see [USB roles](usb-roles.md).
 
-One habit worth forming early: Auto Save is off, so the instrument only keeps
-what you save (`System > Saves > Save Default`, or a named preset under
-`System > Presets`). Reboot and Shutdown from the menu save a recovery
-copy first; yanking the power cable doesn't.
+One habit worth forming early: save what you want to keep. [Saving your music](../saving.md) shows how.

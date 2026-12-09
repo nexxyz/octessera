@@ -65,7 +65,7 @@ tile applies to the whole row and *Shift* + *Fn* + tile to the whole column.
 
 When stamping, pressing a tile that already holds exactly that stamp clears it;
 anything else gets overwritten. More in
-[Sound and Link](sound-and-link.md#drum-and-sampler-tiles-are-stamps).
+[Drum and Sampler tiles are stamps](sound.md#drum-and-sampler-tiles-are-stamps).
 
 ## Tiny survival notes
 

@@ -4,7 +4,7 @@ With Wi-Fi on, **System > Maintenance > Updates > Check** tells you whether a
 newer Octessera is out for your board. **Apply** downloads it, checks that the
 download arrived intact (if it didn't, nothing changes), and restarts the
 instrument on the new version. Give it a minute. If the new version doesn't
-come up properly, the board quietly switches back to the one you had, so a
+come up properly, the board switches back to the one you had by itself, so a
 bad update costs you a restart, not an evening.
 
 The desktop simulator has **Check** too, but it just opens the release page:

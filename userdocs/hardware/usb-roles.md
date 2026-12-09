@@ -106,7 +106,7 @@ Both switch over right away, and so does **HDMI Audio**. For the two USB ones
 the instrument rebuilds its USB connection to the computer, which takes a
 second or so; your computer may notice the instrument leave and come straight
 back. The jack keeps playing the whole time. With no computer plugged in, USB
-Audio simply waits and starts playing once one turns up.
+Audio waits and starts playing once one turns up.
 
 ## USB keyboard control
 

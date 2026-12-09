@@ -1,0 +1,215 @@
+# Changing the sound
+
+A behavior only moves tiles around. Three more stops turn that motion into
+music:
+
+1. **Link** decides which tile changes count as notes, which instrument they
+   go to, what pitch they get, and what else the grid position steers.
+2. **Shape** decides what those notes sound like: the instrument, its
+   settings, and where its audio goes.
+3. **FX buses and Global FX** color the sound on its way out.
+
+This page is about the last two: the sound itself. The shipped patch already
+has Link set up, so you can change its sounds without touching Link. When
+you want to change which tiles play and how, [Link: going deeper](link.md)
+has the details.
+
+Every row in these menus has its own context help on the instrument (hold
+*Shift* + *Fn* and click *Main*). This page is the map; the help is the street
+view. MIDI gear has its own page: [MIDI](midi.md).
+
+![Tile-to-audio flowchart](print/tile-to-audio-flow.svg)
+
+## Shape: what it sounds like
+
+Shape opens with the eight instrument slots, `I1` to `I8`, above **FX Buses**
+and **Global FX**. Link's **Inst** numbers point at them.
+
+| Type | What it is | Where to start |
+|---|---|---|
+| `Synth` | Two oscillators into a filter, with amp and filter envelopes | **Osc 1** > Wave and Octave, then **Filter** > Cutoff and **Filter Env** |
+| `FM` | A sine carrier and modulator: bells, keys, glassy tones | **Tone** > Ratio and Index, then **Index Env** > Decay |
+| `Plucked` | A modeled ringing string | **String** > Decay, Brightness and Pick Pos |
+| `Drum` | An eight-voice kit; tiles are stamped with voices | pick a **Kit**, set the **Tile** rows, then **Assign** |
+| `Sampler` | Eight WAV slots; tiles are stamped with samples | pick a **Sample Slot**, **Edit** > Browse for a sample, set the **Tile** rows, then **Assign** |
+| `MIDI Inst.` | Sends notes to external gear instead of making sound | see [MIDI](midi.md#play-outboard-gear) |
+| `MIDI Drum` | Turns stamped tiles into MIDI drum notes for external gear | see [MIDI](midi.md#midi-drum-tiles-are-stamps-too) |
+
+**Presets and kits.** Synth, FM and Plucked have a **Preset** list; Drum and
+Sampler have a **Kit** list. Loading asks first and only changes that slot.
+
+### Factory sounds
+
+Every list starts with the plain default (Init, or Default for Drum), and the
+rest are starting points I liked enough to keep. Load one, then turn knobs
+until it's yours. Drum kits never change a voice's Sound, so V1 stays the kick
+and your stamps keep their jobs.
+
+**Synth**
+
+| Preset | What it is |
+|---|---|
+| Init | The honest blank page: a saw and a square through a gentle lowpass. |
+| Round Bass | Warm, rubbery low end that sits under anything. |
+| Acid Bass | One saw, one squelchy resonant filter, no apologies. |
+| Saw Lead | Two detuned saws that actually sing a line. |
+| Soft Pad | A soft cushion that blooms after short notes. |
+| Bright Pluck | Sparkly, short and generous with the delay. |
+| Brass Stab | Fat detuned saws with a brassy filter blip. |
+| Organ | Two drawbars and a draught: clicky stabs, or held chords. |
+| Hollow PWM | Nasal, hollow and a little woody. |
+| Chip Blip | Square-wave game sounds. Also the cheapest synth here. |
+| Zap | Resonant laser bloops for accents and nonsense. |
+
+**FM**
+
+| Preset | What it is |
+|---|---|
+| Init | A neutral 2:1 FM starting point. |
+| Soft Keys | A mellow electric piano, rounded off. |
+| Tine EP | The electric piano that barks when you play it hard. |
+| Thump Bass | Punchy, woody FM bass with a growl up top. |
+| Swell Bass | A bass whose harmonics creep in after each note starts. |
+| Reed Lead | A woody, clarinet-ish line. |
+| Warm Pad | A slow-beating FM haze. |
+| Mallet | A marimba-ish knock with a quick bloom. |
+| Bell | Big, bright and churchy. |
+| Glass | Small, high and fragile. |
+| Clang | Detuned metal: gongs, pipes, the odd bin lid. |
+
+**Plucked**
+
+| Preset | What it is |
+|---|---|
+| Init | A plain ringing string. |
+| Nylon | A warm classical guitar. |
+| Steel | A bright, long-ringing steel string. |
+| Muted | A palm-muted chug. |
+| Harp | Clean, long and gentle, with lots of room for arps. |
+| Koto | A twangy near-bridge pluck made for pentatonics. |
+| Kalimba | Tines and a wooden box. |
+| Pizz | A string section plucking politely. |
+| Pluck Bass | An upright-ish thump. |
+| Sitar Buzz | Wiry, buzzy, sympathetic jangle. |
+| Droplet | A water plink, not really a string at all. |
+
+**Drum kits**
+
+| Preset | What it is |
+|---|---|
+| Default | A balanced all-rounder. |
+| Tight | Dry and short. |
+| Heavy | Big, boomy and tuned down. |
+| Boom | A long sub kick and a snappy top, with 808 energy. |
+| Lo-Fi | Dusty and dark, slightly flat. |
+| Electro | A zappy kick and laser toms. |
+| Brush | Jazz brushes, a ride on V4 and a cross-stick on V8. |
+| Hand Perc | Congas, bongos, a shaker and a clave. |
+| Minimal | Ticks, blips and a polite thud. |
+| Toy Box | Everything pitched up and a bit too cheerful. |
+
+### Mixer
+
+Each internal instrument's **Mixer** has **Route** (`direct` to the main mix,
+or `B1` to `B4`), **Volume** and **Pan**. A slot routed to a bus takes its pan
+from the bus. Play Mix and Play Pan edit the same values.
+
+### Drum and Sampler tiles are stamps
+
+Drum and Sampler tiles play what's stamped onto them, not Link's pitch.
+
+1. Pick the voice (Drum **Voice**) or sample (**Sample Slot**).
+2. Set **Tile Tune** (-24 to 24 semitones), **Tile Fine** (-100 to 100 cents)
+   and **Tile Level** (Base, High, Medium or Low).
+3. Click **Assign** and press tiles. Each press copies those values onto the
+   tile, like a rubber stamp. *Shift* stamps the whole row, *Shift* + *Fn* the
+   whole column. **Back** finishes.
+
+Want a chromatic row? Stamp each tile with the next Tile Tune. Want a ghost
+note? Stamp it Low. High, Medium and Low tiles play at the **Level > Vel
+Levels** velocities (on a Sampler, switch Vel Levels on first); Base tiles
+play at the normal velocity. To change a tile, stamp it again; pressing a tile
+that already matches exactly clears it. Everything else (Tune, Gain, Filter)
+stays slot-wide, and loading a kit swaps the sounds but keeps your stamps.
+
+- **Follow Transp.** lets Play's Transpose page shift these tiles too. Off by
+  default.
+- **Follow Pitch** makes the tiles play Link's note, measured from C4. Tile
+  Tune then says how far to nudge the sample so it sounds like a C4: stamp a
+  bass hit with `-5` and it follows Link's melody from the G below. Drums can
+  do it too, for tuned toms that wander with the tune.
+
+### Note length, envelopes and loops
+
+- **Note Mode.** `oneshot` gives each trigger a finite note: Drum and Sampler
+  tiles play their sample through, and Synth, FM, Plucked and MIDI Inst. slots
+  hold each note for their **Gate** (150 ms to start with, or a note length
+  with **Gate Mode** `note`). `hold` keeps a note sounding until a note off
+  for its pitch arrives. **Note Off** decides whether a note off may end a
+  one-shot note early: `ignore` (the default) lets it play out, `cut` stops it.
+  Drum hits are always one-shot. Want staccato blips on one layer and long
+  tones on another? Give them a slot each.
+- **Envelopes.** Attack, Decay, Sustain and Release do what they say. A
+  sampler starts out flat and fully open, so a sample plays exactly as
+  recorded until you shape it, and its Filter Env only moves once **Env
+  Amount** is off zero. Give it a slow attack for swells, or a short decay and
+  low sustain to chop a loop into stabs.
+- **Start and loops.** Each sample slot has **Start**, **Loop**, **Loop
+  Start** and **Loop End**, in percent of the sample, in **Edit** under its
+  Browse row. **Start** skips a sleepy attack. **Loop** only works in `hold`:
+  `forward` runs round and round, `ping-pong` bounces back and forth, for as
+  long as the note is held. **Loop Fade** (10 ms out of the box) blends a
+  forward loop's end into its start so a rough loop point won't click; for a
+  loop that must last exactly its length, set it to 0 and pick clean points.
+
+## FX buses: shared effect chains
+
+`Shape > FX Buses` has four buses. Each runs **Slot 1 → Slot 2 → Slot 3** in
+order, then its own **Volume** and **Pan**, into the main mix. Send
+instruments there with their **Route**.
+
+| Type | Does | Type | Does |
+|---|---|---|---|
+| `Delay` | Echoes, in ms or synced to a note length | `Reverb` | Space and tails |
+| `Chorus` | Doubling shimmer | `Flanger` | Swooshing comb filter |
+| `Vibrato` | Pitch wobble | `Tremolo` | Volume pulsing |
+| `Auto Pan` | Moves the bus around the stereo field | `Filter LFO` | Self-moving filter |
+| `Wah` | Vocal filter sweep | `Glitch` | Stutters |
+| `Vinyl` | Lo-fi warmth, crackle and warp | `Bitcrusher` | Grit |
+| `EQ` | Three-band tone shaping (±12 dB) | `Compressor` | Evens out levels |
+| `Saturator` | Soft clipping and warmth | `Distortion` | Hard clipping |
+| `Duck` | Turns this bus down when another instrument or bus is loud | `None` | Passes sound through |
+
+**Duck** is the pumping trick. Put a pad on Bus 1 with `Duck` sourced from
+your kick instrument, and the pad breathes in time.
+
+Choosing a Type loads sensible starting values, so it's safe to try things.
+All twelve slots can be busy at once, but see the
+[performance table](performance-and-live.md#practical-performance) before you
+ask a Raspberry to run them all.
+
+## Global FX: the finishing touch
+
+`Shape > Global FX` has two slots on the whole mix: `Vinyl`, `EQ`,
+`Compressor`, `Saturator`, `Distortion` or `Bitcrusher`. A touch of
+`Saturator` or `Compressor` glues the layers together. `Distortion` and
+`Bitcrusher` here affect everything, so go gently.
+
+Time, frequency and decay rows take finer steps where small changes matter;
+see [curved steps](controls-reference.md#stop-pause-and-curved-steps).
+
+## A patch to try
+
+1. **Layer 1:** `sequencer` → Inst 1 set to `Drum`. Stamp a kick, snare and
+   hat onto a few tiles.
+2. **Layer 2:** `boids` → Inst 2 set to `Synth`, Route `B1`. Note
+   Mapping Scale `Minor Pentatonic`; X Axis **Filter Cutoff** enabled.
+3. **Bus 1:** Slot 1 `Delay` synced to a note, Slot 2 `Duck` sourced from
+   `I1`.
+4. **Link > Mappings > LFOs > LFO1:** target Bus 1's delay mix, Enabled,
+   Period `1/1`, Depth around 30%.
+5. Press **Play**, then open the **XY** Play page and steer it by hand.
+
+The drums anchor the beat, the flock wanders and opens the filter, the delay
+ducks out of the kick's way, and the LFO keeps the echoes from sitting still.
+[Link: going deeper](link.md) explains Note Mapping, the X Axis and the LFOs.

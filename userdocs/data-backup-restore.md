@@ -10,26 +10,8 @@ Octessera keeps two kinds of data apart:
 Saving, autosave and rolling backups all work on one or the other, never
 both. The board's `Backup / Restore` export carries your music plus a few
 portable preferences off the board so you can reflash without losing anything.
-
-## Saving music
-
-| Menu | What it does |
-|---|---|
-| `System > Saves > Save Default` | Saves the current patch as this instrument's default patch. |
-| `System > Saves > Load Default` | Loads it back, after asking. With Auto Save on it's already your current patch, so this doesn't undo anything. |
-| `System > Saves > Auto Save` | Saves patch edits automatically. A preset you load, `Factory Patch` and a preset you **Save As** become the saved patch too, and the one it replaces is gone unless you saved it as a preset. Off by default. |
-| `System > Saves > Backups` | Keeps rolling backups of the patch. |
-| `System > Presets` | Named presets: **Load**, **Save** (over the preset you loaded), **Save As**, **Rename**, **Delete**, and **Refresh List** for presets that changed on the card behind the instrument's back. |
-
-A confirmed load stops playback and silences held notes. With Auto Save off,
-loading throws away unsaved changes, so save first if you care. Patches
-remember their samples by path, including your own and SD-card samples.
-
-If a patch holds a setting Octessera can't make sense of (after some hand
-editing, say), it loads anyway, puts that setting back to its default and
-names it in a `Loaded leniently` popup. It also switches Auto Save off, so
-your file stays as it was until you save. When you're happy, save it or
-switch Auto Save back on under `System > Saves`.
+Saving and loading patches and presets, Auto Save and the rolling backups
+are on [Saving your music](saving.md).
 
 ## Saving system settings
 

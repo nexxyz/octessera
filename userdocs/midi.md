@@ -52,7 +52,7 @@ keyboard sending drums on channel 10 won't wander in by accident.
 - Play's Transpose leaves the keyboard alone unless you turn on
   `System > MIDI > In Transp.`
 - `hold` and `oneshot` slots treat a key like a finger on the grid: see
-  [playing by hand](sound-and-link.md#playing-by-hand).
+  [playing by hand](link.md#playing-by-hand).
 - A Drum slot plays the voice whose Sound has that General MIDI note (kick
   36, snare 38, closed hat 42 and so on). A Sampler plays its slots 1 to 8 on
   notes 36 to 43.

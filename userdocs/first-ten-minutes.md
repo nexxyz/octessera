@@ -107,27 +107,21 @@ same synth tell a different story.
 `Link > BPM` sets it, from 40 to 240. For a quicker grab, hold *Fn* and press
 the fourth tile up in the right-hand column: the **Tempo** page has tempo
 tiles from 50 to 240 BPM, a Tap tile in the top-left corner and a row of
-nudges. More in [Tempo, swing and LFOs](sound-and-link.md#tempo-swing-and-lfos).
+nudges. More in [Tempo, swing and LFOs](link.md#tempo-swing-and-lfos).
 
 ## 8. Keep it or throw it away
 
-Auto Save is off, so your edits live in memory until you save them.
-
-- **Keep it:** `System > Saves > Save Default` makes it the patch the
-  instrument starts with. For a named copy, use `System > Presets > Save As`.
-- **Throw it away:** there's no undo. `System > Saves > Load Default`
-  goes back to your last save (it asks first). With Auto Save on, your last
-  save is what you have right now, so there's nothing older to go back to.
-- **Start over:** `System > Maintenance > Reset > Factory Patch` brings back
-  the shipped patch. Your device settings stay. If it's the device settings
-  (display, MIDI, USB, audio) you want back to factory, `Factory System` next
-  to it does that and leaves your patches and presets alone.
+Auto Save starts off, so your edits live in memory until you save them.
+`System > Saves > Save Default` keeps them; `System > Saves > Load Default`
+throws them away (it asks first); `System > Maintenance > Reset > Factory
+Patch` starts over. More in [Saving your music](saving.md).
 
 ## 9. Switch off
 
-Choose `System > Shutdown` and confirm. It saves a recovery copy, then the
-grid lights go out and the screen goes dark. Wait for that before you pull the
-power; pulling the plug early takes your unsaved tinkering with it.
+Choose `System > Shutdown` and confirm. The grid lights go out and the screen
+goes dark; wait for that before you pull the power. Shutdown saves a recovery
+copy first, but the next start loads your saved patch, so save before you
+switch off if you want to keep your edits.
 
 In the simulator, save what you want to keep and close the window.
 
@@ -137,5 +131,5 @@ In the simulator, save what you want to keep and close the window.
   one page.
 - [Behaviors and Play pages](behaviors-and-play.md): about 50 worlds and the
   performance pages.
-- [Sound and Link](sound-and-link.md): how tile changes become notes,
-  instruments and effects.
+- [Changing the sound](sound.md): instruments, factory sounds and effects.
+- [Saving your music](saving.md): patches, presets and Auto Save.
