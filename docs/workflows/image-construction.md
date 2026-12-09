@@ -1,7 +1,8 @@
 # Image construction
 
-The two fixed boards have separate image paths: Raspberry uses pi-gen and
-Orange uses Armbian. Building an image is separate from hardware testing.
+How board images are built and checked. The two boards have separate image
+paths: Raspberry uses pi-gen and Orange uses Armbian. Building an image is
+separate from hardware testing.
 
 ## What gets built
 
@@ -44,10 +45,9 @@ from `userpatches/overlay`. A file both boards ship byte for byte, such as most
 CPU fences, lives only in `userpatches/overlay`; the Raspberry update ZIP takes
 the same overlay files from the manifest.
 
-The Orange image also merges the `octessera-h618-input-routing` overlay into
-the boot-selected H618 DTB, frees the UART0 pins for input (no serial console
-on `ttyS0`), and leaves SSH alone. Do not enable that overlay on another board
-or kernel.
+The Orange image also merges the
+[UART0 input-routing overlay](../../hardware/docs/orange-pi-input-routing.md)
+into the boot-selected H618 DTB, so there is no serial console on `ttyS0`.
 
 ## Smoke checks on the built image
 
@@ -65,10 +65,10 @@ Each finished image gets one small smoke check inside the workflow:
   SSH keys or NetworkManager profiles are baked in, and the legal notice tree is
   canonical.
 
-After that, use the [deployment workflow](deployment.md) and the board
-bring-up procedure for hardware testing. Inspect the OLED handoff, DAC health,
-HDMI, and the physical display on the boards; the checks above do not replace
-that.
+These checks do not replace hardware testing. Use the
+[deployment workflow](deployment.md) and the board bring-up procedure, and
+inspect the OLED handoff, DAC health, HDMI, and the physical display on the
+boards.
 
 ## Local checks before dispatching
 
@@ -121,9 +121,8 @@ PYTHONDONTWRITEBYTECODE=1 python3 tools/armbian-image/test-setup-state.py
 The setup layer installs one coordinator, its config, HTTP, hotspot and Wi-Fi
 join modules, one request-path unit, one root setup service, and one static UI;
 hostapd and dnsmasq come from Debian with their own services disabled. The
-request marker is
-`/run/octessera-setup-request/inbox/start`; status is
-`/run/octessera-setup-status/current.json`.
+request and status files are described in the
+[setup portal boundary](../runtime-boundaries.md#setup-portal-boundary).
 
 For the full Orange production image, kernel, setup-portal, sample, and
 runtime-bundle contracts, see the

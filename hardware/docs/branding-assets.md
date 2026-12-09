@@ -1,6 +1,9 @@
 # Branding assets
 
-This project uses the octessera mark and wordmark across hardware docs, PCB silkscreen, enclosure CAD, Pi splash screens, Raspberry Pi Imager metadata, and the desktop hardware simulator icon.
+Where the octessera mark and wordmark come from, how to regenerate what is
+built from them, and the boot sweep contract. The mark and wordmark appear in
+hardware docs, PCB silkscreen, enclosure CAD, Pi splash screens, Raspberry Pi
+Imager metadata, and the desktop simulator icon.
 
 ## Source assets
 
@@ -15,21 +18,23 @@ Keep the SVGs as the source of truth. Do not hand-edit generated PNGs, STL files
 
 ## Fill rules
 
-The wordmark SVG is built from filled block paths. When rasterizing or converting it, use union-fill semantics: a point is filled if it is inside any wordmark path.
+The wordmark SVG is built from filled block paths. When rasterizing or
+converting it, use union fill: a point is filled if it is inside any wordmark
+path. Do not use even-odd/parity fill; it can cancel overlapping or touching
+block paths and remove letter joins. If a future wordmark needs compound paths
+with holes, change the source model explicitly instead of switching the
+converters to parity fill.
 
-Do not use even-odd/parity fill for the current wordmark. Even-odd fill can cancel overlapping or touching block paths and can remove letter joins.
+## Generated logo assets
 
-If a future wordmark uses compound paths with holes, update the source model explicitly instead of silently changing all converters to parity fill.
-
-## Pi PNGs and initramfs
-
-Run this after changing the mark or wordmark SVG:
+Run this after changing the mark or wordmark SVG (the repository integrity gate
+checks that the outputs are fresh):
 
 ```powershell
 python tools/assets/generate_pi_logo_pngs.py
 ```
 
-Generated PNGs:
+Generated files:
 
 - `assets/octessera-pi-manifest.png`: Raspberry Pi Imager icon.
 - `assets/octessera-app-large.png`: desktop app icon source.
@@ -38,18 +43,25 @@ Generated PNGs:
 - `assets/octessera-pi-shutdown.png`: shutdown splash mark.
 - `apps/desktop/src-tauri/icons/icon.png`: desktop hardware simulator icon.
 - `apps/desktop/src-tauri/icons/icon.ico`: Windows desktop hardware simulator icon.
+- `assets/octessera-pi-booting.rgb565` and `assets/octessera-pi-shutdown.rgb565`,
+  with copies under `userpatches/overlay/usr/local/share/octessera/oled/`:
+  ready-made RGB565 boot and shutdown frames.
 
-The Pi build embeds the PNGs through `apps/pi-zero/build.rs`, which writes RGB565 splash assets into Cargo `OUT_DIR`. Rebuild the Pi binary or Pi image/initramfs after changing these PNGs.
+The Pi build embeds the PNGs through `apps/pi-zero/build.rs`, which writes
+RGB565 splash assets into Cargo `OUT_DIR`. Rebuild the Pi binary or Pi
+image/initramfs after changing them.
 
-The Orange Armbian image keeps the SVG sources as `/usr/share/octessera/oled/`
-assets and rasterizes the same mark/wordmark through its board-specific
-`octessera-orange-oled-logo` utility for initramfs boot and shutdown handoff. It does not use Raspberry `rppal`, BCM GPIOs, or the Pi
-binary's Cargo-generated splash assets.
+The Orange image does not rasterize anything on the board: its
+`octessera-orange-oled-logo` utility and the initramfs use the generated
+`octessera-pi-booting.rgb565` and `octessera-pi-shutdown.rgb565` frames, read
+from `/usr/share/octessera/oled/`. It does not use Raspberry
+`rppal`, BCM GPIOs, or the Pi binary's Cargo-generated splash assets.
 
 ## Canonical OLED boot sweep
 
 `resources/oled/boot-sweep-v1.json` is the visual contract for the boot
-sweep on both fixed boards. It is strict: unknown and missing keys are rejected.
+sweep on both boards; the Raspberry and Orange animators both implement it. It
+is strict: unknown and missing keys are rejected.
 The contract describes a 128×128 physical post-rotation frame with rightward X
 travel and bottom-to-top Y coordinates. Only source-white RGB565 pixels
 (`FFFF`) may be recolored; every other source pixel is preserved.
@@ -70,11 +82,12 @@ panel-facing top-right slash. In canonical bottom-to-top coordinates it uses
 than the bottom row. The mounted SSD1351 controller origin travels from
 `255 - floor(frame_index * 303 / 29)` across 30 frames, appearing left-to-right
 on the physical panel and ending at a bottom-row origin of `-48`. Frames 0 and
-29 are intentionally blank endpoint frames. The cycle is 1,200,000,000 ns at
-25 fps with absolute deadlines, wraps directly from frame 29 to frame 0, and
-inserts no extra pause or cumulative-sleep drift.
-
-The sweep is implemented for Raspberry and Orange.
+29 are intentionally blank endpoint frames. Within the contract the cycle is
+30 frames over 1,200,000,000 ns (25 fps) with absolute deadlines, wrapping from
+frame 29 to frame 0 with no pause or cumulative-sleep drift. Outside the
+contract, after each completed sweep, the animators show the clean logo and
+wordmark frame for a 2,000,000,000 ns rest (`BOOT_SWEEP_REST_NS`) before the
+next sweep.
 
 ## Enclosure branding
 

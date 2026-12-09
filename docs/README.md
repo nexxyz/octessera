@@ -68,15 +68,17 @@ Cargo workspace members, with their workspace dependencies:
 ## Development, build, and deployment
 
 - [Development workflows](development-workflows.md): install, checks,
-  generators, end-to-end scenarios, and the pre-push hook.
+  generators, end-to-end scenarios, saved-key changes, the factory default
+  rollout, and the pre-push hook.
 - [Desktop development](workflows/desktop-development.md): simulator
   development and desktop builds.
 - [Pi development and profiling](workflows/pi-development-and-profiling.md):
-  host builds, the shared-path timing smoke, and board profiling.
+  host builds, board profiling, the shared-path timing smoke, and the
+  on-device scenario suite.
 - [Pi provisioning](../tools/pi/provision/README.md): Raspberry OS and boot
   configuration.
 - [Board deployment](workflows/deployment.md): Raspberry and Orange
-  development deployment and Orange input routing.
+  development deployment and the rules for changing a board.
 - [Orange Pi tools](../tools/orange-pi/README.md): Orange SSH bootstrap,
   cross-builds, and study tools.
 - [Image construction](workflows/image-construction.md) and

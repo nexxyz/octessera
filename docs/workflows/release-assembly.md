@@ -1,8 +1,17 @@
 # Release assembly
 
-The release artifact entrypoint is `.github/workflows/release-artifacts.yml`.
-Create a draft GitHub release for an exact `vX.Y.Z` tag first, with no assets
-attached, then dispatch the workflow with that tag:
+How a release is built, checked, and published, and what its assets and device
+updates contain.
+
+Published versions, tags, and assets are immutable. New bytes require a new
+exact semantic version; never move a tag or replace bytes for an existing
+version.
+
+## Build the release
+
+The entrypoint is `.github/workflows/release-artifacts.yml`. Create a draft
+GitHub release for an exact `vX.Y.Z` tag first, with no assets attached, then
+dispatch the workflow with that tag:
 
 ```bash
 gh workflow run release-artifacts.yml -f tag=v<x.y.z>
@@ -16,9 +25,6 @@ leaves the release as a draft. Checking the downloaded bytes, the
 exact-artifact hardware test from the
 [manual hardware test suite](../../hardware/docs/manual-hardware-test-suite.md),
 and pressing Publish are still yours to do.
-
-Published versions, tags, and assets are immutable. New bytes require a new
-exact semantic version; do not replace bytes for an existing version.
 
 ## Upgrade checks after publishing
 
@@ -94,7 +100,7 @@ release service if a development build runs, and Apply again.
 GitHub's automatic source archives are not custom assets and are not in
 `SHA256SUMS.txt`.
 
-## Image staging and update boundaries
+## Image staging
 
 Before a local Raspberry constructor run, use the canonical checkout and stage
 notices into the disposable stage4 tree:
@@ -115,6 +121,8 @@ Raspberry image retains its unmasked vendor SSH units for explicit Raspberry Pi
 Imager customization. Imager may configure SSH, hostname, and Wi-Fi, but the
 username must remain `pi`.
 
+## Device updates
+
 Both boards update with `/usr/local/sbin/octessera-update`. It picks the newest
 published release that has this board's device ZIP, verifies the checksum,
 unpacks it to `/opt/octessera/releases/<version>`, and starts
@@ -131,7 +139,10 @@ removed unit that is running keeps running until then. A power cut during the
 switch can leave the new release running with the old root files; Rollback
 puts the board back, and the next Apply installs the new release's files.
 Sudoers, initramfs, Armbian, kernel, device-tree, and image changes still need
-a reflash.
+a reflash. How the updater handles the store across a switch is in
+[Device updates](../runtime-boundaries.md#device-updates).
+
+## Source duties
 
 Image release materials must account for source duties covering pinned upstream
 inputs and Octessera source, patches, configuration, and build scripts. Keep

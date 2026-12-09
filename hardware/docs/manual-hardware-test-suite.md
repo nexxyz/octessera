@@ -1,12 +1,17 @@
 # Manual Hardware Test Suite
 
-This Raspberry-only checklist covers no-OLED bench bring-up. The operator watches the hardware while the test runner controls the Pi over SSH.
+Hardware checks for a Raspberry board, plus the on-device Hardware Test both
+boards share. Sections 1 to 7 are a Raspberry-only, no-OLED bench bring-up: the
+operator watches the hardware while the test runner controls the Pi over SSH.
+Tests 2 to 5 describe behavior the runner drives from code it writes for the
+session; no runner for them is checked in. Tests 2 and 3 run for up to 90
+seconds, or until the operator presses Enter.
 
-## Starting State
+## Starting state
 
-- Raspberry Pi is reachable as `pi@<PI_HOST>`.
-- `octessera.service` is disabled and inactive unless a test step explicitly starts it.
-- OLED is removed.
+- The Raspberry Pi is reachable as `pi@<PI_HOST>`.
+- `octessera.service` is disabled and inactive unless a test step starts it.
+- The OLED is removed.
 - NeoTrellis, NeoKey, DAC/audio, encoders, and power are connected.
 
 Before each session:
@@ -16,8 +21,8 @@ $PiTarget = "pi@<PI_HOST>"
 ./tools/pi/pi-preflight.ps1 -Target $PiTarget
 ```
 
-Inspect the installed Raspberry power policy. An interactive dry-run with extra
-arguments does not check service context:
+Inspect the installed power policy. An interactive dry-run with extra
+arguments does not check the service context:
 
 ```bash
 sudo grep -qx 'NoNewPrivileges=no' /etc/systemd/system/octessera.service
@@ -28,28 +33,28 @@ sudo visudo -cf /etc/sudoers.d/octessera-shutdown
 
 Expected:
 
-- `/etc/sudoers.d/octessera-shutdown` is root-owned mode `0440` and parses cleanly.
-- The runtime unit explicitly uses `NoNewPrivileges=no` for its fixed sudo
-  helpers (power, update, USB role, SD2), next to `ProtectSystem=strict` with
+- `/etc/sudoers.d/octessera-shutdown` is root-owned, mode `0440`, and parses
+  cleanly. No broad `NOPASSWD: ALL` rule is needed for power controls.
+- The runtime unit uses `NoNewPrivileges=no` for its fixed sudo helpers (power,
+  update, USB role, SD2), next to `ProtectSystem=strict` with
   `ReadWritePaths=/home/pi /run -/var/lib/octessera -/opt/octessera`.
   `grep NoNewPrivs /proc/$(pidof octessera-pi)/status` shows `0`.
-- No broad `NOPASSWD: ALL` rule is required for octessera power controls.
-- On a fully assembled Pi, enable the service and separately replay the exact
-  physical `System > Reboot` and `System > Shutdown` actions. Check the
-  effective service policy, `sudo -n -l`, restart counter, boot IDs, and
-  previous-boot journals. Require clean power submission with no same-boot
-  service restart; do not substitute shell dry-runs.
+- On a fully assembled Pi, enable the service and replay the physical
+  `System > Reboot` and `System > Shutdown` actions. Check the effective
+  service policy, `sudo -n -l`, restart counter, boot IDs, and previous-boot
+  journals. Require clean power submission with no same-boot service restart;
+  do not substitute shell dry-runs.
 
-Then confirm the app is stopped:
+Then make sure the app is stopped:
 
 ```bash
 sudo systemctl disable octessera.service
 sudo systemctl stop octessera.service
 ```
 
-## 1. Bus And Power Baseline
+## 1. Bus and power baseline
 
-Run with the app stopped:
+With the app stopped:
 
 ```bash
 pinctrl get 2
@@ -62,80 +67,53 @@ aplay -l
 Expected:
 
 - `GPIO2` / SDA and `GPIO3` / SCL are high when idle.
-- NeoTrellis appears at `0x2E`, `0x2F`, `0x30`, `0x31`.
-- NeoKey appears at `0x3F`.
+- NeoTrellis appears at `0x2E`, `0x2F`, `0x30`, `0x31`; NeoKey at `0x3F`.
 - `throttled=0x0`.
 - ALSA lists `snd_rpi_hifiberry_dac` / `pcm5102a`.
 
-Stop if the clean scan does not match. Fix wiring before running active tests.
+Stop if the clean scan does not match, and fix the wiring before running
+active tests.
 
-## 2. NeoTrellis LED Sweep
+## 2. NeoTrellis LED sweep
 
-Goal: check all 64 grid LEDs and physical coordinate orientation.
+Checks all 64 grid LEDs and the physical coordinate orientation. The runner:
 
-Test behavior to run from code for up to 90 seconds, or until the operator presses Enter:
+1. clears all grid LEDs;
+2. lights each 4x4 board in its own color: `0x2E` magenta, `0x2F` green,
+   `0x30` cyan, `0x31` white;
+3. sweeps one yellow pixel left-to-right, bottom-to-top in runtime grid
+   coordinates;
+4. lights the logical corners: `(0,0)` magenta, `(7,0)` green, `(0,7)` cyan,
+   `(7,7)` white.
 
-1. Clear all grid LEDs.
-2. Light each physical 4x4 board address as a different solid color:
-   - `0x2E`: magenta
-   - `0x2F`: green
-   - `0x30`: cyan
-   - `0x31`: white
-3. Sweep one yellow pixel left-to-right, bottom-to-top in runtime grid coordinates.
-4. Light the four logical corners:
-   - `(0,0)` magenta
-   - `(7,0)` green
-   - `(0,7)` cyan
-   - `(7,7)` white
+Check that all LEDs light with the right colors, with no rotated, mirrored, or
+board-swapped regions. `(0,0)` must be at the lower-left of the play surface;
+upper-left means the HAL Y mapping is inverted.
 
-Check:
+## 3. NeoTrellis button events
 
-- Whether all LEDs light.
-- Whether colors match.
-- Whether `(0,0)` appears at the lower-left of the play surface. If it appears at the upper-left, the HAL Y mapping is inverted.
-- Any rotated, mirrored, or board-swapped regions.
+Checks that all 64 grid buttons generate press and release events. The runner
+clears the grid, logs `grid_press x y` and lights the tile yellow on a press,
+logs `grid_release x y` and dims it cyan on release, counts the tiles seen, and
+prints the missing coordinates after each pass.
 
-## 3. NeoTrellis Button Events
+The operator presses each tile once, left-to-right, bottom-to-top, repeats the
+four corners, and holds two adjacent tiles briefly.
 
-Goal: check that all 64 grid buttons generate press and release events.
+Expected: every press and release logs exactly once, coordinates follow
+lower-left runtime semantics, and no tile stays lit as pressed after release.
 
-Test behavior to run from code for up to 90 seconds, or until the operator presses Enter:
+## 4. NeoKey LED and button test
 
-1. Clear grid LEDs.
-2. On every grid press, log `grid_press x y` and light that tile yellow.
-3. On release, log `grid_release x y` and dim that tile cyan.
-4. Keep a count of seen tiles.
-5. Print missing coordinates after each pass.
+Checks the four keys and LEDs without OLED feedback. The runner:
 
-Manual pass:
-
-- Press each tile once, left-to-right, bottom-to-top.
-- Repeat the four corners.
-- Hold two adjacent tiles briefly to check multi-key handling.
-
-Expected:
-
-- Every press and release logs exactly once.
-- Coordinates match lower-left runtime semantics.
-- No stuck tiles remain lit as pressed after release.
-
-## 4. NeoKey LED And Button Test
-
-Goal: check four keys and four LEDs without OLED feedback.
-
-Test behavior to run from code:
-
-1. Light NeoKey LEDs one at a time:
-   - key 0 magenta
-   - key 1 green
-   - key 2 cyan
-   - key 3 white
-2. Then set all keys dim gray.
-3. Confirm hands-off readiness, then run a no-touch idle noise check across NeoTrellis, NeoKey, and encoders. Confirmed input during this phase is a failure. Raw NeoKey one-sample glitches whose immediate reread burst is clean are warnings within tolerance.
-4. On press, log and set pressed key bright white.
-5. On release, log and return it to dim gray.
-
-Expected logical mapping:
+1. lights the keys one at a time: key 0 magenta, key 1 green, key 2 cyan,
+   key 3 white;
+2. sets all keys dim gray;
+3. confirms hands-off readiness, then runs a no-touch idle noise check across
+   NeoTrellis, NeoKey, and encoders;
+4. on a press, logs it and sets the key bright white; on release, back to dim
+   gray.
 
 | NeoKey index | Runtime input |
 |---:|---|
@@ -144,25 +122,17 @@ Expected logical mapping:
 | 2 | Shift / `button_shift` |
 | 3 | Fn / `button_fn` |
 
-Check:
+Check the physical left-to-right order, LED color order, and missed
+presses/releases. Any idle ghost press, encoder event, or grid event during the
+noise check is a failure. Raw NeoKey one-sample glitches whose immediate reread
+burst is clean are only warnings, because runtime input confirmation rejects
+them.
 
-- Physical left-to-right order.
-- Any LED color-order mismatch.
-- Any missed press/release.
-- Any idle ghost press, encoder event, grid event, or raw noise warning on any input.
-- NeoKey raw one-sample glitches whose immediate reread burst is clean are reported as warnings within tolerance, because runtime input confirmation rejects them.
+## 5. Encoder turn and click test
 
-## 5. Encoder Turn And Click Test
-
-Goal: check all encoder A/B pins and push switches.
-
-Test behavior to run from code:
-
-1. Log every encoder turn as `encoder_turn id delta`.
-2. Log every encoder click as `encoder_press id`.
-3. Optionally flash NeoKey key 0 on main encoder input and NeoKey keys 1-3 for aux encoders.
-
-Expected IDs:
+Checks all encoder A/B pins and push switches. The runner logs every turn as
+`encoder_turn id delta` and every click as `encoder_press id`, and may flash
+NeoKey key 0 for the main encoder and keys 1-3 for the aux encoders.
 
 | Physical control | Runtime ID |
 |---|---|
@@ -171,27 +141,16 @@ Expected IDs:
 | Aux 2 | `aux2` |
 | Aux 3 | `aux3` |
 
-Manual pass per encoder:
+Per encoder, turn one detent clockwise, one counter-clockwise, then quickly for
+several detents, and press and release the switch. Check direction polarity,
+bounce or duplicate clicks, missing detents, and wrong IDs.
 
-1. Turn one detent clockwise.
-2. Turn one detent counter-clockwise.
-3. Turn quickly for several detents.
-4. Press and release the push switch.
+## 6. Audio output test
 
-Check:
+### HDMI connector (read-only)
 
-- Direction polarity.
-- Bounce or duplicate clicks.
-- Missing detents.
-- Wrong encoder ID.
-
-## 6. Audio Output Test
-
-### Raspberry HDMI connector check: read-only
-
-Use the fixed connector paths
-`/sys/class/drm/card0-HDMI-A-1/{status,edid}`. Check those paths directly; do
-not enumerate DRM connectors or substitute `card1`:
+Check the fixed connector paths `/sys/class/drm/card0-HDMI-A-1/{status,edid}`
+directly; do not enumerate DRM connectors or substitute `card1`:
 
 ```bash
 set -eu
@@ -213,40 +172,38 @@ else
 fi
 ```
 
-The test harness asks the operator to connect speakers or headphones and set a safe volume before playing the direct ALSA tone:
+### DAC tone
+
+The runner asks the operator to connect speakers or headphones and set a safe
+volume, then plays the direct ALSA tone:
 
 ```bash
 timeout 15 speaker-test -D hw:0,0 -c 2 -t sine -f 440 -l 1
 ```
 
-Expected:
+Expected: an audible 440 Hz tone, with no underrun or device-open error.
 
-- Audible 440 Hz tone.
-- No underrun or device-open error.
+### Runtime audio
 
-Then run a runtime audio smoke test:
-
-1. Start the app only after I2C devices are healthy.
+1. Start the app only after the I2C devices are healthy.
 2. Trigger a simple internal synth note from code or a known grid action.
-3. Confirm output through the selected exact route; when Jack is selected, use
-   the DAC path and do not count an implicit HDMI or headphone route.
+3. Confirm output through the selected route. When Jack is selected, use the
+   DAC path; an implicit HDMI or headphone route does not count.
 
-## 7. Integrated Runtime Smoke Test
+## 7. Integrated runtime smoke test
 
-Use for an integrated runtime check after the individual hardware tests.
+After the individual hardware tests:
 
-1. Start `octessera.service` manually.
-2. Watch logs:
+1. Start `octessera.service` manually and watch the logs:
 
    ```bash
    journalctl -u octessera.service -f
    ```
 
-3. Confirm no `critical hardware init failed` messages.
-4. Press grid tiles and NeoKeys.
-5. Turn and click encoders.
-6. Confirm audio still works.
-7. Stop the service and verify the I2C bus releases:
+2. Confirm there is no `critical hardware init failed` message.
+3. Press grid tiles and NeoKeys, turn and click the encoders, and confirm audio
+   still works.
+4. Stop the service and verify the I2C bus is released:
 
    ```bash
    sudo systemctl stop octessera.service
@@ -255,32 +212,29 @@ Use for an integrated runtime check after the individual hardware tests.
    sudo i2cdetect -y -r 1 0x2e 0x3f
    ```
 
-Expected:
-
-- Service stays active.
-- No restart loop.
-- I2C devices remain detectable after service stop.
-- Runtime input/output behavior matches hardware semantics.
+Expected: the service stays active with no restart loop, the I2C devices stay
+detectable after the stop, and input/output behavior matches the hardware
+semantics.
 
 ## On-Device Hardware Test
 
-On both boards and in the simulator, `System > Maintenance > Hardware Test` runs a
-guided check on the instrument itself: grid LED colors and corner orientation,
-every tile, the four keys, all encoder turns and Aux clicks, and an A440 tone on
-the first internal synth slot. *Main* moves on, and the last screen summarizes
-what was seen. The steps are specified in
+On both boards and in the simulator, `System > Maintenance > Hardware Test` runs
+a guided check on the instrument itself: grid LED colors and corner
+orientation, every tile, the four keys, all encoder turns and Aux clicks, and
+an A440 tone on the first internal synth slot. *Main* moves on, and the last
+screen summarizes what was seen. The steps are specified in
 [menu-and-controls-spec.md](../../docs/menu-and-controls-spec.md).
 
 ## No-Touch Noise Test Command
 
 The menu Hardware Test has no idle-noise check, so the Raspberry has a separate
-SSH command for it. It watches the grid, keys and encoders while nobody touches
-them and reports any input that shows up anyway. The passive board check runs
-from the workstation instead and installs nothing on the board; see
-[the deployment workflow](../../docs/workflows/deployment.md#how-a-development-deploy-works-both-boards).
+command for it. It watches the grid, keys and encoders while nobody touches
+them and reports any input that shows up anyway. (The passive board check is a
+different tool; it runs from the workstation, see
+[the deployment workflow](../../docs/workflows/deployment.md#how-a-development-deploy-works-both-boards).)
 
-The noise test lives only in the instrumented profiling build; the installed
-binary refuses it. Build one on the workstation with
+The noise test exists only in the profiling build; the installed binary refuses
+it. Build one on the workstation with
 `./tools/pi/build-rpi-opi-cross.ps1 -Profiling`, copy
 `target/pi-cross-diagnostics/profiling/octessera-pi` to the board (here as
 `/tmp/octessera-pi`), then on the board:
@@ -291,10 +245,9 @@ sudo systemctl stop octessera.service
 /tmp/octessera-pi --hardware-noise-test
 ```
 
-For unattended launch, set `OCTESSERA_PI_HARDWARE_NOISE_TEST=1`. The command
-prints a final `SUMMARY`.
-
-Use skip flags to isolate one hardware family while another is disconnected or suspect:
+For an unattended launch, set `OCTESSERA_PI_HARDWARE_NOISE_TEST=1`. The command
+prints a final `SUMMARY`. To isolate one hardware family while another is
+disconnected or suspect:
 
 ```bash
 /tmp/octessera-pi --hardware-noise-test --skip-trellis

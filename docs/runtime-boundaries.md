@@ -1,17 +1,17 @@
 # Runtime Boundaries
 
-This contributor contract keeps UI, host adapters, native runtime logic, core
-behavior logic, and audio rendering in separate layers. When a change makes you
-wonder where something belongs, this page should answer it; if it doesn't, the
-page needs fixing, not the layering.
+This contract says which layer owns what: UI, host adapters, native runtime,
+core behavior logic, and audio rendering. When you wonder where something
+belongs, this page should answer it; if it doesn't, fix the page, not the
+layering.
 
-The authoritative menu/control behavior spec is
+User-visible behavior is specified in
 [`menu-and-controls-spec.md`](menu-and-controls-spec.md). Board-specific facts
-are in [`board-profiles.md`](board-profiles.md).
+(accounts, paths, routes, buses) are in [`board-profiles.md`](board-profiles.md)
+and the [Orange production reference](../hardware/docs/orange-pi-production-reference.md).
 
 ## Board runtime loop
 
-- `apps/pi-zero/src/hardware_runtime_scheduler.rs` owns Raspberry and Orange timing policy. See [Runtime scheduler](#runtime-scheduler).
 - Both boards run one runtime loop (`apps/pi-zero/src/runtime_loop.rs`) on an
   `octessera-runtime` thread with one `PiHostAdapter`. Between scheduled ticks
   the loop blocks on the grid/NeoKey/keyboard input channel, and a MIDI message
@@ -47,13 +47,15 @@ owns no board, hardware, audio, adapter, or thread.
 
 ## Board thread map
 
+`apps/pi-zero/src/audio_priority.rs` owns thread placement on both boards.
 `main` pins itself to CPU0 (affinity only, `audio_priority::pin_main_thread_to_cpu0`) before it
 spawns anything, so every thread below inherits CPU0 at normal priority unless the last column
 says otherwise. While its loop runs, the runtime thread is `SCHED_FIFO` 1; it returns to
 `SCHED_OTHER` when the loop returns. It sets reset-on-fork with the promotion and keeps it (the
 Orange service may not clear it), so every thread or process it spawns from then on starts at
 `SCHED_OTHER` nice 0 instead of inheriting its priority. CPU placement and priorities apply on
-the boards only; host builds skip them.
+the boards only; host builds skip them. Startup names the `DAC` or `UAC2` sink
+and rejects the Jack stream if the callback's promotion is not verified.
 Unnamed threads have no `Builder::name`.
 
 | Thread | Spawned by | Channels | Stops | Priority / CPU |
@@ -145,8 +147,8 @@ Unnamed threads have no `Builder::name`.
   - MIDI input/output uses Tauri-side midir adapters
   - storage and sample-browser filesystem access remain host adapter responsibilities; both hosts do their store file work through `crates/store-files` (atomic replace, rotated `backups/bak-<millis>.json` keeping the newest 20, JSON file read, the `default.patch.json` and `recovery-save.json` paths, and the preset name rule, listing, save, rename and delete of `patches/<name>.json`, where a name that differs only in letter case reaches the same preset only on a file system that ignores case); the one layout difference is that the desktop keeps `patches/` under `presets/`, the boards at the store root
   - desktop and Pi retain sample path resolution/containment, decode caching and the engine send; both run the shared `playback_runtime::audio_prep` worker for preparation, coalescing, preview and bank orchestration, and typed prep results
-  - Pi setup adapters own the board-side setup marker and current-status file seam; they do not execute the root coordinator or inspect setup credentials. Data Backup/Restore is not started or advertised by `Setup Portal`.
-  - `System > Maintenance > Backup / Restore` is a separate native action; Pi adapters bind its service, desktop returns typed unsupported; see [Backup and restore service](#backup-and-restore-service)
+  - Pi setup adapters own the board-side setup marker and current-status file seam; see [Setup Portal Boundary](#setup-portal-boundary)
+  - Pi adapters bind the `System > Maintenance > Backup / Restore` service, desktop returns typed unsupported; see [Backup and restore sessions](#backup-and-restore-sessions)
   - device-update effects run through `/usr/local/sbin/octessera-update` on both boards; `NativeRunner` owns menu/action semantics; see [Device updates](#device-updates)
   - returns typed failure facts and carries runtime request/revision identity through asynchronous platform/audio-prep jobs; it does not choose recovery policy
   - Pi `AudioManager` owns the bounded `audio_load_status_channel` sender source; see [Audio load status](#audio-load-status)
@@ -168,7 +170,7 @@ Unnamed threads have no `Builder::name`.
   - owns live-parameter smoothing, which `playback-runtime` never does itself; see [Parameter smoothing](#parameter-smoothing)
   - accepts control latency and skipped intermediate scalar values to protect musical timing. Notes, Drum hits, and CC remain ordered and are never coalesced. A full or disconnected control lane reports typed overload; terminal retirement pressure fails closed for new NoteOn while preserving NoteOff, CC, and panic service
   - is the only path for Synth, FM, Plucked, Drum, and Sampler internal audio before device output
-  - shared JSON audio configuration normalization and FX shape/type validation live in `realtime-engine`; the audio preparation worker lives in `playback_runtime::audio_prep`, and desktop and Pi supply only sample loading and the engine send
+  - shared JSON audio configuration normalization and FX shape/type validation live in `realtime-engine`
   - desktop and Pi return the same typed audio-command/config failures (one shared validation, and a full or disconnected preparation lane reports Audio `OperationFailed` or `AudioThreadFailed` on both), clamp note, CC, and note-length values into engine range with the shared `playback_runtime::clamp_musical_event` instead of rejecting them, preserve revision identity for full-config preparation, and route `SamplePreview` through the selected realtime instrument path
 
 ### Generations and epochs
@@ -199,13 +201,11 @@ Desktop and board adapters hand runtime audio commands to the shared `playback_r
 
 Desktop `AudioRuntime` retains the rodio `Sink` and constructs the inline `EngineSource` with the existing load-status sender, wrapping that final source once with the desktop recording tap and once with `ContainedAudioSource`, which pulls it one engine block at a time inside `catch_unwind`; a panic there leaves the output silent for good without touching the source again and reports `audio_thread_failed` through the desktop audio failure channel; desktop does not select the Orange routing-tree capacity path or create source-worker lifecycle state.
 
-### Desktop second-instance hand-off
+### Desktop store lock and second-instance hand-off
 
-The desktop host owns one small thread, `octessera-instance-handoff` (`apps/desktop/src-tauri/src/instance_handoff.rs`), beside its audio and runtime threads. It accepts loopback TCP connections on an ephemeral port recorded with a random token in `octessera.handoff.json` in the store directory, and on a request carrying the token unminimizes, shows and focuses the main window. A second instance that finds the store lock held makes that request and exits; a failed request keeps the "already running" startup error. It touches no runtime state.
+A running simulator holds an exclusive lock on its store's `octessera.lock`. The lock covers that one store only: a dev instance with a different `OCTESSERA_DESKTOP_STORE_DIR` runs next to the installed app unguarded. With `OCTESSERA_DESKTOP_STORE_DIR` set, user samples live in that store's `samples/` folder too.
 
-### Backup and restore service
-
-`System > Maintenance > Backup / Restore` is a separate native action. PlaybackRuntime owns its action/status/card presentation and existing archive contract; Pi adapters select a usable regular `wlan0` IPv4, bind the authenticated service to `0.0.0.0:8081`, and publish the dynamic URL/code/lifetime. No regular address returns typed unavailable without binding or retry. Desktop returns typed unsupported. The service is never opened through the setup AP or coordinator.
+The desktop host owns one small thread, `octessera-instance-handoff` (`apps/desktop/src-tauri/src/instance_handoff.rs`), beside its audio and runtime threads. It accepts loopback TCP connections on an ephemeral port recorded with a random token in `octessera.handoff.json` in the store directory, and on a request carrying the token unminimizes, shows and focuses the main window. A second instance that finds the store lock held makes that request and exits quietly; if the request fails (no file, stale port, a hung first instance) it shows the "already running" startup error instead. Either way it exits before it reads the store or repairs a take. It touches no runtime state. Both files stay in the store after the app closes; the next start overwrites the hand-off file.
 
 ### Device updates
 
@@ -246,56 +246,30 @@ The engine owns live-parameter smoothing: instrument and bus volume and pan ramp
 - The 2048-point FFT is a real-input transform: a 1024-point complex FFT over the sample pairs, split into the real bins, with per-stage twiddle tables and powers instead of magnitudes. Band ranges are computed once per rate and band count.
 - User-visible rates and ranges are in [`menu-and-controls-spec.md`](menu-and-controls-spec.md#oled-display).
 
-## Orange production service
+## Board services
 
-The Orange image keeps the same native ownership through the shared Pi host
-adapter, plus Orange-specific construction and power handling.
+Both boards run the native runtime through the shared Pi host adapter, which
+owns OLED, NeoTrellis, NeoKey, encoder, store, sample, and MIDI device I/O.
+Accounts, capabilities, audio cards, and USB gadget composition per board are
+in [`board-profiles.md`](board-profiles.md).
 
-- `octessera.service` runs the native runtime as the locked
-  `octessera-runtime` account; the separate `octessera` account is for
-  interactive setup and administration.
-- The adapter owns OLED, NeoTrellis, NeoKey, four-encoder, store, sample, and
-  MIDI device I/O. Seesaw scans on the shared INT line (PH1) with a 100 ms
-  safety poll; Seesaw INT and encoder GPIO use the HAL's gpiocdev v2 edge
-  backend.
-- Internal Synth, FM, Plucked, Drum, and Sampler audio routes through
-  `AudioService` and the realtime engine at 44.1 kHz; MIDI leaves through the
-  native host adapter.
-- Jack is the always-on primary route; USB and HDMI audio are independently selectable mirrors of the Jack mix. See [Jack and mirror outputs](#jack-and-mirror-outputs).
-- A panic inside a board's Jack or mirror output callback is caught there: that stream outputs
-  silence from then on without touching its source again and is marked terminal. A terminal Jack
-  stream ends the runtime with the Jack audio fault, and the service restarts it; a terminal
-  mirror is reported Faulted and stays route-local until it is selected again.
-- The image constructs the AHUB0 vendor dummy-codec route and the exact
-  `octessera-dac` playback card (`hw:CARD=octesseradac,DEV=0`); no manual or
-  experimental audio overlay is used. The optional routes are UAC2
-  (`hw:CARD=UAC2Gadget,DEV=0`) and HDMI (`hw:CARD=HDMI,DEV=0`). Simultaneous
-  outputs run on independent clocks and can drift or echo; nothing aligns them.
-- The HDMI connector is `/sys/class/drm/card0-HDMI-A-1`. Raspberry runtime
-  code pins the card0 identity and never scans or falls back to card1.
-- The service grants FIFO priority 70 through `LimitRTPRIO=70`. Its only
-  ambient and bounding capability is `CAP_SYS_TTY_CONFIG` for native VT
-  leasing; it adds no `CAP_SYS_NICE`.
-- USB gadget composition is an image-side decision from
-  `/var/lib/octessera/presets/system.json`: `audioOutputs.usb` controls UAC2
-  and `usb.midiOutEnabled` controls MIDI, giving no gadget, MIDI only, UAC2
-  only, or combined.
-- Reboot and power-off use the fixed socket lane in the
+- Jack is the always-on primary route; USB and HDMI audio are independently
+  selectable mirrors of the Jack mix. See [Jack and mirror outputs](#jack-and-mirror-outputs).
+- A panic inside a board's Jack or mirror output callback is caught there: that
+  stream outputs silence from then on without touching its source again and is
+  marked terminal. A terminal Jack stream ends the runtime with the Jack audio
+  fault, and the service restarts it; a terminal mirror is reported Faulted and
+  stays route-local until it is selected again.
+- Reboot, power-off and USB apply use the lanes in the
   [device apply boundary](#device-apply-boundary). Check, Apply, and Rollback
-  use the separate root-owned updater socket and only the Orange device
-  ZIP. The updater never replaces Armbian, kernel, device-tree, or image
-  assets.
-- SD2 transfer goes through the root-owned, exact-command
-  `/run/octessera-orange-storage-control/storage.sock` lane and the shared
-  label-safe SD helper. The board/storage adapter owns the UDC, gadget
-  mass-storage setup/teardown, local unmount/remount, and recovery; the
-  external host owns its eject.
+  use the updater and only this board's device ZIP; see
+  [Device updates](#device-updates).
 - Offline DSP profiling (`--profile-dsp`) is a native `apps/pi-zero`
   diagnostic branch that runs before hardware startup, compiled only into the
   `profiling` build (production builds refuse the flag). It exercises the
   existing realtime-engine scenarios and reports snapshots; it implements no
   playback, control, device, or TypeScript fallback.
-- Failure policy is three attempts in a 30-second start-limit window. See [Restart policy](#restart-policy).
+- Restarts follow the [restart policy](#restart-policy).
 
 ### Jack and mirror outputs
 
@@ -305,25 +279,24 @@ canonical Jack mix, and HDMI audio is separate from HDMI video. Readiness
 depends on Jack; an absent, waiting, or faulted mirror stays route-local. Both mirror rings
 exist from startup; an unselected one is inactive, so the Jack mix only checks one flag for it.
 The side outputs start, stop and reopen on one worker per output on both boards, off the runtime
-thread, and never restart the Jack stream.
+thread, and never restart the Jack stream. Simultaneous outputs run on
+independent clocks and can drift or echo; nothing aligns them.
 
 ### Restart policy
 
-Failure policy is three attempts in a 30-second start-limit window: the
-initial start plus two `Restart=on-failure` retries five seconds apart. A Perf. Mode app
-restart exits with status 75, which both units treat as a clean exit (no "Failed with result" log), so systemd starts it again on both boards; it counts as one of
-those starts.
-After that the unit stays `start-limit-hit` until someone runs
-`sudo systemctl reset-failed octessera.service` and then
-`sudo systemctl start octessera.service`.
+Both units wait 5 s before restarting. The Raspberry unit (`Restart=always`)
+restarts after any exit. The Orange unit (`Restart=on-failure`, no start limit
+via `StartLimitIntervalSec=0`) restarts after a failure, but not after a clean
+exit 0 or exit status 78 (`RestartPreventExitStatus=78`). A Perf. Mode app
+restart exits with status 75; both units count that as a clean exit
+(`SuccessExitStatus=75`), and the Orange unit restarts it anyway through
+`RestartForceExitStatus=75`.
 
 ## Native Audio Recording Boundary
 
 - `crates/media-recording` owns bounded realtime-safe ingress, worker-owned 44.1 kHz stereo signed-16 little-endian PCM WAV writing, PNG-frame/PCM AVI writing, frame-timeline gap handling, lifecycle, container finalization, and collision-safe partial/final naming.
-- `Rec Audio` writes WAV; `Rec A+V` writes an AVI with PNG-frame video and PCM audio. See [Recording formats](#recording-formats).
 - Desktop resolves its platform Audio/Music directory through Tauri and uses `Octessera/recordings` for audio and `Octessera/screen-recordings` for Audio+Video. Raspberry defaults are `/home/pi/recordings` and `/home/pi/screen-recordings`; Orange defaults are `/var/lib/octessera/recordings` and `/var/lib/octessera/screen-recordings`.
-- Each worker reserves a partial path and renames it on a complete take; worker failures keep the partial file, except a header that could not be written, which leaves nothing to keep. See [Take files](#take-files).
-- PlaybackRuntime owns recording lifecycle presentation; host adapters own ingress and finalization. See [Recording status](#recording-status).
+- PlaybackRuntime owns recording lifecycle presentation; host adapters own ingress and finalization. See [Recording formats](#recording-formats), [Take files](#take-files) and [Recording status](#recording-status).
 - Board adapters and the desktop adapter attach exactly one tap to the canonical final stereo mix; mirrored USB/HDMI output callbacks do not create recording owners, and recording ingress performs no filesystem I/O in an audio callback.
 - Desktop UI only emits the native recording actions and renders native status; it has no recording or file-writing path.
 
@@ -345,7 +318,6 @@ PlaybackRuntime owns recording lifecycle presentation: successful starts report 
   (`release-board-artifacts.yml`).
 - Raspberry runtime updates do not replace the full image, kernel, or device
   tree. Raspberry full-image update remains manual.
-- The Raspberry `octessera.service` runs as `pi` in a `ProtectSystem=strict` sandbox. See [Raspberry service sandbox](#raspberry-service-sandbox).
 
 ### Raspberry service sandbox
 
@@ -376,11 +348,9 @@ same reason it carries none of the directives that imply `NoNewPrivileges` for a
 ## Setup Portal Boundary
 
 - `crates/playback-runtime` owns the menu/effect/status presentation. It does not execute setup, authorize a request, or resume playback after setup.
-- The fixed Pi adapters write only the start and stop markers and read only the current status file. See [Setup request seam](#setup-request-seam).
-- The root-owned `octessera-setup.service` coordinator owns the hotspot, the portal, and the network switch. See [Setup coordinator](#setup-coordinator).
+- The fixed Pi adapters write only the start and stop markers and read only the current status file; see [Setup request seam](#setup-request-seam). The root-owned `octessera-setup.service` coordinator owns the hotspot, the portal, and the network switch; see [Setup coordinator](#setup-coordinator).
 - Desktop returns typed `unsupported` setup status. No TypeScript behavior, `sudo`, `systemctl`, secret handling, root-private state access, network discovery, or fallback path belongs in the runtime or desktop UI.
-- `System > Maintenance > Backup / Restore` is a separate direct action and does not use this setup boundary. See [Backup and restore sessions](#backup-and-restore-sessions).
-- Archive validation and preference projection stay in `crates/playback-runtime`; Pi host code owns archive/media I/O and the staged restore. See [Staged restore](#staged-restore).
+- `System > Maintenance > Backup / Restore` is a separate direct action and does not use this setup boundary; see [Backup and restore sessions](#backup-and-restore-sessions) and [Staged restore](#staged-restore).
 
 ### Setup request seam
 
@@ -392,7 +362,7 @@ The enabled path unit starts the only root-owned `octessera-setup.service`. The 
 
 ### Backup and restore sessions
 
-`System > Maintenance > Backup / Restore` is a separate direct action and does not use this setup boundary. Its Pi service selects a current usable regular `wlan0` IPv4 address, binds `0.0.0.0:8081`, uses a generated 10-character code for 15 minutes, and reuses the active session on reopen without extending it. Back only hides the OLED card; Stop closes the service and revokes the code. An export that leaves damaged patches or presets out names each in an `X-Octessera-Export-Warning` header and queues one `user_data_export_status` toast with the count (`Export: N items skipped`). Expiry or authentication revocation closes it, while the existing physical restore confirmation and restore-time input barrier remain native contracts.
+`System > Maintenance > Backup / Restore` is a separate native action, never opened through the setup AP or coordinator. PlaybackRuntime owns its action/status/card presentation and the archive contract. Pi adapters select a current usable regular `wlan0` IPv4 address, bind the authenticated service to `0.0.0.0:8081`, and publish the URL, code and lifetime; with no regular address they return typed unavailable without binding or retrying. Desktop returns typed unsupported. A session uses a generated 10-character code for 15 minutes and is reused on reopen without being extended. Back only hides the OLED card; Stop closes the service and revokes the code. An export that leaves damaged patches or presets out names each in an `X-Octessera-Export-Warning` header and queues one `user_data_export_status` toast with the count (`Export: N items skipped`). Expiry or authentication revocation closes it, while the existing physical restore confirmation and restore-time input barrier remain native contracts.
 
 ### Staged restore
 
@@ -400,14 +370,12 @@ Data Backup/Restore archive validation and preference projection stay in `crates
 
 ## Device Apply Boundary
 
-- Orange's `/run/octessera-device-apply/reboot.sock` is a root-owned, group-limited systemd socket for exactly three requests: `reboot\n`, `poweroff\n`, and `usb-gadget\n`; it remains one fixed socket for compatibility and does not discover or select commands.
-- `octessera.service` requires and starts `octessera-device-apply-reboot.socket` before the runtime; the socket is enabled separately through `sockets.target` and waits only for `local-fs.target`. Musical-default provisioning remains an independent runtime prerequisite, not a socket prerequisite. This dependency only repairs socket activation ordering and does not change the helper protocol or security boundary.
-- The socket service accepts only the three exact requests and invokes only the matching fixed command. See [Device apply socket](#device-apply-socket).
-- Native Rust owns the confirmed save/apply/shutdown semantic; the image helper owns only fixed request validation and command execution. See [Device apply socket](#device-apply-socket).
-- `System > Maintenance > Updates` uses the separate root-owned `/run/octessera-update/update.sock` socket. See [Updater socket](#updater-socket).
-- Orange SD2 transfer uses the separate root-owned `/run/octessera-orange-storage-control/storage.sock` socket. See [Orange SD2 transfer](#orange-sd2-transfer).
-- Raspberry SD2 transfer starts a fixed root unit through `sudo -n /usr/bin/systemctl start`. See [Raspberry SD2 transfer](#raspberry-sd2-transfer).
-- Raspberry USB data-role apply is live and runs as its own root systemd unit. See [Raspberry USB data role](#raspberry-usb-data-role).
+Native Rust owns the confirmed save/apply/shutdown semantic; root-owned image helpers own only fixed request validation and command execution. Each privileged action has its own fixed lane:
+
+- Orange power and USB apply: `/run/octessera-device-apply/reboot.sock`, a root-owned, group-limited systemd socket for exactly `reboot\n`, `poweroff\n`, and `usb-gadget\n`. It does not discover or select commands. `octessera.service` requires and starts `octessera-device-apply-reboot.socket` before the runtime; the socket is enabled separately through `sockets.target` and waits only for `local-fs.target`. Musical-default provisioning is a runtime prerequisite, not a socket prerequisite. See [Device apply socket](#device-apply-socket).
+- Updates on both boards: `System > Maintenance > Updates` uses the root-owned updater; see [Updater socket](#updater-socket) and [Device updates](#device-updates).
+- SD2 transfer: Orange through the root-owned storage socket, Raspberry through a fixed root unit; see [Orange SD2 transfer](#orange-sd2-transfer) and [Raspberry SD2 transfer](#raspberry-sd2-transfer).
+- Raspberry USB data role: applied live by its own root systemd unit; see [Raspberry USB data role](#raspberry-usb-data-role).
 
 ### Device apply socket
 
@@ -421,7 +389,7 @@ When Internet is available, `System > Maintenance > Updates` uses the separate r
 
 ### Orange SD2 transfer
 
-Orange SD2 transfer uses a separate root-owned `/run/octessera-orange-storage-control/storage.sock` socket. Its systemd service accepts only one bounded `storage-start\n` or `storage-stop\n` request from `octessera-runtime`, invokes only the fixed storage action, and returns bounded `accepted`/`rejected`, sanitized `HOST_STATE`, and error fields. The lifecycle owns the shared SD-card/gadget locks and state, refuses root/parent/wrong/duplicate-label candidates, never binds while locally mounted, and restores the configured UAC2/MIDI gadget after a successful stop. The service runs in the host mount namespace (no filesystem sandbox), because a private namespace would keep its unmount and remount from reaching the runtime; Orange has no storage sudoers entry.
+Orange SD2 transfer uses a separate root-owned `/run/octessera-orange-storage-control/storage.sock` socket. Its systemd service accepts only one bounded `storage-start\n` or `storage-stop\n` request from `octessera-runtime`, invokes only the fixed storage action, and returns bounded `accepted`/`rejected`, sanitized `HOST_STATE`, and error fields. The lifecycle owns the shared SD-card/gadget locks and state, refuses root/parent/wrong/duplicate-label candidates, never binds while locally mounted, and restores the configured UAC2/MIDI gadget after a successful stop. The service runs in the host mount namespace (no filesystem sandbox), because a private namespace would keep its unmount and remount from reaching the runtime; Orange has no storage sudoers entry. This board/storage side owns the UDC, gadget mass-storage setup and teardown, local unmount/remount, and recovery; the external host owns its eject.
 
 ### Raspberry SD2 transfer
 
@@ -433,11 +401,7 @@ Raspberry USB data-role apply is live: the Pi platform worker serializes the val
 
 ## OLED Boot Handoff Boundary
 
-- The final systemd paths on both boards use the same source-defined OLED boot sweep from `resources/oled/boot-sweep-v1.json`.
-  - The mounted SSD1351 controller origin decreases by 303 px while the physical panel motion is left-to-right. In canonical bottom-to-top coordinates the top-row origin is 127 px less X than the bottom-row origin (`bottom_origin - row_y`), which produces the physical-panel slash.
-  - Green, magenta, cyan, and yellow bands read left to right (the Build, Link, Shape, and Play menu colors), with 8 px bands and 4 px separators.
-  - 30 frames over a 1,200,000,000 ns cycle (25 fps). The clean logo+wordmark frame follows, and continuous boot loops hold it for a 2,000,000,000 ns rest between loops.
-  - This is a source and test contract; check the real panel through the board test procedures.
+- The final systemd paths on both boards play the same OLED boot sweep, specified in `resources/oled/boot-sweep-v1.json` and described in [Branding assets](../hardware/docs/branding-assets.md#canonical-oled-boot-sweep). It is a source and test contract; check the real panel through the board test procedures.
 - First boot is not designed to wait six minutes. Upstream filesystem resize is ordered before the runtime, and six minutes is only the upstream maximum timeout; the normal animated splash covers that work.
   - The root-installed systemd animators on both boards are the only loops and run alongside service loading once their fixed OLED devices are ready. Raspberry explicitly wants and waits for `systemd-udev-settle.service` before opening its GPIO/SPI devices, rather than depending on device units or polling. Either board may stay blank until systemd starts its animator.
   - The Orange splash writes its first frame before it switches the panel on, so the panel never shows the random contents of its memory after power-on.
@@ -445,21 +409,12 @@ Raspberry USB data-role apply is live: the Pi platform worker serializes the val
   - If native ownership has not arrived within the 30-second handoff window, both boards write one static `STARTUP DELAYED` / `PLEASE WAIT` frame and keep polling the same handoff state as the only OLED writer.
   - A matching stop request releases without black/off; only genuine writer errors or termination signals use the black-frame/display-off cleanup. Sleep and shutdown are separate OLED lifecycle paths, not boot-handoff states.
 - Native runtime owns the confirmed instrument-menu lifecycle presentation. `Going to sleep`, `Shutting down`, and `Rebooting` are exact native toasts over the shared static `SPLASH_SLEEP_SHUTDOWN` background and existing toaster geometry.
-  - Ordinary Reboot and Shutdown share one board-neutral lifecycle. See [Reboot and shutdown lifecycle](#reboot-and-shutdown-lifecycle).
-  - Save, safety, or acknowledgement failures never submit power. Power submission failures leave the accepted lifecycle closed and are reported as typed/logged failures.
+  - Ordinary Reboot and Shutdown share one board-neutral lifecycle; see [Reboot and shutdown lifecycle](#reboot-and-shutdown-lifecycle). Save, safety, or acknowledgement failures never submit power. Power submission failures leave the accepted lifecycle closed and are reported as typed/logged failures.
   - None of this covers arbitrary administrative `systemctl poweroff` or `systemctl reboot` commands.
-- Both boards catch SIGINT, SIGTERM, and SIGHUP and write the pending autosave before exiting. See [Stop signals](#stop-signals).
-- Orange's boot-loop handoff has a monotonic 30-second deadline. See [Orange handoff deadline](#orange-handoff-deadline).
-- Hardware fault mode is shared by both boards and has one runtime renderer. See [Hardware fault mode](#hardware-fault-mode).
-- Orange startup-fatal presentation for the remaining failures is adapter-owned and fixed. See [Orange startup fatal](#orange-startup-fatal).
 - Orange runtime failure does not stop or mask NetworkManager, and it does not stop an already-enabled SSH service. Fresh images keep SSH off until setup selects a key or password, and setup enables SSH only for those two modes. Wi-Fi association after a warm reboot is not guaranteed.
 - An unconfigured Raspberry image keeps SSH disabled without masking its vendor SSH units, so explicit Raspberry Pi Imager customization can enable it. Imager customization must retain the fixed `pi` username because the Raspberry runtime requires that account; the setup portal's SSH-off choice remains unchanged.
-- Orange NeoTrellis operation requires the exact validated bus, wiring, and addresses; adapters do not provide an alternate bus, address, or hardware fallback.
 - The board runtime owns `/run/octessera-boot`, including `oled.lock`, `status.json`, and `stop.request`. The lock is exclusive: the animator, native runtime, and lifecycle utilities may not write the OLED concurrently. `status.json` uses the strict phases `animating`, `release_requested`, `released`, `native_owned`, `first_menu_rendered`, and `failed`; the normal path reaches `first_menu_rendered`, while matching failure state remains attachable for recovery.
 - First-menu readiness requires an actual OLED write acknowledgement. Every valid Pi audio set includes always-on Jack, and readiness depends on Jack. Optional USB or HDMI mirrors may be absent, waiting, or faulted without blocking or replacing Jack. A snapshot being queued, or a runtime service merely starting, is not readiness.
-- Normal Raspberry and Orange output apply their board-specific clockwise RGB565 framebuffer transform in the HAL. See [OLED orientation](#oled-orientation).
-- HDMI `Terminal` leaves Linux in control of `/dev/tty1`; native grid output takes a native VT lease around `/dev/fb0`. See [HDMI terminal and grid](#hdmi-terminal-and-grid).
-- Each board's selected initramfs writes one static frame; its root-installed systemd service remains the only loop. See [Initramfs frame](#initramfs-frame).
 - Boot source, service, and selected-initramfs changes are constructor-required for both boards.
 
 ### Reboot and shutdown lifecycle
@@ -528,7 +483,7 @@ Raspberry's selected initramfs writes one clean logo+wordmark frame and does not
 - Central modulation processing is the single native path for held tick/XY sources and global LFO output. See [Modulation processing](#modulation-processing).
 - Background audio preparation returns identified typed success/failure results through `runtime_result`; prep failures retain the last good runtime/audio state.
 - Sample-bank preparation is atomic on both hosts, and sample preview resolution/decoding runs on the audio-prep worker. See [Sample preparation](#sample-preparation).
-- Audio preparation treats superseded revisions as cancellation: no stale-prep fault is returned or latched. Both hosts coalesce the same way: a full config drops the owner requests queued before it, and owners and the latest preview queued while one prepares run afterwards in queue order. While a full config prepares, the worker holds at most 32 waiting requests; one more is dropped and reported as `audio preparation queue capacity exceeded`. The desktop adopted this from the boards: it used to leave such requests in its queue, so the caller got a synchronous full error instead. A preview pressed while the queue is full waits beside it and runs at the worker's next pass; if the worker empties the queue between the failed send and that store, the preview waits for the next request. Both hosts accept this small race, because closing it would add a periodic wake to the Pi prep thread.
+- Audio preparation treats superseded revisions as cancellation: no stale-prep fault is returned or latched. Both hosts coalesce the same way: a full config drops the owner requests queued before it, and owners and the latest preview queued while one prepares run afterwards in queue order. While a full config prepares, the worker holds at most 32 waiting requests; one more is dropped and reported as `audio preparation queue capacity exceeded`. A preview pressed while the queue is full waits beside it and runs at the worker's next pass; if the worker empties the queue between the failed send and that store, the preview waits for the next request. Both hosts accept this small race, because closing it would add a periodic wake to the Pi prep thread.
 - Identified asynchronous results retain their request ID/revision through the runner round trip; `PlaybackRuntime` observes each result once and clears only the matching fault.
 - Emission and persistence faults clear only after the corresponding native emission or identified save/recovery acknowledgement succeeds. Native save confirmation/toast feedback is emitted after that acknowledgement, not when a save request is queued.
 - Save and load rules (two documents, System vs patch ownership, autosave, confirmed loads) live in [`menu-and-controls-spec.md`](menu-and-controls-spec.md#save-and-load).
@@ -578,7 +533,7 @@ Sample-bank preparation is atomic on both hosts: every configured sample path mu
 ## Audio Routing Contract
 
 - The shared runtime audio rate is 44.1 kHz.
-- Internal Synth, FM, Plucked, Drum, and Sampler instruments must enter the realtime engine before audio output.
+- Internal Synth, FM, Plucked, Drum, and Sampler instruments must enter the realtime engine before audio output (on the boards through `AudioService`).
 - Instrument `Route=direct` bypasses FX bus processing and pans directly into the main mix.
 - Instrument `Route=fx_bus_n` enters the selected FX bus, runs its slot FX in order, then pans into the main mix.
 - MIDI instruments emit external MIDI/control data and are not an internal audio source unless an audio return path is explicitly added.
