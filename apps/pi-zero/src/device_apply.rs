@@ -89,13 +89,21 @@ fn status(ok: bool, message: &str) -> RuntimeStoreResult {
 
 #[cfg(board_not_orange)]
 pub(crate) fn production_usb_applier() -> UsbApplier {
-    Arc::new(|change| match change {
-        UsbChange::Gadget => run_unit("restart", "octessera-usb-gadget.service"),
-        UsbChange::Role(role) => run_unit(
-            "start",
-            &format!("octessera-usb-role@{}.service", role.as_str()),
-        ),
+    Arc::new(|change| {
+        let (verb, unit) = usb_unit(change);
+        run_unit(verb, &unit)
     })
+}
+
+#[cfg(board_not_orange)]
+pub(crate) fn usb_unit(change: UsbChange) -> (&'static str, String) {
+    match change {
+        UsbChange::Gadget => ("restart", "octessera-usb-gadget.service".into()),
+        UsbChange::Role(role) => (
+            "start",
+            format!("octessera-usb-role@{}.service", role.as_str()),
+        ),
+    }
 }
 
 #[cfg(board_orange)]
@@ -113,9 +121,15 @@ pub(crate) fn production_usb_applier() -> UsbApplier {
 /// Root work runs as its own systemd unit: sudo from inside the app's service
 /// would inherit its narrow capability bounding set.
 pub(crate) fn run_unit(verb: &str, unit: &str) -> Result<(), String> {
+    run_bounded(unit_command(verb, unit), HELPER_TIMEOUT)
+        .map_err(|error| format!("{unit}: {error}"))
+}
+
+#[cfg(board_not_orange)]
+pub(crate) fn unit_command(verb: &str, unit: &str) -> std::process::Command {
     let mut command = std::process::Command::new("sudo");
     command.args(["-n", "/usr/bin/systemctl", verb, unit]);
-    run_bounded(command, HELPER_TIMEOUT).map_err(|error| format!("{unit}: {error}"))
+    command
 }
 
 #[cfg(board_not_orange)]

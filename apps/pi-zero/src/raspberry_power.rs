@@ -72,7 +72,7 @@ fn power_pi_system(action: PowerAction) -> Result<(), String> {
 }
 
 #[cfg(board_raspberry)]
-fn power_command_attempts(
+pub(crate) fn power_command_attempts(
     action: PowerAction,
 ) -> &'static [(&'static str, &'static [&'static str])] {
     match action {

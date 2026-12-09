@@ -42,6 +42,8 @@ mod host_adapter;
 mod host_audio_command;
 mod host_audio_prep;
 mod host_power_lifecycle;
+#[cfg(all(test, any(board_not_orange, unix)))]
+mod image_root_seam_tests;
 mod initial_audio_prep;
 mod input;
 mod keyboard_capture;

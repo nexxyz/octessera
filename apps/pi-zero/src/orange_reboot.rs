@@ -8,7 +8,7 @@ use std::path::Path;
 use std::time::Duration;
 
 #[cfg(unix)]
-const REBOOT_SOCKET: &str = "/run/octessera-device-apply/reboot.sock";
+pub(crate) const REBOOT_SOCKET: &str = "/run/octessera-device-apply/reboot.sock";
 #[cfg(unix)]
 const REBOOT_REQUEST: &[u8] = b"reboot\n";
 #[cfg(unix)]

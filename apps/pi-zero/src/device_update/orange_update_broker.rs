@@ -15,7 +15,7 @@ use std::sync::Arc;
 #[cfg(unix)]
 use std::time::Duration;
 
-const ORANGE_UPDATE_SOCKET: &str = "/run/octessera-update/update.sock";
+pub(crate) const ORANGE_UPDATE_SOCKET: &str = "/run/octessera-update/update.sock";
 #[cfg(unix)]
 const MAX_BROKER_RESPONSE_BYTES: usize = MAX_UPDATE_OUTPUT_CHARS + 8;
 

@@ -128,11 +128,7 @@ fn run_usb_storage_command(action: &str) -> RuntimeStoreResult {
     }
     #[cfg(board_not_orange)]
     {
-        let unit = format!(
-            "octessera-usb-storage@{}.service",
-            action.trim_start_matches("storage-")
-        );
-        match crate::device_apply::run_unit("start", &unit) {
+        match crate::device_apply::run_unit("start", &usb_storage_unit(action)) {
             Ok(()) => RuntimeStoreResult::UsbSdTransferStatus {
                 message: usb_storage_message(action, Path::new("/sys/class/udc")),
             },
@@ -141,6 +137,17 @@ fn run_usb_storage_command(action: &str) -> RuntimeStoreResult {
     }
 }
 
+#[cfg(board_not_orange)]
+pub(crate) fn usb_storage_unit(action: &str) -> String {
+    format!(
+        "octessera-usb-storage@{}.service",
+        action.trim_start_matches("storage-")
+    )
+}
+
+#[cfg(all(board_orange, unix))]
+pub(crate) const ORANGE_STORAGE_SOCKET: &str = "/run/octessera-orange-storage-control/storage.sock";
+
 #[cfg(board_orange)]
 fn run_orange_storage_command(action: &str) -> RuntimeStoreResult {
     if !matches!(action, "storage-start" | "storage-stop") {
@@ -148,13 +155,10 @@ fn run_orange_storage_command(action: &str) -> RuntimeStoreResult {
     }
     #[cfg(unix)]
     {
-        let mut stream =
-            match UnixStream::connect("/run/octessera-orange-storage-control/storage.sock") {
-                Ok(stream) => stream,
-                Err(error) => {
-                    return store_error(format!("USB SD2 transfer socket failed: {error}"))
-                }
-            };
+        let mut stream = match UnixStream::connect(ORANGE_STORAGE_SOCKET) {
+            Ok(stream) => stream,
+            Err(error) => return store_error(format!("USB SD2 transfer socket failed: {error}")),
+        };
         let timeout = Duration::from_secs(13);
         if let Err(error) = stream
             .set_read_timeout(Some(timeout))

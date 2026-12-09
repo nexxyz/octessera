@@ -37,7 +37,7 @@ pub(crate) fn production_executor() -> Arc<dyn UpdateExecutor> {
     Arc::new(CommandUpdateExecutor)
 }
 
-pub(super) fn update_command(action: &str) -> Command {
+pub(crate) fn update_command(action: &str) -> Command {
     let mut command = Command::new("sudo");
     command.args(["-n", "/usr/local/sbin/octessera-update", action]);
     command

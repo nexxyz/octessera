@@ -10,10 +10,12 @@ mod raspberry_update_command;
 pub(super) use orange_update_broker::production_executor;
 #[cfg(board_orange)]
 use orange_update_broker::update_command;
+#[cfg(all(test, board_orange, unix))]
+pub(crate) use orange_update_broker::ORANGE_UPDATE_SOCKET;
 #[cfg(board_not_orange)]
 pub(super) use raspberry_update_command::production_executor;
 #[cfg(board_not_orange)]
-use raspberry_update_command::update_command;
+pub(crate) use raspberry_update_command::update_command;
 
 const MAX_UPDATE_OUTPUT_CHARS: usize = 512;
 

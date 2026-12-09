@@ -50,6 +50,10 @@ use platform_service_executor::handle_job;
 #[cfg(board_not_orange)]
 #[cfg(test)]
 use platform_service_executor::usb_storage_message;
+#[cfg(all(test, board_not_orange))]
+pub(crate) use platform_service_executor::usb_storage_unit;
+#[cfg(all(test, board_orange, unix))]
+pub(crate) use platform_service_executor::ORANGE_STORAGE_SOCKET;
 use platform_service_load_admission::LegacyPatchWrites;
 #[cfg(test)]
 use platform_service_store::delete_preset_payload;
