@@ -99,6 +99,77 @@ fn stutter_release_fades_back_to_the_dry_sound() {
     assert!(released.last().unwrap().abs() < 0.01);
 }
 
+fn max_step(samples: &[f32]) -> f32 {
+    samples
+        .windows(2)
+        .map(|pair| (pair[1] - pair[0]).abs())
+        .fold(0.0, f32::max)
+}
+
+/// The held output's largest step, the largest step over the `frames` after `next` arrives,
+/// with `input` playing throughout, and the voice.
+fn steps_around_a_change(
+    first: StutterParams,
+    next: StutterParams,
+    frames: usize,
+    input: impl Fn(usize) -> f32,
+) -> (f32, f32, StutterVoice) {
+    let mut voice = StutterVoice::new(first, 48_000);
+    let held_from = first.segment_len * 2;
+    let held: Vec<f32> = (0..held_from * 2)
+        .map(|frame| voice.process(input(frame), input(frame)).0)
+        .collect();
+    voice.retime(next);
+    let changed: Vec<f32> = std::iter::once(held[held.len() - 1])
+        .chain(
+            (held.len()..held.len() + frames)
+                .map(|frame| voice.process(input(frame), input(frame)).0),
+        )
+        .collect();
+    (max_step(&held[held_from..]), max_step(&changed), voice)
+}
+
+#[test]
+fn stutter_depth_change_while_held_glides_without_a_click() {
+    let segment_len = 6_000;
+    let captured = |frame: usize| if frame < segment_len + 96 { 0.8 } else { 0.0 };
+    let (steady, step, _) = steps_around_a_change(
+        StutterParams {
+            depth: 1.0,
+            segment_len,
+        },
+        StutterParams {
+            depth: 0.9,
+            segment_len,
+        },
+        2 * segment_len,
+        captured,
+    );
+    let bound = steady * 1.5 + 1.0e-3;
+    assert!(step <= bound, "step {step} exceeds {bound}");
+}
+
+#[test]
+fn stutter_rate_change_while_held_fades_into_the_new_capture_without_a_click() {
+    let sine = |frame: usize| 0.5 * (TAU * 220.0 * frame as f32 / 48_000.0).sin();
+    let (steady, step, voice) = steps_around_a_change(
+        StutterParams {
+            depth: 1.0,
+            segment_len: 6_000,
+        },
+        StutterParams {
+            depth: 1.0,
+            segment_len: 3_000,
+        },
+        12_000,
+        sine,
+    );
+    let bound = steady * 1.5 + 1.0e-3;
+    assert!(step <= bound, "step {step} exceeds {bound}");
+    assert_eq!(voice.params.segment_len, 3_000);
+    assert!(voice.ready, "the new segment was captured");
+}
+
 #[test]
 fn stutter_released_before_its_capture_ends_at_once() {
     let mut voice = StutterVoice::new(

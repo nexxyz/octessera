@@ -31,6 +31,10 @@ pub(in crate::synth::engine) struct StutterVoice {
     pub(in crate::synth::engine) ready: bool,
     ramp_len: usize,
     pub(in crate::synth::engine) ramp_pos: usize,
+    /// The wet level the ease starts from: none after a capture, the old level after a change.
+    ramp_from: f32,
+    /// A new segment length that waits for the repeats to fade out before its capture starts.
+    next: Option<StutterParams>,
     releasing: bool,
     release_fade: GainRamp,
 }
@@ -46,17 +50,64 @@ impl StutterVoice {
             ready: false,
             ramp_len,
             ramp_pos: 0,
+            ramp_from: 0.0,
+            next: None,
             releasing: false,
             release_fade: GainRamp::new(1.0, ENVELOPE_MS, sample_rate),
         }
     }
 
-    /// New settings start a fresh capture.
+    /// A new Depth eases to its level; a new segment length fades the repeats out and starts a
+    /// fresh capture.
     pub(super) fn retime(&mut self, params: StutterParams) {
-        self.params = params;
-        self.write = 0;
-        self.ready = false;
-        self.ramp_pos = 0;
+        if !self.ready {
+            if params.segment_len != self.params.segment_len {
+                self.write = 0;
+            }
+            self.params = params;
+            return;
+        }
+        if params.segment_len == self.params.segment_len {
+            self.ramp_from = self.wet_level();
+            self.ramp_pos = 0;
+            self.params = params;
+            self.next = None;
+        } else if self.ramp_len() == 0 {
+            self.recapture(params);
+        } else {
+            self.ramp_from = self.wet_level();
+            self.ramp_pos = 0;
+            self.next = Some(params);
+        }
+    }
+
+    fn ramp_len(&self) -> usize {
+        let segment_len = self
+            .params
+            .segment_len
+            .min(self.left.len() - self.ramp_len)
+            .max(1);
+        self.ramp_len.min(segment_len / 4)
+    }
+
+    fn ramp_target(&self, depth: f32) -> f32 {
+        if self.next.is_some() {
+            0.0
+        } else {
+            depth
+        }
+    }
+
+    /// The held wet level the next frame would ease from.
+    fn wet_level(&self) -> f32 {
+        let ramp_len = self.ramp_len();
+        let target = self.ramp_target(self.params.depth);
+        if self.ramp_pos < ramp_len {
+            let ramp = self.ramp_pos as f32 / ramp_len as f32;
+            self.ramp_from + (target - self.ramp_from) * ramp
+        } else {
+            target
+        }
     }
 
     pub(super) fn release(&mut self) {
@@ -90,6 +141,7 @@ impl StutterVoice {
                 self.ready = true;
                 self.write = 0;
                 self.ramp_pos = 0;
+                self.ramp_from = 0.0;
             }
         } else {
             let read = self.write;
@@ -98,7 +150,13 @@ impl StutterVoice {
             let eff_wet = if self.ramp_pos < ramp_len {
                 let ramp = self.ramp_pos as f32 / ramp_len as f32;
                 self.ramp_pos += 1;
-                depth * ramp
+                if self.ramp_pos == ramp_len {
+                    if let Some(next) = self.next.take() {
+                        self.recapture(next);
+                        return (left, right);
+                    }
+                }
+                self.ramp_from + (self.ramp_target(depth) - self.ramp_from) * ramp
             } else {
                 depth
             };
@@ -119,5 +177,12 @@ impl StutterVoice {
         }
 
         (l, r)
+    }
+
+    fn recapture(&mut self, params: StutterParams) {
+        self.params = params;
+        self.write = 0;
+        self.ready = false;
+        self.ramp_pos = 0;
     }
 }
