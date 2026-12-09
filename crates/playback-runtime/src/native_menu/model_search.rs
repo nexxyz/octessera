@@ -61,23 +61,6 @@ pub(super) fn replace_item_label(node: &mut NativeMenuItem, old: &str, new: &str
     changed
 }
 
-pub(super) fn replace_children_for_label(
-    node: &mut NativeMenuItem,
-    label: &str,
-    children: &[NativeMenuItem],
-) -> bool {
-    if node.label == label {
-        node.children = children.to_vec();
-        return true;
-    }
-    for child in &mut node.children {
-        if replace_children_for_label(child, label, children) {
-            return true;
-        }
-    }
-    false
-}
-
 pub(super) fn replace_group_label_containing_direct_key(
     node: &mut NativeMenuItem,
     key: &str,

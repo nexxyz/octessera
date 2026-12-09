@@ -52,7 +52,7 @@ impl NativeRunner {
             .map(|layer| format!("L{}: {}", layer_index + 1, layer.name));
         let changed = self.apply_layer_behavior_selection(layer_index, behavior_id)?;
         self.update_layer_menu_label(layer_index, previous_label.as_deref());
-        self.update_layer_build_menu_items(layer_index);
+        self.update_inactive_layer_build_menu_items(layer_index);
         self.with_menu_config(|menu, config| menu.show_behavior_bindings(config));
         if changed {
             self.mark_fast_autosave_dirty();
@@ -92,27 +92,16 @@ impl NativeRunner {
     }
 
     fn update_active_build_menu_items(&mut self) {
-        self.update_layer_build_menu_items(self.active_layer_index);
-        let children = self.build_menu_items();
+        let items = self.build_menu_items();
         self.menu
-            .replace_group_children_containing_direct_key("behaviorId", &children);
-        self.menu
-            .show_click_behavior_actions(self.active_layer_index, &children);
+            .show_active_layer_build_items(self.active_layer_index, items, None);
         self.with_menu_config(|menu, config| menu.show_behavior_bindings(config));
     }
 
-    pub(in crate::native_runner) fn update_layer_build_menu_items(&mut self, layer_index: usize) {
-        let Some(layer) = self.layers.get(layer_index) else {
-            return;
-        };
-        let label = format!("L{}: {}", layer_index + 1, layer.name);
-        let children = if layer_index == self.active_layer_index {
-            self.build_menu_items()
-        } else {
-            self.build_menu_items_for_layer(layer_index)
-        };
-        self.menu
-            .replace_group_children_for_label(&label, &children);
+    /// Shows an inactive layer's Build rows after its behavior changed.
+    fn update_inactive_layer_build_menu_items(&mut self, layer_index: usize) {
+        let items = self.build_menu_items_for_layer(layer_index);
+        self.menu.show_layer_build_items(layer_index, items);
     }
 
     pub(super) fn commit_instrument_type_structural_draft(&mut self, index: usize) {

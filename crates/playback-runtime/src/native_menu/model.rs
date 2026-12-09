@@ -6,9 +6,8 @@ use super::help::menu_help_target;
 use super::model_binding_specs::param_binding_from_item_key;
 use super::model_edit::turn_key_in_item;
 use super::model_search::{
-    find_item_by_action, find_item_by_key_mut, replace_children_for_label,
-    replace_group_children_containing_direct_key, replace_group_label_containing_direct_key,
-    replace_item_label,
+    find_item_by_action, find_item_by_key_mut, replace_group_children_containing_direct_key,
+    replace_group_label_containing_direct_key, replace_item_label,
 };
 use super::model_values::{number_from_item, value_from_item};
 use super::note_mapping::mark_selected_note_set;
@@ -167,14 +166,6 @@ impl NativeMenuModel {
         };
         *found = item;
         true
-    }
-
-    pub fn replace_group_children_for_label(
-        &mut self,
-        label: &str,
-        children: &[super::NativeMenuItem],
-    ) -> bool {
-        replace_children_for_label(&mut self.root, label, children)
     }
 
     pub fn replace_group_label_containing_direct_key(&mut self, key: &str, label: &str) -> bool {

@@ -8,7 +8,7 @@ use super::binding_picker_rows::{
 };
 use super::binding_tree::binding_tree_from_menu_item;
 use super::click_picker::{
-    name_click_pickers_from_menu, show_click_binding, ClickPickerSlot, BEHAVIOR_GROUP_LABEL,
+    is_behavior_action_row_key, name_click_pickers_from_menu, show_click_binding, ClickPickerSlot,
 };
 use super::link::{link_instrument_options, link_mappings_mut};
 use super::link_axis::axis_group;
@@ -72,9 +72,8 @@ impl NativeMenuModel {
         name_click_pickers_from_menu(&mut self.root, &self.parameter_tree);
     }
 
-    /// Shows a layer's Build `items` in its group, reached by its fixed place under Build: a layer
-    /// switch moves the active layer's unscoped rows to the new layer's group.
-    pub fn show_layer_build_items(&mut self, layer_index: usize, items: &[NativeMenuItem]) {
+    /// Shows a layer's Build `items` in its group, reached by its fixed place under Build.
+    pub fn show_layer_build_items(&mut self, layer_index: usize, items: Vec<NativeMenuItem>) {
         if let Some(layer) = self
             .root
             .children
@@ -82,17 +81,21 @@ impl NativeMenuModel {
             .find(|item| item.label == BUILD_LABEL)
             .and_then(|build| build.children.get_mut(layer_index))
         {
-            layer.children = items.to_vec();
+            layer.children = items;
         }
     }
 
-    /// Offers the active layer's behavior actions (its Build `items`) in the Aux Click and Tile
-    /// Map Action pickers after a layer switch or a behavior change. A layer switch is a live
-    /// gesture, so each picker is reached by its section path, not a menu-wide search. A cursor on
-    /// a Behavior row the new list drops returns to its picker's row.
-    pub fn show_click_behavior_actions(&mut self, layer_index: usize, items: &[NativeMenuItem]) {
+    /// Shows a layer switch or a behavior pick in place: the active layer's Build `items` in its
+    /// Build group and its behavior actions in the Aux Click and Tile Map Action pickers, and the
+    /// `previous` layer's rows in its group. A layer switch is a live gesture, so each group is
+    /// reached by its section path, not a menu-wide search.
+    pub fn show_active_layer_build_items(
+        &mut self,
+        layer_index: usize,
+        items: Vec<NativeMenuItem>,
+        previous: Option<(usize, Vec<NativeMenuItem>)>,
+    ) {
         let selected = self.current_key().map(str::to_owned);
-        let in_behavior_group = self.current_node().label == BEHAVIOR_GROUP_LABEL;
         if let Some(mappings) = self
             .root
             .children
@@ -100,17 +103,36 @@ impl NativeMenuModel {
             .find(|item| item.label == LINK_LABEL)
             .and_then(link_mappings_mut)
         {
-            show_aux_click_behavior_actions(mappings, layer_index, items);
+            show_aux_click_behavior_actions(mappings, layer_index, &items);
         }
-        show_fader_tile_behavior_actions(&mut self.root, layer_index, items);
-        let kept = selected.is_none_or(|key| self.keep_focus_on_key(&key));
-        if !kept && in_behavior_group && self.state.stack.len() >= 2 {
+        show_fader_tile_behavior_actions(&mut self.root, layer_index, &items);
+        if let Some((previous_index, previous_items)) = previous {
+            self.show_layer_build_items(previous_index, previous_items);
+        }
+        self.show_layer_build_items(layer_index, items);
+        if let Some(key) = selected {
+            self.refocus_swapped_row(&key);
+        }
+        self.sync_open_picker();
+        self.clamp_cursor_to_siblings();
+    }
+
+    /// Finds the row with `key` again among the open group's rows. A row of a picker's Behavior
+    /// group the new list drops returns the cursor to the picker's row; any other row the open
+    /// group lost leaves the cursor at its place, where the same row of the layer's other list
+    /// (`Beh.`, `Step Rate`) sits.
+    fn refocus_swapped_row(&mut self, key: &str) {
+        if let Some(index) = self
+            .current_siblings()
+            .iter()
+            .position(|item| item.key.as_deref() == Some(key))
+        {
+            self.state.cursor = index;
+        } else if is_behavior_action_row_key(key) && self.state.stack.len() >= 2 {
             self.state.stack.pop();
             self.state.cursor = self.state.stack.pop().unwrap_or(0);
             self.state.editing = false;
         }
-        self.sync_open_picker();
-        self.clamp_cursor_to_siblings();
     }
 
     pub fn show_play_fx_rows(&mut self, config: &NativeMenuConfig) {
@@ -290,16 +312,13 @@ impl NativeMenuModel {
         }
     }
 
-    /// Puts the cursor back on the row with `key`; `false` when no row has it.
-    pub fn keep_focus_on_key(&mut self, key: &str) -> bool {
+    pub fn keep_focus_on_key(&mut self, key: &str) {
         if self.current_key() == Some(key) {
-            return true;
+            return;
         }
         let editing = self.state.editing;
-        let found = self.focus_item_key(key);
-        if found {
+        if self.focus_item_key(key) {
             self.state.editing = editing;
         }
-        found
     }
 }

@@ -423,3 +423,20 @@ fn a_behavior_pick_names_click_bindings_it_drops_as_a_full_build_does() {
     runner.rebuild_menu();
     assert_eq!(labels(&runner), refreshed);
 }
+
+#[test]
+fn a_build_row_stays_selected_across_fn_layer_switches() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.menu.open_labels(&["Build", "L1: life"]);
+    select_layer(&mut runner, L5);
+    runner.menu.select_label("Seeded");
+    select_layer(&mut runner, 0);
+    assert_eq!(runner.menu.current_key(), Some("layers.0.build.seeded"));
+    select_layer(&mut runner, L5);
+    assert_eq!(runner.menu.current_key(), Some("layers.0.build.seeded"));
+
+    runner.menu.select_label("Beh.: life");
+    select_layer(&mut runner, 0);
+    assert_eq!(runner.menu.current_key(), Some("behaviorId"));
+    assert_eq!(runner.menu.state.stack, [0, 0], "still in Build > L1");
+}

@@ -5,7 +5,8 @@ use super::{
     NativeMenuPick, NativeMenuValue, PlatformAction,
 };
 
-pub(super) const BEHAVIOR_GROUP_LABEL: &str = "Behavior";
+const BEHAVIOR_GROUP_LABEL: &str = "Behavior";
+const BEHAVIOR_KEY_PART: &str = ".behavior.";
 
 /// What a click picker binds: one side of an Aux encoder's click, or one side of the Play
 /// Faders Tile Map.
@@ -120,7 +121,7 @@ fn behavior_actions_group(
         .filter_map(|item| match &item.value {
             NativeMenuValue::Action(NativeMenuAction::BehaviorAction(action)) => Some(action_item(
                 item.label.clone(),
-                format!("{root}.behavior.{action}"),
+                format!("{root}{BEHAVIOR_KEY_PART}{action}"),
                 slot.action(Some(Box::new(NativeMenuAction::LayerBehaviorAction {
                     layer_index,
                     action_type: action.clone(),
@@ -130,6 +131,12 @@ fn behavior_actions_group(
         })
         .collect::<Vec<_>>();
     (!actions.is_empty()).then(|| group(BEHAVIOR_GROUP_LABEL, actions))
+}
+
+/// Whether `key` is a row of an Aux Click or Tile Map Action picker's Behavior group.
+pub(super) fn is_behavior_action_row_key(key: &str) -> bool {
+    key.split_once(BEHAVIOR_KEY_PART)
+        .is_some_and(|(root, _)| root.ends_with(".click") || root.starts_with("play.faders.tile."))
 }
 
 /// Swaps a click picker's Behavior group for the actions of the active layer's Build `items`.
