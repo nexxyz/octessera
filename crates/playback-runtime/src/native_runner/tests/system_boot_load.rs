@@ -45,6 +45,7 @@ pub(super) fn board_config() -> NativeRunnerConfig {
     NativeRunnerConfig {
         jack_audio_required: true,
         usb_data_role_available: true,
+        audio_optimization_capacity_available: true,
         ..NativeRunnerConfig::default()
     }
 }

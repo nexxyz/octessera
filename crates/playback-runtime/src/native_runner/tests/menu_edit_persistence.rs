@@ -1,6 +1,7 @@
 use super::menu_edit_dispatch::{configured_runner, edit_contexts, editable_keys};
 use super::system_boot_load::{board_config, booted_runner};
 use super::*;
+use crate::native_runner::restart_settings::is_restart_setting;
 use crate::native_runner::system_persistence::SystemPersistenceState;
 
 /// Rows whose edit changes what they show but nothing of the config both documents split from:
@@ -10,8 +11,8 @@ const PARTS: usize = 4;
 
 type Context = (NativeRunnerConfig, Box<dyn Fn(&mut NativeRunner)>);
 
-/// The dispatch test's contexts on the desktop config, then a board, which adds the board-only
-/// System rows.
+/// The dispatch test's contexts on the desktop config, then a board, which visits only the rows
+/// the desktop does not show.
 fn contexts() -> Vec<Context> {
     let mut contexts: Vec<Context> = edit_contexts()
         .into_iter()
@@ -21,7 +22,9 @@ fn contexts() -> Vec<Context> {
     contexts
 }
 
-/// Every editable row once, with the first context that shows it.
+/// Every editable row once, with the first context that shows it. Perf. Mode, the restart
+/// setting, saves only through its restart choice and applies after the restart, so
+/// `apply_save_system_settings_writes_a_system_document_only` boots it again instead.
 fn edit_cases(contexts: &[Context]) -> Vec<(usize, String)> {
     let mut seen = std::collections::BTreeSet::new();
     let mut cases = Vec::new();
@@ -33,7 +36,7 @@ fn edit_cases(contexts: &[Context]) -> Vec<(usize, String)> {
         );
         cases.extend(
             keys.into_iter()
-                .filter(|key| seen.insert(key.clone()))
+                .filter(|key| !is_restart_setting(key) && seen.insert(key.clone()))
                 .map(|key| (index, key)),
         );
     }

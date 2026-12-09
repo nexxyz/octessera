@@ -282,6 +282,21 @@ fn apply_save_system_settings_writes_a_system_document_only() {
     );
     let _ = identified_save_result(&mut runner, "save-everything", true);
     assert!(!runner.config_dirty);
+
+    let saved = payload["runtimeConfig"]["sound"]["optimizeFor"].clone();
+    assert_ne!(saved, "latency");
+    let rebooted = super::system_boot_load::booted_runner(
+        NativeRunnerConfig {
+            audio_optimization_capacity_available: true,
+            ..NativeRunnerConfig::default()
+        },
+        payload.clone(),
+        super::super::system_persistence::SystemPersistenceState::patch_document(&runner).unwrap(),
+    );
+    assert_eq!(
+        rebooted.menu.value_for_key("sound.optimizeFor").as_deref(),
+        saved.as_str()
+    );
 }
 
 #[test]
