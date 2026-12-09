@@ -152,3 +152,21 @@ pub(crate) fn a_step_rate_set_before_an_external_starts_first_clock_keeps_its_gr
         .collect::<Vec<_>>();
     assert_eq!(steps, [0, 3, 6, 9]);
 }
+
+#[test]
+fn a_step_rate_edit_commits_to_its_layer_when_a_layer_switch_rekeys_the_row() {
+    use super::audio_restart_persistence::{enter_edit, press, turn};
+    use super::bound_behavior_actions::select_layer;
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    select_layer(&mut runner, 1);
+    select_behavior(&mut runner, "sequencer");
+    enter_edit(&mut runner, "algorithmStep");
+    select_layer(&mut runner, 0);
+    assert_eq!(runner.menu.current_key(), Some("layers.1.algorithmStep"));
+    let before = runner.layer_step_rate_pulses(1);
+    turn(&mut runner, 1);
+    press(&mut runner);
+    assert_ne!(runner.layer_step_rate_pulses(1), before);
+    assert!(!runner.menu.state.editing);
+    assert!(runner.display.runtime_error_presentation.is_none());
+}

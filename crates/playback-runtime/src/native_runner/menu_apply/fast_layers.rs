@@ -17,11 +17,10 @@ impl NativeRunner {
         let Some(value) = self.menu.value_for_key(key) else {
             return false;
         };
-        if !self.set_layer_step_rate_pulses(index, note_unit_to_pulses(&value)) {
-            return false;
+        if self.set_layer_step_rate_pulses(index, note_unit_to_pulses(&value)) {
+            self.rebase_and_recompose_modulation_key(key);
+            self.mark_fast_autosave_dirty();
         }
-        self.rebase_and_recompose_modulation_key(key);
-        self.mark_fast_autosave_dirty();
         true
     }
 
