@@ -310,10 +310,12 @@ impl NativeLayerEngine {
         self.mapping_config = mapping_config;
     }
 
-    /// A layer that scans strikes no tiles, so it forgets those its direct steps struck.
+    /// A layer that scans strikes no tiles and plays presses with its bar, so it forgets the
+    /// tiles its direct steps struck and the presses they had still to play.
     pub fn set_interpretation_profile(&mut self, interpretation_profile: InterpretationProfile) {
         if interpretation_profile.scans() {
             self.struck_tiles = [false; TILE_COUNT];
+            self.unplayed_before = None;
         }
         self.interpretation_profile = interpretation_profile;
     }

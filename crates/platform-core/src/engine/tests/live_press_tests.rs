@@ -1,7 +1,8 @@
 use super::*;
 
 /// With Note Preview off a press plays nothing at once; the next step plays what it changed, so
-/// a press that turns a sounding tile off still ends its note.
+/// a press that turns a sounding tile off still ends its note. A press left to a scan is the
+/// scan's to play, not the next direct step's once Scan turns off.
 #[test]
 fn a_press_without_note_preview_plays_at_the_next_step() {
     let mut engine = NativeLayerEngine::new(NativeLayerEngineConfig {
@@ -39,6 +40,28 @@ fn a_press_without_note_preview_plays_at_the_next_step() {
     assert!(press(&mut engine).is_empty());
     assert_eq!(kinds(&mut engine), [(2, 1, TileTriggerKind::Deactivate)]);
     assert!(kinds(&mut engine).is_empty());
+
+    let direct = engine.interpretation_profile.clone();
+    assert!(press(&mut engine).is_empty());
+    engine.set_interpretation_profile(InterpretationProfile {
+        state: InterpretationStateProfile {
+            enabled: true,
+            tick: TickStrategy::ScanColumnActive {
+                sections: None,
+                reverse: false,
+                restart_pitch: false,
+            },
+        },
+        ..direct.clone()
+    });
+    for _ in 0..20 {
+        engine.tick().unwrap();
+    }
+    engine.set_interpretation_profile(direct);
+    assert!(
+        kinds(&mut engine).is_empty(),
+        "a press the scan already played is not played again when Scan turns off"
+    );
 }
 
 /// A behavior that plays a tile live from its step, as this fixture's context does on the
