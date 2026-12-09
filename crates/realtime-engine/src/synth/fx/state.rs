@@ -1,6 +1,7 @@
 use super::algorithms::{
-    comb_buffers, delay_line_state, glitch_state, DelayCache, EqChannelState, FilterLfoCache,
-    ModDelayCache, ModDelayParams, ReverbInputGain, SaturatorCurve, VinylState, DELAY_MAX_MS,
+    comb_buffers, delay_line_state, glitch_state, resident_zeros, DelayCache, EqChannelState,
+    FilterLfoCache, ModDelayCache, ModDelayParams, ReverbInputGain, SaturatorCurve, VinylState,
+    DELAY_MAX_MS,
 };
 use super::{BiquadState, FxBusParams};
 
@@ -168,7 +169,7 @@ pub(in crate::synth) fn fx_bus_state_from_params(
                 sample_rate,
             );
             FxBusState::ModDelay {
-                buf: vec![0.0; cache.min_len],
+                buf: resident_zeros(cache.min_len),
                 idx: 0,
                 phase: 0.0,
                 cache,
