@@ -147,11 +147,9 @@ impl NativeMenuModel {
             }
             return;
         }
-        self.keep_focus_on_key(key);
-        if self.current_key() != Some(key)
-            && is_behavior_action_row_key(key)
-            && self.state.stack.len() >= 2
-        {
+        if !is_behavior_action_row_key(key) {
+            self.keep_focus_on_key(key);
+        } else if self.state.stack.len() >= 2 {
             self.state.stack.pop();
             self.state.cursor = self.state.stack.pop().unwrap_or(0);
             self.state.editing = false;
