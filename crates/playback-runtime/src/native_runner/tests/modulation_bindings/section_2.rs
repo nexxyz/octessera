@@ -286,6 +286,23 @@ pub(crate) fn custom_range_invert_equal_and_partial_ranges_are_sanitized() {
 }
 
 #[test]
+pub(crate) fn a_user_range_outside_the_target_range_is_dropped_and_a_partial_one_clamped() {
+    let ranged = |user_min: Option<f64>, user_max: Option<f64>| {
+        let mut binding = number_binding("mixer.buses.0.pan", "Pan", 0.0, 32.0, 1.0);
+        binding.user_min = user_min;
+        binding.user_max = user_max;
+        sanitize_binding_user_range(&mut binding);
+        (binding.user_min, binding.user_max)
+    };
+    assert_eq!(ranged(Some(109.0), Some(207.0)), (None, None));
+    assert_eq!(ranged(Some(207.0), Some(109.0)), (None, None));
+    assert_eq!(ranged(Some(40.0), None), (None, None));
+    assert_eq!(ranged(None, Some(-5.0)), (None, None));
+    assert_eq!(ranged(Some(10.0), Some(60.0)), (Some(10.0), Some(32.0)));
+    assert_eq!(ranged(Some(10.0), Some(20.0)), (Some(10.0), Some(20.0)));
+}
+
+#[test]
 pub(crate) fn enum_and_bool_bindings_drop_user_ranges_on_load() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner

@@ -366,7 +366,9 @@ Faders slider targets share one menu-mirrored picker.
 - `Range Min`/`Range Max` constrain the output of every source (slots, XY, LFOs, MIDI CC In) and the
   values a Faders press sets, while
   keeping the target's capability `min`/`max` metadata. Missing sides fall back to the target range; equal
-  values produce a fixed value. Enum and bool bindings ignore user ranges.
+  values produce a fixed value. A loaded or remapped range that partly leaves the target range is clamped into it;
+  one wholly outside it is dropped, so the binding uses the full target range. Enum and bool bindings
+  ignore user ranges.
 - LFO target pickers list only numeric, live-safe targets and never another LFO's settings. The
   instrument-specific numeric targets are listed in [shape.md](menu-tree/shape.md#binding-targets).
 

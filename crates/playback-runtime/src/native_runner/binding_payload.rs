@@ -121,6 +121,12 @@ pub(super) fn sanitize_binding_user_range(binding: &mut NativeParamBinding) {
     };
     let low = target_min.min(target_max);
     let high = target_min.max(target_max);
+    let mut user_values = [binding.user_min, binding.user_max].into_iter().flatten();
+    if user_values.clone().all(|value| value > high) || user_values.all(|value| value < low) {
+        binding.user_min = None;
+        binding.user_max = None;
+        return;
+    }
     binding.user_min = binding.user_min.map(|value| value.clamp(low, high));
     binding.user_max = binding.user_max.map(|value| value.clamp(low, high));
     if let (Some(user_min), Some(user_max)) = (binding.user_min, binding.user_max) {

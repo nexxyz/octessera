@@ -211,6 +211,28 @@ fn a_preset_binding_keeps_none_of_the_live_bindings_fields() {
     assert_eq!(sliders[1]["target"], fewer_options);
 }
 
+/// A 0.8.15 export merged factory ranges into retargeted bindings; one outside the target loads full.
+#[test]
+fn a_preset_binding_range_outside_its_target_range_loads_as_the_full_range() {
+    let mut device = factory_device();
+    let mut preset = device.patch_payload();
+    preset["runtimeConfig"]["faders"]["sliders"][0]["target"] = json!({
+        "key": "mixer.buses.0.pan",
+        "label": "Pan",
+        "kind": "number",
+        "min": 0,
+        "max": 32,
+        "step": 1,
+        "userMin": 109,
+        "userMax": 207,
+        "invert": false
+    });
+    let target = &load_preset(&mut device, preset)["faders"]["sliders"][0]["target"];
+    assert_eq!(target["key"], "mixer.buses.0.pan");
+    assert_eq!(target.get("userMin"), None);
+    assert_eq!(target.get("userMax"), None);
+}
+
 /// The patch a load of `file` must leave: the file itself in the current schema.
 pub(super) fn upgraded(file: &Value) -> Value {
     portable_patch_projection(&with_added_keys(&without_retired_keys(file))).unwrap()
