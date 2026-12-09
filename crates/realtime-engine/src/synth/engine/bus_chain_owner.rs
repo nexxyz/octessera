@@ -264,6 +264,7 @@ impl BusChainOwner {
             return Err(());
         }
         let cost = self.cost_units();
+        let hold_frames = hold_frames.saturating_add(self.longest_repeat_frames(sample_rate));
         for (frame, &input) in input[..frames].iter().enumerate() {
             let active = input.abs() > 1.0e-5 || self.is_active();
             scratch.active[frame] = active;
@@ -366,6 +367,22 @@ impl BusChainOwner {
 
     pub(super) fn cost_units(&self) -> u16 {
         self.slot_costs.iter().copied().sum()
+    }
+
+    /// The longest gap a Delay echo or a Glitch repeat leaves between hearing a hit and
+    /// replaying it, so the chain keeps running until the replay comes out.
+    fn longest_repeat_frames(&self, sample_rate: u32) -> u32 {
+        let longest_ms = self
+            .active_slot_indices
+            .iter()
+            .take(self.active_slot_count)
+            .map(|&slot| match self.slot_params[slot] {
+                FxBusParams::Delay { time_ms, .. } => time_ms,
+                FxBusParams::Glitch { slice_ms, .. } => slice_ms,
+                _ => 0.0,
+            })
+            .fold(0.0_f32, f32::max);
+        (longest_ms * sample_rate as f32 / 1000.0).ceil() as u32
     }
 
     /// Sets a live parameter; a level or gain glides over `glide_frames` of processed frames.
