@@ -6,10 +6,12 @@ every mark on the OLED means.
 
 ## Stop, pause and curved steps
 
-Stopping (and an accepted MIDI Start or resync) rewinds the transport, the
-scan cursor, Pattern phase and the Looper's playback position. It keeps your
-evolved worlds, your settings and the recorded loop. Pause and continue picks
-up exactly where it left off.
+Stop cuts every sound, held keys included, and rewinds the transport, the
+scan line, the pattern behaviors and the Looper's playback position (so does
+an accepted MIDI Start or resync). It keeps
+your evolved worlds, your settings and the recorded loop. Pause lets go of
+every note so tails ring out, while keys you still hold keep playing; Play
+picks up exactly where it left off.
 
 **Curved steps.** Times, frequencies and decay amounts take smaller steps where
 small changes matter. Millisecond times move 1 ms per detent below 20 ms, 5 ms
@@ -37,10 +39,9 @@ A computer keyboard plugged into the instrument (or a paired
 typing machine. The [desktop simulator](desktop-simulator.md) uses the same
 map.
 
-Keys count by where they sit, not by what's printed on them. A German,
-French, US, Dvorak or Cyrillic layout all put the same tiles under the same
-fingers, so the tables show both the German and the US keycaps for each
-spot.
+Keys count by where they sit, not by what's printed on them, so any layout
+puts the same tiles under the same fingers. The tables show the German and
+the US keycaps for each spot.
 
 | Key (German / US keycap) | Instrument control |
 |---|---|
@@ -66,18 +67,16 @@ right is grid column 1 to 8:
 | *F G H J K L Ö Ä* | *F G H J K L ; '* | 2 | 6 |
 | *C V B N M , . -* | *C V B N M , . /* | 1 (bottom) | 5 |
 
-A key is a tile: press it, hold it, let go, just like the NeoTrellis button.
+A key is a tile: press it, hold it, let go, just like a grid button.
 *Shift*, *Control* or both plus a grid key work like the modifiers with a
 tile, so *Control* with *4*, *R*, *F* or *C* (the left grid column) picks a
-layer.
-Letting go releases the tile you pressed, even if *Alt* changed meanwhile.
-Holding a grid key doesn't repeat. *Y* and *X* (US *Z* and *X*), the German
-*<* key and the right *Alt* (*AltGr*) do nothing.
+layer. Arrow and Aux-turn keys repeat when held; grid keys and buttons don't.
 
 Two conditions apply. `System > Display > HDMI Video > Mode` has to be a
 graphical mode, not `Terminal` (the shipped default `Live Grid` is fine). A
 wired keyboard on the Raspberry also needs `System > Connections > USB Role`
-set to Host; on the Orange, use the one-dot USB-C port. Only the first keyboard picked up gets the controls. The
+set to Host; on the Orange, use the one-dot USB-C port. Only the first
+keyboard picked up gets the controls. The
 [USB roles page](hardware/usb-roles.md) has the wiring side.
 
 ## Context help
@@ -98,14 +97,11 @@ you what they do. `System > Basic Help` shows the core shortcuts in one place.
 | Turn *Main* | Scroll. |
 | Click *Main*, *Fn* + click *Main*, or *Back* | Close. |
 
-It shows all three Aux encoders' turn and click mappings in the normal and
-*Shift* banks, with `-` for unbound. Each encoder shows its knob icon once,
-the same pips as in the menu (plus a bar for the *Shift* bank), next to two
-lines: its turn, then its click, each with what it reaches. A turn names what
-it belongs to and where it sits right now: `Trn I1 Cutoff: 151` next to the
+It shows all three Aux encoders' turn and click bindings in the normal and
+*Shift* banks, with `-` for unbound. `Trn I1 Cutoff: 151` next to the
 one-pip icon is Aux 1's turn, instrument 1's cutoff at 151, and
-`Clk MIDI Panic` below it is Aux 1's click. Aux turns and clicks do nothing while it's
-open, so you can't change anything by accident.
+`Clk MIDI Panic` below it is Aux 1's click. The Aux encoders do nothing while
+it's open, so you can't change anything by accident.
 
 ## Aux encoders and auto-map
 
@@ -137,23 +133,13 @@ OLED markers:
 | Bottom left of the screen | One cap per Aux encoder with what it does on this page: the turn label, and the click label with a `!` (the click sits above the turn when there are both). Hold *Shift* to see the *Shift* bank. Switch off `System > Controls > Auto Hints` or `Manual Hints` to drop the auto-mapped or your own hints there; the row caps stay. |
 | `not active` toast | The binding still exists, but its target is hidden or inactive right now. |
 
-## Tile-to-audio flow
-
-![Tile-to-audio flowchart](print/tile-to-audio-flow.svg)
-
-Scanning is optional. A layer that isn't scanning still plays from tile events
-like `activate`, or directly from your presses in `keys` and `looper`.
-
 ## Sample browser
 
 `..` goes up a folder, `[folder]` opens one, the other rows are samples, and
 `(empty)` means there's nothing here. *Play* previews the highlighted sample,
-and a little play triangle sits on its row for as long as the preview is
-actually sounding. Handy for whisper-quiet files or ones with a slow fade-in,
-where your ears alone might swear nothing happened.
-Long names clip or scroll rather than run into other text. The sampler's
-`Edit > S1: kick.wav >` row opens the browser right in that file's folder, with a
-little `▸` pointing at the file you have loaded.
+and a little play triangle shows while the preview is sounding. Long names
+scroll. The sampler's `Edit > S1: kick.wav >` row opens the browser in that
+file's folder, with a little `▸` pointing at the file you have loaded.
 
 ## Status on the OLED
 
@@ -161,16 +147,16 @@ little `▸` pointing at the file you have loaded.
 |---|---|
 | Top left | Where you are in the menu, in the area's color, with a line of the same color under it. Long paths lose their parents first (`../`), never the page you're on. On the main menu it names the layer you're playing, like `L3: raindrops`. |
 | Top right, three bars | How hard the audio engine worked over the last second. One green bar is relaxed, two yellow bars are getting busy, three red bars mean you've reached *CPU Warn* (`System > Audio > Engine`). On the desktop it shows the simulator's own audio load. |
-| Left of the bars | A green tick while a save happens, and a red square when the audio engine missed a deadline (it stays a few seconds, so you can catch it). Only Capacity mode has those deadlines, so Latency never shows the square. A red cross where the tick goes means saving keeps failing, usually a full card: your playing is fine, but the latest changes aren't on the card yet. It goes away once a save works, or when you turn Auto Save off or load a patch with it off. If you saved by hand with Auto Save off and it failed, the cross waits for you: nothing retries behind your back, so free up some space and save again. |
+| Left of the bars | A green tick while a save happens. A red square for a few seconds when the audio engine missed a deadline (Capacity mode only). A red cross means saving keeps failing, usually a full card: your playing is fine, but the latest changes aren't on the card yet. Free up some space and save again. |
 | Red `CLIP` before the icons | The output was too loud and got squashed flat at full scale. It stays two seconds after the last clipped bit, and the menu path steps aside for it. Turn down `System > Audio > Master Vol` or the instruments on the Mix page. |
 | Caps left of a row, hints bottom left | The Aux encoders; see [the markers above](#aux-encoders-and-auto-map). |
 | How a row reads | A value on the right (`Step Rate  1/8`) changes when you click and turn. `Beh.: life >` is picked from a list: click to open it. A plain `>` opens a page, and `!` does something right away. |
-| `▸` in a list | The entry you have picked now, and the folder it lives in. Lists open with the cursor right there. |
+| `▸` in a list | The entry you have picked now. Lists open with the cursor right there. |
 | Bars instead of numbers | `System > Display > Num Style` is on `bar`. Switch it to `numbers` if you'd rather read digits. |
-| Letters look different | `System > Display > Main Font` and `Small Font` pick my redrawn glyphs (`Octessera`) or the original fonts (`Original`). Flip them if you want the old look back. |
-| Watching one sound | `Signal` on an instrument, an FX bus or `Global FX` fills the screen with that sound, drawn live while the transport plays. Click Main to flip between the waveform, the frequency bars and the waterfall, and turn it to zoom: a longer waveform, chunkier bars or a longer waterfall. The zoom lasts until you switch Octessera off. Back drops you on the page you came from. |
-| The performance view | *Back* on the main menu hands the whole screen to the master output. See [playing from the performance view](behaviors-and-play.md#playing-from-the-performance-view). |
-| A wiggly line on the home page | That's the master output, drawn live while the transport plays. When it's quiet it lies flat and dim. `System > Display > Home Visual` swaps it for frequency bars (`spectrum`) or a scrolling `waterfall`, or turns it off if you'd rather have the old calm home page. |
+| Letters look different | `System > Display > Main Font` and `Small Font` pick my redrawn glyphs (`Octessera`) or the original fonts (`Original`). |
+| Watching one sound | `Signal` on an instrument, an FX bus or `Global FX` fills the screen with that sound while the transport plays. Click *Main* to flip between waveform, frequency bars and waterfall, and turn it to zoom. *Back* returns to the page you came from. |
+| The performance view | *Back* on the main menu hands the whole screen to the master output (`System > Display > View on Back` turns that off). See [playing from the performance view](behaviors-and-play.md#playing-from-the-performance-view). |
+| A wiggly line on the home page | That's the master output, drawn live while the transport plays. `System > Display > Home Visual` swaps it for frequency bars (`spectrum`) or a scrolling `waterfall`, or turns it off. |
 | Bottom right, red disc | A recording is running. It breathes once a second so you don't forget it's on. |
 | Bottom right, icon | Play, pause or stop. It blinks yellow on beats and green on bar starts. |
 | Bottom right, diamond | Lights for each event, stays bright while events keep coming, and fades out about half a second after the last one. |

@@ -75,10 +75,8 @@ Two habits that keep the Orange happy:
   unplug it and bin that cable.** We lost a cable that way; it's not worth
   finding out what else it can do.
 
-On Orange, while **USB MIDI** (the computer-facing MIDI) is on, it is
-the active MIDI route. Any MIDI Host output you chose is remembered for when you
-turn USB MIDI off; **Disconnect** forgets that remembered choice but does
-not switch USB MIDI off.
+On the Orange, while **USB MIDI** (the computer-facing MIDI) is on, it takes
+over MIDI. Your MIDI Host choices come back when you turn it off.
 
 ## What your computer calls it
 
@@ -87,8 +85,7 @@ blur into one: `Octessera (Raspberry 1a2f)` or `Octessera (Orange 1a2f)`. That
 name is used for the USB device, its audio, and its MIDI port in your DAW. The
 four characters at the end are the same ones the
 [setup hotspot](setup-portal.md) shows as `Octessera Setup 1a2f`, so you
-can check the OLED and know which box you're talking to. (On a board with no
-working Wi-Fi chip they come from the system ID instead, and still stay put.)
+can check the OLED and know which box you're talking to.
 
 If your computer met the instrument under an older name, it may keep showing
 that one until you remove the old device entry and plug it back in.
@@ -126,13 +123,8 @@ reference](../controls-reference.md#usb-host-keyboard).
   the Raspberry or `octessera` on the Orange).
   Switching back to a graphical mode picks the keyboard up again and brings
   the grid back.
-- **One at a time:** the first supported keyboard is captured exclusively. A
-  second one waits until the first is unplugged. Plugging and unplugging works
-  while the instrument is running.
-- **Held keys:** arrow and Aux-turn keys repeat when held, like turning the
-  knob further. Held grid keys, Enter, Aux clicks, Back, Space, Shift and
-  Control do not repeat, so combinations such as Shift+Space (Shift+Play) and Control+Space
-  (Fn+Play) behave like the buttons.
+- **One at a time:** the first keyboard gets the controls. A second one waits
+  until the first is unplugged.
 
 A [Bluetooth keyboard](../bluetooth.md) uses the same map and works in either
 Raspberry USB role.
@@ -142,11 +134,5 @@ Raspberry USB role.
 Host mode is for keyboards and MIDI controllers. You can plug in a USB drive
 and the kernel will notice it, but Octessera never mounts or reads it: samples
 and saves live on the microSD card, and SD2 can hold more samples.
-
-For the curious, Orange only: Armbian normally rewrites `/boot/armbianEnv.txt`
-on every boot to refresh a list of quirky USB disks. The Octessera image turns
-that rewrite off, so pulling the plug mid-boot can't leave you with a damaged
-boot file. The list baked into the image stays in effect; only entries a later
-Armbian update would add wait for the next Octessera image.
 
 For the physical openings, see [enclosure](enclosure.md).

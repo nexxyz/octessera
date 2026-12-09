@@ -57,6 +57,7 @@ Where to go next:
   performance pages.
 - [Sound and Link](sound-and-link.md): how tile changes become notes,
   instruments and effects.
+- [MIDI](midi.md): knobs, keyboards and outboard gear.
 - [Recording](recording.md): capture audio or audio plus video.
 
 **Something wrong?** Start with [troubleshooting](troubleshooting.md). Power
@@ -70,7 +71,8 @@ down before opening the case or moving wiring.
   [Controls cheat sheet](controls-cheat-sheet.md),
   [Controls reference](controls-reference.md),
   [Behaviors and Play pages](behaviors-and-play.md),
-  [Sound and Link](sound-and-link.md), [Recording](recording.md),
+  [Sound and Link](sound-and-link.md), [MIDI](midi.md),
+  [Recording](recording.md),
   [Bluetooth keyboards and speakers](bluetooth.md),
   [Data backup and restore](data-backup-restore.md),
   [Troubleshooting](troubleshooting.md).

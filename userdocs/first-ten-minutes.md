@@ -107,7 +107,7 @@ same synth tell a different story.
 `Link > BPM` sets it, from 40 to 240. For a quicker grab, hold *Fn* and press
 the fourth tile up in the right-hand column: the **Tempo** page has tempo
 tiles from 50 to 240 BPM, a Tap tile in the top-left corner and a row of
-nudges. More in [Tempo and swing](sound-and-link.md#tempo-and-swing).
+nudges. More in [Tempo, swing and LFOs](sound-and-link.md#tempo-swing-and-lfos).
 
 ## 8. Keep it or throw it away
 

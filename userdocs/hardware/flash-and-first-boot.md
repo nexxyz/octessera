@@ -101,18 +101,14 @@ password, the address to open, and a 10-minute countdown for the portal.
 On a phone or computer:
 
 1. Join the Wi-Fi network `Octessera Setup <suffix>` shown on the OLED, using
-   the password on the line below it. Every portal gets a fresh one, so last
-   time's password won't work. Type it exactly as shown, capitals and dash
-   included. The tiny screen font has a few look-alikes, so the password
-   simply never uses them; no squinting at 0 versus O.
+   the password on the line below it. Every portal gets a fresh password;
+   type it exactly as shown, capitals and dash included.
 2. Many phones and laptops pop the setup page up by themselves. If yours
    doesn't, browse to `http://192.168.42.1`.
-3. Enter your two-letter country code and press **Scan for networks**. Despite
-   the name, it loads the list the instrument scanned when the portal started
-   (strongest signal first); if your network is missing, close the portal on
-   the instrument and open it again. Pick your network and enter its password.
-   Open networks don't need one. Hidden network? Pick **Other network…** and
-   type its name.
+3. Enter your two-letter country code and press **Scan for networks**. Pick
+   your network and enter its password (open networks don't need one). If
+   your network is missing, close the portal on the instrument and open it
+   again. Hidden network? Pick **Other network…** and type its name.
 4. Set the local device password, at least 8 characters. The page tells you
    which account it is for: `pi` on the Raspberry Pi, `octessera` on the Orange
    Pi. You only need it for maintenance, but the page always asks for it, so

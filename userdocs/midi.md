@@ -1,0 +1,134 @@
+# MIDI: knobs, keyboards and other gear
+
+Octessera talks MIDI both ways. A controller's knobs can steer parameters, a
+keyboard can play the layers, and MIDI slots can play synths and drum
+machines on the other end of a cable.
+
+## Connect
+
+1. Switch on `System > MIDI > MIDI Active`.
+2. Pick your device under `System > MIDI > MIDI Host > MIDI In` (and
+   `MIDI Out` for gear you want to play). On the Raspberry that row only
+   appears with `System > Connections > USB Role` set to Host; on the Orange,
+   plug into the one-dot port and keep `System > MIDI > USB MIDI` off. For a
+   computer instead, switch on `System > MIDI > USB MIDI` and use the
+   computer port. [USB roles](hardware/usb-roles.md) has the wiring.
+
+A device you picked stays picked while it's unplugged and reconnects when it
+comes back.
+
+## Knobs and faders: MIDI CC In
+
+`Link > Mappings > MIDI CC In` has eight slots, **CC1** to **CC8**, that let a
+controller's knobs and faders move parameters, much like the XY pad does.
+
+1. In a slot, press **Learn** and wiggle the knob you want. The slot takes its
+   CC number and channel (`CC1: learned CC 74 ch 1`). *Back*, or ten seconds
+   of silence, cancels. You can also set **CC** and **Channel** by hand; `any`
+   listens on every channel.
+2. Pick a **Target** and narrow it with **Range Min** and **Range Max**. The
+   knob's full turn sweeps that range, and **Invert** turns it around.
+
+The parameter stays where the knob left it. The mappings save with the patch,
+but a freshly loaded patch keeps its saved values until you touch a knob, so
+nothing jumps on load. A "reset all controllers" button (CC 121) hands the
+parameters back to the patch values.
+
+Switches and lists (on/off, a choice of modes) take one driver at a time. If
+an XY slot or another CC already has one, you get
+`Already on another control. Clear that first.`
+
+## Keyboards: play the layers
+
+A keyboard's MIDI channel picks the layer: channel 1 plays L1, up to channel 8
+for L8, each on that layer's **Live Inst**. Channels 9 to 16 are ignored, so a
+keyboard sending drums on channel 10 won't wander in by accident.
+
+- Keys sound the moment you hit them, with your velocity. The key you play is
+  the note you hear: the layer's scale and pitch steps stay out of it.
+- The layer's Arp joins in while you hold a key, and the Retrig of the Delay
+  Stamp on the tile your note maps to repeats it. Delay Stamps never make a
+  key wait.
+- Play's Transpose leaves the keyboard alone unless you turn on
+  `System > MIDI > In Transp.`
+- `hold` and `oneshot` slots treat a key like a finger on the grid: see
+  [playing by hand](sound-and-link.md#playing-by-hand).
+- A Drum slot plays the voice whose Sound has that General MIDI note (kick
+  36, snare 38, closed hat 42 and so on). A Sampler plays its slots 1 to 8 on
+  notes 36 to 43.
+- Stop, Panic, loading a patch and switching MIDI Active or Notes In off let
+  go of every key still held. Pause doesn't: a key you're still holding keeps
+  playing.
+- Not in the mood? `System > MIDI > Notes In` off ignores the keys and keeps
+  the knobs. It's a device setting, so it stays put when you load a patch.
+
+Gear that echoes notes straight back is handled for you: a note that comes
+back within a quarter of a second on a channel and key Octessera just sent
+out is ignored. The catch is that you won't hear that very key if you play it inside
+that quarter second.
+
+### Recording a keyboard into a Looper
+
+An overdubbing `looper` layer records the keys on its channel as tile presses,
+on the tile its Link would play that note from. Drum, Sampler and MIDI Drum
+slots use a tile stamped with the voice, sample or note you hit. A key no tile
+can play still sounds; it just isn't recorded.
+
+The Looper keeps the tile, not the note. On replay the tile goes through the
+layer's Link as it is then, so your velocity isn't kept, a chord note set or
+an Arp turns one key into a chord or arpeggio, and a new scale moves the
+recording to new notes. Handy, or a happy accident, depending on the day. See
+[Looper recording](behaviors-and-play.md#looper-recording) for timing.
+
+## Play outboard gear
+
+A `MIDI Inst.` slot sends notes to external gear instead of making sound.
+Switch on its **Enabled**, then set **Channel** and **Velocity**. A slot sends
+nothing until both **Enabled** and `System > MIDI > MIDI Active` are on, and
+MIDI never passes through the internal effects. Two slots on one channel share
+the synth on the other end, so give each slot its own channel if their notes
+trip over each other.
+
+### MIDI Drum tiles are stamps too
+
+A `MIDI Drum` slot works like a Drum kit whose sounds live in another box.
+Set **Note** (it shows the note and General MIDI drum name, like
+`38 D2 Snare`) and **Tile Vel**, click **Assign** and press tiles, with the
+usual *Shift* row and *Shift* + *Fn* column tricks. *Back* finishes.
+
+A stamped tile sends its note and velocity on the slot's **Channel** (10, the
+usual drum channel, unless you change it) and lets go after **Gate**. Turn
+Gate all the way down, past 10 ms, to `Off` for drum boxes that would rather
+not hear note-offs.
+Tiles you didn't stamp stay quiet, which makes it easy to leave holes in a
+pattern. If nothing happens, check that the drum machine is listening on the
+same channel.
+
+### Send the internal sounds too
+
+Out of the box only the MIDI slots talk to MIDI out. Set
+`System > MIDI > Send MIDI` to `all inst.` and the Synth, FM, Plucked, Drum
+and Sampler slots send their notes too, each on its slot's channel (slot 1 on
+channel 1, and so on), while still playing here. Drums send the General MIDI
+note of their voice and Sampler slots notes 36 to 43, as short 100 ms notes.
+Handy for doubling a part on outboard gear, or for recording the notes in a
+DAW. Muting a slot in Play Mix silences its MIDI copy too.
+
+### Notes Thru
+
+`MIDI Inst.` and `MIDI Drum` slots ignore the keyboard unless you turn on
+`System > MIDI > Notes Thru`. With it on, enabled MIDI slots pass your keys on
+to their own channel: handy for playing outboard gear without re-patching
+cables. Octessera isn't a MIDI thru box, so this is off by default, and it
+has rough edges with gear that sends notes back. Keep thru off on the gear
+you forward to.
+
+## Clock
+
+To follow another device's tempo, set `System > MIDI > Sync / Clock > Sync`
+to `external` and switch **Clock In** on. The other device then keeps the
+pace, so a tempo knob or LFO no longer changes the speed. Swing and Delay
+Stamps snap to the incoming clock pulses, which is a little coarser.
+
+**Clock Out** sends Octessera's tempo to other gear. It sends a straight
+clock: your swing stays here, so the other box won't shuffle along.

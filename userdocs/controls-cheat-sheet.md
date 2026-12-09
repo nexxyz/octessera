@@ -25,12 +25,11 @@ the OLED. It always shows what the controls are acting on.
 |---|---|
 | Turn *Main* | Move through the menu. While editing a number, plain turns are coarse and *Fn* turns are fine; *Shift* and *Shift* + *Fn* turns stay coarse. |
 | Click *Main* | Select a row, enter a group, start or finish an edit, or run an action. |
-| *Back* | Finish the current edit, leave the current overlay, or go up one menu level. On the main menu it opens the performance view, and the next *Back* closes it (`System > Display > View on Back` turns that off). |
-| *Play* | Play or pause. Pause stops playback and lets go of every note, so tails ring out and One-Shots set to ignore note-offs play to their end, while keys you still hold keep playing. In the sample browser it previews the highlighted sample instead. |
-| *Shift* + *Play* | Stop, cut every sound, held keys included, and return to the start. Under external MIDI sync it instead arms a one-off resync at the next bar; playback carries on, then the transport snaps back to its origin. |
-| *Fn* + *Play* | Stop, cut every sound and return to the start, always, even in the sample browser or under external sync. |
-| *Fn* + turn *Main* right (not editing) | While paused or stopped, step the active layer's world forward one generation. Left does nothing; while playing, the OLED asks you to pause first. |
-| *Shift* + *Fn* + *Play* | Does nothing. |
+| *Back* | Finish the current edit, leave the current overlay, or go up one menu level. On the main menu it opens the performance view. |
+| *Play* | Play or pause. Pause lets go of every note you aren't holding, so tails ring out; keys you still hold keep playing. In the sample browser it previews the highlighted sample instead. |
+| *Shift* + *Play* | Stop: cut every sound and return to the start. Under external MIDI sync it resyncs at the next bar instead. |
+| *Fn* + *Play* | Stop, always, even in the sample browser or under external sync. |
+| *Fn* + turn *Main* right (not editing) | While paused or stopped, step the active layer's world forward one generation. |
 | *Shift* + *Back* | Clear and re-initialize the active layer. Very useful, and you have to mean it. While editing text, it deletes a character instead. |
 | *Shift* + *Fn* + click *Main* | [Context help](controls-reference.md#context-help) for the highlighted row. |
 | *Fn* + click *Main* | Open the [Aux mappings](controls-reference.md#aux-mappings-modal) list. |

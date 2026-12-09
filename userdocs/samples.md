@@ -20,24 +20,16 @@ with `sudo install -m 0644 -o octessera-runtime -g octessera-runtime *.wav
 /var/lib/octessera/samples/` (sudo asks for your device password).
 
 SD2 is the optional card in the OLED board; the compute board's boot card is
-SD1. Give it a single FAT32 or exFAT partition (or format the whole card that
-way); the name doesn't matter, and other partition types are ignored. You can
-swap the card while the instrument is on; give it a couple of seconds to show
-up. It appears in the sample browser as
-the `SD card` favorite. The instrument only reads the card while you play, so
-you can pull it whenever you like, except during a transfer: let that finish
-first. If a card does get yanked mid-write, it gets a quick automatic check the
-next time it goes in, and the OLED pops up `SD card repaired` if that
-fixed anything (press Main to wave it off). The check can't bring back a
-half-written file, though. A pulled card keeps playing what's
-already loaded; the rest comes back when the card does. So a patch loaded
-before the card showed up isn't stuck with silent `N/A-` slots: put the card in
-and they fill in.
+SD1. Give it a single FAT32 or exFAT partition. It shows up in the sample
+browser as the `SD card` favorite a couple of seconds after you put it in.
+You can swap it while the instrument is on, except during a transfer: let
+that finish first. Samples already loaded keep playing without the card, and
+slots waiting for it fill in when it comes back.
 
 To copy files from a computer without pulling the card, use
 **System > Connections > SD Card 2 > Start Transfer** in USB Gadget mode
 (Raspberry) or on the Orange. USB audio, USB MIDI and recording need to be off
 first. Transfers are slow, about 0.75 MB/s, so a big sample pack is a good
-moment for a cup of tea. When you're done, eject the drive on the computer
-first, then press **Back** or click **Main** on the instrument to end the
-transfer. Don't pull the cable while files are still copying.
+moment for a cup of tea. When you're done, eject the drive on the computer,
+then press **Back** on the instrument to end the transfer. Don't pull the
+cable while files are still copying.

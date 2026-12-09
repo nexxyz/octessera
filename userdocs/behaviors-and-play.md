@@ -9,8 +9,8 @@ little colony, another your own fingers. Things get interesting when they
 disagree politely.
 
 The grid only shows the layer you're on. To keep an eye on the others, switch on
-**System > Display > Ghost Tiles**: their lit tiles then glow faintly green
-underneath, and anything the current layer draws sits on top.
+**System > Display > Ghost Tiles** and their lit tiles glow faintly green
+underneath.
 
 How a behavior's tiles turn into notes is covered in
 [Sound and Link](sound-and-link.md).
@@ -30,11 +30,10 @@ is, with a click to reseed the stars (*Shift*: FM Glass's metallic edge, and a
 click that clears the sky).
 
 Layer 6 is the quiet one. `raindrops` falls into the Default drum kit, but only
-the bottom row has drums stamped on it, so you hear a drop when it lands and
-not on the way down. Trigger probability skips about half of those landings,
-which keeps it to a stray tom, rim or ghost snare every bar or so. Turn up
-Splash Radius in Build if you want the splashes to play too, or shorten the
-Interval for a proper downpour.
+the bottom row has drums stamped on it, and trigger probability skips about
+half of the landings: a stray tom, rim or ghost snare every bar or so. Turn up
+Splash Radius in Build for splashes, or shorten the Interval for a proper
+downpour.
 
 These five behaviors make a good first tour:
 
@@ -51,13 +50,11 @@ These five behaviors make a good first tour:
 Names are shown as they appear on the OLED. Behaviors are grouped by category
 in **Build**.
 
-The pattern behaviors (`weave` and everything under Rhythm and Musical) are
-scan patterns: they redraw the grid once per Cycle, a page at a time, and each
-page carries on where the last one stopped. Let a Link scan play them column by
-column. On a plain Activate link they fire one burst per page, which is a
-fine trick, just not a rhythm. Each one's **Pattern** row picks which variation
-you get, and the same number always brings the same one back (`twinkle` has a
-Pattern row for its stars too).
+The pattern behaviors (`weave` and everything under Rhythm and Musical) draw a
+fresh page of pattern once per Cycle. Let a Link scan play them column by
+column; without one they fire a single burst per page, which is a fine trick,
+just not a rhythm. Each one's **Pattern** row picks the variation, and the same
+number always brings the same one back.
 
 | Behavior | Category | What it's good for |
 |---|---|---|
@@ -115,30 +112,13 @@ Pattern row for its stars too).
 
 ### Looper recording
 
-The Looper records grid presses and releases, and notes from a
-[MIDI keyboard](sound-and-link.md#midi-keyboards-play-the-layers) on its channel as
-the tile each key maps to, so replay uses the layer's velocity, chords and
-scale, and keys with no tile aren't kept. Step 1 sounds the moment you press
-Play. You hear a press at once on the layer's Live Inst, and the loop plays it
-back through the layer's events. While it plays, a press lands on the nearest
-step: early in a step it goes on that step and comes back next time round; late
-in a step it goes on the next one, which keeps quiet this once so you don't
-hear it twice. With the transport stopped it goes on the step the playhead
-sits on, so single-step to where you want it. Taps on back-to-back steps come
-back as separate hits, even at Length 1. Length only sets the loop window,
-so shortening it hides steps instead of erasing them.
-
-## Trigger types
-
-| Trigger | Meaning |
-|---|---|
-| `activate` | A tile turns on. |
-| `stable` | A tile stays on. |
-| `deactivate` | A tile turns off. |
-
-A scanning layer fires the same three as its line moves: On where a run of lit
-tiles starts, Hold along it and Off at the first dark tile after it. Link turns
-these into notes. See [Sound and Link](sound-and-link.md#link-what-counts-as-a-note).
+The Looper records your grid presses and releases (and a
+[MIDI keyboard](midi.md#recording-a-keyboard-into-a-looper) on its channel).
+You hear a press at once, and the loop plays it back through the layer's
+events. Each press lands on the nearest step, so a slightly late tap still
+sits on the beat. Stopped or paused, it goes on the step the playhead
+sits on, so single-step to where you want it. **Length** only sets the loop
+window: shortening it hides steps instead of erasing them.
 
 ## Play pages
 
@@ -151,71 +131,55 @@ musical ones (FX, XY, Transpose, Rate, Trigger Gate), then press a tile
 in that column. Unlit tiles are free. *Back*, or *Fn* plus a layer in the left
 column, leaves the page.
 
-Still holding a tile when you switch layers or open a Play page? Octessera lets
-it go for you, right then, as if you had lifted your finger. Lifting it later
-does nothing, so no stray note-off sneaks into another layer's Looper.
-
 | Page | What the grid becomes | Use it for |
 |---|---|---|
-| Mix | One column per instrument. The bottom tile mutes and unmutes it (green is live, red is muted); the rows above set the volume, top row 100%. | Setting each instrument's volume, and dropping parts in and out. Hold *Shift* for the four FX buses (volume and mute, in their Pan colors) and the master volume in the sixth column. Mutes are never saved. |
+| Mix | One column per instrument. The bottom tile mutes and unmutes it (green is live, red is muted); the rows above set the volume, top row 100%. | Dropping parts in and out. Hold *Shift* for the four FX buses and the master volume. Mutes are never saved. |
 | Pan | One row per instrument; left edge is hard left, right edge hard right. | Placing instruments in the stereo field. Bus-routed instruments move their bus pan. |
-| Route | One column per instrument. The bottom five rows pick direct or FX bus 1-4; row 6 switches bus and Global FX chains off and on; the top row picks the instrument every duck listens to and saves it as each duck's Source. | Sending a part through an effect bus, cutting the effects for a dry break, or pumping everything off a different kick. Routes and duck sources stick with the patch; bypass is never saved, so press the lit tile again to undo it. |
+| Route | One column per instrument. The bottom five rows pick direct or FX bus 1-4; row 6 bypasses the effects; the top row picks the instrument every duck listens to. | Sending a part through an effect bus, cutting the effects for a dry break, or pumping everything off a different kick. Bypass is never saved. |
 | Tempo | The top five rows are tempo tiles from 50 to 240 BPM (the top-left one is Tap), then a row of -4..+4 nudges, then the two swing rows. | Grabbing a tempo, tapping one in, or dialing in swing: Swing A against Swing B, `4:4` straight. The Tap tile blinks with the beat. |
 | LFO | One row per global LFO, bottom row is LFO1. The first tile switches it and glows with its wave; the rest pick a period from 1/8 to eight bars. Press a lit period again for its triplet; hold *Shift* for depth. | Slowing a wobble down to a long swell, or snapping it to the beat, without menu diving. |
-| Faders | Eight vertical sliders, one per column; press a row to set that column's parameter there. Hold *Shift* for a second set of eight. Columns from the right can become action tiles instead (see below). | Riding 16 parameters of your choice, like a little fader box. Each bar shows where its parameter is right now, whoever moved it last. |
+| Faders | Eight vertical sliders, one per column; press a row to set that column's parameter there. Hold *Shift* for a second set of eight. | Riding 16 parameters of your choice, like a little fader box. |
 | FX | Tiles you've assigned momentary effects to. | Press to start an effect, release to stop it. |
 | Trigger Gate | One row per layer, bottom row is Layer 1. The first three columns pick `0%`, `custom` or `100%`. | Blocking, allowing or probability-gating each layer live. The bottom row's right three tiles set every layer at once. |
 | Transpose | Left column picks which layers follow; the rest is a three-octave piano. | Shifting Synth, FM, Plucked and enabled MIDI notes. Sampler and Drum tiles only follow when their **Follow Transp.** is on. Not saved with the patch. |
 | Rate | One row per layer, bottom row is Layer 1; the columns are step rates from 1/32 to 1/2, straight green and triplets blue. Hold *Shift* for each scanning layer's Scan Unit (straight in white). | Speeding a layer up or slowing it down mid-groove. Press a layer's lit tile to pull it back onto the bar at the next bar line. |
-| XY | A two-axis touch surface. | Steering whatever you assign under `Play > XY > X Axis` and `Y Axis`. *Shift* + tile parks it there after you let go, even when **Release** springs back to the center; a plain press un-parks it. |
+| XY | A two-axis touch surface. | Steering whatever you assign under `Play > XY > X Axis` and `Y Axis`. *Shift* + tile parks it there after you let go. |
 
 ### Playing from the performance view
 
 Once a patch is going, press *Back* on the main menu. The screen turns into a
-big picture of the master output, with the layer you're on, its Play page and
-the tempo along the top. Pick pages with *Fn* or *Shift* + *Fn* and the right
-column as usual; the view just shows the page name and stays put. The Aux
-encoders follow along: on Play FX they drive the effect, everywhere else the
-layer's own knobs (Life's step rate and spawns, say). Click *Main* to swap the
-picture (scope, spectrum, waterfall, aux or nothing at all) and turn it to zoom.
-The aux picture is a little control panel: three knobs where the Aux encoders
-sit, each with its name, its value on an arc and its click. Turn *Main* left for
-the automatic mapping or right for the bindings you set up yourself; the knobs
-then do exactly what the screen says, and nothing else.
-*Back* takes you home to the menu, right where you left it. If you'd like to
-start every session there, switch on `System > Display > View at Boot`.
+big picture of the master output, with the layer, its Play page and the tempo
+along the top. Play pages work as usual, and the Aux encoders follow along:
+on Play FX they drive the effect, everywhere else the layer's own knobs.
+Click *Main* to swap the picture (scope, spectrum, waterfall, the Aux knobs or
+nothing at all) and turn it to zoom. On the Aux knobs picture, turning *Main*
+instead picks what the knobs do: left for the automatic mapping, right for
+your own bindings. *Back* takes you home to the menu, right
+where you left it. To start every session there, switch on
+`System > Display > View at Boot`.
 
-Trigger Gate sets the layer's `Trigger Prob.` mode, the same row as in the
-menu, so the patch remembers it: a layer you gate before saving stays gated
-when you load it again. Hold *Fn* to check which layers are blocked: they're
-magenta in the left column.
+Trigger Gate sets the layer's `Trigger Prob.` mode, so the patch remembers it.
+Hold *Fn* to see which layers are blocked: they're magenta in the left column.
 
 ### Faders
 
-Each column of the Faders page is a slider with two targets: `Target` for a
-plain press and `S+Target` for *Shift* + press, picked under
-`Play > Faders > Fader 1..8` from the same list as the LFOs and Aux turns. The
-bottom row gives the target's **Range Min**, the top row its **Range Max**, and
-**Invert** flips that. A press sets the value and lets go: turn the same knob in
-the menu or load a preset and the bar follows. Columns without a target stay
-dark and ignore you.
+Each column of the Faders page is a slider with two targets, `Target` for a
+plain press and `S+Target` for *Shift* + press, set under
+`Play > Faders > Fader 1..8`. The bottom row is the target's **Range Min**,
+the top row its **Range Max**, and **Invert** flips them. Each bar shows where
+its parameter is right now, whoever moved it last.
 
 Want buttons too? Turn up **Action Cols** and that many columns, counted from
 the right, become tiles. Set one up in `Play > Faders > Tile Map`: pick a
-**Type**, then either two actions (`Action` for a plain press, `S+Action` for
-*Shift* + press, the same ones an Aux click can run, and a behavior action
-keeps working on the layer you picked it on) or a parameter `Target`
-that a press nudges up one step (*Shift* + press: down), just like turning an
-Aux encoder by one detent. Then **Assign** and press the tile. Action
-tiles glow white, parameter tiles yellow; *Back* leaves without changing
-anything, and assigning Type `none` clears a tile.
+**Type**, then either an action (the same ones an Aux click can run) or a
+parameter that each press nudges up one step (*Shift* + press: down). Then
+**Assign** and press the tile. Action tiles glow white, parameter tiles
+yellow, and assigning Type `none` clears a tile.
 
 Want to finger-drum? Give a layer the `keys` behavior, leave its Quantize at
 `immediate` and point its Link **Live Inst** at a Drum instrument. Now the
-stamped tiles are your pads: each tap sounds the moment you hit it and plays
-its whole hit (Drum hits are always one-shot; letting go only cuts one short
-when the Drum's **Note Off** is `cut`), and the Arp, the Retrig of each tile's Delay Stamp and Play FX join in while you hold. Your fingers are just one more
-little world in the mix.
+stamped tiles are your pads, and each tap sounds the moment you hit it. Your
+fingers are just one more little world in the mix.
 
 ## Play FX
 
@@ -238,21 +202,14 @@ play the effect; let go and it winds down on its own terms.
 | `HP riser` | Sweeps a highpass up for a build-up, then drops back open. |
 | `crush` | Bitcrush and sample-rate grit, from a light fizz to a broken radio. |
 
-The two tempo-synced types, `gate` and `dub`, follow the tempo,
-including an external MIDI clock when you sync to one.
-
 - **Insert** is `master` (the whole mix), one of the FX buses, or a single
   instrument.
-- Two momentary effect types can run at once. A tile of a third type is
-  ignored while two are held, and a toast tells you why. Blocked tiles dim.
-- One tile per type sounds. Hold `pitch +12`, press `pitch +7`, and `+7`
-  takes over; let go of `+7` while still holding `+12`, and `+12` comes back.
-  Stack as many tiles of one type as you have fingers: the newest press wins,
-  and letting go falls back to the newest one you are still holding.
-- `pitch`, `filter sweep` and `HP riser` do not restart when they hand over
-  on the same Insert: the running effect glides from where it is to the new
-  tile's pitch or cutoff, over that tile's Slide In or Sweep In. Hold `+5`,
-  add `+12`, and it slides up; let go of `+12` and it slides back down.
+- Two effect types can run at once. While two are held, tiles of a third type
+  dim and do nothing.
+- Within one type, the newest press wins. Hold `pitch +12`, press `pitch +7`,
+  and `+7` takes over; let go of it and `+12` comes back. `pitch`,
+  `filter sweep` and `HP riser` glide to the new setting instead of
+  restarting.
 
 ## A useful patch recipe
 
@@ -275,7 +232,6 @@ magic.
 Seeded layers all follow the one `Build > Seed` number (1 to 9999), and their
 dice restart from it whenever you play from stop or load the patch. A world
 that has already grown keeps growing from where it is, so for the same weather
-again, reload the patch (or Reset the layer) and play it the same way. Turn
-Seed to reroll every seeded layer at once, and leave other layers unseeded to
-keep a bit of chaos around. Your live playing still nudges things, which is
-rather the point.
+again, reload the patch (or Reset the layer). Turn Seed to reroll every seeded
+layer at once. Your live playing still nudges things, which is rather the
+point.

@@ -11,11 +11,9 @@ steps.
 1. On the instrument, open `System > Connections > Wi-Fi > Setup Portal` and
    confirm **Open Portal**. If you had switched Wi-Fi off, this turns it back
    on.
-2. On a phone or computer, join `Octessera Setup <suffix>`, exactly as shown on
-   the OLED, with the password on the line below it. Every portal gets a fresh
-   one, so last time's password won't work. Type it exactly as shown, capitals
-   and dash included. The tiny screen font has a few look-alikes, so the
-   password simply never uses them; no squinting at 0 versus O.
+2. On a phone or computer, join `Octessera Setup <suffix>` as shown on the
+   OLED, with the password on the line below it. Every portal gets a fresh
+   password; type it exactly as shown, capitals and dash included.
 3. The setup page often opens by itself. If it doesn't, browse to
    `http://192.168.42.1`.
 4. Fill in the country and Wi-Fi network, set the local device password, choose
@@ -52,15 +50,12 @@ boot, and don't leave a fresh card lying around at a party.
 
 ## Logging in with SSH
 
-> **SSH in a nutshell:** from a computer on the same network, open a terminal
-> (PowerShell on Windows) and run `ssh pi@octessera-rpi.local` for the
-> Raspberry, or `ssh octessera@<address>` for the Orange, using the address
-> from `System > Maintenance > Sys. Info` (the `IP:` line). The Raspberry
-> image answers to `<hostname>.local`, where the hostname is `octessera-rpi`
-> unless you set another in the portal; if the name doesn't resolve, use its
-> IP address from Sys. Info instead. The user is `pi` or `octessera`; the
-> portal's **SSH** choice decides how you prove it's you: your key, or the
-> local device password.
+From a computer on the same network, open a terminal (PowerShell on Windows)
+and run `ssh pi@octessera-rpi.local` for the Raspberry, or
+`ssh octessera@<address>` for the Orange. The address is the `IP:` line in
+`System > Maintenance > Sys. Info`; use it on the Raspberry too if the `.local`
+name doesn't resolve, or if you gave it another hostname. Log in with your key
+or the local device password, whichever you chose in the portal.
 
 ## What you should see
 
@@ -72,11 +67,9 @@ boot, and don't leave a fresh card lying around at a party.
   is needed. Press Main or Back to close it.
 - If the OLED reports a failure or a timeout, close the message and open the
   portal again.
-- The scanned list puts the strongest networks first. It is scanned once when
-  the portal starts, so if your network is missing, close the portal on the
-  instrument and open it again. A hidden network never shows up in the list;
-  use **Other network…** and type its name exactly, capitals and spaces
-  included.
+- The network list is scanned once when the portal starts, so if your network
+  is missing, close the portal and open it again. A hidden network never shows
+  up; use **Other network…** and type its name exactly.
 - A wrong Wi-Fi password ends with a failure on the OLED, and the instrument
   goes back to the network it was on before. Open the portal again and retype
   it.

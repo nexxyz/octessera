@@ -19,13 +19,8 @@ Your patches, presets and settings live in the app's data folder:
 Linux. Copy that folder to back them up. Your own samples sit next door, in
 `%APPDATA%\octessera\samples` or `~/.local/share/octessera/samples`.
 
-One simulator at a time, please: start a second copy on the same saves and it
-just brings the running one to the front and bows out, so the two can't
-trample each other's patches and recordings. Only if that handover fails does
-it say Octessera is already running. The guard only watches one save folder,
-though. A copy pointed at a different folder with
-`OCTESSERA_DESKTOP_STORE_DIR` runs happily next to the first one, and each
-keeps to its own saves.
+One simulator at a time, please: start a second copy and it just brings the
+running one to the front.
 
 ## Make a first sound
 
@@ -57,12 +52,7 @@ see [Samples](samples.md).
 
 The keys are the same as for a [keyboard on the
 instrument](controls-reference.md#usb-host-keyboard), and like there they
-count by position, so your layout doesn't matter. Left *Alt* won't wander off
-into a window menu while the simulator has focus, and the right *Alt*
-(*AltGr*) does nothing, even though Windows quietly sends a *Ctrl* press
-along with it. If you click another window
-while holding keys, the simulator lets go of every tile and button it was
-holding.
+count by position, so your layout doesn't matter.
 
 Everything else works the same as on the hardware, combos included, so the
 [controls cheat sheet](controls-cheat-sheet.md) applies here too.
@@ -70,11 +60,10 @@ Everything else works the same as on the hardware, combos included, so the
 
 ## Limits
 
-The simulator plays through your computer's audio output, and its own audio
-settings don't change the computer's default output. Unplug the headphones it
-was playing through and it tells you the audio output stopped; press Play and
-it picks up whatever your computer's default output is now. It doesn't
-reproduce the feel of the physical grid and encoders, the LED brightness, the
-DAC, power behavior or USB gadget connections, and board-only rows (Bluetooth,
-SD Card 2, HDMI Video, Live Show Mode) aren't in its System menu. Recording works and
-saves to your Music folder; see [Recording](recording.md).
+The simulator plays through your computer's default audio output. Unplug the
+headphones it was using and it tells you; press Play and it picks up whatever
+the default output is now. It doesn't reproduce the feel of the physical grid
+and encoders, the LED brightness, the DAC or USB gadget connections, and
+board-only rows (Bluetooth, SD Card 2, HDMI Video, Live Show Mode) aren't in
+its System menu. Recording works and saves to your Music folder; see
+[Recording](recording.md).
