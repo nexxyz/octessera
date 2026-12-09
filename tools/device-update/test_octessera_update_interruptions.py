@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
+import errno
+import http.client
 import importlib.machinery
 import importlib.util
+import io
 import os
 import shutil
 import tempfile
@@ -9,6 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 UPDATER = Path(__file__).resolve().parent / "octessera-update"
+URL = "https://example.invalid/v1.1.0/octessera.zip"
 
 
 def load_updater():
@@ -16,6 +20,13 @@ def load_updater():
     module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
     loader.exec_module(module)
     return module
+
+
+def response(read):
+    handle = mock.MagicMock()
+    handle.__enter__.return_value = handle
+    handle.read.side_effect = read
+    return handle
 
 
 class InterruptionTests(unittest.TestCase):
@@ -32,6 +43,20 @@ class InterruptionTests(unittest.TestCase):
 
     def link(self, name):
         return Path(os.readlink(self.root / name)).name
+
+    def test_download_errors_become_plain_messages(self):
+        for error in (http.client.IncompleteRead(b"part"), TimeoutError("timed out"), ConnectionResetError()):
+            with self.subTest(error=type(error).__name__):
+                with mock.patch.object(self.updater.urllib.request, "urlopen", return_value=response(error)):
+                    with self.assertRaisesRegex(self.updater.UpdateError, r"^Download failed: octessera\.zip$"):
+                        self.updater.download(URL, io.BytesIO(), 1024)
+
+    def test_a_full_disk_says_there_is_not_enough_space(self):
+        full = mock.Mock()
+        full.write.side_effect = OSError(errno.ENOSPC, "No space left on device")
+        with mock.patch.object(self.updater.urllib.request, "urlopen", return_value=response([b"chunk", b""])):
+            with self.assertRaisesRegex(self.updater.UpdateError, r"^Download failed: not enough space on this device$"):
+                self.updater.download(URL, full, 1024)
 
     def test_power_loss_between_the_link_updates_leaves_two_different_releases(self):
         os.symlink(self.root / "releases/1.0.0", self.root / "current")
