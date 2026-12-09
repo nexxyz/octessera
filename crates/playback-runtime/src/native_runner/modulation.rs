@@ -161,6 +161,8 @@ impl NativeRunner {
             if apply_play_fx_binding_value(&mut self.play_fx_selected, field, value) {
                 if let Some(param) = field.strip_prefix("params.") {
                     self.update_held_play_fx_param(param);
+                } else if field == "type" {
+                    self.with_menu_config(|menu, config| menu.show_play_fx_rows(config));
                 }
                 return true;
             }
@@ -227,6 +229,9 @@ impl NativeRunner {
         let (changed, rerouted) = (*instrument != before, route(instrument) != route(&before));
         if rerouted {
             self.release_instrument_keys(index);
+        }
+        if changed && matches!(field, "noteBehavior" | "mixer.route") {
+            self.show_instrument_rows_keeping_cursor(index);
         }
         changed
     }

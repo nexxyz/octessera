@@ -329,7 +329,9 @@ Aux mappings modal:
   its place, on the neighboring row, and leaves edit mode; when an open group goes away, such as a
   voice group the new type lacks, the group closes onto its place on the page above. One exception:
   a Sample Slot change moves a cursor on the old slot's `Edit` rows to the same row of the new
-  slot. A Bluetooth status result or a MIDI port list result that adds or drops devices or ports
+  slot. MIDI CC In and modulation (LFO, XY, layer slot) that change an instrument's Type, Note
+  Mode or Route, or the Play FX Type, show the rows of the new value at once, as an Aux turn does;
+  a value that stays the same rebuilds nothing. A Bluetooth status result or a MIDI port list result that adds or drops devices or ports
   in an open list keeps the cursor on its device or port the same way.
 - Rows that open a submenu or selector render a trailing `>`.
 - System groups list parameters and submenus before action rows, with three exceptions:

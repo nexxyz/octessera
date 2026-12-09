@@ -217,3 +217,30 @@ fn a_faders_press_on_a_route_leaves_the_menu_where_it_is() {
     assert_eq!(runner.menu.current_group_path(), page);
     assert_eq!(runner.menu.current_key(), row.as_deref());
 }
+
+#[test]
+fn a_cc_in_note_mode_route_or_play_fx_type_change_shows_the_new_rows_in_place() {
+    use super::in_place_menu_rows::assert_matches_fresh_build;
+    for (target, row) in [
+        ("play.fx.type", "play.fx.target"),
+        ("instruments.0.noteBehavior", "instruments.0.mixer.volume"),
+        ("instruments.0.mixer.route", "instruments.0.mixer.volume"),
+    ] {
+        let mut runner = runner();
+        runner.test_set_midi_enabled(true);
+        super::in_place_menu_actions::press_key(&mut runner, &format!("midiCc.0.target.{target}"));
+        enter_edit(&mut runner, row);
+        let rebuilds = runner.menu.rebuild_count;
+        let mut seen = vec![runner.menu.value_for_key(target)];
+        for value in [127, 0] {
+            let change = crate::MidiControlChange::parse(&[0xB0, 1, value]).unwrap();
+            runner.send(change.into()).unwrap();
+            assert_matches_fresh_build(&runner, rebuilds);
+            assert_eq!(runner.menu.current_key(), Some(row), "{target}");
+            assert!(runner.menu.state.editing, "{target}");
+            seen.push(runner.menu.value_for_key(target));
+        }
+        seen.dedup();
+        assert!(seen.len() >= 2, "{target}: {seen:?}");
+    }
+}
