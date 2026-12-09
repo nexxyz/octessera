@@ -168,8 +168,8 @@ a store from each released version from 0.8.15 on (add `system.json` and
 `default.patch.json` for every new release, split from that release's shipped
 defaults with its own `split_default_config`), and `cargo test -p
 playback-runtime --test saved_store_fixtures` loads them all, along with the
-shipped defaults and the e2e scenario patch. The `v0.8.15` and `v0.9.0` stores
-are split from each release's Pi defaults.
+shipped defaults and the e2e scenario patch. The `v0.8.15`, `v0.9.0` and `v0.9.1`
+stores are split from each release's Pi defaults.
 
 0.9.0 has two upgrade steps that rewrite a patch saved before it on every load,
 ahead of the added keys: `native_runner/link_timing_upgrade.rs` makes the Link
