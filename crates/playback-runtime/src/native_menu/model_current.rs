@@ -111,7 +111,7 @@ impl NativeMenuModel {
         self.current_node().key.as_deref()
     }
 
-    fn current_node(&self) -> &NativeMenuItem {
+    pub(super) fn current_node(&self) -> &NativeMenuItem {
         let mut node = &self.root;
         for idx in &self.state.stack {
             if node.children.is_empty() {

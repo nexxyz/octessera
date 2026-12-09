@@ -392,3 +392,19 @@ fn build_layer_groups_follow_a_fn_layer_switch_made_inside_build() {
     assert_ne!(l5_tiles(&runner), before);
     assert_eq!(runner.menu.rebuild_count, rebuilds);
 }
+
+#[test]
+fn a_cursor_in_a_vanishing_behavior_group_returns_to_its_picker() {
+    let mut runner = twinkle_l5_runner();
+    select_layer(&mut runner, 0);
+    for (action_key, picker_page) in [
+        ("aux1.click.behavior.spawnRandom", "Aux 1"),
+        ("play.faders.tile.action.behavior.spawnRandom", "Tile Map"),
+    ] {
+        assert!(runner.menu.focus_item_key(action_key), "{action_key}");
+        select_layer(&mut runner, L2);
+        let path = runner.menu.current_group_path();
+        assert!(path.ends_with(picker_page), "{path}");
+        select_layer(&mut runner, 0);
+    }
+}

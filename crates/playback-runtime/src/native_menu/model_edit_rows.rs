@@ -22,7 +22,7 @@ use super::play_faders::show_fader_tile_behavior_actions;
 use super::section_labels::{BUILD_LABEL, LINK_LABEL, SHAPE_LABEL};
 use super::system_aux::{
     click_none_key, name_click_pickers_from_menu, show_aux_click_behavior_actions,
-    show_click_binding, ClickPickerSlot,
+    show_click_binding, ClickPickerSlot, BEHAVIOR_GROUP_LABEL,
 };
 use super::{
     NativeMenuAction, NativeMenuConfig, NativeMenuItem, NativeMenuModel, NativeMenuValue,
@@ -88,8 +88,11 @@ impl NativeMenuModel {
 
     /// Offers the active layer's behavior actions (its Build `items`) in the Aux Click and Tile
     /// Map Action pickers after a layer switch or a behavior change. A layer switch is a live
-    /// gesture, so each picker is reached by its section path, not a menu-wide search.
+    /// gesture, so each picker is reached by its section path, not a menu-wide search. A cursor on
+    /// a Behavior row the new list drops returns to its picker's row.
     pub fn show_click_behavior_actions(&mut self, layer_index: usize, items: &[NativeMenuItem]) {
+        let selected = self.current_key().map(str::to_owned);
+        let in_behavior_group = self.current_node().label == BEHAVIOR_GROUP_LABEL;
         if let Some(link) = self
             .root
             .children
@@ -99,6 +102,12 @@ impl NativeMenuModel {
             show_aux_click_behavior_actions(link, layer_index, items);
         }
         show_fader_tile_behavior_actions(&mut self.root, layer_index, items);
+        let kept = selected.is_none_or(|key| self.keep_focus_on_key(&key));
+        if !kept && in_behavior_group && self.state.stack.len() >= 2 {
+            self.state.stack.pop();
+            self.state.cursor = self.state.stack.pop().unwrap_or(0);
+            self.state.editing = false;
+        }
         self.sync_open_picker();
         self.clamp_cursor_to_siblings();
     }
@@ -280,13 +289,16 @@ impl NativeMenuModel {
         }
     }
 
-    pub fn keep_focus_on_key(&mut self, key: &str) {
+    /// Puts the cursor back on the row with `key`; `false` when no row has it.
+    pub fn keep_focus_on_key(&mut self, key: &str) -> bool {
         if self.current_key() == Some(key) {
-            return;
+            return true;
         }
         let editing = self.state.editing;
-        if self.focus_item_key(key) {
+        let found = self.focus_item_key(key);
+        if found {
             self.state.editing = editing;
         }
+        found
     }
 }

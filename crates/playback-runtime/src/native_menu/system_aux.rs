@@ -8,7 +8,7 @@ use super::{
 
 pub(super) const MAPPINGS_LABEL: &str = "Mappings";
 const AUX_MAPPINGS_LABEL: &str = "Aux Mappings";
-const BEHAVIOR_GROUP_LABEL: &str = "Behavior";
+pub(super) const BEHAVIOR_GROUP_LABEL: &str = "Behavior";
 
 pub(super) fn aux_mappings_group(config: &NativeMenuConfig) -> NativeMenuItem {
     group(

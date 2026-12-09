@@ -733,6 +733,9 @@ behavior primary red), so a mute never reads as a section color.
   the menu row that runs it (for a behavior action, its Build row on the layer it is bound to, so
   `Click: Reseed Stars` whichever layer is active), and updates in place when a click binding
   changes.
+- The `Behavior` group of a `Click`/`S+Click` and Tile Map `Action`/`S+Action` picker lists the
+  active layer's actions and follows a Fn + tile layer switch or a behavior pick. A cursor on a
+  `Behavior` row the new list drops returns to the picker's row.
 - Entries in the lists below a picker row pick when pressed, so their rows (`..`, behaviors, note
   sets, targets, `(none)`) carry no `!`. The `Current:` shortcut row keeps it, as do actions in
   the sample browser and preset/kit lists and on ordinary pages.
