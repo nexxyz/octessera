@@ -161,15 +161,17 @@ impl NativeRunner {
             self.show_instrument_rows_keeping_cursor(index);
             return;
         };
-        let editing = self.menu.state.editing;
-        self.with_menu_config(|menu, config| menu.show_instrument_rows(config, index));
-        for (row, keeps_editing) in [
-            (row, editing),
-            (format!("{slots}{slot}.loop"), false),
-            (format!("{slots}{slot}.startPct"), false),
+        let mut open_path = self.menu.open_path_rows();
+        self.show_instruments_rows(&[index]);
+        for row in [
+            row,
+            format!("{slots}{slot}.loop"),
+            format!("{slots}{slot}.startPct"),
         ] {
-            if self.menu.focus_item_key(&row) {
-                self.menu.state.editing = keeps_editing;
+            if let Some(last) = open_path.last_mut() {
+                *last = row;
+            }
+            if self.menu.keep_open_path(&open_path) {
                 return;
             }
         }

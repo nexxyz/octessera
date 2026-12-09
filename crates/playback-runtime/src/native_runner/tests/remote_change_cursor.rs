@@ -133,3 +133,17 @@ fn an_aux_type_change_inside_a_voice_group_the_new_type_lacks_closes_it() {
     );
     assert_eq!(runner.menu.current_label(), Some("FM"));
 }
+
+#[test]
+fn an_aux_sample_slot_change_moves_an_edit_row_to_the_new_slot() {
+    let mut runner = runner_with_instrument("sampler");
+    runner.skip_startup_splash();
+    bind_aux1_turn(&mut runner, "instruments.0.sample.selectedSlot");
+    enter_edit(&mut runner, "instruments.0.sample.slots.0.startPct");
+    turn_aux1(&mut runner, 1);
+    assert_eq!(
+        runner.menu.current_key(),
+        Some("instruments.0.sample.slots.1.startPct")
+    );
+    assert!(runner.menu.state.editing);
+}

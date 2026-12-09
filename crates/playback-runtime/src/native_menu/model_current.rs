@@ -142,13 +142,15 @@ impl NativeMenuModel {
 
     /// After rows were replaced in place, keeps the cursor on its own row and open groups from
     /// `open_path_rows` before, wherever they sit now. A cursor whose row is gone stays at its
-    /// place, on a neighbor, and stops editing.
-    pub(crate) fn keep_open_path(&mut self, open_path: &[String]) {
-        if !self.reopen_path_rows(open_path) {
+    /// place, on a neighbor, and stops editing. Whether the cursor's row was found.
+    pub(crate) fn keep_open_path(&mut self, open_path: &[String]) -> bool {
+        let found = self.reopen_path_rows(open_path);
+        if !found {
             self.state.editing = false;
         }
         self.sync_open_picker();
         self.clamp_cursor_to_siblings();
+        found
     }
 
     /// Finds the open path's `rows` again after rows came or went among their siblings. A cursor
