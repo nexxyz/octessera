@@ -239,7 +239,7 @@ Aux mappings modal:
   onto the note a keyboard key holds, is only forgotten: that live key's note sounds on until its
   own finger-up or key-up. A released key that ends by itself (a One-Shot, an Arp turn, a MIDI
   Drum hit) on a kept key's voice is only forgotten too, while a released Hold key is ended even if
-  a kept One-Shot shares its voice, which ends that One-Shot's sound too, so its finger-up then
+  a kept One-Shot, and no kept key held down, shares its voice, which ends that One-Shot's sound too, so its finger-up then
   ends nothing.
   Synth release tails and bus FX tails ring, and Looper playback stops. Nothing waiting for its Delay or Retrig fires later. Pause sends no All Notes Off, keeps latched CC74/CC71 values, and a sample preview plays on.
 - While transport runs, clearing or replacing a behavior reinitializes or restores its own state but
