@@ -80,8 +80,6 @@ update_root=""
 # SIGTERM and never reports ready.
 update_step() {
   local name=$1 version=$2 before after message rc since
-  # Only for Orange units older than 8421caec (3 starts in 30 s); drop after the next flash.
-  sudo -n systemctl reset-failed "$service"
   before=$(sudo -n sha256sum "$store/system.json" "$store/default.patch.json" | cut -c1-64 | tr '\n' ' ')
   since=$SECONDS
   message=$(sudo -n env OCTESSERA_UPDATE_ROOT="$update_root" OCTESSERA_UPDATE_SYSTEM_ROOT="$update_root/system" \
