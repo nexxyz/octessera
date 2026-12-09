@@ -440,3 +440,29 @@ fn a_build_row_stays_selected_across_fn_layer_switches() {
     assert_eq!(runner.menu.current_key(), Some("behaviorId"));
     assert_eq!(runner.menu.state.stack, [0, 0], "still in Build > L1");
 }
+
+#[test]
+fn pressing_into_a_build_layer_group_switches_to_that_layer() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.menu.open_labels(&[]);
+    runner.menu.select_label("Build");
+    press(&mut runner);
+    runner.menu.select_label("L5: life");
+    press(&mut runner);
+    assert_eq!(runner.active_layer_index, L5);
+    let l5_rows = shown_rows(&mut runner);
+    assert!(l5_rows.contains(&"Spawn Glider".into()), "{l5_rows:?}");
+
+    runner.menu.back();
+    runner.menu.select_label("L5: life");
+    press(&mut runner);
+    assert_eq!(shown_rows(&mut runner), l5_rows);
+
+    runner.menu.back();
+    runner.menu.select_label("L1: life");
+    press(&mut runner);
+    assert_eq!(runner.active_layer_index, 0);
+    assert!(shown_rows(&mut runner).contains(&"Spawn Glider".into()));
+    runner.menu.open_labels(&["Build", "L5: life"]);
+    assert!(!shown_rows(&mut runner).contains(&"Spawn Glider".into()));
+}
