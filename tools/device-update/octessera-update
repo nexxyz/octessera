@@ -344,7 +344,7 @@ def put_back_root_files(version: str) -> None:
 
 def prune(keep: set[str]) -> None:
     for child in (ROOT / "releases").iterdir():
-        if child.name not in keep and VERSION_RE.fullmatch(child.name) and not child.is_symlink():
+        if child.name not in keep and (VERSION_RE.fullmatch(child.name) or child.name.startswith(".tmp-")) and not child.is_symlink():
             shutil.rmtree(child, ignore_errors=True)
 
 

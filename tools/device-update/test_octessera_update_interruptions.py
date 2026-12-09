@@ -46,6 +46,13 @@ class InterruptionTests(unittest.TestCase):
             self.updater.set_links(str(self.root / "releases/1.1.0"), str(self.root / "releases/1.0.0"))
         self.assertEqual((self.link("current"), self.link("previous")), ("1.1.0", "0.9.0"))
 
+    def test_prune_removes_interrupted_downloads(self):
+        orphan = self.root / "releases/.tmp-1.2.0"
+        orphan.mkdir()
+        (orphan / "octessera.zip").write_bytes(b"partial")
+        self.updater.prune({"1.0.0", "1.1.0"})
+        self.assertEqual(sorted(path.name for path in (self.root / "releases").iterdir()), ["1.0.0", "1.1.0"])
+
 
 if __name__ == "__main__":
     unittest.main()
