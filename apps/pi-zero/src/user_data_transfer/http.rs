@@ -1,7 +1,7 @@
 use super::http_protocol::{copy_request_body, read_request, respond, response_header};
 use super::restore_space::{validate_free_space, TRANSFER_TEMP_PREFIX};
 use super::*;
-use crate::user_data_archive::{self, io_error, ArchiveError, ExportPlan};
+use crate::user_data_archive::{self, io_error, ArchiveError, ExportPlan, MediaFile};
 use serde_json::json;
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
@@ -9,6 +9,9 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::thread;
+
+#[cfg(test)]
+mod tests;
 
 pub(super) fn run_server(inner: Arc<TransferInner>, listener: TcpListener) {
     while !inner.stop.load(Ordering::Acquire) {
@@ -105,27 +108,22 @@ fn handle_export(inner: &Arc<TransferInner>, stream: &mut TcpStream, query: Opti
             return;
         }
     };
-    let plan = {
-        let Ok(_store_guard) = inner.store_lock.lock() else {
+    let plan = match user_export_plan(inner, include_media, || {
+        user_data_archive::export_media(
+            &inner.samples_dir,
+            &inner.recordings_dir,
+            &inner.screen_recordings_dir,
+        )
+    }) {
+        Ok(plan) => plan,
+        Err(status) => {
             respond(
                 stream,
-                503,
+                status,
                 "application/json",
                 br#"{"error":"export_unavailable"}"#,
             );
             return;
-        };
-        match user_export_plan(inner, include_media) {
-            Ok(plan) => plan,
-            Err(_) => {
-                respond(
-                    stream,
-                    409,
-                    "application/json",
-                    br#"{"error":"export_unavailable"}"#,
-                );
-                return;
-            }
         }
     };
     let length = match user_data_archive::archive_len(&plan) {
@@ -379,14 +377,23 @@ fn restore_slot_code(inner: &Arc<TransferInner>) -> Option<String> {
     available.then(|| state.code.clone()).flatten()
 }
 
-fn user_export_plan(inner: &Arc<TransferInner>, include_media: bool) -> Result<ExportPlan, String> {
-    user_data_archive::build_export_plan(
-        &inner.store_dir,
-        &inner.samples_dir,
-        &inner.recordings_dir,
-        &inner.screen_recordings_dir,
-        include_media,
-    )
+/// Holds the store lock only while the documents are read: hashing the media can take tens of
+/// seconds, and the runtime takes the same lock to load a patch. Fails with the HTTP status.
+fn user_export_plan(
+    inner: &Arc<TransferInner>,
+    include_media: bool,
+    collect_media: impl FnOnce() -> Result<Vec<MediaFile>, String>,
+) -> Result<ExportPlan, u16> {
+    let documents = {
+        let _store_guard = inner.store_lock.lock().map_err(|_| 503_u16)?;
+        user_data_archive::read_export_documents(&inner.store_dir).map_err(|_| 409_u16)?
+    };
+    let media = if include_media {
+        collect_media().map_err(|_| 409_u16)?
+    } else {
+        Vec::new()
+    };
+    user_data_archive::plan_export(documents, include_media, media).map_err(|_| 409_u16)
 }
 
 fn authorized(inner: &Arc<TransferInner>, candidate: Option<&String>) -> bool {

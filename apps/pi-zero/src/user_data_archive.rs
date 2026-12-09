@@ -57,6 +57,14 @@ pub(crate) fn max_archive_bytes() -> u64 {
         + (USER_DATA_MAX_MEDIA_REFERENCES as u64 * 128)
 }
 
+/// The store documents an export carries, read while the caller holds the store lock.
+pub(crate) struct ExportDocuments {
+    presets: Vec<UserDataPreset>,
+    current_state: Value,
+    default_state: Value,
+    warnings: Vec<String>,
+}
+
 pub(crate) fn build_export_plan(
     store_dir: &Path,
     samples_dir: &Path,
@@ -64,7 +72,16 @@ pub(crate) fn build_export_plan(
     screen_recordings_dir: &Path,
     include_media: bool,
 ) -> Result<ExportPlan, String> {
-    let canonical = canonical_defaults();
+    let documents = read_export_documents(store_dir)?;
+    let media = if include_media {
+        export_media(samples_dir, recordings_dir, screen_recordings_dir)?
+    } else {
+        Vec::new()
+    };
+    plan_export(documents, include_media, media)
+}
+
+pub(crate) fn read_export_documents(store_dir: &Path) -> Result<ExportDocuments, String> {
     let system = read_required_config(&store_dir.join("system.json"), "System settings")?;
     let default_patch = read_required_config(
         &crate::platform_service::default_patch_path(store_dir),
@@ -111,23 +128,47 @@ pub(crate) fn build_export_plan(
             }
         })
         .collect::<Vec<_>>();
+    Ok(ExportDocuments {
+        presets,
+        current_state,
+        default_state,
+        warnings,
+    })
+}
+
+/// Lists and hashes the samples and recordings; this reads every media file.
+pub(crate) fn export_media(
+    samples_dir: &Path,
+    recordings_dir: &Path,
+    screen_recordings_dir: &Path,
+) -> Result<Vec<MediaFile>, String> {
+    let mut media = sample_media(samples_dir)?;
+    media.extend(directory_media(
+        recordings_dir,
+        UserDataMediaKind::Audio,
+        "audio recording",
+    )?);
+    media.extend(directory_media(
+        screen_recordings_dir,
+        UserDataMediaKind::Screen,
+        "screen recording",
+    )?);
+    Ok(media)
+}
+
+pub(crate) fn plan_export(
+    documents: ExportDocuments,
+    include_media: bool,
+    mut media: Vec<MediaFile>,
+) -> Result<ExportPlan, String> {
+    let ExportDocuments {
+        presets,
+        current_state,
+        default_state,
+        warnings,
+    } = documents;
+    let canonical = canonical_defaults();
     let preferences = preference_delta_from_config(&current_state, &canonical)?;
-    let media = if include_media {
-        let mut media = sample_media(samples_dir)?;
-        media.extend(directory_media(
-            recordings_dir,
-            UserDataMediaKind::Audio,
-            "audio recording",
-        )?);
-        media.extend(directory_media(
-            screen_recordings_dir,
-            UserDataMediaKind::Screen,
-            "screen recording",
-        )?);
-        media
-    } else {
-        Vec::new()
-    };
     let references = media
         .iter()
         .map(|media| media.reference.clone())
@@ -149,7 +190,6 @@ pub(crate) fn build_export_plan(
         references,
         &canonical,
     )?;
-    let mut media = media;
     media.sort_by(|left, right| media_key(&left.reference).cmp(&media_key(&right.reference)));
     Ok(ExportPlan {
         bundle,
