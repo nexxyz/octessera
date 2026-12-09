@@ -418,8 +418,8 @@ fn format_pan_position(value: i32) -> String {
     if distance == 0 {
         "C".into()
     } else if distance < 0 {
-        format!("L{}", distance.abs().min(15))
+        format!("L{}", distance.abs())
     } else {
-        format!("R{}", distance.min(15))
+        format!("R{distance}")
     }
 }

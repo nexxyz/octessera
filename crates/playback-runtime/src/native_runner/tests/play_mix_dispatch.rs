@@ -88,3 +88,30 @@ fn mix_press_under_xy_modulation_moves_the_base_it_returns_to() {
         Some(71)
     );
 }
+
+#[test]
+fn the_pan_row_ends_read_l16_and_r16() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    assert!(runner.menu.focus_item_key("instruments.0.mixer.pan"));
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    let value_after = |runner: &mut NativeRunner, delta: i32| {
+        let _ = device_input(
+            runner,
+            json!({ "type": "encoder_turn", "id": "main", "delta": delta }),
+        );
+        let snapshot = runner.menu.snapshot();
+        snapshot.rows[snapshot.selected_row.unwrap()]
+            .as_ref()
+            .unwrap()
+            .value
+            .clone()
+    };
+
+    assert_eq!(value_after(&mut runner, -40), "L16");
+    assert_ne!(value_after(&mut runner, 1), "L16");
+    assert_eq!(value_after(&mut runner, 40), "R16");
+    assert_ne!(value_after(&mut runner, -1), "R16");
+}

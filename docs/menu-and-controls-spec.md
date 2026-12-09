@@ -865,7 +865,7 @@ behavior primary red), so a mute never reads as a section color.
   spawn interval/count, threshold, lifespan, and radius. Selector-like numeric rows stay plain text:
   MIDI channels, instrument/sample slots, layer selectors, and MIDI note ranges.
 - Number value text uses compact units: `%`, `ms`/`s`, `Hz`, `bpm`, `dB`, semitones `st`/cents `c`, pan as
-  `L15`/`C`/`R15`. Internal `0..1` ranges display as `0..100`.
+  `L16`/`C`/`R16`. Internal `0..1` ranges display as `0..100`.
 
 ### Display priority
 
