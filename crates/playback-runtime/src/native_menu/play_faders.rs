@@ -1,11 +1,11 @@
 use super::binding_picker::parameter_picker_group;
 use super::binding_picker_rows::name_parameter_pickers;
-use super::model_search::{find_item_by_key_mut, find_item_path_by_key};
-use super::section_labels::PLAY_LABEL;
-use super::system_aux::{
+use super::click_picker::{
     click_picker_group, click_picker_mut, show_click_behavior_actions, show_click_binding,
     ClickPickerSlot,
 };
+use super::model_search::{find_item_by_key_mut, find_item_path_by_key};
+use super::section_labels::PLAY_LABEL;
 use super::{
     action_item, bool_item, enum_item, group, keyed_group, number_item, selected_index,
     NativeMenuAction, NativeMenuConfig, NativeMenuItem, NativeMenuModel, PlatformAction,

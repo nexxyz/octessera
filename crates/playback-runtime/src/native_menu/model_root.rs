@@ -2,6 +2,7 @@ use crate::native_runner::InstrumentType;
 use crate::protocol::SyncSource;
 
 use super::binding_picker_rows::name_parameter_pickers;
+use super::click_picker::name_click_pickers_from_menu;
 use super::format_values::compact_route_value;
 use super::fx::{fx_buses_group, global_fx_group};
 use super::instrument_menu_config::instrument_menu_config;
@@ -9,7 +10,6 @@ use super::link::{link_layer_group, link_mappings_group};
 use super::play::play_group;
 use super::section_labels::{BUILD_LABEL, LINK_LABEL, SHAPE_LABEL};
 use super::system::system_group;
-use super::system_aux::name_click_pickers_from_menu;
 use super::voice::instrument_group;
 use super::{number_item, NativeMenuConfig, NativeMenuItem, NativeMenuPick, NativeMenuValue};
 

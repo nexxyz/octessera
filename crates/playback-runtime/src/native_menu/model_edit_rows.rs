@@ -7,6 +7,9 @@ use super::binding_picker_rows::{
     show_picker_binding, update_instrument_bindings, update_play_fx_bindings, update_shape_bindings,
 };
 use super::binding_tree::binding_tree_from_menu_item;
+use super::click_picker::{
+    name_click_pickers_from_menu, show_click_binding, ClickPickerSlot, BEHAVIOR_GROUP_LABEL,
+};
 use super::link::{link_instrument_options, link_mappings_mut};
 use super::link_axis::axis_group;
 use super::link_sections::scanning_group;
@@ -20,10 +23,7 @@ use super::note_mapping::{note_mapping_binding_rows, note_mapping_group};
 use super::play::play_fx_page_children;
 use super::play_faders::show_fader_tile_behavior_actions;
 use super::section_labels::{BUILD_LABEL, LINK_LABEL, SHAPE_LABEL};
-use super::system_aux::{
-    click_none_key, name_click_pickers_from_menu, show_aux_click_behavior_actions,
-    show_click_binding, ClickPickerSlot, BEHAVIOR_GROUP_LABEL,
-};
+use super::system_aux::{click_none_key, show_aux_click_behavior_actions};
 use super::{
     NativeMenuAction, NativeMenuConfig, NativeMenuItem, NativeMenuModel, NativeMenuValue,
     NativeParamBindingSpec,

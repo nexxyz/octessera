@@ -14,6 +14,7 @@ mod binding_picker_rows;
 mod binding_picker_voice;
 mod binding_tree;
 mod bindings;
+mod click_picker;
 mod format;
 pub(crate) mod format_values;
 mod fx;
@@ -74,6 +75,7 @@ pub(crate) use voice::{
 mod voice_config_read;
 mod voice_shaping_groups;
 
+pub(crate) use click_picker::behavior_action_label;
 pub(crate) use fx::{
     fx_bus_slot_children_for_key, global_fx_slot_children_for_key, slot_group_label,
     FX_BUSES_LABEL, GLOBAL_FX_LABEL,
@@ -85,7 +87,6 @@ pub(crate) use link_delay_stamps::delay_stamp_group_label;
 pub use model_input::NativeMenuPressResult;
 pub(crate) use options::{is_valid_fx_bus_slot_type, is_valid_global_fx_slot_type};
 pub(crate) use play_faders::{FADERS_PAGE_KEY, FADER_TILE_TARGET, FADER_TILE_TYPES};
-pub(crate) use system_aux::behavior_action_label;
 pub use types::*;
 
 use model_root::build_root;
