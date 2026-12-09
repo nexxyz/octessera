@@ -3,6 +3,17 @@ use std::fs;
 use std::path::Path;
 
 pub(super) const TRANSFER_TEMP_PREFIX: &str = ".user-data-";
+const SPACE_MARGIN: u64 = 4 * 1024 * 1024;
+
+/// Checked before the upload is written: the upload and the copy staged from it both sit on the
+/// store's filesystem until staging ends.
+pub(super) fn validate_upload_space(available: Option<u64>, length: u64) -> Result<(), String> {
+    let required = length.saturating_mul(2).saturating_add(SPACE_MARGIN);
+    match available {
+        Some(available) if available < required => Err("insufficient space for upload".into()),
+        _ => Ok(()),
+    }
+}
 
 pub(super) fn validate_free_space(
     filesystems: &dyn Filesystems,
@@ -23,7 +34,7 @@ pub(super) fn validate_free_space(
     .fold(0, u64::saturating_add);
     let required = existing
         .saturating_add(incoming)
-        .saturating_add(4 * 1024 * 1024);
+        .saturating_add(SPACE_MARGIN);
     let Some(available) = available_space(store_dir) else {
         return Ok(());
     };
@@ -79,7 +90,7 @@ fn directory_size(filesystems: &dyn Filesystems, root: &Path, path: &Path) -> u6
 }
 
 #[cfg(unix)]
-fn available_space(path: &Path) -> Option<u64> {
+pub(super) fn available_space(path: &Path) -> Option<u64> {
     use std::ffi::CString;
     let path = CString::new(path.as_os_str().as_encoded_bytes()).ok()?;
     let mut stats = std::mem::MaybeUninit::<libc::statvfs>::uninit();
@@ -94,7 +105,7 @@ fn available_space(path: &Path) -> Option<u64> {
 }
 
 #[cfg(not(unix))]
-fn available_space(_path: &Path) -> Option<u64> {
+pub(super) fn available_space(_path: &Path) -> Option<u64> {
     None
 }
 
@@ -115,6 +126,15 @@ mod tests {
         fn is_writable_dir(&self, _: &Path) -> io::Result<bool> {
             Ok(true)
         }
+    }
+
+    #[test]
+    fn an_upload_needs_room_for_itself_and_its_staged_copy() {
+        let length = 100 * 1024 * 1024;
+        let required = 2 * length + SPACE_MARGIN;
+        assert!(validate_upload_space(Some(required - 1), length).is_err());
+        assert!(validate_upload_space(Some(required), length).is_ok());
+        assert!(validate_upload_space(None, length).is_ok());
     }
 
     #[test]

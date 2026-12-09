@@ -1,5 +1,7 @@
 use super::http_protocol::{copy_request_body, read_request, respond, response_header};
-use super::restore_space::{validate_free_space, TRANSFER_TEMP_PREFIX};
+use super::restore_space::{
+    available_space, validate_free_space, validate_upload_space, TRANSFER_TEMP_PREFIX,
+};
 use super::*;
 use crate::user_data_archive::{self, io_error, ArchiveError, ExportPlan, MediaFile};
 use serde_json::json;
@@ -273,6 +275,8 @@ fn handle_restore_upload(inner: &Arc<TransferInner>, stream: &mut TcpStream, len
         .join(format!("{TRANSFER_TEMP_PREFIX}stage-{session}"));
     let result = (|| {
         fs::create_dir_all(&inner.store_dir).map_err(io_error)?;
+        validate_upload_space(available_space(&inner.store_dir), length)
+            .map_err(|_| ArchiveError::StorageFull)?;
         let mut file = OpenOptions::new()
             .write(true)
             .create_new(true)
