@@ -20,6 +20,23 @@ and pressing Publish are still yours to do.
 Published versions, tags, and assets are immutable. New bytes require a new
 exact semantic version; do not replace bytes for an existing version.
 
+## Upgrade checks after publishing
+
+Right after Publish, update both boards over the air from three starting
+versions:
+
+- the last release of the previous minor line (for 0.9.x: 0.8.15),
+- the first release of the current minor line (0.9.0),
+- the release just before the new one.
+
+Keep each check short: **Check** offers the new version, **Apply** installs it,
+it starts without a store error or a lenient-load popup, Sys. Info shows the
+new version, the default patch plays, the presets load, and the journal is
+clean. To put a board on an older version without reflashing, stage that
+release's device ZIP under `/opt/octessera/releases/<version>`, run
+`octessera-update switch <version>`, and put back a store in that version's
+shape. A failed path ships its fix as the next version.
+
 ## Custom release assets
 
 The current contract contains exactly thirteen custom root files:
