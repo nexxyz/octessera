@@ -137,6 +137,8 @@ impl NativeRunner {
         let mut out = Vec::new();
         if self.transport.awaiting_external_downbeat {
             self.transport.awaiting_external_downbeat = false;
+            // A resync armed while the downbeat waited lands on it, which already starts the bar.
+            self.transport.pending_resync = false;
             remaining -= 1;
             self.observe_next_external_clock();
             // A Step Rate or Scan Unit set while Start waited sets the length of the first step.

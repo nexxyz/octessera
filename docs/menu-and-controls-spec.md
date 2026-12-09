@@ -45,7 +45,7 @@ Data sources the spec relies on:
 | Combo | Function | Notes |
 |---|---|---|
 | Shift + Space | Stop | Internal sync: stop/reset, silence the internal audio and end every held note, fingers' and keyboard keys' too ([Transport](#transport)). |
-| Shift + Space (external sync) | Resync arm | Arms a one-shot resync at the next 96-PPQN (one-bar) boundary. Playback and the grid continue; at the boundary the transport origins reset to zero and the arm clears. |
+| Shift + Space (external sync) | Resync arm | Arms a one-shot resync at the next 96-PPQN (one-bar) boundary. Playback and the grid continue; at the boundary the transport origins reset to zero and the arm clears. Armed while an accepted MIDI Start still waits for its first clock, it lands on that downbeat, which is the next boundary. |
 | Shift + Back | Clear active layer | Re-initializes the active layer's behavior state. |
 | Shift + Fn | Combined modifier | Acts as its own logical button. Fn and Shift functions are inactive while both physical buttons are held. |
 | Combined modifier + Main press | Context help | Opens help for the highlighted menu entry. |
@@ -260,7 +260,9 @@ Aux mappings modal:
   lands that drain; a key sharing the voice of a live key kept that way is only forgotten, as at
   Pause. An accepted MIDI Start, from Paused or while playing, and the armed resync's boundary do
   the same.
-- Armed external resync: clocks strictly before the next 96-PPQN boundary process normally. The
+- Armed external resync: a MIDI Start's downbeat still to come is the next boundary, so a resync
+  armed before it merges with the Start and does not rewind again a bar later. Otherwise clocks
+  strictly before the next 96-PPQN boundary process normally. The
   boundary clock is consumed by the reset; the layers Play primes process their
   origin tick at reported PPQN 0, and other layers get no zero-elapsed tick. The next clock reports PPQN 1
   and does not repeat the origin tick.

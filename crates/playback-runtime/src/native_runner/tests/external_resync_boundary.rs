@@ -380,3 +380,35 @@ fn resync_plays_the_looper_step_one_at_the_boundary() {
         state => panic!("unexpected state: {state:?}"),
     }
 }
+
+/// A resync armed with Shift + Play while an external Start still waits for its downbeat lands
+/// on that downbeat, which starts the bar already: the run then plays as the Start alone does,
+/// with no second rewind a bar later.
+#[test]
+fn a_resync_armed_before_a_starts_downbeat_lands_on_it() {
+    let runs = [false, true].map(|armed| {
+        let mut runner = prepared_boundary_runner(40);
+        runner.transport.pending_resync = false;
+        let _ = runner.send(HostMessage::MidiRealtimeStart).unwrap();
+        assert!(runner.transport.awaiting_external_downbeat);
+        if armed {
+            for (button, pressed) in [("button_shift", true), ("button_s", true)] {
+                device_input(&mut runner, json!({ "type": button, "pressed": pressed }));
+            }
+            device_input(
+                &mut runner,
+                json!({ "type": "button_shift", "pressed": false }),
+            );
+            assert!(runner.transport.pending_resync);
+        }
+        let mut heard = routed_events(&clock(&mut runner, 1));
+        assert!(!runner.transport.pending_resync, "armed: {armed}");
+        assert_eq!(runner.transport.current_ppqn_pulse, 0, "armed: {armed}");
+        for _ in 0..2 * 96 {
+            heard.extend(routed_events(&clock(&mut runner, 1)));
+        }
+        assert_eq!(runner.transport.current_ppqn_pulse, 192, "armed: {armed}");
+        (heard, state_signature(&runner))
+    });
+    assert_eq!(runs[0], runs[1]);
+}
