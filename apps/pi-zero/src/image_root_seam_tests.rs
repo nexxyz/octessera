@@ -46,6 +46,7 @@ mod raspberry {
         let prefix = format!("{user} ALL=(root) NOPASSWD:");
         repository_file("tools/pi-image/stage4-octessera/files/install-manifest")
             .lines()
+            .filter(|line| !line.starts_with('#'))
             .filter_map(|line| line.split_whitespace().nth(3))
             .filter(|path| path.starts_with("etc/sudoers.d/"))
             .flat_map(|path| {
@@ -167,6 +168,9 @@ fn every_orange_root_socket_is_a_shipped_socket_unit() {
 #[test]
 fn every_orange_request_word_is_one_its_handler_takes() {
     let line = |request: &[u8]| std::str::from_utf8(request).unwrap().trim_end().to_string();
+    let request_line: fn(&str) -> String = |word| format!("b\"{word}\\n\"");
+    let case_label: fn(&str) -> String = |word| format!("{word})");
+    let action_key: fn(&str) -> String = |word| format!("\"{word}\":");
     let handlers = [
         (
             "userpatches/overlay/usr/local/sbin/octessera-device-apply-reboot",
@@ -177,38 +181,37 @@ fn every_orange_request_word_is_one_its_handler_takes() {
             ]
             .map(line)
             .to_vec(),
+            request_line,
         ),
         (
             "userpatches/overlay/usr/local/sbin/octessera-orange-storage-control",
             crate::platform_service::USB_STORAGE_ACTIONS
                 .map(str::to_string)
                 .to_vec(),
+            request_line,
         ),
         (
             "userpatches/overlay/usr/local/sbin/octessera-orange-storage",
             crate::platform_service::USB_STORAGE_ACTIONS
                 .map(str::to_string)
                 .to_vec(),
+            case_label,
         ),
         (
             "tools/device-update/octessera-update",
             crate::device_update::UPDATE_ACTIONS
                 .map(str::to_string)
                 .to_vec(),
+            action_key,
         ),
     ];
-    for (handler, words) in handlers {
+    for (handler, words, parsed_form) in handlers {
         let script = repository_file(handler);
         for word in words {
+            let literal = parsed_form(&word);
             assert!(
-                [
-                    format!("\"{word}\""),
-                    format!("\"{word}\\n\""),
-                    format!("{word})"),
-                ]
-                .iter()
-                .any(|literal| script.contains(literal.as_str())),
-                "{handler} takes no `{word}` request"
+                script.contains(literal.as_str()),
+                "{handler} takes no `{literal}` request"
             );
         }
     }
