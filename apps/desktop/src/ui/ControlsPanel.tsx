@@ -169,6 +169,7 @@ function Dial({
       ref={dialRef}
       className="encoder-dial"
       onMouseDown={(event) => {
+        if (event.button !== 0) return;
         event.preventDefault();
         setDialDrag({ id, y: event.clientY, acc: 0 });
       }}

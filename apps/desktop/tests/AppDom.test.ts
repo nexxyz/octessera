@@ -75,6 +75,34 @@ test('held keys release exactly once after the app re-renders in between', async
   app.unmount();
 });
 
+test('right and middle clicks press no tile and grab no dial', async () => {
+  sentInputs.length = 0;
+  const app = mount(createElement(App));
+  const tile = app.container.querySelector('button[aria-label="Grid 0,0"]')!;
+  const dial = app.container.querySelector('.encoder-dial')!;
+
+  for (const button of [1, 2]) {
+    fire(tile, new win.MouseEvent('mousedown', { bubbles: true, button }));
+    fire(tile, new win.MouseEvent('mouseup', { bubbles: true, button }));
+    fire(
+      dial,
+      new win.MouseEvent('mousedown', { bubbles: true, button, clientY: 100 }),
+    );
+    fire(
+      win as unknown as EventTarget,
+      new win.MouseEvent('mousemove', { bubbles: true, clientY: 0 }),
+    );
+    fire(
+      win as unknown as EventTarget,
+      new win.MouseEvent('mouseup', { bubbles: true, button }),
+    );
+  }
+
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  assert.deepEqual(sentInputs, []);
+  app.unmount();
+});
+
 test('a paint drag releases every tile it pressed', async () => {
   sentInputs.length = 0;
   const app = mount(createElement(App));

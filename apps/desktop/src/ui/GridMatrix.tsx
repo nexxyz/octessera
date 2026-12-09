@@ -28,7 +28,10 @@ export function GridMatrix({
                 style={{
                   backgroundColor: `rgb(${tile.r}, ${tile.g}, ${tile.b})`,
                 }}
-                onMouseDown={() => onTileMouseDown(index, x, y)}
+                onMouseDown={(event) => {
+                  if (event.button !== 0) return;
+                  onTileMouseDown(index, x, y);
+                }}
                 onMouseEnter={(event) => {
                   if (event.buttons !== 1) return;
                   onTileDrag(x, y);
