@@ -19,12 +19,13 @@ enum Load {
 }
 
 impl Run {
-    /// Stop, Pause, Panic, a One-Shot press while stopped, a Notes In key, chord or echo, a
-    /// Looper punch or a patch load. Anything that drains first checks the held keys.
+    /// Stop, Pause, Panic, a MIDI Start or Continue while playing, a resync, a Notes In key,
+    /// chord or echo, a Looper punch or a patch load. Anything that drains first checks the held
+    /// keys.
     pub(super) fn transport_or_midi(&mut self, step: usize) {
         let at = format!("{step}!");
         self.check_keys(&at, true);
-        match self.rng.below(14) {
+        match self.rng.below(17) {
             0 => self.stop(&at, step, false),
             1 => self.pause(&at),
             2 => self.panic(&at),
@@ -47,6 +48,9 @@ impl Run {
             8 => self.patch_load(&at, Load::Preset),
             9 => self.patch_load(&at, Load::Other),
             10 => self.chord(&at),
+            14 => self.midi_start_or_continue(&at, true),
+            15 => self.midi_start_or_continue(&at, false),
+            16 => self.resync(&at),
             _ => {}
         }
     }

@@ -23,11 +23,14 @@
 //! product's sender schedule, under the same checks and dark ending: past a beat a read strikes
 //! nothing before its last pulse, a catch-up strikes the One-Shot pressed before it, no One-Shot
 //! MIDI note on the wire is longer or shorter than its Gate, and nothing is left sounding there.
-//! Every run stops, MIDI Stop included, and pauses at least once: right after Stop and Panic no
-//! key is held, Stop silences the internal audio and sends All Notes Off on each MIDI channel that
-//! sounded, on the wire too, and Panic hands the host its Panic; Pause keeps exactly the keys a
-//! live key down on a layer without an Arp holds, also while time passes, and a key let up then
-//! ends them. Clear Loop under a keyboard key for the replayed pad ends the Sampler's sample. An
+//! Every run stops, MIDI Stop included, pauses with a change and a Keys tile press at rest, takes
+//! a MIDI Start and a Continue while playing, as a DAW restarting its transport sends them, and
+//! a resync, by Shift + Play on an external clock or the Rate page, at least once: right after
+//! an external Start the keys held are exactly those live keys hold; right after Stop and Panic
+//! no key is held, Stop silences the internal audio and sends All Notes Off on each MIDI channel
+//! that sounded, on the wire too, and Panic hands the host its Panic; Pause keeps exactly the
+//! keys a live key down on a layer without an Arp holds, also while time passes, and a key let up
+//! then ends them. Clear Loop under a keyboard key for the replayed pad ends the Sampler's sample. An
 //! Off row sent nowhere or to another instrument, and Prob Note Off with every
 //! trigger dropped, leave keys sounding by design until the drain that puts them back; otherwise
 //! every layer keeps its Off row on note off, on the instrument its other rows play, and scans in
@@ -52,6 +55,7 @@ mod clock;
 mod fingers;
 mod live;
 mod pools;
+mod rewinds;
 mod schedule;
 mod script;
 mod settled;
@@ -176,6 +180,11 @@ struct Counts {
     pauses: usize,
     /// Stops after which the wire owed All Notes Off on some channel.
     wired_stops: usize,
+    /// MIDI Starts and Continues while playing, resyncs that landed, and edits while paused.
+    starts: usize,
+    continues: usize,
+    resyncs: usize,
+    paused_edits: usize,
 }
 
 /// A failure names the seed, the selected layer, where the script was and the last sink lines.

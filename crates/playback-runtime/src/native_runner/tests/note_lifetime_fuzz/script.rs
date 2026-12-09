@@ -137,11 +137,21 @@ fn play(seed: u64, selected: usize, pace: Pace) -> (Sinks, usize) {
         stalls == 0 || late > 0,
         "seed {seed}: {stalls} external stalls strike nothing in their last beat before its last pulse"
     );
-    // Every run stops and pauses, and checks what each lets go of.
-    let (stops, pauses) = (run.counts.stops, run.counts.pauses);
+    // Every run stops, pauses with an edit at rest, restarts and resyncs, and checks what each
+    // lets go of.
+    let Counts {
+        stops,
+        pauses,
+        paused_edits,
+        starts,
+        continues,
+        resyncs,
+        ..
+    } = run.counts;
     assert!(
-        stops > 0 && pauses > 0,
-        "seed {seed}: {stops} Stops and {pauses} Pauses checked"
+        stops > 0 && pauses > 0 && paused_edits > 0 && starts > 0 && continues > 0 && resyncs > 0,
+        "seed {seed}: {stops} Stops, {pauses} Pauses with {paused_edits} edits at rest, \
+         {starts} MIDI Starts, {continues} Continues and {resyncs} resyncs checked"
     );
     run.stage = "arp tiles".into();
     run.step = STEPS;

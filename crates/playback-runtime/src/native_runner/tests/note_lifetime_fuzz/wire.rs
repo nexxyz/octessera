@@ -192,9 +192,13 @@ impl Wire {
         messages
     }
 
-    /// A MIDI Stop arriving now, as a host hands the runtime its realtime bytes with their
-    /// arrival. Returns what the runner played.
-    pub(super) fn midi_stop(&mut self, runner: &mut NativeRunner) -> Vec<RunnerMessage> {
+    /// A MIDI realtime byte, Stop, Start or Continue, arriving now, as a host hands the runtime
+    /// its realtime bytes with their arrival. Returns what the runner played.
+    pub(super) fn midi_realtime(
+        &mut self,
+        runner: &mut NativeRunner,
+        byte: u8,
+    ) -> Vec<RunnerMessage> {
         let mark = self.mark();
         let mut heard = Heard {
             runner,
@@ -202,7 +206,7 @@ impl Wire {
         };
         let now = self.host.clock;
         self.runtime
-            .handle_midi_realtime_bytes_with_output(&[0xFC], now, &mut heard, &mut self.host)
+            .handle_midi_realtime_bytes_with_output(&[byte], now, &mut heard, &mut self.host)
             .unwrap();
         let messages = heard.messages;
         self.wire(mark, &messages);

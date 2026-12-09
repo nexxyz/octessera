@@ -26,7 +26,7 @@ impl Run {
         let wired = self.wire.as_ref().map(|wire| wire.sent.len());
         let messages = match (&mut self.wire, midi) {
             (Some(wire), true) => {
-                let messages = wire.midi_stop(&mut self.runner);
+                let messages = wire.midi_realtime(&mut self.runner, 0xFC);
                 self.hear_unwired(at, &messages);
                 messages
             }
@@ -83,7 +83,8 @@ impl Run {
 
     /// Pause with a keyboard key down: it rings out, keeping exactly the keys a live key down on
     /// a layer without an Arp holds, also while time passes paused; the key's key-up then lets
-    /// go of the keys only it held, and Play resumes.
+    /// go of the keys only it held, a change and a Keys tile press land at rest, and Play
+    /// resumes.
     pub(super) fn pause(&mut self, at: &str) {
         self.ensure_playing(at);
         let channel = CHANGED[self.rng.below(CHANGED.len() as u64) as usize] as u8;
@@ -95,10 +96,10 @@ impl Run {
             return;
         }
         self.counts.pauses += 1;
-        self.assert_after_pause(at, &rings);
+        self.assert_rings(&format!("{at} Pause"), &rings);
         self.unsettle(true);
         self.idle(at);
-        self.assert_after_pause(&format!("{at} later"), &rings);
+        self.assert_rings(&format!("{at} Pause later"), &rings);
         let own = self.keys_only_held_by(channel, note);
         self.notes_in(at, channel, note, 0);
         let held = self.holding_keys();
@@ -110,6 +111,14 @@ impl Run {
             kept.is_empty(),
             "{at}: a keyboard key let up while paused leaves {kept:?} held"
         );
+        let before = self.fingerprints();
+        self.change();
+        self.unsettle_changed(&before);
+        let messages = self.runner.messages_without_snapshot().unwrap();
+        self.hear(at, &messages);
+        let x = self.rng.below(8) as usize;
+        self.set_tile(at, 0, x, true, self.step);
+        self.counts.paused_edits += 1;
         self.input(at, json!({ "type": "button_s", "pressed": true }));
         self.check_keys(at, true);
     }
@@ -154,7 +163,7 @@ impl Run {
     }
 
     /// Play, unless already playing, so a Stop or Pause always takes.
-    fn ensure_playing(&mut self, at: &str) {
+    pub(super) fn ensure_playing(&mut self, at: &str) {
         if self.runner.transport.transport != RuntimeTransportState::Playing {
             self.input(at, json!({ "type": "button_s", "pressed": true }));
         }
@@ -173,8 +182,9 @@ impl Run {
 
     /// The held keys a live key down on a layer without an Arp holds, which ring through Pause,
     /// but for the live keys a drain still waiting for its layer's next step forgets, as Pause
-    /// lands it: those of that layer and those releasing a key on a slot it drains.
-    fn ringing_keys(&self) -> BTreeSet<(u8, u8, Option<u8>)> {
+    /// lands it: those of that layer and those releasing a key on a slot it drains; and but for
+    /// those sharing a voice with a key the drain lets go.
+    pub(super) fn ringing_keys(&self) -> BTreeSet<(u8, u8, Option<u8>)> {
         let runner = &self.runner;
         let pending = runner
             .layers
@@ -200,9 +210,28 @@ impl Run {
             })
             .map(|(key, _)| key)
             .collect::<Vec<_>>();
-        self.holding_keys()
-            .into_iter()
-            .filter(|(slot, pitch, pad)| live.iter().any(|key| key.holds(*slot, *pitch, *pad)))
+        let kept = |slot: u8, pitch: u8, pad: Option<u8>| {
+            live.iter().any(|key| key.holds(slot, pitch, pad))
+        };
+        // Keys that share a voice end together, so a kept key sounding the voice of a key the
+        // drain lets go, as Play Transpose may move one onto the other, ends with it.
+        let ended = (0..INSTRUMENT_COUNT as u8)
+            .flat_map(|slot| {
+                let keys = runner.held_keys.keys_of(slot).into_iter();
+                keys.filter(move |(pitch, sound, ..)| !kept(slot, *pitch, sound.pad()))
+                    .map(|(_, sound, ..)| super::voice_name(&sound))
+            })
+            .collect::<BTreeSet<_>>();
+        (0..INSTRUMENT_COUNT as u8)
+            .flat_map(|slot| {
+                let keys = runner.held_keys.keys_of(slot).into_iter();
+                keys.filter(|(_, _, holds, ..)| *holds)
+                    .map(move |(pitch, sound, ..)| (slot, pitch, sound))
+            })
+            .filter(|(slot, pitch, sound)| {
+                kept(*slot, *pitch, sound.pad()) && !ended.contains(&super::voice_name(sound))
+            })
+            .map(|(slot, pitch, sound)| (slot, pitch, sound.pad()))
             .collect()
     }
 
@@ -265,15 +294,15 @@ impl Run {
         );
     }
 
-    /// Pause rings out: the keys still held are exactly `rings`, those a live key down on a
-    /// layer without an Arp held before it.
-    fn assert_after_pause(&self, at: &str, rings: &BTreeSet<(u8, u8, Option<u8>)>) {
+    /// Pause, and a rewind that keeps the live keys, ring out: the keys still held are exactly
+    /// `rings`, those a live key down on a layer without an Arp held before it.
+    pub(super) fn assert_rings(&self, at: &str, rings: &BTreeSet<(u8, u8, Option<u8>)>) {
         let held = self.holding_keys().into_iter().collect::<BTreeSet<_>>();
         let kept = held.difference(rings).collect::<Vec<_>>();
         let cut = rings.difference(&held).collect::<Vec<_>>();
         assert!(
             kept.is_empty() && cut.is_empty(),
-            "{at}: Pause leaves {kept:?} held and cuts {cut:?}, which live keys hold"
+            "{at}: {kept:?} left held and {cut:?} cut, which live keys hold"
         );
     }
 }

@@ -93,9 +93,18 @@ impl Run {
         ] {
             menu_pick_value(runner, &format!("layers.1.{field}"), value);
         }
+        // A dark tile that plays a note: a note stamp may leave some silent, and a Stamp mode
+        // with nothing stamped all of them, so then the layer maps by scale.
+        let fit = |run: &Run| {
+            run.forget_pitches();
+            (0..TILES).find(|index| !run.lit[1][*index] && run.pitch_of(1, *index).is_some())
+        };
+        if fit(self).is_none() {
+            menu_pick_value(&mut self.runner, "layers.1.link.pitch.mode", "scale");
+        }
         let messages = self.runner.messages_without_snapshot().unwrap();
         self.hear(&at, &messages);
-        if let Some(index) = (0..TILES).find(|index| !self.lit[1][*index]) {
+        if let Some(index) = fit(self) {
             self.set_tile(&at, 1, index, true, step);
         }
         let channel = CHANGED[self.rng.below(CHANGED.len() as u64) as usize] as u8;
