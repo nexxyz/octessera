@@ -1,7 +1,7 @@
 use super::*;
 use crate::native_menu::{NativeMenuItem, NativeMenuValue};
 
-fn editable_keys(node: &NativeMenuItem, out: &mut Vec<String>) {
+pub(super) fn editable_keys(node: &NativeMenuItem, out: &mut Vec<String>) {
     if let (
         Some(key),
         NativeMenuValue::Number { .. }
@@ -9,9 +9,7 @@ fn editable_keys(node: &NativeMenuItem, out: &mut Vec<String>) {
         | NativeMenuValue::Bool { .. },
     ) = (&node.key, &node.value)
     {
-        if !(1..8).any(|index| key.contains(&format!(".{index}."))) {
-            out.push(key.clone());
-        }
+        out.push(key.clone());
     }
     for child in &node.children {
         editable_keys(child, out);
@@ -34,10 +32,13 @@ fn edit_with_encoder(runner: &mut NativeRunner, key: &str) {
     }
 }
 
-fn configured_runner(configure: &dyn Fn(&mut NativeRunner)) -> NativeRunner {
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+pub(super) fn configured_runner(
+    config: &NativeRunnerConfig,
+    configure: &dyn Fn(&mut NativeRunner),
+) -> NativeRunner {
+    let mut runner = NativeRunner::new_with_unbuilt_menu(config.clone()).unwrap();
     configure(&mut runner);
-    runner.rebuild_menu();
+    runner.finish_startup_load();
     runner
 }
 
@@ -45,13 +46,14 @@ fn rejected_edits(
     configure: &dyn Fn(&mut NativeRunner),
     seen: &mut std::collections::BTreeSet<String>,
 ) -> Vec<String> {
-    let runner = configured_runner(configure);
+    let config = NativeRunnerConfig::default();
+    let runner = configured_runner(&config, configure);
     let mut keys = Vec::new();
     editable_keys(&runner.menu.root, &mut keys);
     keys.retain(|key| seen.insert(key.clone()));
     let mut rejected = Vec::new();
     for key in &keys {
-        let mut runner = configured_runner(configure);
+        let mut runner = configured_runner(&config, configure);
         for delta in [1, -1] {
             if !runner.menu.focus_item_key(key) || !runner.menu.turn_key(key, delta) {
                 continue;
@@ -69,23 +71,38 @@ fn rejected_edits(
     rejected
 }
 
-#[test]
-fn every_editable_menu_row_is_accepted_by_the_edit_dispatch() {
-    let mut seen = std::collections::BTreeSet::new();
-    let mut rejected = rejected_edits(
-        &|runner| {
-            runner.layers[0].link.scan_mode = ScanMode::Scanning;
-        },
-        &mut seen,
-    );
-    assert!(seen.len() > 100, "{} keys", seen.len());
+type EditContext = Box<dyn Fn(&mut NativeRunner)>;
+
+/// Every modulation source bound to I1 Volume, so its Invert and Enabled rows can turn on.
+fn bind_every_source(runner: &mut NativeRunner) {
+    for layer in &mut runner.layers {
+        for slot in layer.param_mods.x.iter_mut().chain(&mut layer.param_mods.y) {
+            *slot = Some(volume_binding());
+        }
+    }
+    for mapping in &mut runner.midi_cc_mappings {
+        mapping.target = Some(volume_binding());
+    }
+    for lfo in &mut runner.link_lfos {
+        lfo.target = Some(volume_binding());
+    }
+    for sides in &mut runner.faders.sliders {
+        sides.fill(Some(volume_binding()));
+    }
+}
+
+/// Layer 1 scanning with every modulation source bound, then each instrument kind on I1, then
+/// each FX type in Bus 1 slot 1 and, for the master's types, in master slot 1: together they
+/// show every editable row.
+pub(super) fn edit_contexts() -> Vec<EditContext> {
+    let mut contexts: Vec<EditContext> = vec![Box::new(|runner| {
+        runner.layers[0].link.scan_mode = ScanMode::Scanning;
+        bind_every_source(runner);
+    })];
     for kind in ["fm", "pluck", "drum", "sampler", "midi", "midi_drum"] {
-        rejected.extend(rejected_edits(
-            &|runner| {
-                runner.instruments[0].kind = InstrumentType::from_wire_name(kind).unwrap();
-            },
-            &mut seen,
-        ));
+        contexts.push(Box::new(move |runner| {
+            runner.instruments[0].kind = InstrumentType::from_wire_name(kind).unwrap();
+        }));
     }
     for fx in [
         "tremolo",
@@ -106,25 +123,29 @@ fn every_editable_menu_row_is_accepted_by_the_edit_dispatch() {
         "distortion",
         "bitcrusher",
     ] {
-        rejected.extend(rejected_edits(
-            &|runner| {
-                let mut deltas = std::collections::BTreeMap::new();
+        contexts.push(Box::new(move |runner| {
+            let mut deltas = std::collections::BTreeMap::new();
+            runner.apply_param_binding_value("mixer.buses.0.slot1.type", json!(fx), &mut deltas);
+            if ["vinyl", "eq", "compressor", "saturator", "distortion"].contains(&fx) {
                 runner.apply_param_binding_value(
-                    "mixer.buses.0.slot1.type",
+                    "mixer.master.slots.0.type",
                     json!(fx),
                     &mut deltas,
                 );
-                if ["vinyl", "eq", "compressor", "saturator", "distortion"].contains(&fx) {
-                    runner.apply_param_binding_value(
-                        "mixer.master.slots.0.type",
-                        json!(fx),
-                        &mut deltas,
-                    );
-                }
-            },
-            &mut seen,
-        ));
+            }
+        }));
     }
+    contexts
+}
+
+#[test]
+fn every_editable_menu_row_is_accepted_by_the_edit_dispatch() {
+    let mut seen = std::collections::BTreeSet::new();
+    let mut rejected = Vec::new();
+    for configure in edit_contexts() {
+        rejected.extend(rejected_edits(&*configure, &mut seen));
+    }
+    assert!(seen.len() > 100, "{} keys", seen.len());
     assert!(rejected.is_empty(), "{rejected:#?}");
 }
 
