@@ -24,7 +24,11 @@ pub use partial_takes::{
 pub use recording_session::RecordingSession;
 pub use service::RecorderService;
 
-pub const SAMPLE_RATE: u32 = 44_100;
+// The engine's output rate, `audioSampleRate` in `resources/platform-capabilities.json`.
+include!(concat!(
+    env!("OUT_DIR"),
+    "/recording_sample_rate.generated.rs"
+));
 pub const CHANNELS: u16 = 2;
 pub const BITS_PER_SAMPLE: u16 = 16;
 pub const CHUNK_FRAMES: usize = 1_024;

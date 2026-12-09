@@ -2319,6 +2319,7 @@ version = "0.9.1"
 dependencies = [
  "chrono",
  "image",
+ "platform-capabilities-build",
 ]
 
 [[package]]
