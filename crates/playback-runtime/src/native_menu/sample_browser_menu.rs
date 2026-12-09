@@ -201,7 +201,7 @@ fn merged_favourite_dirs(builtins: &[String], user: &[String]) -> Vec<String> {
 fn favourite_label(dir: &str) -> String {
     match dir {
         "" => "Samples".into(),
-        "sd-card" => "SD card".into(),
+        "sd-card" | "sd-card/octessera/samples" => "SD card".into(),
         "userdata" => "User data".into(),
         _ => dir.rsplit('/').next().unwrap_or(dir).to_string(),
     }

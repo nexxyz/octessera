@@ -43,7 +43,7 @@ pub(crate) fn contextual_help_scrolls_and_back_closes() {
 #[test]
 fn the_sample_root_lists_folders_then_other_favorites_with_one_separator() {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
-        sample_builtin_favourite_dirs: vec![String::new(), "sd-card".into()],
+        sample_builtin_favourite_dirs: vec![String::new(), "sd-card/octessera/samples".into()],
         ..NativeRunnerConfig::default()
     })
     .unwrap();

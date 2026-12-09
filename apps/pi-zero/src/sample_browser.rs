@@ -54,7 +54,7 @@ pub(crate) fn assert_builtin_favourite_menu(runner: &mut NativeRunner) {
         runner
             .test_focus_menu_item("sample.favorite.open.0.0.sd-card/octessera/samples")
             .expect("SD-card built-in favourite should exist"),
-        "[★ samples]"
+        "[★ SD card]"
     );
 }
 
