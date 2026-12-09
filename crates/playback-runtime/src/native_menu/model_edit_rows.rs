@@ -261,6 +261,7 @@ impl NativeMenuModel {
     }
 
     pub fn show_link_scanning_rows(&mut self, layer_index: usize, sense: &NativeLinkLayer) {
+        let open_path = self.open_path_rows();
         let prefix = format!("layers.{layer_index}.link");
         let scanning = scanning_group(&prefix, sense);
         replace_group_children_containing_direct_key(
@@ -268,12 +269,13 @@ impl NativeMenuModel {
             &format!("{prefix}.scanMode"),
             &scanning.children,
         );
-        self.clamp_cursor_to_siblings();
+        self.keep_open_path(&open_path);
     }
 
     /// Shows Note Mapping's Scale or Stamp rows, and offers its Vel Levels to the binding
     /// pickers in Stamp mode only, after its Mode changes.
     pub fn show_note_mapping_rows(&mut self, layer_index: usize, sense: &NativeLinkLayer) {
+        let open_path = self.open_path_rows();
         let prefix = format!("layers.{layer_index}.link");
         let note_mapping = note_mapping_group(layer_index, &prefix, sense);
         replace_group_children_containing_direct_key(
@@ -292,11 +294,12 @@ impl NativeMenuModel {
             }
         }
         self.refresh_open_picker();
-        self.clamp_cursor_to_siblings();
+        self.keep_open_path(&open_path);
     }
 
     /// Shows or hides an axis group's lane rows after their `Enabled` changes.
     pub fn show_link_axis_rows(&mut self, layer_index: usize, sense: &NativeLinkLayer) {
+        let open_path = self.open_path_rows();
         let prefix = format!("layers.{layer_index}.link");
         for (axis, config) in [("x", &sense.x), ("y", &sense.y)] {
             let rows = axis_group(&format!("{prefix}.{axis}"), "", config);
@@ -310,7 +313,7 @@ impl NativeMenuModel {
                 }
             }
         }
-        self.clamp_cursor_to_siblings();
+        self.keep_open_path(&open_path);
     }
 
     /// Rows replaced in place can remove the page that is open; then `key` takes the focus.

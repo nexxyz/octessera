@@ -97,3 +97,20 @@ fn an_aux_turn_that_removes_the_open_group_closes_it_onto_the_instrument_page() 
     back(&mut runner);
     assert_eq!(runner.menu.current_group_path(), "Menu > Shape");
 }
+
+#[test]
+fn an_aux_turn_on_x_steps_keeps_the_cursor_on_its_note_mapping_row() {
+    let mut runner = runner();
+    let restart = "layers.0.link.pitch.xRestartEachSection";
+    bind_aux1_turn(&mut runner, "layers.0.link.pitch.xSteps");
+    enter_edit(&mut runner, "layers.0.link.pitch.lowestNote");
+    for (delta, shown) in [(1, true), (-1, false)] {
+        turn_aux1(&mut runner, delta);
+        assert_eq!(runner.menu.item_for_key(restart).is_some(), shown);
+        assert_eq!(
+            runner.menu.current_key(),
+            Some("layers.0.link.pitch.lowestNote")
+        );
+        assert!(runner.menu.state.editing);
+    }
+}
