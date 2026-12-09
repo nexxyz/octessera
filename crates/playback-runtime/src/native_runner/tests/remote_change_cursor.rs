@@ -276,3 +276,43 @@ fn a_cc_in_note_mode_route_or_play_fx_type_change_shows_the_new_rows_in_place() 
         assert!(seen.len() >= 2, "{target}: {seen:?}");
     }
 }
+
+/// The instrument rows a CC In change of a Sample Slot, Vel Levels or MIDI channel shows match
+/// a fresh build; the edit stays on its row, on the new slot's row for a Sample Slot.
+#[test]
+fn a_cc_in_sampler_or_midi_channel_change_shows_the_new_rows_in_place() {
+    use super::in_place_menu_rows::assert_matches_fresh_build;
+    for (kind, target, value, row, lands_on) in [
+        (
+            "sampler",
+            "sample.selectedSlot",
+            18,
+            "sample.slots.0.startPct",
+            "sample.slots.1.startPct",
+        ),
+        (
+            "sampler",
+            "sample.velocityLevelsEnabled",
+            127,
+            "mixer.volume",
+            "mixer.volume",
+        ),
+        ("midi", "midi.channel", 127, "midi.channel", "midi.channel"),
+    ] {
+        let mut runner = runner_with_instrument(kind);
+        runner.skip_startup_splash();
+        runner.test_set_midi_enabled(true);
+        let target = format!("instruments.0.{target}");
+        super::in_place_menu_actions::press_key(&mut runner, &format!("midiCc.0.target.{target}"));
+        enter_edit(&mut runner, &format!("instruments.0.{row}"));
+        let rebuilds = runner.menu.rebuild_count;
+        let before = runner.config_payload();
+        let change = crate::MidiControlChange::parse(&[0xB0, 1, value]).unwrap();
+        runner.send(change.into()).unwrap();
+        assert_ne!(runner.config_payload(), before, "{target}");
+        assert_matches_fresh_build(&runner, rebuilds);
+        let lands_on = format!("instruments.0.{lands_on}");
+        assert_eq!(runner.menu.current_key(), Some(lands_on.as_str()));
+        assert!(runner.menu.state.editing, "{target}");
+    }
+}

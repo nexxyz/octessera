@@ -225,7 +225,7 @@ fn row_identity(item: &NativeMenuItem) -> &str {
     item.key.as_deref().unwrap_or(&item.label)
 }
 
-/// Whether the unkeyed group `item` is the group once labelled `row`, now with another value
+/// Whether the unkeyed group `item` is the group once labeled `row`, now with another value
 /// after its name (`I1: Pluck`, `V1: Kick`).
 fn renamed_in_place(item: &NativeMenuItem, row: &str) -> bool {
     item.key.is_none()

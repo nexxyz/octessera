@@ -148,11 +148,13 @@ impl NativeRunner {
             let Some(bus) = self.fx_buses.get_mut(index) else {
                 return false;
             };
-            let previous_name = bus.name.clone();
+            let previous_name = (field == "type").then(|| bus.name.clone());
             let changed = apply_fx_bus_binding_value(bus, slot, field, value);
             let slot_index = ["slot1", "slot2", "slot3"].iter().position(|s| *s == slot);
-            if let Some(slot_index) = slot_index.filter(|_| changed && field == "type") {
-                self.show_fx_bus_slot_type(index, slot_index, &previous_name);
+            if let (Some(slot_index), Some(previous_name)) = (slot_index, previous_name) {
+                if changed {
+                    self.show_fx_bus_slot_type(index, slot_index, &previous_name);
+                }
             }
             return changed;
         } else if let Some((index, field)) = parse_global_fx_binding_key(key) {
@@ -239,9 +241,16 @@ impl NativeRunner {
         let (changed, rerouted) = (*instrument != before, route(instrument) != route(&before));
         if rerouted {
             self.release_instrument_keys(index);
+            self.with_menu_config(|menu, config| menu.show_instrument_label(config, index));
         }
-        if changed && matches!(field, "noteBehavior" | "mixer.route") {
-            self.show_instrument_rows_keeping_cursor(index);
+        if changed {
+            match field {
+                "noteBehavior" | "mixer.route" | "sample.velocityLevelsEnabled" => {
+                    self.show_instrument_rows_keeping_cursor(index);
+                }
+                "sample.selectedSlot" => self.show_sampler_rows_for_slot(index),
+                _ => {}
+            }
         }
         changed
     }

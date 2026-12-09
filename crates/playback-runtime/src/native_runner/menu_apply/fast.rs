@@ -111,7 +111,7 @@ impl NativeRunner {
     /// Rebuilds a Sampler whose Sample Slot changed. A focus on a row of the old slot's Edit
     /// group moves to the same row of the new slot, or to its Loop or Start row when that one
     /// is hidden there.
-    pub(super) fn show_sampler_rows_for_slot(&mut self, index: usize) {
+    pub(in crate::native_runner) fn show_sampler_rows_for_slot(&mut self, index: usize) {
         let slots = format!("instruments.{index}.sample.slots.");
         let slot = self.instruments[index].selected_sample_slot;
         let focus = self.menu.current_key().unwrap_or_default();

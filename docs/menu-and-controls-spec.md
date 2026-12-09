@@ -330,8 +330,9 @@ Aux mappings modal:
   voice group the new type lacks, the group closes onto its place on the page above. One exception:
   a Sample Slot change moves a cursor on the old slot's `Edit` rows to the same row of the new
   slot. MIDI CC In and modulation (LFO, XY, layer slot) that change an instrument's Type, Note
-  Mode or Route, the Play FX Type, or a bus or Global FX slot Type, show the rows of the new value
-  at once, as an Aux turn does; a value that stays the same rebuilds nothing. A Bluetooth status
+  Mode, Route, Sample Slot or Vel Levels, the Play FX Type, or a bus or Global FX slot Type, show
+  the rows of the new value at once, as an Aux turn does, and a MIDI channel change shows in the
+  instrument's label; a value that stays the same rebuilds nothing. A Bluetooth status
   result or a MIDI port list result that adds or drops devices or ports in an open list keeps the
   cursor on its device or port the same way.
 - Rows that open a submenu or selector render a trailing `>`.
