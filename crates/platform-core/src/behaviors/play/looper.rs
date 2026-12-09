@@ -4,6 +4,7 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
+use crate::behaviors::native_impl::state_codec::{array_items, field, number_field, text_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
@@ -254,21 +255,28 @@ impl BehaviorWorld for LooperState {
     }
 
     fn restore(data: Value) -> Result<LooperState, String> {
-        let saved = serde_json::from_value::<LooperSavedState>(data).unwrap_or_default();
-        let length_steps = normalize_length(saved.length_steps.unwrap_or(DEFAULT_LENGTH_STEPS));
-        let mut steps = saved
-            .steps
-            .unwrap_or_else(|| vec![Vec::new(); length_steps]);
+        let length_steps = number_field(
+            &data,
+            "lengthSteps",
+            DEFAULT_LENGTH_STEPS as u64,
+            1,
+            MAX_LENGTH_STEPS as u64,
+        ) as usize;
+        let mut steps = array_items(&data, "steps").map_or_else(
+            || vec![Vec::new(); length_steps],
+            |steps| steps.iter().map(saved_step_events).collect(),
+        );
         resize_steps(&mut steps, length_steps);
+        let step_index = field(&data, "stepIndex").and_then(Value::as_u64);
         Ok(LooperState {
             tiles: vec![false; TILE_COUNT],
             trigger_types: vec![TileTriggerType::None; TILE_COUNT],
             held_tiles: vec![false; TILE_COUNT],
             playback_tiles: vec![false; TILE_COUNT],
             steps,
-            step_index: saved.step_index.unwrap_or(0) % length_steps,
+            step_index: (step_index.unwrap_or(0) % length_steps as u64) as usize,
             length_steps,
-            mode: normalize_mode(saved.mode.as_deref()),
+            mode: normalize_mode(text_field(&data, "mode")),
             skip_once: Default::default(),
             recorded_presses: no_tiles(),
             recorded_press_steps: [0; TILE_COUNT],
@@ -379,6 +387,18 @@ fn normalize_mode(mode: Option<&str>) -> LooperMode {
 
 fn normalize_length(length: usize) -> usize {
     length.clamp(1, MAX_LENGTH_STEPS)
+}
+
+/// A saved step's events; an unreadable event is left out, and a step that is no list is empty.
+fn saved_step_events(step: &Value) -> Vec<LooperEvent> {
+    step.as_array()
+        .map(|events| {
+            events
+                .iter()
+                .filter_map(|event| LooperEvent::deserialize(event).ok())
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 fn resize_steps(steps: &mut Vec<Vec<LooperEvent>>, length_steps: usize) {

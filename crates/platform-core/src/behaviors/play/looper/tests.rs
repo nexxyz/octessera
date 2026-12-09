@@ -272,6 +272,36 @@ fn saved_looper_modes_load_and_save_back_unchanged() {
     }
 }
 
+#[test]
+fn one_unreadable_saved_field_keeps_the_rest_of_the_loop() {
+    let saved = serde_json::json!({
+        "mode": "play",
+        "lengthSteps": 4,
+        "steps": [[{ "tile": 9, "kind": "press" }, { "tile": 1, "kind": "hold" }], 7, [], []],
+    });
+    let state = LooperState::restore(saved.clone()).unwrap();
+    assert_eq!(state.steps, [vec![press(9)], vec![], vec![], vec![]]);
+    for (key, odd) in [
+        ("mode", serde_json::json!(3)),
+        ("lengthSteps", serde_json::json!("4")),
+    ] {
+        let mut edited = saved.clone();
+        edited[key] = odd;
+        let state = LooperState::restore(edited).unwrap();
+        assert_eq!(state.steps[0], [press(9)], "{key}");
+    }
+    let state = LooperState::restore(serde_json::json!({ "lengthSteps": 4, "stepIndex": -1 }));
+    assert_eq!(state.unwrap().length_steps, 4);
+
+    let valid = serde_json::json!({
+        "mode": "play",
+        "lengthSteps": 2,
+        "steps": [[{ "tile": 9, "kind": "press" }], [{ "tile": 9, "kind": "release" }]],
+    });
+    let state = LooperState::restore(valid.clone()).unwrap();
+    assert_eq!(LooperState::save(&state).unwrap(), valid);
+}
+
 fn press(tile: usize) -> LooperEvent {
     LooperEvent {
         tile,

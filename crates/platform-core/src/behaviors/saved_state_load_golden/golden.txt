@@ -57,12 +57,12 @@ keys tiles wrong kind: eefd08a9
 keys triggerTypes: 93725f1d
 keys triggerTypes wrong kind: 058a50e1
 looper base: b78200dd
-looper lengthSteps: 8ad8b363
-looper lengthSteps wrong kind: e4791ee4
+looper lengthSteps: 9cc73b22
+looper lengthSteps wrong kind: 176dfa73
 looper mode: 228e53ad
-looper mode wrong kind: d705673c
+looper mode wrong kind: 661db840
 looper steps: af327fa1
-looper steps wrong kind: 7611a38e
+looper steps wrong kind: 733f40f3
 looper triggerTypes: e83c088a
 looper triggerTypes wrong kind: d06e04c6
 looper [].tile: 048f6334
