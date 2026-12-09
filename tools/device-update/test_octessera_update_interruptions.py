@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+import importlib.machinery
+import importlib.util
+import os
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+UPDATER = Path(__file__).resolve().parent / "octessera-update"
+
+
+def load_updater():
+    loader = importlib.machinery.SourceFileLoader("octessera_update", str(UPDATER))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+    loader.exec_module(module)
+    return module
+
+
+class InterruptionTests(unittest.TestCase):
+    def setUp(self):
+        self.updater = load_updater()
+        self.root = Path(tempfile.mkdtemp(prefix="octessera-update-interruptions-"))
+        for version in ("0.9.0", "1.0.0", "1.1.0"):
+            (self.root / "releases" / version).mkdir(parents=True)
+        mock.patch.object(self.updater, "ROOT", self.root).start()
+        self.addCleanup(mock.patch.stopall)
+
+    def tearDown(self):
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def link(self, name):
+        return Path(os.readlink(self.root / name)).name
+
+    def test_power_loss_between_the_link_updates_leaves_two_different_releases(self):
+        os.symlink(self.root / "releases/1.0.0", self.root / "current")
+        os.symlink(self.root / "releases/0.9.0", self.root / "previous")
+        replace_link = self.updater.replace_link
+
+        def power_lost(path, target):
+            replace_link(path, target)
+            raise OSError("power lost")
+
+        with mock.patch.object(self.updater, "replace_link", side_effect=power_lost), self.assertRaises(OSError):
+            self.updater.set_links(str(self.root / "releases/1.1.0"), str(self.root / "releases/1.0.0"))
+        self.assertEqual((self.link("current"), self.link("previous")), ("1.1.0", "0.9.0"))
+
+
+if __name__ == "__main__":
+    unittest.main()

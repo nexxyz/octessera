@@ -215,8 +215,8 @@ def replace_link(path: Path, target: str | None) -> None:
 
 
 def set_links(current: str, previous: str | None) -> None:
-    replace_link(ROOT / "previous", previous)
     replace_link(ROOT / "current", current)
+    replace_link(ROOT / "previous", previous)
     fsync_directory(ROOT)
 
 
