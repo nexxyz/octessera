@@ -412,26 +412,27 @@ impl HeldKeys {
 
     /// Releases every held key but those `keeps` names by slot, pitch and pad.
     /// Each release ends its sound as a note-off does: a One-Shot that ignores note-offs plays
-    /// out. A released key whose voice a kept key holds down is only forgotten, so the kept key
-    /// sounds on until its own release.
+    /// out. A released key on the voice of a kept key is only forgotten, so the kept key sounds
+    /// on until its own release, Gate or drain ends it.
     pub(in crate::native_runner) fn release_all_but(
         &mut self,
         keeps: impl Fn(u8, u8, Option<u8>) -> bool,
         out: &mut RoutedMusicalEvents,
     ) {
         let kept = |slot: usize, key: &HeldKey| keeps(slot as u8, key.pitch, key.sound.pad());
+        let kept_voices = (self.keys.iter().enumerate())
+            .flat_map(|(slot, table)| {
+                let keys = table.iter().flatten();
+                keys.filter(move |key| kept(slot, key))
+                    .map(|key| key.sound.voice())
+            })
+            .collect::<Vec<_>>();
         for slot in 0..self.keys.len() {
             for index in 0..KEYS_PER_INSTRUMENT {
                 let Some(key) = self.keys[slot][index].take_if(|key| !kept(slot, key)) else {
                     continue;
                 };
-                let voice = key.sound.voice();
-                let held_by_a_kept_key = self.keys.iter().enumerate().any(|(slot, table)| {
-                    table.iter().flatten().any(|other| {
-                        other.holds && other.sound.voice() == voice && kept(slot, other)
-                    })
-                });
-                if !held_by_a_kept_key {
+                if !kept_voices.contains(&key.sound.voice()) {
                     self.end_key(&key, key.cuts, out);
                 }
             }

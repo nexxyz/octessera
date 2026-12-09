@@ -45,7 +45,7 @@ Data sources the spec relies on:
 | Combo | Function | Notes |
 |---|---|---|
 | Shift + Space | Stop | Internal sync: stop/reset, silence the internal audio and end every held note, fingers' and keyboard keys' too ([Transport](#transport)). |
-| Shift + Space (external sync) | Resync arm | Arms a one-shot resync at the next 96-PPQN (one-bar) boundary. Playback and the grid continue; at the boundary the transport origins reset to zero and the arm clears. Armed while an accepted MIDI Start still waits for its first clock, it lands on that downbeat, which is the next boundary. |
+| Shift + Space (external sync) | Resync arm | Arms a one-shot resync at the next 96-PPQN (one-bar) boundary. Playback and the grid continue; at the boundary the transport origins reset to zero and the arm clears. Armed while a downbeat is still to come, after Play or an accepted MIDI Start or Continue from Stopped, it lands on that downbeat, which is the next boundary. |
 | Shift + Back | Clear active layer | Re-initializes the active layer's behavior state. |
 | Shift + Fn | Combined modifier | Acts as its own logical button. Fn and Shift functions are inactive while both physical buttons are held. |
 | Combined modifier + Main press | Context help | Opens help for the highlighted menu entry. |
@@ -235,9 +235,9 @@ Aux mappings modal:
   Arp turn included, gets its note-off at once, which does what its instrument's Note Off says: a
   Hold note, a Hold Sampler tile (looping or not) and a One-Shot whose Note Off is `cut` end, while
   a One-Shot whose Note Off is `ignore`, internal or MIDI, rings out its Gate or plays its sample out.
-  A key that sounds the same voice as a kept live key, as Play Transpose can move a step onto the
-  note a keyboard key holds, is only forgotten: the live key's note sounds on until its own
-  finger-up or key-up.
+  A key that sounds the same voice as any kept live key, held or One-Shot, as Play Transpose can
+  move a step onto the note a keyboard key holds, is only forgotten: the live key's note sounds on
+  until its own finger-up, key-up or Gate ends it.
   Synth release tails and bus FX tails ring, and Looper playback stops. Nothing waiting for its Delay or Retrig fires later. Pause sends no All Notes Off, keeps latched CC74/CC71 values, and a sample preview plays on.
 - While transport runs, clearing or replacing a behavior reinitializes or restores its own state but
   keeps the transport-owned interpretation cursor, fractional accumulator, and page/section phase.
@@ -260,8 +260,9 @@ Aux mappings modal:
   lands that drain; a key sharing the voice of a live key kept that way is only forgotten, as at
   Pause. An accepted MIDI Start, from Paused or while playing, and the armed resync's boundary do
   the same.
-- Armed external resync: a MIDI Start's downbeat still to come is the next boundary, so a resync
-  armed before it merges with the Start and does not rewind again a bar later. Otherwise clocks
+- Armed external resync: a downbeat still to come, after Play or an accepted MIDI Start or
+  Continue from Stopped, is the next boundary, so a resync armed before it merges with that start
+  and does not rewind again a bar later. Otherwise clocks
   strictly before the next 96-PPQN boundary process normally. The
   boundary clock is consumed by the reset; the layers Play primes process their
   origin tick at reported PPQN 0, and other layers get no zero-elapsed tick. The next clock reports PPQN 1
