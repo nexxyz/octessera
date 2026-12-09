@@ -236,7 +236,9 @@ The menu lists the technical bank, then the musical bank.
     on and runs there whichever layer is active (`Tile: L5 Reseed Stars`). If that layer's
     behavior no longer has it, or Sample Assign is on a non-sampler, the press only toasts
     `Tile: L5 Reseed Stars not active`; an empty side toasts
-    `S+Tile: No binding`. Otherwise the toast is `Tile: <action>` (`S+Tile: ...` for Shift).
+    `S+Tile: No binding`. Otherwise the toast is `Tile: <action>` (`S+Tile: ...` for Shift),
+    unless the action shows its own toast (`Behavior reset`, the Assign FX prompt) or opens its
+    confirmation.
   - `param`: a plain press steps `Target` up one menu step, Shift + press one step down, exactly
     like an Aux detent turn (coarse, no Fn), through the menu edit, so it saves and autosaves like
     a menu edit. The toast is the Aux turn toast without its cap (`Volume: 86`).

@@ -126,10 +126,10 @@ fn map_to_grid_stores_clears_and_back_leaves_unchanged() {
 fn an_action_tile_runs_its_action_and_shift_runs_the_second_one() {
     let mut runner = tiles_runner();
     grid_tap(&mut runner, 6, 0);
-    assert_eq!(toast(&runner), "Tile: Reset");
+    assert_eq!(toast(&runner), "Behavior reset");
 
     held(&mut runner, "button_shift", |runner| grid_tap(runner, 6, 0));
-    assert_eq!(toast(&runner), "S+Tile: Assign FX");
+    assert_eq!(toast(&runner), "FX none: press tiles to assign");
     assert!(
         matches!(runner.grid_assign, Some(GridAssign::PlayFx(_))),
         "Assign FX waits for a tile"
