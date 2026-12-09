@@ -219,6 +219,38 @@ fn a_faders_press_on_a_route_leaves_the_menu_where_it_is() {
 }
 
 #[test]
+fn a_cc_in_bus_slot_type_change_shows_the_new_type_rows_and_keeps_the_cursor() {
+    use super::in_place_menu_rows::assert_matches_fresh_build;
+    let slot_type = "mixer.buses.0.slot1.type";
+    let mut runner = runner();
+    runner.test_set_midi_enabled(true);
+    super::in_place_menu_actions::press_key(&mut runner, &format!("midiCc.0.target.{slot_type}"));
+    let options = runner.midi_cc_mappings[0]
+        .target
+        .as_ref()
+        .unwrap()
+        .options
+        .clone();
+    let cc_for = |fx: &str| {
+        let index = options.iter().position(|option| option == fx).unwrap();
+        u8::try_from(index * 127 / (options.len() - 1)).unwrap()
+    };
+    let send = |runner: &mut NativeRunner, value: u8| {
+        let change = crate::MidiControlChange::parse(&[0xB0, 1, value]).unwrap();
+        runner.send(change.into()).unwrap();
+    };
+    send(&mut runner, cc_for("delay"));
+    assert_eq!(runner.fx_buses[0].slot(0).unwrap().0, "delay");
+    assert!(runner.menu.focus_item_key(slot_type));
+    let rebuilds = runner.menu.rebuild_count;
+    send(&mut runner, cc_for("reverb"));
+    assert_eq!(runner.fx_buses[0].slot(0).unwrap().0, "reverb");
+    assert_matches_fresh_build(&runner, rebuilds);
+    assert_eq!(runner.menu.current_key(), Some(slot_type));
+    assert!(runner.menu.current_group_path().ends_with("Reverb"));
+}
+
+#[test]
 fn a_cc_in_note_mode_route_or_play_fx_type_change_shows_the_new_rows_in_place() {
     use super::in_place_menu_rows::assert_matches_fresh_build;
     for (target, row) in [

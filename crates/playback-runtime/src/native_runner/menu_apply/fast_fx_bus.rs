@@ -3,7 +3,8 @@ use crate::delay_timing::{
     nearest_note_for_ms, normalized_delay_params, note_ms, strip_delay_timing_metadata,
 };
 use crate::native_menu::{
-    fx_bus_slot_children_for_key, global_fx_slot_children_for_key, FX_BUSES_LABEL, GLOBAL_FX_LABEL,
+    fx_bus_slot_children_for_key, global_fx_slot_children_for_key, slot_group_label,
+    NativeMenuItem, FX_BUSES_LABEL, GLOBAL_FX_LABEL,
 };
 use crate::protocol::RuntimeAudioCommand;
 use serde_json::Value;
@@ -176,52 +177,26 @@ impl NativeRunner {
         let Some(bus) = self.fx_buses.get_mut(bus_index) else {
             return false;
         };
-        let previous_bus_label = format!("B{}: {}", bus_index + 1, bus.name);
+        let previous_name = bus.name.clone();
         let Some((slot_type, slot_params)) = bus.slot_mut(slot_index) else {
             return false;
         };
-        let changed = if *slot_type == next_type {
-            false
-        } else {
-            *slot_type = next_type;
-            *slot_params = fx_default_params(slot_type);
-            let next_label = crate::native_menu::slot_group_label(slot_index + 1, slot_type);
-            self.menu.replace_group_label_containing_direct_key(
-                &format!("mixer.buses.{bus_index}.slot{}.type", slot_index + 1),
-                &next_label,
-            );
-            true
-        };
-        if !changed {
+        if *slot_type == next_type {
             return true;
         }
+        *slot_type = next_type;
+        *slot_params = fx_default_params(slot_type);
         if bus.auto_name {
             bus.name = derive_bus_name(bus);
         }
-        let next_bus_label = format!("B{}: {}", bus_index + 1, bus.name);
         let Some((fx_type, params)) = bus
             .slot(slot_index)
             .map(|(fx_type, params)| (fx_type.clone(), audio_params_for_fx(fx_type, params)))
         else {
             return false;
         };
-        let slot_key = format!("mixer.buses.{bus_index}.slot{}.type", slot_index + 1);
         let slot_prefix = format!("mixer.buses.{bus_index}.slot{}", slot_index + 1);
-        let children = fx_bus_slot_children_for_key(
-            &slot_prefix,
-            &fx_type,
-            &self.fx_buses[bus_index]
-                .slot(slot_index)
-                .map_or(Value::Null, |(_, params)| params.clone()),
-            bus_index,
-            self.current_menu_bpm(),
-        );
-        self.menu
-            .replace_group_children_containing_direct_key(&slot_key, &children);
-        if previous_bus_label != next_bus_label {
-            self.show_fx_bus_name(bus_index);
-        }
-        self.menu.show_shape_group_bindings(FX_BUSES_LABEL);
+        self.show_fx_bus_slot_type(bus_index, slot_index, &previous_name);
         self.mark_fast_autosave_dirty();
         if !self.rebase_and_recompose_modulation_key(key) {
             self.queue_audio_command(RuntimeAudioCommand::SetFxBusSlot {
@@ -234,6 +209,68 @@ impl NativeRunner {
         }
         self.rebase_modulation_keys_under(&format!("{slot_prefix}.params."));
         true
+    }
+
+    /// Shows bus `bus_index`'s slot `slot_index` after its type changed: its title and rows, the
+    /// cursor staying on its own row, the bus's name when it differs from `previous_name`, and the
+    /// binding pickers.
+    pub(in crate::native_runner) fn show_fx_bus_slot_type(
+        &mut self,
+        bus_index: usize,
+        slot_index: usize,
+        previous_name: &str,
+    ) {
+        if self
+            .fx_buses
+            .get(bus_index)
+            .is_some_and(|bus| bus.name != previous_name)
+        {
+            self.show_fx_bus_name(bus_index);
+        }
+        let Some((fx_type, params)) = self
+            .fx_buses
+            .get(bus_index)
+            .and_then(|bus| bus.slot(slot_index))
+        else {
+            return;
+        };
+        let slot_prefix = format!("mixer.buses.{bus_index}.slot{}", slot_index + 1);
+        let label = slot_group_label(slot_index + 1, fx_type);
+        let children = fx_bus_slot_children_for_key(
+            &slot_prefix,
+            fx_type,
+            params,
+            bus_index,
+            self.current_menu_bpm(),
+        );
+        self.show_fx_slot_rows(&format!("{slot_prefix}.type"), &label, &children);
+        self.menu.show_shape_group_bindings(FX_BUSES_LABEL);
+    }
+
+    /// Shows Global FX slot `slot_index` after its type changed, as `show_fx_bus_slot_type` does
+    /// a bus slot.
+    pub(in crate::native_runner) fn show_global_fx_slot_type(&mut self, slot_index: usize) {
+        let (Some(fx_type), Some(params)) = (
+            self.global_fx_slots.get(slot_index),
+            self.global_fx_params.get(slot_index),
+        ) else {
+            return;
+        };
+        let slot_prefix = format!("mixer.master.slots.{slot_index}");
+        let label = slot_group_label(slot_index + 1, fx_type);
+        let children =
+            global_fx_slot_children_for_key(&slot_prefix, fx_type, params, self.current_menu_bpm());
+        self.show_fx_slot_rows(&format!("{slot_prefix}.type"), &label, &children);
+        self.menu.show_shape_group_bindings(GLOBAL_FX_LABEL);
+    }
+
+    fn show_fx_slot_rows(&mut self, type_key: &str, label: &str, children: &[NativeMenuItem]) {
+        let open_path = self.menu.open_path_rows();
+        self.menu
+            .replace_group_label_containing_direct_key(type_key, label);
+        self.menu
+            .replace_group_children_containing_direct_key(type_key, children);
+        self.menu.keep_open_path(&open_path);
     }
 
     pub(super) fn show_fx_bus_name(&mut self, bus_index: usize) {
@@ -302,24 +339,10 @@ impl NativeRunner {
             return false;
         };
         *params = fx_default_params(slot);
-        let next_label = crate::native_menu::slot_group_label(slot_index + 1, slot);
-        self.menu.replace_group_label_containing_direct_key(
-            &format!("mixer.master.slots.{slot_index}.type"),
-            &next_label,
-        );
         let fx_type = slot.clone();
         let params = value_object_to_map(params);
-        let slot_key = format!("mixer.master.slots.{slot_index}.type");
         let slot_prefix = format!("mixer.master.slots.{slot_index}");
-        let children = global_fx_slot_children_for_key(
-            &slot_prefix,
-            &fx_type,
-            &self.global_fx_params[slot_index],
-            self.current_menu_bpm(),
-        );
-        self.menu
-            .replace_group_children_containing_direct_key(&slot_key, &children);
-        self.menu.show_shape_group_bindings(GLOBAL_FX_LABEL);
+        self.show_global_fx_slot_type(slot_index);
         self.mark_fast_autosave_dirty();
         if !self.rebase_and_recompose_modulation_key(key) {
             self.queue_audio_command(RuntimeAudioCommand::SetGlobalFxSlot {

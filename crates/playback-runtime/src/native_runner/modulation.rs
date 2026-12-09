@@ -145,18 +145,28 @@ impl NativeRunner {
         } else if let Some((index, field)) = parse_instrument_binding_key(key) {
             return self.apply_instrument_param_binding(index, field, value);
         } else if let Some((index, slot, field)) = parse_fx_bus_binding_key(key) {
-            return self
-                .fx_buses
-                .get_mut(index)
-                .is_some_and(|bus| apply_fx_bus_binding_value(bus, slot, field, value));
+            let Some(bus) = self.fx_buses.get_mut(index) else {
+                return false;
+            };
+            let previous_name = bus.name.clone();
+            let changed = apply_fx_bus_binding_value(bus, slot, field, value);
+            let slot_index = ["slot1", "slot2", "slot3"].iter().position(|s| *s == slot);
+            if let Some(slot_index) = slot_index.filter(|_| changed && field == "type") {
+                self.show_fx_bus_slot_type(index, slot_index, &previous_name);
+            }
+            return changed;
         } else if let Some((index, field)) = parse_global_fx_binding_key(key) {
-            return apply_global_fx_binding_value(
+            let changed = apply_global_fx_binding_value(
                 &mut self.global_fx_slots,
                 &mut self.global_fx_params,
                 index,
                 field,
                 value,
             );
+            if changed && field == "type" {
+                self.show_global_fx_slot_type(index);
+            }
+            return changed;
         } else if let Some(field) = key.strip_prefix("play.fx.") {
             if apply_play_fx_binding_value(&mut self.play_fx_selected, field, value) {
                 if let Some(param) = field.strip_prefix("params.") {
