@@ -74,14 +74,23 @@ pub(crate) struct StoreLock {
     _file: File,
 }
 
-/// Takes the store lock before anything reads the store, then prepares the store.
-pub(crate) fn ensure_store_dir(
+/// Takes the store lock before anything reads the store, starts the second-instance hand-off
+/// listener while it holds the lock, then prepares the store.
+pub(crate) fn ensure_store_dir<F>(
     app: &tauri::App,
-) -> Result<(PathBuf, StoreLock), DesktopStoreStartupError> {
+    show: F,
+) -> Result<(PathBuf, StoreLock), DesktopStoreStartupError>
+where
+    F: Fn() -> bool + Send + 'static,
+{
     let dir = resolve_store_root(explicit_store_root(), || {
         app.path().app_data_dir().map_err(|error| error.to_string())
     })?;
-    ensure_store_dir_at(dir)
+    ensure_store_dir_at(dir, |dir| {
+        if let Err(error) = crate::instance_handoff::listen(dir, show) {
+            eprintln!("second-instance hand-off unavailable: {error}");
+        }
+    })
 }
 
 fn lock_store_dir(dir: &Path) -> Result<StoreLock, DesktopStoreStartupError> {
@@ -126,9 +135,11 @@ where
 
 pub(crate) fn ensure_store_dir_at(
     dir: PathBuf,
+    on_locked: impl FnOnce(&Path),
 ) -> Result<(PathBuf, StoreLock), DesktopStoreStartupError> {
     create_store_root(&dir)?;
     let lock = lock_store_dir(&dir)?;
+    on_locked(&dir);
     Ok((prepare_store_dir(dir)?, lock))
 }
 

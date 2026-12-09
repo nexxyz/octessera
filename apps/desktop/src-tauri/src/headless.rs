@@ -66,7 +66,7 @@ impl HeadlessSession {
     /// Starts on `store_dir` (seeded with the shipped default patch when empty).
     pub fn start(store_dir: PathBuf, recordings_dir: PathBuf) -> Result<Self, String> {
         let (store_dir, store_lock) =
-            ensure_store_dir_at(store_dir).map_err(|error| error.to_string())?;
+            ensure_store_dir_at(store_dir, |_| {}).map_err(|error| error.to_string())?;
         let (engine_tx, engine_rx) = event_queue();
         let recording = DesktopRecording::with_screen_directory(
             recordings_dir.join("recordings"),

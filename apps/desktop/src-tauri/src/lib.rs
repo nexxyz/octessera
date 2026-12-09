@@ -45,9 +45,19 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .setup(move |app| {
             let app_handle = app.handle().clone();
+            let window_handle = app_handle.clone();
+            let show_window = move || {
+                let Some(window) = window_handle.get_webview_window("main") else {
+                    return false;
+                };
+                let _ = window.unminimize();
+                let _ = window.show();
+                let _ = window.set_focus();
+                true
+            };
             let startup_result = samples::initialize_samples_root(app)
                 .and_then(|()| {
-                    store_startup::ensure_store_dir(app).map_err(|error| {
+                    store_startup::ensure_store_dir(app, show_window).map_err(|error| {
                         if matches!(
                             error,
                             store_startup::DesktopStoreStartupError::HandedOffToRunning
@@ -75,18 +85,6 @@ pub fn run() {
                     startup_failure::StartupDecision::FailurePresented => return Ok(()),
                 };
             app.manage(store_lock);
-            let window_handle = app_handle.clone();
-            if let Err(error) = instance_handoff::listen(&store_dir, move || {
-                let Some(window) = window_handle.get_webview_window("main") else {
-                    return false;
-                };
-                let _ = window.unminimize();
-                let _ = window.show();
-                let _ = window.set_focus();
-                true
-            }) {
-                eprintln!("second-instance hand-off unavailable: {error}");
-            }
             media_recording::spawn_partial_take_repair(
                 [recording_dir.as_path(), screen_recording_dir.as_path()],
                 || {},
