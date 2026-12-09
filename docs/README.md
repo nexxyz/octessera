@@ -29,7 +29,8 @@ Cargo workspace members, with their workspace dependencies:
 - `realtime-engine`: synth, FX, and mix; builds on `platform-capabilities-build`.
 - `playback-runtime`: native runner; uses `platform-core`, `realtime-engine`, and `store-files` for the preset name rule.
 - `rodio-engine-source`: engine audio source; uses `realtime-engine`.
-- `media-recording`, `store-files`: standalone.
+- `media-recording`: audio/OLED recording; builds on `platform-capabilities-build` for its sample rate.
+- `store-files`: standalone.
 - `octessera-hal`: hardware access; uses `platform-core`.
 - `apps/desktop/src-tauri` and `apps/pi-zero` (`octessera-pi`): the hosts.
 
