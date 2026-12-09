@@ -466,3 +466,22 @@ fn pressing_into_a_build_layer_group_switches_to_that_layer() {
     runner.menu.open_labels(&["Build", "L5: life"]);
     assert!(!shown_rows(&mut runner).contains(&"Spawn Glider".into()));
 }
+
+#[test]
+fn a_picker_row_below_the_behavior_group_stays_selected_across_layer_switches() {
+    let mut runner = twinkle_l5_runner();
+    assert!(runner.menu.focus_item_key("aux1.click.sample.0"));
+    select_layer(&mut runner, L2);
+    assert_eq!(runner.menu.current_key(), Some("aux1.click.sample.0"));
+    select_layer(&mut runner, 0);
+    assert_eq!(runner.menu.current_key(), Some("aux1.click.sample.0"));
+}
+
+#[test]
+fn a_build_action_row_the_switch_drops_returns_to_the_behavior_selector() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.menu.open_labels(&["Build", "L1: life"]);
+    runner.menu.select_label("Spawn Glider");
+    select_layer(&mut runner, L5);
+    assert_eq!(runner.menu.current_key(), Some("layers.0.behaviorId"));
+}

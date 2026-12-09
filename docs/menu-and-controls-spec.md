@@ -320,8 +320,9 @@ Aux mappings modal:
 - Build lists the layers `L1`..`L8`, then `Seed`. Every layer's group holds its behavior selector
   and parameters; only the active layer's group also holds its actions (for example
   `Spawn Random`, and `Reset`). A Fn + tile layer switch moves the actions to the new layer's group
-  at once, also while the menu is open in Build, so every row acts on the layer it is listed under,
-  and the cursor stays on its row. Entering a layer's group makes that layer active.
+  at once, also while the menu is open in Build, so every row acts on the layer it is listed under.
+  The cursor stays on its row; on an action the switch takes away, it moves to `Beh.`. Entering a
+  layer's group makes that layer active.
 - Rows that open a submenu or selector render a trailing `>`.
 - System groups list parameters and submenus before action rows, with three exceptions:
   `Presets` keeps `Save` right after `Load`, `Maintenance` keeps the `Reset` group between

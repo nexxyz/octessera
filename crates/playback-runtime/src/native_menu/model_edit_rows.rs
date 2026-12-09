@@ -96,6 +96,10 @@ impl NativeMenuModel {
         previous: Option<(usize, Vec<NativeMenuItem>)>,
     ) {
         let selected = self.current_key().map(str::to_owned);
+        let selected_runs_action = self
+            .current_siblings()
+            .get(self.state.cursor)
+            .is_some_and(|item| matches!(item.value, NativeMenuValue::Action(_)));
         if let Some(mappings) = self
             .root
             .children
@@ -111,24 +115,43 @@ impl NativeMenuModel {
         }
         self.show_layer_build_items(layer_index, items);
         if let Some(key) = selected {
-            self.refocus_swapped_row(&key);
+            self.refocus_swapped_row(&key, selected_runs_action);
         }
         self.sync_open_picker();
         self.clamp_cursor_to_siblings();
     }
 
-    /// Finds the row with `key` again among the open group's rows. A row of a picker's Behavior
-    /// group the new list drops returns the cursor to the picker's row; any other row the open
-    /// group lost leaves the cursor at its place, where the same row of the layer's other list
-    /// (`Beh.`, `Step Rate`) sits.
-    fn refocus_swapped_row(&mut self, key: &str) {
+    /// Finds the row with `key` again: among the open group's rows, else (outside Build) anywhere,
+    /// as when a picker's Behavior group came or went above it. Build keeps the cursor in its layer
+    /// group, where the active layer's unscoped rows now belong to another: a lost `Beh.` or
+    /// `Step Rate` stays at its place, where the same row of the other list sits, and a lost
+    /// action returns to `Beh.`. A Behavior row the new list drops returns to its picker's row.
+    fn refocus_swapped_row(&mut self, key: &str, runs_action: bool) {
         if let Some(index) = self
             .current_siblings()
             .iter()
             .position(|item| item.key.as_deref() == Some(key))
         {
             self.state.cursor = index;
-        } else if is_behavior_action_row_key(key) && self.state.stack.len() >= 2 {
+            return;
+        }
+        let in_build = self
+            .state
+            .stack
+            .first()
+            .and_then(|section| self.root.children.get(*section))
+            .is_some_and(|section| section.label == BUILD_LABEL);
+        if in_build {
+            if runs_action {
+                self.state.cursor = 0;
+            }
+            return;
+        }
+        self.keep_focus_on_key(key);
+        if self.current_key() != Some(key)
+            && is_behavior_action_row_key(key)
+            && self.state.stack.len() >= 2
+        {
             self.state.stack.pop();
             self.state.cursor = self.state.stack.pop().unwrap_or(0);
             self.state.editing = false;
