@@ -8,8 +8,8 @@ Octessera keeps two kinds of data apart:
   role, audio outputs and MIDI ports.
 
 Saving, autosave and rolling backups all work on one or the other, never
-both. The board's `Backup / Restore` export carries your music plus a few
-portable preferences off the board so you can reflash without losing anything.
+both. The board's `Backup / Restore` export carries your music and most
+System settings off the board so you can reflash without losing anything.
 Saving and loading patches and presets, Auto Save and the rolling backups
 are on [Saving your music](saving.md).
 
@@ -48,11 +48,17 @@ desktop simulator doesn't have it.
    ```
 
    Use `$URL/export?media=1` instead to include media: samples you added to
-   the board (folders too, up to four levels deep) and your recordings. The
+   the board (in folders too, up to three deep) and your recordings. The
    bundled library and samples on the SD2 card stay where they are.
 
-   A damaged patch or preset is left out rather than spoiling the export; the
-   OLED says how many (for example `Export: 2 items skipped`).
+   A damaged preset is left out rather than spoiling the export; the OLED
+   says how many (for example `Export: 2 items skipped`). A damaged Default
+   patch or System file stops the export. In a `media=1` export, so does a
+   problem sample (a link, a name that isn't safe to transfer, a sample more
+   than three folders deep, or a file over 256 MB) or a problem recording (a
+   folder inside the recordings folder, or a name that isn't safe to
+   transfer). The download then fails with HTTP 409. Fix the file (or move
+   it off the board) and try again.
 
 4. Keep `octessera-user-data.oct` somewhere safe, and don't erase or reuse the
    old card until a restore from it has worked.
@@ -107,12 +113,20 @@ stays mounted.
 Never pull the power or either microSD card during a transfer or restore. If
 the power does go mid-restore, the board finishes the job at the next start.
 
-## What the backup doesn't carry
+## What travels and what stays
 
-The `.oct` file is portable by design, not a clone of the instrument. These
-stay with whichever board you restore onto:
+The `.oct` file is portable by design, not a clone of the instrument. Along
+with your music it carries most of your System settings, and a restore puts
+them on the board you restore onto:
 
-- USB role, MIDI and audio device choices, favorite sample folders, and most
-  other System settings (a few portable ones, such as brightness, do travel).
-- Anything on the SD2 card. It only holds samples, so copy those off yourself
-  if you want a spare.
+- **Travels:** master volume, display settings and brightness, fonts, screen
+  timers, Auto Save and Backups, the Aux settings, MIDI options (but not
+  which ports), USB MIDI on/off, Bluetooth on/off and Audio Out, HDMI, which
+  audio outputs are on, Perf. Mode and recording length.
+- **Stays with the board you restore onto:** its USB role, MIDI ports,
+  favorite sample folders, Wi-Fi, and the engine's CPU Warn and Bus Idle.
+- **Stays on the SD2 card:** everything on it. It only holds samples, so copy
+  those off yourself if you want a spare.
+
+If the board you restore onto is in USB Host mode, the restore switches USB
+MIDI and USB Audio off, since a host can't use them.

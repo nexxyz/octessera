@@ -46,7 +46,8 @@ New words? The [glossary](README.md#glossary) has them.
 
 ## 2. Press Play
 
-Press *Play*. At a straight 120 BPM you hear six layers at once:
+Press *Play*. At a straight 120 BPM you hear five layers at once (Layer 5's
+stars sleep until you wake them in step 4 below):
 
 | Layer | Behavior | What you hear |
 |---|---|---|
@@ -119,9 +120,8 @@ Patch` starts over. More in [Saving your music](saving.md).
 ## 9. Switch off
 
 Choose `System > Shutdown` and confirm. The grid lights go out and the screen
-goes dark; wait for that before you pull the power. Shutdown saves a recovery
-copy first, but the next start loads your saved patch, so save before you
-switch off if you want to keep your edits.
+goes dark; wait for that before you pull the power. The next start loads your
+saved patch, so save before you switch off if you want to keep your edits.
 
 In the simulator, save what you want to keep and close the window.
 

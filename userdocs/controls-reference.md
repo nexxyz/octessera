@@ -116,6 +116,9 @@ the page's auto-map wins and your bindings fill in wherever it has nothing.
   value becomes its turn binding, an action its click binding. A behavior
   action stays with the layer you bound it on: bind L5's *Reseed Stars* and
   the click reseeds L5 even while you play L1.
+- To see, change or clear your bindings in the menu, go to
+  `Link > Mappings > Aux Mappings`: each Aux has its Turn, Click, S+Turn and
+  S+Click rows.
 - *Shift* + *Fn* + click an Aux encoder binds into the *Shift* bank instead.
   Hold *Shift* while turning or clicking to use it. Auto-map puts the three
   most-used controls on the plain encoders and the next three on the *Shift*

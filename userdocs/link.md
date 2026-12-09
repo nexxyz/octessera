@@ -57,12 +57,13 @@ the grid.
   layer's notes and pitch steps, Play's Transpose, X/Y moves, the Arp and the
   Retrig of the tile's Delay Stamp.
 
-Which presses play live? Keys and the Looper always do. For everything else,
-**Note Preview** decides: on, a press plays its tile at once; off, a press
-just changes the grid and the layer's next step plays the result. The games
-never play presses live. Picking a behavior sets Note Preview and the Scanning
-rows to suit it; change them afterwards and they stay put until you pick
-another behavior.
+Which presses play live? Keys at Quantize `immediate`, and the Looper, always
+play live; Keys at `step` waits for the next step instead. For everything
+else, **Note Preview** decides: on, a press plays its tile at once; off, a
+press just changes the grid and the layer's next step plays the result. The
+games never play presses live. Picking a behavior sets Note Preview and the
+Scanning rows to suit it; change them afterwards and they stay put until you
+pick another behavior.
 
 ### Scanning: a playhead over the grid
 
@@ -135,11 +136,11 @@ whole with one note, or a held note can ring on.
 
 ### X and Y: position steers the sound
 
-**X Axis** and **Y Axis** turn where a tile sits into how it sounds. Each lane
-has its own **Enabled** switch.
+**X Axis** and **Y Axis** turn where a tile sits into how it sounds.
 
 - **Velocity**, **Filter Cutoff** and **Filter Res** map position onto a
   **From** to **To** range, with a **Curve** and a small **Grid Offs** nudge.
+  Each of the three has its own **Enabled** switch.
 - **Slot 1** and **Slot 2** can drive any mappable parameter (an FX mix, a
   synth's detune, a bus volume), each with its own **Invert** row.
 
@@ -191,7 +192,7 @@ in stamp 1, painted on every tile.
 Play's **Trigger Gate** page sets the same mode from the grid, and the patch
 saves whatever it was left on.
 
-### Arp: notes in a line instead of a lump
+## Arp: notes in a line instead of a lump
 
 **Arp > Mode** takes the keys a layer holds down and plays them one at a time:
 `up`, `down`, `bounce`, `outside in`, `rotating`, `random`, `octave spread` or
@@ -214,7 +215,7 @@ turn instead; `none` switches the Arp off.
 - A key that never gets an Off stays down until you press Stop. Lovely as a
   drone, startling by accident.
 
-### Tempo, swing and LFOs
+## Tempo, swing and LFOs
 
 These live in **Link** below the eight layers; the LFOs sit in **Mappings**
 alongside the Aux and MIDI CC In slots.

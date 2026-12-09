@@ -15,7 +15,12 @@ to play the thing rather than change it, the
 - Node 20 (what CI uses) with corepack. `corepack pnpm install` fetches the
   pnpm version pinned in `package.json`.
 - On Linux, `pkg-config` and `libasound2-dev` for the ALSA audio crates
-  (`sudo apt-get install -y pkg-config libasound2-dev`, as CI does).
+  (`sudo apt-get install -y pkg-config libasound2-dev`, as CI does). Building
+  the desktop app there also needs the Tauri packages the release workflow
+  installs: `libwebkit2gtk-4.1-dev`, `librsvg2-dev`, `libsoup-3.0-dev`,
+  `libssl-dev`, `libayatana-appindicator3-dev` and `libxdo-dev`.
+- Python 3. The pre-push hook's repository integrity gate and several
+  `package.json` scripts run Python tools.
 - WSL2 with Docker for the Pi cross-builds and the pre-push hook's Linux Pi
   host tests. Without them the hook step warns and skips.
 - PowerShell for the board tools under `tools/pi/`, `tools/orange-pi/`, and

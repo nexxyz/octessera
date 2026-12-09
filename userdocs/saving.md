@@ -1,9 +1,8 @@
 # Saving your music
 
-Auto Save starts off, so your edits live in memory until you save them.
-Reboot and Shutdown from the menu save a recovery copy first (yanking the
-power cable doesn't), but the next start loads your saved patch, so save
-before you switch off if you want to keep your edits.
+Auto Save starts off, so your edits live in memory until you save them. The
+next start loads your saved patch, so save before you switch off if you want
+to keep your edits.
 
 What you save is the [patch](README.md#glossary). Device settings save
 themselves; see [saving system settings](data-backup-restore.md#saving-system-settings).
@@ -19,6 +18,9 @@ themselves; see [saving system settings](data-backup-restore.md#saving-system-se
   the shipped patch. Your device settings stay. If it's the device settings
   (display, MIDI, USB, audio) you want back to factory, `Factory System` next
   to it does that and leaves your patches and presets alone.
+- **Blank canvas:** `System > Maintenance > Reset > Empty Patch` sets every
+  layer to `none` and empties every instrument slot. Your device settings
+  stay.
 
 ## Presets
 

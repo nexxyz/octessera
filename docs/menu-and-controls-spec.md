@@ -700,7 +700,7 @@ change; only the distance per detent does.
   other sides show `-` and do nothing; in `Auto` only the auto map applies (the active Play
   page's layout, else the active layer's), so with Auto Map off every side shows `-`. Layer and
   Play page select keep the bank: the Manual cards stay on the patch-wide manual bindings, the
-  Auto cards re-map. The bank starts at `Auto`, is remembered for the session and never saved.
+  Auto cards re-map. The bank is remembered for the session and never saved.
   Whenever another visual shows, or outside the view, the Aux encoders resolve by `Aux Prio.`
   as usual, and the stored `Aux Prio.` never changes.
 - Fn + left column selects the layer as everywhere (the header follows, the Play overlay

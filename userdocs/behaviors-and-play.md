@@ -15,7 +15,7 @@ underneath.
 What a behavior's tiles sound like is up to [Changing the sound](sound.md),
 and which of their changes become notes is up to [Link](link.md).
 
-## Start with a small patch
+## Start with the shipped patch
 
 The shipped patch is a good place to start; [your first ten
 minutes](first-ten-minutes.md#2-press-play) lists what each layer plays.
@@ -45,6 +45,11 @@ These five behaviors make a good first tour:
 | `raindrops` | Start with a sparse tile and let drops and ripples bloom outward. |
 | `bounce` | Seed moving particles and listen to their repeating collisions. |
 
+Want to finger-drum? Give a layer the `keys` behavior, leave its Quantize at
+`immediate` and point its Link **Live Inst** at a Drum instrument. Now the
+stamped tiles are your pads, and each tap sounds the moment you hit it. Your
+fingers are just one more little world in the mix.
+
 ## Play pages
 
 Play pages are performance overlays. They borrow the grid for a moment so you
@@ -60,15 +65,15 @@ column, leaves the page.
 |---|---|---|
 | Mix | One column per instrument. The bottom tile mutes and unmutes it (green is live, red is muted); the rows above set the volume, top row 100%. | Dropping parts in and out. Hold *Shift* for the four FX buses and the master volume. Mutes are never saved. |
 | Pan | One row per instrument; left edge is hard left, right edge hard right. | Placing instruments in the stereo field. Bus-routed instruments move their bus pan. |
-| Route | One column per instrument. The bottom five rows pick direct or FX bus 1-4; row 6 bypasses the effects; the top row picks the instrument every duck listens to. | Sending a part through an effect bus, cutting the effects for a dry break, or pumping everything off a different kick. Bypass is never saved. |
+| Route | One column per instrument. The bottom five rows pick direct or FX bus 1-4. In row 6 the first four tiles bypass the effects on buses B1-B4 and the next two bypass the Global FX slots; the last two do nothing. The top row picks the instrument every duck listens to. | Sending a part through an effect bus, cutting the effects for a dry break, or pumping everything off a different kick. Bypass is never saved. |
 | Tempo | The top five rows are tempo tiles from 50 to 240 BPM (the top-left one is Tap), then a row of -4..+4 nudges, then the two swing rows. | Grabbing a tempo, tapping one in, or dialing in swing: Swing A against Swing B, `4:4` straight. The Tap tile blinks with the beat. |
 | LFO | One row per global LFO, bottom row is LFO1. The first tile switches it and glows with its wave; the rest pick a period from 1/8 to eight bars. Press a lit period again for its triplet; hold *Shift* for depth. | Slowing a wobble down to a long swell, or snapping it to the beat, without menu diving. |
 | Faders | Eight vertical sliders, one per column; press a row to set that column's parameter there. Hold *Shift* for a second set of eight. | Riding 16 parameters of your choice, like a little fader box. |
 | FX | Tiles you've assigned momentary effects to. | Press to start an effect, release to stop it. |
-| Trigger Gate | One row per layer, bottom row is Layer 1. The first three columns pick `0%`, `custom` or `100%`. | Blocking, allowing or probability-gating each layer live. The bottom row's right three tiles set every layer at once. |
-| Transpose | Left column picks which layers follow; the rest is a three-octave piano. | Shifting Synth, FM, Plucked and enabled MIDI notes. Sampler and Drum tiles only follow when their **Follow Transp.** is on. Not saved with the patch. |
+| XY | A two-axis touch surface. | Steering whatever you assign under `Play > XY > X Axis` and `Y Axis`. **Invert X**/**Invert Y** flip an axis, **Glide** smooths the moves, and **Release** picks whether it stays put or springs back to the center when you let go. *Shift* + tile parks it there after you let go. |
+| Transpose | Left column picks which layers follow (*Shift* + left column: all of them); the rest is a three-octave piano. | Shifting Synth, FM, Plucked and enabled MIDI notes. Sampler and Drum tiles only follow when their **Follow Transp.** is on. Not saved with the patch. |
 | Rate | One row per layer, bottom row is Layer 1; the columns are step rates from 1/32 to 1/2, straight green and triplets blue. Hold *Shift* for each scanning layer's Scan Unit (straight in white). | Speeding a layer up or slowing it down mid-groove. Press a layer's lit tile to pull it back onto the bar at the next bar line. |
-| XY | A two-axis touch surface. | Steering whatever you assign under `Play > XY > X Axis` and `Y Axis`. *Shift* + tile parks it there after you let go. |
+| Trigger Gate | One row per layer, bottom row is Layer 1. The first three columns pick `0%`, `custom` or `100%`. | Blocking, allowing or probability-gating each layer live. The bottom row's right three tiles set every layer at once. |
 
 Trigger Gate sets the layer's `Trigger Prob.` mode, so the patch remembers it.
 Hold *Fn* to see which layers are blocked: they're magenta in the left column.
@@ -87,11 +92,6 @@ the right, become tiles. Set one up in `Play > Faders > Tile Map`: pick a
 parameter that each press nudges up one step (*Shift* + press: down). Then
 **Assign** and press the tile. Action tiles glow white, parameter tiles
 yellow, and assigning Type `none` clears a tile.
-
-Want to finger-drum? Give a layer the `keys` behavior, leave its Quantize at
-`immediate` and point its Link **Live Inst** at a Drum instrument. Now the
-stamped tiles are your pads, and each tap sounds the moment you hit it. Your
-fingers are just one more little world in the mix.
 
 ### Playing from the performance view
 
@@ -162,39 +162,29 @@ number always brings the same one back.
 |---|---|---|
 | `none` | Human | Inactive layer, for when you want space or are setting up. |
 | `keys` | Human | Press a tile to play, release it to stop. Immediate and human. |
-| `sequencer` | Human | A manual grid sequence for anchoring the more generative layers. It can hold up to 4x4 pages of 8x8: pick the page in view with Page X and Page Y, or let Advance turn the pages for you every few steps (stepping at 1/8, Advance 8 turns once a bar; a scanning layer steps at its Scan Unit). |
 | `looper` | Human | Records what you play on its layer and loops it back; Punch In/Out switches overdub on and off. See [Looper recording](#looper-recording). |
+| `sequencer` | Human | A manual grid sequence for anchoring the more generative layers. It can hold up to 4x4 pages of 8x8: pick the page in view with Page X and Page Y, or let Advance turn the pages for you every few steps (stepping at 1/8, Advance 8 turns once a bar; a scanning layer steps at its Scan Unit). |
 | `weave` | Human | Two interlaced melodic strands crossing the grid. Quick counterpoint-ish motion. |
-| `polyrhythm` | Rhythm | Lanes with different loop lengths shifting against each other. |
 | `breaks` | Rhythm | A rearranging breakbeat grid: kicks, cuts, gaps and glitchy fragments. |
-| `fills` | Rhythm | A base groove that opens up into denser fills near phrase ends. |
 | `clave` | Rhythm | A compact clave-style cell, rotated and shared across lanes. |
-| `groove` | Rhythm | A coherent kick/snare/hat-style grid for fast beat foundations. |
 | `euclid` | Rhythm | Evenly spread hits across uneven lane lengths. Simple controls, surprisingly useful loops. |
-| `ostinato` | Musical | A repeating melodic figure that shifts without losing its anchor. |
-| `motif` | Musical | A short melodic shape that mutates, folds and returns. |
+| `fills` | Rhythm | A base groove that opens up into denser fills near phrase ends. |
+| `groove` | Rhythm | A coherent kick/snare/hat-style grid for fast beat foundations. |
+| `polyrhythm` | Rhythm | Lanes with different loop lengths shifting against each other. |
+| `cadence` | Musical | Harmonic movement with repeated tension and resolution points. |
 | `canon` | Musical | A melody in the low rows, answered a few steps later by the same melody four rows up. Variation sets how late the answer comes. |
 | `chords` | Musical | Moving triad-like tiles for harmonic blocks and chord strikes. |
 | `contour` | Musical | Melody-like tiles following rise, fall, arch and valley shapes. |
-| `cadence` | Musical | Harmonic movement with repeated tension and resolution points. |
+| `motif` | Musical | A short melodic shape that mutates, folds and returns. |
+| `ostinato` | Musical | A repeating melodic figure that shifts without losing its anchor. |
 | `phrase` | Musical | A phrase-shaped pattern with opening, development, rest and return. |
-| `life` | Cellular | Conway-style cells that are born, survive and die, plus optional glider injection. |
+| `ant` | Cellular | Langton-style: a tiny agent walks the grid and flips cells as it goes. |
 | `brain` | Cellular | Brian's Brain states. Leaves trails and pulses rather than plain living and dying. |
 | `cyclic` | Cellular | Multi-state wave fronts chasing each other round the grid. |
 | `forest fire` | Cellular | Trees grow, catch from burning neighbors and occasionally get zapped by lightning. Presses plant and ignite. |
+| `life` | Cellular | Conway-style cells that are born, survive and die, plus optional glider injection. |
 | `predator prey` | Cellular | Grass feeds herbivores, herbivores feed predators, and starvation keeps the ecosystem moving. |
-| `ant` | Cellular | Langton-style: a tiny agent walks the grid and flips cells as it goes. |
 | `twinkle` | Cellular | Stars appear one at a time, linger and fade. Cluster Bias decides whether they bunch up or scatter. |
-| `bounce` | Motion | Particles bouncing through the grid. Good for kinetic, repeating patterns. |
-| `bubbles` | Motion | Bubbles rise from the bottom, merge when they touch and vanish past the top. |
-| `gravity` | Motion | Sand grains fall, slide and settle, and flip direction when you invert gravity. |
-| `boids` | Motion | A small flock steering by separation, alignment and cohesion. It chirps when agents enter new tiles. |
-| `orbit` | Motion | Particles circling a moving attractor, flickering as they cross tiles. |
-| `lava lamp` | Motion | Soft blobs drift, merge and split. |
-| `sand ripples` | Motion | Wind pushes grains into migrating dune crests. Gust it, shift the wind, listen to the ridges move. |
-| `shapes` | Geometry | Geometric areas and edges as musical material, with a visible skeleton. |
-| `fractal explorer` | Geometry | A drifting Mandelbrot/Julia explorer that turns changes in detail into accents. |
-| `maze growth` | Geometry | Maze corridors carve, walkers wander them, and old passages sometimes crumble back to wall. |
 | `ink` | Fields | Pigment blooms, diffuses and fades. Press for a splash, then listen as it thins out. |
 | `ising` | Fields | Magnetic domains flipping under temperature, noise and field pressure. |
 | `kuramoto` | Fields | Coupled phases drifting toward sync. Notes come at wrap flashes, not from a permanently lit grid. |
@@ -203,14 +193,24 @@ number always brings the same one back.
 | `reaction diffusion` | Fields | Two chemicals chasing each other into spots and edges. Seed it and let it brew. |
 | `rivers` | Fields | Rain falls, water finds downhill paths, and the terrain slowly erodes. |
 | `wave` | Fields | A vibrating membrane: impulses travel, reflect at the edges and fade. |
-| `cracks` | Growth | Crack tips crawl through stressed glass until the pane shatters and clears. |
+| `fractal explorer` | Geometry | A drifting Mandelbrot/Julia explorer that turns changes in detail into accents. |
+| `maze growth` | Geometry | Maze corridors carve, walkers wander them, and old passages sometimes crumble back to wall. |
+| `shapes` | Geometry | Geometric areas and edges as musical material, with a visible skeleton. |
 | `coral` | Growth | Competing colonies grow along exposed edges, leave skeletons and break off in chunks. |
+| `cracks` | Growth | Crack tips crawl through stressed glass until the pane shatters and clears. |
 | `crystal growth` | Growth | Icy clusters spreading by cross, diagonal or snowflake symmetry. Press to seed or refresh. |
 | `dla` | Growth | Diffusion-limited aggregation. Slow-growing clusters; more sculpture than step sequencer. |
 | `physarum` | Growth | Slime agents sniff trails and food, leaving evaporating paths. |
 | `vines` | Growth | Tendrils climb toward light, branch, leaf out and prune themselves back. |
-| `pong` | Games | Two CPU paddles rally a ball, and every step of it is a note. Lower CPU Skill for shorter rallies; press an edge column to nudge that paddle, or press the court to put the ball right there and see who gets caught out. |
+| `boids` | Motion | A small flock steering by separation, alignment and cohesion. It chirps when agents enter new tiles. |
+| `bounce` | Motion | Particles bouncing through the grid. Good for kinetic, repeating patterns. |
+| `bubbles` | Motion | Bubbles rise from the bottom, merge when they touch and vanish past the top. |
+| `gravity` | Motion | Sand grains fall, slide and settle, and flip direction when you invert gravity. |
+| `lava lamp` | Motion | Soft blobs drift, merge and split. |
+| `orbit` | Motion | Particles circling a moving attractor, flickering as they cross tiles. |
+| `sand ripples` | Motion | Wind pushes grains into migrating dune crests. Gust it, shift the wind, listen to the ridges move. |
 | `blockout` | Games | A CPU paddle knocks the ball into a rainbow wall. Every brick it breaks flashes and plays a note on its way out, cleared rows drop new ones on top, and a press fills a gap in the wall. |
+| `pong` | Games | Two CPU paddles rally a ball, and every step of it is a note. Lower CPU Skill for shorter rallies; press an edge column to nudge that paddle, or press the court to put the ball right there and see who gets caught out. |
 
 ### Looper recording
 

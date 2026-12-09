@@ -1,7 +1,7 @@
 # Octessera user manual
 
 Octessera is a collection of small algorithmic musical world-bubbles. Each
-layer runs its own little system (a Game of Life colony, a flock of boids, a
+layer runs its own little world (a Game of Life colony, a flock of boids, a
 slow-growing crystal, a step sequencer you poke by hand), and you set them up,
 nudge them, anchor them with a bit of sequencing and probability, and play
 along. Instead of writing notes into a piano roll, you co-write with a
@@ -27,6 +27,8 @@ why I'd go for the Orange.
 - [Safety and power](hardware/safety-and-power.md)
 - [Flash and first boot](hardware/flash-and-first-boot.md): the matching
   image, flashing, first boot and Wi-Fi setup.
+- [Enclosure](hardware/enclosure.md) and the optional
+  [protective case](hardware/protective-case.md).
 
 You do this once (ideally). After that it's an instrument.
 
@@ -82,28 +84,8 @@ other gear, record, bring your own sounds or take the thing on stage.
 
 ## Reference
 
-### Contents
+### Printables and on-instrument help
 
-- **Get it running:** [Assembly manual](hardware/assembly-manual.md),
-  [Quick build](hardware/quick-build.md),
-  [Safety and power](hardware/safety-and-power.md),
-  [Flash and first boot](hardware/flash-and-first-boot.md),
-  [Enclosure](hardware/enclosure.md),
-  [Protective case (optional)](hardware/protective-case.md).
-- **Make music:** [First ten minutes](first-ten-minutes.md),
-  [Controls cheat sheet](controls-cheat-sheet.md),
-  [Controls reference](controls-reference.md),
-  [Behaviors and Play pages](behaviors-and-play.md),
-  [Changing the sound](sound.md), [Saving your music](saving.md),
-  [Link: going deeper](link.md), [Troubleshooting](troubleshooting.md).
-- **Going further:** [MIDI](midi.md), [USB roles](hardware/usb-roles.md),
-  [Bluetooth keyboards and speakers](bluetooth.md), [Recording](recording.md),
-  [Samples](samples.md),
-  [Performance and live shows](performance-and-live.md),
-  [Desktop simulator](desktop-simulator.md).
-- **Looking after it:** [Updates](updates.md),
-  [Data backup and restore](data-backup-restore.md),
-  [Setup portal](hardware/setup-portal.md).
 - **Printable sheets:** [Quick reference (PDF)](print/quick-reference.pdf),
   [Tile-to-audio flowchart](print/tile-to-audio-flow.svg). The
   [controls cheat sheet](controls-cheat-sheet.md) also prints fine.
@@ -116,7 +98,11 @@ other gear, record, bring your own sounds or take the thing on stage.
 |---|---|
 | Patch | Everything that makes the music right now: layers, Link, instruments, effects and Aux bindings. Device settings (display, MIDI, USB, audio) aren't part of it, except three System rows that travel with the patch: `Audio > Polyphony` and `Controls > Vel Scale` and `Vel Curve`. |
 | Preset | A patch saved under a name in `System > Presets`. An instrument preset (`Preset` on a Synth, FM or Plucked) only swaps that one sound. |
+| Behavior | The rules a layer runs, picked under `Build > Lx > Beh.`: `life`, `bounce`, `sequencer` and about 50 more. Each one makes its layer a little world of its own. |
 | Layer | One of eight little worlds, L1 to L8, each with its own behavior and its own Link settings. *Fn* + the left grid column picks one. |
+| Link | The menu that turns a layer's tile changes into notes: which instrument they go to, at what pitch, and what a tile's position steers. |
+| Scanning | A playhead line that sweeps a layer's grid at its Scan Unit rate and plays the lit tiles it crosses. Set up under `Link > Lx > Scanning`. |
+| Trigger Gate | A layer's trigger mode: `100%` lets every trigger through, `0%` blocks them, and `custom` rolls the dice per tile from a painted map. Set under `Link > Lx > Trigger Prob.` or live on the Trigger Gate Play page. Your live presses always get through. |
 | Slot | A numbered place for something: instrument slots I1 to I8, three effect slots per FX bus, eight sample slots per Sampler. |
 | Main, Aux | *Main* is the big knob that moves through menus. *Aux 1* to *3* are the three smaller ones; each turn and click does whatever is bound to it on that page. |
 | Bus | One of four shared FX chains (B1 to B4). Any instrument routed to it goes through its three slots. |

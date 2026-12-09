@@ -21,10 +21,12 @@ will happily let you fill all twelve bus FX slots on either board; this table
 is the polite suggestion.
 
 How quick does it feel? With `System > Audio > Perf. Mode` set to Latency, the
-audio adds about 4 ms on the Orange and 9 ms on the Raspberry. Capacity shares
-the work across two cores and adds about 12 ms on the Orange and 17 ms on the
-Raspberry: fine for most playing, though you may feel it on fast finger
-drumming. Changing the mode restarts just the Octessera app, a few seconds of
+audio buffering (the output buffer plus one block of the sound engine) adds
+about 4 ms on the Orange and 9 ms on the Raspberry. Capacity shares the work
+across two cores and renders ahead, which makes it about 12 ms on the Orange
+and 17 ms on the Raspberry: fine for most playing, though you may feel it on
+fast finger drumming. Reading a pad press adds a couple of milliseconds on top
+of either. Changing the mode restarts just the Octessera app, a few seconds of
 silence.
 
 ## Playing in front of people

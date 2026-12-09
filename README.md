@@ -1,14 +1,13 @@
 # Octessera
 
 An 8x8 light-up grid where small rule-based worlds play synths, drums and
-samples, and you steer them.
+samples.
 
 <!-- PHOTO NEEDED: one photo of the finished instrument playing, plus a ~30-second clip with sound, right here under the opening line. -->
 
-It is a collection of small algorithmic musical world-bubbles. Set up a few
-systems, combine them, nudge them, anchor them with a little sequencing, and
-perform with the result in real time. The little rule-based worlds surprise
-you, and you decide which surprises to keep.
+Think of it as a collection of musical world-bubbles. Set a few going, nudge
+them, anchor them with a little sequencing and play along in real time. They
+surprise you, and you decide which surprises to keep.
 
 ## Start here
 
@@ -25,8 +24,8 @@ before you warm up the soldering iron.
 
 ## What you can make
 
-- Grow generative synth patterns from Life, Brain, Ant, Bounce, Raindrops, and
-  other cellular-automata behaviors.
+- Grow generative synth patterns from cellular automata like Life and Brain,
+  bouncing particles, falling raindrops and dozens of other behaviors.
 - Make hands-on drum sequences, load samples, and send parts to external MIDI
   gear.
 - Layer up to eight instruments and let grid motion reshape another layer's

@@ -40,8 +40,9 @@ Sampler have a **Kit** list. Loading asks first and only changes that slot.
 
 ### Factory sounds
 
-Every list starts with the plain default (Init, or Default for Drum), and the
-rest are starting points I liked enough to keep. Load one, then turn knobs
+The Synth, FM, Plucked and Drum lists start with a plain default (Init, or
+Default for Drum), and the rest are starting points I liked enough to keep.
+The Sampler kits are all full kits, with no plain default. Load one, then turn knobs
 until it's yours. Drum kits never change a voice's Sound, so V1 stays the kick
 and your stamps keep their jobs.
 
@@ -108,11 +109,26 @@ and your stamps keep their jobs.
 | Minimal | Ticks, blips and a polite thud. |
 | Toy Box | Everything pitched up and a bit too cheerful. |
 
+**Sampler kits**
+
+Each fills all eight slots: kick, snare, closed and open hat, low and high
+tom, clap, and one extra.
+
+| Kit | The extra in slot 8 |
+|---|---|
+| SDB Kit | An FM percussion hit. |
+| Synth Kit | An 8-bit percussion hit. |
+| Dist Kit | A cowbell. |
+
 ### Mixer
 
 Each internal instrument's **Mixer** has **Route** (`direct` to the main mix,
 or `B1` to `B4`), **Volume** and **Pan**. A slot routed to a bus takes its pan
 from the bus. Play Mix and Play Pan edit the same values.
+
+**Slot Actions** at the bottom of a slot has **Clone**, which copies the slot
+to the next free one, and **Reset**, which puts the slot back to its factory
+defaults. Both ask first.
 
 ### Drum and Sampler tiles are stamps
 

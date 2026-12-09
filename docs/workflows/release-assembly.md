@@ -39,9 +39,13 @@ Keep each check short: **Check** offers the new version, **Apply** installs it,
 it starts without a store error or a lenient-load popup, Sys. Info shows the
 new version, the default patch plays, the presets load, and the journal is
 clean. To put a board on an older version without reflashing, stage that
-release's device ZIP under `/opt/octessera/releases/<version>`, run
-`octessera-update switch <version>`, and put back a store in that version's
-shape. A failed path ships its fix as the next version.
+release's device ZIP under `/opt/octessera/releases/<version>`. When the older
+version uses an older store shape (0.8.15 against 0.9.x), stop
+`octessera.service`, put a store in that version's shape in place, and only
+then run `octessera-update switch <version>`: switched first, the older version
+can't load the newer store, never reports ready and is switched back after 60
+seconds. Versions that share a store shape can switch and swap the store in
+either order. A failed path ships its fix as the next version.
 
 ## Custom release assets
 
