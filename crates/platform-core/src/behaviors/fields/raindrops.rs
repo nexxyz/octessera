@@ -4,6 +4,9 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
+use crate::behaviors::native_impl::state_codec::{
+    array_items, number_field, restore_trigger_values,
+};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
@@ -36,51 +39,19 @@ pub struct RaindropsState {
     pub splash_radius: usize,
     #[serde(rename = "spawnStep")]
     pub spawn_step: usize,
-    #[serde(rename = "tickCounter", default, skip_serializing)]
+    #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
     pub tick_counter: usize,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-struct RaindropsConfig {
-    #[serde(rename = "autoDropInterval")]
-    auto_drop_interval: Option<usize>,
-    #[serde(rename = "spawnStep")]
-    spawn_step: Option<usize>,
-    #[serde(rename = "splashRadius")]
-    splash_radius: Option<usize>,
-}
+const MAX_SPLASH_RADIUS: usize = 12;
 
 impl BehaviorWorld for RaindropsState {
     fn init(config: Value) -> Result<RaindropsState, String> {
-        let config: RaindropsConfig = serde_json::from_value(config).unwrap_or_default();
-        Ok(RaindropsState {
-            drops: vec![],
-            rings: vec![],
-            tiles: vec![false; TILE_COUNT],
-            trigger_types: vec![TileTriggerType::None; TILE_COUNT],
-            auto_drop_interval: config.auto_drop_interval.unwrap_or(3),
-            splash_radius: config.splash_radius.unwrap_or(6),
-            spawn_step: config.spawn_step.unwrap_or(0).min(63),
-            tick_counter: 0,
-        })
+        Ok(from_value(&config))
     }
 
-    /// A saved state fitted to the grid: off-grid drops and rings are dropped, the tile and trigger
-    /// lists sized to it.
     fn restore(data: Value) -> Result<RaindropsState, String> {
-        let mut state: RaindropsState =
-            serde_json::from_value(data).map_err(|error| error.to_string())?;
-        state
-            .drops
-            .retain(|drop| drop.x < GRID_WIDTH && drop.y < GRID_HEIGHT);
-        state
-            .rings
-            .retain(|ring| ring.ox < GRID_WIDTH && ring.oy < GRID_HEIGHT);
-        state.tiles.resize(TILE_COUNT, false);
-        state
-            .trigger_types
-            .resize(TILE_COUNT, TileTriggerType::None);
-        Ok(state)
+        Ok(from_value(&data))
     }
 
     fn on_input(
@@ -196,13 +167,55 @@ impl BehaviorWorld for RaindropsState {
         vec![
             number_item("autoDropInterval", "Interval", 1, 20, 1),
             number_item("spawnStep", "Step", 0, 63, 1),
-            number_item("splashRadius", "Splash Radius", 0, 12, 1),
+            number_item(
+                "splashRadius",
+                "Splash Radius",
+                0,
+                MAX_SPLASH_RADIUS as i32,
+                1,
+            ),
             action_item("dropNow", "Drop Now"),
         ]
     }
 
     fn reset_transport_phase(state: &mut Self) {
         state.tick_counter = 0;
+    }
+}
+
+/// A config or saved state read field by field and fitted to the grid: off-grid or unreadable
+/// drops and rings are left out, ring radii and settings clamped to the menu's reach, and the
+/// unsaved step count starts at 0.
+fn from_value(data: &Value) -> RaindropsState {
+    let mut tiles = array_items(data, "tiles")
+        .unwrap_or_default()
+        .iter()
+        .map(|tile| tile.as_bool().unwrap_or(false))
+        .collect::<Vec<_>>();
+    tiles.resize(TILE_COUNT, false);
+    RaindropsState {
+        drops: array_items(data, "drops")
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|drop| DropTile::deserialize(drop).ok())
+            .filter(|drop| drop.x < GRID_WIDTH && drop.y < GRID_HEIGHT)
+            .collect(),
+        rings: array_items(data, "rings")
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|ring| Ring::deserialize(ring).ok())
+            .filter(|ring| ring.ox < GRID_WIDTH && ring.oy < GRID_HEIGHT)
+            .map(|ring| Ring {
+                radius: ring.radius.min(MAX_SPLASH_RADIUS),
+                ..ring
+            })
+            .collect(),
+        tiles,
+        trigger_types: restore_trigger_values(array_items(data, "triggerTypes")),
+        auto_drop_interval: number_field(data, "autoDropInterval", 3, 0, 20) as usize,
+        splash_radius: number_field(data, "splashRadius", 6, 0, MAX_SPLASH_RADIUS as u64) as usize,
+        spawn_step: number_field(data, "spawnStep", 0, 0, 63) as usize,
+        tick_counter: 0,
     }
 }
 
@@ -222,6 +235,33 @@ mod tests {
         assert_eq!(state.spawn_step, 7);
         let state = RaindropsState::init(serde_json::json!({ "spawnStep": 999 })).unwrap();
         assert_eq!(state.spawn_step, 63);
+    }
+
+    #[test]
+    fn a_saved_state_loads_field_by_field_clamped_and_saves_back_unchanged() {
+        let mut context = BehaviorContext::new();
+        let state = RaindropsState::init(serde_json::json!({ "splashRadius": 3 })).unwrap();
+        let state =
+            RaindropsState::on_input(state, DeviceInput::GridPress { x: 2, y: 4 }, &mut context);
+        let state = RaindropsState::on_tick(state, &mut context);
+        let saved = RaindropsState::save(&state).unwrap();
+        let restored = RaindropsState::restore(saved.clone()).unwrap();
+        assert_eq!(RaindropsState::save(&restored).unwrap(), saved);
+
+        let mut edited = saved.clone();
+        edited["drops"] = serde_json::json!("x");
+        edited["autoDropInterval"] = serde_json::json!(999);
+        edited["splashRadius"] = serde_json::json!(999);
+        edited["tickCounter"] = serde_json::json!(u64::MAX);
+        let restored = RaindropsState::restore(edited).unwrap();
+        assert_eq!(restored.rings, state.rings);
+        assert_eq!(restored.tiles, state.tiles);
+        assert_eq!(
+            (restored.auto_drop_interval, restored.splash_radius),
+            (20, 12)
+        );
+        assert_eq!(restored.tick_counter, 0);
+        RaindropsState::on_tick(restored, &mut context);
     }
 
     #[test]
