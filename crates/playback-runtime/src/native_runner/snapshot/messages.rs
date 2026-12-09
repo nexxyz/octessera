@@ -149,7 +149,8 @@ impl NativeRunner {
             && !restore_blocks_config_writes
             && self.config_dirty
             && !autosave_pending
-            && !save_pending;
+            && !save_pending
+            && !self.restart_settings.is_editing();
         let payload = if autosave_due || backup_due {
             match super::super::system_persistence::SystemPersistenceState::patch_document(self) {
                 Ok(payload) => Some(payload),
@@ -167,7 +168,7 @@ impl NativeRunner {
             None
         };
         let mut effects = Vec::with_capacity(2);
-        if autosave_due && !self.restart_settings.is_editing() {
+        if autosave_due {
             let autosave_payload = payload.clone().expect("autosave payload");
             if self.register_default_write(autosave_payload, DefaultSaveScope::Autosave) {
                 self.pending.pending_save_revision = Some(self.config_revision);
