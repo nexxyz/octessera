@@ -119,7 +119,7 @@ impl NativeMenuModel {
         self.show_layer_build_items(layer_index, items);
         let refound = self.reopen_path_rows(&open_path);
         if let Some(key) = selected.filter(|_| !refound) {
-            self.refocus_swapped_row(&key, selected_runs_action);
+            self.refocus_swapped_row(&key, selected_runs_action, open_path.len() - 1);
         }
         self.sync_open_picker();
         self.clamp_cursor_to_siblings();
@@ -129,7 +129,7 @@ impl NativeMenuModel {
     /// layer group, where the active layer's unscoped rows now belong to another: a lost `Beh.` or
     /// `Step Rate` stays at its place, where the same row of the other list sits, and a lost
     /// action returns to `Beh.`. A Behavior row the new list drops returns to its picker's row.
-    fn refocus_swapped_row(&mut self, key: &str, runs_action: bool) {
+    fn refocus_swapped_row(&mut self, key: &str, runs_action: bool, depth: usize) {
         let in_build = self
             .state
             .stack
@@ -142,8 +142,8 @@ impl NativeMenuModel {
             }
             return;
         }
-        if is_behavior_action_row_key(key) && self.state.stack.len() >= 2 {
-            self.state.stack.pop();
+        if is_behavior_action_row_key(key) && depth >= 2 {
+            self.state.stack.truncate(depth - 1);
             self.state.cursor = self.state.stack.pop().unwrap_or(0);
             self.state.editing = false;
         }

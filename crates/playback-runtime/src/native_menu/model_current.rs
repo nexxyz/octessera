@@ -151,9 +151,10 @@ impl NativeMenuModel {
         self.clamp_cursor_to_siblings();
     }
 
-    /// Finds the open path's `rows` again after rows came or went among their siblings; a row
-    /// that is gone or renamed keeps its place, and an open group whose place holds no group
-    /// closes onto that place. Whether the cursor's row was found.
+    /// Finds the open path's `rows` again after rows came or went among their siblings. A cursor
+    /// row that is gone keeps its place; an open group that is gone closes onto its place, unless
+    /// that place holds the same group renamed, as `I1: Pluck` becoming `I1: FM`. Whether the
+    /// cursor's row was found.
     pub(super) fn reopen_path_rows(&mut self, rows: &[String]) -> bool {
         let depth = self.state.stack.len();
         let mut node = &self.root;
@@ -185,7 +186,7 @@ impl NativeMenuModel {
             let Some(next) = node
                 .children
                 .get(index)
-                .filter(|next| found.is_some() || !next.children.is_empty())
+                .filter(|next| found.is_some() || renamed_in_place(next, row))
             else {
                 self.state.stack.truncate(level);
                 self.state.cursor = index;
@@ -220,4 +221,15 @@ impl NativeMenuModel {
 
 fn row_identity(item: &NativeMenuItem) -> &str {
     item.key.as_deref().unwrap_or(&item.label)
+}
+
+/// Whether the unkeyed group `item` is the group once labelled `row`, now with another value
+/// after its name (`I1: Pluck`, `V1: Kick`).
+fn renamed_in_place(item: &NativeMenuItem, row: &str) -> bool {
+    item.key.is_none()
+        && !item.children.is_empty()
+        && matches!(
+            (item.label.split_once(": "), row.split_once(": ")),
+            (Some((name, _)), Some((was, _))) if name == was
+        )
 }

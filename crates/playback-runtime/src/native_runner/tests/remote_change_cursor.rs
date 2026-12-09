@@ -94,6 +94,7 @@ fn an_aux_turn_that_removes_the_open_group_closes_it_onto_the_instrument_page() 
         runner.menu.current_group_path(),
         "Menu > Shape > Instrument 1"
     );
+    assert_eq!(runner.menu.current_label(), Some("MIDI Inst."));
     back(&mut runner);
     assert_eq!(runner.menu.current_group_path(), "Menu > Shape");
 }
@@ -113,4 +114,22 @@ fn an_aux_turn_on_x_steps_keeps_the_cursor_on_its_note_mapping_row() {
         );
         assert!(runner.menu.state.editing);
     }
+}
+
+#[test]
+fn an_aux_type_change_inside_a_voice_group_the_new_type_lacks_closes_it() {
+    let mut runner = runner_with_instrument("pluck");
+    runner.skip_startup_splash();
+    bind_aux1_turn(&mut runner, "instruments.0.type");
+    let preset = &crate::instrument_presets::instrument_presets("pluck")[0].id;
+    assert!(runner
+        .menu
+        .focus_item_key(&format!("pluck.preset.0.{preset}")));
+    turn_aux1(&mut runner, -1);
+    assert_eq!(runner.instruments[0].kind, InstrumentType::Fm);
+    assert_eq!(
+        runner.menu.current_group_path(),
+        "Menu > Shape > Instrument 1"
+    );
+    assert_eq!(runner.menu.current_label(), Some("FM"));
 }
