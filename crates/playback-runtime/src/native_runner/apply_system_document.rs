@@ -69,6 +69,9 @@ impl NativeRunner {
         self.apply_recording_payload(&typed);
         self.apply_hdmi_payload(&typed);
         self.apply_bluetooth_payload(runtime);
+        if let Some(enabled) = typed.wifi.as_ref().and_then(|wifi| wifi.enabled) {
+            self.wifi_enabled = enabled;
+        }
         self.apply_sample_browser_favourites_payload(&typed);
         let plan = before.resolve_plan(
             &self.configuration_aggregate(),

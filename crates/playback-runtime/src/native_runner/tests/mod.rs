@@ -338,6 +338,7 @@ mod substep_delay;
 mod substep_key_release;
 mod swing_timing;
 mod synth_param_contract;
+mod system_boot_load;
 mod system_scalar_contract;
 mod tempo_lfo;
 mod tempo_modulation;
