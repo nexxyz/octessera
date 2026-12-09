@@ -102,6 +102,53 @@ fn flush_sends_pending_note_offs_and_drops_other_future_messages() {
     assert_eq!(received_until_marker(&rx), vec![vec![0x80, 59, 0]]);
 }
 
+/// A MIDI Out switch with notes still waiting to end sends their note-offs to the old port
+/// before anything reaches the new one, also when the switch first lets go of the old port as
+/// the desktop does; what else waits is dropped.
+#[test]
+fn a_port_switch_sends_waiting_note_offs_to_the_old_port_first() {
+    for through_none in [false, true] {
+        let (tx, rx) = mpsc::channel();
+        let port = |name: &'static str| -> MidiSink {
+            let tx = tx.clone();
+            Box::new(move |bytes| {
+                tx.send((name, bytes.to_vec()))
+                    .map_err(|error| error.to_string())
+            })
+        };
+        let mut sender = TimedMidiSender::new("midi-test", || {});
+        sender.set_sink(Some(port("old"))).unwrap();
+        let later = Instant::now() + FAR;
+        sender.send(Some(later), &[0x90, 60, 100]).unwrap();
+        sender.send(Some(later), &[0x80, 59, 0]).unwrap();
+        sender.send(Some(later), &[0x91, 62, 0]).unwrap();
+        if through_none {
+            sender.set_sink(None).unwrap();
+        }
+        sender.set_sink(Some(port("new"))).unwrap();
+        sender.send(None, &[0x92, 64, 100]).unwrap();
+        sender.send(None, &MARKER).unwrap();
+
+        let mut received = Vec::new();
+        loop {
+            let (name, bytes) = rx.recv_timeout(Duration::from_secs(5)).unwrap();
+            if bytes == MARKER {
+                break;
+            }
+            received.push((name, bytes));
+        }
+        assert_eq!(
+            received,
+            vec![
+                ("old", vec![0x80, 59, 0]),
+                ("old", vec![0x91, 62, 0]),
+                ("new", vec![0x92, 64, 100]),
+            ],
+            "through None: {through_none}"
+        );
+    }
+}
+
 #[test]
 fn panic_clears_the_queue_and_sends_panic_messages() {
     let (mut sender, rx) = channel_sender();
