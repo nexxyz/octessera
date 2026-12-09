@@ -492,7 +492,7 @@ def main(argv: list[str]) -> int:
     if argv == ["serve"]:
         return serve()
     ok, message = run(argv)
-    print(message, file=sys.stdout if ok else sys.stderr)
+    print(message, file=sys.stdout if ok else sys.stderr, flush=True)
     return 0 if ok else 1
 
 
