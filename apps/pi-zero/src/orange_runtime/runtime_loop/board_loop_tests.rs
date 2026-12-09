@@ -29,6 +29,7 @@ fn a_lost_jack_stream_ends_the_orange_loop_with_the_jack_fault() {
         audio_manager: &mut manager,
         readiness_gate: &mut readiness_gate,
         candidate_readiness: &mut candidate_readiness,
+        power_result: None,
     };
     assert!(board
         .service_audio(&mut playback, &mut runner, &mut adapter)

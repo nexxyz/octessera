@@ -2,8 +2,8 @@
 //! reboot and shutdown end in a systemctl/reboot command.
 
 use crate::host_adapter::PiHostAdapter;
-use crate::host_power_lifecycle::run_ordinary_power_lifecycle;
-use crate::power_lifecycle::{PowerAction, PowerLifecycleResult};
+use crate::host_power_lifecycle::{power_lifecycle_ends_run, run_ordinary_power_lifecycle};
+use crate::power_lifecycle::PowerAction;
 use crate::render_loop::RenderWorker;
 use playback_runtime::{NativeRunner, PlaybackRuntime};
 
@@ -19,7 +19,7 @@ pub(crate) fn shutdown_if_requested(
     let Some(action) = adapter.take_power_request() else {
         return false;
     };
-    report_power_lifecycle_result(run_ordinary_power_lifecycle(
+    power_lifecycle_ends_run(&run_ordinary_power_lifecycle(
         playback,
         runner,
         adapter,
@@ -27,20 +27,6 @@ pub(crate) fn shutdown_if_requested(
         action,
         power_pi_system,
     ))
-}
-
-fn report_power_lifecycle_result(result: PowerLifecycleResult) -> bool {
-    match result {
-        PowerLifecycleResult::Submitted => true,
-        PowerLifecycleResult::Failed(failure) => {
-            eprintln!("pi power lifecycle failed: {failure}");
-            failure.accepted
-        }
-        PowerLifecycleResult::Duplicate => {
-            eprintln!("pi power lifecycle rejected a duplicate request");
-            true
-        }
-    }
 }
 
 pub(crate) fn power_off() -> Result<(), String> {

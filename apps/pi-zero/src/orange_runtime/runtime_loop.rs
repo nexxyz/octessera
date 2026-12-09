@@ -57,6 +57,7 @@ pub(crate) fn run_prepared_runtime(
             audio_manager: &mut *audio_manager,
             readiness_gate: &mut readiness_gate,
             candidate_readiness: &mut *candidate_readiness,
+            power_result: None,
         };
         let inputs = LoopInputs {
             midi_rx: &midi_rx,
@@ -76,33 +77,16 @@ pub(crate) fn run_prepared_runtime(
         );
         #[cfg(all(target_os = "linux", not(board_host)))]
         crate::audio_priority::demote_runtime_thread();
-        loop_result
+        loop_result.map(|()| board.power_result)
     })();
-    match (result, host.take_power_request()) {
-        (Ok(()), Some(action)) => {
-            match crate::host_power_lifecycle::run_ordinary_power_lifecycle(
-                &playback,
-                &mut runner,
-                &mut host,
-                render,
-                action,
-                lifecycle::submit_orange_power,
-            ) {
-                PowerLifecycleResult::Submitted => Ok(()),
-                PowerLifecycleResult::Failed(failure) => {
-                    eprintln!("Orange power lifecycle failed: {failure}");
-                    Err(failure.to_string())
-                }
-                PowerLifecycleResult::Duplicate => {
-                    Err("Orange power lifecycle rejected a duplicate request".into())
-                }
-            }
-        }
-        (Ok(()), None) => host
+    match result {
+        Ok(Some(PowerLifecycleResult::Submitted | PowerLifecycleResult::Duplicate)) => Ok(()),
+        Ok(Some(PowerLifecycleResult::Failed(failure))) => Err(failure.to_string()),
+        Ok(None) => host
             .silence_internal_audio()
             .map_err(|error| error.to_string()),
-        (Err(error), Some(_ordinary_request)) => Err(error),
-        (Err(error), None) => {
+        Err(error) if host.shutdown_pending() => Err(error),
+        Err(error) => {
             let _ = host.silence_internal_audio();
             Err(error)
         }
@@ -119,6 +103,7 @@ struct OrangeBoardLoop<'a> {
     audio_manager: &'a mut AudioManager,
     readiness_gate: &'a mut OrangeStartupReadinessGate,
     candidate_readiness: &'a mut CandidateReadiness,
+    power_result: Option<PowerLifecycleResult>,
 }
 
 impl BoardLoop for OrangeBoardLoop<'_> {
@@ -148,11 +133,26 @@ impl BoardLoop for OrangeBoardLoop<'_> {
 
     fn handle_power_request(
         &mut self,
-        _playback: &PlaybackRuntime,
-        _runner: &mut NativeRunner,
+        playback: &PlaybackRuntime,
+        runner: &mut NativeRunner,
         adapter: &mut PiHostAdapter,
-        _render_worker: &RenderWorker,
+        render_worker: &RenderWorker,
     ) -> bool {
-        adapter.shutdown_pending()
+        let Some(action) = adapter.take_power_request() else {
+            return false;
+        };
+        let result = crate::host_power_lifecycle::run_ordinary_power_lifecycle(
+            playback,
+            runner,
+            adapter,
+            render_worker,
+            action,
+            lifecycle::submit_orange_power,
+        );
+        let ends_run = crate::host_power_lifecycle::power_lifecycle_ends_run(&result);
+        if ends_run {
+            self.power_result = Some(result);
+        }
+        ends_run
     }
 }

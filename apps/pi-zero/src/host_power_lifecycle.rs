@@ -29,6 +29,22 @@ pub(crate) fn run_ordinary_power_lifecycle(
     PowerLifecycle::default().execute(action, &mut callbacks)
 }
 
+/// `false` keeps the runtime running: a lifecycle that failed before it was accepted (the
+/// recovery save failed) has silenced nothing.
+pub(crate) fn power_lifecycle_ends_run(result: &PowerLifecycleResult) -> bool {
+    match result {
+        PowerLifecycleResult::Submitted => true,
+        PowerLifecycleResult::Failed(failure) => {
+            eprintln!("pi power lifecycle failed: {failure}");
+            failure.accepted
+        }
+        PowerLifecycleResult::Duplicate => {
+            eprintln!("pi power lifecycle rejected a duplicate request");
+            true
+        }
+    }
+}
+
 const EXIT_SAVE_BARRIER_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// Writes now what the coalesced autosave would have written later. Notes stop and a running
@@ -166,5 +182,34 @@ impl<F: FnMut(PowerAction) -> Result<(), String>> PowerLifecycleCallbacks
 
     fn submit_power(&mut self, action: PowerAction) -> Result<(), String> {
         (self.submit_power)(action)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::power_lifecycle_ends_run;
+    use crate::power_lifecycle::{
+        PowerAction, PowerLifecycleFailure, PowerLifecyclePhase, PowerLifecycleResult,
+    };
+
+    fn failed(accepted: bool) -> PowerLifecycleResult {
+        PowerLifecycleResult::Failed(PowerLifecycleFailure {
+            action: PowerAction::Shutdown,
+            phase: if accepted {
+                PowerLifecyclePhase::PowerSubmit
+            } else {
+                PowerLifecyclePhase::RecoverySave
+            },
+            message: "test".into(),
+            accepted,
+        })
+    }
+
+    #[test]
+    fn only_an_unaccepted_failure_keeps_the_runtime_running() {
+        assert!(!power_lifecycle_ends_run(&failed(false)));
+        assert!(power_lifecycle_ends_run(&failed(true)));
+        assert!(power_lifecycle_ends_run(&PowerLifecycleResult::Submitted));
+        assert!(power_lifecycle_ends_run(&PowerLifecycleResult::Duplicate));
     }
 }
