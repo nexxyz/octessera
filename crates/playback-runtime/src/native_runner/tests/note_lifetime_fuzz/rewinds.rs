@@ -13,8 +13,13 @@ impl Run {
     /// A MIDI Start, or a Continue, arriving while playing. Start rewinds, keeping only the keys
     /// a live key down on a layer without an Arp holds, as Pause does; on an external clock it
     /// then waits for the next clock, so exactly those keys are left held. Continue plays on.
+    /// Only those the runtime takes count: a Start that rewound, and a Continue while the MIDI
+    /// settings take Start and Stop, which changes nothing a run can see while playing.
     pub(super) fn midi_start_or_continue(&mut self, at: &str, start: bool) {
         self.ensure_playing(at);
+        let midi = &self.runner.midi;
+        let taken =
+            midi.enabled && (!self.external || midi.clock_in_enabled && midi.respond_to_start_stop);
         let rings = self.ringing_keys();
         let (byte, message) = if start {
             (0xFA, HostMessage::MidiRealtimeStart)
@@ -30,7 +35,20 @@ impl Run {
             self.hear(at, &messages);
         }
         if !start {
-            self.counts.continues += 1;
+            self.counts.continues += usize::from(taken);
+            return;
+        }
+        let transport = &self.runner.transport;
+        let rewound = if self.external {
+            transport.awaiting_external_downbeat
+        } else {
+            transport.current_ppqn_pulse == 0
+        };
+        assert_eq!(
+            rewound, taken,
+            "{at}: a MIDI Start the runtime takes rewinds"
+        );
+        if !rewound {
             return;
         }
         self.counts.starts += 1;
@@ -113,8 +131,13 @@ impl Run {
         // The resync drains every key but the live keys' when it lands.
         self.unsettle(true);
         let at = format!("{at}~");
-        // A bar, and a Start's downbeat still waiting for its clock.
-        for _ in 0..=crate::timing_units::BAR_PULSES {
+        // At the next bar line, or on a Start's downbeat still waiting for its clock.
+        let pulses = if self.runner.transport.awaiting_external_downbeat {
+            1
+        } else {
+            crate::timing_units::BAR_PULSES
+        };
+        for _ in 0..pulses {
             if !armed(self) {
                 break;
             }

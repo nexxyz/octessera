@@ -119,6 +119,7 @@ impl Run {
         let x = self.rng.below(8) as usize;
         self.set_tile(at, 0, x, true, self.step);
         self.counts.paused_edits += 1;
+        self.check_keys(at, true);
         self.input(at, json!({ "type": "button_s", "pressed": true }));
         self.check_keys(at, true);
     }
