@@ -31,6 +31,12 @@ impl NativeRunner {
                 self.show_toast("No preset loaded");
                 Ok(None)
             }
+            PlatformAction::PresetRenameApply
+                if self.patch_store.preset_rename_source.is_none() =>
+            {
+                self.show_toast("No preset picked");
+                Ok(None)
+            }
             PlatformAction::PresetSaveAs
             | PlatformAction::PresetRenameApply
             | PlatformAction::PresetSaveCurrent => match self.platform_effect_for_action(&action) {

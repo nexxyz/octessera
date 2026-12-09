@@ -1,4 +1,5 @@
 use super::super::*;
+use crate::native_menu::PlatformAction;
 use crate::tests::support::FakeHost;
 
 fn dispatch(
@@ -321,5 +322,52 @@ fn a_default_save_refused_while_a_manual_save_is_pending_keeps_the_shown_save_fa
     assert_eq!(
         runner.display.shown_save_failures,
         vec![crate::RuntimeOperation::StoreSaveDefault]
+    );
+}
+
+#[test]
+fn an_aux_rename_apply_after_a_finished_rename_saves_nothing() {
+    let mut runtime = crate::PlaybackRuntime::new(crate::RuntimeConfig::default());
+    let mut host = FakeHost::default();
+    let mut runner = playing_keys_runner(&mut runtime, &mut host);
+    runner.patch_store.preset_names = vec!["Other".into()];
+    runner.patch_store.preset_draft_name = "Other".into();
+    runner.aux_bindings[0] = Some(NativeAuxBinding {
+        turn_key: None,
+        press_action: Some(NativeMenuAction::PlatformEffect(
+            PlatformAction::PresetRenameApply,
+        )),
+    });
+
+    let _ = dispatch(
+        &mut runner,
+        &mut runtime,
+        &mut host,
+        json!({ "type": "encoder_press", "id": "aux1" }),
+    );
+
+    assert!(runner.display.confirm_dialog.is_none());
+    assert!(runner.take_manual_save_request().is_none());
+}
+
+#[test]
+fn renaming_a_preset_to_its_own_name_requests_no_overwrite() {
+    let mut runtime = crate::PlaybackRuntime::new(crate::RuntimeConfig::default());
+    let mut host = FakeHost::default();
+    let mut runner = playing_keys_runner(&mut runtime, &mut host);
+    runner.patch_store.preset_names = vec!["Source".into()];
+    runner.rebuild_menu();
+    assert!(runner.menu.focus_item_key("preset.renamePick.Source"));
+    let _ = press(&mut runner, &mut runtime, &mut host);
+    runner.rebuild_menu();
+    let _ = confirm_action(&mut runner, &mut runtime, &mut host, "preset.rename.apply");
+
+    assert_eq!(
+        runner.take_manual_save_request(),
+        Some(NativeManualSaveRequest::Preset {
+            name: "Source".into(),
+            mode: None,
+            rename_from: Some("Source".into()),
+        })
     );
 }

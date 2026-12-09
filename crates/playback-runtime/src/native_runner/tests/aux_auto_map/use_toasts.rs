@@ -73,6 +73,32 @@ fn an_aux_click_toast_names_its_action_not_the_encoder() {
 }
 
 #[test]
+fn an_aux_rename_apply_without_a_picked_preset_writes_no_preset() {
+    let mut runner = board_runner();
+    runner.patch_store.preset_names = vec!["Other".into()];
+    runner.patch_store.preset_draft_name = "Other".into();
+    runner.aux_bindings[0] = Some(NativeAuxBinding {
+        turn_key: None,
+        press_action: Some(NativeMenuAction::PlatformEffect(
+            PlatformAction::PresetRenameApply,
+        )),
+    });
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "aux1" }),
+    );
+    assert!(runner.display.confirm_dialog.is_none());
+    assert!(!messages.iter().any(|message| matches!(
+        message,
+        RunnerMessage::PlatformEffects { effects } if effects.iter().any(|effect| matches!(
+            effect,
+            RuntimePlatformEffect::StoreSavePreset { .. }
+                | RuntimePlatformEffect::StoreRenamePreset { .. }
+        ))
+    )));
+}
+
+#[test]
 fn binding_an_aux_turn_toasts_the_encoder_and_its_full_target() {
     let mut runner = board_runner();
     assert!(runner.menu.focus_item_key(BUS_MIX));

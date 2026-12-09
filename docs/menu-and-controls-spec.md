@@ -1524,7 +1524,9 @@ is one of the keys under test.
 - `Rename` moves the stored preset file to the new name in one step, so it keeps its own music and
   the loaded patch is neither saved nor changed. The toast reads `Renamed to <name>`. The current
   preset name follows only when the renamed preset was the loaded one, and clears when the rename
-  replaced the loaded preset's name.
+  replaced the loaded preset's name. `Apply` with no preset picked, such as an Aux click bound to
+  it after the rename finished, saves and renames nothing. Renaming a preset to its own name
+  writes nothing either.
 - Patches, named presets, `.oct` musical exports, the local default patch, rolling backups, and
   recovery all keep any safe relative WAV sample path (no absolute paths, `..`, or backslashes),
   even when the media is missing. On another device the patch loads cleanly where the same files

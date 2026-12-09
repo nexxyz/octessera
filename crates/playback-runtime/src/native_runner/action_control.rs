@@ -121,6 +121,12 @@ impl NativeRunner {
             self.show_toast("No preset loaded");
             return true;
         }
+        if *action == PlatformAction::PresetRenameApply
+            && self.patch_store.preset_rename_source.is_none()
+        {
+            self.show_toast("No preset picked");
+            return true;
+        }
         if self.pending.manual_save_request.is_some() {
             self.show_toast("Still saving. Try again in a few seconds.");
             return true;
@@ -145,16 +151,16 @@ impl NativeRunner {
             } else {
                 crate::clean_preset_name(&self.patch_store.preset_draft_name)
             };
+            let rename_from = (*action == PlatformAction::PresetRenameApply)
+                .then(|| self.patch_store.preset_rename_source.clone())
+                .flatten();
             NativeManualSaveRequest::Preset {
                 mode: (*action == PlatformAction::PresetSaveCurrent
-                    || self.patch_store.preset_names.contains(&name))
+                    || (rename_from.as_ref() != Some(&name)
+                        && self.patch_store.preset_names.contains(&name)))
                 .then_some(crate::PresetSaveMode::Overwrite),
                 name,
-                rename_from: if *action == PlatformAction::PresetRenameApply {
-                    self.patch_store.preset_rename_source.clone()
-                } else {
-                    None
-                },
+                rename_from,
             }
         };
         self.pending.manual_save_request = Some(request);
