@@ -13,6 +13,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 UPDATER = HERE / "octessera-update"
+RELEASED_UPDATER = HERE / "fixtures/0.9.1/octessera-update"
 sys.path.insert(0, str(HERE))
 from package_device_bundle import EXECUTABLE_DIRS, IMAGE_TREES, RETIRED_LIST, STAGED_FILES, device_asset_names, package_bundle  # noqa: E402
 
@@ -121,7 +122,7 @@ class UpdaterTests(unittest.TestCase):
         directory = directory or self.store
         return {name: (directory / name).read_text(encoding="utf-8") for name in ("system.json", "default.patch.json")}
 
-    def publish(self, version, profile=RASPBERRY, binary=None, prerelease=False, draft=False):
+    def publish(self, version, profile=RASPBERRY, binary=None, prerelease=False, draft=False, repository=None):
         runtime = self.work / f"runtime-{profile}-{version}"
         runtime.mkdir()
         binary = binary or f"healthy {version}".encode("ascii")
@@ -129,14 +130,14 @@ class UpdaterTests(unittest.TestCase):
         digest = hashlib.sha256(binary).hexdigest()
         (runtime / "octessera-runtime.json").write_text(json.dumps({"profile": profile, "version": version, "binary_sha256": digest}), encoding="utf-8")
         (runtime / "SHA256SUMS").write_text(f"{digest}  octessera-pi\n", encoding="ascii")
-        package_bundle(runtime, self.downloads / f"v{version}", self.work / "repo", profile, f"v{version}", version)
+        package_bundle(runtime, self.downloads / f"v{version}", repository or self.work / "repo", profile, f"v{version}", version)
         names = device_asset_names(profile, version)
         self.releases.append({"tag_name": f"v{version}", "draft": draft, "prerelease": prerelease, "assets": [{"name": name} for name in names]})
         (self.work / "releases.json").write_text(json.dumps(self.releases), encoding="utf-8")
         return self.downloads / f"v{version}" / names[0], self.downloads / f"v{version}" / names[1]
 
-    def invoke(self, *args, stdin=None):
-        return subprocess.run([sys.executable, str(UPDATER), *args], env=self.env, input=stdin, capture_output=True, timeout=60)
+    def invoke(self, *args, stdin=None, updater=UPDATER):
+        return subprocess.run([sys.executable, str(updater), *args], env=self.env, input=stdin, capture_output=True, timeout=60)
 
     def calls(self):
         return self.log.read_text(encoding="utf-8").splitlines() if self.log.exists() else []
@@ -469,6 +470,19 @@ class UpdaterTests(unittest.TestCase):
             names = bundle.namelist()
         self.assertIn("root/etc/systemd/system/octessera.service", names)
         self.assertNotIn("root/usr/local/bin/octessera-pi", names)
+
+    def test_released_updater_installs_what_the_current_packager_builds_from_this_tree(self):
+        for profile, version in ((RASPBERRY, "1.1.0"), (ORANGE, "1.2.0")):
+            with self.subTest(profile=profile):
+                (self.work / "board-profile.env").write_text(f"OCTESSERA_BOARD_PROFILE_ID={profile}\n", encoding="utf-8")
+                archive, _ = self.publish(version, profile, repository=REPOSITORY)
+                for command in (("apply",), ("switch", version)):
+                    result = self.invoke(*command, updater=RELEASED_UPDATER)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                with zipfile.ZipFile(archive) as bundle:
+                    installed = {name.removeprefix("root/") for name in bundle.namelist() if name.startswith("root/")}
+                self.assertLessEqual(installed, {path.relative_to(self.system).as_posix() for path in self.system.rglob("*") if path.is_file()})
+                self.assertEqual(self.link("current"), version)
 
 
 if __name__ == "__main__":

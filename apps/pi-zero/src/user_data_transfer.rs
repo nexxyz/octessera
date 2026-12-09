@@ -310,6 +310,8 @@ mod close_race_tests;
 #[cfg(test)]
 mod lifecycle_tests;
 #[cfg(test)]
+mod released_backup_tests;
+#[cfg(test)]
 mod restore_tests;
 #[cfg(test)]
 mod tests;

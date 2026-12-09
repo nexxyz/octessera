@@ -170,6 +170,14 @@ defaults with its own `split_default_config`), and `cargo test -p
 playback-runtime --test saved_store_fixtures` loads them all, along with the
 shipped defaults and the e2e scenario patch. The `v0.8.15`, `v0.9.0` and `v0.9.1`
 stores are split from each release's Pi defaults.
+`crates/playback-runtime/tests/fixtures/user_data/v0.9.1/octessera-user-data.oct`
+is a Backup / Restore export written by the 0.9.1 code (one preset, one tiny
+sample, Brightness 8), which `cargo test -p octessera-pi --bin octessera-pi
+released_backup` restores with the current code. Likewise
+`tools/device-update/fixtures/0.9.1/octessera-update` is the released 0.9.1
+updater, which `test_octessera_update.py` runs against device ZIPs the current
+packager builds from this tree, so a packager change cannot strand boards that
+still run the released updater.
 
 0.9.0 has two upgrade steps that rewrite a patch saved before it on every load,
 ahead of the added keys: `native_runner/link_timing_upgrade.rs` makes the Link
