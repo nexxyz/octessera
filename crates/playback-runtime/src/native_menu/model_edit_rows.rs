@@ -7,7 +7,7 @@ use super::binding_picker_rows::{
     show_picker_binding, update_instrument_bindings, update_play_fx_bindings, update_shape_bindings,
 };
 use super::binding_tree::binding_tree_from_menu_item;
-use super::link::link_instrument_options;
+use super::link::{link_instrument_options, link_mappings_mut};
 use super::link_axis::axis_group;
 use super::link_sections::scanning_group;
 use super::model_root::{instrument_item, instrument_item_label};
@@ -93,13 +93,14 @@ impl NativeMenuModel {
     pub fn show_click_behavior_actions(&mut self, layer_index: usize, items: &[NativeMenuItem]) {
         let selected = self.current_key().map(str::to_owned);
         let in_behavior_group = self.current_node().label == BEHAVIOR_GROUP_LABEL;
-        if let Some(link) = self
+        if let Some(mappings) = self
             .root
             .children
             .iter_mut()
             .find(|item| item.label == LINK_LABEL)
+            .and_then(link_mappings_mut)
         {
-            show_aux_click_behavior_actions(link, layer_index, items);
+            show_aux_click_behavior_actions(mappings, layer_index, items);
         }
         show_fader_tile_behavior_actions(&mut self.root, layer_index, items);
         let kept = selected.is_none_or(|key| self.keep_focus_on_key(&key));

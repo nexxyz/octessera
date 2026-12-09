@@ -16,6 +16,7 @@ use crate::native_runner::play_pages::faders::FADER_SIDE_FIELDS;
 pub(crate) const FADER_TILE_TARGET: &str = "play.faders.tile.target";
 pub(crate) const FADER_TILE_TYPES: [&str; 3] = ["none", "action", "param"];
 const TILE_MAP_KEY: &str = "play.faders.tile";
+pub(crate) const FADERS_PAGE_KEY: &str = "play.page.faders";
 
 /// The row labels of a Faders column's two sides: the plain press and the Shift + press target.
 const SIDE_LABELS: [(&str, &str); 2] = [("Target", "Invert"), ("S+Target", "S+Invert")];
@@ -150,7 +151,7 @@ pub(super) fn show_fader_tile_behavior_actions(
         .and_then(|play| {
             play.children
                 .iter_mut()
-                .find(|item| item.key.as_deref() == Some("play.page.faders"))
+                .find(|item| item.key.as_deref() == Some(FADERS_PAGE_KEY))
         })
         .and_then(|faders| {
             faders

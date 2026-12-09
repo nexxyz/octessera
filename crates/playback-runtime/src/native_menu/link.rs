@@ -7,6 +7,9 @@ use super::link_sections::{
 };
 use super::note_mapping::note_mapping_group;
 use super::{bool_item, group, parameter_picker_group, NativeMenuConfig, NativeMenuItem};
+
+const MAPPINGS_LABEL: &str = "Mappings";
+
 pub(super) fn link_layer_group(
     index: usize,
     label: String,
@@ -54,13 +57,20 @@ pub(super) fn link_instrument_options(instrument_labels: &[String]) -> Vec<Strin
 
 pub(super) fn link_mappings_group(config: &NativeMenuConfig) -> NativeMenuItem {
     group(
-        super::system_aux::MAPPINGS_LABEL,
+        MAPPINGS_LABEL,
         vec![
             super::system_aux::aux_mappings_group(config),
             global_link_lfos_group(config),
             super::link_midi_cc::midi_cc_in_group(config),
         ],
     )
+}
+
+/// The Mappings group among the Link section's rows.
+pub(super) fn link_mappings_mut(link: &mut NativeMenuItem) -> Option<&mut NativeMenuItem> {
+    link.children
+        .iter_mut()
+        .find(|item| item.label == MAPPINGS_LABEL)
 }
 
 fn axis_group_with_param_mods(

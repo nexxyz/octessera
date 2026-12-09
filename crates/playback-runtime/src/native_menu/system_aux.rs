@@ -6,7 +6,6 @@ use super::{
     NativeMenuPick, NativeMenuValue, PlatformAction,
 };
 
-pub(super) const MAPPINGS_LABEL: &str = "Mappings";
 const AUX_MAPPINGS_LABEL: &str = "Aux Mappings";
 pub(super) const BEHAVIOR_GROUP_LABEL: &str = "Behavior";
 
@@ -193,8 +192,8 @@ fn behavior_actions_group(
 }
 
 /// Swaps a click picker's Behavior group for the actions of the active layer's Build `items`.
-/// The binding keeps its name when the new list does not hold it: switching layers renames no
-/// bound action.
+/// An action bound on another layer keeps its name: switching layers renames no bound action. One
+/// bound on the active layer that its new behavior lacks reads `assigned`, as a full build shows.
 pub(super) fn show_click_behavior_actions(
     picker: &mut NativeMenuItem,
     slot: ClickPickerSlot,
@@ -221,29 +220,30 @@ pub(super) fn show_click_behavior_actions(
         let at = (1 + usize::from(current.is_some())).min(picker.children.len());
         picker.children.insert(at, group);
     }
-    let kept_label = picker
-        .label
-        .split_once(": ")
-        .map(|(_, name)| name.to_owned());
-    show_click_binding(picker, slot, current.as_ref(), kept_label);
+    let bound_label = match &current {
+        Some(NativeMenuAction::LayerBehaviorAction {
+            layer_index: bound_layer,
+            action_type,
+        }) if *bound_layer == layer_index => behavior_action_label(items, action_type),
+        _ => picker
+            .label
+            .split_once(": ")
+            .map(|(_, name)| name.to_owned()),
+    };
+    show_click_binding(picker, slot, current.as_ref(), bound_label);
 }
 
-/// Shows the active layer's behavior actions in every Aux Click and S+Click picker under `link`.
+/// Shows the active layer's behavior actions in every Aux Click and S+Click picker under Link's
+/// `mappings`.
 pub(super) fn show_aux_click_behavior_actions(
-    link: &mut NativeMenuItem,
+    mappings: &mut NativeMenuItem,
     layer_index: usize,
     items: &[NativeMenuItem],
 ) {
-    let Some(aux_mappings) = link
+    let Some(aux_mappings) = mappings
         .children
         .iter_mut()
-        .find(|item| item.label == MAPPINGS_LABEL)
-        .and_then(|mappings| {
-            mappings
-                .children
-                .iter_mut()
-                .find(|item| item.label == AUX_MAPPINGS_LABEL)
-        })
+        .find(|item| item.label == AUX_MAPPINGS_LABEL)
     else {
         return;
     };

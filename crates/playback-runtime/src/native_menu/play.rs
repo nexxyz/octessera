@@ -1,3 +1,4 @@
+use super::play_faders::FADERS_PAGE_KEY;
 use super::{
     action_item, enum_item, enum_item_from_strings, group, keyed_group, number_item,
     selected_index, xy_pad_items, NativeMenuAction, NativeMenuConfig, NativeMenuItem,
@@ -22,11 +23,11 @@ pub(super) fn play_group(config: &NativeMenuConfig) -> NativeMenuItem {
             | PlayMode::Rate
             | PlayMode::TriggerGate => vec![],
         };
-        keyed_group(
-            page.label,
-            format!("play.page.{}", page.mode.wire_name()),
-            children,
-        )
+        let key = match page.mode {
+            PlayMode::Faders => FADERS_PAGE_KEY.into(),
+            mode => format!("play.page.{}", mode.wire_name()),
+        };
+        keyed_group(page.label, key, children)
     });
     group(PLAY_LABEL, pages.collect())
 }

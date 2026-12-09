@@ -1,5 +1,6 @@
 use super::super::play_pages::PlayMode;
 use super::super::NativeHdmiMode;
+use crate::native_menu::FADERS_PAGE_KEY;
 use crate::protocol::RuntimeAudioCommand;
 
 use super::super::system_scalars::{LED_BRIGHTNESS_PCT, SCREEN_TIMER_SECONDS};
@@ -97,7 +98,7 @@ impl NativeRunner {
             "play.page.route" => Some(self.fast_play_page_key(PlayMode::Route)),
             "play.page.tempo" => Some(self.fast_play_page_key(PlayMode::Tempo)),
             "play.page.lfo" => Some(self.fast_play_page_key(PlayMode::Lfo)),
-            "play.page.faders" => Some(self.fast_play_page_key(PlayMode::Faders)),
+            FADERS_PAGE_KEY => Some(self.fast_play_page_key(PlayMode::Faders)),
             "play.page.fx" => Some(self.fast_play_page_key(PlayMode::Fx)),
             "play.page.trigger-gate" => Some(self.fast_play_page_key(PlayMode::TriggerGate)),
             "play.page.transpose" => Some(self.fast_play_page_key(PlayMode::Transpose)),

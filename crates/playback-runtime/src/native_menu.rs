@@ -84,7 +84,7 @@ pub(in crate::native_menu) use item_builders::*;
 pub(crate) use link_delay_stamps::delay_stamp_group_label;
 pub use model_input::NativeMenuPressResult;
 pub(crate) use options::{is_valid_fx_bus_slot_type, is_valid_global_fx_slot_type};
-pub(crate) use play_faders::{FADER_TILE_TARGET, FADER_TILE_TYPES};
+pub(crate) use play_faders::{FADERS_PAGE_KEY, FADER_TILE_TARGET, FADER_TILE_TYPES};
 pub(crate) use system_aux::behavior_action_label;
 pub use types::*;
 

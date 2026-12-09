@@ -408,3 +408,18 @@ fn a_cursor_in_a_vanishing_behavior_group_returns_to_its_picker() {
         select_layer(&mut runner, 0);
     }
 }
+
+#[test]
+fn a_behavior_pick_names_click_bindings_it_drops_as_a_full_build_does() {
+    let mut runner = bound_runner();
+    select_layer(&mut runner, L5);
+    select_behavior(&mut runner, "life");
+    let labels = |runner: &NativeRunner| {
+        ["aux1.click.none", "play.faders.tile.action.none"]
+            .map(|key| picker_label(&runner.menu.root, key).unwrap())
+    };
+    let refreshed = labels(&runner);
+    assert_eq!(refreshed, ["Click: assigned", "Action: assigned"]);
+    runner.rebuild_menu();
+    assert_eq!(labels(&runner), refreshed);
+}
