@@ -10,6 +10,23 @@ use std::time::Duration;
 use std::time::Instant;
 use tauri::Emitter;
 
+/// Where the worker's message batches go, and who closes the app after a shutdown request.
+pub(crate) trait RuntimeEmitter: Send + Sync {
+    fn emit_runtime_messages(&self, payload: RuntimeMessagesPayload) -> Result<(), String>;
+    fn exit_app(&self);
+}
+
+impl RuntimeEmitter for tauri::AppHandle {
+    fn emit_runtime_messages(&self, payload: RuntimeMessagesPayload) -> Result<(), String> {
+        self.emit(RUNTIME_MESSAGES_EVENT, payload)
+            .map_err(|e| format!("failed to emit runtime messages: {e}"))
+    }
+
+    fn exit_app(&self) {
+        self.exit(0);
+    }
+}
+
 impl RuntimeWorker {
     pub(super) fn handle_error(&mut self, err: String) {
         self.handle_typed_error(RuntimeErrorFacts::new(
@@ -108,9 +125,7 @@ impl RuntimeWorker {
             seq: self.next_runtime_seq,
             messages: values,
         };
-        self.app_handle
-            .emit(RUNTIME_MESSAGES_EVENT, payload)
-            .map_err(|e| format!("failed to emit runtime messages: {e}"))?;
+        self.emitter.emit_runtime_messages(payload)?;
         self.playback
             .clear_error(playback_runtime::RuntimeOperation::RuntimeEmission);
         self.maybe_exit_after_shutdown_request();
@@ -123,10 +138,10 @@ impl RuntimeWorker {
         if !self.adapter.take_shutdown_request() {
             return;
         }
-        let app_handle = self.app_handle.clone();
+        let emitter = self.emitter.clone();
         std::thread::spawn(move || {
             std::thread::sleep(Duration::from_millis(150));
-            app_handle.exit(0);
+            emitter.exit_app();
         });
     }
 }

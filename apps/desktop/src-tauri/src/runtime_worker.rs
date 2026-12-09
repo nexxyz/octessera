@@ -8,6 +8,7 @@ use playback_runtime::{
 };
 use rodio_engine_source::LateTimedEventLog;
 use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -25,6 +26,7 @@ mod shutdown;
 mod tests;
 
 pub(crate) use config::desktop_native_runner_config;
+pub(crate) use emit::RuntimeEmitter;
 #[cfg(debug_assertions)]
 use perf::RuntimePerfCounters;
 use queue::{run_command_batch, BatchStep};
@@ -59,7 +61,7 @@ pub(crate) enum WorkerCommand {
 }
 
 pub(crate) struct RuntimeWorker {
-    app_handle: tauri::AppHandle,
+    emitter: Arc<dyn RuntimeEmitter>,
     audio_failure_rx: Receiver<RuntimeAdapterError>,
     /// The audio thread's word that the output plays again.
     output_back_rx: Receiver<()>,
@@ -81,7 +83,7 @@ pub(crate) struct RuntimeWorker {
 
 impl RuntimeWorker {
     fn new(
-        app_handle: tauri::AppHandle,
+        emitter: Arc<dyn RuntimeEmitter>,
         audio_failure_rx: Receiver<RuntimeAdapterError>,
         output_back_rx: Receiver<()>,
         audio_prep_result_rx: Receiver<HostMessage>,
@@ -89,7 +91,7 @@ impl RuntimeWorker {
         platform_service_result_rx: Receiver<Vec<HostMessage>>,
     ) -> Self {
         Self {
-            app_handle,
+            emitter,
             audio_failure_rx,
             output_back_rx,
             audio_prep_result_rx,
@@ -111,7 +113,7 @@ impl RuntimeWorker {
     }
 
     pub(crate) fn spawn(
-        app_handle: tauri::AppHandle,
+        emitter: Arc<dyn RuntimeEmitter>,
         audio_failure_rx: Receiver<RuntimeAdapterError>,
         output_back_rx: Receiver<()>,
         audio_prep_result_rx: Receiver<HostMessage>,
@@ -121,7 +123,7 @@ impl RuntimeWorker {
         let (tx, rx) = mpsc::channel::<WorkerCommand>();
         thread::spawn(move || {
             let mut worker = RuntimeWorker::new(
-                app_handle,
+                emitter,
                 audio_failure_rx,
                 output_back_rx,
                 audio_prep_result_rx,

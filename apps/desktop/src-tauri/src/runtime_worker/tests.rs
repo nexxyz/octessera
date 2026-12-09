@@ -446,3 +446,4 @@ fn the_start_reply_carries_the_oled_frame_already_sent() {
 }
 
 mod advance_clock;
+mod worker_loop;

@@ -114,7 +114,7 @@ pub fn run() {
                 let _ = native_midi_tx.send((bytes, Instant::now()));
             });
             let worker_tx = RuntimeWorker::spawn(
-                app_handle.clone(),
+                Arc::new(app_handle.clone()),
                 audio_failure_rx,
                 output_back_rx,
                 audio_prep_result_rx,
