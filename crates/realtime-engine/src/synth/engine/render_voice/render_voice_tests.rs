@@ -295,13 +295,53 @@ fn a_cc74_move_glides_across_the_control_updates_of_one_block() {
         control_rate_filter(
             &cfg,
             Some((1.0, block.cutoff_cc_step)),
+            None,
             &mut voice,
             0.0,
-            block.q,
             44_100,
             0.0,
         );
         positions.push(voice.filter_cc);
+    }
+    for (update, frames) in positions.chunks(16).enumerate() {
+        let expected = (update + 1) as f32 / 8.0;
+        assert!(frames
+            .iter()
+            .all(|position| (position - expected).abs() < 1.0e-6));
+    }
+    let next = prepare_synth_voice_block(&cfg, mods, &mut voice, 128, 44_100);
+    assert!(next.static_cutoff.is_some());
+}
+
+#[test]
+fn a_cc71_move_glides_across_the_control_updates_of_one_block() {
+    let mut synth = default_synth_config();
+    synth.filter.env_amount_pct = 0.0;
+    let cfg = SynthVoiceRenderConfig::from_config(synth);
+    let mut voice = test_voice();
+    let mut mods = InstrumentMod::new();
+    mods.resonance_cc = Some(0.0);
+    let settled = prepare_synth_voice_block(&cfg, mods, &mut voice, 128, 44_100);
+    assert!(settled.static_cutoff.is_some());
+
+    mods.resonance_cc = Some(1.0);
+    let block = prepare_synth_voice_block(&cfg, mods, &mut voice, 128, 44_100);
+    assert!(
+        block.static_cutoff.is_none(),
+        "a CC71 move glides at control rate"
+    );
+    let mut positions = Vec::new();
+    for _ in 0..128 {
+        control_rate_filter(
+            &cfg,
+            None,
+            Some((1.0, block.resonance_cc_step)),
+            &mut voice,
+            0.0,
+            44_100,
+            0.0,
+        );
+        positions.push(voice.filter_resonance_cc);
     }
     for (update, frames) in positions.chunks(16).enumerate() {
         let expected = (update + 1) as f32 / 8.0;

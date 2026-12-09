@@ -58,6 +58,8 @@ pub(super) struct SynthVoiceBlockRenderState {
     pub(super) static_cutoff: Option<f32>,
     /// How far each control-rate filter update moves the voice towards a new CC74 position.
     pub(super) cutoff_cc_step: f32,
+    /// How far each control-rate filter update moves the voice towards a new CC71 position.
+    pub(super) resonance_cc_step: f32,
 }
 
 impl SynthVoiceRenderConfig {
@@ -232,9 +234,9 @@ pub(super) fn render_synth_voice_sample_precomputed(
     let vel_gain = (1.0 - vel_sens) + vel_sens * v.velocity_norm;
     let gain = cfg.amp_gain;
     let dry = source_sample(cfg, v, ring);
-    let q = synth_voice_q(cfg, mods.resonance_cc);
     let cutoff_cc = mods.cutoff_cc.map(|target| (target, 0.0));
-    let filtered = control_rate_filter(cfg, cutoff_cc, v, filt_env, q, sample_rate, dry);
+    let resonance_cc = mods.resonance_cc.map(|target| (target, 0.0));
+    let filtered = control_rate_filter(cfg, cutoff_cc, resonance_cc, v, filt_env, sample_rate, dry);
     filtered * amp_env * vel_gain * gain * 0.35
 }
 
@@ -242,19 +244,23 @@ pub(super) fn render_synth_voice_sample_precomputed(
 /// `FILTER_CONTROL_FRAMES` samples (about 0.3 ms) instead of a `sin`/`cos` pair every sample.
 const FILTER_CONTROL_FRAMES: u8 = 16;
 
-/// `cutoff_cc` is the CC74 target and the step each update glides towards it.
+/// `cutoff_cc` and `resonance_cc` are the CC74 and CC71 targets and the step each update glides
+/// towards them.
 fn control_rate_filter(
     cfg: &SynthVoiceRenderConfig,
     cutoff_cc: Option<(f32, f32)>,
+    resonance_cc: Option<(f32, f32)>,
     v: &mut Voice,
     filt_env: f32,
-    q: f32,
     sample_rate: u32,
     dry: f32,
 ) -> f32 {
     if v.filter_control_countdown == 0 {
         let cutoff_cc =
-            cutoff_cc.map(|(target, step)| glide_cutoff_cc(&mut v.filter_cc, target, step));
+            cutoff_cc.map(|(target, step)| glide_filter_cc(&mut v.filter_cc, target, step));
+        let resonance_cc = resonance_cc
+            .map(|(target, step)| glide_filter_cc(&mut v.filter_resonance_cc, target, step));
+        let q = synth_voice_q(cfg, resonance_cc);
         let cutoff = synth_voice_cutoff(cfg, cutoff_cc, filt_env, v.filter_key_scale, sample_rate);
         v.filt.prepare(cfg.filter_kind, cutoff, q, sample_rate);
         v.filter_control_countdown = FILTER_CONTROL_FRAMES - 1;
@@ -266,7 +272,7 @@ fn control_rate_filter(
 
 /// Moves `current` one control update towards `target`; a zero step, or a voice that has no CC
 /// position yet, lands on the target at once.
-fn glide_cutoff_cc(current: &mut f32, target: f32, step: f32) -> f32 {
+fn glide_filter_cc(current: &mut f32, target: f32, step: f32) -> f32 {
     let next = *current + step;
     *current = if step == 0.0 || !next.is_finite() || (step > 0.0) == (next >= target) {
         target
@@ -276,8 +282,23 @@ fn glide_cutoff_cc(current: &mut f32, target: f32, step: f32) -> f32 {
     *current
 }
 
-/// Prepares one block of a voice. A CC74 move since its last block glides across the block's
-/// control-rate filter updates; a settled CC keeps the one static cutoff per block.
+/// The step each control-rate filter update of a `frames` block moves a voice's CC position
+/// towards `target`; a voice without a position yet lands on it at once.
+fn filter_cc_step(current: &mut f32, target: Option<f32>, frames: usize) -> f32 {
+    match target {
+        Some(target) if current.is_finite() && *current != target => {
+            (target - *current) * f32::from(FILTER_CONTROL_FRAMES) / frames.max(1) as f32
+        }
+        Some(target) => {
+            *current = target;
+            0.0
+        }
+        None => 0.0,
+    }
+}
+
+/// Prepares one block of a voice. A CC74 or CC71 move since its last block glides across the
+/// block's control-rate filter updates; settled CCs keep the one static filter per block.
 pub(super) fn prepare_synth_voice_block(
     cfg: &SynthVoiceRenderConfig,
     mods: InstrumentMod,
@@ -288,23 +309,17 @@ pub(super) fn prepare_synth_voice_block(
     let vel_sens = cfg.amp_velocity_sensitivity;
     let velocity_gain = (1.0 - vel_sens) + vel_sens * v.velocity_norm;
     let q = synth_voice_q(cfg, mods.resonance_cc);
-    let cutoff_cc_step = match mods.cutoff_cc {
-        Some(target) if v.filter_cc.is_finite() && v.filter_cc != target => {
-            (target - v.filter_cc) * f32::from(FILTER_CONTROL_FRAMES) / frames.max(1) as f32
-        }
-        Some(target) => {
-            v.filter_cc = target;
-            0.0
-        }
-        None => 0.0,
-    };
-    let static_cutoff = (cutoff_cc_step == 0.0 && cfg.filter_env_amount == 0.0)
-        .then(|| synth_voice_cutoff(cfg, mods.cutoff_cc, 0.0, v.filter_key_scale, sample_rate));
+    let cutoff_cc_step = filter_cc_step(&mut v.filter_cc, mods.cutoff_cc, frames);
+    let resonance_cc_step = filter_cc_step(&mut v.filter_resonance_cc, mods.resonance_cc, frames);
+    let static_cutoff =
+        (cutoff_cc_step == 0.0 && resonance_cc_step == 0.0 && cfg.filter_env_amount == 0.0)
+            .then(|| synth_voice_cutoff(cfg, mods.cutoff_cc, 0.0, v.filter_key_scale, sample_rate));
     SynthVoiceBlockRenderState {
         velocity_gain,
         q,
         static_cutoff,
         cutoff_cc_step,
+        resonance_cc_step,
     }
 }
 
@@ -328,9 +343,12 @@ pub(super) fn shape_synth_voice_block_sample(
                 .mods
                 .cutoff_cc
                 .map(|target| (target, block.cutoff_cc_step)),
+            context
+                .mods
+                .resonance_cc
+                .map(|target| (target, block.resonance_cc_step)),
             v,
             filt_env,
-            block.q,
             context.sample_rate,
             dry,
         )
