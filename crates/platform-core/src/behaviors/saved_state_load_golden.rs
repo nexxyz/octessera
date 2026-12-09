@@ -12,7 +12,6 @@ use crate::behavior::{BehaviorConfigItemType, BehaviorContext, DeviceInput};
 use crate::behavior_random::LayerRandom;
 use serde_json::{json, Value};
 use std::fmt::Write;
-use std::panic::{catch_unwind, AssertUnwindSafe};
 
 /// Keys some behaviors read but do not save.
 const UNSAVED_KEYS: [&str; 2] = ["triggerTypes", "mode"];
@@ -127,8 +126,23 @@ fn trace(behavior: NativeBehavior, data: Value, restore: bool, seed: u64) -> Str
         }
         text
     };
-    LayerRandom::new(Some(seed))
-        .scope(|| catch_unwind(AssertUnwindSafe(run)).unwrap_or_else(|_| "panic".into()))
+    LayerRandom::new(Some(seed)).scope(run)
+}
+
+/// Names the behavior, the load and the save a panic while tracing them came from.
+struct Loading<'a> {
+    id: &'a str,
+    restore: bool,
+    data: &'a Value,
+}
+
+impl Drop for Loading<'_> {
+    fn drop(&mut self) {
+        if std::thread::panicking() {
+            let load = if self.restore { "restore" } else { "init" };
+            eprintln!("{} panics at {load} of {} or after it", self.id, self.data);
+        }
+    }
 }
 
 fn numeric_keys(value: &Value, keys: &mut Vec<String>) {
@@ -262,13 +276,8 @@ fn behavior_lines(index: usize, id: &str, text: &mut String) {
     let saved = played_state(behavior, seed);
     let both = |data: &Value| {
         [false, true].map(|restore| {
-            let trace = trace(behavior, data.clone(), restore, seed);
-            let load = if restore { "restore" } else { "init" };
-            assert_ne!(
-                trace, "panic",
-                "{id} panics at {load} of {data} or after it"
-            );
-            trace
+            let _loading = Loading { id, restore, data };
+            trace(behavior, data.clone(), restore, seed)
         })
     };
     let base: Vec<String> = [Value::Null, json!({}), json!([]), json!("x"), saved.clone()]
