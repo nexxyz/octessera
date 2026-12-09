@@ -130,5 +130,6 @@ to `external` and switch **Clock In** on. The other device then keeps the
 pace, so a tempo knob or LFO no longer changes the speed. Swing and Delay
 Stamps snap to the incoming clock pulses, which is a little coarser.
 
-**Clock Out** sends Octessera's tempo to other gear. It sends a straight
-clock: your swing stays here, so the other box won't shuffle along.
+**Clock Out** sends Octessera's tempo to other gear while Sync is
+`internal`; on an external clock it stays quiet. It sends a straight clock:
+your swing stays here, so the other box won't shuffle along.
