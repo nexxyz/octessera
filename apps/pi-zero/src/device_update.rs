@@ -18,6 +18,8 @@ pub(super) use raspberry_update_command::production_executor;
 pub(crate) use raspberry_update_command::update_command;
 
 const MAX_UPDATE_OUTPUT_CHARS: usize = 512;
+#[cfg(any(all(test, board_not_orange), all(board_orange, unix)))]
+pub(crate) const UPDATE_ACTIONS: [&str; 3] = ["check", "apply", "rollback"];
 
 const APPLY_NO_ANSWER_MESSAGE: &str = "No answer yet, the update may still finish";
 

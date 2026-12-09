@@ -32,9 +32,7 @@ impl UpdateExecutor for OrangeUpdateExecutor {
                 .ok_or_else(|| {
                     io::Error::new(io::ErrorKind::InvalidInput, "missing update action")
                 })?;
-            if arguments.next().is_some()
-                || !matches!(action.as_str(), "check" | "apply" | "rollback")
-            {
+            if arguments.next().is_some() || !super::UPDATE_ACTIONS.contains(&action.as_str()) {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidInput,
                     "invalid update action",

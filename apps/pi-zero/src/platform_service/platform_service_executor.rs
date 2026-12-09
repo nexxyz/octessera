@@ -145,12 +145,15 @@ pub(crate) fn usb_storage_unit(action: &str) -> String {
     )
 }
 
+#[cfg(any(test, board_orange))]
+pub(crate) const USB_STORAGE_ACTIONS: [&str; 2] = ["storage-start", "storage-stop"];
+
 #[cfg(all(board_orange, unix))]
 pub(crate) const ORANGE_STORAGE_SOCKET: &str = "/run/octessera-orange-storage-control/storage.sock";
 
 #[cfg(board_orange)]
 fn run_orange_storage_command(action: &str) -> RuntimeStoreResult {
-    if !matches!(action, "storage-start" | "storage-stop") {
+    if !USB_STORAGE_ACTIONS.contains(&action) {
         return store_error("USB SD2 transfer requested an invalid fixed action".into());
     }
     #[cfg(unix)]

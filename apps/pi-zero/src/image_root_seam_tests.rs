@@ -1,15 +1,16 @@
 //! The menu's root work (Update, Reboot, SD2 transfer, USB role) crosses into
-//! units, sockets and sudo rules the board images ship. These tests read the
-//! image trees, so a rename on either side fails here instead of on a board.
+//! units, sockets, request words and sudo rules the board images ship. These
+//! tests read the image files, so a rename on either side fails here instead of
+//! on a board.
 
 use std::fs;
 use std::path::PathBuf;
 
-fn image_path(tree: &str, relative: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+fn repository_file(relative: &str) -> String {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
-        .join(tree)
-        .join(relative)
+        .join(relative);
+    fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
 }
 
 #[cfg(board_not_orange)]
@@ -19,16 +20,39 @@ mod raspberry {
     use playback_runtime::UsbDataRole;
     use std::process::Command;
 
-    const TREE: &str = "tools/pi-image/stage4-octessera/files/root";
+    /// What pi-gen installs at `path`, read from its source; None when the
+    /// install manifest does not list it.
+    fn shipped(path: &str) -> Option<String> {
+        repository_file("tools/pi-image/stage4-octessera/files/install-manifest")
+            .lines()
+            .filter(|line| !line.starts_with('#'))
+            .map(|line| line.split_whitespace().collect::<Vec<_>>())
+            .find(|fields| fields.get(3) == Some(&path))
+            .map(|fields| match fields[2] {
+                "image" => repository_file(&format!(
+                    "tools/pi-image/stage4-octessera/files/root/{path}"
+                )),
+                "shared" => repository_file(&format!("userpatches/overlay/{path}")),
+                source => panic!("{path} comes from {source}, not an image tree"),
+            })
+    }
 
     fn sudo_rules() -> Vec<String> {
-        let directory = image_path(TREE, "etc/sudoers.d");
-        fs::read_dir(&directory)
-            .unwrap()
-            .flat_map(|entry| {
-                let text = fs::read_to_string(entry.unwrap().path()).unwrap();
-                text.lines()
-                    .filter_map(|line| line.strip_prefix("pi ALL=(root) NOPASSWD:"))
+        let service = shipped("etc/systemd/system/octessera.service").unwrap();
+        let user = service
+            .lines()
+            .find_map(|line| line.strip_prefix("User="))
+            .expect("octessera.service names its User");
+        let prefix = format!("{user} ALL=(root) NOPASSWD:");
+        repository_file("tools/pi-image/stage4-octessera/files/install-manifest")
+            .lines()
+            .filter_map(|line| line.split_whitespace().nth(3))
+            .filter(|path| path.starts_with("etc/sudoers.d/"))
+            .flat_map(|path| {
+                shipped(path)
+                    .unwrap()
+                    .lines()
+                    .filter_map(|line| line.strip_prefix(prefix.as_str()))
                     .flat_map(|commands| commands.split(','))
                     .map(|command| command.trim().to_string())
                     .collect::<Vec<_>>()
@@ -63,14 +87,14 @@ mod raspberry {
             None => unit.to_string(),
         };
         assert!(
-            image_path(TREE, &format!("etc/systemd/system/{file}")).is_file(),
+            shipped(&format!("etc/systemd/system/{file}")).is_some(),
             "the Raspberry image ships no {file} for {unit}"
         );
     }
 
     #[test]
     fn every_update_action_has_a_sudo_rule() {
-        for action in ["check", "apply", "rollback"] {
+        for action in crate::device_update::UPDATE_ACTIONS {
             assert_command_allowed(&crate::device_update::update_command(action));
         }
     }
@@ -83,7 +107,7 @@ mod raspberry {
             UsbChange::Role(UsbDataRole::Host),
         ]
         .map(usb_unit);
-        let storage = ["storage-start", "storage-stop"]
+        let storage = crate::platform_service::USB_STORAGE_ACTIONS
             .map(|action| ("start", crate::platform_service::usb_storage_unit(action)));
         for (verb, unit) in usb.iter().chain(&storage) {
             assert_unit_shipped(unit);
@@ -109,7 +133,8 @@ fn every_raspberry_power_sudo_attempt_has_a_sudo_rule() {
 #[cfg(all(board_orange, unix))]
 #[test]
 fn every_orange_root_socket_is_a_shipped_socket_unit() {
-    let units = image_path("userpatches/overlay", "etc/systemd/system");
+    let units = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../userpatches/overlay/etc/systemd/system");
     let listeners = fs::read_dir(&units)
         .unwrap()
         .map(|entry| entry.unwrap().path())
@@ -135,5 +160,56 @@ fn every_orange_root_socket_is_a_shipped_socket_unit() {
             listeners.iter().any(|listener| listener == socket),
             "the Orange image ships no socket unit listening on {socket}"
         );
+    }
+}
+
+#[cfg(all(board_orange, unix))]
+#[test]
+fn every_orange_request_word_is_one_its_handler_takes() {
+    let line = |request: &[u8]| std::str::from_utf8(request).unwrap().trim_end().to_string();
+    let handlers = [
+        (
+            "userpatches/overlay/usr/local/sbin/octessera-device-apply-reboot",
+            [
+                crate::orange_reboot::USB_GADGET_REQUEST,
+                crate::orange_reboot::REBOOT_REQUEST,
+                crate::orange_reboot::POWEROFF_REQUEST,
+            ]
+            .map(line)
+            .to_vec(),
+        ),
+        (
+            "userpatches/overlay/usr/local/sbin/octessera-orange-storage-control",
+            crate::platform_service::USB_STORAGE_ACTIONS
+                .map(str::to_string)
+                .to_vec(),
+        ),
+        (
+            "userpatches/overlay/usr/local/sbin/octessera-orange-storage",
+            crate::platform_service::USB_STORAGE_ACTIONS
+                .map(str::to_string)
+                .to_vec(),
+        ),
+        (
+            "tools/device-update/octessera-update",
+            crate::device_update::UPDATE_ACTIONS
+                .map(str::to_string)
+                .to_vec(),
+        ),
+    ];
+    for (handler, words) in handlers {
+        let script = repository_file(handler);
+        for word in words {
+            assert!(
+                [
+                    format!("\"{word}\""),
+                    format!("\"{word}\\n\""),
+                    format!("{word})"),
+                ]
+                .iter()
+                .any(|literal| script.contains(literal.as_str())),
+                "{handler} takes no `{word}` request"
+            );
+        }
     }
 }

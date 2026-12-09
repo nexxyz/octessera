@@ -10,11 +10,11 @@ use std::time::Duration;
 #[cfg(unix)]
 pub(crate) const REBOOT_SOCKET: &str = "/run/octessera-device-apply/reboot.sock";
 #[cfg(unix)]
-const REBOOT_REQUEST: &[u8] = b"reboot\n";
+pub(crate) const REBOOT_REQUEST: &[u8] = b"reboot\n";
 #[cfg(unix)]
-const POWEROFF_REQUEST: &[u8] = b"poweroff\n";
+pub(crate) const POWEROFF_REQUEST: &[u8] = b"poweroff\n";
 #[cfg(unix)]
-const USB_GADGET_REQUEST: &[u8] = b"usb-gadget\n";
+pub(crate) const USB_GADGET_REQUEST: &[u8] = b"usb-gadget\n";
 #[cfg(unix)]
 const ACCEPTED: &[u8] = b"accepted\n";
 #[cfg(unix)]
