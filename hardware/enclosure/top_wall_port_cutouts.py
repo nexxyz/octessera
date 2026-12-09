@@ -120,7 +120,7 @@ def add_top_wall_port_cutouts(model: cq.Workplane, params: dict) -> cq.Workplane
             additions.append(make_south_wall_indent_wall(params, port["a"], port["b"], PI_HDMI_INDENT_HEIGHT, south_pi_y, z_shift=pi_hdmi_indent_z_shift))
             cuts.append(make_south_wall_face_recess(params, port["a"], port["b"], PI_HDMI_INDENT_HEIGHT, south_pi_recess_y, z_shift=pi_hdmi_indent_z_shift))
             cuts.append(make_south_wall_port_hole(params, port["a"], port["b"], PI_HDMI_HEIGHT, south_pi_y, z_shift=PI_HDMI_Z_SHIFT))
-        elif label in ("Pi USB data", "Orange Pi USB host"):
+        elif label in ("Pi USB data", "Orange Pi USB0 computer"):
             additions.append(make_south_wall_indent_wall(params, port["a"], port["b"], PI_USB_INDENT_HEIGHT, south_pi_y, z_shift=pi_usb_indent_z_shift))
             cuts.append(make_south_wall_face_recess(params, port["a"], port["b"], PI_USB_INDENT_HEIGHT, south_pi_recess_y, z_shift=pi_usb_indent_z_shift))
             cuts.append(make_south_wall_port_hole(params, port["a"], port["b"], PI_USB_HEIGHT, south_pi_y, z_shift=PI_USB_Z_SHIFT))

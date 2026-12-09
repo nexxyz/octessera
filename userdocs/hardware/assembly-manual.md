@@ -13,9 +13,9 @@ with a **Check:** line saying what you should see before you move on. If this is
 that's who it's written for.
 
 **Time and difficulty:** through-hole soldering only, no surface-mount parts,
-so a patient first-timer can do it. Plan an evening or two at the bench, plus
-the printer time for the enclosure.
-<!-- OWNER CHECK: confirm or adjust the time estimate above. -->
+so a patient first-timer can do it. At the bench it takes about two hours if
+you've built kits before, about four if you're new to this, plus the printer
+time for the enclosure.
 
 The build goes in this order, and the order matters:
 
@@ -79,11 +79,16 @@ your left and the grid on your right:
 
 ## 2. Parts and tools
 
+Expect roughly €200–300 (about US$230–350) for parts, depending on where you
+buy, which compute board you pick and what you already have. That's a rough
+guide from current list prices, before shipping. Compute board prices have
+moved a lot lately, so check them before you order.
+
 ### PCB and electronics
 
 | Qty | Item | Part | Notes |
 |---:|---|---|---|
-| 1 | Custom PCB | Fabricate from [`../../hardware/pcb/gerber/gerber.zip`](../../hardware/pcb/gerber/gerber.zip) | Order as a two-layer PCB unless the Gerber notes say otherwise. |
+| 1 | Custom PCB | Fabricate from [`../../hardware/pcb/gerber/gerber.zip`](../../hardware/pcb/gerber/gerber.zip) | Order it as a two-layer, 1.6 mm FR4 PCB; any finish works, HASL is fine. |
 | 4 | NeoTrellis 4x4 driver PCB | [Adafruit `3954`](https://www.adafruit.com/product/3954), Mouser `485-3954` | Four of them make the 8x8 grid. |
 | 4 | Silicone 4x4 keypad | [Adafruit `1611`](https://www.adafruit.com/product/1611), Mouser `485-1611` | One per NeoTrellis board. |
 | 1 | NeoKey 1x4 QT | [Adafruit `4980`](https://www.adafruit.com/product/4980), Mouser `485-4980` | Holds the four Cherry MX keys. |
@@ -97,8 +102,8 @@ your left and the grid on your right:
 | 1 | 5V TVS diode | `SA5.0A`, axial DO-15 | `D1`, footprint `Diode_THT:D_DO-15_P10.16mm_Horizontal`. Required. |
 | 1 | 1x5 right-angle male header, 2.54mm pitch | Any standard breakaway right-angle header | `J1`, the NeoTrellis connector. |
 | 1 | 5-wire female-to-female Dupont cable, about 10cm | Any 2.54mm female-to-female jumper set | Five adjacent leads for the NeoTrellis array. |
-| 25 pins | Straight male header, 2.54mm pitch | Any standard breakaway header strip | 20 pins join the four NeoTrellis boards; 5 make the connection point on the upper-left board. |
-| 85 pins | Straight male header, 2.54mm pitch, for the modules | Any standard breakaway header strip | Soldered to the compute board and each module so they plug into the sockets below: 2x20 for the compute board, 1x11 for the OLED, 1x8 plus 1x6 for the DAC, 1x8 for the power breakout and two 1x6 for the NeoKey. Some modules ship with their own headers (the DAC and NeoKey do); count what you have before ordering. <!-- OWNER CHECK: header counts derived from the plated pin rows of footprints U1 to U5 in hardware/pcb/octessera.kicad_pcb (mounting holes and the USB-C shell slots M1 to M4 not counted); they match the socket counts in the next line. --> |
+| 25 pins | Straight male header, 2.54mm pitch | Any standard breakaway header strip | 20 bare pins pulled from the strip (or short pieces of wire) bridge the five pads along each shared edge of the four NeoTrellis boards; 5 pins, left on their plastic bar, make the connection point on the upper-left board (seen from the play surface). |
+| 85 pins | Straight male header, 2.54mm pitch, for the modules | Any standard breakaway header strip | Soldered to the compute board and each module so they plug into the sockets below: 2x20 for the compute board, 1x11 for the OLED, 1x8 plus 1x6 for the DAC, 1x8 for the power breakout and two 1x6 for the NeoKey. Some modules ship with their own headers (the DAC and NeoKey do); count what you have before ordering. |
 | 85 pins | Low-profile female header/socket strips, 2.54mm pitch | [Round-pin socket strip](https://de.aliexpress.com/item/1005006673257121.html) or [round-pin socket strip](https://de.aliexpress.com/item/4001122376295.html) | Cut to length, as the PCB footprints count them: 2x20 for the compute board, 1x11 for the OLED, 1x8 plus 1x6 for the DAC, 1x8 for the power breakout and two 1x6 for the NeoKey. Check the socket height before ordering. |
 | 4 | Cherry MX-compatible key switches | [Cherry MX Black](https://www.amazon.de/-/en/CHERRY-Mechanical-Keyboard-Switches-without/dp/B0CBS4HJJR?th=1) or any MX-compatible switch | Fitted through the enclosure top into the NeoKey, after the case is closed. |
 | 1 | MicroSD card for the compute board | 16GB or larger recommended | Holds the board image. Raspberry and Orange images are different. |
@@ -130,7 +135,7 @@ instead and does not need them.
 | 4 | MX keycaps | `../../hardware/enclosure/stl/mx_keycap_*.stl`, the matching `../../hardware/enclosure/3mf-single-material/mx_keycap_*.3mf`, the matching `../../hardware/enclosure/3mf-multicolor/mx_keycap_*_multicolor_flush.3mf`, or any MX-stem keycap | Back, Play, Shift and Fn/layer. Transparent filament for the cap body lets the key LEDs shine through. |
 | 8 | 9.5mm standoff pillar | `../../hardware/enclosure/stl/standoff_pillar_9_5mm.stl` or `../../hardware/enclosure/3mf-single-material/standoff_pillar_9_5mm.3mf`, or compatible stackable PCB standoffs | Under the OLED and the DAC. |
 | 10 | 10mm standoff pillar | `../../hardware/enclosure/stl/standoff_pillar_10mm.stl` or `../../hardware/enclosure/3mf-single-material/standoff_pillar_10mm.3mf`, or compatible stackable PCB standoffs | Under the compute board, power breakout and NeoKey. The NeoTrellis array sits on pillars built into the bottom instead. |
-| 26 | Standoff top pin | `../../hardware/enclosure/stl/standoff_top_pin_thin_base.stl` or `../../hardware/enclosure/3mf-single-material/standoff_top_pin_thin_base.3mf`, or compatible stackable PCB standoff pins | 4 compute board + 4 DAC + 4 OLED + 4 NeoKey + 2 power + 8 NeoTrellis = 26. |
+| 26 | Standoff top pin | `../../hardware/enclosure/stl/standoff_top_pin_thin_base.stl` or `../../hardware/enclosure/3mf-single-material/standoff_top_pin_thin_base.3mf`, or compatible stackable PCB standoff pins | 4 compute board + 4 DAC + 4 OLED + 4 NeoKey + 2 power + 8 NeoTrellis = 26. The eight NeoTrellis pins also hold the grid boards in place while you solder them. |
 | 8 | Heat-set insert | M3x6x5, such as the M3 size in this [heat-set insert kit](https://de.aliexpress.com/item/1005012199553197.html) | Goes into the empty top from underneath; the smooth lead-in end locates in the `4.6mm` pilot hole. |
 | 8 | Screws | M3x8 socket-head cap screw, DIN 912 / ISO 4762 style | Fitted from the bottom. The four corner counterbores are `5.8mm` wide (the others `6.4mm`), so the head must be no wider than `5.8mm`; a standard DIN 912 M3 head is `5.5mm`. |
 | 8 | Rubber feet or screw-hole plugs | Small adhesive feet | Optional. Covers the screw holes and stops the instrument wandering off the table. |
@@ -160,6 +165,9 @@ instead and does not need them.
 3. Lay out the PCB and every module, and mark which side of each module faces
    which way in the finished instrument. Headers soldered on the wrong side are
    miserable to undo, so this five-minute step pays for itself.
+4. Have the printed enclosure bottom and the eight NeoTrellis top pins ready.
+   The bottom is the jig for soldering the grid. The heat-set inserts all go
+   in the top, so the bottom is free for this.
 
 ### Soldering habits
 
@@ -217,20 +225,37 @@ project name. Trust the labels on your own PCB.
 
 ### NeoTrellis and NeoKey
 
-The four NeoTrellis boards join up into one 8x8 grid. The tricky part is the
-address jumpers, because you set them from the back, where left and right swap.
+The four NeoTrellis boards join up into one 8x8 grid. You solder them
+face-down, on the enclosure bottom, and afterwards the finished grid is turned
+over for the instrument. Turning it over swaps left and right, so the address
+jumpers and the `J1` pins need a little care.
 
-1. Lay the four boards out as upper-left, upper-right, lower-left and
-   lower-right **as seen from the play surface**.
-2. Turn the whole arrangement over as one piece, like a page of a book, left to
-   right, so the upper boards stay at the top. From here on, positions are as
-   seen **from the bottom**.
-   **Check:** the board that was upper-left is now upper-right.
-3. Solder 20 straight male header pins between neighboring boards to join them.
-   **Check:** the four boards lie flat and level with each other.
-4. With the boards still face-down, solder 5 straight male header pins to the
-   top end of the right-hand edge of the top-right board. This is where the
-   cable to `J1` connects.
+1. Put the empty enclosure bottom on the bench the way it sits in the
+   instrument, [east](#which-way-is-north) half (with the eight tall NeoTrellis
+   pillars) to your right. Lay the four NeoTrellis boards **face-down**, LED
+   side down, two mounting holes on two pillars per board. From here on, every
+   position is as seen **from the bottom**, the way you're looking at them now.
+2. Turn the boards so all four face the same way: the printed "Adafruit
+   NeoTrellis 4x4" reads upright on each, and the pads along every shared edge
+   line up label for label, `SDA` to `SDA` and so on to `INT` to `INT`. Then
+   push a standoff top pin through each of the eight holes into its pillar, so
+   the boards can't slide.
+   **Check:** read the labels across each of the four shared edges. A board
+   turned 180° has its pads out of line and in reverse order (`VIN` would meet
+   `SCL`). In the finished instrument the whole grid is turned over, so the
+   text won't read upright any more, and that's fine.
+3. Bridge the five pads along each shared edge with short wires or the bare
+   pins from a pin bar. Keep the iron off the printed pillars and top pins;
+   PLA softens well below soldering heat. Work on the bridges between the
+   pillars, not beside them.
+   **Check:** every bridge joins two pads with the same label and touches no
+   neighbor, and the four boards lie flat and level with each other.
+4. Still face-down, solder a 1x5 piece of straight male header to the top end
+   of the right-hand edge of the top-right board (seen from the bottom), pins
+   pointing out to the right, as in the photo below. This is where the cable
+   to `J1` connects.
+   **Check:** the five pins sit on the `SDA`, `SCL`, `GND`, `VIN` and `INT`
+   pads, with `INT` at the bottom end.
    <!-- PHOTO NEEDED: the joined NeoTrellis boards face-down, with the 5 J1 header pins on the top-right board circled. -->
 5. Still looking at the bottom, solder the address jumpers:
 
@@ -251,14 +276,23 @@ address jumpers, because you set them from the back, where left and right swap.
    halves of its pad, and the others are still open. Jumpers set from the
    wrong side show up later as quarters in the wrong place: in step 1 of
    Hardware Test the corner colors land in the wrong corners. A missing or
-   doubled address, or an open joining pin, stops the grid from starting at
-   all: the OLED shows `HARDWARE FAULT` with `Grid` and `check grid cable,`.
+   doubled address, or an open bridge between two boards, stops the grid from
+   starting at all: the OLED shows `HARDWARE FAULT` with `Grid`, then
+   `not found` and `check grid cable,`, or `not responding` if the bus hangs.
 
-6. On the NeoKey, solder jumpers A0, A1, A2 and A3, before its headers. Its
+6. Pull the eight top pins, holding the board down beside each top pin while
+   you pull it out. Lift the grid with both hands flat under opposite sides so
+   it spans both seams, turn it over, and lay it on a folded towel. Turn it
+   like a page of a book, left to right, so the upper boards stay at the top.
+   This is how it sits in the instrument.
+   **Check:** the board that was top-right is now upper-left, with the five
+   `J1` pins on its left-hand edge and `INT` at the bottom end.
+7. On the NeoKey, solder jumpers A0, A1, A2 and A3, before its headers. Its
    address is `0x3F`. See the [NeoKey address jumper
    photo](images/assembly/neokey-address-jumpers.jpg).
    **Check:** all four jumpers are closed.
-7. Solder male pin headers onto the compute board and each plug-in module. The
+8. Solder male pin headers onto the compute board and each plug-in module. The
+   OLED and the DAC need no jumpers or solder bridges, only their headers. The
    pins must point **into** the main PCB's sockets when the module sits on its
    standoffs. Tack one pin, check, then do the rest. Do not plug the modules in
    yet.
@@ -298,16 +332,18 @@ Now put it together on the bench, case still off.
    pad) is at the west end. A module plugged in the wrong way round can be
    destroyed at power-on.
 3. Connect `J1` on the main PCB to the five-pin header on the upper-left
-   NeoTrellis board with five female-to-female Dupont leads. Match `INT`,
-   `VIN`, `GND`, `SCL` and `SDA` by their labels, using the [J1 pin
+   NeoTrellis board (seen from the play surface; the top-right one when
+   face-down) with five female-to-female Dupont leads. Match `INT`, `VIN`,
+   `GND`, `SCL` and `SDA` by their labels, using the [J1 pin
    reference](../../hardware/docs/pinout-and-connections.md#other-connections).
-   Do not trust cable colors or assume the pin order is the same at both ends.
+   Do not trust cable colors.
    **Check:** trace each lead with your finger and read the label at both
    ends.
    <!-- PHOTO NEEDED: the J1 cable connected at both ends, labels visible. -->
-4. Check orientation before power: on the NeoKey and the NeoTrellis connector,
-   `INT` must be on the [south](#which-way-is-north) side. Both are easy to
-   plug in backwards.
+4. Check orientation before power: the NeoKey's `INT` pin must be on the
+   [south](#which-way-is-north) side; it plugs in backwards easily. On the grid
+   cable, `INT` is the southmost pin at both ends, on `J1` and on the grid's
+   header, so the five leads run straight across without crossing.
    <!-- PHOTO NEEDED: the open assembly from above with every module plugged in, showing module orientation. -->
 5. Repeat the step 1 meter check at `D1`'s pads, with every module plugged in
    and the grid cabled.
@@ -315,7 +351,7 @@ Now put it together on the bench, case still off.
    normal with the modules fitted. Only a reading that stays near zero (under
    about 0.05 V) and doesn't rise is a short. The 0.5 to 0.8 V rule belongs to
    step 1 only, with nothing plugged in. A short here means a bridge on a
-   module header or in the grid's joining pins: unplug the modules and the
+   module header or between the grid boards: unplug the modules and the
    cable one at a time until it clears, and fix that joint.
 6. If your build has the optional Orange Pi antenna, connect it now and fix it
    with non-conductive tape on a free PCB area, clear of pads and contacts,
@@ -339,6 +375,10 @@ Before you close anything, check:
       run in the final check.
 - [ ] All four encoders turn and click.
 - [ ] The OLED is readable.
+- [ ] The OLED shows no `HARDWARE FAULT` (a missing NeoKey shows `Keys`), and
+      during Hardware Test the four NeoKey LEDs light magenta, green, blue and
+      white. That proves the NeoKey's power, I2C joints and address; its keys
+      wait for the switches.
 - [ ] The NeoTrellis cable looks seated at both ends, with the five signals
       matched as in [open assembly](#4-open-assembly). Check it by eye; if
       anything needs pushing, shut down and unplug first.
@@ -449,19 +489,17 @@ check from [build it up](#build-it-up) step 6 before the top goes on.
 3. Connect power through the enclosure's USB-C opening and wait for the boot.
    Then run `System > Maintenance > Hardware Test` again, this time letting it
    see all 64 tiles and the four keys.
-   **Check:** the tiles step shows `Seen 64/64`, and the keys step shows `ok`
-   for all four keys.
+   **Check:** the tiles step shows `Seen 64/64`, the keys step shows `ok`
+   for all four keys, and the test tone sounds from the DAC.
+   If a key isn't `ok`, shut down, unplug, pull that switch with a puller,
+   check its pins and refit it; open the case only if it still fails. If tiles
+   are missing or the test tone is silent, shut down, unplug and [open the
+   case](#opening-it-again) rather than leaning on the playing surface. If
+   Hardware Test says `No internal synth`, start a synth and listen instead.
 4. Check that the enclosure has not blocked any control or opening. If closing
    the case disturbed a connection, [open it again](#opening-it-again) and
    repeat the [flash and setup checks](#5-flash-and-setup).
-5. Press each of the four NeoKey keys. If one does not respond, shut down and
-   unplug, pull that switch with a puller, check its pins and refit it. Open
-   the case ([opening it again](#opening-it-again)) only if it still fails.
-6. Press all 64 grid tiles through the silicone keys, then start a synth and
-   confirm that sound comes out of the DAC. If either fails, shut down, unplug
-   and [open the case](#opening-it-again) rather than leaning on the playing
-   surface.
-7. Check that the boot microSD, OLED microSD, audio, USB-C power and video
+5. Check that the boot microSD, OLED microSD, audio, USB-C power and video
    openings are all reachable. See [enclosure](enclosure.md) for which opening
    is which.
 
@@ -483,7 +521,7 @@ again](#opening-it-again).
 | The multimeter reads about 0.5 to 0.8 V across `D1`'s pads | `D1` is in backwards | Unplugged, desolder it and fit it banded end on the square `K` pad. |
 | The multimeter reads near zero across `D1`'s pads | A short on the `+5V` rail, for example a solder bridge | Unplug the modules and the grid cable one at a time until it clears, then fix that joint unpowered, before you ever connect power. |
 | `C1`'s stripe sits on the unshaded half, next to the `+` | `C1` is in backwards; the meter can't see this | Unplugged, desolder it and refit it: stripe over the shaded half, long leg in the square `+` pad. |
-| The OLED shows `HARDWARE FAULT` with `Grid` and `check grid cable,` | A NeoTrellis board can't be found: a missing or doubled address, an open joining pin, or the grid cable loose at `J1` or at the grid | Shut down and unplug. Check the cable by label at both ends and the jumpers against the [table](#neotrellis-and-neokey), and reflow the joining pins. |
+| The OLED shows `HARDWARE FAULT` with `Grid`, then `not found` and `check grid cable,`, or `not responding` if the bus hangs | A NeoTrellis board can't be found or hangs the bus: a missing or doubled address, an open bridge between two boards, or the grid cable loose at `J1` or at the grid | Shut down and unplug. Check the cable by label at both ends and the jumpers against the [table](#neotrellis-and-neokey), and reflow the bridges between the boards. |
 | Corner colors in the wrong corners in step 1 of Hardware Test, or quarters swapped | Jumpers set from the wrong side | Check them against the bottom-view [table](#neotrellis-and-neokey). |
 | A single tile stays dark or ignores presses | Its silicone key or its LED | Reseat the keypad flat. |
 | A module sits crooked or won't seat | A header soldered crooked, or a bent pin | Don't force it. Straighten the pin, or reheat the tacked pin and square the header. |

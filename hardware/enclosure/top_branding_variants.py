@@ -27,7 +27,7 @@ def orange_pi_top_params(params: dict) -> dict:
             "b": ORANGE_PI_EAST_USB_CENTER_X + half_width,
             "z0": 8.5,
             "z1": 19.5,
-            "label": "Orange Pi USB host",
+            "label": "Orange Pi USB0 computer",
         },
     ]
     return variant_params

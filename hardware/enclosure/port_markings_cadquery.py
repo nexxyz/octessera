@@ -413,7 +413,7 @@ def port_icon_bottoms() -> dict[str, float]:
             SCREEN_ICON_HEIGHT,
         ),
         "Pi USB data": pi_usb_bottom,
-        "Orange Pi USB host": pi_usb_bottom,
+        "Orange Pi USB0 computer": pi_usb_bottom,
         "OLED SD": icon_bottom_from_indent(OLED_SD_HEIGHT, OLED_SD_Z_SHIFT, ICON_HEIGHT),
     }
 
@@ -438,7 +438,7 @@ def port_marking_parts(params: dict, model_bottom_z: float, flush: bool = False,
         elif label == "Pi USB data":
             dot_count = 1 if params.get("host_variant") == "orange_pi_zero_2w" else 0
             parts.extend((f"south_usb_{name}", part) for name, part in usb_mark("south", center_u, bottoms[label], dot_count, south_d0, south_d1))
-        elif label == "Orange Pi USB host":
+        elif label == "Orange Pi USB0 computer":
             parts.extend((f"south_usb_host_{name}", part) for name, part in usb_mark("south", center_u, bottoms[label], 2, south_d0, south_d1))
 
     oled_center_u = (OLED_SD_X0 + OLED_SD_X1) / 2.0

@@ -15,6 +15,9 @@ surface-mount parts.
 - Parts, printed parts and tools: full list in the manual. Some modules ship
   with their own headers; count before ordering. Print a test piece first; the
   enclosure fits are snug on purpose. You'll want a keyswitch puller.
+- Cost: roughly €200–300 (about US$230–350) for parts, depending on where
+  you buy, which compute board you pick and what you already have. A rough
+  guide from current list prices, before shipping.
 - Compass directions: west is power, audio and the boot SD; east is the grid;
   north is SD2; south is HDMI and the compute board's USB.
 
@@ -50,9 +53,12 @@ surface-mount parts.
   compute board's ports face south and its microSD is at the west end (pin 1,
   square pad, west). A reversed module can die at power-on.
 - `J1`: right-angle pins point east; check the connector marking on the PCB.
-- `INT` on the south side for the NeoKey and the NeoTrellis connector.
+- Check orientation before power: the NeoKey's `INT` pin must be on the south
+  side; it plugs in backwards easily. On the grid cable, `INT` is the southmost
+  pin at both ends, on `J1` and on the grid's header, so the five leads run
+  straight across without crossing.
 - NeoTrellis cable: match `INT`, `VIN`, `GND`, `SCL`, `SDA` by label at both
-  ends. Don't trust cable colors or pin order.
+  ends. Don't trust cable colors.
 
 ## Solder order
 
@@ -61,16 +67,33 @@ surface-mount parts.
 3. 1x5 right-angle header at `J1`, pins pointing east.
 4. `D1`, band to `K`.
 5. `C1`, stripe over the shaded half, long leg in the square `+` pad.
-6. NeoTrellis: lay out as seen from the play surface, then turn over like a
-   page of a book, left to right. The board that was upper-left is now
-   upper-right. Join with 20 straight pins.
-7. Still face-down: 5 straight pins at the top end of the right-hand edge of the
-   top-right board (the J1 connection).
-8. NeoTrellis address jumpers, seen from the bottom: upper left A0 (`0x2F`),
-   upper right none (`0x2E`), lower left A0 + A1 (`0x31`), lower right A1
-   (`0x30`).
-9. NeoKey: close A0, A1, A2 and A3 (`0x3F`), before its headers.
-10. Male headers on the compute board and every module. Check compute board
+6. [NeoTrellis](assembly-manual.md#neotrellis-and-neokey): the printed
+   enclosure bottom is the jig (its inserts go in the top). Lay the four boards
+   **face-down** on the eight tall east pillars and hold them with the eight
+   NeoTrellis top pins. Positions from here are seen from the bottom.
+7. All four boards face the same way: "Adafruit NeoTrellis 4x4" reads upright
+   on each, and the edge pads line up label for label, `SDA` to `SDA` through
+   `INT` to `INT`. A board turned 180° has its pads out of line and in
+   reverse order (`VIN` would meet `SCL`). In the finished instrument the grid
+   is turned over and the text no longer reads upright; that's fine.
+8. Bridge the five pads along each shared edge with short wires or the bare
+   pins from a pin bar. Keep the iron off the printed pillars and top pins;
+   PLA softens well below soldering heat. Work on the bridges between the
+   pillars, not beside them. Boards flat and level.
+9. 5 straight header pins at the top end of the right-hand edge of the
+   top-right board (seen from the bottom), pins pointing out to the right,
+   flat along the board, as in the manual photo. `INT` at the bottom end: the
+   J1 connection.
+10. NeoTrellis address jumpers, seen from the bottom: upper left A0 (`0x2F`),
+    upper right none (`0x2E`), lower left A0 + A1 (`0x31`), lower right A1
+    (`0x30`). Each closed jumper is one solid blob.
+11. Hold the board down beside each top pin while you pull it out. Lift the
+    grid with both hands flat under opposite sides so it spans both seams,
+    turn it over like a page of a book, left to right, and lay it on a folded
+    towel. The board that was top-right is now upper-left.
+12. NeoKey: close A0, A1, A2 and A3 (`0x3F`), before its headers. The OLED and
+    DAC need no jumpers or solder bridges.
+13. Male headers on the compute board and every module. Check compute board
     pins 1, 2, 4 and 6 for bridges: 4 to 6 is a dead short, and 1 to 2 puts
     5 V on 3.3 V, which the meter can't see. Don't plug them in yet.
 
@@ -83,7 +106,8 @@ surface-mount parts.
 2. Plug in the compute board, OLED, DAC, USB-C breakout and NeoKey, every pin
    inside its socket. Check the labels (names on the module may be shortened)
    and the compute board orientation.
-3. Wire `J1` to the upper-left NeoTrellis header by label. Check `INT` south.
+3. Wire `J1` to the upper-left NeoTrellis header (play surface) by label.
+   Check `INT` south at both ends.
 4. Repeat the diode check with everything plugged in and cabled. Climbing,
    then settling below `OL` is normal; the 0.5 to 0.8 V rule is for step 1
    only. Staying near zero (under about 0.05 V) is a short: unplug modules and
@@ -94,8 +118,10 @@ surface-mount parts.
 7. [Flash and first boot](flash-and-first-boot.md) with the case open.
 8. Hardware Test: click *Main* past the tile and key steps. Encoders turn and
    click, the OLED is readable, the cable looks seated (if anything needs
-   pushing, shut down and unplug first). Test the grid or synth audio early if
-   it's safe; the keys always wait for the top. Switches stay out.
+   pushing, shut down and unplug first). No `HARDWARE FAULT`, and the four
+   NeoKey LEDs light magenta, green, blue and white. Test the grid or synth
+   audio early if it's safe; the keys always wait for the top. Switches stay
+   out.
 
 ## Enclosure
 
@@ -141,10 +167,11 @@ Orange antenna plug off before the compute board comes out. [Opening it again](a
 1. [Boot card back in](assembly-manual.md#7-final-check) (and SD2 if used),
    audio plugged in, power via the enclosure's USB-C opening.
 2. Hardware Test again: the tiles step reaches `Seen 64/64`, all four keys show
-   `ok`, then a synth sounds from the DAC.
-3. A dead key: shut down, unplug, pull that switch, check its pins, refit.
-   Open the case only if it still fails. Anything else: shut down, unplug and
-   open up rather than pressing harder.
+   `ok`, and the test tone sounds from the DAC (`No internal synth`: start a
+   synth and listen instead).
+3. A key not `ok`: shut down, unplug, pull that switch, check its pins, refit.
+   Open the case only if it still fails. Missing tiles or no tone: shut down,
+   unplug and open up rather than pressing harder.
 4. Boot SD, SD2, audio, USB-C power and video openings all reachable.
 
 Stuck? [Common mistakes](assembly-manual.md#common-mistakes-and-how-to-spot-them)
