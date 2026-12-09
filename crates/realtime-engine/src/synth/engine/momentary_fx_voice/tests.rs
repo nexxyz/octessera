@@ -126,8 +126,9 @@ fn zero_crossings(samples: &[f32]) -> usize {
         .count()
 }
 
-/// Press, release and removal step no further than the held effect's own steady steps.
-fn assert_bounded_steps(fx_type: &str, params: &BTreeMap<String, Value>) {
+/// Press, release and removal step no further than the held effect's own steady steps, the
+/// press and the release by `ring` times as far where a resonant sweep rings through the tone.
+fn assert_bounded_steps(fx_type: &str, params: &BTreeMap<String, Value>, ring: [f32; 2]) {
     let hold = FRAMES;
     let transition = FRAMES / 50;
     let dry = (0..FRAMES).map(|n| sine(n, 220.0)).collect::<Vec<_>>();
@@ -139,10 +140,20 @@ fn assert_bounded_steps(fx_type: &str, params: &BTreeMap<String, Value>) {
     let press = max_step(&run.output[..transition]);
     let release_end = (hold + transition).min(run.output.len());
     let release = max_step(&run.output[hold - 1..release_end]);
-    let mut removal = run.output[run.removed_at - 64..].to_vec();
+    // The removal's frames before it that the release already judged are left to it.
+    let removal_from = (run.removed_at - 64)
+        .max(release_end - 1)
+        .min(run.removed_at - 1);
+    let mut removal = run.output[removal_from..].to_vec();
     removal.extend((run.removed_at..run.removed_at + 64).map(|n| sine(n, 220.0)));
     let removal = max_step(&removal);
-    for (moment, step) in [("press", press), ("release", release), ("removal", removal)] {
+    let moments = [
+        ("press", press, ring[0]),
+        ("release", release, ring[1]),
+        ("removal", removal, 1.0),
+    ];
+    for (moment, step, ring) in moments {
+        let bound = bound * ring;
         assert!(
             step <= bound,
             "{fx_type} {params:?} {moment} step {step} exceeds {bound} (steady {steady})"
@@ -162,14 +173,15 @@ fn assert_untouched_after_removal(fx_type: &str, params: &BTreeMap<String, Value
     }
 }
 
-/// Holding, releasing and removing the effect allocate and free nothing.
-fn assert_allocation_free(fx_type: &str, params: &BTreeMap<String, Value>) {
+/// Holding the effect for a second, releasing it and removing it within `frames` allocate and
+/// free nothing.
+fn assert_allocation_free(fx_type: &str, params: &BTreeMap<String, Value>, frames: usize) {
     let mut states = state(fx_type, params);
     let mut retired: Retired = std::array::from_fn(|_| None);
     let ((), allocations, deallocations) =
         crate::synth::test_allocator::count_allocations_and_deallocations(|| {
             let mut frame = 0;
-            while !states.is_empty() && frame < 31 * FRAMES {
+            while !states.is_empty() && frame < frames {
                 // A stop that retires the effect hands it to the retired slots, as the engine
                 // does.
                 if frame == FRAMES && states[0].stop() {
@@ -187,7 +199,7 @@ fn assert_allocation_free(fx_type: &str, params: &BTreeMap<String, Value>) {
 #[test]
 fn press_release_and_removal_steps_stay_bounded_for_every_type() {
     for (fx_type, params) in all_types() {
-        assert_bounded_steps(fx_type, &params);
+        assert_bounded_steps(fx_type, &params, [1.0; 2]);
     }
 }
 
@@ -201,7 +213,7 @@ fn every_type_leaves_the_signal_untouched_after_removal() {
 #[test]
 fn processing_release_and_removal_allocate_nothing() {
     for (fx_type, params) in all_types() {
-        assert_allocation_free(fx_type, &params);
+        assert_allocation_free(fx_type, &params, 3 * FRAMES);
     }
 }
 

@@ -87,24 +87,31 @@ const RANGES: [(&str, Rows); 11] = [
     ),
 ];
 
-/// A filter sweep at full Res over its shortest Sweep In or Out rings as its cutoff passes the
-/// tone, so its steps there outgrow the held ones by design; its level stays within the filter's
-/// resonance gain, a Q of 12 for `filter_sweep` and about 8 for `hp_riser`, over the input's.
-fn resonant_zap_gain(fx_type: &str, params: &BTreeMap<String, Value>) -> Option<f32> {
-    let at = |key: &str| params.get(key).and_then(Value::as_f64);
-    let fast = at("sweepInMs") == Some(10.0) || at("sweepOutMs") == Some(10.0);
-    if at("resonancePct") != Some(100.0) || !fast {
-        return None;
-    }
-    match fx_type {
-        "filter_sweep" => Some(12.0),
-        "hp_riser" => Some(8.0),
-        _ => None,
-    }
+/// How far a filter sweep at full Res over its shortest Sweep In and Out may step past the held
+/// steps, at press and at release: as its cutoff passes the 220 Hz tone the filter rings, by up
+/// to its resonance gain, a Q of 12 for `filter_sweep` and about 8 for `hp_riser`. A sweep that
+/// never crosses the tone, or a slower one, gets no more room, nor does the removal.
+fn ring_gains(fx_type: &str, params: &BTreeMap<String, Value>) -> [f32; 2] {
+    let at = |key: &str| params.get(key).and_then(Value::as_f64).unwrap_or(0.0) as f32;
+    let cutoff = at("cutoffPct") / 100.0;
+    let (crosses, gain) = match fx_type {
+        "filter_sweep" => (120.0 * (8_000.0_f32 / 120.0).powf(cutoff) < 220.0, 12.0),
+        "hp_riser" => (80.0 * 100.0_f32.powf(cutoff) > 220.0, 8.0),
+        _ => (false, 1.0),
+    };
+    let rings = |key: &str| {
+        if crosses && at("resonancePct") == 100.0 && at(key) == 10.0 {
+            gain
+        } else {
+            1.0
+        }
+    };
+    [rings("sweepInMs"), rings("sweepOutMs")]
 }
 
 /// Every Play FX type at every corner of its rows' ranges, each row at its min or its max, sounds
-/// only finite samples, steps no further at press, release and removal than while held, leaves
+/// only finite samples, steps no further at press, release and removal than while held but for
+/// a resonant sweep's ring through the tone, leaves
 /// the signal untouched once removed and allocates nothing.
 #[test]
 fn every_type_holds_its_render_properties_at_the_ends_of_every_range() {
@@ -119,16 +126,9 @@ fn every_type_holds_its_render_properties_at_the_ends_of_every_range() {
                 })
                 .collect::<Vec<_>>();
             let params = params(&ends);
-            if let Some(gain) = resonant_zap_gain(fx_type, &params) {
-                let mut states = state(fx_type, &params);
-                let run = run(&mut states, FRAMES, |n| sine(n, 220.0));
-                let peak = run.output.iter().fold(0.0_f32, |peak, x| peak.max(x.abs()));
-                assert!(peak <= 0.5 * gain, "{fx_type} {params:?} peaks at {peak}");
-            } else {
-                assert_bounded_steps(fx_type, &params);
-            }
+            assert_bounded_steps(fx_type, &params, ring_gains(fx_type, &params));
             assert_untouched_after_removal(fx_type, &params);
-            assert_allocation_free(fx_type, &params);
+            assert_allocation_free(fx_type, &params, 31 * FRAMES);
         }
     }
 }
