@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       run-heavy-ui-scenario:
-        description: Run ignored factory patch UI scenario
+        description: Run ignored factory patch UI scenario and screen sweep
         required: false
         default: "false"
 
@@ -171,12 +171,14 @@ jobs:
               - 'config/defaults/**'
               - 'resources/menu-help-texts.tsv'
               - 'resources/platform-capabilities.json'
-      - name: Run factory patch UI scenario
+      - name: Run factory patch UI scenario and screen sweep
         if: github.event_name == 'push' || (github.event_name == 'pull_request' && steps.parity_changes.outputs.runtime == 'true') || (github.event_name == 'workflow_dispatch' && inputs.run-heavy-ui-scenario == 'true')
-        run: cargo test -p playback-runtime factory_patch_ui_scenario -- --ignored
-      - name: Skip factory patch UI scenario
+        run: |
+          cargo test -p playback-runtime factory_patch_ui_scenario -- --ignored
+          cargo test -p playback-runtime every_walked_screen_fits_and_has_help -- --ignored
+      - name: Skip factory patch UI scenario and screen sweep
         if: (github.event_name == 'pull_request' && steps.parity_changes.outputs.runtime != 'true') || (github.event_name == 'workflow_dispatch' && inputs.run-heavy-ui-scenario != 'true')
-        run: echo "Factory patch UI scenario skipped; no parity-sensitive change selected it."
+        run: echo "Factory patch UI scenario and screen sweep skipped; no parity-sensitive change selected them."
 
   rust_coverage:
     name: Rust coverage
