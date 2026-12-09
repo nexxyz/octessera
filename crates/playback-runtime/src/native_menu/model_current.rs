@@ -167,17 +167,15 @@ impl NativeMenuModel {
                 .get(level)
                 .copied()
                 .unwrap_or(self.state.cursor);
-            let found = if node
-                .children
-                .get(at)
-                .is_some_and(|item| row_identity(item) == row)
-            {
-                Some(at)
-            } else {
-                node.children
-                    .iter()
-                    .position(|item| row_identity(item) == row)
+            let find = |is_row: &dyn Fn(&NativeMenuItem) -> bool| {
+                if node.children.get(at).is_some_and(is_row) {
+                    Some(at)
+                } else {
+                    node.children.iter().position(is_row)
+                }
             };
+            let found = find(&|item| row_identity(item) == row)
+                .or_else(|| find(&|item| rekeyed_for_layer_switch(item, row)));
             if level == depth {
                 if let Some(found) = found {
                     self.state.cursor = found;
@@ -223,6 +221,21 @@ impl NativeMenuModel {
 
 fn row_identity(item: &NativeMenuItem) -> &str {
     item.key.as_deref().unwrap_or(&item.label)
+}
+
+/// Whether keyed `item` is the row once keyed `row` before a layer switch moved the active
+/// layer's unscoped keys (`behaviorId`, `algorithmStep`) to `layers.N.` keys, or back.
+fn rekeyed_for_layer_switch(item: &NativeMenuItem, row: &str) -> bool {
+    let Some(key) = item.key.as_deref() else {
+        return false;
+    };
+    let unscoped = |scoped: &str, bare: &str| {
+        scoped
+            .strip_prefix("layers.")
+            .and_then(|rest| rest.split_once('.'))
+            .is_some_and(|(layer, rest)| layer.parse::<usize>().is_ok() && rest == bare)
+    };
+    unscoped(key, row) || unscoped(row, key)
 }
 
 /// Whether the unkeyed group `item` is the group once labeled `row`, now with another value
