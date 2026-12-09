@@ -4,8 +4,9 @@
 //! in the field (out of range, negative, fractional, the wrong type, missing), shortens or
 //! lengthens an array, replaces an array item, or moves a number nested in an array item. A
 //! change to a clamp, a default or the handling of a stray value shows up as that field's line;
-//! edits of the wrong JSON kind for the field hash on its own `wrong kind` line. On a mismatch the
-//! test prints the whole actual text, to paste over `golden.txt` once the change is intended.
+//! edits of the wrong JSON kind for the field hash on its own `wrong kind` line. No edit may
+//! panic. On a mismatch the test prints the whole actual text, to paste over `golden.txt` once
+//! the change is intended.
 use super::{get_native_behavior, list_native_behavior_ids, NativeBehavior};
 use crate::behavior::{BehaviorConfigItemType, BehaviorContext, DeviceInput};
 use crate::behavior_random::LayerRandom;
@@ -259,8 +260,17 @@ fn behavior_lines(index: usize, id: &str, text: &mut String) {
     let behavior = get_native_behavior(id).unwrap();
     let seed = index as u64 + 1;
     let saved = played_state(behavior, seed);
-    let both =
-        |data: &Value| [false, true].map(|restore| trace(behavior, data.clone(), restore, seed));
+    let both = |data: &Value| {
+        [false, true].map(|restore| {
+            let trace = trace(behavior, data.clone(), restore, seed);
+            let load = if restore { "restore" } else { "init" };
+            assert_ne!(
+                trace, "panic",
+                "{id} panics at {load} of {data} or after it"
+            );
+            trace
+        })
+    };
     let base: Vec<String> = [Value::Null, json!({}), json!([]), json!("x"), saved.clone()]
         .iter()
         .flat_map(both)
