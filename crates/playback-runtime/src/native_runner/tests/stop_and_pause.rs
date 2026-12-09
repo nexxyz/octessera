@@ -358,3 +358,64 @@ fn pause_keeps_a_one_shot_sound_under_a_finger_and_stop_cuts_it() {
         assert_eq!(synth_note_offs(&released), lifted, "{case}");
     }
 }
+
+/// A scanning layer's step moved by Play Transpose onto the note a keyboard key then holds down
+/// on the same Hold Synth: the two keys share the voice, and Pause, which lets the step's key go,
+/// leaves the keyboard's note sounding until its key-up, which ends it once.
+#[test]
+fn pause_keeps_a_keyboard_note_a_transposed_step_shares() {
+    let mut runner = keyboard_runner("keys");
+    runner.select_layer_behavior(1, "sequencer").unwrap();
+    runner.select_active_layer(1).unwrap();
+    let layer = &mut runner.layers[1].link;
+    layer.scan_mode = ScanMode::Scanning;
+    layer.scan_axis = ScanAxis::Rows;
+    layer.scan_unit = "1/16".into();
+    layer.scan_sections = 1;
+    layer.activate.slot = 0;
+    layer.stable.slot = 0;
+    scan_every_lit_step(layer);
+    layer.note_preview = false;
+    runner.refresh_active_mapping_config();
+    runner.refresh_active_interpretation_profile();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 0, "y": 0 }),
+    );
+    runner.select_active_layer(0).unwrap();
+    runner.transpose.offsets[1] = 2;
+    assert_eq!(runner.play_transpose_offset_for_layer(1), 2);
+    assert_eq!(runner.play_transpose_offset_for_layer(0), 0);
+
+    let played = device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
+    let [(_, key)] = musical_note_ons(&played)[..] else {
+        panic!("{played:?}");
+    };
+    let struck = send_note(&mut runner, [0x90, key, 90]);
+    assert_eq!(musical_note_ons(&struck), [(0, key)]);
+    assert_eq!(
+        runner.held_keys.held(0).len(),
+        2,
+        "the step's key and the keyboard's"
+    );
+
+    let paused = device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
+    assert_eq!(runner.transport.transport, RuntimeTransportState::Paused);
+    assert_eq!(
+        synth_note_offs(&paused),
+        0,
+        "{:?}",
+        routed_events(&paused, false)
+    );
+    assert_eq!(runner.held_keys.held(0), [key]);
+
+    let lifted = send_note(&mut runner, [0x80, key, 0]);
+    assert_eq!(
+        synth_note_offs(&lifted),
+        1,
+        "{:?}",
+        routed_events(&lifted, false)
+    );
+    assert_eq!(runner.held_keys.held_count(), 0);
+}

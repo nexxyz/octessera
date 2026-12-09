@@ -182,8 +182,8 @@ impl Run {
 
     /// The held keys a live key down on a layer without an Arp holds, which ring through Pause,
     /// but for the live keys a drain still waiting for its layer's next step forgets, as Pause
-    /// lands it: those of that layer and those releasing a key on a slot it drains; and but for
-    /// those sharing a voice with a key the drain lets go.
+    /// lands it: those of that layer and those releasing a key on a slot it drains. A key the
+    /// drain lets go on a ringing key's voice is only forgotten, so the voice rings on.
     pub(super) fn ringing_keys(&self) -> BTreeSet<(u8, u8, Option<u8>)> {
         let runner = &self.runner;
         let pending = runner
@@ -210,28 +210,9 @@ impl Run {
             })
             .map(|(key, _)| key)
             .collect::<Vec<_>>();
-        let kept = |slot: u8, pitch: u8, pad: Option<u8>| {
-            live.iter().any(|key| key.holds(slot, pitch, pad))
-        };
-        // Keys that share a voice end together, so a kept key sounding the voice of a key the
-        // drain lets go, as Play Transpose may move one onto the other, ends with it.
-        let ended = (0..INSTRUMENT_COUNT as u8)
-            .flat_map(|slot| {
-                let keys = runner.held_keys.keys_of(slot).into_iter();
-                keys.filter(move |(pitch, sound, ..)| !kept(slot, *pitch, sound.pad()))
-                    .map(|(_, sound, ..)| super::voice_name(&sound))
-            })
-            .collect::<BTreeSet<_>>();
-        (0..INSTRUMENT_COUNT as u8)
-            .flat_map(|slot| {
-                let keys = runner.held_keys.keys_of(slot).into_iter();
-                keys.filter(|(_, _, holds, ..)| *holds)
-                    .map(move |(pitch, sound, ..)| (slot, pitch, sound))
-            })
-            .filter(|(slot, pitch, sound)| {
-                kept(*slot, *pitch, sound.pad()) && !ended.contains(&super::voice_name(sound))
-            })
-            .map(|(slot, pitch, sound)| (slot, pitch, sound.pad()))
+        self.holding_keys()
+            .into_iter()
+            .filter(|(slot, pitch, pad)| live.iter().any(|key| key.holds(*slot, *pitch, *pad)))
             .collect()
     }
 

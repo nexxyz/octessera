@@ -235,6 +235,9 @@ Aux mappings modal:
   Arp turn included, gets its note-off at once, which does what its instrument's Note Off says: a
   Hold note, a Hold Sampler tile (looping or not) and a One-Shot whose Note Off is `cut` end, while
   a One-Shot whose Note Off is `ignore`, internal or MIDI, rings out its Gate or plays its sample out.
+  A key that sounds the same voice as a kept live key, as Play Transpose can move a step onto the
+  note a keyboard key holds, is only forgotten: the live key's note sounds on until its own
+  finger-up or key-up.
   Synth release tails and bus FX tails ring, and Looper playback stops. Nothing waiting for its Delay or Retrig fires later. Pause sends no All Notes Off, keeps latched CC74/CC71 values, and a sample preview plays on.
 - While transport runs, clearing or replacing a behavior reinitializes or restores its own state but
   keeps the transport-owned interpretation cursor, fractional accumulator, and page/section phase.
@@ -254,8 +257,9 @@ Aux mappings modal:
   sounds, a note a single step left included, before the origin step's notes, but a live key
   still under a finger or down on a keyboard keeps sounding until its finger-up or key-up, unless
   a drain its layer's modulation left waiting for the next step or press lets it go, as Play
-  lands that drain. An accepted MIDI Start from Paused and the armed resync's boundary do the
-  same.
+  lands that drain; a key sharing the voice of a live key kept that way is only forgotten, as at
+  Pause. An accepted MIDI Start, from Paused or while playing, and the armed resync's boundary do
+  the same.
 - Armed external resync: clocks strictly before the next 96-PPQN boundary process normally. The
   boundary clock is consumed by the reset; the layers Play primes process their
   origin tick at reported PPQN 0, and other layers get no zero-elapsed tick. The next clock reports PPQN 1

@@ -412,16 +412,26 @@ impl HeldKeys {
 
     /// Releases every held key but those `keeps` names by slot, pitch and pad.
     /// Each release ends its sound as a note-off does: a One-Shot that ignores note-offs plays
-    /// out.
+    /// out. A released key whose voice a kept key holds down is only forgotten, so the kept key
+    /// sounds on until its own release.
     pub(in crate::native_runner) fn release_all_but(
         &mut self,
         keeps: impl Fn(u8, u8, Option<u8>) -> bool,
         out: &mut RoutedMusicalEvents,
     ) {
+        let kept = |slot: usize, key: &HeldKey| keeps(slot as u8, key.pitch, key.sound.pad());
         for slot in 0..self.keys.len() {
             for index in 0..KEYS_PER_INSTRUMENT {
-                let kept = |key: &mut HeldKey| keeps(slot as u8, key.pitch, key.sound.pad());
-                if let Some(key) = self.keys[slot][index].take_if(|key| !kept(key)) {
+                let Some(key) = self.keys[slot][index].take_if(|key| !kept(slot, key)) else {
+                    continue;
+                };
+                let voice = key.sound.voice();
+                let held_by_a_kept_key = self.keys.iter().enumerate().any(|(slot, table)| {
+                    table.iter().flatten().any(|other| {
+                        other.holds && other.sound.voice() == voice && kept(slot, other)
+                    })
+                });
+                if !held_by_a_kept_key {
                     self.end_key(&key, key.cuts, out);
                 }
             }

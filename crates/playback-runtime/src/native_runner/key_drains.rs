@@ -112,7 +112,8 @@ impl NativeRunner {
     /// Drains every layer as Stop does but keeps the live keys down, a finger's or a keyboard's,
     /// what they hold and their keys in the Arp pools, except those a layer's drain still waiting
     /// for its next step or press lets go, as it would have. Everything else gets its note-off,
-    /// which a One-Shot that ignores note-offs lets ring out.
+    /// which a One-Shot that ignores note-offs lets ring out, but for a key on a kept key's voice,
+    /// which is only forgotten.
     pub(super) fn drain_all_but_live_keys(&mut self) {
         for layer_index in 0..self.layers.len() {
             if let Some(slots) = self.layers[layer_index].pending_drain {
