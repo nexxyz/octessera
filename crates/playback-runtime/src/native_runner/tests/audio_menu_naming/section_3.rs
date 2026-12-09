@@ -77,3 +77,34 @@ pub(crate) fn behavior_change_updates_active_layer_auto_name_label() {
         .iter()
         .any(|line| line.as_str().unwrap_or("") == "  L1: keys >"));
 }
+
+#[test]
+fn an_encoder_name_edit_takes_a_space_and_trims_it_only_on_commit() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.instruments[0].name = "synth".into();
+    runner.instruments[0].auto_name = false;
+    runner.rebuild_menu();
+    assert!(runner.menu.focus_item_key("instruments.0.name"));
+    let press = || json!({ "type": "encoder_press", "id": "main" });
+    let turn = |delta: i32| json!({ "type": "encoder_turn", "id": "main", "delta": delta });
+
+    for input in [press(), turn(1), turn(-1), press()] {
+        device_input(&mut runner, input);
+    }
+    assert!(runner.menu.state.editing);
+    for input in [turn(1), press(), press()] {
+        device_input(&mut runner, input);
+    }
+    assert!(!runner.menu.state.editing);
+    assert_eq!(runner.instruments[0].name, "synth A");
+
+    for input in [press(), turn(1), turn(-1), press(), press()] {
+        device_input(&mut runner, input);
+    }
+    assert!(!runner.menu.state.editing);
+    assert_eq!(
+        runner.menu.value_for_key("instruments.0.name").as_deref(),
+        Some("synth A")
+    );
+    assert_eq!(runner.instruments[0].name, "synth A");
+}

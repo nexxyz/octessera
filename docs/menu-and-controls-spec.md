@@ -401,7 +401,9 @@ Faders slider targets share one menu-mirrored picker.
   choice.
 - Bool rows behave like a two-option enum, display `On`/`Off`, and change on encoder turn, not on
   row press. Text rows show an in-text cursor while editing: Main moves the cursor one character
-  on, and Main on the empty cell after the text, or Back, finishes the row. A name row left without
+  on, and Main on the empty cell after the text, or Back, finishes the row. A space typed at the
+  end stays while editing, so the next character can follow it; finishing the row drops trailing
+  spaces. A name row left without
   a change keeps its Auto Label on.
 - Structural selector edits apply immediately while the row is in edit mode, through key-specific
   fast paths: instrument type, instrument route, FX bus slot type, and master FX slot type. A

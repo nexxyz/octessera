@@ -94,6 +94,7 @@ impl NativeMenuModel {
                 let at_end = *cursor >= value.chars().count().min(max_len);
                 if self.state.editing && at_end {
                     self.state.editing = false;
+                    self.trim_edited_text();
                     Some(NativeMenuPressResult::EditingToggled { editing: false })
                 } else if self.state.editing {
                     self.advance_text_cursor(max_len);
@@ -135,6 +136,7 @@ impl NativeMenuModel {
     pub fn back(&mut self) {
         if self.state.editing {
             self.state.editing = false;
+            self.trim_edited_text();
             return;
         }
         self.remember_current_group_cursor();
@@ -160,6 +162,14 @@ impl NativeMenuModel {
         }
         *cursor = cursor_pos - 1;
         true
+    }
+
+    /// A name keeps its trailing spaces while it is edited and loses them when the edit ends.
+    fn trim_edited_text(&mut self) {
+        if let NativeMenuValue::Text { value, cursor, .. } = &mut self.current_item_mut().value {
+            value.truncate(value.trim_end_matches(' ').len());
+            *cursor = (*cursor).min(value.chars().count());
+        }
     }
 
     fn advance_text_cursor(&mut self, max_len: usize) {

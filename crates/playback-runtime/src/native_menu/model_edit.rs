@@ -115,9 +115,6 @@ pub(super) fn turn_text_value(value: &mut String, max_len: usize, cursor: &mut u
     let next_index =
         (current_index + isize::from(delta)).rem_euclid(CHARSET.len() as isize) as usize;
     chars[cursor_pos] = CHARSET.as_bytes()[next_index] as char;
-    while chars.last() == Some(&' ') {
-        chars.pop();
-    }
     *value = chars.iter().collect();
     *cursor = cursor_pos.min(chars.len());
 }
