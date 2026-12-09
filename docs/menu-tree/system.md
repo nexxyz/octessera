@@ -60,7 +60,7 @@ System
 │       ├── Sync: [internal | external]
 │       ├── Clock Out: [on | off]
 │       ├── Clock In: [on | off]
-│       └── Follow S/S: [on | off]
+│       └── Follow S/S: [on | off]       ← off ignores MIDI Start/Continue/Stop under either Sync
 ├── Connections (group)                ← Raspberry and Orange
 │   ├── Wi-Fi (group)
 │   │   ├── Wi-Fi: [on | off]            default on

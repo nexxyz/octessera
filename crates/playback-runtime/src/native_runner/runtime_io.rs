@@ -210,8 +210,8 @@ impl NativeRunner {
 
     fn should_ignore_external_start_stop(&self) -> bool {
         !self.midi.enabled
-            || (self.transport.sync_source == SyncSource::External
-                && (!self.midi.clock_in_enabled || !self.midi.respond_to_start_stop))
+            || !self.midi.respond_to_start_stop
+            || (self.transport.sync_source == SyncSource::External && !self.midi.clock_in_enabled)
     }
 }
 

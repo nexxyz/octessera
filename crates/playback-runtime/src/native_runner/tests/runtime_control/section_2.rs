@@ -132,3 +132,28 @@ pub(crate) fn system_sound_menu_updates_global_sound_config() {
     );
     assert_eq!(runner.global_sound.velocity_curve, VelocityCurve::Hard);
 }
+
+#[test]
+pub(crate) fn internal_midi_start_stop_follows_only_with_follow_start_stop_on() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.test_set_midi_enabled(true);
+    runner.transport.sync_source = SyncSource::Internal;
+
+    runner.midi.respond_to_start_stop = false;
+    runner.send(HostMessage::MidiRealtimeStart).unwrap();
+    assert_eq!(runner.transport.transport, RuntimeTransportState::Stopped);
+    runner.send(HostMessage::MidiRealtimeContinue).unwrap();
+    assert_eq!(runner.transport.transport, RuntimeTransportState::Stopped);
+
+    runner.midi.respond_to_start_stop = true;
+    runner.send(HostMessage::MidiRealtimeStart).unwrap();
+    assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
+
+    runner.midi.respond_to_start_stop = false;
+    runner.send(HostMessage::MidiRealtimeStop).unwrap();
+    assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
+
+    runner.midi.respond_to_start_stop = true;
+    runner.send(HostMessage::MidiRealtimeStop).unwrap();
+    assert_eq!(runner.transport.transport, RuntimeTransportState::Stopped);
+}

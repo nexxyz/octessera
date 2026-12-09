@@ -19,7 +19,7 @@ impl Run {
         self.ensure_playing(at);
         let midi = &self.runner.midi;
         let taken =
-            midi.enabled && (!self.external || midi.clock_in_enabled && midi.respond_to_start_stop);
+            midi.enabled && midi.respond_to_start_stop && (!self.external || midi.clock_in_enabled);
         let rings = self.ringing_keys();
         let (byte, message) = if start {
             (0xFA, HostMessage::MidiRealtimeStart)
