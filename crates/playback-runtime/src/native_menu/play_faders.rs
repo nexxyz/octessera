@@ -104,12 +104,12 @@ fn tile_map_children(config: &NativeMenuConfig) -> Vec<NativeMenuItem> {
 impl NativeMenuModel {
     /// Rebuilds the Tile Map rows in place after a Type change.
     pub fn show_fader_tile_rows(&mut self, config: &NativeMenuConfig) {
+        let open_path = self.open_path_rows();
         if let Some(tile_map) = find_item_by_key_mut(&mut self.root, TILE_MAP_KEY) {
             tile_map.children = tile_map_children(config);
             name_parameter_pickers(tile_map, &self.parameter_tree);
         }
-        self.sync_open_picker();
-        self.clamp_cursor_to_siblings();
+        self.keep_open_path(&open_path);
     }
 
     /// Shows a Tile Map Action or S+Action binding on its picker, named `bound_label` when its

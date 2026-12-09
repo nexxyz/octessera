@@ -290,7 +290,6 @@ impl NativeRunner {
                 let kind = FaderTileKind::parse(&self.menu.value_for_key(key)?)?;
                 if value_changed(&mut self.faders.draft.kind, kind) {
                     self.with_menu_config(|menu, config| menu.show_fader_tile_rows(config));
-                    let _ = self.menu.focus_item_key(key);
                 }
                 Some(true)
             }

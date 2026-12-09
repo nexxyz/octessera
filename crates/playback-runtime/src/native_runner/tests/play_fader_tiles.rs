@@ -235,3 +235,23 @@ fn action_columns_and_tiles_round_trip_through_a_saved_patch() {
         Some(2)
     );
 }
+
+#[test]
+fn a_tile_map_type_edit_stays_in_edit_mode_until_main() {
+    use super::audio_restart_persistence::{enter_edit, press, turn};
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let key = "play.faders.tile.type";
+    enter_edit(&mut runner, key);
+    let mut seen = vec![runner.menu.value_for_key(key)];
+    for _ in 0..2 {
+        turn(&mut runner, 1);
+        assert_eq!(runner.menu.current_key(), Some(key));
+        assert!(runner.menu.state.editing);
+        seen.push(runner.menu.value_for_key(key));
+    }
+    seen.dedup();
+    assert_eq!(seen.len(), 3, "{seen:?}");
+    press(&mut runner);
+    assert!(!runner.menu.state.editing);
+    assert_eq!(runner.menu.current_key(), Some(key));
+}
