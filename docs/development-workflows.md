@@ -168,8 +168,8 @@ a store from each released version from 0.8.15 on (add `system.json` and
 `default.patch.json` for every new release, split from that release's shipped
 defaults with its own `split_default_config`), and `cargo test -p
 playback-runtime --test saved_store_fixtures` loads them all, along with the
-shipped defaults and the e2e scenario patch. The `v0.8.15`, `v0.9.0` and `v0.9.1`
-stores are split from each release's Pi defaults.
+shipped defaults and the e2e scenario patch. The `v0.8.15`, `v0.9.0`, `v0.9.1` and
+`v0.9.2` stores are split from each release's Pi defaults.
 `crates/playback-runtime/tests/fixtures/user_data/v0.9.1/octessera-user-data.oct`
 is a Backup / Restore export written by the 0.9.1 code (one preset, one tiny
 sample, Brightness 8; exported from a `git archive` of the v0.9.1 tag), which
