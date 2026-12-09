@@ -1348,8 +1348,9 @@ is one of the keys under test.
   row, a row its current effect lacks and an empty slot use the slot number instead
   (`B1 S2 Type: Delay`), which stays put while Type turns.
   A label that still does not fit shows its end, the value, at once; a click
-  shows its action, `MIDI Panic`, or `L1 Spawn` for an auto-mapped behavior action on the active
-  layer. The Shift bank toasts the same way.
+  shows its action, `Refresh`, or `L1 Spawn` for an auto-mapped behavior action on the active
+  layer, unless the action shows its own toast (`No preset picked`) or opens its confirmation
+  (`MIDI Panic`). The Shift bank toasts the same way.
 - Compact control labels: `Trn-1`, `Clk-1`, `S+Trn-1`, `S+Clk-1`. Toasts with no target keep
   them to fit the toast width; the mappings popup shows the encoder's cap icon beside `Trn` and
   `Clk` instead; the `Link > Mappings > Aux Mappings` rows spell them out

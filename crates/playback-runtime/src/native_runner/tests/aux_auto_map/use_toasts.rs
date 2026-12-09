@@ -65,11 +65,14 @@ fn a_shifted_aux_turn_toast_names_its_target_without_the_bank() {
 #[test]
 fn an_aux_click_toast_names_its_action_not_the_encoder() {
     let mut runner = bus_mix_runner();
+    runner.aux_bindings[1].as_mut().unwrap().press_action = Some(NativeMenuAction::PlatformEffect(
+        PlatformAction::PresetRefresh,
+    ));
     device_input(
         &mut runner,
         json!({ "type": "encoder_press", "id": "aux2" }),
     );
-    assert_eq!(toast(&runner), "MIDI Panic");
+    assert_eq!(toast(&runner), "Refresh");
 }
 
 #[test]
@@ -96,6 +99,7 @@ fn an_aux_rename_apply_without_a_picked_preset_writes_no_preset() {
                 | RuntimePlatformEffect::StoreRenamePreset { .. }
         ))
     )));
+    assert_eq!(toast(&runner), "No preset picked");
 }
 
 #[test]

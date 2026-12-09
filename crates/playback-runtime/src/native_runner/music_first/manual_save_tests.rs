@@ -348,6 +348,10 @@ fn an_aux_rename_apply_after_a_finished_rename_saves_nothing() {
 
     assert!(runner.display.confirm_dialog.is_none());
     assert!(runner.take_manual_save_request().is_none());
+    assert_eq!(
+        runner.display.toast.as_ref().unwrap().message,
+        "No preset picked"
+    );
 }
 
 #[test]

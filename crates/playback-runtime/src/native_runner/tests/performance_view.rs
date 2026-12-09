@@ -283,7 +283,7 @@ fn bound_clicks_run_in_the_view_except_signal_and_page_actions_leave_it() {
         &mut runner,
         json!({ "type": "encoder_press", "id": "aux1" }),
     );
-    assert_eq!(toast(&runner), Some("MIDI Panic"));
+    assert!(runner.display.confirm_dialog.is_some());
     assert!(runner.shows_performance_view());
 }
 

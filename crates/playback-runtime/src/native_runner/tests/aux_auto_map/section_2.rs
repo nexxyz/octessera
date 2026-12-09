@@ -194,7 +194,7 @@ pub(crate) fn fn_aux_bind_sets_explicit_toast_and_marks_patch_dirty() {
 }
 
 #[test]
-pub(crate) fn aux_click_action_toast_is_shown_for_platform_effect_actions() {
+pub(crate) fn aux_click_on_a_confirmed_action_opens_its_dialog_without_a_label_toast() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.aux_bindings[0] = Some(NativeAuxBinding {
         turn_key: None,
@@ -206,7 +206,18 @@ pub(crate) fn aux_click_action_toast_is_shown_for_platform_effect_actions() {
         json!({ "type": "encoder_press", "id": "aux1" }),
     );
 
-    assert_eq!(runner.display.toast.as_ref().unwrap().message, "MIDI Panic");
+    assert_eq!(
+        runner.display.confirm_dialog.as_ref().unwrap().title,
+        "Confirm MIDI"
+    );
+    assert_ne!(
+        runner
+            .display
+            .toast
+            .as_ref()
+            .map(|toast| toast.message.as_str()),
+        Some("MIDI Panic")
+    );
 }
 
 #[test]
