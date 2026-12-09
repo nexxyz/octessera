@@ -63,10 +63,13 @@ customization leaves SSH switched off until you turn it on in the setup portal.
 
 ## 3. Power the open assembly
 
-1. Put the flashed card into the compute board.
+1. Put the flashed card into the compute board. Hold the compute board with a
+   finger from the far side as you push the card in.
 2. Keep the enclosure open for this first boot.
 3. Connect audio if you want to hear the first result.
-4. Power the instrument through the USB-C power breakout, as
+4. Only after the meter checks in [open
+   assembly](assembly-manual.md#4-open-assembly) have passed, power the
+   instrument through the USB-C power breakout, as
    [safety and power](safety-and-power.md#power-input) explains.
 5. Wait for the Octessera boot animation and then the normal menu. From a cold
    start the menu is ready after about 21 seconds on the Raspberry Pi Zero 2 W

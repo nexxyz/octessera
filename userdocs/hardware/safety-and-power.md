@@ -33,7 +33,7 @@ Two parts on the main PCB only go in one way round:
 
 | Part | Correct orientation | If it is reversed |
 |---|---|---|
-| `C1`, `470uF` capacitor | Match the `+` / stripe to the PCB polarity marking. | An electrolytic capacitor fitted backwards can overheat, bulge or vent. |
+| `C1`, `470uF` capacitor | The capacitor's stripe (with − signs) marks its negative lead: it goes into the round pad, on the shaded half of the `C1` outline. The longer lead (+) goes into the square pad beside the printed `+`. | An electrolytic capacitor fitted backwards can overheat, bulge or vent. |
 | `D1`, `SA5.0A` TVS diode | Banded end on the square `K` pad (`+5V`), unbanded end on the round pad (`GND`). | The diode conducts straight across the rail, so the supply sees something close to a short. |
 
 The NeoKey and the NeoTrellis cable are the other classic trap: both are easy

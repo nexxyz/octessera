@@ -23,6 +23,7 @@ board image and enclosure top. Both work; if you're buying a board, the
 why I'd go for the Orange.
 
 - [Build and assembly manual](hardware/assembly-manual.md)
+- [Quick build](hardware/quick-build.md): the one-page checklist if you've built kits before.
 - [Safety and power](hardware/safety-and-power.md)
 - [Flash and first boot](hardware/flash-and-first-boot.md): the matching
   image, flashing, first boot and Wi-Fi setup.
@@ -84,6 +85,7 @@ other gear, record, bring your own sounds or take the thing on stage.
 ### Contents
 
 - **Get it running:** [Assembly manual](hardware/assembly-manual.md),
+  [Quick build](hardware/quick-build.md),
   [Safety and power](hardware/safety-and-power.md),
   [Flash and first boot](hardware/flash-and-first-boot.md),
   [Enclosure](hardware/enclosure.md),

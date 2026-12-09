@@ -18,8 +18,7 @@ or transport-qualified.
 
 ## Print choices
 
-The enclosure is `247 x 140 mm`. The main PCB locating rail is `3.2 mm` high and
-the NeoTrellis rail is `8.0 mm` high. Print the top that matches your board:
+The enclosure is `247 x 140 mm`. Print the top that matches your board:
 
 | Board | Top (STL) | Top (branded multicolor 3MF) |
 |---|---|---|
@@ -57,16 +56,13 @@ roles](usb-roles.md).
 
 ## How the case holds the boards
 
-The case captures the boards with rails, standoffs and top pins, not with
-screws through the electronics.
+The case captures the boards with built-in pillars, standoffs and top pins,
+not with screws through the electronics.
 
-- The main PCB is located by tight rails and nubs, and lid capture ribs limit
-  upward movement at the board edges.
-- The NeoTrellis array is located by perimeter rails. The left rail has a gap
-  for the `J1` cable.
+- The main PCB sits on the smaller west pillars, mounting holes over the
+  pillar holes. The closed top keeps the boards from lifting.
 - The NeoTrellis array sits on taller built-in pillars on the east side, held by
-  eight top pins, with the top faceplate and edge ribs keeping it down. No
-  screws go through the button field.
+  eight top pins. No screws go through the button field.
 - On the west side, loose standoffs pass through the main PCB into smaller
   built-in pillars. The plug-in modules rest on those standoffs with their
   header pins in the main-PCB sockets, and 18 more top pins hold them in place.
