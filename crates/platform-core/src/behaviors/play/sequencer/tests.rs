@@ -166,3 +166,14 @@ fn a_stored_page_with_too_few_tiles_loads_padded_and_takes_presses() {
     let other = press(with_config(&pressed, json!({ "pageX": 2 })), 7, 7);
     assert!(other.tiles[grid_index(7, 7)]);
 }
+
+#[test]
+fn passing_through_one_page_keeps_the_pages_outside_the_canvas() {
+    let state = SequencerState::init(json!({ "pagesX": 2 })).unwrap();
+    let state = press(with_config(&state, json!({ "pageX": 2 })), 0, 0);
+    let state = with_config(&state, json!({ "pageX": 1 }));
+    let state = with_config(&state, json!({ "pagesX": 1 }));
+    let state = with_config(&state, json!({ "pagesX": 2 }));
+    let state = with_config(&state, json!({ "pageX": 2 }));
+    assert!(state.tiles[grid_index(0, 0)], "page 2, 1 kept its tiles");
+}

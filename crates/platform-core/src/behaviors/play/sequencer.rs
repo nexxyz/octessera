@@ -130,10 +130,18 @@ impl BehaviorWorld for SequencerState {
         ]
     }
 
-    /// A plain single page saves exactly as before pages existed.
+    /// A plain single page saves exactly as before pages existed; pages kept outside a 1x1
+    /// canvas still save.
     fn save(state: &SequencerState) -> Result<Value, String> {
         let mut value = serde_json::to_value(state).map_err(|error| error.to_string())?;
-        let single_page = state.pages_x == 1 && state.pages_y == 1 && state.advance_steps == 0;
+        let single_page = state.pages_x == 1
+            && state.pages_y == 1
+            && state.advance_steps == 0
+            && state
+                .pages
+                .iter()
+                .flatten()
+                .all(|page| (page.x, page.y) == (1, 1));
         if let (true, Some(object)) = (single_page, value.as_object_mut()) {
             for key in [
                 "pagesX",
