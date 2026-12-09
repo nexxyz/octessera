@@ -2,9 +2,9 @@ use super::audio_restart_persistence::{press, turn};
 use super::in_place_menu_actions::press_key;
 use super::*;
 
-const L5: usize = 4;
+pub(super) const L5: usize = 4;
 
-fn select_layer(runner: &mut NativeRunner, layer: usize) {
+pub(super) fn select_layer(runner: &mut NativeRunner, layer: usize) {
     held(runner, "button_fn", |runner| grid_tap(runner, 0, layer));
     assert_eq!(runner.active_layer_index, layer);
 }
@@ -234,11 +234,11 @@ const CLICK_PICKER_ROOTS: [&str; 4] = [
     "play.faders.tile.action",
     "play.faders.tile.shiftAction",
 ];
-const L2: usize = 1;
+pub(super) const L2: usize = 1;
 
 /// L1 runs life, L2 no behavior and L5 twinkle; the Tile Map shows its Action pickers. The menu
 /// was rebuilt on L5, which stays active.
-fn twinkle_l5_runner() -> NativeRunner {
+pub(super) fn twinkle_l5_runner() -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     assert!(runner
         .menu

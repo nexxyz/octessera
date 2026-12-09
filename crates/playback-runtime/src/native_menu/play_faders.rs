@@ -130,10 +130,12 @@ impl NativeMenuModel {
         if !find_item_path_by_key(&self.root, none_key, &mut path) {
             return;
         }
+        let open_path = self.open_path_rows();
         let picker = path[..path.len() - 1]
             .iter()
             .fold(&mut self.root, |node, index| &mut node.children[*index]);
         show_click_binding(picker, slot, action, bound_label);
+        self.reopen_path_rows(&open_path);
     }
 }
 

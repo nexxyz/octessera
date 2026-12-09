@@ -122,6 +122,63 @@ impl NativeMenuModel {
         node
     }
 
+    /// The open path's rows as the menu shows them, the stack's and then the cursor's, each told
+    /// by its key, else its label.
+    pub(super) fn open_path_rows(&self) -> Vec<String> {
+        let mut node = &self.root;
+        let mut rows = Vec::with_capacity(self.state.stack.len() + 1);
+        for index in self.state.stack.iter().chain([&self.state.cursor]) {
+            let Some(next) = node
+                .children
+                .get((*index).min(node.children.len().saturating_sub(1)))
+            else {
+                break;
+            };
+            rows.push(row_identity(next).to_owned());
+            node = next;
+        }
+        rows
+    }
+
+    /// Finds the open path's `rows` again after rows came or went among their siblings; a row
+    /// that is gone or renamed keeps its place. Whether the cursor's row was found.
+    pub(super) fn reopen_path_rows(&mut self, rows: &[String]) -> bool {
+        let depth = self.state.stack.len();
+        let mut node = &self.root;
+        for (level, row) in rows.iter().enumerate() {
+            let at = self
+                .state
+                .stack
+                .get(level)
+                .copied()
+                .unwrap_or(self.state.cursor);
+            let found = if node
+                .children
+                .get(at)
+                .is_some_and(|item| row_identity(item) == row)
+            {
+                Some(at)
+            } else {
+                node.children
+                    .iter()
+                    .position(|item| row_identity(item) == row)
+            };
+            if level == depth {
+                if let Some(found) = found {
+                    self.state.cursor = found;
+                }
+                return found.is_some();
+            }
+            let index = found.unwrap_or(at);
+            let Some(next) = node.children.get(index) else {
+                return false;
+            };
+            self.state.stack[level] = index;
+            node = next;
+        }
+        false
+    }
+
     fn stack_labels(&self) -> Vec<&str> {
         let mut node = &self.root;
         let mut labels = Vec::with_capacity(self.state.stack.len());
@@ -141,4 +198,8 @@ impl NativeMenuModel {
         labels.extend(self.stack_labels());
         labels
     }
+}
+
+fn row_identity(item: &NativeMenuItem) -> &str {
+    item.key.as_deref().unwrap_or(&item.label)
 }

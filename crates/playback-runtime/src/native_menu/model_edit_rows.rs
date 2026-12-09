@@ -60,6 +60,7 @@ impl NativeMenuModel {
         if !find_item_path_by_key(&self.root, &click_none_key(index, shifted), &mut path) {
             return;
         }
+        let open_path = self.open_path_rows();
         let picker = path[..path.len() - 1]
             .iter()
             .fold(&mut self.root, |node, index| &mut node.children[*index]);
@@ -70,6 +71,7 @@ impl NativeMenuModel {
             bound_label,
         );
         name_click_pickers_from_menu(&mut self.root, &self.parameter_tree);
+        self.reopen_path_rows(&open_path);
     }
 
     /// Shows a layer's Build `items` in its group, reached by its fixed place under Build.
@@ -95,6 +97,7 @@ impl NativeMenuModel {
         items: Vec<NativeMenuItem>,
         previous: Option<(usize, Vec<NativeMenuItem>)>,
     ) {
+        let open_path = self.open_path_rows();
         let selected = self.current_key().map(str::to_owned);
         let selected_runs_action = self
             .current_siblings()
@@ -114,27 +117,19 @@ impl NativeMenuModel {
             self.show_layer_build_items(previous_index, previous_items);
         }
         self.show_layer_build_items(layer_index, items);
-        if let Some(key) = selected {
+        let refound = self.reopen_path_rows(&open_path);
+        if let Some(key) = selected.filter(|_| !refound) {
             self.refocus_swapped_row(&key, selected_runs_action);
         }
         self.sync_open_picker();
         self.clamp_cursor_to_siblings();
     }
 
-    /// Finds the row with `key` again: among the open group's rows, else (outside Build) anywhere,
-    /// as when a picker's Behavior group came or went above it. Build keeps the cursor in its layer
-    /// group, where the active layer's unscoped rows now belong to another: a lost `Beh.` or
+    /// Places the cursor whose row with `key` the swap took away. Build keeps the cursor in its
+    /// layer group, where the active layer's unscoped rows now belong to another: a lost `Beh.` or
     /// `Step Rate` stays at its place, where the same row of the other list sits, and a lost
     /// action returns to `Beh.`. A Behavior row the new list drops returns to its picker's row.
     fn refocus_swapped_row(&mut self, key: &str, runs_action: bool) {
-        if let Some(index) = self
-            .current_siblings()
-            .iter()
-            .position(|item| item.key.as_deref() == Some(key))
-        {
-            self.state.cursor = index;
-            return;
-        }
         let in_build = self
             .state
             .stack
@@ -147,9 +142,7 @@ impl NativeMenuModel {
             }
             return;
         }
-        if !is_behavior_action_row_key(key) {
-            self.keep_focus_on_key(key);
-        } else if self.state.stack.len() >= 2 {
+        if is_behavior_action_row_key(key) && self.state.stack.len() >= 2 {
             self.state.stack.pop();
             self.state.cursor = self.state.stack.pop().unwrap_or(0);
             self.state.editing = false;

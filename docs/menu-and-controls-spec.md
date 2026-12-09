@@ -740,7 +740,9 @@ behavior primary red), so a mute never reads as a section color.
   changes.
 - The `Behavior` group of a `Click`/`S+Click` and Tile Map `Action`/`S+Action` picker lists the
   active layer's actions and follows a Fn + tile layer switch or a behavior pick. A cursor on a
-  `Behavior` row the new list drops returns to the picker's row.
+  `Behavior` row the new list drops returns to the picker's row. Any other row, a group or an open
+  group included, stays selected when the `Behavior` group or the `Current` row comes or goes above
+  it.
 - Entries in the lists below a picker row pick when pressed, so their rows (`..`, behaviors, note
   sets, targets, `(none)`) carry no `!`. The `Current:` shortcut row keeps it, as do actions in
   the sample browser and preset/kit lists and on ordinary pages.
