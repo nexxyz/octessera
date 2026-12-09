@@ -64,9 +64,10 @@ impl NativeMenuModel {
     }
 
     pub fn show_bluetooth_rows(&mut self, rows: NativeBluetoothRows<'_>) {
+        let open_path = self.open_path_rows();
         if let Some(bluetooth) = self.system_group_containing("bluetooth.enabled") {
             *bluetooth = bluetooth_group(rows);
-            self.clamp_cursor_to_siblings();
+            self.keep_open_path(&open_path);
         }
     }
 

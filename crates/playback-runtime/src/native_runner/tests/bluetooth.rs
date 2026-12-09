@@ -417,3 +417,33 @@ fn a_refused_search_ends_searching_and_offers_search_again() {
         Some("Search failed")
     );
 }
+
+#[test]
+fn a_status_result_keeps_the_pair_new_cursor_on_its_device() {
+    let mut runner = board_runner();
+    turn_bluetooth_on(&mut runner);
+    let found = |devices: Vec<RuntimeBluetoothDevice>| RuntimeBluetoothStatus {
+        powered: true,
+        devices,
+        ..RuntimeBluetoothStatus::default()
+    };
+    let bravo = || device("BB", "Bravo", false, false);
+    let charlie = || device("CC", "Charlie", false, false);
+    send_status(&mut runner, found(vec![bravo(), charlie()]));
+    assert!(runner.menu.focus_item_key("bluetooth.pair"));
+    press(&mut runner);
+    assert!(runner.menu.focus_item_key("bluetooth.pair:CC"));
+
+    send_status(
+        &mut runner,
+        found(vec![
+            device("AA", "Alpha", false, false),
+            bravo(),
+            charlie(),
+        ]),
+    );
+    assert_eq!(runner.menu.current_key(), Some("bluetooth.pair:CC"));
+    send_status(&mut runner, found(vec![bravo()]));
+    assert!(runner.in_bluetooth_pair_page());
+    assert_ne!(runner.menu.current_key(), Some("bluetooth.pair:CC"));
+}

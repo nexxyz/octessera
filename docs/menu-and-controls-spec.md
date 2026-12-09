@@ -327,6 +327,8 @@ Aux mappings modal:
   the cursor or takes edit mode, also when it adds or removes rows, such as an instrument Type or
   Route: the cursor stays on its own row and page. When its row goes away, the cursor moves to a
   neighboring row and leaves edit mode.
+  A Bluetooth status result that adds or drops devices in an open list keeps the cursor on its
+  device the same way.
 - Rows that open a submenu or selector render a trailing `>`.
 - System groups list parameters and submenus before action rows, with three exceptions:
   `Presets` keeps `Save` right after `Load`, `Maintenance` keeps the `Reset` group between
