@@ -213,11 +213,27 @@ fn a_port_list_result_keeps_the_cursor_on_its_port() {
         let result = RuntimeStoreResult::MidiListOutputsResult { outputs };
         runner.send(HostMessage::RuntimeResult { result }).unwrap();
     };
-    runner.menu.open_labels(&["System", "MIDI", "MIDI Host"]);
-    runner.menu.select_label("MIDI Out");
-    press(&mut runner);
+    let open = |runner: &mut NativeRunner, label: &str| {
+        let mut turns = 0;
+        while runner.menu.current_label() != Some(label) {
+            assert!(turns < 40, "{label}");
+            device_input(
+                runner,
+                json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+            );
+            turns += 1;
+        }
+        press(runner);
+    };
+    for label in ["System", "MIDI", "MIDI Host", "MIDI Out"] {
+        open(&mut runner, label);
+    }
     list(&mut runner, &["Bravo", "Charlie"]);
-    runner.menu.select_label("Charlie");
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 2, "id": "main" }),
+    );
+    assert_eq!(runner.menu.current_label(), Some("Charlie"));
     list(&mut runner, &["Aardvark", "Bravo", "Charlie"]);
     assert_eq!(runner.menu.current_label(), Some("Charlie"));
 }

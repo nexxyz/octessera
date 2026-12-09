@@ -445,5 +445,6 @@ fn a_status_result_keeps_the_pair_new_cursor_on_its_device() {
     assert_eq!(runner.menu.current_key(), Some("bluetooth.pair:CC"));
     send_status(&mut runner, found(vec![bravo()]));
     assert!(runner.in_bluetooth_pair_page());
-    assert_ne!(runner.menu.current_key(), Some("bluetooth.pair:CC"));
+    assert_eq!(runner.menu.current_label(), Some("Search again"));
+    assert!(!runner.menu.state.editing);
 }

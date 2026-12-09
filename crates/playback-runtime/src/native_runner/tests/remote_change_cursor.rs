@@ -185,3 +185,35 @@ fn a_cc_in_type_change_leaves_the_cursor_and_its_edit_on_its_row() {
     );
     assert_eq!(runner.menu.current_label(), Some("Signal"));
 }
+
+#[test]
+fn an_aux_type_change_keeps_an_edit_on_a_row_the_new_type_moves() {
+    let mut runner = runner();
+    let name = "instruments.0.autoName";
+    bind_aux1_turn(&mut runner, "instruments.0.type");
+    enter_edit(&mut runner, name);
+    let synth_place = runner.menu.state.cursor;
+    while runner.instruments[0].kind != InstrumentType::Drum {
+        turn_aux1(&mut runner, 1);
+    }
+    assert_ne!(runner.menu.state.cursor, synth_place);
+    assert_eq!(runner.menu.current_key(), Some(name));
+    assert!(runner.menu.state.editing);
+}
+
+#[test]
+fn a_faders_press_on_a_route_leaves_the_menu_where_it_is() {
+    let mut runner = runner();
+    let route = "instruments.0.mixer.route";
+    super::in_place_menu_actions::press_key(&mut runner, &format!("play.faders.0.target.{route}"));
+    held(&mut runner, "button_fn", |runner| {
+        grid_tap(runner, GRID_WIDTH - 1, 5)
+    });
+    let page = runner.menu.current_group_path();
+    let row = runner.menu.current_key().map(str::to_owned);
+    let before = runner.menu.value_for_key(route);
+    grid_tap(&mut runner, 0, 7);
+    assert_ne!(runner.menu.value_for_key(route), before);
+    assert_eq!(runner.menu.current_group_path(), page);
+    assert_eq!(runner.menu.current_key(), row.as_deref());
+}
