@@ -192,29 +192,7 @@
     "neotrellis_origin": [
       108.75,
       4.170000000000002
-    ],
-    "neotrellis_left_pad_centers": {
-      "SDA": [
-        111.346,
-        39.25
-      ],
-      "SCL": [
-        111.346,
-        36.71
-      ],
-      "GND": [
-        111.346,
-        34.17
-      ],
-      "VIN": [
-        111.346,
-        31.630000000000003
-      ],
-      "INT": [
-        111.346,
-        29.090000000000003
-      ]
-    }
+    ]
   },
   "port_defs_case": {
     "left": [
@@ -413,7 +391,6 @@
     "No standoff/screw feature is placed through any PCB or active button field."
   ],
   "orientation_v17": "STLs exported in normal CAD orientation (X right, Y up). This fixes the mirrored-bottom issue seen when viewing/printing the bottom.",
-  "rail_height_v17": 3.0,
   "connector_channel_v17": [
     104.55,
     96.75,
@@ -550,8 +527,6 @@
     8.5,
     6.5
   ],
-  "main_rail_height_v21": 3.2,
-  "neotrellis_rail_height_v21": 8.0,
   "connector_channel_v21": [
     98.05,
     84.25,
@@ -735,9 +710,7 @@
   "board_capture_strategy_v21": [
     "Case screws do not pass through PCBs/components.",
     "Heat-set insert bosses are integrated into outer locator rail regions to keep port openings close to their components.",
-    "Main PCB is laterally located by tight rails/nubs; lid capture ribs limit upward movement at safe edge regions.",
-    "NeoTrellis is laterally located by 6 mm tall perimeter rails; left rail is broken for J1/socket connector clearance.",
-    "NeoTrellis vertical retention is by the screwed-down top faceplate and edge capture ribs, not screws through the active button field."
+    "NeoTrellis is laterally located by 6 mm tall perimeter rails; left rail is broken for J1/socket connector clearance."
   ],
   "v21_final_notes": [
     "No OLED top-edge / top-plate hole above display.",
