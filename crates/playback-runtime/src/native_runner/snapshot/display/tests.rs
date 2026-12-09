@@ -163,3 +163,45 @@ fn header_rule_uses_the_current_menu_area_colour() {
         assert!((0..128).all(|x| pixel(x, 9) != rule), "{key:?}");
     }
 }
+
+#[test]
+fn a_selected_row_asks_for_scroll_ticks_only_when_it_scrolls() {
+    let start = Instant::now();
+    for length in 8..28 {
+        let mut runner = runner_at(start);
+        runner.layers[0].param_mods.x[0] = Some(super::super::super::NativeParamBinding {
+            key: "instruments.0.sample.filter.resonance".into(),
+            label: Some("a".repeat(length)),
+            kind: "number".into(),
+            min: Some(0.0),
+            max: Some(100.0),
+            step: Some(1.0),
+            user_min: None,
+            user_max: None,
+            options: vec![],
+            invert: false,
+        });
+        runner.rebuild_menu();
+        assert!(runner.menu.focus_item_key("param:0:x:0"));
+        let shown = |runner: &mut NativeRunner, ticks: usize| {
+            runner.display.menu_scroll_offset = ticks;
+            let display = runner.display_snapshot(runner.menu.snapshot());
+            let row = display.selected_row.expect("selected row");
+            (
+                display.lines[row].clone(),
+                display.rows[row]
+                    .as_ref()
+                    .map(|row| (row.label.clone(), row.value.clone())),
+            )
+        };
+        let scrolls = shown(&mut runner, 0) != shown(&mut runner, 8);
+        runner.display.menu_scroll_offset = 0;
+        assert_eq!(
+            runner
+                .next_continuous_display_snapshot_deadline(start, SNAPSHOT_TICK)
+                .is_some(),
+            scrolls,
+            "label length {length}"
+        );
+    }
+}

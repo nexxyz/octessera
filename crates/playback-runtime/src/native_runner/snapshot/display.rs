@@ -229,17 +229,37 @@ pub(in crate::native_runner) fn selected_menu_label_overflows(
     };
     let has_bar = menu.bar_values.get(index).is_some_and(Option::is_some);
     let preview = runner.sounding_preview_row(menu).is_some();
+    let font = OledFont::from_setting(&runner.display.ui.main_font);
     menu.rows
         .get(index)
         .and_then(Option::as_ref)
         .is_some_and(|row| {
-            menu_row_text_overflows(
-                &menu_row_input(row, None, preview),
-                has_bar,
-                !menu.list,
-                OledFont::from_setting(&runner.display.ui.main_font),
-            )
+            let row = menu_row_input(row, None, preview);
+            menu_row_text_overflows(&row, has_bar, false, font)
+                || (!menu.list
+                    && menu_row_text_overflows(&row, has_bar, true, font)
+                    && menu_page_shows_aux_caps(runner))
         })
+}
+
+/// Whether a row of the shown menu page wears an Aux cap, so the page keeps the cap gutter.
+fn menu_page_shows_aux_caps(runner: &NativeRunner) -> bool {
+    let menu = runner.menu.snapshot();
+    let manual = runner.manual_aux_slots();
+    let focus_path = runner.menu.current_focus_path();
+    (0..menu.lines.len()).any(|row| {
+        menu.rows.get(row).is_some_and(Option::is_some)
+            && runner
+                .aux_cap_for_line(
+                    &manual,
+                    &focus_path,
+                    menu.line_keys.get(row).and_then(|key| key.as_deref()),
+                    menu.line_actions
+                        .get(row)
+                        .and_then(|action| action.as_ref()),
+                )
+                .is_some()
+    })
 }
 
 fn menu_display(
