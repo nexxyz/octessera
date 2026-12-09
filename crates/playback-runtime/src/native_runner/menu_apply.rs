@@ -110,6 +110,7 @@ mod fast_behavior;
 mod fast_bindings;
 mod fast_fx;
 pub(super) mod fast_fx_bus;
+mod fast_global_fx;
 pub(super) mod fast_instruments;
 mod fast_layers;
 mod fast_link;

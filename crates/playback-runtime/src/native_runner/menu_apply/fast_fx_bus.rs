@@ -3,8 +3,7 @@ use crate::delay_timing::{
     nearest_note_for_ms, normalized_delay_params, note_ms, strip_delay_timing_metadata,
 };
 use crate::native_menu::{
-    fx_bus_slot_children_for_key, global_fx_slot_children_for_key, slot_group_label,
-    NativeMenuItem, FX_BUSES_LABEL, GLOBAL_FX_LABEL,
+    fx_bus_slot_children_for_key, slot_group_label, NativeMenuItem, FX_BUSES_LABEL,
 };
 use crate::protocol::RuntimeAudioCommand;
 use serde_json::Value;
@@ -247,24 +246,12 @@ impl NativeRunner {
         self.menu.show_shape_group_bindings(FX_BUSES_LABEL);
     }
 
-    /// Shows Global FX slot `slot_index` after its type changed, as `show_fx_bus_slot_type` does
-    /// a bus slot.
-    pub(in crate::native_runner) fn show_global_fx_slot_type(&mut self, slot_index: usize) {
-        let (Some(fx_type), Some(params)) = (
-            self.global_fx_slots.get(slot_index),
-            self.global_fx_params.get(slot_index),
-        ) else {
-            return;
-        };
-        let slot_prefix = format!("mixer.master.slots.{slot_index}");
-        let label = slot_group_label(slot_index + 1, fx_type);
-        let children =
-            global_fx_slot_children_for_key(&slot_prefix, fx_type, params, self.current_menu_bpm());
-        self.show_fx_slot_rows(&format!("{slot_prefix}.type"), &label, &children);
-        self.menu.show_shape_group_bindings(GLOBAL_FX_LABEL);
-    }
-
-    fn show_fx_slot_rows(&mut self, type_key: &str, label: &str, children: &[NativeMenuItem]) {
+    pub(super) fn show_fx_slot_rows(
+        &mut self,
+        type_key: &str,
+        label: &str,
+        children: &[NativeMenuItem],
+    ) {
         let open_path = self.menu.open_path_rows();
         self.menu
             .replace_group_label_containing_direct_key(type_key, label);
@@ -285,78 +272,7 @@ impl NativeRunner {
         self.menu.set_text_value_for_key(&name_key, &bus.name);
     }
 
-    fn fast_global_fx_param_key(&mut self, slot_index: usize, param_path: &str, key: &str) -> bool {
-        let value = self.menu_value_for_audio_param(key);
-        let Some(fx_type) = self.global_fx_slots.get(slot_index).cloned() else {
-            return false;
-        };
-        let Some(params) = self.global_fx_params.get_mut(slot_index) else {
-            return false;
-        };
-        match set_json_leaf(params, param_path, value) {
-            Some(true) => {}
-            Some(false) => return true,
-            None => return false,
-        }
-        let params = value_object_to_map(params);
-        self.mark_fast_autosave_dirty();
-        if !self.rebase_and_recompose_modulation_key(key) {
-            if let Some(param) =
-                super::super::modulation::audio::realtime_safe_fx_param_id(param_path)
-            {
-                if let Some(value) = params.get(param_path).and_then(Value::as_f64) {
-                    self.queue_audio_command(RuntimeAudioCommand::SetGlobalFxParam {
-                        slot_index,
-                        generation: 0,
-                        param,
-                        value: value as f32,
-                    });
-                }
-            } else {
-                self.queue_audio_command(RuntimeAudioCommand::SetGlobalFxSlot {
-                    slot_index,
-                    generation: 0,
-                    fx_type,
-                    params,
-                });
-            }
-        }
-        true
-    }
-
-    pub(super) fn fast_global_fx_type_key(&mut self, slot_index: usize, key: &str) -> bool {
-        let Some(next_type) = self.menu.value_for_key(key) else {
-            return false;
-        };
-        let Some(slot) = self.global_fx_slots.get_mut(slot_index) else {
-            return false;
-        };
-        if *slot == next_type {
-            return true;
-        }
-        *slot = next_type;
-        let Some(params) = self.global_fx_params.get_mut(slot_index) else {
-            return false;
-        };
-        *params = fx_default_params(slot);
-        let fx_type = slot.clone();
-        let params = value_object_to_map(params);
-        let slot_prefix = format!("mixer.master.slots.{slot_index}");
-        self.show_global_fx_slot_type(slot_index);
-        self.mark_fast_autosave_dirty();
-        if !self.rebase_and_recompose_modulation_key(key) {
-            self.queue_audio_command(RuntimeAudioCommand::SetGlobalFxSlot {
-                slot_index,
-                fx_type,
-                generation: 0,
-                params,
-            });
-        }
-        self.rebase_modulation_keys_under(&format!("{slot_prefix}.params."));
-        true
-    }
-
-    fn menu_value_for_audio_param(&self, key: &str) -> Value {
+    pub(super) fn menu_value_for_audio_param(&self, key: &str) -> Value {
         if let Some(number) = self.menu.number_for_key(key) {
             let param = key.rsplit('.').next().unwrap_or(key);
             return super::super::fx_param_codec::display_to_storage(param, f64::from(number));
@@ -440,7 +356,7 @@ pub(in crate::native_runner) fn audio_params_for_fx(
     }
 }
 
-fn set_json_leaf(target: &mut Value, path: &str, value: Value) -> Option<bool> {
+pub(super) fn set_json_leaf(target: &mut Value, path: &str, value: Value) -> Option<bool> {
     let object = target.as_object_mut()?;
     let changed = object.get(path) != Some(&value);
     if changed {
@@ -449,7 +365,7 @@ fn set_json_leaf(target: &mut Value, path: &str, value: Value) -> Option<bool> {
     Some(changed)
 }
 
-fn value_object_to_map(value: &Value) -> BTreeMap<String, Value> {
+pub(super) fn value_object_to_map(value: &Value) -> BTreeMap<String, Value> {
     value
         .as_object()
         .map(|object| {
