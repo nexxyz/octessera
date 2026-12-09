@@ -1,9 +1,12 @@
 use super::*;
 
+/// A type's rows, as (key, min, max).
+type Rows = &'static [(&'static str, f64, f64)];
+
 /// Every Play FX type's rows as (key, min, max), from the ranges the Play page spec gives them,
 /// the tempo-synced types with the tempo range too: Rate `1/32T..1/4` and Time `1/16T..1/2` in
 /// pulses at 24 PPQN.
-const RANGES: [(&str, &[(&str, f64, f64)]); 11] = [
+const RANGES: [(&str, Rows); 11] = [
     (
         "stutter",
         &[("rateHz", 1.0, 32.0), ("depthPct", 0.0, 100.0)],
