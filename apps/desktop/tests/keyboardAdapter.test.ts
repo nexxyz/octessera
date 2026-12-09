@@ -187,6 +187,32 @@ test('modifier combos and releases keep their meaning', () => {
   ]);
 });
 
+test('two keys for one device button press it once and release it with the last key', () => {
+  const pairs = [
+    ['ShiftLeft', 'ShiftRight', 'button_shift'],
+    ['ControlLeft', 'ControlRight', 'button_fn'],
+    ['Backspace', 'Escape', 'button_a'],
+  ] as const;
+  for (const [first, second, type] of pairs) {
+    const mapper = createKeyboardMapper();
+    assert.deepEqual(mapper.keydown(keyEvent(first)), [
+      { type, pressed: true },
+    ]);
+    assert.deepEqual(mapper.keydown(keyEvent(second)), []);
+    assert.deepEqual(mapper.keyup(keyEvent(first)), []);
+    assert.deepEqual(mapper.keyup(keyEvent(second)), [
+      { type, pressed: false },
+    ]);
+  }
+
+  const mapper = createKeyboardMapper();
+  assert.deepEqual(mapper.keydown(keyEvent('Enter')), [click('main')]);
+  assert.deepEqual(mapper.keydown(keyEvent('NumpadEnter')), []);
+  assert.deepEqual(mapper.releaseAll(), [
+    { type: 'encoder_release', id: 'main' },
+  ]);
+});
+
 test('focus loss releases every held tile, button and modifier once', () => {
   const mapper = createKeyboardMapper();
   for (const code of ['KeyC', 'Backspace', 'ControlLeft', 'KeyW']) {

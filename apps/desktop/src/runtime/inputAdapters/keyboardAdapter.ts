@@ -47,16 +47,20 @@ const MAIN_PRESS: Edge = {
   release: { type: 'encoder_release', id: 'main' },
 };
 
+const BUTTON_A = button('button_a');
+const SHIFT = button('button_shift');
+const FN = button('button_fn');
+
 const EDGE_KEYS = new Map<string, Edge>([
   ['Enter', MAIN_PRESS],
   ['NumpadEnter', MAIN_PRESS],
-  ['Backspace', button('button_a')],
-  ['Escape', button('button_a')],
+  ['Backspace', BUTTON_A],
+  ['Escape', BUTTON_A],
   ['Space', button('button_s')],
-  ['ShiftLeft', button('button_shift')],
-  ['ShiftRight', button('button_shift')],
-  ['ControlLeft', button('button_fn')],
-  ['ControlRight', button('button_fn')],
+  ['ShiftLeft', SHIFT],
+  ['ShiftRight', SHIFT],
+  ['ControlLeft', FN],
+  ['ControlRight', FN],
 ]);
 
 export function gridKeyTile(
@@ -85,17 +89,21 @@ export function createKeyboardMapper(): KeyboardMapper {
   let altLeft = false;
   let controlLeftJustPressed = false;
 
+  const stillHeld = (input: DeviceInput | null): boolean =>
+    input !== null && [...held.values()].includes(input);
+
   const press = (code: string, edge: Edge): DeviceInput[] => {
+    const alreadyHeld = stillHeld(edge.release);
     held.set(code, edge.release);
     controlLeftJustPressed = code === 'ControlLeft';
-    return [edge.press];
+    return alreadyHeld ? [] : [edge.press];
   };
 
   const release = (code: string): DeviceInput[] => {
     if (!held.has(code)) return [];
     const action = held.get(code) ?? null;
     held.delete(code);
-    return action ? [action] : [];
+    return action && !stillHeld(action) ? [action] : [];
   };
 
   const altGr = (event: KeyEventLike): DeviceInput[] | null => {
@@ -131,7 +139,7 @@ export function createKeyboardMapper(): KeyboardMapper {
       return release(event.code);
     },
     releaseAll() {
-      const releases = [...held.values()].filter(
+      const releases = [...new Set(held.values())].filter(
         (release): release is DeviceInput => release !== null,
       );
       held.clear();
