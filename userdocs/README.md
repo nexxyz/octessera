@@ -46,8 +46,8 @@ Then, in roughly the order you'll want them:
 - [Controls cheat sheet](controls-cheat-sheet.md): the buttons and combos on
   one page, with the [controls reference](controls-reference.md) for the fine
   print.
-- [Behaviors and Play pages](behaviors-and-play.md): about 50 worlds and the
-  performance pages.
+- [Behaviors](behaviors.md): about 50 worlds, the Looper and seeds.
+- [Play pages](play.md): Mix, Faders, the performance view and Play FX.
 - [Changing the sound](sound.md): instruments, factory sounds, the mixer, FX
   buses and Global FX, and a patch to try.
 - [Saving your music](saving.md): patches, presets, the startup patch and

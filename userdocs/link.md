@@ -235,4 +235,4 @@ alongside the Aux and MIDI CC In slots.
   **Enabled**, and set a **Period** (up to eight bars) and a **Depth**. An
   LFO adds its wobble on top of whatever else steers that parameter.
 - Each layer's **Seeded** row makes trigger probability and random arp orders
-  repeatable; see [Seeds](behaviors-and-play.md#seeds-surprises-you-can-keep).
+  repeatable; see [Seeds](behaviors.md#seeds-surprises-you-can-keep).

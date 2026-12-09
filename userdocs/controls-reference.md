@@ -158,7 +158,7 @@ file's folder, with a little `▸` pointing at the file you have loaded.
 | Bars instead of numbers | `System > Display > Num Style` is on `bar`. Switch it to `numbers` if you'd rather read digits. |
 | Letters look different | `System > Display > Main Font` and `Small Font` pick my redrawn glyphs (`Octessera`) or the original fonts (`Original`). |
 | Watching one sound | `Signal` on an instrument, an FX bus or `Global FX` fills the screen with that sound while the transport plays. Click *Main* to flip between waveform, frequency bars and waterfall, and turn it to zoom. *Back* returns to the page you came from. |
-| The performance view | *Back* on the main menu hands the whole screen to the master output (`System > Display > View on Back` turns that off). See [playing from the performance view](behaviors-and-play.md#playing-from-the-performance-view). |
+| The performance view | *Back* on the main menu hands the whole screen to the master output (`System > Display > View on Back` turns that off). See [playing from the performance view](play.md#playing-from-the-performance-view). |
 | A wiggly line on the home page | That's the master output, drawn live while the transport plays. `System > Display > Home Visual` swaps it for frequency bars (`spectrum`) or a scrolling `waterfall`, or turns it off. |
 | Bottom right, red disc | A recording is running. It breathes once a second so you don't forget it's on. |
 | Bottom right, icon | Play, pause or stop. It blinks yellow on beats and green on bar starts. |

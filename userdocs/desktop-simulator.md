@@ -56,7 +56,7 @@ count by position, so your layout doesn't matter.
 
 Everything else works the same as on the hardware, combos included, so the
 [controls cheat sheet](controls-cheat-sheet.md) applies here too.
-[Behaviors and Play pages](behaviors-and-play.md) explains the moving parts.
+[Behaviors](behaviors.md) and the [Play pages](play.md) explain the moving parts.
 
 ## Limits
 

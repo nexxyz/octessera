@@ -46,7 +46,7 @@ the OLED. It always shows what the controls are acting on.
 | *Shift* + *Fn* + left column | Gate or ungate that layer's triggers without switching to it. Gating releases its held notes, and the layer turns magenta in the left column. |
 
 The Play pages themselves are explained in
-[Behaviors and Play pages](behaviors-and-play.md#play-pages).
+[Play pages](play.md).
 
 ## Assignment modes
 

@@ -87,7 +87,7 @@ for stutter, freeze, a filter sweep or a pitch jump on the top two rows, or a
 tape stop, reverse, trance gate, dub throw, wash, riser or bitcrush below
 them. Two at a time, one of each kind. *Back* leaves the page.
 
-The other Play pages are in [Behaviors and Play pages](behaviors-and-play.md#play-pages).
+The other Play pages are in [Play pages](play.md).
 
 ## 6. Change a sound
 
@@ -129,7 +129,7 @@ In the simulator, save what you want to keep and close the window.
 
 - [Controls cheat sheet](controls-cheat-sheet.md): the buttons and combos on
   one page.
-- [Behaviors and Play pages](behaviors-and-play.md): about 50 worlds and the
-  performance pages.
+- [Behaviors](behaviors.md): about 50 worlds, the Looper and seeds.
+- [Play pages](play.md): Mix, Faders, the performance view and Play FX.
 - [Changing the sound](sound.md): instruments, factory sounds and effects.
 - [Saving your music](saving.md): patches, presets and Auto Save.

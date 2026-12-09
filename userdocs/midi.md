@@ -78,7 +78,7 @@ The Looper keeps the tile, not the note. On replay the tile goes through the
 layer's Link as it is then, so your velocity isn't kept, a chord note set or
 an Arp turns one key into a chord or arpeggio, and a new scale moves the
 recording to new notes. Handy, or a happy accident, depending on the day. See
-[Looper recording](behaviors-and-play.md#looper-recording) for timing.
+[Looper recording](behaviors.md#looper-recording) for timing.
 
 ## Play outboard gear
 
