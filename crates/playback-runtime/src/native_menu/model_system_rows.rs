@@ -77,10 +77,11 @@ impl NativeMenuModel {
         action: fn(Option<String>) -> PlatformAction,
         ports: &[(String, String)],
     ) {
+        let open_path = self.open_path_rows();
         let prefix = midi_ports_key_prefix(action);
         if let Some(group) = self.system_group_containing(&format!("{prefix}.none")) {
             *group = midi_ports_group(label, action, ports);
-            self.clamp_cursor_to_siblings();
+            self.keep_open_path(&open_path);
         }
     }
 

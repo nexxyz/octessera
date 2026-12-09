@@ -200,3 +200,24 @@ fn a_null_midi_port_clears_it_and_an_absent_port_keeps_it() {
     assert_eq!(runner.midi.output_id, None);
     assert_eq!(runner.midi.input_id.as_deref(), Some("in1"));
 }
+
+#[test]
+fn a_port_list_result_keeps_the_cursor_on_its_port() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let port = |id: &str| MidiPort {
+        id: id.into(),
+        name: id.into(),
+    };
+    let list = |runner: &mut NativeRunner, ids: &[&str]| {
+        let outputs = ids.iter().map(|id| port(id)).collect();
+        let result = RuntimeStoreResult::MidiListOutputsResult { outputs };
+        runner.send(HostMessage::RuntimeResult { result }).unwrap();
+    };
+    runner.menu.open_labels(&["System", "MIDI", "MIDI Host"]);
+    runner.menu.select_label("MIDI Out");
+    press(&mut runner);
+    list(&mut runner, &["Bravo", "Charlie"]);
+    runner.menu.select_label("Charlie");
+    list(&mut runner, &["Aardvark", "Bravo", "Charlie"]);
+    assert_eq!(runner.menu.current_label(), Some("Charlie"));
+}
