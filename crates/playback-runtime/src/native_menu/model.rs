@@ -122,6 +122,9 @@ impl NativeMenuModel {
         if path.is_empty() {
             return false;
         }
+        if self.state.editing {
+            self.trim_edited_text();
+        }
         self.state.cursor = *path.last().unwrap_or(&0);
         self.state.stack = path[..path.len().saturating_sub(1)].to_vec();
         self.state.editing = false;
@@ -319,6 +322,17 @@ impl NativeMenuModel {
         siblings
             .get(self.state.cursor.min(siblings.len().saturating_sub(1)))
             .and_then(|item| item.key.as_deref())
+    }
+
+    /// The key of the text row being edited.
+    pub fn edited_text_key(&self) -> Option<&str> {
+        if !self.state.editing || self.current_siblings().is_empty() {
+            return None;
+        }
+        let item = self.current_item();
+        matches!(item.value, NativeMenuValue::Text { .. })
+            .then_some(item.key.as_deref())
+            .flatten()
     }
 
     pub fn current_help_target(&self) -> Option<NativeMenuHelpTarget> {

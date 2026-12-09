@@ -402,9 +402,9 @@ Faders slider targets share one menu-mirrored picker.
 - Bool rows behave like a two-option enum, display `On`/`Off`, and change on encoder turn, not on
   row press. Text rows show an in-text cursor while editing: Main moves the cursor one character
   on, and Main on the empty cell after the text, or Back, finishes the row. A space typed at the
-  end stays while editing, so the next character can follow it; finishing the row drops trailing
-  spaces. A name row left without
-  a change keeps its Auto Label on.
+  end stays while editing, so the next character can follow it; finishing the row, or a jump to
+  another row such as a Play page, drops trailing spaces. A name row left without a change keeps
+  its Auto Label on.
 - Structural selector edits apply immediately while the row is in edit mode, through key-specific
   fast paths: instrument type, instrument route, FX bus slot type, and master FX slot type. A
   behavior applies when its selector item is pressed. Dynamic parameter rows also apply while
@@ -864,9 +864,10 @@ behavior primary red), so a mute never reads as a section color.
   Play FX controls, System sound/UI controls, Link axis controls, and behavior controls such as
   spawn interval/count, threshold, lifespan, and radius. Selector-like numeric rows stay plain text:
   MIDI channels, instrument/sample slots, layer selectors, and MIDI note ranges.
-- Number value text uses compact units: `%`, `ms`/`s` (from 1 s one decimal, or two, rounded,
-  when the time is not a whole tenth, so each Fn fine step shows), `Hz`, `bpm`, `dB`, semitones `st`/cents `c`, pan as
-  `L16`/`C`/`R16`. Internal `0..1` ranges display as `0..100`.
+- Number value text uses compact units: `%`, `ms`/`s`, `Hz`, `bpm`, `dB`, semitones `st`/cents
+  `c`, pan as `L16`/`C`/`R16`. Internal `0..1` ranges display as `0..100`.
+- Times from 1 s show one decimal (`1.5s`), or two, rounded, off a whole tenth (`1.03s`), so
+  each Fn fine step reads differently.
 
 ### Display priority
 

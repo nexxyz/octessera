@@ -79,6 +79,46 @@ pub(crate) fn behavior_change_updates_active_layer_auto_name_label() {
 }
 
 #[test]
+fn a_play_page_jump_during_a_name_edit_keeps_the_name_without_its_trailing_space() {
+    for flushed_before_jump in [false, true] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        runner.instruments[0].name = "synth".into();
+        runner.instruments[0].auto_name = false;
+        runner.rebuild_menu();
+        assert!(runner.menu.focus_item_key("instruments.0.name"));
+        for input in [
+            json!({ "type": "encoder_press", "id": "main" }),
+            json!({ "type": "encoder_turn", "id": "main", "delta": 1 }),
+            json!({ "type": "encoder_turn", "id": "main", "delta": -1 }),
+        ] {
+            device_input(&mut runner, input);
+        }
+        if flushed_before_jump {
+            runner.make_deferred_work_due_now();
+            runner.flush_deferred_menu_apply().unwrap();
+        }
+        device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+        grid_tap(&mut runner, GRID_WIDTH - 1, 0);
+        device_input(
+            &mut runner,
+            json!({ "type": "button_fn", "pressed": false }),
+        );
+        runner.make_deferred_work_due_now();
+        runner.flush_deferred_menu_apply().unwrap();
+
+        assert!(!runner.menu.state.editing);
+        assert_eq!(
+            runner.menu.value_for_key("instruments.0.name").as_deref(),
+            Some("synth")
+        );
+        assert_eq!(
+            runner.instruments[0].name, "synth",
+            "flushed before jump: {flushed_before_jump}"
+        );
+    }
+}
+
+#[test]
 fn an_encoder_name_edit_takes_a_space_and_trims_it_only_on_commit() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].name = "synth".into();

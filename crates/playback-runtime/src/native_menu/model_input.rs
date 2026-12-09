@@ -165,7 +165,7 @@ impl NativeMenuModel {
     }
 
     /// A name keeps its trailing spaces while it is edited and loses them when the edit ends.
-    fn trim_edited_text(&mut self) {
+    pub(super) fn trim_edited_text(&mut self) {
         if let NativeMenuValue::Text { value, cursor, .. } = &mut self.current_item_mut().value {
             value.truncate(value.trim_end_matches(' ').len());
             *cursor = (*cursor).min(value.chars().count());

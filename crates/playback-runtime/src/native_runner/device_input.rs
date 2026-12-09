@@ -70,8 +70,16 @@ impl NativeRunner {
         &mut self,
         input: DeviceInput,
     ) -> Result<Vec<RunnerMessage>, String> {
+        let edited_text_key = self.menu.edited_text_key().map(str::to_owned);
         let messages = self.handle_device_input_with_error_mode(input, false);
         self.display.performance_view &= self.shows_performance_view();
+        if let Some(key) = edited_text_key {
+            if self.menu.edited_text_key() != Some(key.as_str())
+                && self.menu.value_for_key(&key).is_some()
+            {
+                self.apply_menu_key_at_edit_end(&key)?;
+            }
+        }
         messages
     }
 
