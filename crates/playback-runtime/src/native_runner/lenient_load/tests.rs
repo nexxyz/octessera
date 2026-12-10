@@ -2,7 +2,8 @@ use super::super::tests::device_input;
 use super::super::{split_system_patch_documents, NativeRunnerConfig};
 use super::*;
 use crate::native_menu::PlatformAction;
-use crate::{RuntimePlatformEffect, RuntimeStoreResult};
+use crate::runtime::CoreRunner;
+use crate::{HostMessage, RuntimePlatformEffect, RuntimePlatformRequest, RuntimeStoreResult};
 use serde_json::{json, Value};
 use std::time::{Duration, Instant};
 
@@ -78,6 +79,31 @@ fn a_wrong_kind_behavior_field_turns_auto_save_off_and_names_the_field() {
     assert!(lines.contains("System > Saves."), "{lines}");
     assert!(runner.pending.lenient_load_fields.is_empty());
     assert_eq!(autosave(&mut runner), None);
+}
+
+#[test]
+fn a_lenient_load_saves_auto_save_off_and_leaves_reboot_allowed() {
+    let mut runner = wrong_spawn_step();
+    let effect = runner
+        .outbox
+        .drain_platform_effects()
+        .into_iter()
+        .find(|effect| matches!(effect, RuntimePlatformEffect::StoreSaveSystem { .. }))
+        .expect("System save of Auto Save off");
+    let RuntimePlatformEffect::StoreSaveSystem { payload } = &effect else {
+        unreachable!()
+    };
+    assert_eq!(payload["runtimeConfig"]["autoSaveDefault"], false);
+
+    let request = RuntimePlatformRequest::new(effect, "lenient-system-save".into(), None);
+    runner.register_platform_request(&request);
+    runner
+        .send(HostMessage::RuntimeResult {
+            result: RuntimeStoreResult::SaveSystemResult { ok: true }
+                .with_identity(request.request_id, request.revision),
+        })
+        .unwrap();
+    assert_eq!(runner.reboot_blocked_by_pending_saves(), None);
 }
 
 #[test]

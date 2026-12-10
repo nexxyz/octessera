@@ -11,8 +11,8 @@ const LENIENT_LOAD_OUTRO: &str =
     "Auto Save is off now, so the file stays as it was. Save to write over those settings, or turn Auto Save on again in System > Saves.";
 
 impl NativeRunner {
-    /// After a load: when it left any saved behavior field at its default, turns Auto Save off
-    /// and names each such field in a popup.
+    /// After a load: when it left any saved behavior field at its default, turns Auto Save off,
+    /// saves that System change, and names each such field in a popup.
     pub(super) fn present_lenient_load(&mut self) {
         let fields = std::mem::take(&mut self.pending.lenient_load_fields);
         if fields.is_empty() {
@@ -23,6 +23,7 @@ impl NativeRunner {
             self.forget_shown_save_failure(&crate::RuntimeOperation::StoreSaveDefault);
             self.menu.set_bool_value_for_key("autoSaveDefault", false);
             self.mark_system_dirty();
+            self.save_system_change();
         }
         let columns = MENU_BODY_RECT.columns();
         let mut lines = wrap_text(LENIENT_LOAD_INTRO, columns);
