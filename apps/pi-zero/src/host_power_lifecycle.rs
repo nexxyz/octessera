@@ -45,7 +45,7 @@ pub(crate) fn power_lifecycle_ends_run(result: &PowerLifecycleResult) -> bool {
     }
 }
 
-const EXIT_SAVE_BARRIER_TIMEOUT: Duration = Duration::from_secs(5);
+pub(crate) const EXIT_SAVE_BARRIER_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// Writes now what the coalesced autosave would have written later. Notes stop and a running
 /// recording ends first, so nothing hangs while the store catches up. Queued jobs finish first,

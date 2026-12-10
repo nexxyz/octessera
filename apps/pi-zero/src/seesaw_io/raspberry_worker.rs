@@ -7,6 +7,9 @@ use std::time::{Duration, Instant};
 
 const SEESAW_HEALTH_CHECK_INTERVAL: Duration = Duration::from_secs(1);
 pub(super) const SEESAW_STALL_TIMEOUT: Duration = Duration::from_secs(5);
+/// The exit save can wait for its store barrier twice.
+const SEESAW_STALL_EXIT_SAVE_GRACE: Duration =
+    Duration::from_secs(2 * crate::host_power_lifecycle::EXIT_SAVE_BARRIER_TIMEOUT.as_secs() + 2);
 
 struct RaspberryWorker {
     scan_generation: Arc<AtomicU64>,
@@ -89,9 +92,12 @@ fn spawn_seesaw_health_monitor(scan_generation: Arc<AtomicU64>) {
                 now,
             ) {
                 eprintln!(
-                    "critical Seesaw worker stall: no successful input scan for {}s; exiting for service restart",
+                    "critical Seesaw worker stall: no successful input scan for {}s; saving and exiting for service restart",
                     SEESAW_STALL_TIMEOUT.as_secs()
                 );
+                crate::shutdown_signal::request_interrupt();
+                thread::sleep(SEESAW_STALL_EXIT_SAVE_GRACE);
+                eprintln!("Seesaw stall exit did not finish; exiting without it");
                 std::process::exit(1);
             }
         }

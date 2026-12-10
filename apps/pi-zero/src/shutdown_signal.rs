@@ -40,6 +40,11 @@ pub(crate) fn interrupted() -> bool {
     INTERRUPTED.load(Ordering::SeqCst)
 }
 
+#[cfg(board_not_orange)]
+pub(crate) fn request_interrupt() {
+    INTERRUPTED.store(true, Ordering::SeqCst);
+}
+
 #[cfg(unix)]
 extern "C" fn interrupt_handler(_: libc::c_int) {
     INTERRUPTED.store(true, Ordering::SeqCst);
