@@ -113,7 +113,8 @@ The menu lists the technical bank, then the musical bank, then Recording.
   muted; `B2 muted` / `B2 unmuted`) with the same rules as instrument mutes: never saved, cleared on
   boot and every patch load, Empty Patch included, and the engine gets volume 0 for a muted bus from every bus
   volume path while the stored volume keeps changing. A muted bus's marker dims. Column 5 is the
-  master (white): rows `1..7` set `System > Master Vol` through its menu edit; it has no mute, so
+  master (white): rows `1..7` set `System > Master Vol` through its menu edit and save System as
+  a finished Master Vol edit does; it has no mute, so
   its row 0 has no marker. Columns 4, 6 and 7 have no markers either and keep the dimmed behavior
   tiles. Shift + press here never reaches the behavior or
   the param-mod lanes.

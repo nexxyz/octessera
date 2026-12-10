@@ -100,6 +100,27 @@ fn shift_view_sets_bus_and_master_volumes_through_their_menu_rows() {
 }
 
 #[test]
+fn a_master_column_press_saves_system_like_a_finished_master_vol_edit() {
+    let mut runner = mix_runner();
+    let messages = shift_press(&mut runner, 5, 2);
+    assert_eq!(runner.display.ui.master_volume, 29);
+    let saves = messages
+        .iter()
+        .filter_map(|message| match message {
+            RunnerMessage::PlatformEffects { effects } => Some(effects),
+            _ => None,
+        })
+        .flatten()
+        .filter_map(|effect| match effect {
+            RuntimePlatformEffect::StoreSaveSystem { payload } => Some(payload),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(saves.len(), 1);
+    assert_eq!(saves[0]["runtimeConfig"]["masterVolume"], 29);
+}
+
+#[test]
 fn shift_view_shows_buses_in_pan_colors_and_master_in_white() {
     let mut runner = mix_runner();
     runner.fx_buses[0].volume_pct = 100;

@@ -77,7 +77,10 @@ impl NativeRunner {
         match x {
             0..=3 if y == 0 => self.toggle_bus_mute(x),
             0..=3 => self.set_play_menu_number(&format!("mixer.buses.{x}.volume"), volume.into()),
-            MIX_MASTER_COLUMN if y > 0 => self.set_play_menu_number("masterVolume", volume.into()),
+            MIX_MASTER_COLUMN if y > 0 => {
+                self.set_play_menu_number("masterVolume", volume.into());
+                self.save_system_change();
+            }
             _ => {}
         }
     }
