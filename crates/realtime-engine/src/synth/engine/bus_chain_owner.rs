@@ -445,17 +445,20 @@ impl BusChainOwner {
         } else if self.render_hold_frames > 0 {
             self.render_hold_frames -= 1;
             if self.render_hold_frames == 0 {
-                self.release_gain_envelopes();
+                self.settle_idle_slots();
             }
         }
     }
 
     /// An idle chain skips its slots, so a Duck or Compressor would keep its last gain
-    /// reduction until the next note; it lets go when the chain goes idle instead.
-    fn release_gain_envelopes(&mut self) {
+    /// reduction until the next note, and a Delay line its older audio for a longer Time; they
+    /// let go when the chain goes idle instead.
+    fn settle_idle_slots(&mut self) {
         for state in &mut self.slot_state {
-            if let FxBusState::Duck { env } | FxBusState::Compressor { env } = state {
-                *env = 0.0;
+            match state {
+                FxBusState::Duck { env } | FxBusState::Compressor { env } => *env = 0.0,
+                FxBusState::Delay { cache, .. } => cache.forget_history(),
+                _ => {}
             }
         }
     }

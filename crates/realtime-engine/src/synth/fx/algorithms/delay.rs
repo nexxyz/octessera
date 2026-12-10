@@ -24,6 +24,9 @@ pub(in crate::synth) struct DelayCache {
     current_samples: f64,
     glide: f64,
     pub(in crate::synth) min_len: usize,
+    /// Frames written since the line last went quiet or a load landed; the line reads silence
+    /// further back, so a longer Time never replays audio from before.
+    written: usize,
 }
 
 impl DelayCache {
@@ -37,6 +40,7 @@ impl DelayCache {
             current_samples: f64::from(delay_samples),
             glide: 1.0 / f64::from(DELAY_TIME_GLIDE_MS * sample_rate as f32 / 1000.0),
             min_len: desired_len.max(2),
+            written: 0,
         }
     }
 
@@ -46,19 +50,28 @@ impl DelayCache {
         }
         let current = self.current_samples;
         let same_rate = self.sample_rate == sample_rate;
+        let written = self.written;
         *self = Self::new(time_ms, sample_rate);
+        self.written = written;
         if same_rate {
             self.current_samples = current;
         }
     }
 
-    /// Takes `loaded` at once when it heads for another Time than this cache does.
+    /// Takes `loaded` at once when it heads for another Time than this cache does; only the
+    /// echoes within the old Time stay in the line.
     pub(in crate::synth) fn land(&mut self, loaded: &Self) {
         if self.time_ms.to_bits() != loaded.time_ms.to_bits()
             || self.sample_rate != loaded.sample_rate
         {
+            let written = self.written.min(self.min_len - 1);
             *self = *loaded;
+            self.written = written;
         }
+    }
+
+    pub(in crate::synth) fn forget_history(&mut self) {
+        self.written = 0;
     }
 
     #[cfg(test)]
@@ -143,9 +156,10 @@ pub(in crate::synth) fn process_delay(
     };
     cache.refresh(time_ms, sample_rate);
     let delay_samples = cache.glide(buf.len());
-    let delayed = read_delay(buf, *idx, delay_samples);
+    let delayed = read_delay(buf, *idx, delay_samples, cache.written);
     buf[*idx] = (input + delayed * feedback).clamp(-2.0, 2.0);
     *idx = (*idx + 1) % buf.len();
+    cache.written = (cache.written + 1).min(buf.len());
     (input * (1.0 - mix) + delayed * mix).clamp(-1.5, 1.5)
 }
 
@@ -168,7 +182,7 @@ pub(in crate::synth) fn process_mod_delay(
     let delay_ms = (params.base_ms
         + params.depth_ms * (crate::sine::sin_radians(*phase) + 1.0) * 0.5)
         .clamp(0.1, 100.0);
-    let delayed = read_delay(buf, *idx, delay_ms * sample_rate as f32 / 1000.0);
+    let delayed = read_delay(buf, *idx, delay_ms * sample_rate as f32 / 1000.0, buf.len());
     buf[*idx] = (input + delayed * params.feedback).clamp(-2.0, 2.0);
     *idx = (*idx + 1) % buf.len();
     *phase = wrap_phase(*phase + cache.phase_inc);
@@ -176,14 +190,17 @@ pub(in crate::synth) fn process_mod_delay(
 }
 
 /// Splits the delay into whole samples and a fraction before wrapping, so the fraction keeps
-/// its precision however long the line is.
-fn read_delay(buf: &[f32], write_idx: usize, delay_samples: f32) -> f32 {
+/// its precision however long the line is; reads further back than `written` are silence.
+fn read_delay(buf: &[f32], write_idx: usize, delay_samples: f32, written: usize) -> f32 {
     let len = buf.len();
     let whole = delay_samples.floor();
     let back = delay_samples - whole;
-    let newer = (write_idx + len - whole as usize % len) % len;
+    let whole = whole as usize;
+    let newer = (write_idx + len - whole % len) % len;
     let older = (newer + len - 1) % len;
-    buf[newer] * (1.0 - back) + buf[older] * back
+    let newer_sample = if whole <= written { buf[newer] } else { 0.0 };
+    let older_sample = if whole < written { buf[older] } else { 0.0 };
+    newer_sample * (1.0 - back) + older_sample * back
 }
 
 #[cfg(test)]

@@ -80,6 +80,34 @@ fn a_load_lands_a_kept_line_on_its_time_at_once_and_keeps_the_echoes() {
 }
 
 #[test]
+fn a_load_with_a_longer_time_echoes_only_what_the_old_time_still_held() {
+    let mut kept = fx_bus_state_from_params(&delay(100.0, 0.0), SAMPLE_RATE);
+    for _ in 0..SAMPLE_RATE * 2 {
+        process_delay(&mut kept, 0.5, 100.0, 0.0, 1.0, SAMPLE_RATE);
+    }
+    for _ in 0..2_400 {
+        process_delay(&mut kept, 0.0, 100.0, 0.0, 1.0, SAMPLE_RATE);
+    }
+    land_loaded_delay_time(
+        &mut kept,
+        &fx_bus_state_from_params(&delay(1_000.0, 0.0), SAMPLE_RATE),
+    );
+    let output: Vec<f32> = (0..SAMPLE_RATE)
+        .map(|_| process_delay(&mut kept, 0.0, 1_000.0, 0.0, 1.0, SAMPLE_RATE))
+        .collect();
+
+    let replayed = output[..43_200]
+        .iter()
+        .fold(0.0_f32, |peak, sample| peak.max(sample.abs()));
+    assert_eq!(replayed, 0.0, "the previous patch's older audio stays gone");
+    assert!(
+        output[43_200..45_600].iter().all(|sample| *sample == 0.5),
+        "the echo the old Time still held plays 1 s on"
+    );
+    assert!(output[45_600..].iter().all(|sample| *sample == 0.0));
+}
+
+#[test]
 fn a_time_change_glides_all_the_way_onto_the_new_time() {
     for (from_ms, to_ms) in [(100.0, 250.0), (100.0, 6_000.0), (6_000.0, 5_000.0)] {
         let mut state = fx_bus_state_from_params(&delay(from_ms, 0.0), SAMPLE_RATE);

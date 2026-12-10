@@ -1,5 +1,6 @@
 use super::super::dsp_config::BusIdleThreshold;
 use super::super::fx::{fx_bus_state_from_params, FxBusState, MasterFxState};
+use super::super::fx_param::FxParamId;
 use super::super::fx_params::{DuckSource, DuckSourceTap, FxBusParams};
 use super::bus_chain_owner::{BusChainBlockScratch, BusChainSlot};
 use super::*;
@@ -9,7 +10,7 @@ const RATE: u32 = 48_000;
 const BLOCK: usize = 128;
 const HOLD_FRAMES: u32 = 1_024;
 
-fn gain_envelope_chain(params: FxBusParams) -> (BusChainOwner, BusChainBlockScratch) {
+fn one_slot_chain(params: FxBusParams) -> (BusChainOwner, BusChainBlockScratch) {
     let slot = BusChainSlot {
         params,
         state: fx_bus_state_from_params(&params, RATE),
@@ -67,7 +68,7 @@ fn a_bus_gain_envelope_lets_go_when_its_bus_goes_idle() {
         mix: 1.0,
     };
     for params in [duck, compressor] {
-        let (mut chain, mut scratch) = gain_envelope_chain(params);
+        let (mut chain, mut scratch) = one_slot_chain(params);
         for _ in 0..20 {
             run_block(&mut chain, &mut scratch, 0.8, 1.0);
         }
@@ -80,6 +81,34 @@ fn a_bus_gain_envelope_lets_go_when_its_bus_goes_idle() {
         let first = run_block(&mut chain, &mut scratch, 0.05, 0.0);
         assert!((first - 0.05).abs() < 1.0e-3, "{params:?}: {first}");
     }
+}
+
+#[test]
+fn a_longer_delay_time_after_the_bus_went_idle_does_not_replay_old_audio() {
+    let (mut chain, mut scratch) = one_slot_chain(FxBusParams::Delay {
+        time_ms: 100.0,
+        feedback: 0.0,
+        mix: 1.0,
+        spread: 0.0,
+    });
+    for _ in 0..RATE as usize / BLOCK {
+        run_block(&mut chain, &mut scratch, 0.5, 0.0);
+    }
+    while chain.is_active() {
+        run_block(&mut chain, &mut scratch, 0.0, 0.0);
+    }
+
+    chain.set_slot_param(0, FxParamId::TimeMs, 1_000.0, 0);
+    run_block(&mut chain, &mut scratch, 0.01, 0.0);
+    let peak = (0..RATE as usize * 9 / 10 / BLOCK)
+        .map(|_| {
+            run_block(&mut chain, &mut scratch, 0.0, 0.0);
+            scratch.mono_output[..BLOCK]
+                .iter()
+                .fold(0.0_f32, |peak, sample| peak.max(sample.abs()))
+        })
+        .fold(0.0_f32, f32::max);
+    assert_eq!(peak, 0.0);
 }
 
 #[test]
