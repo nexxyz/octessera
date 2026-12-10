@@ -29,7 +29,7 @@ impl NativeRunner {
                 step,
                 curve,
             } => curved_edit_value(value, (min, max, step), curve, delta, coarse).to_string(),
-            NativeMenuValue::Bool { value } => (!value).to_string(),
+            NativeMenuValue::Bool { .. } => (delta > 0).to_string(),
             _ => return Ok(None),
         };
         self.apply_generated_behavior_target_value(key, &value)?;
@@ -78,7 +78,7 @@ fn parse_generated_value(value: &str) -> Value {
 }
 
 fn turn_index(selected: usize, len: usize, delta: i8) -> Option<usize> {
-    (len > 0).then(|| (selected as i32 + i32::from(delta)).rem_euclid(len as i32) as usize)
+    (len > 0).then(|| (selected as i32 + i32::from(delta)).clamp(0, len as i32 - 1) as usize)
 }
 
 fn parse_layer_behavior_config_key(key: &str) -> Option<(usize, &str)> {

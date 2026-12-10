@@ -84,12 +84,13 @@ fn aux_binding_press_banks_nonnumeric_turns_and_no_fallback_are_preserved() {
     );
 
     runner.aux_bindings[0] = Some(aux_binding("midiEnabled"));
-    let midi_before = runner.menu.value_for_key("midiEnabled").unwrap();
-    turn(&mut runner, "aux1", -1);
-    assert_eq!(
-        runner.menu.value_for_key("midiEnabled"),
-        Some((midi_before != "true").to_string())
-    );
+    for (delta, on) in [(1, "true"), (-1, "false")] {
+        turn(&mut runner, "aux1", delta);
+        assert_eq!(
+            runner.menu.value_for_key("midiEnabled").as_deref(),
+            Some(on)
+        );
+    }
 
     runner.aux_bindings[0] = Some(aux_binding("masterVolume"));
     runner.shift_aux_bindings[0] = None;

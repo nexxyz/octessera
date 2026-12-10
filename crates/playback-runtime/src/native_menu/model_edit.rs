@@ -56,7 +56,7 @@ pub(super) fn turn_key_in_item(item: &mut NativeMenuItem, key: &str, delta: i8) 
             }
             NativeMenuValue::Bool { value } => {
                 if delta != 0 {
-                    *value = !*value;
+                    *value = delta > 0;
                 }
                 return true;
             }
