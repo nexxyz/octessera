@@ -205,8 +205,14 @@ fn cardinal_with_center(index: usize) -> Vec<usize> {
 }
 
 fn triggers(old: &[i16], next: &[i16], force_activate: &[usize]) -> Vec<TileTriggerType> {
-    let mut triggers = lit_trigger_types(old, next, |level| level.abs() >= THRESHOLD);
-    activate_tiles(&mut triggers, force_activate);
+    let lit = |level: i16| level.abs() >= THRESHOLD;
+    let mut triggers = lit_trigger_types(old, next, lit);
+    let shown: Vec<usize> = force_activate
+        .iter()
+        .copied()
+        .filter(|i| lit(next[*i]))
+        .collect();
+    activate_tiles(&mut triggers, &shown);
     triggers
 }
 

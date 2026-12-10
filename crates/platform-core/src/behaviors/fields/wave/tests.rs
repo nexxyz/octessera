@@ -152,6 +152,26 @@ fn drop_impulse_forces_activate_and_serialization_is_stable() {
 }
 
 #[test]
+fn an_impulse_activates_only_the_tiles_it_lifts_past_the_threshold() {
+    let mut context = context();
+    let mut state = base();
+    state.displacement.fill(0);
+    state.velocity.fill(0);
+    let center = grid_index(GRID_WIDTH / 2, GRID_HEIGHT / 2);
+    let state = WaveState::on_input(
+        state,
+        DeviceInput::BehaviorAction(BehaviorActionInput {
+            action_type: "dropImpulse".into(),
+        }),
+        &mut context,
+    );
+    let activated: Vec<_> = (0..TILE_COUNT)
+        .filter(|index| state.trigger_types[*index] == TileTriggerType::Activate)
+        .collect();
+    assert_eq!(activated, [center]);
+}
+
+#[test]
 fn full_tension_without_damping_stays_in_range() {
     let checker = (0..TILE_COUNT)
         .map(|index| {
