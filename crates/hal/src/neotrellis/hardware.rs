@@ -3,8 +3,10 @@ use crate::pinmap::TRELLIS_ADDRS;
 #[cfg(test)]
 use crate::seesaw_transport::NoopSeesawDelay;
 #[cfg(any(feature = "raspberry-pi-zero-2w", feature = "orange-pi-zero-2w"))]
-use crate::seesaw_transport::{LinuxSeesawTransport, ThreadSeesawDelay};
+use crate::seesaw_transport::ThreadSeesawDelay;
 use crate::seesaw_transport::{SeesawDelay, SeesawTransport};
+#[cfg(any(feature = "raspberry-pi-zero-2w", feature = "orange-pi-zero-2w"))]
+use linux_transports::{dev_dead_trellis, open_linux_transports, open_transport};
 use std::time::Duration;
 
 /// NeoTrellis device (4x4, daisy-chained to make 8x8).
@@ -270,17 +272,16 @@ pub fn light_each_board(
     addresses: [u16; 4],
     colors: [[u8; 3]; 4],
 ) -> [Result<(), String>; 4] {
+    let dead = dev_dead_trellis();
     std::array::from_fn(|index| {
-        LinuxSeesawTransport::new(i2c_path, addresses[index], "NeoTrellis").and_then(
-            |mut transport| {
-                light_board(
-                    addresses[index],
-                    &mut transport,
-                    colors[index],
-                    &mut ThreadSeesawDelay,
-                )
-            },
-        )
+        open_transport(i2c_path, addresses[index], &dead).and_then(|mut transport| {
+            light_board(
+                addresses[index],
+                &mut *transport,
+                colors[index],
+                &mut ThreadSeesawDelay,
+            )
+        })
     })
 }
 
@@ -314,35 +315,6 @@ fn board_pixels(frame: &[[u8; 3]; 64], dev_idx: usize) -> [u8; TRELLIS_PIXEL_BYT
 /// transfer and hang the chip until power-off. Only the addressed chip stretches, so the other
 /// boards' SHOWs may follow at once; the bus then stays idle until every refresh is done.
 const TRELLIS_SHOW_SETTLE: std::time::Duration = std::time::Duration::from_millis(1);
-
-#[cfg(any(feature = "raspberry-pi-zero-2w", feature = "orange-pi-zero-2w"))]
-fn open_linux_transports(
-    i2c_path: &str,
-    addresses: [u16; 4],
-) -> Result<[Box<dyn SeesawTransport>; 4], String> {
-    Ok([
-        Box::new(LinuxSeesawTransport::new(
-            i2c_path,
-            addresses[0],
-            "NeoTrellis",
-        )?) as Box<dyn SeesawTransport>,
-        Box::new(LinuxSeesawTransport::new(
-            i2c_path,
-            addresses[1],
-            "NeoTrellis",
-        )?) as Box<dyn SeesawTransport>,
-        Box::new(LinuxSeesawTransport::new(
-            i2c_path,
-            addresses[2],
-            "NeoTrellis",
-        )?) as Box<dyn SeesawTransport>,
-        Box::new(LinuxSeesawTransport::new(
-            i2c_path,
-            addresses[3],
-            "NeoTrellis",
-        )?) as Box<dyn SeesawTransport>,
-    ])
-}
 
 fn initialize_once(
     addresses: [u16; 4],
@@ -453,6 +425,8 @@ fn seesaw_key_to_trellis_key(key: u8) -> u8 {
     ((key / 8) * 4) + (key % 8)
 }
 
+#[cfg(any(feature = "raspberry-pi-zero-2w", feature = "orange-pi-zero-2w"))]
+mod linux_transports;
 mod setup;
 use setup::{configure_device, write_setup, SETUP_WRITES_PER_PART, TRELLIS_SETUP_WRITES};
 

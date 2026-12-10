@@ -65,6 +65,34 @@ must run as the service user (`pi` on the Raspberry, `octessera-runtime` on the
 Orange) with the unit's environment. `tools/pi/board-timing-smoke.sh` starts
 its candidate that way, through `systemd-run`.
 
+### Checking the grid fault screen
+
+`OCTESSERA_DEV_DEAD_TRELLIS=0x31` (a comma list such as `0x30,0x31` works too)
+names NeoTrellis boards that fail every I2C transaction while
+`/run/octessera-dev-dead-trellis` exists, as if they had gone silent. The
+service reads the variable when it starts; the marker is checked on every
+transaction. Put the variable in a `/run` drop-in (a reboot clears both) and
+restart the service once:
+
+```sh
+sudo mkdir -p /run/systemd/system/octessera.service.d
+printf '[Service]\nEnvironment=OCTESSERA_DEV_DEAD_TRELLIS=0x31\n' |
+  sudo tee /run/systemd/system/octessera.service.d/50-dead-trellis.conf
+sudo systemctl daemon-reload && sudo systemctl restart octessera.service
+```
+
+- Stall while playing: `sudo touch /run/octessera-dev-dead-trellis`. After
+  5 s without a successful scan the runtime writes the exit save and exits with
+  status 1; the restart then fails to open the grid and enters hardware fault
+  mode.
+- Startup fault: create the marker before the restart to go straight to the
+  fault screen.
+
+The fault screen shows `Grid board` / `lower right 0x31` / `not found`, the
+other three boards light in their Hardware Test corner colors, and the named
+board stays dark. To return to normal play, remove the marker and the drop-in,
+`daemon-reload` and restart (fault mode stays up until a restart).
+
 ### The profiling build
 
 The offline DSP profile (`--profile-dsp`), the Aux timing study, the load ramp,
