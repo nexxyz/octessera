@@ -150,9 +150,15 @@ impl NativeRunner {
     }
 
     /// A turn target's label as its toast and the mappings popup name it: with what it belongs to
-    /// and, in an FX slot, the slot's short name (`B1 Rvb Mix`, `B1 S2 Type`).
+    /// and, in an FX slot, the slot's short name (`B1 Rvb Mix`, `B1 S2 Type`), or a layer
+    /// mapping slot's axis (`L1 X Slot 1 Invert`).
     pub(super) fn aux_turn_target_label(&self, turn: &ResolvedAuxTurn) -> String {
-        let label = match self.aux_fx_slot_name(&turn.key) {
+        let axis = turn
+            .key
+            .split_once(".paramMods.")
+            .and_then(|(_, lane)| lane.split_once('.'))
+            .map(|(axis, _)| axis.to_uppercase());
+        let label = match self.aux_fx_slot_name(&turn.key).or(axis) {
             Some(slot) if !turn.label.is_empty() => format!("{slot} {}", turn.label),
             _ => turn.label.clone(),
         };
@@ -361,6 +367,8 @@ fn aux_target_shorthand(key: &str) -> Option<String> {
         (Some("layers"), index) => numbered("L", index),
         (Some("mixer"), Some("buses")) => numbered("B", parts.next()),
         (Some("mixer"), Some("master")) => Some("M".into()),
+        (Some("linkLfos"), index) => numbered("LFO", index),
+        (Some("midiCc"), index) => numbered("CC", index),
         _ => None,
     }
 }

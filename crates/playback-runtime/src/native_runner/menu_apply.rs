@@ -114,6 +114,7 @@ mod fast_global_fx;
 pub(super) mod fast_instruments;
 mod fast_layers;
 mod fast_link;
+pub(super) use fast_link::rescaled_lfo_phase;
 mod fast_play;
 mod fast_runtime;
 mod fast_structural;

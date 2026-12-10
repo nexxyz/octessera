@@ -50,7 +50,10 @@ fn classify_global_key(key: &str) -> Option<(TargetValueKind, TargetMode, Endpoi
             (TargetValueKind::Numeric, TargetMode::Numeric)
         }
         "sound.velocityScalePct" | "randomSeed" => (TargetValueKind::Numeric, TargetMode::Discrete),
-        _ => return None,
+        _ => (
+            super::mapping_settings::mapping_setting_kind(key)?,
+            TargetMode::Discrete,
+        ),
     };
     Some((
         value_kind,

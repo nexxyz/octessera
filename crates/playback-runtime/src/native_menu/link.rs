@@ -8,7 +8,7 @@ use super::link_sections::{
 use super::note_mapping::note_mapping_group;
 use super::{bool_item, group, parameter_picker_group, NativeMenuConfig, NativeMenuItem};
 
-const MAPPINGS_LABEL: &str = "Mappings";
+pub(super) const MAPPINGS_LABEL: &str = "Mappings";
 
 pub(super) fn link_layer_group(
     index: usize,

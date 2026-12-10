@@ -388,8 +388,15 @@ Faders slider targets share one menu-mirrored picker.
   and `Seed` (`randomSeed`) follows the layers. Fn + Aux on the active layer's Step Rate binds
   that layer's `layers.N.algorithmStep`, so the binding stays with the layer.
   Under Link, each layer lists its Link menu's settings with the same labels and groups, including
-  the rows the menu shows only while Scan Mode, X or Y Steps or a lane is on; `BPM`, `Swing A`,
-  `Swing B` and `Velocity Scale` follow the layers. Under Shape, the instruments `I1`..`I8` come first, each in its slot
+  the rows the menu shows only while Scan Mode, X or Y Steps or a lane is on, and each axis's
+  `Slot 1 Invert` and `Slot 2 Invert`; `BPM`, `Swing A`, `Swing B`, `Velocity Scale` and
+  `Vel Curve` follow the layers, then a `Mappings` group with each LFO's `Enabled`, `Period` and
+  `Depth` and each MIDI CC In slot's `Invert`.
+- No picker offers a mapping its own settings, and choosing one anyway is refused with
+  `That setting can't be assigned.`: a CC In slot's picker leaves out that slot's rows, a layer
+  X/Y slot's picker its own `Invert`, and LFO pickers every LFO setting, as a source driving its
+  own setting would feed back. A mapped LFO setting takes effect at that LFO's next step, a mapped
+  `Invert` at its slot's next CC or tile; an Invert on a slot without a target stays off. Under Shape, the instruments `I1`..`I8` come first, each in its slot
   whatever its type, then `FX Buses` and `Global FX`.
 - `Range Min`/`Range Max` constrain the output of every source (slots, XY, LFOs, MIDI CC In) and the
   values a Faders press sets, while

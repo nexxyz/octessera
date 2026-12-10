@@ -31,6 +31,27 @@ const BUILD_ROWS: [MappableRow; 2] = [
     plain("randomSeed"),
 ];
 
+const LINK_ROWS: [MappableRow; 6] = [
+    plain("sound.velocityCurve"),
+    MappableRow {
+        key: "linkLfos.0.enabled",
+        row: "linkLfos.0.enabled",
+        setup: |runner| runner.link_lfos[0].target = Some(volume_binding()),
+    },
+    plain("linkLfos.0.period"),
+    plain("linkLfos.0.depthPct"),
+    MappableRow {
+        key: "midiCc.1.invert",
+        row: "midiCc.1.invert",
+        setup: |runner| runner.midi_cc_mappings[1].target = Some(volume_binding()),
+    },
+    MappableRow {
+        key: "layers.0.paramMods.x.0.invert",
+        row: "layers.0.paramMods.x.0.invert",
+        setup: |runner| runner.layers[0].param_mods.x[0] = Some(volume_binding()),
+    },
+];
+
 fn row_value(runner: &NativeRunner, key: &str) -> String {
     runner
         .menu
@@ -160,4 +181,68 @@ fn a_seed_change_from_a_mapping_moves_the_seeded_layers_streams() {
     assert!(runner.apply_param_binding_value("randomSeed", json!(42), &mut deltas));
     assert_eq!(runner.random_seed, 42);
     assert_ne!(runner.layer_random_seed(0), before);
+}
+
+#[test]
+fn link_vel_curve_lfo_settings_and_mapping_inverts_follow_cc_and_aux_turns() {
+    for row in &LINK_ROWS {
+        assert_cc_moves_row_to_both_ends(row);
+        assert_aux_turn_steps_row(row);
+    }
+    let runner = midi_runner();
+    for (key, toast) in [
+        ("layers.0.paramMods.x.0.invert", "L1 X Slot 1 Invert"),
+        ("layers.2.paramMods.y.1.invert", "L3 Y Slot 2 Invert"),
+        ("linkLfos.3.depthPct", "LFO4 Depth"),
+    ] {
+        assert_eq!(runner.aux_key_label_with_target(key), toast);
+    }
+}
+
+#[test]
+fn a_mapping_never_offers_or_takes_its_own_invert() {
+    let mut runner = midi_runner();
+    runner.layers[0].param_mods.x[0] = Some(volume_binding());
+    runner.rebuild_menu();
+    let offers = |runner: &NativeRunner, target: &str, key: &str| {
+        let mut offered = Vec::new();
+        offered_bindings(&runner.menu.item_for_key(target).unwrap(), &mut offered);
+        offered.iter().any(|binding| binding.key == key)
+    };
+    assert!(!offers(&runner, "midiCc.0.target", "midiCc.0.invert"));
+    assert!(offers(&runner, "midiCc.0.target", "midiCc.1.invert"));
+    assert!(!offers(
+        &runner,
+        "param:0:x:0",
+        "layers.0.paramMods.x.0.invert"
+    ));
+    assert!(offers(
+        &runner,
+        "param:0:x:0",
+        "layers.0.paramMods.x.1.invert"
+    ));
+    for target in ["linkLfos.0.target", "linkLfos.1.target"] {
+        assert!(!offers(&runner, target, "linkLfos.0.depthPct"));
+        assert!(!offers(&runner, target, "midiCc.0.invert"));
+    }
+
+    let own = crate::native_menu::NativeParamBindingSpec {
+        key: "midiCc.0.invert".into(),
+        label: None,
+        kind: "bool".into(),
+        min: None,
+        max: None,
+        step: None,
+        user_min: None,
+        user_max: None,
+        options: vec![],
+        invert: false,
+    };
+    runner
+        .execute_menu_action(NativeMenuAction::SetParamBinding {
+            target: "midiCc.0.target".into(),
+            binding: own,
+        })
+        .unwrap();
+    assert!(runner.midi_cc_mappings[0].target.is_none());
 }

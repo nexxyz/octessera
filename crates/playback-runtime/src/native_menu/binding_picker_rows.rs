@@ -1,6 +1,7 @@
 use super::binding_picker::{
-    axis_binding_label, current_binding_rows, is_lfo_target_picker, keep_numeric_binding_item,
-    labelled_binding, mark_active_binding, play_fx_binding_group, PLAY_FX_BINDING_GROUP,
+    axis_binding_label, current_binding_rows, is_lfo_target_picker, is_own_setting,
+    keep_binding_items, keep_numeric_binding_item, labelled_binding, mark_active_binding,
+    play_fx_binding_group, PLAY_FX_BINDING_GROUP,
 };
 use super::binding_picker_voice::instrument_binding_source;
 use super::binding_tree::binding_tree_from_menu_item;
@@ -173,7 +174,7 @@ pub(super) fn picker_rows(item: NativeMenuItem, target: &str) -> Option<NativeMe
     if is_lfo_target_picker(target) {
         keep_numeric_binding_item(item, target)
     } else {
-        Some(item)
+        keep_binding_items(item, &|binding| !is_own_setting(target, &binding.key))
     }
 }
 

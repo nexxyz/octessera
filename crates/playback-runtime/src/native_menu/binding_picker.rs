@@ -120,26 +120,56 @@ pub(super) fn current_binding_rows(
 }
 
 pub(super) fn keep_numeric_binding_item(
-    mut item: NativeMenuItem,
+    item: NativeMenuItem,
     target: &str,
+) -> Option<NativeMenuItem> {
+    keep_binding_items(item, &|binding| {
+        binding.kind == "number"
+            && !is_lfo_config_key(&binding.key)
+            && (!is_lfo_target_picker(target)
+                || crate::native_runner::is_live_link_lfo_target_for_picker(&binding.key))
+    })
+}
+
+/// `item` with only the entries `keep` takes, and none of the groups it leaves empty.
+pub(super) fn keep_binding_items(
+    mut item: NativeMenuItem,
+    keep: &dyn Fn(&NativeParamBindingSpec) -> bool,
 ) -> Option<NativeMenuItem> {
     if let NativeMenuValue::Action(NativeMenuAction::SetParamBinding { binding, .. }) = &item.value
     {
-        let allowed = binding.kind == "number"
-            && !is_lfo_config_key(&binding.key)
-            && (!is_lfo_target_picker(target)
-                || crate::native_runner::is_live_link_lfo_target_for_picker(&binding.key));
-        return allowed.then_some(item);
+        return keep(binding).then_some(item);
     }
     item.children = item
         .children
         .into_iter()
-        .filter_map(|item| keep_numeric_binding_item(item, target))
+        .filter_map(|item| keep_binding_items(item, keep))
         .collect();
     match item.value {
         NativeMenuValue::Group if item.children.is_empty() => None,
         _ => Some(item),
     }
+}
+
+/// Whether `key` is a setting of the mapping `target` itself, such as a CC In slot's own Invert,
+/// which that mapping may not move: a source driving its own setting would feed back.
+pub(crate) fn is_own_setting(target: &str, key: &str) -> bool {
+    if let Some(slot) = target
+        .strip_prefix("midiCc.")
+        .and_then(|rest| rest.strip_suffix(".target"))
+    {
+        return key
+            .strip_prefix("midiCc.")
+            .and_then(|rest| rest.split_once('.'))
+            .is_some_and(|(own, _)| own == slot);
+    }
+    if let Some(rest) = target.strip_prefix("param:") {
+        let mut parts = rest.split(':');
+        if let (Some(layer), Some(axis), Some(slot)) = (parts.next(), parts.next(), parts.next()) {
+            return key == format!("layers.{layer}.paramMods.{axis}.{slot}.invert");
+        }
+    }
+    false
 }
 
 fn is_lfo_config_key(key: &str) -> bool {
@@ -189,7 +219,7 @@ pub(super) fn parameter_tree_groups(
         .iter()
         .enumerate()
         .filter_map(|(index, label)| link_binding_group(index, label, config, target))
-        .chain(link_global_binding_items(target))
+        .chain(link_global_binding_items(config, target))
         .collect::<Vec<_>>();
     groups.push(keyed_group(LINK_LABEL, "binding.group.link", link_groups));
 

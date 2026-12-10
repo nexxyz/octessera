@@ -96,7 +96,7 @@ impl NativeRunner {
 }
 
 /// The same point of the wave in the new period, so a period change does not jump the LFO.
-fn rescaled_lfo_phase(phase: u32, previous: &str, next: &str) -> u32 {
+pub(in crate::native_runner) fn rescaled_lfo_phase(phase: u32, previous: &str, next: &str) -> u32 {
     let previous = u64::from(crate::timing_units::lfo_period_pulses(previous).max(1));
     let next = u64::from(crate::timing_units::lfo_period_pulses(next).max(1));
     ((u64::from(phase) * next + previous / 2) / previous % next) as u32

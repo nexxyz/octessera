@@ -7,6 +7,7 @@ use self::keys::{
     parse_fx_bus_binding_key, parse_global_fx_binding_key, parse_instrument_binding_key,
     parse_layer_behavior_config_binding_key, parse_link_binding_key,
 };
+use self::mapping_settings::mapping_setting_kind;
 pub(super) use self::sampler::{
     apply_sampler_assignments_for_instruments_routed, RoutedMusicalEvents,
 };
@@ -99,6 +100,9 @@ impl NativeRunner {
                 .is_some_and(|seed| self.set_random_seed(seed.round() as i32)),
             "transport.bpm" | "transport.swingA" | "transport.swingB" => {
                 self.apply_tempo_binding(key, value)
+            }
+            _ if mapping_setting_kind(key).is_some() => {
+                self.apply_mapping_setting(key, value).unwrap_or(false)
             }
             _ => self.apply_routed_param_binding_value(key, value, behavior_deltas),
         }
@@ -299,6 +303,7 @@ mod fx;
 mod instrument;
 pub(super) mod instrument_numeric;
 pub(super) mod keys;
+pub(super) mod mapping_settings;
 pub(super) mod process;
 mod process_application;
 pub(super) mod process_audio;

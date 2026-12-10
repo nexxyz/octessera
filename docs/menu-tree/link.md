@@ -318,6 +318,8 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   ([Parameter target pickers](../menu-and-controls-spec.md#parameter-target-pickers)). The same
   assignment is available from the grid with Shift held (see
   [Overlays and priority](../menu-and-controls-spec.md#overlays-and-priority)).
+- `Slot 1 Invert` and `Slot 2 Invert` are mapping targets for every other source; a mapped Invert
+  takes effect at the slot's next tile.
 - Lane behavior (pitch steps, velocity, CC74/CC71, curves, Grid Offs) is defined under
   [Modulation](../menu-and-controls-spec.md#modulation).
 
@@ -343,6 +345,9 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 - Periods run from `1/32T` to `8/1` (eight bars, 768 pulses); `2/1T`, `4/1T` and `8/1T` are 128,
   256 and 512 pulses. Changing an LFO's period scales its phase to the new length, so the wave keeps
   its position in the cycle instead of jumping.
+- `Enabled`, `Period` and `Depth` are mapping targets for Aux turns, Faders, MIDI CC In, XY and
+  layer X/Y (never another LFO); the LFO takes a mapped change at its next step, and a mapped
+  Enabled stays off while the LFO has no Target.
 - LFOs shorter than `1/8` would only get a few clock pulses per wave (`1/32T` is two, so a sine
   sampled on them is always zero). With the internal clock they also move between pulses, on a
   quarter-pulse grid, whenever the runtime wakes between two pulses (about every 8 ms on the
@@ -367,7 +372,9 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   reaches 0, and `127` the top. On an option or on/off target the CC keeps its option until it
   goes a quarter option past the middle to the next, so a knob resting on a boundary does not
   flicker. The value holds until the next CC; changing Range
-  or Invert reshapes the held value at once, a new Target waits for the next CC. Claims are
+  or Invert from the menu reshapes the held value at once, a new Target waits for the next CC. A
+  slot's `Invert` is a mapping target for Aux turns, Faders, XY, layer X/Y and the other CC
+  slots; mapped, it takes effect at the slot's next CC. Claims are
   validated as described under [Modulation](../menu-and-controls-spec.md#modulation).
 - CC only applies while `System > MIDI > MIDI Active` is on, from the port `MIDI In` (or USB MIDI)
   connects. A loaded patch starts with no CC input: targets keep their saved values until a CC
