@@ -111,7 +111,6 @@ fi
 # starts the in-range ladder at one: reconnect before any stack reset.
 if saved_network_in_range; then
     count_file=$FAIL_FILE
-    printf '0\n' > "$OUT_OF_RANGE_FILE"
 else
     count_file=$OUT_OF_RANGE_FILE
     printf '0\n' > "$FAIL_FILE"

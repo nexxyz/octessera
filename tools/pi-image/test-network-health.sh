@@ -128,6 +128,22 @@ if grep -q "^modprobe" "$STUB_LOG"; then fail "the second in-range miss reset th
 run_check
 grep -qF "recovery=wifi_stack_reset fail_count=3" "$work/log/network-health.log" || fail "the third in-range miss did not reset the stack"
 
+flicker() {
+    rm -f "$work/state/fail-count" "$work/state/out-of-range-count" "$work/state/wifi-stack-recovery-at"
+    : >"$work/reconnects"
+    for _ in 1 2 3 4; do
+        for state in $1; do
+            if [ "$state" = out ]; then printf 'Other\n' >"$STUB_LOG.visible"; else printf 'Other\nHome\n' >"$STUB_LOG.visible"; fi
+            run_check
+            if grep -q "^modprobe" "$STUB_LOG"; then fail "a flickering saved network ($1) reset the Wi-Fi stack"; fi
+            if grep -q "connection up" "$STUB_LOG"; then echo x >>"$work/reconnects"; fi
+        done
+    done
+    [ -s "$work/reconnects" ] || fail "a saved network flickering in and out of the scan ($1) never reconnected"
+}
+flicker "out out in"
+flicker "out in"
+
 printf '3\n' >"$work/state/fail-count"
 : >"$work/wifi-off"
 run_check
