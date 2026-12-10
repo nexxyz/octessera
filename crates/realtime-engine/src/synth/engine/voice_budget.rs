@@ -2,26 +2,6 @@ use super::super::types::SYNTH_VOICE_LANE_CAPACITY;
 use super::*;
 
 impl SynthEngine {
-    pub(super) fn steal_active_voice_index(&self, slot: usize) -> Option<usize> {
-        let mut best_lane = None;
-        let mut best_score = f32::MAX;
-        let lanes = self.synth_voice_pool.slot_lanes(slot)?;
-        for &lane in lanes {
-            let voice = self.synth_voice_pool.lane(lane)?;
-            if !voice.active || voice.declick.is_fading() {
-                continue;
-            }
-            let score = voice.amp_env.level;
-            if score < best_score
-                || (score == best_score && best_lane.is_none_or(|best| lane < best))
-            {
-                best_score = score;
-                best_lane = Some(lane);
-            }
-        }
-        best_lane
-    }
-
     /// Voices count against the budgets until a steal starts fading them out; the fading voice
     /// keeps its lane, and the worker cost, until it is silent.
     fn sounding_synth_voice_total(&self) -> usize {
@@ -77,7 +57,7 @@ impl SynthEngine {
     fn enforce_slot_voice_budgets(&mut self) {
         for slot in 0..INSTRUMENT_SLOT_COUNT {
             while self.sounding_synth_voice_count(slot) > MAX_SYNTH_VOICES_PER_SLOT {
-                let Some(lane) = self.steal_active_voice_index(slot) else {
+                let Some((_, lane)) = self.find_slot_steal_candidate(slot) else {
                     break;
                 };
                 if !self.synth_voice_pool.fade_out_lane(lane) {
@@ -186,8 +166,9 @@ impl SynthEngine {
         best_slot.and_then(|(slot_idx, _)| self.find_slot_steal_candidate(slot_idx))
     }
 
-    fn find_slot_steal_candidate(&self, slot_idx: usize) -> Option<(usize, usize)> {
-        let mut best: Option<(usize, f32)> = None;
+    /// The quietest, least protected voice of one instrument; ties go to the oldest note.
+    pub(super) fn find_slot_steal_candidate(&self, slot_idx: usize) -> Option<(usize, usize)> {
+        let mut best: Option<(u64, usize, f32)> = None;
         let lanes = self.synth_voice_pool.slot_lanes(slot_idx)?;
         for &voice_idx in lanes {
             let voice = self.synth_voice_pool.lane(voice_idx)?;
@@ -204,13 +185,15 @@ impl SynthEngine {
             if age_ms < 30.0 {
                 score += 1.0;
             }
+            let age_key = (voice.started_sample, voice_idx);
             match best {
-                Some((best_lane, best_score))
-                    if score > best_score || (score == best_score && voice_idx >= best_lane) => {}
-                _ => best = Some((voice_idx, score)),
+                Some((best_started, best_lane, best_score))
+                    if score > best_score
+                        || (score == best_score && age_key >= (best_started, best_lane)) => {}
+                _ => best = Some((voice.started_sample, voice_idx, score)),
             }
         }
-        best.map(|(voice_idx, _)| (slot_idx, voice_idx))
+        best.map(|(_, voice_idx, _)| (slot_idx, voice_idx))
     }
 
     fn active_synth_slot_count(&self) -> usize {

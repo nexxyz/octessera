@@ -290,3 +290,64 @@ fn a_cross_instrument_steal_in_a_full_pool_ramps_from_the_old_output() {
         }
     }
 }
+
+fn sounding_notes(engine: &SynthEngine, slot: usize) -> Vec<u8> {
+    let mut notes: Vec<u8> = engine
+        .synth_voice_pool
+        .slot_lanes(slot)
+        .unwrap()
+        .iter()
+        .filter_map(|&lane| engine.synth_voice_pool.lane(lane))
+        .filter(|voice| voice.active && !voice.declick.is_fading())
+        .map(|voice| voice.midi_note)
+        .collect();
+    notes.sort_unstable();
+    notes
+}
+
+fn full_instrument(release_ms: f32, attack_ms: f32) -> SynthEngine {
+    let mut engine = SynthEngine::new(RATE);
+    let mut slot = steady_slot("synth");
+    slot.synth.amp_env.release_ms = release_ms;
+    slot.synth.amp_env.attack_ms = attack_ms;
+    engine.apply_prepared_instrument_owner(0, prepare_instrument_slot_config(slot), None);
+    engine
+}
+
+#[test]
+fn a_chord_on_a_full_instrument_of_release_tails_keeps_every_chord_note() {
+    let mut engine = full_instrument(2_000.0, 5.0);
+    for note in 0..MAX_SYNTH_VOICES_PER_SLOT as u8 {
+        engine.note_on(0, 40 + note, 100, 5);
+    }
+    render(&mut engine, 4_800, true);
+
+    for note in [60, 64, 67] {
+        engine.note_on(0, note, 100, 50_000);
+    }
+    render(&mut engine, 128, true);
+
+    let notes = sounding_notes(&engine, 0);
+    assert_eq!(notes.len(), MAX_SYNTH_VOICES_PER_SLOT);
+    assert!(notes.ends_with(&[60, 64, 67]), "{notes:?}");
+    engine.assert_voice_pool_invariants();
+}
+
+#[test]
+fn notes_with_attack_on_a_full_instrument_steal_the_held_notes_not_each_other() {
+    let mut engine = full_instrument(10.0, 20.0);
+    for note in 0..MAX_SYNTH_VOICES_PER_SLOT as u8 {
+        engine.note_on(0, 40 + note, 100, 50_000);
+    }
+    render(&mut engine, 4_800, true);
+
+    for note in [60, 62, 64] {
+        engine.note_on(0, note, 100, 50_000);
+        render(&mut engine, 128, true);
+    }
+
+    let notes = sounding_notes(&engine, 0);
+    assert_eq!(notes.len(), MAX_SYNTH_VOICES_PER_SLOT);
+    assert!(notes.ends_with(&[60, 62, 64]), "{notes:?}");
+    engine.assert_voice_pool_invariants();
+}
