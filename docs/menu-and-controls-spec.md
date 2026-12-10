@@ -398,8 +398,8 @@ Faders slider targets share one menu-mirrored picker.
   `Depth` and each MIDI CC In slot's `Invert`. Under Play, the FX page's rows come first, then
   `Faders` with each Fader's `Invert` and `S+Invert`, then `XY` with `Invert X`, `Invert Y`,
   `Glide` and `Release`.
-- No picker offers a mapping its own settings, and choosing one anyway is refused with
-  `That setting can't be assigned.`: a CC In slot's picker leaves out that slot's rows, a layer
+- No picker offers a mapping its own settings, and choosing one anyway, or assigning it with
+  Shift + a grid tile, is refused with `That setting can't be assigned.`: a CC In slot's picker leaves out that slot's rows, a layer
   X/Y slot's picker its own `Invert`, a Fader's pickers that column's Inverts, the XY axes'
   pickers the XY settings, and LFO pickers every LFO setting, as a source driving its
   own setting would feed back. A mapped LFO setting takes effect at that LFO's next step, a mapped

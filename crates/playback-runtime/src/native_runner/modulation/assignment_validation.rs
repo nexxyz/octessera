@@ -58,9 +58,10 @@ fn current_bindings(
     changes: &[BindingChange],
 ) -> Result<Vec<(ModulationSourceId, Option<NativeParamBinding>)>, BindingValidationError> {
     for change in changes {
-        if change.binding.is_some()
-            && target_kind_for_binding(change.binding.as_ref().unwrap()).is_err()
-        {
+        if change.binding.as_ref().is_some_and(|binding| {
+            target_kind_for_binding(binding).is_err()
+                || crate::native_menu::is_own_setting(&change.key, &binding.key)
+        }) {
             return Err(BindingValidationError::UnsupportedTarget);
         }
     }

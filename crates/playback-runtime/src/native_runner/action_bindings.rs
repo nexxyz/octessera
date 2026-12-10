@@ -22,10 +22,10 @@ impl NativeRunner {
         target: &str,
         binding: Option<NativeParamBinding>,
     ) {
-        if binding.as_ref().is_some_and(|binding| {
-            !super::supported_aux_turn_key(&binding.key)
-                || crate::native_menu::is_own_setting(target, &binding.key)
-        }) {
+        if binding
+            .as_ref()
+            .is_some_and(|binding| !super::supported_aux_turn_key(&binding.key))
+        {
             self.show_toast(BindingValidationError::UnsupportedTarget.toast_message());
             return;
         }
