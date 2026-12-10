@@ -93,3 +93,32 @@ fn a_restore_keeps_its_own_archive_when_the_clock_runs_behind_the_older_ones() {
         ]
     );
 }
+
+#[test]
+fn a_settings_only_restore_archives_no_media_so_a_board_past_the_transfer_caps_still_restores() {
+    let fixture = Fixture::new("past-transfer-caps");
+    for index in 0..=playback_runtime::USER_DATA_MAX_MEDIA_REFERENCES {
+        fs::write(
+            fixture.recordings.join(format!("take-{index}.wav")),
+            b"take",
+        )
+        .unwrap();
+    }
+    fs::write(
+        fixture.recordings.join("long-take.wav"),
+        vec![0; 1024 * 1024],
+    )
+    .unwrap();
+
+    assert!(fixture.restore("past-caps-media", true).is_err());
+    fixture.assert_live_data();
+    fixture.restore("past-caps-settings", false).unwrap();
+
+    fixture.assert_live_media_data();
+    assert_eq!(
+        fs::read_dir(&fixture.recordings).unwrap().count(),
+        playback_runtime::USER_DATA_MAX_MEDIA_REFERENCES + 3
+    );
+    let archive = pre_restore_backup_path(&fixture.staging, "past-caps-settings");
+    assert!(fs::metadata(archive).unwrap().len() < 1024 * 1024);
+}

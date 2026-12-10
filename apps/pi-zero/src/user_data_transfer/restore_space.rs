@@ -1,4 +1,5 @@
 use crate::user_data_restore::Filesystems;
+use playback_runtime::USER_DATA_MAX_BUNDLE_BYTES;
 use std::fs;
 use std::path::Path;
 
@@ -22,7 +23,6 @@ pub(super) fn validate_free_space(
     recordings_dir: &Path,
     screen_recordings_dir: &Path,
     incoming: u64,
-    media_included: bool,
 ) -> Result<(), String> {
     let existing = [
         store_dir,
@@ -33,7 +33,7 @@ pub(super) fn validate_free_space(
     .into_iter()
     .map(|dir| directory_size(filesystems, dir, dir))
     .fold(0, u64::saturating_add);
-    let required = restore_space_needed(existing, incoming, media_included);
+    let required = restore_space_needed(existing, incoming);
     let Some(available) = available_space(store_dir) else {
         return Ok(());
     };
@@ -43,13 +43,12 @@ pub(super) fn validate_free_space(
     Ok(())
 }
 
-/// The pre-restore backup always holds all user data. A settings-only restore then copies
-/// the existing media into the new trees, so that copy and the backup coexist; a restore carrying
-/// media replaces the existing media instead.
-fn restore_space_needed(existing: u64, incoming: u64, media_included: bool) -> u64 {
-    let copies = if media_included { 1 } else { 2 };
+/// Each restore writes the existing data once more: a settings-only restore copies all of it into
+/// the new trees beside a pre-restore archive of the settings alone, and a media restore archives
+/// the custom media it replaces and copies the store and bundled library.
+fn restore_space_needed(existing: u64, incoming: u64) -> u64 {
     existing
-        .saturating_mul(copies)
+        .saturating_add(USER_DATA_MAX_BUNDLE_BYTES as u64)
         .saturating_add(incoming)
         .saturating_add(SPACE_MARGIN)
 }
@@ -148,10 +147,10 @@ mod tests {
     }
 
     #[test]
-    fn a_settings_only_restore_needs_the_existing_media_twice() {
-        assert_eq!(restore_space_needed(100, 10, true), 110 + SPACE_MARGIN);
-        assert_eq!(restore_space_needed(100, 10, false), 210 + SPACE_MARGIN);
-        assert_eq!(restore_space_needed(u64::MAX, 10, false), u64::MAX);
+    fn a_restore_needs_the_existing_data_once_plus_the_archived_settings() {
+        let settings = USER_DATA_MAX_BUNDLE_BYTES as u64;
+        assert_eq!(restore_space_needed(100, 10), 110 + settings + SPACE_MARGIN);
+        assert_eq!(restore_space_needed(u64::MAX, 10), u64::MAX);
     }
 
     #[test]

@@ -95,6 +95,7 @@ pub(crate) fn restore(
         recordings_dir,
         screen_recordings_dir,
         &backup_path,
+        staged.bundle.media_included,
     )?;
 
     let trees = recovery::session_trees(
@@ -249,20 +250,23 @@ fn prune_pre_restore_archives(staging: &Path, kept: &Path) {
     }
 }
 
-/// `true` when the archive had to leave out a damaged patch or preset.
+/// Holds the live media only when the restore replaces it; a settings-only restore keeps the live
+/// media where it is, so only a media restore on a board holding more media than an archive may
+/// carry fails here, at confirm time and before anything changes. `true` when the archive had to leave out a damaged patch or preset.
 fn write_pre_restore_backup(
     store_dir: &Path,
     samples_dir: &Path,
     recordings_dir: &Path,
     screen_recordings_dir: &Path,
     backup_path: &Path,
+    include_media: bool,
 ) -> Result<bool, String> {
     let plan = user_data_archive::build_export_plan(
         store_dir,
         samples_dir,
         recordings_dir,
         screen_recordings_dir,
-        true,
+        include_media,
     )?;
     for warning in &plan.warnings {
         eprintln!("Pre-restore backup: {warning}");
