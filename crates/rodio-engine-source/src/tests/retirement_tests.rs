@@ -333,20 +333,41 @@ fn panic_storm_stays_within_callback_budget_and_carries_forward() {
     assert!(first.control_events <= realtime_engine::synth::MAX_CONTROL_EVENTS_PER_CALLBACK as u64);
     assert_eq!(source.engine.profile_snapshot().active_sample_voices, 0);
     assert!(source.emergency_retirement.is_some());
-    assert_eq!(
-        PANIC_STORM_REPUBLISHES.load(Ordering::Acquire),
-        realtime_engine::synth::MAX_CONTROL_EVENTS_PER_CALLBACK
-    );
+    assert_eq!(PANIC_STORM_REPUBLISHES.load(Ordering::Acquire), 1);
 
     let second = source.drain_control_events();
     assert!(second.control_events > 0);
     assert!(
         second.control_events <= realtime_engine::synth::MAX_CONTROL_EVENTS_PER_CALLBACK as u64
     );
-    assert!(
-        PANIC_STORM_REPUBLISHES.load(Ordering::Acquire)
-            > realtime_engine::synth::MAX_CONTROL_EVENTS_PER_CALLBACK
-    );
+    assert_eq!(PANIC_STORM_REPUBLISHES.load(Ordering::Acquire), 2);
+    assert_eq!(source.engine.profile_snapshot().active_sample_voices, 0);
+}
+
+static LATE_PANICS: AtomicUsize = AtomicUsize::new(0);
+
+fn publish_one_late_panic(emergency_sequence: &AtomicU64) {
+    if LATE_PANICS.fetch_add(1, Ordering::AcqRel) == 0 {
+        emergency_sequence.store(1, Ordering::Release);
+    }
+}
+
+#[test]
+fn a_panic_arriving_after_one_was_applied_waits_for_the_next_refill_and_silences_in_full() {
+    let (tx, mut source, _retired_rx) = full_sample_source();
+    LATE_PANICS.store(0, Ordering::Release);
+    source
+        .control_rx
+        .set_panic_consume_hook(publish_one_late_panic);
+    tx.send(EngineEvent::AllNotesOff).unwrap();
+
+    source.drain_control_events();
+    assert_eq!(source.engine.profile_snapshot().active_sample_voices, 0);
+    source.engine.note_on(0, 36, 100, 10_000);
+    assert_eq!(source.engine.profile_snapshot().active_sample_voices, 1);
+
+    source.drain_control_events();
+    assert_eq!(LATE_PANICS.load(Ordering::Acquire), 2);
     assert_eq!(source.engine.profile_snapshot().active_sample_voices, 0);
 }
 

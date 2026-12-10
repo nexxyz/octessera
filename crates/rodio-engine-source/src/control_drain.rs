@@ -175,16 +175,8 @@ impl<'a> ControlDrain<'a> {
             let event = match dequeue.event {
                 Some(event) => event,
                 None => {
-                    if class == QueueEventClass::Emergency {
-                        if self.control_rx.try_take_emergency().is_some() {
-                            timed.park.clear();
-                            work_units += 1;
-                            drained.control_events += 1;
-                        }
-                        panic_processed = true;
-                        continue;
-                    }
-                    if class == QueueEventClass::StructuralBarrier
+                    if class == QueueEventClass::Emergency
+                        || class == QueueEventClass::StructuralBarrier
                         || class == QueueEventClass::Musical
                         || allow_structural_owner
                         || !allow_musical
