@@ -362,7 +362,7 @@ fractal_explorer regionIndex: d49abf41
 fractal_explorer regionIndex wrong kind: 75bf37e5
 fractal_explorer triggerTypes: e7aa2060
 fractal_explorer triggerTypes wrong kind: 9da3c161
-fractal_explorer zoom: c59114d2
+fractal_explorer zoom: e6a3c7c4
 fractal_explorer zoom wrong kind: ac08934c
 fractal_explorer zoomRatePct: b629c18d
 fractal_explorer zoomRatePct wrong kind: 75bf37e5

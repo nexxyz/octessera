@@ -104,16 +104,17 @@ impl BehaviorWorld for FractalExplorerState {
     }
 
     fn on_tick(mut s: FractalExplorerState, _: &mut BehaviorContext) -> FractalExplorerState {
-        let mut prev = s.classes.clone();
+        let prev = s.classes.clone();
+        let mut jumped = false;
         let next_zoom = next_zoom(s.zoom, s.zoom_rate_pct);
         if next_zoom > DEEPEST_ZOOM {
             jump_to_interesting_region(&mut s);
-            prev = s.classes.clone();
+            jumped = true;
         } else if next_zoom == s.zoom && s.drift_pct == 0 {
             sample_classes(&mut s);
             if !is_interesting(&s.classes) {
                 jump_to_interesting_region(&mut s);
-                prev = s.classes.clone();
+                jumped = true;
             }
         } else if let Some(candidate) =
             best_candidate(&s, next_zoom, next_zoom == s.zoom).or_else(|| {
@@ -129,10 +130,17 @@ impl BehaviorWorld for FractalExplorerState {
             s.classes = candidate.classes;
         } else {
             jump_to_interesting_region(&mut s);
-            prev = s.classes.clone();
+            jumped = true;
         }
         s.tick_counter = s.tick_counter.wrapping_add(1);
         s.trigger_types = triggers(&prev, &s.classes, &[]);
+        if jumped {
+            for trigger in &mut s.trigger_types {
+                if *trigger == TileTriggerType::Activate {
+                    *trigger = TileTriggerType::Stable;
+                }
+            }
+        }
         s
     }
 

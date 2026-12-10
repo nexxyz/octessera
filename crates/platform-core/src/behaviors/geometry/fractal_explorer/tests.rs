@@ -169,12 +169,21 @@ fn a_dive_past_the_deepest_zoom_starts_over_without_a_trigger_burst() {
     let mut s =
         FractalExplorerState::init(serde_json::json!({ "zoom": DEEPEST_ZOOM, "zoomRatePct": 100 }))
             .unwrap();
+    s.classes.fill(1);
+    let before = s.classes.clone();
     s = FractalExplorerState::on_tick(s, &mut ctx());
     assert!(s.zoom < DEEPEST_ZOOM);
     assert!(s
         .trigger_types
         .iter()
         .all(|trigger| *trigger != TileTriggerType::Activate));
+    let darkened: Vec<_> = (0..TILE_COUNT)
+        .filter(|i| before[*i] != 0 && s.classes[*i] == 0)
+        .collect();
+    assert!(!darkened.is_empty());
+    assert!(darkened
+        .iter()
+        .all(|i| s.trigger_types[*i] == TileTriggerType::Deactivate));
 }
 
 fn assert_mixed(s: &FractalExplorerState) {
