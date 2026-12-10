@@ -138,7 +138,7 @@ pub(super) fn sanitize_binding_user_range(binding: &mut NativeParamBinding) {
 }
 
 pub(super) fn supported_param_binding_key(key: &str) -> bool {
-    if key == "sound.velocityScalePct"
+    if matches!(key, "sound.velocityScalePct" | "randomSeed")
         || super::modulation::tempo::is_tempo_key(key)
         || key.starts_with("layers.")
             && (key.ends_with(".algorithmStep") || key.contains(".build.behaviorConfig."))

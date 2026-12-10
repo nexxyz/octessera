@@ -4,6 +4,7 @@ use super::super::{aux_turn_binding_spec, NativeAuxBinding, NativeParamBinding, 
 impl NativeRunner {
     pub(super) fn bind_aux_from_current(&mut self, index: usize, shifted: bool) -> bool {
         let (turn_key, press_action) = self.menu.current_binding_target();
+        let turn_key = turn_key.map(|key| self.layer_scoped_key(key));
         let press_action = press_action.map(|action| self.bound_click_action(action));
         let system_click = matches!(
             &press_action,

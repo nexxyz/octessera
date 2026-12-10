@@ -155,16 +155,21 @@ impl NativeRunner {
         self.unseeded_link_streams.restart_layer(layer_index, fresh);
     }
 
+    /// Moves every seeded layer's Build and Link streams to `seed`; true when it changed.
+    pub(super) fn set_random_seed(&mut self, seed: i32) -> bool {
+        let seed = seed.clamp(1, i32::from(MAX_RANDOM_SEED)) as u16;
+        if seed == self.random_seed {
+            return false;
+        }
+        self.random_seed = seed;
+        self.sync_layer_random_seeds();
+        self.seeded_link_streams = LinkStreams::seeded(seed);
+        true
+    }
+
     pub(super) fn apply_random_menu_key_fast(&mut self, key: &str) -> Option<bool> {
         if key == RANDOM_SEED_KEY {
-            let seed = self
-                .menu
-                .number_for_key(key)?
-                .clamp(1, i32::from(MAX_RANDOM_SEED)) as u16;
-            if seed != self.random_seed {
-                self.random_seed = seed;
-                self.sync_layer_random_seeds();
-                self.seeded_link_streams = LinkStreams::seeded(seed);
+            if self.set_random_seed(self.menu.number_for_key(key)?) {
                 self.mark_fast_autosave_dirty();
             }
             return Some(true);

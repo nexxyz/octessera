@@ -192,13 +192,20 @@ impl NativeRunner {
     /// layer, so the binding keeps moving it after a layer switch.
     pub(super) fn current_layer_param_binding(&self) -> Option<NativeParamBinding> {
         let mut binding = native_binding_from_spec(self.menu.current_param_binding()?);
-        let layer = self.active_layer_index;
-        if let Some(field) = binding.key.strip_prefix("behavior.") {
-            binding.key = format!("layers.{layer}.build.behaviorConfig.{field}");
-        } else if binding.key == "algorithmStep" {
-            binding.key = format!("layers.{layer}.algorithmStep");
-        }
+        binding.key = self.layer_scoped_key(binding.key);
         Some(binding)
+    }
+
+    /// A Build row key of the active layer (`algorithmStep`, `behavior.*`) named for that layer.
+    pub(super) fn layer_scoped_key(&self, key: String) -> String {
+        let layer = self.active_layer_index;
+        if let Some(field) = key.strip_prefix("behavior.") {
+            format!("layers.{layer}.build.behaviorConfig.{field}")
+        } else if key == "algorithmStep" {
+            format!("layers.{layer}.algorithmStep")
+        } else {
+            key
+        }
     }
 
     pub(super) fn apply_param_mod_mapping(

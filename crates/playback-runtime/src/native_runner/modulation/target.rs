@@ -49,7 +49,7 @@ fn classify_global_key(key: &str) -> Option<(TargetValueKind, TargetMode, Endpoi
         "transport.bpm" | "transport.swingA" | "transport.swingB" => {
             (TargetValueKind::Numeric, TargetMode::Numeric)
         }
-        "sound.velocityScalePct" => (TargetValueKind::Numeric, TargetMode::Discrete),
+        "sound.velocityScalePct" | "randomSeed" => (TargetValueKind::Numeric, TargetMode::Discrete),
         _ => return None,
     };
     Some((

@@ -234,6 +234,7 @@ mod link_and_shape_menu;
 mod link_held_notes;
 mod link_option_sweep;
 mod looper;
+mod mappable_rows;
 mod menu_edit_dispatch;
 mod menu_edit_persistence;
 mod menu_key_upgrade;

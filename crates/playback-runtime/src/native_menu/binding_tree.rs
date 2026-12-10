@@ -102,7 +102,6 @@ pub(super) fn binding_spec_from_leaf(
 pub(super) fn is_excluded_binding_key(key: &str) -> bool {
     key == "behaviorId"
         || key == "playMode"
-        || key == "randomSeed"
         || key.split_once(".fm.").is_some_and(|(_, field)| {
             field != "ratio" && !fm_row(field).is_some_and(|row| row.bindable)
         })

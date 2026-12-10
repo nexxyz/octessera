@@ -1,4 +1,4 @@
-use super::binding_tree::{binding_action_from_spec, binding_spec_from_item};
+use super::binding_tree::{binding_action, binding_action_from_spec, binding_spec_from_item};
 use super::section_labels::BUILD_LABEL;
 use super::{group, keyed_group, NativeMenuConfig, NativeMenuItem, NativeParamBindingSpec};
 
@@ -8,7 +8,7 @@ pub(super) fn behavior_binding_groups(
     config: &NativeMenuConfig,
     target: &str,
 ) -> Option<NativeMenuItem> {
-    let children = config
+    let mut children = config
         .layer_labels
         .iter()
         .enumerate()
@@ -24,11 +24,17 @@ pub(super) fn behavior_binding_groups(
             )
         })
         .collect::<Vec<_>>();
-    if children.is_empty() {
-        None
-    } else {
-        Some(keyed_group(BUILD_LABEL, BEHAVIOR_BINDING_GROUP, children))
-    }
+    children.push(binding_action(
+        "Seed",
+        "randomSeed",
+        "number",
+        Some(1),
+        Some(9999),
+        Some(1),
+        vec![],
+        target,
+    ));
+    Some(keyed_group(BUILD_LABEL, BEHAVIOR_BINDING_GROUP, children))
 }
 
 fn binding_group_from_behavior_items(

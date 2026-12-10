@@ -1,0 +1,163 @@
+//! Rows a mapping may take because they shape the music: the shared picker offers each, a CC
+//! mapped through it moves the row to both ends of its range, a bound Aux turn steps it, and a
+//! patch saved with it bound loads back.
+
+use super::in_place_menu_actions::press_key;
+use super::tempo_modulation::{midi_runner, send_cc};
+use super::*;
+use crate::native_menu::NativeMenuValue;
+
+/// A mappable row: its picker key, the menu row an Aux binds it from, and the patch it needs.
+pub(super) struct MappableRow {
+    pub(super) key: &'static str,
+    pub(super) row: &'static str,
+    pub(super) setup: fn(&mut NativeRunner),
+}
+
+pub(super) const fn plain(key: &'static str) -> MappableRow {
+    MappableRow {
+        key,
+        row: key,
+        setup: |_| {},
+    }
+}
+
+const BUILD_ROWS: [MappableRow; 2] = [
+    MappableRow {
+        key: "layers.0.algorithmStep",
+        row: "algorithmStep",
+        setup: |_| {},
+    },
+    plain("randomSeed"),
+];
+
+fn row_value(runner: &NativeRunner, key: &str) -> String {
+    runner
+        .menu
+        .number_for_key(key)
+        .map(|value| value.to_string())
+        .or_else(|| runner.menu.value_for_key(key))
+        .unwrap_or_else(|| panic!("no row {key}"))
+}
+
+/// The values a row shows at the bottom and the top of its range.
+fn row_ends(runner: &NativeRunner, key: &str) -> [String; 2] {
+    match runner.menu.item_for_key(key).map(|item| item.value) {
+        Some(NativeMenuValue::Number { min, max, .. }) => [min.to_string(), max.to_string()],
+        Some(NativeMenuValue::Enum { options, .. }) => [
+            options.first().cloned().unwrap(),
+            options.last().cloned().unwrap(),
+        ],
+        Some(NativeMenuValue::Bool { .. }) => ["false".into(), "true".into()],
+        other => panic!("{key} is not a value row: {other:?}"),
+    }
+}
+
+fn mapped_runner(row: &MappableRow) -> NativeRunner {
+    let mut runner = midi_runner();
+    (row.setup)(&mut runner);
+    runner.rebuild_menu();
+    runner
+}
+
+/// A CC mapped through the picker moves the row to both ends, and the patch reloads the mapping.
+pub(super) fn assert_cc_moves_row_to_both_ends(row: &MappableRow) {
+    let mut runner = mapped_runner(row);
+    let ends = row_ends(&runner, row.row);
+    press_key(&mut runner, &format!("midiCc.0.target.{}", row.key));
+    let bound = |runner: &NativeRunner| {
+        runner.midi_cc_mappings[0]
+            .target
+            .as_ref()
+            .map(|binding| binding.key.clone())
+    };
+    assert_eq!(bound(&runner).as_deref(), Some(row.key));
+    runner.midi_cc_mappings[0].cc = 1;
+    for (value, end) in [(127, &ends[1]), (0, &ends[0]), (127, &ends[1])] {
+        send_cc(&mut runner, 1, value);
+        runner.rebuild_menu();
+        assert_eq!(
+            &row_value(&runner, row.row),
+            end,
+            "{} at CC {value}",
+            row.key
+        );
+    }
+
+    let documents = split_system_patch_documents(&runner.config_payload()).unwrap();
+    let mut reloaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    reloaded
+        .apply_store_result(RuntimeStoreResult::LoadDefaultResult {
+            payload: Some(documents.patch),
+        })
+        .unwrap();
+    assert_eq!(
+        bound(&reloaded).as_deref(),
+        Some(row.key),
+        "{} reloads",
+        row.key
+    );
+}
+
+/// Fn + Aux binds the row, and the bound turn steps it to both ends with a toast naming it.
+pub(super) fn assert_aux_turn_steps_row(row: &MappableRow) {
+    let mut runner = mapped_runner(row);
+    let ends = row_ends(&runner, row.row);
+    assert!(runner.menu.focus_item_key(row.row), "{}", row.row);
+    let label = runner.menu.item_for_key(row.row).unwrap().label;
+    device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "aux1" }),
+    );
+    device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
+    assert_eq!(
+        runner.aux_bindings[0]
+            .as_ref()
+            .and_then(|binding| binding.turn_key.as_deref()),
+        Some(row.key)
+    );
+    for (delta, end) in [(-1, &ends[0]), (1, &ends[1])] {
+        for _ in 0..200 {
+            if &row_value(&runner, row.row) == end {
+                break;
+            }
+            device_input(
+                &mut runner,
+                json!({ "type": "encoder_turn", "id": "aux1", "delta": delta * 100 }),
+            );
+        }
+        let toast = runner.display.toast.as_ref().unwrap().message.clone();
+        runner.rebuild_menu();
+        assert_eq!(
+            &row_value(&runner, row.row),
+            end,
+            "{} turned {delta}",
+            row.key
+        );
+        assert!(toast.contains(&label), "{}: {toast}", row.key);
+    }
+}
+
+#[test]
+fn build_step_rate_and_seed_follow_cc_and_aux_turns() {
+    for row in &BUILD_ROWS {
+        assert_cc_moves_row_to_both_ends(row);
+        assert_aux_turn_steps_row(row);
+    }
+}
+
+#[test]
+fn a_seed_change_from_a_mapping_moves_the_seeded_layers_streams() {
+    let mut runner = midi_runner();
+    runner.layers[0].seeded = true;
+    runner.sync_layer_random_seeds();
+    let before = runner.layer_random_seed(0);
+    let mut deltas = std::collections::BTreeMap::new();
+    assert!(runner.apply_param_binding_value("randomSeed", json!(42), &mut deltas));
+    assert_eq!(runner.random_seed, 42);
+    assert_ne!(runner.layer_random_seed(0), before);
+}

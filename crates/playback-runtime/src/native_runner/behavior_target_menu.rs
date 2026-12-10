@@ -58,6 +58,12 @@ impl NativeRunner {
         if behavior_id == "none" {
             return None;
         }
+        if key.ends_with(".algorithmStep") {
+            return Some(step_rate_menu_item(
+                key.into(),
+                self.layer_step_rate_pulses(layer_index),
+            ));
+        }
         let behavior = platform_core::get_native_behavior(behavior_id)?;
         let field = key.split_once(".build.behaviorConfig.")?.1;
         let mut state = self.behavior_state_for_layer(layer_index);

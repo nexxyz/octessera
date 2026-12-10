@@ -94,6 +94,9 @@ impl NativeRunner {
     ) -> bool {
         match key {
             "sound.velocityScalePct" => self.apply_velocity_scale_binding(value),
+            "randomSeed" => value
+                .as_f64()
+                .is_some_and(|seed| self.set_random_seed(seed.round() as i32)),
             "transport.bpm" | "transport.swingA" | "transport.swingB" => {
                 self.apply_tempo_binding(key, value)
             }

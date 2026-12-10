@@ -57,6 +57,9 @@ impl NativeRunner {
                 })?;
             *layer_step = pulses;
             self.menu.set_enum_value_for_key(key, value);
+            if index == self.active_layer_index {
+                self.menu.set_enum_value_for_key("algorithmStep", value);
+            }
             self.rebase_and_recompose_modulation_key(key);
             self.mark_fast_autosave_dirty();
             return Ok(());

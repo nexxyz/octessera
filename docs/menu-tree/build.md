@@ -109,7 +109,9 @@ Build
 - For behavior `none` the layer group shows only Beh., Auto Label, and Name. Step Rate,
   config rows, Seeded, and Reset are hidden; stored values are kept.
 - `Seed` sits after the layer groups so the Build cursor still lands on the active layer. It is
-  persisted per patch as `runtimeConfig.randomSeed`. A behavior's own `Pattern` row
+  persisted per patch as `runtimeConfig.randomSeed`. It is a mapping target (Aux turn, Faders,
+  MIDI CC In, XY, layer X/Y; not an LFO): a mapped change moves every Seeded layer onto the new
+  seed's streams from its next random draw, as a menu edit does, without resetting a layer. A behavior's own `Pattern` row
   (`layers.N.build.behaviorConfig.pattern`) is a different thing: it picks that behavior's
   variation. A patch saved before 0.9.0 called it `Seed` (`behaviorConfig.seed`) and loads it,
   its saved state and its per-behavior history as `pattern`. What Seeded changes and when streams restart is

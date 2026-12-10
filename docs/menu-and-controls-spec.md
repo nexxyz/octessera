@@ -384,7 +384,9 @@ Faders slider targets share one menu-mirrored picker.
   row), then the target tree.
 - The tree mirrors the root order (`Build`, `Link`, `Shape`, `Play`). Under Build, layers
   with behavior `none` expose no behavior targets; other layers expose their own Step Rate as
-  `layers.N.algorithmStep` and their config fields/actions as `layers.N.build.behaviorConfig.*`.
+  `layers.N.algorithmStep` and their config fields/actions as `layers.N.build.behaviorConfig.*`,
+  and `Seed` (`randomSeed`) follows the layers. Fn + Aux on the active layer's Step Rate binds
+  that layer's `layers.N.algorithmStep`, so the binding stays with the layer.
   Under Link, each layer lists its Link menu's settings with the same labels and groups, including
   the rows the menu shows only while Scan Mode, X or Y Steps or a lane is on; `BPM`, `Swing A`,
   `Swing B` and `Velocity Scale` follow the layers. Under Shape, the instruments `I1`..`I8` come first, each in its slot
