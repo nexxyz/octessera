@@ -249,22 +249,24 @@ impl PlaybackRuntime {
                 && (previous.transport != RuntimeTransportState::Playing || rewound)
             {
                 let resuming = previous.transport == RuntimeTransportState::Paused && !rewound;
+                let at = if previous.transport == RuntimeTransportState::Playing {
+                    self.sequenced_at.max(self.after_played_clocks())
+                } else {
+                    self.sequenced_at
+                };
                 self.send_midi_message(
                     &[if resuming { 0xFB } else { 0xFA }],
-                    self.sequenced_at,
+                    at,
                     RuntimeOperation::MidiMessage,
                     host,
                 )?;
                 if !resuming {
-                    self.send_downbeat_clock(status, host)?;
+                    self.send_downbeat_clock(status, at, host)?;
                 }
             } else if previous.transport == RuntimeTransportState::Playing
                 && status.transport != RuntimeTransportState::Playing
             {
-                // After the clocks of the pulses played, which still wait for their stamps.
-                let at = self
-                    .runtime_instant(self.now)
-                    .and_then(|now| now.checked_add(self.sequenced_delay));
+                let at = self.after_played_clocks();
                 self.send_midi_message(&[0xFC], at, RuntimeOperation::MidiMessage, host)?;
             }
             self.send_clock_midi(previous.current_ppqn_pulse, status, host)?;
@@ -275,26 +277,28 @@ impl PlaybackRuntime {
                 RuntimeOperation::MidiMessage,
                 host,
             )?;
-            self.send_downbeat_clock(status, host)?;
+            self.send_downbeat_clock(status, self.sequenced_at, host)?;
             self.send_clock_midi(0, status, host)?;
         }
         Ok(())
+    }
+
+    /// The stamp after the clocks of the pulses played, which may still wait for their stamps.
+    fn after_played_clocks(&self) -> Option<Instant> {
+        self.runtime_instant(self.now)
+            .and_then(|now| now.checked_add(self.sequenced_delay))
     }
 
     /// Receivers start on the first clock after Start, so it goes out with Start at pulse 0.
     fn send_downbeat_clock<H: HostAdapter>(
         &mut self,
         status: &RuntimeStatus,
+        at: Option<Instant>,
         host: &mut H,
     ) -> Result<(), RuntimeAdapterError> {
         if self.config.midi_clock_out_enabled && status.transport == RuntimeTransportState::Playing
         {
-            self.send_midi_message(
-                &[0xF8],
-                self.sequenced_at,
-                RuntimeOperation::MidiMessage,
-                host,
-            )?;
+            self.send_midi_message(&[0xF8], at, RuntimeOperation::MidiMessage, host)?;
         }
         Ok(())
     }

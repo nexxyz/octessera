@@ -185,7 +185,8 @@ pub trait HostAdapter {
         at: Option<Instant>,
     ) -> Result<(), RuntimeAdapterError>;
 
-    /// Sends pending note-offs now and drops other future MIDI output.
+    /// Sends pending note-offs now and drops other future MIDI output but clocks and the
+    /// note-ons of keys kept down.
     fn flush_external_midi(&mut self) -> Result<(), RuntimeAdapterError> {
         Ok(())
     }

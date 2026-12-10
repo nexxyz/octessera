@@ -217,7 +217,8 @@ fn a_stamped_midi_stop_sends_its_all_notes_off() {
     assert!(wire.contains(&vec![0xB0, 123, 0]), "{wire:?}");
 }
 
-/// Counts the pulses it is stepped through, as the runner's playing status does.
+/// Counts the pulses it is stepped through, as the runner's playing status does, and takes a
+/// MIDI Start as a rewind to the top.
 #[derive(Default)]
 struct PulseRunner {
     pulse: u64,
@@ -225,8 +226,13 @@ struct PulseRunner {
 
 impl CoreRunner for PulseRunner {
     fn send(&mut self, message: HostMessage) -> Result<Vec<RunnerMessage>, String> {
-        let HostMessage::TransportPulseStep { pulses, .. } = message else {
-            return Ok(Vec::new());
+        let pulses = match message {
+            HostMessage::TransportPulseStep { pulses, .. } => pulses,
+            HostMessage::MidiRealtimeStart => {
+                self.pulse = 0;
+                0
+            }
+            _ => return Ok(Vec::new()),
         };
         self.pulse += u64::from(pulses);
         Ok(vec![pulse_status(
@@ -289,4 +295,41 @@ fn pause_sends_every_played_clock_before_its_stop() {
         .count() as u64;
     assert_eq!(clocks_before_stop, 1 + runner.pulse, "{wire:?}");
     assert_eq!(stop, Some(wire.len() - 1), "{wire:?}");
+}
+
+/// A MIDI Start taken while playing goes out after the clocks of the pulses already played, so
+/// a follower restarts on the same downbeat instead of counting those clocks after it.
+#[test]
+fn an_accepted_midi_start_while_playing_follows_every_played_clock() {
+    let (mut host, rx) = sender_host();
+    let mut runtime = PlaybackRuntime::new(RuntimeConfig {
+        midi_clock_out_enabled: true,
+        midi_out_enabled: true,
+        ..RuntimeConfig::default()
+    });
+    runtime.set_sequenced_output_delay(DELAY);
+    let mut runner = PulseRunner::default();
+    runtime
+        .ingest_runner_messages(
+            vec![pulse_status(RuntimeTransportState::Playing, 0)],
+            &mut host,
+        )
+        .unwrap();
+    for (received_at, play) in [(Some(Instant::now()), 1), (None, 0)] {
+        runtime.advance(100, &mut runner, &mut host).unwrap();
+        let played = runner.pulse as usize;
+        assert!(played > 0);
+        runtime
+            .handle_midi_realtime_bytes_with_output(&[0xFA], received_at, &mut runner, &mut host)
+            .unwrap();
+        host.sender
+            .send(Some(Instant::now() + DELAY * 2), &MARKER)
+            .unwrap();
+        let wire = wire_until_marker(&rx);
+        let tail = wire.len().saturating_sub(2);
+        assert_eq!(wire[tail..], [vec![0xFA], vec![0xF8]], "{wire:?}");
+        let mut clocks = vec![vec![0xFA]; play];
+        clocks.extend(vec![vec![0xF8]; play + played]);
+        assert_eq!(wire[..tail], clocks, "{wire:?}");
+    }
 }

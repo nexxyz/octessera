@@ -304,6 +304,32 @@ fn an_accepted_midi_start_while_playing_restarts_the_pulse_phase_and_the_followe
 }
 
 #[test]
+fn an_accepted_midi_start_while_paused_tells_the_followers_start_not_continue() {
+    let (mut runtime, mut host, _) = started(true);
+    let mut runner = RestartRunner::default();
+    runtime
+        .advance_duration(Duration::from_millis(51), &mut runner, &mut host)
+        .unwrap();
+    let pulse = runner.0.pulse;
+    runtime
+        .ingest_runner_messages(
+            vec![status(RuntimeTransportState::Paused, pulse)],
+            &mut host,
+        )
+        .unwrap();
+    host.midi_messages.clear();
+    runtime
+        .handle_midi_realtime_bytes(&[0xFA], &mut runner, &mut host)
+        .unwrap();
+    let realtime: Vec<_> = host
+        .midi_messages
+        .iter()
+        .filter(|bytes| bytes[0] >= 0xF8)
+        .collect();
+    assert_eq!(realtime, [&vec![0xFA], &vec![0xF8]]);
+}
+
+#[test]
 fn external_clock_output_is_stamped_from_each_clock_arrival() {
     let mut runtime = PlaybackRuntime::new(RuntimeConfig {
         sync_source: SyncSource::External,
