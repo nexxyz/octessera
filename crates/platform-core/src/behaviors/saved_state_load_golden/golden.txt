@@ -113,23 +113,23 @@ forest_fire treeDensityPct: 47ebed94
 forest_fire treeDensityPct wrong kind: 81b3295c
 forest_fire triggerTypes: efcdc784
 forest_fire triggerTypes wrong kind: a0aba0bb
-predator_prey base: ff7d2b04
-predator_prey energy: e343c190
-predator_prey energy wrong kind: 54d9721d
-predator_prey grassGrowChancePct: 8b538b18
-predator_prey grassGrowChancePct wrong kind: 04bcbb6b
-predator_prey herbivoreReproducePct: fce5209e
-predator_prey herbivoreReproducePct wrong kind: 04bcbb6b
-predator_prey mode: 6216eb17
-predator_prey mode wrong kind: 913b3d46
-predator_prey predatorReproducePct: b82f21cc
-predator_prey predatorReproducePct wrong kind: 04bcbb6b
-predator_prey starveTicks: 1ce4b8b3
-predator_prey starveTicks wrong kind: 04bcbb6b
-predator_prey tiles: b0280cba
-predator_prey tiles wrong kind: 11df52bb
-predator_prey triggerTypes: 28fb078e
-predator_prey triggerTypes wrong kind: ea4f804a
+predator_prey base: e78bd949
+predator_prey energy: 6707bc0f
+predator_prey energy wrong kind: 9282723d
+predator_prey grassGrowChancePct: 50d29869
+predator_prey grassGrowChancePct wrong kind: dbcafc8b
+predator_prey herbivoreReproducePct: 0b5c0dfc
+predator_prey herbivoreReproducePct wrong kind: dbcafc8b
+predator_prey mode: 8af1c2db
+predator_prey mode wrong kind: 65aac23a
+predator_prey predatorReproducePct: f2d37749
+predator_prey predatorReproducePct wrong kind: dbcafc8b
+predator_prey starveTicks: 7f171d67
+predator_prey starveTicks wrong kind: dbcafc8b
+predator_prey tiles: 0d22502a
+predator_prey tiles wrong kind: 20e8650b
+predator_prey triggerTypes: dd623234
+predator_prey triggerTypes wrong kind: fa9f78e3
 twinkle base: f0eb48a8
 twinkle ages: 6caee2cf
 twinkle ages wrong kind: aac60f80
@@ -440,21 +440,21 @@ ising temperaturePct: 7eca400f
 ising temperaturePct wrong kind: 3afd99fb
 ising triggerTypes: 3270692f
 ising triggerTypes wrong kind: 22cb24a8
-kuramoto base: a900c19d
-kuramoto couplingPct: 10b67a03
-kuramoto couplingPct wrong kind: a4ef9e43
-kuramoto frequencies: 02972437
-kuramoto frequencies wrong kind: a151722d
-kuramoto frequencySpread: f344b7b1
-kuramoto frequencySpread wrong kind: a4ef9e43
-kuramoto jitterPct: df8702b0
-kuramoto jitterPct wrong kind: a4ef9e43
-kuramoto mode: e53f41ea
-kuramoto mode wrong kind: b158df21
-kuramoto phases: bc8b9cda
-kuramoto phases wrong kind: ef4b480e
-kuramoto triggerTypes: bccba77f
-kuramoto triggerTypes wrong kind: f13b56f0
+kuramoto base: 236c09f7
+kuramoto couplingPct: 9a47a64a
+kuramoto couplingPct wrong kind: 9effc0b5
+kuramoto frequencies: 24d04fba
+kuramoto frequencies wrong kind: 54ea0891
+kuramoto frequencySpread: 6a549c6b
+kuramoto frequencySpread wrong kind: 9effc0b5
+kuramoto jitterPct: 8ea37ee7
+kuramoto jitterPct wrong kind: 9effc0b5
+kuramoto mode: f579787d
+kuramoto mode wrong kind: aa7d09e3
+kuramoto phases: 59dec97d
+kuramoto phases wrong kind: 98562f42
+kuramoto triggerTypes: 7e2c7987
+kuramoto triggerTypes wrong kind: 1cc071b8
 lightning base: c03a22e9
 lightning ages: 702a27b1
 lightning ages wrong kind: 60900712

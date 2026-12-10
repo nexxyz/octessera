@@ -39,12 +39,12 @@ forest_fire
   tick 96 frame: S.S....S ....SSSS S.S...SS .......S .S..SS.. .....S.S .S...S.S S.SSS..S
 
 predator_prey
-  ticks  1-16: 63697992 b1c5875c 1a059402 fcefe811 5be603b7 53e9f930 62df1a7f 07ea3db1 4bbdc983 9fa97711 5e487b53 9051366b 22bf9c57 49d5e23a a293e5a7 c464e81a
-  ticks 17-32: eed4c999 76447b9d 6e727832 6f75c4ef b414e5c3 86748710 5f661daf fa6bca71 db3690c1 9ae3441d 6b1e2beb 0be0045a 89db69e1 76150c92 96957a11 526af065
-  ticks 33-48: 9514982a cf17db9b f0a894e4 15f9a305 22f86b1f d1aba60f 9a4610ac 4fbe28d8 7ea5ee23 de03b54b 5fcc3939 414b9aa0 96ce3d87 f8961f3a 320d77fa 4dcdd5fd
-  ticks 49-64: 3ceaf67e a5853019 7e0ea17d 2f97c1b1 b4dca6c8 01d7639f 920677b5 bb54386e 88ecb996 d1c9526f 8c3b1c68 9ac0e75e 5ad3c84f 40ca47ff 318dd2d7 845ae45b
-  ticks 65-80: a982a46e 78e9e98c 656f9ba7 47e2e1bf c68292ad 0e6fe1c2 5623ceef 6743e8ba a30ce69a d7e52ac0 4cd68d35 0eafd8ef eaa7fc2b 8d757dc2 5704b6e8 5113c385
-  ticks 81-96: f08d15c7 ff1c29fc c8c3a6b4 bff7a9df c44e9360 3c7fc34a 2ad3aba5 2f46d118 fd54d3ee 2653585c 809ea9de e9202ac2 2ccd5180 a99f7bbf cc367587 75f50447
+  ticks  1-16: 63697992 8a40a525 1a059402 fcefe811 5be603b7 53e9f930 62df1a7f 07ea3db1 4bbdc983 9fa97711 5e487b53 efc14249 22bf9c57 49d5e23a 8cb4d6a9 c464e81a
+  ticks 17-32: eed4c999 76447b9d de5cd5e3 f1aa8c00 616f47a8 86748710 5f661daf 48a43259 5ef8fced 41b1afc4 b2e9c31e 0be0045a 89db69e1 bc877c5e 8037cd2c 526af065
+  ticks 33-48: 9514982a 72ad439e 3a66a127 84a3ba5a e1784063 7f6bff1b 99054909 44653bac 0dc572e0 de03b54b 0ba80d31 414b9aa0 96ce3d87 f8961f3a 320d77fa 19d9080e
+  ticks 49-64: 3ceaf67e a5853019 0a80abfa 3fb838a3 a69d4a20 8cd9e134 12a903d0 4003dcd4 43b10193 d1c9526f 1941b65a 9ac0e75e 5ad3c84f 40ca47ff 318dd2d7 36bfd236
+  ticks 65-80: f80319a4 89c300e0 656f9ba7 312d63d1 c68292ad 629ee69c 5623ceef 6743e8ba 16fa2a8b 784ef3f2 4cd68d35 0eafd8ef eaa7fc2b 8d757dc2 126ac48f 1cb15332
+  ticks 81-96: e0352675 a33f25ad fa190c2f 016459ec 94a3bd9a 32c3ba38 31e1b0bc 2f46d118 fd54d3ee 2653585c c59ee392 e9202ac2 5e1e955a a99f7bbf cc367587 75f50447
   tick  8 frame: SSSSSSSS S.SSSSS. ...SSSSS d...SS.S ASSASSSS S.SASASS S...D.SA SAd..S.D
   tick 96 frame: SSSSSSSS SSSSSSSS S.SASSSS .A.ddA.S SSd..ASS ...dAAAS AdSASAdA dAdAS.SD
 
@@ -189,14 +189,14 @@ ising
   tick 96 frame: ...dSSSS ASdSASdS .SSSSSSA ASS.SSSS SdSSSASA dSSSSSdS .dSSSS.d dSSSSS..
 
 kuramoto
-  ticks  1-16: 76c4d768 97133f08 df0c8105 c4e127f2 313d017f e7752c96 51873bca 6566184e da2f863c 318b0a22 2eb8031d 02508e55 15b4611d 8d9ed3aa 7b6ef893 0ca9a15e
-  ticks 17-32: a33c7719 d0318706 7d1b1f81 99a73ffe f1358d6e 27122fc7 6994f1a0 2ac82a74 25a96b65 0acc1077 7c68dfb6 62bdbe47 65ac1fe9 f8383a27 94ab2caf 7ee7b5c0
-  ticks 33-48: 29d9a85a 0f8280ef ed4cdc51 c708f54c 584c7fc7 05ffe533 d1a32435 0aed0480 5d0de64e 8043f41f 6c7a5709 814e3cda 03a54c33 f26d1284 0d8dbc83 1482bcc4
-  ticks 49-64: 6821815e 37eaf954 38251a78 5f05989f ee9166ad dd899125 d9305fdc 110cefbb 043f10ab 8a3b0ca2 91b5a8e8 64ccc70d f09bfbe2 ef5a95af 25c27294 173a6230
-  ticks 65-80: bfb47c9e c8bd0f5f d8e9486b f0cacbd4 2a744cf0 1a487476 7a7003d6 ba00fd74 2fa858c7 c5368ffc f53fcc1e 57c886de f6f0d6e4 23bd46fc bc498594 1d1c746c
-  ticks 81-96: ee9166ad 6a3f4b71 d9305fdc ed379825 073886de 4cb91902 0e527274 c130861c af69546d 1aacd7fa 08b2d238 89d00d60 40ae2a45 69a1ddc0 120e7f2c 30bf916f
-  tick  8 frame: ........ ........ ........ ........ ...a...A .....S.. S....S.. ........
-  tick 96 frame: S....... .......S ........ ......A. ........ .....S.. ........ A.....S.
+  ticks  1-16: 3a1915f3 81418522 5267ab94 9827ca12 2c2cc621 de7f5e64 0f38962e bd93a908 fd9b5fd0 17ca8d28 cc79a577 02508e55 b903603c 92819bff 0ef26be0 d446a9cd
+  ticks 17-32: b54530dc d0318706 e7d048a7 f419969e 015e2a54 67c29df5 919c4a58 4e1a83d3 5ca40b17 054fab6f b8ca38b3 ffe2dbf6 6d84cc92 c9b6d749 631eee5e 57405067
+  ticks 33-48: 0f41ef73 3ea6e4fa a6468ee5 27c73a32 67795490 0389364d 9ed7d600 c9665d7b aca0f27d 24d159ab e59f736f 3ca2d6e4 62dce958 5f9aa791 73318d67 a50df4a6
+  ticks 49-64: 58fc0a31 3d4f45ba 1132da8c f0c34ded 52a40b62 50fa9384 8d6c47ac b6323b70 e8455110 bf5b0b88 1274827d d4b11be8 b953d74f c8d31f0e 5269117c fb3a098b
+  ticks 65-80: 384a267f 8cb175d3 702a32b3 b61cc39f 1b96c02e 3e7fad1a 4553901b ba00fd74 4724dfff f10bdbdb 339d3abf 37df28fd 3390d573 2d411c53 64911c2b 32924c7d
+  ticks 81-96: ee9166ad 6a3f4b71 cb34426c ff1c79da b508c65e 399b0550 ddea6960 74169261 c9e32706 b5f9120a a2d23a70 77b0b1c0 f64a675b 61ba9fc7 6c1cf4ec 1afb09ff
+  tick  8 frame: ........ ........ ....d... ..d..... d..a...A .....S.. S..d.S.. ....d...
+  tick 96 frame: Sd...... .......S ........ ......A. ........ .....Sd. ........ A.....S.
 
 lightning
   ticks  1-16: 733e62f8 9812a9fd 7d0ba7c3 3da1d546 2fea2042 038a9b6d ca0598d4 8b7c98bc fb22b87d 6d754a12 ee4329e1 139ed4af 139ed4af 139ed4af 3e950a51 8cf0cd1a
@@ -609,19 +609,19 @@ forest_fire actions
   ticks 1-96 by 16: 331118ae 732fce83 fd9a646c 8d73064e 327ca84f d18884bc
 
 predator_prey grassGrowChancePct=72
-  ticks 1-96 by 16: e2365ff9 e3c7ac65 c929947d b791de2d 10649f35 317648cf
+  ticks 1-96 by 16: 977ee973 1ccf0684 b5d47606 b791de2d c5a4f7c1 d13a4626
 
 predator_prey herbivoreReproducePct=57
-  ticks 1-96 by 16: 56d87a8e e4cfe654 66c80428 3de1081b d2f77703 530a5602
+  ticks 1-96 by 16: 35a415d0 6bd0a1c7 97f09d3a f935984c 1b0332f1 fe3049dd
 
 predator_prey predatorReproducePct=54
-  ticks 1-96 by 16: 2738f6ce 7148843a 8e148202 549a5377 6190502e 3eac27d0
+  ticks 1-96 by 16: 37c4c0b9 2bce87ea be2442b6 549a5377 13dd1b3a 2ca36561
 
 predator_prey starveTicks=20
-  ticks 1-96 by 16: a1068394 45b5741a 6955dc54 b3110f4f 83ae86c3 91d7ed35
+  ticks 1-96 by 16: d94e813e 6772ec19 deb44567 47d60b3e 640babe8 dab5041a
 
 predator_prey actions
-  ticks 1-96 by 16: a320956f ff4f4f3a 50221f34 a26c8ff7 62d479a4 72dd8c4c
+  ticks 1-96 by 16: 065d57dc 0e9c83c6 97f4bd07 f2da88b4 d808b142 772bd683
 
 twinkle density=4
   ticks 1-96 by 16: f227b816 d8b83614 cf7aa2d3 5f083daa dfd6e2e7 810ef02d
@@ -861,16 +861,16 @@ ising actions
   ticks 1-96 by 16: ee074cc7 612b6f81 72ab2b37 f03c7a1b 30ad6a92 e71c1193
 
 kuramoto couplingPct=55
-  ticks 1-96 by 16: f2809d5b 182cb9e8 26e92b66 d713a2af 497d2213 442a33b0
+  ticks 1-96 by 16: c7f40a42 82408ec6 f8de7178 0dbfe5c3 ce9f8247 e6c563b6
 
 kuramoto frequencySpread=21
-  ticks 1-96 by 16: 653c8ff8 35ffb0ec ba4b528b da311971 e0a1664f 3f66205f
+  ticks 1-96 by 16: 59c0fdaf 7f84aeec 829bcc3f 08dd1bad ad87751a 9cd853e9
 
 kuramoto jitterPct=60
-  ticks 1-96 by 16: a7e98d62 ad28928c e2ed36a6 29c05bb5 61404056 001e85d9
+  ticks 1-96 by 16: c9ea1288 48572389 c994b978 d4b02f4c ce0e475e 5b52432c
 
 kuramoto actions
-  ticks 1-96 by 16: cc1e6ea7 b5681dcc 2e213d8a 5b9e39e7 bea83cb3 aec1c942
+  ticks 1-96 by 16: 086d57a0 70e2ae49 20c59299 a4fad2a3 0ee44f41 e2a54ceb
 
 lightning branchChancePct=62
   ticks 1-96 by 16: f30a92b3 046acbc0 a36d4e96 df0cdf48 1b99c8b1 aeb1500f

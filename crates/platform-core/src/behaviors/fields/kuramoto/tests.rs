@@ -114,6 +114,33 @@ fn wrap_activates_and_stable_window_does_not_repeat_activate() {
 }
 
 #[test]
+fn a_flash_deactivates_once_its_tile_is_dark() {
+    let mut context = context();
+    let mut state = base();
+    let slow = grid_index(1, 1);
+    let fast = grid_index(5, 5);
+    state.phases[slow] = 254;
+    state.frequencies[slow] = 4;
+    state.phases[fast] = 250;
+    state.frequencies[fast] = 30;
+    state = KuramotoState::on_tick(state, &mut context);
+    assert_eq!(state.trigger_types[slow], TileTriggerType::Activate);
+    assert_eq!(state.trigger_types[fast], TileTriggerType::Activate);
+    assert!(!KuramotoState::render_model(&state).tiles[fast]);
+    state = KuramotoState::on_tick(state, &mut context);
+    assert_eq!(state.trigger_types[fast], TileTriggerType::Deactivate);
+    let mut slow_triggers = vec![state.trigger_types[slow]];
+    while state.phases[slow] <= 12 {
+        state = KuramotoState::on_tick(state, &mut context);
+        slow_triggers.push(state.trigger_types[slow]);
+    }
+    assert_eq!(slow_triggers.last(), Some(&TileTriggerType::Deactivate));
+    assert!(slow_triggers[..slow_triggers.len() - 1]
+        .iter()
+        .all(|trigger| *trigger == TileTriggerType::Stable));
+}
+
+#[test]
 fn desync_changes_phase_without_immediate_activate() {
     let mut context = context();
     let state = base();

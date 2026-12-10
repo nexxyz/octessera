@@ -28,13 +28,13 @@ pub struct KuramotoState {
 impl BehaviorWorld for KuramotoState {
     fn init(config: Value) -> Result<KuramotoState, String> {
         let mut state = state_from_config(&config);
-        state.trigger_types = trigger_types(&state.phases, &state.phases, false);
+        state.trigger_types = trigger_types(&state.phases, &state.phases, &[], false);
         Ok(state)
     }
 
     fn restore(data: Value) -> Result<KuramotoState, String> {
         let mut state = state_from_config(&data);
-        state.trigger_types = trigger_types(&state.phases, &state.phases, false);
+        state.trigger_types = trigger_types(&state.phases, &state.phases, &[], false);
         Ok(state)
     }
 
@@ -47,7 +47,8 @@ impl BehaviorWorld for KuramotoState {
         match input {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
                 state.phases[grid_index(x, y)] = 255;
-                state.trigger_types = vec![TileTriggerType::None; TILE_COUNT];
+                state.trigger_types =
+                    trigger_types(&old, &state.phases, &state.trigger_types, false);
                 state.trigger_types[grid_index(x, y)] = TileTriggerType::Activate;
                 state
             }
@@ -55,7 +56,8 @@ impl BehaviorWorld for KuramotoState {
                 if action_type == "desyncPulse" =>
             {
                 desync(&mut state);
-                state.trigger_types = trigger_types(&old, &state.phases, false);
+                state.trigger_types =
+                    trigger_types(&old, &state.phases, &state.trigger_types, false);
                 state
             }
             _ => state,
@@ -76,7 +78,7 @@ impl BehaviorWorld for KuramotoState {
                 next[index] = old[index].wrapping_add(advance as u8);
             }
         }
-        state.trigger_types = trigger_types(&old, &next, true);
+        state.trigger_types = trigger_types(&old, &next, &state.trigger_types, true);
         state.phases = next;
         state
     }
@@ -191,14 +193,26 @@ fn visible_tiles(phases: &[u8]) -> Vec<bool> {
         .collect()
 }
 
-fn trigger_types(old: &[u8], next: &[u8], allow_wrap: bool) -> Vec<TileTriggerType> {
+/// A wrap activates its tile, and a tile that showed or activated last step deactivates once it is
+/// dark, so a wrap that lands past the flash window still ends its note on the next step.
+fn trigger_types(
+    old: &[u8],
+    next: &[u8],
+    previous: &[TileTriggerType],
+    allow_wrap: bool,
+) -> Vec<TileTriggerType> {
+    let was_visible = visible_tiles(old);
     let visible = visible_tiles(next);
     (0..TILE_COUNT)
         .map(|index| {
+            let sounding =
+                was_visible[index] || previous.get(index) == Some(&TileTriggerType::Activate);
             if allow_wrap && next[index] < old[index] {
                 TileTriggerType::Activate
             } else if visible[index] {
                 TileTriggerType::Stable
+            } else if sounding {
+                TileTriggerType::Deactivate
             } else {
                 TileTriggerType::None
             }

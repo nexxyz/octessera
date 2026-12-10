@@ -37,6 +37,9 @@ pub struct PredatorPreyState {
     pub predator_reproduce_pct: u8,
     #[serde(rename = "starveTicks")]
     pub starve_ticks: u8,
+    /// Last step's kill-burst accents on tiles without an animal, which deactivate this step.
+    #[serde(skip)]
+    pub accents: Vec<usize>,
 }
 
 impl BehaviorWorld for PredatorPreyState {
@@ -138,6 +141,13 @@ impl BehaviorWorld for PredatorPreyState {
         state.energy = energy;
         force_activate.extend(reseed_extinct(&mut state));
         state.trigger_types = triggers(&prev, &state.tiles, &bursts, &force_activate);
+        let without_animal = |i: &usize| state.tiles[*i] < HERBIVORE;
+        for i in state.accents.iter().filter(|i| without_animal(i)) {
+            if state.trigger_types[*i] != TileTriggerType::Activate {
+                state.trigger_types[*i] = TileTriggerType::Deactivate;
+            }
+        }
+        state.accents = bursts.into_iter().filter(without_animal).collect();
         state
     }
 
@@ -176,6 +186,7 @@ fn from_config(data: &Value) -> PredatorPreyState {
         herbivore_reproduce_pct: capped_field(data, "herbivoreReproducePct", 15, 100),
         predator_reproduce_pct: capped_field(data, "predatorReproducePct", 8, 100),
         starve_ticks: capped_field(data, "starveTicks", 8, 32).max(1),
+        accents: Vec::new(),
     };
     for i in 0..TILE_COUNT {
         if s.tiles[i] < HERBIVORE {

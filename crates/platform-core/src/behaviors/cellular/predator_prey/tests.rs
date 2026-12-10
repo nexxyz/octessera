@@ -188,9 +188,9 @@ fn predator_eat_burst_clips_and_does_not_mutate_or_repeat() {
     assert_eq!(n.trigger_types[grid_index(0, 2)], TileTriggerType::Activate);
     assert_eq!(n.trigger_types[grid_index(1, 2)], TileTriggerType::Activate);
     let n2 = PredatorPreyState::on_tick(n, &mut c);
-    assert_ne!(
+    assert_eq!(
         n2.trigger_types[grid_index(1, 2)],
-        TileTriggerType::Activate
+        TileTriggerType::Deactivate
     );
 }
 

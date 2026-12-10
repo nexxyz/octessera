@@ -10,8 +10,6 @@ use serde_json::Value;
 
 const STEPS: usize = 400;
 const SEEDS: u64 = 3;
-/// Their unpaired Activates are an open design question; they are checked once it is settled.
-const UNSETTLED: &[&str] = &["predator_prey", "kuramoto"];
 
 fn event_profile() -> InterpretationProfile {
     InterpretationProfile {
@@ -36,27 +34,29 @@ fn snapshot(behavior: NativeBehavior, state: &super::NativeBehaviorState) -> Gri
     }
 }
 
-/// Activates of one default run whose tile went dark without a Deactivate, which leaves a note
-/// on a Hold instrument sounding forever.
+/// Activates of one default run whose tile stayed dark for a second step without a Deactivate,
+/// which leaves a note on a Hold instrument sounding forever.
 fn unpaired_activates(behavior: NativeBehavior, seed: u64) -> usize {
     LayerRandom::new(Some(seed)).scope(|| {
         let profile = event_profile();
         let mut context = BehaviorContext::new();
         let mut state = behavior.init(Value::Null).unwrap();
         let mut previous = snapshot(behavior, &state);
-        let mut open = [false; GRID_WIDTH * GRID_HEIGHT];
+        let mut dark_steps: [Option<usize>; GRID_WIDTH * GRID_HEIGHT] =
+            [None; GRID_WIDTH * GRID_HEIGHT];
         let mut unpaired = 0;
         for _ in 0..STEPS {
             state = behavior.on_tick(state, &mut context).unwrap();
             let next = snapshot(behavior, &state);
             for intent in interpret_grid_step(&previous, &next, &profile, false) {
                 let index = intent.y * GRID_WIDTH + intent.x;
-                open[index] = intent.kind == TileTriggerKind::Activate;
+                dark_steps[index] = (intent.kind == TileTriggerKind::Activate).then_some(0);
             }
             for (index, lit) in next.tiles.iter().enumerate() {
-                if open[index] && !lit {
+                dark_steps[index] = dark_steps[index].map(|steps| if *lit { 0 } else { steps + 1 });
+                if dark_steps[index] > Some(1) {
                     unpaired += 1;
-                    open[index] = false;
+                    dark_steps[index] = None;
                 }
             }
             previous = next;
@@ -69,7 +69,6 @@ fn unpaired_activates(behavior: NativeBehavior, seed: u64) -> usize {
 fn every_activate_ends_with_a_deactivate_when_its_tile_goes_dark() {
     let failures = list_native_behavior_ids()
         .iter()
-        .filter(|id| !UNSETTLED.contains(id))
         .filter_map(|id| {
             let behavior = get_native_behavior(id).unwrap();
             let unpaired: usize = (0..SEEDS)
