@@ -141,7 +141,8 @@ OLED markers:
 ## Sample browser
 
 `..` goes up a folder, `[folder]` opens one, the other rows are samples, and
-`(empty)` means there's nothing here. *Play* previews the highlighted sample,
+`(empty)` means there's nothing here. `(loading...)` shows for a moment while a
+folder's list arrives. *Play* previews the highlighted sample,
 and a little play triangle shows while the preview is sounding. Long names
 scroll. The sampler's `Edit > S1: kick.wav >` row opens the browser in that
 file's folder, with a little `▸` pointing at the file you have loaded.

@@ -122,7 +122,7 @@ them on the board you restore onto:
 - **Travels:** master volume, display settings and brightness, fonts, screen
   timers, Auto Save and Backups, the Aux settings, MIDI options (but not
   which ports), USB MIDI on/off, Bluetooth on/off and Audio Out, HDMI, which
-  audio outputs are on, Perf. Mode and recording length.
+  audio outputs are on, Perf. Mode, Polyphony and recording length.
 - **Stays with the board you restore onto:** its USB role, MIDI ports,
   favorite sample folders, Wi-Fi, and the engine's CPU Warn and Bus Idle.
 - **Stays on the SD2 card:** everything on it. It only holds samples, so copy
