@@ -175,3 +175,4 @@ for pair in "$temporary_system:$destination_system" "$temporary_patch:$destinati
   mv -T -n -- "$temporary" "$destination"
   validate_document "$destination"
 done
+sync
