@@ -69,6 +69,9 @@ impl BehaviorWorld for ShapesState {
         state.max_radius = clamp_radius(state.max_radius);
         for pulse in &mut state.pulses {
             pulse.max_radius = clamp_radius(pulse.max_radius);
+            pulse.radius = pulse.radius.min(pulse.max_radius);
+            pulse.ox = pulse.ox.min(GRID_WIDTH - 1);
+            pulse.oy = pulse.oy.min(GRID_HEIGHT - 1);
         }
         state.trigger_types = restore_trigger_types(Some(state.trigger_types));
         Ok(state)

@@ -405,9 +405,9 @@ shapes spawnStep wrong kind: 3ccba91d
 shapes triggerTypes: a0c7e4d1
 shapes triggerTypes wrong kind: 36c25136
 shapes [].maxRadius: bf6346cb
-shapes [].ox: ce2786e5
-shapes [].oy: 7b44fcb9
-shapes [].radius: 2f861f48
+shapes [].ox: 9434cee4
+shapes [].oy: 60fa894f
+shapes [].radius: b1aaedad
 ink base: 0b003dd4
 ink autoDropInterval: e5dd4717
 ink autoDropInterval wrong kind: 8bf1c3ac

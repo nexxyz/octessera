@@ -103,3 +103,21 @@ fn a_loaded_max_radius_is_held_to_4_through_12() {
         assert_eq!((state.max_radius, state.pulses[0].max_radius), (held, held));
     }
 }
+
+#[test]
+fn a_hand_edited_huge_pulse_loads_on_the_grid_and_steps_without_overflow() {
+    let state = ShapesState::init(serde_json::json!({})).unwrap();
+    let mut saved = serde_json::to_value(&state).unwrap();
+    saved["pulses"][0]["ox"] = usize::MAX.into();
+    saved["pulses"][0]["oy"] = usize::MAX.into();
+    saved["pulses"][0]["radius"] = usize::MAX.into();
+    let state = ShapesState::restore(saved).unwrap();
+    let pulse = &state.pulses[0];
+    assert_eq!((pulse.ox, pulse.oy), (GRID_WIDTH - 1, GRID_HEIGHT - 1));
+    assert_eq!(pulse.radius, pulse.max_radius);
+    let ticked = ShapesState::on_tick(state, &mut BehaviorContext::new());
+    assert!(ticked
+        .pulses
+        .iter()
+        .all(|pulse| pulse.radius <= pulse.max_radius));
+}
