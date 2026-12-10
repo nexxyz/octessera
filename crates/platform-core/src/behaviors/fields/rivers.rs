@@ -165,6 +165,7 @@ impl BehaviorWorld for RiversState {
         state.sediment = ns;
         state.erosion_count = changed.iter().filter(|v| **v).count();
         state.tick_counter = state.tick_counter.wrapping_add(1);
+        forced.retain(|i| state.water[*i] >= VISIBLE);
         state.trigger_types = triggers(&pw, &state.water, &forced);
         state
     }

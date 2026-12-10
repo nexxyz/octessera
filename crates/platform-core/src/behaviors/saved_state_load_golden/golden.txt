@@ -521,25 +521,25 @@ reaction_diffusion spawnStep: f0e56661
 reaction_diffusion spawnStep wrong kind: c984d22a
 reaction_diffusion triggerTypes: 89b89f62
 reaction_diffusion triggerTypes wrong kind: 8d3ab43e
-rivers base: cae8e717
-rivers erosionPct: 167c4cda
-rivers erosionPct wrong kind: 0167c916
-rivers evaporationPct: 86188f56
-rivers evaporationPct wrong kind: 0167c916
-rivers flowPct: ad95ef5e
-rivers flowPct wrong kind: 0167c916
-rivers height: b437573b
-rivers height wrong kind: 9e8b698d
-rivers mode: 26d5ca32
-rivers mode wrong kind: 4192708d
-rivers rainPct: 6cf194d3
-rivers rainPct wrong kind: 0167c916
-rivers sediment: a48f35c3
-rivers sediment wrong kind: a6a89c5d
-rivers triggerTypes: 606ae021
-rivers triggerTypes wrong kind: 20c843e0
-rivers water: 5469b029
-rivers water wrong kind: 6b9815ae
+rivers base: 12a3b66a
+rivers erosionPct: 767fe164
+rivers erosionPct wrong kind: e8d85cfe
+rivers evaporationPct: a902e0ac
+rivers evaporationPct wrong kind: e8d85cfe
+rivers flowPct: 207a85b6
+rivers flowPct wrong kind: e8d85cfe
+rivers height: aa033f47
+rivers height wrong kind: 8bb52d60
+rivers mode: 8db2fdc8
+rivers mode wrong kind: 119c57cd
+rivers rainPct: 625ecddd
+rivers rainPct wrong kind: e8d85cfe
+rivers sediment: 402d5914
+rivers sediment wrong kind: 14bd4a23
+rivers triggerTypes: c7710cdc
+rivers triggerTypes wrong kind: f6f529bb
+rivers water: 7c93146d
+rivers water wrong kind: 28b2ed43
 wave base: ed713a80
 wave autoImpulseInterval: cbd23aee
 wave autoImpulseInterval wrong kind: 50440528

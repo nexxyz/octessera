@@ -229,14 +229,14 @@ reaction_diffusion
   tick 96 frame: ........ .......S S.....SS SS....SS S......S .......S ...S..SS ..SSS.SS
 
 rivers
-  ticks  1-16: 4a558c38 79ac1d69 7ba1042e 236861da ab8412a5 a9930dd1 bd1562a0 f6394cfe 07cfb2b2 75e25535 99c22e5c 5d999731 ccfd896d 30fc7649 1a215f95 fa6b7b89
-  ticks 17-32: cc07a245 5566869f 78dd66d4 6e37e518 481ff489 4438496b fe1431c1 df762b2d 3b1a037d 2eeb9e5f a86d005c 7cdbfaa3 9e9b29aa 78fda301 8b6fca5f 2c87d3e6
-  ticks 33-48: b400e27b c4f246f4 69645d1e 4c2182e9 0a9963ac 46caad16 3c253bbc 5b2aca28 8b8726ab a0ca57d5 959a82f8 42f50cd4 b915cb53 eac802ae e121f988 4b01ea12
-  ticks 49-64: be0985fe 8f035b55 eee584a1 607aa52d 1702b9cf d9c964ae 8c94c631 16368bd6 07dac0d3 4d00fddc a6310703 d1f1bed0 fa5b8a9f 0ca1213d c99919b4 fba7b2bd
-  ticks 65-80: d6d27672 478993a1 f1562944 ed61a228 551b7e41 5cbd8560 81bab489 4e8b2d5b bcf820cc 46fed24d df3d6bd9 211c7d43 00fea996 e9896afd a5eb1f66 2c0fddd3
-  ticks 81-96: 8be531ea d2f74005 6f14c9cb 92ecd55c 71fd3817 a62cb85a 00b19b14 ea391c38 46759319 3982bf00 6217ada5 3a81d29a 2d276b0f edd7e90f 08b710a2 0fd12662
-  tick  8 frame: dAAdAASa dS..adaA dASd.SSd .a....dS S.aSAAa. dS...... ........ ........
-  tick 96 frame: AAAdSAAS dd.ddAad .SdAA.aA .a..dAad ...S.... ...a.... ........ ........
+  ticks  1-16: 3d5c894f a4a8f33a 666e84de 168490dc 98b23b1c 08a5ac0a b3f92c49 292ff449 594b47fb 6dc57368 0a1f20f0 fdb9b9e1 c5ef330c b90628df cba1fade 4617fe32
+  ticks 17-32: 52a5d141 8d8969ef f2e812b9 e6af1312 23133802 93f5656a 50d9aa7a a54a7594 346be0f2 a95b5729 5b0e1c16 18b10874 2f378380 c36867cf 28cb2dfc b97e1906
+  ticks 33-48: c04fa26d 9a83bbf4 43f42cc2 841049b4 5ad183dc 8555e3e7 837aa760 4961539a 0a303ef7 0397e958 a4d11223 84eec933 22b54aeb 5d1c960e e4501b52 6613ee41
+  ticks 49-64: 845da979 f1a434cd 36ffad29 fa98eac0 ce0f1561 dd279e30 721957e6 777d4e8b 5c588124 710ed7ea 624611d5 ea23648d f127a95d dd572e02 47fc496a 4db851bd
+  ticks 65-80: 482b1c1e e25c55f7 6418dfa6 6d992772 1c50ac15 d8be813f f2b8476f 39b251f6 78a7e94f 094294bd 11243477 0431ca39 50b4a8c2 50c960f8 9eee2479 2dcf6af2
+  ticks 81-96: ef60f875 0e48ebc2 3777f75b a5a41b86 c93d6bc8 15512ed9 439ac11d 7cf644bb 4f0e6332 28e6925a dd427d1f 741a37a1 9f4db96c e37d03d8 a3222aef f04759b4
+  tick  8 frame: dAAdAASd dS..dd.A dASd.SSd .d....dS S..SAAd. dS...... ........ ........
+  tick 96 frame: AAAdSAAS dd.ddAdd .SdAA.dA .d..dAdd ...S.... ........ ........ ........
 
 wave
   ticks  1-16: ba3ac048 2f616222 ce56f60d 78fc3b3c 05b40e5d 829fddfc 4590c558 4c2c4a1c abde5313 dcf5c210 e2ca1208 7e0c82e8 90fd52bd be3a1638 be9c32a0 36d547fa
@@ -930,19 +930,19 @@ reaction_diffusion actions
   ticks 1-96 by 16: 486ef928 2b0af6b1 ea756d65 856c2b94 a77bc489 bba9e8e0
 
 rivers rainPct=60
-  ticks 1-96 by 16: 8c7b4fcc 84beaa38 ac07f090 89b5523c 194ad15c c460b065
+  ticks 1-96 by 16: d6f55f74 60fb8c22 343531ae 592a3117 79baca83 57f687c5
 
 rivers flowPct=75
-  ticks 1-96 by 16: eedbfeca f7a2ff13 37bd74b8 5adec556 7b91f030 7b58b30f
+  ticks 1-96 by 16: 5e21b550 6cb15c11 a3af3258 4768c030 592b1de0 6fa2fe55
 
 rivers erosionPct=57
-  ticks 1-96 by 16: f2944eef 5664b5ad 8c08a03b f924429d e3c9ba45 1e35ccc7
+  ticks 1-96 by 16: 2a6a1c8e 6ac9c59f 34cd8d60 8babf42c 9ab7d3f3 c18294e7
 
 rivers evaporationPct=75
-  ticks 1-96 by 16: e90055cf b0896155 bb5daed8 f11788a5 60c392e4 9de98c84
+  ticks 1-96 by 16: fed80489 abda6430 17036466 34948cb4 e0a27725 ec632205
 
 rivers actions
-  ticks 1-96 by 16: 2e5c1f31 79af3559 a8d79b0b 4767bffd 88c6abbc befbf8c5
+  ticks 1-96 by 16: 3c65d4ac 9d3a8a85 6054dbf9 37800042 249b6a6d 29f167fd
 
 wave dampingPct=52
   ticks 1-96 by 16: 2909713a 8f74dfb3 98107b71 6137ee22 f6381088 fd17ddbf

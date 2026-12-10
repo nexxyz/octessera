@@ -129,3 +129,15 @@ fn rain_runs_down_the_panel_and_spills_off_the_bottom_edge() {
         .sum::<u32>();
     assert!(total < 200, "{total}");
 }
+
+#[test]
+fn rain_that_runs_off_before_its_tile_shows_does_not_activate_it() {
+    let mut ctx = context();
+    let state = RiversState::init(json!({ "rainPct": 100, "evaporationPct": 0 })).unwrap();
+    let ticked = RiversState::on_tick(state, &mut ctx);
+    let activated: Vec<_> = (0..TILE_COUNT)
+        .filter(|i| ticked.trigger_types[*i] == TileTriggerType::Activate)
+        .collect();
+    assert!(!activated.is_empty());
+    assert!(activated.iter().all(|i| ticked.water[*i] >= VISIBLE));
+}
