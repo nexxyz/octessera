@@ -316,3 +316,30 @@ fn faders_inverts_and_the_xy_pad_settings_follow_cc_and_aux_turns() {
         assert_aux_turn_steps_row(row);
     }
 }
+
+/// A mapping setting names an LFO, CC In slot, layer, X/Y slot or Fader that exists; a key past
+/// the last one is no target, so a saved binding to it does not load.
+#[test]
+fn mapping_settings_past_the_last_lfo_cc_slot_layer_or_fader_are_no_targets() {
+    for (last, past) in [
+        ("linkLfos.7.enabled", "linkLfos.8.enabled"),
+        ("linkLfos.7.period", "linkLfos.99.period"),
+        ("linkLfos.7.depthPct", "linkLfos.8.depthPct"),
+        ("midiCc.7.invert", "midiCc.8.invert"),
+        (
+            "layers.7.paramMods.x.1.invert",
+            "layers.8.paramMods.x.1.invert",
+        ),
+        (
+            "layers.7.paramMods.y.1.invert",
+            "layers.0.paramMods.y.2.invert",
+        ),
+        ("play.faders.7.invert", "play.faders.8.invert"),
+    ] {
+        assert!(binding_payload::supported_param_binding_key(last), "{last}");
+        assert!(
+            !binding_payload::supported_param_binding_key(past),
+            "{past}"
+        );
+    }
+}

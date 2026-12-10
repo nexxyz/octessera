@@ -8,7 +8,7 @@
 use super::super::play_pages::faders::FADER_COUNT;
 use super::super::velocity_curve::{velocity_curve_from_id, velocity_curve_id};
 use super::super::{normalize_xy_smoothing_ms, NativeParamBinding, NativeRunner, Value};
-use super::source::ModulationAxis;
+use super::source::{ModulationAxis, ModulationSourceId};
 use super::target::TargetValueKind;
 use super::value::{apply_bool_value, apply_string_value, apply_u8_value};
 use crate::timing_units::LFO_PERIOD_OPTIONS;
@@ -42,6 +42,7 @@ impl Setting {
             return Some(Self::VelocityCurve);
         }
         if let Some((index, field)) = indexed(key, "linkLfos.") {
+            ModulationSourceId::global_lfo(index).ok()?;
             return match field {
                 "enabled" => Some(Self::LfoEnabled(index)),
                 "period" => Some(Self::LfoPeriod(index)),
@@ -50,7 +51,9 @@ impl Setting {
             };
         }
         if let Some((slot, "invert")) = indexed(key, "midiCc.") {
-            return Some(Self::MidiCcInvert(slot));
+            return ModulationSourceId::midi_cc(slot)
+                .is_ok()
+                .then_some(Self::MidiCcInvert(slot));
         }
         match key {
             "play.xy.invertX" => return Some(Self::XyInvert { x_axis: true }),
@@ -75,6 +78,7 @@ impl Setting {
             _ => return None,
         };
         let slot = rest.strip_suffix(".invert")?.parse().ok()?;
+        ModulationSourceId::layer_axis(layer, axis, slot).ok()?;
         Some(Self::LayerAxisInvert { layer, axis, slot })
     }
 
