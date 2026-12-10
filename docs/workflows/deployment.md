@@ -60,6 +60,9 @@ $PiTarget = "pi@<PI_HOST>"
 - It never changes OS or boot configuration and never rebuilds the initramfs.
   Provision first when the OS, boot configuration, splash binary, or splash
   assets changed.
+- Both cross-builders default to the `release` profile, the one releases use,
+  so timing on the board matches a release. `-Profile pi-dev` compiles faster
+  but runs noticeably slower on the Raspberry; use it only for quick checks.
 - The cross-builder accepts exactly `raspberry-pi-zero-2w` (default) and
   `orange-pi-zero-2w`. On Windows it uses WSL2 Docker when available; native
   cross-builds need an ARM Linux sysroot and cross `pkg-config` for ALSA.

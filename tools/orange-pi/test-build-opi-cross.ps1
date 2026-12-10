@@ -17,7 +17,7 @@ $default = Invoke-DryRun @{}
 foreach ($expected in @(
     "no Docker container was started",
     "target/orange-pi-cross/octessera-pi",
-    "--profile.*pi-dev",
+    "--profile.*release",
     "-p.*octessera-pi",
     "--features.*hardware-orange-pi-zero-2w",
     "check_a53_erratum_843419.py"
@@ -64,7 +64,7 @@ foreach ($dryRun in @($default, $candidate, $profiling, $dev)) {
 if ($default -notmatch "CARGO_TARGET_DIR=/work/target/orange-cross-cargo") {
   throw "Orange cross-builder dry run did not export the dedicated Cargo target directory."
 }
-if ($default -notmatch "'/work/target/orange-cross-cargo/aarch64-unknown-linux-gnu/pi-dev/octessera-pi'" -or $default -notmatch "'/work/target/orange-pi-cross/octessera-pi'") {
+if ($default -notmatch "'/work/target/orange-cross-cargo/aarch64-unknown-linux-gnu/release/octessera-pi'" -or $default -notmatch "'/work/target/orange-pi-cross/octessera-pi'") {
   throw "Orange cross-builder did not keep source and output paths quoted and canonical."
 }
 

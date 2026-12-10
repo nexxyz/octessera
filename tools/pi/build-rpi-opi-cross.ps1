@@ -2,7 +2,7 @@ param(
   [ValidateSet("auto", "wsl-docker", "docker", "native")]
   [string]$Backend = "auto",
   [string]$Target = "aarch64-unknown-linux-gnu",
-  [string]$Profile = "pi-dev",
+  [string]$Profile = "release",
   [string]$BoardProfile = "raspberry-pi-zero-2w",
   [string]$OutDir = "target/pi-cross",
   [switch]$Profiling,

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 TARGET="${TARGET:-aarch64-unknown-linux-gnu}"
-PROFILE="${PROFILE:-pi-dev}"
+PROFILE="${PROFILE:-release}"
 BOARD_PROFILE="${BOARD_PROFILE:-raspberry-pi-zero-2w}"
 OUT_DIR="${OUT_DIR:-target/pi-cross}"
 IMAGE="${IMAGE:-octessera-pi-cross:latest}"

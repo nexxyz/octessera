@@ -3,7 +3,7 @@ param(
   [ValidateSet("octessera-pi")]
   [string]$Binary = "octessera-pi",
   [ValidateSet("release", "pi-dev", "dev")]
-  [string]$Profile = "pi-dev",
+  [string]$Profile = "release",
   [ValidateSet("aarch64-unknown-linux-gnu")]
   [string]$Target = "aarch64-unknown-linux-gnu",
   [ValidatePattern("^[A-Za-z0-9][A-Za-z0-9._/:@-]{0,127}$")]

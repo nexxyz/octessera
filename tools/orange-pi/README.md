@@ -153,9 +153,9 @@ The WSL Docker builder writes the AArch64 `octessera-pi` under `target/orange-pi
 ./tools/orange-pi/test-build-opi-cross.ps1
 ```
 
-Use `-DryRun` to print the Docker command. The default profile is `pi-dev`,
-so pass `-Profile release` for anything you plan to deploy. The binary's
-identity on the board is its `sha256sum`. The production image and runtime bundle use the
+Use `-DryRun` to print the Docker command. The default profile is `release`,
+the one releases use; `-Profile pi-dev` compiles faster for build-only
+checks. The binary's identity on the board is its `sha256sum`. The production image and runtime bundle use the
 contracts in the [Orange production reference](../../hardware/docs/orange-pi-production-reference.md).
 
 ### Persistent Orange development runtime (explicit opt-in)
