@@ -23,11 +23,11 @@ fn instrument_enum_bindings_reject_values_outside_their_sets() {
     assert_eq!(runner.instruments[0], before);
 
     for (key, value) in [
-        ("instruments.0.type", "fm"),
         ("instruments.0.noteBehavior", "hold"),
         ("instruments.0.mixer.route", "fx_bus_2"),
         ("instruments.0.synth.osc1.waveform", "sine"),
         ("instruments.0.synth.filter.type", "notch"),
+        ("instruments.0.type", "fm"),
     ] {
         assert!(write(&mut runner, key, value), "{key} rejected {value}");
     }

@@ -4,6 +4,7 @@ use super::super::{
 };
 use crate::native_menu::{SAMPLE_LOOP_MODES, SAMPLE_START_MAX_PCT};
 use crate::native_runner::voice_param_rows::FM_RATIOS;
+use crate::native_runner::InstrumentType;
 use platform_core::NoteBehavior;
 
 /// A Sampler slot's Start or Loop; its other rows are no binding targets.
@@ -40,6 +41,9 @@ pub(super) fn apply_instrument_binding_value(
     field: &str,
     value: Value,
 ) -> bool {
+    if voice_field_kind(field).is_some_and(|kind| kind != instrument.kind) {
+        return false;
+    }
     match field {
         "noteBehavior" => {
             let Some(value) = value.as_str().and_then(NoteBehavior::from_wire_name) else {
@@ -165,4 +169,17 @@ pub(super) fn apply_instrument_binding_value(
         }
     }
     true
+}
+
+/// The instrument type a voice field (`fm.ratio`, `sample.slots.0.loop`) belongs to; a mapping
+/// left on it after the slot changed type moves nothing.
+fn voice_field_kind(field: &str) -> Option<InstrumentType> {
+    match field.split_once('.')?.0 {
+        "synth" => Some(InstrumentType::Synth),
+        "fm" => Some(InstrumentType::Fm),
+        "pluck" => Some(InstrumentType::Pluck),
+        "drum" => Some(InstrumentType::Drum),
+        "sample" => Some(InstrumentType::Sampler),
+        _ => None,
+    }
 }

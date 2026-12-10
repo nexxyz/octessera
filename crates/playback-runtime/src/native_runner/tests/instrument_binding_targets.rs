@@ -312,3 +312,39 @@ fn every_offered_instrument_binding_loads_back_from_its_saved_payload() {
     }
     assert!(checked > 60, "checked {checked}");
 }
+
+/// A mapping to another type's field moves nothing once the slot changed type: the old voice's
+/// hidden config stays as it was and the patch stays clean.
+#[test]
+fn a_mapping_to_another_types_field_leaves_the_slot_alone() {
+    for (kind, field, value) in [
+        (InstrumentType::Pluck, "fm.filter.type", json!("highpass")),
+        (InstrumentType::Pluck, "fm.ratio", json!("3")),
+        (InstrumentType::Pluck, "fm.index", json!(3)),
+        (
+            InstrumentType::Synth,
+            "pluck.filter.type",
+            json!("highpass"),
+        ),
+        (InstrumentType::Synth, "drum.velocityLevels.high", json!(12)),
+        (InstrumentType::Synth, "drum.voices.0.levelPct", json!(12)),
+        (InstrumentType::Synth, "sample.followPitch", json!(false)),
+        (InstrumentType::Synth, "sample.slots.0.startPct", json!(40)),
+        (InstrumentType::Synth, "sample.baseVelocity", json!(12)),
+        (InstrumentType::Fm, "synth.filter.cutoffHz", json!(200)),
+        (InstrumentType::Fm, "synth.osc1.waveform", json!("square")),
+    ] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        runner.instruments[0].kind = kind;
+        let before = runner.instruments[0].clone();
+        let revision = runner.config_revision;
+        let mut deltas = std::collections::BTreeMap::new();
+        let key = format!("instruments.0.{field}");
+        assert!(
+            !runner.apply_param_binding_value(&key, value, &mut deltas),
+            "{key} on {kind:?}"
+        );
+        assert!(runner.instruments[0] == before, "{key} on {kind:?}");
+        assert_eq!(runner.config_revision, revision, "{key} on {kind:?}");
+    }
+}
