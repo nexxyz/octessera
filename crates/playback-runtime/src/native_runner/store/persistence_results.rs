@@ -243,6 +243,9 @@ impl NativeRunner {
                 if self.patch_store.current_preset_name.as_deref() == Some(name.as_str()) {
                     self.patch_store.current_preset_name = None;
                 }
+                if self.patch_store.preset_rename_source.as_deref() == Some(name.as_str()) {
+                    self.patch_store.preset_rename_source = None;
+                }
                 self.patch_store.preset_names.retain(|entry| *entry != name);
                 self.show_preset_catalog();
                 self.show_toast(format!("Deleted {name}"));

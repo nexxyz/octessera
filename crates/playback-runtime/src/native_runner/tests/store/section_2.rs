@@ -292,3 +292,28 @@ pub(crate) fn rejected_default_patch_keeps_the_runner_and_reports_the_compose_er
     );
     assert!(runner.outbox.drain_platform_effects().is_empty());
 }
+
+#[test]
+fn deleting_the_preset_picked_to_rename_drops_the_pick() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.patch_store.preset_names = vec!["Alpha".into(), "Beta".into()];
+    runner.rebuild_menu();
+    assert!(runner.menu.focus_item_key("preset.renamePick.Alpha"));
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    assert!(runner.menu.item_for_key("preset.rename.apply").is_some());
+
+    runner
+        .send(HostMessage::RuntimeResult {
+            result: RuntimeStoreResult::DeletePresetResult {
+                name: "Alpha".into(),
+                ok: true,
+            },
+        })
+        .unwrap();
+
+    assert_eq!(runner.patch_store.preset_rename_source, None);
+    assert!(runner.menu.item_for_key("preset.rename.apply").is_none());
+}
