@@ -49,11 +49,14 @@ impl SynthEngine {
             (left, right) = self.apply_master_fx_slots(left, right);
             (left, right) =
                 self.process_momentary_fx_target(MomentaryFxTarget::Global, left, right);
-            self.master_activity_frames = if master_signal || self.signal_present(left, right) {
-                self.fx_activity_hold_frames
+            if master_signal || self.signal_present(left, right) {
+                self.master_activity_frames = self.fx_activity_hold_frames;
             } else {
-                self.master_activity_frames.saturating_sub(1)
-            };
+                self.master_activity_frames = self.master_activity_frames.saturating_sub(1);
+                if self.master_activity_frames == 0 {
+                    self.release_master_gain_envelopes();
+                }
+            }
         }
         self.sample_clock = self.sample_clock.saturating_add(1);
         let left = left * self.master_volume;
@@ -272,6 +275,17 @@ impl SynthEngine {
         }
         self.output_clipped |= clipped;
         self.recover_from_nonfinite_output();
+    }
+
+    /// An idle master skips its slots, so the compressor would keep its last gain reduction
+    /// until the next note; it lets go when the master goes idle instead.
+    #[cold]
+    fn release_master_gain_envelopes(&mut self) {
+        for state in &mut self.master_slot_state {
+            if let MasterFxState::Compressor { env } = state {
+                *env = 0.0;
+            }
+        }
     }
 
     #[inline]

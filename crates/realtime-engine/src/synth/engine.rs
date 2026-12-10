@@ -39,6 +39,8 @@ mod event_offset_tests;
 mod fm_render;
 #[cfg(test)]
 mod fx_param_glide_tests;
+#[cfg(test)]
+mod idle_gain_envelope_tests;
 mod inline_source_executor;
 mod instrument_param_glide;
 #[cfg(test)]

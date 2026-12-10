@@ -442,8 +442,21 @@ impl BusChainOwner {
     ) {
         if input_present || output_present {
             self.render_hold_frames = hold_frames;
-        } else {
-            self.render_hold_frames = self.render_hold_frames.saturating_sub(1);
+        } else if self.render_hold_frames > 0 {
+            self.render_hold_frames -= 1;
+            if self.render_hold_frames == 0 {
+                self.release_gain_envelopes();
+            }
+        }
+    }
+
+    /// An idle chain skips its slots, so a Duck or Compressor would keep its last gain
+    /// reduction until the next note; it lets go when the chain goes idle instead.
+    fn release_gain_envelopes(&mut self) {
+        for state in &mut self.slot_state {
+            if let FxBusState::Duck { env } | FxBusState::Compressor { env } = state {
+                *env = 0.0;
+            }
         }
     }
 

@@ -1,0 +1,133 @@
+use super::super::dsp_config::BusIdleThreshold;
+use super::super::fx::{fx_bus_state_from_params, FxBusState, MasterFxState};
+use super::super::fx_params::{DuckSource, DuckSourceTap, FxBusParams};
+use super::bus_chain_owner::{BusChainBlockScratch, BusChainSlot};
+use super::*;
+use serde_json::json;
+
+const RATE: u32 = 48_000;
+const BLOCK: usize = 128;
+const HOLD_FRAMES: u32 = 1_024;
+
+fn gain_envelope_chain(params: FxBusParams) -> (BusChainOwner, BusChainBlockScratch) {
+    let slot = BusChainSlot {
+        params,
+        state: fx_bus_state_from_params(&params, RATE),
+        cost: 1,
+    };
+    (
+        BusChainOwner::from_slot(0, 0, slot),
+        BusChainBlockScratch::new(),
+    )
+}
+
+fn run_block(
+    chain: &mut BusChainOwner,
+    scratch: &mut BusChainBlockScratch,
+    input: f32,
+    duck: f32,
+) -> f32 {
+    scratch.resolved_duck[0][..BLOCK].fill(duck);
+    chain
+        .process_block(
+            scratch,
+            &[input; BLOCK],
+            BLOCK,
+            RATE,
+            BusIdleThreshold::Db120,
+            HOLD_FRAMES,
+        )
+        .unwrap();
+    scratch.mono_output[0]
+}
+
+fn slot_env(chain: &BusChainOwner) -> f32 {
+    match chain.slot_state[0] {
+        FxBusState::Duck { env } | FxBusState::Compressor { env } => env,
+        _ => panic!("not a gain envelope"),
+    }
+}
+
+#[test]
+fn a_bus_gain_envelope_lets_go_when_its_bus_goes_idle() {
+    let duck = FxBusParams::Duck {
+        source: DuckSource::Bus(1),
+        source_tap: DuckSourceTap::Pre,
+        threshold: 0.1,
+        amount: 1.0,
+        attack_ms: 1.0,
+        release_ms: 2_000.0,
+    };
+    let compressor = FxBusParams::Compressor {
+        threshold_db: -30.0,
+        ratio: 8.0,
+        attack_ms: 1.0,
+        release_ms: 2_000.0,
+        makeup_db: 0.0,
+        mix: 1.0,
+    };
+    for params in [duck, compressor] {
+        let (mut chain, mut scratch) = gain_envelope_chain(params);
+        for _ in 0..20 {
+            run_block(&mut chain, &mut scratch, 0.8, 1.0);
+        }
+        assert!(slot_env(&chain) > 0.5, "{params:?}");
+        while chain.is_active() {
+            run_block(&mut chain, &mut scratch, 0.0, 0.0);
+        }
+
+        assert_eq!(slot_env(&chain), 0.0, "{params:?}");
+        let first = run_block(&mut chain, &mut scratch, 0.05, 0.0);
+        assert!((first - 0.05).abs() < 1.0e-3, "{params:?}: {first}");
+    }
+}
+
+#[test]
+fn the_master_compressor_lets_go_when_the_master_goes_idle() {
+    let mut engine = SynthEngine::new(RATE);
+    engine.set_instruments(InstrumentsConfig {
+        instruments: Vec::new(),
+        mixer: Some(MixerConfig {
+            buses: Vec::new(),
+            master: Some(MasterFxConfig {
+                slots: vec![FxBusSlotConfig::Config {
+                    kind: "compressor".into(),
+                    params: [
+                        ("thresholdDb", -30.0),
+                        ("attackMs", 1.0),
+                        ("releaseMs", 2_000.0),
+                        ("makeupDb", 0.0),
+                        ("mixPct", 100.0),
+                    ]
+                    .into_iter()
+                    .map(|(key, value)| (key.to_string(), json!(value)))
+                    .collect(),
+                }],
+            }),
+        }),
+        pan_positions: DEFAULT_PAN_POSITIONS,
+        master_volume: 100.0,
+    });
+    let block = |engine: &mut SynthEngine, level: f32| {
+        let (mut left, mut right) = ([level; BLOCK], [level; BLOCK]);
+        engine.finish_master_block(BLOCK, &mut left, &mut right);
+        left[0]
+    };
+    for _ in 0..20 {
+        block(&mut engine, 0.8);
+    }
+    let MasterFxState::Compressor { env } = engine.master_slot_state[0] else {
+        panic!("master compressor");
+    };
+    assert!(env > 0.5);
+    while engine.master_activity_frames > 0 {
+        block(&mut engine, 0.0);
+    }
+
+    let MasterFxState::Compressor { env } = engine.master_slot_state[0] else {
+        panic!("master compressor");
+    };
+    assert_eq!(env, 0.0);
+    let first = block(&mut engine, 0.05);
+    assert!((first - 0.05).abs() < 1.0e-3, "{first}");
+}
