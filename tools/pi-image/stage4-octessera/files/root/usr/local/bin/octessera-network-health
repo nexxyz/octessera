@@ -7,6 +7,7 @@ LOG_DIR=/var/log/octessera
 LOG_FILE="$LOG_DIR/network-health.log"
 STATE_DIR=/run/octessera-network-health
 FAIL_FILE="$STATE_DIR/fail-count"
+OUT_OF_RANGE_FILE="$STATE_DIR/out-of-range-count"
 RECOVERY_STAMP_FILE="$STATE_DIR/wifi-stack-recovery-at"
 WIFI_OFF_FILE=/var/lib/octessera/show-hold/wifi-off
 
@@ -87,6 +88,7 @@ printf '%s uptime="%s" gateway=%s ping_gateway=%s ssh=%s networkmanager=%s wpa=%
 
 if [ "$ping_ok" -eq 1 ] && [ "$nm_active" = active ]; then
     printf '0\n' > "$FAIL_FILE"
+    printf '0\n' > "$OUT_OF_RANGE_FILE"
     exit 0
 fi
 
@@ -101,22 +103,32 @@ fi
 if [ -n "$skip_reason" ]; then
     printf '%s recovery=skipped reason=%s\n' "$timestamp" "$skip_reason" >> "$LOG_FILE"
     printf '0\n' > "$FAIL_FILE"
+    printf '0\n' > "$OUT_OF_RANGE_FILE"
     exit 0
 fi
 
+# Out-of-range misses and in-range misses count separately, so a saved network that reappears
+# starts the in-range ladder at one: reconnect before any stack reset.
+if saved_network_in_range; then
+    count_file=$FAIL_FILE
+    printf '0\n' > "$OUT_OF_RANGE_FILE"
+else
+    count_file=$OUT_OF_RANGE_FILE
+    printf '0\n' > "$FAIL_FILE"
+fi
 fail_count=0
-if [ -f "$FAIL_FILE" ]; then
-    fail_count=$(cat "$FAIL_FILE" 2>/dev/null || printf '0')
+if [ -f "$count_file" ]; then
+    fail_count=$(cat "$count_file" 2>/dev/null || printf '0')
 fi
 case "$fail_count" in
     ''|*[!0-9]*) fail_count=0 ;;
 esac
 fail_count=$((fail_count + 1))
-printf '%s\n' "$fail_count" > "$FAIL_FILE"
+printf '%s\n' "$fail_count" > "$count_file"
 
 # The cached scan can miss a saved network the driver refuses to join, so out of range still
 # reconnects every third miss, but never reloads the driver away from a known network.
-if ! saved_network_in_range; then
+if [ "$count_file" = "$OUT_OF_RANGE_FILE" ]; then
     if [ $((fail_count % 3)) -eq 0 ]; then
         reconnect
     else

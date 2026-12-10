@@ -98,7 +98,7 @@ rm -f "$work/state/fail-count" "$work/state/wifi-stack-recovery-at"
 run_check
 grep -qF "reason=no_saved_network_in_range visible_ssids=1 fail_count=1" "$work/log/network-health.log" \
     || fail "a scan without the saved network did not log its skip with the visible count"
-[ "$(cat "$work/state/fail-count")" -eq 1 ] || fail "an out-of-range skip reset the fail count"
+[ "$(cat "$work/state/out-of-range-count")" -eq 1 ] || fail "an out-of-range skip reset its count"
 run_check
 if grep -q "connection up" "$STUB_LOG"; then fail "the second out-of-range miss already reconnected"; fi
 run_check
@@ -114,6 +114,19 @@ for miss in 4 5 6 7 8 9 10 11 12; do
 done
 grep -qF "reason=no_saved_network_in_range visible_ssids=1 fail_count=11" "$work/log/network-health.log" \
     || fail "the out-of-range count stopped climbing"
+
+rm -f "$work/state/fail-count" "$work/state/out-of-range-count" "$work/state/wifi-stack-recovery-at"
+printf 'Other\n' >"$STUB_LOG.visible"
+run_check
+run_check
+printf 'Other\nHome\n' >"$STUB_LOG.visible"
+run_check
+if grep -q "connection up" "$STUB_LOG"; then fail "the first in-range miss after an out-of-range streak reconnected"; fi
+run_check
+expect_reconnect "the second in-range miss after an out-of-range streak"
+if grep -q "^modprobe" "$STUB_LOG"; then fail "the second in-range miss reset the Wi-Fi stack"; fi
+run_check
+grep -qF "recovery=wifi_stack_reset fail_count=3" "$work/log/network-health.log" || fail "the third in-range miss did not reset the stack"
 
 printf '3\n' >"$work/state/fail-count"
 : >"$work/wifi-off"

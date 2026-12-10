@@ -369,7 +369,9 @@ changed edit saves System like any other System preference, shows `Applying...`,
   job itself also skips its reconnect and Wi-Fi stack reset while the switch is off. While no saved
   network shows up in NetworkManager's scan list it keeps counting missed checks and brings the
   saved profile up on every third one, since a driver that refuses to join can keep the network out
-  of that list, but it never resets the Wi-Fi stack there.
+  of that list, but it never resets the Wi-Fi stack there. Those misses are counted apart from the
+  misses while the saved network is listed, so one that reappears starts that count at one:
+  reconnect first, stack reset later.
 
 ### Setup Portal
 
