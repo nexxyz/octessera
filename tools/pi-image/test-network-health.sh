@@ -77,7 +77,9 @@ grep -q "recovery=wifi_reconnect" "$work/log/network-health.log" || fail "the re
 export UNAVAILABLE_POLLS=3
 rm -f "$STUB_LOG.polls"
 run_check
-grep -q "^modprobe brcmfmac" "$STUB_LOG" || fail "the third miss did not reset the stack"
+grep -qxF "modprobe -r brcmfmac_wcc brcmfmac brcmutil" "$STUB_LOG" || fail "the third miss did not unload the Wi-Fi driver with its vendor module"
+grep -qxF "modprobe brcmfmac" "$STUB_LOG" || fail "the third miss did not reload the Wi-Fi driver"
+grep -qxF "modprobe brcmfmac_wcc" "$STUB_LOG" || fail "the third miss did not reload the Wi-Fi vendor module"
 [ "$(cat "$STUB_LOG.polls")" -eq 4 ] || fail "the stack reset did not wait for wlan0 to leave unavailable"
 if grep -q "still unavailable" "$work/log/network-health.log"; then fail "a wlan0 that came up was logged as unavailable"; fi
 expect_reconnect "the stack reset"
@@ -92,11 +94,36 @@ expect_reconnect "the stack reset with wlan0 still unavailable"
 export UNAVAILABLE_POLLS=0
 
 printf 'Other\n' >"$STUB_LOG.visible"
-rm -f "$work/state/fail-count"
+rm -f "$work/state/fail-count" "$work/state/wifi-stack-recovery-at"
 run_check
-grep -q "reason=no_saved_network_in_range" "$work/log/network-health.log" \
-    || fail "a scan without the saved network did not skip recovery"
+grep -qF "reason=no_saved_network_in_range visible_ssids=1 fail_count=1" "$work/log/network-health.log" \
+    || fail "a scan without the saved network did not log its skip with the visible count"
+[ "$(cat "$work/state/fail-count")" -eq 1 ] || fail "an out-of-range skip reset the fail count"
+run_check
+if grep -q "connection up" "$STUB_LOG"; then fail "the second out-of-range miss already reconnected"; fi
+run_check
+expect_reconnect "the third out-of-range miss"
+for miss in 4 5 6 7 8 9 10 11 12; do
+    run_check
+    if grep -q "^modprobe" "$STUB_LOG"; then fail "out-of-range miss $miss reset the Wi-Fi stack"; fi
+    if [ $((miss % 3)) -eq 0 ]; then
+        expect_reconnect "out-of-range miss $miss"
+    elif grep -q "connection up" "$STUB_LOG"; then
+        fail "out-of-range miss $miss reconnected between the every-third reconnects"
+    fi
+done
+grep -qF "reason=no_saved_network_in_range visible_ssids=1 fail_count=11" "$work/log/network-health.log" \
+    || fail "the out-of-range count stopped climbing"
+
+printf '3\n' >"$work/state/fail-count"
+: >"$work/wifi-off"
+run_check
+grep -q "reason=wifi_off" "$work/log/network-health.log" || fail "a switched-off radio did not skip recovery"
+[ "$(cat "$work/state/fail-count")" -eq 0 ] || fail "a switched-off radio kept the fail count"
+rm -f "$work/wifi-off"
+
 printf 'Other\nHome\n' >"$STUB_LOG.visible"
+rm -f "$work/state/fail-count"
 run_check
 run_check
 expect_reconnect "a reconnect with the saved network in the scan"
